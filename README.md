@@ -9,7 +9,7 @@ A sound effect editor for the Commodore 64. It edits tables of SID sound effects
 
 ## Building
 
-Needs the cc65 suite (`ca65`, `ld65`) and VICE's `c1541`.
+Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names).
 
 ```
 make          # build/sonido64.prg
@@ -19,11 +19,14 @@ make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 
 `make run` uses the newest `/Applications/vice-*/bin/x64sc`; set `X64=...` to pick another.
 
+`tools/vicetest.py` drives the program in VICE through the binary monitor (type keys, read memory and the screen), for tests.
+
 ## Status
 
-Step 1 of 5 (CLAUDE.md, "First steps"): the build and an empty program with a title line.
+Step 2 of 5 (CLAUDE.md, "First steps"): the JOUST64 driver plays the JOUST64 table. Keys A-W play effects 0-22; CRSR up/down chooses, SPACE or RETURN plays the chosen one, RUN/STOP stops all voices. The screen shows the chosen effect's 12 bytes and what each voice is playing.
 
 ## Changelog
 
+- 2026-12-09, V0.02: the JOUST64 driver (`src/sound.s`, copied unchanged in behaviour; its outside needs in `src/sound_env.*`) driven by a raster IRQ, 50 times a second on PAL and NTSC; the JOUST64 table built from `data/joust64_fx.s`; keys play effects 0-22.
 - 2026-12-09, V0.01: build set up (Makefile, ld65 config, BASIC stub `10 SYS 2061`); title line with the version, PAL/NTSC shown on the status line.
 - 2026-12-09: repository created from the JOUST64 sound editor work.

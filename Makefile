@@ -15,8 +15,8 @@ BUILD   = build
 PRG     = $(BUILD)/sonido64.prg
 D64     = $(BUILD)/sonido64.d64
 CFG     = src/sonido64.cfg
-SRCS    = src/main.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
+SRCS    = src/main.s src/sound.s src/sound_env.s
+OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/j64.o
 INCS    = $(wildcard src/*.inc)
 
 .PHONY: all d64 run run-ntsc clean
@@ -28,6 +28,13 @@ $(BUILD):
 
 $(BUILD)/%.o: src/%.s $(INCS) | $(BUILD)
 	$(AS) -I src -g -o $@ -l $(BUILD)/$*.lst $<
+
+# the JOUST64 table, rows and names, from data/joust64_fx.s
+$(BUILD)/j64.s: data/joust64_fx.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py $< j64 > $@
+
+$(BUILD)/j64.o: $(BUILD)/j64.s
+	$(AS) -g -o $@ $<
 
 $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
