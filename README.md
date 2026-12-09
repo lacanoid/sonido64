@@ -24,11 +24,11 @@ make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 
 `make run` uses the newest `/Applications/vice-*/bin/x64sc`; set `X64=...` to pick another.
 
-`tools/vicetest.py` drives the program in VICE through the binary monitor (type keys, read and write memory, read the screen), for tests. VICE's monitor cannot move a joystick, so a test replaces `joy_read` with `LDA $02A7 / RTS` and writes the lines to press into $02A7.
+`tools/vicetest.py` drives the program in VICE through the binary monitor (type keys, read and write memory, read the screen), for tests. VICE's monitor cannot move a joystick or a mouse: the `fake_ports` step replaces `read_ports` with a copy from $02A7-$02AA (port 2 lines, port 1 lines, POT X, POT Y), and the test writes those.
 
 ## Status
 
-Step 3 of 5 (CLAUDE.md, "First steps"): the editor screen, keyboard editing and the joystick. The mouse comes next.
+Step 3 of 5 (CLAUDE.md, "First steps") is done: the editor screen, keyboard editing, joystick and mouse. Next: load/save and the SEQ export (step 4).
 
 ### Keys
 
@@ -47,10 +47,23 @@ Step 3 of 5 (CLAUDE.md, "First steps"): the editor screen, keyboard editing and 
 | R | revert the effect to the loaded version |
 | RUN/STOP | stop all voices |
 
-Joystick in port 2: up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
+Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
+
+Mouse: a 1351 in port 1. The pointer shows once the mouse moves (the status line says MOUSE).
+
+- Click an effect: choose it and play it. Click the list's top line (EFFECTS) or bottom line (MORE) to scroll; hold to keep scrolling.
+- Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
+- Click a waveform name to switch it; click REGATE to switch it.
+- Buttons: PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN.
+- Right button: stop all voices.
+
+While anything in port 1 is pressed (a mouse button, a joystick), the keyboard is not scanned: those lines would read as keys.
+
+In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cmd+M in the SDL version).
 
 ## Changelog
 
+- 2026-12-09, V0.05: 1351 mouse in port 1 (pointer, click to choose and play, drag to change a field, wave and re-gate switches, list scrolling, buttons PLAY STOP ORIG REVERT CHAIN, right button stops); a joystick in port 1 works while no mouse is seen; no keyboard scan while port 1 is pressed.
 - 2026-12-09, V0.04: joystick in port 2 (field, value, fire plays; fire + up/down chooses the effect).
 - 2026-12-09, V0.03: the editor screen (effect list with edited marks, the 13 fields with readable values, the playing voices, the raw bytes, keys, status) and keyboard editing: steps, hex entry for pitch and slide, waveform switches, chain on/off, play original, revert. The driver's `sfx_load` now computes the row address in 16 bits: the JOUST64 version is right only for effects 0-85 (enough for the game's 23); the result is the same for those.
 - 2026-12-09, V0.02: the JOUST64 driver (`src/sound.s`, copied unchanged in behaviour; its outside needs in `src/sound_env.*`) driven by a raster IRQ, 50 times a second on PAL and NTSC; the JOUST64 table built from `data/joust64_fx.s`; keys play effects 0-22.

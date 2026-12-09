@@ -9,6 +9,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     mem LABEL N   print N bytes at LABEL (from the ld65 -Ln label file)
     peek ADDR N   print N bytes at a hex address
     poke ADDR B.. write hex bytes at a label or hex address
+    fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
+                  (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
 The program has started when the title bar is on screen.
 """
@@ -91,6 +93,15 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         a = labels[a] if a in labels else int(a, 16)
         data = bytes(int(b, 16) for b in bs)
         cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(data) - 1, 0, 0) + data)
+    elif op == 'fake_ports':
+        # read_ports -> copy $02A7 port 2, $02A8 port 1, $02A9 POT X, $02AA POT Y
+        code = b''
+        for src, dst in ((0x2A7, 'in_p2'), (0x2A8, 'in_p1'), (0x2A9, 'in_potx'), (0x2AA, 'in_poty')):
+            code += bytes([0xAD]) + struct.pack('<H', src) + bytes([0x8D]) + struct.pack('<H', labels[dst])
+        code += b'\x60'
+        a = labels['read_ports']
+        cmd(0x02, struct.pack('<BHHBH', 0, 0x2A7, 0x2AA, 0, 0) + bytes([0, 0, 0xFF, 0xFF]))
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(code) - 1, 0, 0) + code)
     elif op == 'screen':
         s = mem(0x0400, 1000)
         print('\n'.join(''.join(scr2asc(c) for c in s[r*40:r*40+40]).rstrip() for r in range(25)))

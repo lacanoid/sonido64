@@ -33,7 +33,9 @@ VIC_BORDER = $D020
 VIC_BG0 = $D021
 CIA1_ICR = $DC0D
 CINV    = $0314                 ; KERNAL IRQ vector
-KERNAL_IRQ = $EA31              ; keyboard scan, clock; ends with RTI
+UDTIM   = $FFEA                 ; KERNAL: update the clock
+SCNKEY  = $FF9F                 ; KERNAL: scan the keyboard
+CIA1_PRA = $DC00
 GETIN   = $FFE4
 BLNSW   = $CC                   ; cursor blink off when not 0
 FA      = $BA                   ; the drive the program was loaded from
@@ -47,6 +49,7 @@ LIST_ROWS = 17
 LIST_W  = 13                    ; columns 0-12
 
 COL_BLACK = 0
+COL_WHITE = 1
 COL_CYAN = 3
 COL_LGREY = 15
 
@@ -116,6 +119,10 @@ start:
         jsr sound_init
         jsr load_builtin
         jsr irq_init            ; ends with CLI
+        lda frame               ; a frame later: the POT values are settled
+:       cmp frame
+        beq :-
+        jsr mouse_init
         jsr draw_all
 
 main_loop:
@@ -123,7 +130,9 @@ main_loop:
 @w:     cmp frame
         beq @w
         jsr draw_voices
+        jsr read_ports
         jsr joy_poll
+        jsr mouse_poll
         jsr GETIN
         beq main_loop
         jsr do_key
@@ -434,35 +443,22 @@ play_scratch:
         jmp sfx_play
 
 ; ---------------------------------------------------------------------------
-; Joystick in port 2: up/down choose the field, left/right change the value,
-; fire plays. With fire held, up/down choose the effect. A held direction
+; Joystick in port 2 (or port 1 while no mouse has been seen): up/down
+; choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction
 ; acts at once, again after 16 frames, then every 4 frames.
 
-CIA1_PRA = $DC00
 JOY_UP  = $01
 JOY_DOWN = $02
 JOY_LEFT = $04
 JOY_RIGHT = $08
 JOY_FIRE = $10
 
-; joy_read: A = port 2, a bit set for each line pressed. All keyboard
-; columns are driven high while reading, so held keys cannot pull a joystick
-; line low; then $7F again, as the KERNAL leaves it (STOP key column).
-joy_read:
-        php
-        sei
-        lda #$FF
-        sta CIA1_PRA
-        lda CIA1_PRA
-        ldx #$7F
-        stx CIA1_PRA
-        plp
-        eor #$FF
-        and #$1F
-        rts
-
 joy_poll:
-        jsr joy_read
+        lda in_p1               ; port 1 too, until a mouse is seen
+        ldx mouse_on
+        beq :+
+        lda #0
+:       ora in_p2
         sta joy_now
         and #JOY_FIRE           ; fire just pressed: play
         beq @dirs
@@ -678,7 +674,22 @@ irq:    lda #1
         sta ntsc_cnt
         beq @skip
 @play:  jsr snd_frame
-@skip:  jmp KERNAL_IRQ
+@skip:  jsr UDTIM               ; clock (and the STOP flag)
+        lda #$FF                ; anything pressed in port 1 (mouse button,
+        sta CIA1_PRA            ; joystick)? It would read as keys: then
+        lda CIA1_PRB            ; no keyboard scan this frame
+        cmp #$FF
+        bne :+
+        jsr SCNKEY
+:       lda #$7F                ; port 1 for the POT registers
+        sta CIA1_PRA
+        lda CIA1_ICR
+        pla                     ; as the KERNAL IRQ ends
+        tay
+        pla
+        tax
+        pla
+        rti
 
 ; copy_mem: copy A (low) / X (high) bytes from (ptr) to (dst)
 copy_mem:
@@ -918,7 +929,7 @@ draw_status:
         lda #<txt_chain_off
         ldx #>txt_chain_off
 :       jsr print_txt
-        lda #11
+        lda #12
         jsr at_col
         lda #<txt_drive
         ldx #>txt_drive
@@ -929,7 +940,7 @@ draw_status:
         sta num+1
         ldx #2
         jsr print_u16w
-        lda #20
+        lda #21
         jsr at_col
         lda #MAX_FX
         sec
@@ -938,6 +949,15 @@ draw_status:
         lda #<txt_free
         ldx #>txt_free
         jsr print_txt
+        lda #30
+        jsr at_col
+        lda #<txt_mouse
+        ldx #>txt_mouse
+        ldy mouse_on
+        bne :+
+        lda #<txt_blank5
+        ldx #>txt_blank5
+:       jsr print_txt
         lda #36
         jsr at_col
         lda #<txt_pal
@@ -990,6 +1010,7 @@ draw_voices:
 
         .include "screen.inc"
         .include "fields.inc"
+        .include "mouse.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -1004,14 +1025,25 @@ title:  scrcode "SONIDO64  SID SOUND EFFECT EDITOR  V"
         scrcode str
         .byte $FF
 .endmacro
+.macro rtext row, col, str      ; in reverse: a button
+        .byte row, col
+        .repeat .strlen(str), i
+        .byte scrbyte {.strat(str, i)} | $80
+        .endrepeat
+        .byte $FF
+.endmacro
 
 texts:
         text  1, 0, "EFFECTS"
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
         text 21, 0, "CRSR FIELD/VALUE  + - BIG STEP  F1 F3 FX"
-        text 22, 0, "SPACE PLAY  RETURN +CHAIN  N CHAIN"
-        text 23, 0, "O ORIGINAL  R REVERT  STOP SILENCE  JOY2"
+        text 22, 0, "SPACE PLAY RETURN +CHAIN O ORIG R REVERT"
+        rtext BTN_ROW,  0, " PLAY "
+        rtext BTN_ROW,  7, " STOP "
+        rtext BTN_ROW, 14, " ORIG "
+        rtext BTN_ROW, 21, " REVERT "
+        rtext BTN_ROW, 30, " CHAIN "
         .byte $FF
 
 txt_more:      stext "   MORE      "
@@ -1019,8 +1051,10 @@ txt_effect:    stext "EFFECT "
 txt_added:     stext "ADDED "
 txt_edited:    stext "EDITED"
 txt_blank6:    stext "      "
-txt_chain_on:  stext "CHAIN ON "
-txt_chain_off: stext "CHAIN OFF"
+txt_chain_on:  stext "N CHAIN ON "
+txt_chain_off: stext "N CHAIN OFF"
+txt_mouse:     stext "MOUSE"
+txt_blank5:    stext "     "
 txt_drive:     stext "DRIVE "
 txt_free:      stext " FREE"
 txt_pal:       stext " PAL"
@@ -1060,6 +1094,32 @@ joy_now:  .res 1                ; joystick lines pressed this frame
 joy_prev: .res 1
 joy_dir:  .res 1                ; the direction held
 joy_rep:  .res 1                ; frames to the next repeat
+in_p1:    .res 1                ; port 1 lines pressed (read_ports)
+in_p2:    .res 1                ; port 2 lines pressed
+in_potx:  .res 1                ; SID POT X, Y
+in_poty:  .res 1
+mouse_on: .res 1                ; 1 once the mouse has moved
+mx_old:   .res 1
+my_old:   .res 1
+md_old:   .res 1
+md_new:   .res 1
+mdx:      .res 1                ; movement this frame
+mdy:      .res 1
+pos:      .res 4                ; pointer x (0-319), y (0-199), 16 bits each
+px = pos
+py = pos + 2
+ma_d:     .res 1
+mb_now:   .res 1                ; mouse buttons
+mb_prev:  .res 1
+mb_edge:  .res 1
+mc_col:   .res 1                ; the cell under the pointer
+mc_row:   .res 1
+drag_on:  .res 1
+drag_acc: .res 1
+drag_dist: .res 2
+ds_dir:   .res 1
+scroll_dir: .res 1
+scroll_rep: .res 1
 hex_on:   .res 1                ; typing a hex value
 hex_len:  .res 1
 hex_neg:  .res 1
