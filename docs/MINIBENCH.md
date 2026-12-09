@@ -11,7 +11,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | Key | What it does |
 | --- | --- |
 | CRSR up/down | choose a file |
-| CRSR left/right | a page up/down |
+| CRSR left/right, F3/F5 | a page up/down |
 | HOME | the first file |
 | RETURN, R | run the chosen file (PRG only) |
 | L | read the directory again (after changing the disk) |

@@ -57,6 +57,8 @@ KEY_UP  = $91
 KEY_RIGHT = $1D
 KEY_LEFT = $9D
 KEY_HOME = $13
+KEY_F3  = $86
+KEY_F5  = $87
 KEY_CBM_Q = $AB
 
 LIST_TOP = 2                    ; the file list: rows 2-21
@@ -999,6 +1001,7 @@ k_pgup: lda #256-LIST_ROWS
 ; go_rel: choose the file A (signed) away from this one
 go_rel: ldx nfiles
         beq @r
+        cmp #0                  ; (the sign of A, not of nfiles)
         clc
         bmi @back
         adc sel
@@ -1201,12 +1204,14 @@ mouse_click:
         .segment "RODATA"
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME
+        .byte KEY_F5, KEY_F3
         .byte KEY_RETURN, 'R', 'L', 'D'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
+        .word k_pgdn-1, k_pgup-1
         .word k_run-1, k_run-1, k_list-1, k_drive-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
