@@ -123,6 +123,7 @@ main_loop:
 @w:     cmp frame
         beq @w
         jsr draw_voices
+        jsr joy_poll
         jsr GETIN
         beq main_loop
         jsr do_key
@@ -431,6 +432,98 @@ play_scratch:
         sta scratch_of
         lda #SCRATCH
         jmp sfx_play
+
+; ---------------------------------------------------------------------------
+; Joystick in port 2: up/down choose the field, left/right change the value,
+; fire plays. With fire held, up/down choose the effect. A held direction
+; acts at once, again after 16 frames, then every 4 frames.
+
+CIA1_PRA = $DC00
+JOY_UP  = $01
+JOY_DOWN = $02
+JOY_LEFT = $04
+JOY_RIGHT = $08
+JOY_FIRE = $10
+
+; joy_read: A = port 2, a bit set for each line pressed. All keyboard
+; columns are driven high while reading, so held keys cannot pull a joystick
+; line low; then $7F again, as the KERNAL leaves it (STOP key column).
+joy_read:
+        php
+        sei
+        lda #$FF
+        sta CIA1_PRA
+        lda CIA1_PRA
+        ldx #$7F
+        stx CIA1_PRA
+        plp
+        eor #$FF
+        and #$1F
+        rts
+
+joy_poll:
+        jsr joy_read
+        sta joy_now
+        and #JOY_FIRE           ; fire just pressed: play
+        beq @dirs
+        and joy_prev
+        bne @dirs
+        jsr joy_cancel
+        ldx chain
+        jsr play_sel
+@dirs:  lda joy_now
+        and #$0F
+        bne :+
+        sta joy_dir             ; let go
+        beq @done
+:       cmp joy_dir
+        beq @held
+        sta joy_dir             ; a new direction: now, then wait 16
+        lda #16
+        sta joy_rep
+        bne @act
+@held:  dec joy_rep
+        bne @done
+        lda #4
+        sta joy_rep
+@act:   jsr joy_cancel
+        lda joy_dir
+        ldx joy_now             ; fire held: up/down choose the effect
+        cpx #JOY_FIRE
+        bcc @fld
+        lsr a
+        bcc :+
+        jsr k_prev
+        jmp @done
+:       lsr a
+        bcc @lr
+        jsr k_next
+        jmp @done
+@fld:   lsr a
+        bcc :+
+        jsr k_up
+        jmp @done
+:       lsr a
+        bcc @lr
+        jsr k_down
+        jmp @done
+@lr:    lsr a
+        bcc :+
+        jsr k_left
+        jmp @done
+:       lsr a
+        bcc @done
+        jsr k_right
+@done:  lda joy_now
+        sta joy_prev
+        rts
+
+; joy_cancel: the joystick stops any hex typing
+joy_cancel:
+        lda hex_on
+        beq :+
+        jmp hex_cancel
+:       rts
 
 stop_all:
         ldx #2
@@ -918,7 +1011,7 @@ texts:
         text 20, 0, "ROW"
         text 21, 0, "CRSR FIELD/VALUE  + - BIG STEP  F1 F3 FX"
         text 22, 0, "SPACE PLAY  RETURN +CHAIN  N CHAIN"
-        text 23, 0, "O ORIGINAL  R REVERT  STOP SILENCE"
+        text 23, 0, "O ORIGINAL  R REVERT  STOP SILENCE  JOY2"
         .byte $FF
 
 txt_more:      stext "   MORE      "
@@ -963,6 +1056,10 @@ ltop:     .res 1                ; first effect on the list
 field:    .res 1                ; the chosen field
 scratch_of: .res 1              ; the effect copied to the spare row
 pl_chain: .res 1
+joy_now:  .res 1                ; joystick lines pressed this frame
+joy_prev: .res 1
+joy_dir:  .res 1                ; the direction held
+joy_rep:  .res 1                ; frames to the next repeat
 hex_on:   .res 1                ; typing a hex value
 hex_len:  .res 1
 hex_neg:  .res 1

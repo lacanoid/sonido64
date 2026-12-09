@@ -8,6 +8,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     key TEXT      type TEXT (PETSCII; \\r = RETURN, \\x03 = STOP)
     mem LABEL N   print N bytes at LABEL (from the ld65 -Ln label file)
     peek ADDR N   print N bytes at a hex address
+    poke ADDR B.. write hex bytes at a label or hex address
     screen        print the text screen
 The program has started when the title bar is on screen.
 """
@@ -85,6 +86,11 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'peek':
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n)).hex(' '))
+    elif op == 'poke':
+        a, *bs = arg.split()
+        a = labels[a] if a in labels else int(a, 16)
+        data = bytes(int(b, 16) for b in bs)
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(data) - 1, 0, 0) + data)
     elif op == 'screen':
         s = mem(0x0400, 1000)
         print('\n'.join(''.join(scr2asc(c) for c in s[r*40:r*40+40]).rstrip() for r in range(25)))
