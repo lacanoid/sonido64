@@ -29,7 +29,7 @@ make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 
 ## Status
 
-Step 4 of 5 (CLAUDE.md, "First steps") is done: load, save and the SEQ export. Next: variations (step 5).
+The five first steps (CLAUDE.md) are done; step 5, variations, came last: random variation, slots A-D, the ideas page. Slots and made ideas live in memory only: they are not saved with the table, and loading a table clears the slots.
 
 ## Files
 
@@ -54,6 +54,23 @@ Tables are saved on the drive the editor was loaded from. The disk image has the
 | L | load a table: type its name (it starts as the current table's), RETURN loads, RUN/STOP cancels |
 | S | save the table under a name (an existing file is replaced) |
 | X | export the table as a SEQ text file (the name gets `.S`) |
+| V | random variation: small random changes to pitch, slide, length and release |
+| SHIFT+1-4 | store the effect in slot A-D (four slots per effect) |
+| CTRL+1-4 | play slot A-D |
+| C=+1-4 | recall slot A-D (it becomes the effect, and plays) |
+| I | the ideas page on/off |
+
+On the ideas page the list shows ideas instead of effects (the fields still show the chosen effect):
+
+| Key | What it does |
+| --- | --- |
+| F1 / F3, CRSR... | as on the effects page; F1/F3 choose the idea |
+| SPACE | play the idea, on the chosen effect's voice |
+| U | use it: copy its sound into the chosen effect (voice and chain kept) |
+| A | add it as a new effect at the end of the list (its name in capitals, made unique, no chain); the effect opens for editing |
+| DEL | delete it (the six ready-made ones stay) |
+| M | make ten more ideas, of the kind K chooses: short (pops, clicks), tone (blips, zaps), noise (thumps, crashes), near (a step from the chosen effect), any |
+| K | the kind |
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
 
@@ -62,7 +79,11 @@ Mouse: a 1351 in port 1, proportional mode. The pointer shows once the mouse mov
 - Click an effect: choose it and play it. Click the list's top line (the table's name, an arrow when there is more above) or bottom line (an arrow when there is more below) to scroll; hold to keep scrolling.
 - Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
 - Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
-- Buttons: PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN; LOAD, SAVE, EXPORT. A click anywhere while a file name is being typed cancels it.
+- Buttons, three rows:
+  - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
+  - PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN; on the ideas page PLAY, USE, ADD, DEL, MORE, KIND.
+  - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on).
+- A click anywhere while a file name is being typed cancels it. On the ideas page a click on an idea chooses and plays it.
 - Right button: stop all voices.
 
 While anything in port 1 is pressed (a mouse button, a joystick), the keyboard is not scanned: those lines would read as keys.
@@ -71,6 +92,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.08: variations: V (random variation, as in the web editor), slots A-D per effect (SHIFT/CTRL/C= + 1-4, and buttons), the ideas page (I): six ready-made ideas, ten more of a kind (M, K; the web editor's rules), play, use, add as a new effect, delete. A row of slot buttons in place of the key help. Memory: the BASIC ROM is switched out (RAM to $BFFF); the font is fixed at $3800, read-only data after it; the PRG is 16 KB (65 blocks).
 - 2026-12-09, V0.07: load (L), save (S) and export (X), as keys and buttons: a name prompt on the bottom line, the drive status after every command, messages; the table's name heads the list; `joust64` on the disk image. Two button rows; the key help is shorter.
 - 2026-12-09, V0.06: the screen in the chars14_mac font (black ink, a paper colour per cell: cyan highlights, grey buttons, yellow while typing; check boxes for the waveforms and re-gate, radio buttons for the voice, scroll arrows, a striped title bar); the default list without the effects with a digit in the name (FLAP2, STEP1, STEP2, DIE 2-4), except SCREECH2, which SCREECH chains to: 17 effects.
 - 2026-12-09, V0.05: 1351 mouse in port 1 (pointer, click to choose and play, drag to change a field, wave and re-gate switches, list scrolling, buttons PLAY STOP ORIG REVERT CHAIN, right button stops); a joystick in port 1 works while no mouse is seen; no keyboard scan while port 1 is pressed.

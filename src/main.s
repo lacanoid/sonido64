@@ -95,7 +95,11 @@ start:
         cld
         lda FA                  ; the drive, before BSS is cleared
         pha
+        lda #$36                ; BASIC ROM out: RAM up to $BFFF
+        sta $01
         jsr clear_bss
+        jsr ideas_init
+        jsr rand_seed
         pla
         cmp #8
         bcs :+
@@ -148,7 +152,11 @@ do_key:
 :       ldx hex_on
         beq :+
         jmp hex_key
-:       ldx field
+:       ldx lmode               ; the ideas page: its keys first
+        beq :+
+        jsr idea_keys
+:       jsr slot_keys
+        ldx field
         cpx #F_PITCH            ; pitch and slide: a hex digit starts typing
         beq @hex
         cpx #F_SLIDE
@@ -183,12 +191,12 @@ do_key:
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
-        .byte 'L', 'S', 'X'
+        .byte 'L', 'S', 'X', 'V', 'I'
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
-        .word k_load-1, k_save-1, k_export-1
+        .word k_load-1, k_save-1, k_export-1, k_vary-1, k_ideas-1
 
 k_load: lda #1
         jmp prompt_start
@@ -229,42 +237,52 @@ k_pgup: lda #256-LIST_ROWS
         bne go_rel
 k_pgdn: lda #LIST_ROWS
 ; go_rel: choose the effect A (signed) away from this one, within the list
+; (on the ideas page: the idea)
 go_rel:
+        pha
+        ldx lmode
+        pla
         clc
         bmi @back
-        adc sel
+        adc sel,x
         bcs @last
-        cmp fx_count
+        cmp fx_count,x
         bcc @set
-@last:  ldx fx_count
-        dex
-        txa
+@last:  ldy fx_count,x
+        dey
+        tya
         jmp @set
-@back:  adc sel
+@back:  adc sel,x
         bcs @set                ; still >= 0
         lda #0
-@set:   cmp sel
+@set:   cmp sel,x
         beq @r
-        sta sel
-        jsr show_sel
+        sta sel,x
+        jsr show_sel_x
+        lda lmode
+        bne :+
         jmp draw_effect
+:       jmp draw_list
 @r:     rts
 
-; show_sel: scroll the list so the chosen effect is on it
+; show_sel: scroll the list so the chosen effect is on it; show_sel_x:
+; X = 0 the effects, 1 the ideas
 show_sel:
-        lda sel
-        cmp ltop
+        ldx #0
+show_sel_x:
+        lda sel,x
+        cmp ltop,x
         bcs :+
-        sta ltop
+        sta ltop,x
         rts
 :       sec
-        sbc ltop
+        sbc ltop,x
         cmp #LIST_ROWS
         bcc :+
-        lda sel
+        lda sel,x
         sec
         sbc #LIST_ROWS-1
-        sta ltop
+        sta ltop,x
 :       rts
 
 k_play: ldx chain
@@ -790,6 +808,7 @@ detect_system:
 draw_all:
         jsr clear_screen
         jsr draw_static
+        jsr draw_buttons
         jsr draw_effect
         jmp draw_status
 
@@ -798,6 +817,7 @@ draw_effect:
         jsr draw_list
         jsr draw_header
         jsr draw_fields
+        jsr draw_slots
         jmp draw_bytes
 
 draw_static:
@@ -823,7 +843,8 @@ draw_static:
         sta ptr+1
         jmp print_texts
 
-; draw_list: the effects from ltop, the chosen one in reverse, "*" = edited
+; draw_list: the effects (or ideas) from ltop, the chosen one in cyan,
+; "*" = edited
 draw_list:
         lda #0
         sta li
@@ -835,19 +856,22 @@ draw_list:
         jsr set_pos
         lda li
         clc
-        adc ltop
+        ldx lmode
+        adc ltop,x
         bcs @blank
         sta pc_w
-        cmp fx_count
+        cmp fx_count,x
         bcs @blank
-        ldx #COL_PAPER
-        cmp sel
+        ldy #COL_PAPER
+        cmp sel,x
         bne :+
-        ldx #COL_SEL
-:       stx pcolor
+        ldy #COL_SEL
+:       sty pcolor
         jsr print_dec3
         jsr put_space
         lda pc_w
+        ldx lmode
+        bne @idea
         jsr print_name
         lda pc_w
         jsr is_changed
@@ -855,6 +879,9 @@ draw_list:
         bcc :+
         lda #CH_STAR
 :       jsr put_char
+        jmp @n
+@idea:  jsr print_iname
+        jsr put_space
         jmp @n
 @blank: lda #LIST_W
         jsr put_spaces
@@ -867,7 +894,11 @@ draw_list:
         ldx #1                  ; the table's name, 11 characters
         lda #0
         jsr set_pos
-        ldx #0
+        lda lmode
+        beq :+
+        jsr ideas_head          ; (the ideas page: "IDEAS:KIND ")
+        jmp @nm
+:       ldx #0
 :       cpx #LIST_W-2
         beq @nm
         lda #CH_SPACE
@@ -881,24 +912,59 @@ draw_list:
 @nm:    ldx #1                  ; scrolled: an arrow at the top
         lda #LIST_W-2
         jsr set_pos
+        ldx lmode
         lda #CH_SPACE
-        ldx ltop
+        ldy ltop,x
         beq :+
         lda #CH_UP
 :       jsr put_char
         ldx #LIST_TOP+LIST_ROWS ; more below: an arrow at the bottom
         lda #LIST_W-2
         jsr set_pos
-        lda ltop
+        ldx lmode
+        lda ltop,x
         clc
         adc #LIST_ROWS
         bcs @nomore
-        cmp fx_count
+        cmp fx_count,x
         bcs @nomore
         lda #CH_DOWN
         jmp put_char
 @nomore:
         jmp put_space
+
+; print_iname: A = idea: its name
+print_iname:
+        jsr idea_addr
+        ldy #0
+:       lda (ptr3),y
+        sty pc_y
+        jsr ascii_to_font
+        jsr put_char
+        ldy pc_y
+        iny
+        cpy #8
+        bne :-
+        rts
+
+; ideas_head: "IDEAS:SHORT" (the kind M makes)
+ideas_head:
+        lda #<txt_ideas
+        ldx #>txt_ideas
+        jsr print_txt
+        lda kind
+        asl a
+        asl a
+        adc kind
+        tax
+        lda #5
+        sta br_len
+:       lda kind_names,x
+        jsr put_char
+        inx
+        dec br_len
+        bne :-
+        rts
 
 ; draw_header: "EFFECT nnn NAME     EDITED" (row 1)
 draw_header:
@@ -1046,6 +1112,7 @@ draw_voices:
         .include "fields.inc"
         .include "mouse.inc"
         .include "disk.inc"
+        .include "vary.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -1067,20 +1134,11 @@ texts:
         text  0, 2, .concat(" SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
-        text 21, 0, "SPACE PLAY RET +CHAIN CRSR +- F1 F3"
-        btext BTN_ROW2, 0, " LOAD "
-        btext BTN_ROW2, 7, " SAVE "
-        btext BTN_ROW2, 14, " EXPORT "
-        text BTN_ROW2, 23, "KEYS O R N L S X"
-        btext BTN_ROW,  0, " PLAY "
-        btext BTN_ROW,  7, " STOP "
-        btext BTN_ROW, 14, " ORIG "
-        btext BTN_ROW, 21, " REVERT "
-        btext BTN_ROW, 30, " CHAIN "
         .byte $FF
 
 def_name:      .byte "DEFAULT"
 def_name_len = * - def_name
+txt_ideas:     stext "IDEAS:"
 txt_effect:    stext "EFFECT "
 txt_added:     stext "ADDED "
 txt_edited:    stext "EDITED"
@@ -1105,18 +1163,18 @@ row_hi: .repeat 25, i
         .endrepeat
 
 ; ---------------------------------------------------------------------------
-; The font: 2 KB on a 2 KB boundary the VIC-II can see (not $1000-$1FFF,
-; where it sees the character ROM)
+; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
 
         .segment "FONT"
 font:   .incbin "chars14_mac.bin"
-        .assert (font & $07FF) = 0 && font >= $2000 && font < $4000, error, "the font must be at $2000-$3800, on a 2 KB boundary"
+        .assert font = $3800, error, "the font must be at $3800"
 
 ; ---------------------------------------------------------------------------
 
         .segment "BSS"
 
 fx_count:   .res 1              ; effects in the table
+idea_n:     .res 1              ; ideas (fx_count,x with X = lmode)
 orig_count: .res 1              ; effects in the loaded table
 fx_tab:     .res 256*12         ; the table being edited (the driver reads
                                 ; it); row 255 is the spare (SCRATCH)
@@ -1128,7 +1186,39 @@ ntsc_cnt: .res 1
 drive:    .res 1
 chain:    .res 1                ; 1: play the chain too
 sel:      .res 1                ; the chosen effect
+isel:     .res 1                ; the chosen idea (sel,x)
 ltop:     .res 1                ; first effect on the list
+itop:     .res 1                ; first idea on it (ltop,x)
+lmode:    .res 1                ; the list shows 0: effects, 1: ideas
+kind:     .res 1                ; the kind of ideas M makes
+arm:      .res 1                ; 1: STORE, 2: RECALL clicked
+rnd:      .res 2
+rx:       .res 1
+pm_n:     .res 2
+r_lo:     .res 1
+vt:       .res 2
+ibuf:     .res 12
+nbuf:     .res 8
+nk:       .res 1
+mi:       .res 1
+mj:       .res 1
+nkind:    .res 1
+nwave:    .res 1
+nph:      .res 1
+ndur:     .res 1
+ndir:     .res 1
+ngrp:     .res 1
+nlen:     .res 1
+nd:       .res 2
+ndig:     .res 1
+dv:       .res 2
+dvs:      .res 1
+br_row:   .res 1
+br_len:   .res 1
+idea_tab:   .res IDEA_MAX*12
+idea_names: .res IDEA_MAX*8
+slot_used:  .res 256            ; bits 0-3: slots A-D hold something
+slots:      .res MAX_FX*48      ; 4 slots of 12 bytes per effect
 field:    .res 1                ; the chosen field
 scratch_of: .res 1              ; the effect copied to the spare row
 pl_chain: .res 1

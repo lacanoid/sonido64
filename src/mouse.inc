@@ -256,12 +256,20 @@ mouse_click:
         jmp prompt_cancel
 :       jsr joy_cancel          ; stops hex typing
         lda mc_row
-        cmp #BTN_ROW
+        cmp #SLOT_ROW
         bne :+
-        jmp click_button
+        lda #<btn_slots
+        ldy #>btn_slots
+        jmp click_tab
+:       cmp #BTN_ROW
+        bne :+
+        jsr row22
+        jmp click_tab
 :       cmp #BTN_ROW2
         bne :+
-        jmp click_button2
+        lda #<btn_files
+        ldy #>btn_files
+        jmp click_tab
 :       lda mc_col
         cmp #LIST_W
         bcs @right
@@ -280,11 +288,18 @@ mouse_click:
 :       sec
         sbc #LIST_TOP
         clc
-        adc ltop
-        bcs @r
-        cmp fx_count
-        bcs @r
-        sta sel                 ; an effect: choose it and play it
+        ldx lmode
+        adc ltop,x
+        bcs @out
+        cmp fx_count,x
+        bcc :+
+@out:   rts
+:       cpx #0
+        beq :+
+        sta isel                ; an idea: choose it and play it
+        jsr draw_list
+        jmp idea_play
+:       sta sel                 ; an effect: choose it and play it
         jsr draw_effect
         ldx chain
         jmp play_sel
@@ -338,51 +353,149 @@ mouse_click:
         sta drag_dist+1
 @r:     rts
 
-; click_button: the button row
-click_button:
-        ldx #0
-@f:     lda mc_col
-        cmp btn_from,x
-        bcc @n
-        cmp btn_to,x
-        bcs @n
-        txa
-        asl a
-        tax
-        lda btn_act+1,x
-        pha
-        lda btn_act,x
-        pha
-        rts
-@n:     inx
-        cpx #NBTN
-        bne @f
-        rts
-
-; click_button2: the second row: load, save, export
-click_button2:
+; click_tab: A/Y -> a button table (below); the button under the pointer
+click_tab:
+        sta ptr3
+        sty ptr3+1
+@e:     ldy #0
+        lda (ptr3),y
+        cmp #$FF
+        beq @r
         lda mc_col
-        ldx #1
-        cmp #6
-        bcc @go
-        cmp #7
-        bcc @r
-        inx
-        cmp #13
-        bcc @go
-        cmp #14
-        bcc @r
-        inx
-        cmp #22
-        bcs @r
-@go:    txa
-        jmp prompt_start
+        cmp (ptr3),y
+        bcc @n
+        sbc (ptr3),y            ; carry set: the column within the button
+        iny
+        cmp (ptr3),y
+        bcs @n
+        ldy #3
+        lda (ptr3),y
+        pha
+        dey
+        lda (ptr3),y
+        pha
 @r:     rts
+@n:     ldy #1                  ; the next: 4 + the text's length
+        lda (ptr3),y
+        clc
+        adc #4
+        adc ptr3
+        sta ptr3
+        bcc @e
+        inc ptr3+1
+        bne @e
 
-btn_from: .byte 0, 7, 14, 21, 30
-btn_to:   .byte 6, 13, 20, 29, 37
-NBTN = 5
-btn_act:  .word k_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
+; draw_brow: X = row, A/Y -> a button table: the row's buttons, grey
+draw_brow:
+        sta ptr3
+        sty ptr3+1
+        stx br_row
+        lda #0
+        jsr set_pos
+        lda #40
+        jsr put_spaces
+@e:     ldy #0
+        lda (ptr3),y
+        cmp #$FF
+        beq @d
+        ldx br_row
+        jsr set_pos
+        ldy #1
+        lda (ptr3),y
+        sta br_len
+        lda ptr3
+        clc
+        adc #4
+        sta ptr3
+        bcc :+
+        inc ptr3+1
+:       lda #COL_BTN
+        sta pcolor
+:       ldy #0
+        lda (ptr3),y
+        jsr put_char
+        inc ptr3
+        bne :+
+        inc ptr3+1
+:       dec br_len
+        bne :--
+        beq @e
+@d:     lda #COL_PAPER
+        sta pcolor
+        rts
+
+IDEAS_COL = 23
+
+; draw_buttons: rows 21-23; on the ideas page, the idea buttons and
+; IDEAS in cyan
+draw_buttons:
+        ldx #SLOT_ROW
+        lda #<btn_slots
+        ldy #>btn_slots
+        jsr draw_brow
+        ldx #BTN_ROW
+        jsr row22
+        jsr draw_brow
+        ldx #BTN_ROW2
+        lda #<btn_files
+        ldy #>btn_files
+        jsr draw_brow
+        lda lmode
+        beq :+
+        ldx #6
+        lda #COL_SEL
+@c:     sta COLRAM+BTN_ROW2*40+IDEAS_COL,x
+        dex
+        bpl @c
+:       jmp draw_slots
+
+; row22: A/Y -> the table of row 22 (effects or ideas)
+row22:  lda lmode
+        bne :+
+        lda #<btn_fx
+        ldy #>btn_fx
+        rts
+:       lda #<btn_ideas
+        ldy #>btn_ideas
+        rts
+
+.macro button col, str, act
+        .byte col, .strlen(str)
+        .word act-1
+        fcode str
+.endmacro
+
+        .segment "RODATA"
+btn_slots:
+        button  0, " VARY ", k_vary
+        button SLOT_STORE_COL, " STORE ", arm_store
+        button SLOT_RECALL_COL, " RECALL ", arm_recall
+        button SLOT_A_COL, " A ", slot_a
+        button SLOT_A_COL+4, " B ", slot_b
+        button SLOT_A_COL+8, " C ", slot_c
+        button SLOT_A_COL+12, " D ", slot_d
+        .byte $FF
+btn_fx: button  0, " PLAY ", k_play
+        button  7, " STOP ", stop_all
+        button 14, " ORIG ", play_orig
+        button 21, " REVERT ", k_revert
+        button 30, " CHAIN ", k_chain
+        .byte $FF
+btn_ideas:
+        button  0, " PLAY ", idea_play
+        button  7, " USE ", idea_use
+        button 13, " ADD ", idea_add
+        button 19, " DEL ", idea_del
+        button 25, " MORE ", idea_more
+        button 32, " KIND ", idea_kind
+        .byte $FF
+btn_files:
+        button  0, " LOAD ", k_load
+        button  7, " SAVE ", k_save
+        button 14, " EXPORT ", k_export
+        button IDEAS_COL, " IDEAS ", k_ideas
+        .byte $FF
+        .segment "CODE"
 
 ; start_scroll: A = $FF up, 1 down; repeats while the button is held
 start_scroll:
@@ -390,19 +503,20 @@ start_scroll:
         lda #16
         sta scroll_rep
 do_scroll:
+        ldx lmode
         lda scroll_dir
         bmi @up
-        lda ltop
+        lda ltop,x
         clc
         adc #LIST_ROWS
         bcs @r
-        cmp fx_count
+        cmp fx_count,x
         bcs @r
-        inc ltop
+        inc ltop,x
         jmp draw_list
-@up:    lda ltop
+@up:    lda ltop,x
         beq @r
-        dec ltop
+        dec ltop,x
         jmp draw_list
 @r:     rts
 

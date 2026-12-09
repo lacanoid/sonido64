@@ -364,7 +364,12 @@ install:
         lda cnt
         cmp cnt2
         jcc @no
-@ok:    lda nfx
+@ok:    ldx #0                  ; new effects: no slots
+        txa
+:       sta slot_used,x
+        inx
+        bne :-
+        lda nfx
         sta fx_count
         sta orig_count
         lda #<(filebuf+7)       ; rows: to the table and the loaded copy
