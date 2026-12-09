@@ -121,6 +121,31 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         d = mem(int(arg, 16), 63)
         for r in range(21):
             print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
+    elif op == 'png':
+        # the text screen as a PNG (2x): screen $0400, colour RAM, the font
+        # the VIC-II reads ($D018 in bank 0), background $D021
+        import zlib
+        pal = [0x000000, 0xFFFFFF, 0x880000, 0xAAFFEE, 0xCC44CC, 0x00CC55,
+               0x0000AA, 0xEEEE77, 0xDD8855, 0x664400, 0xFF7777, 0x333333,
+               0x777777, 0xAAFF66, 0x0088FF, 0xBBBBBB]
+        sc, co = mem(0x0400, 1000), mem(0xD800, 1000)
+        font = mem((mem(0xD018, 1)[0] & 0x0E) << 10, 2048)
+        bg = pal[mem(0xD021, 1)[0] & 15]
+        rows = []
+        for y in range(200):
+            line = bytearray()
+            for x in range(320):
+                i = (y // 8) * 40 + x // 8
+                bit = font[sc[i] * 8 + y % 8] & (0x80 >> (x % 8))
+                c = pal[co[i] & 15] if bit else bg
+                line += bytes([c >> 16, (c >> 8) & 255, c & 255]) * 2
+            rows += [line, line]
+        raw = b''.join(b'\0' + bytes(r) for r in rows)
+        def chunk(t, d):
+            return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+        with open(arg, 'wb') as f:
+            f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 640, 400, 8, 2, 0, 0, 0))
+                    + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
     else:
         sys.exit('unknown step ' + step)
 cmd(0xBB)     # quit

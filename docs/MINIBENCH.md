@@ -27,6 +27,8 @@ On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder dr
 
 The bottom line shows the blocks free and the number of files, the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
 
+Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
+
 ## Settings
 
 In [mb/config.inc](../mb/config.inc); change and rebuild:
@@ -37,15 +39,9 @@ In [mb/config.inc](../mb/config.inc); change and rebuild:
 
 ## How a program is run and how Minibench comes back
 
-At start Minibench copies a small launcher (`mb/launcher.inc`, 200 bytes) to $0334-$03FB: 8 unused bytes before the tape buffer and the whole tape buffer ($033C). To run a file it gives the machine back as it found it (IRQ, VIC-II registers, colours), fills in the file's name and drive, and jumps there. The launcher:
+In short: Minibench leaves a 200-byte launcher at $0334-$03FB and points BASIC's READY vector ($0300) at it, then loads and RUNs the file from the directory the drive is in. When the program ends through BASIC, the launcher loads Minibench again (`//:MB64`, then `MB64`), which shows the list as it was. Holding RUN/STOP while the program ends stays in BASIC.
 
-1. hooks BASIC's error/READY vector ($0300);
-2. loads the file to the start of BASIC (like `LOAD"NAME",8`: a program saved for another address is moved to $0801);
-3. RUNs it (as run64's loader: LINKPRG, RUNC, STXTPT, NEWSTT).
-
-When the program ends, BASIC goes to READY (or an error, or RUN/STOP + RESTORE) through $0300. The launcher then takes its hook out and keeps how it ended. It waits until no key is held (at most about a second) and empties the keyboard buffer, so the keys that ended the program (C= + Q in Sonido64) are not typed into anything; then it loads `MB_FILE` again from the drive Minibench came from. Minibench reads what the launcher kept (the drive, the file, the list's position, the error) and shows the list as it was. Holding RUN/STOP while the program ends stays in BASIC instead.
-
-So a program returns nicely when it ends through BASIC (an `RTS` from its `SYS`, `END`, the end of a BASIC program) and leaves $0334-$03FB and $0300 alone. Sonido64 does since V0.20. If the disk in Minibench's drive was changed, `MB64` is not found and the machine stays in BASIC.
+The details, and what a program has to do (and leave alone) to come back, are in [RUNNING.md](RUNNING.md).
 
 ## Shared with Sonido64
 

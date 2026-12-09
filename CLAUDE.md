@@ -19,7 +19,7 @@ reference/joust64/        the driver as it is in JOUST64 (do not edit; copy)
 reference/web-editor/     the web version: open sound_editor.html in a browser
 src/                      Sonido64, the C64 program
 common/                   shared with Minibench: theme.inc (colours), font, text, ports
-mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md)
+mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 ```
 
 ## Tools and conventions (proposed; confirm with the user)

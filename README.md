@@ -9,7 +9,7 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 - The built-in effects, the table Sonido64 starts with: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
-- Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md)
+- Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
 
 ## Download
 
@@ -107,6 +107,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, Minibench V0.05: an icon left of each name (folder, program, disk image or partition, document), the names one column right. New: [docs/RUNNING.md](docs/RUNNING.md), how a shell runs programs and gets the machine back, and what a program must keep. (Programs already run in the directory browsed to: the drive keeps it; checked with a BASIC program reading a file beside it.) `tools/vicetest.py`: a `png FILE` step draws the text screen.
 - 2026-12-09, Minibench V0.04: directories (sd2iec, CMD): RETURN, fire or a double click on a DIR entry or a disk image goes into it (`CD:NAME`); P, DEL, ← or the PARENT button back up (`CD←`). HOME and SHIFT + CLR/HOME go to the first file. Both scroll arrows show while the list is longer than the screen (the top one was missing). A program's end reloads `//:MB64` (from the root), then `MB64`. The launcher is at $0334-$03FB (8 more bytes).
 - 2026-12-09, Minibench V0.03: up, page up and the joystick's up work (a sign test read the wrong flags); F3 / F5 page up / down.
 - 2026-12-09: documentation: fewer mentions of JOUST64 (the driver's origin stays); Minibench's disk no longer has the example table (it showed as a program and ended in a BASIC error).

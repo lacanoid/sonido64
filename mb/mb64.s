@@ -39,6 +39,10 @@ CINV    = $0314
 SCREEN  = $0400
 COLRAM  = $D800
 SPR_DATA = $3700                ; the pointer: block $DC
+CH_FOLDER = $0D                 ; icons: in the font
+CH_PROG  = $0E                  ; (a window)
+CH_DOC   = $E0                  ; drawn by Minibench (FONT segment)
+CH_DISK  = $E1
 FONT_AT = $3800                 ; (mb64.cfg: FONTRUN)
 VIC_CTRL1 = $D011
 VIC_RASTER = $D012
@@ -397,8 +401,10 @@ k_run:  lda nfiles
 ; more characters (.D64, .D71, .D81, .DNP)
 is_image:
         lda sel
+; is_img: the same for file A
+is_img: sta ii
         jsr name_addr
-        ldx sel
+        ldx ii
         ldy f_len,x
         cpy #5
         bcc @no
@@ -415,6 +421,33 @@ is_image:
         sec
         rts
 @no:    clc
+        rts
+
+; file_icon: A = file: A = its icon (a folder, a program, a disk image,
+; a document)
+file_icon:
+        tax
+        lda f_type,x
+        cmp #'D'
+        bne @prg
+        lda f_type1,x
+        cmp #'I'
+        bne @doc
+        lda #CH_FOLDER
+        rts
+@prg:   cmp #'P'
+        bne @cbm
+        txa
+        jsr is_img
+        lda #CH_DISK
+        bcs :+
+        lda #CH_PROG
+:       rts
+@cbm:   cmp #'C'                ; CBM: a partition (1581, CMD)
+        bne @doc
+        lda #CH_DISK
+        rts
+@doc:   lda #CH_DOC
         rts
 
 ; k_cd: into the chosen directory or disk image
@@ -856,6 +889,9 @@ draw_list:
         ldx #3
         jsr print_u16w
         jsr put_space
+        lda fi
+        jsr file_icon
+        jsr put_char
         jsr put_space
         lda fi
         jsr name_addr
@@ -894,7 +930,7 @@ draw_list:
         .byte $2C
 :       lda #CH_SPACE
         jsr put_char
-        lda #39-28
+        lda #39-29
         jsr put_spaces
         jmp @arrow
 @blank: lda #39
@@ -1342,7 +1378,10 @@ sys_regs: .byte $11, $15, $18, $1A, $20, $21
 
         .segment "FONT"
         .incbin "chars14_mac.bin", 0, $E0*8
-        .res 4*8, $FF           ; ($E0-$E3: Sonido64's waveforms)
+        ; ($E0-$E3: Sonido64's waveforms) the icons: a document, a disk
+        .byte $FF, $87, $B7, $B1, $BD, $BD, $81, $FF
+        .byte $FF, $83, $99, $81, $BD, $BD, $81, $FF
+        .res 2*8, $FF
         .incbin "chars14_mac.bin", $E4*8
 
         .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
@@ -1383,6 +1422,7 @@ d_i:      .res 1
 d_line:   .res 1
 d_ok:     .res 1
 d_buf:    .res 40
+ii:       .res 1
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2
