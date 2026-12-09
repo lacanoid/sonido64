@@ -1,0 +1,7 @@
+build/
+*.o
+*.lbl
+*.map
+*.d64
+!data/*.d64
+.DS_Store

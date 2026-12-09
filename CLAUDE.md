@@ -1,0 +1,44 @@
+# CLAUDE.md: working on Sonido64
+
+Sonido64 is a SID sound effect editor that runs on the Commodore 64. Read `docs/SPEC.md` first: it holds the effect format, the driver's behaviour and every feature the editor needs.
+
+## The one rule
+
+Effects must sound exactly as they do in a game that uses the JOUST64 driver. So:
+
+- Use the driver from `reference/joust64/sound.s` without changing what it does: same 12-byte rows, same per-frame steps, same NTSC pitch scaling, same AD/SR zeroing after 12 idle frames.
+- Copy it into `src/` and give it what it needs from outside (listed in SPEC.md, section 2) in a separate file, rather than editing its logic. Changes for the editor (a table address that can be set, more effects) are fine when they keep the behaviour.
+- Call `snd_frame` 50 times a second: from the raster IRQ every frame on PAL, and on NTSC (60 Hz) skip every sixth call, as JOUST64 does.
+
+## Repository
+
+```
+docs/SPEC.md              what to build
+data/joust64_fx.s         the first table: 23 JOUST64 effects with names
+reference/joust64/        the driver as it is in JOUST64 (do not edit; copy)
+reference/web-editor/     the web version: open sound_editor.html in a browser
+src/                      the C64 program (to be written)
+```
+
+## Tools and conventions (proposed; confirm with the user)
+
+- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds `build/sonido64.prg`, `make d64` a disk image with the program and the JOUST64 table file.
+- Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware.
+- The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
+- Text: upper case and graphics character set, screen codes from the assembler (no character literals needed).
+- Disk: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command; after a failed load too, so the drive LED stops flashing.
+- Mouse: 1351 in port 1, proportional mode (SID POT registers); it must not break joystick use in port 1 when no mouse is there.
+
+## How the user works
+
+- The user names features and checks every build on a real C64 or an emulator. Give a built PRG and D64 each time, with a version number shown on screen that goes up with every build.
+- Ask before big changes of direction; small choices, make and mention.
+- Keep a short changelog in README.md.
+
+## First steps
+
+1. Set up the build (Makefile, linker config, BASIC stub) and an empty program that shows a title line.
+2. Bring in the driver and the JOUST64 table; a key plays effect 0-22 so the sound can be compared with the game.
+3. The screen layout and keyboard editing (SPEC.md, section 4), then joystick, then mouse.
+4. Load/save and the SEQ export.
+5. Variations: revert, random variation, A/B slots, ideas with Add and Delete.

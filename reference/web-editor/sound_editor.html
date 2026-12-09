@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOUST64 sound editor</title>
+<style>
+  :root { --bg:#14161c; --panel:#1d2029; --line:#2c3040; --text:#e6e6ea; --dim:#9097a8; --acc:#f2c14e; --acc2:#7fb3ff; --bad:#ff7a6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:12px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.5px; }
+  header h1 span { color:var(--acc); }
+  header .hint { color:var(--dim); font-size:12.5px; }
+  main { display:grid; grid-template-columns:220px 1fr 330px; gap:0; min-height:calc(100vh - 54px); }
+  @media (max-width:1100px) { main { grid-template-columns:200px 1fr; } #right { grid-column:1 / -1; } }
+  #list { border-right:1px solid var(--line); overflow:auto; padding:8px 0; }
+  #list button { display:flex; justify-content:space-between; width:100%; text-align:left; background:none; border:0; color:var(--text); padding:6px 14px; cursor:pointer; font:inherit; }
+  #list button:hover { background:#252a36; }
+  #list button.sel { background:#2e3445; color:var(--acc); }
+  #list button .id { color:var(--dim); font-variant-numeric:tabular-nums; }
+  #list button.changed .nm::after { content:" •"; color:var(--acc); }
+  #center { padding:16px 20px; overflow:auto; }
+  #right { border-left:1px solid var(--line); padding:16px; overflow:auto; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  h3 { font-size:13px; margin:18px 0 8px; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; }
+  .row { display:grid; grid-template-columns:130px 1fr 92px 120px; align-items:center; gap:10px; margin:7px 0; }
+  .row label { color:var(--dim); }
+  .row input[type=range] { width:100%; accent-color:var(--acc); }
+  .row input[type=number], .row select, input.hex { width:100%; background:#10121a; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:4px 6px; font:inherit; font-variant-numeric:tabular-nums; }
+  .row .info { color:var(--dim); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .waves { display:flex; gap:12px; }
+  .waves label { color:var(--text); display:flex; gap:4px; align-items:center; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  button.b { background:#2a3040; color:var(--text); border:1px solid #3a4258; border-radius:6px; padding:7px 12px; cursor:pointer; font:inherit; }
+  button.b:hover { background:#343c51; }
+  button.b.pri { background:var(--acc); color:#1b1b1b; border-color:var(--acc); font-weight:600; }
+  button.b.sm { padding:4px 9px; font-size:12.5px; }
+  canvas { width:100%; height:150px; background:#0d0f15; border:1px solid var(--line); border-radius:6px; display:block; }
+  .slots { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .slot { background:#10121a; border:1px solid var(--line); border-radius:6px; padding:6px; font-size:12px; }
+  .slot.cur { border-color:var(--acc); }
+  .slot .t { color:var(--dim); margin-bottom:4px; }
+  .slot .bb { display:flex; gap:4px; }
+  .preset { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); gap:8px; }
+  .preset .d { color:var(--dim); font-size:12.5px; }
+  textarea { width:100%; height:190px; background:#0d0f15; color:#cfe3ff; border:1px solid var(--line); border-radius:6px; font:12px/1.35 ui-monospace, Menlo, Consolas, monospace; padding:8px; }
+  .small { font-size:12.5px; color:var(--dim); }
+  .ok { color:#8fd18f; } .err { color:var(--bad); }
+  kbd { background:#2a3040; border:1px solid #3a4258; border-radius:4px; padding:0 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>JOUST<span>64</span> sound editor</h1>
+  <div class="hint">Every effect is one 12-byte <code>fx_tab</code> line in <code>src/sound.s</code>. It plays through a SID model of the game's sound driver (PAL, 50 frames a second). <kbd>Space</kbd> plays.</div>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section id="center">
+    <h2 id="title">-</h2>
+    <div class="btns">
+      <button class="b pri" id="play">▶ Play</button>
+      <button class="b" id="playorig">▶ Original</button>
+      <button class="b" id="revert">Revert to original</button>
+      <button class="b" id="vary">Random variation</button>
+      <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chain" checked> follow the chain (next effect)</label>
+    </div>
+    <canvas id="scope" width="1200" height="300"></canvas>
+    <div class="small" id="len" style="margin-top:4px"></div>
+
+    <h3>Sound</h3>
+    <div class="row"><label>Voice</label>
+      <select id="f_voice"><option value="0">voice 1</option><option value="1">voice 2</option><option value="2">voice 3</option></select>
+      <span></span><span class="info">effects on one voice cut each other off</span></div>
+    <div class="row"><label>Waveform</label>
+      <div class="waves">
+        <label><input type="checkbox" id="w_tri">triangle</label>
+        <label><input type="checkbox" id="w_saw">saw</label>
+        <label><input type="checkbox" id="w_pul">pulse</label>
+        <label><input type="checkbox" id="w_noi">noise</label>
+      </div><span></span><span class="info" id="i_wave"></span></div>
+    <div class="row"><label>Start pitch</label><input type="range" id="r_pitch" min="0" max="65535"><input class="hex" id="h_pitch"><span class="info" id="i_pitch"></span></div>
+    <div class="row"><label>Slide per frame</label><input type="range" id="r_slide" min="-8192" max="8192"><input class="hex" id="h_slide"><span class="info" id="i_slide"></span></div>
+    <div class="row"><label>Length (frames)</label><input type="range" id="r_dur" min="1" max="255"><input type="number" id="n_dur" min="1" max="255"><span class="info" id="i_dur"></span></div>
+    <div class="row"><label>Pulse width</label><input type="range" id="r_pw" min="0" max="15"><input type="number" id="n_pw" min="0" max="15"><span class="info" id="i_pw"></span></div>
+
+    <h3>Envelope</h3>
+    <div class="row"><label>Attack</label><input type="range" id="r_a" min="0" max="15"><input type="number" id="n_a" min="0" max="15"><span class="info" id="i_a"></span></div>
+    <div class="row"><label>Decay</label><input type="range" id="r_d" min="0" max="15"><input type="number" id="n_d" min="0" max="15"><span class="info" id="i_d"></span></div>
+    <div class="row"><label>Sustain</label><input type="range" id="r_s" min="0" max="15"><input type="number" id="n_s" min="0" max="15"><span class="info" id="i_s"></span></div>
+    <div class="row"><label>Release</label><input type="range" id="r_r" min="0" max="15"><input type="number" id="n_r" min="0" max="15"><span class="info" id="i_r"></span></div>
+
+    <h3>Loop and chain</h3>
+    <div class="row"><label>Loop (frames)</label><input type="range" id="r_loop" min="0" max="127"><input type="number" id="n_loop" min="0" max="127"><span class="info"><label style="color:var(--text)"><input type="checkbox" id="c_regate"> re-gate</label></span></div>
+    <div class="row"><label>Next effect</label><select id="f_next"></select><span></span><span class="info">starts when this one ends</span></div>
+  </section>
+  <aside id="right">
+    <h3 style="margin-top:0">A/B slots for this effect</h3>
+    <div class="slots" id="slots"></div>
+    <div class="small" style="margin-top:6px">Store keeps the current settings in a slot; Load brings them back. Slots are remembered in this browser.</div>
+
+    <h3>Ideas</h3>
+    <div id="presets"></div>
+    <div class="btns">
+      <select id="ideakind" style="background:#10121a;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px">
+        <option value="any">any kind</option><option value="short">short (pops, clicks)</option>
+        <option value="tone">tones (blips, zaps)</option><option value="noise">noise (thumps, crashes)</option>
+        <option value="near">near the current settings</option>
+      </select>
+      <button class="b sm" id="moreideas">+ More ideas</button>
+      <button class="b sm" id="clearideas">Clear added</button>
+    </div>
+
+    <h3>Send back</h3>
+    <div class="btns" style="margin-top:0">
+      <button class="b sm" id="copyjson">Copy changes (JSON)</button>
+      <button class="b sm" id="copyasm">Copy fx_tab lines</button>
+      <button class="b sm" id="import">Import from box</button>
+    </div>
+    <textarea id="out" spellcheck="false"></textarea>
+    <div class="small" id="msg">Copy the changes and paste them into the chat. You can also paste <code>.byte</code> lines or JSON into the box and import them.</div>
+  </aside>
+</main>
+<script>
+"use strict";
+// ---- the game's table (src/sound.s fx_tab), filled in by tools/make_sound_editor.py
+const ORIG = [[0, 128, 128, 8, 0, 0, 7, 112, 240, 0, 0, 255], [1, 64, 61, 51, 128, 255, 45, 0, 241, 8, 3, 255], [1, 32, 0, 16, 0, 8, 3, 0, 241, 0, 0, 255], [2, 128, 128, 12, 240, 255, 35, 0, 244, 0, 0, 255], [2, 32, 162, 18, 96, 2, 12, 0, 242, 0, 0, 255], [2, 128, 220, 64, 125, 248, 12, 16, 245, 0, 0, 255], [1, 16, 50, 2, 155, 13, 27, 0, 194, 8, 9, 255], [2, 128, 0, 24, 0, 0, 54, 7, 0, 0, 134, 255], [1, 64, 64, 14, 128, 254, 75, 0, 132, 8, 4, 255], [2, 128, 128, 12, 240, 255, 12, 0, 240, 0, 0, 10], [2, 128, 128, 12, 240, 255, 6, 0, 240, 0, 0, 11], [2, 128, 128, 12, 240, 255, 6, 0, 240, 0, 0, 3], [1, 16, 80, 7, 0, 0, 80, 0, 148, 0, 208, 255], [2, 64, 54, 70, 37, 255, 25, 9, 0, 6, 10, 255], [0, 128, 128, 8, 0, 0, 1, 0, 162, 0, 0, 255], [0, 128, 128, 7, 0, 0, 1, 0, 161, 0, 0, 255], [1, 128, 128, 8, 0, 0, 12, 0, 194, 0, 0, 255], [1, 64, 251, 10, 0, 0, 18, 0, 242, 4, 132, 255], [2, 64, 245, 23, 173, 255, 25, 0, 244, 8, 0, 20], [2, 64, 79, 13, 120, 7, 62, 10, 0, 8, 8, 255], [2, 64, 198, 19, 152, 255, 20, 0, 244, 8, 0, 255], [0, 128, 96, 6, 0, 0, 7, 112, 240, 0, 0, 255], [2, 128, 0, 24, 0, 253, 4, 0, 242, 0, 0, 255]];
+let NAMES = ["FLAP", "SKID", "BUMP", "KILL", "EGG", "DIE", "SPAWN", "HATCH", "ESPAWN", "DIE 2", "DIE 3", "DIE 4", "HUM", "CLANG", "STEP1", "STEP2", "KNIGHT", "TROLL", "SCREECH", "XLIFE", "SCREECH2", "FLAP2", "POP"];
+let fx = ORIG.map(r => r.slice());
+
+const CLK = 985248, FPS = 50, SR = 44100, OS = 2;           // PAL
+const ATT_MS = [2,8,16,24,38,56,68,80,100,250,500,800,1000,3000,5000,8000];
+const RATE = [9,32,63,95,149,220,267,313,392,977,1954,3126,3907,11720,19532,31251];
+const hz = v => v * CLK / 16777216;
+const hex4 = v => '$' + (v & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+const hex2 = v => '$' + (v & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+const s16 = v => (v & 0x8000) ? v - 65536 : v;
+
+// ---- SID voice: oscillator, 4 waveforms (combined = AND), ADSR with the
+//      real rate periods and exponential decay/release
+class Voice {
+  constructor() { this.acc = 0; this.lfsr = 0x7FFFF8; this.freq = 0; this.pw = 0; this.ctrl = 0;
+    this.ad = 0; this.sr = 0; this.env = 0; this.state = 2; this.rc = 0; this.ec = 0; this.gate = 0; }
+  write(reg, v) {
+    if (reg === 0) this.freq = (this.freq & 0xFF00) | v;
+    else if (reg === 1) this.freq = (this.freq & 0xFF) | (v << 8);
+    else if (reg === 2) this.pw = (this.pw & 0xF00) | v;
+    else if (reg === 3) this.pw = (this.pw & 0xFF) | ((v & 15) << 8);
+    else if (reg === 4) { const g = v & 1;
+      if (g && !this.gate) { this.state = 0; } else if (!g && this.gate) { this.state = 2; }
+      this.gate = g; this.ctrl = v; }
+    else if (reg === 5) this.ad = v; else if (reg === 6) this.sr = v;
+  }
+  period() { return RATE[this.state === 0 ? this.ad >> 4 : this.state === 1 ? this.ad & 15 : this.sr & 15]; }
+  expPeriod() { const e = this.env; return e >= 94 ? 1 : e >= 55 ? 2 : e >= 27 ? 4 : e >= 15 ? 8 : e >= 7 ? 16 : 30; }
+  clockEnv(cyc) {
+    this.rc += cyc;
+    let p = this.period();
+    while (this.rc >= p) {
+      this.rc -= p;
+      if (this.state === 0) { this.env++; if (this.env >= 255) { this.env = 255; this.state = 1; } }
+      else {
+        if (++this.ec < this.expPeriod()) continue;
+        this.ec = 0;
+        if (this.state === 1) { if (this.env > (this.sr >> 4) * 17) this.env--; }
+        else if (this.env > 0) this.env--;
+      }
+      p = this.period();
+    }
+  }
+  sample(cyc) {
+    const old = this.acc, add = this.freq * cyc;
+    const nu = old + add;
+    if (this.ctrl & 0x80) {          // noise: LFSR clocked by bit 19 rising
+      const H = 524288, P = 1048576;
+      let n = Math.floor((nu - H) / P) - Math.floor((old - H) / P);
+      if (n > 64) n = 64;
+      while (n-- > 0) { const b = ((this.lfsr >> 22) ^ (this.lfsr >> 17)) & 1; this.lfsr = ((this.lfsr << 1) | b) & 0x7FFFFF; }
+    }
+    this.acc = nu % 16777216;
+    this.clockEnv(cyc);
+    const a = Math.floor(this.acc);
+    let w = 0xFFF, any = false;
+    if (this.ctrl & 0x10) { let t = (a & 0x800000) ? (a ^ 0xFFFFFF) : a; w &= (t >> 11) & 0xFFE; any = true; }
+    if (this.ctrl & 0x20) { w &= a >> 12; any = true; }
+    if (this.ctrl & 0x40) { w &= ((a >> 12) >= this.pw) ? 0xFFF : 0; any = true; }
+    if (this.ctrl & 0x80) { const l = this.lfsr;
+      const n = ((l >> 22 & 1) << 11) | ((l >> 20 & 1) << 10) | ((l >> 16 & 1) << 9) | ((l >> 13 & 1) << 8) |
+                ((l >> 11 & 1) << 7) | ((l >> 7 & 1) << 6) | ((l >> 4 & 1) << 5) | ((l >> 2 & 1) << 4);
+      w &= n; any = true; }
+    if (!any) w = 0x800;
+    return (w - 0x800) / 2048 * (this.env / 255);
+  }
+}
+
+// ---- the driver (snd_frame / sfx_load in src/sound.s), one call per frame
+function render(table, id, follow) {
+  const V = [new Voice(), new Voice(), new Voice()];
+  const sv = [0,1,2].map(() => ({ id:0, wave:0, f:0, s:0, dur:0, ad:0, sr:0, pw:0, loop:0, lcnt:0, next:255, idle:0, start:0 }));
+  function load(n) {
+    const t = table[n], x = t[0], v = sv[x];
+    v.id = n; v.wave = t[1]; v.f = t[2] | t[3] << 8; v.s = t[4] | t[5] << 8; v.dur = t[6];
+    v.ad = t[7]; v.sr = t[8]; v.pw = t[9]; v.loop = t[10]; v.lcnt = t[10] & 0x7F;
+    v.next = follow ? t[11] : 255; v.idle = 0; v.start = 1;
+  }
+  load(id);
+  const out = [], spf = SR / FPS, cyc = CLK / (SR * OS);
+  let frames = 0, quiet = 0;
+  while (frames < 50 * 12) {
+    for (let x = 2; x >= 0; x--) {
+      const v = sv[x], w = V[x];
+      if (v.start) {
+        v.start = 0;
+        w.write(4, v.wave); w.write(5, v.ad); w.write(6, v.sr);
+        w.write(0, v.f & 255); w.write(1, v.f >> 8); w.write(2, 0); w.write(3, v.pw);
+        w.write(4, v.wave | 1);
+      } else if (v.dur === 0) {
+        if (v.idle && --v.idle === 0) { w.write(5, 0); w.write(6, 0); }
+      } else if (--v.dur === 0) {
+        w.write(4, v.wave); v.idle = 12;
+        if (v.next !== 255) load(v.next);
+      } else {
+        v.f = (v.f + v.s) & 0xFFFF;
+        w.write(0, v.f & 255); w.write(1, v.f >> 8);
+        if (v.loop && --v.lcnt === 0) {
+          v.lcnt = v.loop & 0x7F;
+          const t = table[v.id]; v.f = t[2] | t[3] << 8;
+          w.write(0, v.f & 255); w.write(1, v.f >> 8);
+          if (v.loop & 0x80) { w.write(4, v.wave); w.write(4, v.wave | 1); }
+        }
+      }
+    }
+    for (let i = 0; i < spf; i++) {
+      let m = 0;
+      for (let o = 0; o < OS; o++) m += V[0].sample(cyc) + V[1].sample(cyc) + V[2].sample(cyc);
+      out.push(m / OS / 3 * 0.9);
+    }
+    frames++;
+    const busy = sv.some(v => v.dur || v.start) || V.some(w => w.env > 0);
+    quiet = busy ? 0 : quiet + 1;
+    if (quiet > 3) break;
+  }
+  return new Float32Array(out);
+}
+
+// ---- audio
+let ctx = null, src = null;
+function play(table, id) {
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (ctx.state === 'suspended') ctx.resume();
+  const data = render(table, id, $('chain').checked);
+  if (src) try { src.stop(); } catch (e) {}
+  const buf = ctx.createBuffer(1, data.length, SR);
+  buf.copyToChannel ? buf.copyToChannel(data, 0) : buf.getChannelData(0).set(data);
+  src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+  draw(data);
+}
+function draw(data) {
+  const c = $('scope'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.fillStyle = '#0d0f15'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#262b3a'; g.lineWidth = 1;
+  const secs = data.length / SR, step = secs > 2 ? 0.5 : secs > 0.5 ? 0.1 : 0.02;
+  g.fillStyle = '#5b6378'; g.font = '20px system-ui';
+  for (let t = 0; t <= secs; t += step) { const x = t / secs * W; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    g.fillText((Math.round(t * 1000)) + ' ms', x + 4, H - 8); }
+  g.strokeStyle = '#f2c14e'; g.beginPath();
+  const n = data.length, per = Math.max(1, n / W);
+  for (let x = 0; x < W; x++) { let lo = 1, hi = -1; const a = Math.floor(x * per), b = Math.min(n, Math.floor((x + 1) * per) + 1);
+    for (let i = a; i < b; i++) { const v = data[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (a >= n) break;
+    g.moveTo(x + .5, H / 2 - hi * H * .48); g.lineTo(x + .5, H / 2 - lo * H * .48); }
+  g.stroke();
+  $('len').textContent = 'heard for about ' + Math.round(n / SR * 1000) + ' ms (until silent)';
+}
+
+// ---- UI
+const $ = id => document.getElementById(id);
+let cur = 0;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let slots = store.get('j64snd_slots', {});
+const saved = store.get('j64snd_fx', null);
+const savedNames = store.get('j64snd_names', null);
+if (saved && saved.length >= ORIG.length) { fx = saved;
+  if (savedNames && savedNames.length === saved.length) NAMES = savedNames;
+  else fx = fx.slice(0, ORIG.length); }
+const isChanged = i => !ORIG[i] || fx[i].join() !== ORIG[i].join();
+
+function list() {
+  const L = $('list'); L.innerHTML = '';
+  NAMES.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = (i === cur ? 'sel ' : '') + (isChanged(i) ? 'changed' : '');
+    b.innerHTML = '<span class="nm">' + n + '</span><span class="id">' + i + '</span>';
+    b.onclick = () => { cur = i; show(); };
+    L.appendChild(b);
+  });
+  const nx = $('f_next'); nx.innerHTML = '<option value="255">none</option>' +
+    NAMES.map((n, i) => '<option value="' + i + '">' + i + ' ' + n + '</option>').join('');
+}
+function ms(v) { return v >= 1000 ? (v / 1000) + ' s' : v + ' ms'; }
+function show() {
+  list();
+  const t = fx[cur];
+  $('title').textContent = cur + '  ' + NAMES[cur];
+  $('f_voice').value = t[0];
+  $('w_tri').checked = !!(t[1] & 0x10); $('w_saw').checked = !!(t[1] & 0x20);
+  $('w_pul').checked = !!(t[1] & 0x40); $('w_noi').checked = !!(t[1] & 0x80);
+  const p = t[2] | t[3] << 8, s = s16(t[4] | t[5] << 8);
+  $('r_pitch').value = p; $('h_pitch').value = hex4(p);
+  $('r_slide').value = Math.max(-8192, Math.min(8192, s)); $('h_slide').value = (s < 0 ? '-' : '+') + hex4(Math.abs(s));
+  $('r_dur').value = $('n_dur').value = t[6];
+  $('r_pw').value = $('n_pw').value = t[9] & 15;
+  $('r_a').value = $('n_a').value = t[7] >> 4; $('r_d').value = $('n_d').value = t[7] & 15;
+  $('r_s').value = $('n_s').value = t[8] >> 4; $('r_r').value = $('n_r').value = t[8] & 15;
+  $('r_loop').value = $('n_loop').value = t[10] & 0x7F; $('c_regate').checked = !!(t[10] & 0x80);
+  $('f_next').value = t[11];
+  info(); slotsUI(); presetsUI();
+}
+function info() {
+  const t = fx[cur], p = t[2] | t[3] << 8, s = s16(t[4] | t[5] << 8);
+  const names = []; if (t[1] & 16) names.push('tri'); if (t[1] & 32) names.push('saw'); if (t[1] & 64) names.push('pulse'); if (t[1] & 128) names.push('noise');
+  $('i_wave').textContent = hex2(t[1]) + (names.length > 1 ? ' (combined)' : '');
+  $('i_pitch').textContent = hz(p).toFixed(0) + ' Hz';
+  $('i_slide').textContent = (s >= 0 ? '+' : '') + hz(s).toFixed(1) + ' Hz/frame';
+  $('i_dur').textContent = (t[6] * 20) + ' ms gate';
+  $('i_pw').textContent = (t[1] & 64) ? Math.round((t[9] & 15) * 256 / 40.96) + ' %' : '(pulse only)';
+  $('i_a').textContent = ms(ATT_MS[t[7] >> 4]); $('i_d').textContent = ms(ATT_MS[t[7] & 15] * 3);
+  $('i_s').textContent = Math.round((t[8] >> 4) / 15 * 100) + ' % level'; $('i_r').textContent = ms(ATT_MS[t[8] & 15] * 3);
+  store.set('j64snd_fx', fx); store.set('j64snd_names', NAMES);
+}
+function set(fn) { fn(fx[cur]); show(); }
+function wire() {
+  const bind = (r, n, f) => { const h = e => set(t => f(t, +e.target.value)); $(r).oninput = h; if (n) $(n).onchange = h; };
+  bind('r_dur', 'n_dur', (t, v) => t[6] = Math.max(1, Math.min(255, v | 0)));
+  bind('r_pw', 'n_pw', (t, v) => t[9] = v & 15);
+  bind('r_a', 'n_a', (t, v) => t[7] = (v & 15) << 4 | t[7] & 15);
+  bind('r_d', 'n_d', (t, v) => t[7] = t[7] & 0xF0 | v & 15);
+  bind('r_s', 'n_s', (t, v) => t[8] = (v & 15) << 4 | t[8] & 15);
+  bind('r_r', 'n_r', (t, v) => t[8] = t[8] & 0xF0 | v & 15);
+  bind('r_loop', 'n_loop', (t, v) => t[10] = t[10] & 0x80 | v & 0x7F);
+  $('c_regate').onchange = e => set(t => t[10] = (e.target.checked ? 0x80 : 0) | t[10] & 0x7F);
+  $('f_voice').onchange = e => set(t => t[0] = +e.target.value);
+  $('f_next').onchange = e => set(t => t[11] = +e.target.value);
+  [['w_tri',16],['w_saw',32],['w_pul',64],['w_noi',128]].forEach(([id, bit]) =>
+    $(id).onchange = e => set(t => t[1] = e.target.checked ? t[1] | bit : t[1] & ~bit));
+  $('r_pitch').oninput = e => set(t => { const v = +e.target.value; t[2] = v & 255; t[3] = v >> 8; });
+  $('r_slide').oninput = e => set(t => { const v = (+e.target.value) & 0xFFFF; t[4] = v & 255; t[5] = v >> 8; });
+  const phex = s => { s = s.trim(); let neg = false; if (s[0] === '-') { neg = true; s = s.slice(1); } else if (s[0] === '+') s = s.slice(1);
+    let v = s[0] === '$' ? parseInt(s.slice(1), 16) : /^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10); if (isNaN(v)) return null; return neg ? -v : v; };
+  $('h_pitch').onchange = e => { const v = phex(e.target.value); if (v !== null) set(t => { t[2] = v & 255; t[3] = (v >> 8) & 255; }); else show(); };
+  $('h_slide').onchange = e => { const v = phex(e.target.value); if (v !== null) set(t => { const u = v & 0xFFFF; t[4] = u & 255; t[5] = u >> 8; }); else show(); };
+  // play after any change made with the mouse
+  document.querySelectorAll('#center input, #center select').forEach(el => el.addEventListener('change', () => play(fx, cur)));
+  $('play').onclick = () => play(fx, cur);
+  $('playorig').onclick = () => { if (!ORIG[cur]) return; const tb = fx.map(r => r.slice()); tb[cur] = ORIG[cur].slice(); play(tb, cur); };
+  $('revert').onclick = () => { if (!ORIG[cur]) return; fx[cur] = ORIG[cur].slice(); show(); play(fx, cur); };
+  $('vary').onclick = () => set(t => {
+    const r = (a) => Math.round((Math.random() * 2 - 1) * a);
+    let p = (t[2] | t[3] << 8) + r(0x0C00); p = Math.max(0x100, Math.min(0xFFFF, p)); t[2] = p & 255; t[3] = p >> 8;
+    let s = s16(t[4] | t[5] << 8) + r(0x0300); s &= 0xFFFF; t[4] = s & 255; t[5] = s >> 8;
+    t[6] = Math.max(1, Math.min(255, t[6] + r(Math.max(1, t[6] >> 2))));
+    t[8] = t[8] & 0xF0 | Math.max(0, Math.min(15, (t[8] & 15) + r(1)));
+  }) || play(fx, cur);
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); play(fx, cur); } });
+  $('copyjson').onclick = () => { const ch = {}; fx.forEach((r, i) => { if (isChanged(i)) ch[NAMES[i]] = { id: i, bytes: r, added: !ORIG[i] || undefined }; });
+    out(JSON.stringify({ fx_tab_changes: ch }, null, 1)); };
+  $('copyasm').onclick = () => out(fx.map((r, i) => '        .byte ' + r.map((v, j) => j === 6 ? String(v).padStart(3) : hex2(v)).join(', ') +
+    '   ; ' + i + ' ' + NAMES[i] + (!ORIG[i] ? '  (added)' : isChanged(i) ? '  (changed)' : '')).join('\n'));
+  $('import').onclick = imp;
+}
+function out(txt) {
+  $('out').value = txt;
+  const done = ok => { $('msg').innerHTML = ok ? '<span class="ok">Copied.</span> Paste it into the chat.' : 'Select the text in the box and copy it.'; };
+  try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+function imp() {
+  const txt = $('out').value; let n = 0;
+  try { const j = JSON.parse(txt); const ch = j.fx_tab_changes || j;
+    Object.entries(ch).forEach(([nm, c]) => { if (!c || !c.bytes || c.bytes.length !== 12) return;
+      if (fx[c.id]) { fx[c.id] = c.bytes.slice(); n++; }
+      else if (c.id === fx.length) { fx.push(c.bytes.slice()); NAMES.push(nm); n++; } });
+  } catch (e) {
+    txt.split('\n').forEach(l => { const m = l.match(/\.byte\s+([^;]+);\s*(\d+)/); if (!m) return;
+      const b = m[1].split(',').map(s => s.trim()).map(s => s[0] === '$' ? parseInt(s.slice(1), 16) : parseInt(s, 10));
+      const i = +m[2]; if (b.length === 12 && b.every(v => v >= 0 && v < 256) && fx[i]) { fx[i] = b; n++; } });
+  }
+  $('msg').innerHTML = n ? '<span class="ok">Imported ' + n + ' effect' + (n > 1 ? 's' : '') + '.</span>' : '<span class="err">Nothing found to import.</span>';
+  show();
+}
+function slotsUI() {
+  const S = $('slots'); S.innerHTML = ''; const mine = slots[cur] || [];
+  for (let k = 0; k < 4; k++) {
+    const d = document.createElement('div'), has = mine[k];
+    d.className = 'slot' + (has && has.join() === fx[cur].join() ? ' cur' : '');
+    d.innerHTML = '<div class="t">' + 'ABCD'[k] + (has ? '' : ' (empty)') + '</div><div class="bb"></div>';
+    const bb = d.querySelector('.bb');
+    const mk = (label, fn, dis) => { const b = document.createElement('button'); b.className = 'b sm'; b.textContent = label; b.disabled = !!dis; b.onclick = fn; bb.appendChild(b); };
+    mk('Store', () => { (slots[cur] = slots[cur] || [])[k] = fx[cur].slice(); store.set('j64snd_slots', slots); slotsUI(); });
+    mk('▶', () => { const tb = fx.map(r => r.slice()); tb[cur] = has.slice(); play(tb, cur); }, !has);
+    mk('Load', () => { fx[cur] = has.slice(); show(); }, !has);
+    S.appendChild(d);
+  }
+}
+// starting points for the enemy-unseated pop (and anything else short)
+const IDEAS = [
+  ['soft pop', 'noise, quick downward sweep (v81)', [2,0x80,0x00,0x30,0x00,0xFA, 3,0x00,0xF1,0x00,0x00,0xFF]],
+  ['click', 'one frame of bright noise', [2,0x80,0x00,0x60,0x00,0xF0, 1,0x00,0xF0,0x00,0x00,0xFF]],
+  ['thump', 'low noise, a little longer', [2,0x80,0x00,0x18,0x00,0xFD, 4,0x00,0xF2,0x00,0x00,0xFF]],
+  ['bubble', 'triangle blip rising', [2,0x10,0x00,0x10,0x00,0x08, 3,0x00,0xF1,0x00,0x00,0xFF]],
+  ['cork', 'pulse sweeping down fast', [2,0x40,0x00,0x28,0x00,0xF8, 3,0x00,0xF1,0x08,0x00,0xFF]],
+  ['crackle', 'noise falling, short tail', [2,0x80,0x00,0x40,0x00,0xF4, 2,0x00,0xF3,0x00,0x00,0xFF]],
+];
+// ---- more ideas: made up at random, of one kind or near the current effect
+let added = store.get('j64snd_ideas', []);
+function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function newIdea(kind, quiet) {
+  if (kind === 'any') kind = pick(['short', 'short', 'tone', 'noise']);
+  const t = fx[cur].slice();
+  let b, name, desc;
+  if (kind === 'near') {
+    b = t.slice();
+    let p = (b[2] | b[3] << 8) + rnd(-0x1000, 0x1000); p = Math.max(0x200, Math.min(0xFFFF, p));
+    let s = s16(b[4] | b[5] << 8) + rnd(-0x0400, 0x0400);
+    b[2] = p & 255; b[3] = p >> 8; s &= 0xFFFF; b[4] = s & 255; b[5] = s >> 8;
+    b[6] = Math.max(1, Math.min(255, b[6] + rnd(-Math.max(1, b[6] >> 1), Math.max(1, b[6] >> 1))));
+    b[8] = b[8] & 0xF0 | Math.max(0, Math.min(15, (b[8] & 15) + rnd(-2, 2)));
+    if (Math.random() < .25) b[1] = pick([0x10, 0x20, 0x40, 0x80]);
+    if (b[1] & 0x40 && !(b[9] & 15)) b[9] = 8;
+    name = pick(['nearby', 'cousin', 'twin', 'echo', 'shade']); desc = 'a step away from the current settings';
+  } else {
+    const wave = kind === 'noise' ? 0x80 : kind === 'tone' ? pick([0x10, 0x20, 0x40]) : pick([0x80, 0x80, 0x10, 0x40]);
+    const pitch = wave === 0x80 ? rnd(0x0C, 0x70) << 8 : rnd(0x06, 0x40) << 8;
+    const dir = Math.random() < (wave === 0x80 ? .85 : .6) ? -1 : 1;
+    const dur = kind === 'short' ? rnd(1, 5) : kind === 'tone' ? rnd(2, 12) : rnd(2, 20);
+    const slide = dir * rnd(0x40, Math.max(0x80, Math.floor(pitch / Math.max(2, dur)))) ;
+    const rel = kind === 'short' ? rnd(0, 3) : rnd(1, 6);
+    const att = kind === 'short' ? 0 : pick([0, 0, 0, 1, 2]);
+    const loop = kind === 'tone' && Math.random() < .3 ? rnd(2, 5) : 0;
+    b = [t[0], wave, pitch & 255, pitch >> 8, slide & 255, (slide >> 8) & 255, dur, att << 4, 0xF0 | rel,
+         wave === 0x40 ? rnd(2, 12) : 0, loop, 255];
+    const nm = { 0x80: ['puff', 'thud', 'pop', 'crack', 'hiss', 'burst', 'whump', 'splat'],
+                 0x10: ['blip', 'boop', 'plink', 'drop', 'bloop'], 0x20: ['zap', 'buzz', 'zip', 'twang'],
+                 0x40: ['beep', 'cork', 'chirp', 'bleep', 'pip'] }[wave];
+    name = pick(nm);
+    desc = ({ 0x80: 'noise', 0x10: 'triangle', 0x20: 'saw', 0x40: 'pulse' })[wave] + ', ' + (dur * 20) + ' ms, ' +
+           (dir < 0 ? 'falling' : 'rising') + (loop ? ', warbling' : '');
+  }
+  const n = added.filter(a => a[0].startsWith(name)).length;
+  added.push([name + (n ? ' ' + (n + 1) : ''), desc, b]);
+  store.set('j64snd_ideas', added);
+  presetsUI();
+  if (!quiet) play((() => { const tb = fx.map(r => r.slice()); tb[cur] = b.slice(); tb[cur][11] = 255; return tb; })(), cur);
+}
+// an idea becomes a new effect at the end of the table (id 23, 24, ...)
+function addEffect(name, bytes) {
+  let base = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'FX';
+  let nm = base, k = 2;
+  while (NAMES.includes(nm)) nm = base.slice(0, 7) + (k++);
+  const b = bytes.slice(); b[11] = 255;
+  fx.push(b); NAMES.push(nm); cur = fx.length - 1;
+  show(); play(fx, cur);
+  $('msg').innerHTML = '<span class="ok">Added as effect ' + cur + ' ' + nm + '.</span> It is sent back with the changes.';
+}
+function presetsUI() {
+  const P = $('presets'); P.innerHTML = '';
+  IDEAS.concat(added).forEach(([n, d, b], k) => {
+    const mine = k >= IDEAS.length;
+    const row = document.createElement('div'); row.className = 'preset';
+    row.innerHTML = '<div><div>' + n + '</div><div class="d">' + d + '</div></div><div class="bb" style="display:flex;gap:4px"></div>';
+    const bb = row.querySelector('.bb');
+    const p = document.createElement('button'); p.className = 'b sm'; p.textContent = '▶';
+    p.onclick = () => { const tb = fx.map(r => r.slice()); tb[cur] = b.slice(); tb[cur][0] = fx[cur][0]; tb[cur][11] = 255; play(tb, cur); };
+    const u = document.createElement('button'); u.className = 'b sm'; u.textContent = 'Use';
+    u.onclick = () => { const v = fx[cur][0], nx = fx[cur][11]; fx[cur] = b.slice(); fx[cur][0] = v; fx[cur][11] = nx; show(); play(fx, cur); };
+    const a = document.createElement('button'); a.className = 'b sm'; a.textContent = 'Add'; a.title = 'add it to the effects, as a new one';
+    a.onclick = () => addEffect(n, b);
+    bb.appendChild(p); bb.appendChild(u); bb.appendChild(a);
+    if (mine) { const x = document.createElement('button'); x.className = 'b sm'; x.textContent = 'Delete';
+      x.onclick = () => { added.splice(k - IDEAS.length, 1); store.set('j64snd_ideas', added); presetsUI(); };
+      bb.appendChild(x); }
+    P.appendChild(row);
+  });
+}
+const pop = NAMES.indexOf('POP'); cur = pop >= 0 ? pop : 0;
+$('moreideas').onclick = () => { for (let i = 0; i < 10; i++) newIdea($('ideakind').value, i > 0); };
+$('clearideas').onclick = () => { added = []; store.set('j64snd_ideas', added); presetsUI(); };
+wire(); show();
+draw(render(fx, cur, true));
+</script>
+</body>
+</html>
