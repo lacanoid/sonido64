@@ -29,7 +29,11 @@ make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 
 ## Status
 
-Step 3 of 5 (CLAUDE.md, "First steps") is done: the editor screen, keyboard editing, joystick and mouse. Next: load/save and the SEQ export (step 4).
+Step 4 of 5 (CLAUDE.md, "First steps") is done: load, save and the SEQ export. Next: variations (step 5).
+
+## Files
+
+Tables are saved on the drive the editor was loaded from. The disk image has the program and `joust64`, the 23 effects of the game. The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
 
 ### Keys
 
@@ -47,15 +51,18 @@ Step 3 of 5 (CLAUDE.md, "First steps") is done: the editor screen, keyboard edit
 | O | play the loaded version of the effect |
 | R | revert the effect to the loaded version |
 | RUN/STOP | stop all voices |
+| L | load a table: type its name (it starts as the current table's), RETURN loads, RUN/STOP cancels |
+| S | save the table under a name (an existing file is replaced) |
+| X | export the table as a SEQ text file (the name gets `.S`) |
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
 
 Mouse: a 1351 in port 1, proportional mode. The pointer shows once the mouse moves (the status line says MOUSE).
 
-- Click an effect: choose it and play it. Click the list's top line (EFFECTS) or bottom line (MORE) to scroll; hold to keep scrolling.
+- Click an effect: choose it and play it. Click the list's top line (the table's name, an arrow when there is more above) or bottom line (an arrow when there is more below) to scroll; hold to keep scrolling.
 - Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
 - Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
-- Buttons: PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN.
+- Buttons: PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN; LOAD, SAVE, EXPORT. A click anywhere while a file name is being typed cancels it.
 - Right button: stop all voices.
 
 While anything in port 1 is pressed (a mouse button, a joystick), the keyboard is not scanned: those lines would read as keys.
@@ -64,6 +71,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.07: load (L), save (S) and export (X), as keys and buttons: a name prompt on the bottom line, the drive status after every command, messages; the table's name heads the list; `joust64` on the disk image. Two button rows; the key help is shorter.
 - 2026-12-09, V0.06: the screen in the chars14_mac font (black ink, a paper colour per cell: cyan highlights, grey buttons, yellow while typing; check boxes for the waveforms and re-gate, radio buttons for the voice, scroll arrows, a striped title bar); the default list without the effects with a digit in the name (FLAP2, STEP1, STEP2, DIE 2-4), except SCREECH2, which SCREECH chains to: 17 effects.
 - 2026-12-09, V0.05: 1351 mouse in port 1 (pointer, click to choose and play, drag to change a field, wave and re-gate switches, list scrolling, buttons PLAY STOP ORIG REVERT CHAIN, right button stops); a joystick in port 1 works while no mouse is seen; no keyboard scan while port 1 is pressed.
 - 2026-12-09, V0.04: joystick in port 2 (field, value, fire plays; fire + up/down chooses the effect).

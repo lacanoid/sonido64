@@ -22,7 +22,8 @@ MB_LEFT = $10
 MB_RIGHT = $01
 DRAG_PX = 4                     ; pixels of mouse movement per step
 DRAG_BIG = 48                   ; past this far from the click: big steps
-BTN_ROW = 23
+BTN_ROW = 22                    ; buttons: play ...
+BTN_ROW2 = 23                   ; ... and files
 
 ; read_ports: in_potx/in_poty, and in_p2/in_p1 (a bit set for each line
 ; pressed). The POT registers follow port 1 while $DC00 = $7F (as the IRQ
@@ -250,11 +251,17 @@ mouse_cell:
 
 ; mouse_click: the left button went down on mc_row, mc_col
 mouse_click:
-        jsr joy_cancel          ; stops hex typing
+        lda pmode               ; typing a file name: a click cancels it
+        beq :+
+        jmp prompt_cancel
+:       jsr joy_cancel          ; stops hex typing
         lda mc_row
         cmp #BTN_ROW
         bne :+
         jmp click_button
+:       cmp #BTN_ROW2
+        bne :+
+        jmp click_button2
 :       lda mc_col
         cmp #LIST_W
         bcs @right
@@ -351,6 +358,26 @@ click_button:
         cpx #NBTN
         bne @f
         rts
+
+; click_button2: the second row: load, save, export
+click_button2:
+        lda mc_col
+        ldx #1
+        cmp #6
+        bcc @go
+        cmp #7
+        bcc @r
+        inx
+        cmp #13
+        bcc @go
+        cmp #14
+        bcc @r
+        inx
+        cmp #22
+        bcs @r
+@go:    txa
+        jmp prompt_start
+@r:     rts
 
 btn_from: .byte 0, 7, 14, 21, 30
 btn_to:   .byte 6, 13, 20, 29, 37

@@ -128,6 +128,7 @@ main_loop:
 @w:     cmp frame
         beq @w
         jsr draw_voices
+        jsr msg_tick
         jsr read_ports
         jsr joy_poll
         jsr mouse_poll
@@ -141,7 +142,10 @@ main_loop:
 
 ; do_key: A = PETSCII key
 do_key:
-        ldx hex_on
+        ldx pmode               ; typing a file name
+        beq :+
+        jmp prompt_key
+:       ldx hex_on
         beq :+
         jmp hex_key
 :       ldx field
@@ -179,10 +183,20 @@ do_key:
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
+        .byte 'L', 'S', 'X'
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
+        .word k_load-1, k_save-1, k_export-1
+
+k_load: lda #1
+        jmp prompt_start
+k_save: lda #2
+        jmp prompt_start
+k_export:
+        lda #3
+        jmp prompt_start
 
 k_down: ldx field
         inx
@@ -606,6 +620,13 @@ is_changed:
 ; load_builtin: the JOUST64 table, as loaded and as the working copy
 
 load_builtin:
+        ldx #def_name_len-1     ; the table's name
+        stx flen
+        inc flen
+:       lda def_name,x
+        sta fname,x
+        dex
+        bpl :-
         lda #<j64_count
         sta fx_count
         sta orig_count
@@ -843,7 +864,21 @@ draw_list:
         lda li
         cmp #LIST_ROWS
         bne @l
-        ldx #1                  ; scrolled: an arrow at the top
+        ldx #1                  ; the table's name, 11 characters
+        lda #0
+        jsr set_pos
+        ldx #0
+:       cpx #LIST_W-2
+        beq @nm
+        lda #CH_SPACE
+        cpx flen
+        bcs :+
+        lda fname,x
+        jsr ascii_to_font
+:       jsr put_char
+        inx
+        bne :--
+@nm:    ldx #1                  ; scrolled: an arrow at the top
         lda #LIST_W-2
         jsr set_pos
         lda #CH_SPACE
@@ -913,6 +948,11 @@ draw_bytes:
 
 ; draw_status: chain, drive, free rows, PAL/NTSC (row 24)
 draw_status:
+        ldx #24
+        lda #0
+        jsr set_pos
+        lda #40
+        jsr put_spaces
         ldx #24
         lda #0
         jsr set_pos
@@ -1005,6 +1045,7 @@ draw_voices:
         .include "screen.inc"
         .include "fields.inc"
         .include "mouse.inc"
+        .include "disk.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -1024,11 +1065,13 @@ draw_voices:
 
 texts:
         text  0, 2, .concat(" SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
-        text  1, 0, "EFFECTS"
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
-        text 21, 0, "CRSR FIELD/VALUE  + - BIG STEP  F1 F3 FX"
-        text 22, 0, "SPACE PLAY RETURN +CHAIN O ORIG R REVERT"
+        text 21, 0, "SPACE PLAY RET +CHAIN CRSR +- F1 F3"
+        btext BTN_ROW2, 0, " LOAD "
+        btext BTN_ROW2, 7, " SAVE "
+        btext BTN_ROW2, 14, " EXPORT "
+        text BTN_ROW2, 23, "KEYS O R N L S X"
         btext BTN_ROW,  0, " PLAY "
         btext BTN_ROW,  7, " STOP "
         btext BTN_ROW, 14, " ORIG "
@@ -1036,6 +1079,8 @@ texts:
         btext BTN_ROW, 30, " CHAIN "
         .byte $FF
 
+def_name:      .byte "DEFAULT"
+def_name_len = * - def_name
 txt_effect:    stext "EFFECT "
 txt_added:     stext "ADDED "
 txt_edited:    stext "EDITED"
@@ -1122,6 +1167,21 @@ hex_len:  .res 1
 hex_neg:  .res 1
 hex_d:    .res 4
 pcolor:   .res 1                ; paper colour for put_char
+pmode:    .res 1                ; typing a file name: 1 load, 2 save, 3 export
+pname:    .res NAME_MAX         ; the name typed (PETSCII)
+plen:     .res 1
+fname:    .res NAME_MAX         ; the table's name
+flen:     .res 1
+stbuf:    .res 40               ; the drive status line
+stlen:    .res 1
+st_y:     .res 1
+cmdbuf:   .res 32               ; a file name or command with prefix, suffix
+suf_lo:   .res 1
+suf_hi:   .res 1
+nfx:      .res 1
+cnt2:     .res 2
+od_pad:   .res 1
+msg_t:    .res 1                ; frames until the status line comes back
 cur_row:  .res 1
 li:       .res 1
 vi:       .res 1
@@ -1148,3 +1208,4 @@ pc_t:     .res 1
 pc_y:     .res 1
 pc_w:     .res 1
 pc_v:     .res 1
+filebuf:  .res FILE_MAX         ; a table file (keep this last)

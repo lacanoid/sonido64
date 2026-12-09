@@ -44,9 +44,13 @@ $(PRG): $(OBJS) $(CFG)
 
 d64: $(D64)
 
-$(D64): $(PRG)
+$(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --prg $< $@
+
+$(D64): $(PRG) $(BUILD)/joust64.prg
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d64 $@ -write $(PRG) sonido64 >/dev/null
+	$(C1541) -format "sonido64,s6" d64 $@ -write $(PRG) sonido64 \
+	    -write $(BUILD)/joust64.prg joust64 >/dev/null
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

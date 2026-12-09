@@ -3,6 +3,10 @@
 with the rows and the 8-character names (PETSCII upper case, space padded).
 
     fxtable.py [--drop-digit-names] data/joust64_fx.s LABEL > build/LABEL.s
+    fxtable.py [--drop-digit-names] --prg data/joust64_fx.s OUT.prg
+
+The second form writes a Sonido64 table file (docs/FILES.md): load address
+$C000, "SFX", format 1, the number of effects, the rows, the names.
 
 Exports LABEL_rows, LABEL_names and LABEL_count. A row is a `.byte` line of
 12 values; its name is the comment after it, without the leading number.
@@ -14,7 +18,8 @@ import re, sys
 
 args = sys.argv[1:]
 drop = '--drop-digit-names' in args
-args = [a for a in args if a != '--drop-digit-names']
+prg = '--prg' in args
+args = [a for a in args if a not in ('--drop-digit-names', '--prg')]
 src, label = args
 rows, names = [], []
 for n, line in enumerate(open(src), 1):
@@ -57,6 +62,18 @@ if drop:
 
 if not 1 <= len(rows) <= 255:
     sys.exit(f'{src}: {len(rows)} rows (1-255 allowed)')
+
+if prg:
+    def num(v):
+        v = v.strip()
+        return int(v[1:], 16) if v.startswith('$') else int(v)
+    data = bytes([0x00, 0xC0]) + b'SFX' + bytes([1, len(rows)])
+    for r in rows:
+        data += bytes(num(v) for v in r.split(','))
+    for nm in names:
+        data += nm.encode('ascii')
+    open(label, 'wb').write(data)
+    sys.exit(0)
 
 out = [f'; generated from {src} by tools/fxtable.py; do not edit',
        f'        .export {label}_rows, {label}_names, {label}_count',
