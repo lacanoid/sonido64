@@ -74,7 +74,7 @@ On the ideas page the list shows ideas instead of effects (the fields still show
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
 
-Mouse: a 1351 in port 1, proportional mode. The pointer shows once the mouse moves (the status line says MOUSE).
+Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows once the mouse moves.
 
 - Click an effect: choose it and play it. Click the list's top line (the table's name, an arrow when there is more above) or bottom line (an arrow when there is more below) to scroll; hold to keep scrolling.
 - Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
@@ -92,6 +92,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.09: the pointer is sprite 7, red; the status line shows the SID model (6581 or 8580, found at start) where MOUSE was.
 - 2026-12-09, V0.08: variations: V (random variation, as in the web editor), slots A-D per effect (SHIFT/CTRL/C= + 1-4, and buttons), the ideas page (I): six ready-made ideas, ten more of a kind (M, K; the web editor's rules), play, use, add as a new effect, delete. A row of slot buttons in place of the key help. Memory: the BASIC ROM is switched out (RAM to $BFFF); the font is fixed at $3800, read-only data after it; the PRG is 16 KB (65 blocks).
 - 2026-12-09, V0.07: load (L), save (S) and export (X), as keys and buttons: a name prompt on the bottom line, the drive status after every command, messages; the table's name heads the list; `joust64` on the disk image. Two button rows; the key help is shorter.
 - 2026-12-09, V0.06: the screen in the chars14_mac font (black ink, a paper colour per cell: cyan highlights, grey buttons, yellow while typing; check boxes for the waveforms and re-gate, radio buttons for the voice, scroll arrows, a striped title bar); the default list without the effects with a digit in the name (FLAP2, STEP1, STEP2, DIE 2-4), except SCREECH2, which SCREECH chains to: 17 effects.

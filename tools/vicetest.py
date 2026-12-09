@@ -14,6 +14,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     screen        print the text screen
 PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
+MODEL is pal or ntsc, then any further VICE options after commas.
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -27,7 +28,8 @@ for line in open(lbl):
     labels[name.lstrip('.')] = int(addr, 16)
 
 PORT = 6510
-vice = subprocess.Popen([x64, '-default', '-' + model, '-sounddev', 'dummy',
+opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
+vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o != 'sound'] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
                          '-autostartprgmode', '1', '-autostart', prg]
                         + (['-drive8truedrive'] if prg.endswith('.d64') else []),

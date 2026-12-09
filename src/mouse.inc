@@ -3,7 +3,7 @@
 ;
 ; read_ports reads everything once a frame: the SID POT registers (the
 ; 1351 in port 1, proportional mode) and the joystick lines of both ports.
-; The mouse is noticed when it first moves; then the pointer (sprite 0)
+; The mouse is noticed when it first moves; then the pointer (sprite 7)
 ; shows. Until then a joystick in port 1 works like one in port 2.
 ; Buttons: left = fire line, right = up line of port 1.
 ; ===========================================================================
@@ -13,11 +13,14 @@ SID_POTY = $D41A
 CIA1_PRB = $DC01
 SPR_PTRS = SCREEN + $3F8
 SPR_DATA = $0340                ; cassette buffer: block 13
-VIC_SPR0X = $D000
-VIC_SPR0Y = $D001
+PTR_SPR = 7                     ; the pointer's sprite
+PTR_BIT = 1 << PTR_SPR
+VIC_SPRX = $D000 + PTR_SPR*2
+VIC_SPRY = $D001 + PTR_SPR*2
 VIC_SPRXHI = $D010
 VIC_SPREN = $D015
-VIC_SPRCOL0 = $D027
+VIC_SPRCOL = $D027 + PTR_SPR
+COL_RED = 2
 MB_LEFT = $10
 MB_RIGHT = $01
 DRAG_PX = 4                     ; pixels of mouse movement per step
@@ -111,7 +114,6 @@ mouse_poll:
         bne @move
         inc mouse_on            ; a mouse: show the pointer
         jsr pointer_on
-        jsr draw_status
 @move:  lda mdx
         ldx #0
         jsr move_axis
@@ -196,7 +198,7 @@ move_axis:
 pos_maxl: .byte <319, 0, 199
 pos_maxh: .byte >319, 0, 0
 
-; pointer_on: the arrow in sprite 0, white, in front of the text
+; pointer_on: the arrow in sprite 7, red, in front of the text
 pointer_on:
         ldx #63
 @c:     lda arrow,x
@@ -204,33 +206,36 @@ pointer_on:
         dex
         bpl @c
         lda #SPR_DATA/64
-        sta SPR_PTRS
-        lda #COL_BLACK
-        sta VIC_SPRCOL0
+        sta SPR_PTRS+PTR_SPR
+        lda #COL_RED
+        sta VIC_SPRCOL
         jsr pointer_pos
         lda VIC_SPREN
-        ora #1
+        ora #PTR_BIT
         sta VIC_SPREN
         rts
 
-; pointer_pos: sprite 0 at px, py (the text area starts at 24, 50)
+; pointer_pos: the pointer at px, py (the text area starts at 24, 50)
 pointer_pos:
         lda px
         clc
         adc #24
-        sta VIC_SPR0X
+        sta VIC_SPRX
         lda px+1
         adc #0
-        and #1
-        sta pc_t
+        lsr a                   ; bit 8 of x -> the sprite's bit in $D010
+        lda #0
+        bcc :+
+        lda #PTR_BIT
+:       sta pc_t
         lda VIC_SPRXHI
-        and #$FE
+        and #<~PTR_BIT
         ora pc_t
         sta VIC_SPRXHI
         lda py
         clc
         adc #50
-        sta VIC_SPR0Y
+        sta VIC_SPRY
         rts
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer

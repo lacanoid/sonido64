@@ -25,6 +25,9 @@
 SCREEN  = $0400
 COLRAM  = $D800
 VIC_CTRL1 = $D011
+SID3_FREQ = $D40E
+SID3_CTRL = $D412
+SID_OSC3 = $D41B
 VIC_RASTER = $D012
 VIC_MEM = $D018
 VIC_IRR = $D019
@@ -118,6 +121,7 @@ start:
         sta VIC_BG0
 
         jsr detect_system
+        jsr detect_sid
         jsr sound_init
         jsr load_builtin
         jsr irq_init            ; ends with CLI
@@ -795,6 +799,29 @@ detect_system:
         inc ntsc
 @pal:   rts
 
+; detect_sid: sid8580 = 1 on an 8580, 0 on a 6581. Voice 3 is held by
+; the test bit at frequency $FFFF, then let go with the sawtooth; 12
+; cycles later its output ($D41B) is $0B on a 6581, $0A on an 8580 (the
+; 8580's waveform output comes a cycle later): bit 0 tells them apart.
+detect_sid:
+        lda #$FF
+        sta SID3_CTRL           ; test bit (and the rest) on
+        sta SID3_FREQ
+        sta SID3_FREQ+1
+        lda #$20                ; sawtooth, test off
+        sta SID3_CTRL
+        nop
+        nop
+        nop
+        nop
+        lda SID_OSC3
+        and #1
+        eor #1
+        sta sid8580
+        lda #0
+        sta SID3_CTRL
+        rts
+
 ; ---------------------------------------------------------------------------
 ; The screen
 ;
@@ -1012,7 +1039,7 @@ draw_bytes:
         bne @b
         rts
 
-; draw_status: chain, drive, free rows, PAL/NTSC (row 24)
+; draw_status: chain, drive, free rows, SID model, PAL/NTSC (row 24)
 draw_status:
         ldx #24
         lda #0
@@ -1049,14 +1076,14 @@ draw_status:
         lda #<txt_free
         ldx #>txt_free
         jsr print_txt
-        lda #30
+        lda #31                 ; the SID model
         jsr at_col
-        lda #<txt_mouse
-        ldx #>txt_mouse
-        ldy mouse_on
-        bne :+
-        lda #<txt_blank5
-        ldx #>txt_blank5
+        lda #<txt_6581
+        ldx #>txt_6581
+        ldy sid8580
+        beq :+
+        lda #<txt_8580
+        ldx #>txt_8580
 :       jsr print_txt
         lda #36
         jsr at_col
@@ -1145,8 +1172,8 @@ txt_edited:    stext "EDITED"
 txt_blank6:    stext "      "
 txt_chain_on:  stext "N CHAIN ON "
 txt_chain_off: stext "N CHAIN OFF"
-txt_mouse:     stext "MOUSE"
-txt_blank5:    stext "     "
+txt_6581:      stext "6581"
+txt_8580:      stext "8580"
 txt_drive:     stext "DRIVE "
 txt_free:      stext " FREE"
 txt_pal:       stext " PAL"
@@ -1189,6 +1216,7 @@ sel:      .res 1                ; the chosen effect
 isel:     .res 1                ; the chosen idea (sel,x)
 ltop:     .res 1                ; first effect on the list
 itop:     .res 1                ; first idea on it (ltop,x)
+sid8580:  .res 1                ; the SID: 1 an 8580, 0 a 6581
 lmode:    .res 1                ; the list shows 0: effects, 1: ideas
 kind:     .res 1                ; the kind of ideas M makes
 arm:      .res 1                ; 1: STORE, 2: RECALL clicked
