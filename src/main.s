@@ -13,6 +13,7 @@
 ; ===========================================================================
 
         .include "version.inc"
+        .include "theme.inc"
         .include "font.inc"
 
         .import sound_init, sfx_play, sfx_idea, sfx_stop, snd_frame
@@ -50,7 +51,6 @@ LIST_TOP = 2                    ; effect list: rows 2-18
 LIST_ROWS = 17
 LIST_W  = 13                    ; columns 0-12
 
-COL_BLACK = 0
 
 KEY_STOP = $03
 KEY_RETURN = $0D
@@ -61,9 +61,10 @@ KEY_DOWN = $11
 KEY_UP  = $91
 KEY_RIGHT = $1D
 KEY_LEFT = $9D
-ZP_SAVE_AT = $22                ; our zero page ($22-$31) is BASIC's
-ZP_SAVE_N = $10                 ; temporaries and its pointers $2B-$31
+ZP_SAVE_AT = $02                ; BASIC's zero page: ours ($22-$31) and the
+ZP_SAVE_N = $8E                 ; driver's ($1E-$1F) are in it
 KEY_SPACE = $20
+SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, sonido64.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q
 KEY_F1  = $85
 KEY_F3  = $86
@@ -73,11 +74,11 @@ KEY_F4  = $8A
 ; ---------------------------------------------------------------------------
 
         .segment "ZEROPAGE"
-scr:    .res 2                  ; screen output position
+scr:    .res 2                  ; screen output position (text.inc)
+colp:   .res 2                  ; colour RAM at scr
 ptr:    .res 2                  ; a row of fx_tab / data
 ptr2:   .res 2                  ; a row of orig_tab
 ptr3:   .res 2                  ; names, texts
-colp:   .res 2                  ; colour RAM at scr
 
 ; ---------------------------------------------------------------------------
 ; BASIC stub: 10 SYS 2061
@@ -103,11 +104,7 @@ start:
         cld
         tsx                     ; quit returns to BASIC from here
         stx sp_save
-        ldx #ZP_SAVE_N-1        ; BASIC's pointers under our zero page:
-:       lda ZP_SAVE_AT,x        ; kept for quit
-        sta zp_save,x
-        dex
-        bpl :-
+        jsr sys_save            ; what quit gives back (disk.inc)
         lda FA                  ; the drive, before BSS is cleared
         pha
         lda #$36                ; BASIC ROM out: RAM up to $BFFF
@@ -129,7 +126,7 @@ start:
         sta VIC_MEM
         lda #COL_FRAME
         sta VIC_BORDER
-        lda #COL_BLACK          ; the ink
+        lda #COL_INK            ; the ink
         sta VIC_BG0
 
         jsr detect_system
@@ -156,7 +153,10 @@ main_loop:
         jsr mouse_poll
         lda mouse_on            ; the hand while picking a target
         beq :+
-        jsr pointer_shape
+        lda arm
+        beq @sh
+        lda #1
+@sh:    jsr pointer_shape
 :       jsr GETIN
         beq main_loop
         jsr do_key
@@ -1161,6 +1161,8 @@ draw_voices:
         bne @l
         rts
 
+        .include "text.inc"
+        .include "ports.inc"
         .include "screen.inc"
         .include "fields.inc"
         .include "mouse.inc"
@@ -1202,20 +1204,16 @@ txt_free:      stext " FREE"
 txt_pal:       stext " PAL"
 txt_ntsc:      stext "NTSC"
 
-pow_lo: .byte <10000, <1000, <100, <10
-pow_hi: .byte >10000, >1000, >100, >10
-
-row_lo: .repeat 25, i
-        .byte <(SCREEN + i*40)
-        .endrepeat
-row_hi: .repeat 25, i
-        .byte >(SCREEN + i*40)
-        .endrepeat
-
 ; ---------------------------------------------------------------------------
+        .segment "SPRITES"
+        .res $100               ; the pointer, the scope, the envelope
+        .assert * = $3800, error, "sprites must end at the font"
+
         .segment "DATA"
 zp_save:  .res ZP_SAVE_N        ; (not in BSS: not cleared)
 sp_save:  .res 1
+vic_save: .res 8                ; $D011 $D015 $D018 $D01A $D020 $D021 $0286 $0291
+cinv_save: .res 2
 
 ; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
 
@@ -1269,8 +1267,6 @@ bt_k1:    .res 1                ; the SID: 1 an 8580, 0 a 6581
 lmode:    .res 1                ; the list shows 0: effects, 1: ideas
 kind:     .res 1                ; the kind of ideas M makes
 arm:      .res 1                ; 1: STORE, 2: RECALL clicked, 3: NEXT
-ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand
-ptr_hot:  .res 1                ; its hot spot's x
 rnd:      .res 2
 rx:       .res 1
 pm_n:     .res 2
@@ -1306,26 +1302,9 @@ joy_now:  .res 1                ; joystick lines pressed this frame
 joy_prev: .res 1
 joy_dir:  .res 1                ; the direction held
 joy_rep:  .res 1                ; frames to the next repeat
-in_p1:    .res 1                ; port 1 lines pressed (read_ports)
-in_p2:    .res 1                ; port 2 lines pressed
-in_potx:  .res 1                ; SID POT X, Y
-in_poty:  .res 1
-mouse_on: .res 1                ; 1 once the mouse has moved
-mx_old:   .res 1
-my_old:   .res 1
-md_old:   .res 1
-md_new:   .res 1
-mdx:      .res 1                ; movement this frame
-mdy:      .res 1
-pos:      .res 4                ; pointer x (0-319), y (0-199), 16 bits each
-px = pos
-py = pos + 2
-ma_d:     .res 1
 mb_now:   .res 1                ; mouse buttons
 mb_prev:  .res 1
 mb_edge:  .res 1
-mc_col:   .res 1                ; the cell under the pointer
-mc_row:   .res 1
 drag_on:  .res 1
 drag_acc: .res 1
 drag_dist: .res 2
@@ -1336,7 +1315,6 @@ hex_on:   .res 1                ; typing a hex value
 hex_len:  .res 1
 hex_neg:  .res 1
 hex_d:    .res 4
-pcolor:   .res 1                ; paper colour for put_char
 pmode:    .res 1                ; typing a file name: 1 load, 2 save, 3 export
 pname:    .res NAME_MAX         ; the name typed (PETSCII)
 plen:     .res 1
@@ -1352,7 +1330,6 @@ nfx:      .res 1
 cnt2:     .res 2
 od_pad:   .res 1
 msg_t:    .res 1                ; frames until the status line comes back
-cur_row:  .res 1
 li:       .res 1
 vi:       .res 1
 fi:       .res 1
@@ -1366,16 +1343,10 @@ fv:       .res 2
 nv:       .res 2
 dl:       .res 2
 mx:       .res 2
-num:      .res 2
 sgn:      .res 1
 m_a:      .res 2
 m_b:      .res 2
 m_r:      .res 4
-dbuf:     .res 5
 obuf:     .res 7
-pc_n:     .res 1
-pc_t:     .res 1
-pc_y:     .res 1
-pc_w:     .res 1
 pc_v:     .res 1
 filebuf:  .res FILE_MAX         ; a table file (keep this last)

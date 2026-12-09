@@ -7,6 +7,7 @@ A sound effect editor for the Commodore 64. It edits tables of SID sound effects
 - The JOUST64 effects, the first table to edit: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
+- Minibench (mb64), a small shell to start programs from, which they return to: [docs/MINIBENCH.md](docs/MINIBENCH.md)
 
 ## Download
 
@@ -17,8 +18,9 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names).
 
 ```
-make          # build/sonido64.prg
+make          # build/sonido64.prg and build/mb64.prg
 make d64      # build/sonido64.d64
+make mbd64    # build/mb64.d64: Minibench first (boots), Sonido64, the JOUST64 table
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 ```
@@ -103,6 +105,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.21: the code shared with Minibench moved to `common/` (theme.inc: all the colours; font.inc; text.inc; ports.inc); nothing changes in use. Minibench V0.01: see [docs/MINIBENCH.md](docs/MINIBENCH.md).
+- 2026-12-09, V0.20: quit returns as the program came, so a shell such as run64's loader (kmon) comes back: the sprites moved out of the tape buffer (where the loader lives) to $3700-$37BF; BASIC's zero page $02-$8F, the IRQ vector, the VIC-II registers and the colours are kept at start and given back; no RESTOR, IOINIT or CINT (they undid the loader's hook in $0300 and its colours). Fixed: the zero page was not saved (a loop of more than 128 bytes stopped at once).
 - 2026-12-09, V0.19: the waveforms as one-character symbols (four glyphs drawn into unused font codes $E0-$E3) instead of TRI SAW PUL NOI; the title bar: close box, a space, the title, stripes to the end; the "1-4: TRI, SAW, PULSE, NOISE" line and the 1-4 keys on the waveform are gone (left/right still step through the waveforms).
 - 2026-12-09, V0.18: on the ideas page, choosing an idea (click, F1/F3, joystick) shows it in the fields; the hand is filled and orange (the arrow stays red); the close box has a gap and stripes on both sides.
 - 2026-12-09, V0.17: quit returns to BASIC through the KERNAL (RESTOR, IOINIT, CINT) and back to the SYS. The list's arrows one column right; the line above the fields (number, name, edited) is gone. The ideas page edits the chosen idea, and its NEXT chains to other ideas (the driver keeps, per voice, which table an effect came from); DEL keeps the chains right; CLEAR (SHIFT+CLR/HOME). The envelope of voice 3 over time beside the scope (sprite 5). A pointing hand while picking a target: a slot, or the next in a chain by clicking NEXT, then the list.

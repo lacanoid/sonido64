@@ -1073,29 +1073,77 @@ has_changes:
 @y:     sec
         rts
 
-; quit: give the machine back to BASIC (READY.); RUN starts the editor again
+; sys_save (at start) / quit: what the program changes is kept and given
+; back, so it returns as it came (to BASIC, or to a shell such as run64's
+; loader, which hooks BASIC's READY in $0300 and lives in the tape buffer:
+; neither is touched; no RESTOR, IOINIT or CINT)
+sys_save:
+        ldx #0                  ; (more than 128: count up)
+:       lda ZP_SAVE_AT,x
+        sta zp_save,x
+        inx
+        cpx #ZP_SAVE_N
+        bne :-
+        ldx #5                  ; VIC-II registers
+:       ldy sys_regs,x
+        lda $D000,y
+        sta vic_save,x
+        dex
+        bpl :-
+        lda $0286
+        sta vic_save+6
+        lda $0291
+        sta vic_save+7
+        lda CINV
+        sta cinv_save
+        lda CINV+1
+        sta cinv_save+1
+        rts
+
+; quit: back to whoever started the program (BASIC: READY.)
 quit:   sei
         jsr sound_init          ; silence
         lda #0
         sta $D418               ; volume 0
+        sta VIC_IMR             ; no raster IRQ
         lda #$FF
         sta VIC_IRR
+        lda cinv_save           ; the IRQ as it was, from CIA 1's timer
+        sta CINV
+        lda cinv_save+1
+        sta CINV+1
+        lda #$81
+        sta CIA1_ICR
         lda #$37                ; BASIC ROM back
         sta $01
-        ldx #ZP_SAVE_N-1        ; BASIC's pointers back
+        ldx #0                  ; BASIC's zero page back
 :       lda zp_save,x
         sta ZP_SAVE_AT,x
+        inx
+        cpx #ZP_SAVE_N
+        bne :-
+        ldx #5                  ; VIC-II: sprites, font, colours
+:       ldy sys_regs,x
+        lda vic_save,x
+        sta $D000,y
         dex
         bpl :-
-        jsr $FF8A               ; RESTOR: the KERNAL's vectors (IRQ too)
-        jsr $FF84               ; IOINIT: CIA timers, the KERNAL's IRQ
-        jsr $FF81               ; CINT: VIC-II (sprites, raster IRQ off,
-        lda #0                  ; ROM font), colours, a clear screen
+        lda vic_save+6
+        sta $0286               ; the cursor's colour
+        lda vic_save+7
+        sta $0291               ; SHIFT+C= as it was
+        lda #0
         sta $C6                 ; no keys waiting
-        ldx sp_save             ; back to SYS: BASIC carries on (READY.)
+        sta $D4                 ; not in quotes
+        sta $D8                 ; no inserts
+        sta $C7                 ; no reverse
+        jsr $E544               ; clear the screen, cursor home
+        ldx sp_save             ; back to SYS: BASIC carries on
         txs
         cli
         rts
+
+sys_regs: .byte $11, $15, $18, $1A, $20, $21
 
 prompt_cancel:
         lda #0

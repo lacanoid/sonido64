@@ -730,10 +730,6 @@ labels: fcode "VOICE   "
         fcode "REGATE  "
         fcode "NEXT    "
 
-.macro stext str
-        fcode str
-        .byte $FF
-.endmacro
 txt_hz:   stext " HZ"
 txt_ms:   stext " MS"
 txt_pct:  stext " %"

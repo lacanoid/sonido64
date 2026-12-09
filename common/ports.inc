@@ -1,0 +1,254 @@
+; ===========================================================================
+; ports.inc - control ports, 1351 mouse, pointer (shared by Sonido64 and
+; Minibench)
+;
+; read_ports reads everything once a frame: the SID POT registers (the
+; 1351 in port 1, proportional mode) and the joystick lines of both ports.
+; The program notices the mouse when it first moves (mdx/mdy) and then
+; calls pointer_on; the pointer is sprite 7. Until then a joystick in
+; port 1 can work like one in port 2. Buttons: left = fire line, right =
+; up line of port 1.
+; Needs from the program: SCREEN, SPR_DATA (64 bytes the VIC-II sees),
+; CIA1_PRA.
+; ===========================================================================
+
+SID_POTX = $D419
+SID_POTY = $D41A
+CIA1_PRB = $DC01
+SPR_PTRS = SCREEN + $3F8
+PTR_SPR = 7                     ; the pointer's sprite
+PTR_BIT = 1 << PTR_SPR
+VIC_SPRX = $D000 + PTR_SPR*2
+VIC_SPRY = $D001 + PTR_SPR*2
+VIC_SPRXHI = $D010
+VIC_SPREN = $D015
+VIC_SPRCOL = $D027 + PTR_SPR
+MB_LEFT = $10
+MB_RIGHT = $01
+
+        .segment "BSS"
+in_p1:    .res 1                ; port 1 lines pressed (read_ports)
+in_p2:    .res 1                ; port 2 lines pressed
+in_potx:  .res 1                ; SID POT X, Y
+in_poty:  .res 1
+mouse_on: .res 1                ; 1 once the mouse has moved
+mx_old:   .res 1
+my_old:   .res 1
+md_old:   .res 1
+md_new:   .res 1
+mdx:      .res 1                ; movement this frame
+mdy:      .res 1
+pos:      .res 4                ; pointer x (0-319), y (0-199), 16 bits each
+px = pos
+py = pos + 2
+ma_d:     .res 1
+mc_col:   .res 1                ; the cell under the pointer
+mc_row:   .res 1
+ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand
+ptr_hot:  .res 1                ; its hot spot's x
+
+        .segment "RODATA"
+arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
+        .byte $FE,0,0, $FF,0,0, $F8,0,0, $D8,0,0, $8C,0,0, $0C,0,0
+        .byte $06,0,0, $06,0,0
+        .res 64 - 42, 0
+; the pointing hand: while picking a target (a slot to store into or
+; recall from, the next effect of a chain); the fingertip points
+hand:   .byte $06,$00,0, $0F,$00,0, $0F,$00,0, $0F,$00,0, $0F,$F0,0, $0F,$7C,0
+        .byte $0F,$6E,0, $6F,$6F,0, $FF,$FF,0, $FF,$FF,0, $7F,$FF,0, $3F,$FF,0
+        .byte $3F,$FE,0, $1F,$FE,0, $1F,$FC,0, $0F,$FC,0, $0F,$F8,0
+        .res 64 - 51, 0
+
+hot_x:  .byte 0, 5                ; arrow, hand: x of the hot spot
+ptr_col: .byte COL_POINTER, COL_HAND
+
+
+        .segment "CODE"
+
+; read_ports: in_potx/in_poty, and in_p2/in_p1 (a bit set for each line
+; pressed). The POT registers follow port 1 while $DC00 = $7F (as the IRQ
+; leaves it, long enough before). For the joystick lines all keyboard
+; columns are driven high, so held keys cannot pull a line low.
+; (Tests replace this routine with one that copies $02A7-$02AA.)
+read_ports:
+        lda SID_POTX
+        sta in_potx
+        lda SID_POTY
+        sta in_poty
+        php
+        sei
+        lda #$FF
+        sta CIA1_PRA
+        lda CIA1_PRA
+        eor #$FF
+        and #$1F
+        sta in_p2
+        lda CIA1_PRB
+        eor #$FF
+        and #$1F
+        sta in_p1
+        lda #$7F
+        sta CIA1_PRA
+        plp
+        rts
+
+; mouse_init: start from where the mouse is now
+mouse_init:
+        jsr read_ports
+        lda in_potx
+        sta mx_old
+        lda in_poty
+        sta my_old
+        lda #160
+        sta px
+        lda #100
+        sta py
+        rts
+
+; mdelta: A = POT value, Y = the last one -> A = movement (signed),
+; Y = the value to keep (unchanged when there was no movement).
+; As in the 1351 manual: bits 1-6 count, bit 0 is noise.
+mdelta:
+        sty md_old
+        sta md_new
+        sec
+        sbc md_old
+        and #$7F
+        cmp #$40
+        bcs @neg
+        lsr a
+        beq @zero
+        ldy md_new
+        rts
+@neg:   ora #$C0
+        cmp #$FF
+        beq @zero
+        sec
+        ror a
+        ldy md_new
+        rts
+@zero:  lda #0
+        rts
+
+; move_axis: A = movement (signed), X = 0 for x, 2 for y. Keeps the
+; position (pos, 16 bits each) inside the screen.
+move_axis:
+        sta ma_d
+        ldy #0
+        ora #0
+        bpl :+
+        dey
+:       lda pos,x
+        clc
+        adc ma_d
+        sta pos,x
+        tya
+        adc pos+1,x
+        sta pos+1,x
+        bmi @zero
+        lda pos_maxh,x          ; above the top?
+        cmp pos+1,x
+        bcc @max
+        bne @ok
+        lda pos_maxl,x
+        cmp pos,x
+        bcs @ok
+@max:   lda pos_maxl,x
+        sta pos,x
+        lda pos_maxh,x
+        sta pos+1,x
+        rts
+@zero:  lda #0
+        sta pos,x
+        sta pos+1,x
+@ok:    rts
+
+pos_maxl: .byte <319, 0, 199
+pos_maxh: .byte >319, 0, 0
+
+; pointer_on: the arrow in sprite 7, in front of the text
+pointer_on:
+        lda #$FF                ; the shape: drawn by pointer_shape
+        sta ptr_shape
+        lda #0                  ; (the arrow)
+        jsr pointer_shape
+        lda #SPR_DATA/64
+        sta SPR_PTRS+PTR_SPR
+        jsr pointer_pos
+        lda VIC_SPREN
+        ora #PTR_BIT
+        sta VIC_SPREN
+        rts
+
+; pointer_pos: the pointer at px, py (the text area starts at 24, 50)
+pointer_pos:
+        lda px                  ; (x + 24 - the hand's 5 to its fingertip)
+        clc
+        adc #24
+        sta pc_t
+        lda px+1
+        adc #0
+        sta pc_w
+        lda pc_t
+        sec
+        sbc ptr_hot
+        sta VIC_SPRX
+        lda pc_w
+        sbc #0
+        lsr a                   ; bit 8 of x -> the sprite's bit in $D010
+        lda #0
+        bcc :+
+        lda #PTR_BIT
+:       sta pc_t
+        lda VIC_SPRXHI
+        and #<~PTR_BIT
+        ora pc_t
+        sta VIC_SPRXHI
+        lda py
+        clc
+        adc #50
+        sta VIC_SPRY
+        rts
+
+; pointer_shape: A = the shape: 0 the arrow (red), 1 the hand (orange,
+; while picking a target)
+pointer_shape:
+        cmp ptr_shape
+        beq @r
+        sta ptr_shape
+        tax
+        lda hot_x,x
+        sta ptr_hot
+        ldy #62
+        cpx #0
+        bne @h
+@a:     lda arrow,y
+        sta SPR_DATA,y
+        dey
+        bpl @a
+        bmi @p
+@h:     lda hand,y
+        sta SPR_DATA,y
+        dey
+        bpl @h
+@p:     lda ptr_col,x           ; (theme.inc)
+        sta VIC_SPRCOL
+        jmp pointer_pos
+@r:     rts
+
+; mouse_cell: mc_col, mc_row = the text cell under the pointer
+mouse_cell:
+        lda px+1
+        lsr a
+        lda px
+        ror a
+        lsr a
+        lsr a
+        sta mc_col
+        lda py
+        lsr a
+        lsr a
+        lsr a
+        sta mc_row
+        rts
+

@@ -1,5 +1,6 @@
 ; ===========================================================================
-; font.inc - the character set chars14_mac (data/fonts, see docs/FONT.md)
+; font.inc - the character set chars14_mac (data/fonts, see docs/FONT.md);
+; shared by Sonido64 and Minibench (the colours: theme.inc)
 ;
 ; A set bit is paper: the cell's colour (colour RAM). A clear bit is ink:
 ; the background colour ($D021), black, the same for the whole screen.
@@ -28,6 +29,12 @@
         fcode arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
 .endmacro
 
+; stext "TEXT": fcode, then $FF (the end)
+.macro stext str
+        fcode str
+        .byte $FF
+.endmacro
+
 CH_SPACE   = $A0
 CH_0       = $B0                ; digits: CH_0 | 0-9
 CH_A       = $81                ; letters: CH_A - 1 + 1-26
@@ -48,11 +55,3 @@ CH_BOX     = $34                ; check box, empty
 CH_BOX_ON  = $35                ; check box, on
 CH_RADIO   = $38                ; radio button, off
 CH_RADIO_ON = $39               ; radio button, on
-
-; colours (paper; the ink is black)
-COL_PAPER  = 1                  ; white
-COL_SEL    = 3                  ; cyan: the chosen effect and field
-COL_BTN    = 15                 ; light grey: buttons
-COL_EDIT   = 7                  ; yellow: a value being typed
-COL_FRAME  = 12                 ; grey: the border
-COL_KEY    = 14                 ; light blue: a letter that is a key

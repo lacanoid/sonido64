@@ -11,17 +11,16 @@
 
 SCOPE_SPR = 6
 SCOPE_BIT = 1 << SCOPE_SPR
-SCOPE_DATA = $0380              ; cassette buffer: block 14
+SCOPE_DATA = $3740              ; block $DD
 SCOPE_COL = 34                  ; text cells it covers: columns 34-36,
 SCOPE_ROW = 16                  ; rows 16-18
 SCOPE_X = 24 + SCOPE_COL*8
 SCOPE_Y = 50 + SCOPE_ROW*8
 ENV_SPR = 5                     ; the envelope over time: sprite 5, to the
 ENV_BIT = 1 << ENV_SPR          ; right of the scope (columns 37-39)
-ENV_DATA = $03C0                ; cassette buffer: block 15
+ENV_DATA = $3780                ; block $DE
 ENV_X = SCOPE_X + 24
 SID_ENV3 = $D41C
-COL_BLUE = 6
 
 ; scope_init: sprite 6 on, empty
 scope_init:
@@ -38,7 +37,7 @@ scope_init:
         and #<~SCOPE_BIT
         .endif
         sta VIC_SPRXHI
-        lda #COL_BLUE
+        lda #COL_TRACE
         sta $D027+SCOPE_SPR
         sta $D027+ENV_SPR
         lda #ENV_DATA/64

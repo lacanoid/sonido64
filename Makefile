@@ -1,8 +1,11 @@
-# Sonido64 build. Needs the cc65 suite (ca65, ld65) and c1541 (VICE).
-#   make        build/sonido64.prg
+# Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
+# c1541 (VICE).
+#   make        build/sonido64.prg and build/mb64.prg (Minibench)
 #   make prebuilt  copy the PRG to prebuilt/ (kept in the repository)
 #   make d64    build/sonido64.d64 (the program; the JOUST64 table file
 #               is added once the table format exists, step 4)
+#   make mbd64  build/mb64.d64: Minibench first (it boots with
+#               LOAD"*",8 and RUN), Sonido64 and the JOUST64 table
 #   make run    start in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make clean
 
@@ -18,18 +21,23 @@ D64     = $(BUILD)/sonido64.d64
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
 OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/j64.o
-INCS    = $(wildcard src/*.inc)
+INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
-.PHONY: all d64 prebuilt run run-ntsc clean
+MB_PRG  = $(BUILD)/mb64.prg
+MB_D64  = $(BUILD)/mb64.d64
+MB_CFG  = mb/mb64.cfg
+MB_INCS = $(wildcard mb/*.inc common/*.inc)
 
-all: $(PRG)
+.PHONY: all d64 mbd64 prebuilt run run-ntsc run-mb clean
+
+all: $(PRG) $(MB_PRG)
 
 $(BUILD):
 	mkdir -p $@
 
 $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
-	$(AS) -I src --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I src -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the default table, rows and names, from data/joust64_fx.s: the JOUST64
 # effects without the ones with a digit in the name (except chain targets)
@@ -43,6 +51,19 @@ $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
 
 d64: $(D64)
+
+$(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
+	$(AS) -I mb -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/mb64.lst $<
+
+$(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64.map -Ln $(BUILD)/mb64.lbl -o $@ $(BUILD)/mb64.o
+
+mbd64: $(MB_D64)
+
+$(MB_D64): $(MB_PRG) $(PRG) $(BUILD)/joust64.prg
+	rm -f $@
+	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
+	    -write $(PRG) sonido64 -write $(BUILD)/joust64.prg joust64 >/dev/null
 
 $(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
@@ -61,6 +82,9 @@ run: $(PRG)
 
 run-ntsc: $(PRG)
 	$(X64) -ntsc -autostart $(PRG)
+
+run-mb: $(MB_D64)
+	$(X64) -pal -autostart $(MB_D64)
 
 clean:
 	rm -rf $(BUILD)

@@ -1,0 +1,1284 @@
+; ===========================================================================
+; Minibench (mb64) - a small shell for the C64, in the style of Sonido64
+;
+; Lists the files on the current drive and runs the one chosen. A
+; resident launcher in the tape buffer (launcher.inc) loads and RUNs it
+; and, when the program ends, loads Minibench again. Keyboard, joystick
+; (port 2, or port 1 until a mouse is seen) and 1351 mouse (port 1).
+; Shares the font, the colours, text output and the port and pointer code
+; with Sonido64 (common/).
+; ===========================================================================
+
+        .include "theme.inc"
+        .include "font.inc"
+        .include "version.inc"
+        .macpack longbranch
+
+; KERNAL
+SETMSG  = $FF90
+READST  = $FFB7
+SETLFS  = $FFBA
+SETNAM  = $FFBD
+OPEN    = $FFC0
+CLOSE   = $FFC3
+CHKIN   = $FFC6
+CLRCHN  = $FFCC
+CHRIN   = $FFCF
+CHROUT  = $FFD2
+CLALL   = $FFE7                 ; forget all files (a CLOSE to a missing
+                                ; drive leaves its file in the table)
+LOAD    = $FFD5
+GETIN   = $FFE4
+CLRSCR  = $E544
+FA      = $BA                   ; the device last used
+BLNSW   = $CC
+NDX     = $C6                   ; keys waiting
+CINV    = $0314
+
+SCREEN  = $0400
+COLRAM  = $D800
+SPR_DATA = $3700                ; the pointer: block $DC
+FONT_AT = $3800                 ; (mb64.cfg: FONTRUN)
+VIC_CTRL1 = $D011
+VIC_RASTER = $D012
+VIC_MEM = $D018
+VIC_IRR = $D019
+VIC_IMR = $D01A
+VIC_BORDER = $D020
+VIC_BG0 = $D021
+CIA1_PRA = $DC00
+CIA1_ICR = $DC0D
+IRQ_LINE = 251
+
+KEY_RETURN = $0D
+KEY_DOWN = $11
+KEY_UP  = $91
+KEY_RIGHT = $1D
+KEY_LEFT = $9D
+KEY_HOME = $13
+KEY_CBM_Q = $AB
+
+LIST_TOP = 2                    ; the file list: rows 2-21
+LIST_ROWS = 20
+BTN_ROW = 23
+MAX_FILES = 144                 ; a 1541 directory holds 144
+NAME_LEN = 16
+DCLICK = 25                     ; frames for a double click
+
+; ---------------------------------------------------------------------------
+
+        .segment "ZEROPAGE"
+scr:    .res 2                  ; screen output position (text.inc)
+colp:   .res 2                  ; colour RAM at scr
+ptr:    .res 2
+ptr3:   .res 2
+
+; ---------------------------------------------------------------------------
+; BASIC stub: 10 SYS 2061
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .segment "EXEHDR"
+        .word @next
+        .word 10
+        .byte $9E
+        .byte "2061"
+        .byte 0
+@next:  .word 0
+
+        .segment "CODE"
+
+start:
+        .assert start = 2061, error, "SYS address in the BASIC stub is wrong"
+        sei
+        cld
+        jsr clear_bss
+        tsx                     ; quit returns to BASIC from here
+        stx sp_save
+        lda FA                  ; the drive Minibench came from
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        sta mb_drive
+        lda #0
+        sta back
+        lda l_sig               ; back from a program? (the launcher's
+        cmp #'M'                ; data, before it is copied again)
+        bne @first
+        lda l_sig+1
+        cmp #'B'
+        bne @first
+        inc back
+        lda l_dev
+        sta drive
+        lda l_mbdev
+        sta mb_drive
+        lda l_last
+        sta sel
+        lda l_top
+        sta top
+        lda l_err
+        sta last_err
+@first: jsr copy_parts          ; the launcher and the font
+        lda mb_drive
+        sta l_mbdev
+        jsr sys_save
+        lda #$80                ; no SHIFT+C= font switch
+        sta $0291
+        lda #1
+        sta BLNSW               ; no cursor
+        lda #<($10 | ((FONT_AT >> 10) & $0E))  ; screen $0400, the font
+        sta VIC_MEM
+        lda #COL_FRAME
+        sta VIC_BORDER
+        lda #COL_INK
+        sta VIC_BG0
+        lda #0                  ; no KERNAL messages (SEARCHING ...)
+        jsr SETMSG
+        jsr irq_init
+        lda frame
+:       cmp frame
+        beq :-
+        jsr mouse_init
+        jsr draw_all
+        jsr read_dir
+        lda back
+        beq main_loop
+        lda last_err            ; how the program ended
+        cmp #$80
+        beq main_loop
+        cmp #$FE
+        bne :+
+        lda #<txt_noload
+        ldx #>txt_noload
+        jsr msg
+        jmp main_loop
+:       jsr msg_error
+
+main_loop:
+        lda frame
+@w:     cmp frame
+        beq @w
+        ldx #200                ; let the POT lines settle after the scan
+:       dex
+        bne :-
+        jsr read_ports
+        jsr msg_tick
+        jsr joy_poll
+        jsr mouse_poll
+        jsr GETIN
+        beq main_loop
+        jsr do_key
+        jmp main_loop
+
+; ---------------------------------------------------------------------------
+; Start-up and the way out
+
+; copy_parts: the launcher to the tape buffer, the font to $3800
+copy_parts:
+        lda #<__LAUNCH_LOAD__
+        sta ptr
+        lda #>__LAUNCH_LOAD__
+        sta ptr+1
+        lda #<__LAUNCH_RUN__
+        sta ptr3
+        lda #>__LAUNCH_RUN__
+        sta ptr3+1
+        lda #<__LAUNCH_SIZE__
+        ldx #>__LAUNCH_SIZE__
+        jsr copy_mem
+        lda #<__FONT_LOAD__
+        sta ptr
+        lda #>__FONT_LOAD__
+        sta ptr+1
+        lda #<__FONT_RUN__
+        sta ptr3
+        lda #>__FONT_RUN__
+        sta ptr3+1
+        lda #<__FONT_SIZE__
+        ldx #>__FONT_SIZE__
+; copy_mem: A/X bytes from ptr to ptr3 (upwards)
+copy_mem:
+        sta cm_n
+        stx cm_n+1
+        ldy #0
+@l:     lda cm_n
+        ora cm_n+1
+        beq @r
+        lda (ptr),y
+        sta (ptr3),y
+        inc ptr
+        bne :+
+        inc ptr+1
+:       inc ptr3
+        bne :+
+        inc ptr3+1
+:       lda cm_n
+        bne :+
+        dec cm_n+1
+:       dec cm_n
+        jmp @l
+@r:     rts
+
+clear_bss:
+        lda #<__BSS_RUN__
+        sta ptr
+        lda #>__BSS_RUN__
+        sta ptr+1
+        ldx #>__BSS_SIZE__
+        inx
+        ldy #0
+        tya
+:       sta (ptr),y
+        iny
+        bne :-
+        inc ptr+1
+        dex
+        bne :-
+        rts
+
+; sys_save / sys_back: what Minibench changes, kept and given back
+sys_save:
+        ldx #5
+:       ldy sys_regs,x
+        lda $D000,y
+        sta vic_save,x
+        dex
+        bpl :-
+        lda $0286
+        sta vic_save+6
+        lda $0291
+        sta vic_save+7
+        lda CINV
+        sta cinv_save
+        lda CINV+1
+        sta cinv_save+1
+        rts
+
+sys_back:
+        sei
+        lda #0
+        sta VIC_IMR             ; no raster IRQ
+        lda #$FF
+        sta VIC_IRR
+        lda cinv_save
+        sta CINV
+        lda cinv_save+1
+        sta CINV+1
+        lda #$81                ; CIA 1's timer IRQ again
+        sta CIA1_ICR
+        ldx #5
+:       ldy sys_regs,x
+        lda vic_save,x
+        sta $D000,y
+        dex
+        bpl :-
+        lda vic_save+6
+        sta $0286
+        lda vic_save+7
+        sta $0291
+        lda #0
+        sta NDX
+        sta $D4                 ; not in quotes
+        sta $D8                 ; no inserts
+        sta $C7                 ; no reverse
+        cli
+        jmp CLRSCR
+
+; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
+k_quit: jsr sys_back
+        lda #$80                ; KERNAL messages as in direct mode
+        jsr SETMSG
+        ldx sp_save
+        txs
+        rts
+
+irq_init:
+        sei
+        lda #$7F                ; CIA 1 timer IRQ off: the raster drives it
+        sta CIA1_ICR
+        lda CIA1_ICR
+        lda #<irq
+        sta CINV
+        lda #>irq
+        sta CINV+1
+        lda #IRQ_LINE
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$7F
+        sta VIC_CTRL1
+        lda #1
+        sta VIC_IMR
+        sta VIC_IRR
+        cli
+        rts
+
+; irq: once a frame: count it, then the KERNAL's IRQ (keyboard, clock)
+irq:    lda #1
+        sta VIC_IRR
+        inc frame
+        jmp $EA31
+
+; ---------------------------------------------------------------------------
+; Running a program
+
+; k_run: RETURN, R, fire, a double click: run the chosen file
+k_run:  lda nfiles
+        bne :+
+        rts
+:       ldx sel
+        lda f_type,x
+        cmp #'P'                ; PRG only
+        beq :+
+        lda #<txt_noprg
+        ldx #>txt_noprg
+        jmp msg
+:       lda sel
+        sta l_last
+        lda top
+        sta l_top
+        lda drive
+        sta l_dev
+        lda #$FF
+        sta l_err
+        lda sel                 ; the name to the launcher
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        sta l_len
+        tay
+        beq @go
+        dey
+:       lda (ptr3),y
+        sta l_name,y
+        dey
+        bpl :-
+@go:    jsr sys_back            ; the screen as BASIC knows it
+        ldx #0                  ; "LOADING NAME"
+:       lda txt_loading,x
+        beq :+
+        jsr CHROUT
+        inx
+        bne :-
+:       ldy #0
+:       cpy l_len
+        beq :+
+        lda l_name,y
+        jsr CHROUT
+        iny
+        bne :-
+:       lda #KEY_RETURN
+        jsr CHROUT
+        ldx #$FA                ; a fresh stack for BASIC
+        txs
+        jmp l_entry
+
+; ---------------------------------------------------------------------------
+; The directory
+
+; read_dir: the directory of drive into the file list
+read_dir:
+        lda #0
+        sta nfiles
+        sta free
+        sta free+1
+        sta d_line
+        lda #<txt_reading
+        ldx #>txt_reading
+        jsr msg
+        ldx #NAME_LEN+5         ; no disk name yet
+        lda #' '
+:       sta dname,x
+        dex
+        bpl :-
+        jsr CLALL
+        lda #1
+        ldx #<dollar
+        ldy #>dollar
+        jsr SETNAM
+        lda #2
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        bcs @nodev
+        ldx #2
+        jsr CHKIN
+        bcs @close
+        jsr getb                ; the load address
+        jsr getb
+        lda d_st
+        bmi @close              ; (not present)
+        and #$40
+        bne @close
+@line:  jsr getb                ; the link: 0 at the end
+        sta d_link
+        jsr getb
+        ora d_link
+        beq @close
+        lda d_st
+        and #$40
+        bne @close
+        jsr getb                ; blocks
+        sta d_blk
+        jsr getb
+        sta d_blk+1
+        ldx #0                  ; the line's text
+@t:     jsr getb
+        beq @eol
+        cpx #39
+        bcs :+
+        sta d_buf,x
+        inx
+:       lda d_st
+        and #$40
+        beq @t
+@eol:   stx d_n
+        jsr parse_line
+        inc d_line
+        lda d_st
+        and #$40
+        beq @line
+@close: jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jsr read_status
+        jmp @done
+@nodev: jsr CLRCHN
+        jsr no_drive
+@done:  lda sel                 ; the selection within the list
+        cmp nfiles
+        bcc :+
+        lda #0
+        sta sel
+        sta top
+:       jsr fix_top
+        jsr draw_header
+        jsr draw_list
+        lda d_ok
+        beq :+
+        jsr msg_clear
+:       rts
+
+; getb: A = the next byte of channel 2 (Z set when 0); d_st = its status
+getb:   jsr CHRIN
+        pha
+        jsr READST
+        sta d_st
+        pla
+        cmp #0
+        rts
+
+; parse_line: d_buf (d_n characters), d_blk -> the header, a file, or
+; the blocks free
+parse_line:
+        ldx #0                  ; the first quote
+:       cpx d_n
+        bcs @free
+        lda d_buf,x
+        cmp #'"'
+        beq @q
+        inx
+        bne :-
+@free:  lda d_blk               ; no quote: "BLOCKS FREE."
+        sta free
+        lda d_blk+1
+        sta free+1
+        rts
+@q:     inx
+        stx d_i
+        lda d_line
+        bne @file
+        ldy #0                  ; the header: name and ID
+:       lda d_buf,x
+        cmp #'"'
+        beq :+
+        sta dname,y
+        inx
+        iny
+        cpy #NAME_LEN
+        bcc :-
+:       inx                     ; the quote, a space: the ID
+        inx
+        ldy #NAME_LEN
+:       cpx d_n
+        bcs @r
+        lda d_buf,x
+        sta dname+1,y
+        inx
+        iny
+        cpy #NAME_LEN+5
+        bcc :-
+@r:     rts
+@file:  ldy nfiles
+        cpy #MAX_FILES
+        bcs @r
+        lda d_blk
+        sta f_blk_lo,y
+        lda d_blk+1
+        sta f_blk_hi,y
+        tya
+        jsr name_addr           ; (it uses X)
+        ldx d_i
+        ldy #0                  ; the name, padded with spaces
+:       lda d_buf,x
+        cmp #'"'
+        beq @end
+        sta (ptr3),y
+        inx
+        iny
+        cpy #NAME_LEN
+        bcc :-
+@end:   tya
+        ldy nfiles
+        sta f_len,y
+        tay
+        lda #' '
+:       cpy #NAME_LEN
+        bcs :+
+        sta (ptr3),y
+        iny
+        bne :-
+:       inx                     ; past the quote: spaces, "*" (not
+@sp:    cpx d_n                 ; closed), the type, "<" (locked)
+        bcs @ty
+        lda d_buf,x
+        cmp #' '
+        bne @ty
+        inx
+        bne @sp
+@ty:    ldy nfiles
+        lda #' '
+        sta f_type,y
+        sta f_flag,y
+        lda d_buf,x
+        cmp #'*'
+        bne :+
+        sta f_flag,y
+        inx
+:       lda d_buf,x             ; the type's three letters
+        sta f_type,y
+        lda d_buf+1,x
+        sta f_type1,y
+        lda d_buf+2,x
+        sta f_type2,y
+        lda d_buf+3,x
+        cmp #'<'
+        bne :+
+        sta f_flag,y
+:       inc nfiles
+        rts
+
+; name_addr: A = file -> ptr3 = its name
+name_addr:
+        ldx #0
+        stx ptr3+1
+        asl a                   ; * 16
+        rol ptr3+1
+        asl a
+        rol ptr3+1
+        asl a
+        rol ptr3+1
+        asl a
+        rol ptr3+1
+        clc
+        adc #<f_names
+        sta ptr3
+        lda ptr3+1
+        adc #>f_names
+        sta ptr3+1
+        rts
+
+; read_status: the drive's error channel; anything but 00 is shown
+read_status:
+        jsr CLALL
+        lda #1
+        sta d_ok
+        lda #0
+        jsr SETNAM
+        lda #15
+        ldx drive
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs @nodev
+        ldx #15
+        jsr CHKIN
+        bcs @nodev
+        ldx #0
+:       jsr CHRIN
+        cmp #KEY_RETURN
+        beq :+
+        sta d_buf,x
+        inx
+        jsr READST
+        bne :+
+        cpx #39
+        bcc :-
+:       stx d_n
+        jsr CLRCHN
+        lda #15
+        jsr CLOSE
+        lda d_n
+        beq @nodev
+        lda d_buf
+        cmp #'0'
+        bne @show
+        lda d_buf+1
+        cmp #'0'
+        beq rs_done
+@show:  lda #0
+        sta d_ok
+        jsr msg_row
+        ldx #0
+:       lda d_buf,x
+        jsr ascii_to_font
+        jsr put_char
+        inx
+        cpx d_n
+        bcc :-
+        jmp msg_end
+@nodev: jsr CLRCHN
+        lda #15
+        jsr CLOSE
+no_drive:
+        lda #0
+        sta d_ok
+        jsr msg_row
+        lda #<txt_nodev
+        ldx #>txt_nodev
+        jsr print_txt
+        lda drive
+        jsr print_dec2
+        jmp msg_end
+rs_done: rts
+
+; ---------------------------------------------------------------------------
+; The screen
+
+draw_all:
+        jsr clear_screen
+        ldx #39                 ; the title bar: the close box, a space,
+        lda #CH_STRIPES         ; the title, stripes to the end
+:       sta SCREEN,x
+        dex
+        bpl :-
+        lda #CH_CLOSE
+        sta SCREEN
+        lda #CH_SPACE
+        sta SCREEN+1
+        lda #<static
+        sta ptr
+        lda #>static
+        sta ptr+1
+        jsr print_texts
+        jsr draw_buttons
+        jmp draw_status
+
+; draw_header: row 1: the drive, the disk's name and ID
+draw_header:
+        lda #COL_BTN
+        sta pcolor
+        ldx #1
+        lda #0
+        jsr set_pos
+        lda #<txt_drive
+        ldx #>txt_drive
+        jsr print_txt
+        lda drive
+        jsr print_dec2
+        jsr put_space
+        jsr put_space
+        ldx #0
+:       lda dname,x
+        jsr ascii_to_font
+        jsr put_char
+        inx
+        cpx #NAME_LEN+6
+        bcc :-
+        lda #40-11-NAME_LEN-6
+        jsr put_spaces
+        lda #COL_PAPER
+        sta pcolor
+        rts
+
+; print_dec2: A (8-11) as two characters
+print_dec2:
+        sta num
+        lda #0
+        sta num+1
+        ldx #2
+        jmp print_u16w
+
+; fix_top: the chosen file on the list
+fix_top:
+        lda sel
+        cmp top
+        bcs :+
+        sta top
+        rts
+:       sec
+        sbc top
+        cmp #LIST_ROWS
+        bcc :+
+        lda sel
+        sec
+        sbc #LIST_ROWS-1
+        sta top
+:       rts
+
+; draw_list: rows 2-21: blocks, name, type; the chosen one cyan
+draw_list:
+        lda #COL_PAPER
+        sta pcolor
+        lda #0
+        sta li
+@row:   lda li
+        clc
+        adc #LIST_TOP
+        tax
+        lda #0
+        jsr set_pos
+        lda li
+        clc
+        adc top
+        sta fi
+        cmp nfiles
+        jcs @blank
+        cmp sel
+        bne :+
+        lda #COL_SEL
+        sta pcolor
+:       jsr put_space
+        ldx fi
+        lda f_blk_lo,x
+        sta num
+        lda f_blk_hi,x
+        sta num+1
+        ldx #3
+        jsr print_u16w
+        jsr put_space
+        jsr put_space
+        lda fi
+        jsr name_addr
+        ldy #0
+:       lda (ptr3),y
+        sty pc_y
+        jsr ascii_to_font
+        jsr put_char
+        ldy pc_y
+        iny
+        cpy #NAME_LEN
+        bne :-
+        jsr put_space
+        ldx fi
+        lda f_flag,x
+        cmp #'*'
+        bne :+
+        jsr ascii_to_font
+        .byte $2C
+:       lda #CH_SPACE
+        jsr put_char
+        ldx fi
+        lda f_type,x
+        jsr ascii_to_font
+        jsr put_char
+        lda f_type1,x
+        jsr ascii_to_font
+        jsr put_char
+        lda f_type2,x
+        jsr ascii_to_font
+        jsr put_char
+        lda f_flag,x
+        cmp #'<'
+        bne :+
+        jsr ascii_to_font
+        .byte $2C
+:       lda #CH_SPACE
+        jsr put_char
+        lda #39-28
+        jsr put_spaces
+        jmp @arrow
+@blank: lda #39
+        jsr put_spaces
+@arrow: lda #COL_PAPER          ; column 39: the scroll arrows
+        sta pcolor
+        lda #CH_SPACE
+        ldx li
+        bne :+
+        ldy top
+        beq @put
+        lda #CH_UP
+        bne @put
+:       cpx #LIST_ROWS-1
+        bne @put
+        lda top
+        clc
+        adc #LIST_ROWS
+        bcs @sp
+        cmp nfiles
+        bcs @sp
+        lda #CH_DOWN
+        bne @put
+@sp:    lda #CH_SPACE
+@put:   jsr put_char
+        inc li
+        lda li
+        cmp #LIST_ROWS
+        jne @row
+        rts
+
+; draw_buttons: row 23; a letter that is a key in light blue
+draw_buttons:
+        ldx #BTN_ROW
+        lda #0
+        jsr set_pos
+        lda #40
+        jsr put_spaces
+        ldx #0
+@b:     cpx #NBTN
+        beq @r
+        lda btn_col,x
+        stx bi
+        pha
+        ldx #BTN_ROW
+        pla
+        jsr set_pos
+        ldx bi
+        lda btn_txt_lo,x
+        sta ptr
+        lda btn_txt_hi,x
+        sta ptr+1
+        ldy #0
+@c:     lda #COL_BTN
+        cpy #1                  ; the second character is the key
+        bne :+
+        lda #COL_KEY
+:       sta pcolor
+        lda (ptr),y
+        cmp #$FF
+        beq @n
+        sty pc_y
+        jsr put_char
+        ldy pc_y
+        iny
+        bne @c
+@n:     ldx bi
+        inx
+        bne @b
+@r:     lda #COL_PAPER
+        sta pcolor
+        rts
+
+; draw_status: row 24: blocks free, the drive
+draw_status:
+        ldx #24
+        lda #0
+        jsr set_pos
+        lda #40
+        jsr put_spaces
+        ldx #24
+        lda #1
+        jsr set_pos
+        lda free
+        sta num
+        lda free+1
+        sta num+1
+        ldx #3
+        jsr print_u16w
+        lda #<txt_free
+        ldx #>txt_free
+        jsr print_txt
+        lda nfiles
+        sta num
+        lda #0
+        sta num+1
+        ldx #3
+        jsr print_u16w
+        lda #<txt_files
+        ldx #>txt_files
+        jmp print_txt
+
+; print_txt: A/X -> font text, $FF-terminated
+print_txt:
+        sta ptr
+        stx ptr+1
+        ldy #0
+:       lda (ptr),y
+        cmp #$FF
+        beq :+
+        sty pc_y
+        jsr put_char
+        ldy pc_y
+        iny
+        bne :-
+:       rts
+
+; ---------------------------------------------------------------------------
+; Messages (row 24), for a few seconds
+
+msg:    pha
+        txa
+        pha
+        jsr msg_row
+        pla
+        tax
+        pla
+        jsr print_txt
+msg_end:
+        lda #COL_PAPER
+        sta pcolor
+        lda #200
+        sta msg_t
+        rts
+
+msg_row:
+        lda #COL_EDIT
+        sta pcolor
+        ldx #24
+        lda #0
+        jsr set_pos
+        lda #40
+        jsr put_spaces
+        ldx #24
+        lda #1
+        jmp set_pos
+
+msg_clear:
+        lda #0
+        sta msg_t
+        jmp draw_status
+
+msg_tick:
+        lda msg_t
+        beq :+
+        dec msg_t
+        bne :+
+        jmp draw_status
+:       rts
+
+; msg_error: "ENDED WITH BASIC ERROR nn"
+msg_error:
+        jsr msg_row
+        lda #<txt_ended
+        ldx #>txt_ended
+        jsr print_txt
+        lda last_err
+        jsr print_dec3
+        jmp msg_end
+
+; ---------------------------------------------------------------------------
+; Keys
+
+do_key: ldx #NKEYS-1
+:       cmp keys,x
+        beq @f
+        dex
+        bpl :-
+        rts
+@f:     txa
+        asl a
+        tax
+        lda acts+1,x
+        pha
+        lda acts,x
+        pha
+        rts
+
+k_down: lda #1
+        bne go_rel
+k_up:   lda #$FF
+        bne go_rel
+k_pgdn: lda #LIST_ROWS
+        bne go_rel
+k_pgup: lda #256-LIST_ROWS
+; go_rel: choose the file A (signed) away from this one
+go_rel: ldx nfiles
+        beq @r
+        clc
+        bmi @back
+        adc sel
+        bcs @last
+        cmp nfiles
+        bcc @set
+@last:  ldx nfiles
+        dex
+        txa
+        jmp @set
+@back:  adc sel
+        bcs @set
+        lda #0
+@set:   cmp sel
+        beq @r
+        sta sel
+        jsr fix_top
+        jmp draw_list
+@r:     rts
+
+k_home: lda #0
+        sta sel
+        sta top
+        jmp draw_list
+
+; L: the directory again
+k_list: jmp read_dir
+
+; D: the next drive (8-11)
+k_drive:
+        ldx drive
+        inx
+        cpx #12
+        bcc :+
+        ldx #8
+:       stx drive
+        lda #0
+        sta sel
+        sta top
+        jmp read_dir
+
+; ---------------------------------------------------------------------------
+; Joystick: up/down choose, fire runs; a held direction repeats
+
+joy_poll:
+        lda in_p1               ; port 1 too, until a mouse is seen
+        ldx mouse_on
+        beq :+
+        lda #0
+:       ora in_p2
+        sta joy_now
+        and #$10                ; fire just pressed
+        beq @dirs
+        and joy_prev
+        bne @dirs
+        lda joy_now
+        sta joy_prev
+        jmp k_run
+@dirs:  lda joy_now
+        sta joy_prev
+        and #$03
+        bne :+
+        sta joy_dir
+        rts
+:       cmp joy_dir
+        beq @held
+        sta joy_dir
+        lda #16
+        sta joy_rep
+        bne @act
+@held:  dec joy_rep
+        bne @r
+        lda #4
+        sta joy_rep
+@act:   lda joy_dir
+        lsr a
+        bcc :+
+        jmp k_up
+:       jmp k_down
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; Mouse: click a file to choose it, again (double click) to run it
+
+mouse_poll:
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda mouse_on
+        beq @r
+        lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        and #MB_LEFT
+        stx mb_prev
+        beq @r                  ; no change
+        txa
+        beq @r                  ; let go
+        jsr mouse_cell
+        jmp mouse_click
+@r:     rts
+
+mouse_click:
+        lda mc_row
+        bne @nt
+        lda mc_col              ; the close box
+        bne @r
+        jmp k_quit
+@nt:    cmp #BTN_ROW
+        bne @nb
+        ldx #0                  ; a button
+:       lda btn_col,x
+        cmp #$FF
+        beq @r
+        lda mc_col
+        cmp btn_col,x
+        bcc :+
+        lda btn_col+1,x         ; (up to the next one's column)
+        cmp mc_col
+        bcc :+
+        beq :+
+        txa
+        asl a
+        tay
+        lda btn_act+1,y
+        pha
+        lda btn_act,y
+        pha
+        rts
+:       inx
+        bne :--
+@nb:    sec
+        sbc #LIST_TOP
+        bcc @r
+        cmp #LIST_ROWS
+        bcs @r
+        tay
+        lda mc_col              ; the arrows: scroll
+        cmp #39
+        bne @f
+        tya
+        bne :+
+        jmp k_up
+:       cpy #LIST_ROWS-1
+        bne @r
+        jmp k_down
+@f:     tya
+        clc
+        adc top
+        cmp nfiles
+        bcs @r
+        cmp sel
+        bne @ch
+        lda frame               ; the chosen one again, soon: run it
+        sec
+        sbc click_t
+        cmp #DCLICK
+        bcs @t
+        jmp k_run
+@ch:    sta sel
+        jsr draw_list
+@t:     lda frame
+        sta click_t
+@r:     rts
+
+; ---------------------------------------------------------------------------
+
+        .include "text.inc"
+        .include "ports.inc"
+        .include "launcher.inc"
+
+        .segment "RODATA"
+
+keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME
+        .byte KEY_RETURN, 'R', 'L', 'D', 'Q', KEY_CBM_Q
+NKEYS = * - keys
+acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
+        .word k_run-1, k_run-1, k_list-1, k_drive-1, k_quit-1, k_quit-1
+
+; buttons (row 23): the column, the text (its second character is the key)
+btn_col: .byte 0, 7, 15, 24, 40, $FF
+btn_act: .word k_run-1, k_list-1, k_drive-1, k_quit-1
+NBTN = 4
+btn_txt_lo: .byte <b_run, <b_list, <b_drive, <b_quit
+btn_txt_hi: .byte >b_run, >b_list, >b_drive, >b_quit
+b_run:   stext " RUN "
+b_list:  stext " LIST "
+b_drive: stext " DRIVE "
+b_quit:  stext " QUIT "
+
+; static texts: row, column, paper, characters, $FF; $FF at the end
+static: .byte 0, 2, COL_PAPER
+        fcode "MINIBENCH  V", MB_VERSION, " "
+        .byte $FF
+        .byte $FF
+
+txt_drive:   stext " DRIVE "
+txt_free:    stext " BLOCKS FREE  "
+txt_files:   stext " FILES"
+txt_reading: stext "READING THE DIRECTORY"
+txt_nodev:   stext "NO DRIVE "
+txt_noprg:   stext "NOT A PROGRAM (PRG)"
+txt_noload:  stext "COULD NOT LOAD IT"
+txt_ended:   stext "IT ENDED WITH BASIC ERROR "
+dollar:      .byte "$"
+txt_loading: .byte "LOADING ", 0
+
+sys_regs: .byte $11, $15, $18, $1A, $20, $21
+
+        .segment "FONT"
+        .incbin "chars14_mac.bin", 0, $E0*8
+        .res 4*8, $FF           ; ($E0-$E3: Sonido64's waveforms)
+        .incbin "chars14_mac.bin", $E4*8
+
+        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
+        .import __FONT_LOAD__, __FONT_RUN__, __FONT_SIZE__
+        .import __BSS_RUN__, __BSS_SIZE__
+
+; ---------------------------------------------------------------------------
+
+        .segment "BSS"
+sp_save:  .res 1
+vic_save: .res 8
+cinv_save: .res 2
+frame:    .res 1
+drive:    .res 1
+mb_drive: .res 1
+back:     .res 1                ; 1: back from a program
+last_err: .res 1
+sel:      .res 1                ; the chosen file
+top:      .res 1                ; the first on the list
+nfiles:   .res 1
+free:     .res 2
+li:       .res 1
+fi:       .res 1
+bi:       .res 1
+cm_n:     .res 2
+msg_t:    .res 1
+joy_now:  .res 1
+joy_prev: .res 1
+joy_dir:  .res 1
+joy_rep:  .res 1
+mb_prev:  .res 1
+click_t:  .res 1
+d_st:     .res 1
+d_link:   .res 1
+d_blk:    .res 2
+d_n:      .res 1
+d_i:      .res 1
+d_line:   .res 1
+d_ok:     .res 1
+d_buf:    .res 40
+dname:    .res NAME_LEN+6       ; the disk's name, a space, its ID
+f_blk_lo: .res MAX_FILES
+f_blk_hi: .res MAX_FILES
+f_len:    .res MAX_FILES
+f_type:   .res MAX_FILES        ; the type's three letters
+f_type1:  .res MAX_FILES
+f_type2:  .res MAX_FILES
+f_flag:   .res MAX_FILES        ; "*" not closed, "<" locked
+f_names:  .res MAX_FILES*NAME_LEN
