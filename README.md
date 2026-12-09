@@ -74,6 +74,10 @@ On the ideas page the list shows ideas instead of effects (the fields still show
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
 
+Letters on light blue are keys: V for VARY, O for ORIG, and so on (the whole word for STOP and DEL).
+
+Scope: a small oscilloscope of voice 3, right of the voices: the waveform, sampled 24 times each frame (about two periods of the pitch, fewer for low notes), scaled by the envelope. Only voice 3 can be read on a C64; effects on voice 3 show there, and a click on it plays the chosen effect on voice 3. (VICE shows it only with sound emulation on.) The mouse pointer passes behind it.
+
 Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows once the mouse moves.
 
 - Click an effect: choose it and play it. Click the list's top line (the table's name, an arrow when there is more above) or bottom line (an arrow when there is more below) to scroll; hold to keep scrolling.
@@ -83,6 +87,7 @@ Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows on
   - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
   - PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN; on the ideas page PLAY, USE, ADD, DEL, MORE, KIND.
   - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on).
+- Click the scope (the little sprite right of the voices) to play the chosen effect on voice 3 ("scope play").
 - A click anywhere while a file name is being typed cancels it. On the ideas page a click on an idea chooses and plays it.
 - Right button: stop all voices.
 
@@ -92,6 +97,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.10: a scope of voice 3 in sprite 6 (24 x 21), click it to play the effect on voice 3; letters that are keys on light blue (a cell has one colour besides black, so a blue letter on white cannot be done).
 - 2026-12-09, V0.09: the pointer is sprite 7, red; the status line shows the SID model (6581 or 8580, found at start) where MOUSE was.
 - 2026-12-09, V0.08: variations: V (random variation, as in the web editor), slots A-D per effect (SHIFT/CTRL/C= + 1-4, and buttons), the ideas page (I): six ready-made ideas, ten more of a kind (M, K; the web editor's rules), play, use, add as a new effect, delete. A row of slot buttons in place of the key help. Memory: the BASIC ROM is switched out (RAM to $BFFF); the font is fixed at $3800, read-only data after it; the PRG is 16 KB (65 blocks).
 - 2026-12-09, V0.07: load (L), save (S) and export (X), as keys and buttons: a name prompt on the bottom line, the drive status after every command, messages; the table's name heads the list; `joust64` on the disk image. Two button rows; the key help is shorter.

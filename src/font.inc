@@ -53,3 +53,4 @@ COL_SEL    = 3                  ; cyan: the chosen effect and field
 COL_BTN    = 15                 ; light grey: buttons
 COL_EDIT   = 7                  ; yellow: a value being typed
 COL_FRAME  = 12                 ; grey: the border
+COL_KEY    = 14                 ; light blue: a letter that is a key

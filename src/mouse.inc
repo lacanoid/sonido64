@@ -260,7 +260,18 @@ mouse_click:
         beq :+
         jmp prompt_cancel
 :       jsr joy_cancel          ; stops hex typing
+        lda mc_col              ; the scope: play the effect on voice 3
+        sec
+        sbc #SCOPE_COL
+        cmp #3
+        bcs :+
         lda mc_row
+        sec
+        sbc #SCOPE_ROW
+        cmp #3
+        bcs :+
+        jmp scope_play
+:       lda mc_row
         cmp #SLOT_ROW
         bne :+
         lda #<btn_slots
@@ -380,10 +391,10 @@ click_tab:
         lda (ptr3),y
         pha
 @r:     rts
-@n:     ldy #1                  ; the next: 4 + the text's length
+@n:     ldy #1                  ; the next: 6 + the text's length
         lda (ptr3),y
         clc
-        adc #4
+        adc #6
         adc ptr3
         sta ptr3
         bcc @e
@@ -408,22 +419,38 @@ draw_brow:
         ldy #1
         lda (ptr3),y
         sta br_len
+        ldy #4                  ; the letters that are a key: bt_k0 .. bt_k1-1
+        lda (ptr3),y
+        sta bt_k0
+        iny
+        clc
+        adc (ptr3),y
+        sta bt_k1
         lda ptr3
         clc
-        adc #4
+        adc #6
         sta ptr3
         bcc :+
         inc ptr3+1
-:       lda #COL_BTN
-        sta pcolor
-:       ldy #0
+:       lda #0
+        sta bt_i
+@ch:    ldx #COL_BTN
+        lda bt_i
+        cmp bt_k0
+        bcc :+
+        cmp bt_k1
+        bcs :+
+        ldx #COL_KEY
+:       stx pcolor
+        ldy #0
         lda (ptr3),y
         jsr put_char
+        inc bt_i
         inc ptr3
         bne :+
         inc ptr3+1
 :       dec br_len
-        bne :--
+        bne @ch
         beq @e
 @d:     lda #COL_PAPER
         sta pcolor
@@ -464,15 +491,25 @@ row22:  lda lmode
         ldy #>btn_ideas
         rts
 
-.macro button col, str, act
+.macro button col, str, act, kpos, klen
         .byte col, .strlen(str)
         .word act-1
+        .ifblank kpos
+        .byte 0, 0              ; no letter is a key
+        .else
+        .byte kpos
+        .ifblank klen
+        .byte 1
+        .else
+        .byte klen
+        .endif
+        .endif
         fcode str
 .endmacro
 
         .segment "RODATA"
 btn_slots:
-        button  0, " VARY ", k_vary
+        button  0, " VARY ", k_vary, 1
         button SLOT_STORE_COL, " STORE ", arm_store
         button SLOT_RECALL_COL, " RECALL ", arm_recall
         button SLOT_A_COL, " A ", slot_a
@@ -481,24 +518,24 @@ btn_slots:
         button SLOT_A_COL+12, " D ", slot_d
         .byte $FF
 btn_fx: button  0, " PLAY ", k_play
-        button  7, " STOP ", stop_all
-        button 14, " ORIG ", play_orig
-        button 21, " REVERT ", k_revert
-        button 30, " CHAIN ", k_chain
+        button  7, " STOP ", stop_all, 1, 4
+        button 14, " ORIG ", play_orig, 1
+        button 21, " REVERT ", k_revert, 1
+        button 30, " CHAIN ", k_chain, 5
         .byte $FF
 btn_ideas:
         button  0, " PLAY ", idea_play
-        button  7, " USE ", idea_use
-        button 13, " ADD ", idea_add
-        button 19, " DEL ", idea_del
-        button 25, " MORE ", idea_more
-        button 32, " KIND ", idea_kind
+        button  7, " USE ", idea_use, 1
+        button 13, " ADD ", idea_add, 1
+        button 19, " DEL ", idea_del, 1, 3
+        button 25, " MORE ", idea_more, 1
+        button 32, " KIND ", idea_kind, 1
         .byte $FF
 btn_files:
-        button  0, " LOAD ", k_load
-        button  7, " SAVE ", k_save
-        button 14, " EXPORT ", k_export
-        button IDEAS_COL, " IDEAS ", k_ideas
+        button  0, " LOAD ", k_load, 1
+        button  7, " SAVE ", k_save, 1
+        button 14, " EXPORT ", k_export, 2
+        button IDEAS_COL, " IDEAS ", k_ideas, 1
         .byte $FF
         .segment "CODE"
 

@@ -16,7 +16,7 @@
         .include "font.inc"
 
         .import sound_init, sfx_play, sfx_stop, snd_frame
-        .import ntsc, sv_id, sv_dur
+        .import ntsc, sv_id, sv_dur, sv_fhi
         .import j64_rows, j64_names
         .importzp j64_count       ; a constant, 1-255
         .import __BSS_RUN__, __BSS_SIZE__
@@ -129,12 +129,14 @@ start:
 :       cmp frame
         beq :-
         jsr mouse_init
+        jsr scope_init
         jsr draw_all
 
 main_loop:
         lda frame               ; once a frame
 @w:     cmp frame
         beq @w
+        jsr scope
         jsr draw_voices
         jsr msg_tick
         jsr read_ports
@@ -1056,6 +1058,8 @@ draw_status:
         lda #<txt_chain_off
         ldx #>txt_chain_off
 :       jsr print_txt
+        lda #COL_KEY            ; the N: a key
+        sta COLRAM+24*40
         lda #12
         jsr at_col
         lda #<txt_drive
@@ -1140,6 +1144,7 @@ draw_voices:
         .include "mouse.inc"
         .include "disk.inc"
         .include "vary.inc"
+        .include "scope.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -1216,7 +1221,16 @@ sel:      .res 1                ; the chosen effect
 isel:     .res 1                ; the chosen idea (sel,x)
 ltop:     .res 1                ; first effect on the list
 itop:     .res 1                ; first idea on it (ltop,x)
-sid8580:  .res 1                ; the SID: 1 an 8580, 0 a 6581
+sid8580:  .res 1
+sbuf:     .res 24               ; scope samples
+sc_gap:   .res 1
+sc_env:   .res 1
+sc_prev:  .res 1
+sc_to:    .res 1
+sc_y:     .res 1
+bt_i:     .res 1
+bt_k0:    .res 1
+bt_k1:    .res 1                ; the SID: 1 an 8580, 0 a 6581
 lmode:    .res 1                ; the list shows 0: effects, 1: ideas
 kind:     .res 1                ; the kind of ideas M makes
 arm:      .res 1                ; 1: STORE, 2: RECALL clicked
