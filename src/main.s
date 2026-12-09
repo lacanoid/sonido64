@@ -499,13 +499,12 @@ joy_poll:
         lda #0
 :       ora in_p2
         sta joy_now
-        and #JOY_FIRE           ; fire just pressed: play
-        beq @dirs
+        and #JOY_FIRE           ; fire just pressed: play (on the ideas
+        beq @dirs               ; page: the idea)
         and joy_prev
         bne @dirs
         jsr joy_cancel
-        ldx chain
-        jsr play_sel
+        jsr play_any
 @dirs:  lda joy_now
         and #$0F
         bne :+

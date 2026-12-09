@@ -74,7 +74,7 @@ On the ideas page the list shows ideas instead of effects (the fields still show
 | M | make ten more ideas, of the kind K chooses: short (pops, clicks), tone (blips, zaps), noise (thumps, crashes), near (a step from the chosen effect), any |
 | K | the kind |
 
-Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
+Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. On the ideas page fire plays the idea, and fire + up/down chooses the idea. A held direction repeats.
 
 Letters on light blue are keys: V for VARY, O for ORIG, and so on (the whole word for STOP and DEL).
 
@@ -100,6 +100,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.15: on the ideas page the joystick's fire plays the idea (fire + up/down chooses one).
 - 2026-12-09, V0.14: rename an effect (M, RENAME) and copy it to another number (P, COPY), both with the prompt on the bottom line.
 - 2026-12-09, V0.13: PLAY moved below the scope; the button row under the slots is one shorter.
 - 2026-12-09, V0.12: the driver (src/sound.s) gets two extensions: voice -1 ($FF) is any voice (the third if free, else the second, else the first), and a chain to an effect on another voice starts it at once, beside the first (on the same voice it still waits for the end). The VOICE field has a fourth radio button, ANY. The JOUST64 table sounds the same; JOUST64's own driver does not have these yet.
