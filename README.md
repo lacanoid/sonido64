@@ -107,6 +107,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, Minibench V0.04: directories (sd2iec, CMD): RETURN, fire or a double click on a DIR entry or a disk image goes into it (`CD:NAME`); P, DEL, ← or the PARENT button back up (`CD←`). HOME and SHIFT + CLR/HOME go to the first file. Both scroll arrows show while the list is longer than the screen (the top one was missing). A program's end reloads `//:MB64` (from the root), then `MB64`. The launcher is at $0334-$03FB (8 more bytes).
 - 2026-12-09, Minibench V0.03: up, page up and the joystick's up work (a sign test read the wrong flags); F3 / F5 page up / down.
 - 2026-12-09: documentation: fewer mentions of JOUST64 (the driver's origin stays); Minibench's disk no longer has the example table (it showed as a program and ended in a BASIC error).
 - 2026-12-09, V0.22: quit first waits (at most about a second) until no key is held, so C= + Q is not typed into BASIC or a shell. Minibench V0.02: back to Minibench even with keys typed at the end (it waits for the keys to be let go and empties the buffer; RUN/STOP held stays in BASIC); quit (close box, QUIT, Q, C= + Q) is a setting in mb/config.inc, off by default.

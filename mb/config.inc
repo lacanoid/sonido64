@@ -12,5 +12,7 @@ MB_QUIT = 0
 DCLICK = 25
 
 ; The file Minibench is loaded again from when a program ends (on the
-; drive it was started from).
-.define MB_FILE "MB64"
+; drive it was started from). "//:" is the root directory on sd2iec and
+; CMD drives, wherever the browsing left the current one; a 1541 ignores
+; it. Keep MB64 in the root there.
+.define MB_FILE "//:MB64"

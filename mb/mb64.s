@@ -57,6 +57,8 @@ KEY_UP  = $91
 KEY_RIGHT = $1D
 KEY_LEFT = $9D
 KEY_HOME = $13
+KEY_CLR = $93                   ; SHIFT + CLR/HOME
+KEY_DEL = $14
 KEY_F3  = $86
 KEY_F5  = $87
 KEY_CBM_Q = $AB
@@ -332,11 +334,21 @@ k_run:  lda nfiles
         rts
 :       ldx sel
         lda f_type,x
+        cmp #'D'                ; DIR: into it
+        bne :+
+        lda f_type1,x
+        cmp #'I'
+        bne :+
+        jmp k_cd
+:       lda f_type,x
         cmp #'P'                ; PRG only
         beq :+
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg
+:       jsr is_image            ; a disk image (NAME.D64 ...): into it
+        bcc :+
+        jmp k_cd
 :       lda sel
         sta l_last
         lda top
@@ -375,7 +387,79 @@ k_run:  lda nfiles
         jsr CHROUT
         ldx #$FA                ; a fresh stack for BASIC
         txs
-        jmp l_entry
+        jmp l_run
+
+; ---------------------------------------------------------------------------
+; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
+; directory or a disk image, "CD" + left arrow back up
+
+; is_image: carry set when the chosen file's name ends in ".D" and two
+; more characters (.D64, .D71, .D81, .DNP)
+is_image:
+        lda sel
+        jsr name_addr
+        ldx sel
+        ldy f_len,x
+        cpy #5
+        bcc @no
+        dey
+        dey
+        dey
+        lda (ptr3),y
+        cmp #'D'
+        bne @no
+        dey
+        lda (ptr3),y
+        cmp #'.'
+        bne @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; k_cd: into the chosen directory or disk image
+k_cd:   lda #'C'
+        sta cmdbuf
+        lda #'D'
+        sta cmdbuf+1
+        lda #':'
+        sta cmdbuf+2
+        lda sel
+        jsr name_addr
+        ldx sel
+        ldy f_len,x
+        sty cs_len
+        dey
+        bmi @send
+:       lda (ptr3),y
+        sta cmdbuf+3,y
+        dey
+        bpl :-
+@send:  lda cs_len
+        clc
+        adc #3
+        bne cd_send
+
+; k_parent: P, DEL, the left arrow key, the PARENT button: back up
+k_parent:
+        lda #'C'
+        sta cmdbuf
+        lda #'D'
+        sta cmdbuf+1
+        lda #$5F                ; the left arrow (CMD: "CD_")
+        sta cmdbuf+2
+        lda #3
+cd_send:
+        ldx #<cmdbuf
+        ldy #>cmdbuf
+        jsr cmd_status          ; the drive's answer, when not 00
+        lda #0
+        sta sel
+        sta top
+        lda d_ok
+        bne :+
+        rts                     ; (an error: the list stays)
+:       jmp read_dir
 
 ; ---------------------------------------------------------------------------
 ; The directory
@@ -595,10 +679,18 @@ name_addr:
 
 ; read_status: the drive's error channel; anything but 00 is shown
 read_status:
+        lda #0
+; cmd_status: A = length, X/Y -> a command for the drive; then its answer
+cmd_status:
+        sta cs_len
+        stx cs_ptr
+        sty cs_ptr+1
         jsr CLALL
         lda #1
         sta d_ok
-        lda #0
+        lda cs_len
+        ldx cs_ptr
+        ldy cs_ptr+1
         jsr SETNAM
         lda #15
         ldx drive
@@ -809,24 +901,17 @@ draw_list:
         jsr put_spaces
 @arrow: lda #COL_PAPER          ; column 39: the scroll arrows
         sta pcolor
-        lda #CH_SPACE
+        lda #CH_SPACE           ; (both while the list is longer than
+        ldy nfiles              ; the screen, as a scroll bar's)
+        cpy #LIST_ROWS+1
+        bcc @put
         ldx li
         bne :+
-        ldy top
-        beq @put
         lda #CH_UP
         bne @put
 :       cpx #LIST_ROWS-1
         bne @put
-        lda top
-        clc
-        adc #LIST_ROWS
-        bcs @sp
-        cmp nfiles
-        bcs @sp
         lda #CH_DOWN
-        bne @put
-@sp:    lda #CH_SPACE
 @put:   jsr put_char
         inc li
         lda li
@@ -1203,34 +1288,37 @@ mouse_click:
 
         .segment "RODATA"
 
-keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME
+keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte KEY_F5, KEY_F3
         .byte KEY_RETURN, 'R', 'L', 'D'
+        .byte 'P', KEY_DEL, $5F
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
 NKEYS = * - keys
-acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
+acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_pgdn-1, k_pgup-1
         .word k_run-1, k_run-1, k_list-1, k_drive-1
+        .word k_parent-1, k_parent-1, k_parent-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
 
 ; buttons (row 23): the column, the text (its second character is the key)
         .if MB_QUIT
-btn_col: .byte 0, 7, 15, 24, 40
-NBTN = 4
+btn_col: .byte 0, 6, 13, 21, 30, 40
+NBTN = 5
         .else
-btn_col: .byte 0, 7, 15, 40
-NBTN = 3
+btn_col: .byte 0, 6, 13, 21, 40
+NBTN = 4
         .endif
-btn_act: .word k_run-1, k_list-1, k_drive-1, k_quit-1
-btn_txt_lo: .byte <b_run, <b_list, <b_drive, <b_quit
-btn_txt_hi: .byte >b_run, >b_list, >b_drive, >b_quit
+btn_act: .word k_run-1, k_list-1, k_drive-1, k_parent-1, k_quit-1
+btn_txt_lo: .byte <b_run, <b_list, <b_drive, <b_parent, <b_quit
+btn_txt_hi: .byte >b_run, >b_list, >b_drive, >b_parent, >b_quit
 b_run:   stext " RUN "
 b_list:  stext " LIST "
 b_drive: stext " DRIVE "
+b_parent: stext " PARENT "
 b_quit:  stext " QUIT "
 
 ; static texts: row, column, paper, characters, $FF; $FF at the end
@@ -1295,6 +1383,9 @@ d_i:      .res 1
 d_line:   .res 1
 d_ok:     .res 1
 d_buf:    .res 40
+cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
+cs_len:   .res 1
+cs_ptr:   .res 2
 dname:    .res NAME_LEN+6       ; the disk's name, a space, its ID
 f_blk_lo: .res MAX_FILES
 f_blk_hi: .res MAX_FILES
