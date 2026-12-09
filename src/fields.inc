@@ -35,10 +35,10 @@ K_NEXT  = 5                     ; byte + 1: none = 0, effect n = n + 1
 K_NONE  = 6                     ; switches
 
 ;                VOICE   WAVE   PITCH  SLIDE  LENGTH PULSE  ATT   DEC   SUST  REL   LOOP  REGATE NEXT
-fld_kind:  .byte K_BYTE, K_NONE,K_WORD,K_WORD,K_BYTE,K_LO,  K_HI, K_LO, K_HI, K_LO, K_LOOP,K_NONE,K_NEXT
+fld_kind:  .byte K_NEXT, K_NONE,K_WORD,K_WORD,K_BYTE,K_LO,  K_HI, K_LO, K_HI, K_LO, K_LOOP,K_NONE,K_NEXT
 fld_byte:  .byte 0,      1,     2,     4,     6,     9,     7,    7,    8,    8,    10,   10,    11
 fld_min:   .byte 0,      0,     0,     0,     1,     0,     0,    0,    0,    0,    0,    0,     0
-fld_maxl:  .byte 2,      0,     $FF,   0,     255,   15,    15,   15,   15,   15,   127,  0,     0
+fld_maxl:  .byte 3,      0,     $FF,   0,     255,   15,    15,   15,   15,   15,   127,  0,     0
 fld_maxh:  .byte 0,      0,     $FF,   0,     0,     0,     0,    0,    0,    0,    0,    0,     0
 fld_sml:   .byte 1,      0,     $10,   $08,   1,     1,     1,    1,    1,    1,    1,    0,     1
 fld_bigl:  .byte 1,      0,     $00,   $80,   10,    4,     4,    4,    4,    4,    10,   0,     10
@@ -343,7 +343,8 @@ draw_tab:
 
 ; each df_ starts with ptr = the row and the output at the value column
 
-; voice: three radio buttons, "(o)1 ( )2 ( )3"
+; voice: four radio buttons, "(o)1 ( )2 ( )3 ( )ANY" (byte 0: 0-2, or
+; -1 = any voice)
 df_voice:
         ldy #0
         lda (ptr),y
@@ -362,7 +363,14 @@ df_voice:
         inx
         cpx #3
         bne @v
-        rts
+        lda #CH_RADIO
+        ldx pc_w
+        bpl :+
+        lda #CH_RADIO_ON
+:       jsr put_char
+        lda #<txt_any
+        ldx #>txt_any
+        jmp print_txt
 
 ; waveform: four check boxes, a box and a name each (4 columns)
 df_wave:
@@ -743,6 +751,7 @@ txt_bad:  stext "?"
 
 hint_lo: .byte <hint1, <hint2, <hint3, <hint4
 hint_hi: .byte >hint1, >hint2, >hint3, >hint4
+txt_any: stext "ANY"
 hint1:  stext "1-4: TRI, SAW, PULSE, NOISE"
 hint2:  stext "0-F TYPE HEX"
 hint3:  stext "0-F TYPE HEX, - SIGN"

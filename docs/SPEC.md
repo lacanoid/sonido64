@@ -16,7 +16,7 @@ Effect *n* starts at byte *n* × 12 of the table. A table of more than 21 effect
 
 | Byte | Name | Range | Meaning |
 | --- | --- | --- | --- |
-| 0 | voice | 0-2 | SID voice that plays it (registers at $D400 + voice × 7) |
+| 0 | voice | 0-2, or -1 | SID voice that plays it (registers at $D400 + voice × 7); -1 ($FF) is any voice (Sonido64 V0.12, below). Positive numbers stay free for more voices (several SIDs). |
 | 1 | waveform | $10 / $20 / $40 / $80 | SID control register without the gate bit: triangle $10, saw $20, pulse $40, noise $80 (combinations allowed, rarely useful) |
 | 2-3 | start pitch | $0000-$FFFF, low byte first | SID frequency value; Hz = value × 985248 / 16777216 on PAL |
 | 4-5 | slide | signed 16 bits, low byte first | added to the pitch every frame ($FFxx falls, $00xx rises) |
@@ -42,6 +42,11 @@ The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`,
 **Per-voice state** (3 bytes each, one per voice): effect id, waveform, current pitch (16 bits), start pitch (for the loop), slide (16 bits), frames left, AD, SR, pulse width, loop byte, loop counter, next effect, start flag, idle counter.
 
 **Starting an effect** (`sfx_play`, A = effect number, from the main program; it disables interrupts while it works): the 12-byte row is copied into the state of the voice named in byte 0. The loop counter is set to the loop period and the start flag is set. Nothing is written to the SID yet.
+
+**Sonido64 V0.12 extensions** (the driver in `src/sound.s`; JOUST64's copy does not have them yet, and the JOUST64 table sounds the same with both):
+
+- **Any voice:** a negative voice byte (-1, $FF) takes the third voice if it is free (its length is 0), else the second, else the first; with all three busy, the third.
+- **Chains to another voice start at once:** when an effect starts and its next effect is on another voice (or on any voice), that one starts too, in the same frame, and the first does not chain again at its end. A next effect on the same voice waits for the end, as before. At most three effects start together; a chain that comes back round keeps its link and goes on at the end.
 
 **Every frame** (`snd_frame`), for each voice:
 
@@ -79,7 +84,7 @@ For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it 
 
 - Left: the effect list, about 16 rows, scrolling: number, 8-character name, a mark for changed effects.
 - Right: the fields of the chosen effect, one per line, each as hex plus a readable value:
-  - Voice (1-3).
+  - Voice (1-3, or any).
   - Waveform: four switches (triangle, saw, pulse, noise).
   - Start pitch: hex, shown in Hz.
   - Slide per frame: signed hex, shown in Hz per frame.

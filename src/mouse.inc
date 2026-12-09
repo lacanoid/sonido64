@@ -354,7 +354,7 @@ mouse_click:
         sbc #3
         inx
         bne :-
-:       cpx #3
+:       cpx #4                  ; (the fourth: ANY)
         bcs @r
         jmp set_voice
 @nv:    cmp #F_REGATE
@@ -641,10 +641,14 @@ arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
 
         .segment "CODE"
 
-; set_voice: X = 0-2, the chosen effect's voice
+; set_voice: X = 0-2, the chosen effect's voice; 3: any voice
 set_voice:
         jsr sel_row
         txa
+        cmp #3
+        bne :+
+        lda #$FF                ; any voice
+:
         ldy #0
         sta (ptr),y
         jmp changed

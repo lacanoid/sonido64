@@ -97,6 +97,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.12: the driver (src/sound.s) gets two extensions: voice -1 ($FF) is any voice (the third if free, else the second, else the first), and a chain to an effect on another voice starts it at once, beside the first (on the same voice it still waits for the end). The VOICE field has a fourth radio button, ANY. The JOUST64 table sounds the same; JOUST64's own driver does not have these yet.
 - 2026-12-09, V0.11: fixes: an idea playing shows its own name among the voices (not the chosen effect's); on the ideas page a click on the scope plays the idea on voice 3.
 - 2026-12-09, V0.10: a scope of voice 3 in sprite 6 (24 x 21), click it to play the effect on voice 3; letters that are keys on light blue (a cell has one colour besides black, so a blue letter on white cannot be done).
 - 2026-12-09, V0.09: the pointer is sprite 7, red; the status line shows the SID model (6581 or 8580, found at start) where MOUSE was.

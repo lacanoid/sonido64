@@ -36,11 +36,20 @@
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Sonido64: copied from reference/joust64/sound.s. Three changes, no change
-; in behaviour: the line below brings in what the driver needs from outside
-; (sound_env.inc); the built-in fx_tab at the end is left out (fx_tab is the
-; editor's working table, main.s); and sfx_load computes id * 12 in 16 bits,
-; so effects 86-255 work too (the same address as before for 0-85).
+; Sonido64: copied from reference/joust64/sound.s. Changes with no change
+; in behaviour for the JOUST64 table: the line below brings in what the
+; driver needs from outside (sound_env.inc); the built-in fx_tab at the end
+; is left out (fx_tab is the editor's working table, main.s); and sfx_load
+; computes id * 12 in 16 bits, so effects 86-255 work too.
+;
+; Two extensions (Sonido64 V0.12; JOUST64 does not have them yet):
+; - Voice -1 ($FF; any negative value) is "any voice": the third voice if
+;   it is free, else the second, else the first, else the third anyway.
+;   (Positive numbers stay free for more voices, e.g. 8 SIDs.)
+; - A chain to an effect on another voice (or on any voice) starts it at
+;   once, beside this one; a chain on the same voice waits for the end, as
+;   before. At most three effects start together (no endless loop).
+;   (The JOUST64 table's chains all stay on one voice: no change there.)
 ; ---------------------------------------------------------------------------
 
         .include "sound_env.inc"
@@ -100,36 +109,20 @@ sound_update:
 ; (v82: 23 effects of 12), so the row is copied out through a 16-bit address
 ; (effect 22 was read from the wrong place in v81)
 sfx_load:
-        sta tmp_sid
-        lda #0                      ; Sonido64: id * 3 in 16 bits (the
-        sta fx_rd+2                 ; 8-bit version was right up to id 85)
-        lda tmp_sid
-        asl a                       ; id * 3
-        rol fx_rd+2                 ; (carry clear after this)
-        adc tmp_sid
-        sta fx_rd+1
-        lda fx_rd+2
-        adc #0
-        asl fx_rd+1                 ; * 4, 16 bits
-        rol a
-        asl fx_rd+1
-        rol a
-        sta fx_rd+2
-        lda fx_rd+1
-        clc
-        adc #<fx_tab
-        sta fx_rd+1
-        lda fx_rd+2
-        adc #>fx_tab
-        sta fx_rd+2
+        ldx #3                      ; at most three effects start together
+        stx sl_left
+sl_one: sta tmp_sid
+        jsr fx_addr
         ldy #11
-fx_rd:  lda fx_tab,y                ; (address set above)
+fx_rd:  lda fx_tab,y                ; (address set by fx_addr)
         sta fx_row,y
         dey
         bpl fx_rd
         ldy #0
         ldx fx_row                  ; voice
-        lda tmp_sid
+        bpl :+
+        jsr any_voice               ; negative: any voice
+:       lda tmp_sid
         sta sv_id,x
         lda fx_row+1,y
         sta sv_wave,x
@@ -161,7 +154,63 @@ fx_rd:  lda fx_tab,y                ; (address set above)
         sta sv_idle,x
         lda #1
         sta sv_start,x
+        lda sv_next,x               ; a chain to another voice: start it now
+        cmp #$FF
+        beq sl_done
+        dec sl_left
+        beq sl_done
+        stx sl_x
+        sta tmp_sid
+        jsr fx_addr                 ; its voice
+        ldy #0
+fx_pk:  lda fx_tab                  ; (address set by fx_addr)
+        bmi @now                    ; any voice: now
+        cmp sl_x
+        beq sl_done                      ; the same voice: at the end, as before
+@now:   ldx sl_x
+        lda #$FF                    ; (not again at the end)
+        sta sv_next,x
+        lda tmp_sid
+        jmp sl_one
+sl_done:     rts
+
+; fx_addr: tmp_sid = effect id -> the address of its row in fx_rd and
+; fx_pk (id * 12 in 16 bits; the JOUST64 version was right up to id 85)
+fx_addr:
+        lda #0
+        sta fx_rd+2
+        lda tmp_sid
+        asl a                       ; id * 3
+        rol fx_rd+2                 ; (carry clear after this)
+        adc tmp_sid
+        sta fx_rd+1
+        lda fx_rd+2
+        adc #0
+        asl fx_rd+1                 ; * 4, 16 bits
+        rol a
+        asl fx_rd+1
+        rol a
+        sta fx_rd+2
+        lda fx_rd+1
+        clc
+        adc #<fx_tab
+        sta fx_rd+1
+        sta fx_pk+1
+        lda fx_rd+2
+        adc #>fx_tab
+        sta fx_rd+2
+        sta fx_pk+2
         rts
+
+; any_voice: X = a free voice: the third, second or first; none: the third
+any_voice:
+        ldx #2
+:       lda sv_dur,x
+        beq @r
+        dex
+        bpl :-
+        ldx #2
+@r:     rts
 
 ; once per video frame (IRQ)
 snd_frame:
