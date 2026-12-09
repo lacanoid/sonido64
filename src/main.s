@@ -15,12 +15,12 @@
         .include "version.inc"
         .include "font.inc"
 
-        .import sound_init, sfx_play, sfx_stop, snd_frame
-        .import ntsc, sv_id, sv_dur, sv_fhi
+        .import sound_init, sfx_play, sfx_idea, sfx_stop, snd_frame
+        .import ntsc, sv_id, sv_dur, sv_fhi, sv_tab
         .import j64_rows, j64_names
         .importzp j64_count       ; a constant, 1-255
         .import __BSS_RUN__, __BSS_SIZE__
-        .export fx_tab
+        .export fx_tab, idea_tab
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -55,11 +55,16 @@ COL_BLACK = 0
 KEY_STOP = $03
 KEY_RETURN = $0D
 KEY_DEL = $14
+KEY_CLR = $93
+ARM_NEXT = 3                    ; arm: picking the next in the chain                   ; SHIFT + CLR/HOME
 KEY_DOWN = $11
 KEY_UP  = $91
 KEY_RIGHT = $1D
 KEY_LEFT = $9D
+ZP_SAVE_AT = $22                ; our zero page ($22-$31) is BASIC's
+ZP_SAVE_N = $10                 ; temporaries and its pointers $2B-$31
 KEY_SPACE = $20
+KEY_CBM_Q = $AB                 ; C= + Q
 KEY_F1  = $85
 KEY_F3  = $86
 KEY_F2  = $89
@@ -96,6 +101,13 @@ start:
         .assert start = 2061, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
+        tsx                     ; quit returns to BASIC from here
+        stx sp_save
+        ldx #ZP_SAVE_N-1        ; BASIC's pointers under our zero page:
+:       lda ZP_SAVE_AT,x        ; kept for quit
+        sta zp_save,x
+        dex
+        bpl :-
         lda FA                  ; the drive, before BSS is cleared
         pha
         lda #$36                ; BASIC ROM out: RAM up to $BFFF
@@ -142,7 +154,10 @@ main_loop:
         jsr read_ports
         jsr joy_poll
         jsr mouse_poll
-        jsr GETIN
+        lda mouse_on            ; the hand while picking a target
+        beq :+
+        jsr pointer_shape
+:       jsr GETIN
         beq main_loop
         jsr do_key
         jmp main_loop
@@ -152,7 +167,12 @@ main_loop:
 
 ; do_key: A = PETSCII key
 do_key:
-        ldx pmode               ; typing a file name
+        ldx arm                 ; a key stops picking the next
+        cpx #ARM_NEXT
+        bne :+
+        ldx #0
+        stx arm
+:       ldx pmode               ; typing a file name
         beq :+
         jmp prompt_key
 :       ldx hex_on
@@ -197,13 +217,13 @@ do_key:
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
-        .byte 'L', 'S', 'X', 'V', 'I', 'M', 'P'
+        .byte 'L', 'S', 'X', 'V', 'I', 'M', 'P', KEY_CBM_Q
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
         .word k_load-1, k_save-1, k_export-1, k_vary-1, k_ideas-1
-        .word k_rename-1, k_copy-1
+        .word k_rename-1, k_copy-1, k_quit-1
 
 k_load: lda #1
         jmp prompt_start
@@ -306,11 +326,13 @@ k_chain:
 
 ; R: the chosen effect back to the loaded version
 k_revert:
+        lda lmode               ; (effects only)
+        bne @r
         lda sel
         cmp orig_count
         bcs @r
         jsr orig_addr
-        jsr sel_row
+        jsr fx_row
         ldy #11
 @c:     lda (ptr2),y
         sta (ptr),y
@@ -441,10 +463,14 @@ hex_cancel:
 ; play_sel: the chosen effect; X = 1: with its chain, 0: this one only
 play_sel:
         stx pl_chain
-        lda sel
         cpx #0
         beq :+
+        lda lmode               ; with its chain: from its own table
+        bne @i
+        lda sel
         jmp sfx_play
+@i:     lda isel
+        jmp sfx_idea
 :       jsr sel_row             ; a copy without the chain, in the spare row
         lda ptr
         sta ptr2
@@ -454,7 +480,10 @@ play_sel:
 
 ; O: the loaded version of the chosen effect (chain as set)
 play_orig:
-        ldx chain
+        lda lmode               ; (effects only)
+        beq :+
+        rts
+:       ldx chain
         lda sel
         cmp orig_count
         bcs play_sel            ; an added effect has no original
@@ -474,10 +503,10 @@ play_scratch:
         ldy #11
         lda #$FF
         sta (ptr),y
-:       lda sel
+:       ldx lmode               ; the voices show its name
+        stx scratch_idea
+        lda sel,x               ; (sel or isel)
         sta scratch_of
-        lda #0
-        sta scratch_idea
         lda #SCRATCH
         jmp sfx_play
 
@@ -606,9 +635,23 @@ row_addr:
         sta ptr+1
         rts
 
-; sel_row: ptr = the chosen effect's row. Keeps X.
+; sel_row: ptr = the row being edited: the chosen effect, or on the ideas
+; page the chosen idea. fx_row: always the chosen effect. Keep X.
 sel_row:
-        lda sel
+        lda lmode
+        beq fx_row
+        stx sr_x
+        lda isel
+        jsr mul12
+        clc
+        adc #<idea_tab
+        sta ptr
+        txa
+        adc #>idea_tab
+        sta ptr+1
+        ldx sr_x
+        rts
+fx_row: lda sel
         jmp row_addr
 
 ; orig_addr: A = effect -> ptr2 = its loaded version. Keeps X.
@@ -846,7 +889,6 @@ draw_all:
 ; draw_effect: everything about the chosen effect
 draw_effect:
         jsr draw_list
-        jsr draw_header
         jsr draw_fields
         jsr draw_slots
         jmp draw_bytes
@@ -857,6 +899,10 @@ draw_static:
 @t:     sta SCREEN,x
         dex
         bpl @t
+        lda #CH_STRIPES_END     ; stripes, a gap, the close box: quit
+        sta SCREEN
+        lda #CH_CLOSE
+        sta SCREEN+1
         ldx #19                 ; the line between list and fields
 @v:     lda row_lo,x
         sta scr
@@ -941,7 +987,7 @@ draw_list:
         inx
         bne :--
 @nm:    ldx #1                  ; scrolled: an arrow at the top
-        lda #LIST_W-2
+        lda #LIST_W-1
         jsr set_pos
         ldx lmode
         lda #CH_SPACE
@@ -950,7 +996,7 @@ draw_list:
         lda #CH_UP
 :       jsr put_char
         ldx #LIST_TOP+LIST_ROWS ; more below: an arrow at the bottom
-        lda #LIST_W-2
+        lda #LIST_W-1
         jsr set_pos
         ldx lmode
         lda ltop,x
@@ -996,34 +1042,6 @@ ideas_head:
         dec br_len
         bne :-
         rts
-
-; draw_header: "EFFECT nnn NAME     EDITED" (row 1)
-draw_header:
-        ldx #1
-        lda #FCOL
-        jsr set_pos
-        lda #<txt_effect
-        ldx #>txt_effect
-        jsr print_txt
-        lda sel
-        jsr print_dec3
-        jsr put_space
-        lda sel
-        jsr print_name
-        jsr put_space
-        lda sel
-        cmp orig_count
-        bcc :+
-        lda #<txt_added
-        ldx #>txt_added
-        jmp print_txt
-:       jsr is_changed
-        lda #<txt_edited
-        ldx #>txt_edited
-        bcs :+
-        lda #<txt_blank6
-        ldx #>txt_blank6
-:       jmp print_txt
 
 ; draw_bytes: the row's 12 bytes (row 20)
 draw_bytes:
@@ -1120,12 +1138,14 @@ draw_voices:
         lda sv_dur,x
         beq @idle
         lda sv_id,x
+        ldy sv_tab,x            ; from the ideas table: an idea
+        bne @iid
         cmp #SCRATCH
         bne @fx
         lda scratch_idea        ; an idea is playing: its name
         beq @sfx
         lda scratch_of
-        sta pc_v
+@iid:   sta pc_v
         jsr print_dec3
         jsr put_space
         lda pc_v
@@ -1183,10 +1203,6 @@ texts:
 def_name:      .byte "DEFAULT"
 def_name_len = * - def_name
 txt_ideas:     stext "IDEAS:"
-txt_effect:    stext "EFFECT "
-txt_added:     stext "ADDED "
-txt_edited:    stext "EDITED"
-txt_blank6:    stext "      "
 txt_chain_on:  stext "N CHAIN ON "
 txt_chain_off: stext "N CHAIN OFF"
 txt_6581:      stext "6581"
@@ -1207,6 +1223,10 @@ row_hi: .repeat 25, i
         .endrepeat
 
 ; ---------------------------------------------------------------------------
+        .segment "DATA"
+zp_save:  .res ZP_SAVE_N        ; (not in BSS: not cleared)
+sp_save:  .res 1
+
 ; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
 
         .segment "FONT"
@@ -1235,6 +1255,11 @@ ltop:     .res 1                ; first effect on the list
 itop:     .res 1                ; first idea on it (ltop,x)
 sid8580:  .res 1
 cp_to:    .res 1
+sr_x:     .res 1
+quit_after: .res 1              ; 1: quit once the save is done
+q_go:     .res 1
+qi:       .res 1
+names_dirty: .res 1             ; a name changed since the load or save
 cp_new:   .res 1
 sbuf:     .res 24               ; scope samples
 sc_gap:   .res 1
@@ -1247,7 +1272,9 @@ bt_k0:    .res 1
 bt_k1:    .res 1                ; the SID: 1 an 8580, 0 a 6581
 lmode:    .res 1                ; the list shows 0: effects, 1: ideas
 kind:     .res 1                ; the kind of ideas M makes
-arm:      .res 1                ; 1: STORE, 2: RECALL clicked
+arm:      .res 1                ; 1: STORE, 2: RECALL clicked, 3: NEXT
+ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand
+ptr_hot:  .res 1                ; its hot spot's x
 rnd:      .res 2
 rx:       .res 1
 pm_n:     .res 2

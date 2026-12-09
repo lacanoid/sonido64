@@ -297,7 +297,7 @@ slot_has:
 ; slot_store: X = slot: keep the chosen effect's bytes in it
 slot_store:
         jsr slot_addr
-        jsr sel_row
+        jsr fx_row
         ldy #11
 :       lda (ptr),y
         sta (ptr2),y
@@ -325,7 +325,7 @@ slot_recall:
         jsr slot_has
         beq slot_none
         jsr slot_addr
-        jsr sel_row
+        jsr fx_row
         ldy #11
 :       lda (ptr2),y
         sta (ptr),y
@@ -345,7 +345,10 @@ slot_none:
 
 ; slot_click: X = slot clicked: store, recall or play, as armed
 slot_click:
-        lda arm
+        lda lmode               ; slots: effects only
+        beq :+
+        rts
+:       lda arm
         cmp #1
         beq slot_store
         cmp #2
@@ -367,6 +370,9 @@ arm_store:
         bne :+
 arm_recall:
         lda #2
+:       ldx lmode               ; slots: effects only
+        beq :+
+        rts
 :       cmp arm
         bne :+
         lda #0                  ; clicked again: not armed
@@ -376,12 +382,14 @@ arm_recall:
 ; slot_keys: A = a key; SHIFT/CTRL/C= + 1-4 act and do not come back
 ; here (they return to do_key's caller); any other key: rts
 slot_keys:
+        ldx lmode               ; slots: effects only
+        bne @no
         ldx #11
 :       cmp slot_keytab,x
         beq @f
         dex
         bpl :-
-        rts
+@no:    rts
 @f:     pla
         pla
         txa
@@ -423,7 +431,7 @@ draw_slots:
 @s:     jsr slot_has
         beq @empty
         jsr slot_addr
-        jsr sel_row
+        jsr fx_row
         ldy #11
 :       lda (ptr),y
         cmp (ptr2),y
@@ -529,18 +537,18 @@ ideas_init:
 
 ; I: the ideas page on / off
 k_ideas:
+        jsr hex_cancel
         lda lmode
         eor #1
         sta lmode
         jsr draw_buttons
-        jmp draw_list
+        jmp draw_effect         ; the fields: the idea or the effect
 
-; SPACE on the ideas page: play the idea with the chosen effect's voice;
-; idea_play_v: on voice A (0-2)
+; SPACE on the ideas page: play the idea (its chain within the ideas, as
+; N sets); idea_play_v: a copy on voice A (0-2), no chain
 idea_play:
-        jsr sel_row
-        ldy #0
-        lda (ptr),y
+        ldx chain
+        jmp play_sel
 idea_play_v:
         pha
         lda isel
@@ -568,7 +576,7 @@ idea_play_v:
 idea_use:
         lda isel
         jsr idea_addr
-        jsr sel_row
+        jsr fx_row
         ldy #10
 :       lda (ptr2),y
         sta (ptr),y
@@ -734,13 +742,50 @@ idea_del:
         jsr mul8
         jsr copy_mem
         dec idea_n
-        lda isel
+        ldx #0                  ; chains: past it one less, to it none
+        stx qi
+@ch:    lda qi
+        cmp idea_n
+        bcs @chd
+        jsr mul12
+        clc
+        adc #<(idea_tab+11)
+        sta ptr
+        txa
+        adc #>(idea_tab+11)
+        sta ptr+1
+        ldy #0
+        lda (ptr),y
+        cmp #$FF
+        beq @nx
+        cmp isel
+        bcc @nx
+        beq @none
+        sbc #1
+        .byte $2C               ; (skips the lda)
+@none:  lda #$FF
+        sta (ptr),y
+@nx:    inc qi
+        bne @ch
+@chd:   lda isel
         cmp idea_n
         bcc :+
         dec isel
 :       ldx #1
         jsr show_sel_x
-        jmp draw_list
+        jmp draw_effect
+
+; CLEAR (SHIFT+CLR/HOME) on the ideas page: the made ideas go, the six
+; ready-made ones are as at the start
+idea_clear:
+        jsr ideas_init
+        lda #0
+        sta isel
+        sta itop
+        jsr draw_effect
+        lda #<txt_cleared
+        ldx #>txt_cleared
+        jmp msg
 
 ; K: the kind of ideas M makes
 idea_kind:
@@ -793,7 +838,7 @@ new_idea:
         sta ptr
         lda ptr2+1
         sta ptr+1
-        jsr sel_row_ptr2        ; ptr2: the chosen effect
+        jsr fx_row_ptr2         ; ptr2: the chosen effect
         lda nkind
         cmp #3
         bne @made
@@ -1099,12 +1144,12 @@ idea_name_ptr:
         rts
 
 ; sel_row_ptr2: ptr2 -> the chosen effect's row (ptr kept)
-sel_row_ptr2:
+fx_row_ptr2:
         lda ptr
         pha
         lda ptr+1
         pha
-        jsr sel_row
+        jsr fx_row
         lda ptr
         sta ptr2
         lda ptr+1
@@ -1153,9 +1198,9 @@ idea_keys:
 
         .segment "RODATA"
 
-ikeys:  .byte KEY_SPACE, 'U', 'A', KEY_DEL, 'M', 'K'
+ikeys:  .byte KEY_SPACE, 'U', 'A', KEY_DEL, 'M', 'K', KEY_CLR
 NIKEYS = * - ikeys
-iacts:  .word idea_play-1, idea_use-1, idea_add-1, idea_del-1, idea_more-1, idea_kind-1
+iacts:  .word idea_play-1, idea_use-1, idea_add-1, idea_del-1, idea_more-1, idea_kind-1, idea_clear-1
 
 slot_keytab:
         .byte '!', $22, '#', '$'        ; SHIFT+1-4: store
@@ -1195,6 +1240,7 @@ txt_empty:   stext "THAT SLOT IS EMPTY"
 txt_full:    stext "THE TABLE IS FULL"
 txt_idea_added: stext "ADDED AT THE END OF THE LIST"
 txt_fixed:   stext "A READY-MADE IDEA STAYS"
+txt_cleared: stext "IDEAS CLEARED"
 txt_noroom:  stext "NO ROOM FOR MORE IDEAS: DELETE SOME"
 
         .segment "CODE"

@@ -46,6 +46,7 @@ The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`,
 **Sonido64 V0.12 extensions** (the driver in `src/sound.s`; JOUST64's copy does not have them yet, and the JOUST64 table sounds the same with both):
 
 - **Any voice:** a negative voice byte (-1, $FF) takes the third voice if it is free (its length is 0), else the second, else the first; with all three busy, the third.
+- **Ideas (V0.17):** `sfx_idea` plays a row of the ideas table (`idea_tab`) as `sfx_play` plays one of the effects table. Each voice keeps which table its effect came from (`sv_tab`), and its next effect is read from the same table, so ideas chain among ideas. `sfx_play` always uses the effects table: effects sound as before.
 - **Chains to another voice start at once:** when an effect starts and its next effect is on another voice (or on any voice), that one starts too, in the same frame, and the first does not chain again at its end. A next effect on the same voice waits for the end, as before. At most three effects start together; a chain that comes back round keeps its link and goes on at the end.
 
 **Every frame** (`snd_frame`), for each voice:

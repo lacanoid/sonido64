@@ -74,12 +74,19 @@ sound_init:
         sta SIGVOL
         rts
 
-; A = effect id; keeps X and Y
+; A = effect id; keeps X and Y. sfx_idea: A = an idea (Sonido64: from
+; the ideas table, its chain within the ideas)
 sfx_play:
         stx sfx_x
-        sty sfx_y
+        ldx #0
+        beq sp_go
+sfx_idea:
+        stx sfx_x
+        ldx #1
+sp_go:  sty sfx_y
         php
         sei                         ; the IRQ chains effects with sfx_load too
+        stx sl_tab
         jsr sfx_load
         plp
         ldx sfx_x
@@ -122,7 +129,9 @@ fx_rd:  lda fx_tab,y                ; (address set by fx_addr)
         ldx fx_row                  ; voice
         bpl :+
         jsr any_voice               ; negative: any voice
-:       lda tmp_sid
+:       lda sl_tab
+        sta sv_tab,x
+        lda tmp_sid
         sta sv_id,x
         lda fx_row+1,y
         sta sv_wave,x
@@ -191,16 +200,20 @@ fx_addr:
         asl fx_rd+1
         rol a
         sta fx_rd+2
+        ldy sl_tab                  ; Sonido64: effects or ideas
         lda fx_rd+1
         clc
-        adc #<fx_tab
+        adc tab_lo,y
         sta fx_rd+1
         sta fx_pk+1
         lda fx_rd+2
-        adc #>fx_tab
+        adc tab_hi,y
         sta fx_rd+2
         sta fx_pk+2
         rts
+
+tab_lo: .byte <fx_tab, <idea_tab
+tab_hi: .byte >fx_tab, >idea_tab
 
 ; any_voice: X = a free voice: the third, second or first; none: the third
 any_voice:
@@ -259,6 +272,10 @@ snd_frame:
         cmp #$FF
         beq @nx1
         stx tmp_sv
+        pha
+        lda sv_tab,x                ; from the same table
+        sta sl_tab
+        pla
         jsr sfx_load
         ldx tmp_sv
         jmp @nxt

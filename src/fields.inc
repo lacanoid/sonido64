@@ -208,7 +208,8 @@ adjust:
         sta mx+1
         cpx #F_NEXT
         bne :+
-        lda fx_count
+        ldy lmode               ; the effects, or the ideas
+        lda fx_count,y
         sta mx
 :       lsr addp                ; C of the add
         bit dl+1
@@ -589,7 +590,8 @@ df_next:
         lda #<txt_none
         ldx #>txt_none
         jmp print_txt
-:       cmp fx_count
+:       ldy lmode
+        cmp fx_count,y
         bcc :+
         lda #<txt_bad
         ldx #>txt_bad
@@ -597,7 +599,10 @@ df_next:
 :       jsr print_dec3
         jsr put_space
         lda pc_w
-        jmp print_name
+        ldy lmode
+        beq :+
+        jmp print_iname
+:       jmp print_name
 
 ; print_ms: A = frames, as "nnnnn MS" (20 ms a frame)
 print_ms:

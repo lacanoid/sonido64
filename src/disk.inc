@@ -22,6 +22,7 @@ CHROUT  = $FFD2
 
 P_NAME  = 4                     ; prompt modes after load, save, export
 P_COPY  = 5
+P_QUIT  = 6                     ; "save changes?" before quitting
 
 LF_FILE = 2                     ; logical file and secondary address
 LF_CMD  = 15
@@ -368,6 +369,7 @@ install:
         cmp cnt2
         jcc @no
 @ok:    ldx #0                  ; new effects: no slots
+        stx names_dirty
         txa
 :       sta slot_used,x
         inx
@@ -448,6 +450,10 @@ take_name:
 ; Save
 
 do_save:
+        lda quit_after          ; quit once saved?
+        sta q_go
+        lda #0
+        sta quit_after
         lda #<txt_saving
         ldx #>txt_saving
         jsr msg
@@ -456,7 +462,7 @@ do_save:
         lda #<sfx_prg
         ldx #>sfx_prg
         jsr open_write
-        bcs @r
+        jcs @r
         lda #$00                ; load address $C000
         jsr CHROUT
         lda #$C0
@@ -505,7 +511,12 @@ do_save:
         ldx off+1
         jsr copy_mem
         jsr draw_all
-        lda #<txt_saved
+        lda #0
+        sta names_dirty
+        lda q_go
+        beq :+
+        jmp quit
+:       lda #<txt_saved
         ldx #>txt_saved
         jmp msg
 @r:     rts
@@ -766,9 +777,22 @@ draw_prompt:
         sta pcolor
         rts
 
-; prompt_key: A = a key while typing a name
+; prompt_key: A = a key while typing a name (or answering "save
+; changes?")
 prompt_key:
-        cmp #KEY_RETURN
+        ldx pmode
+        cpx #P_QUIT
+        bne @name
+        cmp #'Y'
+        bne :+
+        jmp quit_save
+:       cmp #'N'
+        bne :+
+        jmp quit
+:       cmp #KEY_STOP
+        jne @r
+        jmp prompt_cancel
+@name:  cmp #KEY_RETURN
         bne @n1
         lda plen
         beq @r
@@ -830,9 +854,12 @@ prompt_key:
 
 k_rename:
         lda #P_NAME
-        jmp prompt_start
+        .byte $2C               ; (skips the lda)
 k_copy: lda #P_COPY
+        ldx lmode               ; effects only
+        bne :+
         jmp prompt_start
+:       rts
 
 ; name_start: the prompt starts with the effect's name (no trailing spaces)
 name_start:
@@ -905,6 +932,8 @@ name_ptr:
 
 ; do_rename: the chosen effect gets the name typed (padded with spaces)
 do_rename:
+        lda #1
+        sta names_dirty
         lda sel
         jsr name_ptr
         ldy #0
@@ -962,7 +991,7 @@ do_copy:
         sta ptr2
         lda ptr+1
         sta ptr2+1
-        jsr sel_row
+        jsr fx_row
         ldy #11
 :       lda (ptr),y
         sta (ptr2),y
@@ -996,8 +1025,81 @@ do_copy:
         jmp msg
 @r:     rts
 
+; ---------------------------------------------------------------------------
+; Quit (C=+Q, or the close box at the top left): back to BASIC; first
+; "save changes?" when the table differs from the one loaded or saved
+
+k_quit: jsr hex_cancel
+        jsr has_changes
+        bcs :+
+        jmp quit
+:       lda #P_QUIT
+        sta pmode
+        jsr msg_row             ; "SAVE CHANGES?  YES  NO  CANCEL"
+        lda #<txt_savech
+        ldx #>txt_savech
+        jsr print_txt
+        ldx #24
+        lda #<btn_quit
+        ldy #>btn_quit
+        jmp draw_bnc
+
+; quit_save: YES: the save prompt; once saved, quit
+quit_save:
+        lda #1
+        sta quit_after
+        lda #2
+        jmp prompt_start
+
+; has_changes: carry set when the table differs from the one loaded or
+; saved (effects added, bytes changed, a name changed)
+has_changes:
+        lda names_dirty
+        bne @y
+        lda fx_count
+        cmp orig_count
+        bne @y
+        lda #0
+        sta qi
+:       lda qi
+        cmp fx_count
+        bcs @n
+        jsr is_changed
+        bcs @y
+        inc qi
+        bne :-
+@n:     clc
+        rts
+@y:     sec
+        rts
+
+; quit: give the machine back to BASIC (READY.); RUN starts the editor again
+quit:   sei
+        jsr sound_init          ; silence
+        lda #0
+        sta $D418               ; volume 0
+        lda #$FF
+        sta VIC_IRR
+        lda #$37                ; BASIC ROM back
+        sta $01
+        ldx #ZP_SAVE_N-1        ; BASIC's pointers back
+:       lda zp_save,x
+        sta ZP_SAVE_AT,x
+        dex
+        bpl :-
+        jsr $FF8A               ; RESTOR: the KERNAL's vectors (IRQ too)
+        jsr $FF84               ; IOINIT: CIA timers, the KERNAL's IRQ
+        jsr $FF81               ; CINT: VIC-II (sprites, raster IRQ off,
+        lda #0                  ; ROM font), colours, a clear screen
+        sta $C6                 ; no keys waiting
+        ldx sp_save             ; back to SYS: BASIC carries on (READY.)
+        txs
+        cli
+        rts
+
 prompt_cancel:
         lda #0
+        sta quit_after
         sta pmode
         jmp draw_status
 
@@ -1050,6 +1152,15 @@ msg_row:
         lda #0
         jmp set_pos
 
+; msg_clear: the status line back now
+msg_clear:
+        lda #0
+        sta msg_t
+        lda pmode
+        bne :+
+        jmp draw_status
+:       rts
+
 ; msg_tick: once a frame; the status line again when the time is up
 msg_tick:
         lda msg_t
@@ -1094,6 +1205,7 @@ txt_saved:    stext "SAVED"
 txt_exported: stext "EXPORTED"
 txt_notable:  stext "NOT A SONIDO64 TABLE"
 txt_copied:   stext "COPIED"
+txt_savech:   stext "SAVE CHANGES? "
 txt_nonum:    stext "NO SUCH NUMBER: UP TO THE FIRST FREE ONE"
 
         .segment "CODE"

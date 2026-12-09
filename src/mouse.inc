@@ -200,11 +200,9 @@ pos_maxh: .byte >319, 0, 0
 
 ; pointer_on: the arrow in sprite 7, red, in front of the text
 pointer_on:
-        ldx #63
-@c:     lda arrow,x
-        sta SPR_DATA,x
-        dex
-        bpl @c
+        lda #$FF                ; the shape: drawn by pointer_shape
+        sta ptr_shape
+        jsr pointer_shape
         lda #SPR_DATA/64
         sta SPR_PTRS+PTR_SPR
         lda #COL_RED
@@ -217,12 +215,19 @@ pointer_on:
 
 ; pointer_pos: the pointer at px, py (the text area starts at 24, 50)
 pointer_pos:
-        lda px
+        lda px                  ; (x + 24 - the hand's 5 to its fingertip)
         clc
         adc #24
-        sta VIC_SPRX
+        sta pc_t
         lda px+1
         adc #0
+        sta pc_w
+        lda pc_t
+        sec
+        sbc ptr_hot
+        sta VIC_SPRX
+        lda pc_w
+        sbc #0
         lsr a                   ; bit 8 of x -> the sprite's bit in $D010
         lda #0
         bcc :+
@@ -237,6 +242,32 @@ pointer_pos:
         adc #50
         sta VIC_SPRY
         rts
+
+; pointer_shape: the hand while picking a target (arm set), else the arrow
+pointer_shape:
+        lda arm
+        beq :+
+        lda #1
+:       cmp ptr_shape
+        beq @r
+        sta ptr_shape
+        tax
+        lda hot_x,x
+        sta ptr_hot
+        ldy #62
+        cpx #0
+        bne @h
+@a:     lda arrow,y
+        sta SPR_DATA,y
+        dey
+        bpl @a
+        bmi @p
+@h:     lda hand,y
+        sta SPR_DATA,y
+        dey
+        bpl @h
+@p:     jmp pointer_pos
+@r:     rts
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer
 mouse_cell:
@@ -257,13 +288,31 @@ mouse_cell:
 ; mouse_click: the left button went down on mc_row, mc_col
 mouse_click:
         lda pmode               ; typing a file name: a click cancels it
-        beq :+
-        jmp prompt_cancel
+        beq @np
+        cmp #P_QUIT             ; "save changes?": its buttons
+        bne :+
+        lda mc_row
+        cmp #24
+        bne :+
+        lda #<btn_quit
+        ldy #>btn_quit
+        jmp click_tab
+:       jmp prompt_cancel
+@np:    lda arm                 ; picking the next in a chain
+        cmp #ARM_NEXT
+        bne :+
+        jmp pick_click
+:       lda mc_row              ; the close box: quit
+        bne :+
+        lda mc_col
+        cmp #1
+        bne :+
+        jmp k_quit
 :       jsr joy_cancel          ; stops hex typing
         lda mc_col              ; the scope: play the effect on voice 3
         sec
         sbc #SCOPE_COL
-        cmp #3
+        cmp #6                  ; (and the envelope beside it)
         bcs :+
         lda mc_row
         sec
@@ -366,7 +415,15 @@ mouse_click:
 :       cpx #4                  ; (the fourth: ANY)
         bcs @r
         jmp set_voice
-@nv:    cmp #F_REGATE
+@nv:    cmp #F_NEXT
+        bne @nn
+        lda #ARM_NEXT           ; next: pick it in the list
+        sta arm
+        jsr draw_slots
+        lda #<txt_pick
+        ldx #>txt_pick
+        jmp msg
+@nn:    cmp #F_REGATE
         bne @drag
         lda #0                  ; re-gate: a click switches it
         jmp adjust
@@ -376,6 +433,42 @@ mouse_click:
         sta drag_acc
         sta drag_dist
         sta drag_dist+1
+@r:     rts
+
+; pick_click: picking the next in the chain: a click on the list chooses
+; it, on the NEXT field again none; elsewhere it stops picking
+pick_click:
+        lda #0
+        sta arm
+        jsr msg_clear
+        lda mc_col
+        cmp #LIST_W
+        bcs @f
+        lda mc_row
+        sec
+        sbc #LIST_TOP
+        bcc @r
+        cmp #LIST_ROWS
+        bcs @r
+        clc
+        ldx lmode
+        adc ltop,x
+        bcs @r
+        cmp fx_count,x          ; (or idea_n)
+        bcs @r
+@set:   sta pc_t
+        jsr sel_row
+        ldy #11
+        lda pc_t
+        sta (ptr),y
+        jmp changed
+@f:     cmp #FCOL
+        bcc @r
+        lda mc_row
+        cmp #FIELD_TOP+F_NEXT
+        bne @r
+        lda #$FF                ; none
+        bne @set
 @r:     rts
 
 ; click_tab: A/Y -> a button table (below); the button under the pointer
@@ -558,6 +651,12 @@ btn_ideas:
         button 12, " DEL ", idea_del, 1, 3
         button 18, " MORE ", idea_more, 1
         button 25, " KIND ", idea_kind, 1
+        button 31, " CLEAR ", idea_clear
+        .byte $FF
+btn_quit:                       ; "save changes?" (row 24)
+        button 14, " YES ", quit_save, 1
+        button 20, " NO ", quit, 1
+        button 25, " CANCEL ", prompt_cancel
         .byte $FF
 btn_play:                       ; below the scope (row 19, beside voice 3)
         button PLAY_COL, " PLAY ", play_any
@@ -670,6 +769,15 @@ arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
         .byte $FE,0,0, $FF,0,0, $F8,0,0, $D8,0,0, $8C,0,0, $0C,0,0
         .byte $06,0,0, $06,0,0
         .res 64 - 42, 0
+; the pointing hand: while picking a target (a slot to store into or
+; recall from, the next effect of a chain); the fingertip points
+hand:   .byte $06,$00,0, $09,$00,0, $09,$00,0, $09,$00,0, $09,$C0,0, $09,$38,0
+        .byte $09,$26,0, $69,$25,0, $98,$05,0, $88,$01,0, $40,$01,0, $20,$01,0
+        .byte $20,$02,0, $10,$02,0, $10,$04,0, $08,$04,0, $0F,$F8,0
+        .res 64 - 51, 0
+
+hot_x:  .byte 0, 5                ; arrow, hand: x of the hot spot
+txt_pick: stext "PICK THE NEXT IN THE LIST (NEXT: NONE)"
 
         .segment "CODE"
 

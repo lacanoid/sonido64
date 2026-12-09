@@ -12,10 +12,14 @@
 SCOPE_SPR = 6
 SCOPE_BIT = 1 << SCOPE_SPR
 SCOPE_DATA = $0380              ; cassette buffer: block 14
-SCOPE_COL = 35                  ; text cells it covers: columns 35-37,
+SCOPE_COL = 34                  ; text cells it covers: columns 34-36,
 SCOPE_ROW = 16                  ; rows 16-18
 SCOPE_X = 24 + SCOPE_COL*8
 SCOPE_Y = 50 + SCOPE_ROW*8
+ENV_SPR = 5                     ; the envelope over time: sprite 5, to the
+ENV_BIT = 1 << ENV_SPR          ; right of the scope (columns 37-39)
+ENV_DATA = $03C0                ; cassette buffer: block 15
+ENV_X = SCOPE_X + 24
 SID_ENV3 = $D41C
 COL_BLUE = 6
 
@@ -36,13 +40,29 @@ scope_init:
         sta VIC_SPRXHI
         lda #COL_BLUE
         sta $D027+SCOPE_SPR
+        sta $D027+ENV_SPR
+        lda #ENV_DATA/64
+        sta SPR_PTRS+ENV_SPR
+        lda #<ENV_X
+        sta $D000+ENV_SPR*2
+        lda #SCOPE_Y
+        sta $D001+ENV_SPR*2
+        lda VIC_SPRXHI
+        ora #ENV_BIT            ; (past x 255)
+        sta VIC_SPRXHI
+        ldx #62
+        lda #0
+:       sta ENV_DATA,x
+        dex
+        bpl :-
         lda VIC_SPREN
-        ora #SCOPE_BIT
+        ora #SCOPE_BIT|ENV_BIT
         sta VIC_SPREN
         rts
 
 ; scope: sample voice 3 and draw (once a frame)
-scope:  ldx sv_fhi+2                ; the gap between samples, by pitch
+scope:  jsr env_draw
+        ldx sv_fhi+2                ; the gap between samples, by pitch
         lda scope_gap,x
         sta sc_gap
         lda SID_ENV3                ; the envelope: one of 16 levels
@@ -180,4 +200,39 @@ scope_xmask:
         .byte $80 >> (i .mod 8)
         .endrepeat
 
+        .segment "CODE"
+
+; env_draw: the envelope graph scrolls one pixel left a frame; the new
+; column on the right is voice 3's envelope now, filled from the bottom
+; (24 frames: about half a second)
+env_draw:
+        ldx #60
+:       asl ENV_DATA+2,x
+        rol ENV_DATA+1,x
+        rol ENV_DATA,x
+        dex
+        dex
+        dex
+        bpl :-
+        lda SID_ENV3
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda env_h,x                 ; 0-21 lines
+        beq @r
+        tax
+        ldy #60                     ; from the bottom line up
+:       lda ENV_DATA+2,y
+        ora #1
+        sta ENV_DATA+2,y
+        dey
+        dey
+        dey
+        dex
+        bne :-
+@r:     rts
+
+        .segment "RODATA"
+env_h:  .byte 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 12, 13, 13, 14, 15, 15, 16, 17, 17, 18, 19, 19, 20, 21
         .segment "CODE"

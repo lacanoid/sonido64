@@ -44,6 +44,7 @@ Those Sonido64 uses (names in `src/font.inc`):
 | $38 | CH_RADIO | radio button, off |
 | $39 | CH_RADIO_ON | radio button, on |
 | $3A | CH_HLINE | line across the middle |
+| $34, $33 | CH_CLOSE, CH_STRIPES_END | the close box (the check box square) and the stripes that end before it, at the top left |
 
 Others in the set: $00 solid ink; $01-$04 grey dither patterns; $07-$0C and $15-$2D frame and window pieces (edges, corners, a grow box at $2B); $0D a folder; $0E a close/zoom box; $0F an up/down arrow; $14 a command-key sign; $1B-$1C scroll-bar pieces; $2C and $31-$33 line patterns; $30 a rounded left end; $36 two overlapping windows; $37 a check mark; $3B an ellipsis; $3C-$3F parts of a logo.
 

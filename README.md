@@ -59,18 +59,20 @@ Tables are saved on the drive the editor was loaded from. The disk image has the
 | CTRL+1-4 | play slot A-D |
 | C=+1-4 | recall slot A-D (it becomes the effect, and plays) |
 | I | the ideas page on/off |
+| C= + Q | quit to BASIC (RUN starts the editor again); with unsaved changes it asks "save changes?": Y saves first (then quits), N quits, RUN/STOP stays |
 | M | rename the effect (8 characters) |
 | P | copy the effect to another number: the first free number (offered) adds a new effect, with the name; an effect already there gets the bytes and keeps its name, so R undoes it |
 
-On the ideas page the list shows ideas instead of effects (the fields still show the chosen effect):
+On the ideas page the list shows ideas instead of effects, and the fields show and edit the chosen idea: its voice, sound and chain. NEXT there names another idea, so ideas chain among themselves. Slots, REVERT, ORIG, COPY and RENAME are for effects only.
 
 | Key | What it does |
 | --- | --- |
 | F1 / F3, CRSR... | as on the effects page; F1/F3 choose the idea |
-| SPACE | play the idea, on the chosen effect's voice |
+| SPACE | play the idea on its own voice (with or without its chain, as set with N) |
 | U | use it: copy its sound into the chosen effect (voice and chain kept) |
 | A | add it as a new effect at the end of the list (its name in capitals, made unique, no chain); the effect opens for editing |
-| DEL | delete it (the six ready-made ones stay) |
+| DEL | delete it (the six ready-made ones stay); chains to the ideas after it follow them, a chain to it becomes none |
+| SHIFT + CLR/HOME | CLEAR: the made ideas go, the six ready-made ones are as at the start |
 | M | make ten more ideas, of the kind K chooses: short (pops, clicks), tone (blips, zaps), noise (thumps, crashes), near (a step from the chosen effect), any |
 | K | the kind |
 
@@ -78,7 +80,7 @@ Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose t
 
 Letters on light blue are keys: V for VARY, O for ORIG, and so on (the whole word for STOP and DEL).
 
-Scope: a small oscilloscope of voice 3, right of the voices: the waveform, sampled 24 times each frame (about two periods of the pitch, fewer for low notes), scaled by the envelope. Only voice 3 can be read on a C64; effects on voice 3 show there, and a click on it plays the chosen effect on voice 3. (VICE shows it only with sound emulation on.) The mouse pointer passes behind it.
+Scope: a small oscilloscope of voice 3, right of the voices: the waveform, sampled 24 times each frame (about two periods of the pitch, fewer for low notes), scaled by the envelope. Beside it the envelope over time: a graph that moves one pixel left each frame (about half a second across). Only voice 3 can be read on a C64; effects on voice 3 show there, and a click on either plays the chosen effect on voice 3. (VICE shows it only with sound emulation on.) The mouse pointer passes behind it.
 
 Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows once the mouse moves.
 
@@ -87,9 +89,11 @@ Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows on
 - Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
 - Buttons, three rows:
   - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
-  - STOP, ORIG (the loaded version), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND.
+  - STOP, ORIG (the loaded version), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND, CLEAR.
   - PLAY sits below the scope: the effect, or on the ideas page the idea.
   - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on), RENAME.
+- Click the close box at the top left to quit (as C= + Q).
+- Click the NEXT field to pick the next in the chain: the pointer becomes a hand; click an effect (or idea) in the list, or NEXT again for none. Any other click or a key stops picking. The hand also shows while STORE or RECALL waits for a slot.
 - Click the scope (the little sprite right of the voices) to play the chosen effect on voice 3 ("scope play").
 - A click anywhere while a file name is being typed cancels it. On the ideas page a click on an idea chooses and plays it.
 - Right button: stop all voices.
@@ -100,6 +104,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.17: quit returns to BASIC through the KERNAL (RESTOR, IOINIT, CINT) and back to the SYS. The list's arrows one column right; the line above the fields (number, name, edited) is gone. The ideas page edits the chosen idea, and its NEXT chains to other ideas (the driver keeps, per voice, which table an effect came from); DEL keeps the chains right; CLEAR (SHIFT+CLR/HOME). The envelope of voice 3 over time beside the scope (sprite 5). A pointing hand while picking a target: a slot, or the next in a chain by clicking NEXT, then the list.
+- 2026-12-09, V0.16: quit: the close box at the top left or C= + Q, back to BASIC (RUN starts the editor again); "save changes?" first when the table was changed (bytes, added effects, names), with YES / NO / CANCEL. BASIC's pointers under the editor's zero page are kept and given back.
 - 2026-12-09, V0.15: on the ideas page the joystick's fire plays the idea (fire + up/down chooses one).
 - 2026-12-09, V0.14: rename an effect (M, RENAME) and copy it to another number (P, COPY), both with the prompt on the bottom line.
 - 2026-12-09, V0.13: PLAY moved below the scope; the button row under the slots is one shorter.

@@ -12,6 +12,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
+    sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
 PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas.
@@ -116,6 +117,10 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'screen':
         s = mem(0x0400, 1000)
         print('\n'.join(''.join(scr2asc(c) for c in s[r*40:r*40+40]).rstrip() for r in range(25)))
+    elif op == 'sprite':
+        d = mem(int(arg, 16), 63)
+        for r in range(21):
+            print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
     else:
         sys.exit('unknown step ' + step)
 cmd(0xBB)     # quit
