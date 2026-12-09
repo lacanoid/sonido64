@@ -123,9 +123,14 @@ scope:  ldx sv_fhi+2                ; the gap between samples, by pitch
         bne @c
         rts
 
-; scope_play: the chosen effect on voice 3 (its chain as set), to see it
+; scope_play: the chosen effect (or idea, on the ideas page) on voice 3,
+; to see it; an effect with its chain as set
 scope_play:
-        jsr sel_row
+        lda lmode
+        beq :+
+        lda #2
+        jmp idea_play_v
+:       jsr sel_row
         ldy #11
 :       lda (ptr),y
         sta ibuf,y

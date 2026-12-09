@@ -97,6 +97,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.11: fixes: an idea playing shows its own name among the voices (not the chosen effect's); on the ideas page a click on the scope plays the idea on voice 3.
 - 2026-12-09, V0.10: a scope of voice 3 in sprite 6 (24 x 21), click it to play the effect on voice 3; letters that are keys on light blue (a cell has one colour besides black, so a blue letter on white cannot be done).
 - 2026-12-09, V0.09: the pointer is sprite 7, red; the status line shows the SID model (6581 or 8580, found at start) where MOUSE was.
 - 2026-12-09, V0.08: variations: V (random variation, as in the web editor), slots A-D per effect (SHIFT/CTRL/C= + 1-4, and buttons), the ideas page (I): six ready-made ideas, ten more of a kind (M, K; the web editor's rules), play, use, add as a new effect, delete. A row of slot buttons in place of the key help. Memory: the BASIC ROM is switched out (RAM to $BFFF); the font is fixed at $3800, read-only data after it; the PRG is 16 KB (65 blocks).

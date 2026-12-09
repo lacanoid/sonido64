@@ -535,8 +535,14 @@ k_ideas:
         jsr draw_buttons
         jmp draw_list
 
-; SPACE on the ideas page: play the idea with the chosen effect's voice
+; SPACE on the ideas page: play the idea with the chosen effect's voice;
+; idea_play_v: on voice A (0-2)
 idea_play:
+        jsr sel_row
+        ldy #0
+        lda (ptr),y
+idea_play_v:
+        pha
         lda isel
         jsr idea_addr
         ldy #11
@@ -544,9 +550,7 @@ idea_play:
         sta ibuf,y
         dey
         bpl :-
-        jsr sel_row
-        ldy #0
-        lda (ptr),y
+        pla
         sta ibuf
         lda #<ibuf
         sta ptr2
@@ -554,7 +558,11 @@ idea_play:
         sta ptr2+1
         lda #0
         sta pl_chain
-        jmp play_scratch
+        jsr play_scratch
+        lda isel                ; the voices show the idea's name
+        sta scratch_of
+        inc scratch_idea
+        rts
 
 ; U: the idea's sound into the chosen effect (its voice and chain kept)
 idea_use:

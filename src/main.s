@@ -475,6 +475,8 @@ play_scratch:
         sta (ptr),y
 :       lda sel
         sta scratch_of
+        lda #0
+        sta scratch_idea
         lda #SCRATCH
         jmp sfx_play
 
@@ -1119,13 +1121,23 @@ draw_voices:
         beq @idle
         lda sv_id,x
         cmp #SCRATCH
-        bne :+
+        bne @fx
+        lda scratch_idea        ; an idea is playing: its name
+        beq @sfx
         lda scratch_of
-:       sta pc_v
+        sta pc_v
+        jsr print_dec3
+        jsr put_space
+        lda pc_v
+        jsr print_iname
+        jmp @dur
+@sfx:   lda scratch_of
+@fx:    sta pc_v
         jsr print_dec3
         jsr put_space
         lda pc_v
         jsr print_name
+@dur:
         jsr put_space
         ldx vi
         lda sv_dur,x
@@ -1263,6 +1275,7 @@ slot_used:  .res 256            ; bits 0-3: slots A-D hold something
 slots:      .res MAX_FX*48      ; 4 slots of 12 bytes per effect
 field:    .res 1                ; the chosen field
 scratch_of: .res 1              ; the effect copied to the spare row
+scratch_idea: .res 1            ; 1: scratch_of is an idea
 pl_chain: .res 1
 joy_now:  .res 1                ; joystick lines pressed this frame
 joy_prev: .res 1
