@@ -1,13 +1,15 @@
 ; ===========================================================================
 ; main.s - Sonido64: SID sound effect editor for the Commodore 64
 ;
-; Step 2: the JOUST64 driver plays the JOUST64 table. A raster IRQ calls
+; The JOUST64 driver plays the table being edited. A raster IRQ calls
 ; snd_frame 50 times a second (every frame on PAL; on NTSC every sixth call
 ; is skipped, as in JOUST64), then the KERNAL IRQ (keyboard scan).
 ;
 ; Text is written as screen codes (upper case / graphics character set);
 ; strings in this source must be upper case (scrcode macro, cbm.mac).
 ; Effect names are kept as PETSCII and converted when shown.
+;
+; Parts: screen.inc (text output, numbers), fields.inc (the 13 fields).
 ; ===========================================================================
 
         .macpack cbm
@@ -34,13 +36,15 @@ CINV    = $0314                 ; KERNAL IRQ vector
 KERNAL_IRQ = $EA31              ; keyboard scan, clock; ends with RTI
 GETIN   = $FFE4
 BLNSW   = $CC                   ; cursor blink off when not 0
+FA      = $BA                   ; the drive the program was loaded from
 CHRSET_UPPER = $15              ; screen $0400, upper case/graphics chars
 IRQ_LINE = 250                  ; below the text, on PAL and NTSC
 
-MAX_FX  = 255
-LIST_TOP = 1                    ; effect list: rows 1-23
-LIST_ROWS = 23
-PANEL   = 16                    ; right panel column
+MAX_FX  = 255                   ; effects 0-254; $FF means "none"
+SCRATCH = 255                   ; a spare row: plays a copy (no chain, original)
+LIST_TOP = 2                    ; effect list: rows 2-18
+LIST_ROWS = 17
+LIST_W  = 13                    ; columns 0-12
 
 COL_BLACK = 0
 COL_CYAN = 3
@@ -48,15 +52,24 @@ COL_LGREY = 15
 
 KEY_STOP = $03
 KEY_RETURN = $0D
+KEY_DEL = $14
 KEY_DOWN = $11
 KEY_UP  = $91
+KEY_RIGHT = $1D
+KEY_LEFT = $9D
 KEY_SPACE = $20
+KEY_F1  = $85
+KEY_F3  = $86
+KEY_F2  = $89
+KEY_F4  = $8A
 
 ; ---------------------------------------------------------------------------
 
         .segment "ZEROPAGE"
 scr:    .res 2                  ; screen output position
-ptr:    .res 2                  ; data pointer
+ptr:    .res 2                  ; a row of fx_tab / data
+ptr2:   .res 2                  ; a row of orig_tab
+ptr3:   .res 2                  ; names, texts
 
 ; ---------------------------------------------------------------------------
 ; BASIC stub: 10 SYS 2061
@@ -80,11 +93,19 @@ start:
         .assert start = 2061, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
+        lda FA                  ; the drive, before BSS is cleared
+        pha
         jsr clear_bss
+        pla
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
         lda #$80                ; disable SHIFT+C= charset switch
         sta $0291
         lda #1
         sta BLNSW               ; no cursor
+        sta chain               ; follow the chain
         lda #CHRSET_UPPER
         sta VIC_MEM
         lda #COL_BLACK
@@ -95,11 +116,7 @@ start:
         jsr sound_init
         jsr load_builtin
         jsr irq_init            ; ends with CLI
-
-        jsr clear_screen
-        jsr draw_static
-        jsr draw_list
-        jsr draw_chosen
+        jsr draw_all
 
 main_loop:
         lda frame               ; once a frame
@@ -112,50 +129,307 @@ main_loop:
         jmp main_loop
 
 ; ---------------------------------------------------------------------------
+; Keys
+
 ; do_key: A = PETSCII key
-
 do_key:
-        cmp #'A'                ; A-W: play effect 0-22 and choose it
-        bcc @not_letter
-        cmp #'Z'+1
-        bcs @not_letter
-        sec
-        sbc #'A'
-        cmp fx_count
-        bcs @done
-        sta sel
-        jsr play_sel
-        jmp redraw
-@not_letter:
-        cmp #KEY_DOWN
-        bne @n1
-        ldx sel
+        ldx hex_on
+        beq :+
+        jmp hex_key
+:       ldx field
+        cpx #F_PITCH            ; pitch and slide: a hex digit starts typing
+        beq @hex
+        cpx #F_SLIDE
+        bne @wave
+@hex:   jsr hex_digit
+        bcs @cmd
+        jmp hex_start
+@wave:  cpx #F_WAVE             ; waveform: 1-4 switch one on or off
+        bne @cmd
+        cmp #'1'
+        bcc @cmd
+        cmp #'5'
+        bcs @cmd
+        sbc #'1'-1              ; carry clear: A - "1"
+        jmp wave_toggle
+@cmd:   ldx #0
+@k:     cmp keys,x
+        beq @found
         inx
-        cpx fx_count
-        bcs @done
-        cpx #LIST_ROWS
-        bcs @done
-        stx sel
-        jmp redraw
-@n1:    cmp #KEY_UP
+        cpx #NKEYS
+        bne @k
+        rts
+@found: txa
+        asl a
+        tax
+        lda acts+1,x
+        pha
+        lda acts,x
+        pha
+        rts
+
+keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
+        .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
+        .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
+NKEYS = * - keys
+acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
+        .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
+        .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
+
+k_down: ldx field
+        inx
+        cpx #NFIELDS
+        bcs :+
+        stx field
+        jmp draw_fields
+:       rts
+
+k_up:   lda field
+        beq :+
+        dec field
+        jmp draw_fields
+:       rts
+
+k_right: lda #0
+        jmp adjust
+k_left: lda #1
+        jmp adjust
+k_plus: lda #2
+        jmp adjust
+k_minus: lda #3
+        jmp adjust
+
+k_prev: lda #$FF                ; -1
+        bne go_rel
+k_next: lda #1
+        bne go_rel
+k_pgup: lda #256-LIST_ROWS
+        bne go_rel
+k_pgdn: lda #LIST_ROWS
+; go_rel: choose the effect A (signed) away from this one, within the list
+go_rel:
+        clc
+        bmi @back
+        adc sel
+        bcs @last
+        cmp fx_count
+        bcc @set
+@last:  ldx fx_count
+        dex
+        txa
+        jmp @set
+@back:  adc sel
+        bcs @set                ; still >= 0
+        lda #0
+@set:   cmp sel
+        beq @r
+        sta sel
+        jsr show_sel
+        jmp draw_effect
+@r:     rts
+
+; show_sel: scroll the list so the chosen effect is on it
+show_sel:
+        lda sel
+        cmp ltop
+        bcs :+
+        sta ltop
+        rts
+:       sec
+        sbc ltop
+        cmp #LIST_ROWS
+        bcc :+
+        lda sel
+        sec
+        sbc #LIST_ROWS-1
+        sta ltop
+:       rts
+
+k_play: ldx chain
+        jmp play_sel
+k_chain_play:
+        ldx #1
+        jmp play_sel
+
+k_chain:
+        lda chain
+        eor #1
+        sta chain
+        jmp draw_status
+
+; R: the chosen effect back to the loaded version
+k_revert:
+        lda sel
+        cmp orig_count
+        bcs @r
+        jsr orig_addr
+        jsr sel_row
+        ldy #11
+@c:     lda (ptr2),y
+        sta (ptr),y
+        dey
+        bpl @c
+        jmp changed
+@r:     rts
+
+; changed: the chosen effect was edited: show it and play it
+changed:
+        jsr draw_effect
+        ldx chain
+        jmp play_sel
+
+; ---------------------------------------------------------------------------
+; Typing a hex value (pitch, slide)
+
+; hex_digit: A = PETSCII; a hex digit: carry clear, A = 0-15; else carry set
+hex_digit:
+        cmp #'0'
+        bcc @no
+        cmp #'9'+1
+        bcc @dig
+        cmp #'A'
+        bcc @no
+        cmp #'F'+1
+        bcs @no
+        sbc #'A'-10-1           ; carry clear: A - "A" + 10
+        clc
+        rts
+@dig:   sbc #'0'-1              ; carry clear: A - "0"
+        clc
+        rts
+@no:    sec
+        rts
+
+; hex_start: A = the first digit
+hex_start:
+        pha
+        lda #1
+        sta hex_on
+        lda #0
+        sta hex_len
+        sta hex_neg
+        lda field               ; a slide keeps its sign
+        cmp #F_SLIDE
+        bne @d
+        jsr sel_row
+        ldy #5
+        lda (ptr),y
+        bpl @d
+        inc hex_neg
+@d:     pla
+hex_add:
+        ldx hex_len
+        cpx #4
+        bcs :+
+        sta hex_d,x
+        inc hex_len
+:       jmp draw_fields
+
+; hex_key: A = a key while typing
+hex_key:
+        jsr hex_digit
+        bcc hex_add
+        cmp #KEY_DEL
+        bne @n1
+        lda hex_len
+        beq hex_cancel
+        dec hex_len
+        jmp draw_fields
+@n1:    cmp #'-'
         bne @n2
-        lda sel
-        beq @done
-        dec sel
-        jmp redraw
-@n2:    cmp #KEY_SPACE
-        beq play_sel
-        cmp #KEY_RETURN
-        beq play_sel
-        cmp #KEY_STOP
-        beq stop_all
-@done:  rts
+        ldx field
+        cpx #F_SLIDE
+        bne @r
+        lda hex_neg
+        eor #1
+        sta hex_neg
+        jmp draw_fields
+@n2:    cmp #KEY_RETURN
+        bne hex_cancel
+        lda hex_len
+        beq hex_cancel
+        lda #0
+        sta nv
+        sta nv+1
+        ldx #0
+@v:     ldy #4
+@sh:    asl nv
+        rol nv+1
+        dey
+        bne @sh
+        lda nv
+        ora hex_d,x
+        sta nv
+        inx
+        cpx hex_len
+        bne @v
+        lda #0
+        sta hex_on
+        lda field
+        cmp #F_SLIDE
+        bne @set
+        lda hex_neg
+        beq @set
+        lda #0
+        sec
+        sbc nv
+        sta nv
+        lda #0
+        sbc nv+1
+        sta nv+1
+@set:   ldx field
+        jsr get_field           ; ptr = the row
+        jsr set_field
+        jmp changed
+@r:     rts
 
-redraw: jsr draw_list
-        jmp draw_chosen
+hex_cancel:
+        lda #0
+        sta hex_on
+        jmp draw_fields
 
+; ---------------------------------------------------------------------------
+; Playing
+
+; play_sel: the chosen effect; X = 1: with its chain, 0: this one only
 play_sel:
+        stx pl_chain
         lda sel
+        cpx #0
+        beq :+
+        jmp sfx_play
+:       jsr sel_row             ; a copy without the chain, in the spare row
+        lda ptr
+        sta ptr2
+        lda ptr+1
+        sta ptr2+1
+        jmp play_scratch
+
+; O: the loaded version of the chosen effect (chain as set)
+play_orig:
+        ldx chain
+        lda sel
+        cmp orig_count
+        bcs play_sel            ; an added effect has no original
+        stx pl_chain
+        jsr orig_addr
+; play_scratch: play a copy of the row at ptr2 (its chain only if pl_chain)
+play_scratch:
+        lda #SCRATCH
+        jsr row_addr
+        ldy #11
+@c:     lda (ptr2),y
+        sta (ptr),y
+        dey
+        bpl @c
+        lda pl_chain
+        bne :+
+        ldy #11
+        lda #$FF
+        sta (ptr),y
+:       lda sel
+        sta scratch_of
+        lda #SCRATCH
         jmp sfx_play
 
 stop_all:
@@ -165,6 +439,115 @@ stop_all:
         dex
         bpl @l
         rts
+
+; ---------------------------------------------------------------------------
+; Rows
+
+; row_off: off = A * 12
+row_off:
+        sta off
+        lda #0
+        sta off+1
+        asl off
+        rol off+1
+        asl off
+        rol off+1
+        lda off                 ; * 4
+        sta off2
+        lda off+1
+        sta off2+1
+        asl off
+        rol off+1               ; * 8
+        lda off
+        clc
+        adc off2
+        sta off
+        lda off+1
+        adc off2+1
+        sta off+1
+        rts
+
+; row_addr: A = effect -> ptr = its row. Keeps X.
+row_addr:
+        jsr row_off
+        lda off
+        clc
+        adc #<fx_tab
+        sta ptr
+        lda off+1
+        adc #>fx_tab
+        sta ptr+1
+        rts
+
+; sel_row: ptr = the chosen effect's row. Keeps X.
+sel_row:
+        lda sel
+        jmp row_addr
+
+; orig_addr: A = effect -> ptr2 = its loaded version. Keeps X.
+orig_addr:
+        jsr row_off
+        lda off
+        clc
+        adc #<orig_tab
+        sta ptr2
+        lda off+1
+        adc #>orig_tab
+        sta ptr2+1
+        rts
+
+; is_changed: A = effect; carry set if it differs from its loaded version
+is_changed:
+        cmp orig_count
+        bcs @r                  ; added: carry set
+        pha
+        jsr orig_addr
+        pla
+        jsr row_addr
+        ldy #11
+@l:     lda (ptr),y
+        cmp (ptr2),y
+        bne @y
+        dey
+        bpl @l
+        clc
+        rts
+@y:     sec
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; load_builtin: the JOUST64 table, as loaded and as the working copy
+
+load_builtin:
+        lda #<j64_count
+        sta fx_count
+        sta orig_count
+        lda #<fx_tab
+        ldx #>fx_tab
+        jsr @rows
+        lda #<orig_tab
+        ldx #>orig_tab
+        jsr @rows
+        lda #<j64_names
+        sta ptr
+        lda #>j64_names
+        sta ptr+1
+        lda #<fx_names
+        sta dst
+        lda #>fx_names
+        sta dst+1
+        lda #<(j64_count*8)
+        ldx #>(j64_count*8)
+        jmp copy_mem
+@rows:  sta dst
+        stx dst+1
+        lda #<j64_rows
+        sta ptr
+        lda #>j64_rows
+        sta ptr+1
+        lda #<(j64_count*12)
+        ldx #>(j64_count*12)
+        jmp copy_mem
 
 ; ---------------------------------------------------------------------------
 ; Raster IRQ: once per video frame.
@@ -203,37 +586,6 @@ irq:    lda #1
         beq @skip
 @play:  jsr snd_frame
 @skip:  jmp KERNAL_IRQ
-
-; ---------------------------------------------------------------------------
-; load_builtin: the JOUST64 table into the working table
-
-load_builtin:
-        lda #<j64_count
-        sta fx_count
-        lda #<j64_rows
-        ldx #>j64_rows
-        jsr @copy_setup
-        lda #<fx_tab
-        sta dst
-        lda #>fx_tab
-        sta dst+1
-        lda #<(j64_count*12)
-        ldx #>(j64_count*12)
-        jsr copy_mem
-        lda #<j64_names
-        ldx #>j64_names
-        jsr @copy_setup
-        lda #<fx_names
-        sta dst
-        lda #>fx_names
-        sta dst+1
-        lda #<(j64_count*8)
-        ldx #>(j64_count*8)
-        jmp copy_mem
-@copy_setup:
-        sta ptr
-        stx ptr+1
-        rts
 
 ; copy_mem: copy A (low) / X (high) bytes from (ptr) to (dst)
 copy_mem:
@@ -284,7 +636,6 @@ clear_bss:
         jmp @rest
 @d:     rts
 
-; ---------------------------------------------------------------------------
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines),
 ; 0 on PAL (312 lines): PAL gets past line $120, NTSC wraps to 0 before.
 
@@ -304,184 +655,27 @@ detect_system:
 @pal:   rts
 
 ; ---------------------------------------------------------------------------
-; Screen output
-
-; clear_screen: spaces everywhere, light grey text
-clear_screen:
-        ldx #0
-@l:     lda #$20
-        sta SCREEN,x
-        sta SCREEN+$100,x
-        sta SCREEN+$200,x
-        sta SCREEN+$2E8,x
-        lda #COL_LGREY
-        sta COLRAM,x
-        sta COLRAM+$100,x
-        sta COLRAM+$200,x
-        sta COLRAM+$2E8,x
-        inx
-        bne @l
-        rts
-
-; set_pos: X = row, A = column
-set_pos:
-        clc
-        adc row_lo,x
-        sta scr
-        lda row_hi,x
-        adc #0
-        sta scr+1
-        rts
-
-; put_char: A = screen code (reverse bit from rvs), then the next column.
-; Keeps X.
-put_char:
-        ora rvs
-        ldy #0
-        sta (scr),y
-        inc scr
-        bne :+
-        inc scr+1
-:       rts
-
-put_space:
-        lda #$20
-        jmp put_char
-
-; read_byte: A = (ptr), ptr + 1. Keeps X.
-read_byte:
-        ldy #0
-        lda (ptr),y
-        inc ptr
-        bne :+
-        inc ptr+1
-:       rts
-
-; print_texts: ptr -> entries (row, column, screen codes, $FF), $FF at end
-print_texts:
-@ent:   jsr read_byte
-        cmp #$FF
-        beq @done
-        tax
-        jsr read_byte
-        jsr set_pos
-@ch:    jsr read_byte
-        cmp #$FF
-        beq @ent
-        jsr put_char
-        jmp @ch
-@done:  rts
-
-; print_hex: A as two hex digits
-print_hex:
-        pha
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr @nib
-        pla
-        and #$0F
-@nib:   cmp #10
-        bcc @dig
-        sbc #9                  ; carry set: 10 -> 1 = "A"
-        jmp put_char
-@dig:   ora #$30
-        jmp put_char
-
-; print_dec3: A as 3 decimal digits, leading zeros as spaces
-print_dec3:
-        ldx #0
-@h:     cmp #100
-        bcc @ht
-        sbc #100
-        inx
-        bne @h
-@ht:    stx dg_h
-        ldx #0
-@t:     cmp #10
-        bcc @tt
-        sbc #10
-        inx
-        bne @t
-@tt:    stx dg_t
-        sta dg_o
-        lda dg_h
-        bne @p3
-        jsr put_space
-        lda dg_t
-        bne @p2
-        jsr put_space
-        jmp @p1
-@p3:    ora #$30
-        jsr put_char
-        lda dg_t
-@p2:    ora #$30
-        jsr put_char
-@p1:    lda dg_o
-        ora #$30
-        jmp put_char
-
-; print_name: A = effect; its 8-character name
-print_name:
-        ldx #0
-        stx ptr+1
-        asl a
-        rol ptr+1
-        asl a
-        rol ptr+1
-        asl a
-        rol ptr+1
-        clc
-        adc #<fx_names
-        sta ptr
-        lda ptr+1
-        adc #>fx_names
-        sta ptr+1
-        ldx #8
-@l:     jsr read_byte
-        jsr petscii_to_screen
-        jsr put_char
-        dex
-        bne @l
-        rts
-
-; petscii_to_screen: A = PETSCII -> screen code
-petscii_to_screen:
-        cmp #$40
-        bcc @r                  ; space, digits, punctuation: the same
-        cmp #$60
-        bcs @hi
-        and #$3F                ; letters
-        rts
-@hi:    cmp #$C0
-        bcc @q
-        and #$7F                ; shifted letters / graphics
-        rts
-@q:     lda #$3F                ; "?"
-@r:     rts
-
-; row_addr: A = effect -> ptr = its row in fx_tab
-row_addr:
-        tax
-        lda #<fx_tab
-        sta ptr
-        lda #>fx_tab
-        sta ptr+1
-        cpx #0
-        beq @d
-@l:     lda ptr
-        clc
-        adc #12
-        sta ptr
-        bcc :+
-        inc ptr+1
-:       dex
-        bne @l
-@d:     rts
-
-; ---------------------------------------------------------------------------
 ; The screen
+;
+;  row 0      title
+;  rows 1-19  effect list (columns 0-12) | the chosen effect: header, 13
+;             fields (rows 2-14), a hint (15), the three voices (16-19)
+;  row 20     the 12 bytes of the row
+;  rows 21-23 keys
+;  row 24     status
+
+draw_all:
+        jsr clear_screen
+        jsr draw_static
+        jsr draw_effect
+        jmp draw_status
+
+; draw_effect: everything about the chosen effect
+draw_effect:
+        jsr draw_list
+        jsr draw_header
+        jsr draw_fields
+        jmp draw_bytes
 
 draw_static:
         ldx #39                 ; title bar
@@ -492,149 +686,217 @@ draw_static:
         sta COLRAM,x
         dex
         bpl @t
+        ldx #19                 ; the line between list and fields
+@v:     lda row_lo,x
+        sta scr
+        lda row_hi,x
+        sta scr+1
+        ldy #LIST_W
+        lda #$5D                ; vertical line
+        sta (scr),y
+        dex
+        bne @v
         lda #<texts
         sta ptr
         lda #>texts
         sta ptr+1
-        jsr print_texts
-        ldx #24                 ; PAL / NTSC, bottom right
-        lda #36
-        jsr set_pos
-        ldx #3
-        lda ntsc
-        beq :+
-        ldx #7
-:       stx cnt
-        ldx #4
-@s:     txa
-        pha
-        ldx cnt
-        lda sysnames-3,x
-        jsr put_char
-        inc cnt
-        pla
-        tax
-        dex
-        bne @s
-        rts
+        jmp print_texts
 
-; draw_list: the effects, the chosen one in reverse
+; draw_list: the effects from ltop, the chosen one in reverse, "*" = edited
 draw_list:
         lda #0
         sta li
 @l:     lda li
-        cmp fx_count
-        bcs @d
-        cmp #LIST_ROWS
-        bcs @d
-        ldx #0
-        cmp sel
-        bne :+
-        ldx #$80
-:       stx rvs
         clc
         adc #LIST_TOP
         tax
         lda #0
         jsr set_pos
-        lda li                  ; its key: A-W
+        lda li
         clc
-        adc #1
-        jsr put_char
-        jsr put_space
-        lda li
+        adc ltop
+        bcs @blank
+        sta pc_w
+        cmp fx_count
+        bcs @blank
+        ldx #0
+        cmp sel
+        bne :+
+        ldx #$80
+:       stx rvs
         jsr print_dec3
         jsr put_space
-        lda li
+        lda pc_w
         jsr print_name
-        jsr put_space
-        inc li
-        jmp @l
-@d:     lda #0
+        lda pc_w
+        jsr is_changed
+        lda #$20
+        bcc :+
+        lda #$2A                ; "*"
+:       jsr put_char
+        jmp @n
+@blank: lda #LIST_W
+        jsr put_spaces
+@n:     lda #0
         sta rvs
-        rts
-
-; draw_chosen: number, name and 12 bytes of the chosen effect
-draw_chosen:
-        ldx #10
-        lda #PANEL
+        inc li
+        lda li
+        cmp #LIST_ROWS
+        bne @l
+        ldx #1                  ; scrolled: an arrow at the top
+        lda #LIST_W-2
         jsr set_pos
+        lda #$20
+        ldx ltop
+        beq :+
+        lda #$1E                ; up arrow
+:       jsr put_char
+        ldx #LIST_TOP+LIST_ROWS ; more below
+        lda #0
+        jsr set_pos
+        lda ltop
+        clc
+        adc #LIST_ROWS
+        bcs @nomore
+        cmp fx_count
+        bcs @nomore
+        lda #<txt_more
+        ldx #>txt_more
+        jmp print_txt
+@nomore:
+        lda #LIST_W
+        jmp put_spaces
+
+; draw_header: "EFFECT nnn NAME     EDITED" (row 1)
+draw_header:
+        ldx #1
+        lda #FCOL
+        jsr set_pos
+        lda #<txt_effect
+        ldx #>txt_effect
+        jsr print_txt
         lda sel
         jsr print_dec3
         jsr put_space
         lda sel
         jsr print_name
+        jsr put_space
+        lda sel
+        cmp orig_count
+        bcc :+
+        lda #<txt_added
+        ldx #>txt_added
+        jmp print_txt
+:       jsr is_changed
+        lda #<txt_edited
+        ldx #>txt_edited
+        bcs :+
+        lda #<txt_blank6
+        ldx #>txt_blank6
+:       jmp print_txt
+
+; draw_bytes: the row's 12 bytes (row 20)
+draw_bytes:
+        ldx #20
+        lda #4
+        jsr set_pos
         lda #0
         sta li
-@ln:    lda li                  ; two lines of 6 bytes
-        clc
-        adc #11
-        tax
-        lda #PANEL
-        jsr set_pos
-        lda sel
-        jsr row_addr
-        lda li
-        asl a                   ; * 6
-        adc li
-        asl a
-        sta cnt                 ; byte index
-        clc
-        adc #6
-        sta cnt+1
-@b:     ldy cnt
+@b:     jsr sel_row
+        ldy li
         lda (ptr),y
         jsr print_hex
         jsr put_space
-        inc cnt
-        lda cnt
-        cmp cnt+1
-        bne @b
         inc li
         lda li
-        cmp #2
-        bne @ln
+        cmp #12
+        bne @b
         rts
 
-; draw_voices: what each SID voice is playing (rows 16-18)
+; draw_status: chain, drive, free rows, PAL/NTSC (row 24)
+draw_status:
+        ldx #24
+        lda #0
+        jsr set_pos
+        lda #<txt_chain_on
+        ldx #>txt_chain_on
+        ldy chain
+        bne :+
+        lda #<txt_chain_off
+        ldx #>txt_chain_off
+:       jsr print_txt
+        lda #11
+        jsr at_col
+        lda #<txt_drive
+        ldx #>txt_drive
+        jsr print_txt
+        lda drive
+        sta num
+        lda #0
+        sta num+1
+        ldx #2
+        jsr print_u16w
+        lda #20
+        jsr at_col
+        lda #MAX_FX
+        sec
+        sbc fx_count
+        jsr print_dec3
+        lda #<txt_free
+        ldx #>txt_free
+        jsr print_txt
+        lda #36
+        jsr at_col
+        lda #<txt_pal
+        ldx #>txt_pal
+        ldy ntsc
+        beq :+
+        lda #<txt_ntsc
+        ldx #>txt_ntsc
+:       jmp print_txt
+
+; draw_voices: what each SID voice is playing (rows 17-19)
 draw_voices:
         lda #0
-        sta li
-@l:     lda li
+        sta vi
+@l:     lda vi
         clc
-        adc #16
+        adc #17
         tax
-        lda #PANEL+1
+        lda #FCOL+2
         jsr set_pos
-        lda li
+        lda vi
         clc
         adc #$31                ; "1"-"3"
         jsr put_char
         jsr put_space
-        ldx li
+        ldx vi
         lda sv_dur,x
         beq @idle
         lda sv_id,x
+        cmp #SCRATCH
+        bne :+
+        lda scratch_of
+:       sta pc_v
         jsr print_dec3
         jsr put_space
-        ldx li
-        lda sv_id,x
+        lda pc_v
         jsr print_name
         jsr put_space
-        ldx li
+        ldx vi
         lda sv_dur,x
         jsr print_dec3
         jmp @n
 @idle:  lda #16
-        sta cnt
-@sp:    jsr put_space
-        dec cnt
-        bne @sp
-@n:     inc li
-        lda li
+        jsr put_spaces
+@n:     inc vi
+        lda vi
         cmp #3
         bne @l
         rts
+
+        .include "screen.inc"
+        .include "fields.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -643,9 +905,6 @@ draw_voices:
 title:  scrcode "SONIDO64  SID SOUND EFFECT EDITOR  V"
         scrcode VERSION
         .res 40 - (* - title), $20
-sysnames:
-        scrcode " PAL"
-        scrcode "NTSC"
 
 .macro text row, col, str
         .byte row, col
@@ -654,14 +913,28 @@ sysnames:
 .endmacro
 
 texts:
-        text  2, PANEL, "A-W    PLAY EFFECT"
-        text  3, PANEL, "CRSR   CHOOSE"
-        text  4, PANEL, "SPACE  PLAY CHOSEN"
-        text  5, PANEL, "STOP   STOP ALL"
-        text  9, PANEL, "CHOSEN EFFECT"
-        text 15, PANEL, "VOICE EFFECT    LEFT"
-        text 24, 0, "JOUST64 DRIVER  50 HZ"
+        text  1, 0, "EFFECTS"
+        text 16, FCOL, "VOICE  PLAYING  LEFT"
+        text 20, 0, "ROW"
+        text 21, 0, "CRSR FIELD/VALUE  + - BIG STEP  F1 F3 FX"
+        text 22, 0, "SPACE PLAY  RETURN +CHAIN  N CHAIN"
+        text 23, 0, "O ORIGINAL  R REVERT  STOP SILENCE"
         .byte $FF
+
+txt_more:      stext "   MORE      "
+txt_effect:    stext "EFFECT "
+txt_added:     stext "ADDED "
+txt_edited:    stext "EDITED"
+txt_blank6:    stext "      "
+txt_chain_on:  stext "CHAIN ON "
+txt_chain_off: stext "CHAIN OFF"
+txt_drive:     stext "DRIVE "
+txt_free:      stext " FREE"
+txt_pal:       stext " PAL"
+txt_ntsc:      stext "NTSC"
+
+pow_lo: .byte <10000, <1000, <100, <10
+pow_hi: .byte >10000, >1000, >100, >10
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -674,17 +947,50 @@ row_hi: .repeat 25, i
 
         .segment "BSS"
 
-fx_count: .res 1                ; effects in the table
-fx_tab:   .res MAX_FX*12        ; the table being edited (the driver reads it)
-fx_names: .res MAX_FX*8         ; their names, PETSCII
+fx_count:   .res 1              ; effects in the table
+orig_count: .res 1              ; effects in the loaded table
+fx_tab:     .res 256*12         ; the table being edited (the driver reads
+                                ; it); row 255 is the spare (SCRATCH)
+orig_tab:   .res MAX_FX*12      ; the table as loaded
+fx_names:   .res 256*8          ; names, PETSCII
 
 frame:    .res 1                ; + 1 every video frame
 ntsc_cnt: .res 1
+drive:    .res 1
+chain:    .res 1                ; 1: play the chain too
 sel:      .res 1                ; the chosen effect
+ltop:     .res 1                ; first effect on the list
+field:    .res 1                ; the chosen field
+scratch_of: .res 1              ; the effect copied to the spare row
+pl_chain: .res 1
+hex_on:   .res 1                ; typing a hex value
+hex_len:  .res 1
+hex_neg:  .res 1
+hex_d:    .res 4
 rvs:      .res 1                ; $80: reverse text
+cur_row:  .res 1
 li:       .res 1
+vi:       .res 1
+fi:       .res 1
+adj:      .res 1
+addp:     .res 1
 cnt:      .res 2
 dst:      .res 2
-dg_h:     .res 1
-dg_t:     .res 1
-dg_o:     .res 1
+off:      .res 2
+off2:     .res 2
+fv:       .res 2
+nv:       .res 2
+dl:       .res 2
+mx:       .res 2
+num:      .res 2
+sgn:      .res 1
+m_a:      .res 2
+m_b:      .res 2
+m_r:      .res 4
+dbuf:     .res 5
+obuf:     .res 7
+pc_n:     .res 1
+pc_t:     .res 1
+pc_y:     .res 1
+pc_w:     .res 1
+pc_v:     .res 1

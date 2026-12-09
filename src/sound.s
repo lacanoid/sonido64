@@ -36,10 +36,11 @@
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Sonido64: copied from reference/joust64/sound.s. Two changes, no change in
-; behaviour: the line below brings in what the driver needs from outside
-; (sound_env.inc), and the built-in fx_tab at the end is left out: fx_tab
-; is the editor's working table (main.s).
+; Sonido64: copied from reference/joust64/sound.s. Three changes, no change
+; in behaviour: the line below brings in what the driver needs from outside
+; (sound_env.inc); the built-in fx_tab at the end is left out (fx_tab is the
+; editor's working table, main.s); and sfx_load computes id * 12 in 16 bits,
+; so effects 86-255 work too (the same address as before for 0-85).
 ; ---------------------------------------------------------------------------
 
         .include "sound_env.inc"
@@ -100,10 +101,15 @@ sound_update:
 ; (effect 22 was read from the wrong place in v81)
 sfx_load:
         sta tmp_sid
+        lda #0                      ; Sonido64: id * 3 in 16 bits (the
+        sta fx_rd+2                 ; 8-bit version was right up to id 85)
+        lda tmp_sid
         asl a                       ; id * 3
+        rol fx_rd+2                 ; (carry clear after this)
         adc tmp_sid
         sta fx_rd+1
-        lda #0
+        lda fx_rd+2
+        adc #0
         asl fx_rd+1                 ; * 4, 16 bits
         rol a
         asl fx_rd+1

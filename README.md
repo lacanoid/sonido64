@@ -23,10 +23,28 @@ make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 
 ## Status
 
-Step 2 of 5 (CLAUDE.md, "First steps"): the JOUST64 driver plays the JOUST64 table. Keys A-W play effects 0-22; CRSR up/down chooses, SPACE or RETURN plays the chosen one, RUN/STOP stops all voices. The screen shows the chosen effect's 12 bytes and what each voice is playing.
+Step 3 of 5 (CLAUDE.md, "First steps"), first part: the editor screen and keyboard editing. Joystick and mouse come next.
+
+### Keys
+
+| Key | What it does |
+| --- | --- |
+| CRSR up/down | choose the field |
+| CRSR left/right | change the value a small step (every change plays the effect) |
+| `+` / `-` | change it a big step |
+| `0`-`9`, `A`-`F` | on pitch or slide: type a hex value; `-` sets the sign of a slide, DEL takes a digit back, RETURN sets it, any other key cancels |
+| `1`-`4` | on the waveform: switch triangle, saw, pulse, noise on or off |
+| F1 / F3 | previous / next effect (F2 / F4: 17 back / on) |
+| SPACE | play (with or without the chain, as set with N) |
+| RETURN | play with the chain |
+| N | chain on/off |
+| O | play the loaded version of the effect |
+| R | revert the effect to the loaded version |
+| RUN/STOP | stop all voices |
 
 ## Changelog
 
+- 2026-12-09, V0.03: the editor screen (effect list with edited marks, the 13 fields with readable values, the playing voices, the raw bytes, keys, status) and keyboard editing: steps, hex entry for pitch and slide, waveform switches, chain on/off, play original, revert. The driver's `sfx_load` now computes the row address in 16 bits: the JOUST64 version is right only for effects 0-85 (enough for the game's 23); the result is the same for those.
 - 2026-12-09, V0.02: the JOUST64 driver (`src/sound.s`, copied unchanged in behaviour; its outside needs in `src/sound_env.*`) driven by a raster IRQ, 50 times a second on PAL and NTSC; the JOUST64 table built from `data/joust64_fx.s`; keys play effects 0-22.
 - 2026-12-09, V0.01: build set up (Makefile, ld65 config, BASIC stub `10 SYS 2061`); title line with the version, PAL/NTSC shown on the status line.
 - 2026-12-09: repository created from the JOUST64 sound editor work.
