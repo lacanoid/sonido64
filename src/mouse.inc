@@ -21,6 +21,7 @@ VIC_SPRXHI = $D010
 VIC_SPREN = $D015
 VIC_SPRCOL = $D027 + PTR_SPR
 COL_RED = 2
+COL_ORANGE = 8
 MB_LEFT = $10
 MB_RIGHT = $01
 DRAG_PX = 4                     ; pixels of mouse movement per step
@@ -205,8 +206,6 @@ pointer_on:
         jsr pointer_shape
         lda #SPR_DATA/64
         sta SPR_PTRS+PTR_SPR
-        lda #COL_RED
-        sta VIC_SPRCOL
         jsr pointer_pos
         lda VIC_SPREN
         ora #PTR_BIT
@@ -266,7 +265,9 @@ pointer_shape:
         sta SPR_DATA,y
         dey
         bpl @h
-@p:     jmp pointer_pos
+@p:     lda ptr_col,x       ; arrow red, hand orange
+        sta VIC_SPRCOL
+        jmp pointer_pos
 @r:     rts
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer
@@ -305,7 +306,7 @@ mouse_click:
 :       lda mc_row              ; the close box: quit
         bne :+
         lda mc_col
-        cmp #1
+        cmp #2
         bne :+
         jmp k_quit
 :       jsr joy_cancel          ; stops hex typing
@@ -371,7 +372,7 @@ mouse_click:
 :       cpx #0
         beq :+
         sta isel                ; an idea: choose it and play it
-        jsr draw_list
+        jsr draw_effect
         jmp idea_play
 :       sta sel                 ; an effect: choose it and play it
         jsr draw_effect
@@ -771,12 +772,13 @@ arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
         .res 64 - 42, 0
 ; the pointing hand: while picking a target (a slot to store into or
 ; recall from, the next effect of a chain); the fingertip points
-hand:   .byte $06,$00,0, $09,$00,0, $09,$00,0, $09,$00,0, $09,$C0,0, $09,$38,0
-        .byte $09,$26,0, $69,$25,0, $98,$05,0, $88,$01,0, $40,$01,0, $20,$01,0
-        .byte $20,$02,0, $10,$02,0, $10,$04,0, $08,$04,0, $0F,$F8,0
+hand:   .byte $06,$00,0, $0F,$00,0, $0F,$00,0, $0F,$00,0, $0F,$F0,0, $0F,$7C,0
+        .byte $0F,$6E,0, $6F,$6F,0, $FF,$FF,0, $FF,$FF,0, $7F,$FF,0, $3F,$FF,0
+        .byte $3F,$FE,0, $1F,$FE,0, $1F,$FC,0, $0F,$FC,0, $0F,$F8,0
         .res 64 - 51, 0
 
 hot_x:  .byte 0, 5                ; arrow, hand: x of the hot spot
+ptr_col: .byte COL_RED, COL_ORANGE
 txt_pick: stext "PICK THE NEXT IN THE LIST (NEXT: NONE)"
 
         .segment "CODE"

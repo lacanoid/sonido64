@@ -286,10 +286,7 @@ go_rel:
         beq @r
         sta sel,x
         jsr show_sel_x
-        lda lmode
-        bne :+
-        jmp draw_effect
-:       jmp draw_list
+        jmp draw_effect         ; (the effect or the idea)
 @r:     rts
 
 ; show_sel: scroll the list so the chosen effect is on it; show_sel_x:
@@ -899,10 +896,12 @@ draw_static:
 @t:     sta SCREEN,x
         dex
         bpl @t
-        lda #CH_STRIPES_END     ; stripes, a gap, the close box: quit
-        sta SCREEN
+        lda #CH_STRIPES_END     ; stripes, a gap, the close box (quit),
+        sta SCREEN+1            ; a gap, stripes
         lda #CH_CLOSE
-        sta SCREEN+1
+        sta SCREEN+2
+        lda #CH_STRIPES_START
+        sta SCREEN+3
         ldx #19                 ; the line between list and fields
 @v:     lda row_lo,x
         sta scr
@@ -1195,7 +1194,7 @@ draw_voices:
 .endmacro
 
 texts:
-        text  0, 2, .concat(" SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
+        text  0, 4, .concat(" SONIDO64  SID EFFECT EDITOR V", VERSION, " ")
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
         .byte $FF

@@ -104,6 +104,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.18: on the ideas page, choosing an idea (click, F1/F3, joystick) shows it in the fields; the hand is filled and orange (the arrow stays red); the close box has a gap and stripes on both sides.
 - 2026-12-09, V0.17: quit returns to BASIC through the KERNAL (RESTOR, IOINIT, CINT) and back to the SYS. The list's arrows one column right; the line above the fields (number, name, edited) is gone. The ideas page edits the chosen idea, and its NEXT chains to other ideas (the driver keeps, per voice, which table an effect came from); DEL keeps the chains right; CLEAR (SHIFT+CLR/HOME). The envelope of voice 3 over time beside the scope (sprite 5). A pointing hand while picking a target: a slot, or the next in a chain by clicking NEXT, then the list.
 - 2026-12-09, V0.16: quit: the close box at the top left or C= + Q, back to BASIC (RUN starts the editor again); "save changes?" first when the table was changed (bytes, added effects, names), with YES / NO / CANCEL. BASIC's pointers under the editor's zero page are kept and given back.
 - 2026-12-09, V0.15: on the ideas page the joystick's fire plays the idea (fire + up/down chooses one).
