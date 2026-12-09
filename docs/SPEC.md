@@ -144,7 +144,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 
 ### Nice to have
 
-- A "play in context" key that plays two effects together (say STEP1 and FLAP), to hear how they share the three voices.
+- A "play in context" key that plays two effects together (say STEP1 and FLAP), to hear how they share the three voices. (Sonido64 V0.12: a chain to an effect on another voice starts both at once, which does this.)
 
 ## 5. Size
 

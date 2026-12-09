@@ -59,6 +59,8 @@ Tables are saved on the drive the editor was loaded from. The disk image has the
 | CTRL+1-4 | play slot A-D |
 | C=+1-4 | recall slot A-D (it becomes the effect, and plays) |
 | I | the ideas page on/off |
+| M | rename the effect (8 characters) |
+| P | copy the effect to another number: the first free number (offered) adds a new effect, with the name; an effect already there gets the bytes and keeps its name, so R undoes it |
 
 On the ideas page the list shows ideas instead of effects (the fields still show the chosen effect):
 
@@ -85,8 +87,9 @@ Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows on
 - Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
 - Buttons, three rows:
   - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
-  - PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN; on the ideas page PLAY, USE, ADD, DEL, MORE, KIND.
-  - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on).
+  - STOP, ORIG (the loaded version), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND.
+  - PLAY sits below the scope: the effect, or on the ideas page the idea.
+  - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on), RENAME.
 - Click the scope (the little sprite right of the voices) to play the chosen effect on voice 3 ("scope play").
 - A click anywhere while a file name is being typed cancels it. On the ideas page a click on an idea chooses and plays it.
 - Right button: stop all voices.
@@ -97,6 +100,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.14: rename an effect (M, RENAME) and copy it to another number (P, COPY), both with the prompt on the bottom line.
+- 2026-12-09, V0.13: PLAY moved below the scope; the button row under the slots is one shorter.
 - 2026-12-09, V0.12: the driver (src/sound.s) gets two extensions: voice -1 ($FF) is any voice (the third if free, else the second, else the first), and a chain to an effect on another voice starts it at once, beside the first (on the same voice it still waits for the end). The VOICE field has a fourth radio button, ANY. The JOUST64 table sounds the same; JOUST64's own driver does not have these yet.
 - 2026-12-09, V0.11: fixes: an idea playing shows its own name among the voices (not the chosen effect's); on the ideas page a click on the scope plays the idea on voice 3.
 - 2026-12-09, V0.10: a scope of voice 3 in sprite 6 (24 x 21), click it to play the effect on voice 3; letters that are keys on light blue (a cell has one colour besides black, so a blue letter on white cannot be done).

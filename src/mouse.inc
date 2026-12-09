@@ -271,6 +271,15 @@ mouse_click:
         cmp #3
         bcs :+
         jmp scope_play
+:       lda mc_row              ; PLAY, below the scope
+        cmp #PLAY_ROW
+        bne :+
+        lda mc_col
+        cmp #PLAY_COL
+        bcc :+
+        lda #<btn_play
+        ldy #>btn_play
+        jmp click_tab
 :       lda mc_row
         cmp #SLOT_ROW
         bne :+
@@ -401,7 +410,8 @@ click_tab:
         inc ptr3+1
         bne @e
 
-; draw_brow: X = row, A/Y -> a button table: the row's buttons, grey
+; draw_brow: X = row, A/Y -> a button table: the row's buttons, grey;
+; draw_bnc: the same without clearing the row first
 draw_brow:
         sta ptr3
         sty ptr3+1
@@ -410,6 +420,12 @@ draw_brow:
         jsr set_pos
         lda #40
         jsr put_spaces
+        jmp draw_b1
+draw_bnc:
+        sta ptr3
+        sty ptr3+1
+        stx br_row
+draw_b1:
 @e:     ldy #0
         lda (ptr3),y
         cmp #$FF
@@ -457,6 +473,15 @@ draw_brow:
         rts
 
 IDEAS_COL = 23
+PLAY_ROW = 19
+PLAY_COL = 34
+
+; play_any: the PLAY button: the effect (chain as set), or the idea
+play_any:
+        lda lmode
+        beq :+
+        jmp idea_play
+:       jmp k_play
 
 ; draw_buttons: rows 21-23; on the ideas page, the idea buttons and
 ; IDEAS in cyan
@@ -472,6 +497,10 @@ draw_buttons:
         lda #<btn_files
         ldy #>btn_files
         jsr draw_brow
+        ldx #PLAY_ROW
+        lda #<btn_play
+        ldy #>btn_play
+        jsr draw_bnc
         lda lmode
         beq :+
         ldx #6
@@ -517,25 +546,28 @@ btn_slots:
         button SLOT_A_COL+8, " C ", slot_c
         button SLOT_A_COL+12, " D ", slot_d
         .byte $FF
-btn_fx: button  0, " PLAY ", k_play
-        button  7, " STOP ", stop_all, 1, 4
-        button 14, " ORIG ", play_orig, 1
-        button 21, " REVERT ", k_revert, 1
-        button 30, " CHAIN ", k_chain, 5
+btn_fx: button  0, " STOP ", stop_all, 1, 4
+        button  7, " ORIG ", play_orig, 1
+        button 14, " REVERT ", k_revert, 1
+        button 23, " CHAIN ", k_chain, 5
+        button 31, " COPY ", k_copy, 3
         .byte $FF
 btn_ideas:
-        button  0, " PLAY ", idea_play
-        button  7, " USE ", idea_use, 1
-        button 13, " ADD ", idea_add, 1
-        button 19, " DEL ", idea_del, 1, 3
-        button 25, " MORE ", idea_more, 1
-        button 32, " KIND ", idea_kind, 1
+        button  0, " USE ", idea_use, 1
+        button  6, " ADD ", idea_add, 1
+        button 12, " DEL ", idea_del, 1, 3
+        button 18, " MORE ", idea_more, 1
+        button 25, " KIND ", idea_kind, 1
+        .byte $FF
+btn_play:                       ; below the scope (row 19, beside voice 3)
+        button PLAY_COL, " PLAY ", play_any
         .byte $FF
 btn_files:
         button  0, " LOAD ", k_load, 1
         button  7, " SAVE ", k_save, 1
         button 14, " EXPORT ", k_export, 2
         button IDEAS_COL, " IDEAS ", k_ideas, 1
+        button 31, " RENAME ", k_rename, 5
         .byte $FF
         .segment "CODE"
 

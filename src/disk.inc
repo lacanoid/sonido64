@@ -20,6 +20,9 @@ CHROUT  = $FFD2
 
         .macpack longbranch
 
+P_NAME  = 4                     ; prompt modes after load, save, export
+P_COPY  = 5
+
 LF_FILE = 2                     ; logical file and secondary address
 LF_CMD  = 15
 NAME_MAX = 16
@@ -690,11 +693,18 @@ out_name:
 ; ---------------------------------------------------------------------------
 ; Typing a file name (row 24)
 
-; prompt_start: A = 1 load, 2 save, 3 export
+; prompt_start: A = 1 load, 2 save, 3 export, 4 rename, 5 copy
 prompt_start:
         sta pmode
         jsr hex_cancel
-        ldx flen                ; start from the table's name
+        lda pmode
+        cmp #P_NAME
+        bne :+
+        jmp name_start
+:       cmp #P_COPY
+        bne :+
+        jmp copy_start
+:       ldx flen                ; start from the table's name
         stx plen
         dex
         bmi @x
@@ -769,11 +779,16 @@ prompt_key:
         jsr draw_status
         pla
         cmp #2
-        beq :+
-        bcs :++
-        jmp do_load
-:       jmp do_save
-:       jmp do_export
+        beq @sv
+        bcc @ld
+        cmp #P_NAME
+        bcc @ex
+        bne :+
+        jmp do_rename
+:       jmp do_copy
+@ld:    jmp do_load
+@sv:    jmp do_save
+@ex:    jmp do_export
 @n1:    cmp #KEY_STOP
         bne @n2
         jmp prompt_cancel
@@ -783,7 +798,14 @@ prompt_key:
         beq @r
         dec plen
         jmp draw_prompt
-@n3:    cmp #' '                ; a character for a file name
+@n3:    ldx pmode               ; copy: digits only
+        cpx #P_COPY
+        bne :+
+        cmp #'0'
+        bcc @r
+        cmp #'9'+1
+        bcs @r
+:       cmp #' '                ; a character for a name
         bcc @r
         cmp #'Z'+1
         bcs @r
@@ -792,12 +814,186 @@ prompt_key:
         beq @r
         dex
         bpl :-
+        ldx pmode
+        ldy pmax-1,x
+        sty pc_t
         ldx plen
-        cpx #NAME_MAX
+        cpx pc_t
         bcs @r
         sta pname,x
         inc plen
         jmp draw_prompt
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; Rename (M) and copy to another number (P)
+
+k_rename:
+        lda #P_NAME
+        jmp prompt_start
+k_copy: lda #P_COPY
+        jmp prompt_start
+
+; name_start: the prompt starts with the effect's name (no trailing spaces)
+name_start:
+        lda sel
+        jsr name_ptr
+        ldy #7
+:       lda (ptr3),y
+        cmp #' '
+        bne :+
+        dey
+        bpl :-
+:       iny
+        sty plen
+        dey
+        bmi :++
+:       lda (ptr3),y
+        sta pname,y
+        dey
+        bpl :-
+:       jmp draw_prompt
+
+; copy_start: the prompt starts with the first free number (a new effect)
+copy_start:
+        lda fx_count
+        ldx #0
+        ldy #0
+:       cmp #100                ; hundreds
+        bcc :+
+        sbc #100
+        inx
+        bne :-
+:       sta pc_t
+        txa
+        beq :+
+        ora #'0'
+        sta pname,y
+        iny
+:       lda pc_t
+        ldx #0
+:       cmp #10                 ; tens
+        bcc :+
+        sbc #10
+        inx
+        bne :-
+:       sta pc_t
+        txa
+        bne :+
+        cpy #0
+        beq :++
+:       ora #'0'
+        sta pname,y
+        iny
+:       lda pc_t
+        ora #'0'
+        sta pname,y
+        iny
+        sty plen
+        jmp draw_prompt
+
+; name_ptr: A = effect -> ptr3 = its name
+name_ptr:
+        jsr mul8
+        clc
+        adc #<fx_names
+        sta ptr3
+        txa
+        adc #>fx_names
+        sta ptr3+1
+        rts
+
+; do_rename: the chosen effect gets the name typed (padded with spaces)
+do_rename:
+        lda sel
+        jsr name_ptr
+        ldy #0
+:       lda #' '
+        cpy plen
+        bcs :+
+        lda pname,y
+:       sta (ptr3),y
+        iny
+        cpy #8
+        bne :--
+        jmp draw_effect
+
+; do_copy: the chosen effect to the number typed: the first free number
+; adds one (bytes and name); an effect there gets the bytes, keeping its
+; name (so R reverts the copy)
+do_copy:
+        lda #0                  ; the number (more than 255: no such)
+        ldx #0
+@d:     cpx plen
+        beq @n
+        sta pc_t
+        cmp #26
+        jcs @bad
+        asl a                   ; * 10
+        asl a
+        adc pc_t
+        asl a
+        sta pc_t
+        lda pname,x
+        and #$0F
+        adc pc_t
+        jcs @bad
+        inx
+        bne @d
+@n:     cmp sel
+        beq @r                  ; itself: nothing to do
+        cmp fx_count
+        bcc @ok
+        jne @bad                ; past the end
+        cmp #MAX_FX
+        jcs @bad
+        tax                     ; a new one at the end
+        inc fx_count
+        lda #0
+        sta slot_used,x
+        txa
+        ldy #1
+        bne @new
+@ok:    ldy #0
+@new:   sty cp_new
+        sta cp_to
+        jsr row_addr            ; ptr2: the target row
+        lda ptr
+        sta ptr2
+        lda ptr+1
+        sta ptr2+1
+        jsr sel_row
+        ldy #11
+:       lda (ptr),y
+        sta (ptr2),y
+        dey
+        bpl :-
+        lda cp_new              ; a new effect: the name too (one that is
+        beq @shown              ; replaced keeps its own: R reverts it)
+        lda sel
+        jsr name_ptr
+        lda ptr3
+        sta ptr2
+        lda ptr3+1
+        sta ptr2+1
+        lda cp_to
+        jsr name_ptr
+        ldy #7
+:       lda (ptr2),y
+        sta (ptr3),y
+        dey
+        bpl :-
+@shown: lda cp_to               ; the copy is now the chosen one
+        sta sel
+        jsr show_sel
+        jsr draw_effect
+        jsr draw_status
+        lda #<txt_copied
+        ldx #>txt_copied
+        jmp msg
+@bad:   lda #<txt_nonum
+        ldx #>txt_nonum
+        jmp msg
 @r:     rts
 
 prompt_cancel:
@@ -882,8 +1078,11 @@ asc_head:     .byte "; Sonido64 export", $0D, $0A, "fx_tab:", $0D, $0A, 0
 asc_byte:     .byte "        .byte ", 0
 asc_cmt:      .byte "   ; ", 0
 
-pr_lo:  .byte <txt_p_load, <txt_p_save, <txt_p_export
-pr_hi:  .byte >txt_p_load, >txt_p_save, >txt_p_export
+pr_lo:  .byte <txt_p_load, <txt_p_save, <txt_p_export, <txt_p_name, <txt_p_copy
+pr_hi:  .byte >txt_p_load, >txt_p_save, >txt_p_export, >txt_p_name, >txt_p_copy
+pmax:   .byte NAME_MAX, NAME_MAX, NAME_MAX, 8, 3
+txt_p_name:   stext "NAME "
+txt_p_copy:   stext "COPY TO NUMBER "
 txt_p_load:   stext "LOAD "
 txt_p_save:   stext "SAVE "
 txt_p_export: stext "EXPORT "
@@ -894,5 +1093,7 @@ txt_loaded:   stext "LOADED"
 txt_saved:    stext "SAVED"
 txt_exported: stext "EXPORTED"
 txt_notable:  stext "NOT A SONIDO64 TABLE"
+txt_copied:   stext "COPIED"
+txt_nonum:    stext "NO SUCH NUMBER: UP TO THE FIRST FREE ONE"
 
         .segment "CODE"

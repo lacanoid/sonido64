@@ -197,12 +197,13 @@ do_key:
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
-        .byte 'L', 'S', 'X', 'V', 'I'
+        .byte 'L', 'S', 'X', 'V', 'I', 'M', 'P'
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
         .word k_load-1, k_save-1, k_export-1, k_vary-1, k_ideas-1
+        .word k_rename-1, k_copy-1
 
 k_load: lda #1
         jmp prompt_start
@@ -1234,6 +1235,8 @@ isel:     .res 1                ; the chosen idea (sel,x)
 ltop:     .res 1                ; first effect on the list
 itop:     .res 1                ; first idea on it (ltop,x)
 sid8580:  .res 1
+cp_to:    .res 1
+cp_new:   .res 1
 sbuf:     .res 24               ; scope samples
 sc_gap:   .res 1
 sc_env:   .res 1
