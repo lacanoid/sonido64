@@ -2,14 +2,20 @@
 """Turn an effect table source (data/joust64_fx.s format) into a ca65 module
 with the rows and the 8-character names (PETSCII upper case, space padded).
 
-    fxtable.py data/joust64_fx.s LABEL > build/LABEL.s
+    fxtable.py [--drop-digit-names] data/joust64_fx.s LABEL > build/LABEL.s
 
 Exports LABEL_rows, LABEL_names and LABEL_count. A row is a `.byte` line of
 12 values; its name is the comment after it, without the leading number.
+
+--drop-digit-names leaves out effects with a digit in the name, except one
+that a kept effect chains to (byte 11), and renumbers the chains.
 """
 import re, sys
 
-src, label = sys.argv[1], sys.argv[2]
+args = sys.argv[1:]
+drop = '--drop-digit-names' in args
+args = [a for a in args if a != '--drop-digit-names']
+src, label = args
 rows, names = [], []
 for n, line in enumerate(open(src), 1):
     m = re.match(r'\s*\.byte\s+([^;]*?)\s*(?:;\s*(.*))?$', line)
@@ -23,6 +29,32 @@ for n, line in enumerate(open(src), 1):
         sys.exit(f'{src}:{n}: name {name!r} has characters outside PETSCII $20-$5F')
     rows.append(', '.join(vals))
     names.append(name.ljust(8))
+if drop:
+    def num(v):
+        v = v.strip()
+        return int(v[1:], 16) if v.startswith('$') else int(v)
+    keep = [not any(c.isdigit() for c in nm) for nm in names]
+    changed = True
+    while changed:                      # chain targets of kept effects stay
+        changed = False
+        for i, r in enumerate(rows):
+            nx = num(r.split(',')[11])
+            if keep[i] and nx != 0xFF and nx < len(rows) and not keep[nx]:
+                keep[nx] = changed = True
+    new = {}
+    for i, k in enumerate(keep):
+        if k:
+            new[i] = len(new)
+    out_rows = []
+    for i, r in enumerate(rows):
+        if keep[i]:
+            v = r.split(',')
+            nx = num(v[11])
+            v[11] = ' $FF' if nx == 0xFF or nx not in new else f' ${new[nx]:02X}'
+            out_rows.append(','.join(v))
+    names = [nm for i, nm in enumerate(names) if keep[i]]
+    rows = out_rows
+
 if not 1 <= len(rows) <= 255:
     sys.exit(f'{src}: {len(rows)} rows (1-255 allowed)')
 

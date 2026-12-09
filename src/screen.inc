@@ -7,12 +7,12 @@
 ; clear_screen: spaces everywhere, light grey text
 clear_screen:
         ldx #0
-@l:     lda #$20
+@l:     lda #CH_SPACE
         sta SCREEN,x
         sta SCREEN+$100,x
         sta SCREEN+$200,x
         sta SCREEN+$2E8,x
-        lda #COL_LGREY
+        lda #COL_PAPER
         sta COLRAM,x
         sta COLRAM+$100,x
         sta COLRAM+$200,x
@@ -30,6 +30,11 @@ set_pos:
         lda row_hi,x
         adc #0
         sta scr+1
+        clc                     ; colour RAM: $D400 further
+        adc #>(COLRAM-SCREEN)
+        sta colp+1
+        lda scr
+        sta colp
         rts
 
 ; at_col: A = column on the row of the last set_pos
@@ -37,18 +42,21 @@ at_col:
         ldx cur_row
         jmp set_pos
 
-; put_char: A = screen code (reverse bit from rvs), then the next column
+; put_char: A = character, in paper colour pcolor; then the next column
 put_char:
-        ora rvs
         ldy #0
         sta (scr),y
+        lda pcolor
+        sta (colp),y
         inc scr
+        inc colp
         bne :+
         inc scr+1
+        inc colp+1
 :       rts
 
 put_space:
-        lda #$20
+        lda #CH_SPACE
         jmp put_char
 
 ; put_spaces: A = how many
@@ -68,7 +76,8 @@ read_byte:
         inc ptr+1
 :       rts
 
-; print_texts: ptr -> entries (row, column, screen codes, $FF), $FF at end
+; print_texts: ptr -> entries (row, column, paper colour, characters, $FF),
+; $FF at the end
 print_texts:
 @ent:   jsr read_byte
         cmp #$FF
@@ -76,12 +85,16 @@ print_texts:
         tax
         jsr read_byte
         jsr set_pos
+        jsr read_byte           ; paper colour
+        sta pcolor
 @ch:    jsr read_byte
         cmp #$FF
         beq @ent
         jsr put_char
         jmp @ch
-@done:  rts
+@done:  lda #COL_PAPER
+        sta pcolor
+        rts
 
 ; print_n: X = count, ptr3 -> screen codes
 print_n:
@@ -108,9 +121,10 @@ print_hex1:
         and #$0F
         cmp #10
         bcc @dig
-        sbc #9                  ; carry set: 10 -> 1 = "A"
+        sbc #9                  ; carry set: 10 -> 1
+        ora #CH_A-1             ; "A"
         jmp put_char
-@dig:   ora #$30
+@dig:   ora #CH_0
         jmp put_char
 
 ; print_dec3: A as 3 decimal digits, leading zeros as spaces
@@ -139,19 +153,19 @@ u16_digits:
         iny
         bne @s
 @d:     tya
-        ora #$30
+        ora #CH_0
         sta dbuf,x
         inx
         cpx #4
         bne @p
         lda num
-        ora #$30
+        ora #CH_0
         sta dbuf+4
         ldx #0
 @z:     lda dbuf,x
-        cmp #$30
+        cmp #CH_0
         bne @e
-        lda #$20
+        lda #CH_SPACE
         sta dbuf,x
         inx
         cpx #4
@@ -177,18 +191,18 @@ print_u16w:
 print_tenths:
         jsr u16_digits
         lda dbuf+3
-        cmp #$20
+        cmp #CH_SPACE
         bne :+
-        lda #$30                ; "0.5", not " .5"
+        lda #CH_0               ; "0.5", not " .5"
         sta dbuf+3
-:       lda #$20
+:       lda #CH_SPACE
         sta obuf
         ldx #3
 @c:     lda dbuf,x
         sta obuf+1,x
         dex
         bpl @c
-        lda #$2E                ; "."
+        lda #CH_DOT
         sta obuf+5
         lda dbuf+4
         sta obuf+6
@@ -196,11 +210,11 @@ print_tenths:
         bpl @p
         ldx #1                  ; "-" before the first digit
 @f:     lda obuf,x
-        cmp #$20
+        cmp #CH_SPACE
         bne @m
         inx
         bne @f
-@m:     lda #$2D
+@m:     lda #CH_MINUS
         sta obuf-1,x
 @p:     ldx #0
 @o:     lda obuf,x
@@ -229,7 +243,7 @@ print_name:
         ldy #0
 @l:     lda (ptr3),y
         sty pc_y
-        jsr petscii_to_screen
+        jsr ascii_to_font
         jsr put_char
         ldy pc_y
         iny
@@ -237,20 +251,21 @@ print_name:
         bne @l
         rts
 
-; petscii_to_screen: A = PETSCII -> screen code
-petscii_to_screen:
-        cmp #$40
-        bcc @r                  ; space, digits, punctuation: the same
-        cmp #$60
-        bcs @hi
-        and #$3F                ; letters
-        rts
-@hi:    cmp #$C0
+; ascii_to_font: A = a name's character (PETSCII upper case = ASCII
+; $20-$5F) -> its code in the font
+ascii_to_font:
+        cmp #$20
         bcc @q
-        and #$7F                ; shifted letters / graphics
+        cmp #$40
+        bcs :+
+        ora #$80                ; space, digits, punctuation: $A0-$BF
         rts
-@q:     lda #$3F                ; "?"
-@r:     rts
+:       cmp #$60
+        bcs @q
+        adc #$40                ; letters: $80-$9F (carry clear)
+        rts
+@q:     lda #CH_QUEST
+        rts
 
 ; mul16: m_r (32 bits) = m_a * m_b (16 bits each). Destroys m_b.
 mul16:

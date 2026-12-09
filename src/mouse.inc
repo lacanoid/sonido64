@@ -204,7 +204,7 @@ pointer_on:
         bpl @c
         lda #SPR_DATA/64
         sta SPR_PTRS
-        lda #COL_WHITE
+        lda #COL_BLACK
         sta VIC_SPRCOL0
         jsr pointer_pos
         lda VIC_SPREN
@@ -268,8 +268,9 @@ mouse_click:
         lda #1                  ; the bottom line: scroll down
         jmp start_scroll
 :       cmp #LIST_TOP
-        bcc @r
-        sec
+        bcs :+
+        rts
+:       sec
         sbc #LIST_TOP
         clc
         adc ltop
@@ -294,19 +295,31 @@ mouse_click:
         lda field
         cmp #F_WAVE
         bne @nw
-        lda mc_col              ; a waveform name: switch it
+        lda mc_col              ; a waveform check box or name: switch it
         sec
-        sbc #25
+        sbc #VCOL
         bcc @r
-        tax
-        and #3
-        cmp #3
-        beq @r
-        txa
+        cmp #16
+        bcs @r
         lsr a
         lsr a
         jmp wave_toggle
-@nw:    cmp #F_REGATE
+@nw:    cmp #F_VOICE
+        bne @nv
+        lda mc_col              ; a voice radio button (3 columns each)
+        sec
+        sbc #VCOL
+        bcc @r
+        ldx #0
+:       cmp #3
+        bcc :+
+        sbc #3
+        inx
+        bne :-
+:       cpx #3
+        bcs @r
+        jmp set_voice
+@nv:    cmp #F_REGATE
         bne @drag
         lda #0                  ; re-gate: a click switches it
         jmp adjust
@@ -444,3 +457,11 @@ arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
         .res 64 - 42, 0
 
         .segment "CODE"
+
+; set_voice: X = 0-2, the chosen effect's voice
+set_voice:
+        jsr sel_row
+        txa
+        ldy #0
+        sta (ptr),y
+        jmp changed

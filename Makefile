@@ -19,6 +19,7 @@ CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
 OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/j64.o
 INCS    = $(wildcard src/*.inc)
+FONTS   = data/fonts/chars14_mac.bin
 
 .PHONY: all d64 prebuilt run run-ntsc clean
 
@@ -27,12 +28,13 @@ all: $(PRG)
 $(BUILD):
 	mkdir -p $@
 
-$(BUILD)/%.o: src/%.s $(INCS) | $(BUILD)
-	$(AS) -I src -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
+	$(AS) -I src --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
-# the JOUST64 table, rows and names, from data/joust64_fx.s
+# the default table, rows and names, from data/joust64_fx.s: the JOUST64
+# effects without the ones with a digit in the name (except chain targets)
 $(BUILD)/j64.s: data/joust64_fx.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py $< j64 > $@
+	python3 tools/fxtable.py --drop-digit-names $< j64 > $@
 
 $(BUILD)/j64.o: $(BUILD)/j64.s
 	$(AS) -g -o $@ $<

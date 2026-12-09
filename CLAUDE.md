@@ -25,7 +25,7 @@ src/                      the C64 program (to be written)
 - Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds `build/sonido64.prg`, `make d64` a disk image with the program and the JOUST64 table file.
 - Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware.
 - The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
-- Text: upper case and graphics character set, screen codes from the assembler (no character literals needed).
+- Text: the chars14_mac font (`data/fonts`, see `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`src/font.inc`).
 - Disk: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command; after a failed load too, so the drive LED stops flashing.
 - Mouse: 1351 in port 1, proportional mode (SID POT registers); it must not break joystick use in port 1 when no mouse is there.
 

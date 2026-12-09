@@ -12,7 +12,9 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
-The program has started when the title bar is on screen.
+The program has started when the title is on screen. The screen is read
+as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
+(/@ radio button, ^ v arrows).
 """
 import socket, struct, subprocess, sys, time
 
@@ -62,15 +64,19 @@ def wait(s):
     run(); time.sleep(s)
 
 def scr2asc(c):
-    c &= 0x7F
-    if c == 0: return '@'
-    if c < 27: return chr(c + 64)
-    if c < 64: return chr(c)
-    return '#'
+    # chars14_mac: $80-$9F = ASCII $40-$5F, $A0-$BF = $20-$3F, $C0-$DF = $60-$7F,
+    # $40-$7F the same with a line on top; the rest are pieces of the UI
+    if 0x80 <= c <= 0x9F: return chr(c - 0x40)
+    if 0xA0 <= c <= 0xBF: return chr(c - 0x80)
+    if 0xC0 <= c <= 0xDF: return chr(c - 0x60)
+    if 0x40 <= c <= 0x5F: return chr(c)
+    if 0x60 <= c <= 0x7F: return chr(c - 0x40)
+    return {0x05: '^', 0x06: 'v', 0x25: '|', 0x32: '=', 0x34: 'o', 0x35: '*',
+            0x38: '(', 0x39: '@', 0x3A: '-'}.get(c, '#')
 
-# wait for the title bar ("S" reversed = $93)
+# wait for the title bar ("S" of SONIDO64 in column 3)
 for _ in range(200):
-    if mem(0x0400, 1) == b'\x93': break
+    if mem(0x0403, 1) == b'\x93': break
     wait(0.1)
 else:
     sys.exit('program did not start')

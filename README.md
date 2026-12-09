@@ -6,6 +6,7 @@ A sound effect editor for the Commodore 64. It edits tables of SID sound effects
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
 - The JOUST64 effects, the first table to edit: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
+- The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
 
 ## Download
 
@@ -49,11 +50,11 @@ Step 3 of 5 (CLAUDE.md, "First steps") is done: the editor screen, keyboard edit
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. A held direction repeats.
 
-Mouse: a 1351 in port 1. The pointer shows once the mouse moves (the status line says MOUSE).
+Mouse: a 1351 in port 1, proportional mode. The pointer shows once the mouse moves (the status line says MOUSE).
 
 - Click an effect: choose it and play it. Click the list's top line (EFFECTS) or bottom line (MORE) to scroll; hold to keep scrolling.
 - Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
-- Click a waveform name to switch it; click REGATE to switch it.
+- Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
 - Buttons: PLAY, STOP, ORIG (the loaded version), REVERT, CHAIN.
 - Right button: stop all voices.
 
@@ -63,6 +64,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.06: the screen in the chars14_mac font (black ink, a paper colour per cell: cyan highlights, grey buttons, yellow while typing; check boxes for the waveforms and re-gate, radio buttons for the voice, scroll arrows, a striped title bar); the default list without the effects with a digit in the name (FLAP2, STEP1, STEP2, DIE 2-4), except SCREECH2, which SCREECH chains to: 17 effects.
 - 2026-12-09, V0.05: 1351 mouse in port 1 (pointer, click to choose and play, drag to change a field, wave and re-gate switches, list scrolling, buttons PLAY STOP ORIG REVERT CHAIN, right button stops); a joystick in port 1 works while no mouse is seen; no keyboard scan while port 1 is pressed.
 - 2026-12-09, V0.04: joystick in port 2 (field, value, fire plays; fire + up/down chooses the effect).
 - 2026-12-09, V0.03: the editor screen (effect list with edited marks, the 13 fields with readable values, the playing voices, the raw bytes, keys, status) and keyboard editing: steps, hex entry for pitch and slide, waveform switches, chain on/off, play original, revert. The driver's `sfx_load` now computes the row address in 16 bits: the JOUST64 version is right only for effects 0-85 (enough for the game's 23); the result is the same for those.

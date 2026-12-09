@@ -295,12 +295,12 @@ draw_fields:
         tax
         lda #FCOL
         jsr set_pos
-        ldx #0
+        ldx #COL_PAPER
         lda fi
         cmp field
         bne :+
-        ldx #$80
-:       stx rvs
+        ldx #COL_SEL
+:       stx pcolor
         lda fi                  ; the label: 8 characters
         asl a
         asl a
@@ -314,8 +314,8 @@ draw_fields:
         inx
         dey
         bne @lb
-        lda #0
-        sta rvs
+        lda #COL_PAPER
+        sta pcolor
         lda #40-VCOL
         jsr put_spaces
         lda #VCOL
@@ -343,28 +343,41 @@ draw_tab:
 
 ; each df_ starts with ptr = the row and the output at the value column
 
+; voice: three radio buttons, "(o)1 ( )2 ( )3"
 df_voice:
         ldy #0
         lda (ptr),y
+        sta pc_w
+        ldx #0
+@v:     lda #CH_RADIO
+        cpx pc_w
+        bne :+
+        lda #CH_RADIO_ON
+:       jsr put_char
+        txa
         clc
-        adc #$31
-        jmp put_char
+        adc #CH_0+1             ; "1"-"3"
+        jsr put_char
+        jsr put_space
+        inx
+        cpx #3
+        bne @v
+        rts
 
+; waveform: four check boxes, a box and a name each (4 columns)
 df_wave:
         ldy #1
         lda (ptr),y
         sta pc_w
-        jsr print_hex
-        jsr put_space
         ldx #0
-@w:     lda #0
-        sta rvs
-        lda pc_w
+@w:     lda pc_w
         and wave_bits,x
         beq :+
-        lda #$80
-        sta rvs
-:       txa                     ; name x: 3 characters at x * 3
+        lda #CH_BOX_ON
+        bne :++
+:       lda #CH_BOX
+:       jsr put_char
+        txa                     ; name x: 3 characters at x * 3
         sta pc_y
         asl a
         adc pc_y
@@ -377,14 +390,10 @@ df_wave:
         inc pc_y
         dec pc_n
         bne @c
-        lda #0
-        sta rvs
         inx
         cpx #4
-        beq :+
-        jsr put_space           ; between names, not after the last
-        jmp @w
-:       rts
+        bne @w
+        rts
 
 df_pitch:
         lda hex_on
@@ -435,9 +444,9 @@ df_slide:
         lda #0
         sbc m_a+1
         sta m_a+1
-        lda #$2D                ; "-"
+        lda #CH_MINUS
         bne @s
-@p:     lda #$2B                ; "+"
+@p:     lda #CH_PLUS
 @s:     jsr put_char
         lda m_a+1
         jsr print_hex
@@ -549,16 +558,15 @@ df_loop:
         jmp print_txt
 :       jmp print_ms
 
+; re-gate: a check box
 df_regate:
         ldy #10
         lda (ptr),y
         bmi :+
-        lda #<txt_off2
-        ldx #>txt_off2
-        jmp print_txt
-:       lda #<txt_on
-        ldx #>txt_on
-        jmp print_txt
+        lda #CH_BOX
+        jmp put_char
+:       lda #CH_BOX_ON
+        jmp put_char
 
 df_next:
         ldy #11
@@ -648,15 +656,15 @@ print_txt:
 
 ; draw_hexentry: the value being typed, in reverse
 draw_hexentry:
-        lda #$80
-        sta rvs
+        lda #COL_EDIT
+        sta pcolor
         lda field
         cmp #F_SLIDE
         bne @d
-        lda #$2B                ; "+"
+        lda #CH_PLUS
         ldx hex_neg
         beq :+
-        lda #$2D                ; "-"
+        lda #CH_MINUS
 :       jsr put_char
 @d:     ldx #0
 @l:     cpx hex_len
@@ -664,13 +672,13 @@ draw_hexentry:
         lda hex_d,x
         jsr print_hex1
         jmp @n
-@blank: lda #$64                ; "_"
+@blank: lda #CH_UNDER
         jsr put_char
 @n:     inx
         cpx #4
         bne @l
-        lda #0
-        sta rvs
+        lda #COL_PAPER
+        sta pcolor
         rts
 
 ; draw_hint: what the keys do on this field (row 15)
@@ -705,24 +713,24 @@ draw_hint:
 
         .segment "RODATA"
 
-labels: scrcode "VOICE   "
-        scrcode "WAVE    "
-        scrcode "PITCH   "
-        scrcode "SLIDE   "
-        scrcode "LENGTH  "
-        scrcode "PULSE   "
-        scrcode "ATTACK  "
-        scrcode "DECAY   "
-        scrcode "SUSTAIN "
-        scrcode "RELEASE "
-        scrcode "LOOP    "
-        scrcode "REGATE  "
-        scrcode "NEXT    "
+labels: fcode "VOICE   "
+        fcode "WAVE    "
+        fcode "PITCH   "
+        fcode "SLIDE   "
+        fcode "LENGTH  "
+        fcode "PULSE   "
+        fcode "ATTACK  "
+        fcode "DECAY   "
+        fcode "SUSTAIN "
+        fcode "RELEASE "
+        fcode "LOOP    "
+        fcode "REGATE  "
+        fcode "NEXT    "
 wave_names:
-        scrcode "TRISAWPULNOI"
+        fcode "TRISAWPULNOI"
 
 .macro stext str
-        scrcode str
+        fcode str
         .byte $FF
 .endmacro
 txt_hz:   stext " HZ"
@@ -730,29 +738,27 @@ txt_ms:   stext " MS"
 txt_pct:  stext " %"
 txt_dash: stext "    -"
 txt_off:  stext "  OFF"
-txt_off2: stext "OFF"
-txt_on:   stext "ON"
 txt_none: stext "NONE"
 txt_bad:  stext "?"
 
 hint_lo: .byte <hint1, <hint2, <hint3, <hint4
 hint_hi: .byte >hint1, >hint2, >hint3, >hint4
-hint1:  stext "1-4 SWITCH TRI SAW PUL NOI"
+hint1:  stext "1-4: TRI, SAW, PULSE, NOISE"
 hint2:  stext "0-F TYPE HEX"
 hint3:  stext "0-F TYPE HEX, - SIGN"
 hint4:  stext "RETURN SET, DEL BACK"
 
 ; attack times; decay and release are 3 times as long
 att_txt:
-        scrcode "    2 MS", "    8 MS", "   16 MS", "   24 MS"
-        scrcode "   38 MS", "   56 MS", "   68 MS", "   80 MS"
-        scrcode "  100 MS", "  250 MS", "  500 MS", "  800 MS"
-        scrcode "    1 S ", "    3 S ", "    5 S ", "    8 S "
+        fcode "    2 MS", "    8 MS", "   16 MS", "   24 MS"
+        fcode "   38 MS", "   56 MS", "   68 MS", "   80 MS"
+        fcode "  100 MS", "  250 MS", "  500 MS", "  800 MS"
+        fcode "    1 S ", "    3 S ", "    5 S ", "    8 S "
 dr_txt:
-        scrcode "    6 MS", "   24 MS", "   48 MS", "   72 MS"
-        scrcode "  114 MS", "  168 MS", "  204 MS", "  240 MS"
-        scrcode "  300 MS", "  750 MS", "  1.5 S ", "  2.4 S "
-        scrcode "    3 S ", "    9 S ", "   15 S ", "   24 S "
+        fcode "    6 MS", "   24 MS", "   48 MS", "   72 MS"
+        fcode "  114 MS", "  168 MS", "  204 MS", "  240 MS"
+        fcode "  300 MS", "  750 MS", "  1.5 S ", "  2.4 S "
+        fcode "    3 S ", "    9 S ", "   15 S ", "   24 S "
 sus_pct: .byte 0, 7, 13, 20, 27, 33, 40, 47, 53, 60, 67, 73, 80, 87, 93, 100
 pw_pct:  .byte 0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 63, 69, 75, 81, 88, 94
 

@@ -5,15 +5,15 @@
 ; snd_frame 50 times a second (every frame on PAL; on NTSC every sixth call
 ; is skipped, as in JOUST64), then the KERNAL IRQ (keyboard scan).
 ;
-; Text is written as screen codes (upper case / graphics character set);
-; strings in this source must be upper case (scrcode macro, cbm.mac).
-; Effect names are kept as PETSCII and converted when shown.
+; The character set is chars14_mac (font.inc): black ink, a paper colour
+; per cell; text is written with fcode. Effect names are kept as PETSCII
+; (upper case: the same as ASCII) and converted when shown.
 ;
 ; Parts: screen.inc (text output, numbers), fields.inc (the 13 fields).
 ; ===========================================================================
 
-        .macpack cbm
         .include "version.inc"
+        .include "font.inc"
 
         .import sound_init, sfx_play, sfx_stop, snd_frame
         .import ntsc, sv_id, sv_dur
@@ -39,7 +39,6 @@ CIA1_PRA = $DC00
 GETIN   = $FFE4
 BLNSW   = $CC                   ; cursor blink off when not 0
 FA      = $BA                   ; the drive the program was loaded from
-CHRSET_UPPER = $15              ; screen $0400, upper case/graphics chars
 IRQ_LINE = 250                  ; below the text, on PAL and NTSC
 
 MAX_FX  = 255                   ; effects 0-254; $FF means "none"
@@ -49,9 +48,6 @@ LIST_ROWS = 17
 LIST_W  = 13                    ; columns 0-12
 
 COL_BLACK = 0
-COL_WHITE = 1
-COL_CYAN = 3
-COL_LGREY = 15
 
 KEY_STOP = $03
 KEY_RETURN = $0D
@@ -73,6 +69,7 @@ scr:    .res 2                  ; screen output position
 ptr:    .res 2                  ; a row of fx_tab / data
 ptr2:   .res 2                  ; a row of orig_tab
 ptr3:   .res 2                  ; names, texts
+colp:   .res 2                  ; colour RAM at scr
 
 ; ---------------------------------------------------------------------------
 ; BASIC stub: 10 SYS 2061
@@ -109,10 +106,11 @@ start:
         lda #1
         sta BLNSW               ; no cursor
         sta chain               ; follow the chain
-        lda #CHRSET_UPPER
+        lda #<($10 | ((font >> 10) & $0E))  ; screen $0400, the font
         sta VIC_MEM
-        lda #COL_BLACK
+        lda #COL_FRAME
         sta VIC_BORDER
+        lda #COL_BLACK          ; the ink
         sta VIC_BG0
 
         jsr detect_system
@@ -782,12 +780,9 @@ draw_effect:
         jmp draw_bytes
 
 draw_static:
-        ldx #39                 ; title bar
-@t:     lda title,x
-        ora #$80
-        sta SCREEN,x
-        lda #COL_CYAN
-        sta COLRAM,x
+        ldx #39                 ; title bar: stripes, the title in the middle
+        lda #CH_STRIPES
+@t:     sta SCREEN,x
         dex
         bpl @t
         ldx #19                 ; the line between list and fields
@@ -796,10 +791,11 @@ draw_static:
         lda row_hi,x
         sta scr+1
         ldy #LIST_W
-        lda #$5D                ; vertical line
+        lda #CH_VLINE
         sta (scr),y
         dex
         bne @v
+
         lda #<texts
         sta ptr
         lda #>texts
@@ -823,26 +819,26 @@ draw_list:
         sta pc_w
         cmp fx_count
         bcs @blank
-        ldx #0
+        ldx #COL_PAPER
         cmp sel
         bne :+
-        ldx #$80
-:       stx rvs
+        ldx #COL_SEL
+:       stx pcolor
         jsr print_dec3
         jsr put_space
         lda pc_w
         jsr print_name
         lda pc_w
         jsr is_changed
-        lda #$20
+        lda #CH_SPACE
         bcc :+
-        lda #$2A                ; "*"
+        lda #CH_STAR
 :       jsr put_char
         jmp @n
 @blank: lda #LIST_W
         jsr put_spaces
-@n:     lda #0
-        sta rvs
+@n:     lda #COL_PAPER
+        sta pcolor
         inc li
         lda li
         cmp #LIST_ROWS
@@ -850,13 +846,13 @@ draw_list:
         ldx #1                  ; scrolled: an arrow at the top
         lda #LIST_W-2
         jsr set_pos
-        lda #$20
+        lda #CH_SPACE
         ldx ltop
         beq :+
-        lda #$1E                ; up arrow
+        lda #CH_UP
 :       jsr put_char
-        ldx #LIST_TOP+LIST_ROWS ; more below
-        lda #0
+        ldx #LIST_TOP+LIST_ROWS ; more below: an arrow at the bottom
+        lda #LIST_W-2
         jsr set_pos
         lda ltop
         clc
@@ -864,12 +860,10 @@ draw_list:
         bcs @nomore
         cmp fx_count
         bcs @nomore
-        lda #<txt_more
-        ldx #>txt_more
-        jmp print_txt
+        lda #CH_DOWN
+        jmp put_char
 @nomore:
-        lda #LIST_W
-        jmp put_spaces
+        jmp put_space
 
 ; draw_header: "EFFECT nnn NAME     EDITED" (row 1)
 draw_header:
@@ -980,7 +974,7 @@ draw_voices:
         jsr set_pos
         lda vi
         clc
-        adc #$31                ; "1"-"3"
+        adc #CH_0+1             ; "1"-"3"
         jsr put_char
         jsr put_space
         ldx vi
@@ -1016,37 +1010,32 @@ draw_voices:
 
         .segment "RODATA"
 
-title:  scrcode "SONIDO64  SID SOUND EFFECT EDITOR  V"
-        scrcode VERSION
-        .res 40 - (* - title), $20
 
-.macro text row, col, str
-        .byte row, col
-        scrcode str
+.macro text row, col, str       ; on white paper
+        .byte row, col, COL_PAPER
+        fcode str
         .byte $FF
 .endmacro
-.macro rtext row, col, str      ; in reverse: a button
-        .byte row, col
-        .repeat .strlen(str), i
-        .byte scrbyte {.strat(str, i)} | $80
-        .endrepeat
+.macro btext row, col, str      ; a button: grey paper
+        .byte row, col, COL_BTN
+        fcode str
         .byte $FF
 .endmacro
 
 texts:
+        text  0, 2, .concat(" SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
         text  1, 0, "EFFECTS"
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
         text 21, 0, "CRSR FIELD/VALUE  + - BIG STEP  F1 F3 FX"
         text 22, 0, "SPACE PLAY RETURN +CHAIN O ORIG R REVERT"
-        rtext BTN_ROW,  0, " PLAY "
-        rtext BTN_ROW,  7, " STOP "
-        rtext BTN_ROW, 14, " ORIG "
-        rtext BTN_ROW, 21, " REVERT "
-        rtext BTN_ROW, 30, " CHAIN "
+        btext BTN_ROW,  0, " PLAY "
+        btext BTN_ROW,  7, " STOP "
+        btext BTN_ROW, 14, " ORIG "
+        btext BTN_ROW, 21, " REVERT "
+        btext BTN_ROW, 30, " CHAIN "
         .byte $FF
 
-txt_more:      stext "   MORE      "
 txt_effect:    stext "EFFECT "
 txt_added:     stext "ADDED "
 txt_edited:    stext "EDITED"
@@ -1069,6 +1058,14 @@ row_lo: .repeat 25, i
 row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrepeat
+
+; ---------------------------------------------------------------------------
+; The font: 2 KB on a 2 KB boundary the VIC-II can see (not $1000-$1FFF,
+; where it sees the character ROM)
+
+        .segment "FONT"
+font:   .incbin "chars14_mac.bin"
+        .assert (font & $07FF) = 0 && font >= $2000 && font < $4000, error, "the font must be at $2000-$3800, on a 2 KB boundary"
 
 ; ---------------------------------------------------------------------------
 
@@ -1124,7 +1121,7 @@ hex_on:   .res 1                ; typing a hex value
 hex_len:  .res 1
 hex_neg:  .res 1
 hex_d:    .res 4
-rvs:      .res 1                ; $80: reverse text
+pcolor:   .res 1                ; paper colour for put_char
 cur_row:  .res 1
 li:       .res 1
 vi:       .res 1
