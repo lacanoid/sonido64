@@ -12,6 +12,7 @@
         .include "theme.inc"
         .include "font.inc"
         .include "version.inc"
+        .include "config.inc"
         .macpack longbranch
 
 ; KERNAL
@@ -63,7 +64,6 @@ LIST_ROWS = 20
 BTN_ROW = 23
 MAX_FILES = 144                 ; a 1541 directory holds 144
 NAME_LEN = 16
-DCLICK = 25                     ; frames for a double click
 
 ; ---------------------------------------------------------------------------
 
@@ -665,8 +665,10 @@ draw_all:
 :       sta SCREEN,x
         dex
         bpl :-
-        lda #CH_CLOSE
+        .if MB_QUIT
+        lda #CH_CLOSE           ; (config.inc)
         sta SCREEN
+        .endif
         lda #CH_SPACE
         sta SCREEN+1
         lda #<static
@@ -1126,9 +1128,13 @@ mouse_poll:
 mouse_click:
         lda mc_row
         bne @nt
+        .if MB_QUIT
         lda mc_col              ; the close box
         bne @r
         jmp k_quit
+        .else
+        rts
+        .endif
 @nt:    cmp #BTN_ROW
         bne @nb
         ldx #0                  ; a button
@@ -1195,15 +1201,26 @@ mouse_click:
         .segment "RODATA"
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME
-        .byte KEY_RETURN, 'R', 'L', 'D', 'Q', KEY_CBM_Q
+        .byte KEY_RETURN, 'R', 'L', 'D'
+        .if MB_QUIT
+        .byte 'Q', KEY_CBM_Q
+        .endif
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
-        .word k_run-1, k_run-1, k_list-1, k_drive-1, k_quit-1, k_quit-1
+        .word k_run-1, k_run-1, k_list-1, k_drive-1
+        .if MB_QUIT
+        .word k_quit-1, k_quit-1
+        .endif
 
 ; buttons (row 23): the column, the text (its second character is the key)
-btn_col: .byte 0, 7, 15, 24, 40, $FF
-btn_act: .word k_run-1, k_list-1, k_drive-1, k_quit-1
+        .if MB_QUIT
+btn_col: .byte 0, 7, 15, 24, 40
 NBTN = 4
+        .else
+btn_col: .byte 0, 7, 15, 40
+NBTN = 3
+        .endif
+btn_act: .word k_run-1, k_list-1, k_drive-1, k_quit-1
 btn_txt_lo: .byte <b_run, <b_list, <b_drive, <b_quit
 btn_txt_hi: .byte >b_run, >b_list, >b_drive, >b_quit
 b_run:   stext " RUN "

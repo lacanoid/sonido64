@@ -6,11 +6,14 @@
 ; loads the program to the start of BASIC and RUNs it. When the program
 ; ends (BASIC says READY, or an error, or RUN/STOP + RESTORE), the hook
 ; takes itself out, keeps the error number and loads Minibench again from
-; the drive it came from. With a key waiting it stays in BASIC instead
-; (as run64's loader does).
+; the drive it came from. Holding RUN/STOP then stays in BASIC instead.
+; Before loading, it waits until no key is held (at most about a second)
+; and empties the keyboard buffer: the keys that ended the program (as
+; C= + Q) are not typed into BASIC or the next program.
 ; ===========================================================================
 
 IERROR  = $0300                 ; BASIC: print an error / READY (X)
+STKEY   = $91                   ; $7F while RUN/STOP is held
 TXTTAB  = $2B
 VARTAB  = $2D
 LINKPRG = $A533                 ; BASIC ROM: link the lines
@@ -31,10 +34,11 @@ l_err:  .byte $FF               ; how it ended: $80 READY, $FE not loaded,
 l_len:  .byte 0
 l_name: .res 16
 l_old:  .word 0                 ; $0300 as it was
-l_mb:   .byte "MB64"
-L_MB_LEN = 4
+l_mb:   .byte MB_FILE
+L_MB_LEN = .strlen(MB_FILE)
 
-l_run:  lda IERROR              ; hook READY
+l_run:  jsr l_keys               ; RETURN (or fire) let go
+        lda IERROR              ; hook READY
         sta l_old
         lda IERROR+1
         sta l_old+1
@@ -75,8 +79,10 @@ l_hook: stx l_err
         sta IERROR
         lda l_old+1
         sta IERROR+1
-        lda NDX                 ; a key waiting: stay in BASIC
-        bne @basic
+        lda STKEY               ; RUN/STOP held: stay in BASIC
+        cmp #$7F
+        beq @basic
+        jsr l_keys
         lda #L_MB_LEN
         ldx #<l_mb
         ldy #>l_mb
@@ -86,6 +92,25 @@ l_hook: stx l_err
         bcc l_start
 @basic: ldx #$80                ; READY.
         jmp (IERROR)
+
+; l_keys: wait until no key is held (or about a second), then no keys
+; waiting
+l_keys: ldx #0
+        ldy #0
+@w:     lda #0                  ; all columns: any key pulls a row low
+        sta CIA1_PRA
+        lda CIA1_PRB
+        cmp #$FF
+        beq @up
+        dex
+        bne @w
+        dey
+        bne @w
+@up:    lda #$7F
+        sta CIA1_PRA
+        lda #0
+        sta NDX
+        rts
 
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
 

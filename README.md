@@ -105,6 +105,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.22: quit first waits (at most about a second) until no key is held, so C= + Q is not typed into BASIC or a shell. Minibench V0.02: back to Minibench even with keys typed at the end (it waits for the keys to be let go and empties the buffer; RUN/STOP held stays in BASIC); quit (close box, QUIT, Q, C= + Q) is a setting in mb/config.inc, off by default.
 - 2026-12-09, V0.21: the code shared with Minibench moved to `common/` (theme.inc: all the colours; font.inc; text.inc; ports.inc); nothing changes in use. Minibench V0.01: see [docs/MINIBENCH.md](docs/MINIBENCH.md).
 - 2026-12-09, V0.20: quit returns as the program came, so a shell such as run64's loader (kmon) comes back: the sprites moved out of the tape buffer (where the loader lives) to $3700-$37BF; BASIC's zero page $02-$8F, the IRQ vector, the VIC-II registers and the colours are kept at start and given back; no RESTOR, IOINIT or CINT (they undid the loader's hook in $0300 and its colours). Fixed: the zero page was not saved (a loop of more than 128 bytes stopped at once).
 - 2026-12-09, V0.19: the waveforms as one-character symbols (four glyphs drawn into unused font codes $E0-$E3) instead of TRI SAW PUL NOI; the title bar: close box, a space, the title, stripes to the end; the "1-4: TRI, SAW, PULSE, NOISE" line and the 1-4 keys on the waveform are gone (left/right still step through the waveforms).

@@ -1101,7 +1101,20 @@ sys_save:
         rts
 
 ; quit: back to whoever started the program (BASIC: READY.)
-quit:   sei
+quit:   ldx #0                  ; first let go of the keys (C= + Q), at
+        ldy #0                  ; most about a second: none are typed
+@k:     lda #0                  ; into BASIC or a shell
+        sta CIA1_PRA
+        lda $DC01
+        cmp #$FF
+        beq @up
+        dex
+        bne @k
+        dey
+        bne @k
+@up:    lda #$7F
+        sta CIA1_PRA
+        sei
         jsr sound_init          ; silence
         lda #0
         sta $D418               ; volume 0
