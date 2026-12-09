@@ -80,9 +80,9 @@ def scr2asc(c):
     return {0x05: '^', 0x06: 'v', 0x25: '|', 0x32: '=', 0x34: 'o', 0x35: '*',
             0x38: '(', 0x39: '@', 0x3A: '-'}.get(c, '#')
 
-# wait for the title bar ("S" of SONIDO64 in column 5)
+# wait for the title bar ("S" of SONIDO64 in column 2)
 for _ in range(200):
-    if mem(0x0405, 1) == b"\x93": break
+    if mem(0x0402, 1) == b"\x93": break
     wait(0.1)
 else:
     sys.exit('program did not start')

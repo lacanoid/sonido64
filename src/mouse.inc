@@ -306,7 +306,6 @@ mouse_click:
 :       lda mc_row              ; the close box: quit
         bne :+
         lda mc_col
-        cmp #2
         bne :+
         jmp k_quit
 :       jsr joy_cancel          ; stops hex typing
@@ -379,8 +378,9 @@ mouse_click:
         ldx chain
         jmp play_sel
 @right: cmp #FCOL
-        bcc @r
-        lda mc_row
+        bcs @rok
+        rts
+@rok:   lda mc_row
         cmp #FIELD_TOP
         bcc @r
         cmp #FIELD_TOP+NFIELDS
@@ -392,14 +392,19 @@ mouse_click:
         lda field
         cmp #F_WAVE
         bne @nw
-        lda mc_col              ; a waveform check box or name: switch it
-        sec
+        lda mc_col              ; a waveform check box or symbol (3
+        sec                     ; columns each): switch it
         sbc #VCOL
         bcc @r
-        cmp #16
+        ldx #0
+:       cmp #3
+        bcc :+
+        sbc #3
+        inx
+        bne :-
+:       cpx #4
         bcs @r
-        lsr a
-        lsr a
+        txa
         jmp wave_toggle
 @nw:    cmp #F_VOICE
         bne @nv

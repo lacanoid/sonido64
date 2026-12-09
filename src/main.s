@@ -190,14 +190,7 @@ do_key:
 @hex:   jsr hex_digit
         bcs @cmd
         jmp hex_start
-@wave:  cpx #F_WAVE             ; waveform: 1-4 switch one on or off
-        bne @cmd
-        cmp #'1'
-        bcc @cmd
-        cmp #'5'
-        bcs @cmd
-        sbc #'1'-1              ; carry clear: A - "1"
-        jmp wave_toggle
+@wave:
 @cmd:   ldx #0
 @k:     cmp keys,x
         beq @found
@@ -896,12 +889,10 @@ draw_static:
 @t:     sta SCREEN,x
         dex
         bpl @t
-        lda #CH_STRIPES_END     ; stripes, a gap, the close box (quit),
-        sta SCREEN+1            ; a gap, stripes
-        lda #CH_CLOSE
-        sta SCREEN+2
-        lda #CH_STRIPES_START
-        sta SCREEN+3
+        lda #CH_CLOSE           ; the close box (quit), a space, the
+        sta SCREEN              ; title, stripes to the end
+        lda #CH_SPACE
+        sta SCREEN+1
         ldx #19                 ; the line between list and fields
 @v:     lda row_lo,x
         sta scr
@@ -1194,7 +1185,7 @@ draw_voices:
 .endmacro
 
 texts:
-        text  0, 4, .concat(" SONIDO64  SID EFFECT EDITOR V", VERSION, " ")
+        text  0, 2, .concat("SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
         .byte $FF
@@ -1229,7 +1220,13 @@ sp_save:  .res 1
 ; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
 
         .segment "FONT"
-font:   .incbin "chars14_mac.bin"
+font:   .incbin "chars14_mac.bin", 0, $E0*8
+        ; $E0-$E3 (unused in chars14_mac): the waveforms, ink on paper
+        .byte $FF, $E7, $DB, $DB, $BD, $BD, $7E, $FF   ; $E0: triangle
+        .byte $FF, $FD, $F9, $F5, $ED, $DD, $BC, $FF   ; $E1: sawtooth
+        .byte $FF, $87, $B7, $B7, $B7, $B7, $30, $FF   ; $E2: pulse
+        .byte $FF, $BD, $AD, $29, $45, $6C, $EE, $FF   ; $E3: noise
+        .incbin "chars14_mac.bin", $E4*8
         .assert font = $3800, error, "the font must be at $3800"
 
 ; ---------------------------------------------------------------------------

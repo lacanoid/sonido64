@@ -43,7 +43,6 @@ Tables are saved on the drive the editor was loaded from. The disk image has the
 | CRSR left/right | change the value a small step (every change plays the effect) |
 | `+` / `-` | change it a big step |
 | `0`-`9`, `A`-`F` | on pitch or slide: type a hex value; `-` sets the sign of a slide, DEL takes a digit back, RETURN sets it, any other key cancels |
-| `1`-`4` | on the waveform: switch triangle, saw, pulse, noise on or off |
 | F1 / F3 | previous / next effect (F2 / F4: 17 back / on) |
 | SPACE | play (with or without the chain, as set with N) |
 | RETURN | play with the chain |
@@ -86,13 +85,13 @@ Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows on
 
 - Click an effect: choose it and play it. Click the list's top line (the table's name, an arrow when there is more above) or bottom line (an arrow when there is more below) to scroll; hold to keep scrolling.
 - Click a field to choose it, then drag left/right with the button held: a step every 4 pixels, big steps once you are 48 pixels from where you clicked.
-- Click a waveform check box (or its name) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
+- Click a waveform check box (or its symbol: triangle, sawtooth, pulse, noise) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
 - Buttons, three rows:
   - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
   - STOP, ORIG (the loaded version), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND, CLEAR.
   - PLAY sits below the scope: the effect, or on the ideas page the idea.
   - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on), RENAME.
-- Click the close box at the top left to quit (as C= + Q).
+- Click the close box at the top left (before the title) to quit (as C= + Q).
 - Click the NEXT field to pick the next in the chain: the pointer becomes a hand; click an effect (or idea) in the list, or NEXT again for none. Any other click or a key stops picking. The hand also shows while STORE or RECALL waits for a slot.
 - Click the scope (the little sprite right of the voices) to play the chosen effect on voice 3 ("scope play").
 - A click anywhere while a file name is being typed cancels it. On the ideas page a click on an idea chooses and plays it.
@@ -104,6 +103,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09, V0.19: the waveforms as one-character symbols (four glyphs drawn into unused font codes $E0-$E3) instead of TRI SAW PUL NOI; the title bar: close box, a space, the title, stripes to the end; the "1-4: TRI, SAW, PULSE, NOISE" line and the 1-4 keys on the waveform are gone (left/right still step through the waveforms).
 - 2026-12-09, V0.18: on the ideas page, choosing an idea (click, F1/F3, joystick) shows it in the fields; the hand is filled and orange (the arrow stays red); the close box has a gap and stripes on both sides.
 - 2026-12-09, V0.17: quit returns to BASIC through the KERNAL (RESTOR, IOINIT, CINT) and back to the SYS. The list's arrows one column right; the line above the fields (number, name, edited) is gone. The ideas page edits the chosen idea, and its NEXT chains to other ideas (the driver keeps, per voice, which table an effect came from); DEL keeps the chains right; CLEAR (SHIFT+CLR/HOME). The envelope of voice 3 over time beside the scope (sprite 5). A pointing hand while picking a target: a slot, or the next in a chain by clicking NEXT, then the list.
 - 2026-12-09, V0.16: quit: the close box at the top left or C= + Q, back to BASIC (RUN starts the editor again); "save changes?" first when the table was changed (bytes, added effects, names), with YES / NO / CANCEL. BASIC's pointers under the editor's zero page are kept and given back.

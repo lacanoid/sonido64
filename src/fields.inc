@@ -386,23 +386,16 @@ df_wave:
         bne :++
 :       lda #CH_BOX
 :       jsr put_char
-        txa                     ; name x: 3 characters at x * 3
-        sta pc_y
-        asl a
-        adc pc_y
-        sta pc_y
-        lda #3
-        sta pc_n
-@c:     ldy pc_y
-        lda wave_names,y
+        txa                     ; its symbol, a space
+        clc
+        adc #CH_WAVES
         jsr put_char
-        inc pc_y
-        dec pc_n
-        bne @c
+        jsr put_space
         inx
         cpx #4
         bne @w
-        rts
+        lda #4                  ; (16 cells, as before)
+        jmp put_spaces
 
 df_pitch:
         lda hex_on
@@ -706,11 +699,8 @@ draw_hint:
         ldx #4                  ; 4: typing hex
         lda hex_on
         bne @p
-        ldx #1
+        ldx #2
         lda field
-        cmp #F_WAVE
-        beq @p
-        inx
         cmp #F_PITCH
         beq @p
         inx
@@ -739,8 +729,6 @@ labels: fcode "VOICE   "
         fcode "LOOP    "
         fcode "REGATE  "
         fcode "NEXT    "
-wave_names:
-        fcode "TRISAWPULNOI"
 
 .macro stext str
         fcode str
@@ -754,10 +742,9 @@ txt_off:  stext "  OFF"
 txt_none: stext "NONE"
 txt_bad:  stext "?"
 
-hint_lo: .byte <hint1, <hint2, <hint3, <hint4
-hint_hi: .byte >hint1, >hint2, >hint3, >hint4
+hint_lo: .byte 0, <hint2, <hint3, <hint4
+hint_hi: .byte 0, >hint2, >hint3, >hint4
 txt_any: stext "ANY"
-hint1:  stext "1-4: TRI, SAW, PULSE, NOISE"
 hint2:  stext "0-F TYPE HEX"
 hint3:  stext "0-F TYPE HEX, - SIGN"
 hint4:  stext "RETURN SET, DEL BACK"
