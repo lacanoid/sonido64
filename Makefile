@@ -2,10 +2,10 @@
 # c1541 (VICE).
 #   make        build/sonido64.prg and build/mb64.prg (Minibench)
 #   make prebuilt  copy the PRG to prebuilt/ (kept in the repository)
-#   make d64    build/sonido64.d64 (the program; the JOUST64 table file
-#               is added once the table format exists, step 4)
+#   make d64    build/sonido64.d64: the program and an example table
+#               file (joust64: the 23 effects of the game)
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
-#               LOAD"*",8 and RUN), Sonido64 and the JOUST64 table
+#               LOAD"*",8 and RUN), then Sonido64
 #   make run    start in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make clean
 
@@ -39,7 +39,7 @@ $(BUILD):
 $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
 	$(AS) -I src -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
-# the default table, rows and names, from data/joust64_fx.s: the JOUST64
+# the built-in table, rows and names, from data/joust64_fx.s: the
 # effects without the ones with a digit in the name (except chain targets)
 $(BUILD)/j64.s: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --drop-digit-names $< j64 > $@
@@ -60,10 +60,10 @@ $(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
 
 mbd64: $(MB_D64)
 
-$(MB_D64): $(MB_PRG) $(PRG) $(BUILD)/joust64.prg
+$(MB_D64): $(MB_PRG) $(PRG)
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
-	    -write $(PRG) sonido64 -write $(BUILD)/joust64.prg joust64 >/dev/null
+	    -write $(PRG) sonido64 >/dev/null
 
 $(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@

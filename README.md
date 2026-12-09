@@ -1,26 +1,28 @@
 # Sonido64
 
-A sound effect editor for the Commodore 64. It edits tables of SID sound effects in the format of the JOUST64 sound driver (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through that driver, and loads and saves them on disk.
+A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
+
+Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
-- The JOUST64 effects, the first table to edit: [data/joust64_fx.s](data/joust64_fx.s)
+- The built-in effects, the table Sonido64 starts with: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
-- Minibench (mb64), a small shell to start programs from, which they return to: [docs/MINIBENCH.md](docs/MINIBENCH.md)
+- Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md)
 
 ## Download
 
-A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE).
+A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk is built with `make mbd64`.
 
 ## Building
 
-Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names).
+Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
 make          # build/sonido64.prg and build/mb64.prg
-make d64      # build/sonido64.d64
-make mbd64    # build/mb64.d64: Minibench first (boots), Sonido64, the JOUST64 table
+make d64      # build/sonido64.d64: Sonido64 and an example table file
+make mbd64    # build/mb64.d64: Minibench first (it boots), then Sonido64
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 ```
@@ -35,7 +37,7 @@ The five first steps (CLAUDE.md) are done; step 5, variations, came last: random
 
 ## Files
 
-Tables are saved on the drive the editor was loaded from. The disk image has the program and `joust64`, the 23 effects of the game. The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
+Tables are saved on the drive the editor was loaded from. Sonido64's disk image has the program and an example table, `joust64`: the built-in effects and six more, 23 in all (load it with L; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
 
 ### Keys
 
@@ -105,6 +107,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-09: documentation: fewer mentions of JOUST64 (the driver's origin stays); Minibench's disk no longer has the example table (it showed as a program and ended in a BASIC error).
 - 2026-12-09, V0.22: quit first waits (at most about a second) until no key is held, so C= + Q is not typed into BASIC or a shell. Minibench V0.02: back to Minibench even with keys typed at the end (it waits for the keys to be let go and empties the buffer; RUN/STOP held stays in BASIC); quit (close box, QUIT, Q, C= + Q) is a setting in mb/config.inc, off by default.
 - 2026-12-09, V0.21: the code shared with Minibench moved to `common/` (theme.inc: all the colours; font.inc; text.inc; ports.inc); nothing changes in use. Minibench V0.01: see [docs/MINIBENCH.md](docs/MINIBENCH.md).
 - 2026-12-09, V0.20: quit returns as the program came, so a shell such as run64's loader (kmon) comes back: the sprites moved out of the tape buffer (where the loader lives) to $3700-$37BF; BASIC's zero page $02-$8F, the IRQ vector, the VIC-II registers and the colours are kept at start and given back; no RESTOR, IOINIT or CINT (they undid the loader's hook in $0300 and its colours). Fixed: the zero page was not saved (a loop of more than 128 bytes stopped at once).

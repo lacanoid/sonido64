@@ -24,7 +24,7 @@ mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md)
 
 ## Tools and conventions (proposed; confirm with the user)
 
-- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds `build/sonido64.prg`, `make d64` a disk image with the program and the JOUST64 table file.
+- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds `build/sonido64.prg` and `build/mb64.prg`, `make d64` Sonido64's disk image (with an example table file), `make mbd64` Minibench's boot disk.
 - Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware.
 - The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - Text: the chars14_mac font (`data/fonts`, see `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`; colours in `common/theme.inc`).

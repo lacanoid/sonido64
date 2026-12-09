@@ -1,6 +1,6 @@
 # Sonido64: specification
 
-Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of the JOUST64 sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
+Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver (which comes from the game JOUST64), plays them on the real SID through that same driver, and loads and saves the table on disk.
 
 It grew out of a web-based editor made for JOUST64 (`reference/web-editor/`). That editor plays effects through a software model of the SID; Sonido64 plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
 
@@ -99,7 +99,7 @@ For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it 
 
 ### Available sounds
 
-The effect list is the collection of sounds being worked on. It starts as the loaded table (the 23 JOUST64 effects), and grows when an idea is added to it (below). Each effect has a number (its row), a name and its 12 bytes.
+The effect list is the collection of sounds being worked on. It starts as the built-in table (or the one loaded), and grows when an idea is added to it (below). Each effect has a number (its row), a name and its 12 bytes.
 
 ### Playing
 
@@ -149,7 +149,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 
 ## 5. Size
 
-The driver is about 300 bytes, the JOUST64 table 276 bytes plus 184 bytes of names, and the editor probably 4-8 KB. It fits easily as a single PRG.
+The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of names, and the editor probably 4-8 KB. It fits easily as a single PRG.
 
 ## 6. The web editor, for reference
 

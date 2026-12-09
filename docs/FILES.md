@@ -15,9 +15,9 @@ Saved with S, loaded with L. A save first scratches a file of the same name and 
 | n × 12 | the rows, as in `fx_tab` (docs/SPEC.md, section 3) |
 | n × 8 | the names, PETSCII upper case, padded with spaces |
 
-A file is 7 + 20 × n bytes: 467 for the 23 JOUST64 effects, 5107 at most. Load stops after 7 bytes when the header is not this one ("NOT A SONIDO64 TABLE").
+A file is 7 + 20 × n bytes: 467 for 23 effects, 5107 at most. Load stops after 7 bytes when the header is not this one ("NOT A SONIDO64 TABLE").
 
-`tools/fxtable.py --prg data/joust64_fx.s joust64.prg` makes one from an assembler table; the Makefile does this for the disk image.
+`tools/fxtable.py --prg data/joust64_fx.s joust64.prg` makes one from an assembler table; the Makefile does this for the example table on Sonido64's disk image.
 
 ## Export (SEQ)
 
