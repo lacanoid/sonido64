@@ -23,7 +23,7 @@
 
         .include "sys.inc"
 
-.define INFO_VERSION "0.03"
+.define INFO_VERSION "0.04"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -743,11 +743,7 @@ putc_any:
         bcs :+
         and #$DF
 :       jmp CHROUT
-@hex:   pha
-        lda #'$'
-        jsr CHROUT
-        pla
-        jmp hex8
+@hex:   jmp hex8                ; ($XX)
 
 uc_hwinfo: .byte $04, $28, $00          ; control: GET_HWINFO
 uc_dosid:  .byte $01, $01               ; DOS 1: IDENTIFY
@@ -799,6 +795,17 @@ mount_test:
         jsr answer
         plp
         bcs @r
+        lda uci_sn              ; $01 alone: a firmware before 3.15 (no
+        cmp #1                  ; GET_FATNAME; any unknown command gets
+        bne :+                  ; that answer)
+        lda uci_st
+        cmp #1
+        bne :+
+        lda #<t_oldfw
+        ldy #>t_oldfw
+        jsr puts
+        jmp newline
+:
         ldx uci_n               ; the path: up to its last "/", the
         beq @r                  ; directory; after it, the file
 :       dex
@@ -1053,6 +1060,7 @@ t_m1:      .byte "MOUNT 1 FATNAME ", 0
 t_m2:      .byte "MOUNT 2 CD      ", 0
 t_m3:      .byte "MOUNT 3 MOUNT   ", 0
 t_drive:   .byte "DRIVE ", 0
+t_oldfw:   .byte "         NEEDS FIRMWARE 3.15 OR LATER", 0
 t_saving:  .byte "SAVING INFO.TXT: ", 0
 t_scr:     .byte "S0:INFO.TXT"
 NSCR = * - t_scr

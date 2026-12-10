@@ -111,6 +111,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Minibench V0.13, INFO V0.04: the U64 report showed why mounting failed: GET_FATNAME (the first step) is in the Ultimate firmware from 3.15 on; older firmware answers `$01` to it. Minibench now says `COULD NOT MOUNT 1 NEEDS FIRMWARE 3.15`, INFO's mount test says so too. INFO prints a byte as `$01` (it printed `$$01`).
 - 2026-12-10, umon64 V0.05: `?` shows a one-line help, `HELP: COMMAND OR $ @ # X ?`, the same line umon64 shows when it starts.
 - 2026-12-10, INFO V0.03: `/D` resets each drive (`UJ`) so its status line names the DOS; without it INFO resets no drive (the line is the drive's last answer), so that an output redirection could work. Redirection itself belongs in the core or the nucleus (SYS.md).
 - 2026-12-10, INFO V0.02: DIAG64 is renamed **INFO**. `INFO /F` also saves what it prints as `INFO.TXT` (a SEQ file, plain text, replaced each time) on the drive it was loaded from, for reading on a PC; `INFO /F NAME.D64` with the mount test. (Output redirection in the shells, `>FILE`, would need resident code that catches CHROUT while the program runs: later, in the nucleus.)

@@ -552,7 +552,17 @@ k_image:
         lda #' '
         jsr ascii_to_font
         jsr put_char
-        lda uci_st
+        lda m_step              ; step 1 answered $01: a firmware
+        cmp #'1'                ; before 3.15, which has no GET_FATNAME
+        bne :+                  ; (it answers any command it does not
+        lda uci_st              ; know so)
+        cmp #1
+        bne :+
+        lda #<txt_oldfw
+        ldx #>txt_oldfw
+        jsr print_txt
+        jmp @end
+:       lda uci_st
         cmp #'0'
         bcc @end
         ldx #0
@@ -1547,6 +1557,7 @@ static: .byte 0, 2, COL_PAPER
 
 txt_drive:   stext " DRIVE "
 txt_nomount: stext "COULD NOT MOUNT "
+txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
 txt_free:    stext " BLOCKS FREE  "
 txt_kind:    fcode "C64U64U2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
