@@ -19,11 +19,28 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)); leave alone |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
-| $0334-$03FB | the shells' launcher (8 unused bytes and the tape buffer): leave alone |
+| $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CBFF | free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
-| $CC00-$CEFF | the rest of the **core**, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDB3) and stub ($CDFE-$CE78) there |
-| $CF00-$CFFF | the **nucleus**, the core's last page: xdos64 puts the launcher there |
+| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
+| $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDB3) and stub ($CDFE-$CE78) there |
+| $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
+
+### Named areas
+
+The areas have names, so the docs, the code and the capability bits can say which one they mean. In the source the names are constants in `common/sys.inc` (start and end, `MEM_` before the name: `MEM_EDITOR`, `MEM_EDITOR_END`), and each area is a bit in `PR_MEM` and `RES_MEM` (`RM_EDITOR` …).
+
+| Name | Where | Size | What |
+| --- | --- | --- | --- |
+| **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
+| **EDITOR** | $C000-$CBFF | 3 KB | a resident program: the editor's resident build (planned) |
+| **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: xdos64's exchange area and the Ultimate library's stub |
+| **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
+| **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset |
+| **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
+| **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's Ultimate library |
+
+"The core" in the text below means CORE and NUCLEUS together, $CC00-$CFFF, the DOS wedge's place; CORE alone is its first three pages.
 
 **The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
 
@@ -90,7 +107,7 @@ So the old and the new Ultimate firmware are told apart by two bits, and Miniben
 **Capabilities and requirements.** Two kinds of bits, written the same way:
 
 - A **capability** is what something has, can do, or promises: the machine has a REU; a drive takes `CD`; a program runs on NTSC, or ends back in the shell.
-- A **requirement** is what something needs from the other side: a program needs a REU, a mouse, 80 columns, or $C000-$CBFF free.
+- A **requirement** is what something needs from the other side: a program needs a REU, a mouse, 80 columns, or EDITOR free.
 
 The machine, its devices and the user's settings have capabilities. **Programs have both**, and so do the resident parts (the editor's resident build, xdos64, output redirection): they offer something and they need something. A program fits when each side has what the other requires. To make that one test, **a requirement byte has the bit layout of the capability byte it is checked against**, so what is missing is the requirements without the capabilities:
 
@@ -108,11 +125,11 @@ A program's bytes:
 | `PC_MACH` | capability | runs on PAL, runs on NTSC (both: either), runs on a C128 in C64 mode, runs on an Ultimate (its cartridge and I/O 2 there) |
 | `PR_MACH` | requirement (as `CAP_MACH`) | a REU, a second SID, the VDC, JiffyDOS, an Ultimate's command interface, a C128 |
 | `PR_INPUT` | requirement (as `CAP_INPUT`) | a mouse, a joystick, 80 columns, a keyboard |
-| `PR_MEM` | requirement: the memory it writes, so needs free | the TPA (all programs), $C000-$CBFF (where the editor's resident build lives), the core $CC00-$CEFF, the nucleus $CF00-$CFFF, the tape buffer $0334-$03FB (the shells' launcher), the RAM under BASIC $A000-$BFFF, the RAM under the KERNAL $E000-$FFFF (xdos64's Ultimate library), the REU |
+| `PR_MEM` | requirement: the memory it writes, so needs free | one bit per named area (Named areas, above): TPA (all programs), EDITOR, CORE, NUCLEUS, LAUNCH, UNDERBASIC, UNDERKERNAL, and the REU |
 | `PC_BEHAVE` | capability: what it promises | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it), reads the joystick where it is expected: port 2, or the port `CAP_PREFS` names (a program that wants it in port 1 misbehaves), **relocatable**: runs from any TXTTAB, loaded with `LOAD"NAME",8` wherever BASIC's program starts (BASIC programs without machine code; machine code that finds its own address, as Supermon64 does) |
 | `PC_UI` | capability: its user interface | text only (it prints through CHROUT and reads through GETIN: its output can be redirected, it runs in imon as well as anywhere), full-screen text (it writes the screen itself), graphical (its own font, sprites, raster interrupts: Minibench, Sonido64), can be used with the keyboard alone (every action has a key), can be used with a joystick alone (no keyboard: a console-like setup, a cabinet), works in lower case |
 
-Memory is checked against what is resident now, not against a capability: `lda PR_MEM` / `and RES_MEM` / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. The resident parts declare theirs the same way: the editor's resident build uses $C000-$CBFF, xdos64 the core, the nucleus and the RAM under the KERNAL. And their requirements are checked against the program's capabilities: output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
+Memory is checked against what is resident now, not against a capability: `lda PR_MEM` / `and RES_MEM` / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. The resident parts declare theirs the same way: the editor's resident build uses EDITOR, xdos64 CORE, NUCLEUS and UNDERKERNAL. And their requirements are checked against the program's capabilities: output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
 
 **Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_BEHAVE`: reads the joystick where it is expected) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
 
