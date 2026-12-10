@@ -26,6 +26,10 @@
 ;
 ; F or C= + F: full screen, the picture alone, the border black (again,
 ; or RUN/STOP: back).
+; The mouse (1351, port 1): the pointer when it moves (sprite 7: on
+; PLANETS, Neptune is then a ball in the text); a click on the close box
+; quits, on a tab shows it, on EARTH's globe turns it (left or right
+; half); in full screen any click leaves it.
 ; Keys: CRSR right / left a day later / earlier, CRSR down / up 30 days,
 ; + / - an hour; SPACE runs (a day a frame, an hour on EARTH) or stops;
 ; T now again; , and . turn the earth; P M E the tabs; Q, C= + Q or
@@ -38,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.02"
+.define PLANETS_VERSION "0.03"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -49,7 +53,6 @@ COLRAM  = $D800
 SPRPTR  = SCREEN + $3F8
 VIC_SP0X   = $D000
 VIC_SPXMSB = $D010
-VIC_SPREN  = $D015
 VIC_SPYEXP = $D017
 VIC_SPPRI  = $D01B
 VIC_SPMC   = $D01C
@@ -57,7 +60,10 @@ VIC_SPXEXP = $D01D
 VIC_SP0COL = $D027
 VIC_BORDER = $D020
 VIC_BG0    = $D021
-SPR_DATA = $3E00                ; the planets' shapes, 8 x 64 (planets.cfg)
+PL_SPR   = $3E00                ; the planets' shapes, 8 x 64 (planets.cfg)
+SPR_DATA = $3DC0                ; the mouse pointer's (ports.inc)
+CIA1_PRA = $DC00                ; (ports.inc)
+CH_BALL  = $51                  ; a ball: Neptune, when sprite 7 is the pointer
 CH_BLOCK = $A0                  ; a reversed space: all colour
 CH_DOT   = $2E                  ; '.': an orbit's dot
 
@@ -147,6 +153,10 @@ start:  lda VIC_BORDER
         dex
         bpl :-
         jsr spr_init
+        lda #0                  ; the mouse: the pointer when it moves
+        sta mouse_on
+        sta mb_prev
+        jsr mouse_init
 redraw: jsr draw_all
 new:    jsr show
 
@@ -157,9 +167,11 @@ loop:   lda TIME+2              ; a frame
         beq @key
         jsr step
         jsr show
-@key:   jsr GETIN
+@key:   jsr mouse               ; a click: as its key
+        bcs @k
+        jsr GETIN
         beq loop
-        ldx #NKEY-1             ; the keys' table
+@k:     ldx #NKEY-1             ; the keys' table
 :       cmp key_t,x
         beq @do
         dex
@@ -325,7 +337,13 @@ place:  ldx #NPL-1
         sbc ty
         sta ty
         ldx pl
-        txa
+        cpx #7                  ; Neptune, while sprite 7 is the pointer:
+        bne :+                  ;  a ball on the screen
+        lda mouse_on
+        beq :+
+        jsr nep_ball
+        jmp @nx
+:       txa
         asl a
         tay
         lda tx
@@ -338,9 +356,62 @@ place:  ldx #NPL-1
         beq :+
         ora spr_bit,x
 :       sta VIC_SPXMSB
+@nx:    ldx pl
         dex
         bpl @p
         rts
+
+; nep_ball: Neptune as a ball at the cell of tx, ty (its sprite's place):
+; the cell there before put back first
+nep_ball:
+        jsr nep_off
+        lda tx                  ; the cell: (x - 24 + SPR_C) / 8
+        clc
+        adc #<(SPR_C - 24)
+        sta tmp
+        lda tx+1
+        adc #>(SPR_C - 24)
+        lsr a
+        lda tmp
+        ror a
+        lsr a
+        lsr a
+        sta nep_col
+        lda ty
+        clc
+        adc #<(SPR_C - 50)
+        lsr a
+        lsr a
+        lsr a
+        sta nep_row
+        tax
+        jsr row_at
+        ldy nep_col
+        lda (sp),y
+        sta nep_ch
+        lda (cp),y
+        sta nep_cl
+        lda #CH_BALL
+        sta (sp),y
+        lda spr_col+7
+        sta (cp),y
+        lda #1
+        sta nep_on
+        rts
+; nep_off: the ball's cell as it was
+nep_off:
+        lda nep_on
+        beq @r
+        ldx nep_row
+        jsr row_at
+        ldy nep_col
+        lda nep_ch
+        sta (sp),y
+        lda nep_cl
+        sta (cp),y
+        lda #0
+        sta nep_on
+@r:     rts
 
 ; longitude: planet pl: its mean longitude, + the equation of centre:
 ; amp * sin(L - perihelion) / 128 (256 a turn) -> ang
@@ -1085,6 +1156,91 @@ sun_pos:
         rts
 
 ; ---------------------------------------------------------------------------
+; mouse: the pointer follows the mouse (shown once it moves); a click:
+; carry set, A the key it stands for: the close box Q, a tab its letter,
+; on EARTH the globe's left or right half , or . (turn it); in full
+; screen any click leaves it (F)
+mouse:  jsr read_ports
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+        lda tab                 ; (Neptune a ball now)
+        bne @move
+        jsr place
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        beq @no
+        txa
+        beq @no                 ; (let go)
+        lda mouse_on
+        beq @no
+        jsr mouse_cell
+        lda #'F'                ; full screen: back
+        ldx full
+        bne @yes
+        lda mc_row
+        bne @tabs
+        lda mc_col              ; the close box
+        bne @no
+        lda #'Q'
+@yes:   sec
+        rts
+@tabs:  cmp #TAB_ROW
+        bne @pic
+        ldx #2
+        lda mc_col
+:       cmp tab_seg,x
+        bcs :+
+        dex
+        bpl :-
+        bmi @no
+:       lda tab_keys,x
+        sec
+        rts
+@pic:   lda tab                 ; EARTH: turn it
+        cmp #2
+        bne @no
+        lda mc_row
+        cmp #PIC_ROW + NCELL
+        bcs @no
+        lda mc_col
+        cmp #PIC_COL + NCELL
+        bcs @no
+        cmp #PIC_COL + NCELL/2
+        lda #','
+        bcc @yes
+        lda #'.'
+        bcs @yes
+@no:    clc
+        rts
+
+; ---------------------------------------------------------------------------
 ; the screen
 
 ; row_at: X a row -> sp, cp
@@ -1149,8 +1305,12 @@ txt_clear:
         rts
 
 draw_all:
-        lda #0                  ; the sprites on PLANETS alone
-        ldx tab
+        lda #0                  ; the planets' sprites on PLANETS alone;
+        sta nep_on              ;  the pointer, once the mouse has moved
+        ldx mouse_on
+        beq :+
+        lda #PTR_BIT
+:       ldx tab
         bne :+
         lda #$FF
 :       sta VIC_SPREN
@@ -1669,15 +1829,15 @@ cmd_time: .byte $01, $26        ; DOS target 1: GET_TIME
 spr_init:
         ldx #0
 :       lda shapes,x
-        sta SPR_DATA,x
+        sta PL_SPR,x
         lda shapes+$100,x
-        sta SPR_DATA+$100,x
+        sta PL_SPR+$100,x
         inx
         bne :-
         ldx #NPL-1
 :       txa
         clc
-        adc #SPR_DATA/64
+        adc #PL_SPR/64
         sta SPRPTR,x
         lda spr_col,x
         sta VIC_SP0COL,x
@@ -1748,6 +1908,7 @@ ucol:   .repeat 256, i          ; a longitude (256 a turn) -> a map column
         .byte ((i + 128) & 255) * 80 / 256
         .endrepeat
 
+tab_keys: .byte "PME"
 tab_seg: .byte 1, 14, 27        ; the tab bar: three tabs 12 wide
 tab_col: .byte 3, 18, 30
 tab_lo: .byte <tab_t0, <tab_t1, <tab_t2
@@ -1786,7 +1947,18 @@ txt_title: .byte "PLANETS  V", PLANETS_VERSION, " ", 0
 
         .include "uci.inc"
 
+        .segment "CODE"
+        .include "ports.inc"
+
         .segment "BSS"
+mb_prev: .res 1                 ; the left button, as last seen
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
+nep_on:  .res 1                 ; Neptune a ball: where, what was there
+nep_row: .res 1
+nep_col: .res 1
+nep_ch:  .res 1
+nep_cl:  .res 1
 old_border: .res 1
 old_bg:  .res 1
 run:     .res 1

@@ -47,7 +47,9 @@ uf_rx_part = 19                 ; the partition rx_name: rx_start its
                                 ; first page, rx_end its last (API 4)
 UF_N       = 20                 ; how many
 
-; the built-in table's effects (data/tables/ui.s)
+; the built-in table's effects (data/tables/ui.s): the abstract sounds
+; (docs/GUI.md); rows 4, 6, 17 are second halves (OK, BACK, DONE chain
+; to them)
 SFX_CLICK  = 0
 SFX_TICK   = 1
 SFX_SELECT = 2
@@ -58,6 +60,11 @@ SFX_OPEN   = 8
 SFX_CLOSE  = 9
 SFX_KEY    = 10
 SFX_ALERT  = 11
+SFX_ACTIVATE = 12
+SFX_DENIED = 13
+SFX_ON     = 14
+SFX_OFF    = 15
+SFX_DONE   = 16
 
 ; The core: the exchange area and the stub (xdos64 puts them there)
 XCHG     = $CC00

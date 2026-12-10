@@ -111,7 +111,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_KEY | light blue | purple | the character of a button that is its key |
 | COL_ON | yellow | brown | a button that is on: a toggle (Minibench's TURBO), an action armed (Sonido64's STORE and RECALL) |
 | COL_EDIT | yellow | brown | a value being typed; messages |
-| COL_POINTER | red | light red | the mouse pointer (arrow) |
+| COL_POINTER | red | white | the mouse pointer (arrow) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
 | COL_TRACE | blue | light blue | traces in a display (Sonido64's scope) |
 | COL_TITLE | light blue | grey | the title bar in the ROM font (`COL_TITLE_ROM`, what a program uses, is COL_TITLE unless the program chooses its own, CLOCK white in light, or `make TITLE_COLOR=n` sets one for all) |
@@ -237,6 +237,33 @@ Where text or items can be chosen in a range (the editor's text, planned):
 - C= + X cuts the selection to the clipboard, C= + C copies it, C= + V pastes at the cursor: the way to move text around.
 - C= + Z undoes, as many steps back as memory allows.
 
+## Abstract sounds
+
+Programs name a sound by **what happened**, not by how it sounds: `SFX_TICK` means "the chosen item moved", whatever the table makes of it. The names are in `common/ultapi.inc`. They are numbers in the core's built-in table (`data/tables/ui.s`, `UI.SN64`, [XDOS.md](XDOS.md#the-sound-driver)); a program plays one with `xcall "sfx_play"`, and is quiet without xdos64. Another table with its rows in the same places (`sfx_init` with its address) is another set of sounds for the same events: a sound theme, as the colours are a theme.
+
+| Sound | Row | It means | Minibench plays it |
+| --- | --- | --- | --- |
+| `SFX_CLICK` | 0 | a button pressed | (not yet) |
+| `SFX_TICK` | 1 | the cursor moved: in a list, a menu, between fields (the keys, the joystick) | the cursor keys, HOME |
+| `SFX_SELECT` | 2 | something chosen directly: an item clicked, one of a few (a drive, a tab) | a click on a file; D, 8-11, the drives' buttons |
+| `SFX_OK` | 3 | done, confirmed (row 4 its second half) | (not yet) |
+| `SFX_BACK` | 5 | back a level, cancelled (row 6 its second half) | PARENT, DEL, the back button |
+| `SFX_ERROR` | 7 | something went wrong | the messages of failure |
+| `SFX_OPEN` | 8 | opening: a directory or disk image entered, a file opened in a program | RETURN on a directory or an image, E |
+| `SFX_CLOSE` | 9 | closing: quitting, a window or dialog closed | Q, C= + Q, the close box |
+| `SFX_KEY` | 10 | a key typed into a text field | (not yet) |
+| `SFX_ALERT` | 11 | attention: a question, an alert | (not yet) |
+| `SFX_ACTIVATE` | 12 | the chosen thing does what it does: a program run, a default button | RETURN, R, fire or a double click on a program |
+| `SFX_DENIED` | 13 | nothing to do there: the end of a list, a button that is off | (not yet) |
+| `SFX_ON` | 14 | a toggle switched on | TURBO on |
+| `SFX_OFF` | 15 | a toggle switched off | TURBO off |
+| `SFX_DONE` | 16 | a longer job finished: saved, copied (row 17 its second half) | (not yet) |
+
+- **One event, one sound, however it was done**, with one exception: moving the cursor (TICK) and pointing at a thing (SELECT) are different acts, so a click that chooses a file plays SELECT where the cursor keys play TICK.
+- **Short and quiet**: a tenth of a second or so; nothing for what happens all the time (the pointer moving, the screen redrawn).
+- Rows 4, 6 and 17 are not events: OK, BACK and DONE chain to them (a two-note sound).
+- **Shaping them**: the sounds are the rows of `UI.SN64` on the disk; edit it in Sonido64, save, and bring it back into the source with `tools/sn64src.py ui.sn64 data/tables/ui.s` (the next build of xdos64 carries them). The rows 12-17 are first sketches.
+
 ## Shared code and building blocks
 
 `common/`: `sys.inc` (the ROM entry points and system variables the programs use) and `rom.inc` (the full reference they are taken from, documented and undocumented apart), `theme.inc` (colours), `font.inc` (font codes, the `fcode` and `stext` macros for text in the source), `text.inc` (writing text and numbers to the screen), `ports.inc` (the control ports, mouse movement, the pointer). A new program starts from these and from the layout above.
@@ -246,5 +273,5 @@ Where text or items can be chosen in a range (the editor's text, planned):
 - One way to ask a question and to type a name (Sonido64 and Minibench each have their own).
 - The C= + key commands in every program (C= + Q everywhere; C= + O, S, N in Sonido64 and txed64).
 - Help on screen: a key that shows all keys.
-- A short sound for a click or an error: Minibench plays them when xdos64 is loaded (the core's sound driver); the other programs not yet.
+- Sounds ([above](#abstract-sounds)): Minibench plays them when xdos64 is loaded (the core's sound driver); the other programs not yet.
 - Fonts as build-time variants (above): Sonido64 in the ROM font, the lower-case set, one build option shared by all programs (Minibench has its own, `MB_ROMFONT`).

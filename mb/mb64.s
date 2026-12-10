@@ -145,6 +145,9 @@ start:
         lda frame
 :       cmp frame
         beq :-
+        lda #0                  ; the pointer hidden until the mouse moves
+        sta mouse_on            ;  (BSS: not cleared by the load)
+        sta mb_prev
         jsr mouse_init
         jsr draw_all
         jsr read_dir
@@ -409,18 +412,21 @@ msg_bad:
 k_run:  lda nfiles
         bne :+
         rts
-:       lda #SFX_OPEN
-        jsr snd_play
+:
         .if MB_DRIVE_U
         lda drive               ; U: a folder or an image (ufs.inc)
         cmp #UDRV
         bne :+
+        lda #SFX_OPEN
+        jsr snd_play
         jmp u_run
 :
         .endif
         jsr is_image            ; a disk image (NAME.D64 ...): mounted on
         bcc :+                  ; drive 8 (an Ultimate's IEC drive), or
-        jmp k_image             ; gone into (CD)
+        lda #SFX_OPEN           ; gone into (CD)
+        jsr snd_play
+        jmp k_image
 :       ldx sel
         lda f_type,x
         cmp #'D'                ; DIR: into it
@@ -428,6 +434,8 @@ k_run:  lda nfiles
         lda f_type1,x
         cmp #'I'
         bne :+
+        lda #SFX_OPEN
+        jsr snd_play
         jmp k_cd
 :       lda f_type,x
         cmp #'P'                ; PRG: run; SEQ, USR: edited
@@ -445,7 +453,9 @@ k_run:  lda nfiles
 :       lda #<txt_son
         ldx #>txt_son
         jmp k_open
-@prg:   lda sel
+@prg:   lda #SFX_ACTIVATE       ; a program: run
+        jsr snd_play
+        lda sel
         sta l_last
         lda top
         sta l_top
@@ -1936,9 +1946,13 @@ k_turbo:
         bne @r
         lda turbo
         beq :+
+        lda #SFX_OFF
+        jsr snd_play
         lda #0
         beq :++
-:       lda #15
+:       lda #SFX_ON
+        jsr snd_play
+        lda #15
 :       sta turbo
         sta U64_TURBO
         jmp draw_buttons
@@ -2161,6 +2175,8 @@ mouse_click:
         bcs @t
         jmp k_run
 @ch:    sta sel
+        lda #SFX_SELECT         ; chosen by a click
+        jsr snd_play
         jsr draw_list
 @t:     lda frame
         sta click_t

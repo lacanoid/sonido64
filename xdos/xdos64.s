@@ -29,7 +29,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.09"
+.define XDOS_VERSION "0.10"
 XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
 XDOS_V_MIN = $08
 
@@ -792,6 +792,7 @@ ult_nox: lda #0
 ; and other programs play their sounds with it (xcall "sfx_play").
 
 SND_CORE = 1
+SND_SMALL = 1                   ; (the interface's sounds: src/sound.s)
 SID     = $D400
 SIGVOL  = $D418
         .include "ui.s"                 ; fx_tab: the built-in table
@@ -805,11 +806,7 @@ xs_init:
         lda #<fx_tab
         ldx #>fx_tab
 :       sta tab_lo
-        sta tab_lo+1
         stx tab_hi
-        stx tab_hi+1
-        lda #0
-        sta sl_tab
         ldx #2
 :       lda #$FF                ; no chains waiting
         sta sv_next,x
@@ -825,8 +822,6 @@ xs_init:
 
 ; xs_play: A = the effect (the table's)
 xs_play:
-        ldx #0
-        stx sl_tab
         jsr sfx_play
         clc
         rts
@@ -1330,7 +1325,6 @@ rx_o0:    .res 4                ; XDOS's partition, as it was
 xs_six:   .byte 6
 ntsc:     .byte 0
 sv_start: .res 3
-sv_id:    .res 3
 sv_wave:  .res 3
 sv_flo:   .res 3
 sv_fhi:   .res 3
@@ -1346,13 +1340,6 @@ sv_next:  .res 3
 sv_idle:  .res 3
 tmp_sid:  .res 1
 tmp_sv:   .res 1
-sp_lo:    .res 1
-sp_hi:    .res 1
-sp_h2:    .res 1
-sl_left:  .res 1
-sl_x:     .res 1
-sl_tab:   .res 1
-sv_tab:   .res 3
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
         .endif
 

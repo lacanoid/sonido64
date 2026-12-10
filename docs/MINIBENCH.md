@@ -50,7 +50,7 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 
 ## Sounds
 
-With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the chosen file changes, SELECT for another drive, OPEN for RETURN and E, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing. Before a program runs Minibench lets the last sound be heard (a fifth of a second) and silences the SID.
+With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the cursor keys move the chosen file, SELECT when a click chooses it and for another drive, ACTIVATE when a program runs, OPEN for going into a directory or an image and for E, ON and OFF for TURBO, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing. Before a program runs Minibench lets the last sound be heard (a fifth of a second) and silences the SID.
 
 ## Turbo (a U64)
 

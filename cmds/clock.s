@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.11"
+.define CLOCK_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800

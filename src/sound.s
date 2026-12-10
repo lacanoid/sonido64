@@ -52,6 +52,12 @@
 ;   (The JOUST64 table's chains all stay on one voice: no change there.)
 ; ---------------------------------------------------------------------------
 
+; SND_SMALL (xdos64's, for the interface's sounds): smaller, as it needs
+; no more: no NTSC pitch scaling (a note 4 % sharp there), one table (no
+; ideas: tab_lo/tab_hi one byte each, no sl_tab, sv_tab), chains on the
+; same voice only (none started at once on another), no sv_id. Sonido64
+; keeps all of it, the JOUST64 driver as it was.
+
 ; Where it goes: Sonido64's segments, or (SND_CORE, xdos64) all in one
 ; segment under the KERNAL, with the environment given by the includer.
 .ifdef SND_CORE
@@ -89,15 +95,20 @@ sound_init:
 ; the ideas table, its chain within the ideas)
 sfx_play:
         stx sfx_x
+.ifndef SND_SMALL
         ldx #0
         beq sp_go
 sfx_idea:
         stx sfx_x
         ldx #1
-sp_go:  sty sfx_y
+sp_go:
+.endif
+        sty sfx_y
         php
         sei                         ; the IRQ chains effects with sfx_load too
+.ifndef SND_SMALL
         stx sl_tab
+.endif
         jsr sfx_load
         plp
         ldx sfx_x
@@ -127,8 +138,10 @@ sound_update:
 ; (v82: 23 effects of 12), so the row is copied out through a 16-bit address
 ; (effect 22 was read from the wrong place in v81)
 sfx_load:
+.ifndef SND_SMALL
         ldx #3                      ; at most three effects start together
         stx sl_left
+.endif
 sl_one: sta tmp_sid
         jsr fx_addr
         ldy #11
@@ -140,10 +153,13 @@ fx_rd:  lda fx_tab,y                ; (address set by fx_addr)
         ldx fx_row                  ; voice
         bpl :+
         jsr any_voice               ; negative: any voice
-:       lda sl_tab
+:
+.ifndef SND_SMALL
+        lda sl_tab
         sta sv_tab,x
         lda tmp_sid
         sta sv_id,x
+.endif
         lda fx_row+1,y
         sta sv_wave,x
         lda fx_row+2,y
@@ -174,6 +190,7 @@ fx_rd:  lda fx_tab,y                ; (address set by fx_addr)
         sta sv_idle,x
         lda #1
         sta sv_start,x
+.ifndef SND_SMALL
         lda sv_next,x               ; a chain to another voice: start it now
         cmp #$FF
         beq sl_done
@@ -192,6 +209,7 @@ fx_pk:  lda fx_tab                  ; (address set by fx_addr)
         sta sv_next,x
         lda tmp_sid
         jmp sl_one
+.endif
 sl_done:     rts
 
 ; fx_addr: tmp_sid = effect id -> the address of its row in fx_rd and
@@ -211,6 +229,19 @@ fx_addr:
         asl fx_rd+1
         rol a
         sta fx_rd+2
+.ifdef SND_SMALL
+        lda fx_rd+1                 ; the one table
+        clc
+        adc tab_lo
+        sta fx_rd+1
+        lda fx_rd+2
+        adc tab_hi
+        sta fx_rd+2
+        rts
+
+tab_lo: .byte <fx_tab
+tab_hi: .byte >fx_tab
+.else
         ldy sl_tab                  ; Sonido64: effects or ideas
         lda fx_rd+1
         clc
@@ -225,6 +256,7 @@ fx_addr:
 
 tab_lo: .byte <fx_tab, <idea_tab
 tab_hi: .byte >fx_tab, >idea_tab
+.endif
 
 ; any_voice: X = a free voice: the third, second or first; none: the third
 any_voice:
@@ -283,10 +315,12 @@ snd_frame:
         cmp #$FF
         beq @nx1
         stx tmp_sv
+.ifndef SND_SMALL
         pha
         lda sv_tab,x                ; from the same table
         sta sl_tab
         pla
+.endif
         jsr sfx_load
         ldx tmp_sv
         jmp @nxt
@@ -324,13 +358,16 @@ snd_frame:
 ; offset Y. An NTSC SID runs 3.8 % faster (1.023 against 0.985 MHz), so
 ; there the value is scaled by 1 - 1/32 - 1/128 (0.961) to sound the same.
 sid_pitch:
+.ifndef SND_SMALL
         lda ntsc
         bne @n
+.endif
         lda sv_flo,x
         sta SID+0,y
         lda sv_fhi,x
         sta SID+1,y
         rts
+.ifndef SND_SMALL
 @n:     lda sv_fhi,x                ; f/32
         sta sp_hi
         lda sv_flo,x
@@ -366,6 +403,7 @@ sid_pitch:
         sbc sp_hi
         sta SID+1,y
         rts
+.endif
 
         .segment SND_RODATA
 

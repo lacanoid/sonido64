@@ -48,7 +48,7 @@ The library's 20 functions (the list in `common/ultapi.inc`, API 4): for an Ulti
 | --- | --- |
 | $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function to call); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer |
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
-| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (about 920): about 1.7 KB in all (the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
+| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216): about 1.6 KB in all (the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
 
 A program calls a function with `ucall "name"`. With the library built in (MB64U) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
@@ -57,7 +57,9 @@ A program calls a function with `ucall "name"`. With the library built in (MB64U
 
 ## The sound driver
 
-Since xdos64 0.03 the core also carries Sonido64's sound driver (the JOUST64 driver, `src/sound.s`, the same code: effects sound exactly as in Sonido64 and in a game) and a built-in table, the 12 effects of `UI.SN64` (`data/tables/ui.s`). Both sit under the KERNAL with the library, about 860 bytes (API 2 brought them; it is 4 now).
+Since xdos64 0.03 the core also carries Sonido64's sound driver (the JOUST64 driver, `src/sound.s`) and a built-in table, the 18 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
+
+Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as the interface's sounds need no more: no NTSC pitch scaling (there a note is 4 % sharp; the lengths stay right, as before), one table (no ideas table), chains on the same voice only, no record of each voice's effect number. A table's rows play as in Sonido64 otherwise. Sonido64 keeps the whole driver, the JOUST64 one as it was (its build is the same byte for byte).
 
 | Function | Does |
 | --- | --- |
@@ -66,7 +68,7 @@ Since xdos64 0.03 the core also carries Sonido64's sound driver (the JOUST64 dri
 | `sfx_stop` | A = the voice: it fades out |
 | `sfx_frame` | once a video frame, from the program's raster IRQ; on NTSC every sixth call is left out, so lengths stay 50 Hz |
 
-The built-in effects have names in `common/ultapi.inc`: `SFX_CLICK`, `SFX_TICK`, `SFX_SELECT`, `SFX_OK`, `SFX_BACK`, `SFX_ERROR`, `SFX_OPEN`, `SFX_CLOSE`, `SFX_KEY`, `SFX_ALERT`.
+The built-in effects have names in `common/ultapi.inc`, by what they mean: `SFX_CLICK`, `SFX_TICK`, `SFX_SELECT`, `SFX_OK`, `SFX_BACK`, `SFX_ERROR`, `SFX_OPEN`, `SFX_CLOSE`, `SFX_KEY`, `SFX_ALERT`, `SFX_ACTIVATE`, `SFX_DENIED`, `SFX_ON`, `SFX_OFF`, `SFX_DONE` ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)).
 
 A program calls them with `xcall "sfx_play"` (always through the stub, also in a program with the library built in, as MB64U). It checks `XU` at $CDFE, then calls `sfx_init`: carry set means an older xdos64 without sound, and the program stays quiet. An IRQ that calls the stub keeps `XFN` (pushes it first and puts it back), since the main program may be just setting it; the stub reads its answer before it turns the interrupts on again, for the same reason.
 
