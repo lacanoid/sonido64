@@ -14,16 +14,18 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | CRSR left/right, F3/F5 | a page up/down |
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
 | RETURN, R | run the chosen file (PRG only); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
-| P, DEL, ← | back up: the parent directory, or out of a disk image |
+| P, DEL, ← | back up: the parent directory, or out of a disk image; on drive 8 after mounting an image (below), back to the drive it came from |
 | L | read the directory again (after changing the disk) |
-| D | the next drive: 8, 9, 10, 11, 8 ... |
+| 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit) |
 | Q, C= + Q | quit to BASIC (`RUN` starts Minibench again): only with `MB_QUIT = 1` |
 
-Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll; the PARENT button backs up; the close box at the top left quits (with `MB_QUIT = 1`). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
+Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll; the PARENT button backs up; the close box at the top left quits (with `MB_QUIT = 1`; there is no QUIT button, the row is full). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
 
 ## Directories
 
-On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and PARENT sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). Entries such as `.` and `..`, when the drive lists them, work as directories too. The header shows the directory's name; the drive's answer appears at the bottom when it refuses (a 1541 says `31,SYNTAX ERROR`).
+On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and PARENT sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). On an Ultimate with the Command Interface enabled, a disk image chosen on its software IEC drive (the number $DF1B reports, 11 by default) is instead **mounted on drive 8** (the emulated 1541), and Minibench shows drive 8: the image's programs run from there like from any disk, fast loaders and all. To do it Minibench asks the software IEC target for the image's path on the Ultimate's file system (GET_FATNAME), changes the DOS target's directory to it (CHANGE_DIR) and mounts the file by its own name (MOUNT_DISK, drive 8). If the Ultimate refuses, the bottom line shows its answer (for example `90,DRIVE NOT PRESENT` when drive A is off or not at 8). PARENT on drive 8 goes back to the drive the image came from (until Minibench is loaded again after a program). Images on other drives (sd2iec) are gone into with `CD:` as before.
+
+Entries such as `.` and `..`, when the drive lists them, work as directories too. The header shows the directory's name; the drive's answer appears at the bottom when it refuses (a 1541 says `31,SYNTAX ERROR`).
 
 The bottom line shows the blocks free and the number of files, the machine in the right corner (`C64`; `64U` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `mb/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
 

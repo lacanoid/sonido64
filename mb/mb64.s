@@ -337,6 +337,9 @@ irq:    lda #1
 k_run:  lda nfiles
         bne :+
         rts
+:       jsr is_image            ; a disk image (NAME.D64 ...): mounted on
+        bcc :+                  ; drive 8 (an Ultimate's IEC drive), or
+        jmp k_image             ; gone into (CD)
 :       ldx sel
         lda f_type,x
         cmp #'D'                ; DIR: into it
@@ -351,9 +354,6 @@ k_run:  lda nfiles
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg
-:       jsr is_image            ; a disk image (NAME.D64 ...): into it
-        bcc :+
-        jmp k_cd
 :       lda sel
         sta l_last
         lda top
@@ -451,6 +451,144 @@ file_icon:
 @doc:   lda #CH_DOC
         rts
 
+; k_image: a disk image chosen. On an Ultimate (command interface) whose
+; software IEC drive this is: mounted on drive 8 (the emulated 1541),
+; then drive 8 is shown: its programs run as from any disk. Elsewhere
+; (sd2iec): gone into with CD.
+k_image:
+        lda uci_kind
+        beq @cd
+        lda UCI_IEC_ID          ; the software IEC drive's number
+        cmp drive
+        beq @mount
+@cd:    jmp k_cd
+@mount: lda #$05                ; software IEC: GET_FATNAME, channel 2,
+        sta ucmd                ; the name: the file's full path on the
+        lda #$22                ; Ultimate's file system
+        sta ucmd+1
+        lda #2
+        sta ucmd+2
+        lda sel
+        jsr name_addr
+        ldx sel
+        ldy f_len,x
+        sty ii
+        dey
+:       lda (ptr3),y
+        sta ucmd+3,y
+        dey
+        bpl :-
+        lda ii
+        clc
+        adc #3
+        tay
+        jsr uci_send
+        jcs @fail
+        lda uci_st              ; (its status: one byte, 0 = all right)
+        jne @fail
+        ldx uci_n               ; the last "/": the directory before it,
+        jeq @fail               ; the file after it
+        cpx #UCI_BUF
+        jcs @fail
+:       dex
+        jmi @fail
+        lda uci_buf,x
+        cmp #'/'
+        bne :-
+        stx ii                  ; ii: the "/"
+        ldy #0                  ; the file's name, kept (the next answer
+:       inx                     ; takes uci_buf)
+        cpx uci_n
+        beq :+
+        lda uci_buf,x
+        sta m_name,y
+        iny
+        bne :-
+:       sty m_len
+        lda #$01                ; DOS: CHANGE_DIR to the directory
+        sta ucmd
+        lda #$11
+        sta ucmd+1
+        ldy #0
+:       cpy ii
+        beq :+
+        lda uci_buf,y
+        sta ucmd+2,y
+        iny
+        bne :-
+:       cpy #0                  ; (the root: "/")
+        bne :+
+        lda #'/'
+        sta ucmd+2
+        iny
+:       iny
+        iny
+        jsr uci_send
+        jcs @fail
+        jsr uci_ok
+        jne @fail
+        lda #$01                ; DOS: MOUNT_DISK on drive 8, the file
+        sta ucmd
+        lda #$23
+        sta ucmd+1
+        lda #8
+        sta ucmd+2
+        ldx #0
+        ldy #3
+:       cpx m_len
+        beq :+
+        lda m_name,x
+        sta ucmd,y
+        inx
+        iny
+        bne :-
+:       lda #0                  ; (NUL at the end)
+        sta ucmd,y
+        iny
+        jsr uci_send
+        jcs @fail
+        jsr uci_ok
+        jne @fail
+        lda drive               ; mounted: PARENT comes back here
+        sta mount_from
+        ldx #25                 ; (half a second for the drive)
+:       lda frame
+:       cmp frame
+        beq :-
+        dex
+        bne :--
+        ldx #8
+        jmp set_drive
+@fail:  jsr msg_row             ; "COULD NOT MOUNT" and the status text
+        lda #<txt_nomount       ; when it is one
+        ldx #>txt_nomount
+        jsr print_txt
+        lda uci_st
+        cmp #'0'
+        bcc @end
+        ldx #0
+:       lda uci_st,x
+        jsr ascii_to_font
+        jsr put_char
+        inx
+        cpx uci_sn
+        bcc :-
+@end:   jmp msg_end
+
+; uci_send: Y = the length of the command in ucmd
+uci_send:
+        lda #<ucmd
+        ldx #>ucmd
+        jmp uci_cmd
+
+; uci_ok: Z set when the status text is "00"
+uci_ok: lda uci_st
+        cmp #'0'
+        bne :+
+        lda uci_st+1
+        cmp #'0'
+:       rts
+
 ; k_cd: into the chosen directory or disk image
 k_cd:   lda #'C'
         sta cmdbuf
@@ -476,7 +614,16 @@ k_cd:   lda #'C'
 
 ; k_parent: P, DEL, the left arrow key, the PARENT button: back up
 k_parent:
-        lda #'C'
+        lda mount_from          ; drive 8 after mounting an image: back
+        beq @cd                 ; to the drive it came from
+        ldx drive
+        cpx #8
+        bne @cd
+        tax
+        lda #0
+        sta mount_from
+        jmp set_drive
+@cd:    lda #'C'
         sta cmdbuf
         lda #'D'
         sta cmdbuf+1
@@ -978,11 +1125,27 @@ draw_buttons:
         lda btn_txt_hi,x
         sta ptr+1
         ldy #0
-@c:     lda #COL_BTN
-        cpy #1                  ; the second character is the key
+@c:     ldx bi                  ; the current drive's button: lit
+        lda #COL_BTN
+        cpx #BTN_D8
+        bcc @k
+        cpx #BTN_D8+4
+        bcs @k
+        txa
+        clc
+        adc #8-BTN_D8
+        cmp drive
+        bne @k0
+        lda #COL_SEL
+        bne @k
+@k0:    lda #COL_BTN
+@k:     sta pcolor
+        tya                     ; the key's character
+        cmp btn_key,x
         bne :+
         lda #COL_KEY
-:       sta pcolor
+        sta pcolor
+:
         lda (ptr),y
         cmp #$FF
         beq @n
@@ -1171,16 +1334,19 @@ k_home: lda #0
 k_list: jmp read_dir
 
 ; D: the next drive (8-11)
-k_drive:
-        ldx drive
-        inx
-        cpx #12
-        bcc :+
-        ldx #8
-:       stx drive
+k_d8:   ldx #8
+        .byte $2C
+k_d9:   ldx #9
+        .byte $2C
+k_d10:  ldx #10
+        .byte $2C
+k_d11:  ldx #11
+set_drive:
+        stx drive
         lda #0
         sta sel
         sta top
+        jsr draw_buttons        ; (the drive's button lit)
         jmp read_dir
 
 ; ---------------------------------------------------------------------------
@@ -1346,7 +1512,7 @@ mouse_click:
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte KEY_F5, KEY_F3
-        .byte KEY_RETURN, 'R', 'L', 'D'
+        .byte KEY_RETURN, 'R', 'L', '8', '9', '0', '1'
         .byte 'P', KEY_DEL, $5F
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
@@ -1354,28 +1520,29 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_pgdn-1, k_pgup-1
-        .word k_run-1, k_run-1, k_list-1, k_drive-1
+        .word k_run-1, k_run-1, k_list-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .word k_parent-1, k_parent-1, k_parent-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
 
-; buttons (row 23): the column, the text (its second character is the key)
-        .if MB_QUIT
-btn_col: .byte 0, 6, 13, 21, 30, 40
-NBTN = 5
-        .else
-btn_col: .byte 0, 6, 13, 21, 40
-NBTN = 4
-        .endif
-btn_act: .word k_run-1, k_list-1, k_drive-1, k_parent-1, k_quit-1
-btn_txt_lo: .byte <b_run, <b_list, <b_drive, <b_parent, <b_quit
-btn_txt_hi: .byte >b_run, >b_list, >b_drive, >b_parent, >b_quit
+; buttons (row 23): the column (each up to the next one's), the key's
+; character in the text; the drives side by side. (With MB_QUIT there is
+; no QUIT button: the close box and Q, C= + Q.)
+btn_col: .byte 0, 6, 13, 16, 19, 23, 28, 40, $FF
+NBTN = 7
+BTN_D8 = 2
+btn_key: .byte 1, 1, 1, 1, 2, 2, 1
+btn_act: .word k_run-1, k_list-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_parent-1
+btn_txt_lo: .byte <b_run, <b_list, <b_d8, <b_d9, <b_d10, <b_d11, <b_parent
+btn_txt_hi: .byte >b_run, >b_list, >b_d8, >b_d9, >b_d10, >b_d11, >b_parent
 b_run:   stext " RUN "
 b_list:  stext " LIST "
-b_drive: stext " DRIVE "
+b_d8:    stext " 8 "
+b_d9:    stext " 9 "
+b_d10:   stext " 10 "
+b_d11:   stext " 11 "
 b_parent: stext " PARENT "
-b_quit:  stext " QUIT "
 
 ; static texts: row, column, paper, characters, $FF; $FF at the end
 static: .byte 0, 2, COL_PAPER
@@ -1384,6 +1551,7 @@ static: .byte 0, 2, COL_PAPER
         .byte $FF
 
 txt_drive:   stext " DRIVE "
+txt_nomount: stext "COULD NOT MOUNT "
 txt_free:    stext " BLOCKS FREE  "
 txt_kind:    fcode "C6464UU2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
@@ -1444,6 +1612,10 @@ d_line:   .res 1
 d_ok:     .res 1
 d_buf:    .res 40
 ii:       .res 1
+mount_from: .res 1              ; the drive an image on 8 was mounted from
+ucmd:     .res 3+UCI_BUF+1
+m_name:   .res UCI_BUF              ; the image's name on the Ultimate
+m_len:    .res 1      ; a command for the command interface
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2

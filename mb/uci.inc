@@ -14,6 +14,7 @@
 ;   $DF1F read:  status text ("00,OK")
 ; Targets: 1 and 2 DOS, 3 network, 4 control.
 
+UCI_IEC_ID = $DF1B                ; read: the software IEC drive's number
 UCI_CTRL   = $DF1C
 UCI_STATUS = $DF1C
 UCI_CMD    = $DF1D
@@ -31,8 +32,10 @@ UCI_BUSY       = $10
 UCI_DATA_AV    = $80
 UCI_STAT_AV    = $40
 
-UCI_BUF = 40                    ; response bytes kept (the rest is read and
+UCI_BUF = 128                   ; response bytes kept (the rest is read and
                                 ; dropped)
+
+UCI_ST = 30                     ; status text kept
 
 ; machine kinds (uci_kind)
 MK_C64  = 0                     ; no command interface
@@ -89,8 +92,8 @@ uci_detect:
 @no:    rts
 
 ; uci_cmd: A/X -> the command, Y = its length. Sends it, waits for the
-; answer: the response in uci_buf (uci_n bytes), the status text's first
-; bytes in uci_st. Carry set when the interface did not answer (it is then
+; answer: the response in uci_buf (uci_n bytes), the status text in uci_st
+; (uci_sn bytes, at most UCI_ST). Carry set when the interface did not answer (it is then
 ; told to abort). The data are accepted, so the interface is idle again
 ; when the answer was the last part; uci_more is nonzero when more parts
 ; follow (uci_next gets the next one).
@@ -126,12 +129,13 @@ uci_answer:
 :       bit UCI_STATUS
         bvc :+
         lda UCI_STAT
-        cpy #2
+        cpy #UCI_ST
         bcs :-
         sta uci_st,y
         iny
         bne :-
-:       lda UCI_STATUS
+:       sty uci_sn
+        lda UCI_STATUS
         and #UCI_STATE
         sta uci_more
         lda #UCI_ACCEPT
@@ -194,6 +198,7 @@ uci_kind: .res 1
 uci_len:  .res 1
 uci_n:    .res 1
 uci_more: .res 1
-uci_st:   .res 2
+uci_sn:   .res 1
+uci_st:   .res UCI_ST
 uci_buf:  .res UCI_BUF
         .popseg
