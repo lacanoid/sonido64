@@ -4,14 +4,16 @@
 common/sys.inc is the subset of common/rom.inc the programs include.
 Fails when a name in sys.inc is not in rom.inc or has another value there.
 Warns when an undocumented routine or a system variable in sys.inc is used
-by none of the sources (the documented part is kept whole on purpose).
+by none of the sources (the documented part and the memory areas are kept
+whole on purpose).
 """
 import re, sys
 
 def symbols(path):
     out, section = {}, ''
     for line in open(path):
-        if line.startswith('; Documented') or line.startswith('; 1. Documented'):
+        if line.startswith('; Documented') or line.startswith('; 1. Documented') \
+                or line.startswith('; Memory areas'):
             section = 'doc'
         elif line.startswith('; Undocumented') or line.startswith('; 2.') or \
                 line.startswith('; System') or line.startswith('; 3.'):

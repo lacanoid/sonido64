@@ -119,3 +119,23 @@ COLOR   = $0286                 ; the cursor's colour
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
+
+; ---------------------------------------------------------------------------
+; Memory areas (our names: docs/SYS.md, Named areas); _END is the last byte
+
+MEM_KEEP        = $0110         ; the shells' data, kept through a reset
+MEM_KEEP_END    = $013E
+MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
+MEM_LAUNCH_END  = $03FB
+MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
+MEM_TPA_END     = $9FFF         ; as BASIC starts)
+MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM
+MEM_UNDERBASIC_END = $BFFF
+MEM_EDITOR      = $C000         ; a resident program: the editor's resident
+MEM_EDITOR_END  = $CBFF         ; build
+MEM_CORE        = $CC00         ; the resident parts the nucleus keeps
+MEM_CORE_END    = $CEFF
+MEM_NUCLEUS     = $CF00         ; the nucleus: the core's last page
+MEM_NUCLEUS_END = $CFFF
+MEM_UNDERKERNAL = $E000         ; the RAM under the KERNAL
+MEM_UNDERKERNAL_END = $FFFF

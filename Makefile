@@ -49,11 +49,15 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs
+.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64
 
 all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
+# the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
+u64: $(D64)
+	python3 tools/u64run.py $(D64)
+
 sizes: all
 	python3 tools/sizes.py
 

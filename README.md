@@ -113,6 +113,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, tools/u64run.py and `make u64`: the disk on an Ultimate 64 over the network (uploaded and mounted on drive A, reset, `LOAD"*",8`, `RUN`; the REST API, or `--socket` for the DMA service on port 64). The `MEM_` constants for the named memory areas in rom.inc and sys.inc.
 - 2026-12-10, SYS.md: named memory areas (TPA, EDITOR $C000, CORE $CC00, NUCLEUS $CF00, KEEP, LAUNCH, UNDERBASIC, UNDERKERNAL), one `PR_MEM` bit each.
 - 2026-12-10, SYS.md: relocatable (runs from any TXTTAB: BASIC programs, Supermon64) as a program's capability; what a shell can do with it.
 - 2026-12-10, SYS.md: the defaults for a program without capability bytes (no mouse required, port 2 for the joystick); `PC_UI` can be used with a joystick alone (console-like setups); the joystick's port is a behaviour: port 2 or the user's setting, port 1 by default misbehaves.
