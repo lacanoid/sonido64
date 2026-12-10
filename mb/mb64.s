@@ -9,7 +9,7 @@
 ; with Sonido64 (common/).
 ; ===========================================================================
 
-        .include "rom.inc"
+        .include "sys.inc"
         .include "theme.inc"
         .include "font.inc"
         .include "version.inc"

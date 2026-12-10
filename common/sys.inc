@@ -1,0 +1,100 @@
+; ===========================================================================
+; sys.inc - the ROM entry points and system variables our programs use
+;
+; What the programs include. A subset of rom.inc, the reference where names
+; and addresses are settled first (and from which these lines are copied):
+;   - documented: the KERNAL jump table and the RAM vectors, whole (the
+;     stable interface);
+;   - undocumented routines and system variables: only those the code uses.
+; To use another one: take it from rom.inc (add it there first if it is
+; not there), with the same name and value. tools/syscheck.py, run by
+; make, checks that every name here is in rom.inc with the same value, and
+; warns about undocumented names and variables here that nothing uses.
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Documented
+
+; KERNAL jump table
+CINT    = $FF81                 ; screen editor and VIC-II to start
+IOINIT  = $FF84                 ; CIAs, SID volume, ... to start
+RAMTAS  = $FF87                 ; clear page 0-3, find the RAM top
+RESTOR  = $FF8A                 ; the vectors $0314-$0333 to start
+VECTOR  = $FF8D                 ; read or set the vectors $0314-$0333
+SETMSG  = $FF90                 ; KERNAL messages on/off
+SECOND  = $FF93                 ; secondary address after LISTEN
+TKSA    = $FF96                 ; secondary address after TALK
+MEMTOP  = $FF99                 ; read or set the top of RAM
+MEMBOT  = $FF9C                 ; read or set the bottom of RAM
+SCNKEY  = $FF9F                 ; scan the keyboard
+SETTMO  = $FFA2                 ; IEEE time-out
+ACPTR   = $FFA5                 ; a byte from the serial bus
+CIOUT   = $FFA8                 ; a byte to the serial bus
+UNTLK   = $FFAB                 ; UNTALK
+UNLSN   = $FFAE                 ; UNLISTEN
+LISTEN  = $FFB1
+TALK    = $FFB4
+READST  = $FFB7                 ; the I/O status
+SETLFS  = $FFBA                 ; file number, device, secondary
+SETNAM  = $FFBD                 ; the file name
+OPEN    = $FFC0                 ;
+CLOSE   = $FFC3                 ;
+CHKIN   = $FFC6                 ; input from a file
+CHKOUT  = $FFC9                 ; output to a file
+CLRCHN  = $FFCC                 ; input and output back to default
+CHRIN   = $FFCF                 ; read a byte
+CHROUT  = $FFD2                 ; write a byte
+LOAD    = $FFD5                 ;
+SAVE    = $FFD8
+SETTIM  = $FFDB                 ; set the clock
+RDTIM   = $FFDE                 ; read the clock
+STOP    = $FFE1                 ; RUN/STOP pressed?
+GETIN   = $FFE4                 ; a key from the buffer
+CLALL   = $FFE7                 ; forget all files (a CLOSE to a
+                                ; missing drive leaves its file in the table)
+UDTIM   = $FFEA                 ; the clock and the STOP key
+KSCREEN = $FFED                 ; SCREEN: columns and rows
+PLOT    = $FFF0                 ; read or set the cursor
+IOBASE  = $FFF3                 ; the address of the I/O block
+
+; RAM vectors
+IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
+IMAIN   = $0302                 ; BASIC: the main loop (a typed line)
+ICRNCH  = $0304                 ; BASIC: tokenize
+IQPLOP  = $0306                 ; BASIC: LIST a token
+IGONE   = $0308                 ; BASIC: run a statement
+IEVAL   = $030A                 ; BASIC: evaluate a term
+CINV    = $0314                 ; IRQ
+CBINV   = $0316                 ; BRK
+NMINV   = $0318                 ; NMI
+IOPEN   = $031A                 ; the KERNAL's I/O routines, $031A-$0333
+ILOAD   = $0330
+ISAVE   = $0332
+
+
+; ---------------------------------------------------------------------------
+; Undocumented routines (stock ROMs), used
+
+LNKPRG  = $A533                 ; set every line's link (linkprg in the
+                                ; 1994 map)
+RUNC    = $A659                 ; clear the variables, as RUN
+STXTPT  = $A68E                 ; the text pointer to the program's start
+NEWSTT  = $A7AE                 ; run the next statement
+CLSR    = $E544                 ; clear the screen, cursor home
+KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
+
+; ---------------------------------------------------------------------------
+; System variables, used
+
+R6510   = $01                   ; the CPU port: ROMs in or out
+TXTTAB  = $2B                   ; the start of the BASIC program
+VARTAB  = $2D                   ; its end: the variables start
+STKEY   = $91                   ; $7F while RUN/STOP is held
+FA      = $BA                   ; the device last used
+NDX     = $C6                   ; keys in the buffer
+RVS     = $C7                   ; reverse on when not 0
+QTSW    = $D4                   ; in quotes when not 0
+INSRT   = $D8                   ; inserts pending
+BLNSW   = $CC                   ; cursor blink off when not 0
+COLOR   = $0286                 ; the cursor's colour
+MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no

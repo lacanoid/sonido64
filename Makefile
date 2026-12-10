@@ -7,6 +7,7 @@
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
 #               LOAD"*",8 and RUN), then Sonido64
 #   make run    start in VICE (x64sc, PAL);  make run-ntsc  for NTSC
+#   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
 #   make clean
 
 AS      = ca65
@@ -29,9 +30,14 @@ MB_D64  = $(BUILD)/mb64.d64
 MB_CFG  = mb/mb64.cfg
 MB_INCS = $(wildcard mb/*.inc common/*.inc)
 
-.PHONY: all d64 mbd64 prebuilt run run-ntsc run-mb clean
+.PHONY: all d64 mbd64 prebuilt run run-ntsc run-mb clean syscheck
 
-all: $(PRG) $(MB_PRG)
+all: syscheck $(PRG) $(MB_PRG)
+
+# common/sys.inc must agree with common/rom.inc (and say what is unused)
+syscheck:
+	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc common/*.inc))
 
 $(BUILD):
 	mkdir -p $@

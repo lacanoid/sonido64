@@ -13,7 +13,7 @@
 ; ===========================================================================
 
         .include "version.inc"
-        .include "rom.inc"
+        .include "sys.inc"
         .include "theme.inc"
         .include "font.inc"
 

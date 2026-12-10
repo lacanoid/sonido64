@@ -129,7 +129,7 @@ The shared code for all three is in `common/ports.inc`.
 
 ## Shared code and building blocks
 
-`common/`: `rom.inc` (the ROM's entry points and system variables, documented and undocumented apart), `theme.inc` (colours), `font.inc` (font codes, the `fcode` and `stext` macros for text in the source), `text.inc` (writing text and numbers to the screen), `ports.inc` (the control ports, mouse movement, the pointer). A new program starts from these and from the layout above.
+`common/`: `sys.inc` (the ROM entry points and system variables the programs use) and `rom.inc` (the full reference they are taken from, documented and undocumented apart), `theme.inc` (colours), `font.inc` (font codes, the `fcode` and `stext` macros for text in the source), `text.inc` (writing text and numbers to the screen), `ports.inc` (the control ports, mouse movement, the pointer). A new program starts from these and from the layout above.
 
 ## Aims not yet reached
 
