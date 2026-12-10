@@ -81,6 +81,10 @@ def type_line(host, line, password):
     print(f'{line} (on row {row})')
     rest(host, 'PUT', f'/v1/machine:writemem?address={SCREEN + 40 * row:04X}&data={codes.hex()}',
          password=password)
+    back = rest(host, 'GET', f'/v1/machine:readmem?address={SCREEN + 40 * row:04X}&length={len(codes)}',
+                password=password)
+    if back[:len(codes)] != codes:
+        sys.exit(f'the line is not on the screen (read back {back[:len(codes)].hex()})')
     type_keys(host, '\n', password)
 
 
@@ -91,15 +95,27 @@ def readys(host, password):
     return scr.count(READY)
 
 
-def wait_ready(host, password, more_than, timeout):
-    end = time.time() + timeout
-    while time.time() < end:
+def wait_ready(host, password, more_than, timeout, what=None):
+    """Until the screen shows more than MORE_THAN READY., at most TIMEOUT
+    seconds; with WHAT, says what it waits for and shows a dot every 2 s."""
+    if what:
+        print(f'waiting for {what} (up to {timeout} s) ', end='', flush=True)
+    start = time.time()
+    dots = 0
+    while time.time() < start + timeout:
         try:
             if readys(host, password) > more_than:
+                if what:
+                    print(' done')
                 return True
         except (urllib.error.URLError, OSError):
             pass
         time.sleep(0.5)
+        if what and (time.time() - start) // 2 > dots:
+            dots += 1
+            print('.', end='', flush=True)
+    if what:
+        print()
     return False
 
 
@@ -140,7 +156,7 @@ def run_rest(host, image, password, mount_only, drive=None):
     dev = drive or drive_a(host, password) or 8
     load = f'LOAD":*",{dev}'
     type_line(host, load, password)
-    if not wait_ready(host, password, 1, 120):
+    if not wait_ready(host, password, 1, 120, 'the load'):
         sys.exit('no READY. after the load (the screen changed, or a disk error)')
     print('RUN')
     type_keys(host, 'RUN\n', password)
