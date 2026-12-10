@@ -274,7 +274,7 @@ sys_back:
         sta INSRT               ; no inserts
         sta RVS                 ; no reverse
         cli
-        jmp CLRSCR
+        jmp CLSR
 
 ; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
 k_quit: jsr sys_back
@@ -308,7 +308,7 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
-        jmp IRQ_KERNAL
+        jmp KEY
 
 ; ---------------------------------------------------------------------------
 ; Running a program

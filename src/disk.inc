@@ -1139,7 +1139,7 @@ quit:   ldx #0                  ; first let go of the keys (C= + Q), at
         sta QTSW                ; not in quotes
         sta INSRT               ; no inserts
         sta RVS                 ; no reverse
-        jsr CLRSCR              ; clear the screen, cursor home
+        jsr CLSR                ; clear the screen, cursor home
         ldx sp_save             ; back to SYS: BASIC carries on
         txs
         cli

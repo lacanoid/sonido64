@@ -99,14 +99,12 @@ QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
                                 ; the 1994 map's qplop is $A717 before it)
 NEWSTT  = $A7AE                 ; run the next statement (used)
 LINGET  = $A96B                 ; read a line number into LINNUM
-LINPRT  = $BDCD                 ; print the number X (low) A (high) (our name;
-                                ; NUMOUT in some lists)
+LINPRT  = $BDCD                 ; print the number X (low) A (high)
 
 ; KERNAL
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
-CLRSCR  = $E544                 ; clear the screen, cursor home (used; our name)
-IRQ_KERNAL = $EA31              ; the KERNAL's IRQ: clock, keys, cursor (used;
-                                ; our name)
+CLSR    = $E544                 ; clear the screen, cursor home (used)
+KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor (used)
 IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
 
