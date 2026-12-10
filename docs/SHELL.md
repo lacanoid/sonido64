@@ -75,7 +75,9 @@ Still to settle: how a program returns a result beyond how it ended (an exit cod
 
 ## imon
 
-A small command-line shell (`imon/`; on the disk, `build/sonido64.d64`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
+A small command-line shell (`imon/`; on the disk, `build/sonido64.d81`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
+
+<img src="img/screens/imon.png" alt="imon: the directory listed with $" width="640">
 
 | Command | What |
 | --- | --- |
@@ -94,6 +96,8 @@ When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a 
 Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md)). Now:
 
 Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 in `xdos/`, TBUF in `imon/`; all on the disk):
+
+<img src="img/screens/info.png" alt="INFO run from imon: the machine report" width="640">
 
 | Command | What |
 | --- | --- |

@@ -393,12 +393,12 @@ def editor_memory():
     d.text(400 + 110, 52, 'running', 'middle', 13, True, SOFT)
     L = [(0x0801, 0x0831, 'SYS line, start', '', 'box', 30),
          (0x0832, 0x1FFF, 'the editor', '(its copy)', 'tpa', 80),
-         (0x2000, 0x80FF, '(free)', '', 'free', 140),
-         (0x8100, 0x9FFF, '(free)', '', 'free', 70)]
+         (0x2000, 0x7FFF, '(free)', '', 'free', 140),
+         (0x8000, 0x9FFF, '(free)', '', 'free', 70)]
     memmap(d, 30, 64, 220, L, desc_x=9999)
     R = [(0x0801, 0x1FFF, 'the text', 'BASIC\'s program', 'sel', 110),
-         (0x2000, 0x80FF, 'free', 'the text grows', 'free', 140),
-         (0x8100, 0x9FFF, 'the editor', 'code and buffers', 'res', 70)]
+         (0x2000, 0x7FFF, 'free', 'the text grows', 'free', 140),
+         (0x8000, 0x9FFF, 'the editor', 'code and buffers', 'res', 70)]
     memmap(d, 350, 64, 220, R)
     d.arrow(310, 140, 408, 330, None, color=SOFT)
     d.text(318, 210, 'copied up', 'start', 12, color=SOFT)

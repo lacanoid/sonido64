@@ -1,14 +1,15 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
-#   make        every program, and build/sonido64.d64, the one disk:
+#   make        every program, and the disk as build/sonido64.d81 and .d64:
 #               Minibench mb64u first (it boots with LOAD"*",8 and RUN), then
 #               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table JOUST64.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
-#   make d64    the disk only
+#   make d81, make d64   the disk only
+#   make u64    the .d81 on an Ultimate 64 (U64_HOST=...); make u64-d64
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
-#   make run-mb the disk in VICE (Minibench boots)
+#   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
 #   make sizes  docs/SIZES.md: the programs', options' and modules' sizes
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
@@ -16,7 +17,7 @@
 
 AS      = ca65
 LD      = ld65
-C1541   = c1541
+C1541   ?= $(firstword $(wildcard $(VICEBIN)/c1541) c1541)
 VICEBIN ?= $(firstword $(wildcard /Applications/vice-*/bin) /usr/local/bin)
 X64     ?= $(VICEBIN)/x64sc
 PETCAT  ?= $(VICEBIN)/petcat
@@ -24,6 +25,7 @@ PETCAT  ?= $(VICEBIN)/petcat
 BUILD   = build
 PRG     = $(BUILD)/sonido64.prg
 D64     = $(BUILD)/sonido64.d64
+D81     = $(BUILD)/sonido64.d81
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
 OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/j64.o
@@ -49,13 +51,17 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
+.PHONY: all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-u64: $(D64)
+# (the .d81 by default; make u64-d64 for the .d64)
+u64: $(D81)
+	python3 tools/u64run.py $(D81)
+
+u64-d64: $(D64)
 	python3 tools/u64run.py $(D64)
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
@@ -90,6 +96,8 @@ $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
 
 d64: $(D64)
+
+d81: $(D81)
 
 $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
 	$(AS) -I mb -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/mb64.lst $<
@@ -166,10 +174,14 @@ $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 $(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
-# the one disk: Minibench first, so LOAD"*",8 and RUN start it
-$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-	rm -f $@
-	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG_U) mb64u \
+# the disk, as a .d64 (1541) and a .d81 (1581): Minibench first, so
+# LOAD"*",8 and RUN start it; the C128 boot block (run64's, data/boot) in
+# track 1, sectors 0 and 1, marked used, so a C128 starts Minibench too
+BOOT = data/boot/bootsect.128 data/boot/autostart64.128
+BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
+	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
+DISK_DEPS = $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
@@ -182,7 +194,15 @@ $(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG)
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/tbuf.prg tbuf >/dev/null
+	    -write $(BUILD)/tbuf.prg tbuf
+
+$(D64): $(DISK_DEPS)
+	rm -f $@
+	$(C1541) -format "sonido64,s6" d64 $@ $(BOOT_WRITE) $(DISK_FILES) >/dev/null
+
+$(D81): $(DISK_DEPS)
+	rm -f $@
+	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) >/dev/null
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt
@@ -194,7 +214,10 @@ run: $(PRG)
 run-ntsc: $(PRG)
 	$(X64) -ntsc -autostart $(PRG)
 
-run-mb: $(D64)
+run-mb: $(D81)
+	$(X64) -pal -drive8type 1581 -autostart $(D81)
+
+run-mb-d64: $(D64)
 	$(X64) -pal -autostart $(D64)
 
 clean:

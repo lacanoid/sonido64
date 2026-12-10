@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $8100 at the start (STARTUP) and runs there, so
+; editor copies itself to $8000 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -25,7 +25,10 @@ COLRAM  = $D800
 SPR_DATA = $02C0                ; the pointer: block 11 (free to programs)
 CIA1_PRA = $DC00
 TROW    = 1                     ; the text's first row
-NROWS   = 23                    ; text rows: 1-23
+NROWS   = 22                    ; text rows: 1-22
+BROW    = 23                    ; the buttons
+VIC_BORDER = $D020
+VIC_BG0 = $D021
 SROW    = 24                    ; the status line
 MAXL    = 250                   ; a line's length, at most (stored)
 PAGE    = 20                    ; lines a page (F3, F5)
@@ -82,7 +85,7 @@ top:    .res 2                  ; the first line on the screen
 @next:  .word 0
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $8100, then main
+; The start: the editor to $8000, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -115,7 +118,17 @@ TEXT_END = __CODE_RUN__         ; the text stays below the editor
 ; ---------------------------------------------------------------------------
 ; main
 
-main:   lda FA                  ; the drive it came from
+main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
+        sta old_border              ; border, black ink on each cell's
+        lda VIC_BG0                 ; paper (the text reversed)
+        sta old_bg
+        lda #COL_FRAME
+        sta VIC_BORDER
+        lda #COL_INK
+        sta VIC_BG0
+        lda #COL_POINTER
+        sta VIC_SPRCOL
+        lda FA                  ; the drive it came from
         cmp #8
         bcs :+
         lda #8
@@ -776,7 +789,11 @@ k_exit: jsr commit
         sta STREND+1
         lda #0
         sta BLNSW
-        lda #KEY_UPPER          ; BASIC's set again
+        lda old_border          ; BASIC's colours and set again
+        sta VIC_BORDER
+        lda old_bg
+        sta VIC_BG0
+        lda #KEY_UPPER
         jsr CHROUT
         lda #KEY_CLR
         jsr CHROUT
@@ -1706,7 +1723,19 @@ t_click:
         cmp #2
         bcs @r
         jmp k_quit
-@text:  cmp #TROW+NROWS
+@text:  cmp #BROW
+        bne @t2
+        ldx mc_col              ; a button: its action, as its key
+        lda btn_act,x
+        beq @r
+        asl a
+        tax
+        lda btn_jmp-1,x
+        pha
+        lda btn_jmp-2,x
+        pha
+        rts
+@t2:    cmp #TROW+NROWS
         bcs @r
         lda crow
         bmi @r
@@ -1805,6 +1834,7 @@ draw:   lda cur+1               ; the cursor above the top: it is the top
         eor #$80
         sta (scr),y
         jsr draw_title
+        jsr draw_buttons
         jmp draw_status
 
 ; draw_all: every text row from top
@@ -1905,10 +1935,13 @@ draw_rows:
         ldy ysave
         bcc :+
 @sp:    lda #' '
-:       sta (scr),y
+:       eor #$80                ; reversed: black on the paper
+        sta (scr),y
         iny
         cpy #40
         bcc @c
+        lda #COL_PAPER
+        sta rcol
         jsr color_row
         inc row
         lda off
@@ -1921,14 +1954,14 @@ draw_rows:
         beq @row
 @r:     rts
 
-; color_row: the row at scr in the text colour
+; color_row: the row at scr in the colour rcol
 color_row:
         lda scr+1
         pha
         clc
         adc #>(COLRAM-SCREEN)
         sta scr+1
-        lda COLOR
+        lda rcol
         ldy #39
 :       sta (scr),y
         dey
@@ -1975,6 +2008,47 @@ p2s:    cmp #$20
         clc
         rts
 
+; draw_buttons: the button row, as Minibench's: light grey buttons, the
+; keys in light blue
+draw_buttons:
+        ldx #BROW
+        jsr row_at
+        lda scr+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta w+1
+        lda scr
+        sta w
+        ldy #39
+:       lda btn_txt,y
+        jsr p2s
+        eor #$80
+        sta (scr),y
+        lda btn_col,y
+        sta (w),y
+        dey
+        bpl :-
+        rts
+
+; the button row (BROW): its text (PETSCII), colours and actions
+btn_txt:
+        .byte $20, $CE, $C5, $D7, $20, $CF, $D0, $C5, $CE, $20
+        .byte $D3, $C1, $D6, $C5, $20, $C6, $31, $20, $CD, $CF
+        .byte $C4, $C5, $20, $D0, $C1, $C7, $C5, $20, $D5, $D0
+        .byte $20, $C4, $CF, $D7, $CE, $20, $D1, $D5, $C9, $D4
+btn_col:
+        .byte COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN
+        .byte COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_KEY
+        .byte COL_KEY, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_BTN
+        .byte COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_KEY, COL_KEY, COL_PAPER, COL_BTN
+        .byte COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_BTN
+btn_act:
+        .byte 0, 1, 1, 1, 0, 2, 2, 2, 2, 0
+        .byte 3, 3, 3, 3, 0, 4, 4, 4, 4, 4
+        .byte 4, 4, 0, 5, 5, 5, 5, 5, 5, 5
+        .byte 0, 6, 6, 6, 6, 0, 7, 7, 7, 7
+btn_jmp: .word k_new-1, k_open-1, k_save-1, k_mode-1, k_pgup-1, k_pgdn-1, k_quit-1
+
 ; draw_title: row 0, reversed: the name, * when unsaved, the drive
 draw_title:
         ldx #0
@@ -2003,7 +2077,9 @@ draw_title:
         jsr cput
         lda #'*'
         jsr cput
-:       jsr pad_rev
+:       lda #COL_BTN
+        sta rcol
+        jsr pad_rev
         lda #$20                ; the close box: a dark square, a space
         sta SCREEN
         lda #$A0
@@ -2015,6 +2091,8 @@ draw_title:
 draw_status:
         ldx #SROW
         jsr row_at
+        lda #COL_EDIT
+        sta rcol
         lda msg
         beq @info
         asl a
@@ -2026,7 +2104,9 @@ draw_status:
         pla
         jsr sput_ax
         jmp pad_rev
-@info:  lda #<txt_line
+@info:  lda #COL_PAPER
+        sta rcol
+        lda #<txt_line
         ldx #>txt_line
         jsr sput
         lda idx
@@ -2073,6 +2153,8 @@ status_txt:
         pha
         ldx #SROW
         jsr row_at
+        lda #COL_EDIT
+        sta rcol
         pla
         tax
         pla
@@ -3037,6 +3119,9 @@ txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
 
         .segment "BSS"
 dev:     .res 1
+rcol:    .res 1                 ; color_row's colour
+old_border: .res 1
+old_bg:  .res 1
 mode:    .res 1                 ; 0 TEXT, 1 BASIC (tokenized, numbers), 2 LINES (numbers, as typed)
 dirty:   .res 1                 ; changes not saved
 msg:     .res 1                 ; the message on the status line (M_...)

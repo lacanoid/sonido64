@@ -4,6 +4,9 @@
 
 A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
 
+<img src="docs/img/screens/sonido64.png" alt="Sonido64: the effects list, the fields, the voices and the buttons" width="640">
+<img src="docs/img/screens/sonido64_ideas.png" alt="Sonido64: the ideas page" width="640">
+
 Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. imon is a very small command-line shell for trying out running programs with arguments.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
@@ -29,10 +32,11 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables JOUST64, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
-make d64      # the disk only
+make          # every program (build/*.prg) and the disk, as build/sonido64.d81 (1581) and build/sonido64.d64 (1541), the same files, with a C128 boot block: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables JOUST64, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
+make d81      # the disk only (make d64: the .d64)
+make u64      # the .d81 on an Ultimate 64 (U64_HOST=...): copied by FTP to /SD to stay, mounted on drive A, run (make u64-d64: the .d64)
 make prebuilt # copy the PRG to prebuilt/
-make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the disk
+make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
 ```
 
 `make run` uses the newest `/Applications/vice-*/bin/x64sc`; set `X64=...` to pick another.
@@ -115,6 +119,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, docs: [GLYPHS.md](docs/GLYPHS.md) compares two more character sets, the **IBM PC's (CP437)** and the **Atari ST's**: a column each in every table of interface symbols (arrows, controls, scroll bars, frames, fills, objects; a new row for a note ♪), what each lacks, and a new table of the sets' layouts by code (PETSCII, CP437, Atari ST). The codes are checked against Wikipedia's tables; no pictures for these two (their fonts are not in the repository).
+- 2026-12-10, **txed64 0.06**: Minibench's (mb64m's) colours: the ROM font reversed, black ink on white paper, a light grey title, a grey border, yellow messages; a button row (NEW, OPEN, SAVE, F1 MODE, PAGE UP, DOWN, QUIT, keys in light blue) worked by the mouse; 22 text rows. The editor starts at $8000. Docs: screenshots (Sonido64, its ideas page, Minibench, txed64, imon, INFO) on the front pages and in MINIBENCH, EDITOR and SHELL; RESOURCES.md: resources found by their line number, two bytes, the high byte a group.
+- 2026-12-10, **the disk as a .d81 too, with a C128 boot block; Minibench 0.27**. `make` builds `build/sonido64.d81` (1581) beside the .d64, the same files; the .d81 is the default for `make u64` and `make run-mb` (`make u64-d64`, `make run-mb-d64` for the .d64). Both carry run64's C128 boot block in track 1, sectors 0 and 1 (`data/boot`, marked used in the BAM): a C128 boots straight into Minibench in C64 mode. `make u64` also copies the image by FTP to the Ultimate's /SD, where it stays (`--ftp-dir`, `U64_FTP_DIR`, `--no-ftp`), and sets drive A to 1581 or 1541 to fit the image. Minibench shows blocks free in up to 5 digits (a 1581's 2864 lost its first digit). The Makefile uses VICE's own c1541. `tools/vicetest.py`: .d81 images, and `boot` (the disk attached for a C128 to boot).
 - 2026-12-10, docs: [docs/UNSETTLED.md](docs/UNSETTLED.md), every open question in one list (waiting for a decision, chosen while building and to confirm, then by area), each linked to where it is discussed.
 - 2026-12-10, docs: [docs/CMDSETS.md](docs/CMDSETS.md), the shell commands of AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS compared, beside the C64's drive commands and imon, in four tables (files, directories and drives, programs and the shell, the system), with what follows for imon's command sets.
 - 2026-12-10, **txed64 0.05: LINES mode**. F1 switches TEXT, LINES and BASIC, converting the whole text (from TEXT the lines are numbered 10, 20 ...; from BASIC only when the spelled-out text fits). LINES are numbered lines stored as typed, saved as a PRG at their own load address ($A000 for a new one) with the links set for it; a PRG not at $0801 opens as LINES (without a type too, when a link follows the address). The editor now starts at $8100 (512 bytes more code room). Docs: [docs/RESOURCES.md](docs/RESOURCES.md), resources and resource files (commands, assigns, apps; icons, sprites and characters as text); assigns for every program through an xdos64 build that hooks the KERNAL's OPEN, LOAD and SAVE, and search paths (COMMANDS.md, XDOS.md).

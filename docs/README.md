@@ -2,6 +2,9 @@
 
 Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO and CHOOSE. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
+<img src="img/screens/minibench.png" alt="Minibench" width="320"> <img src="img/screens/sonido64.png" alt="Sonido64" width="320">
+<img src="img/screens/txed64.png" alt="txed64" width="320"> <img src="img/screens/info.png" alt="INFO in imon" width="320">
+
 ## Programs
 
 What each program is, its page, and its state; the plans are in the [roadmap](ROADMAP.md).
@@ -52,7 +55,7 @@ So that someone who knows one program knows them all:
 - [SYS.md](SYS.md): **system abstractions**: ROM names, memory (the TPA, KEEP, the core, capabilities), starting and quitting, interrupts, files and drives, file types and names, the keyboard, versions and builds.
 - [SHELL.md](SHELL.md): **shells**: the launcher they share, arguments, coming back from a program, commands.
 - [FONT.md](FONT.md): the chars14_mac font: ink and paper, the interface pieces.
-- [GLYPHS.md](GLYPHS.md): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac and Apple's MouseText, with a symbolic name for each and pictures of the characters.
+- [GLYPHS.md](GLYPHS.md): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac, Apple's MouseText, the IBM PC's CP437 and the Atari ST's set, with a symbolic name for each and pictures of the characters.
 - [SIZES.md](SIZES.md): the sizes of the programs, of Minibench's build options and of the modules (made by `make sizes`).
 
 ## Where to start

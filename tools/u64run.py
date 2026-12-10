@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""u64run.py [-H HOST] [-P PASSWORD] [--socket] [--mount-only] [IMAGE]
+"""u64run.py [-H HOST] [-P PASSWORD] [--socket] [--mount-only] [--ftp-dir DIR | --no-ftp] [IMAGE]
 
 Runs a disk image on an Ultimate 64 (or an Ultimate cartridge) over the
 network: the image is uploaded and mounted on drive A, the C64 is reset, and
-LOAD"*",8 and RUN are typed. IMAGE defaults to build/sonido64.d64.
+LOAD"*",8 and RUN are typed. IMAGE defaults to build/sonido64.d81.
 
 HOST: -H, else the environment variable U64_HOST (an IP address or a name).
 PASSWORD: -P, else U64_PASSWORD, when the Ultimate has a network password.
 
 Two ways in:
   the REST API (default; firmware 3.11 and later, the web server on):
-    POST /v1/drives/a:mount  the image's bytes; it is mounted read/write
+    PUT  /v1/drives/a:set_mode  1541, 1571 or 1581, to fit the image
+    POST /v1/drives/a:mount  the image's bytes; it is mounted read/write.
+             The image is kept in the Ultimate's memory as drive A's
+             disk, not written to its USB stick or SD card: what is saved
+             to it is lost when another image is mounted or it is off.
     PUT  /v1/machine:reset
     PUT  /v1/machine:writemem the keys into the keyboard buffer ($0277, $C6)
     GET  /v1/machine:readmem  the screen, to see READY. after the load
@@ -18,10 +22,14 @@ Two ways in:
     on in the network settings): one RUN_IMG command uploads the image,
     mounts it on drive A and loads and runs "*".
 
+The image is also copied by FTP to the Ultimate's SD card (--ftp-dir, else
+U64_FTP_DIR, else /SD), where it stays: it can be mounted from the
+Ultimate's menu later, without the network. --no-ftp skips this.
+
 Drive A must be on and its address is taken as 8. The disk's first file is
 loaded, so on sonido64.d64 that is MB64U.
 """
-import argparse, os, socket, sys, time, urllib.request, urllib.error
+import argparse, ftplib, os, socket, sys, time, urllib.request, urllib.error
 
 KEYBUF, NDX, SCREEN = 0x0277, 0x00C6, 0x0400
 
@@ -72,6 +80,13 @@ def wait_ready(host, password, more_than, timeout):
 def run_rest(host, image, password, mount_only):
     data = open(image, 'rb').read()
     ext = os.path.splitext(image)[1].lstrip('.').lower() or 'd64'
+    mode = {'d64': '1541', 'g64': '1541', 'd71': '1571', 'g71': '1571', 'd81': '1581'}.get(ext)
+    if mode:
+        try:
+            rest(host, 'PUT', f'/v1/drives/a:set_mode?mode={mode}', b'', password)
+            print(f'{host}: drive A as a {mode}')
+        except urllib.error.HTTPError as e:
+            print(f'{host}: drive A not set to {mode} ({e.code}); set it in the menu if the mount fails')
     print(f'{host}: uploading {image} ({len(data)} bytes) to drive A')
     rest(host, 'POST', f'/v1/drives/a:mount?type={ext}&mode=readwrite', data, password,
          timeout=60)
@@ -88,6 +103,25 @@ def run_rest(host, image, password, mount_only):
         sys.exit('no READY. after the load (the screen changed, or a disk error)')
     print('RUN')
     type_keys(host, 'RUN\n', password)
+
+
+def ftp_put(host, image, password, folder):
+    """The image to FOLDER on the Ultimate (its FTP server), replacing one
+    of the same name. The folder's case need not match (/sd finds /SD)."""
+    name = os.path.basename(image)
+    with ftplib.FTP(host, timeout=30) as f:
+        f.login('user', password or '')
+        try:
+            f.cwd(folder)
+        except ftplib.error_perm:
+            want = folder.strip('/').lower()
+            found = [n for n in f.nlst('/') if n.strip('/').lower() == want]
+            if not found:
+                raise
+            f.cwd('/' + found[0].strip('/'))
+        with open(image, 'rb') as fh:
+            f.storbinary(f'STOR {name}', fh)
+        print(f'{host}: {name} copied to {f.pwd()}')
 
 
 def run_socket(host, image, password, mount_only):
@@ -107,14 +141,22 @@ def run_socket(host, image, password, mount_only):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[2])
-    ap.add_argument('image', nargs='?', default='build/sonido64.d64')
+    ap.add_argument('image', nargs='?', default='build/sonido64.d81')
     ap.add_argument('-H', '--host', default=os.environ.get('U64_HOST'))
     ap.add_argument('-P', '--password', default=os.environ.get('U64_PASSWORD'))
     ap.add_argument('--socket', action='store_true', help='the DMA service (port 64)')
     ap.add_argument('--mount-only', action='store_true', help='mount, do not run')
+    ap.add_argument('--ftp-dir', default=os.environ.get('U64_FTP_DIR', '/SD'),
+                    help='where the image is copied to stay (default /SD)')
+    ap.add_argument('--no-ftp', action='store_true', help='do not copy the image by FTP')
     a = ap.parse_args()
     if not a.host:
         sys.exit('no host: -H HOST or U64_HOST=...')
+    if not a.no_ftp:
+        try:
+            ftp_put(a.host, a.image, a.password, a.ftp_dir)
+        except (ftplib.Error, OSError) as e:
+            print(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e}); running it anyway')
     try:
         (run_socket if a.socket else run_rest)(a.host, a.image, a.password, a.mount_only)
     except urllib.error.HTTPError as e:

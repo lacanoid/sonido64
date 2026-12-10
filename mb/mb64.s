@@ -1466,8 +1466,20 @@ draw_status:
         sta num
         lda free+1
         sta num+1
-        ldx #3
-        jsr print_u16w
+        ldx #3                  ; 3 digits, more on a 1581 or a CMD drive
+        lda num
+        cmp #<1000
+        lda num+1
+        sbc #>1000
+        bcc :+
+        inx
+        lda num
+        cmp #<10000
+        lda num+1
+        sbc #>10000
+        bcc :+
+        inx
+:       jsr print_u16w
         lda #<txt_free
         ldx #>txt_free
         jsr print_txt

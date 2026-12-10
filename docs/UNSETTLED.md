@@ -21,7 +21,7 @@ Small choices made along the way, easy to change:
 | Assign names are 1 to 4 letters, `U` kept for the Ultimate | so the table has fixed-size entries (the Amiga's `FONTS:` would need 5) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | A new LINES file loads at $A000 | the RAM under BASIC, where the core would keep lists | [EDITOR.md](EDITOR.md) |
 | F1 in txed64 switches the mode (TEXT, LINES, BASIC) | F1 was planned for the options; the mode is the first of them | [EDITOR.md](EDITOR.md#keys) |
-| txed64 starts at $8100 (was $8300) | 512 bytes more for the code, as much less for the text | [EDITOR.md](EDITOR.md) |
+| txed64 starts at $8000 (was $8300) | 768 bytes more for the code (LINES mode, the buttons), as much less for the text | [EDITOR.md](EDITOR.md) |
 | Without a table given, the core's REU partition, `XDOS`, is the REU's top bank (64 KB) | enough for Minibench and the other shells, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
 
 ## The core (xdos64)
@@ -52,6 +52,7 @@ Small choices made along the way, easy to change:
 - The line format of pictures (sprites, characters, icons): the header word, the characters for the colours. ([RESOURCES.md](RESOURCES.md#to-settle))
 - Whether one file may hold resources of several kinds. ([RESOURCES.md](RESOURCES.md#to-settle))
 - Where a program finds its resources: beside it, through an assign (`RES:`), kept by the core. ([RESOURCES.md](RESOURCES.md#to-settle))
+- Which identifier groups (the line number's high byte) are which kinds of resources. ([RESOURCES.md](RESOURCES.md#finding-a-resource-by-its-number))
 
 ## The editor
 

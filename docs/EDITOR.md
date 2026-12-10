@@ -1,16 +1,20 @@
 # txed64, the text editor
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **Version 0.05 is built** (`txed/`, below: The first version); the rest of this page is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **Version 0.06 is built** (`txed/`, below: The first version); the rest of this page is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
-## What is built (0.05)
+<img src="img/screens/txed64.png" alt="txed64: a BASIC program" width="640">
 
-The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($8100-$9FFF: code and buffers about 7 KB), and **the text is the BASIC program at $0801**, so it has $0801-$80FF (30 KB) and what the editor leaves behind is the program BASIC sees.
+## What is built (0.06)
+
+The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($8000-$9FFF: code and buffers about 7 KB), and **the text is the BASIC program at $0801**, so it has $0801-$7FFF (30 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
 - The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns.
 - The line with the cursor is edited spelled out and put back when the cursor leaves it: tokenized by the editor's own tokenizer and lister (RESLST, BASIC's rules). For BASIC the line number is part of the line's text: typed, changed or deleted like the rest (no number: the line keeps its own).
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
+- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, the title in light grey, a grey border, messages and prompts in yellow (`common/theme.inc`); the cursor is the one character not reversed.
+- **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 MODE, PAGE UP, DOWN, QUIT, their keys in light blue; a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (a dark square before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
 - C= + S saves (the name asked on the bottom line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
 - **Three modes**, shown on the status line, switched with F1: TEXT, then LINES, then BASIC, then TEXT again; the whole text converted each time. **TEXT**: lines without numbers, saved as a SEQ or USR file. **LINES**: numbered lines stored as typed (not tokenized), saved as a PRG at their own load address ($A000 for a new one), the links set for that address: a resource file ([RESOURCES.md](RESOURCES.md)). **BASIC**: numbered and tokenized, saved at $0801. Going from TEXT the lines are numbered 10, 20, 30 ...; going from BASIC the editor first checks that the spelled-out text fits.
@@ -44,7 +48,7 @@ The same source, built two ways (a setting in the editor's config file, as Minib
 
 | | TPA build (`txed64`), first | Resident build (`txed64r`), later |
 | --- | --- | --- |
-| Where the editor is | at the top of the TPA ($8100-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
+| Where the editor is | at the top of the TPA ($8000-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
 | Where the text is | at TXTTAB ($0801): it is the BASIC program | at TXTTAB ($0801): it is the BASIC program |
 | Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
 | Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text stays as the BASIC program until something else is loaded | back to BASIC with the text kept; `SYS 49152` returns |
@@ -163,7 +167,7 @@ The first version works with the RAM a plain C64 has, no hidden areas:
 | --- | --- |
 | $C000-$CBFF | resident build: the editor (code, variables, the line buffer), 3 KB |
 | $CC00-$CFFF | the core and the nucleus ([SYS.md](SYS.md), Resident and transient): not the editor's |
-| TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the text from TXTTAB to VARTAB, then free, then the editor at $8100. In both, the undo log and the clipboard in the free part, from the top down |
+| TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the text from TXTTAB to VARTAB, then free, then the editor at $8000. In both, the undo log and the clipboard in the free part, from the top down |
 
 The undo log and the clipboard share the free TPA with the text: as the text grows, the oldest undo steps are dropped, then (with a warning) the clipboard. Running the program takes the free TPA for its variables, so both start afresh after a run, in the first version.
 

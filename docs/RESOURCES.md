@@ -21,6 +21,19 @@ Programs read only this form, never a SEQ file, to keep their code small: text m
 | sprites | mouse pointers, a game's figures | below |
 | characters | custom characters, a whole font | below |
 
+## Finding a resource by its number
+
+A resource's line number is its **identifier**: two bytes, found by following the links and comparing the number, with no name to read or compare (as BASIC's FINDLN finds a line). The high byte can name a **group** and the low byte the member, so a group is found by one byte: all lines from $1000 to $10FF, say, are the pointers, and `$1003` is the fourth. The numbers can be kept in the source as constants, and a resource file keeps them as they are when the editor saves it.
+
+| Lines | A group (example) |
+| --- | --- |
+| 10-999 | text: commands, assigns, apps |
+| $1000-$10FF | mouse pointers |
+| $1100-$11FF | icons |
+| $2000-$20FF | characters (the low byte the screen code) |
+
+A program wanting pointer 3 looks for line $1003; one wanting all icons walks from the first line at $1100 or above while the high byte is $11.
+
 ## Pictures as text
 
 Pictures are small grids of bits, so they can be written as lines of text, a character a pixel, and edited in the editor as text:
@@ -43,4 +56,6 @@ A program turns them into bytes when it loads them (or a build tool does, for th
 
 - The line format of pictures: the header word, the characters for the colours.
 - Whether one file may hold resources of several kinds (an app's icon in its `APPS` line, a set of pointers).
+- Which groups (high bytes) are which kinds.
+- A picture over several lines (a sprite's 21 rows) against one identifier a resource: its first line's number names it, or a picture fits one line (a sprite's 63 bytes are 126 hex digits, under the 250 a line holds).
 - Where a program finds its resources: beside it, through an assign (`RES:`), kept by the core.

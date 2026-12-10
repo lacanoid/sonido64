@@ -16,10 +16,11 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     regs          print the CPU's registers
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
-PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
+PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
-"rom" there: the program uses the ROM font (imon), waited for by its name.
+"rom" there: the program uses the ROM font (imon), waited for by its name;
+"boot": the disk attached, not autostarted (a C128 boots it: X64SC = x128).
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -36,10 +37,11 @@ PORT = 6510
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
 import os
 env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
-vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
+vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
-                         '-autostartprgmode', '1', '-autostart', prg]
-                        + (['-drive8truedrive'] if prg.endswith('.d64') else []),
+                         ] + (['-8', prg] if 'boot' in opts else ['-autostartprgmode', '1', '-autostart', prg])
+                        + (['-drive8truedrive'] if prg.endswith(('.d64', '.d81')) else [])
+                        + (['-drive8type', '1581'] if prg.endswith('.d81') else []),
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
 sock = None
 for _ in range(100):

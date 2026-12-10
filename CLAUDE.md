@@ -30,8 +30,8 @@ Conventions for every program: `docs/GUI.md` (user interface abstractions), `doc
 
 ## Tools and conventions (proposed; confirm with the user)
 
-- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds every program and the one disk, `build/sonido64.d64` (Minibench boots from it; everything else is on it too); `make prebuilt` the ready program. Docs start at `docs/README.md`.
-- Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware: `U64_HOST=… make u64` (tools/u64run.py) runs the disk on their Ultimate 64.
+- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds every program and the one disk, as `build/sonido64.d81` (the default) and `build/sonido64.d64` (Minibench boots from it, on a C128 too; everything else is on it too); `make prebuilt` the ready program. Docs start at `docs/README.md`.
+- Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware: `U64_HOST=… make u64` (tools/u64run.py) runs the .d81 on their Ultimate 64 (and copies it by FTP to its /SD, to stay).
 - The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - ROM addresses: programs include `common/sys.inc`, the subset of `common/rom.inc` they use (the documented KERNAL jump table and vectors whole; of the undocumented routines and the system variables only those used); never a bare ROM or system address in the code. `rom.inc` is the reference where names are settled first: a new one goes into rom.inc, then is copied into sys.inc with the same name and value (`make` runs tools/syscheck.py, which checks this and warns about unused entries in sys.inc). Names in rom.inc: as in pagetable.com's c64ref maps (c64mem, c64disasm, kernal), else as in the 1994 C64 ROM map at zimmers.net (maps/C64rom.txt, C64rom.lib), else our own name marked as such (rom.inc's header).
 - Text: the chars14_mac font (`data/fonts`, see `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`; colours in `common/theme.inc`).
