@@ -22,6 +22,7 @@ The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
 """
+import os
 import socket, struct, subprocess, sys, time
 
 x64, prg, lbl, model, script = sys.argv[1:6]
@@ -150,7 +151,14 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
                0x0000AA, 0xEEEE77, 0xDD8855, 0x664400, 0xFF7777, 0x333333,
                0x777777, 0xAAFF66, 0x0088FF, 0xBBBBBB]
         sc, co = mem(0x0400, 1000), mem(0xD800, 1000)
-        font = mem((mem(0xD018, 1)[0] & 0x0E) << 10, 2048)
+        fa = (mem(0xD018, 1)[0] & 0x0E) << 10
+        if fa in (0x1000, 0x1800):  # the VIC sees the character ROM there
+            import glob
+            cg = glob.glob(os.path.join(os.path.dirname(os.path.realpath(x64)), '..',
+                 '**', 'C64', 'chargen-901225-01.bin'), recursive=True)
+            font = open(cg[0], 'rb').read()[fa - 0x1000:fa - 0x1000 + 2048]
+        else:
+            font = mem(fa, 2048)
         bg = pal[mem(0xD021, 1)[0] & 15]
         rows = []
         for y in range(200):

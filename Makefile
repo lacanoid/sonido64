@@ -1,6 +1,7 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
-#   make        build/sonido64.prg and build/mb64.prg (Minibench)
+#   make        build/sonido64.prg, build/mb64.prg and build/mb64m.prg (Minibench,
+#               its own font and the ROM font)
 #   make prebuilt  copy the PRG to prebuilt/ (kept in the repository)
 #   make d64    build/sonido64.d64: the program and an example table
 #               file (joust64: the 23 effects of the game)
@@ -31,6 +32,7 @@ INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
 MB_PRG  = $(BUILD)/mb64.prg
+MB_PRG_M = $(BUILD)/mb64m.prg
 MB_D64  = $(BUILD)/mb64.d64
 MB_CFG  = mb/mb64.cfg
 MB_INCS = $(wildcard mb/*.inc common/*.inc)
@@ -45,7 +47,7 @@ CMD_PRGS = $(BUILD)/choose.prg
 
 .PHONY: all d64 mbd64 umd64 prebuilt run run-ntsc run-mb clean syscheck
 
-all: syscheck $(PRG) $(MB_PRG) $(UM_PRG) $(CMD_PRGS) $(MB_D64)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(UM_PRG) $(CMD_PRGS) $(MB_D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 syscheck:
@@ -77,11 +79,19 @@ $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
 $(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64.map -Ln $(BUILD)/mb64.lbl -o $@ $(BUILD)/mb64.o
 
+# mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
+$(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) | $(BUILD)
+	$(AS) -I mb -I common -D MB_ROMFONT=1 -g -o $@ -l $(BUILD)/mb64m.lst $<
+
+$(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64m.map -Ln $(BUILD)/mb64m.lbl -o $@ $(BUILD)/mb64m.o
+
 mbd64: $(MB_D64)
 
-$(MB_D64): $(MB_PRG) $(PRG) $(UM_PRG) $(CMD_PRGS) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
+$(MB_D64): $(MB_PRG) $(MB_PRG_M) $(PRG) $(UM_PRG) $(CMD_PRGS) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
+	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/joust64.prg joust64 \

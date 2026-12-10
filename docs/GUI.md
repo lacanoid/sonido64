@@ -77,10 +77,10 @@ The program's code uses only those names, so another variant is another build, n
 | Variant | Characters | Highlight | Status |
 | --- | --- | --- | --- |
 | chars14_mac | [the custom font](FONT.md) (in the spirit of Apple's MouseText): window pieces, check boxes, radio buttons, arrows, a folder, lines | paper colour: the font is stored "paper bits set", so each cell's colour RAM is its paper and the ink is black everywhere | built: `common/font.inc`; Sonido64, Minibench |
-| ROM, upper case | the C64's upper case and graphics set | reverse video, the colour RAM as the ink | planned: the editor |
+| ROM, upper case | the C64's upper case and graphics set | reverse video: chars14_mac keeps the ROM's codes for text ($80-$DF are the reversed letters, digits and signs), so the same text and colours look the same, only the pieces differ | built: Minibench's mb64m (`MB_ROMFONT`), CHOOSE; planned: the editor |
 | ROM, lower case | the C64's lower and upper case set | reverse video | planned: the editor |
 
-With the ROM font, the window pieces come from PETSCII graphics (reversed spaces or `▀` for the title bar, graphic arrows for scrolling, a reversed letter for the close box), and the colours keep their meanings (as ink instead of paper). A program can draw its own symbols into a custom font's spare codes ($E0-$FF in chars14_mac: Sonido64's waveforms, Minibench's icons); with the ROM font it has only what the ROM has.
+With the ROM font, the window pieces come from PETSCII graphics, and the colours keep their meanings. mb64m uses: `=` for the title bar's stripes, ↑ and V for scrolling, ╳ for the close box, and as icons ● a program, ♦ a directory, ○ a document, the chequered block ▒ a disk image (all reversed). A program can draw its own symbols into a custom font's spare codes ($E0-$FF in chars14_mac: Sonido64's waveforms, Minibench's icons); with the ROM font it has only what the ROM has.
 
 **Upper and lower case** belong here too: which ROM set a program starts in (the one the screen is in), and C= + SHIFT to switch, where the program allows it. **ASCII and PETSCII**: text in the source is written in ASCII and turned into screen codes by the variant's `fcode`; converting files between ASCII and PETSCII is in [SYS.md](SYS.md).
 
@@ -176,4 +176,4 @@ Where text or items can be chosen in a range (the editor's text, planned):
 - The C= + key commands in every program (only C= + Q so far).
 - Help on screen: a key that shows all keys.
 - A short sound for a click or an error, as an option (Sonido64 has the driver).
-- Fonts as build-time variants (above): the ROM variants, and the build option.
+- Fonts as build-time variants (above): Sonido64 in the ROM font, the lower-case set, one build option shared by all programs (Minibench has its own, `MB_ROMFONT`).

@@ -38,6 +38,7 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box, the QUIT button and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in.
+- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 4.7 KB on disk and nothing at $3800). mb64m comes back to `//:MB64M`.
 - `DCLICK`: the time for a double click, in frames.
 - `SHELL_FILE`: the file Minibench is loaded again from when a program ends: `//:MB64`, `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
 

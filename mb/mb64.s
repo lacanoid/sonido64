@@ -19,11 +19,28 @@
 SCREEN  = $0400
 COLRAM  = $D800
 SPR_DATA = $3700                ; the pointer: block $DC
-CH_FOLDER = $0D                 ; icons: in the font
-CH_PROG  = $0E                  ; (a window)
-CH_DOC   = $E0                  ; drawn by Minibench (FONT segment)
-CH_DISK  = $E1
+.if MB_ROMFONT                  ; the ROM font (mb64m): PETSCII, reversed
+MB_FOLDER = $DA                 ; a diamond
+MB_PROG  = $D1                  ; a ball
+MB_DOC   = $D7                  ; a circle
+MB_DISK  = $E6                  ; a chequered block
+MB_STRIPES = $BD                ; "=", reversed
+MB_CLOSE = $D6                  ; a cross
+MB_UP    = $9E                  ; the up arrow
+MB_DOWN  = $96                  ; "V"
+VIC_FONT = $14                  ; screen $0400, the ROM's upper-case font
+.else
+MB_FOLDER = $0D                 ; icons: in the font
+MB_PROG  = $0E                  ; (a window)
+MB_DOC   = $E0                  ; drawn by Minibench (FONT segment)
+MB_DISK  = $E1
+MB_STRIPES = CH_STRIPES
+MB_CLOSE = CH_CLOSE
+MB_UP    = CH_UP
+MB_DOWN  = CH_DOWN
 FONT_AT = $3800                 ; (mb64.cfg: FONTRUN)
+VIC_FONT = $10 | ((FONT_AT >> 10) & $0E)  ; screen $0400, the font
+.endif
 VIC_CTRL1 = $D011
 VIC_RASTER = $D012
 VIC_MEM = $D018
@@ -108,13 +125,16 @@ start:
         sta last_err
         lda #$FF                ; (reported)
         sta k_err
-@first: jsr copy_parts          ; the font
+@first:
+.if !MB_ROMFONT
+        jsr copy_parts          ; the font
+.endif
         jsr sys_save
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
         lda #1
         sta BLNSW               ; no cursor
-        lda #<($10 | ((FONT_AT >> 10) & $0E))  ; screen $0400, the font
+        lda #<VIC_FONT
         sta VIC_MEM
         lda #COL_FRAME
         sta VIC_BORDER
@@ -163,6 +183,7 @@ main_loop:
 ; Start-up and the way out
 
 ; copy_parts: the font to $3800 (the launcher: sh_start)
+.if !MB_ROMFONT
 copy_parts:
         lda #<__FONT_LOAD__
         sta ptr
@@ -174,6 +195,7 @@ copy_parts:
         sta ptr3+1
         lda #<__FONT_SIZE__
         ldx #>__FONT_SIZE__
+.endif
 ; copy_mem: A/X bytes from ptr to ptr3 (upwards)
 copy_mem:
         sta cm_n
@@ -404,21 +426,21 @@ file_icon:
         lda f_type1,x
         cmp #'I'
         bne @doc
-        lda #CH_FOLDER
+        lda #MB_FOLDER
         rts
 @prg:   cmp #'P'
         bne @cbm
         txa
         jsr is_img
-        lda #CH_DISK
+        lda #MB_DISK
         bcs :+
-        lda #CH_PROG
+        lda #MB_PROG
 :       rts
 @cbm:   cmp #'C'                ; CBM: a partition (1581, CMD)
         bne @doc
-        lda #CH_DISK
+        lda #MB_DISK
         rts
-@doc:   lda #CH_DOC
+@doc:   lda #MB_DOC
         rts
 
 ; k_image: a disk image chosen. On an Ultimate (command interface) whose
@@ -906,12 +928,12 @@ rs_done: rts
 draw_all:
         jsr clear_screen
         ldx #39                 ; the title bar: the close box, a space,
-        lda #CH_STRIPES         ; the title, stripes to the end
+        lda #MB_STRIPES         ; the title, stripes to the end
 :       sta SCREEN,x
         dex
         bpl :-
         .if MB_QUIT
-        lda #CH_CLOSE           ; (config.inc)
+        lda #MB_CLOSE           ; (config.inc)
         sta SCREEN
         .endif
         lda #CH_SPACE
@@ -1061,11 +1083,11 @@ draw_list:
         bcc @put
         ldx li
         bne :+
-        lda #CH_UP
+        lda #MB_UP
         bne @put
 :       cpx #LIST_ROWS-1
         bne @put
-        lda #CH_DOWN
+        lda #MB_DOWN
 @put:   jsr put_char
         inc li
         lda li
@@ -1537,6 +1559,7 @@ txt_loading: .byte "LOADING ", 0
 
 sys_regs: .byte $11, $15, $18, $1A, $20, $21
 
+        .if !MB_ROMFONT
         .segment "FONT"
         .incbin "chars14_mac.bin", 0, $E0*8
         ; ($E0-$E3: Sonido64's waveforms) the icons: a document, a disk
@@ -1546,6 +1569,7 @@ sys_regs: .byte $11, $15, $18, $1A, $20, $21
         .incbin "chars14_mac.bin", $E4*8
 
         .import __FONT_LOAD__, __FONT_RUN__, __FONT_SIZE__
+        .endif
         .import __BSS_RUN__, __BSS_SIZE__
 
 ; ---------------------------------------------------------------------------

@@ -25,9 +25,9 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # build/sonido64.prg, build/mb64.prg, build/umon64.prg, build/choose.prg and build/mb64.d64
+make          # build/sonido64.prg, build/mb64.prg, build/mb64m.prg (Minibench in the ROM font), build/umon64.prg, build/choose.prg and build/mb64.d64
 make d64      # build/sonido64.d64: Sonido64 and an example table file
-make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
+make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
 make umd64    # build/umon64.d64: umon64 first (it boots), then CHOOSE and the BASIC test programs HELLO and OOPS
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
@@ -113,6 +113,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Minibench V0.11: **mb64m**, Minibench in the ROM font (the setting `MB_ROMFONT`): PETSCII characters for the icons, the title bar, the close box and the scroll arrows; 2 KB smaller, nothing at $3800; it comes back to `MB64M`. On Minibench's disk. `tools/vicetest.py` draws the character ROM in its pictures.
 - 2026-12-10, Sonido64 V0.24: ORIG is now COMPARE (as on synthesizers; the key is still O). EDITOR.md: the file type in the name (`,S`, `,U`), and the options `/A`, `/T`, `/N`. A documentation home page, [docs/README.md](docs/README.md).
 - 2026-12-10, Sonido64 V0.23: C= + O and C= + S do what L and S do (GUI.md's keys; the labelled keys stay). Tables are saved as USR files (user files, SYS.md); loading opens the name on a data channel and once more with `,U` when the drive answers FILE TYPE MISMATCH, so older PRG tables still load. On the ideas page CLEAR moved a column right, apart from KIND.
 - 2026-12-10, CHOOSE V0.01: `common/chooser.inc`, a file chooser in the ROM font (a small Minibench: directories, disk images, the parent, drives 8-11; the drive's directory put back at the end; about 1.8 KB of code, 3.2 KB of data), and `cmds/choose.s`, a command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`); on both disks. EDITOR.md: text files saved as USR, no extension added, options as arguments, the chooser in the TPA build (a build setting leaves it out).
