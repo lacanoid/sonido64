@@ -13,6 +13,7 @@
         .include "theme.inc"
         .include "version.inc"
         .include "config.inc"
+        .include "ultapi.inc"
         .macpack longbranch
 
 SCREEN  = $0400
@@ -129,7 +130,7 @@ start:
         sta VIC_BG0
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
-        jsr uci_detect          ; an Ultimate's command interface?
+        jsr ult_find            ; an Ultimate's command interface?
         jsr irq_init
         lda frame
 :       cmp frame
@@ -453,120 +454,42 @@ file_icon:
 ; then drive 8 is shown: its programs run as from any disk. Elsewhere
 ; (sd2iec): gone into with CD.
 k_image:
-        lda uci_kind
+        lda mk
         beq @cd
         lda UCI_IEC_ID          ; the software IEC drive's number
         cmp drive
         beq @mount
 @cd:    jmp k_cd
-@mount: jsr ult_drive            ; the drive it goes on (A, else B)
-        bcc :+
-        jmp no_udrv
-:       lda #'1'                ; (the step, told when it fails)
-        sta m_step
-        lda #$05                ; software IEC: GET_FATNAME, channel 2,
-        sta ucmd                ; the name: the file's full path on the
-        lda #$22                ; Ultimate's file system
-        sta ucmd+1
-        lda #2
-        sta ucmd+2
-        lda sel
-        jsr name_addr
-        ldx sel
+@mount: lda sel                 ; its name, for the library (ult.inc:
+        jsr name_addr           ; ult_fatmnt: the path, the folder, the
+        ldx sel                 ; mount)
         ldy f_len,x
-        sty ii
+        sty ult_nlen
         dey
 :       lda (ptr3),y
-        sta ucmd+3,y
+        sta ult_name,y
         dey
         bpl :-
-        lda ii
-        clc
-        adc #3
-        tay
-        jsr uci_send
-        jcs @fail
-        lda uci_st              ; (its status: one byte, 0 = all right)
-        jne @fail
-        ldx uci_n               ; the last "/": the directory before it,
-        jeq @fail               ; the file after it
-        cpx #UCI_BUF
-        jcs @fail
-:       dex
-        jmi @fail
-        lda uci_buf,x
-        cmp #'/'
-        bne :-
-        stx ii                  ; ii: the "/"
-        ldy #0                  ; the file's name, kept (the next answer
-:       inx                     ; takes uci_buf)
-        cpx uci_n
-        beq :+
-        lda uci_buf,x
-        sta m_name,y
-        iny
-        bne :-
-:       sty m_len
-        inc m_step              ; 2
-        lda #$01                ; DOS: CHANGE_DIR to the directory
-        sta ucmd
-        lda #$11
-        sta ucmd+1
-        ldy #0
-:       cpy ii
-        beq :+
-        lda uci_buf,y
-        sta ucmd+2,y
-        iny
-        bne :-
-:       cpy #0                  ; (the root: "/")
-        bne :+
-        lda #'/'
-        sta ucmd+2
-        iny
-:       iny
-        iny
-        jsr uci_send
-        jcs @fail
-        jsr uci_ok
-        jne @fail
-        inc m_step              ; 3
-        lda #$01                ; DOS: MOUNT_DISK on drive m_drv, the
-        sta ucmd                ; file
-        lda #$23
-        sta ucmd+1
-        lda m_drv
-        sta ucmd+2
-        ldx #0
-        ldy #3
-:       cpx m_len
-        beq :+
-        lda m_name,x
-        sta ucmd,y
-        inx
-        iny
-        bne :-
-:       lda #0                  ; (NUL at the end)
-        sta ucmd,y
-        iny
-        jsr uci_send
-        jcs @fail
-        jsr uci_ok
-        jne @fail
+        ucall "fatmnt"
+        bcs @fail
         lda drive               ; mounted: PARENT comes back here
         sta mount_from
         jmp mounted
-@fail:  jsr msg_row             ; "COULD NOT MOUNT" and the status text
+@fail:  lda ult_step            ; '0': no drive is on
+        cmp #'0'
+        bne :+
+        jmp no_udrv
+:       jsr msg_row             ; "COULD NOT MOUNT" and the status text
         lda #<txt_nomount       ; when it is one; the step first: 1 the
         ldx #>txt_nomount       ; image's path, 2 its directory, 3 the
         jsr print_txt           ; mount
-        lda m_step
+        lda ult_step
         jsr ascii_to_font
         jsr put_char
         lda #' '
         jsr ascii_to_font
         jsr put_char
-        lda m_step              ; step 1 answered $01: a firmware
+        lda ult_step            ; step 1 answered $01: a firmware
         cmp #'1'                ; before 3.15, which has no GET_FATNAME
         bne :+                  ; (it answers any command it does not
         lda uci_st              ; know so)
@@ -588,7 +511,7 @@ k_image:
         bcc :-
 @end:   jmp msg_end
 
-; mounted: an image is on drive m_drv: half a second for the drive, then
+; mounted: an image is on drive ult_drv: half a second for the drive, then
 ; that drive is shown
 mounted:
         ldx #25
@@ -597,59 +520,14 @@ mounted:
         beq :-
         dex
         bne :--
-        ldx m_drv
+        ldx ult_drv
         jmp set_drive
-
-; ult_drive: m_drv = the bus number of the Ultimate's emulated drive an
-; image is mounted on: the first that is on (A, else B), from GET_DRVINFO
-; (a count, then type, number, on for each: A, B, then the software IEC
-; drive and the rest, whose types are $0F and up); carry set when none is
-ult_drive:
-        lda #<uc_drv
-        ldx #>uc_drv
-        ldy #2
-        jsr uci_cmd
-        bcs @r
-        ldx #1
-@d:     cpx uci_n
-        bcs @no
-        lda uci_buf,x           ; a 1541, 1571, 1581: types 0-7
-        cmp #8
-        bcs @no
-        lda uci_buf+2,x         ; on?
-        beq @n
-        lda uci_buf+1,x
-        sta m_drv
-        clc
-        rts
-@n:     inx
-        inx
-        inx
-        bne @d
-@no:    sec
-@r:     rts
 
 ; no_udrv: the Ultimate's drives are off
 no_udrv:
         lda #<txt_nodrv
         ldx #>txt_nodrv
         jmp msg
-
-uc_drv: .byte $04, $29          ; control: GET_DRVINFO
-
-; uci_send: Y = the length of the command in ucmd
-uci_send:
-        lda #<ucmd
-        ldx #>ucmd
-        jmp uci_cmd
-
-; uci_ok: Z set when the status text is "00"
-uci_ok: lda uci_st
-        cmp #'0'
-        bne :+
-        lda uci_st+1
-        cmp #'0'
-:       rts
 
 ; k_cd: into the chosen directory or disk image
 k_cd:   lda #'C'
@@ -679,7 +557,7 @@ k_parent:
         lda mount_from          ; on the drive an image was mounted on:
         beq @cd                 ; back to the drive it came from
         ldx drive
-        cpx m_drv
+        cpx ult_drv
         bne @cd
         tax
         lda #0
@@ -1313,9 +1191,9 @@ draw_status:
         ldx #24                 ; the machine, in the corner
         lda #37
         jsr set_pos
-        lda uci_kind
+        lda mk
         asl a
-        adc uci_kind            ; (* 3)
+        adc mk                  ; (* 3)
         tax
         ldy #3
 :       lda txt_kind,x
@@ -1630,7 +1508,30 @@ mouse_click:
         .include "launcher.inc"
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
-        .include "uci.inc"
+        .if !ULT_XDOS
+        .include "ult.inc"
+        .endif
+
+; ult_find: mk = the machine (MK_...): an Ultimate's command interface,
+; through the library; with xdos64's only when it is loaded
+ult_find:
+        lda #MK_C64
+        sta mk
+        sta ulib
+        .if ULT_XDOS
+        lda XSIG
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        .endif
+        inc ulib
+        ucall "detect"
+        bcs @r
+        sta mk
+@r:     rts
+
         .if MB_DRIVE_U
         .include "ufs.inc"
         .endif
@@ -1702,6 +1603,7 @@ txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 .if MB_DRIVE_U
 txt_oldfw:   stext "OLD FIRMWARE: USE U"
 txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
+txt_noxdos:  stext "U NEEDS XDOS64 LOADED (OR MB64U)"
 txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
 .else
 txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
@@ -1768,11 +1670,9 @@ d_ok:     .res 1
 d_buf:    .res 40
 ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
-ucmd:     .res 3+UCI_BUF+1
-m_name:   .res UCI_BUF              ; the image's name on the Ultimate
-m_len:    .res 1
-m_drv:    .res 1                ; the drive an image is mounted on
-m_step:   .res 1                ; the step of a mount ('1'-'3')      ; a command for the command interface
+mk:       .res 1                ; the machine (MK_...): uci_kind, kept
+ulib:     .res 1                ; the Ultimate library is there (xdos64's)
+pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2

@@ -13,7 +13,7 @@ The shell itself lives in the TPA like any program and is loaded again after eac
 | Shell | What | Status |
 | --- | --- | --- |
 | Minibench (`mb64`) | a GUI shell: the directory as a list with icons, drive buttons, directories and disk images, the Ultimate's mounting ([MINIBENCH.md](MINIBENCH.md)) | built |
-| umon64 | a very small command-line shell in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; for testing running programs with arguments (below) | built |
+| imon | a very small command-line shell in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; for testing running programs with arguments (below) | built |
 | Minibench, small and large | Minibench may split into a smaller version (the list and running) and a larger one (more file handling, the editor's EDIT, ...) | an idea |
 
 All of them use the same launcher and the same rules, so a program written for one runs from any of them, and from run64's loader.
@@ -37,13 +37,13 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 2 | READY's vector as it was before the hook |
 | 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
 | 1 | how it ended ($FF: nothing to report) |
-| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` umon64) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 16 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name |
 | 1 + 1 + 16 | the shell that started this one, if one did |
 
-Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64`, umon64 `//:UMON64`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
+Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64`, imon `//:IMON`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
 
-**One shell started from another** (umon64 from Minibench): umon64 finds Minibench's hook still in READY, so it notes Minibench as the shell that started it. Its own programs come back to umon64; leaving umon64 (X) goes back to Minibench rather than to BASIC. One level deep: a third shell started from umon64 would take over the note.
+**One shell started from another** (imon from Minibench): imon finds Minibench's hook still in READY, so it notes Minibench as the shell that started it. Its own programs come back to imon; leaving imon (X) goes back to Minibench rather than to BASIC. One level deep: a third shell started from imon would take over the note.
 
 **Booting (later).** KEEP survives a reset (RAMTAS clears pages 0, 2 and 3, not page 1). run64's kmon64 and autostart keep a copy of the command line at $0160-$01B8 for the same reason: to reset the machine and then load and run a program (with its arguments) in a clean state. The same could start a shell after a reset.
 
@@ -64,13 +64,13 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 - Reading them, as kmon64 and pip do: from BUF + COUNT, skipping spaces; a name may be quoted (`"MY FILE"`); the arguments end at $00 (kmon64 also stops at `:`); options as `/A` (pip).
 - Minibench gives the name alone (COUNT at the $00); its EDIT will add the file's name as an argument.
 
-A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (umon64's test program HELLO does that).
+A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 
 Still to settle: how a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line.
 
-## umon64
+## imon
 
-A small command-line shell (`umon/`; on the disk, `build/sonido64.d64`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
+A small command-line shell (`imon/`; on the disk, `build/sonido64.d64`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
 
 | Command | What |
 | --- | --- |
@@ -82,7 +82,7 @@ A small command-line shell (`umon/`; on the disk, `build/sonido64.d64`, with the
 | `X` | back to BASIC |
 | `?` | a short help, one line: `HELP: COMMAND OR $ @ # X ?` (also shown at the start) |
 
-When the program ends, umon64 comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
+When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 
 ## Commands
 

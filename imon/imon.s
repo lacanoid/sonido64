@@ -1,5 +1,5 @@
 ; ===========================================================================
-; umon64 - a very small command-line shell, for trying out running
+; imon - a very small command-line shell, for trying out running
 ; programs with arguments and coming back (docs/SHELL.md)
 ;
 ;   NAME ARGS     load NAME from the current drive and RUN it; the
@@ -12,7 +12,7 @@
 ;   X             back to BASIC
 ;   ?             a short help: one line
 ;
-; When the program ends, the launcher (common/launcher.inc) loads umon64
+; When the program ends, the launcher (common/launcher.inc) loads imon
 ; again, which says how the program ended.
 ; ===========================================================================
 
@@ -42,7 +42,7 @@ LINE_MAX   = 88                 ; BUF holds 89 with the $00
 
 start:  tsx                     ; X returns to BASIC from here
         stx sp_save
-        lda FA                  ; the drive umon64 came from
+        lda FA                  ; the drive imon came from
         cmp #8
         bcs :+
         lda #8
@@ -200,7 +200,7 @@ cmd_run:
         bne :-
 :       lda drive
         sta k_dev
-        lda sh_drive            ; the program comes back to umon64
+        lda sh_drive            ; the program comes back to imon
         jsr sh_self
         ldx #$FA                ; a fresh stack for BASIC
         txs
@@ -418,7 +418,7 @@ puts:   sta @p+1
         .segment "RODATA"
 
 txt_hello:
-        .byte "UMON64 V", UMON_VERSION, KEY_RETURN
+        .byte "IMON V", IMON_VERSION, KEY_RETURN
 txt_help:
         .byte "HELP: COMMAND OR $ @ # X ?", KEY_RETURN, 0
 txt_ready:  .byte "-- END", KEY_RETURN, 0

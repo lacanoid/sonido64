@@ -22,7 +22,7 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 | $0334-$03FB | the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CBFF | free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
-| $CC00-$CEFF | the rest of the **core**, resident (planned): 3 pages (below) |
+| $CC00-$CEFF | the rest of the **core**, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDB3) and stub ($CDFE-$CE78) there |
 | $CF00-$CFFF | the **nucleus**, the core's last page: xdos64 puts the launcher there |
 
 **The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
@@ -31,7 +31,7 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 
 A program is **transient** or **resident**:
 
-- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. Sonido64, Minibench, umon64, CHOOSE, the editor's TPA build. Most programs are.
+- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. Sonido64, Minibench, imon, CHOOSE, the editor's TPA build. Most programs are.
 - **Resident**: lives outside the TPA and stays in memory while BASIC programs run and the TPA changes hands. It is entered by a `SYS`, a hook (a vector such as IERROR or ICRNCH) or a key. The editor's resident build is one (planned, at $C000).
 
 The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's test/demo disk), which lives at $CC00-$CFFF and gives BASIC the `@` and `/` commands. A JiffyDOS KERNAL has these built in, so with JiffyDOS the wedge is not needed and its place is free.
@@ -52,7 +52,47 @@ A program that does not know about the core may still overwrite $CC00-$CFFF (man
 | $CF06 | `JMP` to its hook (READY, IERROR) |
 | $CF09-$CFC5 | the launcher, the same code as in the tape buffer |
 
+xdos64 V0.02 also keeps the **Ultimate library** (`common/ult.inc`, the API in `common/ultapi.inc`), so programs need not carry it: Minibench's mb64 and mb64m use it, mb64u has its own copy. The library itself is in the RAM under the KERNAL, which BASIC programs leave alone:
+
+| Address | What |
+| --- | --- |
+| $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer |
+| $CDFE | `XU`, then at $CE00 the **stub**: interrupts off, $01 = $35 (KERNAL and BASIC out, I/O in), function `XFN` called with A, X, Y, $01 and $FB-$FC back as they were; carry and A out |
+| $E000 | `XU`, `ULT_API`, a table of 11 words, then the library (about 730 bytes); NMI and IRQ under the KERNAL point at an RTI |
+
+A program calls a function with `ucall "name"` (detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir): with the library built in it is a `jsr ult_name`, otherwise it sets `XFN` and calls $CE00. It checks `XU` at $CDFE first (xdos64 is loaded); the stub checks `XU` and the API's version at $E000 on every call and returns carry set and A = 0 when the library is gone.
+
 A shell that finds the nucleus with its own launcher's version uses it: READY is hooked to $CF06 and programs are run through $CF03, so a program that overwrites the tape buffer still comes back (the BASIC test program TBUF does: without xdos64 the machine does not come back, with it the shell does). Running xdos64 again says the nucleus is there. To settle: how a program asks the nucleus for a part, and bringing parts in from disk or an REU. Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
+
+### Capabilities (planned)
+
+A **capability** is something about the machine a program may use or must work around: a REU, a second SID, JiffyDOS, an Ultimate and its firmware's commands, what each drive can do. Each one is a yes or a no, so it is **one bit**, and a byte holds eight. A group of related capabilities is one byte: the whole picture fits in a few dozen bytes.
+
+- **Found out once, by testing.** INFO already runs the real tests (the SIDs' registers, the VDC, the REU, JiffyDOS in the KERNAL, the Ultimate's commands and what they answer, each drive's reply to `UI`). It turns what it finds into the capability bytes. A program that needs one capability and finds none known can test that one itself, the same way.
+- **Kept in the core.** The bytes live at a fixed place in the nucleus, so they outlive the programs that come and go in the TPA. A byte saying which groups have been tested comes first: a clear bit there means "not known yet", not "no".
+- **Asked quickly.** A program reads a byte and masks it: `lda CAP_MACH` / `and #CM_REU` / `beq @none`; several at once with `and #(A|B)` / `cmp #(A|B)`. No commands to drives, no waiting. The names and bits go in `common/caps.inc`.
+
+The groups, as proposed (one byte each):
+
+| Byte | Bits |
+| --- | --- |
+| `CAP_KNOWN` | which of the groups below have been tested |
+| `CAP_MACH`, the machine | C128 (in C64 mode), PAL, REU, second SID, VDC, JiffyDOS KERNAL, an Ultimate (command interface), U64 (not a cartridge) |
+| `CAP_ULT`, the Ultimate's firmware | the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, network |
+| `CAP_DRV`+8 … +30, one per drive | there, JiffyDOS, folders (`CD`, `←`), partitions, images taken as folders (`CD:image.d64`), the Ultimate's software IEC drive, an Ultimate emulated drive (images mount on it), a 1571 or 1581 (burst, double-sided) |
+
+So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFC5; the bytes fit at $CFE0-$CFF9 (`CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives). To settle: whether xdos64 runs the quick tests itself at the start (the machine's, without drive commands), and saving them in a file so a cold start can load them instead of testing again.
+
+**Programs have capabilities too.** The same bits can say how a program behaves and which memory it uses, so a shell can see a conflict before running it, not after:
+
+| Byte | Bits |
+| --- | --- |
+| `PC_MEM`, the memory it writes | the TPA (all programs), $C000-$CBFF (where the editor's resident build lives), the core $CC00-$CEFF, the nucleus $CF00-$CFFF, the tape buffer $0334-$03FB (the shells' launcher), the RAM under BASIC $A000-$BFFF, the RAM under the KERNAL $E000-$FFFF (xdos64's Ultimate library), the REU |
+| `PC_BEHAVE`, how it behaves | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it) |
+
+The resident parts declare theirs the same way: the editor's resident build uses $C000-$CBFF, xdos64 the core, the nucleus and the RAM under the KERNAL. A conflict is then one instruction: `lda PC_MEM` (the program's) / `and RES_MEM` (what is resident now) / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. Behaviour bits work the other way round: what a resident part needs (output redirection needs the KERNAL's I/O kept and no CLRCHN; the nucleus needs the program to end back in BASIC) is compared with what the program promises.
+
+Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them is taken as the worst case: every memory bit set, no behaviour promised. So old programs and games still run, but they never overwrite the core without a warning.
 
 ### More memory (later)
 

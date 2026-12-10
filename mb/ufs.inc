@@ -4,20 +4,24 @@
 ; folder's entries (OPEN_DIR, READ_DIR), into a folder and back
 ; (CHANGE_DIR), a disk image mounted on drive 8 (MOUNT_DISK). The DOS
 ; target keeps its folder, so U opens where it was left. Any firmware with
-; the command interface (GET_FATNAME, 3.15, is not needed).
+; the command interface (GET_FATNAME, 3.15, is not needed). The commands go
+; through the Ultimate library (common/ult.inc): built in (mb64u) or
+; xdos64's (`ucall`, common/ultapi.inc).
 ; ===========================================================================
 
-u_c_open: .byte $01, $13        ; DOS 1: OPEN_DIR
 u_c_read: .byte $01, $14        ; DOS 1: READ_DIR
 u_c_path: .byte $01, $12        ; DOS 1: GET_PATH
-u_c_up:   .byte $01, $11, ".."  ; DOS 1: CHANGE_DIR ..
 
 ; k_du: U, the U button: drive U (with an Ultimate's command interface)
-k_du:   lda uci_kind
+k_du:   lda mk
         bne :+
         lda #<txt_nouci
         ldx #>txt_nouci
-        jmp msg
+        ldy ulib
+        bne @m
+        lda #<txt_noxdos        ; (mb64, mb64m without xdos64)
+        ldx #>txt_noxdos
+@m:     jmp msg
 :       ldx #UDRV
         jmp set_drive
 
@@ -27,12 +31,12 @@ k_du:   lda uci_kind
 ; folder); no blocks.
 read_udir:
         jsr u_header
-        jsr u_opendir
+        ucall "opendir"
         bcs @fail
         lda #<u_c_read
         ldx #>u_c_read
         ldy #2
-        jsr uci_cmd
+        ucall "cmd"
         bcs @fail
 @e:     lda uci_n               ; no entry: the end
         beq @end
@@ -43,36 +47,15 @@ read_udir:
         inc nfiles
         lda uci_more
         beq @end
-        jsr uci_next
+        ucall "next"
         bcc @e
 @fail:  jsr u_fail              ; (the answer stays shown)
         lda #0
         beq @draw
-@full:  jsr u_stop
+@full:  ucall "stop"
 @end:   lda #1
 @draw:  sta d_ok
         jmp rd_done
-
-; u_opendir: OPEN_DIR; carry set when refused
-u_opendir:
-        lda #<u_c_open
-        ldx #>u_c_open
-        ldy #2
-        jsr uci_cmd
-        bcs :+
-        jsr uci_ok              ; (Z: "00"; uci_ok's compare leaves the
-        sec                     ; carry set either way)
-        bne :+
-        clc
-:       rts
-
-; u_stop: the rest of a long answer is not wanted
-u_stop: lda uci_more
-        beq :+
-        lda #UCI_ABORT
-        sta UCI_CTRL
-        jsr uci_wait_idle
-:       rts
 
 ; u_entry: uci_buf (an entry) to file nfiles (in Y)
 u_entry:
@@ -157,7 +140,7 @@ u_header:
         lda #<u_c_path
         ldx #>u_c_path
         ldy #2
-        jsr uci_cmd
+        ucall "cmd"
         bcs @r
         ldx #0                  ; the last NAME_LEN+6 characters
         lda uci_n
@@ -201,7 +184,7 @@ u_isimg:
         rts
 
 ; u_run: RETURN, a double click on U: into a folder, or a disk image
-; mounted on drive 8 (then drive 8 is shown)
+; mounted on the Ultimate's first drive that is on (then it is shown)
 u_run:  lda nfiles
         bne :+
         rts
@@ -214,9 +197,7 @@ u_run:  lda nfiles
         lda f_type1,x
         cmp #'I'
         bne @img
-        lda #$11                ; CHANGE_DIR into it
-        ldy #2
-        jsr u_with
+        ucall "cd"              ; CHANGE_DIR into it
         bcs @fail
         lda #0
         sta sel
@@ -225,13 +206,12 @@ u_run:  lda nfiles
 @img:   jsr u_isimg
         bcs :+
         jmp u_prg
-:       jsr ult_drive           ; MOUNT_DISK on drive A or B
+:       ucall "mount"           ; MOUNT_DISK on drive A or B
         bcc :+
+        lda uci_sn              ; (no status text: no drive is on)
+        bne @fail
         jmp no_udrv
-:       lda #$23
-        ldy #3
-        jsr u_with
-        bcs @fail
+:
         lda #UDRV               ; PARENT there comes back to U
         sta mount_from
         jmp mounted
@@ -257,21 +237,23 @@ u_prg:  lda f_type,x
 :       lda #<u_c_path          ; the folder
         ldx #>u_c_path
         ldy #2
-        jsr uci_cmd
+        ucall "cmd"
         bcc :+
         jmp u_fail
 :       lda #'C'                ; CD: and the path
-        sta ucmd
+        sta pbuf
         lda #'D'
-        sta ucmd+1
+        sta pbuf+1
         lda #':'
-        sta ucmd+2
+        sta pbuf+2
         ldx #0
         ldy #3
 :       cpx uci_n
         beq :+
+        cpy #3+UCI_BUF-1
+        bcs :+
         lda uci_buf,x
-        sta ucmd,y
+        sta pbuf,y
         inx
         iny
         bne :-
@@ -280,8 +262,8 @@ u_prg:  lda f_type,x
         lda UCI_IEC_ID          ; to the software IEC drive
         sta drive
         tya
-        ldx #<ucmd
-        ldy #>ucmd
+        ldx #<pbuf
+        ldy #>pbuf
         jsr cmd_status
         pla
         ldx d_ok
@@ -290,13 +272,13 @@ u_prg:  lda f_type,x
         rts
 :       ldx drive
         jsr set_drive           ; that drive, its folder
-        ldx m_len               ; the name without its extension (".PRG")
+        ldx ult_nlen               ; the name without its extension (".PRG")
 :       dex
         bmi @nf
-        lda m_name,x
+        lda ult_name,x
         cmp #'.'
         bne :-
-        stx m_len
+        stx ult_nlen
         lda #0                  ; that name in the list
         sta ii
 @f:     lda ii
@@ -313,17 +295,17 @@ u_prg:  lda f_type,x
         jsr draw_list
         jmp k_run
 
-; u_same: carry set when file ii's name is m_name (m_len characters, or
+; u_same: carry set when file ii's name is ult_name (ult_nlen characters, or
 ; its first NAME_LEN when longer), letters compared in either case
 u_same: lda ii
         jsr name_addr
         ldx ii
         lda f_len,x
-        cmp m_len
+        cmp ult_nlen
         beq :+
         cmp #NAME_LEN           ; (a long name, cut)
         bne @no
-        lda m_len
+        lda ult_nlen
         cmp #NAME_LEN
         bcc @no
 :       ldy f_len,x
@@ -332,7 +314,7 @@ u_same: lda ii
 :       lda (ptr3),y
         jsr u_fold
         sta ii+1
-        lda m_name,y
+        lda ult_name,y
         jsr u_fold
         cmp ii+1
         bne @no
@@ -347,81 +329,16 @@ u_same: lda ii
 u_fold: and #$7F
         jmp u_upper
 
-; u_with: the DOS command A with the name (m_name) from byte Y (MOUNT_DISK:
-; the drive, 8, at byte 2), a NUL after it; carry set when refused
-u_with: sta ucmd+1
-        lda #$01
-        sta ucmd
-        lda m_drv               ; (MOUNT_DISK's drive)
-        sta ucmd+2
-        ldx #0
-:       cpx m_len
-        beq :+
-        lda m_name,x
-        sta ucmd,y
-        inx
-        iny
-        bne :-
-:       lda #0
-        sta ucmd,y
-        iny
-        jsr uci_send
-        bcs :+
-        jsr uci_ok
-        sec
-        bne :+
-        clc
-:       rts
-
-; u_name: the chosen entry's whole name into m_name (the list keeps
-; NAME_LEN characters, in capitals): the folder read again up to it;
-; carry set when it is not there
-u_name: jsr u_opendir
-        bcs @r
-        lda #<u_c_read
-        ldx #>u_c_read
-        ldy #2
-        jsr uci_cmd
-        bcs @r
-        lda #0
-        sta ii
-@e:     lda uci_n
-        beq @no
-        lda ii
-        cmp sel
-        beq @this
-        inc ii
-        lda uci_more
-        beq @no
-        jsr uci_next
-        bcc @e
-@r:     rts
-@this:  ldx #1
-        ldy #0
-:       cpx uci_n
-        bcs :+
-        lda uci_buf,x
-        sta m_name,y
-        inx
-        iny
-        bne :-
-:       sty m_len
-        jsr u_stop
-        clc
-        rts
-@no:    jsr u_stop
-        sec
+; u_name: the chosen entry's whole name into ult_name (the list keeps
+; NAME_LEN characters, in capitals); carry set when it is not there
+u_name: lda sel
+        ucall "nameat"
         rts
 
 ; u_parent: PARENT on U: the folder above
 u_parent:
-        lda #<u_c_up
-        ldx #>u_c_up
-        ldy #4
-        jsr uci_cmd
+        ucall "up"
         bcs u_fail
-        jsr uci_ok
-        bne u_fail
         lda #0
         sta sel
         sta top

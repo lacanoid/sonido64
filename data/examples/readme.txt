@@ -8,7 +8,7 @@ try them with:
 MB64      Minibench, the shell
 MB64M     Minibench in the ROM font
 SONIDO64  the SID sound effect editor
-UMON64    a small command-line shell
+IMON    a small command-line shell
 CHOOSE    choose a file, print its path
 HELLO     prints its arguments (BASIC)
 OOPS      ends with an error (BASIC)

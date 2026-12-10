@@ -2,14 +2,14 @@
 
 A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
 
-Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. umon64 is a very small command-line shell for trying out running programs with arguments.
+Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. imon is a very small command-line shell for trying out running programs with arguments.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
 - The built-in effects, the table Sonido64 starts with: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
-- umon64, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
+- imon, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
 - Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
 - User interface abstractions, shared by all our programs: [docs/GUI.md](docs/GUI.md); system abstractions (ROM, memory, files and drives): [docs/SYS.md](docs/SYS.md); shells and running programs: [docs/SHELL.md](docs/SHELL.md)
 - The text editor we plan (not built yet): [docs/EDITOR.md](docs/EDITOR.md)
@@ -25,7 +25,7 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, INFO, XDOS64, the table JOUST64.SON64, the text README and the BASIC test programs HELLO, OOPS and TBUF
+make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, the table JOUST64.SON64, the text README and the BASIC test programs HELLO, OOPS and TBUF
 make d64      # the disk only
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the disk
@@ -111,6 +111,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, docs: **GLYPHS.md**, the character sets' tables moved out of GUI.md, with pictures of the characters (`tools/glyphs.py`, `make glyphs`); **SIZES.md**, the sizes of the programs, Minibench's options and the modules (`tools/sizes.py`, `make sizes`); SYS.md, **Capabilities** (planned): what the machine and drives can do, as bits in the core, found by INFO and asked with AND; programs declare theirs too (the memory they write, how they behave), so a shell sees conflicts with the editor, the core and the nucleus before running them.
+- 2026-12-10, xdos64 V0.02, Minibench V0.20, imon V0.06: the Ultimate code is one library, `common/ult.inc` (API: `common/ultapi.inc`). **xdos64** keeps a copy in the RAM under the KERNAL, with a stub at $CE00 that switches the KERNAL out around a call. Three Minibench builds: **mb64u** (the library built in; now the disk's first file), **mb64** and **mb64m** (smaller: they use xdos64's library when it is loaded, otherwise no drive U and no mounting, `U NEEDS XDOS64 LOADED (OR MB64U)`). umon64 is renamed **imon** (`imon/`, `IMON` on the disk; it loads itself again as `//:IMON`).
 - 2026-12-10, Minibench V0.19: a PRG chosen on drive U runs: the software IEC drive is sent to the same folder (`CD:` and its path), Minibench goes to that drive, finds the program and runs it.
 - 2026-12-10, Minibench V0.18: an image is mounted on the Ultimate's drive that is on (A, else B; GET_DRVINFO), at the number it is set to, and Minibench shows that drive (it was always 8); PARENT there goes back. Both drives off: `THE ULTIMATE'S DRIVES ARE OFF`.
 - 2026-12-10, INFO V0.05: a FIRMWARE line: 3.15 or later, or before 3.15 (no command gives the version; GET_FATNAME is tried). The Ultimate line is shorter (`ULTIMATE U64, IEC DRIVE 10`), so it no longer wraps.

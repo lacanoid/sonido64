@@ -1,8 +1,8 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
 #   make        every program, and build/sonido64.d64, the one disk:
-#               Minibench first (it boots with LOAD"*",8 and RUN), then
-#               everything else: mb64m, Sonido64, umon64, CHOOSE, INFO,
+#               Minibench mb64u first (it boots with LOAD"*",8 and RUN), then
+#               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table JOUST64.SON64, the text README, and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d64    the disk only
@@ -10,6 +10,8 @@
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make run-mb the disk in VICE (Minibench boots)
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
+#   make sizes  docs/SIZES.md: the programs', options' and modules' sizes
+#   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
 
 AS      = ca65
@@ -30,12 +32,13 @@ FONTS   = data/fonts/chars14_mac.bin
 
 MB_PRG  = $(BUILD)/mb64.prg
 MB_PRG_M = $(BUILD)/mb64m.prg
+MB_PRG_U = $(BUILD)/mb64u.prg
 MB_CFG  = mb/mb64.cfg
 MB_INCS = $(wildcard mb/*.inc common/*.inc)
 
-UM_PRG  = $(BUILD)/umon64.prg
-UM_CFG  = umon/umon64.cfg
-UM_INCS = $(wildcard umon/*.inc common/*.inc)
+UM_PRG  = $(BUILD)/imon.prg
+UM_CFG  = imon/imon.cfg
+UM_INCS = $(wildcard imon/*.inc common/*.inc)
 
 # small commands (cmds/): CHOOSE, the file chooser example
 CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg
@@ -43,14 +46,20 @@ CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
 
-.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck
+.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(D64)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
+sizes: all
+	python3 tools/sizes.py
+
+glyphs:
+	python3 tools/glyphs.py
+
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc cmds/*.s xdos/*.s common/*.inc))
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s xdos/*.s common/*.inc))
 
 $(BUILD):
 	mkdir -p $@
@@ -77,6 +86,13 @@ $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
 $(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64.map -Ln $(BUILD)/mb64.lbl -o $@ $(BUILD)/mb64.o
 
+# mb64u: Minibench with the Ultimate library built in (MB_ULT_BUILTIN)
+$(BUILD)/mb64u.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
+	$(AS) -I mb -I common --bin-include-dir data/fonts -D MB_ULT_BUILTIN=1 -g -o $@ -l $(BUILD)/mb64u.lst $<
+
+$(MB_PRG_U): $(BUILD)/mb64u.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64u.map -Ln $(BUILD)/mb64u.lbl -o $@ $(BUILD)/mb64u.o
+
 # mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) | $(BUILD)
 	$(AS) -I mb -I common -D MB_ROMFONT=1 -g -o $@ -l $(BUILD)/mb64m.lst $<
@@ -84,11 +100,11 @@ $(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) | $(BUILD)
 $(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64m.map -Ln $(BUILD)/mb64m.lbl -o $@ $(BUILD)/mb64m.o
 
-$(BUILD)/umon64.o: umon/umon64.s $(UM_INCS) | $(BUILD)
-	$(AS) -I umon -I common -g -o $@ -l $(BUILD)/umon64.lst $<
+$(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
+	$(AS) -I imon -I common -g -o $@ -l $(BUILD)/imon.lst $<
 
-$(UM_PRG): $(BUILD)/umon64.o $(UM_CFG)
-	$(LD) -C $(UM_CFG) -m $(BUILD)/umon64.map -Ln $(BUILD)/umon64.lbl -o $@ $(BUILD)/umon64.o
+$(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
+	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
 
 # xdos64: the core, for a start (the nucleus at $CF00)
 $(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) | $(BUILD)
@@ -103,7 +119,7 @@ $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) | $(BUILD)
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o cmds/cmds.cfg
 	$(LD) -C cmds/cmds.cfg -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
-$(BUILD)/%.prg: umon/%.bas | $(BUILD)
+$(BUILD)/%.prg: imon/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
 
 # the example text file (for the editor): ASCII in data/examples, PETSCII
@@ -115,11 +131,12 @@ $(BUILD)/joust64.son64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
 # the one disk: Minibench first, so LOAD"*",8 and RUN start it
-$(D64): $(MB_PRG) $(MB_PRG_M) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG) mb64 \
+	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG_U) mb64u \
+	    -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
-	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
+	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(XD_PRG) xdos64 \

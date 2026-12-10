@@ -13,35 +13,17 @@
 ;   $DF1E read:  response data
 ;   $DF1F read:  status text ("00,OK")
 ; Targets: 1 and 2 DOS, 3 network, 4 control.
+;
+; It uses a zero-page pointer, uci_ptr (the program's `ptr` unless set
+; before), and keeps its answers in BSS, unless UCI_EXT is set: then the
+; includer places uci_kind ... uci_buf itself (xdos64's exchange area,
+; common/ultapi.inc).
 
-UCI_IEC_ID = $DF1B                ; read: the software IEC drive's number
-UCI_CTRL   = $DF1C
-UCI_STATUS = $DF1C
-UCI_CMD    = $DF1D
-UCI_ID     = $DF1D
-UCI_DATA   = $DF1E
-UCI_STAT   = $DF1F
+.ifndef uci_ptr
+uci_ptr = ptr
+.endif
 
-UCI_IDENT      = $C9
-UCI_PUSH       = $01
-UCI_ACCEPT     = $02
-UCI_ABORT      = $04
-UCI_CLR_ERR    = $08
-UCI_STATE      = $30
-UCI_BUSY       = $10
-UCI_DATA_AV    = $80
-UCI_STAT_AV    = $40
-
-UCI_BUF = 128                   ; response bytes kept (the rest is read and
-                                ; dropped)
-
-UCI_ST = 30                     ; status text kept
-
-; machine kinds (uci_kind)
-MK_C64  = 0                     ; no command interface
-MK_U64  = 1                     ; Ultimate 64, 64 Elite, 64-II
-MK_U2   = 2                     ; 1541 Ultimate II, II+, II+L
-MK_ULT  = 3                     ; an Ultimate that did not say which
+        .include "ucidefs.inc"
 
 ; uci_detect: is the command interface there? uci_kind as above
 uci_detect:
@@ -98,13 +80,13 @@ uci_detect:
 ; when the answer was the last part; uci_more is nonzero when more parts
 ; follow (uci_next gets the next one).
 uci_cmd:
-        sta ptr
-        stx ptr+1
+        sta uci_ptr
+        stx uci_ptr+1
         sty uci_len
         ldy #0
 :       cpy uci_len
         beq :+
-        lda (ptr),y
+        lda (uci_ptr),y
         sta UCI_CMD
         iny
         bne :-
@@ -192,6 +174,7 @@ uci_wait_idle:
 
 uci_c_hwinfo: .byte $04, $28, $00       ; control: GET_HWINFO, product name
 
+.ifndef UCI_EXT
         .pushseg
         .segment "BSS"
 uci_kind: .res 1
@@ -202,3 +185,4 @@ uci_sn:   .res 1
 uci_st:   .res UCI_ST
 uci_buf:  .res UCI_BUF
         .popseg
+.endif

@@ -1,6 +1,6 @@
 # Documentation
 
-Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and umon64 (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
@@ -8,8 +8,8 @@ Sonido64, a SID sound effect editor for the Commodore 64, and the small system a
 | --- | --- | --- |
 | **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
-| **umon64**, a command-line shell | working, small | [SHELL.md](SHELL.md#umon64) |
-| **xdos64**, the core: the nucleus at $CF00 | working, small | [SYS.md](SYS.md#resident-and-transient) |
+| **imon**, a command-line shell | working, small | [SHELL.md](SHELL.md#imon) |
+| **xdos64**, the core: the nucleus at $CF00, the Ultimate library under the KERNAL | working, small | [SYS.md](SYS.md#resident-and-transient) |
 | **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | **txed64**, a text and BASIC editor | planned | [EDITOR.md](EDITOR.md) |
 
@@ -18,10 +18,11 @@ Sonido64, a SID sound effect editor for the Commodore 64, and the small system a
 So that someone who knows one program knows them all:
 
 - [GUI.md](GUI.md): **user interface abstractions**: the screen, colours, fonts, controls, keys used everywhere, input devices, typing a name, choosing a file, selections and the clipboard.
-- [SYS.md](SYS.md): **system abstractions**: ROM names, memory (the TPA, KEEP), starting and quitting, interrupts, files and drives, file types and names, the keyboard, versions and builds.
+- [SYS.md](SYS.md): **system abstractions**: ROM names, memory (the TPA, KEEP, the core, capabilities), starting and quitting, interrupts, files and drives, file types and names, the keyboard, versions and builds.
 - [SHELL.md](SHELL.md): **shells**: the launcher they share, arguments, coming back from a program, commands.
 - [FONT.md](FONT.md): the chars14_mac font: ink and paper, the interface pieces.
-- [GUI.md, Glyphs](GUI.md#glyphs): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac and Apple's MouseText, with a symbolic name for each.
+- [GLYPHS.md](GLYPHS.md): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac and Apple's MouseText, with a symbolic name for each and pictures of the characters.
+- [SIZES.md](SIZES.md): the sizes of the programs, of Minibench's build options and of the modules (made by `make sizes`).
 
 ## Where to start
 

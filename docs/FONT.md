@@ -31,7 +31,7 @@ Text in the source is ASCII; `fbyte` and `fcode` in `src/font.inc` give the code
 
 ![$00-$3F](img/chars14_mac_00-3F.png)
 
-Those Sonido64 uses (names in `common/glyphs.inc`, by function and for every font: [GUI.md, Glyphs](GUI.md#glyphs)):
+Those Sonido64 uses (names in `common/glyphs.inc`, by function and for every font: [GLYPHS.md](GLYPHS.md)):
 
 | Code | Name | Piece |
 | --- | --- | --- |

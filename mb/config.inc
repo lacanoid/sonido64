@@ -26,6 +26,15 @@ MB_DRIVE_U = 1
 .endif
 UDRV = 1                        ; drive U's number in `drive`
 
+; The Ultimate library (common/ult.inc: drive U, mounting): 1 built in
+; (mb64u, about 0.7 KB more); 0 (the default) xdos64's, under the KERNAL,
+; used when xdos64 is loaded (otherwise no U, no mounting). make sets it
+; for mb64u.
+.ifndef MB_ULT_BUILTIN
+MB_ULT_BUILTIN = 0
+.endif
+ULT_XDOS = !MB_ULT_BUILTIN
+
 ; Two clicks on a file within this many frames (50 a second) run it.
 DCLICK = 25
 
@@ -35,6 +44,8 @@ DCLICK = 25
 ; it. Keep MB64 in the root there.
 .if MB_ROMFONT
 .define SHELL_FILE "//:MB64M"
+.elseif MB_ULT_BUILTIN
+.define SHELL_FILE "//:MB64U"
 .else
 .define SHELL_FILE "//:MB64"
 .endif

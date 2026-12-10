@@ -4,7 +4,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Starting
 
-`make` builds `build/sonido64.d64`, the one disk: Minibench is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in). The disk also has Sonido64.
+`make` builds `build/sonido64.d64`, the one disk: Minibench (mb64u, with the Ultimate library built in) is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in). The disk also has Sonido64.
 
 ## Use
 
@@ -42,6 +42,7 @@ In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc)
 - `MB_QUIT`: 0 (the default) leaves out the close box, the QUIT button and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in.
 - `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 4.7 KB on disk and nothing at $3800). mb64m comes back to `//:MB64M`.
 - `MB_DRIVE_U`: 1 (the default) drive U, the Ultimate's file system through its DOS target (`mb/ufs.inc`): the support for Ultimate firmware before 3.15, so the binaries work with both; 0 leaves it out (about 800 bytes smaller), and then an image on the software IEC drive mounts only with firmware 3.15 or later (`NEEDS FIRMWARE 3.15` otherwise).
+- `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
 - `DCLICK`: the time for a double click, in frames.
 - `SHELL_FILE`: the file Minibench is loaded again from when a program ends: `//:MB64`, `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
 

@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; glyphs.inc - the interface's symbols by function, for each font
-; (docs/GUI.md, Glyphs: the table these come from)
+; (docs/GLYPHS.md: the tables these come from)
 ;
 ; GLYPHS_FONT picks the font (set it before including; default 0):
 ;   0  chars14_mac, our font (docs/FONT.md)

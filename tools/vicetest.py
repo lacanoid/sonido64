@@ -18,7 +18,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
 PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
-"rom" there: the program uses the ROM font (umon64), waited for by its name.
+"rom" there: the program uses the ROM font (imon), waited for by its name.
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -95,7 +95,7 @@ def scr2asc(c):
 for _ in range(200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
-        if 'UMON64' in s or 'INFO V' in s: break
+        if 'IMON V' in s or 'INFO V' in s or 'MINIBENCH' in s: break
     elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:

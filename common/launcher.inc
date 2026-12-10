@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; launcher.inc - the shells' resident part (docs/SHELL.md), shared by
-; Minibench and umon64
+; Minibench and imon
 ;
 ; The launcher's code runs in the tape buffer ($0334: 8 unused bytes, then
 ; the tape buffer at $033C). It is the same in every shell, so one shell
@@ -56,7 +56,7 @@ k_shlen  = KEEP+11              ; its file's name: the length (0: ":*")
 k_shname = KEEP+12              ; and the name, K_NAME bytes
 K_NAME   = 16
 k_updev  = k_shname+K_NAME      ; the shell that started this one, if
-k_uplen  = k_updev+1            ; one did (umon64 from Minibench): back to
+k_uplen  = k_updev+1            ; one did (imon from Minibench): back to
 k_upname = k_uplen+1            ; it when this one is left (0: none)
 K_END    = k_upname+K_NAME
         .assert K_END <= $013F, error, "KEEP is $0110-$013E"
