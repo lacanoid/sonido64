@@ -20,6 +20,7 @@ So that someone who knows one program knows them all:
 - [SYS.md](SYS.md): **system abstractions**: ROM names, memory (the TPA, KEEP), starting and quitting, interrupts, files and drives, file types and names, the keyboard, versions and builds.
 - [SHELL.md](SHELL.md): **shells**: the launcher they share, arguments, coming back from a program, commands.
 - [FONT.md](FONT.md): the chars14_mac font: ink and paper, the interface pieces.
+- [GUI.md, Glyphs](GUI.md#glyphs): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac and Apple's MouseText, with a symbolic name for each.
 
 ## Where to start
 

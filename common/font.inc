@@ -44,14 +44,9 @@ CH_MINUS   = $AD
 CH_DOT     = $AE
 CH_QUEST   = $BF
 CH_UNDER   = $9F                ; "_"
-CH_UP      = $05                ; arrow up (scroll)
-CH_DOWN    = $06                ; arrow down
-CH_CLOSE   = $34                ; the close box: an empty square
-CH_WAVES   = $E0                ; triangle, sawtooth, pulse, noise ($E0-$E3)
-CH_STRIPES = $32                ; title bar
-CH_HLINE   = $3A                ; a line across the middle
-CH_VLINE   = $25                ; a line down the left edge
-CH_BOX     = $34                ; check box, empty
-CH_BOX_ON  = $35                ; check box, on
-CH_RADIO   = $38                ; radio button, off
-CH_RADIO_ON = $39               ; radio button, on
+CH_WAVES   = $E0                ; triangle, sawtooth, pulse, noise ($E0-$E3),
+                                ; drawn by Sonido64
+
+; the interface's symbols (CH_UP, CH_BOX, CH_FOLDER ...): by function,
+; for the font GLYPHS_FONT (0: this one)
+        .include "glyphs.inc"

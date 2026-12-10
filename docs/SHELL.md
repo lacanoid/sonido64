@@ -89,7 +89,7 @@ Small programs meant to be run from a shell with arguments, in `cmds/` (on both 
 
 | Command | What |
 | --- | --- |
-| `CHOOSE [DRIVE]` | choose a file with the file chooser, then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
+| `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
 
 ## What a program does to fit in
 

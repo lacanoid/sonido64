@@ -9,8 +9,15 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "theme.inc"
+GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
+        .include "glyphs.inc"
 
-.define CHOOSE_VERSION "0.01"
+SCREEN   = $0400
+SPR_DATA = $3E00                ; the pointer (block $F8)
+CIA1_PRA = $DC00                ; keyboard columns, joystick 2
+
+.define CHOOSE_VERSION "0.02"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -119,9 +126,12 @@ puts:   sta ch_t
 txt_nodrv: .byte "?NO DRIVE", $0D, 0
 ch_t_title: .byte "CHOOSE V", CHOOSE_VERSION, "                  DRIVE", 0
 
+        .include "ports.inc"
         .include "chooser.inc"
 
         .segment "BSS"
 sp_save: .res 1
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
 num:     .res 1
 digit:   .res 1

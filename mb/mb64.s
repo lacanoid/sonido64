@@ -11,7 +11,6 @@
 
         .include "sys.inc"
         .include "theme.inc"
-        .include "font.inc"
         .include "version.inc"
         .include "config.inc"
         .macpack longbranch
@@ -19,28 +18,16 @@
 SCREEN  = $0400
 COLRAM  = $D800
 SPR_DATA = $3700                ; the pointer: block $DC
-.if MB_ROMFONT                  ; the ROM font (mb64m): PETSCII, reversed
-MB_FOLDER = $DA                 ; a diamond
-MB_PROG  = $D1                  ; a ball
-MB_DOC   = $D7                  ; a circle
-MB_DISK  = $E6                  ; a chequered block
-MB_STRIPES = $BD                ; "=", reversed
-MB_CLOSE = $D6                  ; a cross
-MB_UP    = $9E                  ; the up arrow
-MB_DOWN  = $96                  ; "V"
+.if MB_ROMFONT                  ; the ROM font (mb64m): glyphs.inc's
 VIC_FONT = $14                  ; screen $0400, the ROM's upper-case font
 .else
-MB_FOLDER = $0D                 ; icons: in the font
-MB_PROG  = $0E                  ; (a window)
-MB_DOC   = $E0                  ; drawn by Minibench (FONT segment)
-MB_DISK  = $E1
-MB_STRIPES = CH_STRIPES
-MB_CLOSE = CH_CLOSE
-MB_UP    = CH_UP
-MB_DOWN  = CH_DOWN
+CH_DOC   = $E0                  ; drawn by Minibench (FONT segment)
+CH_DISK  = $E1
 FONT_AT = $3800                 ; (mb64.cfg: FONTRUN)
 VIC_FONT = $10 | ((FONT_AT >> 10) & $0E)  ; screen $0400, the font
 .endif
+GLYPHS_FONT = MB_ROMFONT        ; (common/glyphs.inc)
+        .include "font.inc"
 VIC_CTRL1 = $D011
 VIC_RASTER = $D012
 VIC_MEM = $D018
@@ -426,21 +413,21 @@ file_icon:
         lda f_type1,x
         cmp #'I'
         bne @doc
-        lda #MB_FOLDER
+        lda #CH_FOLDER
         rts
 @prg:   cmp #'P'
         bne @cbm
         txa
         jsr is_img
-        lda #MB_DISK
+        lda #CH_DISK
         bcs :+
-        lda #MB_PROG
+        lda #CH_PROG
 :       rts
 @cbm:   cmp #'C'                ; CBM: a partition (1581, CMD)
         bne @doc
-        lda #MB_DISK
+        lda #CH_DISK
         rts
-@doc:   lda #MB_DOC
+@doc:   lda #CH_DOC
         rts
 
 ; k_image: a disk image chosen. On an Ultimate (command interface) whose
@@ -928,12 +915,12 @@ rs_done: rts
 draw_all:
         jsr clear_screen
         ldx #39                 ; the title bar: the close box, a space,
-        lda #MB_STRIPES         ; the title, stripes to the end
+        lda #CH_STRIPES         ; the title, stripes to the end
 :       sta SCREEN,x
         dex
         bpl :-
         .if MB_QUIT
-        lda #MB_CLOSE           ; (config.inc)
+        lda #CH_CLOSE           ; (config.inc)
         sta SCREEN
         .endif
         lda #CH_SPACE
@@ -1083,11 +1070,11 @@ draw_list:
         bcc @put
         ldx li
         bne :+
-        lda #MB_UP
+        lda #CH_UP
         bne @put
 :       cpx #LIST_ROWS-1
         bne @put
-        lda #MB_DOWN
+        lda #CH_DOWN
 @put:   jsr put_char
         inc li
         lda li

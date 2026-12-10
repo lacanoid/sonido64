@@ -14,6 +14,14 @@
 ; Needs: sys.inc; four zero-page pointers ch_p, ch_q, ch_t, ch_c and the
 ; title, ch_t_title ("DRIVE" ending at column 35, $00 at the end), from
 ; the program; the screen at $0400, the ROM font. Keys as Minibench's.
+;
+; The mouse (1351, port 1), as in Minibench: click a file to choose it,
+; click it again soon (a double click) to open it; the arrows at the right
+; scroll; the keys on the bottom line can be clicked. It needs ports.inc
+; and theme.inc included before, and glyphs.inc (a ROM font), with SCREEN, SPR_DATA (64 bytes for the
+; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
+; its own raster IRQ (then the one there was), to read the mouse once a
+; frame after the keyboard scan; it puts back the IRQ and the sprite.
 ; ===========================================================================
 
 CH_MAX    = 144                 ; entries kept
@@ -21,6 +29,14 @@ CH_ROWS   = 21                  ; list rows (2-22)
 CH_DEPTH  = 8                   ; directories deep
 CH_SCREEN = $0400
 CH_COLRAM = $D800
+.ifndef CH_DCLICK
+CH_DCLICK = 25                  ; a double click: frames
+.endif
+CH_VIC_CTRL1 = $D011
+CH_VIC_RASTER = $D012
+CH_VIC_IRR = $D019
+CH_VIC_IMR = $D01A
+CH_CIA1_ICR = $DC0D
 
 chooser:
         lda #0
@@ -36,17 +52,32 @@ chooser:
         inc ch_nodrv            ; (for the caller)
         sec
         rts
-:       jsr ch_read
+:       jsr ch_irq_on
+        jsr mouse_init
+        lda #0
+        sta mouse_on
+        sta ch_mbprev
+        jsr ch_read
 ch_loop:
         jsr ch_draw
-:       jsr GETIN
-        beq :-
-        ldx #ch_nkeys-1
+@poll:  lda ch_frame            ; once a frame: the mouse
+        cmp ch_last
+        beq @key
+        sta ch_last
+        ldx #200                ; (the POT lines settle after the scan)
+:       dex
+        bne :-
+        jsr read_ports
+        jsr ch_mouse            ; A: a key it stands for, or 0
+        bne @do
+@key:   jsr GETIN
+        beq @poll
+@do:    ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
         dex
         bpl :-
-        bmi ch_loop
+        jmp ch_loop
 :       txa                     ; to the action: it ends with jmp ch_loop,
         asl a                   ; or returns from chooser with RTS
         tax
@@ -57,11 +88,12 @@ ch_loop:
         rts
 
 ch_keys: .byte $11, $91, $1D, $9D, $86, $87, $13, $0D, $14, $5F
-        .byte '8', '9', '0', '1', $03
+        .byte '8', '9', '0', '1', $03, $FF
 ch_nkeys = * - ch_keys
 ch_acts: .word ch_down-1, ch_up-1, ch_pgdn-1, ch_pgup-1, ch_pgup-1
         .word ch_pgdn-1, ch_home-1, ch_return-1, ch_parent-1, ch_parent-1
-        .word ch_d8-1, ch_d9-1, ch_d10-1, ch_d11-1, ch_cancel-1
+        .word ch_d8-1, ch_d9-1, ch_d10-1, ch_d11-1, ch_cancel-1, ch_loop-1
+                                ; ($FF: the mouse chose another: draw)
 
 ch_down: ldx ch_sel
         inx
@@ -122,6 +154,7 @@ ch_d11: lda #11
 
 ch_cancel:
         jsr ch_restore
+        jsr ch_irq_off
         sec
         rts
 
@@ -180,6 +213,7 @@ ch_return:
         jmp ch_loop
 @file:  jsr ch_result           ; the answer, from where it started
         jsr ch_restore
+        jsr ch_irq_off
         clc
         rts
 
@@ -223,6 +257,164 @@ ch_parent:
         jmp ch_loop
 @read:  jsr ch_read
         jmp ch_loop
+
+; ---------------------------------------------------------------------------
+; The mouse
+
+; ch_mouse: the pointer follows the mouse (it shows when the mouse first
+; moves); a left click gives A = the key it stands for (0: none, $FF:
+; another file chosen)
+ch_mouse:
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda mouse_on
+        bne :+
+        jmp @none
+:       lda in_p1
+        and #MB_LEFT
+        tax
+        eor ch_mbprev
+        stx ch_mbprev
+        beq @n2                 ; no change
+        txa
+        bne :+                  ; (let go)
+@n2:    jmp @none
+:
+        jsr mouse_cell
+        lda mc_row
+        cmp #24
+        beq @keys
+        sec
+        sbc #2
+        bcc @n2
+        cmp #CH_ROWS
+        bcs @n2
+        tay
+        lda mc_col              ; the arrows
+        cmp #39
+        bne @file
+        lda ch_n
+        cmp #CH_ROWS+1
+        bcc @file
+        lda #$91
+        cpy #0
+        beq @r
+        lda #$11
+        cpy #CH_ROWS-1
+        beq @r
+@file:  tya
+        clc
+        adc ch_top
+        cmp ch_n
+        bcs @none
+        cmp ch_sel
+        bne @ch
+        lda ch_frame            ; the chosen one again, soon: open it
+        sec
+        sbc ch_click
+        ldx ch_frame
+        stx ch_click
+        cmp #CH_DCLICK
+        bcs @none
+        lda #$0D
+        rts
+@ch:    sta ch_sel
+        lda ch_frame
+        sta ch_click
+        lda #$FF
+        rts
+@keys:  ldx #0                  ; the bottom line: the keys named there
+:       lda ch_mkeys,x
+        beq @none
+        lda mc_col
+        cmp ch_mkeys,x
+        bcc :+
+        cmp ch_mkeys+1,x
+        bcs :+
+        lda ch_mkeys+2,x
+        rts
+:       inx
+        inx
+        inx
+        bne :--
+@none:  lda #0
+@r:     ora #0                  ; (the flags as A: the caller tests it)
+        rts
+
+; the bottom line's keys: first column, column after the last, key
+ch_mkeys: .byte 1, 12, $0D,  14, 18, $5F,  20, 21, '8',  22, 23, '9'
+        .byte 24, 25, '0',  26, 27, '1',  35, 39, $03,  0
+
+; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
+; then the IRQ there was; off: that IRQ, the CIA's timer, no pointer
+ch_irq_on:
+        sei
+        lda CINV
+        sta ch_cinv
+        lda CINV+1
+        sta ch_cinv+1
+        lda #$7F                ; CIA 1 timer IRQ off: the raster drives it
+        sta CH_CIA1_ICR
+        lda CH_CIA1_ICR
+        lda #<ch_irq
+        sta CINV
+        lda #>ch_irq
+        sta CINV+1
+        lda #251
+        sta CH_VIC_RASTER
+        lda CH_VIC_CTRL1
+        and #$7F
+        sta CH_VIC_CTRL1
+        lda #1
+        sta CH_VIC_IMR
+        sta CH_VIC_IRR
+        cli
+        rts
+ch_irq_off:
+        sei
+        lda #0
+        sta CH_VIC_IMR
+        lda #$0F
+        sta CH_VIC_IRR
+        lda ch_cinv
+        sta CINV
+        lda ch_cinv+1
+        sta CINV+1
+        lda #$81                ; the CIA's timer IRQ again
+        sta CH_CIA1_ICR
+        cli
+        lda VIC_SPREN           ; the pointer off
+        and #<~PTR_BIT
+        sta VIC_SPREN
+        rts
+ch_irq: lda #1
+        sta CH_VIC_IRR
+        inc ch_frame
+        jmp (ch_cinv)
 
 ; ch_restore: undo the directory changes, back to where it started
 ch_restore:
@@ -744,7 +936,18 @@ ch_draw:
         lda ch_i
         cmp #CH_ROWS
         bcc @row
-        ldx #24                 ; row 24: the keys
+        lda ch_n                ; longer than the screen: the arrows
+        cmp #CH_ROWS+1
+        bcc @keys
+        lda CH_SCREEN+2*40+39
+        and #$80
+        ora #CH_UP & $7F        ; (normal video in the list)
+        sta CH_SCREEN+2*40+39
+        lda CH_SCREEN+(CH_ROWS+1)*40+39
+        and #$80
+        ora #CH_DOWN & $7F
+        sta CH_SCREEN+(CH_ROWS+1)*40+39
+@keys:  ldx #24                 ; row 24: the keys
         lda #<ch_t_keys
         ldy #>ch_t_keys
         jmp ch_text_rev
@@ -851,6 +1054,11 @@ ch_t_none:  .byte 0
 
         .segment "BSS"
 ch_drive: .res 1
+ch_frame: .res 1                ; frames (ch_irq)
+ch_last:  .res 1
+ch_click: .res 1                ; the frame of the last click
+ch_mbprev: .res 1
+ch_cinv:  .res 2
 ch_nodrv: .res 1                ; 1: the drive did not answer at the start
 ch_n:     .res 1
 ch_sel:   .res 1
