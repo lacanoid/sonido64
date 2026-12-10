@@ -89,6 +89,7 @@ top:    .res 2                  ; the first line on the screen
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
+        .import __BSS_RUN__, __BSS_SIZE__
 ED_PAGES = >(__CODE_SIZE__ + __RODATA_SIZE__) + 1
 TEXT_END = __CODE_RUN__         ; the text stays below the editor
 
@@ -111,6 +112,19 @@ TEXT_END = __CODE_RUN__         ; the text stays below the editor
         inc q+1
         dex
         bne :-
+        lda #<__BSS_RUN__       ; the variables cleared: RAM is not zero
+        sta p                   ; on every machine (the U64's is not)
+        lda #>__BSS_RUN__
+        sta p+1
+        ldx #>__BSS_SIZE__ + 1
+        lda #0
+        tay
+:       sta (p),y
+        iny
+        bne :-
+        inc p+1
+        dex
+        bne :-
         jmp main
 
         .segment "CODE"
@@ -126,8 +140,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta VIC_BORDER
         lda #COL_INK
         sta VIC_BG0
-        lda #COL_POINTER
-        sta VIC_SPRCOL
+        jsr mouse_init          ; the mouse from where it is now
         lda FA                  ; the drive it came from
         cmp #8
         bcs :+
@@ -181,17 +194,19 @@ getkey: lda TIME+2              ; a frame (the jiffy clock)
 :       cmp TIME+2
         beq :-
         jsr read_ports
-        jsr mouse_poll
+        lda in_p1               ; port 1 (a mouse button) pressed: its
+        beq :+                  ; keys dropped at once and a few frames
+        lda #4                  ; after (the fire line reads as SPACE)
+        sta hold
+        lda #0
+        sta NDX
+:       jsr mouse_poll
         bcc :+
         lda want_click
         beq :+
         jsr t_click
         lda #0
         rts
-:       lda in_p1
-        beq :+
-        lda #4
-        sta hold
 :       lda hold
         beq :+
         dec hold
