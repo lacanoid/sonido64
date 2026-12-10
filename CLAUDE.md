@@ -22,11 +22,14 @@ common/                   shared with Minibench: theme.inc (colours), font, text
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 ```
 
+Interface conventions for every program: `docs/GUI.md`. The planned text editor: `docs/EDITOR.md`.
+
 ## Tools and conventions (proposed; confirm with the user)
 
 - Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds `build/sonido64.prg` and `build/mb64.prg`, `make d64` Sonido64's disk image (with an example table file), `make mbd64` Minibench's boot disk.
 - Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware.
 - The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
+- ROM addresses: from `common/rom.inc` only (documented KERNAL jump table and vectors apart from undocumented BASIC/KERNAL routines, plus the system variables); never a bare ROM address in the code. Add new ones there.
 - Text: the chars14_mac font (`data/fonts`, see `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`; colours in `common/theme.inc`).
 - Disk: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command; after a failed load too, so the drive LED stops flashing.
 - Mouse: 1351 in port 1, proportional mode (SID POT registers); it must not break joystick use in port 1 when no mouse is there.

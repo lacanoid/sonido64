@@ -7,17 +7,6 @@
 ; number of effects n, n rows of 12 bytes, n names of 8 characters.
 ; ===========================================================================
 
-READST  = $FFB7
-SETLFS  = $FFBA
-SETNAM  = $FFBD
-OPEN    = $FFC0
-CLOSE   = $FFC3
-CHKIN   = $FFC6
-CHKOUT  = $FFC9
-CLRCHN  = $FFCC
-CHRIN   = $FFCF
-CHROUT  = $FFD2
-
         .macpack longbranch
 
 P_NAME  = 4                     ; prompt modes after load, save, export
@@ -1150,7 +1139,7 @@ quit:   ldx #0                  ; first let go of the keys (C= + Q), at
         sta $D4                 ; not in quotes
         sta $D8                 ; no inserts
         sta $C7                 ; no reverse
-        jsr $E544               ; clear the screen, cursor home
+        jsr CLRSCR              ; clear the screen, cursor home
         ldx sp_save             ; back to SYS: BASIC carries on
         txs
         cli

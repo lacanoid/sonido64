@@ -10,6 +10,8 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
 - Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
+- The user interface all our programs share: [docs/GUI.md](docs/GUI.md)
+- The text editor we plan (not built yet): [docs/EDITOR.md](docs/EDITOR.md)
 
 ## Download
 
@@ -107,6 +109,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10: `common/rom.inc`: all ROM entry points and system variables in one file, documented (the KERNAL jump table, the vectors) apart from undocumented (BASIC and KERNAL routines at fixed addresses); Sonido64 and Minibench use it (both build byte-for-byte as before). GUI.md: the C= + key commands (Q, O, W, N, S, X, C, V, Z), the top line and the bottom line. EDITOR.md: line numbers hidden only for text files, automatic numbers for BASIC too, never automatic renumbering of BASIC.
+- 2026-12-10: new documents: [docs/GUI.md](docs/GUI.md), the interface conventions of our programs (layout, colours, controls, keys, input devices, disks), and [docs/EDITOR.md](docs/EDITOR.md), the planned text and BASIC editor resident at $C000.
 - 2026-12-10, Minibench V0.07: drive buttons 8 9 10 11 (keys 8, 9, 0, 1; the current one lit) instead of DRIVE and the D key; with MB_QUIT there is no QUIT button any more (the close box and the keys). On an Ultimate, a disk image chosen on its software IEC drive is mounted on drive 8 through the command interface, and drive 8 is shown; PARENT there goes back. Images on other drives are entered with CD as before. Not yet tried on a real Ultimate.
 - 2026-12-10, Minibench V0.06: the machine in the bottom right corner: `C64`, or `64U` / `U2` / `ULT` when an Ultimate's Command Interface is enabled (`$DF1D` reads $C9, then the control target's GET_HWINFO names the product). `mb/uci.inc`: the command interface (send a command, read the answer and status, with time-outs), for later features.
 - 2026-12-09, Minibench V0.05: an icon left of each name (folder, program, disk image or partition, document), the names one column right. New: [docs/RUNNING.md](docs/RUNNING.md), how a shell runs programs and gets the machine back, and what a program must keep. (Programs already run in the directory browsed to: the drive keeps it; checked with a BASIC program reading a file beside it.) `tools/vicetest.py`: a `png FILE` step draws the text screen.

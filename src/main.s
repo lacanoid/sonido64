@@ -13,6 +13,7 @@
 ; ===========================================================================
 
         .include "version.inc"
+        .include "rom.inc"
         .include "theme.inc"
         .include "font.inc"
 
@@ -36,13 +37,7 @@ VIC_IMR = $D01A
 VIC_BORDER = $D020
 VIC_BG0 = $D021
 CIA1_ICR = $DC0D
-CINV    = $0314                 ; KERNAL IRQ vector
-UDTIM   = $FFEA                 ; KERNAL: update the clock
-SCNKEY  = $FF9F                 ; KERNAL: scan the keyboard
 CIA1_PRA = $DC00
-GETIN   = $FFE4
-BLNSW   = $CC                   ; cursor blink off when not 0
-FA      = $BA                   ; the drive the program was loaded from
 IRQ_LINE = 250                  ; below the text, on PAL and NTSC
 
 MAX_FX  = 255                   ; effects 0-254; $FF means "none"

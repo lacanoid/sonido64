@@ -9,32 +9,12 @@
 ; with Sonido64 (common/).
 ; ===========================================================================
 
+        .include "rom.inc"
         .include "theme.inc"
         .include "font.inc"
         .include "version.inc"
         .include "config.inc"
         .macpack longbranch
-
-; KERNAL
-SETMSG  = $FF90
-READST  = $FFB7
-SETLFS  = $FFBA
-SETNAM  = $FFBD
-OPEN    = $FFC0
-CLOSE   = $FFC3
-CHKIN   = $FFC6
-CLRCHN  = $FFCC
-CHRIN   = $FFCF
-CHROUT  = $FFD2
-CLALL   = $FFE7                 ; forget all files (a CLOSE to a missing
-                                ; drive leaves its file in the table)
-LOAD    = $FFD5
-GETIN   = $FFE4
-CLRSCR  = $E544
-FA      = $BA                   ; the device last used
-BLNSW   = $CC
-NDX     = $C6                   ; keys waiting
-CINV    = $0314
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -328,7 +308,7 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
-        jmp $EA31
+        jmp IRQ_KERNAL
 
 ; ---------------------------------------------------------------------------
 ; Running a program

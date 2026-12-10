@@ -14,15 +14,6 @@
 ; C= + Q) are not typed into BASIC or the next program.
 ; ===========================================================================
 
-IERROR  = $0300                 ; BASIC: print an error / READY (X)
-STKEY   = $91                   ; $7F while RUN/STOP is held
-TXTTAB  = $2B
-VARTAB  = $2D
-LINKPRG = $A533                 ; BASIC ROM: link the lines
-RUNC    = $A659                 ; reset for RUN (CLR)
-STXTPT  = $A68E                 ; the text pointer to the start
-NEWSTT  = $A7AE                 ; run the next statement
-
         .segment "LAUNCH"
 
 l_sig:  .byte "MB"              ; there: Minibench has run before
