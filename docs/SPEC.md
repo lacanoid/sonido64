@@ -1,5 +1,8 @@
 # Sonido64: specification
 
+<img src="img/screens/sonido64.png" alt="Sonido64: the effects list, the fields, the voices and the buttons" width="640">
+<img src="img/screens/sonido64_ideas.png" alt="Sonido64: the ideas page" width="640">
+
 Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver (which comes from the game JOUST64), plays them on the real SID through that same driver, and loads and saves the table on disk.
 
 It grew out of a web-based editor made for JOUST64 (`reference/web-editor/`). That editor plays effects through a software model of the SID; Sonido64 plays them on the chip itself, so what you hear is exactly what a game using the driver will play.

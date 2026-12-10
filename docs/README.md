@@ -2,9 +2,6 @@
 
 Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO and CHOOSE. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
-<img src="img/screens/minibench.png" alt="Minibench" width="320"> <img src="img/screens/sonido64.png" alt="Sonido64" width="320">
-<img src="img/screens/txed64.png" alt="txed64" width="320"> <img src="img/screens/info.png" alt="INFO in imon" width="320">
-
 ## Programs
 
 What each program is, its page, and its state; the plans are in the [roadmap](ROADMAP.md).

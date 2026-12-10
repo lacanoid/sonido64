@@ -21,7 +21,7 @@ Small choices made along the way, easy to change:
 | Assign names are 1 to 4 letters, `U` kept for the Ultimate | so the table has fixed-size entries (the Amiga's `FONTS:` would need 5) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | A new LINES file loads at $A000 | the RAM under BASIC, where the core would keep lists | [EDITOR.md](EDITOR.md) |
 | F1 in txed64 switches the mode (TEXT, LINES, BASIC) | F1 was planned for the options; the mode is the first of them | [EDITOR.md](EDITOR.md#keys) |
-| txed64 starts at $8000 (was $8300) | 768 bytes more for the code (LINES mode, the buttons), as much less for the text | [EDITOR.md](EDITOR.md) |
+| txed64 starts at $7F00 (was $8300), its small tables in the tape buffer | 1 KB more for the code (LINES mode, the buttons, faster drawing), as much less for the text; the tape buffer not free while it runs | [EDITOR.md](EDITOR.md) |
 | Without a table given, the core's REU partition, `XDOS`, is the REU's top bank (64 KB) | enough for Minibench and the other shells, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
 
 ## The core (xdos64)

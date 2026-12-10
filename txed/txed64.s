@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $8000 at the start (STARTUP) and runs there, so
+; editor copies itself to $7F00 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -31,6 +31,7 @@ VIC_BORDER = $D020
 VIC_BG0 = $D021
 SROW    = 24                    ; the status line
 MAXL    = 250                   ; a line's length, at most (stored)
+NKW     = 76                    ; BASIC's keywords (tokens $80-$CB)
 PAGE    = 20                    ; lines a page (F3, F5)
 
 KEY_RET   = $0D
@@ -85,7 +86,7 @@ top:    .res 2                  ; the first line on the screen
 @next:  .word 0
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $8000, then main
+; The start: the editor to $7F00, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -141,6 +142,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         lda #COL_INK
         sta VIC_BG0
         jsr mouse_init          ; the mouse from where it is now
+        jsr kw_init
         lda FA                  ; the drive it came from
         cmp #8
         bcs :+
@@ -173,6 +175,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         lda #0
         sta dirty
 
+        jsr full
 loop:   jsr draw                ; the screen
         lda #1                  ; a click ends the wait too
         sta want_click
@@ -190,9 +193,15 @@ loop:   jsr draw                ; the screen
 ; a click is handled (t_click) and A = 0 is returned. While a mouse button
 ; (or anything in port 1) is pressed, and a few frames after, keys are
 ; dropped: the KERNAL's scan reads those lines as keys.
-getkey: lda TIME+2              ; a frame (the jiffy clock)
-:       cmp TIME+2
-        beq :-
+getkey: jsr gk_once
+        bne :+
+        lda TIME+2              ; none: the next frame (the jiffy clock)
+@w:     cmp TIME+2
+        beq @w
+        bne getkey
+:       rts
+; gk_once: the ports, the mouse, then a key if there is one (A, Z clear)
+gk_once:
         jsr read_ports
         lda in_p1               ; port 1 (a mouse button) pressed: its
         beq :+                  ; keys dropped at once and a few frames
@@ -205,6 +214,8 @@ getkey: lda TIME+2              ; a frame (the jiffy clock)
         lda want_click
         beq :+
         jsr t_click
+        pla                     ; (out of getkey too: A = 0)
+        pla
         lda #0
         rts
 :       lda hold
@@ -212,9 +223,9 @@ getkey: lda TIME+2              ; a frame (the jiffy clock)
         dec hold
         lda #0
         sta NDX
-        beq getkey
+        rts                     ; (Z set: none)
 :       jsr GETIN
-        beq getkey
+        beq @r
         pha
         lda SHFLAG
         and #2
@@ -223,7 +234,7 @@ getkey: lda TIME+2              ; a frame (the jiffy clock)
         lda #0
         sta tcbm
         pla
-        rts
+@r:     rts
 
 ; dispatch: the key in A
 dispatch:
@@ -298,7 +309,6 @@ k_right:
         bcs :+
         lda #0
         sta cpos
-        jsr full
 :       rts
 
 k_left: lda cpos
@@ -309,7 +319,6 @@ k_left: lda cpos
         bcs :+
         lda llen
         sta cpos
-        jsr full
 :       rts
 
 ; k_down: a row down: in a long line its next row, else the next line
@@ -332,8 +341,7 @@ k_down: lda cpos
 @next:  jsr go_next
         bcs @r
         lda col
-        jsr clamp
-        jsr full
+        jmp clamp
 @r:     rts
 
 k_up:   lda cpos
@@ -360,11 +368,9 @@ k_up:   lda cpos
 :       clc
         adc col
         bcs :+
-        jsr clamp
-        jmp full
+        jmp clamp
 :       lda llen
         sta cpos
-        jmp full
 @r:     rts
 
 ; clamp: cpos = A, at most llen
@@ -939,6 +945,7 @@ commit: lda ldirty
         sta ldirty
         lda #1
         sta dirty
+        sta rflag               ; (its text may read differently now)
         clc
         rts
 
@@ -1347,7 +1354,8 @@ dput:   cpx #255
         inx
 :       rts
 
-; keyword: the keyword of token ch into dbuf at X
+; keyword: the keyword of token ch into dbuf at X (where it starts in
+; RESLST: kw_off, made by kw_init)
 keyword:
         sty ysave
         lda ch
@@ -1359,35 +1367,37 @@ keyword:
         bne :+
         lda #1
         sta data
-:       lda #<RESLST
-        sta r
-        lda #>RESLST
-        sta r+1
-        lda ch
+:       lda ch
         and #$7F
-        sta cnt
-        ldy #0
-@skip:  lda cnt                 ; past cnt keywords
-        beq @copy
-:       lda (r),y
-        inc r
-        bne :+
-        inc r+1
-:       asl a
-        bcc :--
-        dec cnt
-        jmp @skip
-@copy:  lda (r),y
+        tay
+        lda kw_off,y
+        tay
+@copy:  lda RESLST,y
         pha
         and #$7F
         jsr dput
-        inc r
-        bne :+
-        inc r+1
-:       pla
+        iny
+        pla
         bpl @copy
         ldy ysave
         rts
+
+; kw_init: kw_off, where each keyword starts in RESLST (all 76 start in
+; its first 256 bytes), so a token is spelled out without counting
+kw_init:
+        ldx #0
+        ldy #0
+@k:     tya
+        sta kw_off,x
+        inx
+        cpx #NKW
+        bcs @r
+:       lda RESLST,y
+        iny
+        asl a
+        bcc :-
+        bcs @k
+@r:     rts
 
 ; crunch: lbuf into tbuf (tlen) and nnum: for BASIC the number first (none:
 ; the line's own), one space after it skipped, then the text tokenized as
@@ -1789,20 +1799,17 @@ t_click:
 @set:   sta cpos
 @r:     rts
 
-draw:   lda cur+1               ; the cursor above the top: it is the top
-        cmp top+1
-        bcc @top
-        bne @c
-        lda cur
-        cmp top
-        bcs @c
-@top:   lda cur
-        sta top
-        lda cur+1
-        sta top+1
-        jsr full
-@c:     lda rflag
+; draw: what changed since the last draw: the cursor's line (typing,
+; moving in it), the cursor moved to the line after or before (the old
+; cursor put back, the screen scrolled when needed), else all of it
+draw:   lda rflag
         bne @all
+        lda idx
+        cmp didx
+        bne @mv
+        lda idx+1
+        cmp didx+1
+        bne @mv
         lda llen                ; the line's rows changed: all of it
         jsr div40
         clc
@@ -1814,7 +1821,23 @@ draw:   lda cur+1               ; the cursor above the top: it is the top
         sta row
         jsr draw_cur
         jmp @chk
-@all:   jsr draw_all
+@mv:    jsr moved
+        bcc @chk
+@all:   lda cur+1               ; the cursor above the top: it is the top
+        cmp top+1
+        bcc @top
+        bne @a
+        lda cur
+        cmp top
+        bcs @a
+@top:   lda cur
+        sta top
+        lda cur+1
+        sta top+1
+@a:     jsr draw_all
+        lda #$FF                ; the title and the buttons too
+        sta tdirty
+        jsr draw_buttons
 @chk:   lda crow                ; the cursor not on the screen: one line
         bmi @down               ; further down
         lda cpos
@@ -1848,9 +1871,191 @@ draw:   lda cur+1               ; the cursor above the top: it is the top
         lda (scr),y
         eor #$80
         sta (scr),y
+        lda scr                 ; what the next draw starts from
+        sta cscr
+        lda scr+1
+        sta cscr+1
+        lda idx
+        sta didx
+        lda idx+1
+        sta didx+1
+        lda crow
+        sta dcrow
+        lda lrows
+        sta dlrows
+        lda dirty               ; the title when * comes or goes
+        cmp tdirty
+        beq :+
+        sta tdirty
         jsr draw_title
-        jsr draw_buttons
-        jmp draw_status
+:       jmp draw_status
+
+; moved: the cursor went to the next or the previous line (idx one more
+; or less than didx), nothing else changed: the old cursor put back, the
+; new line drawn where it is, the screen scrolled to show it. Carry set
+; when it is not that simple (then all is drawn)
+moved:  lda cscr                  ; the old cursor: reversed as the rest
+        sta scr
+        lda cscr+1
+        sta scr+1
+        ldy #0
+        lda (scr),y
+        eor #$80
+        sta (scr),y
+        lda llen                ; nr: the new line's rows
+        jsr div40
+        clc
+        adc #1
+        sta nr
+        cmp #NROWS+1
+        bcc :+
+        rts                     ; (carry set)
+:       lda didx                ; idx - didx
+        clc
+        adc #1
+        tax
+        lda didx+1
+        adc #0
+        cpx idx
+        bne @prev
+        cmp idx+1
+        bne @prev
+        lda dcrow               ; the next line: below the old one
+        clc
+        adc dlrows
+        sta row
+        lda #0
+        sta nscr
+@fit:   lda row                 ; scrolled up a line at a time until it fits
+        clc
+        adc nr
+        cmp #TROW+NROWS+1
+        bcc @nx
+        lda top
+        sta p
+        lda top+1
+        sta p+1
+        jsr detok
+        lda dlen
+        jsr div40
+        clc
+        adc #1
+        pha
+        jsr scroll_up
+        pla
+        sta tmp
+        lda row
+        sec
+        sbc tmp
+        sta row
+        ldy #0
+        lda (top),y
+        tax
+        iny
+        lda (top),y
+        stx top
+        sta top+1
+        inc nscr
+        jmp @fit
+@nx:    lda nscr                ; not scrolled: the line alone
+        bne :+
+        jsr draw_cur
+        clc
+        rts
+:       lda cur                 ; scrolled: it and what follows, to the bottom
+        sta s
+        lda cur+1
+        sta s+1
+        jsr draw_from
+        clc
+        rts
+@prev:  lda didx                ; idx = didx - 1?
+        sec
+        sbc #1
+        tax
+        lda didx+1
+        sbc #0
+        cpx idx
+        bne @no
+        cmp idx+1
+        bne @no
+        lda dcrow
+        sec
+        sbc nr
+        bcc @up
+        cmp #TROW
+        bcc @up
+        sta row                 ; above the old one, on the screen
+        jsr draw_cur
+        clc
+        rts
+@up:    lda dcrow               ; the old line the top: all down nr rows
+        cmp #TROW
+        bne @no
+        lda cur
+        sta top
+        lda cur+1
+        sta top+1
+        lda nr
+        jsr scroll_down
+        lda #TROW
+        sta row
+        jsr draw_cur
+        clc
+        rts
+@no:    sec
+        rts
+
+; scroll_up: the text rows up A rows (the rows left at the bottom: as they
+; were)
+scroll_up:
+        sta tmp
+        ldx #TROW
+@r:     txa
+        clc
+        adc tmp
+        cmp #TROW+NROWS
+        bcs @d
+        tay
+        jsr copy_row
+        inx
+        bne @r
+@d:     rts
+
+; scroll_down: the text rows down A rows
+scroll_down:
+        sta tmp
+        ldx #TROW+NROWS-1
+@r:     txa
+        sec
+        sbc tmp
+        bcc @d
+        cmp #TROW
+        bcc @d
+        tay
+        jsr copy_row
+        dex
+        bne @r
+@d:     rts
+
+; copy_row: screen row Y to row X (X, Y kept)
+copy_row:
+        lda row_lo,y
+        sta scr
+        lda row_hi,y
+        sta scr+1
+        lda row_lo,x
+        sta w
+        lda row_hi,x
+        sta w+1
+        sty ysave
+        ldy #39
+:       lda (scr),y
+        sta (w),y
+        dey
+        bpl :-
+        ldy ysave
+        rts
 
 ; draw_all: every text row from top
 draw_all:
@@ -1864,6 +2069,8 @@ draw_all:
         sta s
         lda top+1
         sta s+1
+; draw_from: the lines from s, from row on
+draw_from:
 @l:     lda row
         cmp #TROW+NROWS
         bcs @r
@@ -2095,10 +2302,14 @@ draw_title:
 :       lda #COL_BTN
         sta rcol
         jsr pad_rev
-        lda #$20                ; the close box: a dark square, a space
-        sta SCREEN
+        lda #'*'+$80            ; the close box: an asterisk, then a space
+        sta SCREEN              ; (reversed, as the rest of the title)
         lda #$A0
         sta SCREEN+1
+        lda #COL_KEY            ; its own colour, a white gap after it
+        sta COLRAM
+        lda #COL_PAPER
+        sta COLRAM+1
         rts
 
 ; draw_status: row 24, reversed: the message, or the line, the column,
@@ -3204,10 +3415,21 @@ flen:    .res 1
 ftype:   .res 1
 nlen:    .res 1
 dig:     .res 6
-fname:   .res NAME_MAX
 nbuf:    .res NAME_MAX+8
-sbuf:    .res 40
 lbuf:    .res 256
 dbuf:    .res 256
 tbuf:    .res 256
 jbuf:    .res 256
+
+; In the tape buffer (TBUFFR, $033C-$03FB: free when there is no tape)
+        .segment "TAPE"
+kw_off:  .res NKW               ; where each keyword starts in RESLST
+cscr:    .res 2                 ; the cursor's cell, as last drawn
+didx:    .res 2                 ; idx, crow, lrows as last drawn
+dcrow:   .res 1
+dlrows:  .res 1
+nr:      .res 1                 ; (moved: the new line's rows)
+nscr:    .res 1                 ; (moved: scrolled)
+tdirty:  .res 1                 ; dirty as the title shows it
+fname:   .res NAME_MAX
+sbuf:    .res 40

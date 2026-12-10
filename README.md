@@ -4,9 +4,6 @@
 
 A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
 
-<img src="docs/img/screens/sonido64.png" alt="Sonido64: the effects list, the fields, the voices and the buttons" width="640">
-<img src="docs/img/screens/sonido64_ideas.png" alt="Sonido64: the ideas page" width="640">
-
 Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. imon is a very small command-line shell for trying out running programs with arguments.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
@@ -119,6 +116,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, **txed64 0.08: fast cursor and scrolling**. Every move to another line redrew all 22 rows, spelling out each BASIC keyword by counting through the ROM's list (about 12 frames a move: 4 lines a second). Now only what changed is drawn: the old cursor put back and the new line drawn, the screen scrolled up or down by copying rows; keywords found through a table of where each starts; the title and buttons only when they change; a waiting key taken without waiting for the next frame. About a frame a key, as fast as the key repeat. The close box is a light-blue `*`. The editor starts at $7F00 (256 bytes less text), a few tables in the tape buffer ($033C). Docs: GLYPHS.md starts with the characters the three fonts share (PETSCII graphics, PETSCII text, chars14_mac), and has an eighth set, **Latin-1** (the Amiga's), and `*` as the plain-text close box; the screenshots are on their programs' pages (Sonido64's in SPEC.md).
+- 2026-12-10, docs: GLYPHS.md, **what is available everywhere**: a short table of the symbols nearly every set has, and what to use for each in PETSCII and in gui64 (the GUI's own font, chars14_mac today), with gui64's gaps.
 - 2026-12-10, **txed64 0.07: the mouse on real machines**. The editor did not clear its variables or start the mouse (Sonido64 and Minibench do): in VICE the RAM starts zeroed, on the U64 it does not, so the pointer never came on and clicks went to wherever the stale position was. Now the variables are cleared at the start and the mouse starts from where it is. A mouse button (port 1's fire line, which the KERNAL's scan reads as SPACE) now drops the keys at once, before the click is handled, so a click no longer types a space.
 - 2026-12-10, docs: [GLYPHS.md](docs/GLYPHS.md) compares two more character sets, the **IBM PC's (CP437)** and the **Atari ST's**: a column each in every table of interface symbols (arrows, controls, scroll bars, frames, fills, objects; a new row for a note ♪), what each lacks, and a new table of the sets' layouts by code (PETSCII, CP437, Atari ST). The codes are checked against Wikipedia's tables; no pictures for these two (their fonts are not in the repository).
 - 2026-12-10, **txed64 0.06**: Minibench's (mb64m's) colours: the ROM font reversed, black ink on white paper, a light grey title, a grey border, yellow messages; a button row (NEW, OPEN, SAVE, F1 MODE, PAGE UP, DOWN, QUIT, keys in light blue) worked by the mouse; 22 text rows. The editor starts at $8000. Docs: screenshots (Sonido64, its ideas page, Minibench, txed64, imon, INFO) on the front pages and in MINIBENCH, EDITOR and SHELL; RESOURCES.md: resources found by their line number, two bytes, the high byte a group.

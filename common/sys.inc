@@ -71,6 +71,7 @@ NMINV   = $0318                 ; NMI
 IOPEN   = $031A                 ; the KERNAL's I/O routines, $031A-$0333
 ILOAD   = $0330
 ISAVE   = $0332
+TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tape)
 
 
 ; ---------------------------------------------------------------------------
