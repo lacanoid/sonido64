@@ -160,6 +160,7 @@ The Ultimate library is most of xdos64, and much of it is there for older firmwa
 | --- | --- | --- |
 | `XDOS64` | every Ultimate, old firmware too (now) | detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir: 720 bytes (2026-12-10) |
 | `XDOS64N` | new firmware (3.15 and later, the C64 Ultimate) | the same without opendir, nameat, cd, up (113 bytes): fatmnt (GET_FATNAME, 170 bytes) is what mounts an image chosen on the software IEC drive, which Minibench browses as an sd2iec. Minibench built with `MB_DRIVE_U = 0` goes with it: no drive U (`ufs.inc`, 908 bytes, with `u_mfind`, 141, the old firmware's mount). About 1.1 KB less in all |
+| `xdosemb.bin` (built, carried by amon 0.03) | amon: the REU from amon's first start | none, and no sound driver: the nucleus, the stub and the REU's code only (`XDOS_EMBED = 1`, `xdos/xdosemb.cfg`: a binary run at $4000 that returns; 2592 bytes: no partition parser, as amon gives no `REU:`; without an REU it puts nothing). Their calls answer carry set, as for a function a build leaves out |
 
 Both put the same API table at $E000, with the functions a build leaves out answering carry set (not there), so programs work with either and find out at the first call. A build option (`XDOS_NEWFW = 1`) in the same source, as Minibench's builds. Minibench would do the same (its U button only where the old way is needed), and the choice can be made by the capability bits (`CAP_ULT`: the IEC drive's own `CD`, GET_FATNAME), so one disk can carry both and a small loader pick.
 

@@ -859,10 +859,10 @@ ch_parse:
 
 ; ch_draw: the title, the header, the list, the keys
 ch_draw:
-        ldx #0                  ; row 0: the title, reversed
+        ldx #0                  ; row 0: the title bar, reversed
         lda #<ch_t_title
         ldy #>ch_t_title
-        jsr ch_text_rev
+        jsr ch_title_rev
         lda ch_drive            ; the drive's number in it
         cmp #10
         bcc :+
@@ -1008,11 +1008,16 @@ ch_clear:
 
 ; ch_text_rev: X = row, A/Y = text ($00 at the end): the row reversed,
 ; the text from column 1
+ch_title_rev:                   ; (the title bar: COL_TITLE_ROM)
+        sta ch_t
+        sty ch_t+1
+        lda #COL_TITLE_ROM
+        bne ch_trc
 ch_text_rev:
         sta ch_t
         sty ch_t+1
         lda #COL_BTN
-        sta ch_col
+ch_trc: sta ch_col
         jsr ch_row
         ldy #39
         lda #$A0                ; a reversed space

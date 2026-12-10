@@ -135,30 +135,77 @@ u_upper:
         and #$DF
 :       rts
 
-; u_header: the header: the folder's path, its end when long
+; u_header: the navigation bar's names from the folder's path: the
+; folder (nu_title; "/" at the top) and the one above (nu_back, "/" for
+; the top; none at the top)
 u_header:
+        lda #'/'
+        sta nu_title
+        lda #0
+        sta nu_title+1
+        sta nu_back
         lda #<u_c_path
         ldx #>u_c_path
         ldy #2
         ucall "cmd"
         bcs @r
-        ldx #0                  ; the last DNAME_LEN characters
-        lda uci_n
-        sec
-        sbc #DNAME_LEN
-        bcs :+
-        lda #0
-:       tay
-:       cpy uci_n
-        bcs @r
+        ldy uci_n
+@t:     dey                     ; the folder's last character
+        bmi @r
         lda uci_buf,y
-        jsr u_upper
-        sta dname,x
-        iny
-        inx
-        cpx #DNAME_LEN
-        bcc :-
+        cmp #'/'
+        beq @t
+        sty nav_len
+:       dey                     ; the "/" before it
+        bmi :+
+        lda uci_buf,y
+        cmp #'/'
+        bne :-
+:       sty nav_t
+        lda #<nu_title
+        ldx #>nu_title
+        jsr u_cpy
+        lda nav_t
+        bmi @r                  ; (no "/" before it)
+        beq @top
+        tay
+        dey
+        sty nav_len
+:       dey
+        bmi :+
+        lda uci_buf,y
+        cmp #'/'
+        bne :-
+:       sty nav_t
+        lda #<nu_back
+        ldx #>nu_back
+        jmp u_cpy
+@top:   lda #'/'
+        sta nu_back
+        lda #0
+        sta nu_back+1
 @r:     rts
+
+; u_cpy: uci_buf after nav_t up to nav_len, up to NAMEW characters, in
+; capitals, to A/X with a 0
+u_cpy:  sta ptr3
+        stx ptr3+1
+        ldx nav_t
+        ldy #0
+@l:     inx
+        cpx nav_len
+        beq :+
+        bcs @z
+:       cpy #NAMEW
+        bcs @z
+        lda uci_buf,x
+        jsr u_upper
+        sta (ptr3),y
+        iny
+        bne @l
+@z:     lda #0
+        sta (ptr3),y
+        rts
 
 ; u_isimg: X = file: carry set when its extension is a disk image's
 ; (D64 D71 D81 DNP, G64 G71)

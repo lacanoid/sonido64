@@ -35,9 +35,13 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark, dark its own (as a
+THEME_DEFAULT = 2               ;  phone's clock): theme.inc
+COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
         .include "theme.inc"
 
-.define CLOCK_VERSION "0.07"
+.define CLOCK_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -77,8 +81,13 @@ SPR_DATA   = $3000              ; the three sprites (VIC bank 0, not $1000)
 SPR_SEC  = 0                    ; the sprites: the second's ring in front,
 SPR_MIN  = 1                    ;  then the minute's, the hour's
 SPR_HOUR = 2
-COL_HOURS = 11                  ; dark grey, as the minute's
-COL_MINS  = 11                  ; dark grey
+.if THEME_IS_DARK
+COL_HOURS = 15                  ; light grey on black, as the minute's
+COL_MINS  = 15
+.else
+COL_HOURS = 11                  ; dark grey on white, as the minute's
+COL_MINS  = 11
+.endif
 COL_SECS  = 10                  ; light red: bright
 INNER    = 60                   ; the inner track's places (clockface.inc)
 CTR_ROW  = 12                   ; the analog face: HH:MM:SS in its middle
@@ -106,12 +115,7 @@ cp:     .res 2
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIDGK #T"
 
         .segment "CODE"
 
@@ -693,7 +697,7 @@ draw_all:
         jmp @face
 :       ldx #0                  ; the title bar
         jsr row_at
-        lda #COL_PAPER
+        lda #COL_TITLE_ROM
         jsr fill_col
         ldy #39
         lda #'='+$80

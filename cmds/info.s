@@ -22,6 +22,7 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
         .include "caps.inc"
 
 .define INFO_VERSION "0.08"
@@ -37,12 +38,7 @@ det_p    = tp                   ; (detect.inc)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIOAXTK #T"
 
         .segment "CODE"
 

@@ -199,7 +199,24 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 Letters are capitals, so a list reads the same in either character set; within one kind each letter is used once (`+R` relocatable and `!R` a REU are different kinds, told by the sign). A new bit takes a free letter; one kind can grow past eight letters into a second byte without changing the text.
 
 
-Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
+Where a program's bits are written: in its file, right after the BASIC `SYS` line (after BASIC's end, `$00 $00`), **`PI` and the letters as text**, as a program file's lines write them (`+PNCEIDGK #T`), and a 0; the code starts after them, and the `SYS` names that place. A shell reads them with the file's first block before running it (as it already finds the start address), with the same parser as for a `.APP` file; a dump shows them as they are (`...SYS2076...PI+PNCEIDGK #T.`). Text and not packed bits: a few bytes more, read the same way everywhere. `common/proginfo.inc` writes the line and the letters (`prog_info "+PNCEIDGK #T"` in the EXEHDR segment) and sets `PI_START`.
+
+**Our programs' letters** (2026-12-10), in their files:
+
+| Program | `+` capabilities | `!` needs | `#` writes |
+| --- | --- | --- | --- |
+| Sonido64 | `PNCEIDAJGK`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone | | `TB`: its data runs into the RAM under BASIC ($A000) |
+| Minibench (all builds) | `PNCEIDXJGKS`: knows the core, joystick alone too (up, down, fire) | | `TKLR`: KEEP and LAUNCH (a shell), the REU (itself kept there, through the core) |
+| txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its tables at $C000 |
+| imon | `PNCEIODATKL`: text only (CHROUT and GETIN), its output redirectable | | `TKL` |
+| amon | `PNCEIODAXTKL` | | `TKLCNHR`: with an REU, the REU part of xdos64 it carries (CORE, NUCLEUS, UNDERKERNAL, the REU) |
+| CHOOSE | `PNCEIDAFK` | | `T` |
+| INFO | `PNCEIOAXTK`: not D, `/D` resets the drives | | `T` |
+| CLOCK | `PNCEIDGK`: sprites (the analog face) | | `T` |
+| BOXES | `PNCEIDGK`: the mouse's pointer | | `T` |
+| XDOS64 | `PNCEIODAXT`: `REU:` as an argument | | `TCNHR` |
+
+None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 
 - `PR_MEM`: every bit set: it may write anywhere, so the core is warned about first.
 - `PR_MACH`, `PR_INPUT`: nothing required: most programs need no REU and no mouse.

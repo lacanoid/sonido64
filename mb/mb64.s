@@ -10,6 +10,8 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
         .include "version.inc"
         .include "config.inc"
@@ -77,17 +79,12 @@ ptr3:   .res 2
         .word $0801
 
         .segment "EXEHDR"
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIDXJGKS #TKLR"
 
         .segment "CODE"
 
 start:
-        .assert start = 2061, error, "SYS address in the BASIC stub is wrong"
+        .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
         jsr clear_bss
@@ -335,15 +332,20 @@ irq:    lda #1
         sta XFN
 @k:     jmp KEY
 
+; xd_here: Z set when xdos64 is loaded (its signature)
+xd_here:
+        lda XSIG
+        cmp #'X'
+        bne :+
+        lda XSIG+1
+        cmp #'U'
+:       rts
+
 ; snd_init: snd = 1 if xdos64 is there with its sound driver (API 2)
 snd_init:
         lda #0
         sta snd
-        lda XSIG
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
+        jsr xd_here
         bne @r
         ldx #0                  ; the built-in UI table
         xcall "sfx_init"
@@ -366,11 +368,7 @@ snd_play:
 ; under its SHELL_FILE, if xdos64 has an REU: the launcher then brings it
 ; back from there instead of loading it (xdos64 0.04, API 3)
 rx_keep:
-        lda XSIG
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
+        jsr xd_here
         bne @r
         ldx #.strlen(SHELL_FILE)
         stx rx_nlen
@@ -796,6 +794,7 @@ mounted:
         lda #0                  ; another disk: from its top
         sta d_sel,x
         sta d_top,x
+        sta nav_d,x
 :       jmp set_drive
 
 ; no_udrv: the Ultimate's drives are off
@@ -823,6 +822,9 @@ k_cd:   lda #'C'
         dey
         bpl :-
 @send:  lda cs_len
+        sta nav_len             ; (the navigation bar: the name, kept)
+        ldx #1
+        stx nav_dir
         clc
         adc #3
         bne cd_send
@@ -854,18 +856,121 @@ k_parent:
         sta cmdbuf+1
         lda #$5F                ; the left arrow (CMD: "CD_")
         sta cmdbuf+2
+        lda #$FF                ; (the navigation bar: a level up)
+        sta nav_dir
         lda #3
 cd_send:
         ldx #<cmdbuf
         ldy #>cmdbuf
         jsr cmd_status          ; the drive's answer, when not 00
+        ldy nav_dir
         lda #0
-        sta sel
+        sta nav_dir
         sta top
-        lda d_ok
+        ldx d_ok
         bne :+
+        sta sel
         rts                     ; (an error: the list stays)
-:       jmp read_dir
+:       ldx drive               ; the levels gone down: a name and the
+        tya                     ;  line chosen there, kept per drive
+        beq @z
+        bmi @out
+        lda nav_d,x             ; in: the name, and the line it was on
+        bne :+
+        jsr nav_root
+        lda #0
+:       inc nav_d,x
+        cmp #NLEV
+        bcs @z
+        jsr nav_at
+        lda sel
+        sta nav_s,y
+        ldy #0
+:       cpy nav_len
+        bcs @end
+        cpy #NAMEW
+        bcs @z
+        lda cmdbuf+3,y
+        sta (ptr3),y
+        iny
+        bne :-
+@end:   lda #0
+        sta (ptr3),y
+@z:     lda #0
+        sta sel
+        jmp read_dir
+@out:   lda nav_d,x             ; out: that line again
+        beq @z
+        dec nav_d,x
+        sec
+        sbc #1
+        cmp #NLEV
+        bcs @z
+        jsr nav_at
+        lda nav_s,y
+        sta sel
+        jmp read_dir
+
+; nav_root: the disk's name, as the top's, for the back button below it
+; (VICE's host-folder drive names each folder: the name seen there); X =
+; the drive, kept
+nav_root:
+        stx nav_y
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        tay
+        ldx #0
+:       lda dname,x
+        sta nav_r,y
+        iny
+        inx
+        cpx #NAMEW
+        bcc :-
+        ldx nav_y
+        rts
+
+; nav_at: A = a level, X = the drive: Y = its place in nav_s, ptr3 = its
+; name in nav_n; keeps X
+nav_at: sta nav_t
+        txa
+        asl a
+        asl a
+        asl a
+        ora nav_t
+        tay
+        sta ptr3
+        lda #0
+        sta ptr3+1
+        asl ptr3
+        rol ptr3+1
+        asl ptr3
+        rol ptr3+1
+        asl ptr3
+        rol ptr3+1
+        asl ptr3
+        rol ptr3+1
+        lda ptr3
+        clc
+        adc #<nav_n
+        sta ptr3
+        lda ptr3+1
+        adc #>nav_n
+        sta ptr3+1
+        rts
+        .assert NLEV = 8 && NAMEW = 16, error, "nav_at: 8 levels, 16 characters"
+
+; nav_name: A = a level, X = the drive: ptr3 = its name ("..." past NLEV)
+nav_name:
+        cmp #NLEV
+        bcc nav_at
+        lda #<txt_dots
+        sta ptr3
+        lda #>txt_dots
+        sta ptr3+1
+        rts
 
 ; ---------------------------------------------------------------------------
 ; The directory
@@ -1199,6 +1304,14 @@ draw_all:
 :       sta SCREEN,x
         dex
         bpl :-
+        .if MB_ROMFONT          ; (the ROM font: the title bar coloured,
+        lda #COL_TITLE_ROM      ;  docs/GUI.md)
+        inx                     ; (0, after the stripes' loop)
+:       sta COLRAM,x
+        inx
+        cpx #40
+        bne :-
+        .endif
         .if MB_QUIT
         lda #CH_CLOSE           ; (config.inc)
         sta SCREEN
@@ -1213,45 +1326,187 @@ draw_all:
         jsr draw_buttons
         jmp draw_status
 
-; draw_header: row 1: the drive, the disk's name and ID
+; draw_header: row 1, the navigation bar (docs/GUI.md): the back button
+; (the left arrow and the level above), the level shown, the drive and
+; the disk's ID at the right
+HDR = SCREEN+40                 ; (row 1 within a page: columns from scr)
+        .assert >HDR = >(HDR+39), error, "row 1 across a page"
 draw_header:
-        lda #COL_BTN
-        sta pcolor
         ldx #1
         lda #0
         jsr set_pos
-        lda #<txt_drive
-        ldx #>txt_drive
-        jsr print_txt
-        lda drive
+        lda #COL_PAPER
+        sta pcolor
+        jsr put_space
+        jsr nav_where
+        lda nb_k
+        beq @t                  ; (none: the top)
+        lda #COL_KEY
+        sta pcolor
+        lda #CH_LEFT
+        jsr put_char
+        lda #COL_BTN
+        sta pcolor
+        lda nb_k
+        cmp #2
+        beq @sp                 ; 2: the arrow alone (where we started)
+        bcc @nm
+        .if MB_DRIVE_U
+        lda mount_from          ; 3: the drive an image came from
+        cmp #UDRV
+        bne :+
+        lda #'U'
+        bne @c1
+:
+        .endif
+        lda mount_from
+        cmp #10
+        bcc @c0
+        lda #'1'
+        jsr ascii_to_font
+        jsr put_char
+        lda mount_from
+        sbc #10
+@c0:    ora #'0'
+@c1:    jsr ascii_to_font
+        jsr put_char
+        jmp @sp
+@nm:    ldx #BACK_LEN
+        jsr put_nm
+@sp:    jsr put_space
+        lda #COL_PAPER
+        sta pcolor
+@t:     lda scr                 ; (the button's end, for a click)
+        sec
+        sbc #<HDR
+        sta nb_end
+        jsr put_space
+        lda nt_lo
+        sta ptr3
+        lda nt_hi
+        sta ptr3+1
+        ldx #NAMEW
+        jsr put_nm
+        lda #<(HDR+32)          ; the drive and the ID from column 32
+        sec
+        sbc scr
+        beq :+
+        jsr put_spaces
+:       lda drive
         .if MB_DRIVE_U
         cmp #UDRV
         bne :+
-        jsr put_space           ; U
+        lda #7
+        jsr put_spaces
         lda #'U'
         jsr ascii_to_font
-        jsr put_char
-        jmp :++
+        jmp put_char
 :
         .endif
         jsr print_dec2
-        .if MB_DRIVE_U
-:
-        .endif
-        jsr put_space
-        jsr put_space
-        ldx #0
+        ldx #DISK_LEN           ; a space, the ID
 :       lda dname,x
         jsr ascii_to_font
+        stx nav_y
         jsr put_char
+        ldx nav_y
         inx
         cpx #DNAME_LEN
         bcc :-
-        lda #40-11-DNAME_LEN
-        jsr put_spaces
-        lda #COL_PAPER
-        sta pcolor
         rts
+
+; nav_where: what the navigation bar shows: nb_k the back button (0 none,
+; 1 the name at ptr3, 2 the arrow alone, 3 mount_from's drive), nt_lo/hi
+; the level shown
+nav_where:
+        lda #1
+        sta nb_k
+        .if MB_DRIVE_U
+        lda drive               ; U: from the folder's path (u_header)
+        cmp #UDRV
+        bne @c
+        lda #<nu_title
+        sta nt_lo
+        lda #>nu_title
+        sta nt_hi
+        lda #<nu_back
+        sta ptr3
+        lda #>nu_back
+        sta ptr3+1
+        lda nu_back
+        bne :+
+        sta nb_k
+:       rts
+@c:
+        .endif
+        ldx drive
+        lda nav_d,x
+        bne @in
+        lda #<dname             ; the top: the disk's name
+        sta nt_lo
+        lda #>dname
+        sta nt_hi
+        lda #2                  ; above it: not known, or the drive an
+        ldy mount_from          ;  image came from
+        beq :+
+        cpx ult_drv
+        bne :+
+        lda #3
+:       sta nb_k
+        rts
+@in:    sec                     ; down: the last name, the one before
+        sbc #1                  ;  it (or the disk's) on the button
+        jsr nav_name
+        lda ptr3
+        sta nt_lo
+        lda ptr3+1
+        sta nt_hi
+        lda nav_d,x
+        sec
+        sbc #2
+        bcc :+
+        jmp nav_name
+:       txa                     ; (one down: the top's name)
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<nav_r
+        sta ptr3
+        lda #>nav_r
+        adc #0
+        sta ptr3+1
+        rts
+
+; put_nm: the name at ptr3, up to X characters or a 0, without the spaces
+; at its end
+put_nm: stx nav_t
+        ldy #0
+:       cpy nav_t
+        bcs :+
+        lda (ptr3),y
+        beq :+
+        iny
+        bne :-
+:       dey
+        bmi :+
+        lda (ptr3),y
+        cmp #' '
+        beq :-
+:       iny
+        sty nav_l
+        ldy #0
+:       cpy nav_l
+        bcs @r
+        lda (ptr3),y
+        jsr ascii_to_font
+        sty nav_y
+        jsr put_char
+        ldy nav_y
+        iny
+        bne :-
+@r:     rts
 
 ; print_dec2: A (8-11) as two characters
 print_dec2:
@@ -1497,7 +1752,15 @@ draw_status:
         lda #<txt_files
         ldx #>txt_files
         jsr print_txt
-        ldx #24                 ; the machine, in the corner
+        jsr xd_here             ; xdos64 loaded: XDOS, before the machine
+        bne :+
+        ldx #24
+        lda #32
+        jsr set_pos
+        lda #<txt_xdos
+        ldx #>txt_xdos
+        jsr print_txt
+:       ldx #24                 ; the machine, in the corner
         lda #37
         jsr set_pos
         lda mk
@@ -1770,12 +2033,20 @@ mouse_click:
         .else
         rts
         .endif
-@nt:    cmp #BTN_ROW
+@nt:    cmp #1                  ; the navigation bar's back button
+        bne @nh
+        lda mc_col
+        beq @r1
+        cmp nb_end
+        bcs @r1
+        jmp k_parent
+@r1:    rts
+@nh:    cmp #BTN_ROW
         bne @nb
         ldx #0                  ; a button
-:       lda btn_col,x
-        cmp #$FF
+:       cpx #NBTN
         beq @r
+        lda btn_col,x
         lda mc_col
         cmp btn_col,x
         bcc :+
@@ -1849,11 +2120,7 @@ ult_find:
         sta mk
         sta ulib
         .if ULT_XDOS
-        lda XSIG
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
+        jsr xd_here
         bne @r
         .endif
         inc ulib
@@ -1890,27 +2157,51 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_quit-1, k_quit-1
         .endif
 
-; buttons (row 23): the column (each up to the next one's), the key's
-; character in the text; the drives side by side. (With MB_QUIT there is
-; no QUIT button: the close box and Q, C= + Q.)
+; buttons (row 23): the column (each up to the next one's, and the last
+; one's end), the key's character in the text; the drives side by side.
+; Back up is the navigation bar's back button (row 1); QUIT with MB_QUIT
+; (also the close box, Q, C= + Q).
 ; (No LIST button: the current drive's button, or its key, reads the
 ; directory again.)
 BTN_D8 = 1                      ; the drive buttons 8 9 10 11, then U
-.if MB_DRIVE_U
-btn_col: .byte 0, 7, 10, 13, 17, 21, 28, 40, $FF
-NBTN = 7
-btn_key: .byte 1, 1, 1, 2, 2, 1, 1
-btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_du-1, k_parent-1
-btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11, <b_du, <b_parent
-btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11, >b_du, >b_parent
-.else
-btn_col: .byte 0, 7, 10, 13, 17, 28, 40, $FF
-NBTN = 6
-btn_key: .byte 1, 1, 1, 2, 2, 1
-btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_parent-1
-btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11, <b_parent
-btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11, >b_parent
-.endif
+NBTN = 5 + MB_DRIVE_U + MB_QUIT
+btn_col: .byte 0, 7, 10, 13, 17
+        .if MB_DRIVE_U
+        .byte 21
+        .endif
+        .if MB_QUIT
+        .byte 34, 40
+        .else
+        .byte 21 + MB_DRIVE_U*3
+        .endif
+btn_key: .byte 1, 1, 1, 2, 2
+        .if MB_DRIVE_U
+        .byte 1
+        .endif
+        .if MB_QUIT
+        .byte 1
+        .endif
+btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
+        .if MB_DRIVE_U
+        .word k_du-1
+        .endif
+        .if MB_QUIT
+        .word k_quit-1
+        .endif
+btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
+        .if MB_DRIVE_U
+        .byte <b_du
+        .endif
+        .if MB_QUIT
+        .byte <b_quit
+        .endif
+btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
+        .if MB_DRIVE_U
+        .byte >b_du
+        .endif
+        .if MB_QUIT
+        .byte >b_quit
+        .endif
 b_run:   stext " RUN "
 b_d8:    stext " 8 "
 b_d9:    stext " 9 "
@@ -1919,15 +2210,22 @@ b_d11:   stext " 11 "
         .if MB_DRIVE_U
 b_du:    stext " U "
         .endif
-b_parent: stext " PARENT "
+        .if MB_QUIT
+b_quit:  stext " QUIT "
+        .endif
+txt_xdos:    stext "XDOS"
+txt_dots:    .byte "...", 0
 
 ; static texts: row, column, paper, characters, $FF; $FF at the end
+        .if MB_ROMFONT
+static: .byte 0, 2, COL_TITLE_ROM
+        .else
 static: .byte 0, 2, COL_PAPER
+        .endif
         fcode "MINIBENCH  V", MB_VERSION, " "
         .byte $FF
         .byte $FF
 
-txt_drive:   stext " DRIVE "
 txt_nomount: stext "COULD NOT MOUNT "
 txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 .if MB_DRIVE_U
@@ -2018,6 +2316,24 @@ cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2
 dname:    .res DNAME_LEN        ; the disk's name, a space, its ID
+NLEV = 8                        ; the navigation bar: levels kept a drive
+NAMEW = 16                      ;  and a name's characters
+BACK_LEN = 12                   ;  (on the back button)
+nav_d:    .res NDRV             ; each drive's levels gone down
+nav_s:    .res NDRV*NLEV        ; the line chosen at each
+nav_r:    .res NDRV*NAMEW       ; the top's name, when gone down from it
+nav_n:    .res NDRV*NLEV*NAMEW  ; each one's name
+nu_title: .res NAMEW+1          ; U: the folder, and the one above
+nu_back:  .res NAMEW+1
+nav_dir:  .res 1                ; cd_send: 1 in, $FF out
+nav_len:  .res 1
+nav_t:    .res 1
+nav_l:    .res 1
+nav_y:    .res 1
+nb_k:     .res 1
+nb_end:   .res 1
+nt_lo:    .res 1
+nt_hi:    .res 1
 f_blk_lo: .res MAX_FILES
 f_blk_hi: .res MAX_FILES
 f_len:    .res MAX_FILES

@@ -21,6 +21,7 @@ its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
 "rom" there: the program uses the ROM font (imon), waited for by its name;
 "boot": the disk attached, not autostarted (a C128 boots it: X64SC = x128).
+"nowait": the start not waited for (a program with no title: BOXES).
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -37,7 +38,7 @@ PORT = 6510
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
 import os
 env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
-vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
+vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot', 'nowait')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
                          ] + (['-8', prg] if 'boot' in opts else ['-autostartprgmode', '1', '-autostart', prg])
                         + (['-drive8truedrive'] if prg.endswith(('.d64', '.d81')) else [])
@@ -109,14 +110,14 @@ def scr2asc(c):
             0x38: '(', 0x39: '@', 0x3A: '-'}.get(c, '#')
 
 # wait for the title bar ("S" of SONIDO64 or "M" of MINIBENCH in column 2)
-for _ in range(200):
+for _ in range(0 if 'nowait' in opts else 200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
         if 'IMON V' in s or 'AMON V' in s or 'INFO V' in s or 'MINIBENCH' in s or 'TXED64 V' in s or 'XDOS' in s or 'CLOCK  V' in s: break
     elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:
-    sys.exit('program did not start')
+    if 'nowait' not in opts: sys.exit('program did not start')
 
 for step in [s.strip() for s in script.split(';') if s.strip()]:
     op, _, arg = step.partition(' ')

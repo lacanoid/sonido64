@@ -15,7 +15,7 @@
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
 
-AS      = ca65
+AS      = ca65 $(THEME_DEF)
 LD      = ld65
 C1541   ?= $(firstword $(wildcard $(VICEBIN)/c1541) c1541)
 VICEBIN ?= $(firstword $(wildcard /Applications/vice-*/bin) /usr/local/bin)
@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -55,9 +55,9 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
+.PHONY: docindex all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -77,6 +77,10 @@ sizes: all
 
 glyphs:
 	python3 tools/glyphs.py
+
+# docs/FIGURES.md: the docs' figures and tables, listed (tools/docindex.py)
+docindex:
+	python3 tools/docindex.py docs docs/FIGURES.md
 
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
@@ -116,9 +120,25 @@ $(BUILD)/mb64u.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
 $(MB_PRG_U): $(BUILD)/mb64u.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64u.map -Ln $(BUILD)/mb64u.lbl -o $@ $(BUILD)/mb64u.o
 
+# TITLE_COLOR: the title bar's colour in the ROM-font programs (mb64m,
+# CLOCK, CHOOSE, BOXES), a C64 colour 0-15, for all of them; unset, each
+# has its own (theme.inc: COL_TITLE_ROM, light blue; CLOCK white). E.g.
+# make TITLE_COLOR=13 (light green everywhere).
+TITLE_COLOR ?=
+TITLE_INC := $(shell python3 tools/setdef.py $(BUILD)/titlecol.inc TITLE_COLOR "$(TITLE_COLOR)")
+TITLE_DEF = $(if $(TITLE_COLOR),-D COL_TITLE_ROM=$(TITLE_COLOR))
+
+# THEME: light or dark (docs/GUI.md, Light and dark): every program that
+# supports the mode is built in it; unset, each in its own (CLOCK dark,
+# the rest light). theme.inc: THEME_WANT.
+THEME ?=
+THEME_INC := $(shell python3 tools/setdef.py $(BUILD)/theme.inc THEME "$(THEME)")
+THEME_DEF = $(if $(THEME),-D THEME_WANT=$(if $(filter dark,$(THEME)),2,1))
+$(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(THEME_INC) common/theme.inc
+
 # mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
-$(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) | $(BUILD)
-	$(AS) -I mb -I common -D MB_ROMFONT=1 -g -o $@ -l $(BUILD)/mb64m.lst $<
+$(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
+	$(AS) -I mb -I common -D MB_ROMFONT=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64m.lst $<
 
 $(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64m.map -Ln $(BUILD)/mb64m.lbl -o $@ $(BUILD)/mb64m.o
@@ -135,8 +155,8 @@ $(BUILD)/amon_info.inc: data/amon/amon.app.txt tools/lines.py | $(BUILD)
 $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py $< $@
 
-$(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc | $(BUILD)
-	$(AS) -I imon -I common -I $(BUILD) -D AMON=1 -g -o $@ -l $(BUILD)/amon.lst $<
+$(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc $(BUILD)/xdosemb.bin | $(BUILD)
+	$(AS) -I imon -I common -I $(BUILD) --bin-include-dir $(BUILD) -D AMON=1 -g -o $@ -l $(BUILD)/amon.lst $<
 
 $(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
 	$(LD) -C imon/amon.cfg -m $(BUILD)/amon.map -Ln $(BUILD)/amon.lbl -o $@ $(BUILD)/amon.o
@@ -161,8 +181,16 @@ $(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/table
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
 	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
-$(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) | $(BUILD)
-	$(AS) -I cmds -I common -g -o $@ -l $(BUILD)/$*.lst $<
+# xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; amon
+# carries it and puts it when xdos64 is not there
+$(BUILD)/xdosemb.o: xdos/xdos64.s $(wildcard common/*.inc) $(XDOS_REU_INC) | $(BUILD)
+	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -D XDOS_EMBED=1 -g -o $@ -l $(BUILD)/xdosemb.lst $<
+
+$(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
+	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
+
+$(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(TITLE_INC) | $(BUILD)
+	$(AS) -I cmds -I common $(TITLE_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o cmds/cmds.cfg
 	$(LD) -C cmds/cmds.cfg -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
@@ -205,6 +233,8 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/clock.prg clock \
+	    -write $(BUILD)/boxes.prg boxes \
+	    -write $(BUILD)/uilab.prg uilab \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \

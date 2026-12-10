@@ -30,9 +30,12 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
 .ifdef AMON
         .include "amon_version.inc"
         .include "amon_config.inc"
+ULT_XDOS = 1                    ; (xdos64's names: the stub, the REU's)
+        .include "ultapi.inc"
 .else
         .include "version.inc"
         .include "config.inc"
@@ -49,16 +52,16 @@ LINE_MAX   = 88                 ; BUF holds 89 with the $00
         .word $0801
 
         .segment "EXEHDR"
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+.ifdef AMON
+        prog_info "+PNCEIODAXTKL #TKLCNHR"
+.else
+        prog_info "+PNCEIODATKL #TKL"
+.endif
 
 .ifdef AMON
         .segment "ZEROPAGE"
 p:      .res 2                  ; a line of the defined commands
+q:      .res 2                  ; (xd_put: where it copies to)
 .endif
 
         .segment "CODE"
@@ -73,6 +76,9 @@ start:  tsx                     ; X returns to BASIC from here
         sta sh_drive
         lda #$FF
         sta ended
+.ifdef AMON
+        jsr xd_put              ; xdos64's REU part, when xdos64 is not
+.endif                          ;  there (before sh_start: its nucleus)
         jsr sh_start            ; the launcher; back from a program?
         cmp #1
         bne @first
@@ -93,6 +99,7 @@ start:  tsx                     ; X returns to BASIC from here
         jmp loop
 @first:
 .ifdef AMON
+        jsr rx_keep             ; amon in the REU: back from there
         jsr load_info
 .endif
         lda #<txt_hello

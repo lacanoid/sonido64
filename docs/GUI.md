@@ -19,7 +19,7 @@ A 40 × 25 text screen, laid out as one window:
 | Row | What |
 | --- | --- |
 | 0 | **the title bar** (below) |
-| 1 | **the header**: where we are (`DRIVE 8  GAMES  #8:0`, the effect being edited) |
+| 1 | **the header**: where we are (`DRIVE 8  GAMES  #8:0`, the effect being edited); in a program with levels, **the navigation bar** (below) |
 | 2 ... | **the work area**: lists, fields, panels |
 | 23 (or 21-23) | **the button bar**; or **the tab bar**, in a program with tabs (below) |
 | 24 | **the status line**: status, messages, questions (below) |
@@ -40,13 +40,33 @@ The screen is a window, and its first row is the window's title bar, as on an Am
 = MINIBENCH  V0.28 =====================
 ```
 
-Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end; the close box, when there is one, in light blue (the colour of a key: a click there is an action).
+Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end (in the ROM font a colour, `COL_TITLE_ROM`: there the title has no font of its own to stand out; light blue by default, but each program may choose its own, as suits it (CLOCK white), and `make TITLE_COLOR=n` sets one for all; mb64m, CLOCK, CHOOSE, BOXES); the close box, when there is one, in light blue (the colour of a key: a click there is an action).
 
 - **The close box** (optional), at the left: `*` where the font has nothing better (txed64; GLYPHS.md, `CH_CLOSE`), in light blue; a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
 - **Stripes** from after the title to the end of the line.
 
 Nothing else goes there, so it reads the same in every program.
+
+### The navigation bar (row 1): levels, and the way back
+
+A program that goes **down into levels** (Minibench: a drive, a directory, a disk image in it; a list, then one of its items) shows where it is in the header as a **navigation bar**, as an iPhone's apps do (Settings: `< General`, `About`):
+
+```
+ ←SONIDO64     GAMES             8 S6
+ ^ back: the level above   ^ here       ^ buttons, or what this is
+```
+
+- **The back button**, at the left: `←` (the C64's own key, top left, which is the way back everywhere) and **the name of the level above**, cut to fit (`←GAMES`, `←SONIDO64` for a disk's root); a grey button with the arrow in light blue, as a key. At the top level there is none.
+- **The title**: the level shown (a directory's name, the item being edited), in black on white, after the back button or in the middle.
+- **At the right**, optional: one or two buttons for this level (`EDIT`, `NEW`), or what it is (the drive, the disk's ID).
+- **The keys**: ← goes back (DEL too, where DEL deletes nothing); a click on the back button the same. Going in is the list's own RETURN or a double click.
+
+So "back" has a place of its own and leaves the button bar, which in Minibench is full (its PARENT button goes there, and QUIT has room again). A program remembers **the names on the way down**, a short stack (Minibench: the directories gone into, per drive, as it keeps each drive's selected line), so the back button can name where it leads and the list comes back with the line that was chosen there.
+
+The navigation bar and the tab bar go together, as on an iPhone: the tabs at the bottom choose a view, the navigation bar at the top goes down and back within it, and its right end holds the view's buttons (CLOCK's header is a navigation bar with buttons only, as it has no levels).
+
+Built: Minibench 0.30 (`draw_header`, `nav_where` in `mb/mb64.s`). Where it does not know the level above (just started in a directory), the button is the arrow alone.
 
 ### The tab bar (row 23): a program's views
 
@@ -81,18 +101,27 @@ One line with three uses, in this order of precedence:
 
 All colours are in one file, [common/theme.inc](https://github.com/lacanoid/sonido64/blob/main/common/theme.inc), so every program can be restyled at once. Each colour has a meaning, not a place:
 
-| Name | Colour | Meaning |
-| --- | --- | --- |
-| COL_INK | black | all text (the background colour, $D021) |
-| COL_FRAME | grey | the border |
-| COL_PAPER | white | plain text |
-| COL_SEL | cyan | the chosen item: effect, field, file, the current drive's button |
-| COL_BTN | light grey | buttons |
-| COL_KEY | light blue | the character of a button that is its key |
-| COL_EDIT | yellow | a value being typed; messages |
-| COL_POINTER | red | the mouse pointer (arrow) |
-| COL_HAND | orange | the pointer while picking a target (hand) |
-| COL_TRACE | blue | traces in a display (Sonido64's scope) |
+| Name | Light | Dark | Meaning |
+| --- | --- | --- | --- |
+| COL_INK | black | white | all text (the background colour, $D021) |
+| COL_FRAME | grey | dark grey | the border |
+| COL_PAPER | white | black | plain text |
+| COL_SEL | cyan | blue | the chosen item: effect, field, file, the current drive's button |
+| COL_BTN | light grey | grey | buttons |
+| COL_KEY | light blue | purple | the character of a button that is its key |
+| COL_EDIT | yellow | brown | a value being typed; messages |
+| COL_POINTER | red | light red | the mouse pointer (arrow) |
+| COL_HAND | orange | orange | the pointer while picking a target (hand) |
+| COL_TRACE | blue | light blue | traces in a display (Sonido64's scope) |
+| COL_TITLE_ROM | light blue | grey | the title bar in the ROM font (a program may choose its own: CLOCK white in light) |
+
+### Light and dark
+
+**Two modes, as a variant chosen when the program is built**, the way the font is (the ROM's or chars14_mac): **light**, black ink on light papers, and **dark**, white ink on dark papers. Our text is reversed (the ink is the screen's background colour, $D021, the paper each cell's colour RAM), so dark mode is $D021 white and the papers dark, and each light colour has its dark partner in the C64's own palette: yellow and brown, light blue and blue, light grey and dark grey, white and black (the table above).
+
+- **A program says which modes it supports**, and which is its own, before it includes `theme.inc`: `THEME_MODES = 3` (light and dark; the default is light only), `THEME_DEFAULT = 2` (dark; the default is light when it can). The author decides: one mode, or both. `THEME_IS_DARK` then says which the build got, for the program's own colours (CLOCK's hands: dark grey on white, light grey on black).
+- **`make THEME=dark`** (or `light`) builds every program that supports the mode in it; the others keep their own, with a warning. Unset, each is built in its own.
+- Now: Minibench (all three builds), txed64, CHOOSE, BOXES support both, light their own; **CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
 
 ## Fonts
 

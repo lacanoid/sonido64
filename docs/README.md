@@ -11,25 +11,26 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.26 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.05 | [EDITOR.md](EDITOR.md) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.12 | [EDITOR.md](EDITOR.md) |
 
 ### Shells: where programs are started
 
 | Shell | What | Version | Read |
 | --- | --- | --- | --- |
-| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.26 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.32 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.06 | [SHELL.md](SHELL.md#imon) |
-| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns | 0.02 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.04 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
 ### Commands: run from a shell's command line
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.06 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
-| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.07 | [SHELL.md](SHELL.md#commands) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.08 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.10 | [SHELL.md](SHELL.md#commands) |
+| [`BOXES`](SHELL.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen; then how many a second | 0.04 | [SHELL.md](SHELL.md#commands) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
-| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.03 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.05 | [EDITOR.md](EDITOR.md) |
+| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.06 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.12 | [EDITOR.md](EDITOR.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.26 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
@@ -69,6 +70,12 @@ So that someone who knows one program knows them all:
 - **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).
 - **To write a program that fits in:** [GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md) (what a program does to fit in).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
+
+## Lists
+
+- [GLOSSARY.md](GLOSSARY.md): the words used for the system's parts, each with where it is explained.
+- [C128.md](C128.md): **a plan for the C128**: what porting to C128 mode would take and give (80 columns, the second 64 KB bank, burst mode), and in which order.
+- [FIGURES.md](FIGURES.md): every figure and table, numbered, with where it is (made by `make`).
 
 ## Pictures
 

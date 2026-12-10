@@ -26,6 +26,7 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
         .include "caps.inc"
 
 .define XDOS_VERSION "0.08"
@@ -37,6 +38,14 @@ XDOS_V_MIN = $08
 ; top bank. The command line XDOS64 REU:... sets them too.
         .include "xdosreu.inc"          ; (made by make: XDOS_REU)
 
+; XDOS_EMBED = 1: the REU's part alone (the nucleus, the stub, the REU's
+; code), as a binary run at $4000 that returns: amon carries it and puts
+; it when xdos64 is not there (make: build/xdosemb.bin, xdos/xdosemb.cfg).
+; No Ultimate library, no sound driver: their calls answer carry set.
+.ifndef XDOS_EMBED
+XDOS_EMBED = 0
+.endif
+
         .segment "ZEROPAGE"
 ptr:    .res 2
 dst:    .res 2
@@ -45,20 +54,24 @@ IN_NUCLEUS = 1                  ; (launcher.inc: assembled for $CF09)
 SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
 .define SHELL_FILE ""           ;  not a shell)
 
+        .if !XDOS_EMBED
         .segment "LOADADDR"
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIODAXT #TCNHR"
+        .endif
 
         .segment "CODE"
 
-start:  lda N_SIG               ; there already? (said; put again anyway:
+start:
+        .if XDOS_EMBED
+        jsr det_reu             ; amon's: only for an REU; without one
+        bcc :+                  ;  nothing is put (the shells' launcher
+        rts                     ;  runs from the tape buffer)
+:
+        .endif
+        lda N_SIG               ; there already? (said; put again anyway:
         cmp #'X'                ; a program may have overwritten the rest)
         bne @put
         lda N_SIG+1
@@ -87,6 +100,10 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         ldy #>__XSTUB_SIZE__
         sty cnt+1
         jsr copy
+        .if XDOS_EMBED
+        lda #0                  ; no library: the stub finds none there
+        sta ULT_LIB
+        .else
         lda #<__ULTLIB_LOAD__   ; the library to $E000 (writes there go to
         ldx #>__ULTLIB_LOAD__   ; the RAM under the KERNAL)
         ldy #<__ULTLIB_RUN__
@@ -98,6 +115,7 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         ldy #>__ULTLIB_SIZE__
         sty cnt+1
         jsr copy
+        .endif
         lda #<__RXLIB_LOAD__    ; the REU's code to its window, for
         ldx #>__RXLIB_LOAD__    ; rx_mount (which keeps it in the REU)
         ldy #<__RXLIB_RUN__
@@ -118,10 +136,12 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         lda #0
         sta uci_kind
         sta rxc_ok              ; (no REU code until rx_mount keeps it)
+        .if !XDOS_EMBED
         lda PALNTS              ; the sound driver: NTSC pitch and speed
         eor #1
         and #1
         sta ntsc
+        .endif
         cli
         jsr caps                ; the capabilities: the machine's
         lda #XDOS_V_MAJ         ; the version, for INFO and others
@@ -148,6 +168,7 @@ reu:    lda CAP_MACH
         rts
 :       lda #0
         sta force
+        .if !XDOS_EMBED         ; (amon's: no command line, no REU:)
         lda BUF                 ; typed RUN: no command line
         bmi @def
         ldx COUNT               ; (at the space before the arguments)
@@ -178,6 +199,7 @@ reu:    lda CAP_MACH
 @bad:   ldx #<txt_bad
         ldy #>txt_bad
         jsr say
+        .endif
 @def:
 .if .strlen(XDOS_REU) > 0
         lda #<reu_def
@@ -272,6 +294,9 @@ reu:    lda CAP_MACH
         bne @pl
         rts
 
+; the parser: for the command line's REU:, and a build's XDOS_REU
+XD_PARSE = (!XDOS_EMBED) || (.strlen(XDOS_REU) > 0)
+        .if XD_PARSE
 ; parse: the partitions at ptr ("NAME FIRST [LAST],...", hex as Supermon
 ; writes it, without $: 2 digits a bank, 4 a bank and a page, 6 a full
 ; address; a first ends in 00, a last in FF; no last: to the REU's end)
@@ -473,6 +498,8 @@ p_sp:   lda (ptr),y
         bne p_sp
 :       rts
 
+        .endif                  ; (XD_PARSE)
+
 ; p_clear: rx_tab empty
 p_clear:
         lda #0
@@ -575,15 +602,24 @@ copy:   sta ptr
         jmp @b
 @r:     rts
 
+        .if XDOS_EMBED
+txt_put:   .byte "XDOS64 V", XDOS_VERSION, " (AMON'S): THE NUCLEUS", $0D
+           .byte "AT $CF00, THE REU'S PART ONLY", $0D, 0
+        .else
 txt_put:   .byte "XDOS64 V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
            .byte "THE ULTIMATE LIBRARY AND SOUND AT $E000", $0D, 0
+        .endif
 txt_there: .byte "XDOS64 V", XDOS_VERSION, ": THERE (PUT AGAIN)", $0D, 0
 txt_reu:   .byte "REU: ", 0
 txt_kept:  .byte " KB, THE EBR KEPT:", $0D, 0
 txt_new:   .byte " KB, A NEW EBR:", $0D, 0
 txt_noxd:  .byte " KB, NO XDOS PARTITION:", $0D, 0
+        .if XD_PARSE
 txt_bad:   .byte "REU: BAD RANGE", $0D, 0
+        .endif
+        .if !XDOS_EMBED
 txt_rarg:  .byte "REU:"
+        .endif
 txt_xdos:  .byte "XDOS"
 .if .strlen(XDOS_REU) > 0
 reu_def:   .byte XDOS_REU, 0
@@ -731,6 +767,9 @@ xs_dma2:
         sta REU_CMD             ; (runs now)
         rts
 
+        .if XDOS_EMBED
+ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
+        .else
         .segment "ULTLIB"
         .byte "XU", ULT_API
         .word ult_detect, ult_cmd, ult_next, ult_stop, ult_drive
@@ -812,6 +851,7 @@ xs_frame:
 @go:    jsr snd_frame
         clc
         rts
+        .endif                  ; (XDOS_EMBED: no library, no sounds)
 
 ; ---------------------------------------------------------------------------
 ; The REU's code: RXLIB, run at RXW (see below); its table first, in the
@@ -1285,6 +1325,7 @@ rx_kept:  .byte 0
 rx_o0:    .res 4                ; XDOS's partition, as it was
 
 
+        .if !XDOS_EMBED
         .segment "ULTLIB"
 xs_six:   .byte 6
 ntsc:     .byte 0
@@ -1312,9 +1353,10 @@ sl_left:  .res 1
 sl_x:     .res 1
 sl_tab:   .res 1
 sv_tab:   .res 3
+        .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
+        .endif
 
         .import __XSTUB_LOAD__, __XSTUB_RUN__, __XSTUB_SIZE__
-        .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
         .import __RXLIB_LOAD__, __RXLIB_RUN__, __RXLIB_SIZE__
         .assert __XSTUB_RUN__ + 2 = XSTUB, error, "the stub's place"
 

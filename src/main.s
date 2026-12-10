@@ -14,6 +14,7 @@
 
         .include "version.inc"
         .include "sys.inc"
+        .include "proginfo.inc"
         .include "theme.inc"
         .include "font.inc"
 
@@ -78,25 +79,20 @@ ptr2:   .res 2                  ; a row of orig_tab
 ptr3:   .res 2                  ; names, texts
 
 ; ---------------------------------------------------------------------------
-; BASIC stub: 10 SYS 2061
+; BASIC stub: 10 SYS, and the program's letters (proginfo.inc)
 
         .segment "LOADADDR"
         .word $0801
 
         .segment "EXEHDR"
-        .word @next             ; link to next line
-        .word 10                ; line number
-        .byte $9E               ; SYS token
-        .byte "2061"            ; = start (checked below)
-        .byte 0                 ; end of line
-@next:  .word 0                 ; end of program
+        prog_info "+PNCEIDAJGK #TB"
 
 ; ---------------------------------------------------------------------------
 
         .segment "CODE"
 
 start:
-        .assert start = 2061, error, "SYS address in the BASIC stub is wrong"
+        .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
         tsx                     ; quit returns to BASIC from here

@@ -17,7 +17,9 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
         .include "version.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 
 SCREEN  = $0400
@@ -78,12 +80,7 @@ top:    .res 2                  ; the first line on the screen
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIDAFKL #TE"
 
 ; ---------------------------------------------------------------------------
 ; The start: the editor to $7F00, then main
@@ -141,6 +138,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta VIC_BORDER
         lda #COL_INK
         sta VIC_BG0
+        jsr CLSR                ; ("LOADING ..." and the rest gone)
         jsr mouse_init          ; the mouse from where it is now
         jsr kw_init
         lda FA                  ; the drive it came from
@@ -3423,10 +3421,12 @@ nbuf:    .res NAME_MAX+8
 lbuf:    .res 256
 dbuf:    .res 256
 tbuf:    .res 256
-jbuf:    .res 256
 
-; In the tape buffer (TBUFFR, $033C-$03FB: free when there is no tape)
+; At $C000 (EDITOR, docs/SYS.md: free RAM BASIC does not use). Not in the
+; tape buffer: the shells' launcher is there when xdos64 is not loaded,
+; and quitting goes back through it (IERROR)
         .segment "TAPE"
+jbuf:    .res 256               ; (moved here: room in HI)
 kw_off:  .res NKW               ; where each keyword starts in RESLST
 cscr:    .res 2                 ; the cursor's cell, as last drawn
 didx:    .res 2                 ; idx, crow, lrows as last drawn

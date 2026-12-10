@@ -6,7 +6,7 @@ A screen editor for the C64 for text files and BASIC programs, working the way t
 
 ## What is built (0.06)
 
-The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7F00-$9FFF: code and buffers about 8 KB; a few tables and the file name in the tape buffer, $033C-$03FB), and **the text is the BASIC program at $0801**, so it has $0801-$7EFF (about 30 KB) and what the editor leaves behind is the program BASIC sees.
+The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7F00-$9FFF: code and buffers about 8 KB; a few tables and the file name at $C000, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$7EFF (about 30 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
 - The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns.

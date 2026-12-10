@@ -491,3 +491,71 @@ ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1
 
         .segment "CODE"
+
+; ---------------------------------------------------------------------------
+; xdos64's REU part, carried (docs/XDOS.md, Builds): the nucleus, the stub
+; and the REU's code, put when xdos64 is not there, so amon is kept in the
+; REU from its first start and comes back from there after a program
+
+XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
+
+; xd_put: when there is no xdos64 (its stub's signature), xdosemb.bin to
+; XD_RUN and run: with an REU it puts the nucleus, the stub and the REU's
+; code, says so, and returns; without one it puts nothing (the launcher
+; then runs from the tape buffer)
+xd_put: lda XSIG
+        cmp #'X'
+        bne @put
+        lda XSIG+1
+        cmp #'U'
+        beq @r
+@put:   lda #<xd_emb
+        sta p
+        lda #>xd_emb
+        sta p+1
+        lda #<XD_RUN
+        sta q
+        lda #>XD_RUN
+        sta q+1
+        ldx #>(XD_EMB_N+255)    ; whole pages (a little more: no harm)
+        ldy #0
+:       lda (p),y
+        sta (q),y
+        iny
+        bne :-
+        inc p+1
+        inc q+1
+        dex
+        bne :-
+        jmp XD_RUN
+@r:     rts
+
+; rx_keep: amon, as loaded (TXTTAB-VARTAB), kept in the REU under its
+; SHELL_FILE, when xdos64 has an REU (as Minibench does): the launcher
+; then brings it back from there instead of loading it
+rx_keep:
+        lda XSIG                ; (no xdos64: no REU, nothing put)
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        ldx #.strlen(SHELL_FILE)
+        stx rx_nlen
+        dex
+:       lda sh_file,x
+        sta rx_name,x
+        dex
+        bpl :-
+        ldx #1
+:       lda TXTTAB,x
+        sta rx_start,x
+        lda VARTAB,x
+        sta rx_end,x
+        dex
+        bpl :-
+        xcall "rx_put"          ; (no REU: carry set, nothing kept)
+@r:     rts
+
+xd_emb: .incbin "xdosemb.bin"
+XD_EMB_N = * - xd_emb

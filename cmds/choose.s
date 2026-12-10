@@ -9,6 +9,8 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
@@ -17,7 +19,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.04"
+.define CHOOSE_VERSION "0.06"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -29,12 +31,7 @@ ch_c:   .res 2
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        .word @next
-        .word 10
-        .byte $9E
-        .byte "2061"
-        .byte 0
-@next:  .word 0
+        prog_info "+PNCEIDAFK #T"
 
         .segment "CODE"
 
