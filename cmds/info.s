@@ -6,6 +6,12 @@
 ;                     on an Ultimate, telling each step's answer (a test)
 ;   INFO /F [NAME]    the same, and everything printed is also saved as
 ;                     INFO.TXT (SEQ) on the drive INFO was loaded from
+;   INFO /D           each drive is reset (UJ) before its status line is
+;                     read, so it names the DOS; without /D no drive is
+;                     reset (a file left open on one, as an output
+;                     redirection would, stays open), and the status line
+;                     is the drive's last answer
+; The options go before the name, in any order (/F /D NAME).
 ;
 ; The machine (C64 or C128, the KERNAL), the video (PAL or NTSC, by
 ; counting the raster lines), the SIDs (the model at $D400; $D420, $D500
@@ -17,7 +23,7 @@
 
         .include "sys.inc"
 
-.define INFO_VERSION "0.02"
+.define INFO_VERSION "0.03"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -91,21 +97,25 @@ start:  tsx
 
 args:   lda #0
         sta cap
+        sta dreset
         sta a_at
         lda BUF                 ; a token: run from BASIC, no arguments
         bmi @r
         ldy COUNT
-        jsr @sp
+@opt:   jsr @sp                 ; the options, in any order
         lda BUF,y
         cmp #'/'
         bne @name
         lda BUF+1,y
         cmp #'F'
-        bne @name
+        bne :+
         inc cap
+:       cmp #'D'
+        bne :+
+        inc dreset
+:       iny
         iny
-        iny
-        jsr @sp
+        bne @opt
 @name:  lda BUF,y
         beq @r
         sty a_at
@@ -861,7 +871,7 @@ ucmd_send:
 ; ---------------------------------------------------------------------------
 ; The drives
 
-; drives: each of 8-30 that answers: UJ (a reset), about 2.5 seconds,
+; drives: each of 8-30 that answers: with /D, UJ (a reset) and 2.5 seconds,
 ; then its status line
 drives: lda #8
         sta dv
@@ -877,6 +887,8 @@ drives: lda #8
         jsr CHROUT
         lda #' '
         jsr CHROUT
+        lda dreset              ; /D: reset first, so the status line
+        beq @st                 ; names the DOS
         lda dv                  ; UJ, straight on the bus: no file to
         jsr LISTEN              ; close while the drive resets
         lda #$6F
@@ -893,7 +905,7 @@ drives: lda #8
 :       lda TIME+2
         cmp wt
         bne :-
-        jsr status
+@st:    jsr status
 @next:  inc dv
         lda dv
         cmp #31
@@ -1051,6 +1063,7 @@ NWR = * - t_wr
 sp_save: .res 1
 home:    .res 1
 cap:     .res 1
+dreset:  .res 1                 ; /D: reset each drive (UJ)
 a_at:    .res 1
 cap_old: .res 2
 cap_y:   .res 1

@@ -52,7 +52,7 @@ A program that does not know about the core may still overwrite $CC00-$CFFF (man
 | $CF06 | `JMP` to its hook (READY, IERROR) |
 | $CF09-$CFC5 | the launcher, the same code as in the tape buffer |
 
-A shell that finds the nucleus with its own launcher's version uses it: READY is hooked to $CF06 and programs are run through $CF03, so a program that overwrites the tape buffer still comes back (the BASIC test program TBUF does: without xdos64 the machine does not come back, with it the shell does). Running xdos64 again says the nucleus is there. To settle: how a program asks the nucleus for a part, and bringing parts in from disk or an REU.
+A shell that finds the nucleus with its own launcher's version uses it: READY is hooked to $CF06 and programs are run through $CF03, so a program that overwrites the tape buffer still comes back (the BASIC test program TBUF does: without xdos64 the machine does not come back, with it the shell does). Running xdos64 again says the nucleus is there. To settle: how a program asks the nucleus for a part, and bringing parts in from disk or an REU. Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
 
 ### More memory (later)
 
