@@ -31,7 +31,7 @@ Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtab
 ```
 make          # every program (build/*.prg) and the disk, as build/sonido64.d81 (1581) and build/sonido64.d64 (1541), the same files, with a C128 boot block: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables JOUST64, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
 make d81      # the disk only (make d64: the .d64)
-make u64      # the .d81 on an Ultimate 64 (U64_HOST=...): copied by FTP to /SD to stay, mounted on drive A, run (make u64-d64: the .d64)
+make u64      # the .d64 on an Ultimate 64 (U64_HOST=...): copied by FTP to /SD to stay, mounted on drive A, run (make u64-d81: the .d81)
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
 ```
@@ -116,6 +116,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, `make u64`: loads with `LOAD":*",N`, N drive A's address as the Ultimate gives it (`GET /v1/drives`; `--drive`, `U64_DRIVE` to set it; else 8): it was always `LOAD"*",8`, the wrong drive when drive 8 is a real one, and `"*"` alone is not the first file on a 1581. The .d64 for now (`make u64-d81` the .d81).
 - 2026-12-10, **CLOCK 0.12**, theme: the mouse pointer white in dark mode (it was light red); CLOCK is dark, so its pointer is white.
 - 2026-12-10, **Minibench 0.37**: sounds by their meaning: a click that chooses a file plays SELECT (the cursor keys TICK), running a program ACTIVATE (a directory or an image OPEN), TURBO ON and OFF. The pointer stays hidden until the mouse moves (`mouse_on` was not cleared at the start: left over in memory, it could keep the pointer from showing).
 - 2026-12-10, **the abstract sounds**: five more rows in the UI table (`data/tables/ui.s`, `UI.SN64`): ACTIVATE, DENIED, ON, OFF, DONE (first sketches, to be shaped in Sonido64); `tools/sn64src.py` brings an edited UI.SN64 back into the source. C128.md: the mouse pointer on the VDC (a character; the VDC from the main program only).

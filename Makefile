@@ -61,12 +61,14 @@ all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_P
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# (the .d81 by default; make u64-d64 for the .d64)
-u64: $(D81)
-	python3 tools/u64run.py $(D81)
-
-u64-d64: $(D64)
+# (the .d64 for now; make u64-d81 for the .d81)
+u64: $(D64)
 	python3 tools/u64run.py $(D64)
+
+u64-d64: u64
+
+u64-d81: $(D81)
+	python3 tools/u64run.py $(D81)
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
 diagrams:
