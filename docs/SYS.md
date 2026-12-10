@@ -21,13 +21,42 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
 | $0334-$03FB | the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CFFF | free RAM, not used by BASIC: the editor, resident (planned) |
+| $C000-$CBFF | free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
+| $CC00-$CEFF | the rest of the **core**, resident (planned): 3 pages (below) |
+| $CF00-$CFFF | the **nucleus**, the core's last page: xdos64 puts the launcher there |
 
 **The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
 
+### Resident and transient
+
+A program is **transient** or **resident**:
+
+- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. Sonido64, Minibench, umon64, CHOOSE, the editor's TPA build. Most programs are.
+- **Resident**: lives outside the TPA and stays in memory while BASIC programs run and the TPA changes hands. It is entered by a `SYS`, a hook (a vector such as IERROR or ICRNCH) or a key. The editor's resident build is one (planned, at $C000).
+
+The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's test/demo disk), which lives at $CC00-$CFFF and gives BASIC the `@` and `/` commands. A JiffyDOS KERNAL has these built in, so with JiffyDOS the wedge is not needed and its place is free.
+
+**The core**. Our own small resident part, in the wedge's place, $CC00-$CFFF, 4 pages: what must survive BASIC programs running and the TPA being reused. It and the DOS wedge cannot both be there (use JiffyDOS, or no wedge).
+
+- **The nucleus**, $CF00-$CFFF, the core's last page: the very smallest resident part. It manages the rest and brings in other parts when they are needed (from disk, later from an REU or the RAM under the ROMs).
+- The other three pages, $CC00-$CEFF: the parts the nucleus keeps resident.
+- **The loader can live here** when the tape buffer, where the shells' launcher is now ($0334, [SHELL.md](SHELL.md)), is overwritten, for example by a program that uses the tape buffer for its own data or a fast loader.
+
+A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** (`xdos/xdos64.s`, V0.01) is the core for a start: a normal program that, run once, puts the nucleus at $CF00 and ends. The nucleus is for now a copy of the shells' launcher, so it fits in the one page:
+
+| Address | What |
+| --- | --- |
+| $CF00 | `XD`, the signature |
+| $CF02 | the version of the launcher in it (`LAUNCH_VERSION`) |
+| $CF03 | `JMP` to the launcher's run code |
+| $CF06 | `JMP` to its hook (READY, IERROR) |
+| $CF09-$CFC5 | the launcher, the same code as in the tape buffer |
+
+A shell that finds the nucleus with its own launcher's version uses it: READY is hooked to $CF06 and programs are run through $CF03, so a program that overwrites the tape buffer still comes back (the BASIC test program TBUF does: without xdos64 the machine does not come back, with it the shell does). Running xdos64 again says the nucleus is there. To settle: how a program asks the nucleus for a part, and bringing parts in from disk or an REU.
+
 ### More memory (later)
 
-For now our programs use only the TPA and $C000-$CFFF. Kept for later:
+For now our programs use only the TPA (and, planned, $C000-$CBFF and the core at $CC00-$CFFF). Kept for later:
 
 - **The RAM under the ROMs and I/O**: $A000-$BFFF (under BASIC), $D000-$DFFF (under the I/O chips and the character ROM), $E000-$FFFF (under the KERNAL), 20 KB. Reached by switching the ROMs out (R6510, $01) with interrupts off or handled, and back before calling the ROM. It survives BASIC running a program.
 - **An REU** (RAM Expansion Unit, 128 KB to 16 MB; also on the Ultimate): copied to and from by DMA through its registers at $DF00. Found by writing and reading back its registers; much room for undo, a clipboard, several texts.
@@ -64,11 +93,23 @@ How programs are started by a shell, come back to it, and what they must keep an
 | SEQ | data files: text, exports, lists | as the format asks (`.txt`, `.s`, ...) |
 | USR | user files: what the user makes and saves (a document, a table of effects) | by the program; **the default type for files a user saves** |
 
-**No extension is added** to what the user types: a name gets `.txt` (or any other) only when the user types it. (Sonido64's export adds `.S`: the file is assembler source.)
+**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: Sonido64's tables are `.SON64` (`JOUST64` is saved and loaded as `JOUST64.SON64`, a name with a dot is taken as typed, and a load that finds no `.SON64` file tries the bare name, so tables saved before still load). Sonido64's export suggests `.S` (the file is assembler source).
+
+**Extensions decide the type, and the type the application.** Ultimately a file's extension (with its CBM type) says what kind of file it is, and so which programs can open it: a shell asked to open a file looks its extension up and runs that program with the file's name as the argument (SHELL.md, Arguments). The table, to grow:
+
+| Extension | CBM type | What | Opened with |
+| --- | --- | --- | --- |
+| `.C64`, none | PRG | a program | itself (run) |
+| `.SON64` | USR | a Sonido64 table | SONIDO64 |
+| `.S` | SEQ | assembler source (Sonido64's export) | TXED64 (planned) |
+| `.TXT`, none | USR, SEQ | text | TXED64 (planned) |
+| `.D64`, `.D71`, `.D81`, `.DNP` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
+
+Where it lives (a file on the boot disk, or built into the shells) and how a program gets the name it was asked to open (its first argument) are to settle; Minibench's RETURN on a non-program would then open it.
 
 A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
 
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load). Program names stay as they are for now (`MB64`, `SONIDO64`).
+A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25. Program names stay as they are for now (`MB64`, `SONIDO64`).
 
 **Loading.**
 

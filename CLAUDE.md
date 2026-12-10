@@ -22,6 +22,7 @@ common/                   shared: theme.inc (colours), font, text, ports, the sh
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 umon/                     umon64, a small command-line shell for testing (docs/SHELL.md)
 cmds/                     small commands for the shells: CHOOSE, the file chooser example
+xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/SYS.md)
 ```
 
 Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The planned text editor, txed64: `docs/EDITOR.md`.

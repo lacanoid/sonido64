@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""asc2pet.py IN OUT: an ASCII text file as PETSCII text (the lower and
+upper case set): letters swapped as PETSCII has them, LF -> CR; for the
+example text files on the disks (docs/SYS.md, ASCII and PETSCII)."""
+import sys
+out = bytearray()
+for c in open(sys.argv[1], 'rb').read():
+    if c == 0x0A:
+        out.append(0x0D)
+    elif 0x61 <= c <= 0x7A:      # a-z -> $41-$5A
+        out.append(c - 0x20)
+    elif 0x41 <= c <= 0x5A:      # A-Z -> $C1-$DA
+        out.append(c + 0x80)
+    elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D):
+        out.append(c)
+    else:
+        sys.exit(f'{sys.argv[1]}: no PETSCII for byte {c:#04x}')
+open(sys.argv[2], 'wb').write(out)

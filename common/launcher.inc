@@ -19,7 +19,21 @@
 ; until no key is held (at most about a second) and empties the keyboard
 ; buffer: the keys that ended the program (as C= + Q) are not typed into
 ; BASIC or the next program.
+;
+; The nucleus (docs/SYS.md, Resident and transient): xdos64 puts a copy of
+; the same launcher at $CF00, where programs that use the tape buffer do
+; not overwrite it. A shell that finds it there (the signature and this
+; LAUNCH_VERSION) hooks READY to it and runs programs through it.
 ; ===========================================================================
+
+LAUNCH_VERSION = 1              ; up with every change to the launcher or KEEP
+
+NUC      = $CF00                ; the nucleus:
+N_SIG    = NUC                  ;  "XD"
+N_VER    = NUC+2                ;  its launcher's LAUNCH_VERSION
+N_RUN    = NUC+3                ;  JMP l_run
+N_HOOK   = NUC+6                ;  JMP l_hook (READY's hook)
+N_LAUNCH = NUC+9                ;  the launcher
 
 .ifndef CIA1_PRA
 CIA1_PRA = $DC00                ; keyboard columns
@@ -149,7 +163,9 @@ l_keys: ldx #0
         sta NDX
         rts
 
+        .ifndef IN_NUCLEUS
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
+        .endif
 
         .segment "CODE"
 
@@ -166,18 +182,39 @@ l_keys: ldx #0
 sh_start:
         lda #0
         sta sh_how
-        lda k_sig               ; KEEP not set up (after power-on)
+        lda #<l_run             ; the launcher: the tape buffer's, or the
+        sta sh_lrun             ; nucleus's when xdos64 put one there
+        lda #>l_run
+        sta sh_lrun+1
+        lda #<l_hook
+        sta sh_lhook
+        lda #>l_hook
+        sta sh_lhook+1
+        lda N_SIG
+        cmp #'X'
+        bne :+
+        lda N_SIG+1
+        cmp #'D'
+        bne :+
+        lda N_VER
+        cmp #LAUNCH_VERSION
+        bne :+
+        lda #<N_RUN
+        sta sh_lrun
+        lda #>N_RUN
+        sta sh_lrun+1
+        lda #<N_HOOK
+        sta sh_lhook
+        lda #>N_HOOK
+        sta sh_lhook+1
+:       lda k_sig               ; KEEP not set up (after power-on)
         cmp #'S'
         bne @init
         lda k_sig+1
         cmp #'H'
         bne @init
-        lda IERROR+1            ; a launcher's hook in READY: another
-        cmp #>l_hook            ; shell ran this one as its program
-        bne @noh
-        lda IERROR
-        cmp #<l_hook
-        bne @noh
+        jsr sh_hooked           ; a launcher's hook in READY: another
+        bne @noh                ; shell ran this one as its program
         lda k_id
         cmp #SHELL_ID
         beq @copy               ; (itself: as from BASIC)
@@ -251,27 +288,41 @@ sh_leave:
 ; sh_run: run the program: hook READY (keeping the vector it had, unless
 ; a launcher's hook is in it already), then the launcher
 sh_run: jsr sh_arm
-        jmp l_run
+        jmp (sh_lrun)
 
-sh_arm: lda IERROR+1
+sh_arm: jsr sh_hooked
+        beq @hook
+        lda IERROR
+        sta k_old
+        lda IERROR+1
+        sta k_old+1
+@hook:  lda sh_lhook
+        sta IERROR
+        lda sh_lhook+1
+        sta IERROR+1
+        rts
+
+; sh_hooked: Z set when READY (IERROR) is a launcher's hook: the tape
+; buffer's or the nucleus's
+sh_hooked:
+        lda IERROR+1
         cmp #>l_hook
         bne :+
         lda IERROR
         cmp #<l_hook
-        beq @hook
-:       lda IERROR
-        sta k_old
-        lda IERROR+1
-        sta k_old+1
-@hook:  lda #<l_hook
-        sta IERROR
-        lda #>l_hook
-        sta IERROR+1
-        rts
+        beq @r
+:       lda IERROR+1
+        cmp #>N_HOOK
+        bne @r
+        lda IERROR
+        cmp #<N_HOOK
+@r:     rts
 
 sh_file: .byte SHELL_FILE
         .assert .strlen(SHELL_FILE) <= K_NAME, error, "SHELL_FILE: at most 16 characters"
 
         .segment "BSS"
 sh_how: .res 1
+sh_lrun:  .res 2                ; the launcher's l_run and l_hook: the tape
+sh_lhook: .res 2                ; buffer's, or the nucleus's
         .segment "CODE"

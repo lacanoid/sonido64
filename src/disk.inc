@@ -243,7 +243,23 @@ do_load:
         jcs @kerr
         jsr read_status         ; found? (62: file not found)
         bcc @found
-        cmp #64                 ; 64, FILE TYPE MISMATCH: a USR table
+        cmp #62                 ; not found, with the extension added:
+        bne :+                  ; once more as typed (tables saved before
+        lda ext_add             ; V0.25 have none)
+        beq :+
+        lda #0
+        sta ext_add
+        lda plen
+        sec
+        sbc #EXT_LEN
+        sta plen
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        lda #<sfx_none
+        ldx #>sfx_none
+        jmp @open
+:       cmp #64                 ; 64, FILE TYPE MISMATCH: a USR table
         jne @bad                ; (a USR file opens only by its type)
         lda suf_lo
         cmp #<sfx_usr_r
@@ -434,6 +450,33 @@ install:
 @no:    lda #<txt_notable
         ldx #>txt_notable
         jmp msg
+
+; add_ext: a name typed without a dot gets ".SON64" (the base cut to
+; fit 16 characters); ext_add = 1 when it did (SYS.md, File names)
+add_ext:
+        lda #0
+        sta ext_add
+        ldx #0
+:       cpx plen
+        beq :+
+        lda pname,x
+        cmp #'.'
+        beq @r                  ; an extension already: as typed
+        inx
+        bne :-
+:       cpx #NAME_MAX-EXT_LEN+1
+        bcc :+
+        ldx #NAME_MAX-EXT_LEN
+:       ldy #0
+:       lda ext_son,y
+        sta pname,x
+        inx
+        iny
+        cpy #EXT_LEN
+        bne :-
+        stx plen
+        inc ext_add
+@r:     rts
 
 ; take_name: fname = pname (the name typed)
 take_name:
@@ -727,6 +770,15 @@ prompt_start:
 @x:     lda pmode
         cmp #3                  ; export: name + ".S"
         bne draw_prompt
+        ldx #0                  ; (the name up to its extension)
+:       cpx plen
+        beq :+
+        lda pname,x
+        cmp #'.'
+        beq :+
+        inx
+        bne :-
+:       stx plen
         lda plen
         cmp #NAME_MAX-1
         bcc :+
@@ -796,14 +848,19 @@ prompt_key:
 @name:  cmp #KEY_RETURN
         bne @n1
         lda plen
-        beq @r
+        jeq @r
         lda pmode
         pha
         lda #0
         sta pmode
         jsr draw_status
         pla
-        cmp #2
+        cmp #3                  ; load, save: the extension
+        bcs :+
+        pha
+        jsr add_ext
+        pla
+:       cmp #2
         beq @sv
         bcc @ld
         cmp #P_NAME
@@ -1240,6 +1297,8 @@ magic:        .byte "SFX", FMT
 pre_scratch:  .byte "S0:", 0
 pre_drive:    .byte "0:", 0
 sfx_none:     .byte 0
+ext_son:      .byte ".SON64"         ; Sonido64's tables (SYS.md, File names)
+EXT_LEN = * - ext_son
 sfx_usr:      .byte ",U,W", 0      ; tables: user files (SYS.md)
 sfx_usr_r:    .byte ",U", 0
 sfx_seq:      .byte ",S,W", 0

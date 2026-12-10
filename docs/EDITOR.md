@@ -23,15 +23,20 @@ The same source, built two ways (a setting in the editor's config file, as Minib
 
 | | TPA build (`txed64`), first | Resident build (`txed64r`), later |
 | --- | --- | --- |
-| Where the editor is | at $0801, in the TPA like any program; its code may be larger than 4 KB | $C000-$CFFF, 4 KB, outside BASIC's memory |
+| Where the editor is | at $0801, in the TPA like any program; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
 | Where the text is | in the TPA after the editor's code, from a page boundary, in BASIC's format | at TXTTAB ($0801): it is the BASIC program |
 | Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
 | Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text is gone | back to BASIC with the text kept; `SYS 49152` returns |
 | Running the program | not in the first version: save it, run it from Minibench | C= + R, and back at the error |
 
-What does not apply to the TPA build: re-entering and checking a text BASIC may have changed, `SYS 49152`, the 4 KB limit, installing at $C000. Both builds share the editing itself, the tokenizer and lister, files, undo, the clipboard and the screen.
+What does not apply to the TPA build: re-entering and checking a text BASIC may have changed, `SYS 49152`, the 3 KB limit, installing at $C000. Both builds share the editing itself, the tokenizer and lister, files, undo, the clipboard and the screen.
 
 In the TPA build the text does not start at $0801, so saving a PRG writes the load address $0801 and the lines' links as they would be there (relinked for $0801 on the way out), and loading one relinks it for where the text is. Later the TPA build could also run the program: point TXTTAB at the text, hook $0300, RUN, and come back to the editor's code below it.
+
+**Where the text and the editor go: two other ways** (to decide before the TPA build is written):
+
+- **The editor moves itself to the top of the TPA.** Loaded at $0801 like any program, it copies its code just below MEMSIZ (assembled for that address, for example $8800-$9FFF), lowers MEMSIZ to its start so BASIC's strings stay below it, and leaves the text at $0801. The text is then the BASIC program exactly as in the resident build: `RUN` works, a PRG saved or loaded needs no relinking, a program that expects $0801 (a `SYS 2061` stub) runs. It lives as long as nothing loads over it, and BASIC programs run from it do not touch it. This makes the TPA build and the resident build alike, apart from the address (and `SYS`), and is the likelier choice.
+- **TXTTAB is moved** after the editor's code (as in the table above). BASIC runs a program wherever TXTTAB points, so `RUN` works there too; what does not is a program that assumes $0801 (machine code after a `SYS 2061` line), and every PRG saved or loaded is relinked.
 
 ## How BASIC stores text
 
@@ -135,7 +140,8 @@ The first version works with the RAM a plain C64 has, no hidden areas:
 
 | Where | What |
 | --- | --- |
-| $C000-$CFFF | resident build: the editor (code, variables, the line buffer), 4 KB |
+| $C000-$CBFF | resident build: the editor (code, variables, the line buffer), 3 KB |
+| $CC00-$CFFF | the core and the nucleus ([SYS.md](SYS.md), Resident and transient): not the editor's |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the editor from $0801, then the text, then free. In both, the undo log and the clipboard in the free part, from the top down |
 
 The undo log and the clipboard share the free TPA with the text: as the text grows, the oldest undo steps are dropped, then (with a warning) the clipboard. Running the program takes the free TPA for its variables, so both start afresh after a run, in the first version.
@@ -163,4 +169,4 @@ The editor starts with the ROM font, upper or lower case as the screen is. Fonts
 
 ## Open questions
 
-- Resident build: does the code fit in 4 KB at $C000? To be measured on the TPA build: if its code is over about 3.5 KB (leaving room for the variables and the 250-byte line buffer), the resident build leaves something out or puts it elsewhere.
+- Resident build: does the code fit in **3 KB** at $C000-$CBFF (the core has $CC00-$CFFF)? To be measured on the TPA build: if its code is over about 2.5 KB (leaving room for the variables and the 250-byte line buffer), the resident build leaves something out, or brings parts in through the nucleus (SYS.md), or puts them under the ROMs.

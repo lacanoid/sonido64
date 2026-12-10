@@ -964,11 +964,20 @@ draw_list:
         beq :+
         jsr ideas_head          ; (the ideas page: "IDEAS:KIND ")
         jmp @nm
-:       ldx #0
+:       ldx #0                  ; (up to its extension: .SON64)
+:       cpx flen
+        beq :+
+        lda fname,x
+        cmp #'.'
+        beq :+
+        inx
+        bne :-
+:       stx nshow
+        ldx #0
 :       cpx #LIST_W-2
         beq @nm
         lda #CH_SPACE
-        cpx flen
+        cpx nshow
         bcs :+
         lda fname,x
         jsr ascii_to_font
@@ -1317,7 +1326,9 @@ hex_d:    .res 4
 pmode:    .res 1                ; typing a file name: 1 load, 2 save, 3 export
 pname:    .res NAME_MAX         ; the name typed (PETSCII)
 plen:     .res 1
+ext_add:  .res 1                ; 1: add_ext added the extension
 fname:    .res NAME_MAX         ; the table's name
+nshow:    .res 1                ; its length shown (without the extension)
 flen:     .res 1
 stbuf:    .res 40               ; the drive status line
 stlen:    .res 1

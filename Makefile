@@ -4,10 +4,10 @@
 #               its own font and the ROM font)
 #   make prebuilt  copy the PRG to prebuilt/ (kept in the repository)
 #   make d64    build/sonido64.d64: the program and an example table
-#               file (joust64: the 23 effects of the game)
+#               file (JOUST64.SON64, a USR file: the 23 effects of the game)
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
 #               LOAD"*",8 and RUN), then all the other programs:
-#               Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
+#               Sonido64, umon64, CHOOSE, the joust64 table, README, HELLO and OOPS
 #               (also built by make)
 #   make umd64  build/umon64.d64: umon64 (the small command-line shell)
 #               first, then BASIC test programs (HELLO, OOPS)
@@ -45,14 +45,17 @@ UM_INCS = $(wildcard umon/*.inc common/*.inc)
 # small commands (cmds/): CHOOSE, the file chooser example
 CMD_PRGS = $(BUILD)/choose.prg
 
+# xdos64, the core for a start (xdos/)
+XD_PRG = $(BUILD)/xdos64.prg
+
 .PHONY: all d64 mbd64 umd64 prebuilt run run-ntsc run-mb clean syscheck
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(UM_PRG) $(CMD_PRGS) $(MB_D64)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(MB_D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc cmds/*.s common/*.inc))
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc cmds/*.s xdos/*.s common/*.inc))
 
 $(BUILD):
 	mkdir -p $@
@@ -88,20 +91,30 @@ $(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
 
 mbd64: $(MB_D64)
 
-$(MB_D64): $(MB_PRG) $(MB_PRG_M) $(PRG) $(UM_PRG) $(CMD_PRGS) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
+$(MB_D64): $(MB_PRG) $(MB_PRG_M) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
 	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/joust64.prg joust64 \
-	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
+	    -write $(XD_PRG) xdos64 \
+	    -write $(BUILD)/joust64.son64 "joust64.son64,u" \
+	    -write $(BUILD)/readme.pet "readme,u" \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/tbuf.prg tbuf >/dev/null
 
 $(BUILD)/umon64.o: umon/umon64.s $(UM_INCS) | $(BUILD)
 	$(AS) -I umon -I common -g -o $@ -l $(BUILD)/umon64.lst $<
 
 $(UM_PRG): $(BUILD)/umon64.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/umon64.map -Ln $(BUILD)/umon64.lbl -o $@ $(BUILD)/umon64.o
+
+# xdos64: the core, for a start (the nucleus at $CF00)
+$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) | $(BUILD)
+	$(AS) -I xdos -I common -g -o $@ -l $(BUILD)/xdos64.lst $<
+
+$(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
+	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) | $(BUILD)
 	$(AS) -I cmds -I common -g -o $@ -l $(BUILD)/$*.lst $<
@@ -114,19 +127,27 @@ $(BUILD)/%.prg: umon/%.bas | $(BUILD)
 
 umd64: $(UM_D64)
 
-$(UM_D64): $(UM_PRG) $(CMD_PRGS) $(BUILD)/hello.prg $(BUILD)/oops.prg
+$(UM_D64): $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
 	$(C1541) -format "umon64,um" d64 $@ -write $(UM_PRG) umon64 \
 	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
+	    -write $(XD_PRG) xdos64 \
+	    -write $(BUILD)/readme.pet "readme,u" \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/tbuf.prg tbuf >/dev/null
 
-$(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)
+# the example text file (for the editor): ASCII in data/examples, PETSCII
+# on the disks, as a user file
+$(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+
+$(BUILD)/joust64.son64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
-$(D64): $(PRG) $(BUILD)/joust64.prg
+$(D64): $(PRG) $(BUILD)/joust64.son64
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d64 $@ -write $(PRG) sonido64 \
-	    -write $(BUILD)/joust64.prg joust64 >/dev/null
+	    -write $(BUILD)/joust64.son64 "joust64.son64,u" >/dev/null
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

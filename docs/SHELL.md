@@ -89,6 +89,8 @@ Small programs meant to be run from a shell with arguments, in `cmds/` (on both 
 
 | Command | What |
 | --- | --- |
+| `XDOS64` | put the nucleus at $CF00, with a copy of the launcher that programs using the tape buffer do not overwrite ([SYS.md](SYS.md), Resident and transient) |
+| `TBUF` | a BASIC test: clears the tape buffer, then ends (it comes back only with xdos64) |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
 
 ## What a program does to fit in

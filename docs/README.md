@@ -9,6 +9,7 @@ Sonido64, a SID sound effect editor for the Commodore 64, and the small system a
 | **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
 | **umon64**, a command-line shell | working, small | [SHELL.md](SHELL.md#umon64) |
+| **xdos64**, the core: the nucleus at $CF00 | working, small | [SYS.md](SYS.md#resident-and-transient) |
 | **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | **txed64**, a text and BASIC editor | planned | [EDITOR.md](EDITOR.md) |
 

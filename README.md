@@ -27,8 +27,8 @@ Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtab
 ```
 make          # build/sonido64.prg, build/mb64.prg, build/mb64m.prg (Minibench in the ROM font), build/umon64.prg, build/choose.prg and build/mb64.d64
 make d64      # build/sonido64.d64: Sonido64 and an example table file
-make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
-make umd64    # build/umon64.d64: umon64 first (it boots), then CHOOSE and the BASIC test programs HELLO and OOPS
+make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, XDOS64, the table JOUST64.SON64, the text README, HELLO, OOPS and TBUF
+make umd64    # build/umon64.d64: umon64 first (it boots), then CHOOSE, XDOS64, the text README and the BASIC test programs HELLO, OOPS and TBUF
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 ```
@@ -43,7 +43,7 @@ The five first steps (CLAUDE.md) are done; step 5, variations, came last: random
 
 ## Files
 
-Tables are saved on the drive the editor was loaded from. Sonido64's disk image has the program and an example table, `joust64`: the built-in effects and six more, 23 in all (load it with L; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
+Tables are saved on the drive the editor was loaded from. Tables are USR files named `.SON64`. Sonido64's disk image (and Minibench's) has an example table, `JOUST64.SON64`: the built-in effects and six more, 23 in all (load it with L and `JOUST64`; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
 
 ### Keys
 
@@ -60,7 +60,7 @@ Tables are saved on the drive the editor was loaded from. Sonido64's disk image 
 | O | play the loaded version of the effect |
 | R | revert the effect to the loaded version |
 | RUN/STOP | stop all voices |
-| L, C= + O | load a table: type its name (it starts as the current table's), RETURN loads, RUN/STOP cancels |
+| L, C= + O | load a table: type its name (`.SON64` is added to a name without a dot) (it starts as the current table's), RETURN loads, RUN/STOP cancels |
 | S, C= + S | save the table under a name, as a USR file (an existing file is replaced) |
 | X | export the table as a SEQ text file (the name gets `.S`) |
 | V | random variation: small random changes to pitch, slide, length and release |
@@ -113,6 +113,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, xdos64 V0.01, Minibench V0.12, umon64 V0.04: **xdos64** (`xdos/`), the core for a start: run once, it puts the nucleus at $CF00 with a copy of the shells' launcher; Minibench and umon64 then run programs through it, so a program that overwrites the tape buffer still comes back (tested with the new BASIC program TBUF). On both disks. Minibench: no LIST button or L key (the current drive's button or key reads the directory again), no blocks shown for directories, the Ultimate 64 shown as `U64` (it said `64U`), a failed mount says which step failed. SYS.md: extensions decide the type and the application that opens a file (a first table). EDITOR.md: the editor could move itself to the top of the TPA and keep the text at $0801.
+- 2026-12-10, Sonido64 V0.25: tables are named `.SON64`: a name typed without a dot gets it (`JOUST64` is `JOUST64.SON64`), a load that finds none tries the bare name (older tables); the list shows the name without it, and export suggests `.S` instead. The example table is `JOUST64.SON64`, a USR file, on both disks that have it; an example text file, `README` (USR, PETSCII, from `data/examples/readme.txt` by `tools/asc2pet.py`), for the editor. SYS.md: resident and transient programs; the **core** at $CC00-$CFFF (the DOS wedge's place, free with JiffyDOS) and its last page, the **nucleus**; the editor's resident build gets $C000-$CBFF, 3 KB.
 - 2026-12-10, CHOOSE V0.03: Minibench's colours (white paper, cyan for the chosen file, light grey bars, the key letters light blue, messages yellow; the text reversed in the ROM font, as mb64m), the border and background put back at the end. `tools/vicetest.py`: `png` saves VICE's own picture of the screen (its own drawing had the ROM font's colours inverted).
 - 2026-12-10, CHOOSE V0.02: the mouse in the file chooser (as in Minibench: click to choose, double click to open, the scroll arrows, the keys on the bottom line); scroll arrows when the list is longer than the screen. GUI.md: **Glyphs**, the interface symbols by function across ASCII, PETSCII (graphics and text sets), chars14_mac and MouseText, with a symbolic name for each and what is missing where; `common/glyphs.inc` defines the names for each font (stand-ins where a font has none), used by Sonido64, Minibench (both builds) and CHOOSE, whose programs are unchanged byte for byte.
 - 2026-12-10, Minibench V0.11: **mb64m**, Minibench in the ROM font (the setting `MB_ROMFONT`): PETSCII characters for the icons, the title bar, the close box and the scroll arrows; 2 KB smaller, nothing at $3800; it comes back to `MB64M`. On Minibench's disk. `tools/vicetest.py` draws the character ROM in its pictures.
