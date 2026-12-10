@@ -1475,15 +1475,19 @@ mouse_click:
         cmp #LIST_ROWS
         bcs @r
         tay
-        lda mc_col              ; the arrows: scroll
-        cmp #39
-        bne @f
+        lda mc_col              ; column 39: the arrows scroll, the
+        cmp #39                 ; upper half below the arrow pages up,
+        bne @f                  ; the lower half above it pages down
         tya
         bne :+
         jmp k_up
 :       cpy #LIST_ROWS-1
-        bne @r
+        bne :+
         jmp k_down
+:       cpy #LIST_ROWS/2
+        bcs :+
+        jmp k_pgup
+:       jmp k_pgdn
 @f:     tya
         clc
         adc top

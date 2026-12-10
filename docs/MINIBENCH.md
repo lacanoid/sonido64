@@ -18,7 +18,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
 | Q, C= + Q | quit to BASIC (`RUN` starts Minibench again): only with `MB_QUIT = 1` |
 
-Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll; the PARENT button backs up; the close box at the top left quits (with `MB_QUIT = 1`; there is no QUIT button, the row is full). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
+Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll, and a click between them pages: in the upper half up, in the lower half down; the PARENT button backs up; the close box at the top left quits (with `MB_QUIT = 1`; there is no QUIT button, the row is full). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
 
 ## Directories
 
