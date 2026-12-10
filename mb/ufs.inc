@@ -227,11 +227,14 @@ u_run:  lda nfiles
         lda #<txt_uonly
         ldx #>txt_uonly
         jmp msg
-:       lda #$23                ; MOUNT_DISK on drive 8
+:       jsr ult_drive           ; MOUNT_DISK on drive A or B
+        bcc :+
+        jmp no_udrv
+:       lda #$23
         ldy #3
         jsr u_with
         bcs @fail
-        lda #UDRV               ; PARENT on 8 comes back to U
+        lda #UDRV               ; PARENT there comes back to U
         sta mount_from
         jmp mounted
 @fail:  jmp u_fail
@@ -241,7 +244,7 @@ u_run:  lda nfiles
 u_with: sta ucmd+1
         lda #$01
         sta ucmd
-        lda #8
+        lda m_drv               ; (MOUNT_DISK's drive)
         sta ucmd+2
         ldx #0
 :       cpx m_len

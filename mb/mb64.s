@@ -459,7 +459,10 @@ k_image:
         cmp drive
         beq @mount
 @cd:    jmp k_cd
-@mount: lda #'1'                ; (the step, told when it fails)
+@mount: jsr ult_drive            ; the drive it goes on (A, else B)
+        bcc :+
+        jmp no_udrv
+:       lda #'1'                ; (the step, told when it fails)
         sta m_step
         lda #$05                ; software IEC: GET_FATNAME, channel 2,
         sta ucmd                ; the name: the file's full path on the
@@ -528,11 +531,11 @@ k_image:
         jsr uci_ok
         jne @fail
         inc m_step              ; 3
-        lda #$01                ; DOS: MOUNT_DISK on drive 8, the file
-        sta ucmd
+        lda #$01                ; DOS: MOUNT_DISK on drive m_drv, the
+        sta ucmd                ; file
         lda #$23
         sta ucmd+1
-        lda #8
+        lda m_drv
         sta ucmd+2
         ldx #0
         ldy #3
@@ -585,8 +588,8 @@ k_image:
         bcc :-
 @end:   jmp msg_end
 
-; mounted: an image is on drive 8: half a second for the drive, then
-; drive 8 is shown
+; mounted: an image is on drive m_drv: half a second for the drive, then
+; that drive is shown
 mounted:
         ldx #25
 :       lda frame
@@ -594,8 +597,45 @@ mounted:
         beq :-
         dex
         bne :--
-        ldx #8
+        ldx m_drv
         jmp set_drive
+
+; ult_drive: m_drv = the bus number of the Ultimate's emulated drive an
+; image is mounted on: the first that is on (A, else B), from GET_DRVINFO
+; (a count, then type, number, on for each: A, B, then the software IEC
+; drive and the rest, whose types are $0F and up); carry set when none is
+ult_drive:
+        lda #<uc_drv
+        ldx #>uc_drv
+        ldy #2
+        jsr uci_cmd
+        bcs @r
+        ldx #1
+@d:     cpx uci_n
+        bcs @no
+        lda uci_buf,x           ; a 1541, 1571, 1581: types 0-7
+        cmp #8
+        bcs @no
+        lda uci_buf+2,x         ; on?
+        beq @n
+        lda uci_buf+1,x
+        sta m_drv
+        clc
+        rts
+@n:     inx
+        inx
+        inx
+        bne @d
+@no:    sec
+@r:     rts
+
+; no_udrv: the Ultimate's drives are off
+no_udrv:
+        lda #<txt_nodrv
+        ldx #>txt_nodrv
+        jmp msg
+
+uc_drv: .byte $04, $29          ; control: GET_DRVINFO
 
 ; uci_send: Y = the length of the command in ucmd
 uci_send:
@@ -636,10 +676,10 @@ k_cd:   lda #'C'
 
 ; k_parent: P, DEL, the left arrow key, the PARENT button: back up
 k_parent:
-        lda mount_from          ; drive 8 after mounting an image: back
-        beq @cd                 ; to the drive it came from
+        lda mount_from          ; on the drive an image was mounted on:
+        beq @cd                 ; back to the drive it came from
         ldx drive
-        cpx #8
+        cpx m_drv
         bne @cd
         tax
         lda #0
@@ -1658,6 +1698,7 @@ static: .byte 0, 2, COL_PAPER
 
 txt_drive:   stext " DRIVE "
 txt_nomount: stext "COULD NOT MOUNT "
+txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 .if MB_DRIVE_U
 txt_oldfw:   stext "OLD FIRMWARE: USE U"
 txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
@@ -1730,6 +1771,7 @@ mount_from: .res 1              ; the drive an image on 8 was mounted from
 ucmd:     .res 3+UCI_BUF+1
 m_name:   .res UCI_BUF              ; the image's name on the Ultimate
 m_len:    .res 1
+m_drv:    .res 1                ; the drive an image is mounted on
 m_step:   .res 1                ; the step of a mount ('1'-'3')      ; a command for the command interface
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
