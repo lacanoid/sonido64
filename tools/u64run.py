@@ -53,12 +53,22 @@ def petscii(text):
 
 
 def type_keys(host, text, password):
+    """The keys into the keyboard buffer, which holds 10: a longer text in
+    pieces, each when the C64 has taken the one before (NDX back to 0)."""
     keys = petscii(text)
-    assert len(keys) <= 10, 'the keyboard buffer holds 10'
-    rest(host, 'PUT', f'/v1/machine:writemem?address={KEYBUF:04X}&data={keys.hex()}',
-         password=password)
-    rest(host, 'PUT', f'/v1/machine:writemem?address={NDX:04X}&data={len(keys):02X}',
-         password=password)
+    for i in range(0, len(keys), 10):
+        part = keys[i:i + 10]
+        if i:
+            end = time.time() + 5
+            while rest(host, 'GET', f'/v1/machine:readmem?address={NDX:04X}&length=1',
+                       password=password)[:1] != b'\x00':
+                if time.time() > end:
+                    sys.exit('the keys were not taken (the keyboard buffer stays full)')
+                time.sleep(0.05)
+        rest(host, 'PUT', f'/v1/machine:writemem?address={KEYBUF:04X}&data={part.hex()}',
+             password=password)
+        rest(host, 'PUT', f'/v1/machine:writemem?address={NDX:04X}&data={len(part):02X}',
+             password=password)
 
 
 def readys(host, password):

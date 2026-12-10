@@ -118,6 +118,19 @@ A word that is the start of more than one name (`C`: COPY, CD, CLOCK) says `?WHI
 
 Reading `AMON.APP` each time amon comes back costs a moment on a 1541 (4 blocks); keeping it in the core or the REU instead is still to settle.
 
+## Typeahead (an idea, from kmon64)
+
+Keys typed for a program before it runs: a text streamed into the keyboard buffer as the program takes it. For the old BASIC programs that ask with INPUT (a name, a number, "PLAY AGAIN?"), or to try a program the same way again. `make u64` does the same from the Mac (`tools/u64run.py`: a line longer than the buffer's 10 keys in pieces, each when the C64 has taken the one before).
+
+**kmon64 has it** ([run64's tools/kmon.s](https://github.com/lacanoid/run64/blob/master/tools/kmon.s), `CMDKEYS`): `K TEXT` (or `' TEXT`) keeps the rest of the line, `_` for RETURN, up to 80 characters; a routine on the IRQ vector ($0314) puts **one key** into the buffer each interrupt when it is empty (NDX, $C6, is 0), and when the text has run out puts the vector back. The routine and its text are copied to $CC00 (its `EXT1`). A key at a time means a program that empties the buffer before it asks (`POKE 198,0`, common before GET) loses one key at most.
+
+imon and amon would take the same command (`K`, `'`, `_`), as better versions of kmon64, and mend what can go wrong there:
+
+- **The text's length**: the copy counts up to 255 characters into a place of 80; ours stops at the end of its place.
+- **`K` twice**: while the first text is still being typed the vector points at the routine already, and the second `K` keeps that as the vector to go on to, so the routine jumps to itself (the machine hangs). Ours keeps the text going: a second `K` replaces or adds to the text and leaves the vector alone.
+- **Where it lives**: $CC00 is often a BASIC program's own (machine code at 49152), and xdos64's exchange area now. Ours: with xdos64, in the nucleus (protected as the core is) or the REU, any length; without, a short text in page 1 beside KEEP (kmon64 keeps its command line at $0160-$01B8 for the same reason: page 1 outlasts LOAD and RUN), the routine in the launcher.
+- **What still breaks it**: a program that takes the IRQ vector for itself (most BASIC programs do not; games do: the text then waits, or the shell takes it out when the program ends), or reads the keyboard through the CIA instead of the KERNAL (GETIN and INPUT read the buffer).
+
 ## Commands
 
 Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md)). Now:
