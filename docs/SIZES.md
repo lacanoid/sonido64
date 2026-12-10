@@ -16,12 +16,12 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | AMON | 5503 | 22 | imon with defined commands, and xdos64's REU part |
 | CHOOSE | 3093 | 13 | the file chooser command |
 | INFO | 3463 | 14 | the system report |
-| CLOCK | 4993 | 20 | a clock, a stopwatch and a timer |
+| CLOCK | 5150 | 21 | a clock, a stopwatch and a timer |
 | BOXES | 2399 | 10 | a demo: boxes as fast as possible |
 | UILAB | 5023 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
 | PLANETS | 11214 | 45 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4741 | 19 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 7365 | 29 | the text and BASIC editor |
+| TXED64 | 7378 | 30 | the text and BASIC editor |
 
 ## Minibench's build options
 

@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.14"
+.define CLOCK_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -60,6 +60,7 @@ CIA1_CRB   = $DC0F              ; bit 7: writes set the alarm (1) or the time
 
 KEY_STOP = $03
 KEY_SPACE = ' '
+KEY_RETURN = $0D
 
 SID_FRELO1 = $D400              ; voice 1: the frequency,
 SID_FREHI1 = $D401
@@ -124,7 +125,8 @@ cp:     .res 2
 
         .segment "CODE"
 
-start:
+start:  lda #0
+        sta setm
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
         sta old_chars           ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
@@ -252,6 +254,8 @@ loop:   lda TIME+2              ; a frame
 @view:  cmp view
         beq @l
         sta view
+        ldx #0                  ; another tab: set mode left
+        stx setm
         jsr draw_all
         jmp loop
 :       cmp #'A'                ; ANALOG: a toggle, the analog face or
@@ -361,7 +365,7 @@ mouse:  jsr read_ports
         and #$0F
         cmp #COL_PAPER
         beq @no
-        ldx view                ; the header's text: the key of the
+        jsr hdr_of              ; the header's text: the key of the
                                 ;  button at mc_col
         lda hdr_lo,x
         sta ptr
@@ -381,7 +385,9 @@ mouse:  jsr read_ports
         lda (ptr),y             ; ^X: X
         sta mk_key
         jmp @n
-:       cmp #'*'                ; *: a toggle's start or end
+:       cmp #'*'                ; * %: a toggle's start or end
+        beq @n
+        cmp #'%'
         beq @n
         cmp #'~'
         bne :+
@@ -508,7 +514,20 @@ min_up: jsr read_tod
 tab_key:
         ldx view
         bne @nclk
-        cmp #'H'                ; the clock: H, M, Z set the TOD
+        ldx setm                ; the clock: S, set mode, where H, M, Z
+        bne @set                ;  set the TOD (and S or RETURN leave it)
+        cmp #'S'
+        bne @r
+        inc setm
+        jmp draw_all
+@set:   cmp #'S'
+        beq :+
+        cmp #KEY_RETURN
+        bne :++
+:       lda #0
+        sta setm
+        jmp draw_all
+:       cmp #'H'
         bne :+
         jmp hour_up
 :       cmp #'M'
@@ -860,7 +879,7 @@ draw_all:
         jsr put_txt
         ldx #HDR_ROW            ; the header: the tab's buttons
         jsr row_at
-        ldx view
+        jsr hdr_of
         lda hdr_lo,x
         pha
         lda hdr_hi,x
@@ -924,7 +943,12 @@ draw_status:
         ldy #1
         lda view
         bne @nclk
-        lda ndate
+        lda setm
+        beq :+
+        lda #<txt_set
+        ldx #>txt_set
+        jmp put_txt
+:       lda ndate
         beq @cia
         ldx #0                  ; the date, then where it is from
 :       lda date,x
@@ -980,9 +1004,11 @@ put_bar:
         sty mark
         sty keym
         sty litm
+        sty lits
 @n:     lda (ptr),y
-        beq @r
-        iny
+        bne :+
+        rts
+:       iny
         cmp #'^'
         bne :+
         inc mark
@@ -992,6 +1018,12 @@ put_bar:
         lda litm
         eor #1
         sta litm
+        jmp @n
+:       cmp #'%'                ; %SET%: the same, for set mode
+        bne :+
+        lda lits
+        eor #1
+        sta lits
         jmp @n
 :       cmp #'~'
         bne :+
@@ -1014,10 +1046,13 @@ put_bar:
         cmp #' '
         beq @col
         ldx #COL_BTN
-        lda litm                ; a toggle that is on (the analog face)
-        and analog
+        lda litm                ; a toggle that is on (the analog face,
+        and analog              ;  set mode)
+        bne :+
+        lda lits
+        and setm
         beq @col
-        ldx #COL_ON
+:       ldx #COL_ON
 @col:   txa
         sta (cp),y
 @ch:    pla
@@ -1276,8 +1311,9 @@ font:   .byte 7,5,5,5,7, 2,6,2,2,7, 7,1,7,4,7, 7,1,7,1,7, 5,5,7,1,1
         .byte 0,0,0,0,2             ; 10: a point
 
 txt_title: .byte "CLOCK  V", CLOCK_VERSION, " ", 0
-txt_hz50:  .byte "THE CIA'S CLOCK, 50 HZ: SET WITH H, M", 0
-txt_hz60:  .byte "THE CIA'S CLOCK, 60 HZ: SET WITH H, M", 0
+txt_hz50:  .byte "THE CIA'S CLOCK, 50 HZ: S TO SET IT", 0
+txt_hz60:  .byte "THE CIA'S CLOCK, 60 HZ: S TO SET IT", 0
+txt_set:   .byte "SET: H HOUR+, M MINUTE+, Z :00, S DONE", 0
 txt_ult:   .byte "FROM THE ULTIMATE'S CLOCK", 0
 txt_wstop: .byte "STOPPED", 0
 txt_wrun:  .byte "RUNNING", 0
@@ -1285,12 +1321,22 @@ txt_tstop: .byte "STOPPED: M A MINUTE MORE, S 10 SECONDS", 0
 txt_trun:  .byte "RUNNING", 0
 txt_alarm: .byte "TIME IS UP: A KEY STOPS THE ALARM", 0
 
-; the header: each tab's buttons; *ANALOG* a toggle (lit when on)
-hdr_c:     .byte " ^HOUR+  ^MINUTE+  ^ZERO  *^ANALOG*  ^QUIT", 0
+; the header: each tab's buttons; *ANALOG* and %SET% toggles (lit when
+; on); the clock's in set mode last (hdr_of)
+hdr_c:     .byte " %^SET%  *^ANALOG*  ^QUIT", 0
 hdr_w:     .byte " ~SPACE~ GO/STOP  ^ZERO  *^ANALOG*  ^QUIT", 0
 hdr_t:     .byte " ^MIN+ ^SEC+ ~SPACE~ GO ^ZERO *^ANALOG* ^QUIT", 0
-hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t
-hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t
+hdr_cs:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  %^SET%  ^QUIT", 0
+hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t, <hdr_cs
+hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t, >hdr_cs
+
+; hdr_of: X = the header shown: the tab's, or the clock's in set mode
+hdr_of: ldx view
+        bne :+
+        lda setm
+        beq :+
+        ldx #3
+:       rts
 
 ; the tab bar: three tabs 12 wide, the name in the middle
 tab_t0:    .byte "^CLOCK", 0
@@ -1619,6 +1665,8 @@ bits:    .res 1
 cnt:     .res 1
 ndate:   .res 1
 litm:    .res 1                  ; put_bar: in a toggle (*...*)
+lits:    .res 1                  ; put_bar: in set mode's toggle (%...%)
+setm:    .res 1                  ; the clock in set mode (1)
 analog:  .res 1                  ; the face: 1 analog, 0 digital
 full:    .res 1                  ; 1: full screen
 sn:      .res 1

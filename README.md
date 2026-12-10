@@ -116,6 +116,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, **CLOCK 0.15**: a SET mode for setting the clock (`S`, the SET button, lit when on): HOUR+, MINUTE+ and ZERO only there, not live all the time. In the dark theme a button that is on (`COL_ON`) is orange, not brown.
 - 2026-12-10, **CLOCK 0.14, BOXES 0.07, UILAB 0.03, PLANETS 0.04, CHOOSE 0.07, Minibench 0.38, Sonido64 0.29**: the mouse pointer shows when the program was started after another (`mouse_init` clears `mouse_on`, which held what the last program left: the pointer stayed off while clicks worked; its first wait 10 raster lines, not a counted loop, so as long in turbo mode). The programs that draw in the ROM font choose its upper case and graphics set at the start and put back the one they found (started in lower case, CLOCK's close box, a cross, was a V). The close box in the ROM fonts is `*` ($2A), the same in both sets. CLOCK: ANALOG is one toggle (`A`, lit when on), not A and D.
 - 2026-12-10, **imon 0.08, amon 0.06**: the directory (`$`, and amon's DIR and LIST) read as run64's kmon64 reads it: straight from the serial bus (TALK, ACPTR), the status checked after every byte, the drive not asked first whether it is there. Through OPEN and CHRIN it came out wrong on a U64 in turbo mode, where kmon64's listing is right. 60 bytes smaller.
 - 2026-12-10, **CLOCK 0.13**: the mouse pointer yellow in the dark theme (white was lost among the white numbers); every program built dark has it.

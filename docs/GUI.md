@@ -109,7 +109,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_SEL | cyan | blue | the chosen item: effect, field, file, the current drive's button |
 | COL_BTN | light grey | grey | buttons |
 | COL_KEY | light blue | purple | the character of a button that is its key |
-| COL_ON | yellow | brown | a button that is on: a toggle (Minibench's TURBO), an action armed (Sonido64's STORE and RECALL) |
+| COL_ON | yellow | orange | a button that is on: a toggle (Minibench's TURBO, CLOCK's ANALOG and SET), an action armed (Sonido64's STORE and RECALL); in the dark theme not brown (hardly told from the grey buttons) nor yellow (the white letters lost on it) |
 | COL_EDIT | yellow | brown | a value being typed; messages |
 | COL_POINTER | red | yellow | the mouse pointer (arrow); not white, lost among white text (CLOCK's numbers) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
