@@ -1702,7 +1702,7 @@ txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 .if MB_DRIVE_U
 txt_oldfw:   stext "OLD FIRMWARE: USE U"
 txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
-txt_uonly:   stext "ON U: FOLDERS AND DISK IMAGES"
+txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
 .else
 txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
 .endif
@@ -1766,7 +1766,7 @@ d_i:      .res 1
 d_line:   .res 1
 d_ok:     .res 1
 d_buf:    .res 40
-ii:       .res 1
+ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
 ucmd:     .res 3+UCI_BUF+1
 m_name:   .res UCI_BUF              ; the image's name on the Ultimate

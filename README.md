@@ -111,6 +111,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Minibench V0.19: a PRG chosen on drive U runs: the software IEC drive is sent to the same folder (`CD:` and its path), Minibench goes to that drive, finds the program and runs it.
 - 2026-12-10, Minibench V0.18: an image is mounted on the Ultimate's drive that is on (A, else B; GET_DRVINFO), at the number it is set to, and Minibench shows that drive (it was always 8); PARENT there goes back. Both drives off: `THE ULTIMATE'S DRIVES ARE OFF`.
 - 2026-12-10, INFO V0.05: a FIRMWARE line: 3.15 or later, or before 3.15 (no command gives the version; GET_FATNAME is tried). The Ultimate line is shorter (`ULTIMATE U64, IEC DRIVE 10`), so it no longer wraps.
 - 2026-12-10, Minibench V0.17: drive U is a build option, `MB_DRIVE_U` in `mb/config.inc`: 1 (the default, the binaries) with it, for Ultimate firmware before 3.15; 0 without (about 800 bytes smaller; the software IEC drive's mount, firmware 3.15, stays).

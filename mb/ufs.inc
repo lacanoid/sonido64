@@ -224,9 +224,7 @@ u_run:  lda nfiles
         jmp read_dir
 @img:   jsr u_isimg
         bcs :+
-        lda #<txt_uonly
-        ldx #>txt_uonly
-        jmp msg
+        jmp u_prg
 :       jsr ult_drive           ; MOUNT_DISK on drive A or B
         bcc :+
         jmp no_udrv
@@ -238,6 +236,116 @@ u_run:  lda nfiles
         sta mount_from
         jmp mounted
 @fail:  jmp u_fail
+
+; u_prg: a program (PRG) on U: the software IEC drive is sent to the same
+; folder (CD: and the folder's path from the DOS target: an absolute path
+; is taken by firmware 3.14 and later), Minibench goes to that drive and
+; runs the program there (the IEC drive lists NAME.PRG as NAME, a PRG):
+; it then comes back to that drive and folder.
+u_prg:  lda f_type,x
+        cmp #'P'
+        bne @not
+        lda f_type1,x
+        cmp #'R'
+        bne @not
+        lda f_type2,x
+        cmp #'G'
+        beq :+
+@not:   lda #<txt_uonly
+        ldx #>txt_uonly
+        jmp msg
+:       lda #<u_c_path          ; the folder
+        ldx #>u_c_path
+        ldy #2
+        jsr uci_cmd
+        bcc :+
+        jmp u_fail
+:       lda #'C'                ; CD: and the path
+        sta ucmd
+        lda #'D'
+        sta ucmd+1
+        lda #':'
+        sta ucmd+2
+        ldx #0
+        ldy #3
+:       cpx uci_n
+        beq :+
+        lda uci_buf,x
+        sta ucmd,y
+        inx
+        iny
+        bne :-
+:       lda drive
+        pha
+        lda UCI_IEC_ID          ; to the software IEC drive
+        sta drive
+        tya
+        ldx #<ucmd
+        ldy #>ucmd
+        jsr cmd_status
+        pla
+        ldx d_ok
+        bne :+
+        sta drive               ; refused: still U (the answer shown)
+        rts
+:       ldx drive
+        jsr set_drive           ; that drive, its folder
+        ldx m_len               ; the name without its extension (".PRG")
+:       dex
+        bmi @nf
+        lda m_name,x
+        cmp #'.'
+        bne :-
+        stx m_len
+        lda #0                  ; that name in the list
+        sta ii
+@f:     lda ii
+        cmp nfiles
+        bcs @nf
+        jsr u_same
+        bcs @run
+        inc ii
+        bne @f
+@nf:    rts                     ; (not found: the list is there to choose)
+@run:   lda ii
+        sta sel
+        jsr fix_top
+        jsr draw_list
+        jmp k_run
+
+; u_same: carry set when file ii's name is m_name (m_len characters, or
+; its first NAME_LEN when longer), letters compared in either case
+u_same: lda ii
+        jsr name_addr
+        ldx ii
+        lda f_len,x
+        cmp m_len
+        beq :+
+        cmp #NAME_LEN           ; (a long name, cut)
+        bne @no
+        lda m_len
+        cmp #NAME_LEN
+        bcc @no
+:       ldy f_len,x
+        dey
+        bmi @no
+:       lda (ptr3),y
+        jsr u_fold
+        sta ii+1
+        lda m_name,y
+        jsr u_fold
+        cmp ii+1
+        bne @no
+        dey
+        bpl :-
+        sec
+        rts
+@no:    clc
+        rts
+
+; u_fold: a letter as an ASCII capital (ASCII or PETSCII, either case)
+u_fold: and #$7F
+        jmp u_upper
 
 ; u_with: the DOS command A with the name (m_name) from byte Y (MOUNT_DISK:
 ; the drive, 8, at byte 2), a NUL after it; carry set when refused
