@@ -19,7 +19,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.06"
+.define CHOOSE_VERSION "0.07"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -34,6 +34,8 @@ ch_c:   .res 2
         prog_info "+PNCEIDAFK #T"
 
         .segment "CODE"
+
+VIC_MEMSETUP = $D018           ; the screen and character set's places
 
 start:  tsx
         stx sp_save
@@ -73,8 +75,16 @@ start:  tsx
         cmp #31
         bcs @go
         sta ch_drive
-@go:    jsr chooser
+@go:
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
+        sta old_chars           ;  the glyphs are drawn in it (in the
+        and #$F1                ;  lower case set the close box's cross
+        ora #$04                ;  is a V)
+        sta VIC_MEMSETUP
+        jsr chooser
         php
+        lda old_chars           ; the character set it was started with
+        sta VIC_MEMSETUP
         lda #0                  ; the cursor again
         sta BLNSW
         lda #$93                ; a clear screen for the answer
@@ -129,6 +139,7 @@ ch_t_title: .byte "CHOOSE V", CHOOSE_VERSION, "                  DRIVE", 0
         .segment "BSS"
 sp_save: .res 1
 pc_t:    .res 1                 ; (ports.inc)
+old_chars: .res 1
 pc_w:    .res 1
 num:     .res 1
 digit:   .res 1

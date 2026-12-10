@@ -8,18 +8,18 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 9872 | 39 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 9287 | 37 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 7228 | 29 | Minibench in the ROM font, the library from xdos64 |
+| MB64U | 9885 | 39 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 9300 | 37 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 7241 | 29 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 17748 | 70 | the effect editor |
-| IMON | 1408 | 6 | the command-line shell |
-| AMON | 5480 | 22 | imon with defined commands, and xdos64's REU part |
-| CHOOSE | 3061 | 13 | the file chooser command |
+| IMON | 1421 | 6 | the command-line shell |
+| AMON | 5503 | 22 | imon with defined commands, and xdos64's REU part |
+| CHOOSE | 3093 | 13 | the file chooser command |
 | INFO | 3463 | 14 | the system report |
-| CLOCK | 5077 | 20 | a clock, a stopwatch and a timer |
-| BOXES | 2367 | 10 | a demo: boxes as fast as possible |
-| UILAB | 4991 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
-| PLANETS | 11182 | 45 | a demo: the planets, the moon, the earth now |
+| CLOCK | 4993 | 20 | a clock, a stopwatch and a timer |
+| BOXES | 2399 | 10 | a demo: boxes as fast as possible |
+| UILAB | 5023 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
+| PLANETS | 11214 | 45 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4741 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 7365 | 29 | the text and BASIC editor |
 
@@ -29,13 +29,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 9872 | 39 | 7634 | 2048 | 7436 |
-| MB64 | 0 | 1 | 0 | 9287 | 37 | 7049 | 2048 | 7010 |
-| MB64M | 1 | 1 | 0 | 7228 | 29 | 7038 | 0 | 7010 |
-| — | 0 | 0 | 1 | 8659 | 35 | 6421 | 2048 | 7436 |
-| — | 0 | 0 | 0 | 7962 | 32 | 5724 | 2048 | 7010 |
-| — | 1 | 0 | 0 | 5903 | 24 | 5713 | 0 | 7010 |
-| — | 1 | 1 | 1 | 7812 | 31 | 7622 | 0 | 7436 |
+| MB64U | 0 | 1 | 1 | 9885 | 39 | 7647 | 2048 | 7436 |
+| MB64 | 0 | 1 | 0 | 9300 | 37 | 7062 | 2048 | 7010 |
+| MB64M | 1 | 1 | 0 | 7241 | 29 | 7051 | 0 | 7010 |
+| — | 0 | 0 | 1 | 8672 | 35 | 6434 | 2048 | 7436 |
+| — | 0 | 0 | 0 | 7975 | 32 | 5737 | 2048 | 7010 |
+| — | 1 | 0 | 0 | 5916 | 24 | 5726 | 0 | 7010 |
+| — | 1 | 1 | 1 | 7825 | 31 | 7635 | 0 | 7436 |
 
 What each option costs in the file, from the table:
 

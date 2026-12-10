@@ -12,7 +12,7 @@
 ; while another tab is shown. They show minutes and seconds (up to
 ; 99:59), and tenths.
 ;
-; Two faces: digital, and analog (A; D back): the numbers 1-12 round a
+; Two faces: digital, and analog (A, the ANALOG toggle, lit when on): the numbers 1-12 round a
 ; circle in the ROM font, and three circles (sprites) sliding round: the
 ; hour's a ring round its number, the minute's and the second's filled
 ; (smaller, the second's in front) on a track a little inside,
@@ -43,10 +43,11 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.12"
+.define CLOCK_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
+VIC_MEMSETUP = $D018           ; the screen and character set's places
 VIC_BORDER = $D020
 VIC_BG0    = $D021
 CIA1_TOD10 = $DC08              ; tenths (reading it lets the others go)
@@ -123,7 +124,13 @@ cp:     .res 2
 
         .segment "CODE"
 
-start:  lda #0
+start:
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
+        sta old_chars           ;  the glyphs are drawn in it (in the
+        and #$F1                ;  lower case set the close box's cross
+        ora #$04                ;  is a V)
+        sta VIC_MEMSETUP
+        lda #0
         sta ptr_en
         sta mb_prev
         jsr mouse_init
@@ -247,15 +254,10 @@ loop:   lda TIME+2              ; a frame
         sta view
         jsr draw_all
         jmp loop
-:       cmp #'A'                ; the faces
-        bne :+
-        lda #1
-        bne @face
-:       cmp #'D'
-        bne :+
-        lda #0
-@face:  cmp analog
-        beq @l
+:       cmp #'A'                ; ANALOG: a toggle, the analog face or
+        bne :+                  ;  the digital one
+        lda analog
+        eor #1
         sta analog
         jsr draw_all
         jmp loop
@@ -276,7 +278,10 @@ loop:   lda TIME+2              ; a frame
 :       jsr tab_key             ; the tab's own keys
         jmp loop
 
-quit:   lda #0                  ; no sprites, no sound
+quit:
+        lda old_chars           ; the character set it was started with
+        sta VIC_MEMSETUP
+        lda #0                  ; no sprites, no sound
         sta VIC_SPREN
         sta SID_VCREG1
         lda old_border
@@ -356,10 +361,8 @@ mouse:  jsr read_ports
         and #$0F
         cmp #COL_PAPER
         beq @no
-        lda view                ; the header's text: the key of the
-        asl a                   ;  button at mc_col
-        ora analog
-        tax
+        ldx view                ; the header's text: the key of the
+                                ;  button at mc_col
         lda hdr_lo,x
         sta ptr
         lda hdr_hi,x
@@ -378,7 +381,9 @@ mouse:  jsr read_ports
         lda (ptr),y             ; ^X: X
         sta mk_key
         jmp @n
-:       cmp #'~'
+:       cmp #'*'                ; *: a toggle's start or end
+        beq @n
+        cmp #'~'
         bne :+
         lda #' '                ; ~SPACE~: SPACE
         sta mk_key
@@ -855,10 +860,7 @@ draw_all:
         jsr put_txt
         ldx #HDR_ROW            ; the header: the tab's buttons
         jsr row_at
-        lda view
-        asl a
-        ora analog
-        tax
+        ldx view
         lda hdr_lo,x
         pha
         lda hdr_hi,x
@@ -977,6 +979,7 @@ put_bar:
         ldy #0
         sty mark
         sty keym
+        sty litm
 @n:     lda (ptr),y
         beq @r
         iny
@@ -984,6 +987,12 @@ put_bar:
         bne :+
         inc mark
         bne @n
+:       cmp #'*'                ; *ANALOG*: a toggle, lit when on
+        bne :+
+        lda litm
+        eor #1
+        sta litm
+        jmp @n
 :       cmp #'~'
         bne :+
         lda keym
@@ -1005,6 +1014,10 @@ put_bar:
         cmp #' '
         beq @col
         ldx #COL_BTN
+        lda litm                ; a toggle that is on (the analog face)
+        and analog
+        beq @col
+        ldx #COL_ON
 @col:   txa
         sta (cp),y
 @ch:    pla
@@ -1272,15 +1285,12 @@ txt_tstop: .byte "STOPPED: M A MINUTE MORE, S 10 SECONDS", 0
 txt_trun:  .byte "RUNNING", 0
 txt_alarm: .byte "TIME IS UP: A KEY STOPS THE ALARM", 0
 
-; the header: each tab's buttons, with the digital face and the analog
-hdr_cd:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  ^ANALOG  ^QUIT", 0
-hdr_ca:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  ^DIGITAL  ^QUIT", 0
-hdr_wd:    .byte " ~SPACE~ GO/STOP  ^ZERO  ^ANALOG  ^QUIT", 0
-hdr_wa:    .byte " ~SPACE~ GO/STOP  ^ZERO  ^DIGITAL  ^QUIT", 0
-hdr_td:    .byte " ^MIN+ ^SEC+ ~SPACE~ GO ^ZERO ^ANALOG ^QUIT", 0
-hdr_ta:    .byte " ^MIN+ ^SEC+ ~SPACE~ GO ^ZERO ^DIGITAL ^QUIT", 0
-hdr_lo:    .byte <hdr_cd, <hdr_ca, <hdr_wd, <hdr_wa, <hdr_td, <hdr_ta
-hdr_hi:    .byte >hdr_cd, >hdr_ca, >hdr_wd, >hdr_wa, >hdr_td, >hdr_ta
+; the header: each tab's buttons; *ANALOG* a toggle (lit when on)
+hdr_c:     .byte " ^HOUR+  ^MINUTE+  ^ZERO  *^ANALOG*  ^QUIT", 0
+hdr_w:     .byte " ~SPACE~ GO/STOP  ^ZERO  *^ANALOG*  ^QUIT", 0
+hdr_t:     .byte " ^MIN+ ^SEC+ ~SPACE~ GO ^ZERO *^ANALOG* ^QUIT", 0
+hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t
+hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t
 
 ; the tab bar: three tabs 12 wide, the name in the middle
 tab_t0:    .byte "^CLOCK", 0
@@ -1590,6 +1600,7 @@ mk_key:  .res 1                 ; (mouse: the button's key)
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
 old_border: .res 1
+old_chars:  .res 1
 old_bg:  .res 1
 hours:   .res 1
 mins:    .res 1
@@ -1607,6 +1618,7 @@ fidx:    .res 1
 bits:    .res 1
 cnt:     .res 1
 ndate:   .res 1
+litm:    .res 1                  ; put_bar: in a toggle (*...*)
 analog:  .res 1                  ; the face: 1 analog, 0 digital
 full:    .res 1                  ; 1: full screen
 sn:      .res 1

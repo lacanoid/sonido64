@@ -27,10 +27,11 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.06"
+.define BOXES_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
+VIC_MEMSETUP = $D018           ; the screen and character set's places
 VIC_BORDER = $D020
 VIC_BG0    = $D021
 VIC_RASTER = $D012
@@ -55,6 +56,11 @@ pp:     .res 2                  ; the RTS's place in fill_col
 
 start:  lda VIC_BORDER
         sta old_border
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
+        sta old_chars           ;  the glyphs are drawn in it (in the
+        and #$F1                ;  lower case set the close box's cross
+        ora #$04                ;  is a V)
+        sta VIC_MEMSETUP
         lda VIC_BG0
         sta old_bg
         lda #COL_INK            ; (black: the glyphs in reversed cells)
@@ -309,7 +315,10 @@ draw_screen:
 @r:     rts
 
 ; done: the time it took, the screen back, how many a second
-done:   sei
+done:
+        lda old_chars           ; the character set it was started with
+        sta VIC_MEMSETUP
+        sei
         lda TIME+2              ; the jiffies since the start
         sec
         sbc t0
@@ -478,6 +487,7 @@ tab24:  .repeat 256, i
         .segment "BSS"
 slow:    .res 1                 ; a box a frame
 old_border: .res 1
+old_chars:  .res 1
 old_bg:  .res 1
 seed:    .res 2
 x1:      .res 1

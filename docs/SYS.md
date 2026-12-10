@@ -98,7 +98,7 @@ The groups, as proposed (one byte each):
 | --- | --- |
 | `CAP_KNOWN` | which of the groups below have been tested |
 | `CAP_MACH`, the machine | PAL, NTSC (one of the two: the video standard), C128 (in C64 mode), REU, second SID, VDC, JiffyDOS KERNAL, an Ultimate (command interface) |
-| `CAP_ULT`, the Ultimate's firmware | a U64 (not a cartridge), the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, network |
+| `CAP_ULT`, the Ultimate's firmware | a U64 (not a cartridge), the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, the turbo registers on (`$D031`, *Turbo Control* in its menu: the speed can be set), network |
 | `CAP_INPUT`, input and display | a 1351 mouse (port 1, proportional), a joystick in port 2, one in port 1, paddles, a light pen, 80 columns (the VDC, on a C128), the C128's extra keys, a keyboard that is there (not a game console setup) |
 | `CAP_PREFS`, the user's settings | the joystick's port: 1 or 2 (a bit: port 1, swapped), the mouse's port, keys only (joystick and mouse ignored), left-handed mouse (buttons swapped) |
 | `CAP_DRV`+8 … +30, one per drive | there, JiffyDOS, folders (`CD`, `←`), partitions, images taken as folders (`CD:image.d64`), the Ultimate's software IEC drive, an Ultimate emulated drive (images mount on it), a 1571 or 1581 (burst, double-sided) |
@@ -128,7 +128,7 @@ A program's bytes:
 
 | Byte | Kind | Bits |
 | --- | --- | --- |
-| `PC_MACH` | capability | runs on PAL, runs on NTSC (both: either), runs on a C128 in C64 mode, runs on an Ultimate (its cartridge and I/O 2 there) |
+| `PC_MACH` | capability | runs on PAL, runs on NTSC (both: either), runs on a C128 in C64 mode, runs on an Ultimate (its cartridge and I/O 2 there), runs correctly in turbo mode (below) |
 | `PR_MACH` | requirement (as `CAP_MACH`) | a REU, a second SID, the VDC, JiffyDOS, an Ultimate's command interface, a C128 |
 | `PR_INPUT` | requirement (as `CAP_INPUT`) | a mouse, a joystick, 80 columns, a keyboard |
 | `PR_MEM` | requirement: the memory it writes, so needs free | one bit per named area (Named areas, above): TPA (all programs), EDITOR, CORE, NUCLEUS, LAUNCH, UNDERBASIC, UNDERKERNAL, and the REU |
@@ -166,6 +166,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | K | can be used with the keyboard alone |
 | S | can be used with a joystick alone |
 | L | works in lower case |
+| H | runs correctly in turbo mode (a CPU faster than 1 MHz: a U64's turbo; later a C128's 2 MHz, a SuperCPU) |
 
 `!` requirements (as `CAP_MACH`, `CAP_INPUT`, `CAP_ULT`):
 
@@ -217,6 +218,10 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | UILAB | `PNCEIDGK`: the mouse's pointer | | `T` |
 | PLANETS | `PNCEIDGK`: sprites (the planets, the mouse's pointer) | | `T` |
 | XDOS64 | `PNCEIODAXT`: `REU:` as an argument | | `TCNHR` |
+
+**Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).
+
+What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it keeps the speed the shell was left at. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. Minibench now runs every program at the speed it was left at ([MINIBENCH.md](MINIBENCH.md), Turbo); with the letters it would choose. Our programs get `H` once each has been tried in turbo on a U64 (none yet: none counts loops for timing, as far as the code shows, but the drives' I/O at full speed is to be tried).
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 

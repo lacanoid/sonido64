@@ -12,6 +12,7 @@
 ; CIA1_PRA.
 ; ===========================================================================
 
+PORTS_RASTER = $D012            ; the raster line (mouse_init's wait)
 SID_POTX = $D419
 SID_POTY = $D41A
 CIA1_PRB = $DC01
@@ -98,12 +99,20 @@ read_ports:
 ; POT lines every 512 cycles: port 1 is chosen and a whole measure waited
 ; for, so the first value is the mouse's and not a stale one (which would
 ; count as a movement and show the pointer at the start)
+; The wait is 10 raster lines (630 cycles), not a counted loop, so it is
+; as long in a U64's turbo mode. mouse_on is cleared here: a program's
+; BSS holds what the last program left (stale, it kept the pointer off).
 mouse_init:
+        lda #0
+        sta mouse_on
         lda #$7F                ; port 1
         sta CIA1_PRA
-        ldx #0                  ; about 1300 cycles
-:       dex
-        bne :-
+        ldx #10
+:       lda PORTS_RASTER
+:       cmp PORTS_RASTER
+        beq :-
+        dex
+        bne :--
         jsr read_ports
         lda in_potx
         sta mx_old

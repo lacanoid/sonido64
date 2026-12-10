@@ -26,10 +26,11 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.02"
+.define UILAB_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
+VIC_MEMSETUP = $D018           ; the screen and character set's places
 VIC_BORDER = $D020
 VIC_BG0    = $D021
 SID_VOL    = $D418
@@ -88,6 +89,11 @@ sptr:   .res 2                  ; a string
 
 start:  lda VIC_BORDER
         sta old_border
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
+        sta old_chars           ;  the glyphs are drawn in it (in the
+        and #$F1                ;  lower case set the close box's cross
+        ora #$04                ;  is a V)
+        sta VIC_MEMSETUP
         lda VIC_BG0
         sta old_bg
         lda #COL_INK
@@ -135,7 +141,10 @@ main:   lda want_quit       ; (FILE, QUIT)
         beq main
         jsr key
         bcc main
-quit:   lda #0
+quit:
+        lda old_chars           ; the character set it was started with
+        sta VIC_MEMSETUP
+        lda #0
         sta NDX
         sta VIC_SPREN
         lda old_border
@@ -1622,6 +1631,7 @@ PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
 
         .segment "BSS"
 old_border: .res 1
+old_chars:  .res 1
 old_bg:  .res 1
 tab:     .res 1
 focus:   .res 1                 ; the item focused ($FF: none)

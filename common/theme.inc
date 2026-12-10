@@ -67,7 +67,8 @@ COL_BTN     = 12                ; grey: buttons
 COL_KEY     = 4                 ; purple: a letter that is a key
 COL_EDIT    = 9                 ; brown: a value being typed, messages
 COL_ON      = 9                 ; brown: a button that is on
-COL_POINTER = 1                 ; white: the mouse pointer
+COL_POINTER = 7                 ; yellow: the mouse pointer (white was lost in
+                                ;  CLOCK's white numbers)
 COL_HAND    = 8                 ; orange: picking a target
 COL_TRACE   = 14                ; light blue: the scope's traces
 COL_TITLE   = 12                ; grey: the title bar (the ROM font)

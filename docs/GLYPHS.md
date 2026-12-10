@@ -55,7 +55,7 @@ The symbols nearly every set has in some form, and what to use for each in our t
 | `CH_CHECK` | check mark | — (`X`) / ✓ ![](img/glyphs/pt-7A.png) $7A | ![](img/glyphs/c14-37.png) $37 |
 | `CH_RADIO`, `CH_RADIO_ON` | radio button | ○ ![](img/glyphs/pg-57.png) $57 ● ![](img/glyphs/pg-51.png) $51 / `( )` `(*)` | ![](img/glyphs/c14-38.png) $38 ![](img/glyphs/c14-39.png) $39 |
 | `CH_BOX`, `CH_BOX_ON` | check box | `[ ]` `[X]` | ![](img/glyphs/c14-34.png) $34 ![](img/glyphs/c14-35.png) $35 |
-| `CH_CLOSE` | close box | `*` (the editor), ╳ ![](img/glyphs/pg-56.png) $56 (mb64m) | ![](img/glyphs/c14-34.png) $34 |
+| `CH_CLOSE` | close box | `*` $2A in both ROM sets (the same in upper and lower case: ╳ $56 is a V in lower case) | ![](img/glyphs/c14-34.png) $34 |
 | `CH_HLINE`, `CH_VLINE` | lines | ─ ![](img/glyphs/pg-40.png) $40 │ ![](img/glyphs/pg-5D.png) $5D | ![](img/glyphs/c14-3A.png) $3A ![](img/glyphs/c14-25.png) $25 |
 | `CH_CORNER_*` | square corners | ![](img/glyphs/pg-70.png) $70 ![](img/glyphs/pg-6E.png) $6E ![](img/glyphs/pg-6D.png) $6D ![](img/glyphs/pg-7D.png) $7D | frame pieces |
 | `CH_SOLID` | solid block, a scroll bar's thumb | reversed space ![](img/glyphs/pg-A0.png) $A0 | ![](img/glyphs/c14-00.png) $00 |

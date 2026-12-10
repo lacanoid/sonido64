@@ -41,7 +41,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 3 | [README](README.md#shells-where-programs-are-started) |
 | 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 10 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core | Part, What, Read | 5 | [README](README.md#the-core) |
-| 5 | The programs | Program, Now, Status, Next | 11 | [ROADMAP](ROADMAP.md#the-programs) |
+| 5 | The programs | Program, Now, Status, Next | 13 | [ROADMAP](ROADMAP.md#the-programs) |
 | 6 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 7 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
 | 8 | Shells, commands and files | Item, Status, Notes | 13 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
@@ -82,7 +82,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 43 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [SYS](SYS.md#memory-models-where-a-program-runs) |
 | 44 | Capabilities | Byte, Bits | 6 | [SYS](SYS.md#capabilities) |
 | 45 | Capabilities | Byte, Kind, Bits | 6 | [SYS](SYS.md#capabilities) |
-| 46 | The letters | Letter, Bit | 17 | [SYS](SYS.md#the-letters) |
+| 46 | The letters | Letter, Bit | 18 | [SYS](SYS.md#the-letters) |
 | 47 | The letters | Letter, Needs | 10 | [SYS](SYS.md#the-letters) |
 | 48 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
 | 49 | The letters | Program, +` capabilities, !` needs, #` writes | 12 | [SYS](SYS.md#the-letters) |

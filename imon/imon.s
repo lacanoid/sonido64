@@ -432,62 +432,79 @@ there_a:                        ; (the drive in A)
         asl a                   ; bit 7: no device
         rts
 
-; cmd_dir: "$": the directory, as LIST shows it
+; cmd_dir: "$": the directory, as LIST shows it. Talked to on the serial
+; bus directly (TALK, ACPTR), as run64's kmon64 does, the status checked
+; after every byte: stops at the first error instead of printing what
+; came after it. Through OPEN and CHRIN, and with the drive first asked
+; whether it is there, the listing came out wrong on a U64 in turbo mode;
+; kmon64's way works there. A drive that is not there: STATUS bit 7 after
+; LISTEN.
 cmd_dir:
 .ifdef AMON
         jsr dir_name            ; "$", or "$:PATTERN"
 .endif
-        jsr there
-        bcs @nodrv
+        lda #0
+        sta STATUS
+        lda drive               ; the name, to the drive's channel 0
+        jsr LISTEN
+        lda #$F0
+        jsr SECOND
+        lda STATUS
+        bmi @nodrv
 .ifdef AMON
-        lda nlen
-        ldx #<exp
-        ldy #>exp
+        ldx #0
+:       cpx nlen
+        beq :+
+        lda exp,x
+        jsr CIOUT
+        inx
+        bne :-
+:
 .else
-        lda #1
-        ldx #<txt_dollar
-        ldy #>txt_dollar
+        lda #'$'
+        jsr CIOUT
 .endif
-        jsr SETNAM
-        lda #2
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
-        bcs @fail
-        ldx #2
-        jsr CHKIN
-        bcs @fail
-        jsr CHRIN               ; the load address
-        jsr CHRIN
-@line:  jsr CHRIN               ; the link: done when the file is
-        jsr CHRIN
-        jsr READST
+        jsr UNLSN
+        lda drive               ; then the directory from it
+        jsr TALK
+        lda #$60
+        jsr TKSA
+        jsr ACPTR               ; the load address
+        jsr ACPTR
+@line:  jsr ACPTR               ; the link: done when the file is
+        ldx STATUS
         bne @done
-        jsr CHRIN               ; the line number: the blocks
+        jsr ACPTR
+        ldx STATUS
+        bne @done
+        jsr ACPTR               ; the line number: the blocks
         sta num
-        jsr CHRIN
+        jsr ACPTR
+        ldx STATUS
+        bne @done
         ldx num
         jsr LINPRT
         lda #' '
         jsr CHROUT
-:       jsr CHRIN               ; the text
-        beq :+
+@text:  jsr ACPTR               ; the text, to its 0
+        cmp #0
+        beq @eol
+        ldx STATUS
+        bne @done
         jsr CHROUT
-        jmp :-
-:       lda #KEY_RETURN
+        jmp @text
+@eol:   lda #KEY_RETURN
         jsr CHROUT
         jsr STOP
-        beq @done
-        jsr READST
-        beq @line
-@done:  jsr CLRCHN
-        lda #2
-        jmp CLOSE
-@fail:  jsr CLRCHN
-        lda #2
-        jsr CLOSE
-@nodrv: lda #<txt_nodrv
+        bne @line
+@done:  jsr UNTLK               ; the channel closed
+        lda drive
+        jsr LISTEN
+        lda #$E0
+        jsr SECOND
+        jmp UNLSN
+@nodrv: jsr UNLSN
+        lda #<txt_nodrv
         ldy #>txt_nodrv
         jmp puts
 
@@ -530,7 +547,6 @@ txt_e5:     .byte "DEVICE NOT PRESENT", KEY_RETURN, 0
 txt_long:   .byte "?NAME TOO LONG", KEY_RETURN, 0
 txt_unit:   .byte "?DRIVE 8-30", KEY_RETURN, 0
 txt_nodrv:  .byte "?NO DRIVE", KEY_RETURN, 0
-txt_dollar: .byte "$"
 
         .include "launcher.inc"
 

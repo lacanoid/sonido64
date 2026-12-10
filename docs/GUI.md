@@ -111,7 +111,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_KEY | light blue | purple | the character of a button that is its key |
 | COL_ON | yellow | brown | a button that is on: a toggle (Minibench's TURBO), an action armed (Sonido64's STORE and RECALL) |
 | COL_EDIT | yellow | brown | a value being typed; messages |
-| COL_POINTER | red | white | the mouse pointer (arrow) |
+| COL_POINTER | red | yellow | the mouse pointer (arrow); not white, lost among white text (CLOCK's numbers) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
 | COL_TRACE | blue | light blue | traces in a display (Sonido64's scope) |
 | COL_TITLE | light blue | grey | the title bar in the ROM font (`COL_TITLE_ROM`, what a program uses, is COL_TITLE unless the program chooses its own, CLOCK white in light, or `make TITLE_COLOR=n` sets one for all) |

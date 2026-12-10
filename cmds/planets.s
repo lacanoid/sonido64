@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.03"
+.define PLANETS_VERSION "0.04"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -58,6 +58,7 @@ VIC_SPPRI  = $D01B
 VIC_SPMC   = $D01C
 VIC_SPXEXP = $D01D
 VIC_SP0COL = $D027
+VIC_MEMSETUP = $D018           ; the screen and character set's places
 VIC_BORDER = $D020
 VIC_BG0    = $D021
 PL_SPR   = $3E00                ; the planets' shapes, 8 x 64 (planets.cfg)
@@ -124,6 +125,11 @@ gq:     .res 2
 
 start:  lda VIC_BORDER
         sta old_border
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
+        sta old_chars           ;  the glyphs are drawn in it (in the
+        and #$F1                ;  lower case set the close box's cross
+        ora #$04                ;  is a V)
+        sta VIC_MEMSETUP
         lda VIC_BG0
         sta old_bg
         lda #COL_FRAME
@@ -189,7 +195,10 @@ k_full: lda full                ; full screen: the picture alone, the
         eor #1                  ;  border black
         sta full
         jmp redraw
-k_quit: lda #0
+k_quit:
+        lda old_chars           ; the character set it was started with
+        sta VIC_MEMSETUP
+        lda #0
         sta VIC_SPREN
         sta NDX
         lda old_border
@@ -1960,6 +1969,7 @@ nep_col: .res 1
 nep_ch:  .res 1
 nep_cl:  .res 1
 old_border: .res 1
+old_chars:  .res 1
 old_bg:  .res 1
 run:     .res 1
 full:    .res 1                 ; full screen
