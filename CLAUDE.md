@@ -20,8 +20,8 @@ reference/web-editor/     the web version: open sound_editor.html in a browser
 src/                      Sonido64, the C64 program
 common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
-imon/                     imon, a small command-line shell for testing (docs/SHELL.md)
-cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report
+imon/                     imon, a small command-line shell for testing, and amon built from it (AMON; docs/SHELL.md)
+cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report; CLOCK
 xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/XDOS.md)
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 ```

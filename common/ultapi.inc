@@ -72,6 +72,13 @@ rx_name  = XCHG+$1C0            ; the REU functions: a block's name (16),
 rx_nlen  = XCHG+$1D0            ;  its length,
 rx_start = XCHG+$1D1            ;  where it starts in the C64's memory
 rx_end   = XCHG+$1D3            ;  and its end (the byte after it)
+rxc_pg   = XCHG+$1D5            ; the REU's code (RXLIB): its first page in
+rxc_ok   = XCHG+$1D7            ;  the REU (page, bank); 1 when it is there
+xs_y     = XCHG+$1D8            ; (the stub: Y)
+RXW      = $FB00                ; the window it runs in, under the KERNAL:
+RX_CODE  = 3                    ;  its code's pages,
+RX_WIN   = 4                    ;  the window's (the code, the EBR's page)
+RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
 
 ; xcall "name": through the stub always (xdos64 must be there: XSIG)
 .macro xcall fn

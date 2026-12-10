@@ -45,7 +45,8 @@ What each option costs in the file, from the table:
 | the shells' launcher (`common/launcher.inc`) | 206 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 2478 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |
+| xdos64's library under the KERNAL: the Ultimate functions (`common/ult.inc`), the sound driver | 1712 | $E000-$E6AF (xdos64); the Ultimate part also in the program (mb64u) | xdos64, mb64u |
+| xdos64's REU functions (RXLIB) | 593 | kept in the REU, run at $FB00 for each call (xdos64 0.08; `rx_mount`, 264 bytes more, runs once at the start) | xdos64 |
 | its stub (`XU` and the bank switch) | 127 | $CDFE | xdos64 |
 | its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |
 

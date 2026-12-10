@@ -791,7 +791,12 @@ mounted:
         dex
         bne :--
         ldx ult_drv
-        jmp set_drive
+        cpx #NDRV
+        bcs :+
+        lda #0                  ; another disk: from its top
+        sta d_sel,x
+        sta d_top,x
+:       jmp set_drive
 
 ; no_udrv: the Ultimate's drives are off
 no_udrv:
@@ -1637,6 +1642,8 @@ k_home: lda #SFX_TICK
         sta top
         jmp draw_list
 
+NDRV = 12                       ; d_sel, d_top: drives 0-11
+
 ; D: the next drive (8-11)
 k_d8:   ldx #8
         .byte $2C
@@ -1648,11 +1655,24 @@ k_d11:  ldx #11
 set_drive:
         lda #SFX_SELECT
         jsr snd_play
-        stx drive
-        lda #0
-        sta sel
+        ldy drive               ; this drive's place kept (d_sel, d_top)
+        cpy #NDRV
+        bcs :+
+        lda sel
+        sta d_sel,y
+        lda top
+        sta d_top,y
+:       stx drive
+        lda #0                  ; that drive's place again (read_dir
+        sta sel                 ; checks it against the list)
         sta top
-        jsr draw_buttons        ; (the drive's button lit)
+        cpx #NDRV
+        bcs :+
+        lda d_sel,x
+        sta sel
+        lda d_top,x
+        sta top
+:       jsr draw_buttons        ; (the drive's button lit)
         jmp read_dir
 
 ; ---------------------------------------------------------------------------
@@ -1966,6 +1986,8 @@ back:     .res 1                ; 1: back from a program
 last_err: .res 1
 sel:      .res 1                ; the chosen file
 top:      .res 1                ; the first on the list
+d_sel:    .res NDRV             ; each drive's sel and top, kept while
+d_top:    .res NDRV             ; another is shown (U = 1, 8-11)
 nfiles:   .res 1
 free:     .res 2
 li:       .res 1

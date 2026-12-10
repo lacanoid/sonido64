@@ -1,6 +1,6 @@
 # Files
 
-Sonido64 reads and writes files on the drive it was loaded from (`$BA`, 8 when lower). After every command it reads the drive status (channel 15) and shows an error on the bottom line. Channel 15 stays open while a file is open, because closing it closes the drive's other channels too.
+Sonido64 reads and writes files on the drive it was loaded from (`$BA`, 8 when lower). After every command it reads the drive status (channel 15) and shows an error on the status line. Channel 15 stays open while a file is open, because closing it closes the drive's other channels too.
 
 ## Table file (USR)
 

@@ -2230,7 +2230,7 @@ p2s:    cmp #$20
         clc
         rts
 
-; draw_buttons: the button row, as Minibench's: light grey buttons, the
+; draw_buttons: the button bar, as Minibench's: light grey buttons, the
 ; keys in light blue
 draw_buttons:
         ldx #BROW
@@ -2252,7 +2252,7 @@ draw_buttons:
         bpl :-
         rts
 
-; the button row (BROW): its text (PETSCII), colours and actions
+; the button bar (BROW): its text (PETSCII), colours and actions
 btn_txt:
         .byte $20, $CE, $C5, $D7, $20, $CF, $D0, $C5, $CE, $20
         .byte $D3, $C1, $D6, $C5, $20, $C6, $31, $20, $CD, $CF
@@ -2271,7 +2271,8 @@ btn_act:
         .byte 0, 6, 6, 6, 6, 0, 7, 7, 7, 7
 btn_jmp: .word k_new-1, k_open-1, k_save-1, k_mode-1, k_pgup-1, k_pgdn-1, k_quit-1
 
-; draw_title: row 0, reversed: the name, * when unsaved, the drive
+; draw_title: the title bar (row 0), as Minibench's: the close box, the
+; name, * when unsaved, stripes to the end
 draw_title:
         ldx #0
         jsr row_at
@@ -2299,9 +2300,18 @@ draw_title:
         jsr cput
         lda #'*'
         jsr cput
-:       lda #COL_BTN
+:       lda #' '                ; as Minibench's title bar: a space, then
+        jsr cput                ; stripes (=) to the end, on white
+        ldy scol
+        lda #'='+$80
+:       cpy #40
+        bcs :+
+        sta (scr),y
+        iny
+        bne :-
+:       lda #COL_PAPER
         sta rcol
-        jsr pad_rev
+        jsr color_row
         lda #'*'+$80            ; the close box: an asterisk, then a space
         sta SCREEN              ; (reversed, as the rest of the title)
         lda #$A0
@@ -3401,20 +3411,14 @@ eof:     .res 1
 cut:     .res 1
 b0:      .res 1
 b1:      .res 1
-hb:      .res 4                 ; the file's first bytes
 hn:      .res 1
 hi:      .res 1
 laddr:   .res 2                 ; LINES: the file's load address
-dlt:     .res 2
 lk:      .res 1
 nmode:   .res 1
-eold:    .res 1
-enew:    .res 1
-rsum:    .res 2
 flen:    .res 1
 ftype:   .res 1
 nlen:    .res 1
-dig:     .res 6
 nbuf:    .res NAME_MAX+8
 lbuf:    .res 256
 dbuf:    .res 256
@@ -3433,3 +3437,9 @@ nscr:    .res 1                 ; (moved: scrolled)
 tdirty:  .res 1                 ; dirty as the title shows it
 fname:   .res NAME_MAX
 sbuf:    .res 40
+dig:     .res 6
+hb:      .res 4                 ; the file's first bytes
+dlt:     .res 2
+rsum:    .res 2
+eold:    .res 1
+enew:    .res 1

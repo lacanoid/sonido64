@@ -41,9 +41,13 @@ MB_INCS = $(wildcard mb/*.inc common/*.inc)
 UM_PRG  = $(BUILD)/imon.prg
 UM_CFG  = imon/imon.cfg
 UM_INCS = $(wildcard imon/*.inc common/*.inc)
+# amon: imon built with AMON; its program file AMON.APP (a resource file
+# made from data/amon/amon.app.txt) holds its commands, also built in
+AM_PRG  = $(BUILD)/amon.prg
+AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -53,7 +57,7 @@ TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -125,6 +129,18 @@ $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
 
+$(BUILD)/amon_info.inc: data/amon/amon.app.txt tools/lines.py | $(BUILD)
+	python3 tools/lines.py $< $@ amon_set A-Z
+
+$(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
+	python3 tools/lines.py $< $@
+
+$(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc | $(BUILD)
+	$(AS) -I imon -I common -I $(BUILD) -D AMON=1 -g -o $@ -l $(BUILD)/amon.lst $<
+
+$(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
+	$(LD) -C imon/amon.cfg -m $(BUILD)/amon.map -Ln $(BUILD)/amon.lbl -o $@ $(BUILD)/amon.o
+
 # txed64: the editor (copies itself to $8400; the text is BASIC's program)
 $(BUILD)/txed64.o: txed/txed64.s txed/version.inc common/sys.inc | $(BUILD)
 	$(AS) -I txed -I common -g -o $@ -l $(BUILD)/txed64.lst $<
@@ -180,13 +196,15 @@ $(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
+	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
+	    -write $(BUILD)/clock.prg clock \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \

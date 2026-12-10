@@ -11,7 +11,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **Sonido64**, the sound effect editor | 0.26 | done: editing, the five first steps of CLAUDE.md, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen |
 | **Minibench**, the shell with a file list | 0.26 | done: list, drives 8-11 and U, images, running and coming back, sounds with xdos64, kept in the REU | fewer builds (below); a setting for the sounds |
 | **imon**, the small command-line shell | 0.06 | done | keep itself in the REU, as Minibench does (a few lines) |
-| **amon**, a bigger build of imon | – | idea ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon)) | the requirement checks, history, wildcards |
+| **amon**, a bigger build of imon | 0.02 | built: defined commands from `AMON.APP` or built in ([SHELL.md](SHELL.md#amon)) | next: the requirement checks, history, assigns |
 | **xdos64**, the core | 0.06 | done: nucleus and launcher, the Ultimate library, the sound driver, capabilities, the REU (EBR, partitions, named blocks) | where the library lives (open, below); slimming the nucleus |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs a machine with firmware 3.15 or later to test |
 | **txed64**, the text and BASIC editor | 0.05 | partly: TEXT, LINES and BASIC modes (F1 converts), load and save, close box, mouse, fast paging | selections, cut and paste, undo, find, go to, RENUMBER, ASCII; the resident build at $C000 ([EDITOR.md](EDITOR.md)) |
@@ -32,7 +32,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Capabilities kept in a file, so a cold start need not test again | open | |
 | Requirements: a shell checks a program's needs (`PR_MACH`) against the machine | designed | [SYS.md](SYS.md#capabilities), [COMMANDS.md](COMMANDS.md) |
 | xdos64's version in the nucleus, shown by INFO | done | $CFDD |
-| **Where the library lives:** under the KERNAL (now), or in the REU and fetched into a window at $C000 for each call, with the sound driver built into Minibench | **open** | keeps the RAM under the KERNAL free; without an REU mb64 and mb64m would have no Ultimate functions |
+| **Where the library lives:** under the KERNAL (now), or in the REU and fetched into a window for each call | **REU functions: done** (xdos64 0.07, in the REU; 0.08: 3 pages, a window at $FB00); the Ultimate functions and the sound driver: open, to become optional | keeps the RAM under the KERNAL free; without an REU mb64 and mb64m would have no Ultimate functions |
 | **Slimming the nucleus:** the key-release wait (`l_keys`) to the shells, the unused `:*` path dropped | **open** (proposed) | about 50 bytes |
 | Output redirection (`NAME ARGS >FILE`) | designed | [XDOS.md](XDOS.md#planned) |
 | The COMMANDS and APPS lists kept under BASIC's ROM | designed | [XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom) |
@@ -61,7 +61,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | --- | --- | --- |
 | The launcher, KEEP, arguments in BUF and COUNT | done | [SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md) |
 | File specs `DEVICE:PATH` (`8://BIN/:INFO`) | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
-| Defined commands in imon (`COMMANDS`, a text file) | designed | [COMMANDS.md](COMMANDS.md#defined-commands) |
+| Defined commands (in `AMON.APP`, a program file) | done in amon | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
 | Small command programs for the sets: TYPE, COPY, ASSIGN | idea | |
 | Minibench's `APPS` list: which program opens which documents | designed | [MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned) |

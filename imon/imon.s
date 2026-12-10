@@ -14,11 +14,29 @@
 ;
 ; When the program ends, the launcher (common/launcher.inc) loads imon
 ; again, which says how the program ended.
+;
+; Built with AMON (make: build/amon.prg) it is amon, the bigger shell
+; (docs/COMMANDS.md): at each start it loads its program file AMON.APP
+; (a resource) from its drive, whose lines that start with a letter are
+; the defined commands, or uses its built-in set (the same lines,
+; data/amon/amon.app.txt). A typed word that is not one
+; of the commands above is looked up there first: a name, or its unique
+; start, and what it runs, with % the rest of the line, %1 %2 a word of
+; it. amon also has
+;   T NAME        the file NAME, shown (TYPE)
+;   $PATTERN      the directory, only the names that match
+;   *:NAME, 8:NAME  a program from the drive amon came from, or drive 8
+;   ?             also lists the defined commands' names
 ; ===========================================================================
 
         .include "sys.inc"
+.ifdef AMON
+        .include "amon_version.inc"
+        .include "amon_config.inc"
+.else
         .include "version.inc"
         .include "config.inc"
+.endif
 
 
 KEY_RETURN = $0D
@@ -38,6 +56,11 @@ LINE_MAX   = 88                 ; BUF holds 89 with the $00
         .byte 0
 @next:  .word 0
 
+.ifdef AMON
+        .segment "ZEROPAGE"
+p:      .res 2                  ; a line of the defined commands
+.endif
+
         .segment "CODE"
 
 start:  tsx                     ; X returns to BASIC from here
@@ -53,7 +76,12 @@ start:  tsx                     ; X returns to BASIC from here
         jsr sh_start            ; the launcher; back from a program?
         cmp #1
         bne @first
+.ifdef AMON
+        jsr load_info
+        lda k_state             ; the current drive (k_dev: the program's)
+.else
         lda k_dev
+.endif
         sta drive
         lda k_shdev
         sta sh_drive
@@ -63,9 +91,22 @@ start:  tsx                     ; X returns to BASIC from here
         sta k_err
         jsr report
         jmp loop
-@first: lda #<txt_hello
+@first:
+.ifdef AMON
+        jsr load_info
+.endif
+        lda #<txt_hello
         ldy #>txt_hello
         jsr puts
+.ifdef AMON
+        lda #<txt_builtin       ; where the commands came from
+        ldy #>txt_builtin
+        ldx info
+        beq :+
+        lda #<txt_info
+        ldy #>txt_info
+:       jsr puts
+.endif
         jmp loop
 
 ; ---------------------------------------------------------------------------
@@ -95,6 +136,12 @@ loop:   ldx drive               ; "8> "
         jsr skip_sp
         lda line,y
         beq loop
+.ifdef AMON
+        jsr define              ; a defined command: the line it runs
+        bcc :+
+        jmp loop
+:
+.endif
         cmp #'$'
         bne :+
         jsr cmd_dir
@@ -114,8 +161,24 @@ loop:   ldx drive               ; "8> "
         lda #<txt_help
         ldy #>txt_help
         jsr puts
+.ifdef AMON
+        jsr list_names
+.endif
         jmp loop
-:       cmp #'X'
+:
+.ifdef AMON
+        cmp #'T'
+        bne :++
+        lda line+1,y
+        beq :+
+        cmp #' '
+        bne :++
+:       iny
+        jsr cmd_type
+        jmp loop
+:       lda line,y
+.endif
+        cmp #'X'
         bne :+
         lda line+1,y
         beq cmd_exit
@@ -164,6 +227,9 @@ skip_sp:
 ; length to the launcher and COUNT, then the launcher's l_run
 
 cmd_run:
+.ifdef AMON
+        jsr spec                ; *: or 8: before the name: ldev
+.endif
         ldx #0                  ; X: in BUF
         lda line,y
         cmp #'"'
@@ -198,7 +264,13 @@ cmd_run:
         inx
         iny
         bne :-
+.ifdef AMON
+:       lda drive               ; kept for when amon is back
+        sta k_state
+        lda ldev
+.else
 :       lda drive
+.endif
         sta k_dev
         lda sh_drive            ; the program comes back to imon
         jsr sh_self
@@ -341,9 +413,10 @@ open15: jsr there
 
 ; there: carry set when the current drive does not answer (the KERNAL
 ; would wait for it for ever when talked to)
-there:  lda #0
-        sta STATUS
-        lda drive
+there:  lda drive
+there_a:                        ; (the drive in A)
+        ldx #0
+        stx STATUS
         jsr LISTEN
         lda #$6F                ; channel 15
         jsr SECOND
@@ -354,11 +427,20 @@ there:  lda #0
 
 ; cmd_dir: "$": the directory, as LIST shows it
 cmd_dir:
+.ifdef AMON
+        jsr dir_name            ; "$", or "$:PATTERN"
+.endif
         jsr there
         bcs @nodrv
+.ifdef AMON
+        lda nlen
+        ldx #<exp
+        ldy #>exp
+.else
         lda #1
         ldx #<txt_dollar
         ldy #>txt_dollar
+.endif
         jsr SETNAM
         lda #2
         ldx drive
@@ -415,12 +497,24 @@ puts:   sta @p+1
         bne @p
 :       rts
 
+.ifdef AMON
+        .include "amon.inc"
+.endif
+
         .segment "RODATA"
 
 txt_hello:
+.ifdef AMON
+        .byte "AMON V", AMON_VERSION, KEY_RETURN
+.else
         .byte "IMON V", IMON_VERSION, KEY_RETURN
+.endif
 txt_help:
+.ifdef AMON
+        .byte "HELP: COMMAND OR $ @ # T X ?", KEY_RETURN, 0
+.else
         .byte "HELP: COMMAND OR $ @ # X ?", KEY_RETURN, 0
+.endif
 txt_ready:  .byte "-- END", KEY_RETURN, 0
 txt_err:    .byte "-- ERROR ", 0
 txt_noload: .byte "-- NOT LOADED: ", 0
@@ -440,3 +534,7 @@ sh_drive: .res 1
 ended:    .res 1
 num:      .res 2
 line:     .res LINE_MAX+1
+.ifdef AMON
+exp:      .res LINE_MAX+1       ; the line a defined command makes
+tmpl:     .res LINE_MAX+1       ; its definition
+.endif

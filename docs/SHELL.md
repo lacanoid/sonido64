@@ -91,6 +91,31 @@ A small command-line shell (`imon/`; on the disk, `build/sonido64.d81`, with the
 
 When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 
+## amon
+
+The bigger shell: imon built with `AMON` (`imon/imon.s`, `imon/amon.inc`; `AMON` on the disk). Everything imon does, and **defined commands**, AmigaDOS's by default ([COMMANDS.md](COMMANDS.md#defined-commands)):
+
+```
+8> DIR A*          the directory, the names starting with A
+8> TYPE README     the file shown
+8> REN OLD NEW     RENAME: a name's unique start is enough
+8> VERSION         INFO, from the drive amon came from
+8> CLOCK           CLOCK, the same; back to amon after it
+```
+
+At each start amon loads **`AMON.APP`**, its program file ([RESOURCES.md](RESOURCES.md#program-files-app)), from its own drive. Its lines that start with a letter are the commands, a name and what it runs; the others are its title, where it is, its letters, notes. Without the file amon uses its built-in set, the same commands (both made from `data/amon/amon.app.txt` by `tools/lines.py`). The first start says which: `COMMANDS: AMON.APP` or `COMMANDS: BUILT-IN`. Change the set by editing `AMON.APP` in txed64 (LINES mode).
+
+| amon's own, more than imon's | What |
+| --- | --- |
+| `T NAME` | the file shown as it is (TYPE): PETSCII text, RUN/STOP stops it; the drive's status when it is not there |
+| `$PATTERN` | the directory, only the names that match (`$A*`, sent to the drive as `$:A*`; a pattern with `:` as it is) |
+| `*:NAME`, `8:NAME` | a program from the drive amon came from, or from drive 8, without changing the current drive |
+| `?` | the help line, then the defined commands' names |
+
+A word that is the start of more than one name (`C`: COPY, CD, CLOCK) says `?WHICH ONE`. The current drive is kept while a program runs (in KEEP's shell state), so `#9` then `CLOCK` comes back to `9>`.
+
+Reading `AMON.APP` each time amon comes back costs a moment on a 1541 (4 blocks); keeping it in the core or the REU instead is still to settle.
+
 ## Commands
 
 Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md)). Now:
@@ -104,7 +129,10 @@ Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 i
 | `XDOS64` | put the nucleus at $CF00, with a copy of the launcher that programs using the tape buffer do not overwrite ([SYS.md](SYS.md), Resident and transient) |
 | `TBUF` | a BASIC test: clears the tape buffer, then ends (it comes back only with xdos64) |
 | `INFO [/F] [/D] [IMAGE]` | the machine: C64 or C128, the KERNAL and JiffyDOS, PAL or NTSC, a VDC, the SIDs ($D400, and $D420, $D500, $DE00 for a second), an REU and its size, xdos64 (its version, its launcher's, the library's API, or `NOT LOADED`; `NO LIBRARY` when the RAM under the KERNAL was overwritten), an Ultimate's command interface (its kind and IEC drive, the firmware: 3.15 or later, or older, told by whether it has GET_FATNAME, since no command gives the version; then the answers), then each drive 8-30 and its status line. `/D` resets each drive with `UJ` first, so the status line names the DOS and its version; without it no drive is reset and the line is the drive's last answer (so a file left open on a drive, as an output redirection would leave one, stays open). With an image's name (on the Ultimate's software IEC drive), mounts it on drive 8 as Minibench does, showing each step's answer. `/F` also saves everything it prints as `INFO.TXT` (SEQ, replaced each time) on the drive INFO was loaded from: plain text, upper case, a CR after each line, to read on a PC (Ultimate: from its USB stick or SD card) |
+| `CLOCK` | a clock, a stopwatch and a timer, as three tabs (C, W, T: the tab bar at the bottom, each tab's buttons in the header, [GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views)). **The stopwatch**: SPACE starts and stops it, Z zeroes it; minutes, seconds and tenths, up to 99:59.9. **The timer**: M a minute more, S ten seconds, SPACE starts and stops, Z zeroes; at 0 it beeps (the SID) and the border flashes, for a minute or until a key. Both go on counting in the other tabs, and show their minutes and seconds large, tenths small, or on the analog face the minute and second circles. **The clock**: the hours and minutes in large digits (made of reversed spaces in the ROM font), the seconds below with a bar that fills through the minute, a blinking colon. The time is the CIA's time-of-day clock (CIA 1, set to 50 or 60 Hz by the KERNAL's TV standard); on an Ultimate it is set at the start from the Ultimate's own clock (`GET_TIME`) and the status line shows the date; else CLOCK writes back the time it finds, so it counts (the CIA's clock stands still after a reset until it is set). Keys: `H` the hour up, `M` the minute up, `Z` the seconds to zero, `Q` or RUN/STOP to quit. **`A` the analog face** (`D` back): the numbers 1-12 round a circle and three circles (sprites) going round: a dark grey ring round the hour's number (moving on with the minutes), and on a track a little inside, overlapping it a little, a filled dark grey circle the minute and a smaller light red one the second, in front; HH:MM:SS in the middle. They slide: the dot moves every tenth of a second, the rings every second, between the 60 places (so each passes right over its number). **C= + F full screen**: the face alone, without the bars (C= + F or RUN/STOP: back). The TOD keeps counting after CLOCK ends, until the next reset or power-off |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
+
+<img src="img/screens/clock.png" alt="CLOCK's analog face: the hour ring between 11 and 12, the minute ring on 5" width="640">
 
 ## What a program does to fit in
 

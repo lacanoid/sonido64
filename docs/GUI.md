@@ -18,32 +18,55 @@ A 40 × 25 text screen, laid out as one window:
 
 | Row | What |
 | --- | --- |
-| 0 | the top line: the window's title bar (below) |
-| 1 | a header: where we are (`DRIVE 8  GAMES  #8:0`, the effect being edited) |
-| 2 ... | the work area: lists, fields, panels |
-| 23 (or 21-23) | the buttons |
-| 24 | the bottom line: status, messages, questions (below) |
+| 0 | **the title bar** (below) |
+| 1 | **the header**: where we are (`DRIVE 8  GAMES  #8:0`, the effect being edited) |
+| 2 ... | **the work area**: lists, fields, panels |
+| 23 (or 21-23) | **the button bar**; or **the tab bar**, in a program with tabs (below) |
+| 24 | **the status line**: status, messages, questions (below) |
 
 ![The screen as one window](img/diagrams/gui_window.svg)
+
+These five names (six, with the tab bar) are the ones used for these parts everywhere: in the docs, in the source's comments, in labels (`draw_title`, `draw_buttons`, `draw_status`). Not "the top line", "the title line", "the status line" or "the button row".
 
 
 The border is grey, plain cells are white, text is black. The version on screen goes up with every build.
 
-### The top line: the title bar
+### The title bar (row 0)
 
-The screen is a window, and its top line is the window's bar, as on an Amiga or a Mac:
+The screen is a window, and its first row is the window's title bar, as on an Amiga or a Mac:
 
 ```
-o MINIBENCH  V0.07 =====================
+* TXED64 V0.09  BAS * ==================
+= MINIBENCH  V0.28 =====================
 ```
 
-- **The close box** (optional), at the left: a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
+Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end; the close box, when there is one, in light blue (the colour of a key: a click there is an action).
+
+- **The close box** (optional), at the left: `*` where the font has nothing better (txed64; GLYPHS.md, `CH_CLOSE`), in light blue; a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
 - **Stripes** from after the title to the end of the line.
 
 Nothing else goes there, so it reads the same in every program.
 
-### The bottom line: status, messages, questions
+### The tab bar (row 23): a program's views
+
+A program with a few views of the same thing, each a screen of its own, shows them as **tabs**, as an iPhone's apps do (the Clock app's world clock, alarms, stopwatch, timer). The tab bar takes the button bar's place at the bottom, and **the buttons go up into the header**: the tab shown's own, changing with it.
+
+```
+ SPACE GO/STOP  ZERO  ANALOG  QUIT          (the header: this tab's buttons)
+ ...
+    CLOCK      STOPWATCH      TIMER         (the tab bar)
+```
+
+- **Each tab** is a field of its own width (12 cells in CLOCK, one white cell between), its name in the middle; the tab shown in cyan (`COL_SEL`, as a chosen item), the others light grey (`COL_BTN`).
+- **A key each**, a letter of the name in light blue, as on a button (C, W, T); a click on a tab, where there is a mouse, does the same.
+- **The status line** says what the tab shown is doing (`RUNNING`, `STOPPED`).
+- Full screen (C= + F) hides the tab bar with the rest.
+- What goes on in a tab not shown goes on: CLOCK's stopwatch and timer keep counting.
+
+Built: CLOCK. A routine draws a bar from one text, `^` before a key's letter, `~ ... ~` round a key's name (`~SPACE~`): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
+
+### The status line (row 24): status, messages, questions
 
 One line with three uses, in this order of precedence:
 
@@ -51,7 +74,7 @@ One line with three uses, in this order of precedence:
 - **A message**, for a few seconds, in yellow: the result of an action (`COULD NOT MOUNT 90,DRIVE NOT PRESENT`), a hint (what to pick), a drive's error exactly as the drive gives it (`62,FILE NOT FOUND,00,00`). A message covers the whole line; then the status comes back.
 - **The status**, otherwise: the state on the left (blocks free and files, the drive, PAL/NTSC, free memory) and the machine in the right corner (`C64`, `64U`).
 
-![The bottom line: question, message, status](img/diagrams/gui_bottom.svg)
+![The status line: question, message, status](img/diagrams/gui_bottom.svg)
 
 
 ## Colours
@@ -106,7 +129,7 @@ The five sets (ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText), t
 
 **Fields** (Sonido64): one per line, the value as hex and as a readable unit (Hz, ms, %). CRSR up/down choose the field, left/right change the value (bigger steps with SHIFT); hex can be typed. Mouse: click a field, then drag left/right with the button held (small steps first, bigger the further). Switches are check boxes or radio buttons, toggled by a click.
 
-**Messages and questions**: on the bottom line (above).
+**Messages and questions**: on the status line (above).
 
 **Picking** (a target for an action: a slot to store into, the next effect of a chain): the pointer becomes an orange hand and a message says what to pick; a click picks; a key cancels.
 
@@ -137,6 +160,7 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + C | copy |
 | C= + V | paste |
 | C= + Z | undo |
+| C= + F | find, where there is something to search (a text, a list); else full screen: the program's own view alone, without the title bar, header, button bar and status line, and C= + F again (or RUN/STOP) brings them back (CLOCK) |
 
 A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
 
@@ -146,11 +170,13 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers, read once a frame). A hardware sprite pointer, kept inside the screen. Left button clicks; right button is a second action (Sonido64: stop). It must not disturb a joystick in port 1 when no mouse is there.
 - **Joystick**: port 2, or port 1 until a mouse is seen. Directions repeat while held; fire is the main action.
 
+**The pointer is hidden until the mouse moves**, in every program: at the start, and after coming back from another. It is switched on by the main loop, never from an interrupt, so it does not come on in the middle of disk I/O (the KERNAL's serial routines and the fast loaders do not get on with sprites). Not done yet: hiding it while typing, so it does not cover the text.
+
 The shared code for all three is in `common/ports.inc`.
 
 ## Typing a name
 
-A file name (or another short name) is typed on the bottom line, as Sonido64 does it:
+A file name (or another short name) is typed on the status line, as Sonido64 does it:
 
 ```
 LOAD SONIDO64_                 RETURN, STOP
@@ -165,7 +191,7 @@ LOAD SONIDO64_                 RETURN, STOP
 Two ways, one or both per program:
 
 - **Typing its name**, as above: always there, and cheap.
-- **A file chooser**: a small Minibench. It behaves like Minibench wherever it can, so what is learnt in one works in the other: the directory of the current drive as a list, going into directories and disk images, the parent, drives 8-11, the same keys (CRSR, F3/F5, HOME, RETURN, DEL or ←, 8 9 0 1, RUN/STOP), Its look is Minibench's: the theme's colours (GUI.md, Colours), the text reversed so the colour RAM is the paper, as with chars14_mac; the screen's own colours come back at the end. And the mouse as in Minibench (click a file to choose it, a double click opens it, the arrows at the right scroll, the keys named on the bottom line can be clicked). Later: icons, the hiding of unimportant files ([SYS.md](SYS.md), File types), the joystick. The answer is a path from the directory the chooser started in (sd2iec / CMD syntax: `/GAMES/SUB/:FILE`, `/←/:FILE` for a parent), and the drive is put back in that directory. Going above the start needs the directory's name, which the drive gives as the directory listing's header; where it gives none (the root of VICE's host-folder drive) the chooser stays below.
+- **A file chooser**: a small Minibench. It behaves like Minibench wherever it can, so what is learnt in one works in the other: the directory of the current drive as a list, going into directories and disk images, the parent, drives 8-11, the same keys (CRSR, F3/F5, HOME, RETURN, DEL or ←, 8 9 0 1, RUN/STOP), Its look is Minibench's: the theme's colours (GUI.md, Colours), the text reversed so the colour RAM is the paper, as with chars14_mac; the screen's own colours come back at the end. And the mouse as in Minibench (click a file to choose it, a double click opens it, the arrows at the right scroll, the keys named on the status line can be clicked). Later: icons, the hiding of unimportant files ([SYS.md](SYS.md), File types), the joystick. The answer is a path from the directory the chooser started in (sd2iec / CMD syntax: `/GAMES/SUB/:FILE`, `/←/:FILE` for a parent), and the drive is put back in that directory. Going above the start needs the directory's name, which the drive gives as the directory listing's header; where it gives none (the root of VICE's host-folder drive) the chooser stays below.
 
   Built: `common/chooser.inc`, in the ROM font, about 2.6 KB of code with the mouse (and `common/ports.inc`) and 3.3 KB of data (144 entries); while it runs it has its own raster IRQ, to read the mouse once a frame, and puts back the one there was; `CHOOSE` (`cmds/choose.s`) is an example command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`). Because of its size it is a **build-time option**: the editor's TPA build has it (and leaves it out for a smaller version), its resident build has not; Sonido64 could have it the same way.
 

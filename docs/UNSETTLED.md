@@ -8,7 +8,7 @@ Questions put to the user, with a proposal on the table:
 
 | Question | Proposal | Where |
 | --- | --- | --- |
-| Where the core's library lives: under the KERNAL (now), or in the REU, brought into a window at $C000 for each call | in the REU when there is one, so the RAM under the KERNAL stays free; the sound driver then built into Minibench. Without an REU, mb64 and mb64m would have no Ultimate functions | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| Where the core's library lives: under the KERNAL (now), or in the REU, brought into a window for each call | decided for the REU's own functions (xdos64 0.07: kept in the REU, run in a window under the KERNAL, $FB00-$FEFF since 0.08); still open for the Ultimate functions and the sound driver, which are to become optional in a build | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
 | What else leaves the nucleus | the key-release wait (`l_keys`) moves to the shells; the unused `:*` path goes: about 50 bytes | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
 | Minibench's builds: mb64u, mb64, mb64m | one build that uses xdos64 when it is there; depends on where the library lives | [ROADMAP.md](ROADMAP.md#shells-commands-and-files) |
 
@@ -36,7 +36,8 @@ Small choices made along the way, easy to change:
 ## Shells and commands
 
 - How a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line. ([SHELL.md](SHELL.md#arguments))
-- How a command set is chosen: copied to `COMMANDS`, or named by a setting. ([COMMANDS.md](COMMANDS.md#to-settle))
+- How a command set is chosen: copied into `AMON.APP` (now), or named by a setting; and whether `AMON.APP` is kept in the core instead of read at each start.
+- Program files (`.APP`): the kinds of line beyond amon's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
 - Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
 - What goes into amon, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon))

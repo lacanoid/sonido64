@@ -52,7 +52,7 @@ glyph CH_BOX_ON,    $35, $D6, $FA   ; check box, on (gfx: a cross; text: a check
 glyph CH_CHECK,     $37, $D6, $FA   ; check mark (gfx: for it, a cross)
 glyph CH_RADIO,     $38, $D7, $20   ; radio button, off (gfx: a circle; text: an ink square)
 glyph CH_RADIO_ON,  $39, $D1, $AA   ; radio button, on (gfx: a ball; text: "*")
-glyph CH_CLOSE,     $34, $D6, $98   ; close box (gfx: a cross; text: "X")
+glyph CH_CLOSE,     $34, $D6, $AA   ; close box (gfx: a cross; text: "*")
 glyph CH_ZOOM,      $0E, $D7, $8F   ; zoom box (gfx: a circle; text: "O")
 glyph CH_GROW,      $2B, $EC, $EC   ; grow box (ROM: a lower right quarter block)
 glyph CH_MOVE,      $AB, $DB, $DB   ; move (chars14: for it, "+"; ROM: a cross line)

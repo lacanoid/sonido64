@@ -13,10 +13,11 @@ The TPA build, the way the section Two builds calls likelier: **the editor moves
 - The line with the cursor is edited spelled out and put back when the cursor leaves it: tokenized by the editor's own tokenizer and lister (RESLST, BASIC's rules). For BASIC the line number is part of the line's text: typed, changed or deleted like the rest (no number: the line keeps its own).
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
-- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, the title in light grey, a grey border, messages and prompts in yellow (`common/theme.inc`); the cursor is the one character not reversed.
+- **The title bar** as Minibench's ([GUI.md](GUI.md#the-title-bar-row-0)): white, the close box (a light-blue `*`), the name and `*` when unsaved, then `=` stripes to the end.
+- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`); the cursor is the one character not reversed.
 - **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 MODE, PAGE UP, DOWN, QUIT, their keys in light blue; a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (`*` in light blue, before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
-- C= + S saves (the name asked on the bottom line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
+- C= + S saves (the name asked on the status line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
 - **Three modes**, shown on the status line, switched with F1: TEXT, then LINES, then BASIC, then TEXT again; the whole text converted each time. **TEXT**: lines without numbers, saved as a SEQ or USR file. **LINES**: numbered lines stored as typed (not tokenized), saved as a PRG at their own load address ($A000 for a new one), the links set for that address: a resource file ([RESOURCES.md](RESOURCES.md)). **BASIC**: numbered and tokenized, saved at $0801. Going from TEXT the lines are numbered 10, 20, 30 ...; going from BASIC the editor first checks that the spelled-out text fits.
 - Opening: a PRG at $0801 is BASIC, a PRG elsewhere is LINES (also without a type, when a link follows the address); SEQ and USR files are TEXT.
 - **Drawing**: a key redraws only what changed: the cursor's line; moving to the next or the previous line puts the old cursor back and draws the new line, scrolling the screen up or down when it leaves it; the title and the buttons only when they change. BASIC's keywords are spelled out through a table of where each starts in the ROM's list. So the cursor keeps up with the key repeat (about a frame a key); before 0.08 every move to another line redrew all 22 rows (about 12 frames).
@@ -95,7 +96,7 @@ Two $00 bytes (a zero link) end the program; VARTAB ($2D/$2E) points just after 
 
 **Automatic numbers.** With them on, a new line (RETURN, or a split) gets the previous line's number plus a step, whatever comes after it. The step is the difference between the previous line and the one before it (so a text numbered 100, 105, 110 goes on with 115); a step of 0 is fine (two lines with the same number: the new one gets it too); when there is no step (no line before it, or the numbers go down), it is 10. Off, a new line gets the same number as the line before it (every BASIC line must have one; repeats are allowed), shown in the number column, to be changed by the user if wanted.
 
-**RENUMBER** (F7): the one way existing numbers change, and only when asked. It asks on the bottom line for the first number and the step (10, 10), renumbers the whole text and changes the targets of `GOTO`, `GOSUB`, `THEN`, `ON ... GOTO / GOSUB`, `RUN` and `LIST` to match. With numbers repeated or out of order, a target goes to the line `GOTO` would have found (the first whose number is not below it, as FNDLIN does), so the program runs as before.
+**RENUMBER** (F7): the one way existing numbers change, and only when asked. It asks on the status line for the first number and the step (10, 10), renumbers the whole text and changes the targets of `GOTO`, `GOSUB`, `THEN`, `ON ... GOTO / GOSUB`, `RUN` and `LIST` to match. With numbers repeated or out of order, a target goes to the line `GOTO` would have found (the first whose number is not below it, as FNDLIN does), so the program runs as before.
 
 **Selections, cut and paste** (as in [GUI.md](GUI.md)): SHIFT + CRSR selects, across lines; DEL deletes the selection, typing replaces it; C= + X cuts, C= + C copies, C= + V pastes at the cursor. Pasted lines keep their numbers.
 
@@ -107,17 +108,17 @@ Two $00 bytes (a zero link) end the program; VARTAB ($2D/$2E) points just after 
 
 - The character set: C= + SHIFT switches between upper case with graphics and lower case with upper case, as usual; the editor starts in the one the screen is in.
 - C= + a letter is a command outside quotes; inside quotes it types the letter's graphic character, as BASIC programs need.
-- Control codes in strings (colours, cursor moves, clear screen): INST makes the next key go in as its code, as Ctrl-V does elsewhere; the bottom line shows `CODE` until that key is pressed (INST again or RUN/STOP cancels). Codes are shown reversed, as the C64 shows them in quote mode.
+- Control codes in strings (colours, cursor moves, clear screen): INST makes the next key go in as its code, as Ctrl-V does elsewhere; the status line shows `CODE` until that key is pressed (INST again or RUN/STOP cancels). Codes are shown reversed, as the C64 shows them in quote mode.
 
-**Running from the editor** (resident build). A key (C= + R) puts the line back, saves the editor's place, hooks $0300 (as Minibench's launcher does: see [RUNNING.md](RUNNING.md)) and RUNs the program. When it ends, the editor comes back at the same place; when it ends with an error, the editor opens at the line where the error happened (found by the address BASIC was reading, since numbers can repeat) and shows the error on the bottom line. RUN/STOP held at the end stays in BASIC.
+**Running from the editor** (resident build). A key (C= + R) puts the line back, saves the editor's place, hooks $0300 (as Minibench's launcher does: see [RUNNING.md](RUNNING.md)) and RUNs the program. When it ends, the editor comes back at the same place; when it ends with an error, the editor opens at the line where the error happened (found by the address BASIC was reading, since numbers can repeat) and shows the error on the status line. RUN/STOP held at the end stays in BASIC.
 
 **Leaving and coming back** (resident build). C= + Q or RUN/STOP leave to BASIC, with the line put back; `SYS 49152` comes back: the one way in, no hooks into BASIC. BASIC may have changed the text meanwhile (lines typed, LOAD, NEW), so the editor keeps its place as a position (the n-th line, the column), never as an address, and checks it against the text when it comes back.
 
 **Unsaved changes.** A checksum of the text when it was loaded or saved; when it differs, the text counts as unsaved (marked in the title bar; C= + Q, W, N and O ask first). This also catches changes made from BASIC. Erring towards "unsaved" is fine (a change undone by hand still counts).
 
-**Saving is quick.** C= + S asks for the name every time on the bottom line, as [GUI.md](GUI.md) describes (Typing a name), with the current name already there: RETURN saves (C= + S, RETURN), or change the name first to save under another one. RUN/STOP cancels. On the drive the text came from.
+**Saving is quick.** C= + S asks for the name every time on the status line, as [GUI.md](GUI.md) describes (Typing a name), with the current name already there: RETURN saves (C= + S, RETURN), or change the name first to save under another one. RUN/STOP cancels. On the drive the text came from.
 
-**The screen** (ROM font; layout and meanings as in [GUI.md](GUI.md)): the top line with the close box, the file name and the unsaved mark; the text; the bottom line with the line and column, the options (`TOK`, `NUM`, `AUTO`), `CODE` while INST waits for a key, the bytes free, messages and questions. Highlights (selection, buttons) by reverse video.
+**The screen** (ROM font; layout and meanings as in [GUI.md](GUI.md)): the title bar with the close box, the file name and the unsaved mark; the text; the status line with the line and column, the options (`TOK`, `NUM`, `AUTO`), `CODE` while INST waits for a key, the bytes free, messages and questions. Highlights (selection, buttons) by reverse video.
 
 ## Keys
 
@@ -130,7 +131,7 @@ The C= commands are the standard ones of [GUI.md](GUI.md).
 | F3 / F5 | a page up / down |
 | RETURN | split the line (with automatic numbers: the new line numbered) |
 | DEL | delete before the cursor, or the selection |
-| INST | the next key goes in as a control code (`CODE` on the bottom line) |
+| INST | the next key goes in as a control code (`CODE` on the status line) |
 | F7 | RENUMBER |
 | SHIFT + CRSR | select |
 | C= + O | open (load) |
@@ -142,7 +143,7 @@ The C= commands are the standard ones of [GUI.md](GUI.md).
 | C= + F, C= + G | find, go to a line |
 | C= + R | run the program, and come back |
 | C= + SHIFT | switch the character set |
-| F1 | the mode: TEXT, LINES, BASIC (built); later the options on the bottom line, as buttons: automatic numbers, ASCII conversion |
+| F1 | the mode: TEXT, LINES, BASIC (built); later the options on the status line, as buttons: automatic numbers, ASCII conversion |
 | C= + Q, RUN/STOP | back to BASIC (the text stays: it is the program) |
 
 Typing always inserts. The mouse places the cursor with a click (built); dragging to select and the joystick come later, if there is room.

@@ -28,9 +28,9 @@
         .include "sys.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.06"
+.define XDOS_VERSION "0.08"
 XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
-XDOS_V_MIN = $06
+XDOS_V_MIN = $08
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -98,6 +98,17 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         ldy #>__ULTLIB_SIZE__
         sty cnt+1
         jsr copy
+        lda #<__RXLIB_LOAD__    ; the REU's code to its window, for
+        ldx #>__RXLIB_LOAD__    ; rx_mount (which keeps it in the REU)
+        ldy #<__RXLIB_RUN__
+        sty dst
+        ldy #>__RXLIB_RUN__
+        sty dst+1
+        ldy #<__RXLIB_SIZE__
+        sty cnt
+        ldy #>__RXLIB_SIZE__
+        sty cnt+1
+        jsr copy
         lda #<ult_rti           ; NMI and IRQ under the KERNAL: an RTI
         sta $FFFA
         sta $FFFE
@@ -106,6 +117,7 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         sta $FFFF
         lda #0
         sta uci_kind
+        sta rxc_ok              ; (no REU code until rx_mount keeps it)
         lda PALNTS              ; the sound driver: NTSC pitch and speed
         eor #1
         and #1
@@ -191,11 +203,17 @@ reu:    lda CAP_MACH
         sta rx_tab+12
         lda #$FE                ; (its last page: the EBR)
         sta rx_tab+14
-@mount: lda force
-        ldx #uf_rx_mount
-        stx XFN
-        jsr XSTUB
+@mount: sei                     ; rx_mount, here: not through the stub
+        lda R6510               ; (the code is not in the REU yet:
+        pha                     ; rx_mount puts it there)
+        lda #$35
+        sta R6510
+        lda force
+        jsr rx_mount
         sta was
+        pla
+        sta R6510
+        cli
         ldx #<txt_reu
         ldy #>txt_reu
         jsr say
@@ -614,6 +632,9 @@ xstub:  php
         sta xs_01
         lda #$35                ; the KERNAL and BASIC out, I/O in
         sta R6510
+        lda XFN                 ; the REU's functions: from the REU
+        cmp #uf_rx_mount
+        bcs @rx
         lda ULT_LIB             ; the library still there?
         cmp #'X'
         bne @gone
@@ -653,6 +674,62 @@ xstub:  php
         rts
 :       lda xs_a
         rts
+@rx:    cmp #UF_N
+        bcs @gone
+        lda rxc_ok
+        beq @gone
+        ldx #RX_CODE            ; the window kept, after the code's pages
+        lda #$90
+        jsr xs_dma
+        ldx #0                  ; the code into the window
+        ldy #RX_CODE
+        lda #$91
+        jsr xs_dma2
+        lda XFN
+        sec
+        sbc #uf_rx_mount
+        asl a
+        tax
+        lda RXW,x
+        sta @k+1
+        lda RXW+1,x
+        sta @k+2
+        lda xs_a                ; (A in; X and Y out: no REU function
+@k:     jsr $FFFF               ;  takes them)
+        sta xs_a
+        stx xs_x
+        sty xs_y
+        php
+        ldx #RX_CODE            ; the window as it was
+        lda #$91
+        jsr xs_dma
+        plp
+        ldx xs_x
+        ldy xs_y
+        jmp @back
+
+; xs_dma: A = the command ($90 C64 -> REU, $91 back), the window's pages
+; (RX_WIN) at RXW and the REU's page rxc_pg + X; xs_dma2: Y pages
+xs_dma: ldy #RX_WIN
+xs_dma2:
+        sty REU_LEN+1
+        ldy #0
+        sty REU_C64
+        sty REU_ADDR
+        sty REU_LEN
+        sty REU_ACR
+        ldy #>RXW
+        sty REU_C64+1
+        pha
+        txa
+        clc                     ; (in one bank: rx_mount sees to that)
+        adc rxc_pg
+        sta REU_ADDR+1
+        lda rxc_pg+1
+        sta REU_BANK
+        pla
+        sta REU_CMD             ; (runs now)
+        rts
 
         .segment "ULTLIB"
         .byte "XU", ULT_API
@@ -660,9 +737,14 @@ xstub:  php
         .word ult_mount, ult_cd, ult_up, ult_nameat, ult_fatmnt
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
-        .word rx_mount, rx_put, rx_get, rx_shell, rx_part
+        .word ult_nox, ult_nox, ult_nox, ult_nox, ult_nox
+                                ; (the REU's: the stub runs them, from
+                                ; the REU: RXLIB below)
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
+ult_nox: lda #0
+        sec
+        rts
         .include "ult.inc"
 
 ; ---------------------------------------------------------------------------
@@ -732,6 +814,11 @@ xs_frame:
         rts
 
 ; ---------------------------------------------------------------------------
+; The REU's code: RXLIB, run at RXW (see below); its table first, in the
+; order of the functions' numbers (uf_rx_mount ...)
+
+        .segment "RXLIB"
+        .word rx_no, rx_put, rx_get, rx_shell, rx_part ; (rx_mount: not here, below)
 ; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
 ; expansion boot record, at a fixed place so it is found after a reset:
 ;
@@ -745,11 +832,19 @@ xs_frame:
 ;
 ; xdos64 keeps its blocks in the partition named XDOS. Everything moves in
 ; whole pages; a block stays in one bank and off its last page (so never on
-; the EBR). A copy of the EBR is kept at RX_EBR (under the KERNAL) and
-; written back after each change.
+; the EBR).
+;
+; This code (RXLIB, 3 pages) is kept in the REU too, in the first pages of
+; XDOS's partition (RX_RES: the code, then room for the window), and run in
+; a window under the KERNAL, RXW ($FB00-$FEFF): for each call the stub
+; keeps the window in the REU, brings the code in, runs it and puts the
+; window back (docs/XDOS.md, The REU's code). So nothing of it stays in
+; the C64's memory. Each call reads the EBR into RX_EBR, the window's last
+; page, and writes it back after a change. A block must not be in the
+; window ($FB00-$FEFF).
 
-RX_EBR  = $FE00                 ; (a whole page: the DMA moves pages)
-RX_VER  = 2
+RX_EBR  = RXW + RX_CODE*256     ; (a whole page: the DMA moves pages)
+RX_VER  = 3                     ; 3: the code's pages first in XDOS's
 P_TAB   = 16                    ; the partitions
 P_END   = P_TAB + 4*16
 B_TAB   = 80                    ; the blocks
@@ -759,100 +854,27 @@ E_START = 17
 E_END   = 19
 E_PAGE  = 21
 E_PAGES = 23
+        .assert rx_nlen = rx_name+E_NLEN && rx_start = rx_name+E_START && rx_end = rx_name+E_END, error, "rx_name ... rx_end: not in a block entry's order"
 
-; rx_mount: the EBR read from the REU's last page, or a new one made. The
-; caller puts a partition table at rx_tab (4 x 16 bytes, as in the EBR)
-; and A = 1 to use it (the command line), 0 only if there is no EBR yet
-; (the default). Back: rx_tab the table in use; A = 1 if XDOS's blocks were
-; kept, 0 new, $80 no XDOS partition (xdos64 then leaves the REU alone).
-rx_mount:
-        sta rx_force
+; rx_open: the EBR read into RX_EBR, XDOS's partition found: rx_ok 1
+; (rx_p0, rx_p1 set); 0 when there is none (the code comes without its
+; variables: they are made again for each call)
+rx_open:
         lda #0
         sta rx_ok
-        lda CAP_MACH
-        and #CM_REU
-        bne :+
-        sec
-        rts
-:       jsr rx_ebr
-        lda #$91                ; REU -> C64
+        jsr rx_ebr
+        lda #$91
         jsr rx_dma
         ldx #4
 :       lda RX_EBR,x
         cmp rx_sig,x
-        bne @new
+        bne @r
         dex
         bpl :-
-        lda rx_force            ; there: its table, unless one is given
-        beq @keep
-        jsr rx_xdos             ; XDOS where it was (none: $FFFF)
-        bcc :+
-        lda #$FF
-        sta rx_p0
-        sta rx_p0+1
-:       ldx #3
-:       lda rx_p0,x
-        sta rx_o0,x
-        dex
-        bpl :-
-        jsr rx_tabin
         jsr rx_xdos
-        bcs @clr
-        ldx #3                  ; the same place: the blocks stay
-:       lda rx_p0,x
-        cmp rx_o0,x
-        bne @clr
-        dex
-        bpl :-
-@keep:  lda #1
-        bne @go
-@new:   lda #0                  ; a new EBR: the signature, the table
-        tax
-:       sta RX_EBR,x
-        inx
-        bne :-
-        ldx #4
-:       lda rx_sig,x
-        sta RX_EBR,x
-        dex
-        bpl :-
-        jsr rx_tabin
-@clr:   lda #0                  ; no blocks
-        ldx #B_TAB
-:       sta RX_EBR,x
-        inx
-        bne :-
-@go:    sta rx_kept
-        jsr rx_xdos
-        bcs @noxd
-        lda rx_kept
-        bne :+
-        lda rx_p0               ; no blocks: the next free page is XDOS's
-        sta RX_EBR+5            ; first
-        lda rx_p0+1
-        sta RX_EBR+6
-:       inc rx_ok
-        jmp @save
-@noxd:  lda #$80
-        sta rx_kept
-@save:  jsr rx_save
-        ldx #P_END-P_TAB-1      ; the table in use, back to the caller
-:       lda RX_EBR+P_TAB,x
-        sta rx_tab,x
-        dex
-        bpl :-
-        lda rx_kept
-        clc
-        rts
-
-; rx_tabin: the caller's table into the EBR
-rx_tabin:
-        ldx #P_END-P_TAB-1
-:       lda rx_tab,x
-        sta RX_EBR+P_TAB,x
-        dex
-        bpl :-
-        rts
+        bcs @r
+        inc rx_ok
+@r:     rts
 
 ; rx_xdos: rx_p0, rx_p1: the partition XDOS (carry set: none)
 rx_xdos:
@@ -903,7 +925,8 @@ rx_pfind:
 ; (each: page, bank, as the REU's address registers take them); carry set:
 ; not there (API 4)
 rx_part:
-        lda rx_ok               ; (the EBR's copy is there)
+        jsr rx_open
+        lda rx_ok
         beq rx_nop
         lda rx_nlen
         beq rx_nop
@@ -922,7 +945,8 @@ rx_nop: sec                     ; (rx_put, rx_part: no)
 
 ; rx_put: keep rx_start-rx_end (whole pages) as rx_name: in its own place
 ; again if it fits there, else in new pages; carry set: no room, or no REU
-rx_put: lda rx_ok
+rx_put: jsr rx_open
+        lda rx_ok
         beq rx_nop
         jsr rx_pages
         beq rx_nop              ; (256 pages: too big)
@@ -972,26 +996,15 @@ rx_put: lda rx_ok
         sta RX_EBR+E_PAGE,x
         lda rx_rp+1
         sta RX_EBR+E_PAGE+1,x
-@keep:  stx rx_e                ; the entry: the name, where it goes
-        ldy #0
-:       lda rx_name,y
-        sta RX_EBR,x
+@keep:  ldy #0                  ; the entry: the name, its length, where
+:       lda rx_name,y           ; it goes (the parameters are in the
+        sta RX_EBR,x            ; entry's order: one copy)
         inx
         iny
-        cpy #16
+        cpy #E_END+2
         bne :-
-        ldx rx_e
-        lda rx_nlen
-        sta RX_EBR+E_NLEN,x
-        lda rx_start
-        sta RX_EBR+E_START,x
         lda rx_start+1
-        sta RX_EBR+E_START+1,x
         sta rx_c64
-        lda rx_end
-        sta RX_EBR+E_END,x
-        lda rx_end+1
-        sta RX_EBR+E_END+1,x
         lda #$90                ; C64 -> REU
         jsr rx_dma
         jsr rx_save
@@ -1012,7 +1025,8 @@ rx_shell:
         bpl :-
 ; rx_get: rx_name back from the REU to where it was: rx_start, rx_end,
 ; X/Y the end; carry set: not there
-rx_get: lda rx_ok
+rx_get: jsr rx_open
+        lda rx_ok
         beq rx_no
         jsr rx_find
         bcs rx_no
@@ -1125,11 +1139,8 @@ rx_ebr: lda #$FF
 rx_sig:   .byte "XEBR", RX_VER
 rx_xname: .byte "XDOS"
 rx_ok:    .byte 0               ; 1: XDOS's partition is set up
-rx_force: .byte 0
-rx_kept:  .byte 0
 rx_p0:    .word 0               ; a partition's first page (page, bank)
 rx_p1:    .word 0               ;  and its last
-rx_o0:    .res 4                ; (rx_mount: XDOS's, as it was)
 rx_rp:    .word 0               ; a REU page (page, bank)
 rx_c64:   .byte 0               ; a C64 page
 rx_n:     .byte 0               ; how many pages
@@ -1137,6 +1148,144 @@ rx_nf:    .byte 0
 rx_e:     .byte 0
 rx_free:  .byte 0
 
+        .assert * - RXW <= RX_CODE * 256, error, "RXLIB: more than RX_CODE pages"
+
+; rx_mount and what only it uses are not in RXLIB: it runs once, at
+; xdos64's start, from where xdos64 was loaded (with RXLIB already in its
+; window, which it calls), and it is what keeps RXLIB in the REU; then
+; it is not needed again, so the code kept in the REU is a page shorter
+        .segment "CODE"
+
+; rx_mount: the EBR read from the REU's last page, or a new one made. The
+; caller puts a partition table at rx_tab (4 x 16 bytes, as in the EBR)
+; and A = 1 to use it (the command line), 0 only if there is no EBR yet
+; (the default). Back: rx_tab the table in use; A = 1 if XDOS's blocks were
+; kept, 0 new, $80 no XDOS partition (xdos64 then leaves the REU alone).
+rx_mount:
+        sta rx_force
+        lda #0
+        sta rx_ok
+        sta rxc_ok              ; (the stub: none until it is kept)
+        lda CAP_MACH
+        and #CM_REU
+        bne :+
+        sec
+        rts
+:       jsr rx_ebr
+        lda #$91                ; REU -> C64
+        jsr rx_dma
+        ldx #4
+:       lda RX_EBR,x
+        cmp rx_sig,x
+        bne @new
+        dex
+        bpl :-
+        lda rx_force            ; there: its table, unless one is given
+        beq @keep
+        jsr rx_xdos             ; XDOS where it was (none: $FFFF)
+        bcc :+
+        lda #$FF
+        sta rx_p0
+        sta rx_p0+1
+:       ldx #3
+:       lda rx_p0,x
+        sta rx_o0,x
+        dex
+        bpl :-
+        jsr rx_tabin
+        jsr rx_xdos
+        bcs @clr
+        ldx #3                  ; the same place: the blocks stay
+:       lda rx_p0,x
+        cmp rx_o0,x
+        bne @clr
+        dex
+        bpl :-
+@keep:  lda #1
+        bne @go
+@new:   lda #0                  ; a new EBR: the signature, the table
+        tax
+:       sta RX_EBR,x
+        inx
+        bne :-
+        ldx #4
+:       lda rx_sig,x
+        sta RX_EBR,x
+        dex
+        bpl :-
+        jsr rx_tabin
+@clr:   lda #0                  ; no blocks
+        ldx #B_TAB
+:       sta RX_EBR,x
+        inx
+        bne :-
+@go:    sta rx_kept
+        jsr rx_xdos
+        bcs @noxd
+        lda rx_p0               ; the code's pages: XDOS's first, in one
+        ldx rx_p0+1             ; bank (the next one's first when they
+        cmp #$100-RX_RES        ; would not fit in this one)
+        bcc :+
+        inx
+        lda #0
+:       sta rxc_pg
+        stx rxc_pg+1
+        cpx rx_p1+1             ; their last inside XDOS's partition?
+        bcc @fit
+        bne @noxd
+        clc
+        adc #RX_RES-1
+        cmp rx_p1
+        beq @fit
+        bcs @noxd
+@fit:   lda rx_kept
+        bne :+
+        lda rxc_pg              ; no blocks: the next free page is the
+        clc                     ; one after the code's
+        adc #RX_RES
+        sta RX_EBR+5
+        lda rxc_pg+1
+        sta RX_EBR+6
+:       inc rx_ok
+        lda rxc_pg              ; the code into the REU, for the stub
+        sta rx_rp
+        lda rxc_pg+1
+        sta rx_rp+1
+        lda #>RXW
+        sta rx_c64
+        lda #RX_CODE
+        sta rx_n
+        lda #$90
+        jsr rx_dma
+        inc rxc_ok
+        jmp @save
+@noxd:  lda #$80
+        sta rx_kept
+@save:  jsr rx_save
+        ldx #P_END-P_TAB-1      ; the table in use, back to the caller
+:       lda RX_EBR+P_TAB,x
+        sta rx_tab,x
+        dex
+        bpl :-
+        lda rx_kept
+        clc
+        rts
+
+; rx_tabin: the caller's table into the EBR
+rx_tabin:
+        ldx #P_END-P_TAB-1
+:       lda rx_tab,x
+        sta RX_EBR+P_TAB,x
+        dex
+        bpl :-
+        rts
+
+rx_force: .byte 0
+rx_kept:  .byte 0
+rx_o0:    .res 4                ; XDOS's partition, as it was
+
+
+        .segment "ULTLIB"
 xs_six:   .byte 6
 ntsc:     .byte 0
 sv_start: .res 3
@@ -1166,6 +1315,7 @@ sv_tab:   .res 3
 
         .import __XSTUB_LOAD__, __XSTUB_RUN__, __XSTUB_SIZE__
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
+        .import __RXLIB_LOAD__, __RXLIB_RUN__, __RXLIB_SIZE__
         .assert __XSTUB_RUN__ + 2 = XSTUB, error, "the stub's place"
 
         .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__

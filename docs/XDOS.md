@@ -17,7 +17,7 @@ The named areas ([SYS.md](SYS.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$FFFF | the Ultimate library, in the RAM under the KERNAL ROM |
+| UNDERKERNAL | $E000-$E6AF | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $FB00-$FEFF only lent for an REU call, put back after it |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 
@@ -48,7 +48,7 @@ The library's 20 functions (the list in `common/ultapi.inc`, API 4): for an Ulti
 | --- | --- |
 | $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function to call); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer |
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
-| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (about 860), the REU functions (about 750): about 2.4 KB in all; $FE00 the EBR's copy ([below](#the-ebr)); NMI and IRQ under the KERNAL point at an RTI |
+| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (about 920): about 1.7 KB in all (the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
 
 A program calls a function with `ucall "name"`. With the library built in (MB64U) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
@@ -120,7 +120,7 @@ xdos64 shows the table at its start, as it would be typed: `REU: 512 KB, THE EBR
 
 | Offset | What |
 | --- | --- |
-| 0 | `XEBR`, the version (2) |
+| 0 | `XEBR`, the version (3; 2 before xdos64 0.07: an EBR of version 2 is made new) |
 | 5 | the next free page in XDOS's partition (2 bytes: page, bank) |
 | 16 | 4 partitions of 16 bytes: a name (12 bytes, a 0 after it if shorter; 0: none), its first page and its last (2 bytes each: page, bank, as the REU's address registers take them) |
 | 80 | 7 blocks of 24 bytes: a name (16 bytes) and its length, where it goes in the C64's memory (start, end), its first page in the REU (page, bank), how many pages |
@@ -135,7 +135,20 @@ Everything moves in **whole pages**: one DMA a block, the length register's high
 | `rx_get` | bring `rx_name` back to where it was; X/Y and `rx_end` its end; carry set: not there |
 | `rx_shell` | the same for the shell named in KEEP: what the launcher calls |
 
-The EBR's copy in the C64 is at $FE00, under the KERNAL.
+### The REU's code
+
+The REU's functions (RXLIB, 593 bytes) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 3 pages of code, then 4 pages where a call keeps the C64's memory it borrows (7 in all, in one bank; XDOS's blocks start after them). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD5).
+
+A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $FB00-$FEFF**, with the KERNAL switched out and the interrupts off:
+
+1. the window's 4 pages are kept in the REU;
+2. the code's 3 pages come to $FB00;
+3. the function runs; the EBR is read into the window's last page ($FE00) and written back after a change;
+4. the window's pages are put back, as they were.
+
+So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 11 pages, 2,816 bytes moved, under 3 ms.
+
+What made it smaller (xdos64 0.08, from 896 bytes in 4 pages): `rx_mount` and what only it uses (264 bytes) left out of the code kept; `rx_put` copies its parameters into a block's entry in one loop, since they lie in the entry's order (`rx_name`, `rx_nlen`, `rx_start`, `rx_end`; an `.assert` keeps them so).
 
 ![What the REU holds](img/diagrams/xdos_reu.svg)
 
@@ -145,8 +158,8 @@ The Ultimate library is most of xdos64, and much of it is there for older firmwa
 
 | Build | For | The library |
 | --- | --- | --- |
-| `XDOS64` | every Ultimate, old firmware too (now) | detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir: about 730 bytes |
-| `XDOS64N` | new firmware (3.15 and later, the C64 Ultimate) | detect, cmd, next, stop, drive, mount: the rest is not needed, since Minibench browses the software IEC drive as an sd2iec; roughly half the size |
+| `XDOS64` | every Ultimate, old firmware too (now) | detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir: 720 bytes (2026-12-10) |
+| `XDOS64N` | new firmware (3.15 and later, the C64 Ultimate) | the same without opendir, nameat, cd, up (113 bytes): fatmnt (GET_FATNAME, 170 bytes) is what mounts an image chosen on the software IEC drive, which Minibench browses as an sd2iec. Minibench built with `MB_DRIVE_U = 0` goes with it: no drive U (`ufs.inc`, 908 bytes, with `u_mfind`, 141, the old firmware's mount). About 1.1 KB less in all |
 
 Both put the same API table at $E000, with the functions a build leaves out answering carry set (not there), so programs work with either and find out at the first call. A build option (`XDOS_NEWFW = 1`) in the same source, as Minibench's builds. Minibench would do the same (its U button only where the old way is needed), and the choice can be made by the capability bits (`CAP_ULT`: the IEC drive's own `CD`, GET_FATNAME), so one disk can carry both and a small loader pick.
 

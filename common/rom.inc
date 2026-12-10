@@ -124,6 +124,7 @@ COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)
 STATUS  = $90                   ; the I/O status (READST): $80 no device
+MSGFLG  = $9D                   ; the KERNAL's messages: $80 shown (direct mode), 0 not
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second

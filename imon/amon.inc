@@ -1,0 +1,493 @@
+; ===========================================================================
+; amon.inc - what amon has more than imon (imon.s built with AMON):
+; the defined commands (docs/COMMANDS.md), TYPE, a directory pattern,
+; a drive before a program's name
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; The defined commands: a resource (docs/RESOURCES.md), numbered lines,
+; each a link (2 bytes), a number (2), the text, a 0; a link whose high
+; byte is 0 ends them. The links are not followed (the file is loaded
+; where its own address does not say): a line ends at its 0.
+
+; load_info: AMON.APP from amon's drive, or the built-in set; info 1
+; when the file was read
+load_info:
+        lda #<amon_set
+        sta cmds
+        lda #>amon_set
+        sta cmds+1
+        lda #0
+        sta info
+        lda sh_drive
+        jsr there_a
+        bcs @r
+        lda #.strlen(INFO_FILE)
+        ldx #<info_name
+        ldy #>info_name
+        jsr SETNAM
+        lda #1
+        ldx sh_drive
+        ldy #0                  ; at INFO_BUF, not at its own address
+        jsr SETLFS
+        lda MSGFLG              ; no SEARCHING or LOADING
+        pha
+        lda #0
+        sta MSGFLG
+        ldx #<INFO_BUF
+        ldy #>INFO_BUF
+        jsr LOAD
+        stx p
+        sty p+1
+        pla                     ; (keeps the carry)
+        sta MSGFLG
+        bcs @err
+        lda STATUS
+        and #$BF
+        bne @err
+        ldy #0                  ; two 0s after it: it ends even if cut
+        tya
+        sta (p),y
+        iny
+        sta (p),y
+        lda #<INFO_BUF
+        sta cmds
+        lda #>INFO_BUF
+        sta cmds+1
+        inc info
+@r:     rts
+@err:   lda #0                  ; the drive's error read, so its light stops
+        jsr SETNAM
+        lda #15
+        ldx sh_drive
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @c
+        ldx #15
+        jsr CHKIN
+        bcs @c
+:       jsr CHRIN
+        cmp #KEY_RETURN
+        beq @c
+        jsr READST
+        beq :-
+@c:     jsr CLRCHN
+        lda #15
+        jmp CLOSE
+
+; first: p at the first command (a line whose first character is a
+; letter: the others are the program file's title ?, executable ^,
+; assigns =, documents . and ,, letters + ! #, notes ;); next: p at the
+; next one; both: Z set when there is none (the end), else Y at the line's text
+; past its spaces and A its first character
+first:  lda cmds
+        sta p
+        lda cmds+1
+        sta p+1
+        jmp at
+next:   ldy #4
+:       lda (p),y
+        beq :+
+        iny
+        bne :-
+:       iny                     ; past the 0
+        tya
+        clc
+        adc p
+        sta p
+        bcc at
+        inc p+1
+at:     ldy #1
+        lda (p),y
+        beq @r                  ; the end
+        ldy #4
+:       lda (p),y
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       cmp #'A'                ; not a letter: not a command
+        bcc next
+        cmp #'Z'+1
+        bcs next
+        ldx #1                  ; (Z clear)
+@r:     rts
+
+; define: the word at Y in the line: when it names a defined command, or
+; is the unique start of one, the line becomes what that command runs.
+; Back: Y, A the command to do (Y = 0 when the line was changed); carry
+; set when the word was the start of more than one (told)
+define: sty wst
+        cmp #'"'                ; a quoted name, or one of amon's own
+        beq @no
+        ldx #ownlen-1
+:       cmp own,x
+        beq @no
+        dex
+        bpl :-
+:       lda line,y              ; the word's end
+        beq :+
+        cmp #' '
+        beq :+
+        iny
+        bne :-
+:       sty wend
+        jsr skip_sp
+        sty ast                 ; what follows it
+        lda #0
+        sta nmatch
+        jsr first
+@line:  beq @end
+        sty tpos
+        ldx wst
+:       cpx wend
+        beq :+
+        lda (p),y
+        cmp line,x
+        bne @next
+        inx
+        iny
+        bne :-
+:       lda (p),y               ; the whole name: this one
+        beq @take
+        cmp #' '
+        beq @take
+        inc nmatch              ; its start: one, unless there are more
+        lda p
+        sta mp
+        lda p+1
+        sta mp+1
+        lda tpos
+        sta mtpos
+@next:  jsr next
+        jmp @line
+@end:   lda nmatch
+        beq @no
+        cmp #1
+        beq @prefix
+        lda #<txt_ambig
+        ldy #>txt_ambig
+        jsr puts
+        sec
+        rts
+@no:    ldy wst
+        lda line,y
+        clc
+        rts
+@prefix:
+        lda mp
+        sta p
+        lda mp+1
+        sta p+1
+        ldy mtpos
+        sty tpos
+@take:  ldy tpos                ; past the name and the spaces after it
+:       lda (p),y
+        beq :+
+        cmp #' '
+        beq :+
+        iny
+        bne :-
+:       lda (p),y
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       ldx #0                  ; the definition, to tmpl
+:       lda (p),y
+        sta tmpl,x
+        beq :+
+        iny
+        inx
+        cpx #LINE_MAX
+        bcc :-
+        lda #0
+        sta tmpl,x
+:       ldx #0                  ; X: in exp
+        ldy #0                  ; Y: in tmpl
+        sty used
+@t:     lda tmpl,y
+        beq @tend
+        cmp #'%'
+        bne @ch
+        inc used
+        iny
+        lda tmpl,y
+        sec
+        sbc #'1'
+        cmp #9
+        bcs :+
+        sta wn                  ; %1-%9: a word
+        iny
+        jsr put_word
+        jmp @t
+:       jsr put_args            ; %: all of it
+        jmp @t
+@ch:    jsr put
+        iny
+        bne @t
+@tend:  lda used                ; no %: what was typed goes at the end
+        bne @done
+        ldy ast
+        lda line,y
+        beq @done
+        lda #' '
+        jsr put
+        jsr put_args
+@done:  lda #0
+        sta exp,x
+        ldx #0                  ; the line it makes is the line
+:       lda exp,x
+        sta line,x
+        beq :+
+        inx
+        bne :-
+:       ldy #0
+        lda line
+        clc
+        rts
+
+; put: A to exp at X, unless it is full
+put:    cpx #LINE_MAX
+        bcs :+
+        sta exp,x
+        inx
+:       rts
+
+; put_args: what was typed after the name (from ast)
+put_args:
+        sty sv
+        ldy ast
+:       lda line,y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       ldy sv
+        rts
+
+; put_word: its word wn (0: the first)
+put_word:
+        sty sv
+        ldy ast
+        lda wn
+        sta cnt
+@w:     lda cnt
+        beq @copy
+:       lda line,y              ; past a word
+        beq @r
+        cmp #' '
+        beq :+
+        iny
+        bne :-
+:       jsr skip_sp
+        dec cnt
+        jmp @w
+@copy:  lda line,y
+        beq @r
+        cmp #' '
+        beq @r
+        jsr put
+        iny
+        bne @copy
+@r:     ldy sv
+        rts
+
+; list_names: the defined commands' names, on a line
+list_names:
+        jsr first
+@l:     beq @e
+:       lda (p),y
+        beq :+
+        cmp #' '
+        beq :+
+        sty sv
+        jsr CHROUT
+        ldy sv
+        iny
+        bne :-
+:       lda #' '
+        jsr CHROUT
+@n:     jsr next
+        jmp @l
+@e:     lda #KEY_RETURN
+        jmp CHROUT
+
+; ---------------------------------------------------------------------------
+
+; spec: a drive before a program's name: "*:" amon's own, "8:" drive 8;
+; ldev the drive to load from (else the current one), Y past it
+spec:   lda drive
+        sta ldev
+        lda line,y
+        cmp #'*'
+        bne @num
+        lda line+1,y
+        cmp #':'
+        bne @r
+        lda sh_drive
+        sta ldev
+        iny
+        iny
+@r:     rts
+@num:   sty sv
+        lda #0
+        sta num
+:       lda line,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs :+
+        sta cnt                 ; num = num * 10 + digit
+        lda num
+        asl a
+        asl a
+        adc num
+        asl a
+        adc cnt
+        sta num
+        iny
+        bne :-
+:       cpy sv                  ; digits, then ":", a drive 8-30
+        beq @back
+        lda line,y
+        cmp #':'
+        bne @back
+        lda num
+        cmp #8
+        bcc @back
+        cmp #31
+        bcs @back
+        sta ldev
+        iny
+        rts
+@back:  ldy sv
+        rts
+
+; dir_name: Y at "$": the directory's name in exp ("$", "$:PATTERN", or
+; "$" and the rest when it has a ":", as "$//DIR/:*"), nlen its length
+dir_name:
+        lda #'$'
+        sta exp
+        ldx #1
+        iny
+        jsr skip_sp
+        lda line,y
+        beq @e
+        sty sv                  ; a ":" in it?
+:       lda line,y
+        beq :+
+        cmp #':'
+        beq @copy
+        iny
+        bne :-
+:       lda #':'
+        sta exp,x
+        inx
+@copy:  ldy sv
+:       lda line,y
+        beq @e
+        jsr put
+        iny
+        bne :-
+@e:     stx nlen
+        rts
+
+; cmd_type: "T NAME": the file shown as it is (PETSCII text)
+cmd_type:
+        jsr skip_sp
+        sty sv
+        ldx #0                  ; the name's length
+:       lda line,y
+        beq :+
+        iny
+        inx
+        bne :-
+:       txa
+        bne :+
+        lda #<txt_noname
+        ldy #>txt_noname
+        jmp puts
+:       pha
+        lda sv
+        clc
+        adc #<line
+        tax
+        lda #>line
+        adc #0
+        tay
+        pla
+        jsr SETNAM
+        jsr there
+        bcs @nodrv
+        lda #2
+        ldx drive
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @fail
+        ldx #2
+        jsr CHKIN
+        bcs @fail
+@c:     jsr CHRIN
+        pha
+        jsr READST
+        bne @st
+        pla
+        jsr CHROUT
+        jsr STOP
+        bne @c
+        beq @done
+@st:    and #$BF                ; the end: its last character
+        bne @bad
+        pla
+        jsr CHROUT
+@done:  jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        lda #KEY_RETURN
+        jmp CHROUT
+@bad:   pla                     ; not found, or the drive failed: its
+        jsr CLRCHN              ; status
+        lda #2
+        jsr CLOSE
+        lda #0
+        jsr SETNAM
+        jmp open15
+@fail:  jsr CLRCHN
+        lda #2
+        jsr CLOSE
+@nodrv: lda #<txt_nodrv
+        ldy #>txt_nodrv
+        jmp puts
+
+        .include "amon_info.inc" ; the built-in set (data/amon/amon.app.txt)
+
+own:    .byte "$@#?"            ; amon's own commands: never looked up
+ownlen = * - own
+
+info_name: .byte INFO_FILE
+txt_info:    .byte "COMMANDS: ", INFO_FILE, KEY_RETURN, 0
+txt_builtin: .byte "COMMANDS: BUILT-IN", KEY_RETURN, 0
+txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
+txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
+
+        .segment "BSS"
+cmds:   .res 2                  ; the defined commands
+info:   .res 1                  ; 1: from AMON.APP
+wst:    .res 1                  ; the typed word: its start, its end
+wend:   .res 1
+ast:    .res 1                  ; what follows it
+nmatch: .res 1                  ; definitions it is the start of
+mp:     .res 2                  ; the last of them
+mtpos:  .res 1
+tpos:   .res 1
+used:   .res 1                  ; a % in the definition
+wn:     .res 1
+cnt:    .res 1
+sv:     .res 1
+ldev:   .res 1                  ; the drive a program is loaded from
+nlen:   .res 1
+
+        .segment "CODE"

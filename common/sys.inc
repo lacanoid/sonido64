@@ -100,6 +100,7 @@ VARTAB  = $2D                   ; its end: the variables start
 ARYTAB  = $2F                   ; the arrays
 STREND  = $31                   ; the end of the arrays
 STATUS  = $90                   ; the I/O status (READST): $80 no device
+MSGFLG  = $9D                   ; the KERNAL's messages: $80 shown (direct mode), 0 not
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second

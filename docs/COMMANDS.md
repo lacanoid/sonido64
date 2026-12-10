@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](SHELL.md#imon)). The rest of this page is designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](SHELL.md#imon)). **amon** ([SHELL.md](SHELL.md#amon)) has the defined commands: they are the command lines of its program file `AMON.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -24,7 +24,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 
 ## Defined commands
 
-A text file, `COMMANDS`, a line a command: its name, then what it runs.
+In a program file, `AMON.APP` (built: amon), a line a command, each starting with its name (a line starting with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set amon ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
 
 ```
 10 ; AMIGADOS COMMANDS FOR IMON
@@ -121,7 +121,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ## A bigger shell, amon
 
-imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core.
+Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](SHELL.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core.
 
 ## Settled
 

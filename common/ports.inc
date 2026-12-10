@@ -92,8 +92,18 @@ read_ports:
         plp
         rts
 
-; mouse_init: start from where the mouse is now
+; mouse_init: start from where the mouse is now; the pointer stays hidden
+; until the mouse moves (mouse_poll, from the main loop: never from an
+; interrupt, so it does not come on during disk I/O). The SID measures the
+; POT lines every 512 cycles: port 1 is chosen and a whole measure waited
+; for, so the first value is the mouse's and not a stale one (which would
+; count as a movement and show the pointer at the start)
 mouse_init:
+        lda #$7F                ; port 1
+        sta CIA1_PRA
+        ldx #0                  ; about 1300 cycles
+:       dex
+        bne :-
         jsr read_ports
         lda in_potx
         sta mx_old

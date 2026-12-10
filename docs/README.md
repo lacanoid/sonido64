@@ -1,6 +1,6 @@
 # Documentation
 
-Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO and CHOOSE. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO, CHOOSE and CLOCK. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
@@ -19,13 +19,14 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | --- | --- | --- | --- |
 | [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.26 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.06 | [SHELL.md](SHELL.md#imon) |
-| **amon** | a bigger build of imon: requirement checks, history | idea | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns | 0.02 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
 ### Commands: run from a shell's command line
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
 | [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.06 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.07 | [SHELL.md](SHELL.md#commands) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.03 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.05 | [EDITOR.md](EDITOR.md) |
@@ -36,7 +37,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 
 | Part | What | Read |
 | --- | --- | --- |
-| [**xdos64**](XDOS.md) | the nucleus at $CF00 (the launcher, capabilities); under the KERNAL the Ultimate library, the sound driver and the REU functions | [XDOS.md](XDOS.md) |
+| [**xdos64**](XDOS.md) | the nucleus at $CF00 (the launcher, capabilities); under the KERNAL the Ultimate library and the sound driver; the REU functions kept in the REU | [XDOS.md](XDOS.md) |
 | [the nucleus and launcher](XDOS.md#the-nucleus-cf00) | runs programs and brings the shell back (from the REU when it can) | [SHELL.md](SHELL.md#the-launcher) |
 | [the sound driver](XDOS.md#the-sound-driver) | Sonido64's driver and the UI sounds, for every program | [XDOS.md](XDOS.md#the-sound-driver) |
 | [the REU](XDOS.md#the-reu) | partitions, the EBR, named blocks | [XDOS.md](XDOS.md#the-reu) |
