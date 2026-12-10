@@ -1,0 +1,342 @@
+; ===========================================================================
+; ufs.inc - Minibench's drive U: an Ultimate's own file system (SD card,
+; USB), through the command interface's DOS target, as GUI64 does: the
+; folder's entries (OPEN_DIR, READ_DIR), into a folder and back
+; (CHANGE_DIR), a disk image mounted on drive 8 (MOUNT_DISK). The DOS
+; target keeps its folder, so U opens where it was left. Any firmware with
+; the command interface (GET_FATNAME, 3.15, is not needed).
+; ===========================================================================
+
+UDRV = 1                        ; drive U's number in `drive`
+
+u_c_open: .byte $01, $13        ; DOS 1: OPEN_DIR
+u_c_read: .byte $01, $14        ; DOS 1: READ_DIR
+u_c_path: .byte $01, $12        ; DOS 1: GET_PATH
+u_c_up:   .byte $01, $11, ".."  ; DOS 1: CHANGE_DIR ..
+
+; k_du: U, the U button: drive U (with an Ultimate's command interface)
+k_du:   lda uci_kind
+        bne :+
+        lda #<txt_nouci
+        ldx #>txt_nouci
+        jmp msg
+:       ldx #UDRV
+        jmp set_drive
+
+; read_udir: the folder's entries into the file list: one answer part
+; each, its attribute ($10 a folder) and its name. A name is kept up to
+; NAME_LEN characters, in capitals; the type is its extension (DIR for a
+; folder); no blocks.
+read_udir:
+        jsr u_header
+        jsr u_opendir
+        bcs @fail
+        lda #<u_c_read
+        ldx #>u_c_read
+        ldy #2
+        jsr uci_cmd
+        bcs @fail
+@e:     lda uci_n               ; no entry: the end
+        beq @end
+        ldy nfiles
+        cpy #MAX_FILES
+        bcs @full
+        jsr u_entry
+        inc nfiles
+        lda uci_more
+        beq @end
+        jsr uci_next
+        bcc @e
+@fail:  jsr u_fail              ; (the answer stays shown)
+        lda #0
+        beq @draw
+@full:  jsr u_stop
+@end:   lda #1
+@draw:  sta d_ok
+        jmp rd_done
+
+; u_opendir: OPEN_DIR; carry set when refused
+u_opendir:
+        lda #<u_c_open
+        ldx #>u_c_open
+        ldy #2
+        jsr uci_cmd
+        bcs :+
+        jsr uci_ok
+        beq :+
+        sec
+        rts
+:       rts
+
+; u_stop: the rest of a long answer is not wanted
+u_stop: lda uci_more
+        beq :+
+        lda #UCI_ABORT
+        sta UCI_CTRL
+        jsr uci_wait_idle
+:       rts
+
+; u_entry: uci_buf (an entry) to file nfiles (in Y)
+u_entry:
+        lda #0
+        sta f_blk_lo,y
+        sta f_blk_hi,y
+        lda #' '
+        sta f_flag,y
+        tya
+        jsr name_addr
+        ldx #1                  ; the name: capitals, padded
+        ldy #0
+:       cpx uci_n
+        bcs :+
+        lda uci_buf,x
+        jsr u_upper
+        sta (ptr3),y
+        inx
+        iny
+        cpy #NAME_LEN
+        bcc :-
+:       tya
+        ldx nfiles
+        sta f_len,x
+        lda #' '
+:       cpy #NAME_LEN
+        bcs :+
+        sta (ptr3),y
+        iny
+        bne :-
+:       lda uci_buf             ; a folder: DIR
+        and #$10
+        beq @ext
+        lda #'D'
+        sta f_type,x
+        lda #'I'
+        sta f_type1,x
+        lda #'R'
+        sta f_type2,x
+        rts
+@ext:   lda #' '                ; a file: its extension (after the last
+        sta f_type,x            ; dot, up to 3 characters)
+        sta f_type1,x
+        sta f_type2,x
+        ldy uci_n
+:       dey
+        beq @r                  ; (no dot)
+        lda uci_buf,y
+        cmp #'.'
+        bne :-
+        iny
+        cpy uci_n
+        bcs @r
+        lda uci_buf,y
+        jsr u_upper
+        sta f_type,x
+        iny
+        cpy uci_n
+        bcs @r
+        lda uci_buf,y
+        jsr u_upper
+        sta f_type1,x
+        iny
+        cpy uci_n
+        bcs @r
+        lda uci_buf,y
+        jsr u_upper
+        sta f_type2,x
+@r:     rts
+
+; u_upper: A in capitals (a-z)
+u_upper:
+        cmp #'a'
+        bcc :+
+        cmp #'z'+1
+        bcs :+
+        and #$DF
+:       rts
+
+; u_header: the header: the folder's path, its end when long
+u_header:
+        lda #<u_c_path
+        ldx #>u_c_path
+        ldy #2
+        jsr uci_cmd
+        bcs @r
+        ldx #0                  ; the last NAME_LEN+6 characters
+        lda uci_n
+        sec
+        sbc #NAME_LEN+6
+        bcs :+
+        lda #0
+:       tay
+:       cpy uci_n
+        bcs @r
+        lda uci_buf,y
+        jsr u_upper
+        sta dname,x
+        iny
+        inx
+        cpx #NAME_LEN+6
+        bcc :-
+@r:     rts
+
+; u_isimg: X = file: carry set when its extension is a disk image's
+; (D64 D71 D81 DNP, G64 G71)
+u_isimg:
+        lda f_type,x
+        cmp #'G'
+        beq @g
+        cmp #'D'
+        bne @no
+        lda f_type1,x
+        cmp #'N'
+        beq @yes
+        cmp #'8'
+        beq @yes
+@g:     lda f_type1,x
+        cmp #'6'
+        beq @yes
+        cmp #'7'
+        beq @yes
+@no:    clc
+        rts
+@yes:   sec
+        rts
+
+; u_run: RETURN, a double click on U: into a folder, or a disk image
+; mounted on drive 8 (then drive 8 is shown)
+u_run:  lda nfiles
+        bne :+
+        rts
+:       jsr u_name              ; the whole name, as it is
+        bcs @fail
+        ldx sel
+        lda f_type,x
+        cmp #'D'
+        bne @img
+        lda f_type1,x
+        cmp #'I'
+        bne @img
+        lda #$11                ; CHANGE_DIR into it
+        ldy #2
+        jsr u_with
+        bcs @fail
+        lda #0
+        sta sel
+        sta top
+        jmp read_dir
+@img:   jsr u_isimg
+        bcs :+
+        lda #<txt_uonly
+        ldx #>txt_uonly
+        jmp msg
+:       lda #$23                ; MOUNT_DISK on drive 8
+        ldy #3
+        jsr u_with
+        bcs @fail
+        lda #UDRV               ; PARENT on 8 comes back to U
+        sta mount_from
+        jmp mounted
+@fail:  jmp u_fail
+
+; u_with: the DOS command A with the name (m_name) from byte Y (MOUNT_DISK:
+; the drive, 8, at byte 2), a NUL after it; carry set when refused
+u_with: sta ucmd+1
+        lda #$01
+        sta ucmd
+        lda #8
+        sta ucmd+2
+        ldx #0
+:       cpx m_len
+        beq :+
+        lda m_name,x
+        sta ucmd,y
+        inx
+        iny
+        bne :-
+:       lda #0
+        sta ucmd,y
+        iny
+        jsr uci_send
+        bcs :+
+        jsr uci_ok
+        beq :+
+        sec
+:       rts
+
+; u_name: the chosen entry's whole name into m_name (the list keeps
+; NAME_LEN characters, in capitals): the folder read again up to it;
+; carry set when it is not there
+u_name: jsr u_opendir
+        bcs @r
+        lda #<u_c_read
+        ldx #>u_c_read
+        ldy #2
+        jsr uci_cmd
+        bcs @r
+        lda #0
+        sta ii
+@e:     lda uci_n
+        beq @no
+        lda ii
+        cmp sel
+        beq @this
+        inc ii
+        lda uci_more
+        beq @no
+        jsr uci_next
+        bcc @e
+@r:     rts
+@this:  ldx #1
+        ldy #0
+:       cpx uci_n
+        bcs :+
+        lda uci_buf,x
+        sta m_name,y
+        inx
+        iny
+        bne :-
+:       sty m_len
+        jsr u_stop
+        clc
+        rts
+@no:    jsr u_stop
+        sec
+        rts
+
+; mounted: an image is on drive 8: half a second for the drive, then
+; drive 8 is shown
+mounted:
+        ldx #25
+:       lda frame
+:       cmp frame
+        beq :-
+        dex
+        bne :--
+        ldx #8
+        jmp set_drive
+
+; u_parent: PARENT on U: the folder above
+u_parent:
+        lda #<u_c_up
+        ldx #>u_c_up
+        ldy #4
+        jsr uci_cmd
+        bcs u_fail
+        jsr uci_ok
+        bne u_fail
+        lda #0
+        sta sel
+        sta top
+        jmp read_dir
+
+; u_fail: the Ultimate's answer at the bottom (its status text)
+u_fail: jsr msg_row
+        ldx #0
+:       cpx uci_sn
+        bcs :+
+        lda uci_st,x
+        jsr ascii_to_font
+        jsr put_char
+        inx
+        bne :-
+:       jmp msg_end

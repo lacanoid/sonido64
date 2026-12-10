@@ -313,6 +313,10 @@ irq:    lda #1
 k_run:  lda nfiles
         bne :+
         rts
+:       lda drive               ; U: a folder or an image (ufs.inc)
+        cmp #UDRV
+        bne :+
+        jmp u_run
 :       jsr is_image            ; a disk image (NAME.D64 ...): mounted on
         bcc :+                  ; drive 8 (an Ultimate's IEC drive), or
         jmp k_image             ; gone into (CD)
@@ -407,7 +411,14 @@ is_img: sta ii
 ; a document)
 file_icon:
         tax
-        lda f_type,x
+        lda drive               ; U: a disk image by its extension
+        cmp #UDRV
+        bne :+
+        jsr u_isimg
+        bcc :+
+        lda #CH_DISK
+        rts
+:       lda f_type,x
         cmp #'D'
         bne @prg
         lda f_type1,x
@@ -534,14 +545,7 @@ k_image:
         jne @fail
         lda drive               ; mounted: PARENT comes back here
         sta mount_from
-        ldx #25                 ; (half a second for the drive)
-:       lda frame
-:       cmp frame
-        beq :-
-        dex
-        bne :--
-        ldx #8
-        jmp set_drive
+        jmp mounted
 @fail:  jsr msg_row             ; "COULD NOT MOUNT" and the status text
         lda #<txt_nomount       ; when it is one; the step first: 1 the
         ldx #>txt_nomount       ; image's path, 2 its directory, 3 the
@@ -622,7 +626,11 @@ k_parent:
         lda #0
         sta mount_from
         jmp set_drive
-@cd:    lda #'C'
+@cd:    lda drive               ; U: the folder above (ufs.inc)
+        cmp #UDRV
+        bne :+
+        jmp u_parent
+:       lda #'C'
         sta cmdbuf
         lda #'D'
         sta cmdbuf+1
@@ -659,7 +667,11 @@ read_dir:
 :       sta dname,x
         dex
         bpl :-
-        jsr CLALL
+        lda drive               ; U: the Ultimate's file system (ufs.inc)
+        cmp #UDRV
+        bne :+
+        jmp read_udir
+:       jsr CLALL
         lda #1
         ldx #<dollar
         ldy #>dollar
@@ -711,10 +723,11 @@ read_dir:
         lda #2
         jsr CLOSE
         jsr read_status
-        jmp @done
+        jmp rd_done
 @nodev: jsr CLRCHN
         jsr no_drive
-@done:  lda sel                 ; the selection within the list
+rd_done:
+        lda sel                 ; the selection within the list
         cmp nfiles
         bcc :+
         lda #0
@@ -964,8 +977,15 @@ draw_header:
         ldx #>txt_drive
         jsr print_txt
         lda drive
-        jsr print_dec2
-        jsr put_space
+        cmp #UDRV
+        bne :+
+        jsr put_space           ; U
+        lda #'U'
+        jsr ascii_to_font
+        jsr put_char
+        jmp :++
+:       jsr print_dec2
+:       jsr put_space
         jsr put_space
         ldx #0
 :       lda dname,x
@@ -1029,9 +1049,16 @@ draw_list:
         sta pcolor
 :       jsr put_space
         ldx fi
+        lda drive               ; U: no blocks
+        cmp #UDRV
+        beq @nob
         lda f_type,x            ; a directory: no blocks (always 0)
         cmp #'D'
         bne :+
+        lda f_type1,x
+        cmp #'I'
+        bne :+
+@nob:
         lda #3
         jsr put_spaces
         jmp :++
@@ -1135,13 +1162,19 @@ draw_buttons:
         cpx #BTN_D8
         bcc @k
         cpx #BTN_D8+4
-        bcs @k
+        bcc :+
+        bne @k                  ; (U: lit when the drive is U)
+        lda drive
+        cmp #UDRV
+        beq @lit
+        bne @k0
+:
         txa
         clc
         adc #8-BTN_D8
         cmp drive
         bne @k0
-        lda #COL_SEL
+@lit:   lda #COL_SEL
         bne @k
 @k0:    lda #COL_BTN
 @k:     sta pcolor
@@ -1176,6 +1209,9 @@ draw_status:
         ldx #24
         lda #1
         jsr set_pos
+        lda drive               ; U: no blocks free
+        cmp #UDRV
+        beq @nf
         lda free
         sta num
         lda free+1
@@ -1185,7 +1221,7 @@ draw_status:
         lda #<txt_free
         ldx #>txt_free
         jsr print_txt
-        lda nfiles
+@nf:    lda nfiles
         sta num
         lda #0
         sta num+1
@@ -1515,12 +1551,13 @@ mouse_click:
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
         .include "uci.inc"
+        .include "ufs.inc"
 
         .segment "RODATA"
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte KEY_F5, KEY_F3
-        .byte KEY_RETURN, 'R', '8', '9', '0', '1'
+        .byte KEY_RETURN, 'R', '8', '9', '0', '1', 'U'
         .byte 'P', KEY_DEL, $5F
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
@@ -1528,7 +1565,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_pgdn-1, k_pgup-1
-        .word k_run-1, k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
+        .word k_run-1, k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_du-1
         .word k_parent-1, k_parent-1, k_parent-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
@@ -1539,18 +1576,19 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
 ; no QUIT button: the close box and Q, C= + Q.)
 ; (No LIST button: the current drive's button, or its key, reads the
 ; directory again.)
-btn_col: .byte 0, 7, 10, 13, 17, 28, 40, $FF
-NBTN = 6
-BTN_D8 = 1
-btn_key: .byte 1, 1, 1, 2, 2, 1
-btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_parent-1
-btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11, <b_parent
-btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11, >b_parent
+btn_col: .byte 0, 7, 10, 13, 17, 21, 28, 40, $FF
+NBTN = 7
+BTN_D8 = 1                      ; the drive buttons 8 9 10 11, then U
+btn_key: .byte 1, 1, 1, 2, 2, 1, 1
+btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_du-1, k_parent-1
+btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11, <b_du, <b_parent
+btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11, >b_du, >b_parent
 b_run:   stext " RUN "
 b_d8:    stext " 8 "
 b_d9:    stext " 9 "
 b_d10:   stext " 10 "
 b_d11:   stext " 11 "
+b_du:    stext " U "
 b_parent: stext " PARENT "
 
 ; static texts: row, column, paper, characters, $FF; $FF at the end
@@ -1561,7 +1599,9 @@ static: .byte 0, 2, COL_PAPER
 
 txt_drive:   stext " DRIVE "
 txt_nomount: stext "COULD NOT MOUNT "
-txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
+txt_oldfw:   stext "OLD FIRMWARE: USE U"
+txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
+txt_uonly:   stext "ON U: FOLDERS AND DISK IMAGES"
 txt_free:    stext " BLOCKS FREE  "
 txt_kind:    fcode "C64U64U2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
