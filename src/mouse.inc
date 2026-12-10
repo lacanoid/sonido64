@@ -438,10 +438,10 @@ btn_slots:
         button SLOT_A_COL+12, " D ", slot_d
         .byte $FF
 btn_fx: button  0, " STOP ", stop_all, 1, 4
-        button  7, " ORIG ", play_orig, 1
-        button 14, " REVERT ", k_revert, 1
-        button 23, " CHAIN ", k_chain, 5
-        button 31, " COPY ", k_copy, 3
+        button  7, " COMPARE ", play_orig, 2    ; (the key: O)
+        button 17, " REVERT ", k_revert, 1
+        button 26, " CHAIN ", k_chain, 5
+        button 34, " COPY ", k_copy, 3
         .byte $FF
 btn_ideas:
         button  0, " USE ", idea_use, 1

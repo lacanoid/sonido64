@@ -126,7 +126,7 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + V | paste |
 | C= + Z | undo |
 
-A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64; Minibench when MB_QUIT is set). Sonido64 loads and saves with L and S: to move to C= + O and C= + S. (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
+A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64; Minibench when MB_QUIT is set), C= + O and C= + S (Sonido64, as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
 
 ## Input devices
 

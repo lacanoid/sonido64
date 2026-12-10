@@ -103,7 +103,7 @@ The effect list is the collection of sounds being worked on. It starts as the bu
 
 ### Playing
 
-- Play an effect, and play the original (the loaded version of the same effect).
+- Play an effect, and play the original (the loaded version of the same effect): COMPARE, as on synthesizers.
 - Every change plays the effect at once, so you hear what each step did.
 - Follow the chain: on, the next effects play too; off, only this one.
 - Stop all voices.

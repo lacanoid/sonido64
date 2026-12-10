@@ -14,6 +14,8 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 - User interface abstractions, shared by all our programs: [docs/GUI.md](docs/GUI.md); system abstractions (ROM, memory, files and drives): [docs/SYS.md](docs/SYS.md); shells and running programs: [docs/SHELL.md](docs/SHELL.md)
 - The text editor we plan (not built yet): [docs/EDITOR.md](docs/EDITOR.md)
 
+**Documentation:** [docs/](docs/README.md), the home page for all the programs and conventions.
+
 ## Download
 
 A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make mbd64`).
@@ -85,7 +87,7 @@ On the ideas page the list shows ideas instead of effects, and the fields show a
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. On the ideas page fire plays the idea, and fire + up/down chooses the idea. A held direction repeats.
 
-Letters on light blue are keys: V for VARY, O for ORIG, and so on (the whole word for STOP and DEL).
+Letters on light blue are keys: V for VARY, O for COMPARE, and so on (the whole word for STOP and DEL).
 
 Scope: a small oscilloscope of voice 3, right of the voices: the waveform, sampled 24 times each frame (about two periods of the pitch, fewer for low notes), scaled by the envelope. Beside it the envelope over time: a graph that moves one pixel left each frame (about half a second across). Only voice 3 can be read on a C64; effects on voice 3 show there, and a click on either plays the chosen effect on voice 3. (VICE shows it only with sound emulation on.) The mouse pointer passes behind it.
 
@@ -96,7 +98,7 @@ Mouse: a 1351 in port 1, proportional mode. The pointer (red, sprite 7) shows on
 - Click a waveform check box (or its symbol: triangle, sawtooth, pulse, noise) to switch it; click a voice's radio button to choose it; click REGATE's check box to switch it.
 - Buttons, three rows:
   - VARY; STORE and RECALL, then a slot A-D: store in it or recall it; a slot alone plays it. A slot is grey when it holds something, cyan when it is the effect as it is now.
-  - STOP, ORIG (the loaded version), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND, CLEAR.
+  - STOP, COMPARE (plays the loaded version, as a synthesizer's compare; key O), REVERT, CHAIN, COPY; on the ideas page USE, ADD, DEL, MORE, KIND, CLEAR.
   - PLAY sits below the scope: the effect, or on the ideas page the idea.
   - LOAD, SAVE, EXPORT, IDEAS (cyan while the ideas page is on), RENAME.
 - Click the close box at the top left (before the title) to quit (as C= + Q).
@@ -111,6 +113,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Sonido64 V0.24: ORIG is now COMPARE (as on synthesizers; the key is still O). EDITOR.md: the file type in the name (`,S`, `,U`), and the options `/A`, `/T`, `/N`. A documentation home page, [docs/README.md](docs/README.md).
 - 2026-12-10, Sonido64 V0.23: C= + O and C= + S do what L and S do (GUI.md's keys; the labelled keys stay). Tables are saved as USR files (user files, SYS.md); loading opens the name on a data channel and once more with `,U` when the drive answers FILE TYPE MISMATCH, so older PRG tables still load. On the ideas page CLEAR moved a column right, apart from KIND.
 - 2026-12-10, CHOOSE V0.01: `common/chooser.inc`, a file chooser in the ROM font (a small Minibench: directories, disk images, the parent, drives 8-11; the drive's directory put back at the end; about 1.8 KB of code, 3.2 KB of data), and `cmds/choose.s`, a command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`); on both disks. EDITOR.md: text files saved as USR, no extension added, options as arguments, the chooser in the TPA build (a build setting leaves it out).
 - 2026-12-10, Minibench V0.10, umon64 V0.03: one launcher for all shells, the same bytes in each (189 bytes in the tape buffer), so one shell copying it over another's changes nothing. What changes lives in KEEP ($0110-$013E, the bottom of the stack page: free to BASIC and the KERNAL without tape, and kept through a reset): the shell to return to is just a drive and a file name, `:*` (the first file) when none is set. A shell started by another (umon64 from Minibench) goes back to it when left. rom.inc and sys.inc: KEEP.

@@ -1,0 +1,33 @@
+# Documentation
+
+Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and umon64 (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](../README.md) (download, building, keys, changelog).
+
+## Programs
+
+| Program | Status | Read |
+| --- | --- | --- |
+| **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](../README.md#keys) |
+| **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
+| **umon64**, a command-line shell | working, small | [SHELL.md](SHELL.md#umon64) |
+| **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| **txed64**, a text and BASIC editor | planned | [EDITOR.md](EDITOR.md) |
+
+## Conventions for every program
+
+So that someone who knows one program knows them all:
+
+- [GUI.md](GUI.md): **user interface abstractions**: the screen, colours, fonts, controls, keys used everywhere, input devices, typing a name, choosing a file, selections and the clipboard.
+- [SYS.md](SYS.md): **system abstractions**: ROM names, memory (the TPA, KEEP), starting and quitting, interrupts, files and drives, file types and names, the keyboard, versions and builds.
+- [SHELL.md](SHELL.md): **shells**: the launcher they share, arguments, coming back from a program, commands.
+- [FONT.md](FONT.md): the chars14_mac font: ink and paper, the interface pieces.
+
+## Where to start
+
+- **To use Sonido64:** the [project page](../README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
+- **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).
+- **To write a program that fits in:** [GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md) (what a program does to fit in).
+- **To work on the code:** [CLAUDE.md](../CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
+
+## Pictures
+
+Screenshots are in [img/](img/).
