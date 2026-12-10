@@ -8,9 +8,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 8192 | 33 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 7574 | 30 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 5504 | 22 | Minibench in the ROM font, the library from xdos64 |
+| MB64U | 8359 | 33 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 7783 | 31 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 5713 | 23 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 17749 | 70 | the effect editor |
 | IMON | 1389 | 6 | the command-line shell |
 | CHOOSE | 3027 | 12 | the file chooser command |
@@ -23,18 +23,18 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 8192 | 33 | 5953 | 2048 | 4037 |
-| MB64 | 0 | 1 | 0 | 7574 | 30 | 5335 | 2048 | 3611 |
-| MB64M | 1 | 1 | 0 | 5504 | 22 | 5313 | 0 | 3611 |
+| MB64U | 0 | 1 | 1 | 8359 | 33 | 6120 | 2048 | 4037 |
+| MB64 | 0 | 1 | 0 | 7783 | 31 | 5544 | 2048 | 3611 |
+| MB64M | 1 | 1 | 0 | 5713 | 23 | 5522 | 0 | 3611 |
 | — | 0 | 0 | 1 | 7297 | 29 | 5058 | 2048 | 4037 |
 | — | 0 | 0 | 0 | 6609 | 27 | 4370 | 2048 | 3611 |
 | — | 1 | 0 | 0 | 4539 | 18 | 4348 | 0 | 3611 |
-| — | 1 | 1 | 1 | 6121 | 25 | 5930 | 0 | 4037 |
+| — | 1 | 1 | 1 | 6288 | 25 | 6097 | 0 | 4037 |
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 618 bytes (mb64u against mb64).
-- Drive U (its screens, keys and commands, `mb/ufs.inc`): 965 bytes with the library from xdos64, 895 with it built in.
+- The Ultimate library built in: 576 bytes (mb64u against mb64).
+- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1174 bytes with the library from xdos64, 1062 with it built in.
 - chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
 ## Modules

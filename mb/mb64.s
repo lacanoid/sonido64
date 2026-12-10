@@ -472,10 +472,28 @@ k_image:
         bpl :-
         ucall "fatmnt"
         bcs @fail
-        lda drive               ; mounted: PARENT comes back here
+@ok:    lda drive               ; mounted: PARENT comes back here
         sta mount_from
         jmp mounted
-@fail:  lda ult_step            ; '0': no drive is on
+@fail:
+        .if MB_DRIVE_U
+        lda ult_step            ; step 1 answered $01: firmware before
+        cmp #'1'                ; 3.15 (no GET_FATNAME): the same name
+        bne @f2                 ; in drive U's folder (ufs.inc)
+        lda uci_st
+        cmp #1
+        bne @f2
+        jsr u_mfind
+        bcc @ok
+        lda ult_step
+        cmp #'F'                ; not there
+        bne @f2
+        lda #<txt_notu
+        ldx #>txt_notu
+        jmp msg
+@f2:
+        .endif
+        lda ult_step            ; '0': no drive is on
         cmp #'0'
         bne :+
         jmp no_udrv
@@ -1603,6 +1621,7 @@ txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 .if MB_DRIVE_U
 txt_oldfw:   stext "OLD FIRMWARE: USE U"
 txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
+txt_notu:    stext "NOT IN U'S FOLDER: MOUNT IT FROM U"
 txt_noxdos:  stext "U NEEDS XDOS64 LOADED (OR MB64U)"
 txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
 .else

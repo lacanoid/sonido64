@@ -355,3 +355,55 @@ u_fail: jsr msg_row
         inx
         bne :-
 :       jmp msg_end
+
+; u_mfind: the chosen file (on the software IEC drive) mounted from drive
+; U's folder, for firmware before 3.15, where the IEC drive's folder
+; cannot be asked (GET_FATNAME): the folder's entry with the same name
+; (u_same: in either case; a name the list cut, by its start), then
+; MOUNT_DISK. U's folder is the IEC drive's when U sent it there (a PRG
+; run from U) or both are where they started. Carry set when it failed:
+; ult_step 'F' not there, 'M' the mount refused, '0' no drive is on.
+u_mfind:
+        ucall "opendir"
+        bcs @no
+        lda #<u_c_read
+        ldx #>u_c_read
+        ldy #2
+        ucall "cmd"
+        bcs @no
+@e:     lda uci_n               ; (no entry: the end)
+        beq @no
+        ldx #1                  ; the entry's name
+        ldy #0
+:       cpx uci_n
+        bcs :+
+        lda uci_buf,x
+        sta ult_name,y
+        inx
+        iny
+        bne :-
+:       sty ult_nlen
+        lda sel
+        sta ii
+        jsr u_same
+        bcs @this
+        lda uci_more
+        beq @no
+        ucall "next"
+        bcc @e
+@no:    ucall "stop"
+        lda #'F'
+        sta ult_step
+        sec
+        rts
+@this:  ucall "stop"
+        lda #'M'
+        sta ult_step
+        ucall "mount"
+        bcc :+
+        lda uci_sn              ; (no status text: no drive is on)
+        bne :+
+        lda #'0'
+        sta ult_step
+        sec
+:       rts
