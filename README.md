@@ -116,6 +116,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, `make u64` gentler: the LOAD line is written on the screen at the cursor and only RETURN put into the keyboard buffer (one read, three writes), instead of the keyboard buffer polled 20 times a second while a long line was typed in pieces: that run left the user's U64 needing a power cycle. With `--drive` or `U64_DRIVE` the drive's address is not asked of the Ultimate either.
 - 2026-12-10, `make u64`: loads with `LOAD":*",N`, N drive A's address as the Ultimate gives it (`GET /v1/drives`; `--drive`, `U64_DRIVE` to set it; else 8): it was always `LOAD"*",8`, the wrong drive when drive 8 is a real one, and `"*"` alone is not the first file on a 1581. The .d64 for now (`make u64-d81` the .d81).
 - 2026-12-10, **CLOCK 0.12**, theme: the mouse pointer white in dark mode (it was light red); CLOCK is dark, so its pointer is white.
 - 2026-12-10, **Minibench 0.37**: sounds by their meaning: a click that chooses a file plays SELECT (the cursor keys TICK), running a program ACTIVATE (a directory or an image OPEN), TURBO ON and OFF. The pointer stays hidden until the mouse moves (`mouse_on` was not cleared at the start: left over in memory, it could keep the pointer from showing).

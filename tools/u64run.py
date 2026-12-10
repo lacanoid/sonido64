@@ -35,6 +35,7 @@ disk's first file (":*" as both a 1541 and a 1581 take it; "*" alone is
 import argparse, ftplib, os, socket, sys, time, urllib.request, urllib.error
 
 KEYBUF, NDX, SCREEN = 0x0277, 0x00C6, 0x0400
+PNT = 0x00D1                # the cursor's line (2 bytes), then PNTR its column
 
 
 def rest(host, method, path, data=None, password=None, timeout=20):
@@ -53,22 +54,28 @@ def petscii(text):
 
 
 def type_keys(host, text, password):
-    """The keys into the keyboard buffer, which holds 10: a longer text in
-    pieces, each when the C64 has taken the one before (NDX back to 0)."""
+    """At most 10 keys into the keyboard buffer (it holds 10): one write."""
     keys = petscii(text)
-    for i in range(0, len(keys), 10):
-        part = keys[i:i + 10]
-        if i:
-            end = time.time() + 5
-            while rest(host, 'GET', f'/v1/machine:readmem?address={NDX:04X}&length=1',
-                       password=password)[:1] != b'\x00':
-                if time.time() > end:
-                    sys.exit('the keys were not taken (the keyboard buffer stays full)')
-                time.sleep(0.05)
-        rest(host, 'PUT', f'/v1/machine:writemem?address={KEYBUF:04X}&data={part.hex()}',
-             password=password)
-        rest(host, 'PUT', f'/v1/machine:writemem?address={NDX:04X}&data={len(part):02X}',
-             password=password)
+    assert len(keys) <= 10, 'the keyboard buffer holds 10'
+    rest(host, 'PUT', f'/v1/machine:writemem?address={KEYBUF:04X}&data={keys.hex()}',
+         password=password)
+    rest(host, 'PUT', f'/v1/machine:writemem?address={NDX:04X}&data={len(keys):02X}',
+         password=password)
+
+
+def type_line(host, line, password):
+    """A command line of any length (up to 39): written on the screen at the
+    cursor, as if typed, then RETURN into the keyboard buffer, so the screen
+    editor reads it from there. One read (the cursor's line, PNT, and its
+    column, PNTR) and three writes; no waiting on the C64."""
+    pos = rest(host, 'GET', f'/v1/machine:readmem?address={PNT:04X}&length=3',
+               password=password)
+    at = pos[0] + 256 * pos[1] + pos[2]
+    codes = bytes(ord(c) - 64 if 'A' <= c <= 'Z' else ord(c) for c in line.upper())
+    assert len(codes) + pos[2] < 40, 'the line is longer than the screen'
+    rest(host, 'PUT', f'/v1/machine:writemem?address={at:04X}&data={codes.hex()}',
+         password=password)
+    type_keys(host, '\n', password)
 
 
 def readys(host, password):
@@ -127,7 +134,7 @@ def run_rest(host, image, password, mount_only, drive=None):
     dev = drive or drive_a(host, password) or 8
     load = f'LOAD":*",{dev}'
     print(load)
-    type_keys(host, load + '\n', password)
+    type_line(host, load, password)
     if not wait_ready(host, password, 1, 120):
         sys.exit('no READY. after the load (the screen changed, or a disk error)')
     print('RUN')
