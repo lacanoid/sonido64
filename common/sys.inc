@@ -100,6 +100,11 @@ RVS     = $C7                   ; reverse on when not 0
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
 BLNSW   = $CC                   ; cursor blink off when not 0
+KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
+                                ; stack page: BASIC's number output ends at
+                                ; $010F, its stack stops at $013F, the
+                                ; KERNAL uses it only for tape, a reset
+                                ; leaves it: the shells keep their data here
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 COLOR   = $0286                 ; the cursor's colour
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no

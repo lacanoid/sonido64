@@ -7,5 +7,6 @@
 ; UMON64 in the current directory.
 .define SHELL_FILE "//:UMON64"
 
-; The launcher's mark that umon64 ran it (common/launcher.inc).
-.define SHELL_SIG "UM"
+; umon64's mark in KEEP, so it knows a program it ran is coming back
+; (common/launcher.inc).
+SHELL_ID = 'U'

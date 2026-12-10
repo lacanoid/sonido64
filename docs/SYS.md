@@ -15,8 +15,11 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 | Where | Who |
 | --- | --- |
 | $02-$8F | BASIC's zero page: a program may use it, but saves it at start and gives it back on quitting |
-| $0200-$0258 | BASIC's input buffer |
-| $0334-$03FB | Minibench's launcher (8 unused bytes and the tape buffer): leave alone |
+| $0100-$010F | BASIC's number output (and the bottom of the 6502 stack) |
+| $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)); leave alone |
+| $013F-$01FF | the stack (BASIC never lets it below $013F) |
+| $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
+| $0334-$03FB | the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CFFF | free RAM, not used by BASIC: the editor, resident (planned) |
 

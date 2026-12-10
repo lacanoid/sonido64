@@ -92,26 +92,23 @@ start:
         sta mb_drive
         lda #0
         sta back
-        lda l_sig               ; back from a program? (the launcher's
-        cmp #.strat(SHELL_SIG, 0) ; data, before it is copied again)
-        bne @first
-        lda l_sig+1
-        cmp #.strat(SHELL_SIG, 1)
+        jsr sh_start            ; the launcher; back from a program?
+        cmp #1
         bne @first
         inc back
-        lda l_dev
+        lda k_dev
         sta drive
-        lda l_shdev
+        lda k_shdev
         sta mb_drive
         lda l_last
         sta sel
         lda l_top
         sta top
-        lda l_err
+        lda k_err
         sta last_err
-@first: jsr copy_parts          ; the launcher and the font
-        lda mb_drive
-        sta l_shdev
+        lda #$FF                ; (reported)
+        sta k_err
+@first: jsr copy_parts          ; the font
         jsr sys_save
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
@@ -165,19 +162,8 @@ main_loop:
 ; ---------------------------------------------------------------------------
 ; Start-up and the way out
 
-; copy_parts: the launcher to the tape buffer, the font to $3800
+; copy_parts: the font to $3800 (the launcher: sh_start)
 copy_parts:
-        lda #<__LAUNCH_LOAD__
-        sta ptr
-        lda #>__LAUNCH_LOAD__
-        sta ptr+1
-        lda #<__LAUNCH_RUN__
-        sta ptr3
-        lda #>__LAUNCH_RUN__
-        sta ptr3+1
-        lda #<__LAUNCH_SIZE__
-        ldx #>__LAUNCH_SIZE__
-        jsr copy_mem
         lda #<__FONT_LOAD__
         sta ptr
         lda #>__FONT_LOAD__
@@ -280,6 +266,7 @@ sys_back:
 k_quit: jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
         jsr SETMSG
+        jsr sh_leave            ; started by another shell: to it
         ldx sp_save
         txs
         rts
@@ -339,14 +326,14 @@ k_run:  lda nfiles
         lda top
         sta l_top
         lda drive
-        sta l_dev
-        lda #$FF
-        sta l_err
+        sta k_dev
+        lda mb_drive            ; the program comes back to Minibench
+        jsr sh_self
         lda sel                 ; the command line: the name alone
         jsr name_addr           ; (docs/SHELL.md)
         ldx sel
         lda f_len,x
-        sta l_len
+        sta k_len
         sta COUNT               ; no arguments: COUNT at the $00
         tay
         lda #0
@@ -365,7 +352,7 @@ k_run:  lda nfiles
         inx
         bne :-
 :       ldy #0
-:       cpy l_len
+:       cpy k_len
         beq :+
         lda BUF,y
         jsr CHROUT
@@ -375,7 +362,7 @@ k_run:  lda nfiles
         jsr CHROUT
         ldx #$FA                ; a fresh stack for BASIC
         txs
-        jmp l_run
+        jmp sh_run
 
 ; ---------------------------------------------------------------------------
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
@@ -1489,8 +1476,8 @@ mouse_click:
         .include "text.inc"
         .include "ports.inc"
         .include "launcher.inc"
-l_last = l_state                ; the file last run (its place in the list)
-l_top  = l_state+1              ; the list's first row then
+l_last = k_state                ; the file last run (its place in the list)
+l_top  = k_state+1              ; the list's first row then
         .include "uci.inc"
 
         .segment "RODATA"
@@ -1558,7 +1545,6 @@ sys_regs: .byte $11, $15, $18, $1A, $20, $21
         .res 2*8, $FF
         .incbin "chars14_mac.bin", $E4*8
 
-        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
         .import __FONT_LOAD__, __FONT_RUN__, __FONT_SIZE__
         .import __BSS_RUN__, __BSS_SIZE__
 

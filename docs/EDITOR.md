@@ -160,6 +160,7 @@ The editor starts with the ROM font, upper or lower case as the screen is. Fonts
 
 ## Open questions
 
-- Arguments from a shell: the proposal in [SHELL.md](SHELL.md) (the command line in BUF), to try with the command-line shell.
+- Saving a text file: as USR (a user file, the default in [SYS.md](SYS.md)) or SEQ (the usual type for text), and with an extension (`.txt`)?
+- Options as arguments, pip style (`TXED64 NOTES /A` for ASCII)?
 - Resident build: does the code fit in 4 KB at $C000? To be measured on the TPA build: if its code is over about 3.5 KB (leaving room for the variables and the 250-byte line buffer), the resident build leaves something out or puts it elsewhere.
 - The file chooser: try it, then decide (also for Sonido64).

@@ -11,11 +11,12 @@ A C64 has no operating system to return to: a program that ends goes back to BAS
 | Where | What |
 | --- | --- |
 | $0300-$0301 | IERROR: points into the launcher while a program runs |
-| $0334-$03FB | the launcher (200 bytes): 8 unused bytes and the tape buffer ($033C-$03FB) |
+| $0110-$013E | KEEP: the shells' data ([SHELL.md](SHELL.md)) |
+| $0334-$03FB | the launcher: 8 unused bytes and the tape buffer ($033C-$03FB) |
 
 Everything else belongs to the program. The tape buffer is free on a machine with no tape in use, and most programs leave it alone; a program that uses the tape, or keeps its own data there, cannot return.
 
-The launcher holds, besides its code: a signature ("MB", so Minibench knows it is coming back rather than starting fresh), the program's drive and name, Minibench's own drive, the list's position (the chosen file and the first row), and how the program ended.
+The launcher is the same in every shell; KEEP holds the program's drive and name length, Minibench's own drive and file name, the list's position (the chosen file and the first row), and how the program ended ([SHELL.md](SHELL.md), The launcher).
 
 ## Starting a program
 
@@ -35,7 +36,7 @@ When the program ends through BASIC, BASIC goes to READY through $0300, and so i
 2. If RUN/STOP is held, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
 3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in Sonido64 for example, would be typed into BASIC's `READY.` line.
 4. It loads Minibench again: `SHELL_FILE` (`//:MB64`, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `MB64` from the current directory. Loading by a name with a path does not change the drive's current directory.
-5. It RUNs Minibench the same way. Minibench sees the signature, reads what the launcher kept, reads the directory and shows the list as it was, with how the program ended on the bottom line when it was an error.
+5. It RUNs Minibench the same way. Minibench finds its own mark in KEEP and an ending to report, reads what was kept, reads the directory and shows the list as it was, with how the program ended on the bottom line when it was an error.
 
 If neither name loads (the disk was changed, the drive is off), the machine stays at `READY.`
 
@@ -48,9 +49,9 @@ If neither name loads (the disk was changed, the drive is off), the machine stay
 - a BASIC error;
 - RUN/STOP + RESTORE: the ROM's NMI handler resets the KERNAL's vectors ($0314-$0333) and the screen, then BASIC's warm start goes through $0300. (Not yet tested here.)
 
-A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) cannot return: it clears $0300 and the tape buffer.
+A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) cannot return: it clears $0300 and the tape buffer (KEEP survives it).
 
-**Leave alone:** $0300-$0301, and $0334-$03FB.
+**Leave alone:** $0300-$0301, $0110-$013E (KEEP), and $0334-$03FB.
 
 **Don't reset the machine's state when quitting:** no RESTOR ($FF8A), IOINIT ($FF84) or CINT ($FF81). They put the KERNAL's vectors ($0314-$0333), the I/O chips and the screen editor back to their power-on state, not to the state the shell left: a shell's own IRQ, vectors, colours and settings are lost. Give back what was kept instead (below). Sonido64 called them until V0.19 and did not come back to run64's loader (its sprites in the tape buffer did not help either).
 

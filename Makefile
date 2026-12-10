@@ -5,7 +5,9 @@
 #   make d64    build/sonido64.d64: the program and an example table
 #               file (joust64: the 23 effects of the game)
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
-#               LOAD"*",8 and RUN), then Sonido64
+#               LOAD"*",8 and RUN), then all the other programs:
+#               Sonido64, umon64, the joust64 table, HELLO and OOPS
+#               (also built by make)
 #   make umd64  build/umon64.d64: umon64 (the small command-line shell)
 #               first, then BASIC test programs (HELLO, OOPS)
 #   make run    start in VICE (x64sc, PAL);  make run-ntsc  for NTSC
@@ -40,7 +42,7 @@ UM_INCS = $(wildcard umon/*.inc common/*.inc)
 
 .PHONY: all d64 mbd64 umd64 prebuilt run run-ntsc run-mb clean syscheck
 
-all: syscheck $(PRG) $(MB_PRG) $(UM_PRG)
+all: syscheck $(PRG) $(MB_PRG) $(UM_PRG) $(MB_D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 syscheck:
@@ -74,10 +76,12 @@ $(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
 
 mbd64: $(MB_D64)
 
-$(MB_D64): $(MB_PRG) $(PRG)
+$(MB_D64): $(MB_PRG) $(PRG) $(UM_PRG) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
-	    -write $(PRG) sonido64 >/dev/null
+	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
+	    -write $(BUILD)/joust64.prg joust64 \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
 
 $(BUILD)/umon64.o: umon/umon64.s $(UM_INCS) | $(BUILD)
 	$(AS) -I umon -I common -g -o $@ -l $(BUILD)/umon64.lst $<

@@ -17,5 +17,6 @@ DCLICK = 25
 ; it. Keep MB64 in the root there.
 .define SHELL_FILE "//:MB64"
 
-; The launcher's mark that Minibench ran it (common/launcher.inc).
-.define SHELL_SIG "MB"
+; Minibench's mark in KEEP, so it knows a program it ran is coming back
+; (common/launcher.inc).
+SHELL_ID = 'M'

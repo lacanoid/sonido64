@@ -22,12 +22,30 @@ The resident editor's C= + R ([EDITOR.md](EDITOR.md)) is a tiny shell of the sam
 
 ## The launcher
 
-- Lives at $0334-$03FB (8 unused bytes and the tape buffer, 200 bytes); points $0300 at its hook while a program runs.
-- Holds a signature (so the shell knows it is coming back rather than starting fresh), the program's drive and the length of its name (the name itself is the start of the command line in BUF), the shell's own file and drive, the shell's state to restore (Minibench: the chosen file and the first row), and how the program ended.
-- Loads the program to $0801 (secondary address 0, as `LOAD"NAME",8`) and RUNs it as BASIC's RUN does (LNKPRG, RUNC, STXTPT, NEWSTT). A program must therefore be at $0801 with a BASIC line (a `SYS` for machine language).
-- On return: puts $0300 back, keeps the ending (X: $80 READY, a BASIC error number, $F0 + the KERNAL's error when it could not be loaded), stays in BASIC if RUN/STOP is held, waits for the keys to be let go and empties the keyboard buffer, loads the shell again (by a name with a path, `//:MB64`, then by its plain name) and RUNs it.
+One launcher for all shells (`common/launcher.inc`), the same bytes in each, so it does not matter which shell put it there or if one copies it over another's. Its code lives at $0334-$03F0 (the 8 unused bytes before the tape buffer, and the tape buffer); what changes lives in **KEEP**.
 
-Details: [RUNNING.md](RUNNING.md). The code: `common/launcher.inc`; each shell defines `SHELL_SIG` (two characters, so it knows the launcher is its own) and `SHELL_FILE` (the file it is loaded again from) in its config.inc.
+- The shell runs a program by filling in the command line (BUF, COUNT) and KEEP, hooking READY ($0300) and jumping into the launcher (`sh_run`).
+- The launcher loads the program to $0801 (secondary address 0, as `LOAD"NAME",8`) and RUNs it as BASIC's RUN does (LNKPRG, RUNC, STXTPT, NEWSTT). A program must therefore be at $0801 with a BASIC line (a `SYS` for machine language).
+- On return: puts $0300 back, keeps the ending ($80 READY, a BASIC error number, $F0 + the KERNAL's error when it could not be loaded), stays in BASIC if RUN/STOP is held, waits for the keys to be let go and empties the keyboard buffer, then loads the **shell to return to** and RUNs it.
+- All it has to know about the shell is the name of its file and its drive. With no name, it loads `:*`, the first file, from that drive. A name with a path (`//:MB64`) that does not load is tried once more without it (`MB64` in the current directory).
+
+**KEEP** ($0110-$013E, see [SYS.md](SYS.md)) holds:
+
+| Bytes | What |
+| --- | --- |
+| 2 | `SH` when the rest is valid (page 1 is random after power-on) |
+| 2 | READY's vector as it was before the hook |
+| 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
+| 1 | how it ended ($FF: nothing to report) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` umon64) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 1 + 16 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name |
+| 1 + 1 + 16 | the shell that started this one, if one did |
+
+Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64`, umon64 `//:UMON64`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
+
+**One shell started from another** (umon64 from Minibench): umon64 finds Minibench's hook still in READY, so it notes Minibench as the shell that started it. Its own programs come back to umon64; leaving umon64 (X) goes back to Minibench rather than to BASIC. One level deep: a third shell started from umon64 would take over the note.
+
+**Booting (later).** KEEP survives a reset (RAMTAS clears pages 0, 2 and 3, not page 1). run64's kmon64 and autostart keep a copy of the command line at $0160-$01B8 for the same reason: to reset the machine and then load and run a program (with its arguments) in a clean state. The same could start a shell after a reset.
 
 ## The current drive and directory
 
@@ -73,4 +91,4 @@ The full list, with the reasons, is in [RUNNING.md](RUNNING.md); in short:
 - End through BASIC: `RTS` from the `SYS` with the stack as it was, `END`, or an error. Not a reset.
 - On quitting: wait until no key is held (at most about a second), silence the SID, put everything back, empty the keyboard buffer (NDX), clear the screen editor's modes (QTSW, INSRT, RVS), clear the screen.
 - Never RESTOR, IOINIT or CINT: they reset what the shell set up.
-- Leave $0300-$0301 and $0334-$03FB alone.
+- Leave $0300-$0301, KEEP ($0110-$013E) and $0334-$03FB alone.

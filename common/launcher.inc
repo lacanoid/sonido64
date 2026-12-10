@@ -1,22 +1,24 @@
 ; ===========================================================================
-; launcher.inc - a shell's resident part, in the tape buffer
-; ($0334: 8 unused bytes, then the tape buffer at $033C): shared by
-; Minibench and umon64 (docs/SHELL.md)
+; launcher.inc - the shells' resident part (docs/SHELL.md), shared by
+; Minibench and umon64
 ;
-; The shell defines SHELL_SIG (two characters, its own) and SHELL_FILE
-; (the file it is loaded again from), copies the launcher at start, puts
-; the command line in BUF (the program's name first, then a space and the
-; arguments, a $00 at the end), sets l_len to the name's length and COUNT
-; to where the arguments start, and jumps to l_run (the data comes first:
-; no jump at its start).
-; It hooks BASIC's error/READY vector ($0300),
-; loads the program to the start of BASIC and RUNs it. When the program
-; ends (BASIC says READY, or an error, or RUN/STOP + RESTORE), the hook
-; takes itself out, keeps the error number and loads the shell again from
-; the drive it came from. Holding RUN/STOP then stays in BASIC instead.
-; Before loading, it waits until no key is held (at most about a second)
-; and empties the keyboard buffer: the keys that ended the program (as
-; C= + Q) are not typed into BASIC or the next program.
+; The launcher's code runs in the tape buffer ($0334: 8 unused bytes, then
+; the tape buffer at $033C). It is the same in every shell, so one shell
+; copying it over another's changes nothing. What changes is kept in KEEP
+; ($0110-$013E, the bottom of the stack page): the shell to return to, the
+; program's drive and name length, how it ended, the shell's own state.
+;
+; Running a program: the shell puts the command line in BUF (the name,
+; then a space and the arguments, then $00), COUNT at the arguments, fills
+; in KEEP (sh_self, k_dev, k_len, k_state) and jumps to sh_run, which
+; hooks BASIC's READY vector (IERROR, $0300); the launcher (l_run) loads the program to the
+; start of BASIC and RUNs it. When it ends (READY, an error, RUN/STOP +
+; RESTORE), the hook takes itself out, keeps how it ended and loads the
+; shell again: k_shname from k_shdev (":*", the first file, when no name
+; was set). Holding RUN/STOP then stays in BASIC. Before loading, it waits
+; until no key is held (at most about a second) and empties the keyboard
+; buffer: the keys that ended the program (as C= + Q) are not typed into
+; BASIC or the next program.
 ; ===========================================================================
 
 .ifndef CIA1_PRA
@@ -24,42 +26,85 @@ CIA1_PRA = $DC00                ; keyboard columns
 CIA1_PRB = $DC01                ; keyboard rows
 .endif
 
+; KEEP: the shells' data (KEEP = $0110 in sys.inc; see docs/SYS.md)
+k_sig    = KEEP                 ; "SH" when the rest is valid
+k_old    = KEEP+2               ; IERROR as it was before the hook
+k_dev    = KEEP+4               ; the program's drive
+k_len    = KEEP+5               ; its name's length (at BUF)
+k_err    = KEEP+6               ; how it ended: $80 READY, a BASIC error
+                                ; number, $F0 + the KERNAL's error when it
+                                ; was not loaded; $FF: nothing to report
+k_id     = KEEP+7               ; the shell that ran it (SHELL_ID)
+k_state  = KEEP+8               ; 2 bytes, that shell's own (Minibench: the
+                                ; list's place)
+k_shdev  = KEEP+10              ; the shell to return to: its drive,
+k_shlen  = KEEP+11              ; its file's name: the length (0: ":*")
+k_shname = KEEP+12              ; and the name, K_NAME bytes
+K_NAME   = 16
+k_updev  = k_shname+K_NAME      ; the shell that started this one, if
+k_uplen  = k_updev+1            ; one did (umon64 from Minibench): back to
+k_upname = k_uplen+1            ; it when this one is left (0: none)
+K_END    = k_upname+K_NAME
+        .assert K_END <= $013F, error, "KEEP is $0110-$013E"
+
         .segment "LAUNCH"
 
-l_sig:  .byte SHELL_SIG         ; there: this shell has run before
-l_dev:  .byte 8                 ; the program's drive
-l_shdev: .byte 8                ; the shell's drive
-l_state: .byte 0, 0             ; the shell's own (Minibench: the list)
-l_err:  .byte $FF               ; how it ended: $80 READY, $F0 + the
-                                ; KERNAL's error when not loaded, else a
-                                ; BASIC error number
-l_len:  .byte 0                 ; the name's length (at BUF)
-l_old:  .word 0                 ; $0300 as it was
-l_sh:   .byte SHELL_FILE
-L_SH_LEN = .strlen(SHELL_FILE)
-        .assert .strlen(SHELL_SIG) = 2, error, "SHELL_SIG: two characters"
-        .assert .strlen(SHELL_FILE) > 3, error, "SHELL_FILE: a name after the slashes and colon"
-        .assert >l_sh = >(l_sh+L_SH_LEN), error, "SHELL_FILE crosses a page"
-
-l_run:  jsr l_keys               ; RETURN (or fire) let go
-        lda IERROR              ; hook READY
-        sta l_old
-        lda IERROR+1
-        sta l_old+1
-        lda #<l_hook
-        sta IERROR
-        lda #>l_hook
-        sta IERROR+1
-        lda l_len               ; the name, at the command line's start
+; l_run: run the program (BUF, k_len, k_dev); READY already hooked (sh_run)
+l_run:  jsr l_keys              ; RETURN (or fire) let go
+        lda k_len               ; the name, at the command line's start
         ldx #<BUF
         ldy #>BUF
         jsr SETNAM
-        lda l_dev
+        lda k_dev
         jsr l_load
         bcc l_start
         ora #$F0                ; not loaded: $F0 + the KERNAL's error
-        tax                     ; (4 file not found, 5 no device),
-        jmp l_hook              ; back to the shell
+        tax                     ; (4 file not found, 5 no device): back
+                                ; to the shell
+l_hook: stx k_err
+        lda k_old               ; unhook
+        sta IERROR
+        lda k_old+1
+        sta IERROR+1
+        lda STKEY               ; RUN/STOP held: stay in BASIC
+        cmp #$7F
+        beq @basic
+        jsr l_keys
+        lda k_shlen             ; the shell
+        bne :+
+        lda #2                  ; no name: ":*", the first file
+        ldx #<l_star
+        ldy #>l_star
+        bne @try
+:       ldx #<k_shname
+        ldy #>k_shname
+@try:   jsr l_shload
+        bcc l_start
+        lda k_shname            ; "//...:NAME" did not load (or the path
+        cmp #'/'                ; is not understood): NAME in the current
+        bne @basic              ; directory
+        ldy #0
+:       iny
+        cpy k_shlen
+        bcs @basic
+        lda k_shname,y
+        cmp #':'
+        bne :-
+        iny                     ; after the ":"
+        tya
+        clc
+        adc #<k_shname
+        tax
+        tya
+        eor #$FF                ; the length: k_shlen - Y
+        sec
+        adc k_shlen
+        ldy #>k_shname
+        jsr l_shload
+        bcc l_start
+@basic: ldx #$80                ; READY.
+        jmp (IERROR)
+
 l_start:
         stx VARTAB              ; the program's end
         sty VARTAB+1
@@ -68,14 +113,12 @@ l_start:
         jsr STXTPT
         jmp NEWSTT
 
-; l_shload: A/X = the name's length and low byte: load it from
-; the shell's drive
+; l_shload: A/X/Y the name: load it from the shell's drive
 l_shload:
-        ldy #>l_sh
         jsr SETNAM
-        lda l_shdev
+        lda k_shdev
 ; l_load: A = drive, the name set: load it to the start of BASIC
-; (X/Y its end; carry set on an error)
+; (X/Y its end; carry set on an error, A the KERNAL's error)
 l_load: tax
         ldy #0                  ; secondary 0: to the address given
         tya                     ; (file number 0: LOAD does not use it)
@@ -85,25 +128,7 @@ l_load: tax
         ldy TXTTAB+1
         jmp LOAD
 
-l_hook: stx l_err
-        lda l_old               ; unhook
-        sta IERROR
-        lda l_old+1
-        sta IERROR+1
-        lda STKEY               ; RUN/STOP held: stay in BASIC
-        cmp #$7F
-        beq @basic
-        jsr l_keys
-        lda #L_SH_LEN           ; SHELL_FILE ("//:MB64": from the root)
-        ldx #<l_sh
-        jsr l_shload
-        bcc l_start
-        lda #L_SH_LEN-3         ; not there (or "//:" not understood):
-        ldx #<(l_sh+3)          ; "MB64" in the current directory
-        jsr l_shload
-        bcc l_start
-@basic: ldx #$80                ; READY.
-        jmp (IERROR)
+l_star: .byte ":*"
 
 ; l_keys: wait until no key is held (or about a second), then no keys
 ; waiting
@@ -126,4 +151,127 @@ l_keys: ldx #0
 
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
 
+        .segment "CODE"
+
+; ---------------------------------------------------------------------------
+; For the shell (it defines SHELL_ID, one character, and SHELL_FILE)
+
+        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
+
+; sh_start: at the shell's start. Copies the launcher, makes KEEP valid,
+; and tells how the shell was started: A = 0 fresh (from BASIC), 1 back
+; from a program it ran (k_dev, k_err, k_state are for it; k_err is then
+; cleared), 2 started by another shell (whose name is kept in k_up...,
+; so leaving this one with sh_leave goes back to it).
+sh_start:
+        lda #0
+        sta sh_how
+        lda k_sig               ; KEEP not set up (after power-on)
+        cmp #'S'
+        bne @init
+        lda k_sig+1
+        cmp #'H'
+        bne @init
+        lda IERROR+1            ; a launcher's hook in READY: another
+        cmp #>l_hook            ; shell ran this one as its program
+        bne @noh
+        lda IERROR
+        cmp #<l_hook
+        bne @noh
+        lda k_id
+        cmp #SHELL_ID
+        beq @copy               ; (itself: as from BASIC)
+        ldx #K_NAME+1           ; the other shell: the one to go back to
+:       lda k_shdev,x
+        sta k_updev,x
+        dex
+        bpl :-
+        lda #2
+        bne @how
+@noh:   lda k_id                ; back from its own program?
+        cmp #SHELL_ID
+        bne @fresh
+        lda k_err
+        cmp #$FF
+        beq @fresh
+        lda #1
+@how:   sta sh_how
+        bne @copy
+@init:  lda #'S'
+        sta k_sig
+        lda #'H'
+        sta k_sig+1
+        lda #$FF
+        sta k_err
+@fresh: lda #0                  ; from BASIC: no shell to go back to
+        sta k_uplen
+@copy:  ldx #0                  ; the launcher to the tape buffer
+:       lda __LAUNCH_LOAD__,x
+        sta __LAUNCH_RUN__,x
+        inx
+        cpx #<__LAUNCH_SIZE__
+        bne :-
+        lda sh_how
+        rts
+
+; sh_self: A = the shell's drive: the program about to be run returns to
+; this shell (SHELL_FILE from that drive); its k_err is $FF until then
+sh_self:
+        sta k_shdev
+        lda #SHELL_ID
+        sta k_id
+        lda #$FF
+        sta k_err
+        ldx #.strlen(SHELL_FILE)
+        stx k_shlen
+        dex
+:       lda sh_file,x
+        sta k_shname,x
+        dex
+        bpl :-
+        rts
+
+; sh_leave: the shell is left (to BASIC, with RTS): if another shell
+; started it, that one is loaded again instead, through the launcher.
+; Call it just before the RTS.
+sh_leave:
+        lda k_uplen
+        beq @r
+        ldx #K_NAME+1           ; the one that started it is the shell now
+:       lda k_updev,x
+        sta k_shdev,x
+        dex
+        bpl :-
+        lda #0
+        sta k_uplen
+        sta k_id                ; (it starts afresh there)
+        jmp sh_arm               ; READY goes to the launcher
+@r:     rts
+
+; sh_run: run the program: hook READY (keeping the vector it had, unless
+; a launcher's hook is in it already), then the launcher
+sh_run: jsr sh_arm
+        jmp l_run
+
+sh_arm: lda IERROR+1
+        cmp #>l_hook
+        bne :+
+        lda IERROR
+        cmp #<l_hook
+        beq @hook
+:       lda IERROR
+        sta k_old
+        lda IERROR+1
+        sta k_old+1
+@hook:  lda #<l_hook
+        sta IERROR
+        lda #>l_hook
+        sta IERROR+1
+        rts
+
+sh_file: .byte SHELL_FILE
+        .assert .strlen(SHELL_FILE) <= K_NAME, error, "SHELL_FILE: at most 16 characters"
+
+        .segment "BSS"
+sh_how: .res 1
         .segment "CODE"

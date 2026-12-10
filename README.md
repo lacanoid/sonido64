@@ -16,7 +16,7 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 
 ## Download
 
-A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk is built with `make mbd64`.
+A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make mbd64`).
 
 ## Building
 
@@ -25,7 +25,7 @@ Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtab
 ```
 make          # build/sonido64.prg, build/mb64.prg and build/umon64.prg
 make d64      # build/sonido64.d64: Sonido64 and an example table file
-make mbd64    # build/mb64.d64: Minibench first (it boots), then Sonido64
+make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then Sonido64, umon64, the joust64 table, HELLO and OOPS
 make umd64    # build/umon64.d64: umon64 first (it boots), then BASIC test programs HELLO and OOPS
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
@@ -111,6 +111,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Minibench V0.10, umon64 V0.03: one launcher for all shells, the same bytes in each (189 bytes in the tape buffer), so one shell copying it over another's changes nothing. What changes lives in KEEP ($0110-$013E, the bottom of the stack page: free to BASIC and the KERNAL without tape, and kept through a reset): the shell to return to is just a drive and a file name, `:*` (the first file) when none is set. A shell started by another (umon64 from Minibench) goes back to it when left. rom.inc and sys.inc: KEEP.
+- 2026-12-10, Minibench V0.09, umon64 V0.02: `make` also builds `build/mb64.d64`, which now holds every program: Minibench (it boots), Sonido64, umon64, the joust64 table and the test programs HELLO and OOPS. A shell started by another shell (umon64 from Minibench) puts back the READY vector the other's launcher kept before copying its own (`sh_unhook`); it then returns to BASIC, not to the first shell. Before, BASIC's READY vector was left pointing into the overwritten launcher.
 - 2026-12-10, umon64 V0.01 and Minibench V0.08: umon64 (`umon/`), a very small command-line shell: `NAME ARGS` runs a program with arguments and says how it ended (END, a BASIC error number, or why it did not load); `$`, `@CMD`, `#N`, `X`; a line can be run again by moving the cursor up to it. Arguments as run64's kmon64 passes them: the command line in BUF ($0200), COUNT ($0B) where the arguments start. The launcher is now shared (`common/launcher.inc`; SHELL_SIG and SHELL_FILE per shell) and takes the program's name from the command line, which freed 16 bytes; a failed load comes back as $F0 + the KERNAL's error. Minibench passes the name as a command line. `tools/vicetest.py`: ROM-font programs (`rom`) and a `regs` step. SYS.md: file types (PRG binaries with `.c64`, SEQ data, USR user files as the default) and hiding unimportant files; GUI.md: the file chooser is a small Minibench; EDITOR.md: a numbering step of 0 is fine.
 - 2026-12-10: EDITOR.md: the automatic-number step follows the last two lines (else 10); C= + S always shows the name prompt with the current name, RETURN saves; the resident build is entered only with SYS 49152.
 - 2026-12-10: [docs/SHELL.md](docs/SHELL.md): what a shell is, our shells (Minibench; a planned command-line shell like run64's kmon; maybe a small and a large Minibench), the launcher, the current drive and directory, arguments (proposed: the command line in BASIC's input buffer), what a program does to fit in; SYS.md points there. The editor is named txed64 (resident build txed64r); Minibench's EDIT runs it with the file as an argument.

@@ -19,7 +19,6 @@
         .include "version.inc"
         .include "config.inc"
 
-        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
 
 KEY_RETURN = $0D
 LINE_MAX   = 88                 ; BUF holds 89 with the $00
@@ -50,34 +49,23 @@ start:  tsx                     ; X returns to BASIC from here
         sta sh_drive
         lda #$FF
         sta ended
-        lda l_sig               ; back from a program? (before the
-        cmp #.strat(SHELL_SIG, 0) ; launcher is copied again)
+        jsr sh_start            ; the launcher; back from a program?
+        cmp #1
         bne @first
-        lda l_sig+1
-        cmp #.strat(SHELL_SIG, 1)
-        bne @first
-        lda l_dev
+        lda k_dev
         sta drive
-        lda l_shdev
+        lda k_shdev
         sta sh_drive
-        lda l_err
+        lda k_err
         sta ended
-@first: ldx #0                  ; the launcher to the tape buffer
-:       lda __LAUNCH_LOAD__,x
-        sta __LAUNCH_RUN__,x
-        inx
-        cpx #<__LAUNCH_SIZE__
-        bne :-
-        lda sh_drive
-        sta l_shdev
-        lda ended
-        cmp #$FF
-        bne @back
-        lda #<txt_hello
+        lda #$FF                ; (reported)
+        sta k_err
+        jsr report
+        jmp loop
+@first: lda #<txt_hello
         ldy #>txt_hello
         jsr puts
         jmp loop
-@back:  jsr report
 
 ; ---------------------------------------------------------------------------
 ; The loop: a prompt, a line, a command
@@ -129,6 +117,7 @@ loop:   ldx drive               ; "8> "
 :       jmp cmd_run
 
 cmd_exit:
+        jsr sh_leave            ; started by another shell: back to it
         ldx sp_save
         txs
         rts
@@ -194,7 +183,7 @@ cmd_run:
         lda #<txt_long
         ldy #>txt_long
         jmp puts
-:       stx l_len
+:       stx k_len
         stx COUNT               ; the arguments start here
 :       lda line,y              ; the rest of the line as it is
         sta BUF,x
@@ -203,12 +192,12 @@ cmd_run:
         iny
         bne :-
 :       lda drive
-        sta l_dev
-        lda #$FF
-        sta l_err
+        sta k_dev
+        lda sh_drive            ; the program comes back to umon64
+        jsr sh_self
         ldx #$FA                ; a fresh stack for BASIC
         txs
-        jmp l_run
+        jmp sh_run
 
 ; report: how the program ended (after the launcher brought us back)
 report: lda ended
