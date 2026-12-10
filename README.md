@@ -25,7 +25,7 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, DIAG64, XDOS64, the table JOUST64.SON64, the text README and the BASIC test programs HELLO, OOPS and TBUF
+make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench first (it boots), then mb64m, Sonido64, umon64, CHOOSE, INFO, XDOS64, the table JOUST64.SON64, the text README and the BASIC test programs HELLO, OOPS and TBUF
 make d64      # the disk only
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the disk
@@ -111,6 +111,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, INFO V0.02: DIAG64 is renamed **INFO**. `INFO /F` also saves what it prints as `INFO.TXT` (a SEQ file, plain text, replaced each time) on the drive it was loaded from, for reading on a PC; `INFO /F NAME.D64` with the mount test. (Output redirection in the shells, `>FILE`, would need resident code that catches CHROUT while the program runs: later, in the nucleus.)
 - 2026-12-10, DIAG64 V0.01: **DIAG64** (`cmds/diag64.s`), a system report: C64 or C128, the KERNAL revision and JiffyDOS, PAL or NTSC (the raster lines), a C128's VDC, the SID model and a second SID, an REU's size, the Ultimate's command interface and its answers, and each drive's DOS (after `UJ`). `DIAG64 NAME.D64` runs Minibench's three mount steps with every answer shown, to debug mounting on the Ultimate. **One disk**: `build/sonido64.d64` now holds everything (Minibench boots); the separate Minibench and umon64 disks are gone.
 - 2026-12-10, xdos64 V0.01, Minibench V0.12, umon64 V0.04: **xdos64** (`xdos/`), the core for a start: run once, it puts the nucleus at $CF00 with a copy of the shells' launcher; Minibench and umon64 then run programs through it, so a program that overwrites the tape buffer still comes back (tested with the new BASIC program TBUF). On both disks. Minibench: no LIST button or L key (the current drive's button or key reads the directory again), no blocks shown for directories, the Ultimate 64 shown as `U64` (it said `64U`), a failed mount says which step failed. SYS.md: extensions decide the type and the application that opens a file (a first table). EDITOR.md: the editor could move itself to the top of the TPA and keep the text at $0801.
 - 2026-12-10, Sonido64 V0.25: tables are named `.SON64`: a name typed without a dot gets it (`JOUST64` is `JOUST64.SON64`), a load that finds none tries the bare name (older tables); the list shows the name without it, and export suggests `.S` instead. The example table is `JOUST64.SON64`, a USR file, on both disks that have it; an example text file, `README` (USR, PETSCII, from `data/examples/readme.txt` by `tools/asc2pet.py`), for the editor. SYS.md: resident and transient programs; the **core** at $CC00-$CFFF (the DOS wedge's place, free with JiffyDOS) and its last page, the **nucleus**; the editor's resident build gets $C000-$CBFF, 3 KB.

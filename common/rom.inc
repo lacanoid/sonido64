@@ -80,6 +80,7 @@ CINV    = $0314                 ; IRQ
 CBINV   = $0316                 ; BRK
 NMINV   = $0318                 ; NMI
 IOPEN   = $031A                 ; the KERNAL's I/O routines, $031A-$0333
+IBSOUT  = $0326                 ; CHROUT
 ILOAD   = $0330
 ISAVE   = $0332
 
@@ -125,6 +126,7 @@ STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second
+DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer
 BLNSW   = $CC                   ; cursor blink off when not 0

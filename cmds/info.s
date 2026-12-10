@@ -1,9 +1,11 @@
 ; ===========================================================================
-; diag64 - what the machine is: a report (docs/SHELL.md, Commands)
+; info - what the machine is: a report (docs/SHELL.md, Commands)
 ;
-;   DIAG64            the report
-;   DIAG64 NAME.D64   the report, then mounts NAME.D64 as Minibench does
+;   INFO              the report
+;   INFO NAME.D64     the report, then mounts NAME.D64 as Minibench does
 ;                     on an Ultimate, telling each step's answer (a test)
+;   INFO /F [NAME]    the same, and everything printed is also saved as
+;                     INFO.TXT (SEQ) on the drive INFO was loaded from
 ;
 ; The machine (C64 or C128, the KERNAL), the video (PAL or NTSC, by
 ; counting the raster lines), the SIDs (the model at $D400; $D420, $D500
@@ -15,11 +17,12 @@
 
         .include "sys.inc"
 
-.define DIAG_VERSION "0.01"
+.define INFO_VERSION "0.02"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
 tp:     .res 2
+cp:     .res 2                  ; /F: where the next character goes
 sid_at_z = tp                   ; (sid_mirror: sid_at, for (zp),y)
 
         .segment "LOADADDR"
@@ -47,9 +50,22 @@ REU_BANK   = $DF06
 REU_LEN    = $DF07
 REU_ACR    = $DF0A
 
+; the saved copy (/F): everything printed, from CAP_BUF up
+CAP_BUF = $3000
+CAP_END = $A000
+
 start:  tsx
         stx sp_save
-        lda #$0D
+        lda FA                  ; the drive INFO came from (8 if lower)
+        cmp #8
+        bcs :+
+        lda #8
+:       sta home
+        jsr args
+        lda cap
+        beq :+
+        jsr cap_on
+:       lda #$0D
         jsr CHROUT
         lda #<t_title
         ldy #>t_title
@@ -63,9 +79,148 @@ start:  tsx
         jsr ultimate
         jsr drives
         jsr mount_test
-        ldx sp_save
+        lda cap
+        beq :+
+        jsr cap_save
+:       ldx sp_save
         txs
         rts
+
+; ---------------------------------------------------------------------------
+; The arguments: /F, then a name (a_at: where it starts, 0 none)
+
+args:   lda #0
+        sta cap
+        sta a_at
+        lda BUF                 ; a token: run from BASIC, no arguments
+        bmi @r
+        ldy COUNT
+        jsr @sp
+        lda BUF,y
+        cmp #'/'
+        bne @name
+        lda BUF+1,y
+        cmp #'F'
+        bne @name
+        inc cap
+        iny
+        iny
+        jsr @sp
+@name:  lda BUF,y
+        beq @r
+        sty a_at
+@r:     rts
+@sp:    lda BUF,y
+        cmp #' '
+        bne :+
+        iny
+        bne @sp
+:       rts
+
+; ---------------------------------------------------------------------------
+; /F: a copy of everything printed, then saved as a file
+
+; cap_on: CHROUT's vector to cap_out
+cap_on: lda #<CAP_BUF
+        sta cp
+        lda #>CAP_BUF
+        sta cp+1
+        lda IBSOUT
+        sta cap_old
+        lda IBSOUT+1
+        sta cap_old+1
+        php
+        sei
+        lda #<cap_out
+        sta IBSOUT
+        lda #>cap_out
+        sta IBSOUT+1
+        plp
+        rts
+
+; cap_out: CHROUT, with a copy of the character kept (only what goes to
+; the screen: DFLTO 3)
+cap_out:
+        pha
+        lda DFLTO
+        cmp #3
+        bne @out
+        sty cap_y
+        ldy #0
+        pla
+        pha
+        sta (cp),y
+        inc cp
+        bne :+
+        inc cp+1
+        lda cp+1                ; full: the last page again
+        cmp #>CAP_END
+        bcc :+
+        dec cp+1
+:       ldy cap_y
+@out:   pla
+        jmp (cap_old)
+
+; cap_save: CHROUT back; INFO.TXT replaced: scratched, then written from
+; the copy; the drive's answer printed
+cap_save:
+        php
+        sei
+        lda cap_old
+        sta IBSOUT
+        lda cap_old+1
+        sta IBSOUT+1
+        plp
+        lda #<t_saving
+        ldy #>t_saving
+        jsr puts
+        lda home
+        sta dv
+        lda #NSCR               ; S0:INFO.TXT
+        ldx #<t_scr
+        ldy #>t_scr
+        jsr SETNAM
+        lda #15
+        ldx home
+        tay
+        jsr SETLFS
+        jsr OPEN
+        lda #15
+        jsr CLOSE
+        lda #NWR                ; INFO.TXT,S,W
+        ldx #<t_wr
+        ldy #>t_wr
+        jsr SETNAM
+        lda #2
+        ldx home
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @fail
+        ldx #2
+        jsr CHKOUT
+        bcs @fail
+        lda #<CAP_BUF
+        sta tp
+        lda #>CAP_BUF
+        sta tp+1
+        ldy #0
+@w:     lda tp
+        cmp cp
+        lda tp+1
+        sbc cp+1
+        bcs @end
+        lda (tp),y
+        jsr CHROUT
+        inc tp
+        bne @w
+        inc tp+1
+        bne @w
+@end:   jsr CLRCHN
+@fail:  jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jmp status              ; the drive's answer
 
 ; ---------------------------------------------------------------------------
 ; The machine and the video
@@ -595,19 +750,11 @@ uc_len: .byte 3, 2, 2, 2
 uc_name_lo: .byte <t_u1, <t_u2, <t_u3, <t_u4
 uc_name_hi: .byte >t_u1, >t_u2, >t_u3, >t_u4
 
-; mount_test: DIAG64 NAME: Minibench's three steps on an Ultimate, each
+; mount_test: INFO NAME: Minibench's three steps on an Ultimate, each
 ; answer shown: 1 GET_FATNAME (software IEC, channel 2, the name), 2
 ; CHANGE_DIR (DOS 1) to its directory, 3 MOUNT_DISK (DOS 1) on drive 8
 mount_test:
-        lda BUF                 ; an argument? (a token: run from BASIC)
-        bmi @r
-        ldy COUNT
-:       lda BUF,y
-        cmp #' '
-        bne :+
-        iny
-        bne :-
-:       lda BUF,y
+        ldy a_at                ; a name?
         beq @r
         sty ai
         lda UCI_ID
@@ -746,7 +893,16 @@ drives: lda #8
 :       lda TIME+2
         cmp wt
         bne :-
-        lda #0                  ; the status line
+        jsr status
+@next:  inc dv
+        lda dv
+        cmp #31
+        beq :+
+        jmp @d
+:       rts
+
+; status: drive dv's status line, printed ("NO ANSWER" if none)
+status: lda #0
         jsr SETNAM
         lda #15
         ldx dv
@@ -769,21 +925,14 @@ drives: lda #8
 :       jsr CLRCHN
         lda #15
         jsr CLOSE
-        jsr newline
-@next:  inc dv
-        lda dv
-        cmp #31
-        beq :+
-        jmp @d
-:       rts
+        jmp newline
 @fail:  jsr CLRCHN
         lda #15
         jsr CLOSE
         lda #<t_noans
         ldy #>t_noans
         jsr puts
-        jsr newline
-        jmp @next
+        jmp newline
 
 ; there: carry set when drive dv does not answer
 there:  lda #0
@@ -844,7 +993,7 @@ hex2:   pha
         .include "uci.inc"
 
         .segment "RODATA"
-t_title:   .byte "DIAG64 V", DIAG_VERSION, 13, 0
+t_title:   .byte "INFO V", INFO_VERSION, 13, 0
 t_machine: .byte "MACHINE  ", 0
 t_c64:     .byte "C64", 0
 t_c128:    .byte "C128 (C64 MODE)", 0
@@ -892,9 +1041,19 @@ t_m1:      .byte "MOUNT 1 FATNAME ", 0
 t_m2:      .byte "MOUNT 2 CD      ", 0
 t_m3:      .byte "MOUNT 3 MOUNT   ", 0
 t_drive:   .byte "DRIVE ", 0
+t_saving:  .byte "SAVING INFO.TXT: ", 0
+t_scr:     .byte "S0:INFO.TXT"
+NSCR = * - t_scr
+t_wr:      .byte "INFO.TXT,S,W"
+NWR = * - t_wr
 
         .segment "BSS"
 sp_save: .res 1
+home:    .res 1
+cap:     .res 1
+a_at:    .res 1
+cap_old: .res 2
+cap_y:   .res 1
 lmax:    .res 2
 si:      .res 1
 sid_at:  .res 2

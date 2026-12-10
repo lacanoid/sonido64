@@ -95,7 +95,7 @@ def scr2asc(c):
 for _ in range(200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
-        if 'UMON64' in s or 'DIAG64' in s: break
+        if 'UMON64' in s or 'INFO V' in s: break
     elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:

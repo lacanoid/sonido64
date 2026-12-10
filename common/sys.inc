@@ -62,6 +62,7 @@ IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
 IMAIN   = $0302                 ; BASIC: the main loop (a typed line)
 ICRNCH  = $0304                 ; BASIC: tokenize
 IQPLOP  = $0306                 ; BASIC: LIST a token
+IBSOUT  = $0326                 ; CHROUT
 IGONE   = $0308                 ; BASIC: run a statement
 IEVAL   = $030A                 ; BASIC: evaluate a term
 CINV    = $0314                 ; IRQ
@@ -96,6 +97,7 @@ STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second
+DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer
 RVS     = $C7                   ; reverse on when not 0

@@ -2,7 +2,7 @@
 # c1541 (VICE).
 #   make        every program, and build/sonido64.d64, the one disk:
 #               Minibench first (it boots with LOAD"*",8 and RUN), then
-#               everything else: mb64m, Sonido64, umon64, CHOOSE, DIAG64,
+#               everything else: mb64m, Sonido64, umon64, CHOOSE, INFO,
 #               XDOS64, the table JOUST64.SON64, the text README, and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d64    the disk only
@@ -38,7 +38,7 @@ UM_CFG  = umon/umon64.cfg
 UM_INCS = $(wildcard umon/*.inc common/*.inc)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/diag64.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -121,7 +121,7 @@ $(D64): $(MB_PRG) $(MB_PRG_M) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/jo
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
 	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/diag64.prg diag64 \
+	    -write $(BUILD)/info.prg info \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(BUILD)/joust64.son64 "joust64.son64,u" \
 	    -write $(BUILD)/readme.pet "readme,u" \

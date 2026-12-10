@@ -21,7 +21,7 @@ src/                      Sonido64, the C64 program
 common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 umon/                     umon64, a small command-line shell for testing (docs/SHELL.md)
-cmds/                     small commands for the shells: CHOOSE, the file chooser example; DIAG64, the system report
+cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report
 xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/SYS.md)
 ```
 
