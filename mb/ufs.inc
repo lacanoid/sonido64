@@ -62,10 +62,10 @@ u_opendir:
         ldy #2
         jsr uci_cmd
         bcs :+
-        jsr uci_ok
-        beq :+
-        sec
-        rts
+        jsr uci_ok              ; (Z: "00"; uci_ok's compare leaves the
+        sec                     ; carry set either way)
+        bne :+
+        clc
 :       rts
 
 ; u_stop: the rest of a long answer is not wanted
@@ -259,8 +259,9 @@ u_with: sta ucmd+1
         jsr uci_send
         bcs :+
         jsr uci_ok
-        beq :+
         sec
+        bne :+
+        clc
 :       rts
 
 ; u_name: the chosen entry's whole name into m_name (the list keeps
