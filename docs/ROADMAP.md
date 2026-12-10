@@ -1,6 +1,6 @@
 # Roadmap
 
-What is being worked on, what has been talked about, and how far each thing has got. Status: **done** (in the code, tested in VICE), **partly** (some of it in the code), **designed** (written down in the docs, no code yet), **idea** (talked about, not worked out), **open** (a question to answer first). "Tested on hardware" means on the user's Ultimate 64; most new work has been tested only in VICE so far.
+What is being worked on, what has been talked about, and how far each thing has got. The open questions are listed together in [UNSETTLED.md](UNSETTLED.md). Status: **done** (in the code, tested in VICE), **partly** (some of it in the code), **designed** (written down in the docs, no code yet), **idea** (talked about, not worked out), **open** (a question to answer first). "Tested on hardware" means on the user's Ultimate 64; most new work has been tested only in VICE so far.
 
 ![What is done and what is next](img/diagrams/roadmap.svg)
 

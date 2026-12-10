@@ -58,6 +58,7 @@ So that someone who knows one program knows them all:
 ## Where to start
 
 - **What is being worked on:** the [roadmap](ROADMAP.md): every project and idea, and how far each has got.
+- **What is still open:** [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
 - **Commands** (designed): [COMMANDS.md](COMMANDS.md): the shell's internal and defined commands, command sets (AmigaDOS first), file specs and assigns (`SYS:INFO`).
 - **Command sets compared**: [CMDSETS.md](CMDSETS.md): the commands of AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side, with what the C64's drive and imon have.
 - **Resources** (planned): [RESOURCES.md](RESOURCES.md): lists of numbered text lines in memory and on disk, for commands, assigns, apps, icons, sprites and characters, all edited as text.

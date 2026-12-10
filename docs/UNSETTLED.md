@@ -1,0 +1,63 @@
+# Unsettled
+
+Every question still open, from all the pages, in one list. Each links to where it is discussed. When one is decided, it goes from here into that page (its Settled list, or the text), and the [roadmap](ROADMAP.md) follows.
+
+## Waiting for a decision
+
+Questions put to the user, with a proposal on the table:
+
+| Question | Proposal | Where |
+| --- | --- | --- |
+| Where the core's library lives: under the KERNAL (now), or in the REU, brought into a window at $C000 for each call | in the REU when there is one, so the RAM under the KERNAL stays free; the sound driver then built into Minibench. Without an REU, mb64 and mb64m would have no Ultimate functions | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| What else leaves the nucleus | the key-release wait (`l_keys`) moves to the shells; the unused `:*` path goes: about 50 bytes | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| Minibench's builds: mb64u, mb64, mb64m | one build that uses xdos64 when it is there; depends on where the library lives | [ROADMAP.md](ROADMAP.md#shells-commands-and-files) |
+
+## Chosen while building, to confirm
+
+Small choices made along the way, easy to change:
+
+| Choice | Made | Where |
+| --- | --- | --- |
+| Assign names are 1 to 4 letters, `U` kept for the Ultimate | so the table has fixed-size entries (the Amiga's `FONTS:` would need 5) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
+| A new LINES file loads at $A000 | the RAM under BASIC, where the core would keep lists | [EDITOR.md](EDITOR.md) |
+| F1 in txed64 switches the mode (TEXT, LINES, BASIC) | F1 was planned for the options; the mode is the first of them | [EDITOR.md](EDITOR.md#keys) |
+| txed64 starts at $8100 (was $8300) | 512 bytes more for the code, as much less for the text | [EDITOR.md](EDITOR.md) |
+| Without a table given, the core's REU partition, `XDOS`, is the REU's top bank (64 KB) | enough for Minibench and the other shells, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
+
+## The core (xdos64)
+
+- Where the core keeps more than one page of parts, and how a program asks the nucleus for one. ([XDOS.md](XDOS.md#to-settle))
+- Bringing the core back after a program destroyed it: from disk or the REU, by itself, when a shell finds the signatures gone. ([XDOS.md](XDOS.md#to-settle))
+- Keeping the capabilities in a file, so a cold start need not test again. ([ROADMAP.md](ROADMAP.md#the-core-xdos64))
+- The REU: reusing the pages of replaced blocks, deleting a block (now only a new EBR frees them). ([ROADMAP.md](ROADMAP.md#the-reu))
+- Where the core keeps the defined commands and the assigns: the REU, or the RAM under BASIC or the KERNAL. ([COMMANDS.md](COMMANDS.md#to-settle))
+- The build with assigns: which KERNAL calls it catches (OPEN, LOAD, SAVE; drive commands on channel 15 too?), and how a search path is tried (each place until the drive no longer answers `62, FILE NOT FOUND`). ([COMMANDS.md](COMMANDS.md#to-settle))
+
+## Shells and commands
+
+- How a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line. ([SHELL.md](SHELL.md#arguments))
+- How a command set is chosen: copied to `COMMANDS`, or named by a setting. ([COMMANDS.md](COMMANDS.md#to-settle))
+- Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
+- Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
+- What goes into amon, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon))
+
+## Apps and files
+
+- Whether an app names its icon on its `APPS` line. ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned))
+- Whose bits win when a program carries its own and the `APPS` line gives others: the list's (it is the user's), or the stricter of the two. ([SYS.md](SYS.md#capabilities))
+- Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([SYS.md](SYS.md#files-and-drives))
+
+## Resources
+
+- The line format of pictures (sprites, characters, icons): the header word, the characters for the colours. ([RESOURCES.md](RESOURCES.md#to-settle))
+- Whether one file may hold resources of several kinds. ([RESOURCES.md](RESOURCES.md#to-settle))
+- Where a program finds its resources: beside it, through an assign (`RES:`), kept by the core. ([RESOURCES.md](RESOURCES.md#to-settle))
+
+## The editor
+
+- Whether the resident build fits in 3 KB at $C000-$CBFF, or leaves something out, brings parts in through the nucleus, or puts them under the ROMs. The TPA build's code is now about 6.6 KB, so the resident build needs a cut-down editor or parts kept elsewhere. ([EDITOR.md](EDITOR.md#open-questions))
+
+## The interface
+
+- One way to ask a question and to type a name, shared by all programs (Sonido64 and Minibench each have their own). ([GUI.md](GUI.md#aims-not-yet-reached))
+- Whether sounds can be switched off, and where that setting lives. ([ROADMAP.md](ROADMAP.md#the-interface))
