@@ -1,0 +1,50 @@
+Sonido64 disk: the manual
+=========================
+
+This disk holds a small system for
+the C64: a desktop, a sound editor,
+a text editor and a few commands.
+
+Start
+-----
+LOAD"*",8 and RUN start Minibench,
+the desktop: a list of the files on
+the drive. Choose one with the
+cursor keys or the mouse; RETURN
+runs a program or opens a document.
+Programs come back to Minibench when
+they end.
+
+The programs
+------------
+MB64U     Minibench (with Ultimate
+          support built in)
+MB64      Minibench, smaller
+MB64M     Minibench in the C64 font
+SONIDO64  the SID sound effect editor
+TXED64    the text and BASIC editor
+IMON      a command-line shell
+INFO      what your machine has
+CHOOSE    pick a file, print its name
+XDOS64    keeps the system resident
+
+Documents
+---------
+*.SN64    a Sonido64 sound table
+*.TXT     text, opened in TXED64
+
+The manual
+----------
+MANUAL.TXT     this page
+MINIBENCH.TXT  the desktop
+SONIDO64.TXT   the sound editor
+TXED64.TXT     the text editor
+IMON.TXT       the shell, commands
+DRIVES.TXT     drives, sd2iec, the
+               Ultimate
+
+Open any of them with RETURN in
+Minibench. They are plain text: try
+the editor on them.
+
+Online: lacanoid.github.io/sonido64

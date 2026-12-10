@@ -13,16 +13,17 @@ CHOOSE    choose a file, print its path
 HELLO     prints its arguments (BASIC)
 OOPS      ends with an error (BASIC)
 
-JOUST64.SON64  a Sonido64 table: the
+JOUST64.SN64   a Sonido64 table: the
                23 effects of JOUST64
 README         this text: a user file
                (USR) for the editor
 
 Sonido64 loads JOUST64 with L: it adds
-the .SON64 itself.
+the .SN64 itself.
 
-The text editor, txed64, is planned.
-This file is here to try it on: lower
+The manual is in MANUAL.TXT and the
+other .TXT files. This file is here
+to try the editor, TXED64, on: lower
 and upper case, punctuation (!?.,;:),
 digits 0123456789, and lines of many
 lengths.

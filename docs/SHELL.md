@@ -62,7 +62,7 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 - LOAD and RUN do not touch either, so they are there when the program starts. The program reads them at once, before anything that uses BUF (INPUT, the BASIC line editor).
 - **Run from BASIC** (`RUN` typed): BUF holds the line as BASIC tokenized it, starting with the RUN token ($8A, bit 7 set). A program that finds bit 7 set in BUF's first byte was not started by a shell and has no arguments.
 - Reading them, as kmon64 and pip do: from BUF + COUNT, skipping spaces; a name may be quoted (`"MY FILE"`); the arguments end at $00 (kmon64 also stops at `:`); options as `/A` (pip).
-- Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64` with the file's name and type as the argument (`TXED64 "NAME",S /D9`).
+- Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64` with the file's name and type as the argument (`TXED64 "NAME",S /D9`), and RETURN on a `.SN64` table runs `//:SONIDO64` the same way.
 
 A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 
@@ -85,6 +85,8 @@ A small command-line shell (`imon/`; on the disk, `build/sonido64.d64`, with the
 When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 
 ## Commands
+
+Planned: commands defined in a list, with a file spec for where each program is ([COMMANDS.md](COMMANDS.md)). Now:
 
 Small programs meant to be run from a shell with arguments, in `cmds/` (on both disks):
 

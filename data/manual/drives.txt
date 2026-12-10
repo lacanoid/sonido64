@@ -1,0 +1,54 @@
+Drives
+======
+
+Minibench and IMON use the drive
+they were loaded from. Change it
+with 8 9 0 1 in Minibench, #N in
+IMON.
+
+1541, 1571, 1581
+----------------
+Files only. Directories are read as
+the drive sends them.
+
+sd2iec, CMD drives
+------------------
+Folders: RETURN goes in, P or DEL
+comes out. A disk image (.D64 .D71
+.D81 .DNP) is entered like a folder.
+In IMON: @CD:NAME goes in, @CD and
+the left arrow key comes out.
+
+The Ultimate
+------------
+On an Ultimate 64 or an Ultimate
+cartridge:
+
+Drive 8 (or 9) is an emulated 1541:
+RETURN on a disk image elsewhere
+mounts it there.
+
+The software IEC drive (often 10)
+reads the SD card and USB sticks as
+a drive: folders, programs, images.
+
+U in Minibench shows the Ultimate's
+own files directly, with long names:
+RETURN goes into a folder, mounts an
+image on drive 8, runs a .PRG.
+
+U needs MB64U, or XDOS64 loaded
+first. On older firmware (before
+3.15) images on the IEC drive are
+mounted from U's folder.
+
+JiffyDOS
+--------
+Works with all of it; INFO tells if
+the KERNAL and the drives have it.
+
+Status
+------
+@ in IMON reads the drive's status.
+Minibench shows a drive's error on
+its bottom line.

@@ -339,7 +339,7 @@ k_run:  lda nfiles
         jmp k_cd
 :       lda f_type,x
         cmp #'P'                ; PRG: run; SEQ, USR: edited
-        beq :+
+        beq @prg
         cmp #'S'
         beq @ed
         cmp #'U'
@@ -347,8 +347,13 @@ k_run:  lda nfiles
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg
-@ed:    jmp k_edit
-:       lda sel
+@ed:    jsr is_sn64             ; a Sonido64 table: opened in SONIDO64
+        bcs :+
+        jmp k_edit
+:       lda #<txt_son
+        ldx #>txt_son
+        jmp k_open
+@prg:   lda sel
         sta l_last
         lda top
         sta l_top
@@ -395,7 +400,12 @@ run_go: jsr sys_back            ; the screen as BASIC knows it
 ; editor: TXED64 from Minibench's own drive (its root on sd2iec and CMD
 ; drives), the command line TXED64 "NAME",T and /Dn when the file is on
 ; another drive (docs/EDITOR.md, With Minibench)
-k_edit: lda nfiles
+k_edit: lda #<txt_txed
+        ldx #>txt_txed
+; k_open: the chosen file opened in the program A/X names (//:NAME, 0)
+k_open: sta ptr3
+        stx ptr3+1
+        lda nfiles
         bne :+
         rts
 :
@@ -424,7 +434,7 @@ k_edit: lda nfiles
         sta k_dev
         jsr sh_self
         ldy #0                  ; the command line
-:       lda txt_txed,y
+:       lda (ptr3),y
         beq :+
         sta BUF,y
         iny
@@ -495,6 +505,45 @@ k_edit: lda nfiles
 @end:   lda #0
         sta BUF,y
         jmp run_go
+
+; is_sn64: carry set when the chosen file's name ends in .SN64 or .SON64
+is_sn64:
+        lda sel
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        sec
+        sbc #5
+        bcc @no
+        tay
+        ldx #0
+:       lda (ptr3),y
+        cmp ext_sn64,x
+        bne @old
+        iny
+        inx
+        cpx #5
+        bne :-
+        sec
+        rts
+@old:   ldx sel
+        lda f_len,x
+        sec
+        sbc #6
+        bcc @no
+        tay
+        ldx #0
+:       lda (ptr3),y
+        cmp ext_son64,x
+        bne @no
+        iny
+        inx
+        cpx #6
+        bne :-
+        sec
+        rts
+@no:    clc
+        rts
 
 ; ---------------------------------------------------------------------------
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
@@ -1769,6 +1818,9 @@ txt_nodev:   stext "NO DRIVE "
 txt_noprg:   stext "NOT A PROGRAM (PRG)"
 txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
 txt_txed:    .byte "//:TXED64", 0
+txt_son:     .byte "//:SONIDO64", 0
+ext_sn64:    .byte ".SN64"
+ext_son64:   .byte ".SON64"
 txt_noload:  stext "COULD NOT LOAD IT"
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
 dollar:      .byte "$"

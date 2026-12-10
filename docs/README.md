@@ -9,9 +9,9 @@ Sonido64, a SID sound effect editor for the Commodore 64, and the small system a
 | **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
 | **imon**, a command-line shell | working, small | [SHELL.md](SHELL.md#imon) |
-| **xdos64**, the core: the nucleus at $CF00, the Ultimate library under the KERNAL | working, small | [SYS.md](SYS.md#resident-and-transient) |
+| **xdos64**, the core: the nucleus at $CF00, the Ultimate library under the KERNAL | working, small | [XDOS.md](XDOS.md) |
 | **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| **txed64**, a text and BASIC editor | first version (0.01) | [EDITOR.md](EDITOR.md) |
+| **txed64**, a text and BASIC editor | first version (0.02) | [EDITOR.md](EDITOR.md) |
 
 ## Conventions for every program
 
@@ -26,6 +26,8 @@ So that someone who knows one program knows them all:
 
 ## Where to start
 
+- **Commands and apps** (planned): [COMMANDS.md](COMMANDS.md): lists of what a shell and the desktop can run, as text; file specs (`8://BIN/:INFO`); our own LNKPRG.
+- **On the disk:** a short user's manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`); open them from Minibench.
 - **To use Sonido64:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
 - **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).
 - **To write a program that fits in:** [GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md) (what a program does to fit in).

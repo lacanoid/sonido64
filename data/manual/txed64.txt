@@ -1,0 +1,63 @@
+TXED64, the text editor
+=======================
+
+Edits text files and BASIC programs.
+A PRG is shown as a BASIC listing; a
+SEQ or USR file as text, one line
+each.
+
+Start it from Minibench (E, or
+RETURN on a text file), or type
+  TXED64 "NAME"
+in IMON.
+
+Keys
+----
+CRSR keys     move anywhere
+HOME          the line's start
+CLR           the text's start
+F3 / F5       a page up/down
+typing        inserts
+DEL           deletes the character
+              before the cursor; at
+              a line's start joins
+              it to the line before
+RETURN        splits the line
+INST          the next key goes in
+              as its code
+SHIFT+C=      lower/upper case set
+
+Files
+-----
+C=+S   save (the name is asked on
+       the bottom line)
+C=+O   open another file
+C=+N   a new text
+C=+Q   quit (asks to save)
+
+A * in the title: changes not saved.
+
+BASIC
+-----
+The line number is part of the line:
+type it, change it or delete it like
+the rest. RETURN in a line makes the
+next number for the new one.
+Keywords are typed in full or as
+abbreviations; ? is PRINT.
+
+When you quit, the program is in
+memory: RUN runs it, LIST lists it.
+
+Text
+----
+Lines end at RETURN. A line can be
+250 characters long; long lines wrap
+on the screen. New text is saved as
+a USR file.
+
+Memory
+------
+The text is BASIC's program area:
+about 31 KB. The bottom line shows
+what is free.

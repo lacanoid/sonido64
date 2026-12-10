@@ -114,6 +114,7 @@ start:
         bcs :+
         lda #8
 :       sta drive
+        jsr take_args           ; a table named on the command line
         lda #$80                ; disable SHIFT+C= charset switch
         sta MODE
         lda #1
@@ -137,6 +138,12 @@ start:
         jsr mouse_init
         jsr scope_init
         jsr draw_all
+        lda plen                ; a table named: load it
+        beq :+
+        lda #0
+        sta ext_add
+        jsr do_load
+:
 
 main_loop:
         lda frame               ; once a frame
@@ -964,7 +971,7 @@ draw_list:
         beq :+
         jsr ideas_head          ; (the ideas page: "IDEAS:KIND ")
         jmp @nm
-:       ldx #0                  ; (up to its extension: .SON64)
+:       ldx #0                  ; (up to its extension: .SN64)
 :       cpx flen
         beq :+
         lda fname,x
@@ -1326,6 +1333,7 @@ hex_d:    .res 4
 pmode:    .res 1                ; typing a file name: 1 load, 2 save, 3 export
 pname:    .res NAME_MAX         ; the name typed (PETSCII)
 plen:     .res 1
+arg_n:    .res 1                ; take_args: the drive's number
 ext_add:  .res 1                ; 1: add_ext added the extension
 fname:    .res NAME_MAX         ; the table's name
 nshow:    .res 1                ; its length shown (without the extension)

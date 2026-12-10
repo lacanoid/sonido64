@@ -1,0 +1,64 @@
+Sonido64, the sound editor
+==========================
+
+Edits tables of SID sound effects,
+as a game plays them. Each effect is
+12 bytes: voice, waveform, pitch,
+slide, length, envelope, pulse,
+loop and the next in the chain.
+
+Every change plays the effect.
+
+Keys
+----
+CRSR up/down     choose the field
+CRSR left/right  change it a little
++ / -            change it a lot
+0-9, A-F         type a hex value
+F1 / F3          previous/next effect
+SPACE            play
+RETURN           play with the chain
+N                chain on/off
+STOP             stop all voices
+O                compare: play the
+                 loaded version
+R                revert the effect
+V                a random variation
+M                rename the effect
+P                copy it
+I                the ideas page
+
+SHIFT+1-4        store in slot A-D
+CTRL+1-4         play slot A-D
+C=+1-4           recall slot A-D
+
+Files
+-----
+L, C=+O     load a table
+S, C=+S     save it
+X           export as assembler
+C=+Q        quit (asks to save)
+
+Tables are named .SN64. Type a name
+without a dot and .SN64 is added.
+JOUST64.SN64 on this disk holds the
+23 effects of the game JOUST64.
+
+From Minibench, RETURN on a .SN64
+file opens it in Sonido64.
+
+Ideas
+-----
+I shows ideas: sounds made at random
+of a kind (K: short, tone, noise,
+near, any). M makes ten more, U uses
+one in the chosen effect, A adds it
+as a new effect.
+
+Mouse and joystick
+------------------
+Mouse in port 1: click effects,
+fields and buttons, drag a field to
+change it. Joystick in port 2: up
+and down choose, left and right
+change, fire plays.

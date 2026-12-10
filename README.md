@@ -27,7 +27,7 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, the table JOUST64.SON64, the text README and the BASIC test programs HELLO, OOPS and TBUF
+make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, the table JOUST64.SN64, the text README and the BASIC test programs HELLO, OOPS and TBUF
 make d64      # the disk only
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the disk
@@ -43,7 +43,7 @@ The five first steps (CLAUDE.md) are done; step 5, variations, came last: random
 
 ## Files
 
-Tables are saved on the drive the editor was loaded from. Tables are USR files named `.SON64`. Sonido64's disk image (and Minibench's) has an example table, `JOUST64.SON64`: the built-in effects and six more, 23 in all (load it with L and `JOUST64`; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
+Tables are saved on the drive the editor was loaded from. Tables are USR files named `.SN64` (`.SON64` before V0.26: load those by their whole name). Sonido64's disk image (and Minibench's) has an example table, `JOUST64.SON64`: the built-in effects and six more, 23 in all (load it with L and `JOUST64`; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
 
 ### Keys
 
@@ -60,7 +60,7 @@ Tables are saved on the drive the editor was loaded from. Tables are USR files n
 | O | play the loaded version of the effect |
 | R | revert the effect to the loaded version |
 | RUN/STOP | stop all voices |
-| L, C= + O | load a table: type its name (`.SON64` is added to a name without a dot) (it starts as the current table's), RETURN loads, RUN/STOP cancels |
+| L, C= + O | load a table: type its name (`.SN64` is added to a name without a dot) (it starts as the current table's), RETURN loads, RUN/STOP cancels |
 | S, C= + S | save the table under a name, as a USR file (an existing file is replaced) |
 | X | export the table as a SEQ text file (the name gets `.S`) |
 | V | random variation: small random changes to pitch, slide, length and release |
@@ -113,6 +113,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, docs/XDOS.md: xdos64's own page (what it gives, its memory, the nucleus, the Ultimate library, plans; why lists would be kept under BASIC's ROM). COMMANDS.md: two files, `COMMANDS` (amon) and `APPS` (Minibench), one line format; the spec is `8:`; commands are made in the editor; imon stays small, amon is the bigger shell with the lists and build options.
+- 2026-12-10, docs/COMMANDS.md (planned): commands (shells) and apps (desktop) as one text list, `PROGRAMS`, a line a program: name, spec, the extensions and types it opens, and its bits as letters (`+PNEAJKG !R #TB`, as pip's options); with file specs (`DEVICE:PATH`), bits, and the lines code shared with the editor; our own LNKPRG for lists kept under BASIC's ROM.
+- 2026-12-10, **the manual on the disk**: MANUAL.TXT, MINIBENCH.TXT, SONIDO64.TXT, TXED64.TXT, IMON.TXT, DRIVES.TXT (SEQ, about 1.5 KB each; `data/manual/`), for users and to try the editor on. **Sonido64 V0.26**: tables are `.SN64` (was `.SON64`); a table named on the command line is loaded at the start (`SONIDO64 "NAME.SN64" /D9`). **Minibench V0.24**: RETURN on a `.SN64` (or `.SON64`) file opens it in Sonido64. **txed64 V0.02**: the lower and upper case set (SHIFT + C= switches), its own words in capitals; shifted letters were shown one letter early.
 - 2026-12-10, tools/u64run.py and `make u64`: the disk on an Ultimate 64 over the network (uploaded and mounted on drive A, reset, `LOAD"*",8`, `RUN`; the REST API, or `--socket` for the DMA service on port 64). The `MEM_` constants for the named memory areas in rom.inc and sys.inc.
 - 2026-12-10, SYS.md: named memory areas (TPA, EDITOR $C000, CORE $CC00, NUCLEUS $CF00, KEEP, LAUNCH, UNDERBASIC, UNDERKERNAL), one `PR_MEM` bit each.
 - 2026-12-10, SYS.md: relocatable (runs from any TXTTAB: BASIC programs, Supermon64) as a program's capability; what a shell can do with it.

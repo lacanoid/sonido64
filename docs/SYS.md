@@ -59,27 +59,7 @@ The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's t
 - The other three pages, $CC00-$CEFF: the parts the nucleus keeps resident.
 - **The loader can live here** when the tape buffer, where the shells' launcher is now ($0334, [SHELL.md](SHELL.md)), is overwritten, for example by a program that uses the tape buffer for its own data or a fast loader.
 
-A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** (`xdos/xdos64.s`, V0.01) is the core for a start: a normal program that, run once, puts the nucleus at $CF00 and ends. The nucleus is for now a copy of the shells' launcher, so it fits in the one page:
-
-| Address | What |
-| --- | --- |
-| $CF00 | `XD`, the signature |
-| $CF02 | the version of the launcher in it (`LAUNCH_VERSION`) |
-| $CF03 | `JMP` to the launcher's run code |
-| $CF06 | `JMP` to its hook (READY, IERROR) |
-| $CF09-$CFC5 | the launcher, the same code as in the tape buffer |
-
-xdos64 V0.02 also keeps the **Ultimate library** (`common/ult.inc`, the API in `common/ultapi.inc`), so programs need not carry it: Minibench's mb64 and mb64m use it, mb64u has its own copy. The library itself is in the RAM under the KERNAL, which BASIC programs leave alone:
-
-| Address | What |
-| --- | --- |
-| $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer |
-| $CDFE | `XU`, then at $CE00 the **stub**: interrupts off, $01 = $35 (KERNAL and BASIC out, I/O in), function `XFN` called with A, X, Y, $01 and $FB-$FC back as they were; carry and A out |
-| $E000 | `XU`, `ULT_API`, a table of 11 words, then the library (about 730 bytes); NMI and IRQ under the KERNAL point at an RTI |
-
-A program calls a function with `ucall "name"` (detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir): with the library built in it is a `jsr ult_name`, otherwise it sets `XFN` and calls $CE00. It checks `XU` at $CDFE first (xdos64 is loaded); the stub checks `XU` and the API's version at $E000 on every call and returns carry set and A = 0 when the library is gone.
-
-A shell that finds the nucleus with its own launcher's version uses it: READY is hooked to $CF06 and programs are run through $CF03, so a program that overwrites the tape buffer still comes back (the BASIC test program TBUF does: without xdos64 the machine does not come back, with it the shell does). Running xdos64 again says the nucleus is there. To settle: how a program asks the nucleus for a part, and bringing parts in from disk or an REU. Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
+A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** is the core for a start: its nucleus, the Ultimate library it keeps for programs, and what is planned for it are in [XDOS.md](XDOS.md). Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
 
 ### Capabilities (planned)
 
@@ -133,6 +113,8 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 **Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_BEHAVE`: reads the joystick where it is expected) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
 
+**Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written ([COMMANDS.md](COMMANDS.md), The letters).
+
 Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 
 - `PR_MEM`: every bit set: it may write anywhere, so the core is warned about first.
@@ -183,23 +165,23 @@ How programs are started by a shell, come back to it, and what they must keep an
 | SEQ | data files: text, exports, lists | as the format asks (`.txt`, `.s`, ...) |
 | USR | user files: what the user makes and saves (a document, a table of effects) | by the program; **the default type for files a user saves** |
 
-**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: Sonido64's tables are `.SON64` (`JOUST64` is saved and loaded as `JOUST64.SON64`, a name with a dot is taken as typed, and a load that finds no `.SON64` file tries the bare name, so tables saved before still load). Sonido64's export suggests `.S` (the file is assembler source).
+**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: Sonido64's tables are `.SN64` (`.SON64` before V0.26; `JOUST64` is saved and loaded as `JOUST64.SN64`, a name with a dot is taken as typed, and a load that finds no `.SN64` file tries the bare name, so tables saved before still load; an old `NAME.SON64` loads by its whole name). Sonido64's export suggests `.S` (the file is assembler source).
 
 **Extensions decide the type, and the type the application.** Ultimately a file's extension (with its CBM type) says what kind of file it is, and so which programs can open it: a shell asked to open a file looks its extension up and runs that program with the file's name as the argument (SHELL.md, Arguments). The table, to grow:
 
 | Extension | CBM type | What | Opened with |
 | --- | --- | --- | --- |
 | `.C64`, none | PRG | a program | itself (run) |
-| `.SON64` | USR | a Sonido64 table | SONIDO64 |
-| `.S` | SEQ | assembler source (Sonido64's export) | TXED64 (planned) |
-| `.TXT`, none | USR, SEQ | text | TXED64 (planned) |
+| `.SN64` (`.SON64` before) | USR | a Sonido64 table | SONIDO64 (Minibench's RETURN: `SONIDO64 "NAME",U`) |
+| `.S` | SEQ | assembler source (Sonido64's export) | TXED64 |
+| `.TXT`, none | USR, SEQ | text (the manual on the disk: `MANUAL.TXT` …) | TXED64 |
 | `.D64`, `.D71`, `.D81`, `.DNP` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
 
 Where it lives (a file on the boot disk, or built into the shells) and how a program gets the name it was asked to open (its first argument) are to settle; Minibench's RETURN on a non-program would then open it.
 
 A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
 
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25. Program names stay as they are for now (`MB64`, `SONIDO64`).
+A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`MB64`, `SONIDO64`).
 
 **Loading.**
 

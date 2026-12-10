@@ -1,0 +1,59 @@
+IMON, the shell
+===============
+
+A command line. The prompt shows the
+drive: 8>
+
+Commands
+--------
+NAME ARGS    run the program NAME
+             with arguments
+"NAME" ARGS  the same, for a name
+             with spaces
+$            the directory
+@            the drive's status
+@CMD         send CMD to the drive:
+             @CD:GAMES  @I  @S:OLD
+#N           drive N (8-30)
+X            back to BASIC
+?            help
+
+When a program ends, IMON says how:
+-- END, or -- ERROR and the number.
+Lines on the screen can be run again:
+move the cursor to one, RETURN.
+
+Programs to run
+---------------
+INFO [/F] [/D]
+  what the machine has: the KERNAL
+  and JiffyDOS, PAL or NTSC, SIDs,
+  REU, the Ultimate, the drives
+
+CHOOSE [DRIVE]
+  pick a file with the keys or the
+  mouse; prints its name as LOAD
+  takes it
+
+TXED64 "NAME"
+  edit a file
+
+SONIDO64 "NAME.SN64"
+  open a sound table
+
+XDOS64
+  puts the system's core in memory
+  ($CC00-$CFFF), so programs find
+  their way back after they end, and
+  MB64 can use the Ultimate
+
+HELLO A B C
+  a BASIC example: prints its
+  arguments
+
+Arguments
+---------
+A program gets them in the input
+buffer: PEEK(11) is where they
+start, at 512+PEEK(11), ending at 0.
+HELLO shows how in BASIC.

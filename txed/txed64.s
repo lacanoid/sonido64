@@ -35,6 +35,8 @@ KEY_RIGHT = $1D
 KEY_LEFT  = $9D
 KEY_HOME  = $13
 KEY_CLR   = $93
+KEY_LOWER = $0E                 ; CHR$(14): the lower and upper case set
+KEY_UPPER = $8E                 ; CHR$(142): upper case and graphics
 KEY_DEL   = $14
 KEY_INST  = $94
 KEY_STOP  = $03
@@ -115,7 +117,10 @@ main:   lda FA                  ; the drive it came from
 :       sta dev
         lda #1                  ; no KERNAL cursor
         sta BLNSW
+        lda #KEY_LOWER          ; the lower and upper case set (SHIFT + C=
+        jsr CHROUT              ; switches it)
         lda #0
+        sta MODE
         sta flen
         sta ftype
         sta mode
@@ -677,6 +682,8 @@ k_quit: jsr ask_save
         sta STREND+1
         lda #0
         sta BLNSW
+        lda #KEY_UPPER          ; BASIC's set again
+        jsr CHROUT
         lda #KEY_CLR
         jsr CHROUT
         ldx #$80                ; READY (through the shell's hook)
@@ -1748,7 +1755,8 @@ p2s:    cmp #$20
         bcc @m40
         cmp #$FF
         beq @pi
-        sbc #$80                ; $C0-$FE (carry set)
+        sec
+        sbc #$80                ; $C0-$FE
         clc
         rts
 @rev:   ora #$80
@@ -1901,7 +1909,12 @@ sput_ax:
 :       ldy #0
 :       lda (r),y
         beq :+
-        sty ysave
+        cmp #'A'                ; the editor's words (and the drive's) in
+        bcc @c                  ; capitals, in the lower and upper case
+        cmp #'Z'+1              ; set too: A-Z as SHIFT + A-Z
+        bcs @c
+        ora #$80
+@c:     sty ysave
         jsr cput
         ldy ysave
         iny

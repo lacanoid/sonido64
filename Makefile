@@ -3,7 +3,7 @@
 #   make        every program, and build/sonido64.d64, the one disk:
 #               Minibench mb64u first (it boots with LOAD"*",8 and RUN), then
 #               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
-#               XDOS64, the table JOUST64.SON64, the text README, and the
+#               XDOS64, the table JOUST64.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d64    the disk only
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
@@ -141,11 +141,17 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
-$(BUILD)/joust64.son64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
+# the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
+MANUAL  = manual minibench sonido64 txed64 imon drives
+MAN_PET = $(MANUAL:%=$(BUILD)/man_%.pet)
+$(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+
+$(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
 # the one disk: Minibench first, so LOAD"*",8 and RUN start it
-$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
@@ -155,7 +161,8 @@ $(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG)
 	    -write $(BUILD)/info.prg info \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
-	    -write $(BUILD)/joust64.son64 "joust64.son64,u" \
+	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \
+	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf >/dev/null

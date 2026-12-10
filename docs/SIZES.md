@@ -8,15 +8,15 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 8672 | 35 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 8096 | 32 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 6026 | 24 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 17749 | 70 | the effect editor |
+| MB64U | 8780 | 35 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 8204 | 33 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 6134 | 25 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 17748 | 70 | the effect editor |
 | IMON | 1389 | 6 | the command-line shell |
 | CHOOSE | 3027 | 12 | the file chooser command |
 | INFO | 2897 | 12 | the system report |
 | XDOS64 | 1640 | 7 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 5155 | 21 | the text and BASIC editor |
+| TXED64 | 5179 | 21 | the text and BASIC editor |
 
 ## Minibench's build options
 
@@ -24,13 +24,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 8672 | 35 | 6433 | 2048 | 5529 |
-| MB64 | 0 | 1 | 0 | 8096 | 32 | 5857 | 2048 | 5103 |
-| MB64M | 1 | 1 | 0 | 6026 | 24 | 5835 | 0 | 5103 |
-| — | 0 | 0 | 1 | 7603 | 30 | 5364 | 2048 | 5529 |
-| — | 0 | 0 | 0 | 6915 | 28 | 4676 | 2048 | 5103 |
-| — | 1 | 0 | 0 | 4845 | 20 | 4654 | 0 | 5103 |
-| — | 1 | 1 | 1 | 6601 | 26 | 6410 | 0 | 5529 |
+| MB64U | 0 | 1 | 1 | 8780 | 35 | 6541 | 2048 | 5529 |
+| MB64 | 0 | 1 | 0 | 8204 | 33 | 5965 | 2048 | 5103 |
+| MB64M | 1 | 1 | 0 | 6134 | 25 | 5943 | 0 | 5103 |
+| — | 0 | 0 | 1 | 7711 | 31 | 5472 | 2048 | 5529 |
+| — | 0 | 0 | 0 | 7023 | 28 | 4784 | 2048 | 5103 |
+| — | 1 | 0 | 0 | 4953 | 20 | 4762 | 0 | 5103 |
+| — | 1 | 1 | 1 | 6709 | 27 | 6518 | 0 | 5529 |
 
 What each option costs in the file, from the table:
 

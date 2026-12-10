@@ -451,7 +451,92 @@ install:
         ldx #>txt_notable
         jmp msg
 
-; add_ext: a name typed without a dot gets ".SON64" (the base cut to
+; take_args: the command line (SHELL.md, Arguments): SONIDO64 ["]NAME["]
+; [,T] [/Dn] -> pname, plen (0: none), drive; as Minibench gives it
+take_args:
+        lda #0
+        sta plen
+        lda BUF                 ; run from BASIC: none
+        bpl :+
+        rts
+:       ldy COUNT
+        jsr @sp
+        ldx #0
+        lda BUF,y
+        cmp #'"'
+        bne @pl
+        iny
+:       lda BUF,y               ; "NAME"
+        beq @got
+        iny
+        cmp #'"'
+        beq @got
+        jsr @add
+        jmp :-
+@pl:    lda BUF,y               ; NAME up to a space or a comma
+        beq @got
+        cmp #' '
+        beq @got
+        cmp #','
+        beq @got
+        jsr @add
+        iny
+        bne @pl
+@got:   stx plen
+        lda BUF,y               ; ,T: the type (the load finds it)
+        cmp #','
+        bne @opt
+        iny
+        iny
+@opt:   jsr @sp
+        lda BUF,y
+        cmp #'/'
+        bne @r
+        lda BUF+1,y
+        iny
+        iny
+        cmp #'D'
+        bne @opt
+        lda #0                  ; /Dn: the drive
+        sta arg_n
+:       lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs :+
+        pha
+        lda arg_n
+        asl a
+        asl a
+        adc arg_n
+        asl a
+        sta arg_n
+        pla
+        adc arg_n
+        sta arg_n
+        iny
+        bne :-
+:       lda arg_n
+        cmp #8
+        bcc @opt
+        cmp #31
+        bcs @opt
+        sta drive
+        bcc @opt
+@r:     rts
+@sp:    lda BUF,y
+        cmp #' '
+        bne :+
+        iny
+        bne @sp
+:       rts
+@add:   cpx #NAME_MAX
+        bcs :+
+        sta pname,x
+        inx
+:       rts
+
+; add_ext: a name typed without a dot gets ".SN64" (the base cut to
 ; fit 16 characters); ext_add = 1 when it did (SYS.md, File names)
 add_ext:
         lda #0
@@ -1297,7 +1382,7 @@ magic:        .byte "SFX", FMT
 pre_scratch:  .byte "S0:", 0
 pre_drive:    .byte "0:", 0
 sfx_none:     .byte 0
-ext_son:      .byte ".SON64"         ; Sonido64's tables (SYS.md, File names)
+ext_son:      .byte ".SN64"         ; Sonido64's tables (SYS.md, File names)
 EXT_LEN = * - ext_son
 sfx_usr:      .byte ",U,W", 0      ; tables: user files (SYS.md)
 sfx_usr_r:    .byte ",U", 0

@@ -1,0 +1,60 @@
+Minibench, the desktop
+======================
+
+A list of the files on a drive:
+name, icon, type, size in blocks.
+The top line shows the drive and the
+disk's name; the bottom line the
+blocks free and the machine.
+
+Keys
+----
+CRSR up/down     choose a file
+CRSR left/right  a page up/down
+F3 / F5          a page up/down
+HOME             the first file
+RETURN, R        run a program, open
+                 a document, go into
+                 a folder or a disk
+                 image
+E                edit the file in
+                 TXED64
+P, DEL, arrow    back up a folder,
+                 or out of an image
+                 (arrow: the left
+                 arrow key)
+8 9 0 1          drive 8, 9, 10, 11
+U                the Ultimate's own
+                 files (SD, USB)
+
+The keys of a button are shown in
+light blue.
+
+Mouse
+-----
+A 1351 mouse in port 1: click a file
+to choose it, double-click to run or
+open it. Click the buttons at the
+bottom. The arrows at the right
+scroll the list.
+
+Opening documents
+-----------------
+RETURN on a file does what fits it:
+
+PRG          runs it
+SEQ, USR     opens it in TXED64
+.SN64        opens it in SONIDO64
+DIR          goes into the folder
+.D64 .D71    goes into the image,
+.D81 .DNP    or mounts it
+
+A program started from Minibench
+comes back to it, on the same file.
+
+Versions
+--------
+MB64U has the Ultimate support built
+in. MB64 and MB64M use it from
+XDOS64, when that is loaded. MB64M
+uses the C64's own font.

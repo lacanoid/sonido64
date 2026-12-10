@@ -22,7 +22,7 @@ common/                   shared: theme.inc (colours), font, text, ports, the sh
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, a small command-line shell for testing (docs/SHELL.md)
 cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report
-xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/SYS.md)
+xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/XDOS.md)
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 ```
 

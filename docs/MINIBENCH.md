@@ -15,7 +15,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | CRSR up/down | choose a file |
 | CRSR left/right, F3/F5 | a page up/down |
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
-| RETURN, R | run the chosen file (a PRG); a SEQ or USR file is opened in the editor (as E); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
+| RETURN, R | run the chosen file (a PRG); a `.SN64` (or `.SON64`) file is opened in Sonido64; another SEQ or USR file in the editor (as E); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
 | P, DEL, ← | back up: the parent directory, or out of a disk image; on drive 8 after mounting an image (below), back to the drive it came from |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
