@@ -50,7 +50,7 @@ One line with three uses, in this order of precedence:
 
 ## Colours
 
-All colours are in one file, [common/theme.inc](../common/theme.inc), so every program can be restyled at once. Each colour has a meaning, not a place:
+All colours are in one file, [common/theme.inc](https://github.com/lacanoid/sonido64/blob/main/common/theme.inc), so every program can be restyled at once. Each colour has a meaning, not a place:
 
 | Name | Colour | Meaning |
 | --- | --- | --- |

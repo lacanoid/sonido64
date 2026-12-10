@@ -1,12 +1,12 @@
 # Documentation
 
-Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and umon64 (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](../README.md) (download, building, keys, changelog).
+Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and umon64 (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
 | Program | Status | Read |
 | --- | --- | --- |
-| **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](../README.md#keys) |
+| **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
 | **umon64**, a command-line shell | working, small | [SHELL.md](SHELL.md#umon64) |
 | **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
@@ -23,10 +23,10 @@ So that someone who knows one program knows them all:
 
 ## Where to start
 
-- **To use Sonido64:** the [project page](../README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
+- **To use Sonido64:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
 - **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).
 - **To write a program that fits in:** [GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md) (what a program does to fit in).
-- **To work on the code:** [CLAUDE.md](../CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
+- **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
 
 ## Pictures
 

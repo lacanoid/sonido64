@@ -35,7 +35,7 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 
 ## Settings
 
-In [mb/config.inc](../mb/config.inc); change and rebuild:
+In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box, the QUIT button and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in.
 - `DCLICK`: the time for a double click, in frames.
