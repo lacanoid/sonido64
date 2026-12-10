@@ -25,7 +25,7 @@ Mouse (1351 in port 1): click a file to choose it, double-click it to run it; cl
 
 On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and PARENT sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). Entries such as `.` and `..`, when the drive lists them, work as directories too. The header shows the directory's name; the drive's answer appears at the bottom when it refuses (a 1541 says `31,SYNTAX ERROR`).
 
-The bottom line shows the blocks free and the number of files, the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
+The bottom line shows the blocks free and the number of files, the machine in the right corner (`C64`; `64U` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `mb/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
 
 Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
 

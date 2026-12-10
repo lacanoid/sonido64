@@ -145,6 +145,7 @@ start:
         sta VIC_BG0
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
+        jsr uci_detect          ; an Ultimate's command interface?
         jsr irq_init
         lda frame
 :       cmp frame
@@ -1024,7 +1025,25 @@ draw_status:
         jsr print_u16w
         lda #<txt_files
         ldx #>txt_files
-        jmp print_txt
+        jsr print_txt
+        ldx #24                 ; the machine, in the corner
+        lda #37
+        jsr set_pos
+        lda uci_kind
+        asl a
+        adc uci_kind            ; (* 3)
+        tax
+        ldy #3
+:       lda txt_kind,x
+        sty pc_y
+        stx pc_n
+        jsr put_char
+        ldx pc_n
+        inx
+        ldy pc_y
+        dey
+        bne :-
+        rts
 
 ; print_txt: A/X -> font text, $FF-terminated
 print_txt:
@@ -1321,6 +1340,7 @@ mouse_click:
         .include "text.inc"
         .include "ports.inc"
         .include "launcher.inc"
+        .include "uci.inc"
 
         .segment "RODATA"
 
@@ -1365,6 +1385,7 @@ static: .byte 0, 2, COL_PAPER
 
 txt_drive:   stext " DRIVE "
 txt_free:    stext " BLOCKS FREE  "
+txt_kind:    fcode "C6464UU2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
 txt_reading: stext "READING THE DIRECTORY"
 txt_nodev:   stext "NO DRIVE "

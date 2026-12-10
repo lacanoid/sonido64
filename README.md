@@ -107,6 +107,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Minibench V0.06: the machine in the bottom right corner: `C64`, or `64U` / `U2` / `ULT` when an Ultimate's Command Interface is enabled (`$DF1D` reads $C9, then the control target's GET_HWINFO names the product). `mb/uci.inc`: the command interface (send a command, read the answer and status, with time-outs), for later features.
 - 2026-12-09, Minibench V0.05: an icon left of each name (folder, program, disk image or partition, document), the names one column right. New: [docs/RUNNING.md](docs/RUNNING.md), how a shell runs programs and gets the machine back, and what a program must keep. (Programs already run in the directory browsed to: the drive keeps it; checked with a BASIC program reading a file beside it.) `tools/vicetest.py`: a `png FILE` step draws the text screen.
 - 2026-12-09, Minibench V0.04: directories (sd2iec, CMD): RETURN, fire or a double click on a DIR entry or a disk image goes into it (`CD:NAME`); P, DEL, ← or the PARENT button back up (`CD←`). HOME and SHIFT + CLR/HOME go to the first file. Both scroll arrows show while the list is longer than the screen (the top one was missing). A program's end reloads `//:MB64` (from the root), then `MB64`. The launcher is at $0334-$03FB (8 more bytes).
 - 2026-12-09, Minibench V0.03: up, page up and the joystick's up work (a sign test read the wrong flags); F3 / F5 page up / down.
