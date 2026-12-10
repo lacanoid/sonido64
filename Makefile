@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -55,7 +55,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: docindex all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
+.PHONY: c128 docindex all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
 
 all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
@@ -158,6 +158,14 @@ $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
 
+# C128 mode, a test (docs/C128.md): imon with the 128's names (c128/sys.inc
+# first on the include path); not on the disks yet
+c128: $(BUILD)/imon128.prg
+$(BUILD)/imon128.o: imon/imon.s $(UM_INCS) c128/sys.inc | $(BUILD)
+	$(AS) -I c128 -I imon -I common -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
+$(BUILD)/imon128.prg: $(BUILD)/imon128.o c128/imon.cfg
+	$(LD) -C c128/imon.cfg -m $(BUILD)/imon128.map -Ln $(BUILD)/imon128.lbl -o $@ $<
+
 $(BUILD)/amon_info.inc: data/amon/amon.app.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py $< $@ amon_set A-Z
 
@@ -246,6 +254,7 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/boxes.prg boxes \
 	    -write $(BUILD)/uilab.prg uilab \
 	    -write $(BUILD)/planets.prg planets \
+	    -write $(BUILD)/lissajous.prg lissajous \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \

@@ -14,7 +14,11 @@
 
 .macro prog_info letters
         .local next
+.ifdef C128
+PI_START = $1C01 + 15 + .strlen(letters) ; (the 128's BASIC starts there)
+.else
 PI_START = $0801 + 15 + .strlen(letters)
+.endif
         .word next
         .word 10
         .byte $9E

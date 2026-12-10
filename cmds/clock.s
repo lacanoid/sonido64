@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.15"
+.define CLOCK_VERSION "0.16"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -302,7 +302,8 @@ quit:
 
 ; mouse: the pointer follows the mouse (shown once it moves); a click:
 ; carry set, A the key it stands for: a header button's (its key letter),
-; a tab's, the close box (KEY_CLOSE); in full screen, any click leaves it
+; a tab's, the close box (KEY_CLOSE), the face SPACE; in full screen, any
+; click leaves it
 mouse:  jsr read_ports
         lda in_potx
         ldy mx_old
@@ -353,9 +354,11 @@ mouse:  jsr read_ports
 :       lda mc_row
         bne @hdr
         lda mc_col
-        bne @no
+        bne @no1
         lda #KEY_CLOSE
         sec
+        rts
+@no1:   clc
         rts
 @hdr:   cmp #HDR_ROW
         bne @tabs
@@ -404,7 +407,12 @@ mouse:  jsr read_ports
         sec
         rts
 @tabs:  cmp #TAB_ROW
-        bne @no
+        beq :+
+        bcs @no                 ; (the status line)
+        lda #KEY_SPACE          ; the face: SPACE (the stopwatch and the
+        sec                     ;  timer go or stop; the clock: nothing)
+        rts
+:
         ldx #2
         lda mc_col
 :       cmp tab_seg,x

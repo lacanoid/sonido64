@@ -1,0 +1,80 @@
+; ===========================================================================
+; c128/sys.inc - the C128 mode's system names (TEST: docs/C128.md)
+;
+; The same names as common/sys.inc, with the C128's values; first on the
+; include path of a C128 build (-I c128 -I common), so a program's source
+; does not change. The KERNAL's jump table is the C64's (copied from
+; common/sys.inc); the BASIC routines and the zero page are the 128's
+; (from run64's defs128.inc, kmon128's, and the C128 ROM map). Only what
+; imon and the launcher use so far: a name missing here fails the build,
+; not a wrong address. Not in rom.inc yet, so syscheck.py does not see it.
+; ===========================================================================
+
+
+CINT    = $FF81                 ; screen editor and VIC-II to start
+IOINIT  = $FF84                 ; CIAs, SID volume, ... to start
+RAMTAS  = $FF87                 ; clear page 0-3, find the RAM top
+RESTOR  = $FF8A                 ; the vectors $0314-$0333 to start
+VECTOR  = $FF8D                 ; read or set the vectors $0314-$0333
+SETMSG  = $FF90                 ; KERNAL messages on/off
+SECOND  = $FF93                 ; secondary address after LISTEN
+TKSA    = $FF96                 ; secondary address after TALK
+MEMTOP  = $FF99                 ; read or set the top of RAM
+MEMBOT  = $FF9C                 ; read or set the bottom of RAM
+SCNKEY  = $FF9F                 ; scan the keyboard
+SETTMO  = $FFA2                 ; IEEE time-out
+ACPTR   = $FFA5                 ; a byte from the serial bus
+CIOUT   = $FFA8                 ; a byte to the serial bus
+UNTLK   = $FFAB                 ; UNTALK
+UNLSN   = $FFAE                 ; UNLISTEN
+LISTEN  = $FFB1
+TALK    = $FFB4
+READST  = $FFB7                 ; the I/O status
+SETLFS  = $FFBA                 ; file number, device, secondary
+SETNAM  = $FFBD                 ; the file name
+OPEN    = $FFC0                 ;
+CLOSE   = $FFC3                 ;
+CHKIN   = $FFC6                 ; input from a file
+CHKOUT  = $FFC9                 ; output to a file
+CLRCHN  = $FFCC                 ; input and output back to default
+CHRIN   = $FFCF                 ; read a byte
+CHROUT  = $FFD2                 ; write a byte
+LOAD    = $FFD5                 ;
+SAVE    = $FFD8
+SETTIM  = $FFDB                 ; set the clock
+RDTIM   = $FFDE                 ; read the clock
+STOP    = $FFE1                 ; RUN/STOP pressed?
+GETIN   = $FFE4                 ; a key from the buffer
+CLALL   = $FFE7                 ; forget all files (a CLOSE to a
+UDTIM   = $FFEA                 ; the clock and the STOP key
+KSCREEN = $FFED                 ; SCREEN: columns and rows
+PLOT    = $FFF0                 ; read or set the cursor
+IOBASE  = $FFF3                 ; the address of the I/O block
+SETBNK  = $FF68                 ; (128) the banks of LOAD's data (A) and name (X)
+JRUN_A_PROGRAM = $AF99          ; (128) BASIC: RUN the program loaded
+
+IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
+IMAIN   = $0302
+LNKPRG  = $4F4F                 ; set every line's link
+RUNC    = $51F3                 ; clear the variables, as RUN
+STXTPT  = $5254                 ; the text pointer to the program's start
+NEWSTT  = $AF90                 ; run the next statement (BASIC's jump)
+LINPRT  = $8E32                 ; print the number X (low) A (high)
+TBUFFR  = $0B00                 ; the tape buffer (and the boot sector's)
+
+COUNT   = $0D                   ; (run64's) an index into BUF
+TXTTAB  = $2D                   ; the start of the BASIC program
+VARTAB  = $2F                   ; (not its end on the 128: TEXT_TOP)
+TEXT_TOP = $1210                ; (128) the program's end
+STATUS  = $90
+MSGFLG  = $9D
+STKEY   = $91
+TIME    = $A0
+FA      = $BA
+NDX     = $D0                   ; keys in the buffer
+MODE80  = $D7                   ; (128) $80: the 80-column screen
+KEEP    = $0110                 ; (our name) as on the C64: to be checked
+BUF     = $0200
+KEYD    = $034A                 ; the keyboard buffer
+MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
+

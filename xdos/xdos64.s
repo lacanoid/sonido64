@@ -29,7 +29,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.10"
+.define XDOS_VERSION "0.11"
 XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
 XDOS_V_MIN = $08
 
@@ -894,8 +894,25 @@ E_PAGES = 23
 ; rx_open: the EBR read into RX_EBR, XDOS's partition found: rx_ok 1
 ; (rx_p0, rx_p1 set); 0 when there is none (the code comes without its
 ; variables: they are made again for each call)
+; The caller's rx_name and rx_nlen are kept: rx_xdos finds the partition
+; XDOS through rx_name, and before 2026-12-10 that left "XDOS" there, so
+; every block was kept as XDOS (each shell kept replaced the last, and the
+; shell asked for back was always the last one kept: amon came back to
+; itself) and rx_part always found XDOS.
 rx_open:
-        lda #0
+        ldx #E_NLEN             ; rx_name and rx_nlen (after it) kept
+:       lda rx_name,x
+        sta rx_nsave,x
+        dex
+        bpl :-
+        jsr @open
+        ldx #E_NLEN
+:       lda rx_nsave,x
+        sta rx_name,x
+        dex
+        bpl :-
+        rts
+@open:  lda #0
         sta rx_ok
         jsr rx_ebr
         lda #$91
@@ -910,6 +927,8 @@ rx_open:
         bcs @r
         inc rx_ok
 @r:     rts
+
+rx_nsave: .res E_NLEN+1        ; rx_open: the caller's rx_name, rx_nlen
 
 ; rx_xdos: rx_p0, rx_p1: the partition XDOS (carry set: none)
 rx_xdos:

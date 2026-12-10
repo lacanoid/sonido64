@@ -49,7 +49,11 @@ LINE_MAX   = 88                 ; BUF holds 89 with the $00
 ; BASIC stub: 10 SYS 2061
 
         .segment "LOADADDR"
+.ifdef C128
+        .word $1C01             ; (BASIC 7's start)
+.else
         .word $0801
+.endif
 
         .segment "EXEHDR"
 .ifdef AMON
@@ -102,18 +106,9 @@ start:  tsx                     ; X returns to BASIC from here
         jsr rx_keep             ; amon in the REU: back from there
         jsr load_info
 .endif
-        lda #<txt_hello
-        ldy #>txt_hello
+        lda #<txt_hello         ; (amon: quiet about its commands, from
+        ldy #>txt_hello         ;  AMON.APP or built in; ? lists them)
         jsr puts
-.ifdef AMON
-        lda #<txt_builtin       ; where the commands came from
-        ldy #>txt_builtin
-        ldx info
-        beq :+
-        lda #<txt_info
-        ldy #>txt_info
-:       jsr puts
-.endif
         jmp loop
 
 ; ---------------------------------------------------------------------------
@@ -530,6 +525,8 @@ puts:   sta @p+1
 txt_hello:
 .ifdef AMON
         .byte "AMON V", AMON_VERSION, KEY_RETURN
+.elseif .defined(C128)
+        .byte "IMON V", IMON_VERSION, " (C128, A TEST)", KEY_RETURN
 .else
         .byte "IMON V", IMON_VERSION, KEY_RETURN
 .endif

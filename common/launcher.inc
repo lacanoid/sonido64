@@ -131,12 +131,18 @@ l_hook: stx k_err
         jmp (IERROR)
 
 l_start:
+.ifdef C128
+        stx TEXT_TOP            ; the program's end; then BASIC 7 runs it
+        sty TEXT_TOP+1          ; (as kmon128 does)
+        jmp JRUN_A_PROGRAM
+.else
         stx VARTAB              ; the program's end
         sty VARTAB+1
         jsr LNKPRG
         jsr RUNC
         jsr STXTPT
         jmp NEWSTT
+.endif
 
 ; l_shload: A/X/Y the name: load it from the shell's drive
 l_shload:
@@ -148,6 +154,11 @@ l_load: tax
         ldy #0                  ; secondary 0: to the address given
         tya                     ; (file number 0: LOAD does not use it)
         jsr SETLFS
+.ifdef C128
+        lda #0                  ; the program into bank 0, its name from
+        tax                     ;  bank 0 (BUF and KEEP: common RAM)
+        jsr SETBNK
+.endif
         lda #0
         ldx TXTTAB
         ldy TXTTAB+1
@@ -174,7 +185,9 @@ l_keys: ldx #0
         sta NDX
         rts
 
-        .ifndef IN_NUCLEUS
+        .ifdef C128
+        .assert * <= $0C00, error, "the launcher does not fit in the tape buffer"
+        .elseif .not .defined(IN_NUCLEUS)
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
         .endif
 

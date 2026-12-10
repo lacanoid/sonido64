@@ -39,7 +39,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 2 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 3 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 10 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 11 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core | Part, What, Read | 5 | [README](README.md#the-core) |
 | 5 | The programs | Program, Now, Status, Next | 13 | [ROADMAP](ROADMAP.md#the-programs) |
 | 6 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
@@ -60,7 +60,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 21 | The launcher | Bytes, What | 7 | [SHELL](SHELL.md#the-launcher) |
 | 22 | imon | Command, What | 7 | [SHELL](SHELL.md#imon) |
 | 23 | amon | amon's own, more than imon's, What | 4 | [SHELL](SHELL.md#amon) |
-| 24 | Commands | Command, What | 7 | [SHELL](SHELL.md#commands) |
+| 24 | Commands | Command, What | 8 | [SHELL](SHELL.md#commands) |
 | 25 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 26 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 13 | [COMMANDS](COMMANDS.md#command-sets) |
 | 27 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |

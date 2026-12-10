@@ -468,8 +468,6 @@ own:    .byte "$@#?"            ; amon's own commands: never looked up
 ownlen = * - own
 
 info_name: .byte INFO_FILE
-txt_info:    .byte "COMMANDS: ", INFO_FILE, KEY_RETURN, 0
-txt_builtin: .byte "COMMANDS: BUILT-IN", KEY_RETURN, 0
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
 txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
 
