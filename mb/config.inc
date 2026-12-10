@@ -16,6 +16,16 @@ MB_QUIT = 0
 MB_ROMFONT = 0
 .endif
 
+; Drive U (the U button and key, mb/ufs.inc): an Ultimate's own file
+; system through the command interface's DOS target; folders, and disk
+; images mounted on drive 8. It mounts with any firmware that has the
+; command interface; the software IEC drive's mount (GET_FATNAME) needs
+; firmware 3.15. 1 (the default): with it; 0: without (smaller).
+.ifndef MB_DRIVE_U
+MB_DRIVE_U = 1
+.endif
+UDRV = 1                        ; drive U's number in `drive`
+
 ; Two clicks on a file within this many frames (50 a second) run it.
 DCLICK = 25
 

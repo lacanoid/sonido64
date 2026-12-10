@@ -7,8 +7,6 @@
 ; the command interface (GET_FATNAME, 3.15, is not needed).
 ; ===========================================================================
 
-UDRV = 1                        ; drive U's number in `drive`
-
 u_c_open: .byte $01, $13        ; DOS 1: OPEN_DIR
 u_c_read: .byte $01, $14        ; DOS 1: READ_DIR
 u_c_path: .byte $01, $12        ; DOS 1: GET_PATH
@@ -303,18 +301,6 @@ u_name: jsr u_opendir
 @no:    jsr u_stop
         sec
         rts
-
-; mounted: an image is on drive 8: half a second for the drive, then
-; drive 8 is shown
-mounted:
-        ldx #25
-:       lda frame
-:       cmp frame
-        beq :-
-        dex
-        bne :--
-        ldx #8
-        jmp set_drive
 
 ; u_parent: PARENT on U: the folder above
 u_parent:

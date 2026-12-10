@@ -23,7 +23,7 @@
 
         .include "sys.inc"
 
-.define INFO_VERSION "0.04"
+.define INFO_VERSION "0.05"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -656,10 +656,7 @@ ultimate:
         ldy #>t_nouci
         jsr puts
         jmp newline
-:       lda #<t_kind            ; what Minibench would show
-        ldy #>t_kind
-        jsr puts
-        lda uci_kind
+:       lda uci_kind            ; what Minibench would show
         asl a
         adc uci_kind
         tax
@@ -676,6 +673,7 @@ ultimate:
         lda #0
         jsr LINPRT
         jsr newline
+        jsr firmware
         ldx #0                  ; the commands, one by one
 @c:     stx ci
         lda uc_name_lo,x
@@ -696,6 +694,40 @@ ultimate:
         cpx #NUC_CMDS
         bne @c
         rts
+
+; firmware: no command gives the firmware's version, so it is told by
+; what it has: the software IEC target's GET_FATNAME, from 3.15 on (an
+; older one answers $01 alone, as to any command it does not know; 3.15
+; never answers it so)
+firmware:
+        lda #<t_fw
+        ldy #>t_fw
+        jsr puts
+        lda #<uc_fat
+        ldx #>uc_fat
+        ldy #4
+        jsr uci_cmd
+        bcs @unk
+        lda uci_sn
+        cmp #1
+        bne @new
+        lda uci_st
+        cmp #1
+        beq @old
+        cmp #5                  ; $05: the IEC drive is off: can't tell
+        beq @unk
+@new:   lda #<t_fwnew
+        ldy #>t_fwnew
+        bne @say
+@old:   lda #<t_fwold
+        ldy #>t_fwold
+        bne @say
+@unk:   lda #<t_fwunk
+        ldy #>t_fwunk
+@say:   jsr puts
+        jmp newline
+
+uc_fat: .byte $05, $22, $02, "X"        ; software IEC: GET_FATNAME, "X"
 
 ; answer: the last command's answer: "ST:" its status, "DATA:" its data
 ; (as text, codes below $20 in hex), or "NO ANSWER" (carry set)
@@ -1046,7 +1078,10 @@ t_reu:     .byte "REU      ", 0
 t_kb:      .byte " KB (", 0
 t_ult:     .byte "ULTIMATE ", 0
 t_nouci:   .byte "NO COMMAND INTERFACE", 0
-t_kind:    .byte "COMMAND INTERFACE, ", 0
+t_fw:      .byte "FIRMWARE ", 0
+t_fwnew:   .byte "3.15 OR LATER (GET_FATNAME)", 0
+t_fwold:   .byte "BEFORE 3.15 (NO GET_FATNAME)", 0
+t_fwunk:   .byte "UNKNOWN (IEC DRIVE OFF?)", 0
 t_kinds:   .byte "C64U64U2 ULT"
 t_iecid:   .byte ", IEC DRIVE ", 0
 t_u1:      .byte " HWINFO   ", 0

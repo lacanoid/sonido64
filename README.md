@@ -111,6 +111,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, INFO V0.05: a FIRMWARE line: 3.15 or later, or before 3.15 (no command gives the version; GET_FATNAME is tried). The Ultimate line is shorter (`ULTIMATE U64, IEC DRIVE 10`), so it no longer wraps.
+- 2026-12-10, Minibench V0.17: drive U is a build option, `MB_DRIVE_U` in `mb/config.inc`: 1 (the default, the binaries) with it, for Ultimate firmware before 3.15; 0 without (about 800 bytes smaller; the software IEC drive's mount, firmware 3.15, stays).
 - 2026-12-10, Minibench V0.16: drive U listed nothing: a refusal was read from the carry after the status check, which that check always sets, so `00,OK` counted as a refusal (OPEN_DIR, and going into a folder and mounting the same way). Fixed.
 - 2026-12-10, Minibench V0.15: **drive U**, the Ultimate's own file system (SD, USB) through the command interface's DOS target, as GUI64 does: folders, and disk images mounted on drive 8, with any firmware (the software IEC drive's mount needs 3.15). The U button and key; PARENT goes up a folder. `mb/ufs.inc`.
 - 2026-12-10, Minibench V0.14: a click in the column of the scroll arrows, between them, pages up (upper half) or down (lower half).
