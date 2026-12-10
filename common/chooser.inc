@@ -22,6 +22,10 @@
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
 ; frame after the keyboard scan; it puts back the IRQ and the sprite.
+;
+; Its look is Minibench's (theme.inc, docs/GUI.md): text reversed, the
+; colour RAM as the paper (white, cyan for the chosen file, light grey
+; bars), the ink black; the border and background colours are put back.
 ; ===========================================================================
 
 CH_MAX    = 144                 ; entries kept
@@ -37,6 +41,8 @@ CH_VIC_RASTER = $D012
 CH_VIC_IRR = $D019
 CH_VIC_IMR = $D01A
 CH_CIA1_ICR = $DC0D
+CH_VIC_BORDER = $D020
+CH_VIC_BG = $D021
 
 chooser:
         lda #0
@@ -372,6 +378,14 @@ ch_mkeys: .byte 1, 12, $0D,  14, 18, $5F,  20, 21, '8',  22, 23, '9'
 ; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
 ; then the IRQ there was; off: that IRQ, the CIA's timer, no pointer
 ch_irq_on:
+        lda CH_VIC_BORDER       ; the theme's colours (put back at the end)
+        sta ch_vic
+        lda CH_VIC_BG
+        sta ch_vic+1
+        lda #COL_FRAME
+        sta CH_VIC_BORDER
+        lda #COL_INK
+        sta CH_VIC_BG
         sei
         lda CINV
         sta ch_cinv
@@ -410,6 +424,10 @@ ch_irq_off:
         lda VIC_SPREN           ; the pointer off
         and #<~PTR_BIT
         sta VIC_SPREN
+        lda ch_vic
+        sta CH_VIC_BORDER
+        lda ch_vic+1
+        sta CH_VIC_BG
         rts
 ch_irq: lda #1
         sta CH_VIC_IRR
@@ -858,10 +876,12 @@ ch_draw:
         bne @head
 :       ora #$B0
         sta CH_SCREEN+37
-@head:  ldx #1                  ; row 1: the header, in quotes
+@head:  lda #COL_BTN             ; row 1: the header, in quotes
+        sta ch_col
+        ldx #1
         jsr ch_row
         jsr ch_clear
-        lda #$22
+        lda #$A2
         sta (ch_q),y
         ldx #0
 :       cpx ch_hlen
@@ -873,7 +893,7 @@ ch_draw:
         inx
         bne :-
 :       iny
-        lda #$22
+        lda #$A2
         sta (ch_q),y
         lda ch_sel              ; keep the chosen one on screen
         cmp ch_top
@@ -889,7 +909,17 @@ ch_draw:
         sta ch_top
 :       lda #0
         sta ch_i                ; the row in the list
-@row:   lda ch_i
+@row:   ldx #COL_PAPER          ; (the chosen one: cyan)
+        lda ch_i
+        clc
+        adc ch_top
+        cmp ch_n
+        bcs :+
+        cmp ch_sel
+        bne :+
+        ldx #COL_SEL
+:       stx ch_col
+        lda ch_i
         clc
         adc #2
         tax
@@ -923,15 +953,6 @@ ch_draw:
         lda ch_t3,x
         jsr ch_scr
         sta (ch_q),y
-        lda ch_k                ; the chosen one: reversed
-        cmp ch_sel
-        bne @next
-        ldy #39
-:       lda (ch_q),y
-        ora #$80
-        sta (ch_q),y
-        dey
-        bpl :-
 @next:  inc ch_i
         lda ch_i
         cmp #CH_ROWS
@@ -939,21 +960,27 @@ ch_draw:
         lda ch_n                ; longer than the screen: the arrows
         cmp #CH_ROWS+1
         bcc @keys
-        lda CH_SCREEN+2*40+39
-        and #$80
-        ora #CH_UP & $7F        ; (normal video in the list)
+        lda #CH_UP
         sta CH_SCREEN+2*40+39
-        lda CH_SCREEN+(CH_ROWS+1)*40+39
-        and #$80
-        ora #CH_DOWN & $7F
+        lda #CH_DOWN
         sta CH_SCREEN+(CH_ROWS+1)*40+39
 @keys:  ldx #24                 ; row 24: the keys
         lda #<ch_t_keys
         ldy #>ch_t_keys
-        jmp ch_text_rev
+        jsr ch_text_rev
+        ldx #0                  ; each one's first letter: light blue
+:       ldy ch_mkeys,x
+        beq :+
+        lda #COL_KEY
+        sta (ch_c),y
+        inx
+        inx
+        inx
+        bne :-
+:       rts
 
 ; ch_row: X = row: ch_q = its address on the screen; its colour RAM to
-; the cursor colour
+; ch_col
 ch_row: lda ch_lo,x
         sta ch_q
         sta ch_c
@@ -963,16 +990,16 @@ ch_row: lda ch_lo,x
         adc #>(CH_COLRAM-CH_SCREEN)
         sta ch_c+1
         ldy #39
-        lda COLOR
+        lda ch_col
 :       sta (ch_c),y
         dey
         bpl :-
         rts
 
-; ch_clear: the row (ch_q) blank; Y = 0
+; ch_clear: the row (ch_q) blank (reversed spaces: paper); Y = 0
 ch_clear:
         ldy #39
-        lda #' '
+        lda #$A0
 :       sta (ch_q),y
         dey
         bpl :-
@@ -984,6 +1011,8 @@ ch_clear:
 ch_text_rev:
         sta ch_t
         sty ch_t+1
+        lda #COL_BTN
+        sta ch_col
         jsr ch_row
         ldy #39
         lda #$A0                ; a reversed space
@@ -1004,6 +1033,13 @@ ch_text_rev:
 ch_msg_now:
         sta ch_t
         sty ch_t+1
+        ldy #0                  ; yellow, or white when there is none
+        lda (ch_t),y
+        beq :+
+        lda #COL_EDIT-COL_PAPER
+:       clc
+        adc #COL_PAPER
+        sta ch_col
         ldx #23
         jsr ch_row
         jsr ch_clear
@@ -1015,8 +1051,12 @@ ch_msg_now:
         bne :-
 :       rts
 
-; ch_scr: PETSCII A to a screen code (the ROM font)
-ch_scr: cmp #$20
+; ch_scr: PETSCII A to a screen code (the ROM font), reversed
+ch_scr: jsr ch_scr0
+        ora #$80
+        rts
+ch_scr0:
+        cmp #$20
         bcc @q
         cmp #$40
         bcc @r                  ; space, digits, signs: the same
@@ -1059,6 +1099,8 @@ ch_last:  .res 1
 ch_click: .res 1                ; the frame of the last click
 ch_mbprev: .res 1
 ch_cinv:  .res 2
+ch_vic:   .res 2                ; the border and background colours
+ch_col:   .res 1                ; the colour of the row drawn (ch_row)
 ch_nodrv: .res 1                ; 1: the drive did not answer at the start
 ch_n:     .res 1
 ch_sel:   .res 1

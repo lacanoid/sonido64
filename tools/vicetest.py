@@ -14,6 +14,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     screen        print the text screen
     regs          print the CPU's registers
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
+    png FILE      save the screen as VICE shows it (320 x 200, sprites too)
 PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
@@ -22,7 +23,6 @@ The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
 """
-import os
 import socket, struct, subprocess, sys, time
 
 x64, prg, lbl, model, script = sys.argv[1:6]
@@ -144,36 +144,28 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         for r in range(21):
             print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
     elif op == 'png':
-        # the text screen as a PNG (2x): screen $0400, colour RAM, the font
-        # the VIC-II reads ($D018 in bank 0), background $D021
+        # the picture VICE shows (the VIC-II's display, border and sprites
+        # included), from the binary monitor's display and palette commands
         import zlib
-        pal = [0x000000, 0xFFFFFF, 0x880000, 0xAAFFEE, 0xCC44CC, 0x00CC55,
-               0x0000AA, 0xEEEE77, 0xDD8855, 0x664400, 0xFF7777, 0x333333,
-               0x777777, 0xAAFF66, 0x0088FF, 0xBBBBBB]
-        sc, co = mem(0x0400, 1000), mem(0xD800, 1000)
-        fa = (mem(0xD018, 1)[0] & 0x0E) << 10
-        if fa in (0x1000, 0x1800):  # the VIC sees the character ROM there
-            import glob
-            cg = glob.glob(os.path.join(os.path.dirname(os.path.realpath(x64)), '..',
-                 '**', 'C64', 'chargen-901225-01.bin'), recursive=True)
-            font = open(cg[0], 'rb').read()[fa - 0x1000:fa - 0x1000 + 2048]
-        else:
-            font = mem(fa, 2048)
-        bg = pal[mem(0xD021, 1)[0] & 15]
+        d = cmd(0x84, bytes([1, 0]))            # VIC-II, 8 bits per pixel
+        flen = struct.unpack('<I', d[:4])[0]
+        dw, dh, xo, yo, iw, ih, bpp = struct.unpack('<HHHHHHB', d[4:17])
+        blen = struct.unpack('<I', d[17:21])[0]
+        buf = d[4 + flen:4 + flen + blen]
+        pd = cmd(0x91, bytes([1]))
+        n = struct.unpack('<H', pd[:2])[0]
+        pal, k = [], 2
+        for _ in range(n):
+            sz = pd[k]; pal.append(bytes(pd[k + 1:k + 4])); k += 1 + sz
         rows = []
-        for y in range(200):
-            line = bytearray()
-            for x in range(320):
-                i = (y // 8) * 40 + x // 8
-                bit = font[sc[i] * 8 + y % 8] & (0x80 >> (x % 8))
-                c = pal[co[i] & 15] if bit else bg
-                line += bytes([c >> 16, (c >> 8) & 255, c & 255]) * 2
-            rows += [line, line]
-        raw = b''.join(b'\0' + bytes(r) for r in rows)
+        for y in range(yo, yo + ih):
+            row = buf[y * dw + xo:y * dw + xo + iw]
+            rows.append(b'\0' + b''.join(pal[c] for c in row))
+        raw = b''.join(rows)
         def chunk(t, d):
             return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
         with open(arg, 'wb') as f:
-            f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 640, 400, 8, 2, 0, 0, 0))
+            f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', iw, ih, 8, 2, 0, 0, 0))
                     + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
     else:
         sys.exit('unknown step ' + step)
