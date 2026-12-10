@@ -38,6 +38,7 @@ VIC_IRR = $D019
 VIC_IMR = $D01A
 VIC_BORDER = $D020
 VIC_BG0 = $D021
+U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
 CIA1_PRA = $DC00
 CIA1_ICR = $DC0D
 IRQ_LINE = 251
@@ -133,6 +134,13 @@ start:
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
         jsr ult_find            ; an Ultimate's command interface?
+        lda #0                  ; the U64's speed as it is (a program run
+        ldx mk                  ;  keeps it)
+        cpx #MK_U64
+        bne :+
+        lda U64_TURBO
+        and #$0F
+:       sta turbo
         jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
         lda frame
@@ -1648,8 +1656,14 @@ draw_buttons:
         jsr put_spaces
         ldx #0
 @b:     cpx #NBTN
-        beq @r
-        lda btn_col,x
+        beq @rr
+        cpx #BTN_TURBO          ; TURBO: on a U64 only
+        bne :+
+        lda mk
+        cmp #MK_U64
+        beq :+
+@rr:    jmp @r
+:       lda btn_col,x
         stx bi
         pha
         ldx #BTN_ROW
@@ -1663,7 +1677,12 @@ draw_buttons:
         ldy #0
 @c:     ldx bi                  ; the current drive's button: lit
         lda #COL_BTN
-        cpx #BTN_D8
+        cpx #BTN_TURBO          ; (TURBO: lit when on)
+        bne :+
+        lda turbo
+        bne @lit
+        beq @k0
+:       cpx #BTN_D8
         bcc @k
         cpx #BTN_D8+4
         .if MB_DRIVE_U
@@ -1702,7 +1721,7 @@ draw_buttons:
         bne @c
 @n:     ldx bi
         inx
-        bne @b
+        jmp @b
 @r:     lda #COL_PAPER
         sta pcolor
         rts
@@ -1908,6 +1927,23 @@ k_home: lda #SFX_TICK
 NDRV = 12                       ; d_sel, d_top: drives 0-11
 
 ; D: the next drive (8-11)
+; k_turbo: T, the TURBO button (a U64): 1 MHz or full speed ($D031,
+; the U64's turbo register: 0 or 15; on in its menu, Turbo Control);
+; programs run from here keep it
+k_turbo:
+        lda mk
+        cmp #MK_U64
+        bne @r
+        lda turbo
+        beq :+
+        lda #0
+        beq :++
+:       lda #15
+:       sta turbo
+        sta U64_TURBO
+        jmp draw_buttons
+@r:     rts
+
 k_d8:   ldx #8
         .byte $2C
 k_d9:   ldx #9
@@ -2045,9 +2081,14 @@ mouse_click:
         bne @nb
         ldx #0                  ; a button
 :       cpx #NBTN
-        beq @r
+        beq @r1
         lda btn_col,x
-        lda mc_col
+        cpx #BTN_TURBO          ; (TURBO: on a U64 only)
+        bne @bc
+        lda mk
+        cmp #MK_U64
+        bne @r1
+@bc:    lda mc_col
         cmp btn_col,x
         bcc :+
         lda btn_col+1,x         ; (up to the next one's column)
@@ -2141,7 +2182,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F, 'E'
+        .byte 'P', KEY_DEL, $5F, 'E', 'T'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -2152,7 +2193,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .if MB_DRIVE_U
         .word k_du-1
         .endif
-        .word k_parent-1, k_parent-1, k_parent-1, k_edit-1
+        .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -2164,20 +2205,24 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
 ; (No LIST button: the current drive's button, or its key, reads the
 ; directory again.)
 BTN_D8 = 1                      ; the drive buttons 8 9 10 11, then U
-NBTN = 5 + MB_DRIVE_U + MB_QUIT
+; TURBO (T) after them, on a U64 only.
+BTN_TURBO = 5 + MB_DRIVE_U
+NBTN = 6 + MB_DRIVE_U + MB_QUIT
 btn_col: .byte 0, 7, 10, 13, 17
         .if MB_DRIVE_U
         .byte 21
         .endif
+        .byte 21 + MB_DRIVE_U*4 ; TURBO
         .if MB_QUIT
         .byte 34, 40
         .else
-        .byte 21 + MB_DRIVE_U*3
+        .byte 28 + MB_DRIVE_U*4
         .endif
 btn_key: .byte 1, 1, 1, 2, 2
         .if MB_DRIVE_U
         .byte 1
         .endif
+        .byte 1
         .if MB_QUIT
         .byte 1
         .endif
@@ -2185,6 +2230,7 @@ btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .if MB_DRIVE_U
         .word k_du-1
         .endif
+        .word k_turbo-1
         .if MB_QUIT
         .word k_quit-1
         .endif
@@ -2192,6 +2238,7 @@ btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
         .if MB_DRIVE_U
         .byte <b_du
         .endif
+        .byte <b_turbo
         .if MB_QUIT
         .byte <b_quit
         .endif
@@ -2199,6 +2246,7 @@ btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
         .if MB_DRIVE_U
         .byte >b_du
         .endif
+        .byte >b_turbo
         .if MB_QUIT
         .byte >b_quit
         .endif
@@ -2210,6 +2258,7 @@ b_d11:   stext " 11 "
         .if MB_DRIVE_U
 b_du:    stext " U "
         .endif
+b_turbo: stext " TURBO "
         .if MB_QUIT
 b_quit:  stext " QUIT "
         .endif
@@ -2309,6 +2358,7 @@ d_ok:     .res 1
 d_buf:    .res 80
 ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
+turbo:    .res 1                ; the U64's speed: 0 1 MHz, 15 full
 mk:       .res 1                ; the machine (MK_...): uci_kind, kept
 ulib:     .res 1                ; the Ultimate library is there (xdos64's)
 pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)

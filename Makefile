@@ -224,8 +224,9 @@ $(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FILES = -write $(MB_PRG_U) mb64u \
+	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
@@ -240,7 +241,6 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \
 	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
-	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf
 

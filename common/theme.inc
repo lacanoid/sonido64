@@ -56,7 +56,7 @@ COL_EDIT    = 7                 ; yellow: a value being typed, messages
 COL_POINTER = 2                 ; red: the mouse pointer (arrow)
 COL_HAND    = 8                 ; orange: the pointer while picking a target
 COL_TRACE   = 6                 ; blue: the scope's traces (Sonido64)
-COL_TITLE_DEF = 14              ; light blue: the ROM font's title bar
+COL_TITLE   = 14                ; light blue: the title bar (the ROM font)
 .else
 COL_INK     = 1                 ; white: the ink of all text ($D021)
 COL_FRAME   = 11                ; dark grey: the border
@@ -68,11 +68,11 @@ COL_EDIT    = 9                 ; brown: a value being typed, messages
 COL_POINTER = 10                ; light red: the mouse pointer
 COL_HAND    = 8                 ; orange: picking a target
 COL_TRACE   = 14                ; light blue: the scope's traces
-COL_TITLE_DEF = 12              ; grey: the ROM font's title bar
+COL_TITLE   = 12                ; grey: the title bar (the ROM font)
 .endif
 
 ; The title bar in the ROM font (mb64m, CLOCK, CHOOSE, BOXES), where the
-; title has no font of its own to stand out: COL_TITLE_DEF, or the
+; title has no font of its own to stand out: COL_TITLE, or the
 ; program's own for the mode (COL_TITLE_LIGHT, COL_TITLE_DARK: CLOCK's),
 ; or make TITLE_COLOR=n for all (COL_TITLE_ROM given).
 .ifndef COL_TITLE_ROM
@@ -80,13 +80,13 @@ COL_TITLE_DEF = 12              ; grey: the ROM font's title bar
     .ifdef COL_TITLE_DARK
 COL_TITLE_ROM = COL_TITLE_DARK
     .else
-COL_TITLE_ROM = COL_TITLE_DEF
+COL_TITLE_ROM = COL_TITLE
     .endif
   .else
     .ifdef COL_TITLE_LIGHT
 COL_TITLE_ROM = COL_TITLE_LIGHT
     .else
-COL_TITLE_ROM = COL_TITLE_DEF
+COL_TITLE_ROM = COL_TITLE
     .endif
   .endif
 .endif

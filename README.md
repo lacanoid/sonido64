@@ -116,6 +116,11 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, the disk: **readme second**, after mb64u (the first file, which `LOAD"*",8` starts); the disks are rebuilt when the Makefile changes.
+- 2026-12-10, **BOXES 0.05**: the boxes on the theme's paper (white in light, black in dark), not always on black.
+- 2026-12-10, **Minibench 0.33: TURBO** on a U64 (`T`, a button): 1 MHz or full speed (`$D031`); programs run from it keep the speed.
+- 2026-12-10, **CLOCK 0.11: the mouse**: the pointer, the close box, clicks on the header's buttons and the tabs.
+- 2026-12-10, the title bar's colour is a theme name, **COL_TITLE** (light blue, dark: grey).
 - 2026-12-10, **UILAB 0.01**, a demo and a place to try GUI ideas: four tabs (controls, bars, dialogs, menus), the keys and the mouse, light and dark. And **docs/C128.md**, a plan for porting to C128 mode.
 - 2026-12-10, **light and dark** (docs/GUI.md, Light and dark): theme.inc has a dark palette, white ink on dark papers, each colour its light one's dark partner in the C64's palette; a program says which modes it supports and which is its own, and `make THEME=dark` (or `light`) builds all that can in that one. Minibench 0.32, txed64 0.12, CHOOSE 0.06, BOXES 0.04: both, light their own; **CLOCK 0.10: both, dark its own** (its hands light grey there).
 - 2026-12-10, **the programs' letters in their files** (docs/SYS.md, The letters): every program's capabilities (`+`), needs (`!`) and the memory it writes (`#`), found from its code and its memory map, written after its BASIC `SYS` line as `PI` and the letters as text (`common/proginfo.inc`), and listed in a table in SYS.md; AMON.APP's line to match.

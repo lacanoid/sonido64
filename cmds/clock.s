@@ -40,8 +40,10 @@ THEME_MODES = 3                 ; light and dark, dark its own (as a
 THEME_DEFAULT = 2               ;  phone's clock): theme.inc
 COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
         .include "theme.inc"
+GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
+        .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.10"
+.define CLOCK_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -66,18 +68,20 @@ SID_SUREL1 = $D406
 SID_SIGVOL = $D418              ; the volume
 BEEP_FREQ  = 34000              ; about 2 kHz
 KEY_CBM_F = $BB                 ; C= + F, as GETIN gives it
+KEY_CLOSE = $FF                 ; (the close box clicked)
 
 VIC_SP0X   = $D000              ; sprite 0's X (then Y, sprite 1's ...)
 VIC_SP0Y   = $D001
 VIC_SPXMSB = $D010              ; bit 8 of each sprite's X
-VIC_SPREN  = $D015
 VIC_SPYEXP = $D017
 VIC_SPPRI  = $D01B              ; behind the text (1) or in front
 VIC_SPMC   = $D01C
 VIC_SPXEXP = $D01D
 VIC_SP0COL = $D027
 SPRPTR     = SCREEN + $3F8      ; the sprites' pointers
-SPR_DATA   = $3000              ; the three sprites (VIC bank 0, not $1000)
+FACE_SPR   = $3000              ; the three sprites (VIC bank 0, not $1000)
+SPR_DATA   = FACE_SPR + 3*64    ; the mouse pointer's (ports.inc)
+CIA1_PRA   = $DC00              ; (ports.inc)
 SPR_SEC  = 0                    ; the sprites: the second's ring in front,
 SPR_MIN  = 1                    ;  then the minute's, the hour's
 SPR_HOUR = 2
@@ -119,7 +123,11 @@ cp:     .res 2
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
+start:  lda #0
+        sta ptr_en
+        sta mb_prev
+        jsr mouse_init
+        lda VIC_BORDER
         sta old_border
         lda VIC_BG0
         sta old_bg
@@ -214,12 +222,16 @@ loop:   lda TIME+2              ; a frame
         sta last_h
         jsr draw_hm
 @key:   jsr GETIN
-        beq @l
-        ldx alarm               ; the alarm: a key stops it, and is used
+        bne :+
+        jsr mouse               ; a click: as its key
+        bcc @l
+:        ldx alarm               ; the alarm: a key stops it, and is used
         beq :+                  ;  for nothing else
         jsr alarm_off
 @l:     jmp loop
-:       cmp #'C'                ; the tabs
+:       cmp #KEY_CLOSE          ; the close box
+        beq quit
+        cmp #'C'                ; the tabs
         bne :+
         lda #V_CLOCK
         beq @view
@@ -278,6 +290,133 @@ quit:   lda #0                  ; no sprites, no sound
 
 ; ---------------------------------------------------------------------------
 ; The time
+
+; mouse: the pointer follows the mouse (shown once it moves); a click:
+; carry set, A the key it stands for: a header button's (its key letter),
+; a tab's, the close box (KEY_CLOSE); in full screen, any click leaves it
+mouse:  jsr read_ports
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        lda #PTR_BIT
+        sta ptr_en
+        jsr pointer_on
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        beq @no0
+        txa
+        beq @no0                ; (let go)
+        lda mouse_on
+        bne :+
+@no0:   clc
+        rts
+:       jsr mouse_cell
+        lda full
+        beq :+
+        lda #KEY_CBM_F          ; full screen: back
+        sec
+        rts
+:       lda mc_row
+        bne @hdr
+        lda mc_col
+        bne @no
+        lda #KEY_CLOSE
+        sec
+        rts
+@hdr:   cmp #HDR_ROW
+        bne @tabs
+        ldx mc_col              ; on a button (not the paper between)?
+        jsr col_at
+        lda (cp),y
+        and #$0F
+        cmp #COL_PAPER
+        beq @no
+        lda view                ; the header's text: the key of the
+        asl a                   ;  button at mc_col
+        ora analog
+        tax
+        lda hdr_lo,x
+        sta ptr
+        lda hdr_hi,x
+        sta ptr+1
+        ldy #0
+        sty bcol
+        sty mk_key
+@n:     lda (ptr),y
+        bne :+
+        clc
+        rts
+:
+        iny
+        cmp #'^'
+        bne :+
+        lda (ptr),y             ; ^X: X
+        sta mk_key
+        jmp @n
+:       cmp #'~'
+        bne :+
+        lda #' '                ; ~SPACE~: SPACE
+        sta mk_key
+        jmp @n
+:       lda bcol
+        cmp mc_col
+        beq @key
+        inc bcol
+        bne @n
+@key:   lda mk_key
+        beq @no
+        sec
+        rts
+@tabs:  cmp #TAB_ROW
+        bne @no
+        ldx #2
+        lda mc_col
+:       cmp tab_seg,x
+        bcs :+
+        dex
+        bpl :-
+        bmi @no
+:       lda tab_keys,x
+        sec
+        rts
+@no:    clc
+        rts
+
+; col_at: Y = X (a column), cp at row mc_row's colour RAM
+col_at: txa
+        pha
+        ldx mc_row
+        jsr row_at
+        pla
+        tay
+        rts
+
+tab_keys: .byte "CWT"
 
 ; read_tod: hours (0-23), mins, secs (0-59), tenths, from the TOD
 read_tod:
@@ -690,7 +829,7 @@ draw_all:
         sta COLRAM+$2E8,x
         inx
         bne :-
-        lda #0
+        lda ptr_en              ; (the pointer stays)
         sta VIC_SPREN
         lda full                ; full screen: the face alone
         beq :+
@@ -704,8 +843,11 @@ draw_all:
 :       sta (sp),y
         dey
         bpl :-
-        lda #$A0                ; a space after the first stripe
+        lda #$A0                ; a space after the close box
         ldy #1
+        sta (sp),y
+        lda #CH_CLOSE
+        dey
         sta (sp),y
         ldy #2
         lda #<txt_title
@@ -1203,15 +1345,15 @@ draw_face:
         bcc :-
 @spr:   ldx #3*64-1             ; the sprites' shapes
 :       lda spr_hour,x
-        sta SPR_DATA,x
+        sta FACE_SPR,x
         dex
         cpx #$FF
         bne :-
-        lda #SPR_DATA/64 + 2    ; the second's ring, the smallest
+        lda #FACE_SPR/64 + 2    ; the second's ring, the smallest
         sta SPRPTR+SPR_SEC
-        lda #SPR_DATA/64        ; the hour's, round its number
+        lda #FACE_SPR/64        ; the hour's, round its number
         sta SPRPTR+SPR_HOUR
-        lda #SPR_DATA/64 + 1    ; the minute's
+        lda #FACE_SPR/64 + 1    ; the minute's
         sta SPRPTR+SPR_MIN
         lda #COL_SECS
         sta VIC_SP0COL+SPR_SEC
@@ -1280,7 +1422,8 @@ face_tick:
         ldx #SPR_HOUR
         jsr set_spr
         lda #(1<<SPR_SEC) | (1<<SPR_HOUR) | (1<<SPR_MIN)
-@on:    sta VIC_SPREN
+@on:    ora ptr_en          ; (the pointer, when the mouse is used)
+        sta VIC_SPREN
         ldx #CTR_ROW            ; in the middle: HH:MM:SS, or MM:SS.T
         jsr row_at
         ldy #CTR_COL
@@ -1437,7 +1580,15 @@ spr_nbit: .byte $FE, $FD, $FB
 
         .include "uci.inc"
 
+        .segment "CODE"
+        .include "ports.inc"
+
         .segment "BSS"
+ptr_en:  .res 1                 ; the pointer's sprite bit, when shown
+mb_prev: .res 1                 ; the left button, as last seen
+mk_key:  .res 1                 ; (mouse: the button's key)
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
 old_border: .res 1
 old_bg:  .res 1
 hours:   .res 1

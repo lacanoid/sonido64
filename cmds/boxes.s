@@ -25,7 +25,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.04"
+.define BOXES_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -252,7 +252,7 @@ draw_screen:
         sta SCREEN+$100,x
         sta SCREEN+$200,x
         sta SCREEN+$2E8,x
-        lda #0
+        lda #COL_PAPER          ; (the theme's paper: white, or black)
         sta COLRAM,x
         sta COLRAM+$100,x
         sta COLRAM+$200,x
@@ -261,7 +261,7 @@ draw_screen:
         bne :-
         lda full
         beq :+
-        lda #0                  ; full screen: black round the boxes
+        lda #COL_PAPER          ; full screen: the paper round the boxes
         sta VIC_BORDER
         rts
 :       lda #COL_FRAME

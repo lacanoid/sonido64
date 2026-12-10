@@ -52,6 +52,10 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 
 With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the chosen file changes, SELECT for another drive, OPEN for RETURN and E, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing. Before a program runs Minibench lets the last sound be heard (a fifth of a second) and silences the SID.
 
+## Turbo (a U64)
+
+On an **Ultimate 64** the button bar has **TURBO** (key `T`): the C64 at its own 1 MHz or at full speed (48 MHz), through the U64's turbo register (`$D031`: `POKE 53297,15` full, `POKE 53297,0` 1 MHz; on in the U64's menu, *Turbo Control: U64 Turbo Registers*). The button is lit when it is on. **Programs run from Minibench keep the speed** it was left at; Minibench reads it again when it comes back. The button shows only when Minibench finds a U64: mb64u always looks (its own Ultimate library), mb64 and mb64m only with xdos64 loaded. Elsewhere `T` does nothing.
+
 ## Settings
 
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:

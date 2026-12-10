@@ -40,7 +40,7 @@ The screen is a window, and its first row is the window's title bar, as on an Am
 = MINIBENCH  V0.28 =====================
 ```
 
-Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end (in the ROM font a colour, `COL_TITLE_ROM`: there the title has no font of its own to stand out; light blue by default, but each program may choose its own, as suits it (CLOCK white), and `make TITLE_COLOR=n` sets one for all; mb64m, CLOCK, CHOOSE, BOXES); the close box, when there is one, in light blue (the colour of a key: a click there is an action).
+Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end (in the ROM font a colour, `COL_TITLE_ROM`: there the title has no font of its own to stand out; `COL_TITLE`, light blue by default, but each program may choose its own, as suits it (CLOCK white), and `make TITLE_COLOR=n` sets one for all; mb64m, CLOCK, CHOOSE, BOXES); the close box, when there is one, in light blue (the colour of a key: a click there is an action).
 
 - **The close box** (optional), at the left: `*` where the font has nothing better (txed64; GLYPHS.md, `CH_CLOSE`), in light blue; a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
@@ -113,7 +113,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_POINTER | red | light red | the mouse pointer (arrow) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
 | COL_TRACE | blue | light blue | traces in a display (Sonido64's scope) |
-| COL_TITLE_ROM | light blue | grey | the title bar in the ROM font (a program may choose its own: CLOCK white in light) |
+| COL_TITLE | light blue | grey | the title bar in the ROM font (`COL_TITLE_ROM`, what a program uses, is COL_TITLE unless the program chooses its own, CLOCK white in light, or `make TITLE_COLOR=n` sets one for all) |
 
 ### Light and dark
 
