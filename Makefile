@@ -61,14 +61,19 @@ all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_P
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# (the .d64 for now; make u64-d81 for the .d81)
+# make u64 only copies the disk by FTP to the Ultimate's /SD (mount and run
+# it from the Ultimate's menu); the .d64 for now, make u64-d81 the .d81.
+# make u64-run also mounts it on drive A, resets the C64 and runs it.
 u64: $(D64)
-	python3 tools/u64run.py $(D64)
+	python3 tools/u64run.py --ftp-only $(D64)
 
 u64-d64: u64
 
 u64-d81: $(D81)
-	python3 tools/u64run.py $(D81)
+	python3 tools/u64run.py --ftp-only $(D81)
+
+u64-run: $(D64)
+	python3 tools/u64run.py $(D64)
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
 diagrams:

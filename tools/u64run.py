@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""u64run.py [-H HOST] [-P PASSWORD] [--socket] [--mount-only] [--ftp-dir DIR | --no-ftp] [IMAGE]
+"""u64run.py [-H HOST] [-P PASSWORD] [--socket] [--mount-only] [--ftp-only] [--ftp-dir DIR | --no-ftp] [IMAGE]
 
 Runs a disk image on an Ultimate 64 (or an Ultimate cartridge) over the
 network: the image is uploaded and mounted on drive A, the C64 is reset, and
-LOAD":*",N (N drive A's address) and RUN are typed. IMAGE defaults to
+LOAD":*",N (N drive A's address) and RUN are typed: RUN waits in the
+keyboard buffer, so the tool is done before the load starts and nothing
+touches the C64 while it loads. IMAGE defaults to
 build/sonido64.d81.
 
 HOST: -H, else the environment variable U64_HOST (an IP address or a name).
@@ -22,6 +24,8 @@ Two ways in:
   --socket: the Ultimate DMA service (TCP port 64, "Ultimate DMA Service"
     on in the network settings): one RUN_IMG command uploads the image,
     mounts it on drive A and loads and runs "*".
+
+--ftp-only: only the copy by FTP (below); the C64 is not touched (make u64).
 
 The image is also copied by FTP to the Ultimate's SD card (--ftp-dir, else
 U64_FTP_DIR, else /SD), where it stays: it can be mounted from the
@@ -63,11 +67,12 @@ def type_keys(host, text, password):
          password=password)
 
 
-def type_line(host, line, password):
+def type_line(host, line, password, then=''):
     """A command line of any length (up to 40): written on the screen, as if
     typed, on the row under the last READY. (where the cursor is), then
     RETURN into the keyboard buffer, so the screen editor reads it from
-    there. The screen read as wait_ready reads it; no waiting on the C64."""
+    there; THEN after it in the buffer (up to 9 keys), typed when BASIC
+    next waits for a line. The screen read as wait_ready reads it; no waiting on the C64."""
     scr = rest(host, 'GET', f'/v1/machine:readmem?address={SCREEN:04X}&length=1000',
                password=password)
     at = scr.rfind(READY)
@@ -85,7 +90,7 @@ def type_line(host, line, password):
                 password=password)
     if back[:len(codes)] != codes:
         sys.exit(f'the line is not on the screen (read back {back[:len(codes)].hex()})')
-    type_keys(host, '\n', password)
+    type_keys(host, '\n' + then, password)
 
 
 def readys(host, password):
@@ -155,11 +160,11 @@ def run_rest(host, image, password, mount_only, drive=None):
         sys.exit('no READY. after the reset')
     dev = drive or drive_a(host, password) or 8
     load = f'LOAD":*",{dev}'
-    type_line(host, load, password)
-    if not wait_ready(host, password, 1, 120, 'the load'):
-        sys.exit('no READY. after the load (the screen changed, or a disk error)')
-    print('RUN')
-    type_keys(host, 'RUN\n', password)
+    # RUN waits in the keyboard buffer and is typed when the load is done:
+    # nothing reads the C64's memory while it loads (a DMA read takes the
+    # bus from the CPU, and the serial load is timed to the cycle).
+    type_line(host, load, password, then='RUN\n')
+    print('RUN, when the load is done')
 
 
 def ftp_put(host, image, password, folder):
@@ -208,9 +213,17 @@ def main():
     ap.add_argument('--ftp-dir', default=os.environ.get('U64_FTP_DIR', '/SD'),
                     help='where the image is copied to stay (default /SD)')
     ap.add_argument('--no-ftp', action='store_true', help='do not copy the image by FTP')
+    ap.add_argument('--ftp-only', action='store_true',
+                    help='only copy the image by FTP; the C64 is not touched')
     a = ap.parse_args()
     if not a.host:
         sys.exit('no host: -H HOST or U64_HOST=...')
+    if a.ftp_only:
+        try:
+            ftp_put(a.host, a.image, a.password, a.ftp_dir)
+        except (ftplib.Error, OSError) as e:
+            sys.exit(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e})')
+        return
     if not a.no_ftp:
         try:
             ftp_put(a.host, a.image, a.password, a.ftp_dir)

@@ -31,7 +31,7 @@ Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtab
 ```
 make          # every program (build/*.prg) and the disk, as build/sonido64.d81 (1581) and build/sonido64.d64 (1541), the same files, with a C128 boot block: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables JOUST64, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
 make d81      # the disk only (make d64: the .d64)
-make u64      # the .d64 on an Ultimate 64 (U64_HOST=...): copied by FTP to /SD to stay, mounted on drive A, run (make u64-d81: the .d81)
+make u64      # the .d64 copied by FTP to an Ultimate 64's /SD (U64_HOST=...), to mount from its menu (make u64-d81: the .d81; make u64-run: also mounted on drive A and run)
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
 ```
@@ -116,6 +116,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, `make u64` only copies the disk by FTP to the Ultimate's /SD (`--ftp-only`); the C64 is not touched. `make u64-run` still mounts and runs it, and no longer reads the C64's memory during the load: RUN waits in the keyboard buffer (reads during a load reset the user's U64).
 - 2026-12-10, `make u64` gentler: the LOAD line is written on the screen at the cursor and only RETURN put into the keyboard buffer (one read, three writes), instead of the keyboard buffer polled 20 times a second while a long line was typed in pieces: that run left the user's U64 needing a power cycle. With `--drive` or `U64_DRIVE` the drive's address is not asked of the Ultimate either.
 - 2026-12-10, `make u64`: loads with `LOAD":*",N`, N drive A's address as the Ultimate gives it (`GET /v1/drives`; `--drive`, `U64_DRIVE` to set it; else 8): it was always `LOAD"*",8`, the wrong drive when drive 8 is a real one, and `"*"` alone is not the first file on a 1581. The .d64 for now (`make u64-d81` the .d81).
 - 2026-12-10, **CLOCK 0.12**, theme: the mouse pointer white in dark mode (it was light red); CLOCK is dark, so its pointer is white.
