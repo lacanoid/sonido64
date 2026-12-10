@@ -153,7 +153,9 @@ LOAD SONIDO64_                 RETURN, STOP
 Two ways, one or both per program:
 
 - **Typing its name**, as above: always there, and cheap.
-- **A file chooser** (planned): a small Minibench. It behaves like Minibench wherever it can, so what is learnt in one works in the other: the directory of the current drive as a list, as in Minibench (icons, blocks, type; the drive buttons; going into directories and disk images; PARENT), with the name line below it, and the same hiding of unimportant files ([SYS.md](SYS.md), File types). Clicking a file puts its name on the name line; double-click or RETURN opens it. Because it costs memory (the code and 23 bytes per directory entry: 3.3 KB for 144), it is a **build-time option** in Sonido64 and the editor, and we try it out first. Minibench's list code is the starting point, to be moved into `common/`.
+- **A file chooser**: a small Minibench. It behaves like Minibench wherever it can, so what is learnt in one works in the other: the directory of the current drive as a list, going into directories and disk images, the parent, drives 8-11, the same keys (CRSR, F3/F5, HOME, RETURN, DEL or ←, 8 9 0 1, RUN/STOP). Later: icons, the hiding of unimportant files ([SYS.md](SYS.md), File types), the mouse. The answer is a path from the directory the chooser started in (sd2iec / CMD syntax: `/GAMES/SUB/:FILE`, `/←/:FILE` for a parent), and the drive is put back in that directory. Going above the start needs the directory's name, which the drive gives as the directory listing's header; where it gives none (the root of VICE's host-folder drive) the chooser stays below.
+
+  Built: `common/chooser.inc`, in the ROM font, about 1.8 KB of code and 3.2 KB of data (144 entries); `CHOOSE` (`cmds/choose.s`) is an example command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`). Because of its size it is a **build-time option**: the editor's TPA build has it (and leaves it out for a smaller version), its resident build has not; Sonido64 could have it the same way.
 
 ## Selections and the clipboard
 

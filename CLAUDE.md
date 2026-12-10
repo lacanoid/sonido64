@@ -21,6 +21,7 @@ src/                      Sonido64, the C64 program
 common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 umon/                     umon64, a small command-line shell for testing (docs/SHELL.md)
+cmds/                     small commands for the shells: CHOOSE, the file chooser example
 ```
 
 Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The planned text editor, txed64: `docs/EDITOR.md`.

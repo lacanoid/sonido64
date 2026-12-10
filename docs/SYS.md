@@ -64,7 +64,11 @@ How programs are started by a shell, come back to it, and what they must keep an
 | SEQ | data files: text, exports, lists | as the format asks (`.txt`, `.s`, ...) |
 | USR | user files: what the user makes and saves (a document, a table of effects) | by the program; **the default type for files a user saves** |
 
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Existing names stay as they are for now: Sonido64's tables are PRG, Minibench is `MB64`.
+**No extension is added** to what the user types: a name gets `.txt` (or any other) only when the user types it. (Sonido64's export adds `.S`: the file is assembler source.)
+
+A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
+
+A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load). Program names stay as they are for now (`MB64`, `SONIDO64`).
 
 **Loading.**
 

@@ -168,7 +168,7 @@ scratch:
         sec
 :       rts
 
-; open_write: open the file pname for writing, A/X = suffix (",P,W" or
+; open_write: open the file pname for writing, A/X = suffix (",U,W" or
 ; ",S,W"), then CHKOUT; carry set on an error (shown)
 open_write:
         jsr set_suffix
@@ -229,20 +229,32 @@ do_load:
         jsr cmd_open
         bcc :+
         jmp status_msg
-:       lda #<sfx_none
+:       lda #<sfx_none         ; as typed: a PRG (older tables) or SEQ
         ldx #>sfx_none
-        jsr set_suffix
+@open:  jsr set_suffix
         lda #<pre_drive
         ldx #>pre_drive
         jsr set_name
         lda #LF_FILE
         ldx drive
-        ldy #0                  ; secondary address 0: read
+        ldy #2                  ; a data channel
         jsr SETLFS
         jsr OPEN
-        bcs @kerr
+        jcs @kerr
         jsr read_status         ; found? (62: file not found)
-        bcs @bad
+        bcc @found
+        cmp #64                 ; 64, FILE TYPE MISMATCH: a USR table
+        jne @bad                ; (a USR file opens only by its type)
+        lda suf_lo
+        cmp #<sfx_usr_r
+        jeq @bad                ; (tried already)
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        lda #<sfx_usr_r
+        ldx #>sfx_usr_r
+        jmp @open
+@found:
         ldx #LF_FILE
         jsr CHKIN
         bcs @kerr
@@ -448,8 +460,8 @@ do_save:
         jsr msg
         jsr scratch             ; replace: scratch first (stops on an error,
         jcs @r                  ; e.g. 26, write protect on)
-        lda #<sfx_prg
-        ldx #>sfx_prg
+        lda #<sfx_usr
+        ldx #>sfx_usr
         jsr open_write
         jcs @r
         lda #$00                ; load address $C000
@@ -1228,7 +1240,8 @@ magic:        .byte "SFX", FMT
 pre_scratch:  .byte "S0:", 0
 pre_drive:    .byte "0:", 0
 sfx_none:     .byte 0
-sfx_prg:      .byte ",P,W", 0
+sfx_usr:      .byte ",U,W", 0      ; tables: user files (SYS.md)
+sfx_usr_r:    .byte ",U", 0
 sfx_seq:      .byte ",S,W", 0
 name_bad:     .byte $22, "*,:=?@"    ; not in file names
 name_bad_n = * - name_bad

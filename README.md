@@ -23,10 +23,10 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # build/sonido64.prg, build/mb64.prg and build/umon64.prg
+make          # build/sonido64.prg, build/mb64.prg, build/umon64.prg, build/choose.prg and build/mb64.d64
 make d64      # build/sonido64.d64: Sonido64 and an example table file
-make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then Sonido64, umon64, the joust64 table, HELLO and OOPS
-make umd64    # build/umon64.d64: umon64 first (it boots), then BASIC test programs HELLO and OOPS
+make mbd64    # build/mb64.d64 (also built by make): Minibench first (it boots), then Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
+make umd64    # build/umon64.d64: umon64 first (it boots), then CHOOSE and the BASIC test programs HELLO and OOPS
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 ```
@@ -58,8 +58,8 @@ Tables are saved on the drive the editor was loaded from. Sonido64's disk image 
 | O | play the loaded version of the effect |
 | R | revert the effect to the loaded version |
 | RUN/STOP | stop all voices |
-| L | load a table: type its name (it starts as the current table's), RETURN loads, RUN/STOP cancels |
-| S | save the table under a name (an existing file is replaced) |
+| L, C= + O | load a table: type its name (it starts as the current table's), RETURN loads, RUN/STOP cancels |
+| S, C= + S | save the table under a name, as a USR file (an existing file is replaced) |
 | X | export the table as a SEQ text file (the name gets `.S`) |
 | V | random variation: small random changes to pitch, slide, length and release |
 | SHIFT+1-4 | store the effect in slot A-D (four slots per effect) |
@@ -111,6 +111,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, Sonido64 V0.23: C= + O and C= + S do what L and S do (GUI.md's keys; the labelled keys stay). Tables are saved as USR files (user files, SYS.md); loading opens the name on a data channel and once more with `,U` when the drive answers FILE TYPE MISMATCH, so older PRG tables still load. On the ideas page CLEAR moved a column right, apart from KIND.
+- 2026-12-10, CHOOSE V0.01: `common/chooser.inc`, a file chooser in the ROM font (a small Minibench: directories, disk images, the parent, drives 8-11; the drive's directory put back at the end; about 1.8 KB of code, 3.2 KB of data), and `cmds/choose.s`, a command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`); on both disks. EDITOR.md: text files saved as USR, no extension added, options as arguments, the chooser in the TPA build (a build setting leaves it out).
 - 2026-12-10, Minibench V0.10, umon64 V0.03: one launcher for all shells, the same bytes in each (189 bytes in the tape buffer), so one shell copying it over another's changes nothing. What changes lives in KEEP ($0110-$013E, the bottom of the stack page: free to BASIC and the KERNAL without tape, and kept through a reset): the shell to return to is just a drive and a file name, `:*` (the first file) when none is set. A shell started by another (umon64 from Minibench) goes back to it when left. rom.inc and sys.inc: KEEP.
 - 2026-12-10, Minibench V0.09, umon64 V0.02: `make` also builds `build/mb64.d64`, which now holds every program: Minibench (it boots), Sonido64, umon64, the joust64 table and the test programs HELLO and OOPS. A shell started by another shell (umon64 from Minibench) puts back the READY vector the other's launcher kept before copying its own (`sh_unhook`); it then returns to BASIC, not to the first shell. Before, BASIC's READY vector was left pointing into the overwritten launcher.
 - 2026-12-10, umon64 V0.01 and Minibench V0.08: umon64 (`umon/`), a very small command-line shell: `NAME ARGS` runs a program with arguments and says how it ended (END, a BASIC error number, or why it did not load); `$`, `@CMD`, `#N`, `X`; a line can be run again by moving the cursor up to it. Arguments as run64's kmon64 passes them: the command line in BUF ($0200), COUNT ($0B) where the arguments start. The launcher is now shared (`common/launcher.inc`; SHELL_SIG and SHELL_FILE per shell) and takes the program's name from the command line, which freed 16 bytes; a failed load comes back as $F0 + the KERNAL's error. Minibench passes the name as a command line. `tools/vicetest.py`: ROM-font programs (`rom`) and a `regs` step. SYS.md: file types (PRG binaries with `.c64`, SEQ data, USR user files as the default) and hiding unimportant files; GUI.md: the file chooser is a small Minibench; EDITOR.md: a numbering step of 0 is fine.

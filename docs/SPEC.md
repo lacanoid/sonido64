@@ -139,7 +139,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 
 ### Files
 
-- Load and save the table as a small PRG: the rows (12 bytes each) and the names (8 characters each), on the drive the editor was loaded from (`$BA`).
+- Load and save the table as a small USR file (PRG until V0.22): the rows (12 bytes each) and the names (8 characters each), on the drive the editor was loaded from (`$BA`).
 - Export the table as a SEQ text file of `.byte` lines, one per effect with its name as a comment, ready for an assembler source (the format of `data/joust64_fx.s`).
 - Read the drive status (channel 15) after every disk command, and show errors. When a save replaces a file, scratch first, check the status, and stop on an error (a write-protected disk answers there).
 

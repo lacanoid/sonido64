@@ -123,7 +123,9 @@ As in [SYS.md](SYS.md):
 - **PRG**: as BASIC's `SAVE`: the load address (TXTTAB) and the bytes from TXTTAB to VARTAB. Loading as `LOAD"NAME",8`: to TXTTAB, then LNKPRG, and VARTAB set.
 - **SEQ / USR**: each line's text (spelled out, without the line number) and a carriage return ($0D). Loading makes each text line a program line, numbered 0, 1, 2 ... (text files) or 10, 20, 30 ... (tokenization on), tokenized if that is on. A $00 byte is dropped and a line over 250 bytes is cut, and the user is told how many.
 - **ASCII conversion** (an option): cases swapped, LF line ends.
-- The file name typed as in [GUI.md](GUI.md); a file chooser as a build-time option, once we have tried it out. Opening from Minibench's list (above) is the other way.
+- The file name typed as in [GUI.md](GUI.md); the file chooser (`common/chooser.inc`) in the TPA build, a build setting leaves it out for a smaller version; the resident build has none (it would not fit). Opening from Minibench's list (above) is the other way.
+- Text files are saved as **USR** (a user file, [SYS.md](SYS.md)), BASIC programs as PRG; no extension is added: `.txt` only when the user types it.
+- **Options as arguments**, as pip takes them (`TXED64 NOTES /A`: ASCII), after the file's name.
 - On the drive the editor came from ($BA), with the error channel read after every command; a file that exists is scratched first, then saved.
 
 ## Memory
@@ -160,7 +162,5 @@ The editor starts with the ROM font, upper or lower case as the screen is. Fonts
 
 ## Open questions
 
-- Saving a text file: as USR (a user file, the default in [SYS.md](SYS.md)) or SEQ (the usual type for text), and with an extension (`.txt`)?
-- Options as arguments, pip style (`TXED64 NOTES /A` for ASCII)?
+- Which options, and their letters (`/A` ASCII; others: tokenization, line numbers?).
 - Resident build: does the code fit in 4 KB at $C000? To be measured on the TPA build: if its code is over about 3.5 KB (leaving room for the variables and the 250-byte line buffer), the resident build leaves something out or puts it elsewhere.
-- The file chooser: try it, then decide (also for Sonido64).

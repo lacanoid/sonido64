@@ -2,13 +2,13 @@
 
 Sonido64 reads and writes files on the drive it was loaded from (`$BA`, 8 when lower). After every command it reads the drive status (channel 15) and shows an error on the bottom line. Channel 15 stays open while a file is open, because closing it closes the drive's other channels too.
 
-## Table file (PRG)
+## Table file (USR)
 
-Saved with S, loaded with L. A save first scratches a file of the same name and stops if the drive answers with an error (26, write protect on).
+Saved with S or C= + S, loaded with L or C= + O. Saved as a USR file (a user file: [SYS.md](SYS.md), File types); older tables saved as PRG load too (the file is opened on a data channel as named, and once more with `,U` when the drive answers 64, FILE TYPE MISMATCH). A save first scratches a file of the same name and stops if the drive answers with an error (26, write protect on).
 
 | Bytes | What |
 | --- | --- |
-| 2 | load address $C000 (not used: the file is read byte by byte) |
+| 2 | $C000 (once a load address, when tables were PRG files; not used: the file is read byte by byte) |
 | 3 | `SFX` (ASCII) |
 | 1 | format: 1 |
 | 1 | n, the number of effects, 1-255 |

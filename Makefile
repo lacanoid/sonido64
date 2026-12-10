@@ -6,7 +6,7 @@
 #               file (joust64: the 23 effects of the game)
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
 #               LOAD"*",8 and RUN), then all the other programs:
-#               Sonido64, umon64, the joust64 table, HELLO and OOPS
+#               Sonido64, umon64, CHOOSE, the joust64 table, HELLO and OOPS
 #               (also built by make)
 #   make umd64  build/umon64.d64: umon64 (the small command-line shell)
 #               first, then BASIC test programs (HELLO, OOPS)
@@ -40,14 +40,17 @@ UM_D64  = $(BUILD)/umon64.d64
 UM_CFG  = umon/umon64.cfg
 UM_INCS = $(wildcard umon/*.inc common/*.inc)
 
+# small commands (cmds/): CHOOSE, the file chooser example
+CMD_PRGS = $(BUILD)/choose.prg
+
 .PHONY: all d64 mbd64 umd64 prebuilt run run-ntsc run-mb clean syscheck
 
-all: syscheck $(PRG) $(MB_PRG) $(UM_PRG) $(MB_D64)
+all: syscheck $(PRG) $(MB_PRG) $(UM_PRG) $(CMD_PRGS) $(MB_D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc common/*.inc))
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc cmds/*.s common/*.inc))
 
 $(BUILD):
 	mkdir -p $@
@@ -76,10 +79,11 @@ $(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
 
 mbd64: $(MB_D64)
 
-$(MB_D64): $(MB_PRG) $(PRG) $(UM_PRG) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
+$(MB_D64): $(MB_PRG) $(PRG) $(UM_PRG) $(CMD_PRGS) $(BUILD)/joust64.prg $(BUILD)/hello.prg $(BUILD)/oops.prg
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
 	    -write $(PRG) sonido64 -write $(UM_PRG) umon64 \
+	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/joust64.prg joust64 \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
 
@@ -89,14 +93,21 @@ $(BUILD)/umon64.o: umon/umon64.s $(UM_INCS) | $(BUILD)
 $(UM_PRG): $(BUILD)/umon64.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/umon64.map -Ln $(BUILD)/umon64.lbl -o $@ $(BUILD)/umon64.o
 
+$(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) | $(BUILD)
+	$(AS) -I cmds -I common -g -o $@ -l $(BUILD)/$*.lst $<
+
+$(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o cmds/cmds.cfg
+	$(LD) -C cmds/cmds.cfg -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+
 $(BUILD)/%.prg: umon/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
 
 umd64: $(UM_D64)
 
-$(UM_D64): $(UM_PRG) $(BUILD)/hello.prg $(BUILD)/oops.prg
+$(UM_D64): $(UM_PRG) $(CMD_PRGS) $(BUILD)/hello.prg $(BUILD)/oops.prg
 	rm -f $@
 	$(C1541) -format "umon64,um" d64 $@ -write $(UM_PRG) umon64 \
+	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
 
 $(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)

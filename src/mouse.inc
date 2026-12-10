@@ -449,7 +449,7 @@ btn_ideas:
         button 12, " DEL ", idea_del, 1, 3
         button 18, " MORE ", idea_more, 1
         button 25, " KIND ", idea_kind, 1
-        button 31, " CLEAR ", idea_clear
+        button 32, " CLEAR ", idea_clear   ; (a column apart from KIND)
         .byte $FF
 btn_quit:                       ; "save changes?" (row 24)
         button 14, " YES ", quit_save, 1

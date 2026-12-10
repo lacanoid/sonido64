@@ -61,6 +61,8 @@ ZP_SAVE_N = $8E                 ; driver's ($1E-$1F) are in it
 KEY_SPACE = $20
 SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, sonido64.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q
+KEY_CBM_O = $B9                 ; C= + O: as L (GUI.md)
+KEY_CBM_S = $AE                 ; C= + S: as S
 KEY_F1  = $85
 KEY_F3  = $86
 KEY_F2  = $89
@@ -206,12 +208,14 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
         .byte 'L', 'S', 'X', 'V', 'I', 'M', 'P', KEY_CBM_Q
+        .byte KEY_CBM_O, KEY_CBM_S
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
         .word k_load-1, k_save-1, k_export-1, k_vary-1, k_ideas-1
         .word k_rename-1, k_copy-1, k_quit-1
+        .word k_load-1, k_save-1
 
 k_load: lda #1
         jmp prompt_start

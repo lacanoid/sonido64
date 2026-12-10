@@ -83,6 +83,14 @@ A small command-line shell (`umon/`, `make umd64` for a disk with it and two BAS
 
 When the program ends, umon64 comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 
+## Commands
+
+Small programs meant to be run from a shell with arguments, in `cmds/` (on both disks):
+
+| Command | What |
+| --- | --- |
+| `CHOOSE [DRIVE]` | choose a file with the file chooser, then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
+
 ## What a program does to fit in
 
 The full list, with the reasons, is in [RUNNING.md](RUNNING.md); in short:
