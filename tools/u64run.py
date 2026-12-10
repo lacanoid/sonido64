@@ -35,7 +35,7 @@ disk's first file (":*" as both a 1541 and a 1581 take it; "*" alone is
 import argparse, ftplib, os, socket, sys, time, urllib.request, urllib.error
 
 KEYBUF, NDX, SCREEN = 0x0277, 0x00C6, 0x0400
-PNT = 0x00D1                # the cursor's line (2 bytes), then PNTR its column
+READY = bytes([0x12, 0x05, 0x01, 0x04, 0x19, 0x2E])   # READY. in screen codes
 
 
 def rest(host, method, path, data=None, password=None, timeout=20):
@@ -64,16 +64,22 @@ def type_keys(host, text, password):
 
 
 def type_line(host, line, password):
-    """A command line of any length (up to 39): written on the screen at the
-    cursor, as if typed, then RETURN into the keyboard buffer, so the screen
-    editor reads it from there. One read (the cursor's line, PNT, and its
-    column, PNTR) and three writes; no waiting on the C64."""
-    pos = rest(host, 'GET', f'/v1/machine:readmem?address={PNT:04X}&length=3',
+    """A command line of any length (up to 40): written on the screen, as if
+    typed, on the row under the last READY. (where the cursor is), then
+    RETURN into the keyboard buffer, so the screen editor reads it from
+    there. The screen read as wait_ready reads it; no waiting on the C64."""
+    scr = rest(host, 'GET', f'/v1/machine:readmem?address={SCREEN:04X}&length=1000',
                password=password)
-    at = pos[0] + 256 * pos[1] + pos[2]
+    at = scr.rfind(READY)
+    if at < 0:
+        sys.exit(f'no READY. on the screen to type under ({len(scr)} bytes read)')
+    row = at // 40 + 1
+    if row > 24:
+        sys.exit('READY. is on the last row')
     codes = bytes(ord(c) - 64 if 'A' <= c <= 'Z' else ord(c) for c in line.upper())
-    assert len(codes) + pos[2] < 40, 'the line is longer than the screen'
-    rest(host, 'PUT', f'/v1/machine:writemem?address={at:04X}&data={codes.hex()}',
+    assert len(codes) <= 40, 'the line is longer than the screen'
+    print(f'{line} (on row {row})')
+    rest(host, 'PUT', f'/v1/machine:writemem?address={SCREEN + 40 * row:04X}&data={codes.hex()}',
          password=password)
     type_keys(host, '\n', password)
 
@@ -82,7 +88,7 @@ def readys(host, password):
     """How many READY. the screen shows (screen codes)."""
     scr = rest(host, 'GET', f'/v1/machine:readmem?address={SCREEN:04X}&length=1000',
                password=password)
-    return scr.count(bytes([0x12, 0x05, 0x01, 0x04, 0x19, 0x2E]))
+    return scr.count(READY)
 
 
 def wait_ready(host, password, more_than, timeout):
@@ -133,7 +139,6 @@ def run_rest(host, image, password, mount_only, drive=None):
         sys.exit('no READY. after the reset')
     dev = drive or drive_a(host, password) or 8
     load = f'LOAD":*",{dev}'
-    print(load)
     type_line(host, load, password)
     if not wait_ready(host, password, 1, 120):
         sys.exit('no READY. after the load (the screen changed, or a disk error)')
