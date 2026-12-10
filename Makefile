@@ -163,7 +163,7 @@ $(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
 
 # txed64: the editor (copies itself to $8400; the text is BASIC's program)
 $(BUILD)/txed64.o: txed/txed64.s txed/version.inc common/sys.inc | $(BUILD)
-	$(AS) -I txed -I common -g -o $@ -l $(BUILD)/txed64.lst $<
+	$(AS) -I txed -I common $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
 
 $(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
 	$(LD) -C txed/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<

@@ -40,9 +40,9 @@ The screen is a window, and its first row is the window's title bar, as on an Am
 = MINIBENCH  V0.28 =====================
 ```
 
-Minibench (no close box, as the shell) and txed64 draw it the same way: white, the title in black, `=` stripes to the end (in the ROM font a colour, `COL_TITLE_ROM`: there the title has no font of its own to stand out; `COL_TITLE`, light blue by default, but each program may choose its own, as suits it (CLOCK white), and `make TITLE_COLOR=n` sets one for all; mb64m, CLOCK, CHOOSE, BOXES); the close box, when there is one, in light blue (the colour of a key: a click there is an action).
+Every program draws it the same way: the title in black, `=` stripes to the end. In chars14_mac (Minibench mb64 and mb64u) on white: the font's own title bar stands out. **In the ROM font** (mb64m, txed64, CHOOSE, CLOCK, BOXES, UILAB) the whole row is in **the title colour**, `COL_TITLE_ROM`: `COL_TITLE` from the theme (light blue; grey in dark), unless the program chooses its own, as suits it (CLOCK white in light), and `make TITLE_COLOR=n` sets one for all. The close box, when there is one, is part of the bar.
 
-- **The close box** (optional), at the left: `*` where the font has nothing better (txed64; GLYPHS.md, `CH_CLOSE`), in light blue; a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
+- **The close box** (optional), at the left: `CH_CLOSE` (GLYPHS.md: a cross in the ROM's graphics set; `*` in txed64, which uses the lower-case set); a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
 - **Stripes** from after the title to the end of the line.
 
@@ -109,6 +109,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_SEL | cyan | blue | the chosen item: effect, field, file, the current drive's button |
 | COL_BTN | light grey | grey | buttons |
 | COL_KEY | light blue | purple | the character of a button that is its key |
+| COL_ON | yellow | brown | a button that is on: a toggle (Minibench's TURBO), an action armed (Sonido64's STORE and RECALL) |
 | COL_EDIT | yellow | brown | a value being typed; messages |
 | COL_POINTER | red | light red | the mouse pointer (arrow) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
@@ -121,7 +122,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 
 - **A program says which modes it supports**, and which is its own, before it includes `theme.inc`: `THEME_MODES = 3` (light and dark; the default is light only), `THEME_DEFAULT = 2` (dark; the default is light when it can). The author decides: one mode, or both. `THEME_IS_DARK` then says which the build got, for the program's own colours (CLOCK's hands: dark grey on white, light grey on black).
 - **`make THEME=dark`** (or `light`) builds every program that supports the mode in it; the others keep their own, with a warning. Unset, each is built in its own.
-- Now: Minibench (all three builds), txed64, CHOOSE, BOXES support both, light their own; **CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
+- Now: Minibench (all three builds), txed64, CHOOSE, BOXES, UILAB support both, light their own; **CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
 
 ## Fonts
 
@@ -197,7 +198,10 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 
 - **Keyboard**: the KERNAL's scan, read with GETIN; held keys repeat.
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers, read once a frame). A hardware sprite pointer, kept inside the screen. Left button clicks; right button is a second action (Sonido64: stop). It must not disturb a joystick in port 1 when no mouse is there.
-- **Joystick**: port 2, or port 1 until a mouse is seen. Directions repeat while held; fire is the main action.
+- **Joystick**: port 2, or port 1 until a mouse is seen. Directions repeat while held; fire is the main action. Two ways, which is better depending on the program (`common/ports.inc`, with `PORTS_JOY` set):
+  - **As keys** (`joy_keys`): the directions are the cursor keys (repeating after about a third of a second, then 12 a second), fire is RETURN, once a press. They go into the keyboard buffer as if typed, so a program that works with the keys works with the joystick with nothing more. For programs built round a list or a focus: Minibench, CHOOSE, menus, forms.
+  - **As the pointer** (`joy_pointer`): the directions move the mouse's pointer, faster the longer they are held (1 to 4 pixels a frame), fire is the left button. For programs where things are pointed at: buttons all over the screen, a canvas.
+  - The program picks its own (as UILAB, keys first) and may let the user switch (UILAB: `J`). Either way it can claim `S` (SYS.md, the letters: can be used with a joystick alone).
 
 **The pointer is hidden until the mouse moves**, in every program: at the start, and after coming back from another. It is switched on by the main loop, never from an interrupt, so it does not come on in the middle of disk I/O (the KERNAL's serial routines and the fast loaders do not get on with sprites). Not done yet: hiding it while typing, so it does not cover the text.
 

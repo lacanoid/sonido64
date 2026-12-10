@@ -6,7 +6,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Starting
 
-`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): Minibench (mb64u, with the Ultimate library built in) is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in). **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file, switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has Sonido64.
+`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): Minibench (mb64u, with the Ultimate library built in) is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in); **README** is the second, the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file, switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has Sonido64.
 
 ## Use
 
@@ -54,16 +54,16 @@ With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound d
 
 ## Turbo (a U64)
 
-On an **Ultimate 64** the button bar has **TURBO** (key `T`): the C64 at its own 1 MHz or at full speed (48 MHz), through the U64's turbo register (`$D031`: `POKE 53297,15` full, `POKE 53297,0` 1 MHz; on in the U64's menu, *Turbo Control: U64 Turbo Registers*). The button is lit when it is on. **Programs run from Minibench keep the speed** it was left at; Minibench reads it again when it comes back. The button shows only when Minibench finds a U64: mb64u always looks (its own Ultimate library), mb64 and mb64m only with xdos64 loaded. Elsewhere `T` does nothing.
+On an **Ultimate 64** the button bar has **TURBO** (key `T`): the C64 at its own 1 MHz or at full speed (48 MHz), through the U64's turbo register (`$D031`: `POKE 53297,15` full, `POKE 53297,0` 1 MHz; on in the U64's menu, *Turbo Control: U64 Turbo Registers*). The button is lit when it is on (`COL_ON`, yellow). **Programs run from Minibench keep the speed** it was left at. Minibench finds the speed when it starts (and when it comes back) by timing: how many loops one raster line takes, about 5 at 1 MHz, many more faster (the register does not read back); so the button shows the speed as it is, however it was set. The button shows only when Minibench finds a U64: mb64u always looks (its own Ultimate library), mb64 and mb64m only with xdos64 loaded. Elsewhere `T` does nothing.
 
 ## Settings
 
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in (there is no QUIT button either way).
-- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 6.2 KB on disk, 25 blocks and nothing at $3800). mb64m comes back to `//:MB64M`.
+- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 7.2 KB on disk, 29 blocks and nothing at $3800). mb64m comes back to `//:MB64M`.
 - `MB_DRIVE_U`: 1 (the default) drive U, the Ultimate's file system through its DOS target (`mb/ufs.inc`): the support for Ultimate firmware before 3.15, so the binaries work with both; 0 leaves it out (about 800 bytes smaller), and then an image on the software IEC drive mounts only with firmware 3.15 or later (`NEEDS FIRMWARE 3.15` otherwise).
-- `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 8.8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
+- `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 9.8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
 - `DCLICK`: the time for a double click, in frames.
 - `SHELL_FILE`: the file Minibench is loaded again from when a program ends (with xdos64 and an REU it comes back from the REU instead, [XDOS.md](XDOS.md#the-reu)): `//:MB64` (`//:MB64U`, `//:MB64M` for those builds), `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
 

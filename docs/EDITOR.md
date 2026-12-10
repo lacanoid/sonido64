@@ -13,8 +13,8 @@ The TPA build, the way the section Two builds calls likelier: **the editor moves
 - The line with the cursor is edited spelled out and put back when the cursor leaves it: tokenized by the editor's own tokenizer and lister (RESLST, BASIC's rules). For BASIC the line number is part of the line's text: typed, changed or deleted like the rest (no number: the line keeps its own).
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
-- **The title bar** as Minibench's ([GUI.md](GUI.md#the-title-bar-row-0)): white, the close box (a light-blue `*`), the name and `*` when unsaved, then `=` stripes to the end.
-- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`); the cursor is the one character not reversed.
+- **The title bar** as the other ROM-font programs' ([GUI.md](GUI.md#the-title-bar-row-0)): in the title colour (`COL_TITLE`: light blue; grey in a dark build; `make TITLE_COLOR=n`), the close box (`*`), the name and `*` when unsaved, then `=` stripes to the end.
+- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`; `make THEME=dark`: white ink on black, [GUI.md](GUI.md#light-and-dark)); the cursor is the one character not reversed.
 - **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 MODE, PAGE UP, DOWN, QUIT, their keys in light blue; a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (`*` in light blue, before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
 - C= + S saves (the name asked on the status line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).

@@ -408,14 +408,14 @@ slot_keys:
 @st:    jmp slot_store
 @pl:    jmp slot_play
 
-; draw_slots: the colours of row 21: STORE / RECALL yellow while armed;
+; draw_slots: the colours of row 21: STORE / RECALL in COL_ON while armed;
 ; a slot grey when it holds something, cyan when it is the effect as it is
 draw_slots:
         lda #COL_BTN
         ldx arm
         cpx #1
         bne :+
-        lda #COL_EDIT
+        lda #COL_ON
 :       ldx #SLOT_STORE_COL
         ldy #7
         jsr recolour
@@ -423,7 +423,7 @@ draw_slots:
         ldx arm
         cpx #2
         bne :+
-        lda #COL_EDIT
+        lda #COL_ON
 :       ldx #SLOT_RECALL_COL
         ldy #8
         jsr recolour

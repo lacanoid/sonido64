@@ -262,3 +262,133 @@ mouse_cell:
         sta mc_row
         rts
 
+
+.ifdef PORTS_JOY                 ; (a program that uses them sets it)
+; ---------------------------------------------------------------------------
+; The joystick in port 2, two ways (docs/GUI.md, The joystick). Which is
+; better depends on the program: it calls one of them once a frame, after
+; read_ports (and may let the user switch).
+
+JOY_DELAY = 16                  ; frames before a held direction repeats
+JOY_RATE  = 4                   ;  and then every so many
+
+        .segment "BSS"
+jk_dir:   .res 1                ; joy_keys: the direction held
+jk_cnt:   .res 1                ;  frames to its next repeat
+jk_fire:  .res 1                ;  fire, as last seen
+jp_dir:   .res 1                ; joy_pointer: the direction held
+jp_held:  .res 1                ;  for how many frames (up to 48)
+jp_spd:   .res 1                ;  pixels a frame
+
+        .segment "CODE"
+
+; joy_keys: as keys: the directions as the cursor keys, repeated while
+; held; fire as RETURN, once a press. They go into the keyboard buffer, as
+; if typed: a program that works with the keys works with the joystick
+; with nothing more. (A diagonal gives one of its keys: up or down first.)
+joy_keys:
+        lda in_p2               ; fire: RETURN when pressed
+        and #$10
+        tax
+        eor jk_fire
+        stx jk_fire
+        beq @dir
+        txa
+        beq @dir
+        lda #$0D
+        jsr joy_put
+@dir:   lda in_p2
+        and #$0F
+        bne :+
+        sta jk_dir              ; let go
+        rts
+:       cmp jk_dir
+        beq @held
+        sta jk_dir              ; a new direction: its key now
+        lda #JOY_DELAY
+        sta jk_cnt
+        bne @key
+@held:  dec jk_cnt
+        bne @r
+        lda #JOY_RATE
+        sta jk_cnt
+@key:   lda jk_dir              ; its lowest bit: up, down, left, right
+        ldx #0
+:       lsr a
+        bcs :+
+        inx
+        bne :-
+:       lda joy_ktab,x
+        jmp joy_put
+@r:     rts
+
+joy_ktab: .byte $91, $11, $9D, $1D ; CRSR up, down, left, right
+
+; joy_put: the key A into the keyboard buffer, if there is room
+joy_put:
+        php
+        sei
+        ldx NDX
+        cpx XMAX
+        bcs :+
+        sta KEYD,x
+        inc NDX
+:       plp
+        rts
+
+; joy_pointer: as the mouse: the directions move the pointer, faster the
+; longer they are held (1 to 4 pixels a frame), fire is the left button
+; (put into in_p1 as the mouse's: call it before looking at the buttons).
+; The pointer shows when the joystick first moves it.
+joy_pointer:
+        lda in_p2               ; fire: the left button (MB_LEFT, the same
+        and #MB_LEFT            ;  line)
+        ora in_p1
+        sta in_p1
+        lda in_p2
+        and #$0F
+        bne :+
+        sta jp_held             ; let go: slow again
+        rts
+:       sta jp_dir
+        lda jp_held
+        cmp #48
+        bcs :+
+        inc jp_held
+:       lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #1
+        sta jp_spd
+        lda mouse_on
+        bne :+
+        inc mouse_on
+        jsr pointer_on
+:       lda jp_dir              ; x: left -, right +
+        and #$0C
+        beq @y
+        and #$04
+        beq :+
+        lda #0
+        sec
+        sbc jp_spd
+        jmp @x
+:       lda jp_spd
+@x:     ldx #0
+        jsr move_axis
+@y:     lda jp_dir              ; y: up -, down +
+        and #$03
+        beq @p
+        and #$01
+        beq :+
+        lda #0
+        sec
+        sbc jp_spd
+        jmp @yy
+:       lda jp_spd
+@yy:    ldx #2
+        jsr move_axis
+@p:     jmp pointer_pos
+.endif

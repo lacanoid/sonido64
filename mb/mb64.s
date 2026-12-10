@@ -135,11 +135,10 @@ start:
         jsr SETMSG
         jsr ult_find            ; an Ultimate's command interface?
         lda #0                  ; the U64's speed as it is (a program run
-        ldx mk                  ;  keeps it)
-        cpx #MK_U64
+        ldx mk                  ;  keeps it): measured, as $D031 does not
+        cpx #MK_U64             ;  read back
         bne :+
-        lda U64_TURBO
-        and #$0F
+        jsr turbo_now
 :       sta turbo
         jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
@@ -1679,9 +1678,10 @@ draw_buttons:
         lda #COL_BTN
         cpx #BTN_TURBO          ; (TURBO: lit when on)
         bne :+
-        lda turbo
-        bne @lit
-        beq @k0
+        lda turbo               ; (on: COL_ON, the colour of a button
+        beq @k0                 ;  that is on)
+        lda #COL_ON
+        bne @k
 :       cpx #BTN_D8
         bcc @k
         cpx #BTN_D8+4
@@ -1943,6 +1943,29 @@ k_turbo:
         sta U64_TURBO
         jmp draw_buttons
 @r:     rts
+
+; turbo_now: A = 15 when the CPU runs faster than 1 MHz, else 0: the
+; loops one raster line takes (at 1 MHz about 5, 11 cycles each, of 63)
+turbo_now:
+        php
+        sei
+        lda VIC_RASTER          ; the start of a line
+:       cmp VIC_RASTER
+        beq :-
+        lda VIC_RASTER
+        ldx #0
+:       inx
+        beq @fast
+        cmp VIC_RASTER
+        beq :-
+        cpx #16
+        bcs @fast
+        plp
+        lda #0
+        rts
+@fast:  plp
+        lda #15
+        rts
 
 k_d8:   ldx #8
         .byte $2C

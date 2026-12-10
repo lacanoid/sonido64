@@ -116,6 +116,10 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, **Minibench 0.34**: TURBO shows the speed as it is when Minibench starts (timed: loops a raster line), lit in COL_ON. **COL_ON**, a new theme colour: a button that is on (yellow; dark: brown). **Sonido64 0.28**: STORE and RECALL armed in COL_ON (yellow as before).
+- 2026-12-10, **the joystick, two ways** (`common/ports.inc`, docs/GUI.md): as the cursor keys and RETURN (typed into the keyboard buffer, so a keyboard program needs nothing more), or as the mouse's pointer (faster the longer it is held, fire the left button). **UILAB 0.02** has both, `J` switches.
+- 2026-12-10, **docs** brought up to date: the title colour (GUI.md, EDITOR.md), the letters table (CLOCK's and UILAB's mouse, joystick alone: only Minibench), SIZES.md with every program on the disk, README second on the disk.
+- 2026-12-10, **txed64 0.13**: its title bar in the title colour (`COL_TITLE`, light blue), as the other ROM-font programs'; it was still white. `make TITLE_COLOR=n` covers it too.
 - 2026-12-10, the disk: **readme second**, after mb64u (the first file, which `LOAD"*",8` starts); the disks are rebuilt when the Makefile changes.
 - 2026-12-10, **BOXES 0.05**: the boxes on the theme's paper (white in light, black in dark), not always on black.
 - 2026-12-10, **Minibench 0.33: TURBO** on a U64 (`T`, a button): 1 MHz or full speed (`$D031`); programs run from it keep the speed.

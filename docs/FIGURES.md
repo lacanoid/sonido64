@@ -38,7 +38,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 2 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 3 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 8 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 9 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core | Part, What, Read | 5 | [README](README.md#the-core) |
 | 5 | The programs | Program, Now, Status, Next | 11 | [ROADMAP](ROADMAP.md#the-programs) |
 | 6 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
@@ -71,7 +71,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 33 | The EBR | Function, Does | 5 | [XDOS](XDOS.md#the-ebr) |
 | 34 | Builds (planned) | Build, For, The library | 3 | [XDOS](XDOS.md#builds-planned) |
 | 35 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
-| 36 | Colours | Name, Light, Dark, Meaning | 11 | [GUI](GUI.md#colours) |
+| 36 | Colours | Name, Light, Dark, Meaning | 12 | [GUI](GUI.md#colours) |
 | 37 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
 | 38 | Keys used everywhere | Key, Meaning | 7 | [GUI](GUI.md#keys-used-everywhere) |
 | 39 | C= + key: the program-wide commands | Keys, Command | 10 | [GUI](GUI.md#c--key-the-program-wide-commands) |
@@ -83,7 +83,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 45 | The letters | Letter, Bit | 17 | [SYS](SYS.md#the-letters) |
 | 46 | The letters | Letter, Needs | 10 | [SYS](SYS.md#the-letters) |
 | 47 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
-| 48 | The letters | Program, +` capabilities, !` needs, #` writes | 10 | [SYS](SYS.md#the-letters) |
+| 48 | The letters | Program, +` capabilities, !` needs, #` writes | 11 | [SYS](SYS.md#the-letters) |
 | 49 | Files and drives | Type, What, Extension | 3 | [SYS](SYS.md#files-and-drives) |
 | 50 | Files and drives | Extension, CBM type, What, Opened with | 5 | [SYS](SYS.md#files-and-drives) |
 | 51 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
@@ -97,10 +97,10 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 59 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 5 | [GLYPHS](GLYPHS.md#fills) |
 | 60 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 14 | [GLYPHS](GLYPHS.md#objects-and-text) |
 | 61 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
-| 62 | The programs | Program, Bytes, Blocks, What | 9 | [SIZES](SIZES.md#the-programs) |
+| 62 | The programs | Program, Bytes, Blocks, What | 13 | [SIZES](SIZES.md#the-programs) |
 | 63 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 64 | Modules | Module, Bytes, Where it runs, In | 7 | [SIZES](SIZES.md#modules) |
-| 65 | Modules | Routine, Bytes, For | 101 | [SIZES](SIZES.md#modules) |
+| 64 | Modules | Module, Bytes, Where it runs, In | 6 | [SIZES](SIZES.md#modules) |
+| 65 | Modules | Routine, Bytes, For | 73 | [SIZES](SIZES.md#modules) |
 | 66 | Waiting for a decision | Question, Proposal, Where | 3 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 67 | Chosen while building, to confirm | Choice, Made, Where | 5 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
 | 68 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |

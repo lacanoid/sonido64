@@ -2299,7 +2299,7 @@ draw_title:
         lda #'*'
         jsr cput
 :       lda #' '                ; as Minibench's title bar: a space, then
-        jsr cput                ; stripes (=) to the end, on white
+        jsr cput                ; stripes (=) to the end
         ldy scol
         lda #'='+$80
 :       cpy #40
@@ -2307,17 +2307,13 @@ draw_title:
         sta (scr),y
         iny
         bne :-
-:       lda #COL_PAPER
-        sta rcol
-        jsr color_row
+:       lda #COL_TITLE_ROM      ; the title bar's colour (theme.inc:
+        sta rcol                ;  COL_TITLE, light blue; dark: grey),
+        jsr color_row           ;  as the other ROM-font programs'
         lda #'*'+$80            ; the close box: an asterisk, then a space
         sta SCREEN              ; (reversed, as the rest of the title)
         lda #$A0
         sta SCREEN+1
-        lda #COL_KEY            ; its own colour, a white gap after it
-        sta COLRAM
-        lda #COL_PAPER
-        sta COLRAM+1
         rts
 
 ; draw_status: row 24, reversed: the message, or the line, the column,

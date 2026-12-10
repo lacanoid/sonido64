@@ -60,8 +60,12 @@ progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on 
          ('mb64m', 'Minibench in the ROM font, the library from xdos64'),
          ('sonido64', 'the effect editor'),
          ('imon', 'the command-line shell'),
+         ('amon', 'imon with defined commands, and xdos64\'s REU part'),
          ('choose', 'the file chooser command'),
          ('info', 'the system report'),
+         ('clock', 'a clock, a stopwatch and a timer'),
+         ('boxes', 'a demo: boxes as fast as possible'),
+         ('uilab', 'a demo: GUI ideas (controls, bars, dialogs, menus)'),
          ('xdos64', 'the core: the nucleus, the Ultimate library and its stub'),
          ('txed64', 'the text and BASIC editor')]
 for p, what in progs:

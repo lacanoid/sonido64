@@ -117,7 +117,9 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
                                 ; KERNAL uses it only for tape, a reset
                                 ; leaves it: the shells keep their data here
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
+KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
+XMAX    = $0289                 ; the keyboard buffer's size (10)
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC

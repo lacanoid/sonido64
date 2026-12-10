@@ -26,7 +26,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.01"
+.define UILAB_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -106,6 +106,8 @@ start:  lda VIC_BORDER
         sta seed
         lda #0
         sta want_quit
+        sta joy_mode
+        sta mouse_on
         sta tab
         sta mb_prev
         sta prog
@@ -155,7 +157,12 @@ tick:   lda TIME+2
         bne :+
         jsr bars_move
 :       jsr read_ports
-        lda in_potx
+        lda joy_mode            ; the joystick (port 2): as keys, or as
+        bne :+                  ;  the pointer (J switches)
+        jsr joy_keys
+        jmp @mse
+:       jsr joy_pointer
+@mse:   lda in_potx
         ldy mx_old
         jsr mdelta
         sty mx_old
@@ -199,7 +206,21 @@ tick:   lda TIME+2
 
 ; ---------------------------------------------------------------------------
 ; key: A, a key from the main loop; carry set: quit
-key:    cmp #'Q'
+key:    cmp #'J'                ; the joystick: keys or pointer
+        bne :+
+        lda joy_mode
+        eor #1
+        sta joy_mode
+        tax
+        lda joy_txt_lo,x
+        pha
+        lda joy_txt_hi,x
+        tax
+        pla
+        jsr status
+        clc
+        rts
+:       cmp #'Q'
         beq @quit
         cmp #KEY_CBM_Q
         beq @quit
@@ -1576,7 +1597,11 @@ m32:    .byte "GLOSSARY", 0
 m33:    .byte "ABOUT", 0
 
 txt_title:  .byte "UILAB  V", UILAB_VERSION, 0
-txt_hello:  .byte "1-4 TABS, Q QUITS", 0
+txt_hello:  .byte "1-4 TABS, J JOYSTICK, Q QUITS", 0
+joy_txt_lo: .byte <txt_jkeys, <txt_jptr
+joy_txt_hi: .byte >txt_jkeys, >txt_jptr
+txt_jkeys:  .byte "JOYSTICK: AS THE CURSOR KEYS AND RETURN", 0
+txt_jptr:   .byte "JOYSTICK: AS THE MOUSE POINTER", 0
 txt_on:     .byte ": ON", 0
 txt_off:    .byte ": OFF", 0
 txt_chosen: .byte ": CHOSEN", 0
@@ -1592,6 +1617,7 @@ txt_bcan:   .byte " CANCEL ", 0
 txt_line:   .byte " LINE ", 0
 
         .segment "CODE"
+PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
         .include "ports.inc"
 
         .segment "BSS"
@@ -1611,6 +1637,7 @@ dg_n:    .res 1
 dg_sel:  .res 1
 mn:      .res 1                 ; the menu open (0-3), its entry
 mn_sel:  .res 1
+joy_mode: .res 1                ; the joystick: 0 as keys, 1 as the pointer
 spd:     .res 1                 ; the bars' speed
 want_quit: .res 1
 dg_f:    .res 1                 ; the focus before the dialog
