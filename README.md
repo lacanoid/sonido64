@@ -113,6 +113,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, SYS.md: relocatable (runs from any TXTTAB: BASIC programs, Supermon64) as a program's capability; what a shell can do with it.
+- 2026-12-10, SYS.md: the defaults for a program without capability bytes (no mouse required, port 2 for the joystick); `PC_UI` can be used with a joystick alone (console-like setups); the joystick's port is a behaviour: port 2 or the user's setting, port 1 by default misbehaves.
 - 2026-12-10, SYS.md: capabilities and requirements told apart (a requirement byte has the layout of the capability byte it is checked against, so a missing one is one AND); the video standard as two bits, PAL and NTSC, on the machine and on a program (both: it runs on either).
 - 2026-12-10, Minibench V0.23: a wider list, as the Ultimate's menu: names from column 2, up to 26 characters (drive 10 and U cut them at 16 before), then the icon, the type and the blocks.
 - 2026-12-10, **txed64 V0.01**, Minibench V0.22: the editor's first version (`txed/`, docs/EDITOR.md): text and BASIC programs, the text being BASIC's program at $0801, the editor at $8400; typing, DEL, RETURN, wrapping, save, open, quit. Minibench opens files in it: E on a PRG, SEQ or USR file, RETURN on a SEQ or USR file. tools/vicetest.py: VICE no longer takes the focus (macOS).
