@@ -11,7 +11,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.26 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs (E) | 0.04 | [EDITOR.md](EDITOR.md) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.05 | [EDITOR.md](EDITOR.md) |
 
 ### Shells: where programs are started
 
@@ -28,7 +28,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.06 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.03 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.04 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.05 | [EDITOR.md](EDITOR.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.26 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
@@ -59,6 +59,8 @@ So that someone who knows one program knows them all:
 
 - **What is being worked on:** the [roadmap](ROADMAP.md): every project and idea, and how far each has got.
 - **Commands** (designed): [COMMANDS.md](COMMANDS.md): the shell's internal and defined commands, command sets (AmigaDOS first), file specs and assigns (`SYS:INFO`).
+- **Command sets compared**: [CMDSETS.md](CMDSETS.md): the commands of AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side, with what the C64's drive and imon have.
+- **Resources** (planned): [RESOURCES.md](RESOURCES.md): lists of numbered text lines in memory and on disk, for commands, assigns, apps, icons, sprites and characters, all edited as text.
 - **Implementation notes**: [INTERNALS.md](INTERNALS.md): details kept for reference (lines in memory, our own LNKPRG, the assigns table).
 - **On the disk:** a short user's manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`); open them from Minibench.
 - **To use Sonido64:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.

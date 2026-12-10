@@ -4,7 +4,7 @@ Details of how things are (or will be) built, kept here for reference, out of th
 
 ## Lines in memory, and our own LNKPRG
 
-For: the definitions and assigns files ([COMMANDS.md](COMMANDS.md)), the apps list ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned)), the editor's lines mode ([EDITOR.md](EDITOR.md)).
+For: resources ([RESOURCES.md](RESOURCES.md)): the definitions and assigns files ([COMMANDS.md](COMMANDS.md)), the apps list ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned)), the editor's lines mode ([EDITOR.md](EDITOR.md)).
 
 These files are kept as BASIC keeps a program: lines linked one to the next, each `link (2) number (2) text 0`, the end two zeros; the file is a PRG with a load address. So:
 

@@ -16,7 +16,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | CHOOSE | 3027 | 12 | the file chooser command |
 | INFO | 3446 | 14 | the system report |
 | XDOS64 | 4602 | 19 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 6080 | 24 | the text and BASIC editor |
+| TXED64 | 6647 | 27 | the text and BASIC editor |
 
 ## Minibench's build options
 

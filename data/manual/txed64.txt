@@ -4,7 +4,10 @@ TXED64, the text editor
 Edits text files and BASIC programs.
 A PRG is shown as a BASIC listing; a
 SEQ or USR file as text, one line
-each.
+each; a PRG not at $0801 as LINES:
+numbered lines, not tokenized (the
+lists programs read: COMMANDS and
+the like).
 
 Start it from Minibench (E, or
 RETURN on a text file), or type
@@ -17,6 +20,8 @@ CRSR keys     move anywhere
 HOME          the line's start
 CLR           the text's start
 F3 / F5       a page up/down
+F1            the mode: TEXT, LINES,
+              BASIC (converts it all)
 typing        inserts
 DEL           deletes the character
               before the cursor; at

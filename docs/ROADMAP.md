@@ -14,7 +14,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **amon**, a bigger build of imon | – | idea ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon)) | the requirement checks, history, wildcards |
 | **xdos64**, the core | 0.06 | done: nucleus and launcher, the Ultimate library, the sound driver, capabilities, the REU (EBR, partitions, named blocks) | where the library lives (open, below); slimming the nucleus |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs a machine with firmware 3.15 or later to test |
-| **txed64**, the text and BASIC editor | 0.04 | partly: TEXT and BASIC modes, load and save, close box, mouse, fast paging | the number column (LINES mode), selections, cut and paste, undo, find, go to, RENUMBER, ASCII; the resident build at $C000 ([EDITOR.md](EDITOR.md)) |
+| **txed64**, the text and BASIC editor | 0.05 | partly: TEXT, LINES and BASIC modes (F1 converts), load and save, close box, mouse, fast paging | selections, cut and paste, undo, find, go to, RENUMBER, ASCII; the resident build at $C000 ([EDITOR.md](EDITOR.md)) |
 | **INFO**, the system report | 0.08 | done: machine, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | – |
 | **CHOOSE**, the file chooser command | 0.03 | done | – |
 | a partition tool | – | idea | show and change the REU's partitions (as INFO shows them, made editable) |
@@ -66,6 +66,8 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Small command programs for the sets: TYPE, COPY, ASSIGN | idea | |
 | Minibench's `APPS` list: which program opens which documents | designed | [MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned) |
 | Assigns (`SYS:` = `8://SYS/`), names of 1 to 4 letters, a small table in the core | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
+| Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds-planned) |
+| Resources and resource files: numbered text lines (commands, assigns, apps); icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
 | Booting from a reset with KEEP | idea | [SHELL.md](SHELL.md#the-launcher) |
 | Minibench's builds: mb64u, mb64, mb64m now; one build that uses xdos64 when it is there | open | depends on where the library lives |
@@ -94,4 +96,4 @@ What is being worked on, what has been talked about, and how far each thing has 
 To try on the Ultimate 64 (firmware before 3.15, JiffyDOS, drives 8 = 1541, 9 = sd2iec, 10 = the software IEC drive), with its REU switched on:
 
 - xdos64 0.06: the sounds in Minibench, Minibench coming back from the REU, the partitions (`XDOS64 REU:...` from imon), INFO's REU and xdos64 lines.
-- txed64 0.04: paging.
+- txed64 0.05: paging; F1 through TEXT, LINES and BASIC; saving and opening a LINES file.

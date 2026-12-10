@@ -152,6 +152,8 @@ Both put the same API table at $E000, with the functions a build leaves out answ
 
 To test it a machine with the new firmware is needed: the user's U64 has the old one, and VICE has no Ultimate.
 
+**A build with assigns** (planned, [COMMANDS.md](COMMANDS.md#file-specs-and-assigns)): xdos64 hooking the KERNAL's OPEN, LOAD and SAVE vectors, so a name such as `SYS:NOTES` works in every program, and an assign can be a search path. It costs a little code in the core and the assigns' table; a build option, so the plain build stays as small as it is.
+
 ## Planned
 
 - **Lists kept for the shells**: the defined commands, the assigns ([COMMANDS.md](COMMANDS.md)) and the apps list ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned)) read once from disk and kept in memory no program uses (below), so a shell does not read them from disk every time it comes back.

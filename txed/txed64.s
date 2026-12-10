@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $8300 at the start (STARTUP) and runs there, so
+; editor copies itself to $8100 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -45,6 +45,8 @@ KEY_INST  = $94
 KEY_STOP  = $03
 KEY_F3    = $86
 KEY_F5    = $87
+KEY_F1    = $85
+LINES_ADDR = $A000              ; a new lines file's load address
 CBM_S     = $AE                 ; C= + a letter, as GETIN gives them
 CBM_O     = $B9
 CBM_Q     = $AB
@@ -80,7 +82,7 @@ top:    .res 2                  ; the first line on the screen
 @next:  .word 0
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $8300, then main
+; The start: the editor to $8100, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -129,6 +131,11 @@ main:   lda FA                  ; the drive it came from
         sta mode
         sta msg
         sta tcbm
+        lda #<LINES_ADDR
+        sta laddr
+        lda #>LINES_ADDR
+        sta laddr+1
+        lda #0
         sta ins_arm
         jsr parse_args
         jsr new_text
@@ -242,10 +249,11 @@ dispatch:
 
 keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_HOME, KEY_CLR
         .byte KEY_DEL, KEY_INST, KEY_RET, KEY_SRET, KEY_F3, KEY_F5, KEY_STOP
+        .byte KEY_F1
 NKEYS = * - keys
 kjump:  .word k_right-1, k_left-1, k_down-1, k_up-1, k_home-1, k_clr-1
         .word k_del-1, k_inst-1, k_ret-1, k_ret-1, k_pgup-1, k_pgdn-1
-        .word k_stop-1
+        .word k_stop-1, k_mode-1
 
 k_none: rts
 
@@ -1259,7 +1267,8 @@ detok:  ldx #0
         rts
 :       sta ch
         lda mode
-        beq @put
+        cmp #1
+        bne @put
         lda inq
         ora raw
         beq :+
@@ -1404,13 +1413,18 @@ crunch: lda lnum
         lda #>63999
         sta nnum+1
 :       cpx llen
-        bcs @tok
+        bcs @body
         lda lbuf,x
         cmp #' '
-        bne @tok
+        bne @body
         inx
-        bne @tok
+        bne @body
 @nonum: ldx #0
+@body:  lda mode                ; LINES: the rest as typed
+        cmp #2
+        bne @tok
+        ldy #0
+        jmp @copy
 @tok:   cpx llen
         bcc :+
         sty tlen
@@ -2032,13 +2046,10 @@ draw_status:
         adc #1
         ldx #0
         jsr nput
-        lda #<txt_basic
-        ldx #>txt_basic
         ldy mode
-        bne :+
-        lda #<txt_text
-        ldx #>txt_text
-:       jsr sput
+        lda mtxt_lo,y
+        ldx mtxt_hi,y
+        jsr sput
         lda #' '
         jsr cput
         lda #<TEXT_END
@@ -2352,6 +2363,158 @@ open_name:
 :       stx nlen
         rts
 
+; hget: a byte of the file's start into hb (hn of them), none after the end
+hget:   lda eof
+        bne :+
+        jsr fget
+        ldx hn
+        sta hb,x
+        inc hn
+:       rts
+
+; k_mode (F1): TEXT, then LINES (numbered, as typed), then BASIC
+; (tokenized), then TEXT again; the whole text converted
+k_mode: jsr commit
+        bcc :+
+        rts
+:       ldx mode
+        lda mnext,x
+        sta nmode
+        lda meff,x              ; text converts as lines, numbered first
+        sta eold
+        ldx nmode
+        lda meff,x
+        sta enew
+        lda mode
+        bne :+
+        jsr renum
+:       lda eold
+        cmp enew
+        beq @set
+        cmp #1                  ; from BASIC the text grows: room for it?
+        bne @go
+        jsr room
+        bcc @go
+        lda #M_MEM
+        sta msg
+        rts
+@go:    lda TXTTAB
+        sta cur
+        lda TXTTAB+1
+        sta cur+1
+@l:     ldy #1
+        lda (cur),y
+        beq @set
+        lda eold                ; spelled out as it was
+        sta mode
+        jsr load_line
+        lda enew                ; and put back as it will be
+        sta mode
+        lda #1
+        sta ldirty
+        jsr commit
+        bcc :+
+        lda #M_MEM
+        sta msg
+        bne @set
+:       ldy #0
+        lda (cur),y
+        tax
+        iny
+        lda (cur),y
+        stx cur
+        sta cur+1
+        jmp @l
+@set:   lda nmode
+        sta mode
+        lda #1
+        sta dirty
+        jmp text_home
+
+mnext:  .byte 2, 0, 1           ; TEXT > LINES > BASIC > TEXT
+meff:   .byte 2, 1, 2
+
+; renum: the lines numbered 10, 20, 30 ... (at most 63999)
+renum:  lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+        lda #10
+        sta nnum
+        lda #0
+        sta nnum+1
+@l:     ldy #1
+        lda (p),y
+        beq @r
+        iny
+        lda nnum
+        sta (p),y
+        iny
+        lda nnum+1
+        sta (p),y
+        lda nnum
+        clc
+        adc #10
+        sta nnum
+        bcc :+
+        inc nnum+1
+:       lda nnum+1
+        cmp #>64000
+        bcc :+
+        lda #<63999
+        sta nnum
+        lda #>63999
+        sta nnum+1
+:       ldy #0
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        stx p
+        sta p+1
+        jmp @l
+@r:     rts
+
+; room: carry clear when the text, spelled out (BASIC's detok), fits
+room:   lda TXTTAB
+        sta p
+        clc
+        adc #2
+        sta rsum
+        lda TXTTAB+1
+        sta p+1
+        adc #0
+        sta rsum+1
+@l:     ldy #1
+        lda (p),y
+        beq @chk
+        jsr detok
+        lda rsum
+        clc
+        adc dlen
+        sta rsum
+        bcc :+
+        inc rsum+1
+:       lda rsum
+        clc
+        adc #5
+        sta rsum
+        bcc :+
+        inc rsum+1
+:       ldy #0
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        stx p
+        sta p+1
+        jmp @l
+@chk:   lda rsum
+        cmp #<TEXT_END
+        lda rsum+1
+        sbc #>TEXT_END
+        rts
+
 ; load_file: fname from dev: a BASIC program (a PRG, or a file that starts
 ; with $01 $08 when no type is given) or text (lines ending in CR, LF
 ; dropped)
@@ -2368,29 +2531,71 @@ load_file:
         sta STATUS              ; (the drive's answer left its EOI)
         sta eof
         sta cut
-        jsr fget                ; the first two bytes
+        lda #0
+        sta hn
+        jsr hget                ; the first bytes
+        jsr hget
+        lda hb
         sta b0
-        jsr fget
+        lda hb+1
         sta b1
         lda ftype
-        cmp #'P'
-        beq @basic
         cmp #'S'
-        beq @text
+        beq @tx
         cmp #'U'
-        beq @text
+        beq @tx
+        lda hn
+        cmp #2
+        bcc @tx
         lda b0
         cmp #$01
-        bne @text
+        bne @nb
         lda b1
         cmp #$08
+        bne @nb
+        lda #1                  ; at $0801: a BASIC program
+        bne @prg
+@tx:    jmp @text
+@nb:    lda ftype               ; elsewhere: lines, if it is a PRG, or
+        cmp #'P'                ; without a type, if a link follows that
+        beq @lines              ; points a little past the address
+        jsr hget
+        jsr hget
+        lda hn
+        cmp #4
+        bcc @text
+        lda eof
         bne @text
-@basic: lda #1
-        sta mode
+        lda hb+3
+        sec
+        sbc b1
+        cmp #2
+        bcs @text
+        lda b0
+        cmp hb+2
+        lda b1
+        sbc hb+3
+        bcs @text
+@lines: lda b0
+        sta laddr
+        lda b1
+        sta laddr+1
+        lda #2
+@prg:   sta mode
         lda TXTTAB
         sta p
         lda TXTTAB+1
         sta p+1
+        ldx #2                  ; the bytes read after the address
+:       cpx hn
+        bcs :+
+        lda hb,x
+        ldy #0
+        sta (p),y
+        inc p
+        inx
+        bne :-
+:
         ldy #0
 :       lda eof
         bne @bend
@@ -2421,12 +2626,15 @@ load_file:
         sta s+1
         lda #0                  ; the bytes read first are text too
         sta lx
-        lda b0
+        sta hi
+@pre:   ldx hi
+        cpx hn
+        bcs :+
+        lda hb,x
+        inc hi
         jsr @byte
-        lda eof
-        bne :+
-        lda b1
-        jsr @byte
+        bcc @pre
+        bcs @tend2
 :       lda eof
         bne @tend
         jsr fget
@@ -2566,31 +2774,72 @@ save_file:
         jsr open_name
         lda #2
         jsr fopen
-        bcs @r
+        bcc :+
+        rts
+:
         ldx #2
         jsr CHKOUT
         lda TXTTAB
         sta p
         lda TXTTAB+1
         sta p+1
-        lda mode
+        ldx mode
         beq @text
-        lda TXTTAB              ; the load address, then the program
+        lda TXTTAB              ; the load address: BASIC's, or the
+        ldy TXTTAB+1            ; lines' own; the links set for it
+        dex
+        beq :+
+        lda laddr
+        ldy laddr+1
+:       sta dlt
+        sty dlt+1
         jsr fput
-        lda TXTTAB+1
+        tya
         jsr fput
-        ldy #0
-:       lda p
-        cmp VARTAB
-        lda p+1
-        sbc VARTAB+1
-        bcs @close
+        lda dlt
+        sec
+        sbc TXTTAB
+        sta dlt
+        lda dlt+1
+        sbc TXTTAB+1
+        sta dlt+1
+@rec:   ldy #1
+        lda (p),y
+        beq @last
+        dey
+        lda (p),y
+        clc
+        adc dlt
+        sta lk
+        iny
+        lda (p),y
+        adc dlt+1
+        jsr fput_lk
+        ldy #2                  ; the number, the text and its $00
         lda (p),y
         jsr fput
-        inc p
+        iny
+        lda (p),y
+        jsr fput
+:       iny
+        lda (p),y
+        pha
+        jsr fput
+        pla
         bne :-
-        inc p+1
-        bne :-
+        ldy #0
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        stx p
+        sta p+1
+        jmp @rec
+@last:  lda #0                  ; the end
+        jsr fput
+        lda #0
+        jsr fput
+        jmp @close
 @text:  ldy #1                  ; each line's text and a CR
         lda (p),y
         beq @close
@@ -2624,6 +2873,14 @@ save_file:
         lda #M_SAVED
         sta msg
 @r:     rts
+
+; fput_lk: the link, lk (low) and A (high), to the output
+fput_lk:
+        pha
+        lda lk
+        jsr fput
+        pla
+        ; (on to fput)
 
 ; fput: A to the output, X and Y kept
 fput:   stx xsave
@@ -2748,6 +3005,9 @@ txt_line:   .byte "LINE ", 0
 txt_col:    .byte "  COL ", 0
 txt_basic:  .byte "  BASIC", 0
 txt_text:   .byte "  TEXT", 0
+txt_lines:  .byte "  LINES", 0
+mtxt_lo:    .byte <txt_text, <txt_basic, <txt_lines
+mtxt_hi:    .byte >txt_text, >txt_basic, >txt_lines
 txt_free:   .byte " FREE", 0
 txt_saveas: .byte "SAVE AS: ", 0
 txt_open:   .byte "OPEN: ", 0
@@ -2777,7 +3037,7 @@ txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
 
         .segment "BSS"
 dev:     .res 1
-mode:    .res 1                 ; 1 BASIC (tokenized, numbers), 0 text
+mode:    .res 1                 ; 0 TEXT, 1 BASIC (tokenized, numbers), 2 LINES (numbers, as typed)
 dirty:   .res 1                 ; changes not saved
 msg:     .res 1                 ; the message on the status line (M_...)
 tcbm:    .res 1                 ; tests: the next key as with C= held
@@ -2830,6 +3090,16 @@ eof:     .res 1
 cut:     .res 1
 b0:      .res 1
 b1:      .res 1
+hb:      .res 4                 ; the file's first bytes
+hn:      .res 1
+hi:      .res 1
+laddr:   .res 2                 ; LINES: the file's load address
+dlt:     .res 2
+lk:      .res 1
+nmode:   .res 1
+eold:    .res 1
+enew:    .res 1
+rsum:    .res 2
 flen:    .res 1
 ftype:   .res 1
 nlen:    .res 1

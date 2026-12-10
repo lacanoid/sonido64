@@ -46,13 +46,15 @@ A text file, `COMMANDS`, a line a command: its name, then what it runs.
 - `%` is everything typed after the name; `%1`, `%2` the first and second word of it. Without a `%` what was typed goes at the end. So `RENAME OLD NEW` becomes `@R:NEW=OLD`, the drive's order.
 - `;` starts a comment.
 
-The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is saved as numbered lines, as a BASIC program is but not tokenized, so it loads fast and the editor opens it in its lines mode ([EDITOR.md](EDITOR.md); how: [INTERNALS.md](INTERNALS.md#lines-in-memory-and-our-own-lnkprg)).
+The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md)): numbered lines, as a BASIC program is but not tokenized, so it loads fast and the editor opens it in its LINES mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 
 ## Command sets
 
 The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one `COMMANDS` file; a few small programs (TYPE, COPY, ASSIGN) serve every set. The sets ship as files (`AMIGADOS.CMD`, `CPM.CMD`, …), and the one in use is copied to `COMMANDS` (or named by a setting: to settle).
+
+The full comparison, with more commands and notes on each system: [CMDSETS.md](CMDSETS.md).
 
 **AmigaDOS is the preferred one**: its names are plain words, its assigns (`SYS:`, `C:`) are what we want anyway (below), and it is close in spirit to a small machine.
 
@@ -105,6 +107,8 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 ```
 
 - **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). Where the table lives (a page under the KERNAL, or in the REU's XDOS partition) is to settle.
+- **Everywhere, through the KERNAL**: a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
+- **Search paths**: an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
 - **A command directory**, as the Amiga's `C:`: when a typed name is neither internal nor defined, imon looks for the program on the current drive, then in `C:` if it is assigned.
 
 ## What imon does with a typed line
@@ -130,6 +134,7 @@ imon stays small. What does not fit it may go into amon, a bigger build of the s
 ## To settle
 
 - Where the core keeps the definitions and the assigns: the REU, or the RAM under BASIC or the KERNAL.
+- The hooking build: which KERNAL calls it catches (OPEN, LOAD, SAVE; the drive commands sent on channel 15 too?), and how a search path is tried (each place, until the drive does not answer `62, FILE NOT FOUND`).
 - How a set is chosen: copied to `COMMANDS`, or named by a setting.
 - Which commands become internal (TYPE, ASSIGN) and which stay programs.
 - Whether `0:`, a CBM drive number, may follow the device (`8:0:NAME`).
