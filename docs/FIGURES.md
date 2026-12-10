@@ -2,35 +2,36 @@
 
 Every picture and table in the documentation, in reading order (the docs as [README.md](README.md) lists them). Made by `tools/docindex.py` at each `make`: do not edit by hand. Words used throughout are in the [glossary](GLOSSARY.md).
 
-## Figures (25)
+## Figures (26)
 
 | # | Figure | Where |
 | --- | --- | --- |
 | 1 | [The parts: shells, the launcher, programs, the core](img/diagrams/overview.svg) | [README](README.md#the-core), The core |
-| 2 | [What is done and what is next](img/diagrams/roadmap.svg) | [ROADMAP](ROADMAP.md#roadmap), Roadmap |
-| 3 | [The 12 bytes of an effect](img/diagrams/spec_row.svg) | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row), 1. The effect format: 12 bytes per row |
-| 4 | [A voice, frame by frame](img/diagrams/spec_frame.svg) | [SPEC](SPEC.md#2-the-sound-driver), 2. The sound driver |
-| 5 | [A table file, byte by byte](img/diagrams/files_table.svg) | [FILES](FILES.md#table-file-usr), Table file (USR) |
-| 6 | [TXED64 in memory, as loaded and running](img/diagrams/editor_memory.svg) | [EDITOR](EDITOR.md#what-is-built-006), What is built (0.06) |
-| 7 | [Lines in memory, and the three modes](img/diagrams/editor_lines.svg) | [EDITOR](EDITOR.md#what-is-built-006), What is built (0.06) |
-| 8 | [Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg) | [MINIBENCH](MINIBENCH.md#use), Use |
-| 9 | [What RETURN does with each kind of file](img/diagrams/minibench_open.svg) | [MINIBENCH](MINIBENCH.md#use), Use |
-| 10 | [A line of APPS word by word, and its letters as bits](img/diagrams/commands_line.svg) | [MINIBENCH](MINIBENCH.md#opening-documents-apps-planned), Opening documents: APPS (planned) |
-| 11 | [Running a program from Minibench and coming back: a sequence diagram](img/diagrams/running_seq.svg) | [RUNNING](RUNNING.md#coming-back), Coming back |
-| 12 | [Shells: Minibench, imon, amon, all through BUF and the launcher](img/diagrams/shell_kinds.svg) | [SHELL](SHELL.md#our-shells), Our shells |
-| 13 | [A command line in BUF, and COUNT](img/diagrams/shell_args.svg) | [SHELL](SHELL.md#arguments), Arguments |
-| 14 | [How imon finds what a typed line runs](img/diagrams/commands_lookup.svg) | [COMMANDS](COMMANDS.md#commands-planned), Commands (planned) |
-| 15 | [A file spec, and an assign](img/diagrams/commands_spec.svg) | [COMMANDS](COMMANDS.md#file-specs-and-assigns), File specs and assigns |
-| 16 | [What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg) | [XDOS](XDOS.md#memory), Memory |
-| 17 | [A call through the stub: a sequence diagram](img/diagrams/xdos_call.svg) | [XDOS](XDOS.md#the-ultimate-library), The Ultimate library |
-| 18 | [What the REU holds](img/diagrams/xdos_reu.svg) | [XDOS](XDOS.md#the-reus-code), The REU's code |
-| 19 | [The screen as one window](img/diagrams/gui_window.svg) | [GUI](GUI.md#the-screen), The screen |
-| 20 | [The status line: question, message, status](img/diagrams/gui_bottom.svg) | [GUI](GUI.md#the-status-line-row-24-status-messages-questions), The status line (row 24): status, messages, questions |
-| 21 | [The C64 memory map with the named areas](img/diagrams/sys_memory.svg) | [SYS](SYS.md#named-areas), Named areas |
-| 22 | [The memory models: where a program runs](img/diagrams/sys_models.svg) | [SYS](SYS.md#memory-models-where-a-program-runs), Memory models: where a program runs |
-| 23 | [Capabilities against requirements: one AND](img/diagrams/sys_caps.svg) | [SYS](SYS.md#capabilities), Capabilities |
-| 24 | [$00-$3F](img/chars14_mac_00-3F.png) | [FONT](FONT.md#interface-pieces-00-3f), Interface pieces ($00-$3F) |
-| 25 | [$40-$FF](img/chars14_mac_40-FF.png) | [FONT](FONT.md#the-rest), The rest |
+| 2 | [The parts and what each is responsible for](img/diagrams/components.svg) | [README](README.md#the-core), The core |
+| 3 | [What is done and what is next](img/diagrams/roadmap.svg) | [ROADMAP](ROADMAP.md#roadmap), Roadmap |
+| 4 | [The 12 bytes of an effect](img/diagrams/spec_row.svg) | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row), 1. The effect format: 12 bytes per row |
+| 5 | [A voice, frame by frame](img/diagrams/spec_frame.svg) | [SPEC](SPEC.md#2-the-sound-driver), 2. The sound driver |
+| 6 | [A table file, byte by byte](img/diagrams/files_table.svg) | [FILES](FILES.md#table-file-usr), Table file (USR) |
+| 7 | [TXED64 in memory, as loaded and running](img/diagrams/editor_memory.svg) | [EDITOR](EDITOR.md#what-is-built-006), What is built (0.06) |
+| 8 | [Lines in memory, and the three modes](img/diagrams/editor_lines.svg) | [EDITOR](EDITOR.md#what-is-built-006), What is built (0.06) |
+| 9 | [Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg) | [MINIBENCH](MINIBENCH.md#use), Use |
+| 10 | [What RETURN does with each kind of file](img/diagrams/minibench_open.svg) | [MINIBENCH](MINIBENCH.md#use), Use |
+| 11 | [A line of APPS word by word, and its letters as bits](img/diagrams/commands_line.svg) | [MINIBENCH](MINIBENCH.md#opening-documents-apps-planned), Opening documents: APPS (planned) |
+| 12 | [Running a program from Minibench and coming back: a sequence diagram](img/diagrams/running_seq.svg) | [RUNNING](RUNNING.md#coming-back), Coming back |
+| 13 | [Shells: Minibench, imon, amon, all through BUF and the launcher](img/diagrams/shell_kinds.svg) | [SHELL](SHELL.md#our-shells), Our shells |
+| 14 | [A command line in BUF, and COUNT](img/diagrams/shell_args.svg) | [SHELL](SHELL.md#arguments), Arguments |
+| 15 | [How imon finds what a typed line runs](img/diagrams/commands_lookup.svg) | [COMMANDS](COMMANDS.md#commands-planned), Commands (planned) |
+| 16 | [A file spec, and an assign](img/diagrams/commands_spec.svg) | [COMMANDS](COMMANDS.md#file-specs-and-assigns), File specs and assigns |
+| 17 | [What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg) | [XDOS](XDOS.md#memory), Memory |
+| 18 | [A call through the stub: a sequence diagram](img/diagrams/xdos_call.svg) | [XDOS](XDOS.md#the-ultimate-library), The Ultimate library |
+| 19 | [What the REU holds](img/diagrams/xdos_reu.svg) | [XDOS](XDOS.md#the-reus-code), The REU's code |
+| 20 | [The screen as one window](img/diagrams/gui_window.svg) | [GUI](GUI.md#the-screen), The screen |
+| 21 | [The status line: question, message, status](img/diagrams/gui_bottom.svg) | [GUI](GUI.md#the-status-line-row-24-status-messages-questions), The status line (row 24): status, messages, questions |
+| 22 | [The C64 memory map with the named areas](img/diagrams/sys_memory.svg) | [SYS](SYS.md#named-areas), Named areas |
+| 23 | [The memory models: where a program runs](img/diagrams/sys_models.svg) | [SYS](SYS.md#memory-models-where-a-program-runs), Memory models: where a program runs |
+| 24 | [Capabilities against requirements: one AND](img/diagrams/sys_caps.svg) | [SYS](SYS.md#capabilities), Capabilities |
+| 25 | [$00-$3F](img/chars14_mac_00-3F.png) | [FONT](FONT.md#interface-pieces-00-3f), Interface pieces ($00-$3F) |
+| 26 | [$40-$FF](img/chars14_mac_40-FF.png) | [FONT](FONT.md#the-rest), The rest |
 
 ## Tables (77)
 
@@ -38,7 +39,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 2 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 3 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 9 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 10 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core | Part, What, Read | 5 | [README](README.md#the-core) |
 | 5 | The programs | Program, Now, Status, Next | 11 | [ROADMAP](ROADMAP.md#the-programs) |
 | 6 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
@@ -59,7 +60,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 21 | The launcher | Bytes, What | 7 | [SHELL](SHELL.md#the-launcher) |
 | 22 | imon | Command, What | 7 | [SHELL](SHELL.md#imon) |
 | 23 | amon | amon's own, more than imon's, What | 4 | [SHELL](SHELL.md#amon) |
-| 24 | Commands | Command, What | 6 | [SHELL](SHELL.md#commands) |
+| 24 | Commands | Command, What | 7 | [SHELL](SHELL.md#commands) |
 | 25 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 26 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 13 | [COMMANDS](COMMANDS.md#command-sets) |
 | 27 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
@@ -83,7 +84,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 45 | The letters | Letter, Bit | 17 | [SYS](SYS.md#the-letters) |
 | 46 | The letters | Letter, Needs | 10 | [SYS](SYS.md#the-letters) |
 | 47 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
-| 48 | The letters | Program, +` capabilities, !` needs, #` writes | 11 | [SYS](SYS.md#the-letters) |
+| 48 | The letters | Program, +` capabilities, !` needs, #` writes | 12 | [SYS](SYS.md#the-letters) |
 | 49 | Files and drives | Type, What, Extension | 3 | [SYS](SYS.md#files-and-drives) |
 | 50 | Files and drives | Extension, CBM type, What, Opened with | 5 | [SYS](SYS.md#files-and-drives) |
 | 51 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
@@ -97,7 +98,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 59 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 5 | [GLYPHS](GLYPHS.md#fills) |
 | 60 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 14 | [GLYPHS](GLYPHS.md#objects-and-text) |
 | 61 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
-| 62 | The programs | Program, Bytes, Blocks, What | 13 | [SIZES](SIZES.md#the-programs) |
+| 62 | The programs | Program, Bytes, Blocks, What | 14 | [SIZES](SIZES.md#the-programs) |
 | 63 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 64 | Modules | Module, Bytes, Where it runs, In | 6 | [SIZES](SIZES.md#modules) |
 | 65 | Modules | Routine, Bytes, For | 73 | [SIZES](SIZES.md#modules) |

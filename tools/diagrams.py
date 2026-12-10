@@ -192,6 +192,79 @@ def overview():
     return d
 
 
+@diagram
+def components():
+    d = D(1000, 742)
+    d.text(500, 24, 'The parts and what each is responsible for', 'middle', 15, True)
+    X0, W = 170, 810
+
+    def band(y, h, title, sub, fill='free'):
+        d.rect(16, y, 968, h, fill, stroke='#c8c4e6', rx=6, sw=1)
+        d.text(26, y + 22, title, 'start', 13, True)
+        for i, t in enumerate(sub):
+            d.text(26, y + 40 + i * 15, t, 'start', 11, color='#555')
+
+    def row(y, h, boxes, fill, size=12):
+        n = len(boxes)
+        gap = 10
+        w = (W - gap * (n - 1)) / n
+        xs = []
+        for i, b in enumerate(boxes):
+            x = X0 + i * (w + gap)
+            d.box(x, y, w, h, b, fill, size=size)
+            xs.append(x + w / 2)
+        return xs
+
+    band(42, 104, 'programs', ['transient: in the', 'TPA, one at a time'])
+    row(52, 84, [['SONIDO64', 'the SID effect editor', 'the JOUST64 driver as is',
+                  'tables, A/B, variations'],
+                 ['TXED64', 'the text and BASIC', 'editor, any drive;',
+                  "Minibench's EDIT"],
+                 ['CHOOSE  INFO', 'choosing a file (an', 'example); the system',
+                  'report: what is there'],
+                 ['the demos', 'CLOCK  BOXES', 'UILAB  PLANETS',
+                  'GUI ideas, tried out']], 'tpa')
+    band(158, 104, 'shells', ['where you start', 'programs from; they', 'come back after'])
+    xs = row(168, 84, [['MINIBENCH', 'the desktop: drives, files,', 'run, edit, info, delete;',
+                        'mouse, joystick, TURBO'],
+                       ['IMON / AMON', 'command-line shells:', 'a program + arguments;',
+                        'amon: XDOS64 in the REU']], 'box')
+    band(274, 116, 'resident', ['stays while', 'programs come', 'and go'], 'free')
+    row(284, 96, [['THE LAUNCHER', 'LOAD + RUN a program, then', 'the shell again (the READY',
+                   'hook, RUN/STOP + RESTORE);', 'in the tape buffer + KEEP'],
+                  ['XDOS64, THE CORE', 'the nucleus at $CF00: the', 'launcher, capabilities;',
+                   'the Ultimate library, the', 'sound driver, the REU']], 'res')
+    band(402, 176, 'built into', ['each program:', 'common/*.inc', '(source, shared;', 'one way to do', 'each thing)'])
+    cm = [['sys.inc', 'ROM names', '(rom.inc: all)'],
+          ['theme.inc', 'colours,', 'light / dark'],
+          ['font.inc', 'chars14_mac;', 'text.inc: text'],
+          ['glyphs.inc', 'symbols by', 'function'],
+          ['ports.inc', 'mouse 1351,', 'joystick'],
+          ['proginfo.inc', 'a program\'s', 'letters (needs)']]
+    cm2 = [['launcher.inc', 'the shells\'', 'resident part'],
+           ['chooser.inc', 'choosing a', 'file (ROM font)'],
+           ['uci.inc', 'Ultimate', 'commands'],
+           ['ult.inc', 'the Ultimate', 'library'],
+           ['detect.inc', 'what the', 'machine has'],
+           ['caps.inc', 'capabilities', 'in the nucleus']]
+    row(412, 72, cm, 'note', size=11)
+    row(494, 72, cm2, 'note', size=11)
+    band(590, 104, 'the machine', ['ROM and hardware'])
+    row(600, 84, [['KERNAL  BASIC', 'files, keys, the screen', 'editor, LOAD, the jiffy',
+                   'clock (ROM)'],
+                  ['VIC  SID  CIA', 'text, sprites, colours;', 'sound; keys, ports,',
+                   'time of day'],
+                  ['drives 8-11', '1541, 1581, sd2iec,', "the Ultimate's: files,",
+                   'the error channel'],
+                  ['ULTIMATE  REU', 'commands, the clock,', 'turbo; the REU: kept',
+                   'memory, partitions']], 'io')
+    d.text(500, 718, 'blue: transient \u00b7 lilac: shells (they return) \u00b7 orange: resident '
+           '\u00b7 yellow: shared source \u00b7 red: the machine', 'middle', 12, color='#555')
+    d.text(500, 736, 'built on a Mac or PC with ca65 / ld65 and make; tested in VICE '
+           '(tools/vicetest.py) and on an Ultimate 64', 'middle', 11, color='#777')
+    return d
+
+
 # ---------------------------------------------------------------------------
 # docs/SYS.md
 

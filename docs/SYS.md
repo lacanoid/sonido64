@@ -215,6 +215,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | CLOCK | `PNCEIDGK`: sprites (the analog face, the mouse's pointer) | | `T` |
 | BOXES | `PNCEIDGK`: the mouse's pointer | | `T` |
 | UILAB | `PNCEIDGK`: the mouse's pointer | | `T` |
+| PLANETS | `PNCEIDGK`: sprites (the planets) | | `T` |
 | XDOS64 | `PNCEIODAXT`: `REU:` as an argument | | `TCNHR` |
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:

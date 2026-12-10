@@ -15,7 +15,8 @@
 ; start of BASIC and RUNs it. When it ends (READY, an error, RUN/STOP +
 ; RESTORE), the hook takes itself out, keeps how it ended and loads the
 ; shell again: k_shname from k_shdev (":*", the first file, when no name
-; was set). Holding RUN/STOP then stays in BASIC. Before loading, it waits
+; was set). Holding RUN/STOP on for about a second more stays in BASIC
+; (so RUN/STOP + RESTORE, let go, comes back to the shell). Before loading, it waits
 ; until no key is held (at most about a second) and empties the keyboard
 ; buffer: the keys that ended the program (as C= + Q) are not typed into
 ; BASIC or the next program.
@@ -26,7 +27,7 @@
 ; LAUNCH_VERSION) hooks READY to it and runs programs through it.
 ; ===========================================================================
 
-LAUNCH_VERSION = 2              ; up with every change to the launcher or KEEP
+LAUNCH_VERSION = 3              ; up with every change to the launcher or KEEP
 
 NUC      = $CF00                ; the nucleus:
 N_SIG    = NUC                  ;  "XD"
@@ -80,10 +81,10 @@ l_hook: stx k_err
         sta IERROR
         lda k_old+1
         sta IERROR+1
-        lda STKEY               ; RUN/STOP held: stay in BASIC
-        cmp #$7F
-        beq @basic
-        jsr l_keys
+        jsr l_keys              ; the keys let go (at most about a second:
+        lda CIA1_PRB            ;  RUN/STOP still held then, as after
+        bpl @basic              ;  RUN/STOP + RESTORE kept down, stays in
+                                ;  BASIC; column 7 is chosen: bit 7 STOP)
 .ifdef IN_NUCLEUS
         lda XSIG                ; xdos64: the shell from the REU, if it
         cmp #'X'                ; is kept there (docs/XDOS.md, The REU)

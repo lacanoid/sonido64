@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -132,6 +132,8 @@ TITLE_DEF = $(if $(TITLE_COLOR),-D COL_TITLE_ROM=$(TITLE_COLOR))
 # supports the mode is built in it; unset, each in its own (CLOCK dark,
 # the rest light). theme.inc: THEME_WANT.
 THEME ?=
+UTC_OFFSET ?=
+UTC_DEF = $(if $(UTC_OFFSET),-D UTC_OFFSET=$(UTC_OFFSET))
 THEME_INC := $(shell python3 tools/setdef.py $(BUILD)/theme.inc THEME "$(THEME)")
 THEME_DEF = $(if $(THEME),-D THEME_WANT=$(if $(filter dark,$(THEME)),2,1))
 $(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(THEME_INC) common/theme.inc
@@ -189,11 +191,11 @@ $(BUILD)/xdosemb.o: xdos/xdos64.s $(wildcard common/*.inc) $(XDOS_REU_INC) | $(B
 $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
 
-$(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I cmds -I common $(TITLE_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
+	$(AS) -I cmds -I common $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 
-$(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o cmds/cmds.cfg
-	$(LD) -C cmds/cmds.cfg -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+$(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
+	$(LD) -C $(or $(wildcard cmds/$*.cfg),cmds/cmds.cfg) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
@@ -236,6 +238,7 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/boxes.prg boxes \
 	    -write $(BUILD)/uilab.prg uilab \
+	    -write $(BUILD)/planets.prg planets \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \

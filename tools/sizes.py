@@ -66,6 +66,7 @@ progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on 
          ('clock', 'a clock, a stopwatch and a timer'),
          ('boxes', 'a demo: boxes as fast as possible'),
          ('uilab', 'a demo: GUI ideas (controls, bars, dialogs, menus)'),
+         ('planets', 'a demo: the planets, the moon, the earth now'),
          ('xdos64', 'the core: the nucleus, the Ultimate library and its stub'),
          ('txed64', 'the text and BASIC editor')]
 for p, what in progs:

@@ -4,6 +4,8 @@
 ;
 ;   BOXES             boxes until Q, then how many a second
 ;
+; SPACE: one box a frame, or as many as it can (again); it starts fast.
+;
 ; In a window as our programs' (docs/GUI.md): the title bar with the
 ; close box (a click quits), the boxes below it. Q or C= + Q quits (and
 ; RUN/STOP); F or C= + F full screen, the boxes alone (again, or
@@ -25,13 +27,14 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.05"
+.define BOXES_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
 VIC_BORDER = $D020
 VIC_BG0    = $D021
 VIC_RASTER = $D012
+FRAME_LINE = 251                ; below the screen (once a frame: PAL, NTSC)
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 CIA1_PRA = $DC00                ; (ports.inc)
 SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
@@ -58,6 +61,7 @@ start:  lda VIC_BORDER
         sta VIC_BG0
         lda #0
         sta full
+        sta slow
         sta mouse_on
         sta mb_prev
         jsr mouse_init
@@ -147,7 +151,15 @@ box:    jsr rnd
         inc cnt+1
         bne :+
         inc cnt+2
-:       lda TIME+2              ; once a jiffy: the keys and the mouse
+:       lda slow                ; one a frame: to the frame's end (a
+        beq @fast               ;  line below the screen, once a frame)
+:       lda VIC_RASTER
+        cmp #FRAME_LINE
+        beq :-
+:       lda VIC_RASTER
+        cmp #FRAME_LINE
+        bne :-
+@fast:  lda TIME+2              ; once a jiffy: the keys and the mouse
         cmp last_j
         beq :+
         sta last_j
@@ -185,7 +197,14 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         beq @quit
         cmp #KEY_CBM_Q
         beq @quit
-        cmp #'F'
+        cmp #' '
+        bne :+
+        lda slow                ; a box a frame, or fast
+        eor #1
+        sta slow
+        clc
+        rts
+:       cmp #'F'
         beq @full
         cmp #KEY_CBM_F
         bne @mouse
@@ -457,6 +476,7 @@ tab24:  .repeat 256, i
         .include "ports.inc"
 
         .segment "BSS"
+slow:    .res 1                 ; a box a frame
 old_border: .res 1
 old_bg:  .res 1
 seed:    .res 2

@@ -14,6 +14,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
                   (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
     regs          print the CPU's registers
+    pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
@@ -135,6 +136,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
             r[rid_] = val; o += sz + 1
         names = {0: 'A', 1: 'X', 2: 'Y', 3: 'PC', 4: 'SP', 5: 'FL'}
         print(' '.join(f'{names[k]}={v:04X}' for k, v in r.items() if k in names))
+    elif op == 'pc':          # the CPU to this address (e.g. FE66: RUN/STOP + RESTORE)
+        v = int(arg, 16)
+        cmd(0x32, b'\x00' + struct.pack('<H', 1) + bytes([3, 3]) + struct.pack('<H', v))
     elif op == 'mem':
         name, n = arg.split()
         print(name, mem(labels[name], int(n)).hex(' '))

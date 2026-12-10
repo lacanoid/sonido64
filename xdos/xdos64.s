@@ -29,7 +29,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.08"
+.define XDOS_VERSION "0.09"
 XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
 XDOS_V_MIN = $08
 
