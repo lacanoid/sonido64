@@ -52,7 +52,7 @@ l_run:  jsr l_keys               ; RETURN (or fire) let go
 l_start:
         stx VARTAB              ; the program's end
         sty VARTAB+1
-        jsr LINKPRG
+        jsr LNKPRG
         jsr RUNC
         jsr STXTPT
         jmp NEWSTT

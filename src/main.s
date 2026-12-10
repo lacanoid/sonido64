@@ -103,7 +103,7 @@ start:
         lda FA                  ; the drive, before BSS is cleared
         pha
         lda #$36                ; BASIC ROM out: RAM up to $BFFF
-        sta $01
+        sta R6510
         jsr clear_bss
         jsr ideas_init
         jsr rand_seed
@@ -113,7 +113,7 @@ start:
         lda #8
 :       sta drive
         lda #$80                ; disable SHIFT+C= charset switch
-        sta $0291
+        sta MODE
         lda #1
         sta BLNSW               ; no cursor
         sta chain               ; follow the chain

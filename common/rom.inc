@@ -13,6 +13,13 @@
 ;      ROM may move them. Marked "used" when a program here calls it.
 ;   3. System variables: zero page and low RAM the ROM keeps.
 ;
+; Names, in this order of preference:
+;   1. pagetable.com's c64ref maps: c64mem (RAM), c64disasm (with
+;      Commodore's BASIC source) and kernal (the jump table);
+;   2. the Commodore 64 ROM Memory Map V1.2b, 1994, and its equate list
+;      (zimmers.net/anonftp/pub/cbm/maps/C64rom.txt and C64rom.lib; the
+;      KERNAL names as in C64rom.lib);
+;   3. where neither names it, a name of ours, marked "(our name)".
 ; Symbols cost nothing when unused, so the tables are kept whole.
 ; ===========================================================================
 
@@ -20,7 +27,7 @@
 ; 1. Documented
 
 ; KERNAL jump table
-SCINIT  = $FF81                 ; CINT: screen editor and VIC-II to start
+CINT    = $FF81                 ; screen editor and VIC-II to start
 IOINIT  = $FF84                 ; CIAs, SID volume, ... to start
 RAMTAS  = $FF87                 ; clear page 0-3, find the RAM top
 RESTOR  = $FF8A                 ; the vectors $0314-$0333 to start
@@ -82,21 +89,26 @@ ISAVE   = $0332
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
 READY   = $A474                 ; print READY. and go to the main loop
-LINKPRG = $A533                 ; set every line's link (used)
-CRUNCH  = $A579                 ; tokenize the input buffer, through ICRNCH
+LNKPRG  = $A533                 ; set every line's link (used; linkprg in the
+                                ; 1994 map)
+CRUNCH  = $A579                 ; tokenize the input buffer: JMP (ICRNCH)
 FNDLIN  = $A613                 ; find line number LINNUM ($14/$15)
 RUNC    = $A659                 ; clear the variables, as RUN (used)
 STXTPT  = $A68E                 ; the text pointer to the program's start (used)
-QPLOP   = $A717                 ; LIST: print a token, through IQPLOP
+QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
+                                ; the 1994 map's qplop is $A717 before it)
 NEWSTT  = $A7AE                 ; run the next statement (used)
 LINGET  = $A96B                 ; read a line number into LINNUM
-LINPRT  = $BDCD                 ; print the number X (low) A (high)
+LINPRT  = $BDCD                 ; print the number X (low) A (high) (our name;
+                                ; NUMOUT in some lists)
 
 ; KERNAL
-WARMST  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
-CLRSCR  = $E544                 ; clear the screen, cursor home (used)
-IRQ_KERNAL = $EA31              ; the KERNAL's IRQ: clock, keys, cursor (used)
-IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI
+BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
+CLRSCR  = $E544                 ; clear the screen, cursor home (used; our name)
+IRQ_KERNAL = $EA31              ; the KERNAL's IRQ: clock, keys, cursor (used;
+                                ; our name)
+IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
+                                ; name)
 
 ; ---------------------------------------------------------------------------
 ; 3. System variables
@@ -112,4 +124,10 @@ STKEY   = $91                   ; $7F while RUN/STOP is held (used)
 FA      = $BA                   ; the device last used (used)
 NDX     = $C6                   ; keys in the buffer (used)
 BLNSW   = $CC                   ; cursor blink off when not 0 (used)
+R6510   = $01                   ; the CPU port: ROMs in or out (used)
+RVS     = $C7                   ; reverse on when not 0 (used)
+QTSW    = $D4                   ; in quotes when not 0 (used)
+INSRT   = $D8                   ; inserts pending (used)
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
+COLOR   = $0286                 ; the cursor's colour (used)
+MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no (used)

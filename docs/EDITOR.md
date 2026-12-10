@@ -32,7 +32,7 @@ BASIC's own routines the editor can use (their addresses are in [common/rom.inc]
 
 - **CRUNCH** ($A579): tokenizes the text in the input buffer ($0200), as BASIC does for a typed line (not inside quotes or after `REM` and `DATA`).
 - **The keyword table** ($A09E): the keywords, the last letter of each with bit 7 set, in token order: what `LIST` uses to print a token as its keyword.
-- **LINKPRG** ($A533): sets every line's link after the text has changed.
+- **LNKPRG** ($A533): sets every line's link after the text has changed.
 - After editing, VARTAB must point after the end, and the variables are cleared (as BASIC does when a line is typed).
 
 ## How the editor works (proposed)
@@ -76,7 +76,7 @@ Typing always inserts. Mouse (click to place the cursor, drag to select) and joy
 
 ## Files
 
-- **PRG**: as BASIC's `SAVE`: the load address (TXTTAB) and the bytes from TXTTAB to VARTAB. Loading as `LOAD"NAME",8`: to TXTTAB, then LINKPRG and VARTAB set.
+- **PRG**: as BASIC's `SAVE`: the load address (TXTTAB) and the bytes from TXTTAB to VARTAB. Loading as `LOAD"NAME",8`: to TXTTAB, then LNKPRG and VARTAB set.
 - **SEQ / USR**: each line's text (detokenized, without the line number) and a carriage return ($0D). Loading makes each text line a program line, numbered from 0 or 10 up, tokenized if that is on.
 - On the drive the editor came from ($BA), with the error channel read after every command (as in [GUI.md](GUI.md)). Plain ASCII files (LF line ends, cases swapped) may need a conversion option (open question).
 

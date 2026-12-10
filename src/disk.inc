@@ -1079,9 +1079,9 @@ sys_save:
         sta vic_save,x
         dex
         bpl :-
-        lda $0286
+        lda COLOR
         sta vic_save+6
-        lda $0291
+        lda MODE
         sta vic_save+7
         lda CINV
         sta cinv_save
@@ -1117,7 +1117,7 @@ quit:   ldx #0                  ; first let go of the keys (C= + Q), at
         lda #$81
         sta CIA1_ICR
         lda #$37                ; BASIC ROM back
-        sta $01
+        sta R6510
         ldx #0                  ; BASIC's zero page back
 :       lda zp_save,x
         sta ZP_SAVE_AT,x
@@ -1131,14 +1131,14 @@ quit:   ldx #0                  ; first let go of the keys (C= + Q), at
         dex
         bpl :-
         lda vic_save+6
-        sta $0286               ; the cursor's colour
+        sta COLOR               ; the cursor's colour
         lda vic_save+7
-        sta $0291               ; SHIFT+C= as it was
+        sta MODE                ; SHIFT+C= as it was
         lda #0
-        sta $C6                 ; no keys waiting
-        sta $D4                 ; not in quotes
-        sta $D8                 ; no inserts
-        sta $C7                 ; no reverse
+        sta NDX                 ; no keys waiting
+        sta QTSW                ; not in quotes
+        sta INSRT               ; no inserts
+        sta RVS                 ; no reverse
         jsr CLRSCR              ; clear the screen, cursor home
         ldx sp_save             ; back to SYS: BASIC carries on
         txs

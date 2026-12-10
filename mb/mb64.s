@@ -114,7 +114,7 @@ start:
         sta l_mbdev
         jsr sys_save
         lda #$80                ; no SHIFT+C= font switch
-        sta $0291
+        sta MODE
         lda #1
         sta BLNSW               ; no cursor
         lda #<($10 | ((FONT_AT >> 10) & $0E))  ; screen $0400, the font
@@ -236,9 +236,9 @@ sys_save:
         sta vic_save,x
         dex
         bpl :-
-        lda $0286
+        lda COLOR
         sta vic_save+6
-        lda $0291
+        lda MODE
         sta vic_save+7
         lda CINV
         sta cinv_save
@@ -265,14 +265,14 @@ sys_back:
         dex
         bpl :-
         lda vic_save+6
-        sta $0286
+        sta COLOR
         lda vic_save+7
-        sta $0291
+        sta MODE
         lda #0
         sta NDX
-        sta $D4                 ; not in quotes
-        sta $D8                 ; no inserts
-        sta $C7                 ; no reverse
+        sta QTSW                ; not in quotes
+        sta INSRT               ; no inserts
+        sta RVS                 ; no reverse
         cli
         jmp CLRSCR
 
