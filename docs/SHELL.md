@@ -80,6 +80,7 @@ A small command-line shell (`umon/`; on the disk, `build/sonido64.d64`, with the
 | `@` / `@CMD` | the drive's status / send CMD to the drive (`@CD:GAMES`, `@I`) |
 | `#N` | the current drive is N (8-30) |
 | `X` | back to BASIC |
+| `?` | a short help, one line: `HELP: COMMAND OR $ @ # X ?` (also shown at the start) |
 
 When the program ends, umon64 comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 

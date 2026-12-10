@@ -1,1 +1,1 @@
-.define UMON_VERSION "0.04"
+.define UMON_VERSION "0.05"

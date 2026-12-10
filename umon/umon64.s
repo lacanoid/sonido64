@@ -10,6 +10,7 @@
 ;   @ [CMD]       send CMD to the drive, show its status
 ;   #N            the current drive is N (8-30)
 ;   X             back to BASIC
+;   ?             a short help: one line
 ;
 ; When the program ends, the launcher (common/launcher.inc) loads umon64
 ; again, which says how the program ended.
@@ -107,6 +108,12 @@ loop:   ldx drive               ; "8> "
         bne :+
         iny
         jsr cmd_unit
+        jmp loop
+:       cmp #'?'
+        bne :+
+        lda #<txt_help
+        ldy #>txt_help
+        jsr puts
         jmp loop
 :       cmp #'X'
         bne :+
@@ -412,7 +419,8 @@ puts:   sta @p+1
 
 txt_hello:
         .byte "UMON64 V", UMON_VERSION, KEY_RETURN
-        .byte "NAME ARGS, $, @CMD, #DRIVE, X", KEY_RETURN, 0
+txt_help:
+        .byte "HELP: COMMAND OR $ @ # X ?", KEY_RETURN, 0
 txt_ready:  .byte "-- END", KEY_RETURN, 0
 txt_err:    .byte "-- ERROR ", 0
 txt_noload: .byte "-- NOT LOADED: ", 0
