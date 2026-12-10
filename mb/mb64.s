@@ -93,15 +93,15 @@ start:
         lda #0
         sta back
         lda l_sig               ; back from a program? (the launcher's
-        cmp #'M'                ; data, before it is copied again)
+        cmp #.strat(SHELL_SIG, 0) ; data, before it is copied again)
         bne @first
         lda l_sig+1
-        cmp #'B'
+        cmp #.strat(SHELL_SIG, 1)
         bne @first
         inc back
         lda l_dev
         sta drive
-        lda l_mbdev
+        lda l_shdev
         sta mb_drive
         lda l_last
         sta sel
@@ -111,7 +111,7 @@ start:
         sta last_err
 @first: jsr copy_parts          ; the launcher and the font
         lda mb_drive
-        sta l_mbdev
+        sta l_shdev
         jsr sys_save
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
@@ -138,8 +138,8 @@ start:
         lda last_err            ; how the program ended
         cmp #$80
         beq main_loop
-        cmp #$FE
-        bne :+
+        cmp #$F0                ; not loaded ($F0 + the KERNAL's error)
+        bcc :+
         lda #<txt_noload
         ldx #>txt_noload
         jsr msg
@@ -342,16 +342,19 @@ k_run:  lda nfiles
         sta l_dev
         lda #$FF
         sta l_err
-        lda sel                 ; the name to the launcher
-        jsr name_addr
+        lda sel                 ; the command line: the name alone
+        jsr name_addr           ; (docs/SHELL.md)
         ldx sel
         lda f_len,x
         sta l_len
+        sta COUNT               ; no arguments: COUNT at the $00
         tay
-        beq @go
+        lda #0
+        sta BUF,y
         dey
+        bmi @go
 :       lda (ptr3),y
-        sta l_name,y
+        sta BUF,y
         dey
         bpl :-
 @go:    jsr sys_back            ; the screen as BASIC knows it
@@ -364,7 +367,7 @@ k_run:  lda nfiles
 :       ldy #0
 :       cpy l_len
         beq :+
-        lda l_name,y
+        lda BUF,y
         jsr CHROUT
         iny
         bne :-
@@ -1486,6 +1489,8 @@ mouse_click:
         .include "text.inc"
         .include "ports.inc"
         .include "launcher.inc"
+l_last = l_state                ; the file last run (its place in the list)
+l_top  = l_state+1              ; the list's first row then
         .include "uci.inc"
 
         .segment "RODATA"

@@ -12,10 +12,12 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
+    regs          print the CPU's registers
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
 PRG may be a .d64 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
-MODEL is pal or ntsc, then any further VICE options after commas.
+MODEL is pal or ntsc, then any further VICE options after commas;
+"rom" there: the program uses the ROM font (umon64), waited for by its name.
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -30,7 +32,7 @@ for line in open(lbl):
 
 PORT = 6510
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
-vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o != 'sound'] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
+vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
                          '-autostartprgmode', '1', '-autostart', prg]
                         + (['-drive8truedrive'] if prg.endswith('.d64') else []),
@@ -69,7 +71,15 @@ def run():   cmd(0xAA)
 def wait(s):
     run(); time.sleep(s)
 
+ROMFONT = 'rom' in opts
+
 def scr2asc(c):
+    if ROMFONT:   # the ROM's upper case set; reversed shown as plain
+        c &= 0x7F
+        if c == 0: return '@'
+        if 1 <= c <= 26: return chr(c + 64)
+        if 0x1B <= c <= 0x3F: return chr(c + 64) if c < 0x20 else chr(c)
+        return '#'
     # chars14_mac: $80-$9F = ASCII $40-$5F, $A0-$BF = $20-$3F, $C0-$DF = $60-$7F,
     # $40-$7F the same with a line on top; the rest are pieces of the UI
     if 0x80 <= c <= 0x9F: return chr(c - 0x40)
@@ -82,7 +92,9 @@ def scr2asc(c):
 
 # wait for the title bar ("S" of SONIDO64 or "M" of MINIBENCH in column 2)
 for _ in range(200):
-    if mem(0x0402, 1) in (b"\x93", b"\x8d"): break
+    if ROMFONT:   # a ROM-font program: its name anywhere on the screen
+        if 'UMON64' in ''.join(scr2asc(c) for c in mem(0x0400, 1000)): break
+    elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:
     sys.exit('program did not start')
@@ -94,6 +106,15 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'key':
         t = arg.encode().decode('unicode_escape').encode('latin-1')
         cmd(0x72, bytes([len(t)]) + t)
+    elif op == 'regs':
+        d = cmd(0x31, b'\x00')
+        n = struct.unpack('<H', d[:2])[0]
+        r, o = {}, 2
+        for _ in range(n):
+            sz, rid_, val = d[o], d[o+1], struct.unpack('<H', d[o+2:o+4])[0]
+            r[rid_] = val; o += sz + 1
+        names = {0: 'A', 1: 'X', 2: 'Y', 3: 'PC', 4: 'SP', 5: 'FL'}
+        print(' '.join(f'{names[k]}={v:04X}' for k, v in r.items() if k in names))
     elif op == 'mem':
         name, n = arg.split()
         print(name, mem(labels[name], int(n)).hex(' '))

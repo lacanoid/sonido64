@@ -6,6 +6,8 @@
 #               file (joust64: the 23 effects of the game)
 #   make mbd64  build/mb64.d64: Minibench first (it boots with
 #               LOAD"*",8 and RUN), then Sonido64
+#   make umd64  build/umon64.d64: umon64 (the small command-line shell)
+#               first, then BASIC test programs (HELLO, OOPS)
 #   make run    start in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
 #   make clean
@@ -15,6 +17,7 @@ LD      = ld65
 C1541   = c1541
 VICEBIN ?= $(firstword $(wildcard /Applications/vice-*/bin) /usr/local/bin)
 X64     ?= $(VICEBIN)/x64sc
+PETCAT  ?= $(VICEBIN)/petcat
 
 BUILD   = build
 PRG     = $(BUILD)/sonido64.prg
@@ -30,14 +33,19 @@ MB_D64  = $(BUILD)/mb64.d64
 MB_CFG  = mb/mb64.cfg
 MB_INCS = $(wildcard mb/*.inc common/*.inc)
 
-.PHONY: all d64 mbd64 prebuilt run run-ntsc run-mb clean syscheck
+UM_PRG  = $(BUILD)/umon64.prg
+UM_D64  = $(BUILD)/umon64.d64
+UM_CFG  = umon/umon64.cfg
+UM_INCS = $(wildcard umon/*.inc common/*.inc)
 
-all: syscheck $(PRG) $(MB_PRG)
+.PHONY: all d64 mbd64 umd64 prebuilt run run-ntsc run-mb clean syscheck
+
+all: syscheck $(PRG) $(MB_PRG) $(UM_PRG)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc common/*.inc))
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc umon/*.s umon/*.inc common/*.inc))
 
 $(BUILD):
 	mkdir -p $@
@@ -70,6 +78,22 @@ $(MB_D64): $(MB_PRG) $(PRG)
 	rm -f $@
 	$(C1541) -format "minibench,mb" d64 $@ -write $(MB_PRG) mb64 \
 	    -write $(PRG) sonido64 >/dev/null
+
+$(BUILD)/umon64.o: umon/umon64.s $(UM_INCS) | $(BUILD)
+	$(AS) -I umon -I common -g -o $@ -l $(BUILD)/umon64.lst $<
+
+$(UM_PRG): $(BUILD)/umon64.o $(UM_CFG)
+	$(LD) -C $(UM_CFG) -m $(BUILD)/umon64.map -Ln $(BUILD)/umon64.lbl -o $@ $(BUILD)/umon64.o
+
+$(BUILD)/%.prg: umon/%.bas | $(BUILD)
+	$(PETCAT) -w2 -o $@ -- $<
+
+umd64: $(UM_D64)
+
+$(UM_D64): $(UM_PRG) $(BUILD)/hello.prg $(BUILD)/oops.prg
+	rm -f $@
+	$(C1541) -format "umon64,um" d64 $@ -write $(UM_PRG) umon64 \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops >/dev/null
 
 $(BUILD)/joust64.prg: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@

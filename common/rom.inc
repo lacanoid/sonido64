@@ -118,7 +118,10 @@ ARYTAB  = $2F                   ; the arrays
 STREND  = $31                   ; the end of the arrays
 FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
+COUNT   = $0B                   ; an index into BUF: after a shell runs a
+                                ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)
+STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer

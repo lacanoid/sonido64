@@ -1,19 +1,37 @@
-# The text editor (planned)
+# txed64, the text editor (planned)
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, find. Nothing is built yet; this is what we want and what we know so far. The look follows [GUI.md](GUI.md).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. Nothing is built yet; this is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
 ## What we want
 
-- **Text files and BASIC programs**, edited as plain screen text in a modern way: no `LIST`, no typing a line number to change a line, no RETURN needed for a change to count.
-- **Resident at $C000.** The editor stays in memory. It can be left back to BASIC and entered again (`SYS 49152`), with the text where it was: edit a bit, `RUN` to test, edit some more.
-- **No text buffer of its own.** The text is the BASIC program in memory, starting at TXTTAB, in BASIC's own format. BASIC already stores text this way, so what the editor shows is what `LIST`, `RUN` and `SAVE` see, and nothing needs copying when going between the editor and BASIC.
+- **Text files and BASIC programs**, edited as plain screen text in a modern way: no `LIST`, no typing a line number to change a line, no RETURN needed for a change to count. What you see is what is stored.
+- **Two builds** (below): an ordinary program in the TPA, built first, and a version resident at $C000 that stays in memory, can be left back to BASIC and entered again with the text where it was: edit a bit, run, edit some more.
+- **No text buffer of its own.** The text is the BASIC program in memory, starting at TXTTAB, in BASIC's own format. So what the editor shows is what `LIST`, `RUN` and `SAVE` see, and nothing needs copying when going between the editor and BASIC.
 - **Options (toggles):**
-  - **Tokenization**: on, keywords are stored as BASIC V2 tokens (needed for real BASIC programs); off, the text is stored as typed (for text files).
+  - **Tokenization**: on, keywords are stored as BASIC V2 tokens (for BASIC programs); off, the text is stored as typed (for text files). Switching it converts the whole text at once (every line tokenized, or every line spelled out), so the screen does not change: WYSIWYG.
   - **Line numbers shown or hidden**: hidden only for text files (tokenization off). A BASIC program always shows its numbers.
   - **Automatic line numbers** (for BASIC too): a new line gets its number by itself, so it need not be typed each time.
-- **No automatic renumbering of BASIC programs**: `GOTO`, `GOSUB`, `THEN` and `ON ... GOTO` refer to line numbers, so the editor never changes the numbers of existing BASIC lines by itself.
-- **Files**: load and save as a PRG, as BASIC's `LOAD` and `SAVE` do; or as a SEQ (or USR) file of plain text lines, as text files normally are.
-- **The ROM font.** No custom character set for now: its 2 KB is too much beside the editor's code at $C000.
+- **Line numbers are the user's**: any number, in any order, repeated if wanted (as in a directory listing). A new line goes where the cursor is, whatever its number. The editor never renumbers BASIC lines by itself (`GOTO`, `GOSUB`, `THEN`, `ON ... GOTO` refer to them).
+- **Moving text around** with cut and paste; deleting by selecting and pressing DEL.
+- **Long lines wrap**, so everything can be seen.
+- **Files**: PRG (as BASIC's `LOAD` and `SAVE`), or SEQ / USR text files, with ASCII conversion as an option.
+- **The ROM font.** No custom character set for now: its 2 KB is too much beside the editor's code.
+
+## Two builds
+
+The same source, built two ways (a setting in the editor's config file, as Minibench's MB_QUIT):
+
+| | TPA build (`txed64`), first | Resident build (`txed64r`), later |
+| --- | --- | --- |
+| Where the editor is | at $0801, in the TPA like any program; its code may be larger than 4 KB | $C000-$CFFF, 4 KB, outside BASIC's memory |
+| Where the text is | in the TPA after the editor's code, from a page boundary, in BASIC's format | at TXTTAB ($0801): it is the BASIC program |
+| Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
+| Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text is gone | back to BASIC with the text kept; `SYS 49152` returns |
+| Running the program | not in the first version: save it, run it from Minibench | C= + R, and back at the error |
+
+What does not apply to the TPA build: re-entering and checking a text BASIC may have changed, `SYS 49152`, the 4 KB limit, installing at $C000. Both builds share the editing itself, the tokenizer and lister, files, undo, the clipboard and the screen.
+
+In the TPA build the text does not start at $0801, so saving a PRG writes the load address $0801 and the lines' links as they would be there (relinked for $0801 on the way out), and loading one relinks it for where the text is. Later the TPA build could also run the program: point TXTTAB at the text, hook $0300, RUN, and come back to the editor's code below it.
 
 ## How BASIC stores text
 
@@ -26,34 +44,53 @@ From TXTTAB ($2B/$2C, normally $0801), one record per line:
 | n | the text: PETSCII; outside quotes keywords are tokens ($80-$CB, $FF for π) |
 | 1 | $00, the end of the line |
 
-Two $00 bytes (a zero link) end the program; VARTAB ($2D/$2E) points just after them, and the variables start there. A line's text cannot hold $00. Lines are kept in order of their numbers.
+Two $00 bytes (a zero link) end the program; VARTAB ($2D/$2E) points just after them, and the variables start there. A line's text cannot hold $00.
 
-BASIC's own routines the editor can use (their addresses are in [common/rom.inc](../common/rom.inc), with the other ROM entry points; these are among the undocumented ones):
+**How long a line can be.** Nothing in the format limits a line: there is no length byte, a line ends at its $00, and RUN reads the text with a 16-bit pointer. But the ROM routines that walk a line index it with the Y register (8 bits): LNKPRG (relinking, called after every change and after LOAD) and LIST. So a line must stay under 256 bytes with its 4-byte header: the editor keeps lines to **at most 250 bytes** as stored (tokenized). A longer line in a text file being loaded is cut there, and the user is told.
 
-- **CRUNCH** ($A579): tokenizes the text in the input buffer ($0200), as BASIC does for a typed line (not inside quotes or after `REM` and `DATA`).
-- **The keyword table** ($A09E): the keywords, the last letter of each with bit 7 set, in token order: what `LIST` uses to print a token as its keyword.
-- **LNKPRG** ($A533): sets every line's link after the text has changed.
-- After editing, VARTAB must point after the end, and the variables are cleared (as BASIC does when a line is typed).
+**Tokenizing and spelling out.** BASIC's CRUNCH ($A579) only works in its input buffer: it reads the line from BUF ($0200) and writes the tokens back over it, and BUF is 89 bytes, with the KERNAL's file tables and keyboard buffer right after it. LIST spells tokens out only by printing them (CHROUT). Neither works on a buffer of our own. So the editor has its **own tokenizer and its own lister**, short loops over BASIC's keyword table (RESLST, $A09E: the keywords in token order, the last letter of each with bit 7 set), on the editor's line buffer. They follow BASIC's rules: no tokens inside quotes or after `REM` and `DATA`; at each place the first keyword in the table's order that matches is taken, as CRUNCH does (so a variable named `TOTAL` becomes `TO` and `TAL`, as in BASIC).
 
-## How the editor works (proposed)
+**Other ROM routines used:** LNKPRG ($A533) to relink after a change. After editing, VARTAB points after the end, and the variables are cleared (as BASIC does when a line is typed). Their names come from [common/sys.inc](../common/sys.inc) (see [SYS.md](SYS.md)).
 
-**Lines.** Each BASIC line is a line of text. The editor shows the text from TXTTAB, detokenized (tokens printed as keywords) when tokenization is on.
+**Line numbers out of order.** BASIC itself is fine with them for running straight through, but `GOTO` and `GOSUB` search from the start for the first line whose number is not below the target (FNDLIN), and a line typed at `READY` is put in by its number. With numbers out of order or repeated, those can go to the wrong line: the user's choice, and the editor does not warn about it.
 
-**Editing a line in a buffer.** Moving the rest of the program for every key typed is too slow (up to about 38 KB moved, a good part of a second). So, as BASIC does, the line with the cursor is edited in a buffer; when the cursor leaves the line (or the editor is left), the line is tokenized if that is on and put back into the program in one move. RETURN splits the line in two, DEL at the start of a line joins it to the one before; both put back one or two lines.
+## How the editor works
 
-**Line numbers.**
+**Lines on the screen.** Each BASIC line is a text line, spelled out when tokenization is on. A line longer than the screen wraps onto the next screen rows (after the number column, so the text stays in its column); the cursor moves through the wrapped rows as through one line.
 
-- **BASIC programs** (tokenization on): the numbers are shown, at the start of each line, and can be edited; a line moves to its place when its number changes (as in BASIC). With automatic numbers on, a new line (RETURN at the end of a line, or a split) gets the previous line's number plus a step (10 by default), or, when that does not fit before the next line, a number halfway between. When no number fits at all, the new line is made without one and the cursor waits at its start for the user to type a number: the existing lines are never renumbered.
-- **Text files** (tokenization off): the numbers can be hidden. They mean nothing to the text, only keep the lines in order, so the editor gives them out freely and may renumber all lines (step 1) when a new line has no room.
-- A **RENUMBER** command that also changes `GOTO` and `GOSUB` targets would be a separate, explicit command, not part of editing (open question).
+**The number column.** From none (hidden, text files only) to 5 digits, as narrow as the text allows: as wide as the widest number in the text. Numbers right aligned, one space between the number and the text. A line's number is edited by moving the cursor into it and typing; it may be any number 0-63999.
 
-**Text mode (tokenization off).** Lines are stored as typed. Bytes $80-$FF (shifted letters, graphics) would read as tokens to `LIST`, so such text is meant for the editor and for SEQ files, not for BASIC.
+**Editing a line in a buffer.** Moving the rest of the text for every key typed would be too slow (up to about 38 KB moved, a good part of a second). So the line with the cursor is edited in a buffer, spelled out; when the cursor leaves the line (or the editor is left, or a command needs the text), the line is tokenized if that is on and put back into the program in one move. RETURN splits the line in two, DEL at the start of a line joins it to the one before.
 
-**The screen** (ROM font, per [GUI.md](GUI.md)): a title bar with the file name and a mark for unsaved changes; the text; a status line with the line and column, the options (`NUM`, `TOK`), the bytes free, messages. Highlights by reverse video. Both character sets: upper case with graphics for BASIC, lower and upper case for text files (a toggle, C= + SHIFT as usual).
+**Automatic numbers.** With them on, a new line (RETURN, or a split) gets the previous line's number plus a step, whatever comes after it. The step is the difference between the previous line and the one before it (so a text numbered 100, 105, 110 goes on with 115); a step of 0 is fine (two lines with the same number: the new one gets it too); when there is no step (no line before it, or the numbers go down), it is 10. Off, a new line gets the same number as the line before it (every BASIC line must have one; repeats are allowed), shown in the number column, to be changed by the user if wanted.
 
-**Long lines.** BASIC lines can be longer than 40 characters (a typed line up to 80; stored ones up to about 250). The editor scrolls sideways rather than wrapping, so a screen line is a text line (open question: or wrap, as the C64's screen editor does).
+**RENUMBER** (F7): the one way existing numbers change, and only when asked. It asks on the bottom line for the first number and the step (10, 10), renumbers the whole text and changes the targets of `GOTO`, `GOSUB`, `THEN`, `ON ... GOTO / GOSUB`, `RUN` and `LIST` to match. With numbers repeated or out of order, a target goes to the line `GOTO` would have found (the first whose number is not below it, as FNDLIN does), so the program runs as before.
 
-**Keys** (proposed; the C= commands are the standard ones of [GUI.md](GUI.md)):
+**Selections, cut and paste** (as in [GUI.md](GUI.md)): SHIFT + CRSR selects, across lines; DEL deletes the selection, typing replaces it; C= + X cuts, C= + C copies, C= + V pastes at the cursor. Pasted lines keep their numbers.
+
+**Undo**: C= + Z, as many steps back as memory allows: a log of the changes (the lines as they were), kept in the free part of the TPA after the text (below). Running the program uses that memory for its variables, so in the first version undo starts afresh after a run.
+
+**Find** (C= + F): case does not matter; with tokenization on, the search text is tokenized too, so keywords match as keywords. **Go to** (C= + G): by line number (the first line with it), or by position (the n-th line).
+
+**Characters.**
+
+- The character set: C= + SHIFT switches between upper case with graphics and lower case with upper case, as usual; the editor starts in the one the screen is in.
+- C= + a letter is a command outside quotes; inside quotes it types the letter's graphic character, as BASIC programs need.
+- Control codes in strings (colours, cursor moves, clear screen): INST makes the next key go in as its code, as Ctrl-V does elsewhere; the bottom line shows `CODE` until that key is pressed (INST again or RUN/STOP cancels). Codes are shown reversed, as the C64 shows them in quote mode.
+
+**Running from the editor** (resident build). A key (C= + R) puts the line back, saves the editor's place, hooks $0300 (as Minibench's launcher does: see [RUNNING.md](RUNNING.md)) and RUNs the program. When it ends, the editor comes back at the same place; when it ends with an error, the editor opens at the line where the error happened (found by the address BASIC was reading, since numbers can repeat) and shows the error on the bottom line. RUN/STOP held at the end stays in BASIC.
+
+**Leaving and coming back** (resident build). C= + Q or RUN/STOP leave to BASIC, with the line put back; `SYS 49152` comes back: the one way in, no hooks into BASIC. BASIC may have changed the text meanwhile (lines typed, LOAD, NEW), so the editor keeps its place as a position (the n-th line, the column), never as an address, and checks it against the text when it comes back.
+
+**Unsaved changes.** A checksum of the text when it was loaded or saved; when it differs, the text counts as unsaved (marked in the title bar; C= + Q, W, N and O ask first). This also catches changes made from BASIC. Erring towards "unsaved" is fine (a change undone by hand still counts).
+
+**Saving is quick.** C= + S asks for the name every time on the bottom line, as [GUI.md](GUI.md) describes (Typing a name), with the current name already there: RETURN saves (C= + S, RETURN), or change the name first to save under another one. RUN/STOP cancels. On the drive the text came from.
+
+**The screen** (ROM font; layout and meanings as in [GUI.md](GUI.md)): the top line with the close box, the file name and the unsaved mark; the text; the bottom line with the line and column, the options (`TOK`, `NUM`, `AUTO`), `CODE` while INST waits for a key, the bytes free, messages and questions. Highlights (selection, buttons) by reverse video.
+
+## Keys
+
+The C= commands are the standard ones of [GUI.md](GUI.md).
 
 | Key | What |
 | --- | --- |
@@ -61,43 +98,68 @@ BASIC's own routines the editor can use (their addresses are in [common/rom.inc]
 | HOME / CLR | start of the line / of the text |
 | F3 / F5 | a page up / down |
 | RETURN | split the line (with automatic numbers: the new line numbered) |
-| DEL, INST | delete before the cursor, delete under it (or insert a space) |
+| DEL | delete before the cursor, or the selection |
+| INST | the next key goes in as a control code (`CODE` on the bottom line) |
+| F7 | RENUMBER |
 | SHIFT + CRSR | select |
-| C= + O / S | open (load) / save |
+| C= + O | open (load) |
+| C= + S | save: the name prompt with the current name, RETURN to save |
 | C= + N | new: an empty text (asks first when there are unsaved changes) |
 | C= + W | close the file: as new, keeping the options |
 | C= + X / C / V | cut / copy / paste |
 | C= + Z | undo |
 | C= + F, C= + G | find, go to a line |
-| F1 | the options on the bottom line, as buttons: tokenization, line numbers shown, automatic numbers |
+| C= + R | run the program, and come back |
+| C= + SHIFT | switch the character set |
+| F1 | the options on the bottom line, as buttons: tokenization, line numbers shown, automatic numbers, ASCII conversion |
 | C= + Q, RUN/STOP | back to BASIC (the text stays: it is the program) |
 
-Typing always inserts. Mouse (click to place the cursor, drag to select) and joystick as in [GUI.md](GUI.md), if there is room.
+Typing always inserts. The mouse (click to place the cursor, drag to select) and the joystick come after the keyboard, if there is room.
 
 ## Files
 
-- **PRG**: as BASIC's `SAVE`: the load address (TXTTAB) and the bytes from TXTTAB to VARTAB. Loading as `LOAD"NAME",8`: to TXTTAB, then LNKPRG and VARTAB set.
-- **SEQ / USR**: each line's text (detokenized, without the line number) and a carriage return ($0D). Loading makes each text line a program line, numbered from 0 or 10 up, tokenized if that is on.
-- On the drive the editor came from ($BA), with the error channel read after every command (as in [GUI.md](GUI.md)). Plain ASCII files (LF line ends, cases swapped) may need a conversion option (open question).
+As in [SYS.md](SYS.md):
+
+- **PRG**: as BASIC's `SAVE`: the load address (TXTTAB) and the bytes from TXTTAB to VARTAB. Loading as `LOAD"NAME",8`: to TXTTAB, then LNKPRG, and VARTAB set.
+- **SEQ / USR**: each line's text (spelled out, without the line number) and a carriage return ($0D). Loading makes each text line a program line, numbered 0, 1, 2 ... (text files) or 10, 20, 30 ... (tokenization on), tokenized if that is on. A $00 byte is dropped and a line over 250 bytes is cut, and the user is told how many.
+- **ASCII conversion** (an option): cases swapped, LF line ends.
+- The file name typed as in [GUI.md](GUI.md); a file chooser as a build-time option, once we have tried it out. Opening from Minibench's list (above) is the other way.
+- On the drive the editor came from ($BA), with the error channel read after every command; a file that exists is scratched first, then saved.
 
 ## Memory
 
+The first version works with the RAM a plain C64 has, no hidden areas:
+
 | Where | What |
 | --- | --- |
-| $0801 (TXTTAB) - VARTAB | the text: the BASIC program |
-| $C000-$CFFF | the editor: code and its variables, 4 KB |
-| $0200-$0258 | BASIC's input buffer: CRUNCH works there |
+| $C000-$CFFF | resident build: the editor (code, variables, the line buffer), 4 KB |
+| TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the editor from $0801, then the text, then free. In both, the undo log and the clipboard in the free part, from the top down |
 
-4 KB is tight for all of the above; the first version will need to choose. Places for more: the line buffer, a clipboard and undo could go between the program's end and the top of BASIC memory (STREND to MEMSIZ, lost when BASIC runs), or in the 8 KB of RAM under the KERNAL ROM at $E000-$FFFF (kept while BASIC runs, read with the ROM switched out).
+The undo log and the clipboard share the free TPA with the text: as the text grows, the oldest undo steps are dropped, then (with a warning) the clipboard. Running the program takes the free TPA for its variables, so both start afresh after a run, in the first version.
 
-**Getting it to $C000.** A file saved for $C000 cannot be started from Minibench (it loads everything to $0801: see [RUNNING.md](RUNNING.md)). So the editor's file is a normal program at $0801 with a `SYS` line that copies the editor to $C000, sets the entry (`SYS 49152`, perhaps a key or a BASIC command through a vector such as $0308) and ends with `NEW`, leaving BASIC's memory empty.
+Later (see [SYS.md](SYS.md)): the RAM under the ROMs and I/O, an REU, and the clipboard kept on disk so it lasts, also between sessions.
+
+**Getting it to $C000** (resident build). A file saved for $C000 cannot be started from Minibench (it loads everything to $0801: see [RUNNING.md](RUNNING.md)). So the editor's file is a normal program at $0801 with a `SYS` line that copies the editor to $C000 and starts it with an empty text (`NEW`); or, started from Minibench, ends and leaves it resident (below).
+
+## With Minibench
+
+**EDIT.** Minibench offers EDIT (a button and a key) on SEQ, USR and PRG files.
+
+- **TPA build**: EDIT runs `txed64` with the file's name as its argument ([SHELL.md](SHELL.md), Arguments), from the current drive and directory (or Minibench's own, where txed64 is); the editor loads the file and opens it: a PRG as BASIC text (tokenized), a SEQ or USR file as text. Without an argument it starts with an empty text. Quitting (C= + Q, asking to save first) returns to Minibench, which shows the file just edited.
+- **Resident build**: Minibench and the text both live at $0801, so the editor, resident at $C000, loads the file itself. Running `TXED64R` from Minibench installs it at $C000 and ends, back to Minibench, which then finds the editor's signature at $C000. EDIT gives the machine back as for running a program and starts the editor at $C000 with the file's name (the same command line in BUF); the editor loads it into the TPA (over Minibench). Quitting ends through BASIC, so the launcher loads Minibench again. C= + R works as without Minibench: the editor's own $0300 hook brings it back.
+
+## Fonts
+
+The editor starts with the ROM font, upper or lower case as the screen is. Fonts are a user interface abstraction with build-time variants ([GUI.md](GUI.md)); the editor uses the ROM variant, and could later be built with chars14_mac if memory allows.
+
+## Building and testing
+
+- The source in `txed/`, the program `txed64` (as `mb64`), its version in `txed/version.inc`, on screen in the title bar; `common/` for what is shared.
+- The ROM font variants ([GUI.md](GUI.md), Fonts): their names files, and `common/text.inc` taking the highlight from the variant.
+- Tests: the tokenizer and the lister run on many lines in the 6502 interpreter (tokenize, spell out, compare: the line must come back unchanged, as LIST would show it); the editor itself in VICE with `tools/vicetest.py`.
 
 ## Open questions
 
-- A RENUMBER command (explicit, with `GOTO` and `GOSUB` targets changed): wanted, and does it fit?
-- The step for automatic numbers: fixed at 10, or set by the user (as an AUTO command would)?
-- Long lines: sideways scrolling or wrapping?
-- How to enter the editor: `SYS 49152` only, a key (say F1 at READY), or a command (`EDIT`)?
-- Which of selection, clipboard, find and undo fit in the first 4 KB?
-- Mouse and joystick: the code is in `common/ports.inc`, but it needs a sprite and room.
-- ASCII files: convert on load and save, or not?
+- Arguments from a shell: the proposal in [SHELL.md](SHELL.md) (the command line in BUF), to try with the command-line shell.
+- Resident build: does the code fit in 4 KB at $C000? To be measured on the TPA build: if its code is over about 3.5 KB (leaving room for the variables and the 250-byte line buffer), the resident build leaves something out or puts it elsewhere.
+- The file chooser: try it, then decide (also for Sonido64).

@@ -1,6 +1,6 @@
 # Running programs from a shell, and coming back
 
-How Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. Sonido64 is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
+The shells in general, and arguments: [SHELL.md](SHELL.md). This file: how Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. Sonido64 is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
 
 ## The idea
 
@@ -21,8 +21,9 @@ The launcher holds, besides its code: a signature ("MB", so Minibench knows it i
 
 1. **Choosing it.** Minibench lists the current directory of the current drive. Going into a directory or a disk image sends `CD:NAME` to the drive (sd2iec, CMD HD / FD / RAMLink), and PARENT sends `CD←`; the drive keeps its current directory itself. So when a program is chosen the drive is already in its directory: nothing more has to be sent.
 2. **Giving the machine back.** Minibench undoes what it changed at start: its raster IRQ (the IRQ vector at $0314 back to the KERNAL's, CIA 1's timer on), the VIC-II registers ($D011, $D015, $D018, $D01A, $D020, $D021), the cursor colour ($0286) and the SHIFT + C= switch ($0291). It clears the screen, prints `LOADING NAME`, and gives BASIC a fresh stack (the stack pointer at $FA, as after RUN).
-3. **The launcher** (`mb/launcher.inc`) waits until RETURN or fire is let go, points $0300 at its hook (keeping the old value), and loads the file by its plain name from the program's drive, with secondary address 0: like `LOAD"NAME",8`, to the start of BASIC ($0801; a file saved for another address is moved there). The KERNAL leaves the drive's number in $BA (FA), so the program finds "the current drive" where it was loaded from, and its own files beside it in the same directory.
-4. **RUN.** As BASIC's `RUN` would: LNKPRG ($A533) relinks the lines, VARTAB is set to the program's end, RUNC ($A659) clears the variables, STXTPT ($A68E) points at the first line, NEWSTT ($A7AE) runs it. A machine-language program with a `SYS` line starts that way like any BASIC program.
+3. **The command line.** Minibench puts the file's name in BASIC's input buffer (BUF, $0200) with a $00 after it, and COUNT ($0B) at that $00: a command line with no arguments ([SHELL.md](SHELL.md), Arguments).
+4. **The launcher** (`common/launcher.inc`, shared with umon64) waits until RETURN or fire is let go, points $0300 at its hook (keeping the old value), and loads the file by its name (taken from the command line in BUF) from the program's drive, with secondary address 0: like `LOAD"NAME",8`, to the start of BASIC ($0801; a file saved for another address is moved there). The KERNAL leaves the drive's number in $BA (FA), so the program finds "the current drive" where it was loaded from, and its own files beside it in the same directory.
+5. **RUN.** As BASIC's `RUN` would: LNKPRG ($A533) relinks the lines, VARTAB is set to the program's end, RUNC ($A659) clears the variables, STXTPT ($A68E) points at the first line, NEWSTT ($A7AE) runs it. A machine-language program with a `SYS` line starts that way like any BASIC program.
 
 A file that is not at $0801 with a BASIC line (code meant for `LOAD"NAME",8,1` and a `SYS` typed by hand) cannot be started like this: it is loaded to $0801 and runs as nonsense.
 
@@ -30,10 +31,10 @@ A file that is not at $0801 with a BASIC line (code meant for `LOAD"NAME",8,1` a
 
 When the program ends through BASIC, BASIC goes to READY through $0300, and so into the launcher's hook (`l_hook`):
 
-1. It puts the old $0300 back, and keeps X: $80 for READY, a BASIC error number otherwise ($FE when the program could not be loaded).
+1. It puts the old $0300 back, and keeps X: $80 for READY, a BASIC error number otherwise ($F0 + the KERNAL's error number when the program could not be loaded: $F4 file not found, $F5 no device).
 2. If RUN/STOP is held, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
 3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in Sonido64 for example, would be typed into BASIC's `READY.` line.
-4. It loads Minibench again: `MB_FILE` (`//:MB64`, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `MB64` from the current directory. Loading by a name with a path does not change the drive's current directory.
+4. It loads Minibench again: `SHELL_FILE` (`//:MB64`, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `MB64` from the current directory. Loading by a name with a path does not change the drive's current directory.
 5. It RUNs Minibench the same way. Minibench sees the signature, reads what the launcher kept, reads the directory and shows the list as it was, with how the program ended on the bottom line when it was an error.
 
 If neither name loads (the disk was changed, the drive is off), the machine stays at `READY.`

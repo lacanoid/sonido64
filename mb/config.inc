@@ -15,4 +15,7 @@ DCLICK = 25
 ; drive it was started from). "//:" is the root directory on sd2iec and
 ; CMD drives, wherever the browsing left the current one; a 1541 ignores
 ; it. Keep MB64 in the root there.
-.define MB_FILE "//:MB64"
+.define SHELL_FILE "//:MB64"
+
+; The launcher's mark that Minibench ran it (common/launcher.inc).
+.define SHELL_SIG "MB"

@@ -2,15 +2,16 @@
 
 A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
 
-Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end.
+Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. umon64 is a very small command-line shell for trying out running programs with arguments.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
 - The built-in effects, the table Sonido64 starts with: [data/joust64_fx.s](data/joust64_fx.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
+- umon64, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
 - Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
-- The user interface all our programs share: [docs/GUI.md](docs/GUI.md)
+- User interface abstractions, shared by all our programs: [docs/GUI.md](docs/GUI.md); system abstractions (ROM, memory, files and drives): [docs/SYS.md](docs/SYS.md); shells and running programs: [docs/SHELL.md](docs/SHELL.md)
 - The text editor we plan (not built yet): [docs/EDITOR.md](docs/EDITOR.md)
 
 ## Download
@@ -22,9 +23,10 @@ A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # build/sonido64.prg and build/mb64.prg
+make          # build/sonido64.prg, build/mb64.prg and build/umon64.prg
 make d64      # build/sonido64.d64: Sonido64 and an example table file
 make mbd64    # build/mb64.d64: Minibench first (it boots), then Sonido64
+make umd64    # build/umon64.d64: umon64 first (it boots), then BASIC test programs HELLO and OOPS
 make prebuilt # copy the PRG to prebuilt/
 make run      # start in VICE (x64sc, PAL); make run-ntsc for NTSC
 ```
@@ -109,6 +111,12 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, umon64 V0.01 and Minibench V0.08: umon64 (`umon/`), a very small command-line shell: `NAME ARGS` runs a program with arguments and says how it ended (END, a BASIC error number, or why it did not load); `$`, `@CMD`, `#N`, `X`; a line can be run again by moving the cursor up to it. Arguments as run64's kmon64 passes them: the command line in BUF ($0200), COUNT ($0B) where the arguments start. The launcher is now shared (`common/launcher.inc`; SHELL_SIG and SHELL_FILE per shell) and takes the program's name from the command line, which freed 16 bytes; a failed load comes back as $F0 + the KERNAL's error. Minibench passes the name as a command line. `tools/vicetest.py`: ROM-font programs (`rom`) and a `regs` step. SYS.md: file types (PRG binaries with `.c64`, SEQ data, USR user files as the default) and hiding unimportant files; GUI.md: the file chooser is a small Minibench; EDITOR.md: a numbering step of 0 is fine.
+- 2026-12-10: EDITOR.md: the automatic-number step follows the last two lines (else 10); C= + S always shows the name prompt with the current name, RETURN saves; the resident build is entered only with SYS 49152.
+- 2026-12-10: [docs/SHELL.md](docs/SHELL.md): what a shell is, our shells (Minibench; a planned command-line shell like run64's kmon; maybe a small and a large Minibench), the launcher, the current drive and directory, arguments (proposed: the command line in BASIC's input buffer), what a program does to fit in; SYS.md points there. The editor is named txed64 (resident build txed64r); Minibench's EDIT runs it with the file as an argument.
+- 2026-12-10: EDITOR.md: two builds, an ordinary TPA program (built first) and a resident one at $C000 (later); INST inserts a control code (`CODE` on the bottom line); RENUMBER (F7) changes GOTO/GOSUB targets too; a new line without automatic numbers takes the previous line's number; no warnings about numbers out of order.
+- 2026-12-10: the TPA (TXTTAB to MEMSIZ) in SYS.md, and more memory for later (RAM under the ROMs, an REU, data on disk); the editor's first version: everything in $C000-$CFFF, the text, undo and clipboard in the TPA, C= + S saves at once, opening SEQ and PRG files from Minibench (EDIT); fonts as a user interface abstraction with build-time variants (chars14_mac, ROM upper and lower case) in GUI.md.
+- 2026-12-10: [docs/SYS.md](docs/SYS.md), system abstractions: ROM addresses, memory, starting and quitting, interrupts, the machine, files and drives (error channel, names, saving, text files and ASCII conversion, directories), the keyboard, builds. GUI.md is now "user interface abstractions": typing a name, choosing a file (a file chooser as a build-time option, to try first), selections and the clipboard. EDITOR.md: the decisions so far (lines wrap, WYSIWYG tokenization switch, line numbers free and never renumbered, a 0-5 digit number column, own tokenizer and lister for lines up to 250 bytes, undo and clipboard under the ROMs, running from the editor and coming back at the error).
 - 2026-12-10: `common/sys.inc`, what the programs include: the documented KERNAL jump table and vectors, and only the undocumented routines and system variables in use, copied from `common/rom.inc`, which stays the full reference where names are settled first. `make` checks that the two agree (tools/syscheck.py) and warns about unused entries. Both programs build byte-for-byte as before.
 - 2026-12-10: rom.inc: CLSR ($E544) and KEY ($EA31) as named in pagetable.com's c64disasm; LINPRT ($BDCD) confirmed there.
 - 2026-12-10: the last bare system addresses in Sonido64 and Minibench (the cursor colour $0286, the SHIFT + C= lock $0291, the screen editor's flags $C6 $C7 $D4 $D8, the CPU port $01) are named from `common/rom.inc` too; rom.inc's names follow pagetable.com's c64ref maps (LNKPRG, CINT; QPLOP at $A71A), then the 1994 C64 ROM map at zimmers.net, C64rom.txt and C64rom.lib (BASSFT), with our own names marked; both build byte-for-byte as before.

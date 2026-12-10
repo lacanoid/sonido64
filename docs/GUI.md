@@ -1,6 +1,6 @@
-# The user interface of our C64 programs
+# User interface abstractions
 
-How the programs made here (Sonido64, Minibench, and those to come, such as the [text editor](EDITOR.md)) look and behave, so that someone who knows one knows them all. Most of it is already built in Sonido64 and Minibench; where something is still only an aim, it says so.
+How the programs made here (Sonido64, Minibench, and those to come, such as the [text editor](EDITOR.md)) look and behave, so that someone who knows one knows them all. What lies under the screen (the ROM, memory, starting and quitting, files and drives) is in [SYS.md](SYS.md), the system abstractions. Most of it is already built in Sonido64 and Minibench; where something is still only an aim, it says so.
 
 ## Principles
 
@@ -65,11 +65,26 @@ All colours are in one file, [common/theme.inc](../common/theme.inc), so every p
 | COL_HAND | orange | the pointer while picking a target (hand) |
 | COL_TRACE | blue | traces in a display (Sonido64's scope) |
 
-## Characters
+## Fonts
 
-The custom font [chars14_mac](FONT.md) (in the spirit of Apple's MouseText) gives the window pieces: the close box, title-bar stripes, check boxes, radio buttons, scroll arrows, a folder, lines. It is stored "paper bits set", so every cell has its own paper colour from colour RAM and the ink is black everywhere: a highlight is a different paper colour, not reverse video. A program draws its own symbols into the font's spare codes ($E0-$FF): Sonido64's waveforms, Minibench's document and disk icons.
+A program draws text and the window pieces through a **font**: a user interface abstraction with variants, chosen when the program is built. A variant is two things:
 
-**With the ROM font** (where 2 KB for a font is too much, as in the editor): keep the same layout and meanings, using what the ROM has. Reverse video stands in for paper colour (a button or the chosen line is reversed text in its colour), PETSCII graphics for the window pieces (a bar of `▀` or reversed spaces for the title bar, `▲` `▼` style arrows from the graphic characters). The colours keep their meanings.
+- **the characters**: a binary font file (2 KB, copied into RAM), or none for the ROM's own;
+- **an include file of names** for what the program draws: the glyphs (`CH_CLOSE`, `CH_STRIPES`, `CH_UP`, `CH_DOWN`, `CH_BOX`, `CH_FOLDER`, ...), the conversion of text in the source to the codes to put on the screen (`fcode`, `stext`), and how a highlight is made.
+
+The program's code uses only those names, so another variant is another build, not other code.
+
+| Variant | Characters | Highlight | Status |
+| --- | --- | --- | --- |
+| chars14_mac | [the custom font](FONT.md) (in the spirit of Apple's MouseText): window pieces, check boxes, radio buttons, arrows, a folder, lines | paper colour: the font is stored "paper bits set", so each cell's colour RAM is its paper and the ink is black everywhere | built: `common/font.inc`; Sonido64, Minibench |
+| ROM, upper case | the C64's upper case and graphics set | reverse video, the colour RAM as the ink | planned: the editor |
+| ROM, lower case | the C64's lower and upper case set | reverse video | planned: the editor |
+
+With the ROM font, the window pieces come from PETSCII graphics (reversed spaces or `▀` for the title bar, graphic arrows for scrolling, a reversed letter for the close box), and the colours keep their meanings (as ink instead of paper). A program can draw its own symbols into a custom font's spare codes ($E0-$FF in chars14_mac: Sonido64's waveforms, Minibench's icons); with the ROM font it has only what the ROM has.
+
+**Upper and lower case** belong here too: which ROM set a program starts in (the one the screen is in), and C= + SHIFT to switch, where the program allows it. **ASCII and PETSCII**: text in the source is written in ASCII and turned into screen codes by the variant's `fcode`; converting files between ASCII and PETSCII is in [SYS.md](SYS.md).
+
+Planned: the build option (say `make FONT=rom`), a names file per variant beside `common/font.inc`, and `common/text.inc` taking the highlight from the variant.
 
 ## Controls
 
@@ -121,11 +136,33 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 
 The shared code for all three is in `common/ports.inc`.
 
-## Disks
+## Typing a name
 
-- Use the drive the program was loaded from ($BA; 8 if lower), and let the user change it (Minibench's drive buttons).
-- After every command, read the drive's error channel; show any error as the drive gives it.
-- On drives with directories (sd2iec, CMD, the Ultimate), go into directories and disk images with `CD:`, back with `CD←` (Minibench's PARENT).
+A file name (or another short name) is typed on the bottom line, as Sonido64 does it:
+
+```
+LOAD SONIDO64_                 RETURN, STOP
+```
+
+- What it is for, then the name, starting from the current one (the file loaded, the effect's name) with the cursor after it; the keys to finish at the right.
+- Typed characters are added at the end, DEL removes the last one; at most 16 characters (or fewer where the thing named is shorter); characters the drive would misread (`" * , : = ? @`) are refused.
+- RETURN does it; RUN/STOP, or a click anywhere, cancels.
+
+## Choosing a file
+
+Two ways, one or both per program:
+
+- **Typing its name**, as above: always there, and cheap.
+- **A file chooser** (planned): a small Minibench. It behaves like Minibench wherever it can, so what is learnt in one works in the other: the directory of the current drive as a list, as in Minibench (icons, blocks, type; the drive buttons; going into directories and disk images; PARENT), with the name line below it, and the same hiding of unimportant files ([SYS.md](SYS.md), File types). Clicking a file puts its name on the name line; double-click or RETURN opens it. Because it costs memory (the code and 23 bytes per directory entry: 3.3 KB for 144), it is a **build-time option** in Sonido64 and the editor, and we try it out first. Minibench's list code is the starting point, to be moved into `common/`.
+
+## Selections and the clipboard
+
+Where text or items can be chosen in a range (the editor's text, planned):
+
+- SHIFT + CRSR, or dragging with the mouse, selects; the selection is lit as the chosen item is (cyan, or reversed with the ROM font).
+- DEL with a selection deletes it; typing replaces it.
+- C= + X cuts the selection to the clipboard, C= + C copies it, C= + V pastes at the cursor: the way to move text around.
+- C= + Z undoes, as many steps back as memory allows.
 
 ## Shared code and building blocks
 
@@ -137,4 +174,4 @@ The shared code for all three is in `common/ports.inc`.
 - The C= + key commands in every program (only C= + Q so far).
 - Help on screen: a key that shows all keys.
 - A short sound for a click or an error, as an option (Sonido64 has the driver).
-- The same look with the ROM font, worked out once in `common/` for programs that cannot spare the font's 2 KB.
+- Fonts as build-time variants (above): the ROM variants, and the build option.

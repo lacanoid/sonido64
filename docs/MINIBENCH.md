@@ -31,13 +31,15 @@ The bottom line shows the blocks free and the number of files, the machine in th
 
 Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
 
+**Planned: EDIT.** With the [editor](EDITOR.md) (txed64), Minibench will offer EDIT on SEQ, USR and PRG files: it runs txed64 with the file's name as an argument ([SHELL.md](SHELL.md)), and the editor loads the file and opens it, and comes back to Minibench when it quits (EDITOR.md, With Minibench).
+
 ## Settings
 
 In [mb/config.inc](../mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box, the QUIT button and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in.
 - `DCLICK`: the time for a double click, in frames.
-- `MB_FILE`: the file Minibench is loaded again from when a program ends: `//:MB64`, `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
+- `SHELL_FILE`: the file Minibench is loaded again from when a program ends: `//:MB64`, `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
 
 ## How a program is run and how Minibench comes back
 

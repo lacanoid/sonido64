@@ -18,11 +18,12 @@ data/joust64_fx.s         the first table: 23 JOUST64 effects with names
 reference/joust64/        the driver as it is in JOUST64 (do not edit; copy)
 reference/web-editor/     the web version: open sound_editor.html in a browser
 src/                      Sonido64, the C64 program
-common/                   shared with Minibench: theme.inc (colours), font, text, ports
+common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
+umon/                     umon64, a small command-line shell for testing (docs/SHELL.md)
 ```
 
-Interface conventions for every program: `docs/GUI.md`. The planned text editor: `docs/EDITOR.md`.
+Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The planned text editor, txed64: `docs/EDITOR.md`.
 
 ## Tools and conventions (proposed; confirm with the user)
 

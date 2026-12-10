@@ -80,6 +80,7 @@ LNKPRG  = $A533                 ; set every line's link (linkprg in the
 RUNC    = $A659                 ; clear the variables, as RUN
 STXTPT  = $A68E                 ; the text pointer to the program's start
 NEWSTT  = $A7AE                 ; run the next statement
+LINPRT  = $BDCD                 ; print the number X (low) A (high)
 CLSR    = $E544                 ; clear the screen, cursor home
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
 
@@ -87,8 +88,11 @@ KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
 ; System variables, used
 
 R6510   = $01                   ; the CPU port: ROMs in or out
+COUNT   = $0B                   ; an index into BUF: after a shell runs a
+                                ; program, where its arguments start
 TXTTAB  = $2B                   ; the start of the BASIC program
 VARTAB  = $2D                   ; its end: the variables start
+STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer
@@ -96,5 +100,6 @@ RVS     = $C7                   ; reverse on when not 0
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
 BLNSW   = $CC                   ; cursor blink off when not 0
+BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 COLOR   = $0286                 ; the cursor's colour
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
