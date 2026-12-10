@@ -70,7 +70,7 @@ Still to settle: how a program returns a result beyond how it ended (an exit cod
 
 ## umon64
 
-A small command-line shell (`umon/`, `make umd64` for a disk with it and two BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
+A small command-line shell (`umon/`; on the disk, `build/sonido64.d64`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
 
 | Command | What |
 | --- | --- |
@@ -91,6 +91,7 @@ Small programs meant to be run from a shell with arguments, in `cmds/` (on both 
 | --- | --- |
 | `XDOS64` | put the nucleus at $CF00, with a copy of the launcher that programs using the tape buffer do not overwrite ([SYS.md](SYS.md), Resident and transient) |
 | `TBUF` | a BASIC test: clears the tape buffer, then ends (it comes back only with xdos64) |
+| `DIAG64 [IMAGE]` | the machine: C64 or C128, the KERNAL and JiffyDOS, PAL or NTSC, a VDC, the SIDs ($D400, and $D420, $D500, $DE00 for a second), an REU and its size, an Ultimate's command interface (its answers), then each drive 8-30: reset with `UJ`, its status line (the DOS and its version). With an image's name (on the Ultimate's software IEC drive), mounts it on drive 8 as Minibench does, showing each step's answer |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
 
 ## What a program does to fit in

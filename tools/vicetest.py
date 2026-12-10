@@ -94,7 +94,8 @@ def scr2asc(c):
 # wait for the title bar ("S" of SONIDO64 or "M" of MINIBENCH in column 2)
 for _ in range(200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
-        if 'UMON64' in ''.join(scr2asc(c) for c in mem(0x0400, 1000)): break
+        s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
+        if 'UMON64' in s or 'DIAG64' in s: break
     elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:

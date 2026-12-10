@@ -21,7 +21,7 @@ src/                      Sonido64, the C64 program
 common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
 mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
 umon/                     umon64, a small command-line shell for testing (docs/SHELL.md)
-cmds/                     small commands for the shells: CHOOSE, the file chooser example
+cmds/                     small commands for the shells: CHOOSE, the file chooser example; DIAG64, the system report
 xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/SYS.md)
 ```
 
@@ -29,7 +29,7 @@ Conventions for every program: `docs/GUI.md` (user interface abstractions), `doc
 
 ## Tools and conventions (proposed; confirm with the user)
 
-- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds Sonido64, Minibench, umon64, CHOOSE and Minibench's boot disk; `make d64` Sonido64's disk image (with an example table file), `make umd64` umon64's disk, `make prebuilt` the ready program. Docs start at `docs/README.md`.
+- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds every program and the one disk, `build/sonido64.d64` (Minibench boots from it; everything else is on it too); `make prebuilt` the ready program. Docs start at `docs/README.md`.
 - Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware.
 - The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - ROM addresses: programs include `common/sys.inc`, the subset of `common/rom.inc` they use (the documented KERNAL jump table and vectors whole; of the undocumented routines and the system variables only those used); never a bare ROM or system address in the code. `rom.inc` is the reference where names are settled first: a new one goes into rom.inc, then is copied into sys.inc with the same name and value (`make` runs tools/syscheck.py, which checks this and warns about unused entries in sys.inc). Names in rom.inc: as in pagetable.com's c64ref maps (c64mem, c64disasm, kernal), else as in the 1994 C64 ROM map at zimmers.net (maps/C64rom.txt, C64rom.lib), else our own name marked as such (rom.inc's header).

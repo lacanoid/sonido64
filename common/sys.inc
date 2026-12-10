@@ -94,6 +94,8 @@ TXTTAB  = $2B                   ; the start of the BASIC program
 VARTAB  = $2D                   ; its end: the variables start
 STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
+TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
+                                ; 60 a second
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer
 RVS     = $C7                   ; reverse on when not 0
@@ -108,3 +110,4 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 COLOR   = $0286                 ; the cursor's colour
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
+PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC

@@ -4,7 +4,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Starting
 
-`make mbd64` builds `build/mb64.d64`: Minibench is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in). The disk also has Sonido64.
+`make` builds `build/sonido64.d64`, the one disk: Minibench is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in). The disk also has Sonido64.
 
 ## Use
 
