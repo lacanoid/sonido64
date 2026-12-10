@@ -21,7 +21,7 @@ k_du:   lda mk
         bne @m
         lda #<txt_noxdos        ; (mb64, mb64m without xdos64)
         ldx #>txt_noxdos
-@m:     jmp msg
+@m:     jmp msg_bad
 :       ldx #UDRV
         jmp set_drive
 

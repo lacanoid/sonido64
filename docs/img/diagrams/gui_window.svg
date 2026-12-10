@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="234" viewBox="0 0 790 234" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="790" height="234" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">The screen is one window</text>
+<rect x="20.0" y="50.0" width="440.0" height="20.0" rx="0" fill="#c9c2ef" stroke="#bbbbcc" stroke-width="0.6"/>
+<polyline points="186.0,57.0 195.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="186.0,63.0 195.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="197.0,57.0 206.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="197.0,63.0 206.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="208.0,57.0 217.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="208.0,63.0 217.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="219.0,57.0 228.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="219.0,63.0 228.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="230.0,57.0 239.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="230.0,63.0 239.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="241.0,57.0 250.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="241.0,63.0 250.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="252.0,57.0 261.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="252.0,63.0 261.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="263.0,57.0 272.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="263.0,63.0 272.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="274.0,57.0 283.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="274.0,63.0 283.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="285.0,57.0 294.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="285.0,63.0 294.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="296.0,57.0 305.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="296.0,63.0 305.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="307.0,57.0 316.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="307.0,63.0 316.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="318.0,57.0 327.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="318.0,63.0 327.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="329.0,57.0 338.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="329.0,63.0 338.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="340.0,57.0 349.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="340.0,63.0 349.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="351.0,57.0 360.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="351.0,63.0 360.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="362.0,57.0 371.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="362.0,63.0 371.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="373.0,57.0 382.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="373.0,63.0 382.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="384.0,57.0 393.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="384.0,63.0 393.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="395.0,57.0 404.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="395.0,63.0 404.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="406.0,57.0 415.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="406.0,63.0 415.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="417.0,57.0 426.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="417.0,63.0 426.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="428.0,57.0 437.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="428.0,63.0 437.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="439.0,57.0 448.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="439.0,63.0 448.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="450.0,57.0 459.0,57.0" fill="none" stroke="#352879" stroke-width="1"/>
+<polyline points="450.0,63.0 459.0,63.0" fill="none" stroke="#352879" stroke-width="1"/>
+<rect x="22.0" y="54.0" width="8.0" height="12.0" rx="1" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="47.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="58.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">I</text>
+<text x="69.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="80.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">L</text>
+<text x="91.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">E</text>
+<text x="124.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">V</text>
+<text x="135.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">1</text>
+<text x="146.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">.</text>
+<text x="157.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">0</text>
+<text x="168.5" y="64.5" font-size="13" text-anchor="middle" fill="#352879">0</text>
+<text x="474.0" y="64.0" font-size="12" text-anchor="start" fill="#444">title bar: close box, title, stripes</text>
+<rect x="20.0" y="70.0" width="440.0" height="20.0" rx="0" fill="#eeecfb" stroke="#bbbbcc" stroke-width="0.6"/>
+<text x="36.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">H</text>
+<text x="47.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">E</text>
+<text x="58.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">A</text>
+<text x="69.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">D</text>
+<text x="80.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">E</text>
+<text x="91.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">R</text>
+<text x="102.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">:</text>
+<text x="124.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">w</text>
+<text x="135.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">h</text>
+<text x="146.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="157.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">r</text>
+<text x="168.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="190.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">w</text>
+<text x="201.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="223.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">a</text>
+<text x="234.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">r</text>
+<text x="245.5" y="84.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="474.0" y="84.0" font-size="12" text-anchor="start" fill="#444">row 1: the header</text>
+<rect x="20.0" y="90.0" width="440.0" height="20.0" rx="0" fill="#ffffff" stroke="#bbbbcc" stroke-width="0.6"/>
+<text x="474.0" y="104.0" font-size="12" text-anchor="start" fill="#444">rows 2-22: the work area</text>
+<rect x="20.0" y="110.0" width="440.0" height="20.0" rx="0" fill="#ffffff" stroke="#bbbbcc" stroke-width="0.6"/>
+<rect x="20.0" y="130.0" width="440.0" height="20.0" rx="0" fill="#ffffff" stroke="#bbbbcc" stroke-width="0.6"/>
+<rect x="20.0" y="150.0" width="440.0" height="20.0" rx="0" fill="#ffffff" stroke="#bbbbcc" stroke-width="0.6"/>
+<rect x="20.0" y="170.0" width="440.0" height="20.0" rx="0" fill="#eeecfb" stroke="#bbbbcc" stroke-width="0.6"/>
+<text x="36.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">B</text>
+<text x="47.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">U</text>
+<text x="58.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="69.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="80.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">O</text>
+<text x="91.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">N</text>
+<text x="124.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">B</text>
+<text x="135.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">U</text>
+<text x="146.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="157.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="168.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">O</text>
+<text x="179.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">N</text>
+<text x="212.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">B</text>
+<text x="223.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">U</text>
+<text x="234.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="245.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="256.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">O</text>
+<text x="267.5" y="184.5" font-size="13" text-anchor="middle" fill="#352879">N</text>
+<text x="474.0" y="184.0" font-size="12" text-anchor="start" fill="#444">row 23: buttons</text>
+<rect x="20.0" y="190.0" width="440.0" height="20.0" rx="0" fill="#eeecfb" stroke="#bbbbcc" stroke-width="0.6"/>
+<text x="36.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">S</text>
+<text x="47.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="58.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">A</text>
+<text x="69.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">T</text>
+<text x="80.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">U</text>
+<text x="91.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">S</text>
+<text x="113.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">.</text>
+<text x="124.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">.</text>
+<text x="135.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">.</text>
+<text x="157.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">o</text>
+<text x="168.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">r</text>
+<text x="190.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">a</text>
+<text x="212.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">m</text>
+<text x="223.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="234.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">s</text>
+<text x="245.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">s</text>
+<text x="256.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">a</text>
+<text x="267.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">g</text>
+<text x="278.5" y="204.5" font-size="13" text-anchor="middle" fill="#352879">e</text>
+<text x="474.0" y="204.0" font-size="12" text-anchor="start" fill="#444">row 24: status, message, question</text>
+</svg>

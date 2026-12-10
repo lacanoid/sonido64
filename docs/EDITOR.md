@@ -1,8 +1,8 @@
 # txed64, the text editor
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **Version 0.01 is built** (`txed/`, below: The first version); the rest of this page is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **Version 0.04 is built** (`txed/`, below: The first version); the rest of this page is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
-## The first version (0.01)
+## What is built (0.04)
 
 The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($8300-$9FFF: code and buffers about 7 KB), and **the text is the BASIC program at $0801**, so it has $0801-$82FF (31 KB) and what the editor leaves behind is the program BASIC sees.
 
@@ -13,7 +13,13 @@ The TPA build, the way the section Two builds calls likelier: **the editor moves
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (a dark square before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
 - C= + S saves (the name asked on the bottom line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
-- Not yet: the number column, selections, cut and paste, undo, find, go to, RENUMBER, the options (F1), ASCII conversion, the resident build, the mouse.
+- Not yet: the number column, selections, cut and paste, undo, find, go to, RENUMBER, the options (F1), ASCII conversion, the resident build, dragging to select.
+
+![TXED64 in memory, as loaded and running](img/diagrams/editor_memory.svg)
+
+
+![Lines in memory, and the three modes](img/diagrams/editor_lines.svg)
+
 
 ## What we want
 
@@ -36,10 +42,10 @@ The same source, built two ways (a setting in the editor's config file, as Minib
 
 | | TPA build (`txed64`), first | Resident build (`txed64r`), later |
 | --- | --- | --- |
-| Where the editor is | at $0801, in the TPA like any program; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
-| Where the text is | in the TPA after the editor's code, from a page boundary, in BASIC's format | at TXTTAB ($0801): it is the BASIC program |
+| Where the editor is | at the top of the TPA ($8300-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
+| Where the text is | at TXTTAB ($0801): it is the BASIC program | at TXTTAB ($0801): it is the BASIC program |
 | Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
-| Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text is gone | back to BASIC with the text kept; `SYS 49152` returns |
+| Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text stays as the BASIC program until something else is loaded | back to BASIC with the text kept; `SYS 49152` returns |
 | Running the program | not in the first version: save it, run it from Minibench | C= + R, and back at the error |
 
 What does not apply to the TPA build: re-entering and checking a text BASIC may have changed, `SYS 49152`, the 3 KB limit, installing at $C000. Both builds share the editing itself, the tokenizer and lister, files, undo, the clipboard and the screen.
@@ -132,7 +138,7 @@ The C= commands are the standard ones of [GUI.md](GUI.md).
 | F1 | the options on the bottom line, as buttons: tokenization, line numbers shown, automatic numbers, ASCII conversion |
 | C= + Q, RUN/STOP | back to BASIC (the text stays: it is the program) |
 
-Typing always inserts. The mouse (click to place the cursor, drag to select) and the joystick come after the keyboard, if there is room.
+Typing always inserts. The mouse places the cursor with a click (built); dragging to select and the joystick come later, if there is room.
 
 ## Files
 
@@ -155,7 +161,7 @@ The first version works with the RAM a plain C64 has, no hidden areas:
 | --- | --- |
 | $C000-$CBFF | resident build: the editor (code, variables, the line buffer), 3 KB |
 | $CC00-$CFFF | the core and the nucleus ([SYS.md](SYS.md), Resident and transient): not the editor's |
-| TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the editor from $0801, then the text, then free. In both, the undo log and the clipboard in the free part, from the top down |
+| TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the text from TXTTAB to VARTAB, then free, then the editor at $8300. In both, the undo log and the clipboard in the free part, from the top down |
 
 The undo log and the clipboard share the free TPA with the text: as the text grows, the oldest undo steps are dropped, then (with a warning) the clipboard. Running the program takes the free TPA for its variables, so both start afresh after a run, in the first version.
 

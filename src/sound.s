@@ -52,9 +52,20 @@
 ;   (The JOUST64 table's chains all stay on one voice: no change there.)
 ; ---------------------------------------------------------------------------
 
+; Where it goes: Sonido64's segments, or (SND_CORE, xdos64) all in one
+; segment under the KERNAL, with the environment given by the includer.
+.ifdef SND_CORE
+.define SND_CODE   "ULTLIB"
+.define SND_CODE2  "ULTLIB"
+.define SND_RODATA "ULTLIB"
+.else
         .include "sound_env.inc"
+.define SND_CODE   "CODE"
+.define SND_CODE2  "CODE2"
+.define SND_RODATA "RODATA"
+.endif
 
-        .segment "CODE"
+        .segment SND_CODE
 
 sfx_x       = $1E
 sfx_y       = $1F
@@ -110,7 +121,7 @@ sfx_stop:
 sound_update:
         jmp snd_frame
 
-        .segment "CODE2"
+        .segment SND_CODE2
 
 ; A = effect id: set up its voice (uses X, Y). The table is over 256 bytes
 ; (v82: 23 effects of 12), so the row is copied out through a 16-bit address
@@ -356,12 +367,12 @@ sid_pitch:
         sta SID+1,y
         rts
 
-        .segment "RODATA"
+        .segment SND_RODATA
 
 voice_off:
         .byte 0, 7, 14
 
-        .segment "CODE2"
+        .segment SND_CODE2
 fx_row:     .res 12         ; the effect being set up
 sv_plo:     .res 3          ; each voice's start pitch (the loop goes back)
 sv_phi:     .res 3

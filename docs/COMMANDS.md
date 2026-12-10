@@ -1,196 +1,135 @@
-# Commands and apps (planned)
+# Commands (planned)
 
-A list says what can be run and where it is:
+The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-- **Commands**, for a shell (amon): a word typed at the prompt and the program it runs.
-- **Apps**, for the desktop (Minibench, the file chooser): the programs Minibench starts, with the documents they open.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](SHELL.md#imon)). The rest of this page is designed, not built.
 
-They are the same programs seen from two sides, so the two lists have one line format (below), in two files: `COMMANDS` and `APPS`. Both are made and changed in the editor, TXED64, like any text: there is no command for defining commands.
+![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
-Today imon runs a PRG of the typed name from the current drive (and stays that way: small), and Minibench knows by heart that `.SN64` opens in SONIDO64 and SEQ/USR in TXED64. With the lists, both are data the user can change: a command can run a program from any drive, folder or partition under a short name, and a new app can claim its documents without a new Minibench.
+## Internal commands
 
-## Where a program is: the file spec
+Built into imon, a character each, so they never clash with a name:
 
-One string names a file anywhere, as a URL or a VAX/VMS file spec does. CBM names already go part of the way (`0:NAME`, sd2iec's `//BIN/:NAME`); the spec adds the device in front:
+| Command | Does |
+| --- | --- |
+| `$` [PATTERN] | the directory |
+| `@` [COMMAND] | the drive's status, or a command sent to it (`@S:NAME`, `@R:NEW=OLD`, `@CD:DIR`, `@MD:DIR`) |
+| `#N` | change to drive N |
+| `X` | leave the shell, back to BASIC |
+| `?` | help |
+
+The drive's own commands do most of what a DOS does: delete, rename, copy on one drive, change and make directories. So most commands of a command set need no program at all, only a line that turns them into a drive command.
+
+Candidates for more internal commands, kept only if they stay small: `TYPE` (print a text file), `ASSIGN` (set an assign in the core).
+
+## Defined commands
+
+A text file, `COMMANDS`, a line a command: its name, then what it runs.
+
+```
+10 ; AMIGADOS COMMANDS FOR IMON
+20 DIR      $%
+30 TYPE     SYS:TYPE %
+40 COPY     SYS:COPY %
+50 DELETE   @S:%
+60 RENAME   @R:%2=%1
+70 CD       @CD:%
+80 MAKEDIR  @MD:%
+90 ASSIGN   SYS:ASSIGN %
+100 INFO    SYS:INFO %
+110 ED      SYS:TXED64 %
+120 ENDCLI  X
+```
+
+- The **name** is what is typed; a unique start is enough (`REN` for RENAME), as in VMS and AmigaDOS.
+- What follows is either an **internal command** (it starts with `$ @ # X ?`) or a **program**, by its file spec (below), with arguments.
+- `%` is everything typed after the name; `%1`, `%2` the first and second word of it. Without a `%` what was typed goes at the end. So `RENAME OLD NEW` becomes `@R:NEW=OLD`, the drive's order.
+- `;` starts a comment.
+
+The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is saved as numbered lines, as a BASIC program is but not tokenized, so it loads fast and the editor opens it in its lines mode ([EDITOR.md](EDITOR.md); how: [INTERNALS.md](INTERNALS.md#lines-in-memory-and-our-own-lnkprg)).
+
+Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
+
+## Command sets
+
+The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one `COMMANDS` file; a few small programs (TYPE, COPY, ASSIGN) serve every set. The sets ship as files (`AMIGADOS.CMD`, `CPM.CMD`, …), and the one in use is copied to `COMMANDS` (or named by a setting: to settle).
+
+**AmigaDOS is the preferred one**: its names are plain words, its assigns (`SYS:`, `C:`) are what we want anyway (below), and it is close in spirit to a small machine.
+
+| Does | How, in imon | AmigaDOS | CP/M | MS-DOS | Unix | VMS | RT-11 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| list a directory | `$` | DIR, LIST | DIR | DIR | ls | DIRECTORY | DIR |
+| show a text file | TYPE (program) | TYPE | TYPE | TYPE | cat | TYPE | TYPE |
+| copy a file | COPY (program); on one drive `@C:NEW=OLD` | COPY | PIP | COPY | cp | COPY | COPY |
+| delete a file | `@S:NAME` | DELETE | ERA | DEL | rm | DELETE | DELETE |
+| rename a file | `@R:NEW=OLD` | RENAME | REN | REN | mv | RENAME | RENAME |
+| change directory | `@CD:DIR` | CD | | CD | cd | SET DEFAULT | |
+| make a directory | `@MD:DIR` | MAKEDIR | | MD | mkdir | CREATE/DIRECTORY | |
+| change drive | `#N` | CD DF1: | B: | B: | | SET DEFAULT | |
+| name a device | ASSIGN | ASSIGN | | SUBST | ln -s | DEFINE | ASSIGN |
+| the system | INFO | INFO, VERSION | STAT | VER, MEM | uname | SHOW SYSTEM | SHOW |
+| edit a text | TXED64 | ED | ED | EDIT | vi | EDIT | EDIT |
+| leave | `X` | ENDCLI | | EXIT | exit | LOGOUT | |
+| help | `?` | | | HELP | man | HELP | HELP |
+
+Argument order differs (CP/M's `REN NEW=OLD` is the drive's own, MS-DOS's `REN OLD NEW` is not); `%1` and `%2` take care of it. Options are another matter (`DIR /W`, `ls -l`): a set takes the few that map to something we have, and ignores the rest.
+
+The programs a set needs may be **resident**: kept in the REU as xdos64 keeps Minibench ([XDOS.md](XDOS.md#the-reu)), and brought in within milliseconds instead of loaded.
+
+## File specs and assigns
+
+A file spec names a file anywhere: a device, `:`, and a path as that device takes it.
 
     DEVICE:PATH
 
-| Device | Meaning | Path, as that device takes it |
+| Device | Meaning | Path |
 | --- | --- | --- |
-| `8` … `30` | an IEC drive | the CBM name with its path: `TXED64`, `//BIN/:TXED64`, `/GAMES/:FOO`, `2/:NAME` (a CMD partition) |
+| `8` … `30` | an IEC drive | the CBM name with its path: `TXED64`, `//BIN/:TXED64`, `2/:NAME` (a CMD partition) |
 | `*` | the drive the shell was loaded from (so a disk works in any drive) | as above |
 | `.` | the current drive and directory | as above |
 | `U` | the Ultimate's own file system (the DOS target) | `/Usb0/bin/txed64.prg` |
-| `=` | built into the shell | the built-in's name: `=$`, `=@` |
-| `RES` (later) | a resident part (the core, an REU) | its name |
+| an assign | a name standing for a device and a path | the rest of the name |
 
-Examples: `8://BIN/:INFO`, `*:TXED64`, `U:/Usb0/c64/tools/sidplay.prg`. Quotes are needed only around a spec with spaces. The same spec is what CHOOSE prints, what Minibench passes as an argument, and what `LOAD` would take in a shell that understands it.
+![A file spec, and an assign](img/diagrams/commands_spec.svg)
 
-## Two lists, one line format
+**Assigns** are device names, as on the Amiga (`SYS:`, `C:`, `FONTS:`) or VMS (logical names): what comes before the `:` stands for a device and a path. `SYS:INFO` with `SYS` assigned to `8://SYS/` is `8://SYS/:INFO`, wherever a spec is taken: a defined command, a typed program name, `$`, LOAD in a shell, CHOOSE.
 
-A line describes a program: its name, where it is, what it opens, what it needs and what it promises. `COMMANDS` and `APPS` are files of such lines, one a program, stored as BASIC programs are (below: The files are BASIC programs).
-
-`APPS`, for Minibench: the programs that open documents.
-
-    ; name     spec          opens                 bits
-    SONIDO64   *:SONIDO64    .SN64 .SON64 ,U       +PNEAJKG #TB
-    TXED64     *:TXED64      .TXT .S ,S ,U ,P      +PNEAKLF #T
-    SIDPLAY    U:/Usb0/c64/sidplay.prg .SID        !U #TL
-
-`COMMANDS`, for amon: short names for programs anywhere, with arguments.
-
-    ; name     spec          args    bits
-    INFO       8://BIN/:INFO         +PNEAOKT #T
-    CAT        9:CAT         /P      +PNEAOT #T
-    ED         *:TXED64              +PNEAKLF #T
-
-The words, separated by spaces (`;` starts a comment), each told by its first character, so their order does not matter after the name and spec:
-
-| Word | What |
-| --- | --- |
-| first | the **name**, what is typed; a unique prefix is enough (`IN` for INFO), as in VMS |
-| second | the **spec**: where the program is (above) |
-| `.EXT` | an extension (suffix) it opens: `.SN64`, `.TXT` |
-| `,T` | a CBM type it opens: `,S` SEQ, `,U` USR, `,P` PRG (as in a CBM file name) |
-| `/X` | an argument put before what is typed (`CAT X` runs `9:CAT /P X`), as pip's options |
-| `+LETTERS` | its **capabilities**: what it has and promises, a letter a bit |
-| `!LETTERS` | its **requirements**: what it needs from the machine, a letter a bit |
-| `#LETTERS` | the **memory** it writes (a requirement too: these areas must be free), a letter an area |
-
-Opening a document in Minibench: the first line whose `.EXT` matches the file's name, else the first whose `,T` matches its type; RETURN runs that program with the file's spec as the argument (as EDIT does now: SHELL.md, Arguments). E (edit) is the program that opens `,S`.
-
-### The letters
-
-Each letter is one bit, as each of pip's options is one letter: the letters' table gives the byte and the bit, so reading `+PNEAJKG` is a loop that ORs a bit in for each letter, and writing it back (INFO, a program's info in Minibench) prints the letters of the bits set. The same letters describe the machine in INFO's report (`HAS: P R S F U`), so what a program needs and what the machine has read alike. A missing word means the defaults for programs that say nothing (SYS.md, Capabilities and requirements): `#` all memory, `!` nothing, `+PNJ`.
-
-`+` capabilities (SYS.md: `PC_MACH`, `PC_BEHAVE`, `PC_UI`):
-
-| Letter | Bit |
-| --- | --- |
-| P | runs on PAL |
-| N | runs on NTSC |
-| C | runs on a C128 in C64 mode |
-| E | ends back in BASIC or the shell (no reset, no hang) |
-| I | leaves the IRQ and NMI vectors as it found them |
-| O | keeps the KERNAL's I/O usable: its output can be redirected |
-| D | leaves the drives alone (no resets, no drive code) |
-| A | takes arguments |
-| X | knows the core (uses it, leaves it) |
-| J | reads the joystick where it is expected (port 2, or the setting) |
-| R | relocatable: runs from any TXTTAB |
-| T | text only (CHROUT and GETIN) |
-| F | full-screen text |
-| G | graphical (its own font, sprites, raster interrupts) |
-| K | can be used with the keyboard alone |
-| S | can be used with a joystick alone |
-| L | works in lower case |
-
-`!` requirements (as `CAP_MACH`, `CAP_INPUT`, `CAP_ULT`):
-
-| Letter | Needs |
-| --- | --- |
-| R | a REU |
-| S | a second SID |
-| V | the VDC, 80 columns |
-| F | JiffyDOS (a fast loader) |
-| C | a C128 |
-| U | an Ultimate (its command interface) |
-| M | a mouse |
-| J | a joystick |
-| P | paddles |
-| N | a network (the Ultimate's) |
-
-`#` memory written (SYS.md, Named areas; `PR_MEM`):
-
-| Letter | Area |
-| --- | --- |
-| T | TPA |
-| E | EDITOR, $C000-$CBFF |
-| C | CORE, $CC00-$CEFF |
-| N | NUCLEUS, $CF00-$CFFF |
-| K | KEEP, $0110-$013E |
-| L | LAUNCH, $0334-$03FB |
-| B | UNDERBASIC, $A000-$BFFF |
-| H | UNDERKERNAL, $E000-$FFFF (high) |
-| R | the REU |
-
-Letters are capitals, so a list reads the same in either character set; within one kind each letter is used once (`+R` relocatable and `!R` a REU are different kinds, told by the sign). A new bit takes a free letter; one kind can grow past eight letters into a second byte without changing the text.
-
-**Built in for a start.** amon and Minibench carry a small default list (lines as above, in the same linked form, in the program), so they work with no file. A `COMMANDS` (amon) or `APPS` (Minibench) file on the drive they start from replaces it (later: is added to it, the file's lines first). A program that carries its bits in its file (SYS.md) may have them shown in the same letters.
-
-## The files are BASIC programs
-
-A list is kept, in memory and on disk, as BASIC keeps a program: lines linked one to the next, each `link (2) number (2) text 0`, the end two zeros; the file is a PRG with a load address. So:
-
-- **Loading is the KERNAL's LOAD**: the file goes into memory as it is, with nothing to read line by line, split or convert; then the links are set for where it landed (our LNKPRG, below). Less code than reading a SEQ file, and faster.
-- **Less space**: no conversion buffer, and a line is found by following links, not by reading text.
-- **The text is stored as typed, not tokenized**: the words are read as they are, so a shell compares them byte by byte (no keyword tokens to undo: `SONIDO64` would otherwise hold the token for ON).
-- **The line numbers** give the order (the first matching line wins), and room to insert between, as in BASIC.
-- **The load address says where it lives**: `$A000` for a list the core keeps under BASIC's ROM (a LOAD with `,1` writes it straight into that RAM: writes always go to the RAM under a ROM), or wherever the shell loads it.
-
-**The editor** opens such a file in a third mode, **lines**: numbered as BASIC, but nothing tokenized; it is told by the load address (a BASIC program loads at $0801, a list elsewhere), and saved with the same address. A SEQ file of the same lines is read too (one line a CR), for lists made elsewhere, but the PRG is the normal form.
-
-```
-10 ; NAME     SPEC          OPENS                 BITS
-20 SONIDO64   *:SONIDO64    .SN64 .SON64 ,U       +PNEAJKG #TB
-30 TXED64     *:TXED64      .TXT .S ,S ,U ,P      +PNEAKLF #T
-```
-
-**Assigns** later use the same scheme: an `ASSIGNS` file, a line a name and the spec it stands for, as AmigaDOS's assigns:
+- **Names are short**: 1 to 4 letters (`SYS`, `C`, `LIBS`, `FONT`), `U` taken by the Ultimate. A fixed size keeps the table and the lookup small.
+- **The file is the same format** as the definitions: `ASSIGNS`, a line a name and its spec, edited in the editor.
 
 ```
 10 SYS     8://SYS/
-20 GAMES   U:/Usb0/games/
-30 TOOLS   9://TOOLS/
+20 C       8://C/
+30 GAME    U:/Usb0/games/
+40 TOOL    9://TOOLS/
 ```
 
-so `SYS:INFO` means `8://SYS/:INFO` wherever a spec is taken (a command's line, LOAD in a shell, CHOOSE). A device is a number, `*`, `.`, `U` or `=`; a name of two letters or more is an assign.
+- **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). Where the table lives (a page under the KERNAL, or in the REU's XDOS partition) is to settle.
+- **A command directory**, as the Amiga's `C:`: when a typed name is neither internal nor defined, imon looks for the program on the current drive, then in `C:` if it is assigned.
 
-## Lines in memory, and our own LNKPRG
+## What imon does with a typed line
 
-One format for programs, text, lists and assigns means one set of routines, `common/lines.inc`, taken out of TXED64:
+1. An **internal** command (`$ @ # X ?`) is done at once.
+2. Else the first word is looked up in the **defined** commands; its line, with `%` filled in, is what runs (an internal command or a program).
+3. Else it is a **program**: on the current drive, then in `C:`.
+4. An assign at the start of a spec is replaced by what it stands for.
+5. The program gets the rest of the line as its arguments (BUF and COUNT, [SHELL.md](SHELL.md#arguments)); the launcher loads it, runs it, and comes back.
 
-| Routine | What |
-| --- | --- |
-| `ln_load` | LOAD a list's file to an address and relink it; or read a SEQ file into lines (CR ends a line) |
-| `ln_relink` | our **LNKPRG**: set every link from a start address, return the end |
-| `ln_next`, `ln_find` | walk the lines; find one by number (as FINDLN) |
-| `ln_word` | find the line whose first word starts with a given word (the commands' lookup) |
-| `ln_insert`, `ln_delete` | make room or close it (the editor's `replace`) |
+## A bigger shell, amon
 
-**Why not BASIC's own LNKPRG ($A533) and FINDLN ($A613):** they work only on the BASIC program, at TXTTAB. A list is not the BASIC program, and it must survive the programs a shell runs, so it lives elsewhere: next to amon, or kept by the core where programs do not write ([XDOS.md](XDOS.md), Where the lists would live). Our own versions work on lines anywhere. (TXED64's `relink` already does this for its text; it moves into lines.inc.)
-
-So, where the lists live:
-
-| Where | When |
-| --- | --- |
-| inside amon / Minibench | the built-in default |
-| next to amon in the TPA | read from disk each time amon comes back (it is reloaded after every program): fine for a short list, slow on a 1541 for a long one |
-| kept by the core (xdos64) | read once and kept for every shell, so coming back is quick (XDOS.md) |
-
-## What a shell does with a typed line
-
-1. The first word is looked up: amon's commands list, then the built-ins, then a file of that name on the current drive (as imon does), so every PRG still runs by its name.
-2. The spec gives the device and the name for LOAD; the args are put before what was typed; the line goes to BUF and COUNT for the program (SHELL.md, Arguments).
-3. The bits (the letters) are checked against the machine's (SYS.md, Capabilities and requirements), and memory against what is resident: `NEEDS: R` (a REU), `WRITES: C, RUN ANYWAY? Y/N`.
-4. The launcher loads it and runs it, and comes back.
-
-## imon and amon
-
-- **imon** stays really small: it runs a program by its file name, with arguments, and has its few built-ins (`$ @ # X ?`). No lists. It uses xdos64 when it is there.
-- **amon** is the bigger imon: the `COMMANDS` list (user-defined commands, made in the editor), the file specs, the letter checks, and more built-ins, with **build options** for what goes in (as Minibench's builds). It can carry some parts of the core itself (the lines routines, the Ultimate library), so it needs xdos64 less.
+imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core.
 
 ## Settled
 
-- Two files, `COMMANDS` and `APPS`, one line format.
-- They are BASIC-format files (PRG, linked numbered lines), the text not tokenized; SEQ is read too.
-- Assigns, later, the same way (`ASSIGNS`).
+- Commands are defined by editing a text file in the editor; no command for it.
+- The definitions and the assigns are BASIC-format files (PRG, numbered lines), not tokenized. The shells and the core read only that form, not SEQ files, to keep their code small; text from elsewhere is converted in the editor.
+- AmigaDOS is the preferred command set.
+- Assign names are 1 to 4 letters.
 - The spec is `8:` (not VMS's `8::`).
-- Commands are defined by editing `COMMANDS` in the editor; no command for it.
 
 ## To settle
 
-- Whether an app also names its icon (a glyph, GLYPHS.md) on its line.
+- Where the core keeps the definitions and the assigns: the REU, or the RAM under BASIC or the KERNAL.
+- How a set is chosen: copied to `COMMANDS`, or named by a setting.
+- Which commands become internal (TYPE, ASSIGN) and which stay programs.
 - Whether `0:`, a CBM drive number, may follow the device (`8:0:NAME`).
-- Where a program's own bits win over a list's: the list overrides (it is the user's), or the stricter of the two.
-- amon's build options and built-ins: history, wildcards, output redirection through the core.

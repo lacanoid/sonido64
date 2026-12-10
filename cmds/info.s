@@ -22,14 +22,16 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "caps.inc"
 
-.define INFO_VERSION "0.05"
+.define INFO_VERSION "0.08"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
 tp:     .res 2
 cp:     .res 2                  ; /F: where the next character goes
 sid_at_z = tp                   ; (sid_mirror: sid_at, for (zp),y)
+det_p    = tp                   ; (detect.inc)
 
         .segment "LOADADDR"
         .word $0801
@@ -46,15 +48,6 @@ sid_at_z = tp                   ; (sid_mirror: sid_at, for (zp),y)
 
 VIC_CTRL1  = $D011
 VIC_RASTER = $D012
-C128_CLK   = $D030              ; a C128's clock register: $FF on a C64
-KERNAL_REV = $FF80              ; the KERNAL's revision byte
-REU        = $DF00              ; REU: status, command, C64 address,
-REU_CMD    = $DF01              ;  REU address and bank, length, the
-REU_C64    = $DF02              ;  address control
-REU_ADDR   = $DF04
-REU_BANK   = $DF06
-REU_LEN    = $DF07
-REU_ACR    = $DF0A
 
 ; the saved copy (/F): everything printed, from CAP_BUF up
 CAP_BUF = $3000
@@ -83,6 +76,7 @@ start:  tsx
         jsr sids
         jsr reu
         jsr ultimate
+        jsr xdos
         jsr drives
         jsr mount_test
         lda cap
@@ -271,17 +265,8 @@ machine:
 jiffy:  lda #<t_jiffy
         ldy #>t_jiffy
         jsr puts
-        lda #$00
-        sta tp
-        lda #$E0
-        sta tp+1
-@at:    ldy #0
-:       lda (tp),y
-        cmp t_jname,y
-        bne @next
-        iny
-        cpy #5
-        bne :-
+        jsr det_jiffy           ; (detect.inc: tp = where)
+        bcs @no
         lda tp                  ; found: where (puts uses tp)
         sta num
         lda tp+1
@@ -293,10 +278,7 @@ jiffy:  lda #<t_jiffy
         ldx num
         jsr hex16
         jmp newline
-@next:  inc tp
-        bne @at
-        inc tp+1
-        bne @at
+@no:
         lda #<t_no
         ldy #>t_no
         jsr puts
@@ -554,43 +536,13 @@ sid_mirror:
 reu:    lda #<t_reu
         ldy #>t_reu
         jsr puts
-        lda #$55
-        sta REU_C64
-        lda #$AA
-        sta REU_C64+1
-        lda REU_C64
-        cmp #$55
-        bne @none
-        lda REU_C64+1
-        cmp #$AA
-        beq :+
-@none:  lda #<t_none
+        jsr det_reu             ; (detect.inc: A = the last bank)
+        bcc :+
+        lda #<t_none
         ldy #>t_none
         jsr puts
         jmp newline
-:       ldx #8                  ; the banks 255 127 ... 1 0
-@w:     lda banks,x
-        sta rb
-        lda #$90                ; C64 -> REU
-        jsr reu_dma
-        dex
-        bpl @w
-        ldx #0
-@rd:    lda banks,x
-        sta rb_bank
-        lda #$FF
-        sta rb
-        lda #$91                ; REU -> C64
-        jsr reu_dma_b
-        lda rb
-        cmp rb_bank
-        bne @end
-        inx
-        cpx #9
-        bne @rd
-@end:   dex                     ; the last that was its own: banks - 1
-        bmi @none
-        lda banks,x
+:       sta rlast
         clc                     ; KB = (banks) * 64
         adc #1
         sta num
@@ -612,34 +564,167 @@ reu:    lda #<t_reu
         jsr hex8
         lda #')'
         jsr CHROUT
-        jmp newline
-
-; reu_dma: A = the command; one byte, rb <-> the REU at bank banks,x, 0
-reu_dma:
-        pha
-        lda banks,x
-        sta rb_bank
-        pla
-reu_dma_b:
-        stx rb_x
-        ldx #<rb
-        stx REU_C64
-        ldx #>rb
-        stx REU_C64+1
+        jsr newline
+; the EBR (xdos64): the REU's last page; its partitions, as typed
         ldx #0
+        stx REU_C64
         stx REU_ADDR
-        stx REU_ADDR+1
-        stx REU_LEN+1
-        stx REU_ACR
-        ldx rb_bank
-        stx REU_BANK
-        ldx #1
         stx REU_LEN
-        sta REU_CMD             ; (runs now)
-        ldx rb_x
-        rts
+        stx REU_ACR
+        lda #>ebr
+        sta REU_C64+1
+        lda #<ebr
+        sta REU_C64
+        lda #$FF
+        sta REU_ADDR+1
+        lda rlast
+        sta REU_BANK
+        lda #1
+        sta REU_LEN+1
+        lda #$91                ; REU -> C64
+        sta REU_CMD
+        ldx #4
+:       lda ebr,x
+        cmp t_ebr,x
+        bne @r
+        dex
+        bpl :-
+        ldx #16
+@p:     lda ebr,x
+        beq @n
+        stx ci
+        lda #<t_ind
+        ldy #>t_ind
+        jsr puts
+        ldx ci
+        ldy #12
+:       lda ebr,x
+        beq :+
+        jsr CHROUT
+        inx
+        dey
+        bne :-
+:       lda #' '
+        jsr CHROUT
+        ldx ci
+        lda ebr+13,x
+        jsr hex2
+        ldx ci
+        lda ebr+12,x
+        jsr hex2
+        lda #0
+        jsr hex2
+        lda #' '
+        jsr CHROUT
+        ldx ci
+        lda ebr+15,x
+        jsr hex2
+        ldx ci
+        lda ebr+14,x
+        jsr hex2
+        lda #$FF
+        jsr hex2
+        jsr newline
+        ldx ci
+@n:     txa
+        clc
+        adc #16
+        tax
+        cpx #80
+        bne @p
+@r:     rts
 
-banks:  .byte 0, 1, 3, 7, 15, 31, 63, 127, 255
+        .include "detect.inc"
+
+; ---------------------------------------------------------------------------
+; xdos64: the nucleus ("XD" at $CF00), its version and launcher's; the
+; library ("XU" at $CDFE, then "XU" and the API's version at $E000, under
+; the KERNAL)
+
+XN_SIG  = $CF00                 ; (launcher.inc: N_SIG, N_VER)
+XN_VER  = $CF02
+XU_SIG  = $CDFE                 ; (ultapi.inc: XSIG, ULT_LIB)
+XU_LIB  = $E000
+
+xdos:   lda #<t_xdos
+        ldy #>t_xdos
+        jsr puts
+        lda XN_SIG
+        cmp #'X'
+        bne @none
+        lda XN_SIG+1
+        cmp #'D'
+        beq :+
+@none:  lda #<t_notld
+        ldy #>t_notld
+        jsr puts
+        jmp newline
+:       lda XN_VER              ; launcher 1: xdos64 0.03 or older, which
+        cmp #2                  ; did not keep its version
+        bcs :+
+        lda #<t_old
+        ldy #>t_old
+        jsr puts
+        jmp @lnch
+:       lda #'V'
+        jsr CHROUT
+        lda XD_VER
+        and #$0F
+        ora #'0'
+        jsr CHROUT
+        lda #'.'
+        jsr CHROUT
+        lda XD_VER+1            ; (BCD: two digits)
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #'0'
+        jsr CHROUT
+        lda XD_VER+1
+        and #$0F
+        ora #'0'
+        jsr CHROUT
+@lnch:  lda #<t_lnch
+        ldy #>t_lnch
+        jsr puts
+        lda XN_VER
+        ora #'0'
+        jsr CHROUT
+        lda XU_SIG              ; the library
+        cmp #'X'
+        bne @gone
+        lda XU_SIG+1
+        cmp #'U'
+        bne @gone
+        php                     ; its API: under the KERNAL
+        sei
+        lda R6510
+        pha
+        lda #$35
+        sta R6510
+        ldx XU_LIB
+        ldy XU_LIB+1
+        lda XU_LIB+2
+        sta num
+        pla
+        sta R6510
+        plp
+        cpx #'X'
+        bne @gone
+        cpy #'U'
+        bne @gone
+        lda #<t_api
+        ldy #>t_api
+        jsr puts
+        lda num
+        ora #'0'
+        jsr CHROUT
+        jmp newline
+@gone:  lda #<t_gone
+        ldy #>t_gone
+        jsr puts
+        jmp newline
 
 ; ---------------------------------------------------------------------------
 ; An Ultimate: the command interface's answers
@@ -1075,8 +1160,16 @@ t_none:    .byte "NONE", 0
 t_osc:     .byte " (", 0
 t_mirror:  .byte "THE SAME (A MIRROR)", 0
 t_reu:     .byte "REU      ", 0
+t_ind:     .byte "         ", 0
+t_ebr:     .byte "XEBR", 2
 t_kb:      .byte " KB (", 0
 t_ult:     .byte "ULTIMATE ", 0
+t_xdos:    .byte "XDOS64   ", 0
+t_notld:   .byte "NOT LOADED", 0
+t_old:     .byte "0.03 OR OLDER", 0
+t_lnch:    .byte ", LAUNCHER ", 0
+t_api:     .byte ", API ", 0
+t_gone:    .byte ", NO LIBRARY", 0
 t_nouci:   .byte "NO COMMAND INTERFACE", 0
 t_fw:      .byte "FIRMWARE ", 0
 t_fwnew:   .byte "3.15 OR LATER (GET_FATNAME)", 0
@@ -1114,10 +1207,9 @@ lmax:    .res 2
 si:      .res 1
 sid_at:  .res 2
 sm_v:    .res 1
-rb:      .res 1
-rb_bank: .res 1
-rb_x:    .res 1
 num:     .res 2
+rlast:   .res 1
+ebr:     .res 256           ; the REU's last page (the EBR)
 ci:      .res 1
 ai:      .res 1
 dv:      .res 1

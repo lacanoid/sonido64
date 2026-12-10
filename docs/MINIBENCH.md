@@ -10,6 +10,9 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 **The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec, the Ultimate's IEC drive and drive U give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll arrows.
 
+![Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg)
+
+
 | Key | What it does |
 | --- | --- |
 | CRSR up/down | choose a file |
@@ -22,6 +25,9 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | U | drive U: the Ultimate's own file system (the U button; below) |
 | Q, C= + Q | quit to BASIC (`RUN` starts Minibench again): only with `MB_QUIT = 1` |
 
+![What RETURN does with each kind of file](img/diagrams/minibench_open.svg)
+
+
 Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll, and a click between them pages: in the upper half up, in the lower half down; the PARENT button backs up; the close box at the top left quits (with `MB_QUIT = 1`; there is no QUIT button, the row is full). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
 
 ## Directories
@@ -32,26 +38,47 @@ On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder dr
 
 Entries such as `.` and `..`, when the drive lists them, work as directories too. Directories show no blocks (they are always 0). The header shows the directory's name; the drive's answer appears at the bottom when it refuses (a 1541 says `31,SYNTAX ERROR`).
 
-The bottom line shows the blocks free and the number of files, the machine in the right corner (`C64`; `U64` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `mb/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
+The bottom line shows the blocks free and the number of files, the machine in the right corner (`C64`; `U64` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `common/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
 
 Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
 
 **EDIT** (E, and RETURN or a double click on a SEQ or USR file): the file opened in the [editor](EDITOR.md), txed64. Minibench runs `//:TXED64` from its own drive (the root of an sd2iec or CMD drive, where TXED64 is kept beside MB64) with the command line `TXED64 "NAME",T` (T the type: P, S or U) and `/Dn` when the file is on another drive ([SHELL.md](SHELL.md), Arguments). The editor loads the file; C= + Q in it comes back to Minibench, on the same file. Not on drive U (`EDIT: A PRG, SEQ OR USR FILE`).
 
+## Sounds
+
+With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the chosen file changes, SELECT for another drive, OPEN for RETURN and E, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing. Before a program runs Minibench lets the last sound be heard (a fifth of a second) and silences the SID.
+
 ## Settings
 
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
-- `MB_QUIT`: 0 (the default) leaves out the close box, the QUIT button and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in.
-- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 4.7 KB on disk and nothing at $3800). mb64m comes back to `//:MB64M`.
+- `MB_QUIT`: 0 (the default) leaves out the close box and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in (there is no QUIT button either way).
+- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **mb64** and **mb64m** (ROM font, 2 KB less: about 6.2 KB on disk, 25 blocks and nothing at $3800). mb64m comes back to `//:MB64M`.
 - `MB_DRIVE_U`: 1 (the default) drive U, the Ultimate's file system through its DOS target (`mb/ufs.inc`): the support for Ultimate firmware before 3.15, so the binaries work with both; 0 leaves it out (about 800 bytes smaller), and then an image on the software IEC drive mounts only with firmware 3.15 or later (`NEEDS FIRMWARE 3.15` otherwise).
-- `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
+- `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 8.8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
 - `DCLICK`: the time for a double click, in frames.
-- `SHELL_FILE`: the file Minibench is loaded again from when a program ends: `//:MB64`, `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
+- `SHELL_FILE`: the file Minibench is loaded again from when a program ends (with xdos64 and an REU it comes back from the REU instead, [XDOS.md](XDOS.md#the-reu)): `//:MB64` (`//:MB64U`, `//:MB64M` for those builds), `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
+
+## Opening documents: APPS (planned)
+
+Now Minibench knows by heart that `.SN64` opens in SONIDO64 and SEQ and USR files in TXED64. Planned: a text file, `APPS`, so a new program can claim its documents without a new Minibench. It is edited in the editor, as the shell's commands are ([COMMANDS.md](COMMANDS.md)), and kept in the same format.
+
+    ; name     spec          opens                 bits
+    SONIDO64   *:SONIDO64    .SN64 .SON64 ,U       +PNEAJKG #TB
+    TXED64     *:TXED64      .TXT .S ,S ,U ,P      +PNEAKLF #T
+    SIDPLAY    U:/Usb0/c64/sidplay.prg .SID        !U #TL
+
+On a line: the name, where the program is (a file spec, [COMMANDS.md](COMMANDS.md#file-specs-and-assigns)), `.EXT` an extension it opens, `,T` a CBM type it opens (`,S` SEQ, `,U` USR, `,P` PRG), and its capabilities, requirements and memory as letters ([SYS.md](SYS.md#the-letters)).
+
+![A line of APPS word by word, and its letters as bits](img/diagrams/commands_line.svg)
+
+Opening a document in Minibench: the first line whose `.EXT` matches the file's name, else the first whose `,T` matches its type; RETURN runs that program with the file's spec as the argument (as EDIT does now: SHELL.md, Arguments). E (edit) is the program that opens `,S`.
+
+Minibench carries a small default list, so it works with no file; an `APPS` file on its drive replaces it. Like the shell's lists, `APPS` is read only in its numbered-lines form, not as a SEQ file (convert one in the editor).
 
 ## How a program is run and how Minibench comes back
 
-In short: Minibench leaves a 200-byte launcher at $0334-$03FB and points BASIC's READY vector ($0300) at it, then loads and RUNs the file from the directory the drive is in. When the program ends through BASIC, the launcher loads Minibench again (`//:MB64`, then `MB64`), which shows the list as it was. Holding RUN/STOP while the program ends stays in BASIC.
+In short: Minibench leaves a 200-byte launcher at $0334-$03FB and points BASIC's READY vector ($0300) at it, then loads and RUNs the file from the directory the drive is in. When the program ends through BASIC, the launcher brings Minibench back: from the REU when xdos64 keeps it there, else from disk (`//:MB64`, then `MB64`; `MB64U` and `MB64M` for those builds), which shows the list as it was. Holding RUN/STOP while the program ends stays in BASIC.
 
 The details, and what a program has to do (and leave alone) to come back, are in [RUNNING.md](RUNNING.md).
 

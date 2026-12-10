@@ -14,20 +14,22 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 - imon, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
 - Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
 - User interface abstractions, shared by all our programs: [docs/GUI.md](docs/GUI.md); system abstractions (ROM, memory, files and drives): [docs/SYS.md](docs/SYS.md); shells and running programs: [docs/SHELL.md](docs/SHELL.md)
-- The text editor we plan (not built yet): [docs/EDITOR.md](docs/EDITOR.md)
+- The text and BASIC editor, txed64: [docs/EDITOR.md](docs/EDITOR.md)
+- The core, xdos64 (the nucleus, the Ultimate library, sounds, the REU): [docs/XDOS.md](docs/XDOS.md)
+- What is being worked on, and the ideas: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 **Documentation:** [docs/](docs/README.md), the home page for all the programs and conventions.
 
 ## Download
 
-A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make mbd64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
+A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make d64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
 
 ## Building
 
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/joust64_fx.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, the table JOUST64.SN64, the text README and the BASIC test programs HELLO, OOPS and TBUF
+make          # every program (build/*.prg) and build/sonido64.d64, the one disk: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables JOUST64, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
 make d64      # the disk only
 make prebuilt # copy the PRG to prebuilt/
 make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the disk
@@ -43,7 +45,7 @@ The five first steps (CLAUDE.md) are done; step 5, variations, came last: random
 
 ## Files
 
-Tables are saved on the drive the editor was loaded from. Tables are USR files named `.SN64` (`.SON64` before V0.26: load those by their whole name). Sonido64's disk image (and Minibench's) has an example table, `JOUST64.SON64`: the built-in effects and six more, 23 in all (load it with L and `JOUST64`; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
+Tables are saved on the drive the editor was loaded from. Tables are USR files named `.SN64` (`.SON64` before V0.26: load those by their whole name). The disk has example tables: `JOUST64.SN64`: the built-in effects and six more, 23 in all (load it with L and `JOUST64`; it is data, not a program). The table file format and the export are in [docs/FILES.md](docs/FILES.md). Errors from the drive (file not found, disk full, write protect) show on the bottom line; so does a file that is not a table. Through a 1541 a table loads in a second or two.
 
 ### Keys
 
@@ -113,6 +115,14 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, **docs: commands, assigns, internals**: [docs/COMMANDS.md](docs/COMMANDS.md) is now about the shell's commands: internal (imon's `$ @ # X ?`), defined (a `COMMANDS` text file, `%1 %2` for arguments, most commands becoming drive commands), command sets that mimic AmigaDOS (preferred), CP/M, MS-DOS, Unix, VMS and RT-11, and assigns (device names of 1 to 4 letters, `SYS:INFO`, kept small in the core). The lists (commands, apps, assigns) are read only as numbered-lines PRG files, not SEQ, to keep the shells and the core small; the editor converts. Implementation details (lines in memory, our own LNKPRG, the assigns table) moved to the new [docs/INTERNALS.md](docs/INTERNALS.md); Minibench's `APPS` list to MINIBENCH.md; the capability letters to SYS.md.
+- 2026-12-10, **docs: a roadmap, the front page, corrections**: [docs/ROADMAP.md](docs/ROADMAP.md) lists every project and idea with its status; the docs' front page links the apps, shells, commands and the core; about 35 statements that no longer matched the code were corrected (versions, addresses, sizes, the editor's memory, the REU path back to the shell, the manual's U drive).
+- 2026-12-10, **xdos64 0.06, INFO 0.08, txed64 0.04: REU partitions; faster paging**: the REU is divided into named partitions, written as Supermon writes addresses (`XDOS 06 07,RAMDISK 00 03`; hex, ranges inclusive), set by `make XDOS_REU=...` (the default) or `XDOS64 REU:...` (the command line); the EBR is now the REU's last page, with the partition table (version 2), and xdos64 keeps its blocks in the partition `XDOS`; `rx_part` (API 4) gives a program its partition's pages. xdos64 and INFO show the table. txed64: PAGE DOWN draws the screen once (it was drawn again for each line), PAGE UP walks the text once.
+- 2026-12-10, **INFO 0.07, xdos64 0.05**: INFO shows whether xdos64 is loaded: its version, its launcher's and the library's API (`XDOS64   V0.05, LAUNCHER 2, API 3`), `NOT LOADED`, or `NO LIBRARY` when the RAM under the KERNAL was overwritten; xdos64 keeps its version in the nucleus at $CFDD.
+- 2026-12-10, **xdos64 0.04, Minibench 0.26: the REU**: xdos64 uses the top banks of an REU (`XDOS_REU_BANKS`, 1 by default), with an expansion boot record (EBR) in their last page that survives a reset; blocks are kept by name and moved in whole pages (`rx_mount`, `rx_put`, `rx_get`, `rx_shell`, API 3). Minibench keeps itself there at its start, and the launcher in the nucleus brings it back from the REU when a program ends instead of loading it (LAUNCH_VERSION 2).
+- 2026-12-10, **xdos64 0.03, Minibench 0.25: sounds**: the core carries Sonido64's sound driver and the UI table under the KERNAL (API 2: `sfx_init`, `sfx_play`, `sfx_stop`, `sfx_frame`); Minibench plays TICK, SELECT, OPEN, BACK, CLOSE and ERROR when xdos64 is loaded. The stub reads its answer before turning the interrupts on (an IRQ may call it too). vicetest: `ram ADDR N` reads the RAM under the ROMs.
+- 2026-12-10, **capabilities, INFO 0.06**: xdos64 tests the machine at its start and fills the capability bytes in the nucleus's page (`common/caps.inc`: PAL/NTSC, C128, REU and its size, JiffyDOS, Ultimate); the tests are `common/detect.inc`, shared with INFO (the REU test now puts back the bytes it writes). SYS.md: memory models (LOW, LOW8, HIGH, EDITOR, CORE) and programs that stay by lowering MEMSIZ.
+- 2026-12-10, **diagrams in the documentation**: 20 SVG diagrams, at least one on every page (memory maps, how a program is run and comes back, Minibench's screen and what RETURN does, the editor's memory and lines, file specs and list lines, xdos64's call, an effect's bytes and a voice's frames, the window layout); drawn by `tools/diagrams.py` (`make diagrams`).
 - 2026-12-10, COMMANDS.md: the lists (and later assigns, `ASSIGNS`) are BASIC-format files: linked numbered lines, loaded by the KERNAL's LOAD, the text not tokenized; the editor's third mode, lines. XDOS.md: a smaller build planned for new firmware and the C64 Ultimate (`XDOS64N`).
 - 2026-12-10, **txed64 V0.03**: a close box (top left) and the mouse (a click puts the cursor there); RUN/STOP quits when nothing is unsaved; the editor now at $8300. The JiffyDOS tip: SHIFT + RUN/STOP boots the disk. Four more example tables for Sonido64 on the disk: ARCADE, UI, DRUMS, SCIFI (`data/tables/`).
 - 2026-12-10, docs/XDOS.md: xdos64's own page (what it gives, its memory, the nucleus, the Ultimate library, plans; why lists would be kept under BASIC's ROM). COMMANDS.md: two files, `COMMANDS` (amon) and `APPS` (Minibench), one line format; the spec is `8:`; commands are made in the editor; imon stays small, amon is the bigger shell with the lists and build options.

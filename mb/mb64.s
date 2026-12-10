@@ -93,6 +93,7 @@ start:
         jsr clear_bss
         tsx                     ; quit returns to BASIC from here
         stx sp_save
+        jsr rx_keep             ; a copy in the REU, as loaded
         lda FA                  ; the drive Minibench came from
         cmp #8
         bcs :+
@@ -135,6 +136,7 @@ start:
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
         jsr ult_find            ; an Ultimate's command interface?
+        jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
         lda frame
 :       cmp frame
@@ -151,7 +153,7 @@ start:
         bcc :+
         lda #<txt_noload
         ldx #>txt_noload
-        jsr msg
+        jsr msg_bad
         jmp main_loop
 :       jsr msg_error
 
@@ -247,7 +249,18 @@ sys_save:
         rts
 
 sys_back:
-        sei
+        lda snd                 ; sounds: the last one heard, then quiet
+        beq @q
+        lda frame
+        clc
+        adc #10
+:       cmp frame
+        bne :-
+        ldx #0
+        xcall "sfx_init"
+        lda #0
+        sta snd
+@q:     sei
         lda #0
         sta VIC_IMR             ; no raster IRQ
         lda #$FF
@@ -277,7 +290,9 @@ sys_back:
         jmp CLSR
 
 ; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
-k_quit: jsr sys_back
+k_quit: lda #SFX_CLOSE
+        jsr snd_play
+        jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
         jsr SETMSG
         jsr sh_leave            ; started by another shell: to it
@@ -309,7 +324,78 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
-        jmp KEY
+        lda snd                 ; xdos64's sound driver: a frame
+        beq @k
+        lda XFN                 ; (the main program may be setting it)
+        pha
+        lda #uf_sfx_frame
+        sta XFN
+        jsr XSTUB
+        pla
+        sta XFN
+@k:     jmp KEY
+
+; snd_init: snd = 1 if xdos64 is there with its sound driver (API 2)
+snd_init:
+        lda #0
+        sta snd
+        lda XSIG
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        ldx #0                  ; the built-in UI table
+        xcall "sfx_init"
+        bcs @r
+        inc snd
+@r:     rts
+
+; snd_play: A = the effect (SFX_...), if there is the driver; keeps X, Y
+snd_play:
+        stx snd_x
+        sty snd_y
+        ldx snd
+        beq @r
+        xcall "sfx_play"
+@r:     ldx snd_x
+        ldy snd_y
+        rts
+
+; rx_keep: Minibench, as it was loaded (TXTTAB-VARTAB), kept in the REU
+; under its SHELL_FILE, if xdos64 has an REU: the launcher then brings it
+; back from there instead of loading it (xdos64 0.04, API 3)
+rx_keep:
+        lda XSIG
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        ldx #.strlen(SHELL_FILE)
+        stx rx_nlen
+        dex
+:       lda sh_file,x
+        sta rx_name,x
+        dex
+        bpl :-
+        ldx #1
+:       lda TXTTAB,x
+        sta rx_start,x
+        lda VARTAB,x
+        sta rx_end,x
+        dex
+        bpl :-
+        xcall "rx_put"
+@r:     rts
+
+; msg_bad: a message that something went wrong, with the ERROR sound
+msg_bad:
+        pha
+        lda #SFX_ERROR
+        jsr snd_play
+        pla
+        jmp msg
 
 ; ---------------------------------------------------------------------------
 ; Running a program
@@ -318,7 +404,8 @@ irq:    lda #1
 k_run:  lda nfiles
         bne :+
         rts
-:
+:       lda #SFX_OPEN
+        jsr snd_play
         .if MB_DRIVE_U
         lda drive               ; U: a folder or an image (ufs.inc)
         cmp #UDRV
@@ -346,7 +433,7 @@ k_run:  lda nfiles
         beq @ed
         lda #<txt_noprg
         ldx #>txt_noprg
-        jmp msg
+        jmp msg_bad
 @ed:    jsr is_sn64             ; a Sonido64 table: opened in SONIDO64
         bcs :+
         jmp k_edit
@@ -405,6 +492,8 @@ k_edit: lda #<txt_txed
 ; k_open: the chosen file opened in the program A/X names (//:NAME, 0)
 k_open: sta ptr3
         stx ptr3+1
+        lda #SFX_OPEN
+        jsr snd_play
         lda nfiles
         bne :+
         rts
@@ -424,7 +513,7 @@ k_open: sta ptr3
         beq :+
 @no:    lda #<txt_noedit
         ldx #>txt_noedit
-        jmp msg
+        jmp msg_bad
 :       sta ii                  ; (the type's letter)
         lda sel
         sta l_last
@@ -653,7 +742,7 @@ k_image:
         bne @f2
         lda #<txt_notu
         ldx #>txt_notu
-        jmp msg
+        jmp msg_bad
 @f2:
         .endif
         lda ult_step            ; '0': no drive is on
@@ -708,7 +797,7 @@ mounted:
 no_udrv:
         lda #<txt_nodrv
         ldx #>txt_nodrv
-        jmp msg
+        jmp msg_bad
 
 ; k_cd: into the chosen directory or disk image
 k_cd:   lda #'C'
@@ -735,6 +824,8 @@ k_cd:   lda #'C'
 
 ; k_parent: P, DEL, the left arrow key, the PARENT button: back up
 k_parent:
+        lda #SFX_BACK
+        jsr snd_play
         lda mount_from          ; on the drive an image was mounted on:
         beq @cd                 ; back to the drive it came from
         ldx drive
@@ -1521,11 +1612,15 @@ go_rel: ldx nfiles
 @set:   cmp sel
         beq @r
         sta sel
+        lda #SFX_TICK
+        jsr snd_play
         jsr fix_top
         jmp draw_list
 @r:     rts
 
-k_home: lda #0
+k_home: lda #SFX_TICK
+        jsr snd_play
+        lda #0
         sta sel
         sta top
         jmp draw_list
@@ -1539,6 +1634,8 @@ k_d10:  ldx #10
         .byte $2C
 k_d11:  ldx #11
 set_drive:
+        lda #SFX_SELECT
+        jsr snd_play
         stx drive
         lda #0
         sta sel
@@ -1844,6 +1941,9 @@ sys_regs: .byte $11, $15, $18, $1A, $20, $21
 ; ---------------------------------------------------------------------------
 
         .segment "BSS"
+snd:      .res 1         ; 1: xdos64's sound driver plays
+snd_x:    .res 1
+snd_y:    .res 1
 sp_save:  .res 1
 vic_save: .res 8
 cinv_save: .res 2

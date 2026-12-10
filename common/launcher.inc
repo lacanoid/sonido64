@@ -26,7 +26,7 @@
 ; LAUNCH_VERSION) hooks READY to it and runs programs through it.
 ; ===========================================================================
 
-LAUNCH_VERSION = 1              ; up with every change to the launcher or KEEP
+LAUNCH_VERSION = 2              ; up with every change to the launcher or KEEP
 
 NUC      = $CF00                ; the nucleus:
 N_SIG    = NUC                  ;  "XD"
@@ -84,6 +84,16 @@ l_hook: stx k_err
         cmp #$7F
         beq @basic
         jsr l_keys
+.ifdef IN_NUCLEUS
+        lda XSIG                ; xdos64: the shell from the REU, if it
+        cmp #'X'                ; is kept there (docs/XDOS.md, The REU)
+        bne @disk
+        lda #uf_rx_shell
+        sta XFN
+        jsr XSTUB               ; (X/Y its end)
+        bcc l_start
+@disk:
+.endif
         lda k_shlen             ; the shell
         bne :+
         lda #2                  ; no name: ":*", the first file

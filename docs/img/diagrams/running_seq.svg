@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="568" viewBox="0 0 1000 568" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="1000" height="568" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="156.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="98.0" y="46.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">Minibench</text>
+<rect x="196.0" y="20.0" width="156.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="274.0" y="38.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">launcher</text>
+<text x="274.0" y="54.2" font-size="12" text-anchor="middle" fill="#444">$0334 / $CF00</text>
+<rect x="372.0" y="20.0" width="156.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="450.0" y="46.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">BASIC, KERNAL</text>
+<rect x="548.0" y="20.0" width="156.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="626.0" y="46.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">drive</text>
+<rect x="724.0" y="20.0" width="156.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="802.0" y="46.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the program</text>
+<polyline points="98.0,64.0 98.0,552.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="274.0,64.0 274.0,552.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="450.0,64.0 450.0,552.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="626.0,64.0 626.0,552.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="802.0,64.0 802.0,552.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="92.0" y="78.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="98.0" y="94.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="110.0" y="94.0" font-size="12" text-anchor="start" fill="#352879">name to BUF, COUNT; KEEP: the list</text>
+<polyline points="98.0,126.0 274.0,126.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="186.0" y="120.0" font-size="12" text-anchor="middle" fill="#352879">run it</text>
+<rect x="268.0" y="150.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="274.0" y="166.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="286.0" y="166.0" font-size="12" text-anchor="start" fill="#352879">$0300 -&gt; the hook</text>
+<polyline points="274.0,198.0 450.0,198.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="362.0" y="192.0" font-size="12" text-anchor="middle" fill="#352879">LOAD &quot;NAME&quot;,8</text>
+<polyline points="450.0,234.0 626.0,234.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="538.0" y="228.0" font-size="12" text-anchor="middle" fill="#352879">the file</text>
+<polyline points="626.0,270.0 450.0,270.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="538.0" y="264.0" font-size="12" text-anchor="middle" fill="#352879">bytes to $0801</text>
+<polyline points="274.0,306.0 802.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="538.0" y="300.0" font-size="12" text-anchor="middle" fill="#352879">RUN: LNKPRG, RUNC, NEWSTT</text>
+<rect x="796.0" y="330.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="802.0" y="346.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="814.0" y="346.0" font-size="12" text-anchor="start" fill="#352879">runs ... ends</text>
+<polyline points="802.0,378.0 274.0,378.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="538.0" y="372.0" font-size="12" text-anchor="middle" fill="#352879">READY: jmp ($0300), X = $80 or error</text>
+<rect x="268.0" y="402.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="274.0" y="418.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="286.0" y="418.0" font-size="12" text-anchor="start" fill="#352879">$0300 back, wait for keys</text>
+<polyline points="274.0,450.0 450.0,450.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="362.0" y="444.0" font-size="12" text-anchor="middle" fill="#352879">LOAD &quot;//:MB64&quot;,8, RUN</text>
+<polyline points="274.0,486.0 98.0,486.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="186.0" y="480.0" font-size="12" text-anchor="middle" fill="#352879">Minibench again</text>
+<rect x="92.0" y="510.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="98.0" y="526.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="110.0" y="526.0" font-size="12" text-anchor="start" fill="#352879">KEEP: the list as it was, how it ended</text>
+</svg>

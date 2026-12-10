@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="420" viewBox="0 0 840 420" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="840" height="420" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">TXED64 in memory: loaded, then running</text>
+<text x="190.0" y="52.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">as loaded</text>
+<text x="510.0" y="52.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">running</text>
+<rect x="88.0" y="64.0" width="220.0" height="30.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="82.0" y="76.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0801</text>
+<text x="198.0" y="83.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SYS line, start</text>
+<rect x="88.0" y="94.0" width="220.0" height="80.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="82.0" y="106.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0832</text>
+<text x="198.0" y="138.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the editor</text>
+<text x="9999.0" y="138.5" font-size="12" text-anchor="start" fill="#444">(its copy)</text>
+<rect x="88.0" y="174.0" width="220.0" height="140.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="82.0" y="186.0" font-size="11" text-anchor="end" fill="#6c5eb5">$2000</text>
+<text x="198.0" y="248.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">(free)</text>
+<rect x="88.0" y="314.0" width="220.0" height="70.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="82.0" y="326.0" font-size="11" text-anchor="end" fill="#6c5eb5">$8300</text>
+<text x="198.0" y="353.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">(free)</text>
+<text x="82.0" y="384.0" font-size="11" text-anchor="end" fill="#6c5eb5">$9FFF</text>
+<rect x="408.0" y="64.0" width="220.0" height="110.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="402.0" y="76.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0801</text>
+<text x="518.0" y="123.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the text</text>
+<text x="640.0" y="123.5" font-size="12" text-anchor="start" fill="#444">BASIC&#x27;s program</text>
+<rect x="408.0" y="174.0" width="220.0" height="140.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="402.0" y="186.0" font-size="11" text-anchor="end" fill="#6c5eb5">$2000</text>
+<text x="518.0" y="248.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">free</text>
+<text x="640.0" y="248.5" font-size="12" text-anchor="start" fill="#444">the text grows</text>
+<rect x="408.0" y="314.0" width="220.0" height="70.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="402.0" y="326.0" font-size="11" text-anchor="end" fill="#6c5eb5">$8300</text>
+<text x="518.0" y="353.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the editor</text>
+<text x="640.0" y="353.5" font-size="12" text-anchor="start" fill="#444">code and buffers</text>
+<text x="402.0" y="384.0" font-size="11" text-anchor="end" fill="#6c5eb5">$9FFF</text>
+<polyline points="310.0,140.0 408.0,330.0" fill="none" stroke="#6c5eb5" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="318.0" y="210.0" font-size="12" text-anchor="start" fill="#6c5eb5">copied up</text>
+<text x="318.0" y="225.0" font-size="12" text-anchor="start" fill="#6c5eb5">at the start</text>
+<text x="20.0" y="404.0" font-size="12" text-anchor="start" fill="#555">The text is the BASIC program (TXTTAB to VARTAB): what is left at quitting is what BASIC sees.</text>
+</svg>

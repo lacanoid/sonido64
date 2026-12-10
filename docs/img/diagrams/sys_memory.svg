@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="560" viewBox="0 0 720 560" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="720" height="560" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">The C64 memory, with the named areas</text>
+<rect x="78.0" y="40.0" width="220.0" height="26.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="52.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0000</text>
+<text x="188.0" y="57.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">zero page</text>
+<text x="310.0" y="57.5" font-size="12" text-anchor="start" fill="#444">BASIC and KERNAL variables</text>
+<rect x="78.0" y="66.0" width="220.0" height="30.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="78.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0100</text>
+<text x="188.0" y="85.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">stack page</text>
+<text x="310.0" y="85.5" font-size="12" text-anchor="start" fill="#444">KEEP $0110-$013E: the shells&#x27; data</text>
+<rect x="78.0" y="96.0" width="220.0" height="30.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="108.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0200</text>
+<text x="188.0" y="115.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">BUF, vectors</text>
+<text x="310.0" y="115.5" font-size="12" text-anchor="start" fill="#444">LAUNCH $0334-$03FB: the launcher</text>
+<rect x="78.0" y="126.0" width="220.0" height="26.0" rx="0" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="138.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0400</text>
+<text x="188.0" y="143.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">screen</text>
+<rect x="78.0" y="152.0" width="220.0" height="150.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="164.0" font-size="11" text-anchor="end" fill="#6c5eb5">$0801</text>
+<text x="188.0" y="231.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">TPA</text>
+<text x="310.0" y="231.5" font-size="12" text-anchor="start" fill="#444">the program that runs now: 38 KB</text>
+<rect x="78.0" y="302.0" width="220.0" height="56.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="314.0" font-size="11" text-anchor="end" fill="#6c5eb5">$A000</text>
+<text x="188.0" y="334.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">BASIC ROM</text>
+<text x="310.0" y="334.5" font-size="12" text-anchor="start" fill="#444">UNDERBASIC: 8 KB of RAM under it</text>
+<rect x="78.0" y="358.0" width="220.0" height="40.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="370.0" font-size="11" text-anchor="end" fill="#6c5eb5">$C000</text>
+<text x="188.0" y="382.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">EDITOR</text>
+<text x="310.0" y="382.5" font-size="12" text-anchor="start" fill="#444">a resident program: 3 KB</text>
+<rect x="78.0" y="398.0" width="220.0" height="30.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="410.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CC00</text>
+<text x="188.0" y="417.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CORE</text>
+<text x="310.0" y="417.5" font-size="12" text-anchor="start" fill="#444">the parts the nucleus keeps</text>
+<rect x="78.0" y="428.0" width="220.0" height="24.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="440.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CF00</text>
+<text x="188.0" y="444.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">NUCLEUS</text>
+<text x="310.0" y="444.5" font-size="12" text-anchor="start" fill="#444">one page: signature, launcher</text>
+<rect x="78.0" y="452.0" width="220.0" height="34.0" rx="0" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="464.0" font-size="11" text-anchor="end" fill="#6c5eb5">$D000</text>
+<text x="188.0" y="473.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">I/O</text>
+<text x="310.0" y="473.5" font-size="12" text-anchor="start" fill="#444">VIC-II, SID, colour RAM, CIAs, cartridge</text>
+<rect x="78.0" y="486.0" width="220.0" height="56.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="498.0" font-size="11" text-anchor="end" fill="#6c5eb5">$E000</text>
+<text x="188.0" y="518.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">KERNAL ROM</text>
+<text x="310.0" y="518.5" font-size="12" text-anchor="start" fill="#444">UNDERKERNAL: xdos64&#x27;s Ultimate library</text>
+<text x="72.0" y="542.0" font-size="11" text-anchor="end" fill="#6c5eb5">$FFFF</text>
+</svg>

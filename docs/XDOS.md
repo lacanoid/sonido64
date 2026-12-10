@@ -1,6 +1,6 @@
 # xdos64, the core
 
-xdos64 (`xdos/xdos64.s`, V0.02) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
+xdos64 (`xdos/xdos64.s`, V0.06) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
 
 Without it everything still works; with it:
 
@@ -19,6 +19,9 @@ The named areas ([SYS.md](SYS.md#named-areas)) xdos64 uses:
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
 | UNDERKERNAL | $E000-$FFFF | the Ultimate library, in the RAM under the KERNAL ROM |
 
+![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
+
+
 Programs see none of it: BASIC ends at $9FFF, and the RAM under the KERNAL is only reached with the ROM switched out. A program that writes $C000-$CFFF anyway (many games do) destroys the core; the shells find out by the signatures and go on without it.
 
 ## The nucleus ($CF00)
@@ -31,22 +34,110 @@ The smallest resident part, one page. For now it holds a copy of the shells' lau
 | $CF02 | the launcher's version (`LAUNCH_VERSION`) |
 | $CF03 | `JMP`: run a program (the launcher's run code) |
 | $CF06 | `JMP`: the hook for READY and errors (IERROR) |
-| $CF09-$CFC5 | the launcher, the same code as in the tape buffer |
-| $CFE0- | free: planned for the capability bytes ([SYS.md](SYS.md), Capabilities) |
+| $CF09-$CFD6 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
+| $CFDD | xdos64's version, two BCD bytes (0.06: $00 $06), for INFO and other programs |
+| $CFDF-$CFF9 | the capability bytes: `CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, one per drive ([SYS.md](SYS.md), Capabilities; `common/caps.inc`) |
 
 A shell that finds `XD` and its own launcher's version uses the nucleus: READY is hooked to $CF06 and programs are run through $CF03.
 
 ## The Ultimate library
 
-The functions for an Ultimate's command interface (`common/ult.inc`; the list in `common/ultapi.inc`): detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir.
+The library's 20 functions (the list in `common/ultapi.inc`, API 4): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)).
 
 | Address | What |
 | --- | --- |
 | $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function to call); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer |
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
-| $E000 | `XU`, the API's version, a table of 11 words, the library (about 730 bytes); NMI and IRQ under the KERNAL point at an RTI |
+| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (about 860), the REU functions (about 750): about 2.4 KB in all; $FE00 the EBR's copy ([below](#the-ebr)); NMI and IRQ under the KERNAL point at an RTI |
 
 A program calls a function with `ucall "name"`. With the library built in (MB64U) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
+
+![A call through the stub: a sequence diagram](img/diagrams/xdos_call.svg)
+
+
+## The sound driver
+
+Since xdos64 0.03 the core also carries Sonido64's sound driver (the JOUST64 driver, `src/sound.s`, the same code: effects sound exactly as in Sonido64 and in a game) and a built-in table, the 12 effects of `UI.SN64` (`data/tables/ui.s`). Both sit under the KERNAL with the library, about 860 bytes (API 2 brought them; it is 4 now).
+
+| Function | Does |
+| --- | --- |
+| `sfx_init` | silence; X = 0: the built-in table, else A/X the address of a table of 12-byte rows (anywhere in RAM, under the ROMs too) |
+| `sfx_play` | A = the effect: on its voice, or on a free one (voice $FF) |
+| `sfx_stop` | A = the voice: it fades out |
+| `sfx_frame` | once a video frame, from the program's raster IRQ; on NTSC every sixth call is left out, so lengths stay 50 Hz |
+
+The built-in effects have names in `common/ultapi.inc`: `SFX_CLICK`, `SFX_TICK`, `SFX_SELECT`, `SFX_OK`, `SFX_BACK`, `SFX_ERROR`, `SFX_OPEN`, `SFX_CLOSE`, `SFX_KEY`, `SFX_ALERT`.
+
+A program calls them with `xcall "sfx_play"` (always through the stub, also in a program with the library built in, as MB64U). It checks `XU` at $CDFE, then calls `sfx_init`: carry set means an older xdos64 without sound, and the program stays quiet. An IRQ that calls the stub keeps `XFN` (pushes it first and puts it back), since the main program may be just setting it; the stub reads its answer before it turns the interrupts on again, for the same reason.
+
+```mermaid
+sequenceDiagram
+    participant M as Minibench
+    participant I as its raster IRQ
+    participant S as the stub $CE00
+    participant D as the driver $E000
+    M->>S: sfx_init (X = 0)
+    S->>D: the UI table, silence
+    M->>S: sfx_play SFX_TICK
+    S->>D: the effect on a free voice
+    loop 50 a second
+        I->>S: sfx_frame (XFN kept)
+        S->>D: one step: pitch, slide, gate
+    end
+    M->>S: sfx_init (before a program runs)
+```
+
+## The REU
+
+With an REU (RAM Expansion Unit), xdos64 keeps things in it, so they come back in a moment instead of being loaded from disk. The first use is the shell: Minibench keeps a copy of itself in the REU when it starts, and when a program ends the launcher in the nucleus brings Minibench back from there (about 9 KB in a few milliseconds, against half a minute from a 1541). Without an REU, or if the copy is not there, the launcher loads from disk as before.
+
+### Partitions
+
+The REU is shared: it is divided into **partitions**, each a name and a range of pages. xdos64 uses the one named `XDOS`; the others are for other programs (a RAM disk, a game), which find theirs by name. Ranges are written as **Supermon writes addresses**: in hex, without `$`, start and end both included:
+
+```text
+XDOS 060000 07FFFF,RAMDISK 000000 03FFFF
+```
+
+- A name (up to 12 characters), then the first address and the last; partitions separated by commas.
+- **Six digits** a full REU address (bank, page, byte), **four** a bank and a page, **two** a bank: `XDOS 06 07` is `060000-07FFFF`. A first address ends in `00`, a last in `FF` (whole pages).
+- **No last address**: to the REU's end. `XDOS 07` on a 512 KB REU is the top bank.
+- At most 4 partitions; they must fit in the REU and must not overlap, else xdos64 says `REU: BAD RANGE` and keeps the table it had.
+- A range that reaches the REU's end gives up its last page to the EBR (below): xdos64 shows it as ending in `FEFF`.
+
+**Where the table comes from**, first that applies:
+
+1. **XDOS64's command line**: `XDOS64 REU:XDOS 06 07,RAMDISK 00 03` (from imon, or a COMMANDS line). It replaces the table; if XDOS's own range changed, its blocks start empty.
+2. **The table in the EBR**, when there is one: it survives xdos64 being put again and a reset, so a table set once stays.
+3. **The build's default**: `make XDOS_REU="XDOS 07 07,RAMDISK 00 03"` (`tools/setdef.py` writes it into `build/xdosreu.inc`, so xdos64 is rebuilt when it changes).
+4. **Otherwise**: `XDOS` is the REU's top bank.
+
+xdos64 shows the table at its start, as it would be typed: `REU: 512 KB, THE EBR KEPT:` (or `A NEW EBR:`), then one line a partition, `XDOS 070000 07FEFF`. INFO shows the same lines under its REU line.
+
+### The EBR
+
+**The expansion boot record** is the REU's **last page**, always (as a disk's boot record is its first sector): a fixed place, so it is found after a reset, whatever the partitions are.
+
+| Offset | What |
+| --- | --- |
+| 0 | `XEBR`, the version (2) |
+| 5 | the next free page in XDOS's partition (2 bytes: page, bank) |
+| 16 | 4 partitions of 16 bytes: a name (12 bytes, a 0 after it if shorter; 0: none), its first page and its last (2 bytes each: page, bank, as the REU's address registers take them) |
+| 80 | 7 blocks of 24 bytes: a name (16 bytes) and its length, where it goes in the C64's memory (start, end), its first page in the REU (page, bank), how many pages |
+
+Everything moves in **whole pages**: one DMA a block, the length register's high byte the number of pages, which keeps the code short. A block stays in one bank and off the bank's last page, so it never touches the EBR. A block kept again under the same name goes in its old place if it fits, else in new pages (the old ones are not reused yet). INFO's REU test writes back the bytes it writes, so it does not spoil what is kept.
+
+| Function | Does |
+| --- | --- |
+| `rx_mount` | at xdos64's start: the EBR read, or a new one made; the table at `rx_tab` ($CC30), A = 1 to use it (the command line), 0 only for a new EBR (the default); back: the table in use, A = 1 blocks kept, 0 new, $80 no `XDOS` partition |
+| `rx_part` | the partition `rx_name`: `rx_start` its first page, `rx_end` its last (page, bank) |
+| `rx_put` | keep `rx_start`-`rx_end` as `rx_name` (`rx_nlen`): the parameters at $CDC0 in the exchange area |
+| `rx_get` | bring `rx_name` back to where it was; X/Y and `rx_end` its end; carry set: not there |
+| `rx_shell` | the same for the shell named in KEEP: what the launcher calls |
+
+The EBR's copy in the C64 is at $FE00, under the KERNAL.
+
+![What the REU holds](img/diagrams/xdos_reu.svg)
 
 ## Builds (planned)
 
@@ -63,22 +154,21 @@ To test it a machine with the new firmware is needed: the user's U64 has the old
 
 ## Planned
 
-- **The capability bytes** in the nucleus ($CFE0-): what the machine has, found by INFO or by xdos64's own quick tests at the start ([SYS.md](SYS.md), Capabilities).
-- **Lists kept for the shells**: the commands and apps lists ([COMMANDS.md](COMMANDS.md)) read once from disk and kept in memory no program uses (below), so a shell does not read them from disk every time it comes back.
+- **Lists kept for the shells**: the defined commands, the assigns ([COMMANDS.md](COMMANDS.md)) and the apps list ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned)) read once from disk and kept in memory no program uses (below), so a shell does not read them from disk every time it comes back.
 - **Output redirection**: `NAME ARGS >FILE` in a shell; the core keeps the file open and catches what the program prints (a CHROUT hook) until it returns.
-- **Parts brought in**: the nucleus loading other parts of the core when they are needed, from disk, later from an REU.
+- **Parts brought in**: the nucleus loading other parts of the core when they are needed, from disk or from the REU (the shell already comes back from the REU).
 - **What amon takes over**: amon, the bigger shell, may carry some of these parts itself (the lists, the Ultimate library), so it works well without xdos64; imon stays small and relies on xdos64.
 
 ### Where the lists would live, and why under BASIC's ROM
 
 A shell is reloaded each time a program ends (the program took its memory). If its commands list lived next to it, it would have to be read from disk again every time: slow on a 1541. So the list should be kept where programs do not write.
 
-The C64 has 8 KB of RAM at $A000-$BFFF that almost no program uses: it is hidden under BASIC's ROM. The CPU sees the ROM there; the RAM is reached by switching the ROM out for a moment (as the stub does for the KERNAL). A BASIC program never touches it; most machine-code programs do not either (those that do say so: `#B`, COMMANDS.md). xdos64 would read the lists into that RAM once, and a shell would look a command up there.
+The C64 has 8 KB of RAM at $A000-$BFFF that almost no program uses: it is hidden under BASIC's ROM. The CPU sees the ROM there; the RAM is reached by switching the ROM out for a moment (as the stub does for the KERNAL). A BASIC program never touches it; most machine-code programs do not either (those that do say so: `#B`, [SYS.md](SYS.md#the-letters)). xdos64 would read the lists into that RAM once, and a shell would look a command up there.
 
-One catch: while BASIC's ROM is switched out, BASIC's own routines cannot run, since they are in that ROM. BASIC's LNKPRG (relink the lines) and FINDLN (find a line) are such routines, and they only work on the BASIC program anyway. So the core needs its own small versions, which work on lines anywhere: the same routines TXED64 already has for its text (`common/lines.inc`, COMMANDS.md).
+BASIC's own routines for lines cannot be used for such lists; the core needs small ones of its own ([INTERNALS.md](INTERNALS.md#lines-in-memory-and-our-own-lnkprg)).
 
 ## To settle
 
-- Whether xdos64 runs the machine's quick tests itself, and where it keeps more than one page of parts.
+- Where it keeps more than one page of parts (xdos64 runs the machine's quick tests itself since 0.03).
 - How a program asks the nucleus for a part.
 - Bringing the core back after a program destroyed it: from disk, automatically, when a shell finds the signatures gone.

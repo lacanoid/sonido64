@@ -26,8 +26,16 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "caps.inc"
 
-.define XDOS_VERSION "0.02"
+.define XDOS_VERSION "0.06"
+XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
+XDOS_V_MIN = $06
+
+; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
+; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
+; top bank. The command line XDOS64 REU:... sets them too.
+        .include "xdosreu.inc"          ; (made by make: XDOS_REU)
 
         .segment "ZEROPAGE"
 ptr:    .res 2
@@ -98,14 +106,397 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         sta $FFFF
         lda #0
         sta uci_kind
+        lda PALNTS              ; the sound driver: NTSC pitch and speed
+        eor #1
+        and #1
+        sta ntsc
         cli
+        jsr caps                ; the capabilities: the machine's
+        lda #XDOS_V_MAJ         ; the version, for INFO and others
+        sta XD_VER
+        lda #XDOS_V_MIN
+        sta XD_VER+1
         ldx #<txt_put
         ldy #>txt_put
         lda was
         beq @say
         ldx #<txt_there
         ldy #>txt_there
-@say:   stx ptr
+@say:   jsr say
+        jsr reu                 ; the REU's partitions
+@r:     rts
+
+; reu: the partition table: from the command line (REU:...), else the
+; build's default (XDOS_REU), else XDOS = the top bank; given to rx_mount,
+; which keeps the one in the EBR unless the command line gave one. Then
+; the REU's size and the table in use, as they would be typed.
+reu:    lda CAP_MACH
+        and #CM_REU
+        bne :+
+        rts
+:       lda #0
+        sta force
+        lda BUF                 ; typed RUN: no command line
+        bmi @def
+        ldx COUNT               ; (at the space before the arguments)
+        dex
+:       inx
+        lda BUF,x
+        cmp #' '
+        beq :-
+        ldy #0
+:       lda BUF,x
+        cmp txt_rarg,y
+        bne @def
+        inx
+        iny
+        cpy #4
+        bne :-
+        txa                     ; "REU:" there: the rest is the table
+        clc
+        adc #<BUF
+        sta ptr
+        lda #>BUF
+        adc #0
+        sta ptr+1
+        jsr parse
+        bcs @bad
+        inc force
+        bne @mount
+@bad:   ldx #<txt_bad
+        ldy #>txt_bad
+        jsr say
+@def:
+.if .strlen(XDOS_REU) > 0
+        lda #<reu_def
+        sta ptr
+        lda #>reu_def
+        sta ptr+1
+        jsr parse
+        bcc @mount
+        ldx #<txt_bad
+        ldy #>txt_bad
+        jsr say
+.endif
+        jsr p_clear             ; XDOS: the top bank
+        ldx #3
+:       lda txt_xdos,x
+        sta rx_tab,x
+        dex
+        bpl :-
+        lda CAP_REU
+        sta rx_tab+13
+        sta rx_tab+15
+        lda #0
+        sta rx_tab+12
+        lda #$FE                ; (its last page: the EBR)
+        sta rx_tab+14
+@mount: lda force
+        ldx #uf_rx_mount
+        stx XFN
+        jsr XSTUB
+        sta was
+        ldx #<txt_reu
+        ldy #>txt_reu
+        jsr say
+        lda CAP_REU
+        jsr kb
+        ldx #<txt_kept
+        ldy #>txt_kept
+        lda was
+        cmp #1
+        beq :+
+        ldx #<txt_new
+        ldy #>txt_new
+        cmp #0
+        beq :+
+        ldx #<txt_noxd
+        ldy #>txt_noxd
+:       jsr say
+        ldx #0                  ; the partitions: NAME BBPP00 BBPPFF
+@pl:    lda rx_tab,x
+        beq @pn
+        stx px
+        lda #' '
+        jsr CHROUT
+        ldy #12
+:       lda rx_tab,x
+        beq :+
+        jsr CHROUT
+        inx
+        dey
+        bne :-
+:       lda #' '
+        jsr CHROUT
+        ldx px
+        lda rx_tab+13,x
+        jsr hex2
+        lda rx_tab+12,x
+        jsr hex2
+        lda #0
+        jsr hex2
+        lda #' '
+        jsr CHROUT
+        lda rx_tab+15,x
+        jsr hex2
+        lda rx_tab+14,x
+        jsr hex2
+        lda #$FF
+        jsr hex2
+        lda #$0D
+        jsr CHROUT
+@pn:    txa
+        and #$F0
+        clc
+        adc #16
+        tax
+        cpx #64
+        bne @pl
+        rts
+
+; parse: the partitions at ptr ("NAME FIRST [LAST],...", hex as Supermon
+; writes it, without $: 2 digits a bank, 4 a bank and a page, 6 a full
+; address; a first ends in 00, a last in FF; no last: to the REU's end)
+; into rx_tab; carry set: wrong (or a range outside the REU, or two that
+; overlap). A range up to the REU's end leaves the last page to the EBR.
+parse:  jsr p_clear
+        lda #0
+        sta px
+        ldy #0
+@part:  jsr p_sp
+        lda px                  ; at most 4
+        cmp #64
+        bcs @bad
+        tax
+        clc
+        adc #12
+        sta pe
+@nm:    lda (ptr),y             ; the name, up to 12
+        beq @bad
+        cmp #' '
+        beq @nme
+        cpx pe
+        bcs @bad
+        sta rx_tab,x
+        inx
+        iny
+        bne @nm
+@nme:   cpx px
+        beq @bad
+        jsr p_sp
+        jsr p_hex               ; the first
+        bcs @bad
+        lda pv
+        bne @bad                ; (6 digits: xx xx 00)
+        ldx px
+        lda pv+1
+        sta rx_tab+12,x
+        lda pv+2
+        sta rx_tab+13,x
+        jsr p_sp
+        lda (ptr),y
+        beq @top
+        cmp #','
+        beq @top
+        jsr p_hex               ; the last
+        bcs @bad
+        lda pd
+        cmp #6
+        beq :++
+        cmp #4
+        beq :+
+        lda #$FF                ; a bank: to its end
+        sta pv+1
+:       lda #$FF                ; a page: to its end
+        sta pv
+:       lda pv
+        cmp #$FF
+        bne @bad
+        ldx px
+        lda pv+1
+        sta rx_tab+14,x
+        lda pv+2
+        sta rx_tab+15,x
+        jmp @chk
+@bad:   sec
+        rts
+@top:   ldx px                  ; to the REU's end
+        lda #$FF
+        sta rx_tab+14,x
+        lda CAP_REU
+        sta rx_tab+15,x
+@chk:   lda rx_tab+15,x         ; inside the REU
+        cmp CAP_REU
+        beq :+
+        bcs @bad
+        bcc @ord
+:       lda rx_tab+14,x         ; up to its end: not the EBR's page
+        cmp #$FF
+        bne @ord
+        lda #$FE
+        sta rx_tab+14,x
+@ord:   lda rx_tab+15,x         ; first <= last
+        cmp rx_tab+13,x
+        bcc @bad
+        bne :+
+        lda rx_tab+14,x
+        cmp rx_tab+12,x
+        bcc @bad
+:       lda px
+        clc
+        adc #16
+        sta px
+        jsr p_sp
+        lda (ptr),y
+        beq @over
+        cmp #','
+        bne @bad
+        iny
+        jmp @part
+@over:  ldx #0                  ; no two overlap
+@oi:    txa
+        clc
+        adc #16
+        tay
+@oj:    cpy px
+        bcs @onx
+        lda rx_tab+15,x         ; X's last < Y's first?
+        cmp rx_tab+13,y
+        bcc @ok
+        bne :+
+        lda rx_tab+14,x
+        cmp rx_tab+12,y
+        bcc @ok
+:       lda rx_tab+15,y         ; Y's last < X's first?
+        cmp rx_tab+13,x
+        bcc @ok
+        bne @bad2
+        lda rx_tab+14,y
+        cmp rx_tab+12,x
+        bcs @bad2
+@ok:    tya
+        clc
+        adc #16
+        tay
+        bne @oj
+@onx:   txa
+        clc
+        adc #16
+        tax
+        cpx px
+        bcc @oi
+        clc
+        rts
+@bad2:  sec
+        rts
+
+; p_hex: hex digits at (ptr),y: 2, 4 or 6 into pv (low first, the missing
+; low bytes 0), pd the digits; carry set: not 2, 4 or 6
+p_hex:  lda #0
+        sta pv
+        sta pv+1
+        sta pv+2
+        sta pd
+@d:     lda (ptr),y
+        cmp #'0'
+        bcc @end
+        cmp #'9'+1
+        bcc @dig
+        cmp #'A'
+        bcc @end
+        cmp #'F'+1
+        bcs @end
+        sbc #'A'-11             ; (carry clear: -1 more)
+@dig:   and #$0F
+        ldx #4
+:       asl pv
+        rol pv+1
+        rol pv+2
+        dex
+        bne :-
+        ora pv
+        sta pv
+        iny
+        inc pd
+        lda pd
+        cmp #7
+        bcs @no
+        bne @d
+@end:   lda pd                  ; 2: a bank, 4: a bank and a page
+        cmp #6
+        beq @ok
+        cmp #4
+        beq @four
+        cmp #2
+        bne @no
+        lda pv
+        sta pv+2
+        lda #0
+        sta pv+1
+        sta pv
+        clc
+        rts
+@four:  lda pv+1
+        sta pv+2
+        lda pv
+        sta pv+1
+        lda #0
+        sta pv
+@ok:    clc
+        rts
+@no:    sec
+        rts
+
+; p_sp: past spaces
+p_sp:   lda (ptr),y
+        cmp #' '
+        bne :+
+        iny
+        bne p_sp
+:       rts
+
+; p_clear: rx_tab empty
+p_clear:
+        lda #0
+        ldx #63
+:       sta rx_tab,x
+        dex
+        bpl :-
+        rts
+
+; hex2: A in two hex digits (keeps X)
+hex2:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @n
+        pla
+        and #$0F
+@n:     ora #'0'
+        cmp #'9'+1
+        bcc :+
+        adc #6
+:       jmp CHROUT
+
+; kb: print (A + 1) * 64: the KB in banks 0-A
+kb:     clc
+        adc #1
+        sta cnt
+        lda #0
+        rol a
+        sta cnt+1
+        ldy #6
+:       asl cnt
+        rol cnt+1
+        dey
+        bne :-
+        lda cnt+1
+        ldx cnt
+        jmp LINPRT
+
+; say: the text at X/Y (0 at its end)
+say:    stx ptr
         sty ptr+1
         ldy #0
 :       lda (ptr),y
@@ -114,6 +505,35 @@ start:  lda N_SIG               ; there already? (said; put again anyway:
         iny
         bne :-
 :       rts
+
+; caps: the capability bytes in the nucleus's page: the machine's quick
+; tests (detect.inc; this part of xdos64 is not kept), an Ultimate by the
+; library's detect
+caps:   jsr det_mach
+        sta CAP_MACH
+        lda det_rlast
+        sta CAP_REU
+        lda #0
+        sta CAP_ULT
+        ldx #30-8
+:       sta CAP_DRV+8,x
+        dex
+        bpl :-
+        lda #uf_detect          ; an Ultimate's command interface?
+        sta XFN                 ; (through the stub: ultapi.inc is
+        jsr XSTUB               ;  further down)
+        bcs :+
+        cmp #MK_C64             ; (A: the kind; MK_C64 none)
+        beq :+
+        lda CAP_MACH
+        ora #CM_ULT
+        sta CAP_MACH
+:       lda #CK_MACH
+        sta CAP_KNOWN
+        rts
+
+det_p = dst                     ; (detect.inc: the copying is done)
+        .include "detect.inc"
 
 ; copy: cnt bytes from A/X to dst
 copy:   sta ptr
@@ -138,9 +558,24 @@ copy:   sta ptr
 @r:     rts
 
 txt_put:   .byte "XDOS64 V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
-           .byte "THE ULTIMATE LIBRARY AT $E000", $0D, 0
+           .byte "THE ULTIMATE LIBRARY AND SOUND AT $E000", $0D, 0
 txt_there: .byte "XDOS64 V", XDOS_VERSION, ": THERE (PUT AGAIN)", $0D, 0
+txt_reu:   .byte "REU: ", 0
+txt_kept:  .byte " KB, THE EBR KEPT:", $0D, 0
+txt_new:   .byte " KB, A NEW EBR:", $0D, 0
+txt_noxd:  .byte " KB, NO XDOS PARTITION:", $0D, 0
+txt_bad:   .byte "REU: BAD RANGE", $0D, 0
+txt_rarg:  .byte "REU:"
+txt_xdos:  .byte "XDOS"
+.if .strlen(XDOS_REU) > 0
+reu_def:   .byte XDOS_REU, 0
+.endif
 was:       .byte 0
+force:     .byte 0
+px:        .byte 0
+pe:        .byte 0
+pd:        .byte 0
+pv:        .res 3
 
         .segment "NUCHEAD"
         .byte "XD", LAUNCH_VERSION
@@ -211,9 +646,11 @@ xstub:  php
         sta uci_ptr
         lda xs_zp+1
         sta uci_ptr+1
-        lda xs_i
-        bne :+
+        lda xs_i                ; (A before the interrupts are on: an
+        bne :+                  ;  IRQ may call the stub too)
+        lda xs_a
         cli
+        rts
 :       lda xs_a
         rts
 
@@ -222,9 +659,510 @@ xstub:  php
         .word ult_detect, ult_cmd, ult_next, ult_stop, ult_drive
         .word ult_mount, ult_cd, ult_up, ult_nameat, ult_fatmnt
         .word ult_opendir
+        .word xs_init, xs_play, xs_stop, xs_frame
+        .word rx_mount, rx_put, rx_get, rx_shell, rx_part
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
         .include "ult.inc"
+
+; ---------------------------------------------------------------------------
+; The sound driver (src/sound.s, as in Sonido64 and JOUST64) and the UI
+; table (data/tables/ui.s), under the KERNAL with the library: Minibench
+; and other programs play their sounds with it (xcall "sfx_play").
+
+SND_CORE = 1
+SID     = $D400
+SIGVOL  = $D418
+        .include "ui.s"                 ; fx_tab: the built-in table
+idea_tab = fx_tab
+        .include "sound.s"
+
+; xs_init: silence; X = 0: the built-in table, else A/X the table
+xs_init:
+        cpx #0
+        bne :+
+        lda #<fx_tab
+        ldx #>fx_tab
+:       sta tab_lo
+        sta tab_lo+1
+        stx tab_hi
+        stx tab_hi+1
+        lda #0
+        sta sl_tab
+        ldx #2
+:       lda #$FF                ; no chains waiting
+        sta sv_next,x
+        lda #0
+        sta sv_idle,x
+        dex
+        bpl :-
+        lda #6
+        sta xs_six
+        jsr sound_init
+        clc
+        rts
+
+; xs_play: A = the effect (the table's)
+xs_play:
+        ldx #0
+        stx sl_tab
+        jsr sfx_play
+        clc
+        rts
+
+; xs_stop: A = the voice
+xs_stop:
+        jsr sfx_stop
+        clc
+        rts
+
+; xs_frame: once a video frame; on NTSC (60 Hz) every sixth is left out,
+; so the effects keep their 50 Hz length (as JOUST64 does)
+xs_frame:
+        lda ntsc
+        beq @go
+        dec xs_six
+        bne @go
+        lda #6
+        sta xs_six
+        clc
+        rts
+@go:    jsr snd_frame
+        clc
+        rts
+
+; ---------------------------------------------------------------------------
+; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
+; expansion boot record, at a fixed place so it is found after a reset:
+;
+;    0  "XEBR", its version
+;    5  the next free page of XDOS's partition (2 bytes: page, bank)
+;   16  4 partitions of 16 bytes: a name (12, 0 after it), its first and
+;       its last page (2 bytes each: page, bank); the name 0: none
+;   80  7 blocks of 24 bytes: a name (16) and its length, where it goes in
+;       the C64's memory (start, end), its first page in the REU (page,
+;       bank) and how many pages
+;
+; xdos64 keeps its blocks in the partition named XDOS. Everything moves in
+; whole pages; a block stays in one bank and off its last page (so never on
+; the EBR). A copy of the EBR is kept at RX_EBR (under the KERNAL) and
+; written back after each change.
+
+RX_EBR  = $FE00                 ; (a whole page: the DMA moves pages)
+RX_VER  = 2
+P_TAB   = 16                    ; the partitions
+P_END   = P_TAB + 4*16
+B_TAB   = 80                    ; the blocks
+B_END   = B_TAB + 7*24
+E_NLEN  = 16                    ; a block's fields
+E_START = 17
+E_END   = 19
+E_PAGE  = 21
+E_PAGES = 23
+
+; rx_mount: the EBR read from the REU's last page, or a new one made. The
+; caller puts a partition table at rx_tab (4 x 16 bytes, as in the EBR)
+; and A = 1 to use it (the command line), 0 only if there is no EBR yet
+; (the default). Back: rx_tab the table in use; A = 1 if XDOS's blocks were
+; kept, 0 new, $80 no XDOS partition (xdos64 then leaves the REU alone).
+rx_mount:
+        sta rx_force
+        lda #0
+        sta rx_ok
+        lda CAP_MACH
+        and #CM_REU
+        bne :+
+        sec
+        rts
+:       jsr rx_ebr
+        lda #$91                ; REU -> C64
+        jsr rx_dma
+        ldx #4
+:       lda RX_EBR,x
+        cmp rx_sig,x
+        bne @new
+        dex
+        bpl :-
+        lda rx_force            ; there: its table, unless one is given
+        beq @keep
+        jsr rx_xdos             ; XDOS where it was (none: $FFFF)
+        bcc :+
+        lda #$FF
+        sta rx_p0
+        sta rx_p0+1
+:       ldx #3
+:       lda rx_p0,x
+        sta rx_o0,x
+        dex
+        bpl :-
+        jsr rx_tabin
+        jsr rx_xdos
+        bcs @clr
+        ldx #3                  ; the same place: the blocks stay
+:       lda rx_p0,x
+        cmp rx_o0,x
+        bne @clr
+        dex
+        bpl :-
+@keep:  lda #1
+        bne @go
+@new:   lda #0                  ; a new EBR: the signature, the table
+        tax
+:       sta RX_EBR,x
+        inx
+        bne :-
+        ldx #4
+:       lda rx_sig,x
+        sta RX_EBR,x
+        dex
+        bpl :-
+        jsr rx_tabin
+@clr:   lda #0                  ; no blocks
+        ldx #B_TAB
+:       sta RX_EBR,x
+        inx
+        bne :-
+@go:    sta rx_kept
+        jsr rx_xdos
+        bcs @noxd
+        lda rx_kept
+        bne :+
+        lda rx_p0               ; no blocks: the next free page is XDOS's
+        sta RX_EBR+5            ; first
+        lda rx_p0+1
+        sta RX_EBR+6
+:       inc rx_ok
+        jmp @save
+@noxd:  lda #$80
+        sta rx_kept
+@save:  jsr rx_save
+        ldx #P_END-P_TAB-1      ; the table in use, back to the caller
+:       lda RX_EBR+P_TAB,x
+        sta rx_tab,x
+        dex
+        bpl :-
+        lda rx_kept
+        clc
+        rts
+
+; rx_tabin: the caller's table into the EBR
+rx_tabin:
+        ldx #P_END-P_TAB-1
+:       lda rx_tab,x
+        sta RX_EBR+P_TAB,x
+        dex
+        bpl :-
+        rts
+
+; rx_xdos: rx_p0, rx_p1: the partition XDOS (carry set: none)
+rx_xdos:
+        ldx #3
+:       lda rx_xname,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #4
+        sta rx_nlen
+; rx_pfind: the partition rx_name (rx_nlen 1-12): rx_p0 its first page,
+; rx_p1 its last, carry clear; carry set: none
+rx_pfind:
+        ldx #P_TAB
+@p:     stx rx_e
+        ldy #0
+:       lda RX_EBR,x
+        cmp rx_name,y
+        bne @nx
+        inx
+        iny
+        cpy rx_nlen
+        bne :-
+        cpy #12                 ; the whole name: it ends here too
+        beq :+
+        lda RX_EBR,x
+        bne @nx
+:       ldx rx_e
+        ldy #0
+:       lda RX_EBR+12,x
+        sta rx_p0,y
+        inx
+        iny
+        cpy #4
+        bne :-
+        clc
+        rts
+@nx:    lda rx_e
+        clc
+        adc #16
+        tax
+        cpx #P_END
+        bne @p
+        sec
+        rts
+
+; rx_part: the partition rx_name: rx_start its first page, rx_end its last
+; (each: page, bank, as the REU's address registers take them); carry set:
+; not there (API 4)
+rx_part:
+        lda rx_ok               ; (the EBR's copy is there)
+        beq rx_nop
+        lda rx_nlen
+        beq rx_nop
+        jsr rx_pfind
+        bcs rx_nop
+        ldx #3
+:       lda rx_p0,x
+        sta rx_start,x          ; (rx_end follows rx_start)
+        dex
+        bpl :-
+        clc
+        rts
+
+rx_nop: sec                     ; (rx_put, rx_part: no)
+        rts
+
+; rx_put: keep rx_start-rx_end (whole pages) as rx_name: in its own place
+; again if it fits there, else in new pages; carry set: no room, or no REU
+rx_put: lda rx_ok
+        beq rx_nop
+        jsr rx_pages
+        beq rx_nop              ; (256 pages: too big)
+        jsr rx_find
+        bcc @have
+        cpx #0
+        beq rx_nop              ; no free entry
+        bne @new
+@have:  lda rx_n                ; fits where it was?
+        cmp RX_EBR+E_PAGES,x
+        beq :+
+        bcs @new
+:       lda RX_EBR+E_PAGE,x
+        sta rx_rp
+        lda RX_EBR+E_PAGE+1,x
+        sta rx_rp+1
+        jmp @keep
+@new:   lda RX_EBR+5            ; the next free page; a block stays in
+        sta rx_rp               ; one bank and off its last page
+        lda RX_EBR+6
+        sta rx_rp+1
+        lda rx_rp
+        clc
+        adc rx_n
+        bcc :+
+        inc rx_rp+1             ; the next bank
+        lda #0
+        sta rx_rp
+        lda rx_n
+:       sta rx_nf               ; (the next free page after it)
+        lda rx_rp+1             ; its last page (bank, rx_nf - 1) inside
+        cmp rx_p1+1             ; XDOS's partition?
+        bcc @in
+        bne rx_nop
+        ldy rx_nf
+        dey
+        cpy rx_p1
+        beq @in
+        bcs rx_nop
+@in:    lda rx_nf
+        sta RX_EBR+5
+        lda rx_rp+1
+        sta RX_EBR+6
+        lda rx_n
+        sta RX_EBR+E_PAGES,x
+        lda rx_rp
+        sta RX_EBR+E_PAGE,x
+        lda rx_rp+1
+        sta RX_EBR+E_PAGE+1,x
+@keep:  stx rx_e                ; the entry: the name, where it goes
+        ldy #0
+:       lda rx_name,y
+        sta RX_EBR,x
+        inx
+        iny
+        cpy #16
+        bne :-
+        ldx rx_e
+        lda rx_nlen
+        sta RX_EBR+E_NLEN,x
+        lda rx_start
+        sta RX_EBR+E_START,x
+        lda rx_start+1
+        sta RX_EBR+E_START+1,x
+        sta rx_c64
+        lda rx_end
+        sta RX_EBR+E_END,x
+        lda rx_end+1
+        sta RX_EBR+E_END+1,x
+        lda #$90                ; C64 -> REU
+        jsr rx_dma
+        jsr rx_save
+        clc
+        rts
+
+; rx_shell: rx_get for the shell in KEEP (the launcher, when a program ends)
+rx_shell:
+        ldx k_shlen
+        beq rx_no
+        cpx #17
+        bcs rx_no
+        stx rx_nlen
+        dex
+:       lda k_shname,x
+        sta rx_name,x
+        dex
+        bpl :-
+; rx_get: rx_name back from the REU to where it was: rx_start, rx_end,
+; X/Y the end; carry set: not there
+rx_get: lda rx_ok
+        beq rx_no
+        jsr rx_find
+        bcs rx_no
+        lda RX_EBR+E_START,x
+        sta rx_start
+        lda RX_EBR+E_START+1,x
+        sta rx_start+1
+        sta rx_c64
+        lda RX_EBR+E_END,x
+        sta rx_end
+        lda RX_EBR+E_END+1,x
+        sta rx_end+1
+        lda RX_EBR+E_PAGE,x
+        sta rx_rp
+        lda RX_EBR+E_PAGE+1,x
+        sta rx_rp+1
+        jsr rx_pages
+        lda #$91                ; REU -> C64
+        jsr rx_dma
+        ldx rx_end
+        ldy rx_end+1
+        clc
+        rts
+rx_no:  sec
+        rts
+
+; rx_pages: rx_n = the pages from rx_start to rx_end (Z: 256, too many)
+rx_pages:
+        lda rx_end              ; the page of rx_end - 1
+        cmp #1
+        lda rx_end+1
+        sbc #0
+        sec
+        sbc rx_start+1
+        tay
+        iny
+        sty rx_n
+        rts
+
+; rx_find: X = rx_name's block, carry clear; or carry set and X a free
+; one (0: none)
+rx_find:
+        lda #0
+        sta rx_free
+        ldx #B_TAB
+@e:     lda RX_EBR+E_NLEN,x
+        bne @cmp
+        lda rx_free
+        bne @nx
+        stx rx_free
+        beq @nx
+@cmp:   cmp rx_nlen
+        bne @nx
+        stx rx_e
+        ldy #0
+:       lda RX_EBR,x
+        cmp rx_name,y
+        bne @no
+        inx
+        iny
+        cpy rx_nlen
+        bne :-
+        ldx rx_e
+        clc
+        rts
+@no:    ldx rx_e
+@nx:    txa
+        clc
+        adc #24
+        tax
+        cpx #B_END
+        bne @e
+        ldx rx_free
+        sec
+        rts
+
+; rx_save: the EBR's copy written back
+rx_save:
+        jsr rx_ebr
+        lda #$90
+; rx_dma: A = the command ($90 C64 -> REU, $91 REU -> C64): rx_n pages
+; between the C64's page rx_c64 and the REU's page rx_rp (page, bank)
+rx_dma: ldy #0
+        sty REU_C64
+        sty REU_ADDR
+        sty REU_LEN
+        sty REU_ACR
+        ldy rx_c64
+        sty REU_C64+1
+        ldy rx_rp
+        sty REU_ADDR+1
+        ldy rx_rp+1
+        sty REU_BANK
+        ldy rx_n
+        sty REU_LEN+1
+        sta REU_CMD             ; (runs now)
+        rts
+
+; rx_ebr: the EBR's page: the REU's last, to and from RX_EBR
+rx_ebr: lda #$FF
+        sta rx_rp
+        lda CAP_REU
+        sta rx_rp+1
+        lda #>RX_EBR
+        sta rx_c64
+        lda #1
+        sta rx_n
+        rts
+
+rx_sig:   .byte "XEBR", RX_VER
+rx_xname: .byte "XDOS"
+rx_ok:    .byte 0               ; 1: XDOS's partition is set up
+rx_force: .byte 0
+rx_kept:  .byte 0
+rx_p0:    .word 0               ; a partition's first page (page, bank)
+rx_p1:    .word 0               ;  and its last
+rx_o0:    .res 4                ; (rx_mount: XDOS's, as it was)
+rx_rp:    .word 0               ; a REU page (page, bank)
+rx_c64:   .byte 0               ; a C64 page
+rx_n:     .byte 0               ; how many pages
+rx_nf:    .byte 0
+rx_e:     .byte 0
+rx_free:  .byte 0
+
+xs_six:   .byte 6
+ntsc:     .byte 0
+sv_start: .res 3
+sv_id:    .res 3
+sv_wave:  .res 3
+sv_flo:   .res 3
+sv_fhi:   .res 3
+sv_slo:   .res 3
+sv_shi:   .res 3
+sv_dur:   .res 3
+sv_ad:    .res 3
+sv_sr:    .res 3
+sv_pw:    .res 3
+sv_loop:  .res 3
+sv_lcnt:  .res 3
+sv_next:  .res 3
+sv_idle:  .res 3
+tmp_sid:  .res 1
+tmp_sv:   .res 1
+sp_lo:    .res 1
+sp_hi:    .res 1
+sp_h2:    .res 1
+sl_left:  .res 1
+sl_x:     .res 1
+sl_tab:   .res 1
+sv_tab:   .res 3
 
         .import __XSTUB_LOAD__, __XSTUB_RUN__, __XSTUB_SIZE__
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
@@ -232,5 +1170,5 @@ ult_rti: rti
 
         .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__
 NUC_SIZE = __NUCHEAD_SIZE__ + __LAUNCH_SIZE__
-        .assert NUC_SIZE <= 256, error, "the nucleus is one page"
+        .assert NUC_SIZE <= XD_VER - NUC, error, "the nucleus: up to the capabilities"
 

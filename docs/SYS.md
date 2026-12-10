@@ -1,6 +1,6 @@
 # System abstractions
 
-How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal with the machine underneath the screen: the ROM, memory, starting and quitting, files and drives, the keyboard, the hardware they run on. The screen and the controls are in [GUI.md](GUI.md) (user interface abstractions); running programs from a shell in [SHELL.md](SHELL.md). Where something is only planned, it says so.
+How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal with the machine underneath the screen: the ROM, memory, starting and quitting, files and drives, the keyboard, the hardware they run on. The screen and the controls are in [GUI.md](GUI.md) (user interface abstractions); running programs from a shell in [SHELL.md](SHELL.md). Where something is only planned, it says so.
 
 ## The ROM and system addresses
 
@@ -22,7 +22,7 @@ How our programs (Sonido64, Minibench, the planned [editor](EDITOR.md)) deal wit
 | $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
-| $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDB3) and stub ($CDFE-$CE78) there |
+| $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDD4) and stub ($CDFE-$CE7C) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
 
 ### Named areas
@@ -38,7 +38,10 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's Ultimate library |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library: the Ultimate functions, the sound driver, the REU functions; the EBR's copy at $FE00 |
+
+![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
+
 
 "The core" in the text below means CORE and NUCLEUS together, $CC00-$CFFF, the DOS wedge's place; CORE alone is its first three pages.
 
@@ -61,7 +64,27 @@ The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's t
 
 A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** is the core for a start: its nucleus, the Ultimate library it keeps for programs, and what is planned for it are in [XDOS.md](XDOS.md). Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
 
-### Capabilities (planned)
+### Memory models: where a program runs
+
+Where a program sits while it runs is its **memory model**. Five are common on the C64, and each tells what the program leaves free and whether it stays:
+
+| Model | Where | Starts with | Stays? | Examples |
+| --- | --- | --- | --- | --- |
+| **LOW** | the bottom of the TPA, at TXTTAB, wherever that is | RUN | no | BASIC programs; machine code that finds itself (relocatable: the `R` capability) |
+| **LOW8** | the bottom of the TPA, fixed at $0801 (loaded at $0801, its SYS line pointing at a fixed address) | RUN | no | most machine code with a SYS line: Sonido64, Minibench, imon |
+| **HIGH** | the top of the TPA, right below MEMSIZ | SYS | it can: by lowering MEMSIZ | Supermon, BASIC extensions, many cartridges' BASIC parts |
+| **EDITOR** | $C000-$CBFF, outside the TPA | SYS 49152 | yes | the classic "$C000 program"; the editor's resident build (planned) |
+| **CORE** | $CC00-$CFFF (and under the KERNAL) | the nucleus | yes | xdos64; the DOS wedge (in the same place) |
+
+![The memory models: where a program runs](img/diagrams/sys_models.svg)
+
+**Making itself resident by lowering MEMSIZ.** A HIGH program can stay: it moves MEMSIZ (and FRETOP, as BASIC's `NEW`/`CLR` does) down to its own start, so BASIC and everything after it see a smaller TPA and leave it alone. Supermon does this, and so do many BASIC extensions and cartridges. The rules that follow for us:
+
+- **Nobody puts MEMSIZ back up** behind such a program's back: shells and the launcher take MEMSIZ as it is, and the TPA is always TXTTAB to MEMSIZ (`MEM_TPA_END` in sys.inc is only its usual end).
+- **A program asks how much it has**, MEMSIZ - TXTTAB, instead of assuming 38 KB; one that needs more says so (a requirement), and the shell can refuse to run it (`NEEDS ... KB`).
+- **The core could keep a list** of the residents below MEMSIZ (where each starts, its name), so INFO can show them and a shell can tell the user what took the memory. Not yet.
+
+### Capabilities
 
 A **capability** is something about the machine a program may use or must work around: a REU, a second SID, JiffyDOS, an Ultimate and its firmware's commands, what each drive can do. Each one is a yes or a no, so it is **one bit**, and a byte holds eight. A group of related capabilities is one byte: the whole picture fits in a few dozen bytes.
 
@@ -82,7 +105,7 @@ The groups, as proposed (one byte each):
 
 **How a drive or device handles things** is capabilities too, so programs need not know drive models: which commands it takes and how it answers. For a drive: `CD:NAME` and `CD←` (or only `CD:←`, or `CD:_`), `//` for the root, an absolute path, partitions (`CP`), long names, how it lists names (the Ultimate's IEC drive shows `NAME.PRG` as `NAME`), images as folders, `UI` and `UJ` resets without hanging, `M-R`/`M-W` and drive code (a real 1541 does; sd2iec and the Ultimate's IEC drive do not), JiffyDOS and burst transfers, a NUL in a name. For other devices the same way: a printer's character set, a modem's speeds. These take a second byte per drive (`CAP_DRV2`), filled by the same tests INFO runs (the `UI` answer names the drive; a command it refuses tells the rest).
 
-So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFC5; the bytes fit at $CFE0-$CFF9 (`CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives). To settle: whether xdos64 runs the quick tests itself at the start (the machine's, without drive commands), and saving them in a file so a cold start can load them instead of testing again.
+So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFD6; xdos64's version is at $CFDD, and the bytes are at $CFDF-$CFF9 (`CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives). **Now (xdos64 0.03):** xdos64 runs the machine's quick tests at its start (`common/detect.inc`, shared with INFO, in the part of xdos64 that is not kept) and fills `CAP_MACH`: PAL or NTSC, C128, REU, JiffyDOS, an Ultimate's command interface (a second SID and the VDC are not tested there yet, so their bits stay 0); `CAP_REU` ($CFDF) holds the REU's last 64 KB bank, so its size is (`CAP_REU` + 1) × 64 KB; `CAP_KNOWN` says `CK_MACH`. The names are in `common/caps.inc`. Still to settle: saving them in a file so a cold start can load them instead of testing again.
 
 **Capabilities and requirements.** Two kinds of bits, written the same way:
 
@@ -95,6 +118,9 @@ The machine, its devices and the user's settings have capabilities. **Programs h
     eor #$FF
     and PR_MACH         ; what the program needs, and the machine has not
     bne @missing        ; the bits set say which
+
+![Capabilities against requirements: one AND](img/diagrams/sys_caps.svg)
+
 
 The **video standard** is the one where both sides have a set, not a single yes: the machine is PAL or NTSC (one of two bits in `CAP_MACH`), and a program runs on PAL, on NTSC, or on both (the same two bits in the program's `PC_MACH`: Sonido64 sets both, since it skips every sixth frame on NTSC; a game timed for PAL sets PAL alone). It fits when the two share a bit: `lda CAP_MACH` / `and PC_MACH` / `and #(CM_PAL|CM_NTSC)` / `beq @wrong`.
 
@@ -113,7 +139,65 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 **Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_BEHAVE`: reads the joystick where it is expected) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
 
-**Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written ([COMMANDS.md](COMMANDS.md), The letters).
+**Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written (below).
+
+#### The letters
+
+Each letter is one bit, as each of pip's options is one letter: the letters' table gives the byte and the bit, so reading `+PNEAJKG` is a loop that ORs a bit in for each letter, and writing it back (INFO, a program's info in Minibench) prints the letters of the bits set. The same letters describe the machine in INFO's report (`HAS: P R S F U`), so what a program needs and what the machine has read alike. A missing word means the defaults for programs that say nothing (SYS.md, Capabilities and requirements): `#` all memory, `!` nothing, `+PNJ`.
+
+`+` capabilities (SYS.md: `PC_MACH`, `PC_BEHAVE`, `PC_UI`):
+
+| Letter | Bit |
+| --- | --- |
+| P | runs on PAL |
+| N | runs on NTSC |
+| C | runs on a C128 in C64 mode |
+| E | ends back in BASIC or the shell (no reset, no hang) |
+| I | leaves the IRQ and NMI vectors as it found them |
+| O | keeps the KERNAL's I/O usable: its output can be redirected |
+| D | leaves the drives alone (no resets, no drive code) |
+| A | takes arguments |
+| X | knows the core (uses it, leaves it) |
+| J | reads the joystick where it is expected (port 2, or the setting) |
+| R | relocatable: runs from any TXTTAB |
+| T | text only (CHROUT and GETIN) |
+| F | full-screen text |
+| G | graphical (its own font, sprites, raster interrupts) |
+| K | can be used with the keyboard alone |
+| S | can be used with a joystick alone |
+| L | works in lower case |
+
+`!` requirements (as `CAP_MACH`, `CAP_INPUT`, `CAP_ULT`):
+
+| Letter | Needs |
+| --- | --- |
+| R | a REU |
+| S | a second SID |
+| V | the VDC, 80 columns |
+| F | JiffyDOS (a fast loader) |
+| C | a C128 |
+| U | an Ultimate (its command interface) |
+| M | a mouse |
+| J | a joystick |
+| P | paddles |
+| N | a network (the Ultimate's) |
+
+`#` memory written (SYS.md, Named areas; `PR_MEM`):
+
+| Letter | Area |
+| --- | --- |
+| T | TPA |
+| E | EDITOR, $C000-$CBFF |
+| C | CORE, $CC00-$CEFF |
+| N | NUCLEUS, $CF00-$CFFF |
+| K | KEEP, $0110-$013E |
+| L | LAUNCH, $0334-$03FB |
+| B | UNDERBASIC, $A000-$BFFF |
+| H | UNDERKERNAL, $E000-$FFFF (high) |
+| R | the REU |
+
+Letters are capitals, so a list reads the same in either character set; within one kind each letter is used once (`+R` relocatable and `!R` a REU are different kinds, told by the sign). A new bit takes a free letter; one kind can grow past eight letters into a second byte without changing the text.
+
 
 Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 
@@ -128,7 +212,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 ### More memory (later)
 
-For now our programs use only the TPA (and, planned, $C000-$CBFF and the core at $CC00-$CFFF). Kept for later:
+Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under the KERNAL and the REU ([XDOS.md](XDOS.md)); $C000-$CBFF is planned for the editor's resident build. What each place is good for:
 
 - **The RAM under the ROMs and I/O**: $A000-$BFFF (under BASIC), $D000-$DFFF (under the I/O chips and the character ROM), $E000-$FFFF (under the KERNAL), 20 KB. Reached by switching the ROMs out (R6510, $01) with interrupts off or handled, and back before calling the ROM. It survives BASIC running a program.
 - **An REU** (RAM Expansion Unit, 128 KB to 16 MB; also on the Ultimate): copied to and from by DMA through its registers at $DF00. Found by writing and reading back its registers; much room for undo, a clipboard, several texts.
@@ -147,7 +231,7 @@ How programs are started by a shell, come back to it, and what they must keep an
 ## The machine
 
 - PAL or NTSC (above); the SID model where it matters (Sonido64: 6581 or 8580).
-- An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product. `mb/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
+- An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product. `common/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
 
 ## Files and drives
 

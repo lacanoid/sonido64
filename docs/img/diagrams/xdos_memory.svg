@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="720" height="420" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">What xdos64 puts where</text>
+<rect x="78.0" y="50.0" width="200.0" height="70.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="62.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CC00</text>
+<text x="178.0" y="89.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">exchange area</text>
+<text x="290.0" y="89.5" font-size="12" text-anchor="start" fill="#444">XFN, the answer, a name, the command</text>
+<rect x="78.0" y="120.0" width="200.0" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="132.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CDFE</text>
+<text x="178.0" y="134.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">XU</text>
+<text x="290.0" y="134.5" font-size="12" text-anchor="start" fill="#444">the stub is there</text>
+<rect x="78.0" y="140.0" width="200.0" height="40.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="152.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CE00</text>
+<text x="178.0" y="164.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the stub</text>
+<text x="290.0" y="164.5" font-size="12" text-anchor="start" fill="#444">KERNAL out, call, back</text>
+<rect x="78.0" y="180.0" width="200.0" height="30.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="192.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CF00</text>
+<text x="178.0" y="199.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">XD, jumps</text>
+<text x="290.0" y="199.5" font-size="12" text-anchor="start" fill="#444">$CF03 run, $CF06 the hook</text>
+<rect x="78.0" y="210.0" width="200.0" height="46.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="222.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CF09</text>
+<text x="178.0" y="237.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the launcher</text>
+<text x="290.0" y="237.5" font-size="12" text-anchor="start" fill="#444">a copy; $CFE0- capabilities</text>
+<text x="72.0" y="256.0" font-size="11" text-anchor="end" fill="#6c5eb5">$CFFF</text>
+<text x="178.0" y="286.0" font-size="14" text-anchor="middle" fill="#888888" font-weight="bold">...</text>
+<rect x="78.0" y="302.0" width="200.0" height="34.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="314.0" font-size="11" text-anchor="end" fill="#6c5eb5">$E000</text>
+<text x="178.0" y="323.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">XU, API table</text>
+<text x="290.0" y="323.5" font-size="12" text-anchor="start" fill="#444">version, 11 addresses</text>
+<rect x="78.0" y="336.0" width="200.0" height="70.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="72.0" y="348.0" font-size="11" text-anchor="end" fill="#6c5eb5">$E020</text>
+<text x="178.0" y="375.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the library</text>
+<text x="290.0" y="375.5" font-size="12" text-anchor="start" fill="#444">Ultimate functions, ~730 bytes</text>
+<text x="72.0" y="406.0" font-size="11" text-anchor="end" fill="#6c5eb5">$E300</text>
+<polyline points="560.0,52.0 568.0,52.0 568.0,178.0 560.0,178.0" fill="none" stroke="#6c5eb5" stroke-width="1.4"/>
+<text x="578.0" y="120.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">CORE</text>
+<polyline points="560.0,182.0 568.0,182.0 568.0,254.0 560.0,254.0" fill="none" stroke="#6c5eb5" stroke-width="1.4"/>
+<text x="578.0" y="223.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">NUCLEUS</text>
+<polyline points="560.0,304.0 568.0,304.0 568.0,404.0 560.0,404.0" fill="none" stroke="#6c5eb5" stroke-width="1.4"/>
+<text x="578.0" y="359.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">UNDERKERNAL</text>
+</svg>

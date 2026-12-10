@@ -20,6 +20,8 @@ All of them use the same launcher and the same rules, so a program written for o
 
 The resident editor's C= + R ([EDITOR.md](EDITOR.md)) is a tiny shell of the same kind: its own hook on $0300 brings the editor back after the program runs.
 
+![Shells: Minibench, imon, amon, all through BUF and the launcher](img/diagrams/shell_kinds.svg)
+
 ## The launcher
 
 One launcher for all shells (`common/launcher.inc`), the same bytes in each, so it does not matter which shell put it there or if one copies it over another's. Its code lives at $0334-$03F0 (the 8 unused bytes before the tape buffer, and the tape buffer); what changes lives in **KEEP**.
@@ -41,7 +43,7 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 1 + 1 + 16 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name |
 | 1 + 1 + 16 | the shell that started this one, if one did |
 
-Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64`, imon `//:IMON`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
+Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64` (`//:MB64U`, `//:MB64M` by the build), imon `//:IMON`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
 
 **One shell started from another** (imon from Minibench): imon finds Minibench's hook still in READY, so it notes Minibench as the shell that started it. Its own programs come back to imon; leaving imon (X) goes back to Minibench rather than to BASIC. One level deep: a third shell started from imon would take over the note.
 
@@ -66,6 +68,9 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 
 A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 
+![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
+
+
 Still to settle: how a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line.
 
 ## imon
@@ -86,15 +91,15 @@ When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a 
 
 ## Commands
 
-Planned: commands defined in a list, with a file spec for where each program is ([COMMANDS.md](COMMANDS.md)). Now:
+Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md)). Now:
 
-Small programs meant to be run from a shell with arguments, in `cmds/` (on both disks):
+Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 in `xdos/`, TBUF in `imon/`; all on the disk):
 
 | Command | What |
 | --- | --- |
 | `XDOS64` | put the nucleus at $CF00, with a copy of the launcher that programs using the tape buffer do not overwrite ([SYS.md](SYS.md), Resident and transient) |
 | `TBUF` | a BASIC test: clears the tape buffer, then ends (it comes back only with xdos64) |
-| `INFO [/F] [/D] [IMAGE]` | the machine: C64 or C128, the KERNAL and JiffyDOS, PAL or NTSC, a VDC, the SIDs ($D400, and $D420, $D500, $DE00 for a second), an REU and its size, an Ultimate's command interface (its kind and IEC drive, the firmware: 3.15 or later, or older, told by whether it has GET_FATNAME, since no command gives the version; then the answers), then each drive 8-30 and its status line. `/D` resets each drive with `UJ` first, so the status line names the DOS and its version; without it no drive is reset and the line is the drive's last answer (so a file left open on a drive, as an output redirection would leave one, stays open). With an image's name (on the Ultimate's software IEC drive), mounts it on drive 8 as Minibench does, showing each step's answer. `/F` also saves everything it prints as `INFO.TXT` (SEQ, replaced each time) on the drive INFO was loaded from: plain text, upper case, a CR after each line, to read on a PC (Ultimate: from its USB stick or SD card) |
+| `INFO [/F] [/D] [IMAGE]` | the machine: C64 or C128, the KERNAL and JiffyDOS, PAL or NTSC, a VDC, the SIDs ($D400, and $D420, $D500, $DE00 for a second), an REU and its size, xdos64 (its version, its launcher's, the library's API, or `NOT LOADED`; `NO LIBRARY` when the RAM under the KERNAL was overwritten), an Ultimate's command interface (its kind and IEC drive, the firmware: 3.15 or later, or older, told by whether it has GET_FATNAME, since no command gives the version; then the answers), then each drive 8-30 and its status line. `/D` resets each drive with `UJ` first, so the status line names the DOS and its version; without it no drive is reset and the line is the drive's last answer (so a file left open on a drive, as an output redirection would leave one, stays open). With an image's name (on the Ultimate's software IEC drive), mounts it on drive 8 as Minibench does, showing each step's answer. `/F` also saves everything it prints as `INFO.TXT` (SEQ, replaced each time) on the drive INFO was loaded from: plain text, upper case, a CR after each line, to read on a PC (Ultimate: from its USB stick or SD card) |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
 
 ## What a program does to fit in

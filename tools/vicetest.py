@@ -8,6 +8,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     key TEXT      type TEXT (PETSCII; \\r = RETURN, \\x03 = STOP)
     mem LABEL N   print N bytes at LABEL (from the ld65 -Ln label file)
     peek ADDR N   print N bytes at a hex address
+    ram ADDR N    the same from the RAM (under the ROMs too)
     poke ADDR B.. write hex bytes at a label or hex address
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
@@ -67,9 +68,20 @@ def cmd(ctype, body=b''):
                 sys.exit(f'monitor error {err:#x} for command {ctype:#x}')
             return data
 
-def mem(addr, n):
-    d = cmd(0x01, struct.pack('<BHHBH', 0, addr, addr + n - 1, 0, 0))
+BANK_RAM = None
+def mem(addr, n, bank=0):
+    d = cmd(0x01, struct.pack('<BHHBH', 0, addr, addr + n - 1, 0, bank))
     return d[2:2 + n]
+def ram_bank():          # the bank id of all RAM (under the ROMs too)
+    global BANK_RAM
+    if BANK_RAM is None:
+        d = cmd(0x82); o = 2
+        for _ in range(struct.unpack('<H', d[:2])[0]):
+            sz = d[o]; bid, ln = struct.unpack('<HB', d[o+1:o+4])
+            if d[o+4:o+4+ln] == b'ram':
+                BANK_RAM = bid
+            o += sz + 1
+    return BANK_RAM
 def run():   cmd(0xAA)
 def wait(s):
     run(); time.sleep(s)
@@ -126,6 +138,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'peek':
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n)).hex(' '))
+    elif op == 'ram':           # ram ADDR N: the RAM, under the ROMs too
+        a, n = arg.split()
+        print(a, mem(int(a, 16), int(n), ram_bank()).hex(' '))
     elif op == 'poke':
         a, *bs = arg.split()
         a = labels[a] if a in labels else int(a, 16)

@@ -1,0 +1,785 @@
+#!/usr/bin/env python3
+"""diagrams.py [OUTDIR]: the documentation's diagrams, as SVG files.
+
+No dependencies: a small drawing kit (boxes, arrows, memory maps, byte
+rows, sequence diagrams, bar charts) and one function per diagram. The
+pages show them as images: ![...](img/diagrams/NAME.svg). `make diagrams`
+writes them to docs/img/diagrams/.
+"""
+import os, re, sys
+from html import escape
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'docs/img/diagrams'
+
+FONT = "ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace"
+CW = 7.8                      # a character's width at 13 px
+
+# colours: the C64's blues for lines and text, light fills by kind
+INK = '#352879'               # the C64's blue
+SOFT = '#6c5eb5'              # its light blue
+GREY = '#888888'
+FILL = {
+    'box': '#eeecfb',         # a part, a program
+    'tpa': '#d9ecff',         # the TPA, transient
+    'res': '#ffe9c7',         # resident: the core, kept memory
+    'rom': '#e6e6e6',         # ROM
+    'io': '#f6d6d6',          # I/O, hardware
+    'free': '#ffffff',
+    'note': '#fffbe0',        # notes
+    'ok': '#dff3df',
+    'bad': '#f9d9d9',
+    'sel': '#cff4f6',         # cyan: chosen
+    'bar': '#c9c2ef',
+}
+
+
+class D:
+    def __init__(self, w, h):
+        self.w, self.h, self.e = w, h, []
+
+    def rect(self, x, y, w, h, fill='box', stroke=INK, rx=4, sw=1.2, dash=None):
+        f = FILL.get(fill, fill)
+        d = f' stroke-dasharray="{dash}"' if dash else ''
+        self.e.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" '
+                      f'rx="{rx}" fill="{f}" stroke="{stroke}" stroke-width="{sw}"{d}/>')
+
+    def text(self, x, y, s, anchor='start', size=13, bold=False, color=INK, italic=False):
+        b = ' font-weight="bold"' if bold else ''
+        it = ' font-style="italic"' if italic else ''
+        self.e.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}" '
+                      f'fill="{color}"{b}{it}>{escape(s)}</text>')
+
+    def box(self, x, y, w, h, lines, fill='box', bold_first=True, size=13, rx=4, dash=None,
+            anchor='middle'):
+        self.rect(x, y, w, h, fill, rx=rx, dash=dash)
+        if isinstance(lines, str):
+            lines = [lines]
+        lh = size + 4
+        y0 = y + h / 2 - (len(lines) - 1) * lh / 2 + size * 0.35
+        tx = x + w / 2 if anchor == 'middle' else x + 8
+        for i, l in enumerate(lines):
+            self.text(tx, y0 + i * lh, l, anchor, size, bold_first and i == 0,
+                      INK if i == 0 else '#444')
+
+    def line(self, pts, color=INK, sw=1.4, dash=None, arrow=True, both=False):
+        d = ' '.join(f'{x:.1f},{y:.1f}' for x, y in pts)
+        da = f' stroke-dasharray="{dash}"' if dash else ''
+        m = ' marker-end="url(#a)"' if arrow else ''
+        if both:
+            m += ' marker-start="url(#as)"'
+        self.e.append(f'<polyline points="{d}" fill="none" stroke="{color}" '
+                      f'stroke-width="{sw}"{da}{m}/>')
+
+    def arrow(self, x1, y1, x2, y2, label=None, dash=None, color=INK, lx=None, ly=None,
+              anchor='middle', size=12):
+        self.line([(x1, y1), (x2, y2)], color, dash=dash)
+        if label:
+            self.text(lx if lx is not None else (x1 + x2) / 2 + (6 if anchor == 'start' else 0),
+                      ly if ly is not None else (y1 + y2) / 2 - 5, label, anchor, size,
+                      color=color)
+
+    def svg(self):
+        head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" '
+                f'viewBox="0 0 {self.w} {self.h}" font-family="{FONT}" xml:space="preserve">\n'
+                '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
+                'markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>'
+                '</marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" '
+                'markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" '
+                'fill="context-stroke"/></marker></defs>\n'
+                f'<rect width="{self.w}" height="{self.h}" fill="#ffffff"/>\n')
+        return head + '\n'.join(self.e) + '\n</svg>\n'
+
+
+ALL = {}
+
+
+def diagram(f):
+    ALL[f.__name__] = f
+    return f
+
+
+# ---------------------------------------------------------------------------
+# kits
+
+def memmap(d, x, y, w, regions, unit=None, addr_w=58, desc_x=None, desc_size=12):
+    """A vertical memory map, low addresses at the top. regions: (start, end,
+    name, desc, fill, height). Returns the bottom y."""
+    for start, end, name, desc, fill, h in regions:
+        d.rect(x + addr_w, y, w, h, fill, rx=0)
+        d.text(x + addr_w - 6, y + 12, f'${start:04X}', 'end', 11, color=SOFT)
+        d.text(x + addr_w + w / 2, y + h / 2 + 4.5, name, 'middle', 13, True)
+        if desc:
+            d.text(desc_x or (x + addr_w + w + 12), y + h / 2 + 4.5, desc, 'start', desc_size,
+                   color='#444')
+        y += h
+    d.text(x + addr_w - 6, y, f'${regions[-1][1]:04X}', 'end', 11, color=SOFT)
+    return y
+
+
+def byterow(d, x, y, cells, cw=44, h=34, index=True, size=13):
+    """cells: (label, n_bytes, fill, sub). Draws a row of byte fields."""
+    i = 0
+    for label, n, fill, sub in cells:
+        w = cw * n
+        d.rect(x, y, w, h, fill, rx=0)
+        d.text(x + w / 2, y + h / 2 + (0 if sub else 4.5), label, 'middle', size, True)
+        if sub:
+            d.text(x + w / 2, y + h / 2 + 14, sub, 'middle', 11, color='#555')
+        if index:
+            d.text(x + w / 2, y - 6, str(i) if n == 1 else f'{i}-{i + n - 1}', 'middle', 11,
+                   color=SOFT)
+        x += w
+        i += n
+    return x
+
+
+def seq(d, parts, msgs, x0=20, y0=20, gap=170, top_h=44, step=40):
+    """A sequence diagram. parts: names (\\n splits lines); msgs: (from, to,
+    label) by index; from == to is a step on one lifeline; a 4th item
+    'r' draws it dashed (a return)."""
+    xs = []
+    for i, p in enumerate(parts):
+        x = x0 + i * gap
+        xs.append(x + gap / 2 - 10)
+        d.box(x, y0, gap - 20, top_h, p.split('\n'), 'box', size=12)
+    ybot = y0 + top_h + 20 + step * len(msgs)
+    for x in xs:
+        d.line([(x, y0 + top_h), (x, ybot)], GREY, 1, dash='4 4', arrow=False)
+    y = y0 + top_h + 26
+    for m in msgs:
+        a, b, label = m[:3]
+        dash = '6 4' if len(m) > 3 and m[3] == 'r' else None
+        if a == b:
+            d.box(xs[a] - 6, y - 12, 12, 24, '', 'res', rx=1)
+            d.text(xs[a] + 12, y + 4, label, 'start', 12)
+        else:
+            d.arrow(xs[a], y, xs[b], y, None, dash)
+            lx = (xs[a] + xs[b]) / 2
+            d.text(lx, y - 6, label, 'middle', 12)
+        y += step
+    return ybot
+
+
+# ---------------------------------------------------------------------------
+# docs/README.md
+
+@diagram
+def overview():
+    d = D(760, 432)
+    d.text(380, 24, 'The parts and how they meet', 'middle', 15, True)
+    d.box(40, 50, 220, 54, ['Minibench', 'the desktop (GUI)'])
+    d.box(500, 50, 220, 54, ['imon / amon', 'the command-line shells'])
+    d.box(250, 150, 260, 54, ['the launcher', 'tape buffer, or the nucleus'], 'res')
+    d.arrow(150, 104, 300, 150, 'LOAD + RUN', lx=180, ly=135, anchor='start')
+    d.arrow(610, 104, 460, 150, 'LOAD + RUN', lx=560, ly=135, anchor='start')
+    progs = ['SONIDO64', 'TXED64', 'INFO', 'CHOOSE', 'any PRG']
+    for i, p in enumerate(progs):
+        x = 40 + i * 140
+        d.box(x, 250, 120, 40, p, 'tpa')
+        d.line([(380, 204), (x + 60, 250)], INK, 1)
+    d.text(40, 312, 'programs, in the TPA', 'start', 12, color='#555')
+    d.line([(740, 270), (750, 270), (750, 77), (720, 77)], SOFT, dash='6 4')
+    d.text(745, 180, 'READY: back', 'end', 12, color=SOFT)
+    d.text(745, 195, '($0300 hook)', 'end', 12, color=SOFT)
+    d.box(40, 336, 300, 54, ['xdos64, the core', 'nucleus, Ultimate library'], 'res')
+    d.box(420, 336, 140, 54, ['KERNAL', 'BASIC (ROM)'], 'rom')
+    d.box(580, 336, 140, 54, ['drives 8-11', 'Ultimate, U'], 'io')
+    d.arrow(170, 290, 170, 336, 'ucall', lx=176, anchor='start')
+    d.arrow(450, 290, 480, 336)
+    d.arrow(600, 290, 640, 336)
+    d.text(380, 415, 'orange: resident (stays)   blue: transient (comes and goes)', 'middle',
+           12, color='#555')
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/SYS.md
+
+@diagram
+def sys_memory():
+    d = D(720, 560)
+    d.text(20, 22, 'The C64 memory, with the named areas', 'start', 15, True)
+    R = [
+        (0x0000, 0x00FF, 'zero page', 'BASIC and KERNAL variables', 'rom', 26),
+        (0x0100, 0x01FF, 'stack page', 'KEEP $0110-$013E: the shells\' data', 'res', 30),
+        (0x0200, 0x03FF, 'BUF, vectors', 'LAUNCH $0334-$03FB: the launcher', 'res', 30),
+        (0x0400, 0x07FF, 'screen', '', 'io', 26),
+        (0x0801, 0x9FFF, 'TPA', 'the program that runs now: 38 KB', 'tpa', 150),
+        (0xA000, 0xBFFF, 'BASIC ROM', 'UNDERBASIC: 8 KB of RAM under it', 'rom', 56),
+        (0xC000, 0xCBFF, 'EDITOR', 'a resident program: 3 KB', 'res', 40),
+        (0xCC00, 0xCEFF, 'CORE', 'the parts the nucleus keeps', 'res', 30),
+        (0xCF00, 0xCFFF, 'NUCLEUS', 'one page: signature, launcher', 'res', 24),
+        (0xD000, 0xDFFF, 'I/O', 'VIC-II, SID, colour RAM, CIAs, cartridge', 'io', 34),
+        (0xE000, 0xFFFF, 'KERNAL ROM', 'UNDERKERNAL: xdos64\'s Ultimate library', 'rom', 56),
+    ]
+    memmap(d, 20, 40, 220, R)
+    return d
+
+
+@diagram
+def sys_caps():
+    d = D(720, 300)
+    d.text(20, 22, 'Is anything missing? One AND', 'start', 15, True)
+    bits = 'PNCRSVFU'
+    rows = [('CAP_MACH', 'the machine has', [1, 0, 0, 0, 1, 0, 1, 1], 'box'),
+            ('PR_MACH', 'the program needs', [0, 0, 0, 1, 1, 0, 0, 0], 'box'),
+            ('missing', 'NOT has AND needs', [0, 0, 0, 1, 0, 0, 0, 0], 'bad')]
+    x0, y = 200, 70
+    for i, b in enumerate(bits):
+        d.text(x0 + i * 40 + 20, 58, b, 'middle', 13, True, SOFT)
+    for name, what, v, fill in rows:
+        d.text(20, y + 22, name, 'start', 13, True)
+        d.text(20, y + 38, what, 'start', 11, color='#555')
+        for i, bit in enumerate(v):
+            f = ('bad' if fill == 'bad' else 'ok') if bit else 'free'
+            d.rect(x0 + i * 40, y + 4, 40, 34, f, rx=0)
+            d.text(x0 + i * 40 + 20, y + 26, str(bit), 'middle', 14, True)
+        y += 56
+    d.line([(x0, y - 6), (x0 + 320, y - 6)], INK, 1, arrow=False)
+    d.box(540, 190, 160, 44, ['NEEDS: R', 'a REU, not there'], 'bad')
+    d.arrow(520, 212, 540, 212)
+    d.text(20, 280, 'P PAL  N NTSC  C C128  R REU  S 2nd SID  V VDC  F JiffyDOS  U Ultimate',
+           'start', 12, color='#555')
+    d.text(560, 100, 'lda CAP_MACH', 'start', 12)
+    d.text(560, 116, 'eor #$FF', 'start', 12)
+    d.text(560, 132, 'and PR_MACH', 'start', 12)
+    d.text(560, 148, 'bne @missing', 'start', 12)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/RUNNING.md and docs/SHELL.md
+
+@diagram
+def running_seq():
+    d = D(1000, 560)
+    parts = ['Minibench', 'launcher\n$0334 / $CF00', 'BASIC, KERNAL', 'drive', 'the program']
+    msgs = [
+        (0, 0, 'name to BUF, COUNT; KEEP: the list'),
+        (0, 1, 'run it'),
+        (1, 1, '$0300 -> the hook'),
+        (1, 2, 'LOAD "NAME",8'),
+        (2, 3, 'the file'),
+        (3, 2, 'bytes to $0801', 'r'),
+        (1, 4, 'RUN: LNKPRG, RUNC, NEWSTT'),
+        (4, 4, 'runs ... ends'),
+        (4, 1, 'READY: jmp ($0300), X = $80 or error', 'r'),
+        (1, 1, '$0300 back, wait for keys'),
+        (1, 2, 'LOAD "//:MB64",8, RUN'),
+        (1, 0, 'Minibench again', 'r'),
+        (0, 0, 'KEEP: the list as it was, how it ended'),
+    ]
+    d.h = seq(d, parts, msgs, gap=176, step=36) + 16
+    return d
+
+
+@diagram
+def shell_args():
+    d = D(760, 210)
+    d.text(20, 22, 'A command line in BUF ($0200), as a program finds it', 'start', 15, True)
+    s = 'TXED64 "NOTES",S'
+    x0, y = 20, 60
+    for i, c in enumerate(s + '\0'):
+        f = 'sel' if i >= 6 and c != '\0' else ('box' if c != '\0' else 'rom')
+        d.rect(x0 + i * 38, y, 38, 34, f, rx=0)
+        d.text(x0 + i * 38 + 19, y + 22, '00' if c == '\0' else ('_' if c == ' ' else c),
+               'middle', 14, True)
+        d.text(x0 + i * 38 + 19, y - 6, str(i), 'middle', 10, color=SOFT)
+    d.arrow(x0 + 6 * 38 + 19, y + 80, x0 + 6 * 38 + 19, y + 38)
+    d.text(x0 + 6 * 38 + 19, y + 96, 'COUNT ($0B) = 6: the arguments start here', 'middle', 12)
+    d.text(x0 + 3 * 38, y + 50, 'the program\'s name', 'middle', 12, color='#555')
+    d.text(x0 + 11.5 * 38, y + 50, 'the arguments', 'middle', 12, color='#555')
+    d.text(20, 196, 'Typed RUN instead: BUF starts with $8A (the RUN token, bit 7 set): '
+           'no arguments.', 'start', 12, color='#555')
+    return d
+
+
+@diagram
+def shell_kinds():
+    d = D(720, 256)
+    d.text(20, 22, 'Shells: how a program is chosen, the same way it is run', 'start', 15,
+           True)
+    d.box(20, 50, 200, 50, ['Minibench', 'pick a file: RETURN'])
+    d.box(20, 120, 200, 50, ['imon', 'type: NAME ARGS'])
+    d.box(20, 190, 200, 50, ['amon (planned)', 'COMMANDS list'], dash='5 4')
+    d.box(300, 120, 170, 50, ['BUF + COUNT', 'the command line'], 'sel')
+    d.box(530, 120, 170, 50, ['the launcher', 'LOAD, RUN, back'], 'res')
+    for y in (75, 145, 215):
+        d.arrow(220, y, 300, 145)
+    d.arrow(470, 145, 530, 145)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/MINIBENCH.md
+
+@diagram
+def minibench_screen():
+    rows = [
+        '= MINIBENCH  V0.24 =====================',
+        ' DRIVE  8  SONIDO64         S6 2A       ',
+        '  MB64U                      # PRG   35^',
+        '  SONIDO64                   # PRG   70 ',
+        '* TXED64                     # PRG   21 ',
+        '  ARCADE.SN64                # USR    2 ',
+        '  MANUAL.TXT                 # SEQ    6 ',
+        '  GAMES                      # DIR      ',
+        '  OLD.TABLE                  # USR<   1v',
+        ' RUN    8  9  10  11  U      PARENT     ',
+        ' 391 BLOCKS FREE   14 FILES          C64',
+    ]
+    cw, ch = 11, 20
+    x0, y0 = 30, 70
+    d = D(x0 + 40 * cw + 250, y0 + len(rows) * ch + 60)
+    d.text(20, 22, 'Minibench\'s screen: 40 columns', 'start', 15, True)
+    for c, lab in ((0, '0'), (2, '2'), (29, '29'), (31, '31'), (35, '35'), (39, '39')):
+        d.text(x0 + c * cw + cw / 2, y0 - 10, lab, 'middle', 10, color=SOFT)
+        d.line([(x0 + c * cw, y0 - 4), (x0 + c * cw, y0 + 9 * ch)], '#ccccdd', 0.6,
+               arrow=False)
+    for r, s in enumerate(rows):
+        y = y0 + r * ch
+        fill = 'bar' if r == 0 else ('sel' if r == 4 else ('box' if r in (1, 9, 10) else 'free'))
+        d.rect(x0, y, 40 * cw, ch, fill, stroke='#bbbbcc', rx=0, sw=0.6)
+        for c, ch_ in enumerate(s):
+            if ch_ == '#':
+                d.rect(x0 + c * cw + 2, y + 5, cw - 4, ch - 10, '#ffffff', rx=1, sw=1)
+            elif ch_ != ' ':
+                d.text(x0 + c * cw + cw / 2, y + 14.5, ch_, 'middle', 13)
+    notes = [(0, 'the title bar'), (1, 'drive, disk name, ID'),
+             (2, 'name: columns 2-27'), (4, '*: not closed (col 0)'),
+             (5, 'icon 29, type 31-33'), (6, 'blocks 35-38'), (8, '<: locked; scroll 39'),
+             (9, 'buttons (row 23)'), (10, 'status (row 24)')]
+    for r, t in notes:
+        y = y0 + r * ch + 14
+        d.text(x0 + 40 * cw + 14, y, t, 'start', 12, color='#444')
+    d.text(x0, y0 + len(rows) * ch + 24, '(rows 2-22: the list; fewer shown here)', 'start',
+           11, color='#777')
+    return d
+
+
+@diagram
+def minibench_open():
+    d = D(760, 392)
+    d.text(20, 22, 'RETURN on a file: what happens', 'start', 15, True)
+    d.box(20, 160, 130, 50, ['RETURN', 'or double click'], 'sel')
+    cases = [
+        ('drive U', 'folder: in; image: mount; .PRG: run'),
+        ('a disk image', '.D64 .D71 .D81 .DNP: go in, or mount'),
+        ('DIR', 'CD into it'),
+        ('PRG', 'run it (the launcher)'),
+        ('.SN64, .SON64', 'SONIDO64 "NAME",U'),
+        ('SEQ, USR', 'TXED64 "NAME",T'),
+        ('anything else', 'NOT A PROGRAM (PRG)'),
+    ]
+    for i, (k, v) in enumerate(cases):
+        y = 46 + i * 46
+        d.box(230, y, 160, 36, k, 'box' if i < 6 else 'bad', size=12)
+        d.box(430, y, 310, 36, v, 'tpa' if i < 6 else 'bad', bold_first=False, size=12)
+        d.line([(150, 185), (200, 185), (200, y + 18), (230, y + 18)], INK, 1)
+        d.arrow(390, y + 18, 430, y + 18)
+    d.text(20, 382, 'checked in this order; E edits any PRG, SEQ or USR file in TXED64',
+           'start', 12, color='#555')
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/EDITOR.md
+
+@diagram
+def editor_memory():
+    d = D(840, 420)
+    d.text(20, 22, 'TXED64 in memory: loaded, then running', 'start', 15, True)
+    d.text(80 + 110, 52, 'as loaded', 'middle', 13, True, SOFT)
+    d.text(400 + 110, 52, 'running', 'middle', 13, True, SOFT)
+    L = [(0x0801, 0x0831, 'SYS line, start', '', 'box', 30),
+         (0x0832, 0x1FFF, 'the editor', '(its copy)', 'tpa', 80),
+         (0x2000, 0x82FF, '(free)', '', 'free', 140),
+         (0x8300, 0x9FFF, '(free)', '', 'free', 70)]
+    memmap(d, 30, 64, 220, L, desc_x=9999)
+    R = [(0x0801, 0x1FFF, 'the text', 'BASIC\'s program', 'sel', 110),
+         (0x2000, 0x82FF, 'free', 'the text grows', 'free', 140),
+         (0x8300, 0x9FFF, 'the editor', 'code and buffers', 'res', 70)]
+    memmap(d, 350, 64, 220, R)
+    d.arrow(310, 140, 408, 330, None, color=SOFT)
+    d.text(318, 210, 'copied up', 'start', 12, color=SOFT)
+    d.text(318, 225, 'at the start', 'start', 12, color=SOFT)
+    d.text(20, 404, 'The text is the BASIC program (TXTTAB to VARTAB): what is left at '
+           'quitting is what BASIC sees.', 'start', 12, color='#555')
+    return d
+
+
+@diagram
+def editor_lines():
+    d = D(780, 250)
+    d.text(20, 22, 'Lines in memory: as BASIC keeps a program', 'start', 15, True)
+    x, y = 20, 60
+    recs = [('$0801', '$080F', '10', 'PRINT "HI"'), ('$080F', '$081B', '20', 'GOTO 10'),
+            ('$081B', '', '', '')]
+    starts = []
+    for a, link, num, text in recs:
+        starts.append(x)
+        if link:
+            x = byterow(d, x, y, [(link, 2, 'box', 'link'), (num, 2, 'sel', 'number'),
+                                  (text, 5, 'tpa', 'text'), ('00', 1, 'rom', 'end')],
+                        cw=26, index=False, size=12)
+        else:
+            x = byterow(d, x, y, [('00 00', 2, 'rom', 'the end')], cw=26, index=False,
+                        size=12)
+        d.text(starts[-1], y - 8, a, 'start', 11, color=SOFT)
+        x += 18
+    for i in range(2):
+        d.line([(starts[i] + 26, y + 34), (starts[i] + 26, y + 60),
+                (starts[i + 1] + 4, y + 60), (starts[i + 1] + 4, y + 36)], SOFT, 1.2)
+    rows = [('BASIC', 'a PRG at $0801', 'shown, edited', 'tokenized'),
+            ('TEXT', 'SEQ, USR', 'hidden (0, 1, 2 ...)', 'as typed'),
+            ('LINES (planned)', 'a PRG elsewhere', 'shown, edited', 'as typed')]
+    hy = 150
+    for i, h in enumerate(['mode', 'file', 'numbers', 'text']):
+        d.text(20 + i * 190, hy, h, 'start', 12, True, SOFT)
+    for r, row in enumerate(rows):
+        for i, c in enumerate(row):
+            d.text(20 + i * 190, hy + 22 + r * 20, c, 'start', 12, r == 2 and False)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/COMMANDS.md
+
+@diagram
+def commands_spec():
+    d = D(760, 250)
+    d.text(20, 22, 'A file spec: DEVICE:PATH', 'start', 15, True)
+    x = 40
+    for t, f, sub in (('8', 'sel', 'device'), (':', 'free', ''), ('//BIN/:INFO', 'tpa',
+                                                                  'path, as the drive takes it')):
+        w = max(len(t) * 16 + 20, 40)
+        d.rect(x, 50, w, 40, f, rx=0)
+        d.text(x + w / 2, 76, t, 'middle', 18, True)
+        if sub:
+            d.text(x + w / 2, 108, sub, 'middle', 12, color='#555')
+        x += w
+    d.text(420, 62, '8 ... 30  a drive', 'start', 12)
+    d.text(420, 78, '*         the shell\'s drive', 'start', 12)
+    d.text(420, 94, '.         the current drive', 'start', 12)
+    d.text(420, 110, 'U         the Ultimate\'s files', 'start', 12)
+    d.text(420, 126, 'SYS, C    an assign (1-4 letters)', 'start', 12)
+    d.box(40, 175, 120, 40, 'SYS:INFO', 'sel')
+    d.box(230, 175, 180, 40, ['ASSIGNS', '10 SYS  8://SYS/'], 'res', size=12)
+    d.box(480, 175, 160, 40, '8://SYS/:INFO', 'tpa')
+    d.arrow(160, 195, 230, 195)
+    d.arrow(410, 195, 480, 195)
+    return d
+
+
+@diagram
+def commands_line():
+    d = D(900, 300)
+    d.text(20, 22, 'A line of APPS, word by word', 'start', 15, True)
+    words = [('20', 'line number', 'box'), ('SONIDO64', 'name', 'sel'),
+             ('*:SONIDO64', 'spec', 'tpa'), ('.SN64', 'opens: extension', 'box'),
+             (',U', 'opens: type', 'box'), ('+PNEAJKG', 'capabilities', 'ok'),
+             ('#TB', 'memory written', 'res')]
+    x = 20
+    for t, lab, f in words:
+        w = max(len(t) * 11 + 18, len(lab) * 7 + 12)
+        d.rect(x, 50, w, 36, f, rx=0)
+        d.text(x + w / 2, 74, t, 'middle', 15, True)
+        d.text(x + w / 2, 104, lab, 'middle', 11, color='#555')
+        x += w + 8
+    d.text(20, 150, 'Letters to bits (+, as pip\'s options: a letter is a bit)', 'start', 13,
+           True)
+    groups = [('PC_MACH', 'PNC', 'PN'), ('PC_BEHAVE', 'EIODAXJR', 'EAJ'),
+              ('PC_UI', 'TFGKSL', 'GK')]
+    y = 168
+    for name, letters, set_ in groups:
+        d.text(20, y + 22, name, 'start', 12, True)
+        for i, c in enumerate(letters):
+            on = c in set_
+            d.rect(120 + i * 34, y + 4, 34, 28, 'ok' if on else 'free', rx=0)
+            d.text(120 + i * 34 + 17, y + 23, c, 'middle', 13, on, INK if on else '#aaa')
+        y += 38
+    d.text(420, 190, 'P N  PAL, NTSC', 'start', 12)
+    d.text(420, 206, 'E    ends back in the shell', 'start', 12)
+    d.text(420, 222, 'A    takes arguments', 'start', 12)
+    d.text(420, 238, 'J    joystick where expected', 'start', 12)
+    d.text(420, 254, 'G K  graphical, keys alone', 'start', 12)
+    d.text(420, 270, '#TB  writes the TPA and UNDERBASIC', 'start', 12)
+    return d
+
+
+@diagram
+def commands_lookup():
+    d = D(760, 306)
+    d.text(20, 22, 'imon: a typed line to a running program', 'start', 15, True)
+    d.box(20, 50, 150, 44, ['RENAME A B', 'typed'], 'sel')
+    steps = [('internal', '$ @ # X ?'), ('COMMANDS', 'a defined command'),
+             ('a program', 'the drive, then C:')]
+    for i, (a, b) in enumerate(steps):
+        y = 50 + i * 70
+        d.box(230, y, 200, 44, [a, b], 'res' if i == 0 else 'box', size=12)
+        if i:
+            d.arrow(330, y - 26, 330, y, 'not found', lx=224, ly=y - 8, anchor='end')
+    d.arrow(170, 72, 230, 72)
+    d.box(500, 50, 240, 44, ['done at once', 'or the line, % filled in'], 'tpa', size=12)
+    d.arrow(430, 72, 500, 72, 'found')
+    d.box(500, 130, 240, 44, ['assigns replaced', 'SYS:INFO -> 8://SYS/:INFO'], 'box', size=12)
+    d.arrow(620, 94, 620, 130)
+    d.box(500, 210, 240, 44, ['the launcher', 'LOAD, RUN, come back'], 'res', size=12)
+    d.arrow(620, 174, 620, 210)
+    d.arrow(430, 136, 500, 86, 'found', lx=470, ly=104, anchor='start')
+    d.arrow(430, 212, 500, 232, 'found')
+    d.box(230, 256, 200, 36, 'NOT FOUND', 'bad', size=12)
+    d.arrow(330, 234, 330, 256)
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/XDOS.md
+
+@diagram
+def xdos_memory():
+    d = D(720, 420)
+    d.text(20, 22, 'What xdos64 puts where', 'start', 15, True)
+    R = [(0xCC00, 0xCDFD, 'exchange area', 'XFN, the answer, a name, the command', 'res', 70),
+         (0xCDFE, 0xCDFF, 'XU', 'the stub is there', 'res', 20),
+         (0xCE00, 0xCEFF, 'the stub', 'KERNAL out, call, back', 'res', 40),
+         (0xCF00, 0xCF08, 'XD, jumps', '$CF03 run, $CF06 the hook', 'res', 30),
+         (0xCF09, 0xCFFF, 'the launcher', 'a copy; $CFE0- capabilities', 'res', 46)]
+    y = memmap(d, 20, 50, 200, R)
+    d.text(20 + 58 + 100, y + 30, '...', 'middle', 14, True, GREY)
+    R2 = [(0xE000, 0xE01F, 'XU, API table', 'version, 11 addresses', 'rom', 34),
+          (0xE020, 0xE300, 'the library', 'Ultimate functions, ~730 bytes', 'rom', 70)]
+    memmap(d, 20, y + 46, 200, R2)
+    def bracket(y1, y2, name):
+        d.line([(560, y1 + 2), (568, y1 + 2), (568, y2 - 2), (560, y2 - 2)], SOFT, 1.4,
+               arrow=False)
+        d.text(578, (y1 + y2) / 2 + 5, name, 'start', 13, True)
+    bracket(50, 180, 'CORE')
+    bracket(180, 256, 'NUCLEUS')
+    bracket(y + 46, y + 150, 'UNDERKERNAL')
+    return d
+
+
+@diagram
+def xdos_call():
+    d = D(760, 400)
+    parts = ['the program', 'the stub\n$CE00', 'the library\n$E000', 'the Ultimate\n$DF1C']
+    msgs = [
+        (0, 0, 'XU at $CDFE? then XFN = the function'),
+        (0, 1, 'jsr $CE00'),
+        (1, 1, 'SEI, $01 = $35: KERNAL out'),
+        (1, 2, 'XU, version? call XFN'),
+        (2, 3, 'a command'),
+        (3, 2, 'answer, status', 'r'),
+        (2, 1, 'carry, A', 'r'),
+        (1, 1, '$01, A X Y, $FB-$FC back'),
+        (1, 0, 'rts: carry, A', 'r'),
+    ]
+    d.h = seq(d, parts, msgs, gap=186, step=36) + 16
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/SPEC.md and docs/FILES.md
+
+@diagram
+def spec_row():
+    d = D(800, 190)
+    d.text(20, 22, 'An effect: 12 bytes (POP, effect 22 of JOUST64)', 'start', 15, True)
+    cells = [('2', 1, 'sel', 'voice'), ('$80', 1, 'box', 'wave'),
+             ('$1800', 2, 'tpa', 'pitch'), ('-$0300', 2, 'tpa', 'slide'),
+             ('4', 1, 'box', 'length'), ('$00', 1, 'res', 'AD'), ('$F2', 1, 'res', 'SR'),
+             ('$00', 1, 'box', 'pulse'), ('$00', 1, 'box', 'loop'), ('$FF', 1, 'box', 'next')]
+    byterow(d, 20, 60, cells, cw=62, h=44)
+    d.text(20, 140, 'voice 3, noise, from $1800 falling $0300 a frame, 4 frames (80 ms),',
+           'start', 12, color='#444')
+    d.text(20, 158, 'attack 0 decay 0, sustain 15 release 2; no pulse, no loop, no next effect',
+           'start', 12, color='#444')
+    return d
+
+
+@diagram
+def spec_frame():
+    d = D(780, 330)
+    d.text(20, 22, 'A voice, frame by frame (50 a second)', 'start', 15, True)
+    d.box(20, 60, 140, 54, ['sfx_play', 'the row copied in'], 'sel')
+    d.box(250, 60, 200, 54, ['start', 'regs written, gate on'], 'box')
+    d.box(250, 170, 200, 54, ['playing', 'pitch += slide; loop'], 'tpa')
+    d.box(520, 170, 230, 54, ['released', 'gate off; idle 12 frames'], 'res')
+    d.box(520, 60, 230, 54, ['next effect', 'byte 11, if any'], 'box')
+    d.box(520, 260, 230, 50, ['idle', 'AD = SR = 0'], 'rom')
+    d.arrow(160, 87, 250, 87)
+    d.text(205, 132, 'next frame', 'middle', 11, color='#555')
+    d.arrow(350, 114, 350, 170)
+    d.line([(450, 185), (480, 185), (480, 160), (420, 160), (420, 170)], INK, 1.2)
+    d.text(486, 160, 'each frame', 'start', 11, color='#555')
+    d.arrow(450, 210, 520, 210, 'length 0', ly=204)
+    d.arrow(635, 170, 635, 114, 'chain', lx=641, anchor='start')
+    d.line([(520, 87), (450, 87)], INK)
+    d.arrow(635, 224, 635, 260, '12 frames', lx=641, anchor='start')
+    return d
+
+
+@diagram
+def files_table():
+    d = D(800, 160)
+    d.text(20, 22, 'A table file (.SN64, USR): 7 + 20 x n bytes', 'start', 15, True)
+    cells = [('$00 $C0', 2, 'rom', 'old load addr'), ('SFX', 3, 'sel', 'signature'),
+             ('1', 1, 'box', 'format'), ('n', 1, 'box', 'effects'),
+             ('n x 12', 4, 'tpa', 'the rows'), ('n x 8', 3, 'res', 'the names')]
+    i = 0
+    x = 20
+    for label, n, fill, sub in cells:
+        w = 54 * n
+        d.rect(x, 60, w, 46, fill, rx=0)
+        d.text(x + w / 2, 82, label, 'middle', 13, True)
+        d.text(x + w / 2, 98, sub, 'middle', 11, color='#555')
+        x += w
+    d.text(20, 140, 'JOUST64.SN64: 23 effects, 467 bytes, 2 blocks', 'start', 12, color='#444')
+    return d
+
+
+# ---------------------------------------------------------------------------
+# docs/GUI.md
+
+@diagram
+def gui_window():
+    cw, ch = 11, 20
+    x0, y0 = 20, 50
+    d = D(x0 + 40 * cw + 330, y0 + 8 * ch + 24)
+    d.text(20, 22, 'The screen is one window', 'start', 15, True)
+    rows = [('bar', 'o TITLE  V1.00 ', 'title bar: close box, title, stripes'),
+            ('box', ' HEADER: where we are', 'row 1: the header'),
+            ('free', '', 'rows 2-22: the work area'),
+            ('free', '', ''), ('free', '', ''), ('free', '', ''),
+            ('box', ' BUTTON  BUTTON  BUTTON', 'row 23: buttons'),
+            ('box', ' STATUS ... or a message', 'row 24: status, message, question')]
+    for r, (fill, s, note) in enumerate(rows):
+        y = y0 + r * ch
+        d.rect(x0, y, 40 * cw, ch, fill, stroke='#bbbbcc', rx=0, sw=0.6)
+        if r == 0:
+            for c in range(len(s), 40):
+                d.line([(x0 + c * cw + 1, y + 7), (x0 + c * cw + cw - 1, y + 7)], INK, 1,
+                       arrow=False)
+                d.line([(x0 + c * cw + 1, y + 13), (x0 + c * cw + cw - 1, y + 13)], INK, 1,
+                       arrow=False)
+            d.rect(x0 + 2, y + 4, cw - 3, ch - 8, '#ffffff', rx=1)
+            s = s[1:]
+            off = 1
+        else:
+            off = 0
+        for c, t in enumerate(s):
+            if t != ' ':
+                d.text(x0 + (c + off) * cw + cw / 2, y + 14.5, t, 'middle', 13)
+        if note:
+            d.text(x0 + 40 * cw + 14, y + 14, note, 'start', 12, color='#444')
+    return d
+
+
+@diagram
+def gui_bottom():
+    d = D(720, 170)
+    d.text(20, 22, 'The bottom line: the first that applies', 'start', 15, True)
+    items = [('a question', 'until it is answered', 'SAVE CHANGES?  YES  NO', 'bad'),
+             ('a message', 'a few seconds, yellow', 'SAVED', 'note'),
+             ('the status', 'otherwise', '391 BLOCKS FREE ... C64', 'box')]
+    for i, (a, b, ex, f) in enumerate(items):
+        x = 20 + i * 235
+        d.box(x, 50, 215, 50, [a, b], f, size=12)
+        d.text(x + 107, 124, ex, 'middle', 11, color='#555')
+        if i:
+            d.arrow(x - 20, 75, x, 75)
+    d.text(20, 156, 'Each covers the whole line; RUN/STOP cancels a question.', 'start', 12,
+           color='#555')
+    return d
+
+
+@diagram
+def sys_models():
+    d = D(760, 380)
+    d.text(20, 22, 'The memory models: where a program runs', 'start', 15, True)
+    x0, y0, h = 110, 70, 260          # $0000-$FFFF as h pixels
+    def y(a): return y0 + a * h / 0x10000
+    cols = [('LOW', [(0x0801, 0x3000, 'tpa', 'at TXTTAB')]),
+            ('LOW8', [(0x0801, 0x3000, 'tpa', 'at $0801')]),
+            ('HIGH', [(0x8800, 0xA000, 'res', 'below MEMSIZ')]),
+            ('EDITOR', [(0xC000, 0xCC00, 'res', '$C000')]),
+            ('CORE', [(0xCC00, 0xD000, 'res', 'core'), (0xE000, 0xE700, 'res', 'under KERNAL')])]
+    for a, t in ((0x0801, '$0801'), (0x8800, 'MEMSIZ'), (0xA000, '$A000'),
+                 (0xC000, '$C000'), (0xD000, '$D000'), (0xE000, '$E000'), (0x10000, '$FFFF')):
+        d.text(x0 - 8, y(a) + 4, t, 'end', 10, color='#555')
+    for i, (name, parts) in enumerate(cols):
+        x = x0 + i * 125
+        d.text(x + 50, y0 - 12, name, 'middle', 12, True)
+        d.rect(x, y(0), 100, y(0x10000) - y(0), 'free')
+        d.rect(x, y(0xA000), 100, y(0xC000) - y(0xA000), 'rom')
+        d.rect(x, y(0xD000), 100, y(0xE000) - y(0xD000), 'io')
+        d.rect(x, y(0xE000), 100, y(0x10000) - y(0xE000), 'rom')
+        for a1, a2, f, lab in parts:
+            d.box(x + 4, y(a1), 92, max(y(a2) - y(a1), 16), lab, f, size=10)
+    d.text(20, 360, 'blue: transient (gone when the next program loads); orange: stays. '
+           'HIGH stays when it lowers MEMSIZ.', 'start', 11, color='#555')
+    return d
+
+@diagram
+def xdos_reu():
+    d = D(760, 290)
+    d.text(20, 22, 'The REU: partitions, and the EBR in its last page', 'start', 15, True)
+    d.box(20, 60, 260, 50, ['RAMDISK', '000000 03FFFF'], 'box', size=12)
+    d.box(280, 60, 140, 50, ['(free)', '040000 05FFFF'], 'free', size=12)
+    d.box(420, 60, 230, 50, ['XDOS', '060000 07FEFF'], 'res', size=12)
+    d.box(650, 60, 90, 50, ['EBR', '07FF00'], 'sel', size=12)
+    d.text(20, 130, 'bank 00', 'start', 11, color='#555')
+    d.text(740, 130, "the REU's last page", 'end', 11, color='#555')
+    rows = [('XEBR 2', 'next free page', ''),
+            ('RAMDISK', '0000', '03FE'),
+            ('XDOS', '0600', '07FE'),
+            ('//:MB64U', '$0801-$2B2C', 'at 0600, 36 pages')]
+    y = 160
+    for i, (a, b, c) in enumerate(rows):
+        f = 'sel' if i == 0 else ('res' if i == 3 else 'box')
+        d.box(330, y, 120, 26, a, f, size=11)
+        d.box(450, y, 140, 26, b, f, size=11)
+        d.box(590, y, 150, 26, c, f, size=11)
+        y += 26
+    d.arrow(695, 110, 695, 160)
+    d.text(20, 172, 'partitions: a name, first and last page', 'start', 12)
+    d.text(20, 190, '(written as Supermon writes addresses)', 'start', 12)
+    d.text(20, 222, "blocks in XDOS's partition: Minibench", 'start', 12)
+    d.text(20, 240, 'keeps itself there; the launcher brings', 'start', 12)
+    d.text(20, 258, 'it back when a program ends', 'start', 12)
+    d.text(20, 282, 'Everything moves in whole pages: one DMA, the length in pages.', 'start', 11, color='#555')
+    return d
+
+@diagram
+def roadmap():
+    d = D(760, 300)
+    d.text(20, 22, 'Done, next, and ideas', 'start', 15, True)
+    cols = [('done', 'ok', ['Sonido64 0.26', 'Minibench 0.26, sounds', 'xdos64 0.06: nucleus,',
+                             '  library, sounds, REU', 'INFO 0.08, CHOOSE, imon', 'txed64 0.04 (partly)',
+                             'capabilities (machine)', 'diagrams, manual']),
+            ('next / open', 'note', ['test on the U64', 'library: under the KERNAL', '  or in the REU?',
+                                     'slimming the nucleus', 'imon kept in the REU', 'txed64: LINES, selections',
+                                     'reusing REU pages']),
+            ('designed / ideas', 'free', ['amon, COMMANDS, APPS', 'assigns, file specs', 'XDOS64N (new firmware)',
+                                          'txed64 at $C000', 'partition tool, RAM disk', 'output redirection',
+                                          'our own LNKPRG'])]
+    for i, (title, f, items) in enumerate(cols):
+        x = 20 + i * 250
+        d.box(x, 40, 230, 30, title, f, size=13)
+        for k, t in enumerate(items):
+            d.text(x + 10, 92 + k * 24, t, 'start', 12)
+        if i:
+            d.arrow(x - 18, 55, x, 55)
+    return d
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for name, f in ALL.items():
+        with open(os.path.join(OUT, name + '.svg'), 'w') as o:
+            o.write(f().svg())
+    print(f'{len(ALL)} diagrams in {OUT}')
+
+
+if __name__ == '__main__':
+    main()

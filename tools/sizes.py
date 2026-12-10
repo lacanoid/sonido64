@@ -109,7 +109,7 @@ w(f'| the nucleus\'s head (signature, jumps) | {x["NUCHEAD"][1]} | $CF00 | xdos6
 w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |')
 w(f'| the Ultimate library (`common/ult.inc`) | {x["ULTLIB"][1]} | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |')
 w(f'| its stub (`XU` and the bank switch) | {x["XSTUB"][1]} | $CDFE | xdos64 |')
-w(f'| its exchange area | 436 | $CC00 | xdos64 (RAM, not in the file) |')
+w(f'| its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |')
 w('')
 
 # routines of the library, by their labels in xdos64

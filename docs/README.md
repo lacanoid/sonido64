@@ -1,17 +1,48 @@
 # Documentation
 
-Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), and the planned text editor txed64. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO and CHOOSE. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
-| Program | Status | Read |
+What each program is, its page, and its state; the plans are in the [roadmap](ROADMAP.md).
+
+### Apps: opened from Minibench
+
+| App | Opens | Version | Read |
+| --- | --- | --- | --- |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.26 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs (E) | 0.04 | [EDITOR.md](EDITOR.md) |
+
+### Shells: where programs are started
+
+| Shell | What | Version | Read |
+| --- | --- | --- | --- |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.26 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.06 | [SHELL.md](SHELL.md#imon) |
+| **amon** | a bigger build of imon: requirement checks, history | idea | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+
+### Commands: run from a shell's command line
+
+| Command | Does | Version | Read |
+| --- | --- | --- | --- |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.06 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
+| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.03 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.04 | [EDITOR.md](EDITOR.md) |
+| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.26 | [FILES.md](FILES.md) |
+| [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
+
+### The core
+
+| Part | What | Read |
 | --- | --- | --- |
-| **Sonido64**, the sound effect editor | working | [SPEC.md](SPEC.md): the effect format, the sound driver, what the editor does · [FILES.md](FILES.md): its table and export files · keys: [project page](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| **Minibench** (mb64), a shell with a file list | working | [MINIBENCH.md](MINIBENCH.md): use, directories, settings · [RUNNING.md](RUNNING.md): how it runs a program and comes back |
-| **imon**, a command-line shell | working, small | [SHELL.md](SHELL.md#imon) |
-| **xdos64**, the core: the nucleus at $CF00, the Ultimate library under the KERNAL | working, small | [XDOS.md](XDOS.md) |
-| **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| **txed64**, a text and BASIC editor | first version (0.02) | [EDITOR.md](EDITOR.md) |
+| [**xdos64**](XDOS.md) | the nucleus at $CF00 (the launcher, capabilities); under the KERNAL the Ultimate library, the sound driver and the REU functions | [XDOS.md](XDOS.md) |
+| [the nucleus and launcher](XDOS.md#the-nucleus-cf00) | runs programs and brings the shell back (from the REU when it can) | [SHELL.md](SHELL.md#the-launcher) |
+| [the sound driver](XDOS.md#the-sound-driver) | Sonido64's driver and the UI sounds, for every program | [XDOS.md](XDOS.md#the-sound-driver) |
+| [the REU](XDOS.md#the-reu) | partitions, the EBR, named blocks | [XDOS.md](XDOS.md#the-reu) |
+| [capabilities](SYS.md#capabilities) | what the machine has, as bits in the nucleus | [SYS.md](SYS.md#capabilities) |
+
+![The parts: shells, the launcher, programs, the core](img/diagrams/overview.svg)
 
 ## Conventions for every program
 
@@ -26,7 +57,9 @@ So that someone who knows one program knows them all:
 
 ## Where to start
 
-- **Commands and apps** (planned): [COMMANDS.md](COMMANDS.md): lists of what a shell and the desktop can run, as text; file specs (`8://BIN/:INFO`); our own LNKPRG.
+- **What is being worked on:** the [roadmap](ROADMAP.md): every project and idea, and how far each has got.
+- **Commands** (designed): [COMMANDS.md](COMMANDS.md): the shell's internal and defined commands, command sets (AmigaDOS first), file specs and assigns (`SYS:INFO`).
+- **Implementation notes**: [INTERNALS.md](INTERNALS.md): details kept for reference (lines in memory, our own LNKPRG, the assigns table).
 - **On the disk:** a short user's manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`); open them from Minibench.
 - **To use Sonido64:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
 - **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).

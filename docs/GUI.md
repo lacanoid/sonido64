@@ -24,6 +24,9 @@ A 40 × 25 text screen, laid out as one window:
 | 23 (or 21-23) | the buttons |
 | 24 | the bottom line: status, messages, questions (below) |
 
+![The screen as one window](img/diagrams/gui_window.svg)
+
+
 The border is grey, plain cells are white, text is black. The version on screen goes up with every build.
 
 ### The top line: the title bar
@@ -47,6 +50,9 @@ One line with three uses, in this order of precedence:
 - **A question**, until it is answered: the question and its answers as buttons, each with its key (`SAVE CHANGES?  YES  NO  CANCEL`). Nothing else happens until it is answered or cancelled (RUN/STOP).
 - **A message**, for a few seconds, in yellow: the result of an action (`COULD NOT MOUNT 90,DRIVE NOT PRESENT`), a hint (what to pick), a drive's error exactly as the drive gives it (`62,FILE NOT FOUND,00,00`). A message covers the whole line; then the status comes back.
 - **The status**, otherwise: the state on the left (blocks free and files, the drive, PAL/NTSC, free memory) and the machine in the right corner (`C64`, `64U`).
+
+![The bottom line: question, message, status](img/diagrams/gui_bottom.svg)
+
 
 ## Colours
 
@@ -78,7 +84,7 @@ The program's code uses only those names, so another variant is another build, n
 | --- | --- | --- | --- |
 | chars14_mac | [the custom font](FONT.md) (in the spirit of Apple's MouseText): window pieces, check boxes, radio buttons, arrows, a folder, lines | paper colour: the font is stored "paper bits set", so each cell's colour RAM is its paper and the ink is black everywhere | built: `common/font.inc`; Sonido64, Minibench |
 | ROM, upper case | the C64's upper case and graphics set | reverse video: chars14_mac keeps the ROM's codes for text ($80-$DF are the reversed letters, digits and signs), so the same text and colours look the same, only the pieces differ | built: Minibench's mb64m (`MB_ROMFONT`), CHOOSE; planned: the editor |
-| ROM, lower case | the C64's lower and upper case set | reverse video | planned: the editor |
+| ROM, lower case | the C64's lower and upper case set | reverse video | the editor (txed64) |
 
 With the ROM font, the window pieces come from PETSCII graphics, and the colours keep their meanings. mb64m uses: `=` for the title bar's stripes, ↑ and V for scrolling, ╳ for the close box, and as icons ● a program, ♦ a directory, ○ a document, the chequered block ▒ a disk image (all reversed). A program can draw its own symbols into a custom font's spare codes ($E0-$FF in chars14_mac: Sonido64's waveforms, Minibench's icons); with the ROM font it has only what the ROM has.
 
@@ -132,7 +138,7 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + V | paste |
 | C= + Z | undo |
 
-A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64; Minibench when MB_QUIT is set), C= + O and C= + S (Sonido64, as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
+A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
 
 ## Input devices
 
@@ -179,7 +185,7 @@ Where text or items can be chosen in a range (the editor's text, planned):
 ## Aims not yet reached
 
 - One way to ask a question and to type a name (Sonido64 and Minibench each have their own).
-- The C= + key commands in every program (only C= + Q so far).
+- The C= + key commands in every program (C= + Q everywhere; C= + O, S, N in Sonido64 and txed64).
 - Help on screen: a key that shows all keys.
-- A short sound for a click or an error, as an option (Sonido64 has the driver).
+- A short sound for a click or an error: Minibench plays them when xdos64 is loaded (the core's sound driver); the other programs not yet.
 - Fonts as build-time variants (above): Sonido64 in the ROM font, the lower-case set, one build option shared by all programs (Minibench has its own, `MB_ROMFONT`).

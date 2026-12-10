@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="250" viewBox="0 0 760 250" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="760" height="250" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">A file spec: DEVICE:PATH</text>
+<rect x="40.0" y="50.0" width="40.0" height="40.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="60.0" y="76.0" font-size="18" text-anchor="middle" fill="#352879" font-weight="bold">8</text>
+<text x="60.0" y="108.0" font-size="12" text-anchor="middle" fill="#555">device</text>
+<rect x="80.0" y="50.0" width="40.0" height="40.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="100.0" y="76.0" font-size="18" text-anchor="middle" fill="#352879" font-weight="bold">:</text>
+<rect x="120.0" y="50.0" width="196.0" height="40.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="218.0" y="76.0" font-size="18" text-anchor="middle" fill="#352879" font-weight="bold">//BIN/:INFO</text>
+<text x="218.0" y="108.0" font-size="12" text-anchor="middle" fill="#555">path, as the drive takes it</text>
+<text x="420.0" y="62.0" font-size="12" text-anchor="start" fill="#352879">8 ... 30  a drive</text>
+<text x="420.0" y="78.0" font-size="12" text-anchor="start" fill="#352879">*         the shell&#x27;s drive</text>
+<text x="420.0" y="94.0" font-size="12" text-anchor="start" fill="#352879">.         the current drive</text>
+<text x="420.0" y="110.0" font-size="12" text-anchor="start" fill="#352879">U         the Ultimate&#x27;s files</text>
+<text x="420.0" y="126.0" font-size="12" text-anchor="start" fill="#352879">SYS, C    an assign (1-4 letters)</text>
+<rect x="40.0" y="175.0" width="120.0" height="40.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="100.0" y="199.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SYS:INFO</text>
+<rect x="230.0" y="175.0" width="180.0" height="40.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="191.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">ASSIGNS</text>
+<text x="320.0" y="207.2" font-size="12" text-anchor="middle" fill="#444">10 SYS  8://SYS/</text>
+<rect x="480.0" y="175.0" width="160.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="560.0" y="199.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">8://SYS/:INFO</text>
+<polyline points="160.0,195.0 230.0,195.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="410.0,195.0 480.0,195.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>

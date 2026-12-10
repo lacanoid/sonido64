@@ -15,6 +15,9 @@ Saved with S or C= + S, loaded with L or C= + O. Saved as a USR file (a user fil
 | n × 12 | the rows, as in `fx_tab` (docs/SPEC.md, section 3) |
 | n × 8 | the names, PETSCII upper case, padded with spaces |
 
+![A table file, byte by byte](img/diagrams/files_table.svg)
+
+
 A file is 7 + 20 × n bytes: 467 for 23 effects, 5107 at most. Load stops after 7 bytes when the header is not this one ("NOT A SONIDO64 TABLE").
 
 `tools/fxtable.py --prg data/joust64_fx.s joust64.sn64` makes one from an assembler table; the Makefile does this for the example table, written to the disk images as the USR file `JOUST64.SN64`, and four more from `data/tables/`: `ARCADE`, `UI`, `DRUMS`, `SCIFI` (`.SN64`). Names: `.SN64` is added to a name typed without a dot ([SYS.md](SYS.md), File names).

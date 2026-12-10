@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="432" viewBox="0 0 760 432" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="760" height="432" fill="#ffffff"/>
+<text x="380.0" y="24.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">The parts and how they meet</text>
+<rect x="40.0" y="50.0" width="220.0" height="54.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="150.0" y="73.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">Minibench</text>
+<text x="150.0" y="90.0" font-size="13" text-anchor="middle" fill="#444">the desktop (GUI)</text>
+<rect x="500.0" y="50.0" width="220.0" height="54.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="610.0" y="73.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">imon / amon</text>
+<text x="610.0" y="90.0" font-size="13" text-anchor="middle" fill="#444">the command-line shells</text>
+<rect x="250.0" y="150.0" width="260.0" height="54.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="380.0" y="173.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the launcher</text>
+<text x="380.0" y="190.1" font-size="13" text-anchor="middle" fill="#444">tape buffer, or the nucleus</text>
+<polyline points="150.0,104.0 300.0,150.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="180.0" y="135.0" font-size="12" text-anchor="start" fill="#352879">LOAD + RUN</text>
+<polyline points="610.0,104.0 460.0,150.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="560.0" y="135.0" font-size="12" text-anchor="start" fill="#352879">LOAD + RUN</text>
+<rect x="40.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="100.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SONIDO64</text>
+<polyline points="380.0,204.0 100.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
+<rect x="180.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="240.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">TXED64</text>
+<polyline points="380.0,204.0 240.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
+<rect x="320.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="380.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">INFO</text>
+<polyline points="380.0,204.0 380.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
+<rect x="460.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="520.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CHOOSE</text>
+<polyline points="380.0,204.0 520.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
+<rect x="600.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="660.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">any PRG</text>
+<polyline points="380.0,204.0 660.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
+<text x="40.0" y="312.0" font-size="12" text-anchor="start" fill="#555">programs, in the TPA</text>
+<polyline points="740.0,270.0 750.0,270.0 750.0,77.0 720.0,77.0" fill="none" stroke="#6c5eb5" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="745.0" y="180.0" font-size="12" text-anchor="end" fill="#6c5eb5">READY: back</text>
+<text x="745.0" y="195.0" font-size="12" text-anchor="end" fill="#6c5eb5">($0300 hook)</text>
+<rect x="40.0" y="336.0" width="300.0" height="54.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="190.0" y="359.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">xdos64, the core</text>
+<text x="190.0" y="376.1" font-size="13" text-anchor="middle" fill="#444">nucleus, Ultimate library</text>
+<rect x="420.0" y="336.0" width="140.0" height="54.0" rx="4" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="490.0" y="359.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">KERNAL</text>
+<text x="490.0" y="376.1" font-size="13" text-anchor="middle" fill="#444">BASIC (ROM)</text>
+<rect x="580.0" y="336.0" width="140.0" height="54.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="650.0" y="359.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">drives 8-11</text>
+<text x="650.0" y="376.1" font-size="13" text-anchor="middle" fill="#444">Ultimate, U</text>
+<polyline points="170.0,290.0 170.0,336.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="176.0" y="308.0" font-size="12" text-anchor="start" fill="#352879">ucall</text>
+<polyline points="450.0,290.0 480.0,336.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="600.0,290.0 640.0,336.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="380.0" y="415.0" font-size="12" text-anchor="middle" fill="#555">orange: resident (stays)   blue: transient (comes and goes)</text>
+</svg>

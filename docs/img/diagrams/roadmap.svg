@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="760" height="300" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Done, next, and ideas</text>
+<rect x="20.0" y="40.0" width="230.0" height="30.0" rx="4" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="135.0" y="59.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">done</text>
+<text x="30.0" y="92.0" font-size="12" text-anchor="start" fill="#352879">Sonido64 0.26</text>
+<text x="30.0" y="116.0" font-size="12" text-anchor="start" fill="#352879">Minibench 0.26, sounds</text>
+<text x="30.0" y="140.0" font-size="12" text-anchor="start" fill="#352879">xdos64 0.06: nucleus,</text>
+<text x="30.0" y="164.0" font-size="12" text-anchor="start" fill="#352879">  library, sounds, REU</text>
+<text x="30.0" y="188.0" font-size="12" text-anchor="start" fill="#352879">INFO 0.08, CHOOSE, imon</text>
+<text x="30.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">txed64 0.04 (partly)</text>
+<text x="30.0" y="236.0" font-size="12" text-anchor="start" fill="#352879">capabilities (machine)</text>
+<text x="30.0" y="260.0" font-size="12" text-anchor="start" fill="#352879">diagrams, manual</text>
+<rect x="270.0" y="40.0" width="230.0" height="30.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="385.0" y="59.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">next / open</text>
+<text x="280.0" y="92.0" font-size="12" text-anchor="start" fill="#352879">test on the U64</text>
+<text x="280.0" y="116.0" font-size="12" text-anchor="start" fill="#352879">library: under the KERNAL</text>
+<text x="280.0" y="140.0" font-size="12" text-anchor="start" fill="#352879">  or in the REU?</text>
+<text x="280.0" y="164.0" font-size="12" text-anchor="start" fill="#352879">slimming the nucleus</text>
+<text x="280.0" y="188.0" font-size="12" text-anchor="start" fill="#352879">imon kept in the REU</text>
+<text x="280.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">txed64: LINES, selections</text>
+<text x="280.0" y="236.0" font-size="12" text-anchor="start" fill="#352879">reusing REU pages</text>
+<polyline points="252.0,55.0 270.0,55.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="520.0" y="40.0" width="230.0" height="30.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="635.0" y="59.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">designed / ideas</text>
+<text x="530.0" y="92.0" font-size="12" text-anchor="start" fill="#352879">amon, COMMANDS, APPS</text>
+<text x="530.0" y="116.0" font-size="12" text-anchor="start" fill="#352879">assigns, file specs</text>
+<text x="530.0" y="140.0" font-size="12" text-anchor="start" fill="#352879">XDOS64N (new firmware)</text>
+<text x="530.0" y="164.0" font-size="12" text-anchor="start" fill="#352879">txed64 at $C000</text>
+<text x="530.0" y="188.0" font-size="12" text-anchor="start" fill="#352879">partition tool, RAM disk</text>
+<text x="530.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">output redirection</text>
+<text x="530.0" y="236.0" font-size="12" text-anchor="start" fill="#352879">our own LNKPRG</text>
+<polyline points="502.0,55.0 520.0,55.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>

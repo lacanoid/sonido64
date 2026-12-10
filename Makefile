@@ -49,7 +49,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64
+.PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
 
 all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64)
 
@@ -57,6 +57,10 @@ all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(X
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
 u64: $(D64)
 	python3 tools/u64run.py $(D64)
+
+# the documentation's diagrams (SVG): docs/img/diagrams/
+diagrams:
+	python3 tools/diagrams.py docs/img/diagrams
 
 sizes: all
 	python3 tools/sizes.py
@@ -121,8 +125,14 @@ $(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
 	$(LD) -C txed/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<
 
 # xdos64: the core, for a start (the nucleus at $CF00)
-$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) | $(BUILD)
-	$(AS) -I xdos -I common -g -o $@ -l $(BUILD)/xdos64.lst $<
+# XDOS_REU: the REU's default partitions (docs/XDOS.md, The REU), e.g.
+# make XDOS_REU="XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the top bank.
+# tools/setdef.py writes the file only when the setting changes.
+XDOS_REU ?=
+XDOS_REU_INC := $(shell python3 tools/setdef.py $(BUILD)/xdosreu.inc XDOS_REU "$(XDOS_REU)")
+
+$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) | $(BUILD)
+	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -g -o $@ -l $(BUILD)/xdos64.lst $<
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
 	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<

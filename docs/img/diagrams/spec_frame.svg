@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="330" viewBox="0 0 780 330" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="780" height="330" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">A voice, frame by frame (50 a second)</text>
+<rect x="20.0" y="60.0" width="140.0" height="54.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="90.0" y="83.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">sfx_play</text>
+<text x="90.0" y="100.0" font-size="13" text-anchor="middle" fill="#444">the row copied in</text>
+<rect x="250.0" y="60.0" width="200.0" height="54.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="350.0" y="83.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">start</text>
+<text x="350.0" y="100.0" font-size="13" text-anchor="middle" fill="#444">regs written, gate on</text>
+<rect x="250.0" y="170.0" width="200.0" height="54.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="350.0" y="193.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">playing</text>
+<text x="350.0" y="210.1" font-size="13" text-anchor="middle" fill="#444">pitch += slide; loop</text>
+<rect x="520.0" y="170.0" width="230.0" height="54.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="635.0" y="193.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">released</text>
+<text x="635.0" y="210.1" font-size="13" text-anchor="middle" fill="#444">gate off; idle 12 frames</text>
+<rect x="520.0" y="60.0" width="230.0" height="54.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="635.0" y="83.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">next effect</text>
+<text x="635.0" y="100.0" font-size="13" text-anchor="middle" fill="#444">byte 11, if any</text>
+<rect x="520.0" y="260.0" width="230.0" height="50.0" rx="4" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="635.0" y="281.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">idle</text>
+<text x="635.0" y="298.1" font-size="13" text-anchor="middle" fill="#444">AD = SR = 0</text>
+<polyline points="160.0,87.0 250.0,87.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="205.0" y="132.0" font-size="11" text-anchor="middle" fill="#555">next frame</text>
+<polyline points="350.0,114.0 350.0,170.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="450.0,185.0 480.0,185.0 480.0,160.0 420.0,160.0 420.0,170.0" fill="none" stroke="#352879" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="486.0" y="160.0" font-size="11" text-anchor="start" fill="#555">each frame</text>
+<polyline points="450.0,210.0 520.0,210.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="485.0" y="204.0" font-size="12" text-anchor="middle" fill="#352879">length 0</text>
+<polyline points="635.0,170.0 635.0,114.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="641.0" y="137.0" font-size="12" text-anchor="start" fill="#352879">chain</text>
+<polyline points="520.0,87.0 450.0,87.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="635.0,224.0 635.0,260.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="641.0" y="237.0" font-size="12" text-anchor="start" fill="#352879">12 frames</text>
+</svg>

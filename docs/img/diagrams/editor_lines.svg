@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="250" viewBox="0 0 780 250" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="780" height="250" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Lines in memory: as BASIC keeps a program</text>
+<rect x="20.0" y="60.0" width="52.0" height="34.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="46.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">$080F</text>
+<text x="46.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">link</text>
+<rect x="72.0" y="60.0" width="52.0" height="34.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="98.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">10</text>
+<text x="98.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">number</text>
+<rect x="124.0" y="60.0" width="130.0" height="34.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="189.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">PRINT &quot;HI&quot;</text>
+<text x="189.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">text</text>
+<rect x="254.0" y="60.0" width="26.0" height="34.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="267.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">00</text>
+<text x="267.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">end</text>
+<text x="20.0" y="52.0" font-size="11" text-anchor="start" fill="#6c5eb5">$0801</text>
+<rect x="298.0" y="60.0" width="52.0" height="34.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="324.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">$081B</text>
+<text x="324.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">link</text>
+<rect x="350.0" y="60.0" width="52.0" height="34.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="376.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">20</text>
+<text x="376.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">number</text>
+<rect x="402.0" y="60.0" width="130.0" height="34.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="467.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">GOTO 10</text>
+<text x="467.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">text</text>
+<rect x="532.0" y="60.0" width="26.0" height="34.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="545.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">00</text>
+<text x="545.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">end</text>
+<text x="298.0" y="52.0" font-size="11" text-anchor="start" fill="#6c5eb5">$080F</text>
+<rect x="576.0" y="60.0" width="52.0" height="34.0" rx="0" fill="#e6e6e6" stroke="#352879" stroke-width="1.2"/>
+<text x="602.0" y="77.0" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">00 00</text>
+<text x="602.0" y="91.0" font-size="11" text-anchor="middle" fill="#555">the end</text>
+<text x="576.0" y="52.0" font-size="11" text-anchor="start" fill="#6c5eb5">$081B</text>
+<polyline points="46.0,94.0 46.0,120.0 302.0,120.0 302.0,96.0" fill="none" stroke="#6c5eb5" stroke-width="1.2" marker-end="url(#a)"/>
+<polyline points="324.0,94.0 324.0,120.0 580.0,120.0 580.0,96.0" fill="none" stroke="#6c5eb5" stroke-width="1.2" marker-end="url(#a)"/>
+<text x="20.0" y="150.0" font-size="12" text-anchor="start" fill="#6c5eb5" font-weight="bold">mode</text>
+<text x="210.0" y="150.0" font-size="12" text-anchor="start" fill="#6c5eb5" font-weight="bold">file</text>
+<text x="400.0" y="150.0" font-size="12" text-anchor="start" fill="#6c5eb5" font-weight="bold">numbers</text>
+<text x="590.0" y="150.0" font-size="12" text-anchor="start" fill="#6c5eb5" font-weight="bold">text</text>
+<text x="20.0" y="172.0" font-size="12" text-anchor="start" fill="#352879">BASIC</text>
+<text x="210.0" y="172.0" font-size="12" text-anchor="start" fill="#352879">a PRG at $0801</text>
+<text x="400.0" y="172.0" font-size="12" text-anchor="start" fill="#352879">shown, edited</text>
+<text x="590.0" y="172.0" font-size="12" text-anchor="start" fill="#352879">tokenized</text>
+<text x="20.0" y="192.0" font-size="12" text-anchor="start" fill="#352879">TEXT</text>
+<text x="210.0" y="192.0" font-size="12" text-anchor="start" fill="#352879">SEQ, USR</text>
+<text x="400.0" y="192.0" font-size="12" text-anchor="start" fill="#352879">hidden (0, 1, 2 ...)</text>
+<text x="590.0" y="192.0" font-size="12" text-anchor="start" fill="#352879">as typed</text>
+<text x="20.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">LINES (planned)</text>
+<text x="210.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">a PRG elsewhere</text>
+<text x="400.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">shown, edited</text>
+<text x="590.0" y="212.0" font-size="12" text-anchor="start" fill="#352879">as typed</text>
+</svg>

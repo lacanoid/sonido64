@@ -348,29 +348,71 @@ k_clr:  jsr commit
         jsr full
 :       rts
 
+; k_pgdn: a page down; the top line goes down as many lines as the
+; cursor, so the screen is drawn once (V0.04: it was drawn again for each
+; line the cursor was below it)
 k_pgdn: lda #PAGE
         sta cnt
 :       jsr go_next
         bcs :+
+        ldy #0                  ; (top is at or above cur: it has a next)
+        lda (top),y
+        tax
+        iny
+        lda (top),y
+        stx top
+        sta top+1
         dec cnt
         bne :-
 :       lda #0
         sta cpos
         jmp full
 
-k_pgup: lda #PAGE
-        sta cnt
-:       jsr go_prev
+; k_pgup: a page up: the line PAGE before, found in one walk from the
+; start (V0.04: go_prev walked from the start for each line)
+k_pgup: jsr commit
+        bcs @r
+        lda idx
+        sec
+        sbc #PAGE
+        tax
+        lda idx+1
+        sbc #0
         bcs :+
-        dec cnt
-        bne :-
-:       lda #0
+        lda #0                  ; fewer: the first line
+        tax
+:       stx idx
+        sta idx+1
+        stx pg_n
+        sta pg_n+1
+        lda TXTTAB
+        sta cur
+        lda TXTTAB+1
+        sta cur+1
+@w:     lda pg_n
+        ora pg_n+1
+        beq @d
+        ldy #0
+        lda (cur),y
+        tax
+        iny
+        lda (cur),y
+        stx cur
+        sta cur+1
+        lda pg_n
+        bne :+
+        dec pg_n+1
+:       dec pg_n
+        jmp @w
+@d:     lda #0
         sta cpos
         lda cur                 ; the line at the top
         sta top
         lda cur+1
         sta top+1
+        jsr load_line
         jmp full
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; Keys: editing
@@ -2751,6 +2793,7 @@ llen:    .res 1
 ldirty:  .res 1
 col:     .res 1
 cnt:     .res 1
+pg_n:    .res 2                 ; k_pgup: lines still to go
 tmp:     .res 2
 dtmp:    .res 1
 pv:      .res 2

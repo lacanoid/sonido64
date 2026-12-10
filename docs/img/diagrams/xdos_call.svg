@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="424" viewBox="0 0 760 424" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="760" height="424" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="166.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="103.0" y="46.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the program</text>
+<rect x="206.0" y="20.0" width="166.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="289.0" y="38.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the stub</text>
+<text x="289.0" y="54.2" font-size="12" text-anchor="middle" fill="#444">$CE00</text>
+<rect x="392.0" y="20.0" width="166.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="475.0" y="38.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the library</text>
+<text x="475.0" y="54.2" font-size="12" text-anchor="middle" fill="#444">$E000</text>
+<rect x="578.0" y="20.0" width="166.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="661.0" y="38.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the Ultimate</text>
+<text x="661.0" y="54.2" font-size="12" text-anchor="middle" fill="#444">$DF1C</text>
+<polyline points="103.0,64.0 103.0,408.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="289.0,64.0 289.0,408.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="475.0,64.0 475.0,408.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<polyline points="661.0,64.0 661.0,408.0" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="97.0" y="78.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="103.0" y="94.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="115.0" y="94.0" font-size="12" text-anchor="start" fill="#352879">XU at $CDFE? then XFN = the function</text>
+<polyline points="103.0,126.0 289.0,126.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="196.0" y="120.0" font-size="12" text-anchor="middle" fill="#352879">jsr $CE00</text>
+<rect x="283.0" y="150.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="289.0" y="166.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="301.0" y="166.0" font-size="12" text-anchor="start" fill="#352879">SEI, $01 = $35: KERNAL out</text>
+<polyline points="289.0,198.0 475.0,198.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="382.0" y="192.0" font-size="12" text-anchor="middle" fill="#352879">XU, version? call XFN</text>
+<polyline points="475.0,234.0 661.0,234.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="568.0" y="228.0" font-size="12" text-anchor="middle" fill="#352879">a command</text>
+<polyline points="661.0,270.0 475.0,270.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="568.0" y="264.0" font-size="12" text-anchor="middle" fill="#352879">answer, status</text>
+<polyline points="475.0,306.0 289.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="382.0" y="300.0" font-size="12" text-anchor="middle" fill="#352879">carry, A</text>
+<rect x="283.0" y="330.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="289.0" y="346.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
+<text x="301.0" y="346.0" font-size="12" text-anchor="start" fill="#352879">$01, A X Y, $FB-$FC back</text>
+<polyline points="289.0,378.0 103.0,378.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="196.0" y="372.0" font-size="12" text-anchor="middle" fill="#352879">rts: carry, A</text>
+</svg>

@@ -43,7 +43,8 @@ SONIDO64 "NAME.SN64"
 
 XDOS64
   puts the system's core in memory
-  ($CC00-$CFFF), so programs find
+  ($CC00-$CFFF, under the KERNAL, the
+  REU), so programs find
   their way back after they end, and
   MB64 can use the Ultimate
 

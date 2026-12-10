@@ -35,10 +35,12 @@ When the program ends through BASIC, BASIC goes to READY through $0300, and so i
 1. It puts the old $0300 back, and keeps X: $80 for READY, a BASIC error number otherwise ($F0 + the KERNAL's error number when the program could not be loaded: $F4 file not found, $F5 no device).
 2. If RUN/STOP is held, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
 3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in Sonido64 for example, would be typed into BASIC's `READY.` line.
-4. It loads Minibench again: `SHELL_FILE` (`//:MB64`, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `MB64` from the current directory. Loading by a name with a path does not change the drive's current directory.
+4. It brings Minibench back. With xdos64 and an REU, the nucleus's launcher first asks xdos64 for the copy Minibench keeps in the REU (`rx_shell`, [XDOS.md](XDOS.md#the-reu)): a few milliseconds, no disk. Otherwise it loads it: `SHELL_FILE` (`//:MB64`, `//:MB64U` or `//:MB64M` by the build, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `MB64` from the current directory. Loading by a name with a path does not change the drive's current directory.
 5. It RUNs Minibench the same way. Minibench finds its own mark in KEEP and an ending to report, reads what was kept, reads the directory and shows the list as it was, with how the program ended on the bottom line when it was an error.
 
 If neither name loads (the disk was changed, the drive is off), the machine stays at `READY.`
+
+![Running a program from Minibench and coming back: a sequence diagram](img/diagrams/running_seq.svg)
 
 ## What a program must do to return nicely
 

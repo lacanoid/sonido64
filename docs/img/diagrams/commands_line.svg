@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="900" height="300" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">A line of APPS, word by word</text>
+<rect x="20.0" y="50.0" width="89.0" height="36.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="64.5" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">20</text>
+<text x="64.5" y="104.0" font-size="11" text-anchor="middle" fill="#555">line number</text>
+<rect x="117.0" y="50.0" width="106.0" height="36.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="170.0" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">SONIDO64</text>
+<text x="170.0" y="104.0" font-size="11" text-anchor="middle" fill="#555">name</text>
+<rect x="231.0" y="50.0" width="128.0" height="36.0" rx="0" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="295.0" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">*:SONIDO64</text>
+<text x="295.0" y="104.0" font-size="11" text-anchor="middle" fill="#555">spec</text>
+<rect x="367.0" y="50.0" width="124.0" height="36.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="429.0" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">.SN64</text>
+<text x="429.0" y="104.0" font-size="11" text-anchor="middle" fill="#555">opens: extension</text>
+<rect x="499.0" y="50.0" width="89.0" height="36.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="543.5" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">,U</text>
+<text x="543.5" y="104.0" font-size="11" text-anchor="middle" fill="#555">opens: type</text>
+<rect x="596.0" y="50.0" width="106.0" height="36.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="649.0" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">+PNEAJKG</text>
+<text x="649.0" y="104.0" font-size="11" text-anchor="middle" fill="#555">capabilities</text>
+<rect x="710.0" y="50.0" width="110.0" height="36.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="765.0" y="74.0" font-size="15" text-anchor="middle" fill="#352879" font-weight="bold">#TB</text>
+<text x="765.0" y="104.0" font-size="11" text-anchor="middle" fill="#555">memory written</text>
+<text x="20.0" y="150.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">Letters to bits (+, as pip&#x27;s options: a letter is a bit)</text>
+<text x="20.0" y="190.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">PC_MACH</text>
+<rect x="120.0" y="172.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="137.0" y="191.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">P</text>
+<rect x="154.0" y="172.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="171.0" y="191.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">N</text>
+<rect x="188.0" y="172.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="205.0" y="191.0" font-size="13" text-anchor="middle" fill="#aaa">C</text>
+<text x="20.0" y="228.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">PC_BEHAVE</text>
+<rect x="120.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="137.0" y="229.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">E</text>
+<rect x="154.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="171.0" y="229.0" font-size="13" text-anchor="middle" fill="#aaa">I</text>
+<rect x="188.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="205.0" y="229.0" font-size="13" text-anchor="middle" fill="#aaa">O</text>
+<rect x="222.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="239.0" y="229.0" font-size="13" text-anchor="middle" fill="#aaa">D</text>
+<rect x="256.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="273.0" y="229.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">A</text>
+<rect x="290.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="307.0" y="229.0" font-size="13" text-anchor="middle" fill="#aaa">X</text>
+<rect x="324.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="341.0" y="229.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">J</text>
+<rect x="358.0" y="210.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="375.0" y="229.0" font-size="13" text-anchor="middle" fill="#aaa">R</text>
+<text x="20.0" y="266.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">PC_UI</text>
+<rect x="120.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="137.0" y="267.0" font-size="13" text-anchor="middle" fill="#aaa">T</text>
+<rect x="154.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="171.0" y="267.0" font-size="13" text-anchor="middle" fill="#aaa">F</text>
+<rect x="188.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="205.0" y="267.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">G</text>
+<rect x="222.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="239.0" y="267.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">K</text>
+<rect x="256.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="273.0" y="267.0" font-size="13" text-anchor="middle" fill="#aaa">S</text>
+<rect x="290.0" y="248.0" width="34.0" height="28.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="307.0" y="267.0" font-size="13" text-anchor="middle" fill="#aaa">L</text>
+<text x="420.0" y="190.0" font-size="12" text-anchor="start" fill="#352879">P N  PAL, NTSC</text>
+<text x="420.0" y="206.0" font-size="12" text-anchor="start" fill="#352879">E    ends back in the shell</text>
+<text x="420.0" y="222.0" font-size="12" text-anchor="start" fill="#352879">A    takes arguments</text>
+<text x="420.0" y="238.0" font-size="12" text-anchor="start" fill="#352879">J    joystick where expected</text>
+<text x="420.0" y="254.0" font-size="12" text-anchor="start" fill="#352879">G K  graphical, keys alone</text>
+<text x="420.0" y="270.0" font-size="12" text-anchor="start" fill="#352879">#TB  writes the TPA and UNDERBASIC</text>
+</svg>

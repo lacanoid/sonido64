@@ -35,6 +35,9 @@ Example, the JOUST64 enemy-unseated pop (effect 22):
 
 Voice 3, noise, start pitch $1800, slide -$0300 per frame, 4 frames, attack 0 decay 0, sustain 15 release 2, no loop, no chain.
 
+![The 12 bytes of an effect](img/diagrams/spec_row.svg)
+
+
 ## 2. The sound driver
 
 The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). Sonido64 must play effects with this driver, unchanged in behaviour, so an effect sounds the same in the editor and in a game.
@@ -55,6 +58,9 @@ The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`,
 2. **Length is 0 (idle):** count the idle counter down; when it reaches 0, write 0 to AD and SR.
 3. **Length counts down to 0 now:** write the waveform without the gate, so the release starts; set the idle counter to 12 frames. If byte 11 names a next effect, load it (it starts on the next frame).
 4. **Otherwise (playing):** add the slide to the pitch and write it. If a loop is set, count the loop counter down; at 0, reload it, set the pitch back to the start pitch, and if bit 7 is set, switch the gate off and on (the envelope restarts).
+
+![A voice, frame by frame](img/diagrams/spec_frame.svg)
+
 
 **Stopping** (`sfx_stop`, A = voice): sets the voice's length to 1 and its next effect to none, so it releases on the next frame.
 

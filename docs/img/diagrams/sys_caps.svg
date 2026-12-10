@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="720" height="300" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Is anything missing? One AND</text>
+<text x="220.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">P</text>
+<text x="260.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">N</text>
+<text x="300.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">C</text>
+<text x="340.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">R</text>
+<text x="380.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">S</text>
+<text x="420.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">V</text>
+<text x="460.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">F</text>
+<text x="500.0" y="58.0" font-size="13" text-anchor="middle" fill="#6c5eb5" font-weight="bold">U</text>
+<text x="20.0" y="92.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">CAP_MACH</text>
+<text x="20.0" y="108.0" font-size="11" text-anchor="start" fill="#555">the machine has</text>
+<rect x="200.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="220.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="240.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="260.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="280.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="300.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="320.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="340.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="360.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="380.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="400.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="420.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="440.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="460.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="480.0" y="74.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="500.0" y="96.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<text x="20.0" y="148.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">PR_MACH</text>
+<text x="20.0" y="164.0" font-size="11" text-anchor="start" fill="#555">the program needs</text>
+<rect x="200.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="220.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="240.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="260.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="280.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="300.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="320.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="340.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="360.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="380.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="400.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="420.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="440.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="460.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="480.0" y="130.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="500.0" y="152.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<text x="20.0" y="204.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">missing</text>
+<text x="20.0" y="220.0" font-size="11" text-anchor="start" fill="#555">NOT has AND needs</text>
+<rect x="200.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="220.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="240.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="260.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="280.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="300.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="320.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#f9d9d9" stroke="#352879" stroke-width="1.2"/>
+<text x="340.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">1</text>
+<rect x="360.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="380.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="400.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="420.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="440.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="460.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<rect x="480.0" y="186.0" width="40.0" height="34.0" rx="0" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="500.0" y="208.0" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">0</text>
+<polyline points="200.0,232.0 520.0,232.0" fill="none" stroke="#352879" stroke-width="1"/>
+<rect x="540.0" y="190.0" width="160.0" height="44.0" rx="4" fill="#f9d9d9" stroke="#352879" stroke-width="1.2"/>
+<text x="620.0" y="208.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">NEEDS: R</text>
+<text x="620.0" y="225.1" font-size="13" text-anchor="middle" fill="#444">a REU, not there</text>
+<polyline points="520.0,212.0 540.0,212.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="20.0" y="280.0" font-size="12" text-anchor="start" fill="#555">P PAL  N NTSC  C C128  R REU  S 2nd SID  V VDC  F JiffyDOS  U Ultimate</text>
+<text x="560.0" y="100.0" font-size="12" text-anchor="start" fill="#352879">lda CAP_MACH</text>
+<text x="560.0" y="116.0" font-size="12" text-anchor="start" fill="#352879">eor #$FF</text>
+<text x="560.0" y="132.0" font-size="12" text-anchor="start" fill="#352879">and PR_MACH</text>
+<text x="560.0" y="148.0" font-size="12" text-anchor="start" fill="#352879">bne @missing</text>
+</svg>

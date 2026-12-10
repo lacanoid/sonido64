@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="256" viewBox="0 0 720 256" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="720" height="256" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Shells: how a program is chosen, the same way it is run</text>
+<rect x="20.0" y="50.0" width="200.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="120.0" y="71.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">Minibench</text>
+<text x="120.0" y="88.0" font-size="13" text-anchor="middle" fill="#444">pick a file: RETURN</text>
+<rect x="20.0" y="120.0" width="200.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="120.0" y="141.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">imon</text>
+<text x="120.0" y="158.1" font-size="13" text-anchor="middle" fill="#444">type: NAME ARGS</text>
+<rect x="20.0" y="190.0" width="200.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="120.0" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">amon (planned)</text>
+<text x="120.0" y="228.1" font-size="13" text-anchor="middle" fill="#444">COMMANDS list</text>
+<rect x="300.0" y="120.0" width="170.0" height="50.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="385.0" y="141.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">BUF + COUNT</text>
+<text x="385.0" y="158.1" font-size="13" text-anchor="middle" fill="#444">the command line</text>
+<rect x="530.0" y="120.0" width="170.0" height="50.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="615.0" y="141.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the launcher</text>
+<text x="615.0" y="158.1" font-size="13" text-anchor="middle" fill="#444">LOAD, RUN, back</text>
+<polyline points="220.0,75.0 300.0,145.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="220.0,145.0 300.0,145.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="220.0,215.0 300.0,145.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="470.0,145.0 530.0,145.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>

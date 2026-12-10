@@ -35,7 +35,8 @@ a drive: folders, programs, images.
 U in Minibench shows the Ultimate's
 own files directly, with long names:
 RETURN goes into a folder, mounts an
-image on drive 8, runs a .PRG.
+image on drive A (else B), runs a
+.PRG.
 
 U needs MB64U, or XDOS64 loaded
 first. On older firmware (before

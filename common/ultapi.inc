@@ -13,7 +13,7 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 1                     ; up with every change below
+ULT_API = 4                     ; up with every change below
 
         .include "ucidefs.inc"
 
@@ -30,7 +30,34 @@ uf_nameat  = 8                  ; ult_name = entry A of the folder
 uf_fatmnt  = 9                  ; ult_name on the software IEC drive,
                                 ; mounted (firmware 3.15: GET_FATNAME)
 uf_opendir = 10                 ; the folder, opened for READ_DIR
-UF_N       = 11                 ; how many
+; the sound driver (JOUST64's, src/sound.s), API 2:
+uf_sfx_init  = 11               ; silence; X = 0: the built-in UI table,
+                                ; else A/X its address (12-byte rows)
+uf_sfx_play  = 12               ; A = the effect
+uf_sfx_stop  = 13               ; A = the voice: fade it out
+uf_sfx_frame = 14               ; once a video frame (NTSC: 5 of 6 played)
+; the REU (API 3; docs/XDOS.md, The REU): named blocks of whole pages
+uf_rx_mount = 15                ; xdos64's part of the REU: its EBR read,
+                                ; or made; carry set: no REU
+uf_rx_put  = 16                 ; keep rx_start-rx_end as rx_name
+uf_rx_get  = 17                 ; bring rx_name back (rx_start, rx_end and
+                                ; X/Y the end); carry set: not there
+uf_rx_shell = 18                ; the same for the shell in KEEP (k_shname)
+uf_rx_part = 19                 ; the partition rx_name: rx_start its
+                                ; first page, rx_end its last (API 4)
+UF_N       = 20                 ; how many
+
+; the built-in table's effects (data/tables/ui.s)
+SFX_CLICK  = 0
+SFX_TICK   = 1
+SFX_SELECT = 2
+SFX_OK     = 3
+SFX_BACK   = 5
+SFX_ERROR  = 7
+SFX_OPEN   = 8
+SFX_CLOSE  = 9
+SFX_KEY    = 10
+SFX_ALERT  = 11
 
 ; The core: the exchange area and the stub (xdos64 puts them there)
 XCHG     = $CC00
@@ -38,6 +65,22 @@ XSTUB    = $CE00                ; the stub: jsr XSTUB with XFN set
 XSIG     = XSTUB - 2            ; "XU": the stub is there
 ULT_LIB  = $E000                ; the library, under the KERNAL: "XU",
                                 ; ULT_API, then the table of UF_N words
+XFN      = XCHG+8               ; the function, for XSTUB
+rx_tab   = XCHG+$30             ; rx_mount: the partitions (4 x 16 bytes:
+                                ; a name of 12, the first and last page)
+rx_name  = XCHG+$1C0            ; the REU functions: a block's name (16),
+rx_nlen  = XCHG+$1D0            ;  its length,
+rx_start = XCHG+$1D1            ;  where it starts in the C64's memory
+rx_end   = XCHG+$1D3            ;  and its end (the byte after it)
+
+; xcall "name": through the stub always (xdos64 must be there: XSIG)
+.macro xcall fn
+        pha
+        lda #.ident(.concat("uf_", fn))
+        sta XFN
+        pla
+        jsr XSTUB
+.endmacro
 
 .if ULT_XDOS
 UCI_EXT = 1
@@ -49,7 +92,6 @@ uci_sn    = XCHG+4
 ult_nlen  = XCHG+5              ; ult_name's length
 ult_drv   = XCHG+6              ; the drive an image went on
 ult_step  = XCHG+7              ; uf_fatmnt: the step that failed ('1'-'3')
-XFN       = XCHG+8              ; the function, for XSTUB
 uci_st    = XCHG+$10            ; UCI_ST bytes
 uci_buf   = XCHG+$30            ; UCI_BUF bytes
 ult_name  = XCHG+$B0            ; UCI_BUF bytes

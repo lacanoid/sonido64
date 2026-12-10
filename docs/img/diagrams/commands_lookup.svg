@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="306" viewBox="0 0 760 306" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="760" height="306" fill="#ffffff"/>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">imon: a typed line to a running program</text>
+<rect x="20.0" y="50.0" width="150.0" height="44.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="95.0" y="68.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">RENAME A B</text>
+<text x="95.0" y="85.0" font-size="13" text-anchor="middle" fill="#444">typed</text>
+<rect x="230.0" y="50.0" width="200.0" height="44.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="330.0" y="68.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">internal</text>
+<text x="330.0" y="84.2" font-size="12" text-anchor="middle" fill="#444">$ @ # X ?</text>
+<rect x="230.0" y="120.0" width="200.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="330.0" y="138.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">COMMANDS</text>
+<text x="330.0" y="154.2" font-size="12" text-anchor="middle" fill="#444">a defined command</text>
+<polyline points="330.0,94.0 330.0,120.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="224.0" y="112.0" font-size="12" text-anchor="end" fill="#352879">not found</text>
+<rect x="230.0" y="190.0" width="200.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="330.0" y="208.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">a program</text>
+<text x="330.0" y="224.2" font-size="12" text-anchor="middle" fill="#444">the drive, then C:</text>
+<polyline points="330.0,164.0 330.0,190.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="224.0" y="182.0" font-size="12" text-anchor="end" fill="#352879">not found</text>
+<polyline points="170.0,72.0 230.0,72.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="500.0" y="50.0" width="240.0" height="44.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="620.0" y="68.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">done at once</text>
+<text x="620.0" y="84.2" font-size="12" text-anchor="middle" fill="#444">or the line, % filled in</text>
+<polyline points="430.0,72.0 500.0,72.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="465.0" y="67.0" font-size="12" text-anchor="middle" fill="#352879">found</text>
+<rect x="500.0" y="130.0" width="240.0" height="44.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="620.0" y="148.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">assigns replaced</text>
+<text x="620.0" y="164.2" font-size="12" text-anchor="middle" fill="#444">SYS:INFO -&gt; 8://SYS/:INFO</text>
+<polyline points="620.0,94.0 620.0,130.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="500.0" y="210.0" width="240.0" height="44.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="620.0" y="228.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">the launcher</text>
+<text x="620.0" y="244.2" font-size="12" text-anchor="middle" fill="#444">LOAD, RUN, come back</text>
+<polyline points="620.0,174.0 620.0,210.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="430.0,136.0 500.0,86.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="470.0" y="104.0" font-size="12" text-anchor="start" fill="#352879">found</text>
+<polyline points="430.0,212.0 500.0,232.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="465.0" y="217.0" font-size="12" text-anchor="middle" fill="#352879">found</text>
+<rect x="230.0" y="256.0" width="200.0" height="36.0" rx="4" fill="#f9d9d9" stroke="#352879" stroke-width="1.2"/>
+<text x="330.0" y="278.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">NOT FOUND</text>
+<polyline points="330.0,234.0 330.0,256.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+</svg>
