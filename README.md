@@ -20,7 +20,7 @@ Minibench (mb64), a small shell in the same style, lists the files on a drive an
 
 ## Download
 
-A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make mbd64`).
+A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make mbd64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
 
 ## Building
 
@@ -113,6 +113,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, COMMANDS.md: the lists (and later assigns, `ASSIGNS`) are BASIC-format files: linked numbered lines, loaded by the KERNAL's LOAD, the text not tokenized; the editor's third mode, lines. XDOS.md: a smaller build planned for new firmware and the C64 Ultimate (`XDOS64N`).
+- 2026-12-10, **txed64 V0.03**: a close box (top left) and the mouse (a click puts the cursor there); RUN/STOP quits when nothing is unsaved; the editor now at $8300. The JiffyDOS tip: SHIFT + RUN/STOP boots the disk. Four more example tables for Sonido64 on the disk: ARCADE, UI, DRUMS, SCIFI (`data/tables/`).
 - 2026-12-10, docs/XDOS.md: xdos64's own page (what it gives, its memory, the nucleus, the Ultimate library, plans; why lists would be kept under BASIC's ROM). COMMANDS.md: two files, `COMMANDS` (amon) and `APPS` (Minibench), one line format; the spec is `8:`; commands are made in the editor; imon stays small, amon is the bigger shell with the lists and build options.
 - 2026-12-10, docs/COMMANDS.md (planned): commands (shells) and apps (desktop) as one text list, `PROGRAMS`, a line a program: name, spec, the extensions and types it opens, and its bits as letters (`+PNEAJKG !R #TB`, as pip's options); with file specs (`DEVICE:PATH`), bits, and the lines code shared with the editor; our own LNKPRG for lists kept under BASIC's ROM.
 - 2026-12-10, **the manual on the disk**: MANUAL.TXT, MINIBENCH.TXT, SONIDO64.TXT, TXED64.TXT, IMON.TXT, DRIVES.TXT (SEQ, about 1.5 KB each; `data/manual/`), for users and to try the editor on. **Sonido64 V0.26**: tables are `.SN64` (was `.SON64`); a table named on the command line is loaded at the start (`SONIDO64 "NAME.SN64" /D9`). **Minibench V0.24**: RETURN on a `.SN64` (or `.SON64`) file opens it in Sonido64. **txed64 V0.02**: the lower and upper case set (SHIFT + C= switches), its own words in capitals; shifted letters were shown one letter early.

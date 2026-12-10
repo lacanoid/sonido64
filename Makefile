@@ -147,11 +147,17 @@ MAN_PET = $(MANUAL:%=$(BUILD)/man_%.pet)
 $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
+# more example tables: data/tables/NAME.s -> NAME.SN64
+TABLES  = arcade ui drums scifi
+TBL_SN  = $(TABLES:%=$(BUILD)/%.sn64)
+$(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --prg $< $@
+
 $(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
 # the one disk: Minibench first, so LOAD"*",8 and RUN start it
-$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
@@ -162,6 +168,7 @@ $(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG)
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \
+	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \

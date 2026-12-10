@@ -34,8 +34,15 @@ C=+S   save (the name is asked on
 C=+O   open another file
 C=+N   a new text
 C=+Q   quit (asks to save)
+STOP   quit, when nothing is unsaved
 
 A * in the title: changes not saved.
+
+Mouse
+-----
+A 1351 mouse in port 1: click in the
+text to put the cursor there. The
+box at the top left quits, as C=+Q.
 
 BASIC
 -----

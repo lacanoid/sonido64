@@ -7,8 +7,12 @@ a text editor and a few commands.
 
 Start
 -----
-LOAD"*",8 and RUN start Minibench,
-the desktop: a list of the files on
+LOAD"*",8 and RUN start Minibench.
+With JiffyDOS, SHIFT and RUN/STOP
+alone do it: they load and run the
+first file on the disk.
+
+Minibench is the desktop: the files on
 the drive. Choose one with the
 cursor keys or the mouse; RETURN
 runs a program or opens a document.

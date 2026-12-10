@@ -48,6 +48,19 @@ The functions for an Ultimate's command interface (`common/ult.inc`; the list in
 
 A program calls a function with `ucall "name"`. With the library built in (MB64U) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
+## Builds (planned)
+
+The Ultimate library is most of xdos64, and much of it is there for older firmware (before 3.15, as on the user's U64): drive U's listing through the DOS target, and mounting an image from U's folder when the software IEC drive cannot say where it is (`fatmnt`). Newer firmware, as on the **Commodore 64 Ultimate** and on Ultimates updated to it, does these through the software IEC drive itself: it goes into folders and images with `CD` as sd2iec does, and names the file it is on (GET_FATNAME). So a second build:
+
+| Build | For | The library |
+| --- | --- | --- |
+| `XDOS64` | every Ultimate, old firmware too (now) | detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir: about 730 bytes |
+| `XDOS64N` | new firmware (3.15 and later, the C64 Ultimate) | detect, cmd, next, stop, drive, mount: the rest is not needed, since Minibench browses the software IEC drive as an sd2iec; roughly half the size |
+
+Both put the same API table at $E000, with the functions a build leaves out answering carry set (not there), so programs work with either and find out at the first call. A build option (`XDOS_NEWFW = 1`) in the same source, as Minibench's builds. Minibench would do the same (its U button only where the old way is needed), and the choice can be made by the capability bits (`CAP_ULT`: the IEC drive's own `CD`, GET_FATNAME), so one disk can carry both and a small loader pick.
+
+To test it a machine with the new firmware is needed: the user's U64 has the old one, and VICE has no Ultimate.
+
 ## Planned
 
 - **The capability bytes** in the nucleus ($CFE0-): what the machine has, found by INFO or by xdos64's own quick tests at the start ([SYS.md](SYS.md), Capabilities).

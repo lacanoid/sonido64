@@ -41,8 +41,13 @@ C=+Q        quit (asks to save)
 
 Tables are named .SN64. Type a name
 without a dot and .SN64 is added.
-JOUST64.SN64 on this disk holds the
-23 effects of the game JOUST64.
+Tables on this disk:
+JOUST64.SN64  the 23 effects of the
+              game JOUST64
+ARCADE.SN64   coins, jumps, lasers
+UI.SN64       clicks, beeps, alerts
+DRUMS.SN64    a drum kit
+SCIFI.SN64    beams, alarms, engines
 
 From Minibench, RETURN on a .SN64
 file opens it in Sonido64.

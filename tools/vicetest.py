@@ -82,6 +82,7 @@ def scr2asc(c):
         if c == 0: return '@'
         if 1 <= c <= 26: return chr(c + 64)
         if 0x1B <= c <= 0x3F: return chr(c + 64) if c < 0x20 else chr(c)
+        if 0x41 <= c <= 0x5A: return chr(c)   # capitals in the lower case set
         return '#'
     # chars14_mac: $80-$9F = ASCII $40-$5F, $A0-$BF = $20-$3F, $C0-$DF = $60-$7F,
     # $40-$7F the same with a line on top; the rest are pieces of the UI

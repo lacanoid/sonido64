@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $8400 at the start (STARTUP) and runs there, so
+; editor copies itself to $8300 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -18,9 +18,12 @@
 
         .include "sys.inc"
         .include "version.inc"
+        .include "theme.inc"
 
 SCREEN  = $0400
 COLRAM  = $D800
+SPR_DATA = $02C0                ; the pointer: block 11 (free to programs)
+CIA1_PRA = $DC00
 TROW    = 1                     ; the text's first row
 NROWS   = 23                    ; text rows: 1-23
 SROW    = 24                    ; the status line
@@ -77,7 +80,7 @@ top:    .res 2                  ; the first line on the screen
 @next:  .word 0
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $8400, then main
+; The start: the editor to $8300, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -138,14 +141,44 @@ main:   lda FA                  ; the drive it came from
         sta dirty
 
 loop:   jsr draw                ; the screen
+        lda #1                  ; a click ends the wait too
+        sta want_click
         jsr getkey
         ldx #0
+        stx want_click
         stx msg
+        tax
+        beq loop                ; (a click, done)
         jsr dispatch
         jmp loop
 
-; getkey: A = a key; c_held set when C= was held (or tcbm, for tests)
-getkey: jsr GETIN
+; getkey: A = a key; c_held set when C= was held (or tcbm, for tests).
+; Waits a frame at a time, moving the mouse pointer; with want_click set
+; a click is handled (t_click) and A = 0 is returned. While a mouse button
+; (or anything in port 1) is pressed, and a few frames after, keys are
+; dropped: the KERNAL's scan reads those lines as keys.
+getkey: lda TIME+2              ; a frame (the jiffy clock)
+:       cmp TIME+2
+        beq :-
+        jsr read_ports
+        jsr mouse_poll
+        bcc :+
+        lda want_click
+        beq :+
+        jsr t_click
+        lda #0
+        rts
+:       lda in_p1
+        beq :+
+        lda #4
+        sta hold
+:       lda hold
+        beq :+
+        dec hold
+        lda #0
+        sta NDX
+        beq getkey
+:       jsr GETIN
         beq getkey
         pha
         lda SHFLAG
@@ -212,7 +245,7 @@ keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_HOME, KEY_CLR
 NKEYS = * - keys
 kjump:  .word k_right-1, k_left-1, k_down-1, k_up-1, k_home-1, k_clr-1
         .word k_del-1, k_inst-1, k_ret-1, k_ret-1, k_pgup-1, k_pgdn-1
-        .word k_none-1
+        .word k_stop-1
 
 k_none: rts
 
@@ -671,9 +704,20 @@ k_new:  jsr ask_save
 
 ; k_quit: back to BASIC (or the shell that ran the editor): the text stays
 ; as the BASIC program
+; k_stop: RUN/STOP: quit when nothing is unsaved, else say how
+k_stop: jsr commit
+        bcs :+
+        lda dirty
+        beq k_exit
+        lda #M_STOP
+        sta msg
+:       rts
+
 k_quit: jsr ask_save
-        bcs @r
-        jsr commit
+        bcs k_full
+k_exit: jsr commit
+        lda #0                  ; the pointer off
+        sta VIC_SPREN
         lda VARTAB              ; no variables
         sta ARYTAB
         sta STREND
@@ -688,7 +732,7 @@ k_quit: jsr ask_save
         jsr CHROUT
         ldx #$80                ; READY (through the shell's hook)
         jmp (IERROR)
-@r:     jmp full
+k_full: jmp full
 
 ; ask_save: unsaved changes: save them? Y saves (carry clear when saved),
 ; N goes on, RUN/STOP stays (carry set)
@@ -1547,6 +1591,104 @@ in_quotes:
 ; draw: the text (all of it when rflag, else the cursor's line), the
 ; title, the status line, the cursor; the text scrolled until the cursor
 ; is on it
+; ---------------------------------------------------------------------------
+; The mouse (a 1351 in port 1: common/ports.inc)
+
+; mouse_poll: the pointer moved; carry set on a left click (pressed now)
+mouse_poll:
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda mouse_on
+        beq @no
+        lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        and #MB_LEFT
+        stx mb_prev
+        beq @no                 ; no change
+        txa
+        beq @no                 ; let go
+        jsr mouse_cell
+        sec
+        rts
+@no:    clc
+        rts
+
+; t_click: a click at mc_col, mc_row: the close box quits (as C= + Q); in
+; the text, the cursor goes there. Each row down or up is one k_down or
+; k_up (a row of a long line, or the next line), so the cursor moves row
+; by row to the clicked one, then to the column.
+t_click:
+        lda mc_row
+        bne @text
+        lda mc_col
+        cmp #2
+        bcs @r
+        jmp k_quit
+@text:  cmp #TROW+NROWS
+        bcs @r
+        lda crow
+        bmi @r
+        lda cpos                ; the cursor's row on the screen
+        jsr div40
+        clc
+        adc crow
+        sta mrow
+@dn:    lda mrow
+        cmp mc_row
+        bcs @up
+        inc mrow
+        jsr k_down
+        jmp @dn
+@up:    lda mrow
+        cmp mc_row
+        beq @col
+        dec mrow
+        jsr k_up
+        jmp @up
+@col:   lda cpos                ; the row's start, plus the column
+        jsr div40
+        tax
+        lda #0
+:       dex
+        bmi :+
+        clc
+        adc #40
+        bne :-
+:       clc
+        adc mc_col
+        bcs :+
+        cmp llen
+        bcc @set
+:       lda llen
+@set:   sta cpos
+@r:     rts
+
 draw:   lda cur+1               ; the cursor above the top: it is the top
         cmp top+1
         bcc @top
@@ -1781,6 +1923,8 @@ p2s:    cmp #$20
 draw_title:
         ldx #0
         jsr row_at
+        lda #2                  ; the close box: columns 0-1
+        sta scol
         lda #<txt_title
         ldx #>txt_title
         jsr sput
@@ -1804,6 +1948,10 @@ draw_title:
         lda #'*'
         jsr cput
 :       jsr pad_rev
+        lda #$20                ; the close box: a dark square, a space
+        sta SCREEN
+        lda #$A0
+        sta SCREEN+1
         rts
 
 ; draw_status: row 24, reversed: the message, or the line, the column,
@@ -2570,14 +2718,18 @@ M_SAVED = 4
 M_DOS   = 5
 M_NODEV = 6
 M_CUT   = 7
+M_STOP  = 8
 msgs:   .word txt_mem, txt_long, txt_code, txt_saved, sbuf, txt_nodev
-        .word txt_cut
+        .word txt_cut, txt_stop
 txt_mem:   .byte "OUT OF MEMORY", 0
 txt_long:  .byte "THE LINE IS FULL", 0
 txt_code:  .byte "CODE: THE NEXT KEY GOES IN AS IT IS", 0
 txt_saved: .byte "SAVED", 0
 txt_nodev: .byte "NO DRIVE", 0
 txt_cut:   .byte "LONG LINES CUT AT 250", 0
+txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
+
+        .include "ports.inc"
 
 ; ---------------------------------------------------------------------------
 
@@ -2608,6 +2760,12 @@ nsize:   .res 1
 dl:      .res 2
 mlen:    .res 2
 rflag:   .res 1
+want_click: .res 1             ; getkey: a click ends the wait
+hold:    .res 1                 ; frames to drop keys after port 1
+mb_prev: .res 1                 ; the left button, last frame
+mrow:    .res 1                 ; t_click: the cursor's screen row
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
 crow:    .res 1                 ; the cursor line's first row ($FF: none)
 lrows:   .res 1
 row:     .res 1

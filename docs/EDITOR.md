@@ -4,12 +4,14 @@ A screen editor for the C64 for text files and BASIC programs, working the way t
 
 ## The first version (0.01)
 
-The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($8400-$9FFF: code 4.8 KB, its buffers 1.2 KB), and **the text is the BASIC program at $0801**, so it has $0801-$83FF (31 KB) and what the editor leaves behind is the program BASIC sees.
+The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($8300-$9FFF: code and buffers about 7 KB), and **the text is the BASIC program at $0801**, so it has $0801-$82FF (31 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
 - The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns.
 - The line with the cursor is edited spelled out and put back when the cursor leaves it: tokenized by the editor's own tokenizer and lister (RESLST, BASIC's rules). For BASIC the line number is part of the line's text: typed, changed or deleted like the rest (no number: the line keeps its own).
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
+- RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
+- Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (a dark square before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
 - C= + S saves (the name asked on the bottom line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
 - Not yet: the number column, selections, cut and paste, undo, find, go to, RENUMBER, the options (F1), ASCII conversion, the resident build, the mouse.
 

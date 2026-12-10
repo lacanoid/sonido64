@@ -28,7 +28,7 @@ Examples: `8://BIN/:INFO`, `*:TXED64`, `U:/Usb0/c64/tools/sidplay.prg`. Quotes a
 
 ## Two lists, one line format
 
-A line describes a program: its name, where it is, what it opens, what it needs and what it promises. `COMMANDS` and `APPS` are SEQ files of such lines, one a program.
+A line describes a program: its name, where it is, what it opens, what it needs and what it promises. `COMMANDS` and `APPS` are files of such lines, one a program, stored as BASIC programs are (below: The files are BASIC programs).
 
 `APPS`, for Minibench: the programs that open documents.
 
@@ -116,15 +116,43 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 
 Letters are capitals, so a list reads the same in either character set; within one kind each letter is used once (`+R` relocatable and `!R` a REU are different kinds, told by the sign). A new bit takes a free letter; one kind can grow past eight letters into a second byte without changing the text.
 
-**Built in for a start.** amon and Minibench carry a small default list (lines as above, as text in the program), so they work with no file. A `COMMANDS` (amon) or `APPS` (Minibench) file on the drive they start from replaces it (later: is added to it, the file's lines first). A program that carries its bits in its file (SYS.md) may have them shown in the same letters.
+**Built in for a start.** amon and Minibench carry a small default list (lines as above, in the same linked form, in the program), so they work with no file. A `COMMANDS` (amon) or `APPS` (Minibench) file on the drive they start from replaces it (later: is added to it, the file's lines first). A program that carries its bits in its file (SYS.md) may have them shown in the same letters.
+
+## The files are BASIC programs
+
+A list is kept, in memory and on disk, as BASIC keeps a program: lines linked one to the next, each `link (2) number (2) text 0`, the end two zeros; the file is a PRG with a load address. So:
+
+- **Loading is the KERNAL's LOAD**: the file goes into memory as it is, with nothing to read line by line, split or convert; then the links are set for where it landed (our LNKPRG, below). Less code than reading a SEQ file, and faster.
+- **Less space**: no conversion buffer, and a line is found by following links, not by reading text.
+- **The text is stored as typed, not tokenized**: the words are read as they are, so a shell compares them byte by byte (no keyword tokens to undo: `SONIDO64` would otherwise hold the token for ON).
+- **The line numbers** give the order (the first matching line wins), and room to insert between, as in BASIC.
+- **The load address says where it lives**: `$A000` for a list the core keeps under BASIC's ROM (a LOAD with `,1` writes it straight into that RAM: writes always go to the RAM under a ROM), or wherever the shell loads it.
+
+**The editor** opens such a file in a third mode, **lines**: numbered as BASIC, but nothing tokenized; it is told by the load address (a BASIC program loads at $0801, a list elsewhere), and saved with the same address. A SEQ file of the same lines is read too (one line a CR), for lists made elsewhere, but the PRG is the normal form.
+
+```
+10 ; NAME     SPEC          OPENS                 BITS
+20 SONIDO64   *:SONIDO64    .SN64 .SON64 ,U       +PNEAJKG #TB
+30 TXED64     *:TXED64      .TXT .S ,S ,U ,P      +PNEAKLF #T
+```
+
+**Assigns** later use the same scheme: an `ASSIGNS` file, a line a name and the spec it stands for, as AmigaDOS's assigns:
+
+```
+10 SYS     8://SYS/
+20 GAMES   U:/Usb0/games/
+30 TOOLS   9://TOOLS/
+```
+
+so `SYS:INFO` means `8://SYS/:INFO` wherever a spec is taken (a command's line, LOAD in a shell, CHOOSE). A device is a number, `*`, `.`, `U` or `=`; a name of two letters or more is an assign.
 
 ## Lines in memory, and our own LNKPRG
 
-In memory a list is kept as BASIC keeps a program, and as TXED64 already keeps text: lines linked one to the next, each `link (2) number (2) text 0`, the end two zeros. One format for three things means one set of routines, `common/lines.inc`, taken out of TXED64:
+One format for programs, text, lists and assigns means one set of routines, `common/lines.inc`, taken out of TXED64:
 
 | Routine | What |
 | --- | --- |
-| `ln_load` | read a SEQ file into lines (CR ends a line), anywhere in memory |
+| `ln_load` | LOAD a list's file to an address and relink it; or read a SEQ file into lines (CR ends a line) |
 | `ln_relink` | our **LNKPRG**: set every link from a start address, return the end |
 | `ln_next`, `ln_find` | walk the lines; find one by number (as FINDLN) |
 | `ln_word` | find the line whose first word starts with a given word (the commands' lookup) |
@@ -155,6 +183,8 @@ So, where the lists live:
 ## Settled
 
 - Two files, `COMMANDS` and `APPS`, one line format.
+- They are BASIC-format files (PRG, linked numbered lines), the text not tokenized; SEQ is read too.
+- Assigns, later, the same way (`ASSIGNS`).
 - The spec is `8:` (not VMS's `8::`).
 - Commands are defined by editing `COMMANDS` in the editor; no command for it.
 
