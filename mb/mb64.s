@@ -56,7 +56,11 @@ LIST_TOP = 2                    ; the file list: rows 2-21
 LIST_ROWS = 20
 BTN_ROW = 23
 MAX_FILES = 144                 ; a 1541 directory holds 144
-NAME_LEN = 16
+NAME_LEN = 26                   ; a name in the list (sd2iec, the
+                                ; Ultimate's IEC drive and U give longer
+                                ; ones than a 1541's 16)
+DISK_LEN = 16                   ; the disk's name in the header
+DNAME_LEN = DISK_LEN+6          ; it, a space, the ID
 
 ; ---------------------------------------------------------------------------
 
@@ -334,11 +338,16 @@ k_run:  lda nfiles
         bne :+
         jmp k_cd
 :       lda f_type,x
-        cmp #'P'                ; PRG only
+        cmp #'P'                ; PRG: run; SEQ, USR: edited
         beq :+
+        cmp #'S'
+        beq @ed
+        cmp #'U'
+        beq @ed
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg
+@ed:    jmp k_edit
 :       lda sel
         sta l_last
         lda top
@@ -357,12 +366,12 @@ k_run:  lda nfiles
         lda #0
         sta BUF,y
         dey
-        bmi @go
+        bmi run_go
 :       lda (ptr3),y
         sta BUF,y
         dey
         bpl :-
-@go:    jsr sys_back            ; the screen as BASIC knows it
+run_go: jsr sys_back            ; the screen as BASIC knows it
         ldx #0                  ; "LOADING NAME"
 :       lda txt_loading,x
         beq :+
@@ -381,6 +390,111 @@ k_run:  lda nfiles
         ldx #$FA                ; a fresh stack for BASIC
         txs
         jmp sh_run
+
+; k_edit: E (and RETURN on a SEQ or USR file): the file opened in the
+; editor: TXED64 from Minibench's own drive (its root on sd2iec and CMD
+; drives), the command line TXED64 "NAME",T and /Dn when the file is on
+; another drive (docs/EDITOR.md, With Minibench)
+k_edit: lda nfiles
+        bne :+
+        rts
+:
+        .if MB_DRIVE_U
+        lda drive
+        cmp #UDRV
+        beq @no
+        .endif
+        ldx sel
+        lda f_type,x
+        cmp #'P'
+        beq :+
+        cmp #'S'
+        beq :+
+        cmp #'U'
+        beq :+
+@no:    lda #<txt_noedit
+        ldx #>txt_noedit
+        jmp msg
+:       sta ii                  ; (the type's letter)
+        lda sel
+        sta l_last
+        lda top
+        sta l_top
+        lda mb_drive            ; the editor from Minibench's drive
+        sta k_dev
+        jsr sh_self
+        ldy #0                  ; the command line
+:       lda txt_txed,y
+        beq :+
+        sta BUF,y
+        iny
+        bne :-
+:       sty k_len
+        sty COUNT
+        lda #' '
+        sta BUF,y
+        iny
+        lda #'"'
+        sta BUF,y
+        iny
+        sty ii+1
+        lda sel
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        tax
+        ldy #0
+:       dex
+        bmi :+
+        lda (ptr3),y
+        sty pc_y
+        ldy ii+1
+        sta BUF,y
+        inc ii+1
+        ldy pc_y
+        iny
+        bne :-
+:       ldy ii+1
+        lda #'"'
+        sta BUF,y
+        iny
+        lda #','
+        sta BUF,y
+        iny
+        lda ii
+        sta BUF,y
+        iny
+        lda drive               ; another drive: /Dn
+        cmp mb_drive
+        beq @end
+        lda #' '
+        sta BUF,y
+        iny
+        lda #'/'
+        sta BUF,y
+        iny
+        lda #'D'
+        sta BUF,y
+        iny
+        lda drive
+        ldx #'0'-1
+:       inx
+        sec
+        sbc #10
+        bcs :-
+        adc #10+'0'
+        pha
+        cpx #'0'
+        beq :+
+        txa
+        sta BUF,y
+        iny
+:       pla
+        sta BUF,y
+        iny
+@end:   lda #0
+        sta BUF,y
+        jmp run_go
 
 ; ---------------------------------------------------------------------------
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
@@ -621,7 +735,7 @@ read_dir:
         lda #<txt_reading
         ldx #>txt_reading
         jsr msg
-        ldx #NAME_LEN+5         ; no disk name yet
+        ldx #DNAME_LEN-1        ; no disk name yet
         lda #' '
 :       sta dname,x
         dex
@@ -668,7 +782,7 @@ read_dir:
         ldx #0                  ; the line's text
 @t:     jsr getb
         beq @eol
-        cpx #39
+        cpx #79
         bcs :+
         sta d_buf,x
         inx
@@ -739,18 +853,18 @@ parse_line:
         sta dname,y
         inx
         iny
-        cpy #NAME_LEN
+        cpy #DISK_LEN
         bcc :-
 :       inx                     ; the quote, a space: the ID
         inx
-        ldy #NAME_LEN
+        ldy #DISK_LEN
 :       cpx d_n
         bcs @r
         lda d_buf,x
         sta dname+1,y
         inx
         iny
-        cpy #NAME_LEN+5
+        cpy #DNAME_LEN-1
         bcc :-
 @r:     rts
 @file:  ldy nfiles
@@ -781,6 +895,13 @@ parse_line:
         bcs :+
         sta (ptr3),y
         iny
+        bne :-
+:       cpx d_n                 ; (a longer name: to its quote)
+        bcs :+
+        lda d_buf,x
+        cmp #'"'
+        beq :+
+        inx
         bne :-
 :       inx                     ; past the quote: spaces, "*" (not
 @sp:    cpx d_n                 ; closed), the type, "<" (locked)
@@ -814,16 +935,34 @@ parse_line:
 
 ; name_addr: A = file -> ptr3 = its name
 name_addr:
-        ldx #0
+        ldx #0                  ; A * 26: * 16 + * 8 + * 2
         stx ptr3+1
-        asl a                   ; * 16
+        asl a
         rol ptr3+1
+        sta na_t                ; * 2
+        ldx ptr3+1
+        stx na_t+1
         asl a
         rol ptr3+1
         asl a
-        rol ptr3+1
+        rol ptr3+1              ; * 8
+        tax
+        clc
+        adc na_t
+        sta na_t
+        lda ptr3+1
+        adc na_t+1
+        sta na_t+1
+        txa
         asl a
-        rol ptr3+1
+        rol ptr3+1              ; * 16
+        clc
+        adc na_t
+        tax
+        lda ptr3+1
+        adc na_t+1
+        sta ptr3+1
+        txa
         clc
         adc #<f_names
         sta ptr3
@@ -831,6 +970,7 @@ name_addr:
         adc #>f_names
         sta ptr3+1
         rts
+        .assert NAME_LEN = 26, error, "name_addr multiplies by 26"
 
 ; read_status: the drive's error channel; anything but 00 is shown
 read_status:
@@ -960,9 +1100,9 @@ draw_header:
         jsr ascii_to_font
         jsr put_char
         inx
-        cpx #NAME_LEN+6
+        cpx #DNAME_LEN
         bcc :-
-        lda #40-11-NAME_LEN-6
+        lda #40-11-DNAME_LEN
         jsr put_spaces
         lda #COL_PAPER
         sta pcolor
@@ -1015,35 +1155,15 @@ draw_list:
         bne :+
         lda #COL_SEL
         sta pcolor
-:       jsr put_space
+:       jsr put_space           ; 0: a space; 1: "*" not closed
         ldx fi
-        .if MB_DRIVE_U
-        lda drive               ; U: no blocks
-        cmp #UDRV
-        beq @nob
-        .endif
-        lda f_type,x            ; a directory: no blocks (always 0)
-        cmp #'D'
-        bne :+
-        lda f_type1,x
-        cmp #'I'
-        bne :+
-@nob:
-        lda #3
-        jsr put_spaces
-        jmp :++
-:       lda f_blk_lo,x
-        sta num
-        lda f_blk_hi,x
-        sta num+1
-        ldx #3
-        jsr print_u16w
-:       jsr put_space
-        lda fi
-        jsr file_icon
+        lda f_flag,x
+        cmp #'*'
+        beq :+
+        lda #' '
+:       jsr ascii_to_font
         jsr put_char
-        jsr put_space
-        lda fi
+        lda fi                  ; 2-27: the name
         jsr name_addr
         ldy #0
 :       lda (ptr3),y
@@ -1054,15 +1174,11 @@ draw_list:
         iny
         cpy #NAME_LEN
         bne :-
-        jsr put_space
-        ldx fi
-        lda f_flag,x
-        cmp #'*'
-        bne :+
-        jsr ascii_to_font
-        .byte $2C
-:       lda #CH_SPACE
+        jsr put_space           ; 29: the icon
+        lda fi
+        jsr file_icon
         jsr put_char
+        jsr put_space           ; 31-33: the type; 34: "<" locked
         ldx fi
         lda f_type,x
         jsr ascii_to_font
@@ -1075,13 +1191,31 @@ draw_list:
         jsr put_char
         lda f_flag,x
         cmp #'<'
-        bne :+
-        jsr ascii_to_font
-        .byte $2C
-:       lda #CH_SPACE
+        beq :+
+        lda #' '
+:       jsr ascii_to_font
         jsr put_char
-        lda #39-29
+        ldx fi                  ; 35-38: the blocks
+        .if MB_DRIVE_U
+        lda drive               ; U: no blocks
+        cmp #UDRV
+        beq @nob
+        .endif
+        lda f_type,x            ; a directory: no blocks (always 0)
+        cmp #'D'
+        bne :+
+        lda f_type1,x
+        cmp #'I'
+        bne :+
+@nob:   lda #4
         jsr put_spaces
+        jmp @arrow
+:       lda f_blk_lo,x
+        sta num
+        lda f_blk_hi,x
+        sta num+1
+        ldx #4
+        jsr print_u16w
         jmp @arrow
 @blank: lda #39
         jsr put_spaces
@@ -1562,7 +1696,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F
+        .byte 'P', KEY_DEL, $5F, 'E'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -1573,7 +1707,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .if MB_DRIVE_U
         .word k_du-1
         .endif
-        .word k_parent-1, k_parent-1, k_parent-1
+        .word k_parent-1, k_parent-1, k_parent-1, k_edit-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -1633,6 +1767,8 @@ txt_files:   stext " FILES"
 txt_reading: stext "READING THE DIRECTORY"
 txt_nodev:   stext "NO DRIVE "
 txt_noprg:   stext "NOT A PROGRAM (PRG)"
+txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
+txt_txed:    .byte "//:TXED64", 0
 txt_noload:  stext "COULD NOT LOAD IT"
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
 dollar:      .byte "$"
@@ -1686,7 +1822,7 @@ d_n:      .res 1
 d_i:      .res 1
 d_line:   .res 1
 d_ok:     .res 1
-d_buf:    .res 40
+d_buf:    .res 80
 ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
 mk:       .res 1                ; the machine (MK_...): uci_kind, kept
@@ -1695,7 +1831,7 @@ pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2
-dname:    .res NAME_LEN+6       ; the disk's name, a space, its ID
+dname:    .res DNAME_LEN        ; the disk's name, a space, its ID
 f_blk_lo: .res MAX_FILES
 f_blk_hi: .res MAX_FILES
 f_len:    .res MAX_FILES
@@ -1704,3 +1840,4 @@ f_type1:  .res MAX_FILES
 f_type2:  .res MAX_FILES
 f_flag:   .res MAX_FILES        ; "*" not closed, "<" locked
 f_names:  .res MAX_FILES*NAME_LEN
+na_t:     .res 2

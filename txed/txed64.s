@@ -1,0 +1,2629 @@
+; ===========================================================================
+; txed64 - a text and BASIC editor (docs/EDITOR.md), the TPA build
+;
+;   TXED64 ["]NAME["][,P|,S|,U] [/Dn]
+;
+; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
+; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
+; or USR file is text, one line per program line, numbers hidden. The
+; editor copies itself to $8400 at the start (STARTUP) and runs there, so
+; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
+; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
+;
+; The first version: the cursor anywhere, typing (inserts), DEL, RETURN
+; (splits; for BASIC the new line numbered), long lines wrapped, C= + S
+; save, C= + O open, C= + Q quit (back to BASIC or the shell), INST (the
+; next key as its code). The ROM font, the screen as it is.
+; ===========================================================================
+
+        .include "sys.inc"
+        .include "version.inc"
+
+SCREEN  = $0400
+COLRAM  = $D800
+TROW    = 1                     ; the text's first row
+NROWS   = 23                    ; text rows: 1-23
+SROW    = 24                    ; the status line
+MAXL    = 250                   ; a line's length, at most (stored)
+PAGE    = 20                    ; lines a page (F3, F5)
+
+KEY_RET   = $0D
+KEY_SRET  = $8D
+KEY_DOWN  = $11
+KEY_UP    = $91
+KEY_RIGHT = $1D
+KEY_LEFT  = $9D
+KEY_HOME  = $13
+KEY_CLR   = $93
+KEY_DEL   = $14
+KEY_INST  = $94
+KEY_STOP  = $03
+KEY_F3    = $86
+KEY_F5    = $87
+CBM_S     = $AE                 ; C= + a letter, as GETIN gives them
+CBM_O     = $B9
+CBM_Q     = $AB
+CBM_N     = $AA
+
+TOK_REM   = $8F
+TOK_DATA  = $83
+TOK_PRINT = $99
+
+        .segment "ZEROPAGE"
+r:      .res 2
+s:      .res 2
+scr:    .res 2
+w:      .res 2
+
+        .segment "ZP2": zeropage
+p:      .res 2
+q:      .res 2
+
+        .segment "ZP3": zeropage        ; BASIC's number work area
+cur:    .res 2                  ; the cursor's line (its record)
+top:    .res 2                  ; the first line on the screen
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .segment "EXEHDR"               ; 10 SYS 2061
+        .word @next
+        .word 10
+        .byte $9E
+        .byte "2061"
+        .byte 0
+@next:  .word 0
+
+; ---------------------------------------------------------------------------
+; The start: the editor to $8400, then main
+
+        .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
+        .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
+ED_PAGES = >(__CODE_SIZE__ + __RODATA_SIZE__) + 1
+TEXT_END = __CODE_RUN__         ; the text stays below the editor
+
+        .segment "STARTUP"
+        lda #<__CODE_LOAD__
+        sta p
+        lda #>__CODE_LOAD__
+        sta p+1
+        lda #<__CODE_RUN__
+        sta q
+        lda #>__CODE_RUN__
+        sta q+1
+        ldx #ED_PAGES
+        ldy #0
+:       lda (p),y
+        sta (q),y
+        iny
+        bne :-
+        inc p+1
+        inc q+1
+        dex
+        bne :-
+        jmp main
+
+        .segment "CODE"
+
+; ---------------------------------------------------------------------------
+; main
+
+main:   lda FA                  ; the drive it came from
+        cmp #8
+        bcs :+
+        lda #8
+:       sta dev
+        lda #1                  ; no KERNAL cursor
+        sta BLNSW
+        lda #0
+        sta flen
+        sta ftype
+        sta mode
+        sta msg
+        sta tcbm
+        sta ins_arm
+        jsr parse_args
+        jsr new_text
+        lda flen
+        beq :+
+        jsr load_file
+:       jsr ensure_line
+        jsr text_home
+        lda #0
+        sta dirty
+
+loop:   jsr draw                ; the screen
+        jsr getkey
+        ldx #0
+        stx msg
+        jsr dispatch
+        jmp loop
+
+; getkey: A = a key; c_held set when C= was held (or tcbm, for tests)
+getkey: jsr GETIN
+        beq getkey
+        pha
+        lda SHFLAG
+        and #2
+        ora tcbm
+        sta c_held
+        lda #0
+        sta tcbm
+        pla
+        rts
+
+; dispatch: the key in A
+dispatch:
+        sta key
+        lda ins_arm             ; INST: this key as its code
+        beq @cmd
+        lda #0
+        sta ins_arm
+        lda key
+        cmp #KEY_INST           ; (INST again or RUN/STOP: cancelled)
+        beq :+
+        cmp #KEY_STOP
+        bne @code
+:       lda #0
+        sta ins_code
+        rts
+@code:  jmp k_char
+@cmd:   lda c_held              ; C= + a letter: a command, outside quotes
+        beq @keys
+        jsr in_quotes
+        bcs @keys
+        lda key
+        cmp #CBM_S
+        bne :+
+        jmp k_save
+:       cmp #CBM_O
+        bne :+
+        jmp k_open
+:       cmp #CBM_Q
+        bne :+
+        jmp k_quit
+:       cmp #CBM_N
+        bne @keys
+        jmp k_new
+@keys:  lda key
+        ldx #0
+:       cmp keys,x
+        beq @k
+        inx
+        cpx #NKEYS
+        bcc :-
+        jmp k_char
+@k:     txa
+        asl a
+        tax
+        lda kjump+1,x
+        pha
+        lda kjump,x
+        pha
+@r:     rts
+
+keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_HOME, KEY_CLR
+        .byte KEY_DEL, KEY_INST, KEY_RET, KEY_SRET, KEY_F3, KEY_F5, KEY_STOP
+NKEYS = * - keys
+kjump:  .word k_right-1, k_left-1, k_down-1, k_up-1, k_home-1, k_clr-1
+        .word k_del-1, k_inst-1, k_ret-1, k_ret-1, k_pgup-1, k_pgdn-1
+        .word k_none-1
+
+k_none: rts
+
+; ---------------------------------------------------------------------------
+; Keys: moving
+
+k_right:
+        lda cpos
+        cmp llen
+        bcs :+
+        inc cpos
+        rts
+:       jsr go_next
+        bcs :+
+        lda #0
+        sta cpos
+        jsr full
+:       rts
+
+k_left: lda cpos
+        beq :+
+        dec cpos
+        rts
+:       jsr go_prev
+        bcs :+
+        lda llen
+        sta cpos
+        jsr full
+:       rts
+
+; k_down: a row down: in a long line its next row, else the next line
+k_down: lda cpos
+        jsr div40               ; A = row, X = column
+        stx col
+        sta tmp
+        lda llen
+        jsr div40
+        cmp tmp                 ; the last row of the line?
+        beq @next
+        lda cpos
+        clc
+        adc #40
+        cmp llen
+        bcc :+
+        lda llen
+:       sta cpos
+        rts
+@next:  jsr go_next
+        bcs @r
+        lda col
+        jsr clamp
+        jsr full
+@r:     rts
+
+k_up:   lda cpos
+        jsr div40
+        stx col
+        cmp #0
+        beq @prev
+        lda cpos
+        sec
+        sbc #40
+        sta cpos
+        rts
+@prev:  jsr go_prev
+        bcs @r
+        lda llen                ; its last row, the same column
+        jsr div40
+        tax
+        lda #0
+:       dex
+        bmi :+
+        clc
+        adc #40
+        bne :-
+:       clc
+        adc col
+        bcs :+
+        jsr clamp
+        jmp full
+:       lda llen
+        sta cpos
+        jmp full
+@r:     rts
+
+; clamp: cpos = A, at most llen
+clamp:  cmp llen
+        bcc :+
+        lda llen
+:       sta cpos
+        rts
+
+k_home: lda #0
+        sta cpos
+        rts
+
+k_clr:  jsr commit
+        bcs :+
+        jsr text_home
+        jsr full
+:       rts
+
+k_pgdn: lda #PAGE
+        sta cnt
+:       jsr go_next
+        bcs :+
+        dec cnt
+        bne :-
+:       lda #0
+        sta cpos
+        jmp full
+
+k_pgup: lda #PAGE
+        sta cnt
+:       jsr go_prev
+        bcs :+
+        dec cnt
+        bne :-
+:       lda #0
+        sta cpos
+        lda cur                 ; the line at the top
+        sta top
+        lda cur+1
+        sta top+1
+        jmp full
+
+; ---------------------------------------------------------------------------
+; Keys: editing
+
+; k_char: a character typed: inserted at the cursor
+k_char: lda ins_code            ; (INST: any code)
+        bne :+
+        lda key
+        cmp #$20
+        bcc @no
+        cmp #$80
+        bcc :+
+        cmp #$A0
+        bcc @no
+:       lda #0
+        sta ins_code
+        lda llen
+        cmp #MAXL
+        bcs @full
+        ldx llen                ; make room
+:       cpx cpos
+        beq :+
+        lda lbuf-1,x
+        sta lbuf,x
+        dex
+        bne :-
+:       lda key
+        ldx cpos
+        sta lbuf,x
+        inc llen
+        inc cpos
+        jmp changed
+@full:  lda #M_LONG
+        sta msg
+@no:    rts
+
+k_inst: lda #1
+        sta ins_arm
+        sta ins_code
+        lda #M_CODE
+        sta msg
+        rts
+
+; k_del: the character before the cursor; at a line's start, the line
+; joined to the one before
+k_del:  lda cpos
+        beq @join
+        ldx cpos
+:       cpx llen
+        bcs :+
+        lda lbuf,x
+        sta lbuf-1,x
+        inx
+        bne :-
+:       dec llen
+        dec cpos
+        jmp changed
+@join:  lda cur                 ; the first line: nothing
+        cmp TXTTAB
+        bne :+
+        lda cur+1
+        cmp TXTTAB+1
+        bne :+
+        rts
+:       ldx #0                  ; this line's text, kept
+:       cpx llen
+        bcs :+
+        lda lbuf,x
+        sta jbuf,x
+        inx
+        bne :-
+:       stx jlen
+        jsr find_prev           ; the line before
+        lda p
+        sta pv
+        lda p+1
+        sta pv+1
+        lda cur
+        sta s
+        lda cur+1
+        sta s+1
+        jsr rec_size            ; this line out
+        sta osize
+        lda #0
+        sta nsize
+        jsr replace
+        jsr relink
+        lda top                 ; it was the top line: the one before is
+        cmp cur                 ; (top is never after cur)
+        bne :+
+        lda top+1
+        cmp cur+1
+        bne :+
+        lda pv
+        sta top
+        lda pv+1
+        sta top+1
+:       lda pv
+        sta cur
+        lda pv+1
+        sta cur+1
+        jsr dec_idx
+        jsr load_line
+        lda llen
+        sta cpos
+        ldx #0                  ; the text after it
+:       cpx jlen
+        bcs :+
+        ldy llen
+        cpy #MAXL
+        bcs @cut
+        lda jbuf,x
+        sta lbuf,y
+        inc llen
+        inx
+        bne :-
+@cut:   lda #M_LONG
+        sta msg
+:       jsr changed
+        jmp full
+@r:     rts
+
+; k_ret: RETURN: the line split at the cursor; for BASIC the new line gets
+; a number: the one before plus the step between the two before it (10
+; when there is none)
+k_ret:  ldx cpos                ; the rest, kept
+        ldy #0
+:       cpx llen
+        bcs :+
+        lda lbuf,x
+        sta jbuf,y
+        inx
+        iny
+        bne :-
+:       sty jlen
+        lda cpos
+        sta llen
+        lda #1
+        sta ldirty
+        jsr commit              ; this line, up to the cursor
+        bcc :+
+        rts
+:       lda lnum                ; the new line's number
+        sta nnum
+        lda lnum+1
+        sta nnum+1
+        lda mode
+        beq @ins
+        jsr step                ; nnum += the step
+@ins:   jsr next_addr           ; the new line goes after this one: an
+        lda q                   ; empty record there
+        sta cur
+        sta s
+        lda q+1
+        sta cur+1
+        sta s+1
+        lda #0
+        sta osize
+        lda #5
+        sta nsize
+        jsr replace
+        bcc :+
+        jmp @mem
+:       ldy #0
+        lda #$FF                ; (a link; relink sets it)
+        sta (cur),y
+        iny
+        sta (cur),y
+        iny
+        lda nnum
+        sta (cur),y
+        iny
+        lda nnum+1
+        sta (cur),y
+        iny
+        lda #0
+        sta (cur),y
+        jsr relink
+        jsr inc_idx
+        lda nnum
+        sta lnum
+        lda nnum+1
+        sta lnum+1
+        lda #0                  ; its text: the number (BASIC), the rest
+        sta llen
+        lda mode
+        beq :+
+        lda nnum
+        ldx nnum+1
+        jsr numtxt
+        ldx #0
+@d:     lda dig,x
+        beq :+
+        ldy llen
+        sta lbuf,y
+        inc llen
+        inx
+        bne @d
+:       lda mode
+        beq :+
+        ldy llen
+        lda #' '
+        sta lbuf,y
+        inc llen
+:       lda llen
+        sta cpos
+        ldx #0
+:       cpx jlen
+        bcs :+
+        ldy llen
+        cpy #MAXL
+        bcs :+
+        lda jbuf,x
+        sta lbuf,y
+        inc llen
+        inx
+        bne :-
+:       jsr changed
+        jmp full
+@mem:   lda #M_MEM
+        sta msg
+        jmp full
+
+; step: nnum = lnum + the step (lnum - the line before's number when that
+; is not more; 10 otherwise), at most 63999
+step:   lda #10
+        sta tmp
+        lda #0
+        sta tmp+1
+        lda cur
+        cmp TXTTAB
+        bne :+
+        lda cur+1
+        cmp TXTTAB+1
+        beq @add
+:       jsr find_prev
+        ldy #2
+        lda lnum
+        sec
+        sbc (p),y
+        sta w
+        iny
+        lda lnum+1
+        sbc (p),y
+        bcc @add                ; the numbers go down
+        sta tmp+1
+        lda w
+        sta tmp
+@add:   lda nnum
+        clc
+        adc tmp
+        sta nnum
+        lda nnum+1
+        adc tmp+1
+        sta nnum+1
+        bcs @max
+        cmp #>64000
+        bcc @r
+        bne @max
+        lda nnum
+        cmp #<64000
+        bcc @r
+@max:   lda #<63999
+        sta nnum
+        lda #>63999
+        sta nnum+1
+@r:     rts
+
+; changed: the line and the text have changes
+changed:
+        lda #1
+        sta ldirty
+        sta dirty
+        rts
+
+; full: the whole screen drawn again
+full:   lda #1
+        sta rflag
+        rts
+
+; ---------------------------------------------------------------------------
+; Keys: files
+
+k_save: jsr commit
+        bcs @r
+        lda #<txt_saveas
+        ldx #>txt_saveas
+        jsr ask_name            ; the name, the current one there
+        bcs @r
+        jsr save_file
+@r:     jmp full
+
+k_open: jsr ask_save            ; unsaved changes first
+        bcs @r
+        lda flen                ; (an empty name to type; kept when
+        pha                     ; cancelled)
+        lda ftype
+        pha
+        lda #0
+        sta flen
+        sta ftype
+        lda #<txt_open
+        ldx #>txt_open
+        jsr ask_name
+        bcc :+
+        pla
+        sta ftype
+        pla
+        sta flen
+        jmp full
+:       pla
+        pla
+        jsr new_text
+        jsr load_file
+        jsr ensure_line
+        jsr text_home
+        lda #0
+        sta dirty
+@r:     jmp full
+
+k_new:  jsr ask_save
+        bcs :+
+        lda #0
+        sta flen
+        sta ftype
+        sta dirty
+        jsr new_text
+        jsr ensure_line
+        jsr text_home
+:       jmp full
+
+; k_quit: back to BASIC (or the shell that ran the editor): the text stays
+; as the BASIC program
+k_quit: jsr ask_save
+        bcs @r
+        jsr commit
+        lda VARTAB              ; no variables
+        sta ARYTAB
+        sta STREND
+        lda VARTAB+1
+        sta ARYTAB+1
+        sta STREND+1
+        lda #0
+        sta BLNSW
+        lda #KEY_CLR
+        jsr CHROUT
+        ldx #$80                ; READY (through the shell's hook)
+        jmp (IERROR)
+@r:     jmp full
+
+; ask_save: unsaved changes: save them? Y saves (carry clear when saved),
+; N goes on, RUN/STOP stays (carry set)
+ask_save:
+        jsr commit
+        bcs @no
+        lda dirty
+        beq @ok
+        lda #<txt_ask
+        ldx #>txt_ask
+        jsr status_txt
+:       jsr getkey
+        cmp #'N'
+        beq @ok
+        cmp #KEY_STOP
+        beq @no
+        cmp #'Y'
+        bne :-
+        lda #<txt_saveas
+        ldx #>txt_saveas
+        jsr ask_name
+        bcs @no
+        jsr save_file
+        lda dirty               ; (not saved: stays)
+        bne @no
+@ok:    clc
+        rts
+@no:    sec
+        rts
+
+; ---------------------------------------------------------------------------
+; Lines
+
+; text_home: the cursor on the first line
+text_home:
+        lda TXTTAB
+        sta cur
+        sta top
+        lda TXTTAB+1
+        sta cur+1
+        sta top+1
+        lda #0
+        sta idx
+        sta idx+1
+        sta cpos
+        jsr full
+        jmp load_line
+
+; load_line: the line at cur into lbuf, spelled out
+load_line:
+        lda cur
+        sta p
+        lda cur+1
+        sta p+1
+        jsr detok
+        ldy #2
+        lda (cur),y
+        sta lnum
+        iny
+        lda (cur),y
+        sta lnum+1
+        ldx #0
+:       cpx dlen
+        bcs :+
+        lda dbuf,x
+        sta lbuf,x
+        inx
+        bne :-
+:       stx llen
+        lda #0
+        sta ldirty
+        lda cpos
+        jmp clamp
+
+; commit: the line in lbuf put back into the text (tokenized for BASIC);
+; carry set when there is no room (then it stays in lbuf)
+commit: lda ldirty
+        bne :+
+        clc
+        rts
+:       jsr crunch              ; tbuf, tlen, nnum
+        lda cur
+        sta s
+        lda cur+1
+        sta s+1
+        jsr rec_size
+        sta osize
+        lda tlen
+        clc
+        adc #5
+        sta nsize
+        jsr replace
+        bcc :+
+        lda #M_MEM
+        sta msg
+        sec
+        rts
+:       ldy #2
+        lda nnum
+        sta (cur),y
+        sta lnum
+        iny
+        lda nnum+1
+        sta (cur),y
+        sta lnum+1
+        ldx #0
+:       cpx tlen
+        bcs :+
+        iny
+        lda tbuf,x
+        sta (cur),y
+        inx
+        bne :-
+:       iny
+        lda #0
+        sta (cur),y
+        ldy #1                  ; (a link, for relink)
+        lda #$FF
+        sta (cur),y
+        jsr relink
+        lda #0
+        sta ldirty
+        lda #1
+        sta dirty
+        clc
+        rts
+
+; go_next / go_prev: the cursor to the next / the previous line (the one
+; it leaves put back); carry set when there is none
+go_next:
+        jsr commit
+        bcs @r
+        jsr next_addr
+        ldy #1                  ; the end?
+        lda (q),y
+        bne :+
+        sec
+@r:     rts
+:       lda q
+        sta cur
+        lda q+1
+        sta cur+1
+        jsr inc_idx
+        jsr load_line
+        clc
+        rts
+
+go_prev:
+        lda cur
+        cmp TXTTAB
+        bne :+
+        lda cur+1
+        cmp TXTTAB+1
+        bne :+
+        sec
+        rts
+:       jsr commit
+        bcs @r
+        jsr find_prev
+        lda p
+        sta cur
+        lda p+1
+        sta cur+1
+        jsr dec_idx
+        jsr load_line
+        clc
+@r:     rts
+
+inc_idx:
+        inc idx
+        bne :+
+        inc idx+1
+:       rts
+
+dec_idx:
+        lda idx
+        bne :+
+        dec idx+1
+:       dec idx
+        rts
+
+; next_addr: q = the record after cur (its link)
+next_addr:
+        ldy #0
+        lda (cur),y
+        sta q
+        iny
+        lda (cur),y
+        sta q+1
+        rts
+
+; find_prev: p = the record before cur (from the start)
+find_prev:
+        lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+@l:     ldy #0
+        lda (p),y
+        cmp cur
+        bne :+
+        iny
+        lda (p),y
+        cmp cur+1
+        beq @r
+:       ldy #0
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        stx p
+        sta p+1
+        jmp @l
+@r:     rts
+
+; rec_size: A = the size of the record at s (link, number, text, $00)
+rec_size:
+        ldy #4
+:       lda (s),y
+        beq :+
+        iny
+        bne :-
+:       iny
+        tya
+        rts
+
+; replace: the record at s (osize bytes) becomes nsize bytes: the text
+; after it moved, VARTAB with it; carry set when there is no room
+replace:
+        lda nsize
+        sec
+        sbc osize
+        sta dl
+        lda #0
+        sbc #0
+        sta dl+1                ; delta, signed
+        lda VARTAB              ; the room
+        clc
+        adc dl
+        sta w
+        lda VARTAB+1
+        adc dl+1
+        sta w+1
+        cmp #>TEXT_END
+        bcc :+
+        bne @no
+        lda w
+        cmp #<TEXT_END
+        bcc :+
+        beq :+
+@no:    sec
+        rts
+:       lda s                   ; the tail: from s + osize to VARTAB
+        clc
+        adc osize
+        sta p
+        lda s+1
+        adc #0
+        sta p+1
+        lda VARTAB
+        sec
+        sbc p
+        sta mlen
+        lda VARTAB+1
+        sbc p+1
+        sta mlen+1
+        lda p                   ; to p + delta
+        clc
+        adc dl
+        sta q
+        lda p+1
+        adc dl+1
+        sta q+1
+        lda dl+1
+        bmi :+
+        jsr move_up
+        jmp @v
+:       jsr move_down
+@v:     lda w
+        sta VARTAB
+        lda w+1
+        sta VARTAB+1
+        clc
+        rts
+
+; move_down: mlen bytes from p to q, q below p
+move_down:
+        ldy #0
+        ldx mlen+1
+        beq @part
+@page:  lda (p),y
+        sta (q),y
+        iny
+        bne @page
+        inc p+1
+        inc q+1
+        dex
+        bne @page
+@part:  ldx mlen
+        beq @r
+:       lda (p),y
+        sta (q),y
+        iny
+        dex
+        bne :-
+@r:     rts
+
+; move_up: mlen bytes from p to q, q above p: from the end
+move_up:
+        lda p+1
+        clc
+        adc mlen+1
+        sta p+1
+        lda q+1
+        clc
+        adc mlen+1
+        sta q+1
+        ldy mlen
+        beq @pages
+:       dey
+        lda (p),y
+        sta (q),y
+        tya
+        bne :-
+@pages: ldx mlen+1
+        beq @r
+@page:  dec p+1
+        dec q+1
+        ldy #0
+:       dey
+        lda (p),y
+        sta (q),y
+        tya
+        bne :-
+        dex
+        bne @page
+@r:     rts
+
+; relink: every line's link set from where its $00 is; ends at a link
+; with $00 high (the end) or at VARTAB; a line without its $00 ends the
+; text there
+relink: lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+@l:     lda p                   ; p + 2 at VARTAB or after: the end
+        clc
+        adc #2
+        tax
+        lda p+1
+        adc #0
+        cmp VARTAB+1
+        bcc :+
+        bne @end
+        cpx VARTAB
+        bcs @end
+:       ldy #1
+        lda (p),y
+        beq @end
+        ldy #4
+:       lda (p),y
+        beq :+
+        iny
+        bne :-
+        beq @end                ; (no $00: ends here)
+:       iny
+        tya
+        clc
+        adc p
+        sta q
+        lda p+1
+        adc #0
+        sta q+1
+        ldy #0
+        lda q
+        sta (p),y
+        iny
+        lda q+1
+        sta (p),y
+        lda q
+        sta p
+        lda q+1
+        sta p+1
+        jmp @l
+@end:   lda #0                  ; the end here
+        tay
+        sta (p),y
+        iny
+        sta (p),y
+        lda p
+        clc
+        adc #2
+        sta VARTAB
+        lda p+1
+        adc #0
+        sta VARTAB+1
+        rts
+
+; new_text: an empty text
+new_text:
+        lda #0
+        tay
+        sta (TXTTAB),y
+        iny
+        sta (TXTTAB),y
+        lda TXTTAB
+        clc
+        adc #2
+        sta VARTAB
+        lda TXTTAB+1
+        adc #0
+        sta VARTAB+1
+        rts
+
+; ensure_line: at least one line (an empty one, numbered 10 for BASIC)
+ensure_line:
+        ldy #1
+        lda (TXTTAB),y
+        bne @r
+        lda TXTTAB
+        sta s
+        lda TXTTAB+1
+        sta s+1
+        lda #0
+        sta osize
+        lda #5
+        sta nsize
+        jsr replace
+        ldy #0
+        lda #$FF
+        sta (TXTTAB),y
+        iny
+        sta (TXTTAB),y
+        iny
+        lda #0
+        ldx mode
+        beq :+
+        lda #10
+:       sta (TXTTAB),y
+        iny
+        lda #0
+        sta (TXTTAB),y
+        iny
+        sta (TXTTAB),y
+        jsr relink
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; Spelling out and tokenizing
+
+; detok: the record at p spelled out into dbuf (dlen): for BASIC the
+; number, a space, the text with its keywords; text as it is. Not inside
+; quotes, after REM, or in DATA (up to a colon), as the tokenizer
+detok:  ldx #0
+        lda mode
+        beq @text
+        ldy #2
+        lda (p),y
+        pha
+        iny
+        lda (p),y
+        tax
+        pla
+        jsr numtxt
+        ldx #0
+:       lda dig,x
+        beq :+
+        sta dbuf,x
+        inx
+        bne :-
+:       lda #' '
+        sta dbuf,x
+        inx
+@text:  lda #0
+        sta inq
+        sta raw
+        sta data
+        ldy #4
+@l:     lda (p),y
+        bne :+
+        stx dlen
+        rts
+:       sta ch
+        lda mode
+        beq @put
+        lda inq
+        ora raw
+        beq :+
+        lda ch                  ; in quotes, or after REM
+        cmp #'"'
+        bne @put
+        lda raw
+        bne @put
+        lda #0
+        sta inq
+        beq @put
+:       lda ch
+        cmp #'"'
+        bne :+
+        lda #1
+        sta inq
+        bne @put
+:       lda data
+        beq :+
+        lda ch
+        cmp #':'
+        bne @put
+        lda #0
+        sta data
+        beq @put
+:       lda ch
+        cmp #$80
+        bcc @put
+        cmp #$CC
+        bcs @put
+        jsr keyword             ; a token: its keyword
+        jmp @n
+@put:   lda ch
+        jsr dput
+@n:     iny
+        bne @l
+        stx dlen
+        rts
+
+; dput: A to dbuf at X (at most 255)
+dput:   cpx #255
+        bcs :+
+        sta dbuf,x
+        inx
+:       rts
+
+; keyword: the keyword of token ch into dbuf at X
+keyword:
+        sty ysave
+        lda ch
+        cmp #TOK_REM
+        bne :+
+        lda #1
+        sta raw
+:       cmp #TOK_DATA
+        bne :+
+        lda #1
+        sta data
+:       lda #<RESLST
+        sta r
+        lda #>RESLST
+        sta r+1
+        lda ch
+        and #$7F
+        sta cnt
+        ldy #0
+@skip:  lda cnt                 ; past cnt keywords
+        beq @copy
+:       lda (r),y
+        inc r
+        bne :+
+        inc r+1
+:       asl a
+        bcc :--
+        dec cnt
+        jmp @skip
+@copy:  lda (r),y
+        pha
+        and #$7F
+        jsr dput
+        inc r
+        bne :+
+        inc r+1
+:       pla
+        bpl @copy
+        ldy ysave
+        rts
+
+; crunch: lbuf into tbuf (tlen) and nnum: for BASIC the number first (none:
+; the line's own), one space after it skipped, then the text tokenized as
+; BASIC does (CRUNCH): keywords in RESLST's order, the first that matches;
+; a shifted letter ends an abbreviation; ? is PRINT; nothing in quotes,
+; after REM, in DATA up to a colon. Text: copied.
+crunch: lda lnum
+        sta nnum
+        lda lnum+1
+        sta nnum+1
+        ldx #0
+        ldy #0
+        lda mode
+        bne :+
+        jmp @copy
+:       stx inq                 ; the number
+        stx raw
+        stx data
+:       cpx llen
+        bcs @nonum
+        lda lbuf,x
+        cmp #' '
+        bne :+
+        inx
+        bne :-
+:       sec
+        sbc #'0'
+        cmp #10
+        bcs @nonum
+        lda #0
+        sta nnum
+        sta nnum+1
+@dig:   cpx llen
+        bcs @num
+        lda lbuf,x
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @num
+        sta tmp
+        jsr mul10
+        lda nnum
+        clc
+        adc tmp
+        sta nnum
+        bcc :+
+        inc nnum+1
+:       inx
+        bne @dig
+@num:   lda nnum+1              ; at most 63999
+        cmp #>64000
+        bcc :+
+        lda #<63999
+        sta nnum
+        lda #>63999
+        sta nnum+1
+:       cpx llen
+        bcs @tok
+        lda lbuf,x
+        cmp #' '
+        bne @tok
+        inx
+        bne @tok
+@nonum: ldx #0
+@tok:   cpx llen
+        bcc :+
+        sty tlen
+        rts
+:       lda lbuf,x
+        sta ch
+        lda inq
+        ora raw
+        beq :+
+        lda ch
+        cmp #'"'
+        bne @put
+        lda raw
+        bne @put
+        lda #0
+        sta inq
+        beq @put
+:       lda ch
+        cmp #'"'
+        bne :+
+        lda #1
+        sta inq
+        bne @put
+:       lda data
+        beq :+
+        lda ch
+        cmp #':'
+        bne @put
+        lda #0
+        sta data
+        beq @put
+:       lda ch
+        cmp #'?'
+        bne :+
+        lda #TOK_PRINT
+        sta ch
+        bne @put
+:       cmp #$80                ; graphics, digits and ; : < = ... as they are
+        bcs @put
+        cmp #'A'
+        bcc @put
+        jsr match               ; a keyword here?
+        bcc @put
+        lda tok
+        sta ch
+        cmp #TOK_REM
+        bne :+
+        lda #1
+        sta raw
+:       cmp #TOK_DATA
+        bne :+
+        lda #1
+        sta data
+:       ldx mend
+        lda ch
+        jsr tput
+        jmp @tok
+@put:   lda ch
+        jsr tput
+        inx
+        jmp @tok
+@copy:  cpx llen
+        bcs :+
+        lda lbuf,x
+        jsr tput
+        inx
+        bne @copy
+:       sty tlen
+        rts
+
+; tput: ch / A to tbuf at Y (at most MAXL)
+tput:   cpy #MAXL
+        bcs :+
+        sta tbuf,y
+        iny
+:       rts
+
+; match: a keyword at lbuf,x? carry set: tok, and mend (after it)
+match:  sty ysave
+        stx xsave
+        lda #<RESLST
+        sta r
+        lda #>RESLST
+        sta r+1
+        lda #$80
+        sta tok
+@kw:    ldy #0
+        lda (r),y
+        beq @none               ; the table's end
+        ldx xsave
+@c:     cpx llen
+        bcs @fail
+        lda (r),y
+        and #$7F
+        cmp lbuf,x
+        bne @abbr
+        lda (r),y               ; the keyword's last letter: all of it
+        bmi @yes
+        iny
+        inx
+        bne @c
+@abbr:  lda (r),y               ; a shifted letter: the abbreviation
+        ora #$80
+        cmp lbuf,x
+        bne @fail
+        cpy #0
+        beq @fail
+@yes:   inx
+        stx mend
+        ldx xsave
+        ldy ysave
+        sec
+        rts
+@fail:  ldy #0                  ; the next keyword
+:       lda (r),y
+        inc r
+        bne :+
+        inc r+1
+:       asl a
+        bcc :--
+        inc tok
+        jmp @kw
+@none:  ldx xsave
+        ldy ysave
+        clc
+        rts
+
+; mul10: nnum = nnum * 10
+mul10:  lda nnum
+        sta w
+        lda nnum+1
+        sta w+1
+        asl nnum
+        rol nnum+1
+        asl nnum
+        rol nnum+1
+        lda nnum
+        clc
+        adc w
+        sta nnum
+        lda nnum+1
+        adc w+1
+        sta nnum+1
+        asl nnum
+        rol nnum+1
+        rts
+
+; numtxt: the number A (low) X (high) in decimal into dig, $00 at the end
+numtxt: sta w
+        stx w+1
+        ldy #0                  ; digits written
+        ldx #0                  ; the power
+@p:     lda #0
+        sta tmp
+@s:     lda w
+        sec
+        sbc pow_lo,x
+        pha
+        lda w+1
+        sbc pow_hi,x
+        bcc :+
+        sta w+1
+        pla
+        sta w
+        inc tmp
+        bne @s
+:       pla
+        lda tmp
+        bne :+
+        cpy #0
+        beq @skip
+:       ora #'0'
+        sta dig,y
+        iny
+@skip:  inx
+        cpx #4
+        bcc @p
+        lda w
+        ora #'0'
+        sta dig,y
+        iny
+        lda #0
+        sta dig,y
+        rts
+
+pow_lo: .byte <10000, <1000, <100, <10
+pow_hi: .byte >10000, >1000, >100, >10
+
+; div40: A / 40: A = the quotient, X = the remainder
+div40:  ldx #0
+:       cmp #40
+        bcc :+
+        sbc #40
+        inx
+        bne :-
+:       stx dtmp
+        tax
+        lda dtmp
+        rts
+
+; in_quotes: carry set when the cursor is inside quotes
+in_quotes:
+        ldx #0
+        ldy #0
+:       cpx cpos
+        bcs :+
+        lda lbuf,x
+        cmp #'"'
+        bne @n
+        iny
+@n:     inx
+        bne :-
+:       tya
+        lsr a
+        rts
+
+; ---------------------------------------------------------------------------
+; The screen
+
+; draw: the text (all of it when rflag, else the cursor's line), the
+; title, the status line, the cursor; the text scrolled until the cursor
+; is on it
+draw:   lda cur+1               ; the cursor above the top: it is the top
+        cmp top+1
+        bcc @top
+        bne @c
+        lda cur
+        cmp top
+        bcs @c
+@top:   lda cur
+        sta top
+        lda cur+1
+        sta top+1
+        jsr full
+@c:     lda rflag
+        bne @all
+        lda llen                ; the line's rows changed: all of it
+        jsr div40
+        clc
+        adc #1
+        cmp lrows
+        bne @all
+        lda crow
+        bmi @all
+        sta row
+        jsr draw_cur
+        jmp @chk
+@all:   jsr draw_all
+@chk:   lda crow                ; the cursor not on the screen: one line
+        bmi @down               ; further down
+        lda cpos
+        jsr div40
+        clc
+        adc crow
+        cmp #TROW+NROWS
+        bcc @ok
+@down:  ldy #0
+        lda (top),y
+        tax
+        iny
+        lda (top),y
+        stx top
+        sta top+1
+        jsr draw_all
+        jmp @chk
+@ok:    sta row                 ; the cursor: reversed
+        lda cpos
+        jsr div40
+        stx col
+        ldy row
+        lda row_lo,y
+        clc
+        adc col
+        sta scr
+        lda row_hi,y
+        adc #0
+        sta scr+1
+        ldy #0
+        lda (scr),y
+        eor #$80
+        sta (scr),y
+        jsr draw_title
+        jmp draw_status
+
+; draw_all: every text row from top
+draw_all:
+        lda #0
+        sta rflag
+        lda #$FF
+        sta crow
+        lda #TROW
+        sta row
+        lda top
+        sta s
+        lda top+1
+        sta s+1
+@l:     lda row
+        cmp #TROW+NROWS
+        bcs @r
+        ldy #1                  ; the end: the rest empty
+        lda (s),y
+        beq @rest
+        lda s
+        cmp cur
+        bne @other
+        lda s+1
+        cmp cur+1
+        bne @other
+        jsr draw_cur
+        jmp @n
+@other: lda s
+        sta p
+        lda s+1
+        sta p+1
+        jsr detok
+        lda #<dbuf
+        sta w
+        lda #>dbuf
+        sta w+1
+        lda dlen
+        sta wlen
+        jsr draw_rows
+@n:     ldy #0
+        lda (s),y
+        tax
+        iny
+        lda (s),y
+        stx s
+        sta s+1
+        jmp @l
+@rest:  lda #0
+        sta wlen
+:       lda row
+        cmp #TROW+NROWS
+        bcs @r
+        jsr draw_rows
+        jmp :-
+@r:     rts
+
+; draw_cur: the cursor's line (lbuf) from row
+draw_cur:
+        lda row
+        sta crow
+        lda #<lbuf
+        sta w
+        lda #>lbuf
+        sta w+1
+        lda llen
+        sta wlen
+        jsr div40
+        clc
+        adc #1
+        sta lrows
+        jmp draw_rows
+
+; draw_rows: wlen characters at w, 40 a row from row (wlen / 40 + 1 rows,
+; up to the last text row); row after them
+draw_rows:
+        lda #0
+        sta off
+@row:   lda row
+        cmp #TROW+NROWS
+        bcs @r
+        tax
+        lda row_lo,x
+        sta scr
+        lda row_hi,x
+        sta scr+1
+        ldy #0
+@c:     tya
+        clc
+        adc off
+        bcs @sp
+        cmp wlen
+        bcs @sp
+        sty ysave
+        tay
+        lda (w),y
+        jsr p2s
+        ldy ysave
+        bcc :+
+@sp:    lda #' '
+:       sta (scr),y
+        iny
+        cpy #40
+        bcc @c
+        jsr color_row
+        inc row
+        lda off
+        clc
+        adc #40
+        bcs @r
+        sta off
+        cmp wlen
+        bcc @row
+        beq @row
+@r:     rts
+
+; color_row: the row at scr in the text colour
+color_row:
+        lda scr+1
+        pha
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta scr+1
+        lda COLOR
+        ldy #39
+:       sta (scr),y
+        dey
+        bpl :-
+        pla
+        sta scr+1
+        rts
+
+; p2s: PETSCII A as a screen code (control codes reversed, as the C64
+; shows them in quotes); carry clear
+p2s:    cmp #$20
+        bcc @rev
+        cmp #$40
+        bcc @r
+        cmp #$60
+        bcc @m40
+        cmp #$80
+        bcc @m20
+        cmp #$A0
+        bcc @c80
+        cmp #$C0
+        bcc @m40
+        cmp #$FF
+        beq @pi
+        sbc #$80                ; $C0-$FE (carry set)
+        clc
+        rts
+@rev:   ora #$80
+@r:     clc
+        rts
+@m40:   sec
+        sbc #$40
+        clc
+        rts
+@m20:   sec
+        sbc #$20
+        clc
+        rts
+@c80:   adc #$40                ; (carry clear)
+        clc
+        rts
+@pi:    lda #$5E
+        clc
+        rts
+
+; draw_title: row 0, reversed: the name, * when unsaved, the drive
+draw_title:
+        ldx #0
+        jsr row_at
+        lda #<txt_title
+        ldx #>txt_title
+        jsr sput
+        lda flen
+        bne :+
+        lda #<txt_noname
+        ldx #>txt_noname
+        jsr sput
+        jmp @d
+:       ldx #0
+:       cpx flen
+        bcs @d
+        lda fname,x
+        jsr cput
+        inx
+        bne :-
+@d:     lda dirty
+        beq :+
+        lda #' '
+        jsr cput
+        lda #'*'
+        jsr cput
+:       jsr pad_rev
+        rts
+
+; draw_status: row 24, reversed: the message, or the line, the column,
+; BASIC or TEXT, the bytes free
+draw_status:
+        ldx #SROW
+        jsr row_at
+        lda msg
+        beq @info
+        asl a
+        tax
+        lda msgs-2+1,x
+        pha
+        lda msgs-2,x
+        tax
+        pla
+        jsr sput_ax
+        jmp pad_rev
+@info:  lda #<txt_line
+        ldx #>txt_line
+        jsr sput
+        lda idx
+        clc
+        adc #1
+        pha
+        lda idx+1
+        adc #0
+        tax
+        pla
+        jsr nput
+        lda #<txt_col
+        ldx #>txt_col
+        jsr sput
+        lda cpos
+        clc
+        adc #1
+        ldx #0
+        jsr nput
+        lda #<txt_basic
+        ldx #>txt_basic
+        ldy mode
+        bne :+
+        lda #<txt_text
+        ldx #>txt_text
+:       jsr sput
+        lda #' '
+        jsr cput
+        lda #<TEXT_END
+        sec
+        sbc VARTAB
+        pha
+        lda #>TEXT_END
+        sbc VARTAB+1
+        tax
+        pla
+        jsr nput
+        lda #<txt_free
+        ldx #>txt_free
+        jsr sput
+        jmp pad_rev
+
+; status_txt: the text A/X on the status line (now)
+status_txt:
+        pha
+        txa
+        pha
+        ldx #SROW
+        jsr row_at
+        pla
+        tax
+        pla
+        jsr sput
+        jmp pad_rev
+
+; row_at: output (cput) from row X's start
+row_at: lda row_lo,x
+        sta scr
+        lda row_hi,x
+        sta scr+1
+        lda #0
+        sta scol
+        rts
+
+; cput: PETSCII A at scol, reversed
+cput:   stx xsave
+        ldy scol
+        cpy #40
+        bcs :+
+        jsr p2s
+        eor #$80
+        sta (scr),y
+        inc scol
+:       ldx xsave
+        rts
+
+; sput: the text at A (low) X (high), $00 at the end; sput_ax the same
+sput:   sta r
+        stx r+1
+        jmp :+
+sput_ax:
+        sta r+1
+        stx r
+:       ldy #0
+:       lda (r),y
+        beq :+
+        sty ysave
+        jsr cput
+        ldy ysave
+        iny
+        bne :-
+:       rts
+
+; nput: the number A (low) X (high)
+nput:   jsr numtxt
+        ldx #0
+:       lda dig,x
+        beq :+
+        jsr cput
+        inx
+        bne :-
+:       rts
+
+; pad_rev: reversed spaces to the row's end, then the row's colour
+pad_rev:
+:       lda scol
+        cmp #40
+        bcs :+
+        lda #' '
+        jsr cput
+        jmp :-
+:       jmp color_row
+
+; ---------------------------------------------------------------------------
+; Names and files
+
+; ask_name: the name on the status line after the prompt A/X, the current
+; one there to change; RETURN takes it (carry clear), RUN/STOP cancels
+ask_name:
+        sta q
+        stx q+1
+        ldx #0                  ; the name, with its type, to edit
+:       cpx flen
+        bcs :+
+        lda fname,x
+        sta nbuf,x
+        inx
+        bne :-
+:       lda ftype
+        beq :+
+        lda #','
+        sta nbuf,x
+        inx
+        lda ftype
+        sta nbuf,x
+        inx
+:       stx nlen
+@show:  ldx #SROW
+        jsr row_at
+        lda q
+        ldx q+1
+        jsr sput
+        ldx #0
+:       cpx nlen
+        bcs :+
+        lda nbuf,x
+        jsr cput
+        inx
+        bne :-
+:       ldy scol                ; the cursor
+        lda #$20
+        cpy #40
+        bcs :+
+        sta (scr),y
+        inc scol
+:       jsr pad_rev
+        jsr getkey
+        cmp #KEY_RET
+        beq @ok
+        cmp #KEY_STOP
+        beq @no
+        cmp #KEY_DEL
+        bne :+
+        lda nlen
+        beq @show
+        dec nlen
+        jmp @show
+:       cmp #$20
+        bcc @show
+        cmp #$80
+        bcc :+
+        cmp #$A0
+        bcc @show
+:       ldx nlen
+        cpx #NAME_MAX
+        bcs @show
+        sta nbuf,x
+        inc nlen
+        jmp @show
+@ok:    lda nlen
+        beq @no
+        ldx #0
+:       lda nbuf,x
+        sta fname,x
+        inx
+        cpx nlen
+        bcc :-
+        stx flen
+        lda #0
+        sta ftype
+        jsr split_type
+        clc
+        rts
+@no:    sec
+        rts
+
+NAME_MAX = 40
+
+; split_type: a name ending in ,P ,S or ,U: the type taken off it
+split_type:
+        ldx flen
+        cpx #3
+        bcc @r
+        lda fname-2,x
+        cmp #','
+        bne @r
+        lda fname-1,x
+        cmp #'P'
+        beq :+
+        cmp #'S'
+        beq :+
+        cmp #'U'
+        bne @r
+:       sta ftype
+        dex
+        dex
+        stx flen
+@r:     rts
+
+; parse_args: the command line from a shell (docs/SHELL.md, Arguments):
+; a name (in quotes if it has spaces), its type (,P ,S ,U), /Dn the drive
+parse_args:
+        lda BUF                 ; run from BASIC: none
+        bpl :+
+        rts
+:       ldy COUNT
+        jsr @sp
+        lda BUF,y
+        bne :+
+        rts
+:
+        ldx #0
+        cmp #'"'
+        bne @plain
+        iny
+:       lda BUF,y               ; "NAME"
+        beq @got
+        iny
+        cmp #'"'
+        beq @got
+        jsr @add
+        jmp :-
+@plain: lda BUF,y               ; NAME up to a space
+        beq @got
+        cmp #' '
+        beq @got
+        jsr @add
+        iny
+        bne @plain
+@got:   stx flen
+        lda BUF,y               ; ,T after the quotes
+        cmp #','
+        bne :+
+        lda BUF+1,y
+        sta ftype
+        iny
+        iny
+:       jsr split_type
+@opt:   jsr @sp                 ; options
+        lda BUF,y
+        cmp #'/'
+        bne @r
+        lda BUF+1,y
+        iny
+        iny
+        cmp #'D'
+        bne @opt
+        lda #0                  ; /Dn: the drive
+        sta tmp
+:       lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs :+
+        sta tmp+1
+        lda tmp
+        asl a
+        asl a
+        adc tmp
+        asl a
+        adc tmp+1
+        sta tmp
+        iny
+        bne :-
+:       lda tmp
+        cmp #8
+        bcc @opt
+        cmp #31
+        bcs @opt
+        sta dev
+        jmp @opt
+@r:     rts
+@sp:    lda BUF,y
+        cmp #' '
+        bne :+
+        iny
+        bne @sp
+:       rts
+@add:   cpx #NAME_MAX
+        bcs :+
+        sta fname,x
+        inx
+:       rts
+
+; open_name: nbuf = the name, its type and ,A (A: R or W); nlen
+open_name:
+        pha
+        ldx #0
+:       cpx flen
+        bcs :+
+        lda fname,x
+        sta nbuf,x
+        inx
+        bne :-
+:       lda ftype
+        beq :+
+        lda #','
+        sta nbuf,x
+        inx
+        lda ftype
+        sta nbuf,x
+        inx
+:       pla
+        beq :+
+        tay
+        lda #','
+        sta nbuf,x
+        inx
+        tya
+        sta nbuf,x
+        inx
+:       stx nlen
+        rts
+
+; load_file: fname from dev: a BASIC program (a PRG, or a file that starts
+; with $01 $08 when no type is given) or text (lines ending in CR, LF
+; dropped)
+load_file:
+        lda #0
+        jsr open_name
+        lda #2
+        jsr fopen
+        bcc :+
+        rts
+:       ldx #2
+        jsr CHKIN
+        lda #0
+        sta STATUS              ; (the drive's answer left its EOI)
+        sta eof
+        sta cut
+        jsr fget                ; the first two bytes
+        sta b0
+        jsr fget
+        sta b1
+        lda ftype
+        cmp #'P'
+        beq @basic
+        cmp #'S'
+        beq @text
+        cmp #'U'
+        beq @text
+        lda b0
+        cmp #$01
+        bne @text
+        lda b1
+        cmp #$08
+        bne @text
+@basic: lda #1
+        sta mode
+        lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+        ldy #0
+:       lda eof
+        bne @bend
+        lda p+1
+        cmp #>(TEXT_END-1)
+        bcs @full
+        jsr fget
+        ldy #0
+        sta (p),y
+        inc p
+        bne :-
+        inc p+1
+        bne :-
+@full:  lda #M_MEM
+        sta msg
+@bend:  lda p                   ; (relink ends at the last line)
+        sta VARTAB
+        lda p+1
+        sta VARTAB+1
+        jmp @done
+@text:  lda #0
+        sta mode
+        sta lnum
+        sta lnum+1
+        lda TXTTAB
+        sta s
+        lda TXTTAB+1
+        sta s+1
+        lda #0                  ; the bytes read first are text too
+        sta lx
+        lda b0
+        jsr @byte
+        lda eof
+        bne :+
+        lda b1
+        jsr @byte
+:       lda eof
+        bne @tend
+        jsr fget
+        jsr @byte
+        bcc :-
+        bcs @tend2
+@tend:  lda lx                  ; the last line without its CR
+        beq @tend2
+        jsr @line
+@tend2: ldy #0                  ; the end
+        tya
+        sta (s),y
+        iny
+        sta (s),y
+        lda s
+        clc
+        adc #2
+        sta VARTAB
+        lda s+1
+        adc #0
+        sta VARTAB+1
+@done:  jsr fclose
+        jsr relink
+        lda cut
+        beq :+
+        lda #M_CUT
+        sta msg
+:       rts
+
+; @byte: a byte of text: CR ends the line (carry set when the memory is
+; full), LF and $00 dropped, a line cut at MAXL
+@byte:  ldx lx
+        cmp #$0D
+        beq @line
+        cmp #$0A
+        beq @ok
+        cmp #$00
+        beq @ok
+        cpx #MAXL
+        bcc :+
+        lda #1
+        sta cut
+        bne @ok
+:       sta lbuf,x
+        inc lx
+@ok:    clc
+        rts
+@line:  txa                     ; room for it and the end?
+        clc
+        adc #7
+        adc s
+        sta w
+        lda s+1
+        adc #0
+        cmp #>TEXT_END
+        bcc :+
+        lda #M_MEM
+        sta msg
+        sec
+        rts
+:       ldy #0
+        lda #$FF
+        sta (s),y
+        iny
+        sta (s),y
+        iny
+        lda lnum
+        sta (s),y
+        iny
+        lda lnum+1
+        sta (s),y
+        stx tmp
+        ldx #0
+:       cpx tmp
+        bcs :+
+        iny
+        lda lbuf,x
+        sta (s),y
+        inx
+        bne :-
+:       iny
+        lda #0
+        sta (s),y
+        iny
+        tya
+        clc
+        adc s
+        sta s
+        bcc :+
+        inc s+1
+:       inc lnum
+        bne :+
+        inc lnum+1
+:       lda #0
+        sta lx
+        clc
+        rts
+
+; fget: a byte from the input; eof set after the last one (or an error)
+fget:   jsr CHRIN
+        pha
+        jsr READST
+        beq :+
+        lda #1
+        sta eof
+:       pla
+        rts
+
+; save_file: the text to fname on dev: a BASIC program as a PRG, text as
+; its type (USR when it had none), lines ending in CR; the old file
+; scratched first
+save_file:
+        lda ftype
+        bne :+
+        lda #'U'
+        ldx mode
+        beq :+
+        lda #'P'
+:       sta ftype
+        ldx #0                  ; "S:NAME"
+        lda #'S'
+        sta nbuf
+        lda #':'
+        sta nbuf+1
+        ldx #0
+:       cpx flen
+        bcs :+
+        lda fname,x
+        sta nbuf+2,x
+        inx
+        bne :-
+:       inx
+        inx
+        stx nlen
+        jsr dos_cmd
+        lda #'W'
+        jsr open_name
+        lda #2
+        jsr fopen
+        bcs @r
+        ldx #2
+        jsr CHKOUT
+        lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+        lda mode
+        beq @text
+        lda TXTTAB              ; the load address, then the program
+        jsr fput
+        lda TXTTAB+1
+        jsr fput
+        ldy #0
+:       lda p
+        cmp VARTAB
+        lda p+1
+        sbc VARTAB+1
+        bcs @close
+        lda (p),y
+        jsr fput
+        inc p
+        bne :-
+        inc p+1
+        bne :-
+@text:  ldy #1                  ; each line's text and a CR
+        lda (p),y
+        beq @close
+        ldy #4
+:       lda (p),y
+        beq :+
+        jsr fput
+        iny
+        bne :-
+:       lda #$0D
+        jsr fput
+        ldy #0
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        stx p
+        sta p+1
+        jmp @text
+@close: jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jsr dos_status          ; (the command channel still open)
+        php
+        lda #15
+        jsr CLOSE
+        plp
+        bcs @r
+        lda #0
+        sta dirty
+        lda #M_SAVED
+        sta msg
+@r:     rts
+
+; fput: A to the output, X and Y kept
+fput:   stx xsave
+        sty ysave
+        jsr CHROUT
+        ldx xsave
+        ldy ysave
+        rts
+
+; fopen: file A (2), secondary 2, nbuf: opened, with the command
+; channel (15) open beside it, the drive's answer read; carry set (and the
+; answer shown) when it failed, both closed again. (Closing the command
+; channel closes every file on the drive: fclose closes it last.)
+fopen:  sta tmp
+        lda #0
+        jsr SETNAM
+        lda #15
+        ldx dev
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs @no
+        lda nlen
+        ldx #<nbuf
+        ldy #>nbuf
+        jsr SETNAM
+        lda tmp
+        ldx dev
+        ldy #2
+        jsr SETLFS
+        jsr OPEN
+        bcs @no
+        jsr dos_status
+        bcc @r
+        jsr fclose
+        sec
+        rts
+@no:    jsr fclose
+        lda #M_NODEV
+        sta msg
+        sec
+@r:     rts
+
+; fclose: file 2 and the command channel closed
+fclose: jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        lda #15
+        jmp CLOSE
+
+; dos_cmd: nbuf (nlen) sent to the drive's command channel, the answer read
+dos_cmd:
+        lda nlen
+        ldx #<nbuf
+        ldy #>nbuf
+        jsr SETNAM
+        lda #15
+        ldx dev
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs :+
+        jsr st_read
+:       lda #15
+        jmp CLOSE
+
+; dos_status: the drive's answer (the command channel open); carry clear
+; for 00 and 01 (files scratched), else set and the answer on the status
+; line (msg M_DOS)
+dos_status:
+        jsr st_read
+        lda sbuf
+        cmp #'0'
+        bne @err
+        lda sbuf+1
+        cmp #'2'
+        bcs @err
+        clc
+        rts
+@err:   lda #M_DOS
+        sta msg
+        sec
+        rts
+
+; st_read: the command channel's line into sbuf (file 15 open)
+st_read:
+        ldx #15
+        jsr CHKIN
+        ldx #0
+        stx lx
+        stx STATUS
+:       jsr CHRIN
+        cmp #$0D
+        beq :+
+        ldx lx
+        cpx #39
+        bcs :+
+        sta sbuf,x
+        inc lx
+        jsr READST
+        beq :-
+:       ldx lx
+        lda #0
+        sta sbuf,x
+        jmp CLRCHN
+
+; ---------------------------------------------------------------------------
+; Texts
+
+        .segment "RODATA"
+
+row_lo: .repeat 25, i
+        .byte <(SCREEN + i*40)
+        .endrepeat
+row_hi: .repeat 25, i
+        .byte >(SCREEN + i*40)
+        .endrepeat
+
+txt_title:  .byte "TXED64 V", TXED_VERSION, "  ", 0
+txt_noname: .byte "(NEW)", 0
+txt_line:   .byte "LINE ", 0
+txt_col:    .byte "  COL ", 0
+txt_basic:  .byte "  BASIC", 0
+txt_text:   .byte "  TEXT", 0
+txt_free:   .byte " FREE", 0
+txt_saveas: .byte "SAVE AS: ", 0
+txt_open:   .byte "OPEN: ", 0
+txt_ask:    .byte "SAVE CHANGES? Y/N, STOP STAYS", 0
+
+M_MEM   = 1
+M_LONG  = 2
+M_CODE  = 3
+M_SAVED = 4
+M_DOS   = 5
+M_NODEV = 6
+M_CUT   = 7
+msgs:   .word txt_mem, txt_long, txt_code, txt_saved, sbuf, txt_nodev
+        .word txt_cut
+txt_mem:   .byte "OUT OF MEMORY", 0
+txt_long:  .byte "THE LINE IS FULL", 0
+txt_code:  .byte "CODE: THE NEXT KEY GOES IN AS IT IS", 0
+txt_saved: .byte "SAVED", 0
+txt_nodev: .byte "NO DRIVE", 0
+txt_cut:   .byte "LONG LINES CUT AT 250", 0
+
+; ---------------------------------------------------------------------------
+
+        .segment "BSS"
+dev:     .res 1
+mode:    .res 1                 ; 1 BASIC (tokenized, numbers), 0 text
+dirty:   .res 1                 ; changes not saved
+msg:     .res 1                 ; the message on the status line (M_...)
+tcbm:    .res 1                 ; tests: the next key as with C= held
+c_held:  .res 1
+key:     .res 1
+ins_arm: .res 1
+ins_code: .res 1
+idx:     .res 2                 ; the cursor's line, counted from 0
+lnum:    .res 2                 ; its number
+nnum:    .res 2
+cpos:    .res 1                 ; the cursor in lbuf
+llen:    .res 1
+ldirty:  .res 1
+col:     .res 1
+cnt:     .res 1
+tmp:     .res 2
+dtmp:    .res 1
+pv:      .res 2
+lx:      .res 1
+osize:   .res 1
+nsize:   .res 1
+dl:      .res 2
+mlen:    .res 2
+rflag:   .res 1
+crow:    .res 1                 ; the cursor line's first row ($FF: none)
+lrows:   .res 1
+row:     .res 1
+off:     .res 1
+wlen:    .res 1
+scol:    .res 1
+xsave:   .res 1
+ysave:   .res 1
+ch:      .res 1
+inq:     .res 1
+raw:     .res 1
+data:    .res 1
+tok:     .res 1
+mend:    .res 1
+dlen:    .res 1
+tlen:    .res 1
+jlen:    .res 1
+eof:     .res 1
+cut:     .res 1
+b0:      .res 1
+b1:      .res 1
+flen:    .res 1
+ftype:   .res 1
+nlen:    .res 1
+dig:     .res 6
+fname:   .res NAME_MAX
+nbuf:    .res NAME_MAX+8
+sbuf:    .res 40
+lbuf:    .res 256
+dbuf:    .res 256
+tbuf:    .res 256
+jbuf:    .res 256

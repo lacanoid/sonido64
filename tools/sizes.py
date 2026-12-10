@@ -62,7 +62,8 @@ progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on 
          ('imon', 'the command-line shell'),
          ('choose', 'the file chooser command'),
          ('info', 'the system report'),
-         ('xdos64', 'the core: the nucleus, the Ultimate library and its stub')]
+         ('xdos64', 'the core: the nucleus, the Ultimate library and its stub'),
+         ('txed64', 'the text and BASIC editor')]
 for p, what in progs:
     n = os.path.getsize(os.path.join(B, p + '.prg'))
     w(f'| {p.upper()} | {n} | {blocks(n)} | {what} |')

@@ -23,9 +23,10 @@ mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/R
 imon/                     imon, a small command-line shell for testing (docs/SHELL.md)
 cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report
 xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/SYS.md)
+txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 ```
 
-Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The planned text editor, txed64: `docs/EDITOR.md`.
+Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The text editor, txed64: `docs/EDITOR.md`.
 
 ## Tools and conventions (proposed; confirm with the user)
 

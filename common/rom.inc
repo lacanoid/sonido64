@@ -141,5 +141,7 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
                                 ; leaves it: the shells keep their data here
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 COLOR   = $0286                 ; the cursor's colour
+RPTFLG  = $028A                 ; key repeat: $80 all keys, 0 the usual
+SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC

@@ -11,7 +11,7 @@ Sonido64, a SID sound effect editor for the Commodore 64, and the small system a
 | **imon**, a command-line shell | working, small | [SHELL.md](SHELL.md#imon) |
 | **xdos64**, the core: the nucleus at $CF00, the Ultimate library under the KERNAL | working, small | [SYS.md](SYS.md#resident-and-transient) |
 | **CHOOSE**, a file chooser command | working | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| **txed64**, a text and BASIC editor | planned | [EDITOR.md](EDITOR.md) |
+| **txed64**, a text and BASIC editor | first version (0.01) | [EDITOR.md](EDITOR.md) |
 
 ## Conventions for every program
 

@@ -1,5 +1,7 @@
 # Sonido64
 
+**Documentation: [lacanoid.github.io/sonido64](https://lacanoid.github.io/sonido64/)** (the `docs/` folder, formatted)
+
 A sound effect editor for the Commodore 64. It edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is (it comes from the game JOUST64), and loads and saves them on disk.
 
 Minibench (mb64), a small shell in the same style, lists the files on a drive and starts programs, which come back to it when they end. imon is a very small command-line shell for trying out running programs with arguments.
@@ -111,6 +113,10 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- 2026-12-10, SYS.md: capabilities and requirements told apart (a requirement byte has the layout of the capability byte it is checked against, so a missing one is one AND); the video standard as two bits, PAL and NTSC, on the machine and on a program (both: it runs on either).
+- 2026-12-10, Minibench V0.23: a wider list, as the Ultimate's menu: names from column 2, up to 26 characters (drive 10 and U cut them at 16 before), then the icon, the type and the blocks.
+- 2026-12-10, **txed64 V0.01**, Minibench V0.22: the editor's first version (`txed/`, docs/EDITOR.md): text and BASIC programs, the text being BASIC's program at $0801, the editor at $8400; typing, DEL, RETURN, wrapping, save, open, quit. Minibench opens files in it: E on a PRG, SEQ or USR file, RETURN on a SEQ or USR file. tools/vicetest.py: VICE no longer takes the focus (macOS).
+- 2026-12-10, SYS.md: input and the user interface as capabilities too: the machine's (`CAP_INPUT`: mouse, joysticks, paddles, light pen, 80 columns) and a program's (`PC_UI`: text only, full-screen text or graphical; mouse, joystick, keyboard alone); the user's settings as bits too (`CAP_PREFS`: the joystick's port, so programs read the port the user names).
 - 2026-12-10, Minibench V0.21: on Ultimate firmware before 3.15, a disk image chosen on the software IEC drive is mounted from drive U's folder when the same name is there (`NOT IN U'S FOLDER: MOUNT IT FROM U` otherwise). SYS.md: how drives and devices handle things (the commands they take, how they list names) are capabilities too.
 - 2026-12-10, docs: **GLYPHS.md**, the character sets' tables moved out of GUI.md, with pictures of the characters (`tools/glyphs.py`, `make glyphs`); **SIZES.md**, the sizes of the programs, Minibench's options and the modules (`tools/sizes.py`, `make sizes`); SYS.md, **Capabilities** (planned): what the machine and drives can do, as bits in the core, found by INFO and asked with AND; programs declare theirs too (the memory they write, how they behave), so a shell sees conflicts with the editor, the core and the nucleus before running them.
 - 2026-12-10, xdos64 V0.02, Minibench V0.20, imon V0.06: the Ultimate code is one library, `common/ult.inc` (API: `common/ultapi.inc`). **xdos64** keeps a copy in the RAM under the KERNAL, with a stub at $CE00 that switches the KERNAL out around a call. Three Minibench builds: **mb64u** (the library built in; now the disk's first file), **mb64** and **mb64m** (smaller: they use xdos64's library when it is loaded, otherwise no drive U and no mounting, `U NEEDS XDOS64 LOADED (OR MB64U)`). umon64 is renamed **imon** (`imon/`, `IMON` on the disk; it loads itself again as `//:IMON`).

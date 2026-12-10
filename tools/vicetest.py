@@ -33,11 +33,13 @@ for line in open(lbl):
 
 PORT = 6510
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
+import os
+env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
 vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
                          '-autostartprgmode', '1', '-autostart', prg]
                         + (['-drive8truedrive'] if prg.endswith('.d64') else []),
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
 sock = None
 for _ in range(100):
     try:
@@ -95,7 +97,7 @@ def scr2asc(c):
 for _ in range(200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
-        if 'IMON V' in s or 'INFO V' in s or 'MINIBENCH' in s: break
+        if 'IMON V' in s or 'INFO V' in s or 'MINIBENCH' in s or 'TXED64 V' in s: break
     elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
     wait(0.1)
 else:

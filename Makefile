@@ -46,9 +46,12 @@ CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
 
+# txed64, the text and BASIC editor (txed/)
+TX_PRG = $(BUILD)/txed64.prg
+
 .PHONY: all d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs
 
-all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(D64)
+all: syscheck $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 sizes: all
@@ -59,7 +62,7 @@ glyphs:
 
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s xdos/*.s common/*.inc))
+	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s xdos/*.s txed/*.s common/*.inc))
 
 $(BUILD):
 	mkdir -p $@
@@ -106,6 +109,13 @@ $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
 
+# txed64: the editor (copies itself to $8400; the text is BASIC's program)
+$(BUILD)/txed64.o: txed/txed64.s txed/version.inc common/sys.inc | $(BUILD)
+	$(AS) -I txed -I common -g -o $@ -l $(BUILD)/txed64.lst $<
+
+$(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
+	$(LD) -C txed/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<
+
 # xdos64: the core, for a start (the nucleus at $CF00)
 $(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) | $(BUILD)
 	$(AS) -I xdos -I common -g -o $@ -l $(BUILD)/xdos64.lst $<
@@ -131,7 +141,7 @@ $(BUILD)/joust64.son64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
 # the one disk: Minibench first, so LOAD"*",8 and RUN start it
-$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+$(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.son64 $(BUILD)/readme.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d64 $@ -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
@@ -140,6 +150,7 @@ $(D64): $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(CMD_PRGS) $(XD_PRG)
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(XD_PRG) xdos64 \
+	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.son64 "joust64.son64,u" \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \

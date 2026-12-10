@@ -76,6 +76,9 @@ ISAVE   = $0332
 ; ---------------------------------------------------------------------------
 ; Undocumented routines (stock ROMs), used
 
+RESLST  = $A09E                 ; the keywords, in token order; the last
+                                ; letter of each with bit 7 set
+READY   = $A474                 ; print READY. and go to the main loop
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
 RUNC    = $A659                 ; clear the variables, as RUN
@@ -93,6 +96,8 @@ COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 TXTTAB  = $2B                   ; the start of the BASIC program
 VARTAB  = $2D                   ; its end: the variables start
+ARYTAB  = $2F                   ; the arrays
+STREND  = $31                   ; the end of the arrays
 STATUS  = $90                   ; the I/O status (READST): $80 no device
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
@@ -111,5 +116,6 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
                                 ; leaves it: the shells keep their data here
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 COLOR   = $0286                 ; the cursor's colour
+SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC

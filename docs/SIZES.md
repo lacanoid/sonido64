@@ -8,14 +8,15 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 8359 | 33 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 7783 | 31 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 5713 | 23 | Minibench in the ROM font, the library from xdos64 |
+| MB64U | 8672 | 35 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 8096 | 32 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 6026 | 24 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 17749 | 70 | the effect editor |
 | IMON | 1389 | 6 | the command-line shell |
 | CHOOSE | 3027 | 12 | the file chooser command |
 | INFO | 2897 | 12 | the system report |
 | XDOS64 | 1640 | 7 | the core: the nucleus, the Ultimate library and its stub |
+| TXED64 | 5155 | 21 | the text and BASIC editor |
 
 ## Minibench's build options
 
@@ -23,18 +24,18 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 8359 | 33 | 6120 | 2048 | 4037 |
-| MB64 | 0 | 1 | 0 | 7783 | 31 | 5544 | 2048 | 3611 |
-| MB64M | 1 | 1 | 0 | 5713 | 23 | 5522 | 0 | 3611 |
-| — | 0 | 0 | 1 | 7297 | 29 | 5058 | 2048 | 4037 |
-| — | 0 | 0 | 0 | 6609 | 27 | 4370 | 2048 | 3611 |
-| — | 1 | 0 | 0 | 4539 | 18 | 4348 | 0 | 3611 |
-| — | 1 | 1 | 1 | 6288 | 25 | 6097 | 0 | 4037 |
+| MB64U | 0 | 1 | 1 | 8672 | 35 | 6433 | 2048 | 5529 |
+| MB64 | 0 | 1 | 0 | 8096 | 32 | 5857 | 2048 | 5103 |
+| MB64M | 1 | 1 | 0 | 6026 | 24 | 5835 | 0 | 5103 |
+| — | 0 | 0 | 1 | 7603 | 30 | 5364 | 2048 | 5529 |
+| — | 0 | 0 | 0 | 6915 | 28 | 4676 | 2048 | 5103 |
+| — | 1 | 0 | 0 | 4845 | 20 | 4654 | 0 | 5103 |
+| — | 1 | 1 | 1 | 6601 | 26 | 6410 | 0 | 5529 |
 
 What each option costs in the file, from the table:
 
 - The Ultimate library built in: 576 bytes (mb64u against mb64).
-- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1174 bytes with the library from xdos64, 1062 with it built in.
+- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1181 bytes with the library from xdos64, 1069 with it built in.
 - chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
 ## Modules

@@ -77,24 +77,46 @@ The groups, as proposed (one byte each):
 | Byte | Bits |
 | --- | --- |
 | `CAP_KNOWN` | which of the groups below have been tested |
-| `CAP_MACH`, the machine | C128 (in C64 mode), PAL, REU, second SID, VDC, JiffyDOS KERNAL, an Ultimate (command interface), U64 (not a cartridge) |
-| `CAP_ULT`, the Ultimate's firmware | the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, network |
+| `CAP_MACH`, the machine | PAL, NTSC (one of the two: the video standard), C128 (in C64 mode), REU, second SID, VDC, JiffyDOS KERNAL, an Ultimate (command interface) |
+| `CAP_ULT`, the Ultimate's firmware | a U64 (not a cartridge), the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, network |
+| `CAP_INPUT`, input and display | a 1351 mouse (port 1, proportional), a joystick in port 2, one in port 1, paddles, a light pen, 80 columns (the VDC, on a C128), the C128's extra keys, a keyboard that is there (not a game console setup) |
+| `CAP_PREFS`, the user's settings | the joystick's port: 1 or 2 (a bit: port 1, swapped), the mouse's port, keys only (joystick and mouse ignored), left-handed mouse (buttons swapped) |
 | `CAP_DRV`+8 … +30, one per drive | there, JiffyDOS, folders (`CD`, `←`), partitions, images taken as folders (`CD:image.d64`), the Ultimate's software IEC drive, an Ultimate emulated drive (images mount on it), a 1571 or 1581 (burst, double-sided) |
 
 **How a drive or device handles things** is capabilities too, so programs need not know drive models: which commands it takes and how it answers. For a drive: `CD:NAME` and `CD←` (or only `CD:←`, or `CD:_`), `//` for the root, an absolute path, partitions (`CP`), long names, how it lists names (the Ultimate's IEC drive shows `NAME.PRG` as `NAME`), images as folders, `UI` and `UJ` resets without hanging, `M-R`/`M-W` and drive code (a real 1541 does; sd2iec and the Ultimate's IEC drive do not), JiffyDOS and burst transfers, a NUL in a name. For other devices the same way: a printer's character set, a modem's speeds. These take a second byte per drive (`CAP_DRV2`), filled by the same tests INFO runs (the `UI` answer names the drive; a command it refuses tells the rest).
 
 So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFC5; the bytes fit at $CFE0-$CFF9 (`CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives). To settle: whether xdos64 runs the quick tests itself at the start (the machine's, without drive commands), and saving them in a file so a cold start can load them instead of testing again.
 
-**Programs have capabilities too.** The same bits can say how a program behaves and which memory it uses, so a shell can see a conflict before running it, not after:
+**Capabilities and requirements.** Two kinds of bits, written the same way:
 
-| Byte | Bits |
-| --- | --- |
-| `PC_MEM`, the memory it writes | the TPA (all programs), $C000-$CBFF (where the editor's resident build lives), the core $CC00-$CEFF, the nucleus $CF00-$CFFF, the tape buffer $0334-$03FB (the shells' launcher), the RAM under BASIC $A000-$BFFF, the RAM under the KERNAL $E000-$FFFF (xdos64's Ultimate library), the REU |
-| `PC_BEHAVE`, how it behaves | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it) |
+- A **capability** is what something has, can do, or promises: the machine has a REU; a drive takes `CD`; a program runs on NTSC, or ends back in the shell.
+- A **requirement** is what something needs from the other side: a program needs a REU, a mouse, 80 columns, or $C000-$CBFF free.
 
-The resident parts declare theirs the same way: the editor's resident build uses $C000-$CBFF, xdos64 the core, the nucleus and the RAM under the KERNAL. A conflict is then one instruction: `lda PC_MEM` (the program's) / `and RES_MEM` (what is resident now) / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. Behaviour bits work the other way round: what a resident part needs (output redirection needs the KERNAL's I/O kept and no CLRCHN; the nucleus needs the program to end back in BASIC) is compared with what the program promises.
+The machine, its devices and the user's settings have capabilities. **Programs have both**, and so do the resident parts (the editor's resident build, xdos64, output redirection): they offer something and they need something. A program fits when each side has what the other requires. To make that one test, **a requirement byte has the bit layout of the capability byte it is checked against**, so what is missing is the requirements without the capabilities:
 
-Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them is taken as the worst case: every memory bit set, no behaviour promised. So old programs and games still run, but they never overwrite the core without a warning.
+    lda CAP_MACH        ; what the machine has
+    eor #$FF
+    and PR_MACH         ; what the program needs, and the machine has not
+    bne @missing        ; the bits set say which
+
+The **video standard** is the one where both sides have a set, not a single yes: the machine is PAL or NTSC (one of two bits in `CAP_MACH`), and a program runs on PAL, on NTSC, or on both (the same two bits in the program's `PC_MACH`: Sonido64 sets both, since it skips every sixth frame on NTSC; a game timed for PAL sets PAL alone). It fits when the two share a bit: `lda CAP_MACH` / `and PC_MACH` / `and #(CM_PAL|CM_NTSC)` / `beq @wrong`.
+
+A program's bytes:
+
+| Byte | Kind | Bits |
+| --- | --- | --- |
+| `PC_MACH` | capability | runs on PAL, runs on NTSC (both: either), runs on a C128 in C64 mode, runs on an Ultimate (its cartridge and I/O 2 there) |
+| `PR_MACH` | requirement (as `CAP_MACH`) | a REU, a second SID, the VDC, JiffyDOS, an Ultimate's command interface, a C128 |
+| `PR_INPUT` | requirement (as `CAP_INPUT`) | a mouse, a joystick, 80 columns, a keyboard |
+| `PR_MEM` | requirement: the memory it writes, so needs free | the TPA (all programs), $C000-$CBFF (where the editor's resident build lives), the core $CC00-$CEFF, the nucleus $CF00-$CFFF, the tape buffer $0334-$03FB (the shells' launcher), the RAM under BASIC $A000-$BFFF, the RAM under the KERNAL $E000-$FFFF (xdos64's Ultimate library), the REU |
+| `PC_BEHAVE` | capability: what it promises | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it) |
+| `PC_UI` | capability: its user interface | text only (it prints through CHROUT and reads through GETIN: its output can be redirected, it runs in imon as well as anywhere), full-screen text (it writes the screen itself), graphical (its own font, sprites, raster interrupts: Minibench, Sonido64), can be used with the keyboard alone, follows the joystick setting (`CAP_PREFS`), works in lower case |
+
+Memory is checked against what is resident now, not against a capability: `lda PR_MEM` / `and RES_MEM` / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. The resident parts declare theirs the same way: the editor's resident build uses $C000-$CBFF, xdos64 the core, the nucleus and the RAM under the KERNAL. And their requirements are checked against the program's capabilities: output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
+
+**Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_UI`: follows the joystick setting) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
+
+Where a program's bits are written: in its file, right after the BASIC `SYS` line, a signature and the bytes, which a shell reads with the first block before running it (as it already finds the start address). A program without them is taken as the worst case: every memory bit and requirement set, no capability promised (PAL and NTSC both unknown: run it anyway, as now). So old programs and games still run, but they never overwrite the core without a warning.
 
 ### More memory (later)
 

@@ -142,10 +142,10 @@ u_header:
         ldy #2
         ucall "cmd"
         bcs @r
-        ldx #0                  ; the last NAME_LEN+6 characters
+        ldx #0                  ; the last DNAME_LEN characters
         lda uci_n
         sec
-        sbc #NAME_LEN+6
+        sbc #DNAME_LEN
         bcs :+
         lda #0
 :       tay
@@ -156,7 +156,7 @@ u_header:
         sta dname,x
         iny
         inx
-        cpx #NAME_LEN+6
+        cpx #DNAME_LEN
         bcc :-
 @r:     rts
 
