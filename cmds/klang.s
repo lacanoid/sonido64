@@ -1,10 +1,10 @@
 ; ===========================================================================
-; insted - the instrument editor, a first sketch (docs/INSTED.md)
+; klang - the instrument editor, a first sketch (docs/KLANG.md)
 ;
-;   INSTED ["]NAME["] [,U] [/Dn]  the library NAME (an .IN64 file), on
+;   KLANG ["]NAME["] [,U] [/Dn]  the library NAME (an .IN64 file), on
 ;                         drive n (Minibench gives it for a file on another
 ;                         drive than its own)
-;   INSTED                GM.IN64 from the drive it was loaded from
+;   KLANG                GM.IN64 from the drive it was loaded from
 ;
 ; Browse an instrument library (docs/SOUND.md, Instrument libraries): its
 ; instruments as a list at the left (number and name, the chosen one lit,
@@ -33,10 +33,12 @@
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
-GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
+GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
+CH_HALF_INK_R = $E0             ; the piano's black keys: drawn into the
+CH_HALF_INK_L = $E1             ;  font's spare codes (the FONT segment)
         .include "glyphs.inc"
 
-.define INSTED_VERSION "0.04"
+.define KLANG_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -55,8 +57,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $5900                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (18.25 KB)
+LIB      = $6200                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (15.5 KB)
 DRUM_CH  = $FF                  ; (instr.inc: no channel is drums here)
 BI_N     = 17                   ; the built-in sounds (bi_ins)
 
@@ -146,9 +148,7 @@ sid_at_z = sidp                 ;  sidfind.inc and the test too)
 
         .segment "CODE"
 
-start:  tsx
-        stx sp_save
-        lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
+start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         sta cp                  ;  last program left)
         lda #>__BSS_RUN__
         sta cp+1
@@ -161,29 +161,8 @@ start:  tsx
         inc cp+1
         dex
         bne :-
-        tsx                     ; (sp_save was cleared)
-        stx sp_save
-        ldx #3                  ; the zero page we take from $FB
-:       lda zt,x
-        sta zp_save,x
-        dex
-        bpl :-
-        lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
-        lda VIC_MEMSETUP
-        sta old_chars
-        lda VIC_SPREN
-        sta old_spren
-        lda MODE
-        sta old_mode
-        lda COLOR
-        sta old_color
-        lda CINV
-        sta old_cinv
-        lda CINV+1
-        sta old_cinv+1
+        jsr sys_init            ; (app.inc: the machine kept, given back
+                                ;  by sys_quit)
         jsr take_args           ; (BUF first: nothing else has used it)
         lda FA                  ; the drive we came from, 8 if lower
         cmp #8
@@ -208,11 +187,9 @@ start:  tsx
         dex
         bpl :-
         sta mnote
-        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
-        and #$F1
-        ora #$04
+        lda #FONT_MEM           ; the screen at $0400, the font (chars14_mac)
         sta VIC_MEMSETUP
-        lda #COL_INK            ; the ink: reversed cells
+        lda #COL_INK            ; the ink (the font: a set bit is paper)
         sta VIC_BG0
         lda #0
         sta VIC_SPREN
@@ -392,7 +369,7 @@ k_open: jsr ask_discard
         jmp k_none
 :       jsr choose
         bcs @help
-        ldx ch_olen             ; its name
+        ldx ch_olen        ; its name
         beq @help
         cpx #NAME_MAX+1
         bcs @long
@@ -656,6 +633,10 @@ sid_init:
 ; a second SID (sid_second: the voice test's)
 SID_SECOND = 1
         .include "sidfind.inc"
+QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
+QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
+QUIT_ZP_N  = 4
+        .include "app.inc"
 
 ; ---------------------------------------------------------------------------
 ; The IRQ: once a frame, at IRQ_LINE: the voices, the clock, the keys
@@ -686,9 +667,9 @@ irq_off:
         sta VIC_IMR
         lda #$0F
         sta VIC_IRR
-        lda old_cinv
+        lda qu_cinv
         sta CINV
-        lda old_cinv+1
+        lda qu_cinv+1
         sta CINV+1
         lda #$81
         sta CIA1_ICR
@@ -1339,14 +1320,10 @@ draw_screen:
         ldx #39
 :       lda #CH_STRIPES
         sta SCREEN,x
-        lda #COL_TITLE_ROM
-        sta COLRAM,x
-        dex
+        dex                     ; (on the paper: the font's own title bar)
         bpl :-
         lda #CH_CLOSE
         sta SCREEN
-        lda #COL_CLOSE          ; the close box's own colour
-        sta COLRAM
         lda #CH_BLOCK
         sta SCREEN+1
         ldx #0
@@ -2966,7 +2943,6 @@ bi_ins: .byte $09,$48,$40,0, $00,$04, 0,0,0,0, 0,0, 0,0,0, $81 ; piano
         .byte $08,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; percussive
         .byte $0A,$08,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; sound effects
         .byte $06,$00,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; drums
-        .segment "CODE"
 bi_names:
         .byte "PIANO       CHROM. PERC.ORGAN       GUITAR      "
         .byte "BASS        STRINGS     ENSEMBLE    BRASS       "
@@ -2974,6 +2950,7 @@ bi_names:
         .byte "SYNTH FX    ETHNIC      PERCUSSIVE  SOUND FX    "
         .byte "DRUMS       "
         .assert * - bi_names = BI_N*12, error, "bi_names: 12 each"
+        .segment "CODE"
 
 ; save_lib: the library written back under its name (the built-in set as
 ; NEW.IN64): the old file scratched first, then written as a USR file;
@@ -3060,7 +3037,7 @@ save_lib:
 ; ---------------------------------------------------------------------------
 ; Files
 
-; take_args: the command line (SHELL.md, Arguments): INSTED ["]NAME["]
+; take_args: the command line (SHELL.md, Arguments): KLANG ["]NAME["]
 ; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive, adrive (0: none),
 ; as MIDIPLAY takes it
 take_args:
@@ -3141,12 +3118,8 @@ choose: jsr halt
         jsr irq_off
         lda drive
         sta ch_drive
-        jsr chooser
+        jsr chooser             ; (in our font: its skin is ours)
         php
-        lda VIC_MEMSETUP        ; (the ROM font, as before)
-        and #$F1
-        ora #$04
-        sta VIC_MEMSETUP
         lda #COL_INK
         sta VIC_BG0
         jsr irq_on              ; ours again (it put back the CIA's)
@@ -3518,36 +3491,13 @@ msg_draw:
 ; Quitting; the machine
 
 ; quit: the machine as it was; back to BASIC (and the shell)
-quit:   jsr keys_up             ; the keys let go (C= + Q): none typed
-        jsr irq_off             ;  into the shell
-        sei
-        lda #0                  ; silent
-        jsr sids_clear
-        lda old_spren
-        sta VIC_SPREN
-        lda old_chars
-        sta VIC_MEMSETUP
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda old_mode
-        sta MODE
-        lda old_color
-        sta COLOR
-        ldx #3
-:       lda zp_save,x
-        sta zt,x
-        dex
-        bpl :-
+quit:   jmp sys_quit            ; (app.inc: the keys let go, the machine
+                                ;  given back, to the caller)
+
+; quit_hook: (sys_back) both SIDs silent
+quit_hook:
         lda #0
-        sta NDX
-        sta BLNSW
-        cli
-        jsr CLSR
-        ldx sp_save
-        txs
-        rts
+        jmp sids_clear
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
 ; as Sonido64 finds it)
@@ -3569,9 +3519,9 @@ detect_system:
 ; ---------------------------------------------------------------------------
 ; Texts
 
-txt_title:  .byte "INSTED  V", INSTED_VERSION, " ", 0
-ch_t_title: .byte "INSTED  V", INSTED_VERSION, " OPEN A LIBRARY  DRIVE", 0
-        .assert .strlen("INSTED  V") + .strlen(INSTED_VERSION) + 17 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+txt_title:  .byte "KLANG  V", KLANG_VERSION, " ", 0
+ch_t_title: .byte "KLANG  V", KLANG_VERSION, " OPEN LIBRARY     DRIVE", 0
+        .assert .strlen("KLANG  V") + .strlen(KLANG_VERSION) + 18 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 bar:        .byte " ~", KEY_F3, "OPEN  ~", KEY_F5, "SAVE  ~", KEY_F2, "TEST  ~", KEY_CLOSE, "QUIT {", KEY_F1, "F1"
             .byte "          {", KEY_F7, "F7", 0
 bar2:       .byte " ^-  ^+  ~", KEY_LEFT, "<  ~", KEY_RIGHT, "> ", 0
@@ -3626,19 +3576,27 @@ row_hi: .repeat 25, i
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
+
+; the file chooser (common/chooser.inc), in our skin (chars14_mac,
+; GLYPHS_FONT 0: no font switch); its code past the sprite
+        .segment "HICODE"
 CH_STAY = 1                     ; the drive left in the library's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
+        .segment "CODE"
+        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= LIB, lderror, "the variables (cleared by the page) run into LIB"
+
+; ---------------------------------------------------------------------------
+; The font: chars14_mac at $3800 (klang.cfg), where the VIC-II sees RAM;
+; $E0-$E1, unused there, the piano's black keys (a set bit is paper)
+        .segment "FONT"
+font:   .incbin "chars14_mac.bin", 0, $E0*8
+        .res 8, $F0             ; $E0 CH_HALF_INK_R: the left half paper
+        .res 8, $0F             ; $E1 CH_HALF_INK_L: the right half paper
+        .assert font = $3800, error, "the font must be at $3800"
+FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
+        .segment "CODE"
 
         .segment "BSS"
-sp_save:   .res 1
-zp_save:   .res 4
-old_border: .res 1
-old_bg:    .res 1
-old_chars: .res 1
-old_spren: .res 1
-old_mode:  .res 1
-old_color: .res 1
-old_cinv:  .res 2
 drive:     .res 1
 adrive:    .res 1               ; the drive from /Dn (0: none)
 ta_d:      .res 1               ; (take_args)

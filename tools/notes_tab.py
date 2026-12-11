@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """notes_tab.py: common/notes_tab.inc, the note table of the instrument
-engine (common/instr.inc: MIDIPLAY, INSTED).
+engine (common/instr.inc: MIDIPLAY, KLANG).
 
 The SID's frequency values for the 128 MIDI notes (A4 = note 69 = 440 Hz,
 equal temperament), for PAL (clock 985248 Hz) and NTSC (1022727 Hz):

@@ -3,7 +3,7 @@
 ; $DE00: the usual places on an Ultimate 64 and on cartridges), whether a
 ; place is only a mirror of $D400 (a stock C64 has the SID at every $20 up
 ; to $D7FF), and which model answers there. Taken out of INFO; used by
-; INFO (its list), MIDIPLAY and INSTED (sid_second).
+; INFO (its list), MIDIPLAY and KLANG (sid_second).
 ;
 ; The program gives: sid_at (2 bytes: the place tested), sm_v (a byte),
 ; sid_at_z (2 bytes of zero page, for (zp),y); with SID_SECOND defined,

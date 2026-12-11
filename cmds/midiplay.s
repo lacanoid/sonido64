@@ -159,9 +159,7 @@ sid_at_z = sidp                 ;  sidfind.inc before)
 
         .segment "CODE"
 
-start:  tsx
-        stx sp_save
-        lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
+start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         sta cp                  ;  last program left)
         lda #>__BSS_RUN__
         sta cp+1
@@ -174,33 +172,11 @@ start:  tsx
         inc cp+1
         dex
         bne :-
-        tsx                     ; (sp_save was cleared)
-        stx sp_save
-        lda R6510               ; BASIC's ROM out: RAM to $BFFF (QUIT puts
-        sta old_r6510           ;  it back)
-        and #<~P_LORAM
+        jsr sys_init            ; (app.inc: the machine kept, given back
+                                ;  by sys_quit)
+        lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
+        and #<~P_LORAM          ;  puts it back)
         sta R6510
-        ldx #3                  ; the zero page we take from $FB
-:       lda rp,x
-        sta zp_save,x
-        dex
-        bpl :-
-        lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
-        lda VIC_MEMSETUP
-        sta old_chars
-        lda VIC_SPREN
-        sta old_spren
-        lda MODE
-        sta old_mode
-        lda COLOR
-        sta old_color
-        lda CINV
-        sta old_cinv
-        lda CINV+1
-        sta old_cinv+1
         lda FA                  ; the drive we came from, 8 if lower
         cmp #8
         bcs :+
@@ -490,9 +466,9 @@ irq_off:
         sta VIC_IMR
         lda #$0F
         sta VIC_IRR
-        lda old_cinv
+        lda qu_cinv
         sta CINV
-        lda old_cinv+1
+        lda qu_cinv+1
         sta CINV+1
         lda #$81
         sta CIA1_ICR
@@ -3107,50 +3083,13 @@ mouse:  lda in_potx
         rts
 
 ; quit: the machine as it was; back to BASIC (and the shell)
-quit:   ldx #0                  ; first the keys let go (C= + Q), at most
-        ldy #0                  ;  about a second: none typed into the
-@k:     lda #0                  ;  shell
-        sta CIA1_PRA
-        lda CIA1_PRB
-        cmp #$FF
-        beq @up
-        dex
-        bne @k
-        dey
-        bne @k
-@up:    lda #$7F
-        sta CIA1_PRA
-        jsr irq_off
-        sei
-        lda #0                  ; silent
-        jsr sids_clear
-        lda old_spren
-        sta VIC_SPREN
-        lda old_chars
-        sta VIC_MEMSETUP
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda old_mode
-        sta MODE
-        lda old_color
-        sta COLOR
-        lda old_r6510           ; BASIC's ROM back
-        sta R6510
-        ldx #3
-:       lda zp_save,x
-        sta rp,x
-        dex
-        bpl :-
+quit:   jmp sys_quit            ; (app.inc: the keys let go, the machine
+                                ;  given back, to the caller)
+
+; quit_hook: (sys_back) both SIDs silent
+quit_hook:
         lda #0
-        sta NDX
-        sta BLNSW
-        cli
-        jsr CLSR
-        ldx sp_save
-        txs
-        rts
+        jmp sids_clear
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
 ; as Sonido64 finds it)
@@ -3233,21 +3172,15 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "chooser.inc"
 SID_SECOND = 1                  ; (sid_second too)
         .include "sidfind.inc"
+QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
+QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
+QUIT_ZP_N  = 4
+        .include "app.inc"
 
         .assert __BSS_RUN__ + __BSS_SIZE__ <= MBUF, lderror, "the variables run into MBUF"
         .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"
-sp_save:   .res 1
-zp_save:   .res 4
-old_border: .res 1
-old_bg:    .res 1
-old_chars: .res 1
-old_spren: .res 1
-old_mode:  .res 1
-old_color: .res 1
-old_cinv:  .res 2
-old_r6510: .res 1
 sid2:      .res 2               ; the second SID (high 0: none)
 sid_at:    .res 2               ; (sidfind.inc)
 sm_v:      .res 1

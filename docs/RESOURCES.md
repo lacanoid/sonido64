@@ -58,13 +58,29 @@ Every kind but the program's own is read the same way by every reader: Minibench
 
 **Why a file of its own, beside the program.** A program we did not write (a game, a tool on the USB stick) cannot carry its letters in its first block ([SYS.md](SYS.md#the-letters)): its `.APP` can, and says where it is, so a folder of `.APP` files is a menu of programs kept anywhere. A program brings its own `.APP`; no shared list is edited. What it costs on a 1541: a directory entry and a block each, and a file read for each, so a listing reads only the `.APP` files whose programs (Minibench's table, below: the fast index, made from the `.APP` files) does not have yet.
 
-**A program's settings in its `.APP` (proposed 2026-12-11).** The program's own lines (a letter first) can hold its settings and preferences, small things it should remember between runs: INSTED's octave and the library it had open, MIDIPLAY's library, the last folder. Written as words and values, one a line (`OCTAVE 3`, `LIB GM.IN64`, `DRIVE 10`), so they can be read and changed in the editor as well. The program reads them at start (the shared init could do it: the `.APP` is found where the program was loaded from) and writes the file back when one changes (scratched, then written, the drive's answer read: a write-protected disk keeps the old settings without a fuss). Other readers pass over these lines, and Minibench's `-APPS` keeps only the `^ . ,` lines, so settings never reach the table. **Not here**: the machine's and the user's settings that every program shares (the theme, the joystick's port, a left-handed mouse: `CAP_PREFS`, [SYS.md](SYS.md#capabilities)), which belong to one file the core reads. Open: whether a program on someone else's disk (a read-only one, the USB stick) keeps its settings elsewhere, e.g. in a `.APP` of the same name on the home drive.
+**Resources in the program file itself (proposed 2026-12-12, the user).** A machine-code program starts with BASIC lines anyway (line 10, `SYS`); more lines after it, each starting with `REM`, can hold resource lines, so the program and its resources are one file:
+
+```
+10 SYS2061
+20 REM?MIDIPLAY, THE MIDI FILE PLAYER
+30 REM.MID
+40 REM+PNCES !S #TB
+100 REMLIB GM.IN64
+```
+
+- **The same lines as a `.APP`**: after the `REM` token ($8F) comes what a `.APP` line holds, its first character its kind (`?` `^` `.` `,` `+` `!` `#`, a letter for the program's own). A reader of `.APP` files reads these too, skipping one byte; a shell reading the first block or two (as it reads the letters now, `prog_info`) gets the title, the extensions it opens, the needs and the defaults without a separate file. Minibench could then learn what a program opens from the program alone.
+- **Harmless to BASIC**: `RUN` goes to line 10's `SYS`; when the program returns, BASIC goes on through REM lines and ends. `LIST` shows them as they are: a readable description of the program. The program's code starts after BASIC's end ($00 $00), as now.
+- **The program reads its own**: they are in memory from $0801 (TXTTAB), the line links and numbers as in any resource, so `find a line by number` (above) works on them without loading anything; a program's messages, help, icons, defaults ready to use.
+- **Limits**: no $00 byte inside a line (it ends it), and LIST expands any byte $80 or above into a keyword even after REM, so binary data goes in as base32 (below) and text stays PETSCII below $80. Every line costs 5 bytes (link, number, REM) and stays in memory under the program. The letters now sit after BASIC's end (`prog_info`'s `PI` block); they could become a `REM+... !... #...` line, so LIST shows them and one parser reads all.
+- **Precedence**: a `NAME.APP` next to the program (the user's own settings, written back) comes after the program's built-in lines and overrides them; the program's lines are the defaults.
+
+**A program's settings in its `.APP` (proposed 2026-12-11).** The program's own lines (a letter first) can hold its settings and preferences, small things it should remember between runs: KLANG's octave and the library it had open, MIDIPLAY's library, the last folder. Written as words and values, one a line (`OCTAVE 3`, `LIB GM.IN64`, `DRIVE 10`), so they can be read and changed in the editor as well. The program reads them at start (the shared init could do it: the `.APP` is found where the program was loaded from) and writes the file back when one changes (scratched, then written, the drive's answer read: a write-protected disk keeps the old settings without a fuss). Other readers pass over these lines, and Minibench's `-APPS` keeps only the `^ . ,` lines, so settings never reach the table. **Not here**: the machine's and the user's settings that every program shares (the theme, the joystick's port, a left-handed mouse: `CAP_PREFS`, [SYS.md](SYS.md#capabilities)), which belong to one file the core reads. Open: whether a program on someone else's disk (a read-only one, the USB stick) keeps its settings elsewhere, e.g. in a `.APP` of the same name on the home drive.
 
 The name: `.APP` says it is about a program. On sd2iec and CMD drives a `NAME.APP` could later also be a folder holding the program and its files, as a Mac's `.app` is.
 
 amon reads `AMON.APP` (now: its commands, the letter lines). **Minibench reads the `^`, `.` and `,` lines** (Minibench 0.45, below) to open documents; the other kinds (the requirement check before a run, amon's requirement checks) are still planned.
 
-The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `INSTED.APP` (`.IN64`) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
+The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `KLANG.APP` (`.IN64`) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
 
 ### Minibench's apps table: -APPS
 
@@ -76,7 +92,7 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 
 What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `+ ! #`, `&` lines and the program's own are passed over: the table keeps only what opening a document needs.
 
-**Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (SONIDO64, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in INSTED, `X.MID` (USR) in MIDIPLAY, though TXED64 claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon.
+**Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (SONIDO64, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in KLANG, `X.MID` (USR) in MIDIPLAY, though TXED64 claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon.
 
 **`-APPS` is a resource file**, the same format as a `.APP` (numbered lines, linked as BASIC keeps a program, at $A000), so `TYPE`, txed64's lines mode and Minibench's one reader take both. Program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then a line for each document kind it claims:
 
@@ -86,7 +102,7 @@ What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was foun
 200 ^*://:SONIDO64
 201 .SN64
 202 .SON64
-300 ^*://:INSTED
+300 ^*://:KLANG
 301 .IN64
 400 ^*://:TXED64
 401 .TXT

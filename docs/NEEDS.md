@@ -19,7 +19,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc` | txed64, CHOOSE |
 | Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, CLOCK, INFO, each its own |
 | The arguments (`SONIDO64 "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
-| Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY, INSTED (to come), txed64 (its own, through READY) |
+| Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY (0.08), KLANG (0.04), txed64 (its own, through READY) |
 | The machine: PAL/NTSC, the SID | `detect_system`, `detect_sid` | `detect.inc` (xdos64, INFO); the capability bytes when xdos64 is loaded | BALLS, PUZZLE (PAL/NTSC for the sound) |
 | The sound driver | the whole driver (`sound.s`) | `sound.s` in its small form: xdos64, BALLS, PUZZLE | Minibench through xdos64 |
 | Colours, light and dark | `theme.inc` | yes | every program |
@@ -34,7 +34,7 @@ Each of these happened while building Sonido64 or the programs after it.
 1. **Memory for a dialog.** The file chooser is about 2.4 KB of code and 3.3 KB of data. txed64 could only take it by putting it under BASIC's ROM and switching the ROM out while it runs; Sonido64 by moving its "as loaded" table to $C000 and laying the chooser's data over its file buffer. Each app solved it differently, and the next will have to solve it again.
    *Need:* a dialog that does not live in the app. **Should:** when xdos64 is loaded, the chooser (and the other dialogs below) is the core's: kept in the REU or under the KERNAL, brought in when called, its data in an area the app lends it. **Should:** an app says how much scratch memory it can lend (a buffer it does not need while a dialog is open), so a dialog has somewhere to work. **Could:** the include stays, for an app that must run without xdos64.
 
-2. **Two fonts on one screen.** Sonido64 is in chars14_mac, the chooser in the ROM font; choosing a file switches the character set and back. It works, and it looks like two programs.
+2. **Two fonts on one screen.** Sonido64 is in chars14_mac, the chooser was in the ROM font; choosing a file switched the character set and back. It worked, and it looked like two programs. Answered by skins (2026-12-12, GUI.md, Choosing a file): the chooser is built in the program's font, glyphs and colours.
    *Need:* **should** dialogs drawn in the app's font: the glyph names (`glyphs.inc`) already make code font-independent; text needs the same (`fcode` for chars14_mac, screen codes for the ROM font) through one macro.
 
 3. **The interrupt.** The chooser installs its own raster IRQ and, leaving, puts back the CIA's timer; Sonido64 must call its `irq_init` again afterwards, or its sound and mouse stop. Every program with a frame loop does it its own way: a raster IRQ (Sonido64, Minibench), the jiffy clock (txed64), polling the raster line (the demos).

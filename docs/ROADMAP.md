@@ -19,12 +19,12 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **INFO**, the system report | 0.09 | done | – |
 | **CHOOSE**, the file chooser command | 0.09 | done | – |
 | **CLOCK** | 0.19 | done: clock, stopwatch, timer; digital and analog; mouse | – |
-| **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.08, 0.04, 0.06, 0.02, 0.04, 0.01 | done | UILAB: a place for GUI ideas |
+| **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.08, 0.06, 0.06, 0.02, 0.04, 0.01 | done | UILAB: the GUI workbench (the user, 2026-12-12): shared GUI code (menus, pop-ups, select controls, skins) is built and tried in UILAB first, then moved into `common/` and the apps; working on UILAB improves the skin and GUI code every app gets |
 | **KEYS**, the keyboard viewer | 0.01 | done | – |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
 | the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
-| **INSTED**, the instrument editor | 0.03 | done: browse, play from the keys, edit, save; the voice test ([INSTED.md](INSTED.md)) | layers (0.04, in progress), then chains ([SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11)); settings in its `.APP` |
-| **MIDIPLAY**, the MIDI player | 0.07 | done: type 0 and 1, the instrument engine, banks and kits, files to about 6000 notes, a second SID, OUT OF VOICES ([MIDI.md](MIDI.md)) | layers (0.08, in progress); a tracks page; longer files from the REU when there is one (without: as now) |
+| **KLANG**, the instrument editor (INSTED up to 0.03) | 0.04 | done: browse, play from the keys, edit, save; the voice test; layers ([KLANG.md](KLANG.md)) | the gui64 look (0.05), then chains ([SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11)); settings in its `.APP` |
+| **MIDIPLAY**, the MIDI player | 0.08 | done: type 0 and 1, the instrument engine, banks and kits, files to about 5500 notes, a second SID, OUT OF VOICES, layers ([MIDI.md](MIDI.md)) | chains; a tracks page; longer files from the REU when there is one (without: as now) |
 | **a MIDI editor** (planned 2026-12-11) | – | idea: a full editor/sequencer for MIDI files, the user's next big sound app | its basic version works without an REU (what fits in memory); with one, its data in the REU (a song outgrows the C64's memory): needs the core's REU services ([NEEDS.md](NEEDS.md#not-yet-met-but-sonido64-will-need)); built on MIDIPLAY's reader and player and the instrument engine |
 | a partition tool, a RAM disk | – | idea | |
 

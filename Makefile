@@ -23,6 +23,9 @@ X64     ?= $(VICEBIN)/x64sc
 PETCAT  ?= $(VICEBIN)/petcat
 
 BUILD   = build
+# the disks' name: run64 and the build time (YYMMDDHHMM), as run64 does,
+# so the disk shows which build it is (16 characters: the most a name has)
+VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
 PRG     = $(BUILD)/sonido64.prg
 D64     = $(BUILD)/sonido64.d64
 D81     = $(BUILD)/sonido64.d81
@@ -49,12 +52,12 @@ AM_INFO = $(BUILD)/amon.app.prg
 # program files of the document apps (data/apps/NAME.app.txt -> NAME.APP,
 # resource files as AMON.APP), and Minibench's apps table made from them,
 # -APPS (tools/apps.py, docs/RESOURCES.md): a fresh disk needs no reading
-APPS    = midiplay sonido64 insted txed64
+APPS    = midiplay sonido64 klang txed64
 APP_PRGS = $(APPS:%=$(BUILD)/%.app.prg)
 APPS_PRG = $(BUILD)/apps.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/insted.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -230,7 +233,8 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I cmds -I common -I src $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I cmds -I common -I src --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/klang.o: $(FONTS)                      # (its font)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s
@@ -244,6 +248,10 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 # the example text file (for the editor): ASCII in data/examples, PETSCII
 # on the disks, as a user file
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+# what to test on the real machine in this build (the .d81: the .d64 is
+# full), second on the disk; keep data/examples/totest.txt current
+$(BUILD)/totest.pet: data/examples/totest.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
@@ -265,10 +273,21 @@ MID_DATA = invent4	# data/midi/, from the Mutopia Project (its README.md)
 MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
 # pieces composed for run64 that show GM.IN64's instruments, by
 # tools/showcase_midi.py
-SHOWCASE = tour groove nocturne fat
-MID_OUT = $(MIDIS:%=$(BUILD)/%.mid) $(SHOWCASE:%=$(BUILD)/%.mid)
-$(SHOWCASE:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
+SHOWCASE = tour groove nocturne
+SHOWCASE_2 = fat	# for two SIDs (the U64): on the .d81 only
+MID_OUT = $(MIDIS:%=$(BUILD)/%.mid) $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid)
+$(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
 	python3 tools/showcase_midi.py $* $@
+# CHASE: a fast piece in C64 game-music style, a test for MIDIPLAY
+SHOWCASE_X = chase
+MID_OUT += $(BUILD)/chase.mid
+$(BUILD)/chase.mid: tools/chase_midi.py tools/showcase_midi.py | $(BUILD)
+	python3 tools/chase_midi.py $@
+# the same piece as a classic SID tune, to compare (not on the disks: the
+# Ultimate and SID players play .sid files themselves)
+MID_OUT += $(BUILD)/chase.sid
+$(BUILD)/chase.sid: tools/chase_sid.py tools/chase_midi.py data/sid/chase.s data/sid/sid.cfg | $(BUILD)
+	python3 tools/chase_sid.py $@
 $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
 # the MIDI files on the disks: on the .d81 after a separator, with the
@@ -286,9 +305,9 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APP_PRGS) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-DISK_FILES = -write $(MB_PRG_U) mb64u \
-	    -write $(BUILD)/readme.pet "readme,u" \
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APP_PRGS) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_FIRST = -write $(MB_PRG_U) mb64u
+DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
@@ -297,7 +316,7 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/midiplay.prg midiplay \
-	    -write $(BUILD)/insted.prg insted \
+	    -write $(BUILD)/klang.prg klang \
 	    $(foreach a,$(APPS),-write $(BUILD)/$(a).app.prg $(a).app) \
 	    -write $(APPS_PRG) -apps \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" \
@@ -314,7 +333,9 @@ DISK_D81 = -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
 	    -write $(BUILD)/empty "----music----,s" \
 	    $(DISK_MID) \
+	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
+	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -330,13 +351,13 @@ $(BUILD)/empty: | $(BUILD)
 
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d64 $@ $(BOOT_WRITE) $(DISK_FILES) \
+	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) \
 	    -write $(BUILD)/empty "----music----,s" $(DISK_MID) >/dev/null
 	python3 tools/dirsep.py $@ ----music----
 
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "to test,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 prebuilt: $(PRG)

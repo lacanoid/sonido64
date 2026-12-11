@@ -1,0 +1,85 @@
+To test on the U64
+==================
+
+What changed since the last build you
+tested, to try on the real machine.
+Tick them off here (this is a text
+file: txed64 edits and saves it).
+
+The disk's name is the build: run64
+and the time it was made (YYMMDDHHMM).
+
+Versions: check the title bars
+------------------------------
+Minibench 0.46, MIDIPLAY 0.08,
+KLANG 0.06 (was INSTED), Sonido64
+0.36, CHOOSE 0.12, txed64 0.22,
+CLOCK 0.20, amon 0.09, imon 0.10,
+UILAB 0.06
+
+MIDIPLAY
+--------
+[ ] Minibench opens a .MID (also one
+    copied as PRG) in MIDIPLAY
+[ ] a .MID on drive 10 plays
+[ ] ORFF.MID plays (was too big)
+[ ] CHASE.MID: on one SID, OUT OF
+    VOICES shows near the end
+[ ] two SIDs: the SIDS line finds
+    the second; CHASE plays whole
+[ ] FAT.MID on two SIDs: fat sounds
+    (detune, layers), LAYER rows
+[ ] the new kick and the two-frame
+    hard restart: how do they sound?
+[ ] quit: the cursor is not white
+
+KLANG (the instrument editor)
+-----------------------------
+[ ] the new look (light and dark)
+[ ] the piano: two rows of keys,
+    +/- instrument, F1/F7 octave
+[ ] F2 voice test: hear all voices,
+    your second SID too
+[ ] F6 layers page; a fat sound on
+    the piano
+[ ] OPEN: the chooser in KLANG's own
+    look (no font switch), light and
+    dark; back: the screen as before
+
+The file chooser
+----------------
+[ ] clicking the scroll bar stays put
+[ ] the close box cancels
+[ ] skins: Sonido64's LOAD and
+    KLANG's OPEN in their own font:
+    title bar with stripes, close
+    box, scroll bar, "< UP" key
+[ ] a long directory: the scroll
+    bar's arrows, track and thumb
+[ ] CHOOSE, MIDIPLAY, txed64: the
+    chooser in the ROM font as before
+
+Quitting (all programs)
+-----------------------
+[ ] CLOCK, BALLS, KEYS ...: back at
+    the prompt, the cursor in its
+    colour, typing works
+
+UILAB
+-----
+[ ] menus: press, drag, let go;
+    slide along the bar; a click
+    leaves it open
+[ ] right button: a pop-up menu;
+    near the edges; SHIFT+RETURN
+[ ] select controls: WAVE, DRIVE
+[ ] mouse buttons type no keys
+    (no tab change, no SPACE)
+[ ] SKIN: ROM / CHARS14 at run time
+
+Compare by ear
+--------------
+CHASE.SID (sent apart: copy it to the
+U64 and play it from its menu) and
+CHASE.MID in MIDIPLAY: the same
+piece, by hand and by our engine.

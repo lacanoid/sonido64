@@ -10,6 +10,9 @@ Questions put to the user, with a proposal on the table:
 | --- | --- | --- |
 | Where the core's library lives: under the KERNAL (now), or in the REU, brought into a window for each call | decided for the REU's own functions (xdos64 0.07: kept in the REU, run in a window under the KERNAL, $FB00-$FEFF since 0.08); still open for the Ultimate functions and the sound driver, which are to become optional in a build | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
 | What else leaves the nucleus | the key-release wait (`l_keys`) moves to the shells; the unused `:*` path goes: about 50 bytes | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| Skins for the chooser and dialogs | drawn with the program's font, glyphs and colours, chosen when the program is built: built for the chooser (Sonido64 0.36, KLANG 0.06 in chars14_mac, no font switch; the ROM's unchanged); open: a table at run time only for a chooser or dialog shared by several programs (in the REU or the core), prototyped in UILAB | [GUI.md](GUI.md#choosing-a-file) |
+| Pop-up menus and select controls: what is left | built (UILAB 0.06, `common/popup.inc`); open: which apps take it first (Sonido64's fields, KLANG, MIDIPLAY) and whether it moves into the core later (it can read a run-time skin, `PU_SKIN`); without a mouse, a joystick in port 2 as keys opens it with SHIFT+RETURN only | [GUI.md](GUI.md#controls) |
+| Resources inside the program file | `REM` lines after the `SYS` line hold `.APP` lines (title, extensions, letters, defaults); a separate `.APP` overrides them | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | A program's settings in its `.APP` | its own lines as `WORD VALUE`, read at start (by the shared init), written back on a change; shared settings stay in the core's file | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | Layered and chained instruments (fat sounds, D-50-style morphing) | layers on more voices with detune/transpose/delay; chains switch a voice to the next instrument after some frames; a new library section (`.IN64` v3) | [SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11) |
 | Separators as virtual folders on drives without directories | a separator heads a folder in Minibench's list (and the chooser's); the disk unchanged | [MINIBENCH.md](MINIBENCH.md#directories) |
@@ -25,6 +28,9 @@ Small choices made along the way, easy to change:
 | A new LINES file loads at $A000 | the RAM under BASIC, where the core would keep lists | [EDITOR.md](EDITOR.md) |
 | F1 in txed64 switches the mode (TEXT, LINES, BASIC) | F1 was planned for the options; the mode is the first of them | [EDITOR.md](EDITOR.md#keys) |
 | txed64 starts at $7F00 (was $8300), its small tables in the tape buffer | 1 KB more for the code (LINES mode, the buttons, faster drawing), as much less for the text; the tape buffer not free while it runs | [EDITOR.md](EDITOR.md) |
+| A click on a menu (pull-down, pop-up, select) is a release where it was pressed, or within 20 frames without having been over an item; then it stays open | the user asked for "a quick click"; a slow click that did not move counts too, so the current choice of a select control is never chosen by accident | [GUI.md](GUI.md#controls) |
+| SHIFT+RETURN opens the focused item's pop-up menu | the right button acts as SHIFT elsewhere (BALLS, LISSAJOUS, PUZZLE) | [GUI.md](GUI.md#controls) |
+| A run-time skin is a 24-byte table read as `lda skin+N` (UILAB) | apps keep build-time skins; the table is for a piece shared by all (a chooser or menu in the core or REU) | [GUI.md](GUI.md#choosing-a-file) |
 | Without a table given, the core's REU partition, `XDOS`, is the REU's top bank (64 KB) | enough for Minibench and the other shells, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
 
 ## The core (xdos64)

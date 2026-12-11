@@ -1,5 +1,5 @@
 ; ===========================================================================
-; chooser.inc - a file chooser: a small Minibench in the ROM font
+; chooser.inc - a file chooser: a small Minibench, in the program's skin
 ; (docs/GUI.md, Choosing a file)
 ;
 ; chooser: the directory of drive ch_drive as a list; the user chooses a
@@ -13,12 +13,24 @@
 ;
 ; Needs: sys.inc; four zero-page pointers ch_p, ch_q, ch_t, ch_c and the
 ; title, ch_t_title ("DRIVE" ending at column 35, $00 at the end), from
-; the program; the screen at $0400, the ROM font. Keys as Minibench's.
+; the program; the screen at $0400. Keys as Minibench's.
+;
+; The skin (docs/GUI.md, Choosing a file): the program's font, glyphs and
+; colours, chosen by GLYPHS_FONT as the program sets it (glyphs.inc, or
+; font.inc, included before). The chooser draws with the glyph names
+; (CH_CLOSE, CH_UP, CH_SB_THUMB, CH_STRIPES, ...) and the colour names
+; (theme.inc) only, and its text in the codes both fonts share (chars14_mac
+; keeps the ROM's reversed codes for text: fcode gives the same). So it
+; runs in the program's own font, no switch:
+;   GLYPHS_FONT 0, chars14_mac: the title bar as the program's (stripes on
+;     the paper, the close box), the papers as everywhere;
+;   1 or 2, a ROM font: the title bar in COL_TITLE_ROM, the close box in
+;     COL_CLOSE (the ROM has no stripes).
 ;
 ; The mouse (1351, port 1), as in Minibench: click a file to choose it,
 ; click it again soon (a double click) to open it; the scroll bar at the
 ; right scrolls (arrows, track, thumb); the keys on the bottom line can be clicked. It needs ports.inc
-; and theme.inc included before, and glyphs.inc (a ROM font), with SCREEN, SPR_DATA (64 bytes for the
+; and theme.inc included before, and glyphs.inc (the skin), with SCREEN, SPR_DATA (64 bytes for the
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
 ; frame after the keyboard scan; it puts back the IRQ and the sprite.
@@ -30,9 +42,10 @@
 ; chosen leaves the drive in its directory, and ch_out is its name alone
 ; (txed64 and Sonido64: a save goes back where the file came from).
 ;
-; Its look is Minibench's (theme.inc, docs/GUI.md): text reversed, the
-; colour RAM as the paper (white, cyan for the chosen file, light grey
-; bars), the ink black; the border and background colours are put back.
+; Its look is Minibench's (theme.inc, docs/GUI.md): the colour RAM as the
+; paper (white, cyan for the chosen file, light grey bars), the ink black
+; (text reversed in the ROM fonts); the border and background colours are
+; put back.
 ; ===========================================================================
 
 .ifndef CH_MAX
@@ -56,6 +69,17 @@ CH_CIA1_ICR = $DC0D
 CH_CIA1_PRA = $DC00
 CH_VIC_BORDER = $D020
 CH_VIC_BG = $D021
+.ifndef GLYPHS_FONT
+  .error "chooser.inc: glyphs.inc (or font.inc) first: the skin"
+.endif
+CH_SKIN14 = (GLYPHS_FONT = 0)   ; the skin: chars14_mac's, else the ROM's
+CH_SP     = $A0                 ; a space: paper (reversed in the ROM fonts)
+.if CH_SKIN14                   ; the character in the keys' text that
+CH_T_LEFT = '<'                 ;  ch_scr makes CH_LEFT ("<- UP": the
+.else                           ;  ROM's left arrow, chars14_mac's
+CH_T_LEFT = $5F                 ;  stand-in)
+.endif
+.assert ($80 | (CH_T_LEFT & ($3F | (CH_T_LEFT < $40) * $40))) = CH_LEFT, error, "chooser.inc: CH_T_LEFT is not CH_LEFT"
 
 chooser:
         lda #0
@@ -1214,7 +1238,7 @@ ch_draw:
         lda ch_drive            ; the drive's number in it
         cmp #10
         bcc :+
-        lda #$B1                ; (a reversed "1")
+        lda #$B1                ; ("1": text, the same code in both skins)
         sta CH_SCREEN+37
         lda ch_drive
         sec
@@ -1347,7 +1371,7 @@ ch_row: lda ch_lo,x
 ; ch_clear: the row (ch_q) blank (reversed spaces: paper); Y = 0
 ch_clear:
         ldy #39
-        lda #$A0
+        lda #CH_SP
 :       sta (ch_q),y
         dey
         bpl :-
@@ -1356,12 +1380,24 @@ ch_clear:
 
 ; ch_text_rev: X = row, A/Y = text ($00 at the end): the row reversed,
 ; the text from column 1
-ch_title_rev:                   ; (the title bar: COL_TITLE_ROM): the
-        sta ch_t                ; close box at column 0, the title from
-        sty ch_t+1              ; column 2, one space fewer in its first
-        lda #COL_TITLE_ROM      ; run of spaces, so "DRIVE" still ends
-        jsr ch_trc              ; at 35
-        lda #$A0                ; (column 1: a reversed space)
+ch_title_rev:                   ; (the title bar, X = 0): the close box
+        sta ch_t                ; at column 0, the title from column 2,
+        sty ch_t+1              ; one space fewer in its first run of
+.if CH_SKIN14                   ; spaces, so "DRIVE" still ends at 35
+        .assert CH_STRIPES < $80, error, "chooser.inc: the stripes below $80"
+        lda #COL_PAPER          ; chars14_mac: stripes on the paper, as
+        sta ch_col              ; the program's own title bar
+        jsr ch_row
+        ldy #39
+        lda #CH_STRIPES
+:       sta CH_SCREEN,y
+        dey
+        bpl :-
+.else
+        lda #COL_TITLE_ROM      ; the ROM: COL_TITLE_ROM
+        jsr ch_trc
+.endif
+        lda #CH_SP              ; (column 1: a space)
         sta CH_SCREEN+1
         lda #0
         sta ch_tdrop
@@ -1381,16 +1417,38 @@ ch_title_rev:                   ; (the title bar: COL_TITLE_ROM): the
         inc ch_tdrop
         iny
         bne @c
-@sp:    lda #' '
+@sp:
+.if CH_SKIN14                   ; chars14_mac: inside a run of spaces
+        iny                     ; (a space before, a space after) the
+        lda (ch_t),y            ; stripes are left showing
+        dey
+        cmp #' '
+        bne @sp1
+        lda CH_SCREEN-1,x       ; (before: a space, or the stripes, < $80)
+        bpl @skip
+        cmp #CH_SP
+        beq @skip
+@sp1:
+.endif
+        lda #' '
 @put:   jsr ch_scr
         sta CH_SCREEN,x
-        inx
+@skip:  inx
         iny
         bne @c
-@end:   lda #CH_CLOSE
+@end:
+.if CH_SKIN14
+        lda #CH_SP              ; a space after "DRIVE" and after its
+        sta CH_SCREEN,x         ;  number (8, 9: at 37), stripes on
+        sta CH_SCREEN+2,x       ;  to the end
+        lda #CH_CLOSE
         sta CH_SCREEN
-        lda #COL_CLOSE
+.else
+        lda #CH_CLOSE
+        sta CH_SCREEN
+        lda #COL_CLOSE          ; (its own colour)
         sta CH_COLRAM
+.endif
         rts
 ch_text_rev:
         sta ch_t
@@ -1399,7 +1457,7 @@ ch_text_rev:
 ch_trc: sta ch_col
         jsr ch_row
         ldy #39
-        lda #$A0                ; a reversed space
+        lda #CH_SP              ; a space
 :       sta (ch_q),y
         dey
         bpl :-
@@ -1449,7 +1507,11 @@ ch_scr0:
         cmp #$A0
         bcc @q
         cmp #$C0
+.if CH_SKIN14
+        bcc @q                  ; $A0-$BF: graphics (chars14_mac's $E0-$FF
+.else                           ;  are the program's own): "?"
         bcc @b                  ; $A0-$BF: minus $40
+.endif
         cmp #$E0
         bcc @c                  ; $C0-$DF: minus $80
 @q:     lda #'?'
@@ -1470,7 +1532,7 @@ ch_hi:  .repeat 25, i
         .endrepeat
 
 ch_dollar:  .byte "$"
-ch_t_keys:  .byte "RETURN OK  ", $5F, " UP  8 9 0 1 DRIVE   CANCEL", 0
+ch_t_keys:  .byte "RETURN OK  ", CH_T_LEFT, " UP  8 9 0 1 DRIVE   CANCEL", 0
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0

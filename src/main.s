@@ -1188,15 +1188,16 @@ draw_voices:
         .include "scope.inc"
 
 ; the file chooser (common/chooser.inc) for LOAD: its code in CHCODE, its
-; variables over filebuf (idle while choosing), in the ROM's upper case set
-CH_VARS = filebuf
-CH_STAY = 1                     ; the drive left in the file's directory
+; variables over filebuf (idle while choosing), in our skin (chars14_mac,
+; font.inc's GLYPHS_FONT 0)
 ch_p    = scr                   ; its pointers: ours, kept (choose_load)
 ch_q    = colp
 ch_t    = ptr
 ch_c    = ptr2
         .segment "CHCODE"
 ch_t_title: .byte "SONIDO64 V", VERSION, " LOAD           DRIVE", 0
+CH_VARS = filebuf
+CH_STAY = 1                     ; the drive left in the file's directory
         .include "chooser.inc"
         .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
 

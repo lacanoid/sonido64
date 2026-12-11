@@ -232,11 +232,6 @@ choose_load:
         pha
         lda #0
         sta VIC_SPREN
-        lda VIC_MEM             ; the ROM's upper case set
-        pha
-        and #$F1
-        ora #$04
-        sta VIC_MEM
         lda drive
         sta ch_drive
         jsr chooser
@@ -256,8 +251,6 @@ choose_load:
 @out:   php
         pla                     ; (the flags)
         tay
-        pla
-        sta VIC_MEM
         pla
         sta VIC_SPREN
         ldx #0

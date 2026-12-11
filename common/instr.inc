@@ -4,25 +4,25 @@
 ; instruments of a library, a frame at a time: the hard restart, the wave
 ; table, the pulse sweep, the glide, the vibrato, the filter (one a SID)
 ; and its sweep; 50 frames a second on PAL and NTSC. Shared by MIDIPLAY and
-; INSTED; taken out of MIDIPLAY 0.03 as it was; a second SID since
+; KLANG; taken out of MIDIPLAY 0.03 as it was; a second SID since
 ; MIDIPLAY 0.06.
 ;
 ; Included in the program's CODE where it is to be; the program then goes
 ; on with what voices_reset does more (MIDIPLAY: the channels' programs and
-; banks; INSTED: rts), as voices_reset ends at the include's end. In the
+; banks; KLANG: rts), as voices_reset ends at the include's end. In the
 ; program's BSS: `instr_vars` (the voices' variables).
 ;
 ; The program gives:
 ;   zt, wp, rp    zero page, 2 bytes each: zt the instrument being played,
 ;                 wp the wave table's row; wt_row keeps rp around its use of
-;                 wp (MIDIPLAY: wp = rp, a track's place; INSTED: rp = wp)
+;                 wp (MIDIPLAY: wp = rp, a track's place; KLANG: rp = wp)
 ;   sidp          zero page, 2 bytes: the registers of the voice (or the
 ;                 chip) being written, (sidp),y
 ;   ntsc          1 on an NTSC machine (the note table)
-;   chan, d1      the channel and the key of a note on or off (INSTED: 0
+;   chan, d1      the channel and the key of a note on or off (KLANG: 0
 ;                 and the note)
 ;   DRUM_CH       the channel whose notes are drums, let go at once (MIDI's
-;                 10: 9; INSTED none: $FF)
+;                 10: 9; KLANG none: $FF)
 ;   lib_w, p_waves  the library's wave table: its rows, the first
 ;   lib_n, p_ins  the library's instruments: how many, the first
 ;   nt_pal_lo ... the note table (notes_tab.inc)
@@ -35,7 +35,7 @@
 ; (from the IRQ): voices_frame. All let go: gates_off; all free and
 ; silent: voices_reset.
 ;
-; Layers (since MIDIPLAY 0.08, INSTED 0.04; docs/SOUND.md): an instrument
+; Layers (since MIDIPLAY 0.08, KLANG 0.04; docs/SOUND.md): an instrument
 ; may have up to two more instruments played with it, each on a voice of
 ; its own (v_lay: 1 + the voice of the note it belongs to; 0 a note's own
 ; voice), at the note + the layer's transpose (semitones), detuned (v_det,
@@ -1292,4 +1292,4 @@ voices_reset:
         ldy vchip
         dey
         bpl :-
-        ; (the program goes on: MIDIPLAY its channels, INSTED rts)
+        ; (the program goes on: MIDIPLAY its channels, KLANG rts)

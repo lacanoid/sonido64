@@ -1,6 +1,6 @@
 # How sounds are made: synthesis on the SID
 
-How run64 makes sound, from the chip up: the SID as a synthesizer, the frame that everything above it runs on, the two sound layers (Sonido64's effects and the instrument engine of MIDIPLAY and INSTED), an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, and pitch. Written for people who know synthesizers; the bytes and the code are named so the page can be checked against them. The formats themselves are in [SPEC.md](SPEC.md) (effects) and [SOUND.md](SOUND.md) (instruments, libraries); the players in [MIDI.md](MIDI.md) and [INSTED.md](INSTED.md).
+How run64 makes sound, from the chip up: the SID as a synthesizer, the frame that everything above it runs on, the two sound layers (Sonido64's effects and the instrument engine of MIDIPLAY and KLANG), an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, and pitch. Written for people who know synthesizers; the bytes and the code are named so the page can be checked against them. The formats themselves are in [SPEC.md](SPEC.md) (effects) and [SOUND.md](SOUND.md) (instruments, libraries); the players in [MIDI.md](MIDI.md) and [KLANG.md](KLANG.md).
 
 The figures are computed, not drawn: `tools/synth_figures.py` runs the rules of the code (`common/instr.inc`, `src/sound.s`) and of the chip's envelope on GM.IN64's real instruments (`data/instruments/gm.s`) and writes them to `docs/img/synth/`.
 
@@ -82,14 +82,14 @@ What it means musically:
 
 - **Modulation is stepped.** A vibrato, a sweep, a glide moves in steps of a frame. At 50 Hz that is smooth enough for a vibrato of 4-6 Hz (8-12 steps a cycle), audibly stepped for fast or deep moves (a glide over 3 frames is three jumps). The figures here are drawn as steps for that reason.
 - **Times are in frames.** A vibrato's speed, its delay, a glide, a hard restart and a wave table row are counted in frames, not in milliseconds: speed 13 is a 12-frame cycle, 4.2 Hz on PAL.
-- **PAL and NTSC.** Sonido64's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`, since MIDIPLAY 0.06 and INSTED 0.03): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
+- **PAL and NTSC.** Sonido64's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`, since MIDIPLAY 0.06 and KLANG 0.03): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
 - **Fast things are the chip's.** An attack of 2 ms or a 1 kHz tone are the SID's own; a filter envelope, an LFO, an arpeggio are the program's, and run at frame rate.
 
 **Why a hard restart.** The SID's envelope has a known fault, "the ADSR bug". Each rate is a period that a 15-bit counter counts to. When the rate changes to a faster one while the counter is already past the new period, the counter has to run all the way round (32768 cycles, up to 33 ms) before the envelope moves again. A new note on a voice whose release is still running often meets this: its attack starts late, and from the level the old note had, so the note sounds soft and a little late, and differently each time. The cure, used by every serious SID player, is the **hard restart**: a frame or two before the gate, set the envelope to its fastest release (ADSR $0F00, the gate off) and the test bit, so the counter is brought to the fast rates and the envelope empties; then the gate finds it at zero and the attack is full and on time. Sonido64's driver does the same thing differently: it zeros AD and SR after 12 idle frames ([SPEC.md](SPEC.md#2-the-sound-driver)).
 
 ![A new note on a sounding voice: no hard restart, one frame, two frames](img/synth/hard_restart.svg)
 
-Computed from the chip's rules, the figure shows a case where **one frame of hard restart is not enough**: the wait of up to 33 ms is longer than a frame (20 ms), so the attack still starts from the old level. Two frames cover the wait, so GM.IN64's instruments all use two (restart $82, since 2026-12-11; one frame before), at the cost of a frame of latency. Not yet compared by ear on the machine: $81 in INSTED's RESTART field is the one-frame version to compare.
+Computed from the chip's rules, the figure shows a case where **one frame of hard restart is not enough**: the wait of up to 33 ms is longer than a frame (20 ms), so the attack still starts from the old level. Two frames cover the wait, so GM.IN64's instruments all use two (restart $82, since 2026-12-11; one frame before), at the cost of a frame of latency. Not yet compared by ear on the machine: $81 in KLANG's RESTART field is the one-frame version to compare.
 
 ## 3. Two layers: effects and instruments
 
@@ -121,7 +121,7 @@ DIE's pitch passes below zero and wraps to the top of the range: the driver adds
 
 ### Instruments: notes played by the engine
 
-An **instrument** has no pitch or length of its own: a note gives them. It is 16 bytes ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)), kept with others in an instrument library (`.IN64`: `GM.IN64` is the General MIDI set). MIDIPLAY plays MIDI files with them, INSTED plays them from the keyboard and edits them, both through the same engine, `common/instr.inc`, so an instrument sounds the same in both.
+An **instrument** has no pitch or length of its own: a note gives them. It is 16 bytes ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)), kept with others in an instrument library (`.IN64`: `GM.IN64` is the General MIDI set). MIDIPLAY plays MIDI files with them, KLANG plays them from the keyboard and edits them, both through the same engine, `common/instr.inc`, so an instrument sounds the same in both.
 
 ```mermaid
 flowchart LR
@@ -155,9 +155,9 @@ flowchart TB
 
 ## 4. An instrument as a synth patch
 
-The 16 bytes, in synth terms; the names are INSTED's fields ([INSTED.md](INSTED.md#the-screen)):
+The 16 bytes, in synth terms; the names are KLANG's fields ([KLANG.md](KLANG.md#the-screen)):
 
-| Byte | INSTED | Synth term | What it does |
+| Byte | KLANG | Synth term | What it does |
 | --- | --- | --- | --- |
 | 0, 1 | AD, SR | amp envelope | the chip's ADSR (the table in section 1) |
 | 2 | WAVE | oscillator | the waveform bits, sync $02, ring $04 (the gate bit ignored) |
@@ -205,7 +205,7 @@ With it one byte of the instrument becomes an **arpeggiator** (a loop of +0, +4,
 
 ### Recipes
 
-From GM.IN64 (`data/instruments/gm.s`), the bytes in order 0-15. What to listen for, and what to change in INSTED.
+From GM.IN64 (`data/instruments/gm.s`), the bytes in order 0-15. What to listen for, and what to change in KLANG.
 
 **A plucked synth bass: 38 SYNTH BASS 1.**
 `$03, $96, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $9A, $50, $FE, $82`
@@ -226,7 +226,7 @@ Pulse waves whose width sweeps: the square lead from $800 by 24 a frame, the syn
 
 **A kick drum: 128 KICK.**
 `$06, $00, $10, $0B, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82`, wave table rows 11-15: `$80 +36`, `$10 +12`, `$00 +6`, `$00 +0`, `$FF 0`.
-A frame of noise three octaves up (the click of the beater), then a triangle that falls an octave in three frames (+12, +6, 0), then decays in 168 ms; the kit plays it at G1 (key 36). Listen for the thump of the falling pitch. The kit's note (in `drums:`) tunes it; AD $08: a longer boom. Without the click, the triangle alone: rows 4-7, which the 808 kick (142) uses with a longer decay. INSTED does not edit the wave table yet: rows are written in `data/instruments/gm.s`.
+A frame of noise three octaves up (the click of the beater), then a triangle that falls an octave in three frames (+12, +6, 0), then decays in 168 ms; the kit plays it at G1 (key 36). Listen for the thump of the falling pitch. The kit's note (in `drums:`) tunes it; AD $08: a longer boom. Without the click, the triangle alone: rows 4-7, which the 808 kick (142) uses with a longer decay. KLANG does not edit the wave table yet: rows are written in `data/instruments/gm.s`.
 
 **A snare: 129 SNARE.**
 `$06, $00, $80, $01, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82`, rows 1-3: `$80 +0`, `$40 −12`, `$FF 0`.
@@ -244,7 +244,7 @@ A square whose note cycles root, major third, fifth, a frame each, for as long a
 
 One SID has **three voices**: three notes at once, drums included. With a second SID there are six voices and two filters, one a chip: MIDIPLAY 0.06 finds a second SID at $D420, $D500 or $DE00 and then allocates over all six voices the same way (voices 1-3 on the first chip, 4-6 on the second). What follows is said for one SID, and holds per chip for the filter.
 
-**Voice allocation** (MIDIPLAY and INSTED, `oldest` and `note_off` in `common/instr.inc`). A note on takes, in order:
+**Voice allocation** (MIDIPLAY and KLANG, `oldest` and `note_off` in `common/instr.inc`). A note on takes, in order:
 
 1. the voice already playing this channel's same key (a repeated note);
 2. else the voice not held that was let go longest ago: a voice never used first, then the one whose release has faded most;
@@ -252,7 +252,7 @@ One SID has **three voices**: three notes at once, drums included. With a second
 
 An instrument with a glide or the legato bit first looks for the voice its channel holds, and plays there. A note off lets go of its voice (the gate off, the release sounds) and stamps it, so the voices let go longest ago are reused first.
 
-**Layers: one note, several voices** (MIDIPLAY 0.08, INSTED 0.04). A big synth makes a "fat" sound by stacking oscillators; here an instrument may name up to two **layers**, other instruments of the library played with it, each on a voice of its own with all its own bytes (envelope, waveform, wave table, PWM, vibrato, filter), at the note + the layer's transpose, detuned by its steps, starting its delay frames late ([SOUND.md](SOUND.md#layers-as-built-2026-12-11)). Recipes from GM.IN64's bank 8: a sound with a detuned copy of itself (FAT SAW LEAD: a chorus); a saw an octave under a pulse (FAT SQR LEAD: weight); an octave and a twelfth over an organ (FAT ORGAN: drawbars 8', 4', 2 2/3'); a layer an octave up 10-15 frames late (FAT STRINGS, FAT PAD: a shimmer that blooms after the attack). The cost is voices, and the allocation keeps it fair:
+**Layers: one note, several voices** (MIDIPLAY 0.08, KLANG 0.04). A big synth makes a "fat" sound by stacking oscillators; here an instrument may name up to two **layers**, other instruments of the library played with it, each on a voice of its own with all its own bytes (envelope, waveform, wave table, PWM, vibrato, filter), at the note + the layer's transpose, detuned by its steps, starting its delay frames late ([SOUND.md](SOUND.md#layers-as-built-2026-12-11)). Recipes from GM.IN64's bank 8: a sound with a detuned copy of itself (FAT SAW LEAD: a chorus); a saw an octave under a pulse (FAT SQR LEAD: weight); an octave and a twelfth over an organ (FAT ORGAN: drawbars 8', 4', 2 2/3'); a layer an octave up 10-15 frames late (FAT STRINGS, FAT PAD: a shimmer that blooms after the attack). The cost is voices, and the allocation keeps it fair:
 
 1. the note's own voice as above (steps 1-3), but before a held note is stolen, a **held layer** is taken (dropped): layers go first;
 2. then each layer takes only a voice **not held** (free, or let go); without one it is **dropped**: a layer never cuts a held note.

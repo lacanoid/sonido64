@@ -5,28 +5,38 @@
 ;
 ; The window as our programs' (docs/GUI.md): the title bar with the close
 ; box, a tab bar under it, the tab's content, a status line at the bottom
-; that says what was done. In the ROM font, text reversed (the paper the
-; colour RAM's), light or dark (theme.inc).
+; that says what was done. In the ROM font (or chars14_mac: SKIN), text
+; reversed (the paper the colour RAM's), light or dark (theme.inc).
 ;
-;   1 CONTROLS  check boxes, radio buttons, a slider, buttons
+;   1 CONTROLS  check boxes, radio buttons, a slider, buttons, select
+;               controls
 ;   2 BARS      a progress bar, level meters, a list with a scroll bar
 ;   3 DIALOGS   buttons that open dialogs: an alert, a question, about
 ;   4 MENUS     a menu bar with pull-down menus
 ;
 ; Keys: 1-4 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
 ; the list), CRSR left/right the slider (in a menu: the next menu);
-; RETURN or SPACE does it; RUN/STOP or <- closes a dialog or a menu; Q,
-; C= + Q or RUN/STOP quits. The mouse (1351, port 1): click anything.
+; RETURN or SPACE does it; SHIFT+RETURN the focused item's pop-up menu;
+; RUN/STOP or <- closes a dialog or a menu; Q, C= + Q or RUN/STOP quits.
+; The mouse (1351, port 1): click anything; press on a menu's title and
+; drag; the right button pops up a menu (common/popup.inc). SKIN (a
+; select control) switches the skin while it runs: the ROM font's or
+; chars14_mac's (the table below, docs/GUI.md Skins).
 ; ===========================================================================
 
         .include "sys.inc"
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
+        .scope k14              ; chars14_mac's glyphs (the second skin)
+GLYPHS_FONT = 0
+        .include "glyphs.inc"
+        .endscope
+        .delmacro glyph
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.05"
+.define UILAB_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -37,10 +47,11 @@ SID_VOL    = $D418
 CIA1_PRA = $DC00                ; (ports.inc)
 SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
 CH_BLOCK = $A0                  ; a reversed space: the cell all paper
-CH_INK   = $20                  ; a space: the cell all ink
+FONT_RAM = $3800                ; chars14_mac copied here (the second skin)
 
 KEY_STOP  = $03
 KEY_RET   = $0D
+KEY_SRET  = $8D                 ; SHIFT+RETURN: the pop-up menu
 KEY_DOWN  = $11
 KEY_RIGHT = $1D
 KEY_UP    = $91
@@ -52,12 +63,41 @@ KEY_F7    = $88
 KEY_BACK  = $5F                 ; the <- key
 KEY_CBM_Q = $AB
 
+; The skin (docs/GUI.md, Skins): what UILAB draws with, chosen at run
+; time (SKIN, a select control): a table copied to skin from skin_rom or
+; skin_c14; the drawing reads its glyphs and colours there (lda skin+N for
+; lda #CONST). Text needs nothing: chars14_mac's text codes are the ROM
+; font's reversed ones. The first three bytes are popup.inc's (PU_SKIN).
+SK_BLANK     = 0                ; a blank paper cell      } popup.inc
+SK_COL_BTN   = 1                ; a menu's items           }
+SK_COL_SEL   = 2                ;  the one lit             }
+SK_VIC       = 3                ; $D018's character set bits (1-3)
+SK_COL_TITLE = 4                ; the title bar's colour
+SK_COL_CLOSE = 5                ;  the close box's
+SK_STRIPES   = 6                ; glyphs: the title bar, the close box
+SK_CLOSE     = 7
+SK_MARKS     = 8                ; check box, radio button; on: the same
+SK_TRACK     = 12               ; a scroll bar's or slider's track, thumb
+SK_THUMB     = 13
+SK_UP        = 14               ; the scroll bar's arrows
+SK_DOWN      = 15
+SK_RTL       = 16               ; a dialog's frame: the corners, the edges
+SK_RTR       = 17
+SK_RBL       = 18
+SK_RBR       = 19
+SK_ET        = 20
+SK_EB        = 21
+SK_EL        = 22
+SK_ER        = 23
+SK_N         = 24
+PU_SKIN = skin                  ; (popup.inc reads its three)
+
 ROW_TABS   = 1
 ROW_STATUS = 24
 ROW_TOP    = 2                  ; the content: rows 2-23
 ROW_BOT    = 23
 
-; items: 16 bytes each (Y = item * 16)
+; items: 10 bytes each (Y = item * 10; up to 25 items)
 I_TAB  = 0                      ; its tab
 I_ROW  = 1
 I_COL  = 2
@@ -72,7 +112,9 @@ T_RADIO  = 1
 T_BUTTON = 2
 T_SLIDER = 3
 T_MENU   = 4
+T_SELECT = 5                    ; I_ACT: which (sel_lo); its value: the choice
 SL_W = 16                       ; a slider's track
+SEL_W = 8                       ; a select control's button (its menu's W)
 
         .segment "ZEROPAGE"
 sp:     .res 2                  ; the output's place on the screen
@@ -88,11 +130,8 @@ sptr:   .res 2                  ; a string
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-                                ;  the glyphs are drawn in it (in the
-        and #$F1                ;  lower case set the close box's cross
-        ora #$04                ;  is a V)
-        sta VIC_MEMSETUP
+        ldx #0                  ; the ROM's skin
+        jsr skin_set
         lda #COL_INK
         sta VIC_BG0
         lda #COL_FRAME
@@ -116,6 +155,10 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta prog
         sta top
         sta NDX
+        sta still
+        sta act_btn
+        sta p1_last
+        sta pu_hook+1           ; (popup.inc: no hook)
         ldx #3
 :       lda #4
         sta level,x
@@ -147,17 +190,27 @@ quit:   jmp sys_quit            ; the machine as it was (app.inc)
 
 ; ---------------------------------------------------------------------------
 ; tick: wait for the next jiffy; the pointer follows the mouse; the BARS
-; tab moves. Carry set: a click (the left button pressed), at mc_row,
-; mc_col.
+; tab moves. Carry set: a click (a button pressed: mc_btn, MB_LEFT or
+; MB_RIGHT), at mc_row, mc_col. Keys typed while port 1 is pressed are
+; thrown away (they are the mouse's buttons, read as keys).
 tick:   lda TIME+2
 :       cmp TIME+2
         beq :-
         lda tab
         cmp #1
         bne :+
+        lda still               ; (not under a menu)
+        bne :+
         jsr bars_move
 :       jsr read_ports
-        lda joy_mode            ; the joystick (port 2): as keys, or as
+        lda in_p1               ; port 1 pressed, now or last frame? The
+        tax                     ;  KERNAL's key scan reads its lines as
+        ora p1_last             ;  keys (a 1351's buttons: F1, SPACE, 1
+        stx p1_last             ;  ...): none of them kept
+        beq :+
+        lda #0
+        sta NDX
+:       lda joy_mode            ; the joystick (port 2): as keys, or as
         bne :+                  ;  the pointer (J switches)
         jsr joy_keys
         jmp @mse
@@ -189,19 +242,31 @@ tick:   lda TIME+2
         jsr move_axis
         jsr pointer_pos
 @still: lda in_p1
-        and #MB_LEFT
+        and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
         stx mb_prev
+        and mb_prev             ; pressed now, not before
         beq @no
-        txa
-        beq @no                 ; (let go)
-        lda mouse_on
+        ldx mouse_on
         beq @no
+        and #MB_LEFT            ; (both: the left)
+        bne :+
+        lda #MB_RIGHT
+:       sta mc_btn
         jsr mouse_cell
         sec
         rts
 @no:    clc
+        rts
+
+; pu_tick: a frame while a menu is open (popup.inc): the bars still
+pu_tick:
+        lda #1
+        sta still
+        jsr tick
+        lda #0
+        sta still
         rts
 
 ; ---------------------------------------------------------------------------
@@ -233,7 +298,10 @@ key:    cmp #'J'                ; the joystick: keys or pointer
         beq @tab
         dex
         bpl :-
-        ldx tab
+        cmp #KEY_SRET
+        bne :+
+        jmp ctx_key
+:       ldx tab
         cpx #1
         beq @bars
         cmp #KEY_DOWN
@@ -314,8 +382,20 @@ tab_keys:  .byte "1234"
 tab_fkeys: .byte KEY_F1, KEY_F3, KEY_F5, KEY_F7
 
 ; ---------------------------------------------------------------------------
-; click: at mc_row, mc_col; carry set: quit
-click:  lda mc_row
+; click: at mc_row, mc_col; carry set: quit. The left button acts (a
+; menu's title or a select control: held, to drag), the right one pops
+; up a menu
+click:  lda mc_btn
+        cmp #MB_RIGHT
+        bne :+
+        lda #MB_RIGHT
+        sta act_btn
+        jsr ctx
+        lda #0
+        sta act_btn
+        clc
+        rts
+:       lda mc_row
         bne @tabs
         lda mc_col              ; the close box
         bne @no
@@ -336,24 +416,8 @@ click:  lda mc_row
         cmp #1
         bne :+
         jmp bars_click
-:       ldx tab                 ; an item of the tab, under the pointer
-        lda tab_first,x
-        sta tmp
-@i:     lda tmp
-        ldy tab
-        cmp tab_end,y
+:       jsr item_at             ; an item of the tab, under the pointer
         bcs @no
-        jsr item_y
-        lda items+I_ROW,y
-        cmp mc_row
-        bne @n
-        lda mc_col
-        sec
-        sbc items+I_COL,y
-        bcc @n
-        cmp items+I_W,y
-        bcs @n
-        sta tmp2                ; (the column in the item)
         lda tmp
         jsr set_focus
         ldx tmp
@@ -375,22 +439,53 @@ click:  lda mc_row
         jsr slider_set
         clc
         rts
-@act:   ldx tmp
+@act:   lda #MB_LEFT            ; (held: a menu can be dragged)
+        sta act_btn
+        ldx tmp
         jsr activate
+        lda #0
+        sta act_btn
+        clc
+        rts
+
+; item_at: the tab's item under the pointer (mc_row, mc_col): carry
+; clear, tmp = the item, tmp2 = the column in it; carry set: none
+item_at:
+        ldx tab
+        lda tab_first,x
+        sta tmp
+@i:     lda tmp
+        ldy tab
+        cmp tab_end,y
+        bcs @no
+        jsr item_y
+        lda items+I_ROW,y
+        cmp mc_row
+        bne @n
+        lda mc_col
+        sec
+        sbc items+I_COL,y
+        bcc @n
+        cmp items+I_W,y
+        bcs @n
+        sta tmp2
         clc
         rts
 @n:     inc tmp
-        jmp @i
+        bne @i
+@no:    sec
+        rts
 
-; item_y: Y = A * 16 (keeps X)
+; item_y: Y = A * 10 (keeps X)
 item_y: asl a
+        sta tmpi
         asl a
         asl a
-        asl a
+        adc tmpi                ; (carry clear: A < 26)
         tay
         rts
 
-; type_of: A = item X's type (keeps X; Y = X * 16)
+; type_of: A = item X's type (keeps X; Y = X * 10)
 type_of:
         txa
         jsr item_y
@@ -399,7 +494,8 @@ type_of:
 
 ; ---------------------------------------------------------------------------
 ; activate: item X: a check box flips, a radio button is chosen, a button
-; does its act, a menu opens
+; does its act, a menu or a select control opens (act_btn: the mouse
+; button held, 0 for a key)
 activate:
         jsr type_of
         cmp #T_CHECK
@@ -453,9 +549,67 @@ activate:
         ldx #>txt_pressed
         jmp status_lbl
 @menu:  cmp #T_MENU
-        bne :+
+        bne @sel
         jmp menu
-:       rts
+@sel:   cmp #T_SELECT
+        bne @r
+        stx sl_i                ; a select control: its choices popped up
+        lda items+I_ROW,y       ;  over its button, the current one lit
+        sta pu_r
+        lda items+I_COL,y
+        clc
+        adc items+I_W,y
+        sec
+        sbc #SEL_W
+        sta pu_c
+        lda act_btn
+        sta pu_btn
+        lda items+I_ACT,y
+        tax
+        lda sel_lo,x
+        sta tmp6
+        lda sel_hi,x
+        sta tmp7
+        ldx sl_i
+        ldy val,x
+        lda tmp6
+        ldx tmp7
+        jsr popup_select
+        bcs @r
+        ldx sl_i                ; chosen: "WAVE: SAW"
+        sta val,x
+        pha
+        cpx #SKIN_ITEM          ; SKIN: UILAB drawn again in it
+        bne :+
+        tax
+        jsr skin_set
+        jsr draw_all
+        lda #SKIN_ITEM
+        jsr set_focus
+        ldx sl_i
+:       jsr draw_item
+        txa
+        jsr item_y
+        lda items+I_LBL,y
+        ldx items+I_LBL+1,y
+        jsr status
+        pla
+        jmp colon_item
+@r:     rts
+
+; colon_item: ": " and item A of the last pop-up menu, at sp+Y
+colon_item:
+        pha
+        lda #':'
+        jsr conv
+        jsr putc
+        lda #CH_BLOCK
+        jsr putc
+        pla
+        sty tmp5
+        jsr pu_item
+        ldy tmp5
+        jmp puts
 
 ; slider_set: item X's value shown; the volume (SID) set from it
 slider_set:
@@ -480,7 +634,48 @@ set_focus:
         beq :+
         jsr draw_item
 :       ldx focus
+        cpx #$FF
+        beq :+
         jmp draw_item
+:       rts
+
+; skin_set: X = the skin (0 the ROM's, 1 chars14_mac's): its table, its
+; font (chars14_mac copied to FONT_RAM). The program then draws again.
+skin_set:
+        lda skin_lo,x
+        sta sptr
+        lda skin_hi,x
+        sta sptr+1
+        ldy #SK_N-1
+:       lda (sptr),y
+        sta skin,y
+        dey
+        bpl :-
+        txa
+        beq @vic
+        lda #<font_c14          ; chars14_mac: 8 pages to FONT_RAM
+        sta sptr
+        lda #>font_c14
+        sta sptr+1
+        lda #<FONT_RAM
+        sta sp
+        lda #>FONT_RAM
+        sta sp+1
+        ldx #8
+        ldy #0
+:       lda (sptr),y
+        sta (sp),y
+        iny
+        bne :-
+        inc sptr+1
+        inc sp+1
+        dex
+        bne :-
+@vic:   lda VIC_MEMSETUP
+        and #$F1
+        ora skin+SK_VIC
+        sta VIC_MEMSETUP
+        rts
 
 ; ---------------------------------------------------------------------------
 ; drawing
@@ -577,17 +772,17 @@ draw_all:
         ldx #0                  ; the title bar
         ldy #0
         jsr at
-        lda #COL_TITLE_ROM
+        lda skin+SK_COL_TITLE
         sta pcol
         ldx #40
-        lda #CH_STRIPES
+        lda skin+SK_STRIPES
         jsr fill
         ldx #0
         ldy #0
         jsr at
-        lda #CH_CLOSE
+        lda skin+SK_CLOSE
         jsr putc
-        lda #COL_CLOSE          ; the close box's own colour
+        lda skin+SK_COL_CLOSE   ; the close box's own colour
         sta COLRAM
         lda #CH_BLOCK
         jsr putc
@@ -740,14 +935,16 @@ draw_item:
         asl a
         ora items+I_TYPE,x
         tax
-        lda marks,x
+        lda skin+SK_MARKS,x
         jsr putc
         lda #CH_BLOCK
         jsr putc
         jsr @lbl
         ldx tmp8
         rts
-@sl:    cmp #T_MENU
+@sl:    cmp #T_SELECT
+        beq @select
+        cmp #T_MENU
         bne @slider
         lda #COL_BTN            ; a menu's title
         ldx tmp8
@@ -772,10 +969,10 @@ draw_item:
         lda val,x
         sta tmp3
         ldx #0
-:       lda #CH_SB_TRACK
+:       lda skin+SK_TRACK
         cpx tmp3
         bne :+
-        lda #CH_INK             ; the thumb
+        lda skin+SK_THUMB
 :       stx tmp4
         jsr putc
         ldx tmp4
@@ -799,7 +996,41 @@ draw_item:
         pla
         jmp puts
 
-marks:  .byte CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
+@select:                        ; LABEL [ VALUE  ]
+        jsr @lbl
+        lda #CH_BLOCK
+        jsr putc
+        lda #COL_BTN
+        ldx tmp8
+        cpx focus
+        bne :+
+        lda #COL_SEL
+:       sta pcol
+        lda #CH_BLOCK
+        jsr putc
+        ldx tmp9                ; the choice's string (popup.inc)
+        lda items+I_ACT,x
+        tax
+        lda sel_lo,x
+        sta pu_m
+        lda sel_hi,x
+        sta pu_m+1
+        ldx tmp8
+        lda val,x
+        sty tmp3
+        jsr pu_item
+        ldy tmp3
+        jsr puts
+:       tya                     ; blanks to the end
+        ldx tmp9
+        cmp items+I_W,x
+        bcs :+
+        lda #CH_BLOCK
+        jsr putc
+        jmp :-
+:       ldx tmp8
+        rts
+
 
 ; status: the string at A/X on the status line (the rest cleared)
 status: pha
@@ -845,6 +1076,7 @@ LST_COL = 20
 LST_H   = 12
 LST_N   = 40
 SB_COL  = 34                    ; its scroll bar
+LN_W    = 9                     ; a line's width (" LINE 12 ")
 
 bars_draw:
         jsr prog_draw
@@ -1021,20 +1253,20 @@ list_draw:
         sta pcol
         lda tmp5
         bne :+
-        lda #CH_UP
+        lda skin+SK_UP
         bne @p
 :       cmp #LST_H-1
         bne :+
-        lda #CH_DOWN
+        lda skin+SK_DOWN
         bne @p
 :       ldx top
         sec
         sbc #1
         cmp thumb,x
         bne @tr
-        lda #CH_INK
-        bne @p
-@tr:    lda #CH_SB_TRACK
+        lda skin+SK_THUMB
+        jmp @p
+@tr:    lda skin+SK_TRACK
 @p:     jsr putc
         inc tmp5
         lda tmp5
@@ -1148,6 +1380,9 @@ dialog: ldx focus
         jsr dg_draw
 @loop:  jsr tick
         bcc @key
+        lda mc_btn              ; (the right button: nothing)
+        cmp #MB_LEFT
+        bne @loop
         lda mc_row              ; a click on a button
         cmp #DG_BTN
         bne @loop
@@ -1217,12 +1452,12 @@ dg_draw:
         ldx #DG_TOP
         ldy #DG_L
         jsr at
-        lda #CH_ROUND_TL
+        lda skin+SK_RTL
         jsr putc
         ldx #DG_W-2
-        lda #CH_EDGE_T
+        lda skin+SK_ET
         jsr fill
-        lda #CH_ROUND_TR
+        lda skin+SK_RTR
         jsr putc
         ldx #DG_TOP+1
 @r:     stx tmp5
@@ -1230,7 +1465,7 @@ dg_draw:
         jsr at
         lda #COL_BTN
         sta pcol
-        lda #CH_EDGE_L
+        lda skin+SK_EL
         jsr putc
         lda #COL_PAPER
         sta pcol
@@ -1239,7 +1474,7 @@ dg_draw:
         jsr fill
         lda #COL_BTN
         sta pcol
-        lda #CH_EDGE_R
+        lda skin+SK_ER
         jsr putc
         ldx tmp5
         inx
@@ -1247,12 +1482,12 @@ dg_draw:
         bne @r
         ldy #DG_L
         jsr at
-        lda #CH_ROUND_BL
+        lda skin+SK_RBL
         jsr putc
         ldx #DG_W-2
-        lda #CH_EDGE_B
+        lda skin+SK_EB
         jsr fill
-        lda #CH_ROUND_BR
+        lda skin+SK_RBR
         jsr putc
         ldx dg                  ; its title, its lines
         lda dg_text_lo,x
@@ -1297,94 +1532,100 @@ dg_name_lo: .byte <txt_alert, <txt_ask, <txt_about
 dg_name_hi: .byte >txt_alert, >txt_ask, >txt_about
 
 ; ---------------------------------------------------------------------------
-; MENUS: a pull-down under the focused title; CRSR up/down an entry,
-; left/right the next menu, RETURN chooses, RUN/STOP or <- closes
+; MENUS: a pull-down under the focused title (common/popup.inc); CRSR
+; up/down an entry, left/right the next menu, RETURN chooses, RUN/STOP or
+; <- closes. The mouse: press on a title, drag down the entries, let go
+; on one (elsewhere: nothing); along the bar while held, the other menus;
+; a click opens it to click in.
 
 MN_ROW = 4                      ; the first entry's row
-MN_N   = 4                      ; entries a menu
 MN_W   = 14
 
 menu:   lda items+I_ACT,y       ; which menu
         sta mn
-        lda #0
-        sta mn_sel
-@open:  jsr mn_draw
-@loop:  jsr tick
-        bcc @key
-        lda mc_row              ; a click: an entry, a title, or away
-        cmp #3
-        bne :+
-        jmp @title
-@cl:    jmp @close
-@dd:    jmp @do
-:       sec
-        sbc #MN_ROW
-        bcc @cl
-        cmp #MN_N
-        bcs @cl
-        sta mn_sel
+        lda act_btn
+        sta pu_btn
+@open:  lda mn                  ; its title lit
+        clc
+        adc tab_first+3
+        jsr set_focus
         ldx focus
         jsr type_of
-        lda mc_col
-        sec
-        sbc items+I_COL,y
-        bcc @cl
-        cmp #MN_W
-        bcs @cl
-        bcc @dd
-@key:   jsr GETIN
-        beq @loop
-        cmp #KEY_STOP
-        beq @cl
-        cmp #KEY_BACK
-        beq @cl
-        cmp #KEY_RET
-        beq @dd
-        cmp #' '
-        beq @dd
-        cmp #KEY_DOWN
-        bne :+
-        lda mn_sel
-        cmp #MN_N-1
-        bcs @loop
-        inc mn_sel
-        jsr mn_draw
-        jmp @loop
-:       cmp #KEY_UP
-        bne :+
-        lda mn_sel
-        beq @loop
-        dec mn_sel
-        jsr mn_draw
-        jmp @loop
-:       cmp #KEY_RIGHT
-        beq @next
-        cmp #KEY_LEFT
-        bne @loop
+        lda items+I_COL,y
+        sta pu_c
+        lda #MN_ROW
+        sta pu_r
+        lda #<mn_hook
+        sta pu_hook
+        lda #>mn_hook
+        sta pu_hook+1
+        ldx mn
+        lda mn_lo,x
+        pha
+        lda mn_hi,x
+        tax
+        pla
+        ldy pu_btn              ; by a key: the first entry lit
+        beq :+
+        ldy #$FF
+:       jsr popup
+        bcc @do
+        ldx pu_why
+        cpx #PU_KEY
+        bne @nk
+        ldx #1                  ; CRSR right, left: the next menu
+        cmp #KEY_RIGHT
+        beq @sw
         ldx #3                  ; (the one before: three on)
-        bne :+
-@next:  ldx #1
-:       stx tmp
-        lda mn
+        cmp #KEY_LEFT
+        bne @close
+@sw:    txa
         clc
-        adc tmp
+        adc mn
         and #3
-@to:    sta mn                  ; another menu: the old one gone
-        ldx #3
-        clc
-        adc tab_first,x
-        sta focus
-        jsr mn_close
+        sta mn
         lda #0
-        sta mn_sel
+        sta pu_btn
+        beq @open
+@nk:    cpx #PU_CANCEL
+        beq @close
+        jsr mn_title            ; dragged onto another title, or a click
+        bcs @close              ;  on one
+        cmp mn
+        beq @close              ; (a click on its own title closes it)
+        sta mn
+        lda in_p1               ; (the button still held: dragging)
+        and #MB_LEFT|MB_RIGHT
+        sta pu_btn
         jmp @open
-@title: ldx #3                  ; a click on a title
-        lda tab_first,x
+@close: lda #<txt_closed
+        ldx #>txt_closed
+        jmp status
+@do:    sta mn_sel              ; chosen: "FILE: OPEN..."
+        lda mn                  ; (FILE, QUIT: quits)
+        bne :+
+        lda mn_sel
+        cmp #3
+        bne :+
+        sta want_quit
+:       ldx focus
+        jsr type_of
+        lda items+I_LBL,y
+        ldx items+I_LBL+1,y
+        jsr status
+        lda mn_sel
+        jmp colon_item
+
+; mn_title: carry clear, A = the menu whose title is under the pointer
+mn_title:
+        lda mc_row
+        cmp #3
+        bne @no
+        lda tab_first+3
         sta tmp
 @t:     lda tmp
-        ldy #3
-        cmp tab_end,y
-        bcs @close
+        cmp tab_end+3
+        bcs @no
         jsr item_y
         lda mc_col
         sec
@@ -1393,94 +1634,191 @@ menu:   lda items+I_ACT,y       ; which menu
         cmp items+I_W,y
         bcs :+
         lda items+I_ACT,y
-        jmp @to
+        clc
+        rts
 :       inc tmp
         bne @t
-@close: jsr mn_close
-        lda #<txt_closed
-        ldx #>txt_closed
-        jmp status
-@do:    jsr mn_close            ; chosen: "FILE: OPEN"
-        lda mn                  ; (FILE, QUIT: quits)
-        bne :+
-        lda mn_sel
-        cmp #3
-        bne :+
-        sta want_quit
-:
-        ldx focus
-        jsr type_of
-        lda items+I_LBL,y
-        ldx items+I_LBL+1,y
-        jsr status
-        lda #':'
-        jsr conv
-        jsr putc
-        lda #CH_BLOCK
-        jsr putc
-        lda mn                  ; the entry: mn * 4 + mn_sel
-        asl a
-        asl a
-        ora mn_sel
-        tax
-        lda mn_lo,x
-        pha
-        lda mn_hi,x
-        tax
-        pla
-        jmp puts
-
-; mn_close: the menu gone: the tab drawn again, the focus kept
-mn_close:
-        lda focus
-        pha
-        jsr draw_all
-        pla
-        jmp set_focus
-
-mn_draw:
-        ldx focus
-        jsr draw_item
-        jsr type_of
-        lda items+I_COL,y
-        sta tmp4
-        lda #0
-        sta tmp5
-@e:     lda tmp5
-        clc
-        adc #MN_ROW
-        tax
-        ldy tmp4
-        jsr at
-        lda #COL_BTN
-        ldx tmp5
-        cpx mn_sel
-        bne :+
-        lda #COL_SEL
-:       sta pcol
-        lda #CH_BLOCK
-        jsr putc
-        lda mn
-        asl a
-        asl a
-        ora tmp5
-        tax
-        lda mn_lo,x
-        pha
-        lda mn_hi,x
-        tax
-        pla
-        jsr puts
-:       cpy #MN_W
-        bcs :+
-        lda #CH_BLOCK
-        jsr putc
-        jmp :-
-:       inc tmp5
-        lda tmp5
-        cmp #MN_N
-        bne @e
+@no:    sec
         rts
+
+; mn_hook: while dragging (pu_hook): onto another title, that menu
+mn_hook:
+        jsr mn_title
+        bcs :+
+        cmp mn
+        beq :+
+        sec
+        rts
+:       clc
+        rts
+
+; ---------------------------------------------------------------------------
+; Pop-up menus (the right button, SHIFT+RETURN): an item's (USE, DEFAULT,
+; INFO), a list line's on BARS (OPEN, DELETE, INFO), elsewhere the
+; window's (ABOUT, HELP, QUIT)
+
+; ctx_key: SHIFT+RETURN: the focused item's, beside it
+ctx_key:
+        ldx focus
+        bmi @list
+        jsr type_of
+        lda items+I_ROW,y
+        sta mc_row
+        lda items+I_COL,y
+        clc
+        adc items+I_W,y
+        sbc #0                  ; (its last cell: carry clear, - 1)
+        sta mc_col
+        jsr ctx
+        clc
+        rts
+@list:  lda #LST_ROW            ; BARS: the first line shown
+        sta mc_row
+        lda #LST_COL+LN_W-1
+        sta mc_col
+        jsr ctx
+        clc
+        rts
+
+; ctx: at mc_row, mc_col (act_btn: the right button held, or 0)
+ctx:    lda tab
+        cmp #1
+        bne @it
+        lda mc_col              ; BARS: a line of the list
+        sec
+        sbc #LST_COL
+        bcc @bgj
+        cmp #LN_W
+        bcs @bgj
+        lda mc_row
+        sec
+        sbc #LST_ROW
+        bcc @bgj
+        cmp #LST_H
+        bcs @bgj
+        adc top                 ; (carry clear)
+        sta ctx_ln
+        lda #<cm_line
+        ldx #>cm_line
+        jsr ctx_pop
+        bcs @rr
+        pha                     ; "LINE 12: OPEN"
+        lda #<txt_ln
+        ldx #>txt_ln
+        jsr status
+        lda ctx_ln
+        clc
+        adc #1
+        jsr num2
+        pla
+        jmp colon_item
+@bgj:   jmp @bg
+@it:    jsr item_at
+        bcs @bgj
+        lda tmp
+        sta ctx_i
+        jsr set_focus
+        lda #<cm_item
+        ldx #>cm_item
+        jsr ctx_pop
+        bcc :+
+@rr:    rts
+:
+        tax
+        beq @use
+        dex
+        beq @def
+        ldx ctx_i               ; INFO: what it is
+        jsr type_of
+        tax
+        lda tn_lo,x
+        pha
+        lda tn_hi,x
+        tax
+        pla
+        jmp status_lbl
+@use:   lda #0                  ; (as by a key)
+        sta act_btn
+        ldx ctx_i
+        jmp activate
+@def:   ldx ctx_i               ; DEFAULT: its value at the start
+        jsr type_of
+        cmp #T_BUTTON
+        beq @none
+        cmp #T_MENU
+        beq @none
+        cmp #T_RADIO
+        bne @one
+        lda items+I_GRP,y       ; a radio button: its group's
+        sta tmp2
+        ldx #NITEMS-1
+:       jsr type_of
+        cmp #T_RADIO
+        bne :+
+        lda items+I_GRP,y
+        cmp tmp2
+        bne :+
+        lda items+I_VAL,y
+        sta val,x
+        jsr draw_item
+:       dex
+        bpl :--
+        ldx ctx_i
+        bpl @dmsg
+@one:   pha
+        lda items+I_VAL,y
+        sta val,x
+        pla
+        cmp #T_SLIDER
+        bne :+
+        jsr slider_set          ; (the volume too)
+        jmp @dmsg
+:       jsr draw_item
+@dmsg:  txa
+        jsr item_y
+        lda #<txt_dflt
+        ldx #>txt_dflt
+        jmp status_lbl
+@none:  lda #<txt_noval
+        ldx #>txt_noval
+        jmp status_lbl
+@bg:    lda #<cm_win
+        ldx #>cm_win
+        jsr ctx_pop
+        bcs @r
+        tax
+        bne :+
+        lda #3                  ; ABOUT: its dialog
+        jmp dialog
+:       dex
+        bne :+
+        lda #<txt_help
+        ldx #>txt_help
+        jmp status
+:       inc want_quit           ; QUIT
+@r:     rts
+
+; ctx_pop: the pop-up menu A/X at the pointer; carry clear: A, chosen.
+; A click away with the right button: a menu there instead
+ctx_pop:
+        ldy act_btn
+        sty pu_btn
+        beq :+                  ; (by a key: the first lit)
+        ldy #$FF
+:       jsr popup_ptr
+        bcc @r
+        ldx pu_why
+        cpx #PU_OUT
+        bne @no
+        lda in_p1
+        and #MB_RIGHT
+        beq @no
+        sta act_btn
+        pla                     ; (ctx again, there)
+        pla
+        jmp ctx
+@no:    sec
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; data
@@ -1502,8 +1840,8 @@ tl0:    .byte " 1 CONTROLS ", 0
 tl1:    .byte " 2 BARS ", 0
 tl2:    .byte " 3 DIALOGS ", 0
 tl3:    .byte " 4 MENUS ", 0
-tab_first: .byte 0, 9, 9, 12    ; the tabs' items: first, and past the last
-tab_end:   .byte 9, 9, 12, 16
+tab_first: .byte 0, 12, 12, 15  ; the tabs' items: first, and past the last
+tab_end:   .byte 12, 12, 15, 19
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3
 
@@ -1514,11 +1852,12 @@ tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3
         .byte .strlen(label) + 2
   .elseif type = T_SLIDER
         .byte .strlen(label) + 1 + SL_W
+  .elseif type = T_SELECT
+        .byte .strlen(label) + 1 + SEL_W
   .else
         .byte .strlen(label) + 2
   .endif
         .word l
-        .res 6
         .pushseg
         .segment "CODE"
 l:      .byte label, 0
@@ -1535,6 +1874,10 @@ items:
         item 0, 17, 3, T_SLIDER, 0, 15, 0, "VOLUME"
         item 0, 20, 3, T_BUTTON, 0, 0, 0, "OK"
         item 0, 20, 9, T_BUTTON, 0, 0, 0, "CANCEL"
+        item 0,  5, 25, T_SELECT, 0, 0, 0, "WAVE"
+        item 0,  7, 24, T_SELECT, 0, 0, 1, "DRIVE"
+SKIN_ITEM = (* - items) / 10
+        item 0,  9, 25, T_SELECT, 0, 0, 2, "SKIN"
         item 2,  6, 3, T_BUTTON, 0, 0, 1, "ALERT..."
         item 2,  9, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
         item 2, 12, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
@@ -1542,24 +1885,29 @@ items:
         item 3,  3, 8, T_MENU,   0, 0, 1, "EDIT"
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
         item 3,  3, 22, T_MENU,  0, 0, 3, "HELP"
-NITEMS = (* - items) / 16
+NITEMS = (* - items) / 10
 
 
 ; the tabs' own text: row, column, string; $FF
 tx0:    .byte 3, 1, "CHECK BOXES", 0
-        .byte 9, 1, "RADIO BUTTONS: THE BARS' SPEED", 0
+        .byte 10, 1, "RADIO BUTTONS: THE BARS' SPEED", 0
         .byte 15, 1, "A SLIDER: THE SID'S VOLUME", 0
+        .byte 3, 24, "SELECT CONTROLS", 0
         .byte 22, 1, "CRSR TO MOVE, RETURN OR CLICK TO USE", 0
+        .byte 23, 1, "RIGHT BUTTON OR SHIFT+RETURN: A MENU", 0
         .byte $FF
 tx1:    .byte 3, 1, "A PROGRESS BAR", 0
         .byte 7, 1, "LEVELS", 0
         .byte 7, 20, "A LIST: CRSR UP/DOWN", 0
+        .byte 22, 1, "RIGHT BUTTON ON A LINE: ITS MENU", 0
         .byte $FF
 tx2:    .byte 3, 1, "BUTTONS THAT OPEN A DIALOG", 0
         .byte 22, 1, "RETURN: THE BUTTON, RUN/STOP: CANCEL", 0
         .byte $FF
 tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
-        .byte 10, 1, "CRSR TO CHOOSE, RUN/STOP CLOSES", 0
+        .byte 10, 1, "CRSR TO CHOOSE, RUN/STOP CLOSES.", 0
+        .byte 12, 1, "OR PRESS ON A TITLE, DRAG TO AN ENTRY", 0
+        .byte 13, 1, "AND LET GO; ALONG THE BAR: THE OTHERS", 0
         .byte $FF
 
 dg_alert:
@@ -1577,26 +1925,96 @@ dg_about:
         .byte DG_TOP+4, DG_L+2, "OF SONIDO64 AND MINIBENCH", 0
         .byte $FF
 
-mn_lo:  .byte <m00, <m01, <m02, <m03, <m10, <m11, <m12, <m13
-        .byte <m20, <m21, <m22, <m23, <m30, <m31, <m32, <m33
-mn_hi:  .byte >m00, >m01, >m02, >m03, >m10, >m11, >m12, >m13
-        .byte >m20, >m21, >m22, >m23, >m30, >m31, >m32, >m33
-m00:    .byte "NEW", 0
-m01:    .byte "OPEN...", 0
-m02:    .byte "SAVE", 0
-m03:    .byte "QUIT", 0
-m10:    .byte "UNDO", 0
-m11:    .byte "CUT", 0
-m12:    .byte "COPY", 0
-m13:    .byte "PASTE", 0
-m20:    .byte "BY NAME", 0
-m21:    .byte "BY SIZE", 0
-m22:    .byte "BY TYPE", 0
-m23:    .byte "FULL SCREEN", 0
-m30:    .byte "KEYS", 0
-m31:    .byte "MOUSE", 0
-m32:    .byte "GLOSSARY", 0
-m33:    .byte "ABOUT", 0
+; menus (common/popup.inc): N, W, then N strings in screen codes
+.macro scr str                  ; ASCII as conv makes it, at assembly
+        .repeat .strlen(str), i
+        .byte (.strat(str, i) & $3F) | $80
+        .endrepeat
+        .byte 0
+.endmacro
+
+mn_lo:  .byte <mn_file, <mn_edit, <mn_view, <mn_help
+mn_hi:  .byte >mn_file, >mn_edit, >mn_view, >mn_help
+mn_file: .byte 4, MN_W
+        scr "NEW"
+        scr "OPEN..."
+        scr "SAVE"
+        scr "QUIT"
+mn_edit: .byte 4, MN_W
+        scr "UNDO"
+        scr "CUT"
+        scr "COPY"
+        scr "PASTE"
+mn_view: .byte 4, MN_W
+        scr "BY NAME"
+        scr "BY SIZE"
+        scr "BY TYPE"
+        scr "FULL SCREEN"
+mn_help: .byte 4, MN_W
+        scr "KEYS"
+        scr "MOUSE"
+        scr "GLOSSARY"
+        scr "ABOUT"
+sel_lo: .byte <sl_wave, <sl_drive, <sl_skin ; the select controls' choices
+sel_hi: .byte >sl_wave, >sl_drive, >sl_skin
+sl_skin: .byte 2, SEL_W
+        scr "ROM"
+        scr "CHARS14"
+skin_lo: .byte <skin_rom, <skin_c14
+skin_hi: .byte >skin_rom, >skin_c14
+skin_rom:                       ; the ROM's upper case and graphics set
+        .byte CH_BLOCK, COL_BTN, COL_SEL, $04, COL_TITLE_ROM, COL_CLOSE
+        .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
+        .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN
+        .byte CH_ROUND_TL, CH_ROUND_TR, CH_ROUND_BL, CH_ROUND_BR
+        .byte CH_EDGE_T, CH_EDGE_B, CH_EDGE_L, CH_EDGE_R
+skin_c14:                       ; chars14_mac, at FONT_RAM
+        .byte CH_BLOCK, COL_BTN, COL_SEL, (FONT_RAM / $0800) << 1
+        .byte COL_PAPER, COL_PAPER
+        .byte k14::CH_STRIPES, k14::CH_CLOSE, k14::CH_BOX, k14::CH_RADIO
+        .byte k14::CH_BOX_ON, k14::CH_RADIO_ON
+        .byte k14::CH_SB_TRACK, k14::CH_SB_THUMB, k14::CH_UP, k14::CH_DOWN
+        .byte k14::CH_ROUND_TL, k14::CH_ROUND_TR, k14::CH_ROUND_BL
+        .byte k14::CH_ROUND_BR, k14::CH_EDGE_T, k14::CH_EDGE_B
+        .byte k14::CH_EDGE_L, k14::CH_EDGE_R
+        .assert * - skin_c14 = SK_N, error, "the skin table"
+font_c14:
+        .incbin "chars14_mac.bin"
+
+sl_wave: .byte 4, SEL_W
+        scr "TRI"
+        scr "SAW"
+        scr "PULSE"
+        scr "NOISE"
+sl_drive: .byte 4, SEL_W
+        scr "8"
+        scr "9"
+        scr "10"
+        scr "11"
+cm_item: .byte 3, 9             ; the pop-up menus
+        scr "USE"
+        scr "DEFAULT"
+        scr "INFO"
+cm_line: .byte 3, 8
+        scr "OPEN"
+        scr "DELETE"
+        scr "INFO"
+cm_win: .byte 3, 15
+        scr "ABOUT UILAB..."
+        scr "HELP"
+        scr "QUIT"
+tn_lo:  .byte <tn0, <tn1, <tn2, <tn3, <tn4, <tn5 ; the types (INFO)
+tn_hi:  .byte >tn0, >tn1, >tn2, >tn3, >tn4, >tn5
+tn0:    .byte ": A CHECK BOX", 0
+tn1:    .byte ": A RADIO BUTTON", 0
+tn2:    .byte ": A BUTTON", 0
+tn3:    .byte ": A SLIDER", 0
+tn4:    .byte ": A MENU", 0
+tn5:    .byte ": A SELECT CONTROL", 0
+txt_dflt:  .byte ": DEFAULT", 0
+txt_noval: .byte ": NO VALUE", 0
+txt_help:  .byte "RIGHT BUTTON OR SHIFT+RETURN: A MENU", 0
+txt_ln:    .byte "LINE ", 0
 
 txt_title:  .byte "UILAB  V", UILAB_VERSION, 0
 txt_hello:  .byte "1-4 TABS, J JOYSTICK, Q QUITS", 0
@@ -1621,11 +2039,13 @@ txt_line:   .byte " LINE ", 0
         .segment "CODE"
 PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
         .include "ports.inc"
+PU_ZP = sp                      ; (sp, cp, sptr: not kept across a menu)
+        .include "popup.inc"
 
         .segment "BSS"
 tab:     .res 1
 focus:   .res 1                 ; the item focused ($FF: none)
-val:     .res 16                ; the items' values
+val:     .res NITEMS            ; the items' values
 pcol:    .res 1                 ; the colour putc writes
 mb_prev: .res 1
 prog:    .res 1                 ; the progress, 0-255
@@ -1637,6 +2057,13 @@ dg_n:    .res 1
 dg_sel:  .res 1
 mn:      .res 1                 ; the menu open (0-3), its entry
 mn_sel:  .res 1
+mc_btn:  .res 1                 ; the button of a click (tick)
+act_btn: .res 1                 ; the button held while activating (0: a key)
+still:   .res 1                 ; a menu is open: the bars still
+p1_last: .res 1                 ; port 1's lines last frame
+sl_i:    .res 1                 ; the select control open
+ctx_i:   .res 1                 ; the item of a pop-up menu
+ctx_ln:  .res 1                 ;  the list's line
 joy_mode: .res 1                ; the joystick: 0 as keys, 1 as the pointer
 spd:     .res 1                 ; the bars' speed
 want_quit: .res 1
@@ -1651,5 +2078,7 @@ tmp7:    .res 1
 tmp8:    .res 1
 tmp9:    .res 1
 tmpy:    .res 1
+skin:    .res SK_N              ; the skin drawn with (skin_set)
+tmpi:    .res 1
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

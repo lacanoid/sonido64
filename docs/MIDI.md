@@ -51,7 +51,7 @@ A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 b
 
 So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 22 KB, ABOUT 5500 NOTES" (MIDIPLAY stops reading there and plays nothing). Reading is as fast as the drive gives bytes (CHRIN), as before: about 2 KB a second on a 1541 without a fast loader.
 
-**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (INSTED), files up to about 47 KB (0.05), a second SID (0.06).
+**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08).
 
 ## The plan (the first sketch, 2026-12-11)
 
@@ -72,7 +72,10 @@ On the .d81 after the separator `----music----`, on the .d64 too.
 | `TOUR.MID` | one four-bar theme (C, A minor, F, G) played in turn by ten instruments: piano, vibraphone, drawbar organ, nylon guitar, strings, trumpet, alto sax, flute, square lead, sawtooth lead; a fingered bass, the drums from the third turn | 1:28 | 5.4 KB |
 | `GROOVE.MID` | A minor, 104 BPM: synth bass 1 (its filter sweeps), the standard kit with tom fills (falling in pitch), a sawtooth lead; then bank 8's synth bass 3, the TR-808 kit (program 25 on channel 10) and the square lead (its pulse sweeps) | 0:57 | 4.4 KB |
 | `NOCTURNE.MID` | E minor, 3/4, slow: flute (vibrato) over harp and contrabass, then bank 8's slow strings, celesta and cello | 1:05 | 2.0 KB |
-| `FAT.MID` | bank 8's layered sounds (0.08): the TOUR theme three times, a fat lead (saw, square, brass) over a held fat sound (pad, strings, organ: 3 voices a note) and synth bass 1; at the end the fat choir. **Needs two SIDs** (6 voices): on one, layers are dropped | 1:02 | 2.3 KB |
+| `FAT.MID` | (on the .d81 only) bank 8's layered sounds (0.08): the TOUR theme three times, a fat lead (saw, square, brass) over a held fat sound (pad, strings, organ: 3 voices a note) and synth bass 1; at the end the fat choir. **Needs two SIDs** (6 voices): on one, layers are dropped | 1:02 | 2.3 KB |
+| `CHASE.MID` | a test piece in the style of C64 game music (`tools/chase_midi.py`, composed for run64): E minor, 152 BPM, a pumping octave bass, chords as 32nd-note arpeggios on one channel, a sawtooth lead, the drums; a slower breakdown (120), then faster (160) with all four parts: one SID runs **OUT OF VOICES** there, two play it whole. Three tempo changes, 2212 notes. On the .d81 only (the .d64 is full) | 1:16 | 17.5 KB |
+
+**CHASE.SID, to compare** (`build/chase.sid`, `tools/chase_sid.py`, the player `data/sid/chase.s`): the same score arranged by hand as a classic SID tune, the way SID music is made: the chords as a one-voice arpeggio at 50 Hz (MIDIPLAY plays them as 32nd notes), drums from a frame of noise and falling triangle frames, the kick and snare taking turns with the bass in the last section (four parts on three voices, so one SID plays it whole), a filter closing on each bass note, sweeping pulse widths, vibrato on the lead, a hard restart before every note; a swing tempo (5 and 4 frames a row) at the end. 2.6 KB, PAL, 6581; it loops. The Ultimate's menu and SID players play it; listening to both shows what MIDIPLAY's instruments and engine still miss.
 
 Pieces by J. S. Bach. The Prelude is written from the score by `tools/bach_midi.py` (the notes typed there, not taken from other MIDI files), type 0, 96 ticks a quarter note, two channels (the right hand on 1, the left on 2):
 
