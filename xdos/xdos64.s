@@ -29,9 +29,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.11"
-XDOS_V_MAJ = $00                ; the same, in BCD (kept at XD_VER)
-XDOS_V_MIN = $08
+.define XDOS_VERSION "0.12"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -144,10 +142,11 @@ start:
         .endif
         cli
         jsr caps                ; the capabilities: the machine's
-        lda #XDOS_V_MAJ         ; the version, for INFO and others
-        sta XD_VER
-        lda #XDOS_V_MIN
-        sta XD_VER+1
+        ldx #3                  ; the version, for INFO and others
+:       lda xd_vtxt,x
+        sta XD_VER,x
+        dex
+        bpl :-
         ldx #<txt_put
         ldy #>txt_put
         lda was
@@ -610,6 +609,8 @@ txt_put:   .byte "XDOS64 V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
            .byte "THE ULTIMATE LIBRARY AND SOUND AT $E000", $0D, 0
         .endif
 txt_there: .byte "XDOS64 V", XDOS_VERSION, ": THERE (PUT AGAIN)", $0D, 0
+xd_vtxt:   .byte XDOS_VERSION        ; (XD_VER)
+        .assert .strlen(XDOS_VERSION) = 4, error, "XDOS_VERSION: 4 characters"
 txt_reu:   .byte "REU: ", 0
 txt_kept:  .byte " KB, THE EBR KEPT:", $0D, 0
 txt_new:   .byte " KB, A NEW EBR:", $0D, 0

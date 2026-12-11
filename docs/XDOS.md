@@ -35,7 +35,7 @@ The smallest resident part, one page. For now it holds a copy of the shells' lau
 | $CF03 | `JMP`: run a program (the launcher's run code) |
 | $CF06 | `JMP`: the hook for READY and errors (IERROR) |
 | $CF09-$CFD6 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
-| $CFDD | xdos64's version, two BCD bytes (0.06: $00 $06), for INFO and other programs |
+| $CFDB-$CFDE | xdos64's version, 4 characters as it shows it ("0.12"; before 0.12 two BCD bytes at $CFDD), for INFO and other programs |
 | $CFDF-$CFF9 | the capability bytes: `CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, one per drive ([SYS.md](SYS.md), Capabilities; `common/caps.inc`) |
 
 A shell that finds `XD` and its own launcher's version uses the nucleus: READY is hooked to $CF06 and programs are run through $CF03.

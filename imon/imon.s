@@ -335,7 +335,14 @@ cmd_unit:
         bcs :+
         pha                     ; num = num * 10 + digit
         lda num
-        asl
+        cmp #26                 ; (past 255: kept at 255, refused)
+        bcc @m
+        pla
+        lda #$FF
+        sta num
+        iny
+        bne :-
+@m:     asl
         asl
         adc num
         asl

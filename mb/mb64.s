@@ -177,6 +177,8 @@ main_loop:
         jsr mouse_poll
         jsr GETIN
         beq main_loop
+        ldx #0                  ; a key: the next click is a first one
+        stx click_ok
         jsr do_key
         jmp main_loop
 
@@ -653,8 +655,8 @@ is_sn64:
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
 ; directory or a disk image, "CD" + left arrow back up
 
-; is_image: carry set when the chosen file's name ends in ".D" and two
-; more characters (.D64, .D71, .D81, .DNP)
+; is_image: carry set when the chosen file's name ends in .D64, .D71,
+; .D81 or .DNP (a disk image)
 is_image:
         lda sel
 ; is_img: the same for file A
@@ -667,17 +669,35 @@ is_img: sta ii
         dey
         dey
         dey
-        lda (ptr3),y
-        cmp #'D'
-        bne @no
         dey
         lda (ptr3),y
         cmp #'.'
         bne @no
+        iny
+        sty ii+1
+        ldx #0
+@e:     ldy ii+1
+        lda (ptr3),y
+        cmp img_ext,x
+        bne @nx
+        iny
+        lda (ptr3),y
+        cmp img_ext+1,x
+        bne @nx
+        iny
+        lda (ptr3),y
+        cmp img_ext+2,x
+        bne @nx
         sec
         rts
+@nx:    inx
+        inx
+        inx
+        cpx #12
+        bcc @e
 @no:    clc
         rts
+img_ext: .byte "D64D71D81DNP"
 
 ; file_icon: A = file: A = its icon (a folder, a program, a disk image,
 ; a document)
@@ -1383,6 +1403,7 @@ draw_header:
         jsr ascii_to_font
         jsr put_char
         lda mount_from
+        sec
         sbc #10
 @c0:    ora #'0'
 @c1:    jsr ascii_to_font
@@ -2168,6 +2189,8 @@ mouse_click:
         bcs @r
         cmp sel
         bne @ch
+        ldx click_ok            ; (chosen by a key: a first click)
+        beq @t
         lda frame               ; the chosen one again, soon: run it
         sec
         sbc click_t
@@ -2180,6 +2203,8 @@ mouse_click:
         jsr draw_list
 @t:     lda frame
         sta click_t
+        lda #1
+        sta click_ok
 @r:     rts
 
 ; ---------------------------------------------------------------------------
@@ -2387,6 +2412,7 @@ joy_dir:  .res 1
 joy_rep:  .res 1
 mb_prev:  .res 1
 click_t:  .res 1
+click_ok: .res 1                ; 1: the last choice was a click
 d_st:     .res 1
 d_link:   .res 1
 d_blk:    .res 2

@@ -10,32 +10,32 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.29 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.14 | [EDITOR.md](EDITOR.md) |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.30 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.16 | [EDITOR.md](EDITOR.md) |
 
 ### Shells: where programs are started
 
 | Shell | What | Version | Read |
 | --- | --- | --- | --- |
-| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.38 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
-| [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.08 | [SHELL.md](SHELL.md#imon) |
-| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.07 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.39 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.09 | [SHELL.md](SHELL.md#imon) |
+| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.08 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
 ### Commands: run from a shell's command line
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.11 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
-| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.17 | [SHELL.md](SHELL.md#commands) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.12 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.18 | [SHELL.md](SHELL.md#commands) |
 | [`BOXES`](SHELL.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen; SPACE: a box a frame; then how many a second | 0.07 | [SHELL.md](SHELL.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus, with the keys and the mouse | 0.03 | (none: a demo) |
-| [`PLANETS`](SHELL.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.04 | [SHELL.md](SHELL.md#commands) |
+| [`PLANETS`](SHELL.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.05 | [SHELL.md](SHELL.md#commands) |
 | [`LISSAJOUS`](SHELL.md#commands) | a demo: seven balls along a Lissajous curve; its frequencies, phase, the balls' gap and speed set by keys or clicks | 0.01 | [SHELL.md](SHELL.md#commands) |
-| [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds with xdos64 | 0.02 | [SHELL.md](SHELL.md#commands) |
-| [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
-| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.07 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.14 | [EDITOR.md](EDITOR.md) |
-| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.29 | [FILES.md](FILES.md) |
+| [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds (its own driver) | 0.03 | [SHELL.md](SHELL.md#commands) |
+| [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.09 | [SHELL.md](SHELL.md#commands) |
+| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.08 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.16 | [EDITOR.md](EDITOR.md) |
+| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.30 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
 ### The core

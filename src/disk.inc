@@ -219,6 +219,64 @@ close_file:
 ; ---------------------------------------------------------------------------
 ; Load
 
+; choose_load: L, the LOAD button: a table chosen with the file chooser
+; (main.s), then loaded; the drive is left in its directory
+choose_load:
+        jsr stop_all
+        ldx #7                  ; the chooser's pointers are ours: kept
+:       lda scr,x
+        pha
+        dex
+        bpl :-
+        lda VIC_SPREN           ; no sprites but its pointer
+        pha
+        lda #0
+        sta VIC_SPREN
+        lda VIC_MEM             ; the ROM's upper case set
+        pha
+        and #$F1
+        ora #$04
+        sta VIC_MEM
+        lda drive
+        sta ch_drive
+        jsr chooser
+        bcs @out
+        ldx ch_olen             ; its name
+        cpx #NAME_MAX+1
+        bcs @out
+        stx plen
+:       dex
+        bmi :+
+        lda ch_out,x
+        sta pname,x
+        jmp :-
+:       lda ch_drive
+        sta drive
+        clc
+@out:   php
+        pla                     ; (the flags)
+        tay
+        pla
+        sta VIC_MEM
+        pla
+        sta VIC_SPREN
+        ldx #0
+:       pla
+        sta scr,x
+        inx
+        cpx #8
+        bne :-
+        tya
+        pha
+        jsr irq_init            ; our raster IRQ again (the chooser put
+        jsr draw_all            ; back the CIA's)
+        plp
+        bcs :+
+        lda #0                  ; the name as chosen
+        sta ext_add
+        jmp do_load
+:       rts
+
 do_load:
         jsr stop_all
         lda #<txt_loading

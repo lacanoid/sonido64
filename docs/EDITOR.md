@@ -6,7 +6,7 @@ A screen editor for the C64 for text files and BASIC programs, working the way t
 
 ## What is built (0.06)
 
-The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7F00-$9FFF: the code, about 8 KB; its variables, buffers and tables at $C000-$C613, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$7EFF (about 30 KB) and what the editor leaves behind is the program BASIC sees.
+The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7D00-$9FFF: the code, about 8.5 KB; its variables, buffers and tables at $C000-$C613, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$7CFF (about 29 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
 - The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns, or (an option) each line stays one row and the screen scrolls sideways with the cursor.
@@ -17,9 +17,10 @@ The TPA build, the way the section Two builds calls likelier: **the editor moves
 - **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`; `make THEME=dark`: white ink on black, [GUI.md](GUI.md#light-and-dark)); the cursor is the one character not reversed.
 - **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 OPTIONS, UP, DOWN (a page), QUIT, their keys in light blue; a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (`*` in light blue, before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
-- C= + S saves (the name asked on the status line, the current one there), C= + O opens, C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
-- **The options page** (F1 or the OPTIONS button), over the text: the mode (T, L, B) and line wrap (W), by key or a click; RETURN, F1, RUN/STOP or a click elsewhere go back. Further options go there too.
-- **Three modes**, shown on the status line, chosen on the options page: TEXT, LINES, BASIC; the whole text converted at once, in one pass (about 6 seconds for a 17 KB program, 300 lines). **TEXT**: lines without numbers, saved as a SEQ or USR file. **LINES**: numbered lines stored as typed (not tokenized), saved as a PRG at their own load address ($A000 for a new one), the links set for that address: a resource file ([RESOURCES.md](RESOURCES.md)). **BASIC**: numbered and tokenized, saved at $0801. Going from TEXT the lines are numbered 10, 20, 30 ...; going from BASIC the editor first checks that the spelled-out text fits.
+- C= + S saves (the name asked on the status line, the current one there), C= + O opens (the file chooser: GUI.md, Choosing a file; the drive is left in the file's directory, so a save goes back there), C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
+- **Line numbers right-aligned** (BASIC and LINES): in 5 columns, spaces before them; a digit typed in those spaces goes in front of the number. **Hex** (an option): 4 hex digits, typed and shown, for resource files. A number over 65535 is taken as 65535; in BASIC, over 63999 as 63999. LINES may use 0-65535.
+- **The options page** (F1 or the OPTIONS button), over the text: the mode (T, L, B), line wrap (W) and hex line numbers (H), by key or a click; RETURN, F1, RUN/STOP or a click elsewhere go back. Further options go there too.
+- **Three modes**, shown on the status line, chosen on the options page: TEXT, LINES, BASIC; the whole text converted at once, in one pass (about 6 seconds for a 17 KB program, 300 lines). **TEXT**: lines without numbers, saved as a SEQ or USR file. **LINES**: numbered lines stored as typed (not tokenized), saved as a PRG at their own load address ($A000 for a new one), the links set for that address: a resource file ([RESOURCES.md](RESOURCES.md)). **BASIC**: numbered and tokenized, saved at $0801. Going from TEXT the lines are numbered 10, 20, 30 ...; but text that came from BASIC or LINES keeps its numbers (a line added in TEXT gets the one before's + 1, and the line it was split from keeps its own), so GOTO and GOSUB still find their lines; going from BASIC the editor first checks that the spelled-out text fits.
 - Opening: a PRG at $0801 is BASIC, a PRG elsewhere is LINES (also without a type, when a link follows the address); SEQ and USR files are TEXT.
 - **Drawing**: a key redraws only what changed: the cursor's line; moving to the next or the previous line puts the old cursor back and draws the new line, scrolling the screen up or down when it leaves it; the title and the buttons only when they change. BASIC's keywords are spelled out through a table of where each starts in the ROM's list. So the cursor keeps up with the key repeat (about a frame a key); before 0.08 every move to another line redrew all 22 rows (about 12 frames).
 - Not yet: selections, cut and paste, undo, find, go to, RENUMBER, the other options, ASCII conversion, the resident build, dragging to select.
@@ -51,7 +52,7 @@ The same source, built two ways (a setting in the editor's config file, as Minib
 
 | | TPA build (`txed64`), first | Resident build (`txed64r`), later |
 | --- | --- | --- |
-| Where the editor is | at the top of the TPA ($7F00-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
+| Where the editor is | at the top of the TPA ($7D00-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
 | Where the text is | at TXTTAB ($0801): it is the BASIC program | at TXTTAB ($0801): it is the BASIC program |
 | Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
 | Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text stays as the BASIC program until something else is loaded | back to BASIC with the text kept; `SYS 49152` returns |
@@ -135,7 +136,7 @@ The C= commands are the standard ones of [GUI.md](GUI.md).
 | INST | the next key goes in as a control code (`CODE` on the status line) |
 | F7 | RENUMBER |
 | SHIFT + CRSR | select |
-| C= + O | open (load) |
+| C= + O | open (load): the file chooser |
 | C= + S | save: the name prompt with the current name, RETURN to save |
 | C= + N | new: an empty text (asks first when there are unsaved changes) |
 | C= + W | close the file: as new, keeping the options |
@@ -144,7 +145,7 @@ The C= commands are the standard ones of [GUI.md](GUI.md).
 | C= + F, C= + G | find, go to a line |
 | C= + R | run the program, and come back |
 | C= + SHIFT | switch the character set |
-| F1 | the options page (built): the mode (TEXT, LINES, BASIC), line wrap; later automatic numbers, ASCII conversion |
+| F1 | the options page (built): the mode (TEXT, LINES, BASIC), line wrap, hex line numbers; later automatic numbers, ASCII conversion |
 | C= + Q, RUN/STOP | back to BASIC (the text stays: it is the program) |
 
 Typing always inserts. The mouse places the cursor with a click (built); dragging to select and the joystick come later, if there is room.

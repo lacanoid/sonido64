@@ -3,8 +3,8 @@
 ; tests, common/detect.inc); a clear bit in CAP_KNOWN means "not tested
 ; yet", not "no".
 
-XD_VER    = $CFDD               ; xdos64's version: two BCD bytes, the
-                                ; major and the minor (0.04: $00 $04)
+XD_VER    = $CFDB               ; xdos64's version: 4 characters, as it
+                                ; shows it ("0.11")
 CAP_REU   = $CFDF               ; the REU's last bank of 64 KB: its size is
                                 ; (CAP_REU + 1) * 64 KB (with CM_REU)
 CAP_KNOWN = $CFE0               ; which groups below are tested

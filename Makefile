@@ -213,7 +213,9 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I cmds -I common $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I cmds -I common -I src $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+
+$(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
 	$(LD) -C $(or $(wildcard cmds/$*.cfg),cmds/cmds.cfg) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<

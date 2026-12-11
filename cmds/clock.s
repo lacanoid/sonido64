@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.17"
+.define CLOCK_VERSION "0.18"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -489,6 +489,7 @@ write_tod:
         sta CIA1_TODS
         lda #0
         sta CIA1_TOD10
+        sta last_t              ; (its tenths 0: no tenths made up)
         lda #$FF                ; all drawn again
         sta last_h
         sta last_s
@@ -799,9 +800,8 @@ ult_time:
         jsr dig2
         bcs @r
         sta secs
-        jsr write_tod
         ldx #0                  ; the date: up to the space before HH
-:       lda uci_buf,x
+:       lda uci_buf,x           ; (before write_tod, which uses tmp)
         cmp #' '
         beq :+
         sta date,x
@@ -809,6 +809,7 @@ ult_time:
         cpx tmp
         bcc :-
 :       stx ndate
+        jmp write_tod
 @r:     rts
 
 ; dig2: A, Y two ASCII digits -> A (0-99); carry set when not digits

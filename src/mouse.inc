@@ -148,10 +148,11 @@ mouse_click:
         bne :+
         lda #1                  ; the bottom line: scroll down
         jmp start_scroll
-:       cmp #LIST_TOP
-        bcs :+
-        rts
-:       sec
+:       cmp #LIST_TOP           ; the list's rows only (not 20, 24)
+        bcc @out
+        cmp #LIST_TOP+LIST_ROWS
+        bcs @out
+        sec
         sbc #LIST_TOP
         clc
         ldx lmode

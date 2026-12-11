@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $7F00 at the start (STARTUP) and runs there, so
+; editor copies itself to $7D00 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -83,11 +83,12 @@ top:    .res 2                  ; the first line on the screen
         prog_info "+PNCEIDAFKL #TE"
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $7F00, then main
+; The start: the editor to $7D00, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
         .import __BSS_RUN__, __BSS_SIZE__
+        .import __CHCODE_LOAD__, __CHCODE_RUN__, __CHCODE_SIZE__
 ED_PAGES = >(__CODE_SIZE__ + __RODATA_SIZE__) + 1
 TEXT_END = __CODE_RUN__         ; the text stays below the editor
 
@@ -101,6 +102,24 @@ TEXT_END = __CODE_RUN__         ; the text stays below the editor
         lda #>__CODE_RUN__
         sta q+1
         ldx #ED_PAGES
+        ldy #0
+:       lda (p),y
+        sta (q),y
+        iny
+        bne :-
+        inc p+1
+        inc q+1
+        dex
+        bne :-
+        lda #<__CHCODE_LOAD__   ; the file chooser: under BASIC's ROM
+        sta p                   ; (written there with the ROM in)
+        lda #>__CHCODE_LOAD__
+        sta p+1
+        lda #<__CHCODE_RUN__
+        sta q
+        lda #>__CHCODE_RUN__
+        sta q+1
+        ldx #>__CHCODE_SIZE__ + 1
         ldy #0
 :       lda (p),y
         sta (q),y
@@ -155,10 +174,12 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta flen
         sta ftype
         sta mode
+        sta numd
         sta msg
         sta tcbm
         sta hoff
         sta in_opts
+        sta hexn
         lda #1                  ; long lines wrap
         sta wrap
         lda #0
@@ -336,9 +357,10 @@ k_down: lda cpos
         lda cpos
         clc
         adc #40
+        bcs :+                  ; (past 255: the end)
         cmp llen
-        bcc :+
-        lda llen
+        bcc :++
+:       lda llen
 :       sta cpos
         rts
 @next:  jsr go_next
@@ -477,7 +499,33 @@ k_char: lda ins_code            ; (INST: any code)
         lda llen
         cmp #MAXL
         bcs @full
-        ldx llen                ; make room
+        lda mode                ; a digit typed in the spaces before a
+        beq @ins                ; line's number (right-aligned): put in
+        lda key                 ; front of the number, a space less
+        jsr ndig
+        bcs @ins
+        ldx #0
+:       cpx llen
+        bcs @ins
+        lda lbuf,x
+        cmp #' '
+        bne :+
+        inx
+        bne :-
+:       txa
+        beq @ins
+        cpx cpos
+        bcc @ins
+        dex
+        stx cpos
+        ldx #0
+:       lda lbuf+1,x
+        sta lbuf,x
+        inx
+        cpx llen
+        bcc :-
+        dec llen
+@ins:   ldx llen                ; make room
 :       cpx cpos
         beq :+
         lda lbuf-1,x
@@ -597,10 +645,28 @@ k_ret:  ldx cpos                ; the rest, kept
         sta llen
         lda #1
         sta ldirty
-        jsr commit              ; this line, up to the cursor
-        bcc :+
+        lda mode                ; TEXT, the cursor not at the end: the rest
+        bne @c                  ; (below) keeps the line's number, the part
+        lda jlen                ; before it gets 0 (renum: the one before's
+        beq @c                  ; + 1), so a line typed above one keeps
+        lda lnum                ; GOTO's line where it was
+        pha
+        lda lnum+1
+        pha
+        lda #0
+        sta lnum
+        sta lnum+1
+        jsr commit
+        pla
+        sta lnum+1
+        pla
+        sta lnum
+        bcc @n
         rts
-:       lda lnum                ; the new line's number
+@c:     jsr commit              ; this line, up to the cursor
+        bcc @n
+        rts
+@n:     lda lnum                ; the new line's number
         sta nnum
         lda lnum+1
         sta nnum+1
@@ -647,7 +713,7 @@ k_ret:  ldx cpos                ; the rest, kept
         beq :+
         lda nnum
         ldx nnum+1
-        jsr numtxt
+        jsr lnumtxt
         ldx #0
 @d:     lda dig,x
         beq :+
@@ -756,12 +822,7 @@ k_open: jsr ask_save            ; unsaved changes first
         pha                     ; cancelled)
         lda ftype
         pha
-        lda #0
-        sta flen
-        sta ftype
-        lda #<txt_open
-        ldx #>txt_open
-        jsr ask_name
+        jsr choose              ; the file chooser
         bcc :+
         pla
         sta ftype
@@ -1230,6 +1291,7 @@ relink: lda TXTTAB
 ; new_text: an empty text
 new_text:
         lda #0
+        sta numd                ; (no numbers of its own)
         tay
         sta (TXTTAB),y
         iny
@@ -1292,7 +1354,7 @@ detok:  ldx #0
         lda (p),y
         tax
         pla
-        jsr numtxt
+        jsr lnumtxt
         ldx #0
 :       lda dig,x
         beq :+
@@ -1455,37 +1517,64 @@ crunch: lda lnum
         stx raw
         stx data
 :       cpx llen
-        bcs @nonum
+        bcs @nn
         lda lbuf,x
         cmp #' '
         bne :+
         inx
         bne :-
-:       sec
-        sbc #'0'
-        cmp #10
-        bcs @nonum
-        lda #0
+:       jsr ndig
+        bcc :+
+@nn:    jmp @nonum
+:       lda #0
         sta nnum
         sta nnum+1
+        tay                     ; (hex: the digits, 4 at most)
 @dig:   cpx llen
         bcs @num
         lda lbuf,x
-        sec
-        sbc #'0'
-        cmp #10
+        jsr ndig
         bcs @num
         sta tmp
-        jsr mul10
+        lda hexn
+        beq @dec
+        cpy #4
+        bcs @num
+        iny
+        asl nnum                ; x 16
+        rol nnum+1
+        asl nnum
+        rol nnum+1
+        asl nnum
+        rol nnum+1
+        asl nnum
+        rol nnum+1
+        jmp @add
+@dec:   lda nnum+1              ; above 6553: past 65535, 65535 it is
+        cmp #>6554
+        bcc :+
+        bne @sat
         lda nnum
+        cmp #<6554
+        bcs @sat
+:       jsr mul10
+@add:   lda nnum
         clc
         adc tmp
         sta nnum
-        bcc :+
+        bcc @nx
         inc nnum+1
-:       inx
+        bne @nx
+@sat:   lda #$FF
+        sta nnum
+        sta nnum+1
+@nx:    inx
         bne @dig
-@num:   lda nnum+1              ; at most 63999
+@num:   ldy #0
+        lda mode                ; BASIC: at most 63999
+        cmp #1
+        bne :+
+        lda nnum+1
         cmp #>64000
         bcc :+
         lda #<63999
@@ -1697,6 +1786,71 @@ numtxt: sta w
 
 pow_lo: .byte <10000, <1000, <100, <10
 pow_hi: .byte >10000, >1000, >100, >10
+
+; lnumtxt: a line's number A (low) X (high) into dig as it is shown: in
+; hex 4 digits, else decimal right-aligned in 5 (spaces before it)
+lnumtxt:
+        ldy hexn
+        beq @dec
+        ldy #0
+        pha
+        txa
+        jsr hex2
+        pla
+        jsr hex2
+        lda #0
+        sta dig,y
+        rts
+@dec:   jsr numtxt              ; (Y: its length)
+        ldx #5
+:       lda dig,y               ; to the right, its $00 at 5
+        sta dig,x
+        dex
+        dey
+        bpl :-
+        lda #' '
+:       cpx #$80
+        bcs :+
+        sta dig,x
+        dex
+        bcc :-
+:       rts
+
+; hex2: A as two hex digits into dig at Y
+hex2:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @d
+        pla
+        and #$0F
+@d:     cmp #10
+        bcc :+
+        adc #6
+:       adc #'0'
+        sta dig,y
+        iny
+        rts
+
+; ndig: A a digit of a line number (with hexn 0-9 and A-F too)? carry
+; clear and A its value, else carry set
+ndig:   sec
+        sbc #'0'
+        cmp #10
+        bcc @r
+        pha
+        lda hexn
+        cmp #1
+        pla
+        bcc @no
+        sbc #7
+        cmp #10
+        bcc @no
+        cmp #16
+@r:     rts
+@no:    sec
+        rts
 
 ; div40: A / 40: A = the quotient, X = the remainder: a column of a line
 ; as a row and a column on the screen. Without wrap a line is one row:
@@ -2783,6 +2937,12 @@ set_mode:
         lda mode
         bne :+
         jsr renum
+:       lda mode                ; to TEXT from numbered lines: their numbers
+        beq :+                  ; kept (renum keeps them)
+        lda nmode
+        bne :+
+        lda #1
+        sta numd
 :       lda eold
         cmp enew
         bne :+
@@ -2981,6 +3141,12 @@ k_opts: jsr commit
         lda #0
         sta hoff
         beq @draw
+:       cmp #'H'
+        bne :+
+        lda hexn
+        eor #1
+        sta hexn
+        jmp @draw
 :       cmp #KEY_RET
         beq @back
         cmp #KEY_F1
@@ -2989,6 +3155,7 @@ k_opts: jsr commit
         bne @key
 @back:  lda #0
         sta in_opts
+        jsr load_line           ; (its number as now shown)
         jmp full
 @mode:  cpx mode
         beq @key
@@ -3016,6 +3183,10 @@ opt_click:
 :       cmp #8
         bne :+
         ldx #'W'
+        bne @k
+:       cmp #9
+        bne :+
+        ldx #'H'
         bne @k
 :       ldy #2
 :       cmp orow,y
@@ -3070,6 +3241,10 @@ draw_opts:
         beq :+
         ldx #8
         jsr opt_mark
+:       lda hexn
+        beq :+
+        ldx #9
+        jsr opt_mark
 :       ldx #2                  ; the keys
 :       lda orow,x
         tay
@@ -3078,6 +3253,9 @@ draw_opts:
         dex
         bpl :-
         ldy #8
+        lda #12
+        jsr key_col
+        iny
         lda #12
         jsr key_col
         lda msg
@@ -3127,37 +3305,57 @@ key_col:
 opt_txt:
         .byte 2, 1, "OPTIONS", 0
         .byte 4, 1, "MODE", 0
-        .byte 4, 8, "( ) TEXT    PLAIN TEXT, AS TYPED", 0
+        .byte 4, 8, "( ) TEXT    PLAIN TEXT", 0
         .byte 5, 8, "( ) LINES   NUMBERED, AS TYPED", 0
         .byte 6, 8, "( ) BASIC   A BASIC PROGRAM", 0
         .byte 8, 1, "VIEW", 0
         .byte 8, 8, "[ ] WRAP LONG LINES", 0
-        .byte 11, 1, "A KEY OR A CLICK CHANGES AN OPTION;", 0
-        .byte 12, 1, "A NEW MODE CONVERTS ALL THE TEXT.", 0
-        .byte 14, 1, "RETURN, F1 OR RUN/STOP: BACK", 0
+        .byte 9, 8, "[ ] HEX LINE NUMBERS", 0
+        .byte 11, 1, "A KEY OR CLICK SETS AN OPTION;", 0
+        .byte 12, 1, "A NEW MODE CONVERTS THE TEXT.", 0
+        .byte 14, 1, "RETURN, F1, RUN/STOP: BACK", 0
         .byte $FF
 
-; renum: the lines numbered 10, 20, 30 ... (at most 63999)
-renum:  lda TXTTAB
+; renum: the lines numbered 10, 20, 30 ... (at most 63999); or, when the
+; text had numbers (numd: it came from BASIC or LINES), each line keeps its
+; own if it is above the line before, else it gets that one's + 1 (a line
+; added in TEXT): GOTO and GOSUB still find their lines
+renum:  lda #1                  ; (the first line: its own)
+        sta tmp
+        lda #0
+        sta nnum
+        sta nnum+1
+        lda TXTTAB
         sta p
         lda TXTTAB+1
         sta p+1
-        lda #10
-        sta nnum
-        lda #0
-        sta nnum+1
-@l:     ldy #1
+@k:     ldy #1
         lda (p),y
-        beq @r
-        iny
+        bne :+
+        rts
+:       lda #10
+        ldx numd
+        beq @add
+        iny                     ; its own above the one before: kept
+        lda tmp
+        bne @own
         lda nnum
-        sta (p),y
+        cmp (p),y
         iny
         lda nnum+1
-        sta (p),y
-        lda nnum
-        clc
-        adc #10
+        sbc (p),y
+        lda #1
+        bcs @add
+@own:   ldy #3
+        lsr tmp
+        lda (p),y
+        sta nnum+1
+        dey
+        lda (p),y
+        sta nnum
+        jmp @nx
+@add:   clc
+        adc nnum
         sta nnum
         bcc :+
         inc nnum+1
@@ -3168,15 +3366,20 @@ renum:  lda TXTTAB
         sta nnum
         lda #>63999
         sta nnum+1
-:       ldy #0
+:       ldy #2
+        lda nnum
+        sta (p),y
+        iny
+        lda nnum+1
+        sta (p),y
+@nx:    ldy #0
         lda (p),y
         tax
         iny
         lda (p),y
         stx p
         sta p+1
-        jmp @l
-@r:     rts
+        jmp @k
 
 ; room: carry clear when the text, spelled out (BASIC's detok), fits
 room:   lda TXTTAB
@@ -3321,6 +3524,7 @@ load_file:
         jmp @done
 @text:  lda #0
         sta mode
+        sta numd
         sta lnum
         sta lnum+1
         lda TXTTAB
@@ -3344,8 +3548,8 @@ load_file:
         jsr @byte
         bcc :-
         bcs @tend2
-@tend:  lda lx                  ; the last line without its CR
-        beq @tend2
+@tend:  ldx lx                  ; the last line without its CR (@line:
+        beq @tend2              ; its length in X)
         jsr @line
 @tend2: ldy #0                  ; the end
         tya
@@ -3450,12 +3654,13 @@ fget:   jsr CHRIN
 ; its type (USR when it had none), lines ending in CR; the old file
 ; scratched first
 save_file:
-        lda ftype
+        lda #'P'                ; the type as the mode: BASIC and LINES a
+        ldx mode                ; PRG, text SEQ if it was one, else USR
         bne :+
-        lda #'U'
-        ldx mode
+        lda ftype
+        cmp #'S'
         beq :+
-        lda #'P'
+        lda #'U'
 :       sta ftype
         ldx #0                  ; "S:NAME"
         lda #'S'
@@ -3738,6 +3943,75 @@ txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
 
         .include "ports.inc"
 
+; choose: the file chooser (common/chooser.inc), under BASIC's ROM (out
+; while it runs), in the ROM's upper case set; carry clear: fname, flen,
+; ftype and dev the file chosen (the drive left in its directory)
+VIC_MEMSETUP = $D018
+        .segment "CODE"
+choose: ldx #7                  ; its pointers are ours ($22-$29): kept
+:       lda r,x
+        pha
+        dex
+        bpl :-
+        lda VIC_MEMSETUP
+        pha
+        and #$F1                ; the upper case and graphics set
+        ora #$04
+        sta VIC_MEMSETUP
+        lda dev
+        sta ch_drive
+        lda #$36                ; BASIC's ROM out, the KERNAL in
+        sta R6510
+        jsr chooser
+        bcs @out
+        ldx ch_olen             ; the path: our name, if not too long
+        cpx #NAME_MAX+1
+        bcs @out
+        stx flen
+:       dex
+        bmi :+
+        lda ch_out,x
+        sta fname,x
+        jmp :-
+:       lda ch_drive
+        sta dev
+        ldx ch_sel              ; its type: S, U, P (else none)
+        lda ch_t1,x
+        ldx #2
+:       cmp ch_types,x
+        beq :+
+        dex
+        bpl :-
+        lda #0
+:       sta ftype
+        clc
+@out:   lda #$37                ; BASIC's ROM in (the carry kept)
+        sta R6510
+        pla
+        sta VIC_MEMSETUP
+        ldx #0
+:       pla
+        sta r,x
+        inx
+        txa
+        eor #8
+        bne :-
+        rts
+ch_types: .byte "SUP"
+
+GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
+        .include "glyphs.inc"
+CH_SEGS = 1                     ; its code and variables under BASIC's ROM
+CH_STAY = 1                     ; the drive left in the file's directory
+CH_DCLICK = 25
+ch_p    = r
+ch_q    = s
+ch_t    = scr
+ch_c    = w
+        .segment "CHCODE"
+ch_t_title: .byte "TXED64 V", TXED_VERSION, " OPEN             DRIVE", 0
+        .include "chooser.inc"
+
 ; ---------------------------------------------------------------------------
 
         .segment "BSS"
@@ -3746,6 +4020,8 @@ rcol:    .res 1                 ; color_row's colour
 old_border: .res 1
 old_bg:  .res 1
 mode:    .res 1                 ; 0 TEXT, 1 BASIC (tokenized, numbers), 2 LINES (numbers, as typed)
+numd:    .res 1                 ; TEXT: its lines have numbers of their own
+hexn:    .res 1                 ; line numbers in hex
 wrap:    .res 1                 ; long lines wrap (else one row each, hoff)
 hoff:    .res 1                 ; without wrap: the first column shown
 in_opts: .res 1                 ; the options page is up

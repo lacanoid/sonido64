@@ -220,8 +220,7 @@ acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_rename-1, k_copy-1, k_quit-1
         .word k_load-1, k_save-1
 
-k_load: lda #1
-        jmp prompt_start
+k_load: jmp choose_load
 k_save: lda #2
         jmp prompt_start
 k_export:
@@ -818,7 +817,14 @@ clear_bss:
         sta (ptr),y
         iny
         jmp @rest
-@d:     rts
+@d:     .import __BSS2_RUN__    ; BSS2 ($C000-$CBFF): orig_tab
+        ldx #0
+:       .repeat 12, i
+        sta __BSS2_RUN__ + i*256, x
+        .endrepeat
+        inx
+        bne :-
+        rts
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines),
 ; 0 on PAL (312 lines): PAL gets past line $120, NTSC wraps to 0 before.
@@ -1181,6 +1187,19 @@ draw_voices:
         .include "vary.inc"
         .include "scope.inc"
 
+; the file chooser (common/chooser.inc) for LOAD: its code in CHCODE, its
+; variables over filebuf (idle while choosing), in the ROM's upper case set
+CH_VARS = filebuf
+CH_STAY = 1                     ; the drive left in the file's directory
+ch_p    = scr                   ; its pointers: ours, kept (choose_load)
+ch_q    = colp
+ch_t    = ptr
+ch_c    = ptr2
+        .segment "CHCODE"
+ch_t_title: .byte "SONIDO64 V", VERSION, " LOAD           DRIVE", 0
+        .include "chooser.inc"
+        .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
+
 ; ---------------------------------------------------------------------------
 
         .segment "RODATA"
@@ -1247,7 +1266,9 @@ idea_n:     .res 1              ; ideas (fx_count,x with X = lmode)
 orig_count: .res 1              ; effects in the loaded table
 fx_tab:     .res 256*12         ; the table being edited (the driver reads
                                 ; it); row 255 is the spare (SCRATCH)
+        .segment "BSS2"         ; ($C000: EDITOR)
 orig_tab:   .res MAX_FX*12      ; the table as loaded
+        .segment "BSS"
 fx_names:   .res 256*8          ; names, PETSCII
 
 frame:    .res 1                ; + 1 every video frame

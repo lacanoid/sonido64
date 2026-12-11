@@ -23,12 +23,21 @@
 ; its own raster IRQ (then the one there was), to read the mouse once a
 ; frame after the keyboard scan; it puts back the IRQ and the sprite.
 ;
+; Where it goes: its code where it is included; its variables in BSS, or
+; with CH_SEGS in the segment CHBSS, or with CH_VARS = an address laid
+; over memory there (Sonido64: its file buffer, idle while choosing).
+; CH_MAX (entries kept) may be set smaller before. With CH_STAY a file
+; chosen leaves the drive in its directory, and ch_out is its name alone
+; (txed64 and Sonido64: a save goes back where the file came from).
+;
 ; Its look is Minibench's (theme.inc, docs/GUI.md): text reversed, the
 ; colour RAM as the paper (white, cyan for the chosen file, light grey
 ; bars), the ink black; the border and background colours are put back.
 ; ===========================================================================
 
+.ifndef CH_MAX
 CH_MAX    = 144                 ; entries kept
+.endif
 CH_ROWS   = 21                  ; list rows (2-22)
 CH_DEPTH  = 8                   ; directories deep
 CH_SCREEN = $0400
@@ -78,6 +87,8 @@ ch_loop:
         bne @do
 @key:   jsr GETIN
         beq @poll
+        ldx #0                  ; (a key: the next click is a first one)
+        stx ch_cok
 @do:    ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
@@ -217,7 +228,12 @@ ch_return:
         ldy #>ch_t_deep
         jsr ch_msg_now
         jmp ch_loop
-@file:  jsr ch_result           ; the answer, from where it started
+@file:
+.ifdef CH_STAY
+        lda #0                  ; CH_STAY: the drive stays in the file's
+        sta ch_depth            ; directory, the answer is its name
+.endif
+        jsr ch_result           ; the answer, from where it started
         jsr ch_restore
         jsr ch_irq_off
         clc
@@ -339,6 +355,8 @@ ch_mouse:
         bcs @none
         cmp ch_sel
         bne @ch
+        ldx ch_cok              ; (chosen by the keys: a first click)
+        beq @ch
         lda ch_frame            ; the chosen one again, soon: open it
         sec
         sbc ch_click
@@ -351,6 +369,8 @@ ch_mouse:
 @ch:    sta ch_sel
         lda ch_frame
         sta ch_click
+        lda #1
+        sta ch_cok
         lda #$FF
         rts
 @keys:  ldx #0                  ; the bottom line: the keys named there
@@ -518,23 +538,41 @@ ch_enterable:
         beq @yes
         txa
         jsr ch_name_at
-        ldy ch_len
+        ldy ch_len              ; a disk image: .D64 .D71 .D81 .DNP
         cpy #5
         bcc @no
         dey
         dey
         dey
-        lda (ch_p),y
-        cmp #'D'
-        bne @no
         dey
         lda (ch_p),y
         cmp #'.'
         bne @no
-@yes:   clc
-        rts
+        iny
+        sty ch_k
+        ldx #0
+@e:     ldy ch_k
+        lda (ch_p),y
+        cmp ch_imgs,x
+        bne @nx
+        iny
+        lda (ch_p),y
+        cmp ch_imgs+1,x
+        bne @nx
+        iny
+        lda (ch_p),y
+        cmp ch_imgs+2,x
+        beq @yes
+@nx:    inx
+        inx
+        inx
+        cpx #12
+        bcc @e
 @no:    sec
         rts
+@yes:   clc
+        rts
+ch_imgs: .byte "D64D71D81DNP"
 
 ; ch_same: Z set when entry ch_sel is named as ch_comp[depth-1]
 ch_same:
@@ -722,6 +760,7 @@ ch_there:
 ; ch_read: the directory into the entries
 ch_read:
         lda #0
+        sta ch_cok
         sta ch_n
         sta ch_sel
         sta ch_top
@@ -1097,36 +1136,53 @@ ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0
 ch_t_none:  .byte 0
 
+.macro chvar nm, sz
+.ifdef CH_VARS
+        nm = CH_VARS + ch_vo
+        ch_vo .set ch_vo + (sz)
+.else
+nm:     .res sz
+.endif
+.endmacro
+ch_vo   .set 0
+.ifndef CH_VARS
+.ifdef CH_SEGS
+        .segment "CHBSS"
+.else
         .segment "BSS"
-ch_drive: .res 1
-ch_frame: .res 1                ; frames (ch_irq)
-ch_last:  .res 1
-ch_click: .res 1                ; the frame of the last click
-ch_mbprev: .res 1
-ch_cinv:  .res 2
-ch_vic:   .res 2                ; the border and background colours
-ch_col:   .res 1                ; the colour of the row drawn (ch_row)
-ch_nodrv: .res 1                ; 1: the drive did not answer at the start
-ch_n:     .res 1
-ch_sel:   .res 1
-ch_top:   .res 1
-ch_i:     .res 1
-ch_j:     .res 2
-ch_k:     .res 1
-ch_len:   .res 1
-ch_depth: .res 1
-ch_kind:  .res CH_DEPTH         ; 0 went down, 1 went up
-ch_clen:  .res CH_DEPTH
-ch_comp:  .res CH_DEPTH*16      ; the names
-ch_hlen:  .res 1
-ch_head:  .res 16
-ch_cmd:   .res 3+16
-ch_line:  .res 40
-ch_olen:  .res 1
-ch_out:   .res 2+CH_DEPTH*17+16
-ch_elen:  .res CH_MAX
-ch_t1:    .res CH_MAX
-ch_t2:    .res CH_MAX
-ch_t3:    .res CH_MAX
-ch_names: .res CH_MAX*16
+.endif
+.endif
+        chvar ch_drive, 1
+        chvar ch_frame, 1                ; frames (ch_irq)
+        chvar ch_last, 1
+        chvar ch_click, 1                ; the frame of the last click
+        chvar ch_mbprev, 1
+        chvar ch_cinv, 2
+        chvar ch_vic, 2                ; the border and background colours
+        chvar ch_col, 1                ; the colour of the row drawn (ch_row)
+        chvar ch_nodrv, 1                ; 1: the drive did not answer at the start
+        chvar ch_n, 1
+        chvar ch_sel, 1
+        chvar ch_top, 1
+        chvar ch_i, 1
+        chvar ch_j, 2
+        chvar ch_k, 1
+        chvar ch_len, 1
+        chvar ch_depth, 1
+        chvar ch_kind, CH_DEPTH         ; 0 went down, 1 went up
+        chvar ch_clen, CH_DEPTH
+        chvar ch_comp, CH_DEPTH*16      ; the names
+        chvar ch_hlen, 1
+        chvar ch_head, 16
+        chvar ch_cmd, 3+16
+        chvar ch_line, 40
+        chvar ch_olen, 1
+        chvar ch_out, 2+CH_DEPTH*17+16
+        chvar ch_elen, CH_MAX
+        chvar ch_t1, CH_MAX
+        chvar ch_t2, CH_MAX
+        chvar ch_t3, CH_MAX
+        chvar ch_names, CH_MAX*16
+        chvar ch_cok, 1                 ; 1: ch_sel chosen by a click
+CH_VARS_SIZE = ch_vo
         .segment "CODE"

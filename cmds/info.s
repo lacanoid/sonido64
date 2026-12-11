@@ -25,7 +25,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define INFO_VERSION "0.08"
+.define INFO_VERSION "0.09"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -662,25 +662,17 @@ xdos:   lda #<t_xdos
         ldy #>t_old
         jsr puts
         jmp @lnch
-:       lda #'V'
+:       lda XD_VER+1            ; 4 characters ("0.12"); before 0.12 two
+        cmp #'.'                ; BCD bytes elsewhere: not shown
+        bne @lnch
+        lda #'V'
         jsr CHROUT
-        lda XD_VER
-        and #$0F
-        ora #'0'
+        ldx #0
+:       lda XD_VER,x
         jsr CHROUT
-        lda #'.'
-        jsr CHROUT
-        lda XD_VER+1            ; (BCD: two digits)
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        ora #'0'
-        jsr CHROUT
-        lda XD_VER+1
-        and #$0F
-        ora #'0'
-        jsr CHROUT
+        inx
+        cpx #4
+        bne :-
 @lnch:  lda #<t_lnch
         ldy #>t_lnch
         jsr puts

@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.04"
+.define PLANETS_VERSION "0.05"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -1693,17 +1693,19 @@ ult_date:
         bcs @x
         sta dd
         jsr @num                ; the time, if there is one
-        bcs :+
+        bcs :++
         cmp #24
-        bcs :+
-        sta tmp+1
+        bcs :++
+        pha                     ; (the hour: @num uses tmp)
         jsr @num
         bcs :+
         cmp #60
         bcs :+
         sta minute
-        lda tmp+1
+        pla
+        pha
         sta hour
+:       pla
 :
         lda mm                  ; 1-12, 1-31
         beq @x
@@ -1735,10 +1737,10 @@ ult_date:
         sta days+1
         inc yy
         bne @yl
-@mo:    ldx #0
-@ml:    inx
-        cpx mm
+@mo:    ldx #1                  ; the months before mm
+@ml:    cpx mm
         beq @dy
+        inx
         lda mon_len-2,x         ; (the month before X)
         cpx #3
         bne :+

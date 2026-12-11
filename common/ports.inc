@@ -122,6 +122,9 @@ mouse_init:
         sta px
         lda #100
         sta py
+        lda #0
+        sta px+1
+        sta py+1
         rts
 
 ; mdelta: A = POT value, Y = the last one -> A = movement (signed),

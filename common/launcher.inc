@@ -160,8 +160,13 @@ l_load: tax
         jsr SETBNK
 .endif
         lda #0
+.ifdef C128
         ldx TXTTAB
         ldy TXTTAB+1
+.else
+        ldx #<MEM_TPA           ; (not TXTTAB: a program may have moved it)
+        ldy #>MEM_TPA
+.endif
         jmp LOAD
 
 l_star: .byte ":*"

@@ -30,9 +30,9 @@
 ; turns the speed towards it round, times BOUNCE/8; the floor slows a ball
 ; rolling on it. Speeds are kept below 10 pixels a frame.
 ;
-; Sounds, when xdos64 is loaded (its sound driver, with BALLS' own table,
-; sfx_tab): a hard bounce off a wall or another ball, a kick, a new ball,
-; a click for the other buttons; quiet without it.
+; Sounds: the JOUST64 driver in its small form (src/sound.s, SND_SMALL, as
+; in xdos64) built in, with BALLS' own table (sfx_tab): a hard bounce off a
+; wall or another ball, a kick, a new ball, a click for the other buttons.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -42,9 +42,8 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BALLS_VERSION "0.02"
-ULT_XDOS = 1                    ; (xdos64's sound driver: xcall)
-        .include "ultapi.inc"
+.define BALLS_VERSION "0.03"
+
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -185,7 +184,7 @@ loop:   lda VIC_RASTER          ; below the screen
         jsr walls
 :       jsr shake
         jsr show
-        jsr snd_frame
+        jsr snd_tick
         jsr poll
         bcc loop
 
@@ -1013,46 +1012,49 @@ shake:  ldx shk
 ; Sounds: xdos64's driver, with sfx_tab (snd = 1 when it is there)
 
 snd_init:
+        lda PALNTS              ; NTSC: the pitch scaled, a frame in six
+        eor #1                  ; left out (as xdos64 does)
+        and #1
+        sta ntsc
+        lda #6
+        sta six
+        ldx #2
+:       lda #$FF                ; no chains waiting
+        sta sv_next,x
         lda #0
-        sta snd
-        lda XSIG
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
-        bne @r
-        lda #<sfx_tab
-        ldx #>sfx_tab
-        xcall "sfx_init"
-        bcs @r
-        inc snd
-@r:     rts
+        sta sv_idle,x
+        dex
+        bpl :-
+        jmp sound_init
 
 ; snd_play: A = the sound; keeps X, Y
-snd_play:
-        stx snd_x
-        sty snd_y
-        ldx snd
+snd_play = sfx_play
+
+; snd_tick: once a video frame; on NTSC every sixth left out, so the
+; sounds keep their 50 Hz length
+snd_tick:
+        lda ntsc
         beq :+
-        xcall "sfx_play"
-:       ldx snd_x
-        ldy snd_y
+        dec six
+        bne :+
+        lda #6
+        sta six
         rts
+:       jmp snd_frame
 
-; snd_frame: once a frame
-snd_frame:
-        lda snd
-        beq :+
-        xcall "sfx_frame"
-:       rts
+; snd_quit: quiet (the SID's registers 0)
+snd_quit = sound_init
 
-; snd_quit: quiet, and the built-in table back (the shell's sounds)
-snd_quit:
-        lda snd
-        beq :+
-        ldx #0
-        xcall "sfx_init"
-:       rts
+; the driver (src/sound.s) and what it needs: the SID, the table, its state
+SND_CORE = 1
+SND_SMALL = 1
+SND_IN_CODE = 1
+SID     = $D400
+SIGVOL  = $D418
+fx_tab  = sfx_tab
+idea_tab = sfx_tab
+        .include "sound.s"
+        .segment "CODE"
 
 ; key_snd: A = a key (kept): its sound (KICK's own, in kick; Q none)
 key_snd:
@@ -1663,9 +1665,24 @@ mb_prev: .res 1
 shk:     .res 1                 ; the shake: frames left
 ox:      .res 1                 ; the sprites' x, y at 0, 0 (shaken)
 oy:      .res 1
-snd:     .res 1                 ; 1: xdos64's sound driver
-snd_x:   .res 1
-snd_y:   .res 1
+six:     .res 1                 ; (snd_tick: NTSC's frames)
+ntsc:    .res 1                 ; the sound driver's state
+sv_start: .res 3
+sv_wave: .res 3
+sv_flo:  .res 3
+sv_fhi:  .res 3
+sv_slo:  .res 3
+sv_shi:  .res 3
+sv_dur:  .res 3
+sv_ad:   .res 3
+sv_sr:   .res 3
+sv_pw:   .res 3
+sv_loop: .res 3
+sv_lcnt: .res 3
+sv_next: .res 3
+sv_idle: .res 3
+tmp_sid: .res 1
+tmp_sv:  .res 1
 bar_key: .res 40
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

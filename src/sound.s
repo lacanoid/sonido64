@@ -58,12 +58,18 @@
 ; same voice only (none started at once on another), no sv_id. Sonido64
 ; keeps all of it, the JOUST64 driver as it was.
 
-; Where it goes: Sonido64's segments, or (SND_CORE, xdos64) all in one
-; segment under the KERNAL, with the environment given by the includer.
+; Where it goes: Sonido64's segments, or (SND_CORE) all in one segment,
+; with the environment given by the includer: xdos64's under the KERNAL
+; (ULTLIB), or with SND_IN_CODE the program's CODE (BALLS).
 .ifdef SND_CORE
-.define SND_CODE   "ULTLIB"
-.define SND_CODE2  "ULTLIB"
-.define SND_RODATA "ULTLIB"
+.ifdef SND_IN_CODE
+.define SND_SEG "CODE"
+.else
+.define SND_SEG "ULTLIB"
+.endif
+.define SND_CODE   SND_SEG
+.define SND_CODE2  SND_SEG
+.define SND_RODATA SND_SEG
 .else
         .include "sound_env.inc"
 .define SND_CODE   "CODE"
