@@ -12,6 +12,7 @@ How to write a program that fits into run64: started from a shell, on the system
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
 | something that reads the keyboard itself | `cmds/keys.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
 | a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte into a buffer with the drive's errors, its own linker config |
+| an app with a list, fields and the C64's keys as a piano, in the ROM font with the chooser | `cmds/insted.s` | a list with the scroll bar, fields decoded, the keyboard matrix read for key releases (port 1 masked), the instrument engine `common/instr.inc` shared with MIDIPLAY, saving over a file |
 | an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |

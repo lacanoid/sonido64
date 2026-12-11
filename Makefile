@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/insted.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -274,6 +274,7 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/midiplay.prg midiplay \
+	    -write $(BUILD)/insted.prg insted \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
@@ -282,25 +283,34 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 # the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
-# the system): the demos, KEYS, CLOCK, the test programs, the long MIDI files
-DISK_D81 = -write $(BUILD)/clock.prg clock \
+# the system): the long MIDI files, CLOCK and KEYS, then the demos and the
+# test programs, each group after a separator (an empty DEL file,
+# tools/d81sep.py)
+SEPS = ----demos---- ----tests----
+DISK_D81 = $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
+	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
+	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
 	    -write $(BUILD)/uilab.prg uilab \
 	    -write $(BUILD)/planets.prg planets \
 	    -write $(BUILD)/lissajous.prg lissajous \
-	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
+	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf
+
+$(BUILD)/empty: | $(BUILD)
+	: > $@
 
 $(D64): $(DISK_DEPS)
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d64 $@ $(BOOT_WRITE) $(DISK_FILES) >/dev/null
 
-$(D81): $(DISK_DEPS)
+$(D81): $(DISK_DEPS) $(BUILD)/empty tools/d81sep.py
 	rm -f $@
 	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) $(DISK_D81) >/dev/null
+	python3 tools/d81sep.py $@ $(SEPS)
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

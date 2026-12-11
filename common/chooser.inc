@@ -53,6 +53,7 @@ CH_VIC_RASTER = $D012
 CH_VIC_IRR = $D019
 CH_VIC_IMR = $D01A
 CH_CIA1_ICR = $DC0D
+CH_CIA1_PRA = $DC00
 CH_VIC_BORDER = $D020
 CH_VIC_BG = $D021
 
@@ -86,9 +87,14 @@ ch_loop:
         cmp ch_last
         beq @key
         sta ch_last
-        ldx #200                ; (the POT lines settle after the scan)
-:       dex
-        bne :-
+        lda #$7F                ; port 1's POT lines, then two of the
+        sta CH_CIA1_PRA         ;  SID's measures (512 cycles each) after
+        ldx #17                 ;  the keyboard scan: 17 raster lines,
+:       lda CH_VIC_RASTER       ;  as long in a U64's turbo mode (a
+:       cmp CH_VIC_RASTER       ;  counted loop was too short there:
+        beq :-                  ;  the pointer jumped)
+        dex
+        bne :--
         jsr read_ports
         jsr ch_mouse            ; A: a key it stands for, or 0
         beq @key

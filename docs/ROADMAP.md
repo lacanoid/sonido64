@@ -11,7 +11,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Program | Now | Status | Next |
 | --- | --- | --- | --- |
 | **xdos64**, the core | 0.12 | done: nucleus and launcher, the Ultimate library, the sound driver (small build, the abstract sounds), capabilities, the REU (EBR, partitions, named blocks) | slimming the nucleus; typeahead (SHELL.md) |
-| **Minibench**, the shell with a file list | 0.42 | done: list, drives 8-11 and U, images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
+| **Minibench**, the shell with a file list | 0.44 | done: list, drives 8-11 and U, images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
 | **imon**, the small command-line shell | 0.09 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
 | **amon**, a bigger build of imon | 0.08 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
 | **Sonido64**, the sound effect editor | 0.31 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |

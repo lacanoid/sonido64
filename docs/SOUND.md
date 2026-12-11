@@ -52,16 +52,16 @@ Changed after the comparison: a wave table instead of two fixed waveforms, hard 
 | 3 | wave table | where the instrument's rows start in the wave table (0: none, the waveform above stays) |
 | 4, 5 | pulse width | 12 bits |
 | 6 | pulse sweep | signed, a frame; the width bounces between $100 and $F00 (Hubbard's way: no table needed) |
-| 7 | vibrato | depth (high nibble) and speed (low nibble) |
+| 7 | vibrato | depth (high nibble) and speed (low nibble): a triangle of depth × the frequency / 256 each way (depth 15 about a semitone), a quarter of its cycle 16 − speed frames (speed 13: a 12-frame cycle, 4 Hz on PAL) |
 | 8 | vibrato delay | frames before it starts |
-| 9 | glide | frames to slide to a new note while the last is held (legato); 0: none |
+| 9 | glide | frames to slide to a new note while the last is held (legato): such an instrument plays a channel's notes on one voice; 0: none |
 | 10 | transpose | signed semitones |
 | 11 | detune | signed, in steps of the frequency value |
-| 12 | filter | on (bit 7), the mode (low, band, high: bits 4-6), the resonance (bits 0-3) |
+| 12 | filter | on (bit 7), the mode (low, band, high: bits 4-6), the resonance (bits 0-3). A SID has one filter: the last note whose instrument has it on takes it (mode, resonance, cutoff, sweep); every voice playing such an instrument goes through it |
 | 13, 14 | cutoff | start (the high 8 of 11 bits) and a sweep a frame (signed) |
-| 15 | restart | bits 0-3: hard restart frames (0: off; 2 the usual); bit 7: the first frame with the test bit (`$09`); bit 6: no gate off between legato notes |
+| 15 | restart | bits 0-3: hard restart frames before the gate (0: none, the gate the next frame), with ADSR `$0F00` and no gate; bit 7: the test bit in them; bit 6: legato, a new note while one is held on the channel goes on without a restart (the envelope as it is) |
 
-The hard restart ADSR is one for all, `$0F00`. **The wave table** is shared by the instruments of a file, rows of 2 bytes: a waveform (or 0: keep it) and a note offset (signed, relative to the note; bit 7 of the first byte: absolute); a row `$FF n` jumps to row n, `$FF 0` stops on the last. So a snare is three rows (noise for a frame, then pulse a note down, stop), an organ chord an endless arpeggio of three rows.
+The hard restart ADSR is one for all, `$0F00`. **The wave table** is shared by the instruments of a file, rows of 2 bytes: a waveform (or 0: keep it; bit 0, the gate's, is not a waveform bit: set, the note is absolute) and a note (signed, from the note's; or absolute). A row a frame, from the note's first frame; a row `$FF n` jumps to row n, `$FF 0` stops on the last. A note changed by the table stops a glide. So a snare is three rows (noise for a frame, then pulse a note down, stop), an organ chord an endless arpeggio of three rows.
 
 **A note off** clears the gate and leaves SR alone, so the release sounds (Hubbard's zeroed ADSR would cut it: right for effects, wrong for notes).
 
@@ -101,7 +101,7 @@ Version 1 (2026-12-11, MIDIPLAY 0.01) had one program map and one drum map and a
 
 Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by a tool at build time; the instrument editor will read and write the file itself.
 
-**What MIDIPLAY 0.02 uses of it**: the waveform, AD, SR, the pulse width, transpose and detune, the banks, the kits and the names; the wave table, vibrato, the sweeps, the filter and glide come with the next versions, so a library made now keeps working and sounds better later.
+**What MIDIPLAY uses of it**: since 0.03 all of it: the 16 bytes (the wave table, vibrato, the pulse sweep, glide and legato, the filter and its sweep, the hard restart), the banks, the kits and the names.
 
 ## The sound layer
 
@@ -109,7 +109,7 @@ What the sound apps share, in `common/` (or `sound/`), each piece a module with 
 
 1. **Notes**: the frequency values of 96 notes (8 octaves) for PAL and NTSC, made by a tool; note names (`C-4`, `F#3`) for the screens.
 2. **The SIDs**: finding which SIDs answer and where (one on a C64; up to 8 on a U64, [MIDI.md](MIDI.md#on-an-ultimate-64)), and a voice number across them (0-23: SID = voice / 3).
-3. **The engine**: one routine a frame that moves every voice: effects as Sonido64's driver does, instruments as above. The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
+3. **The engine**: one routine a frame that moves every voice: effects as Sonido64's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and INSTED ([INSTED.md](INSTED.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
 4. **Voice allocation**: a note on takes a free voice, else the oldest or the one in its release; a note off releases it. Used by the MIDI player and by playing from the keyboard.
 5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so this needs the keyboard matrix read directly, as KEYS does (`cmds/keys.s`, with port 1 masked): that scan becomes a shared module.
 6. **Files**: `.SN64` effects ([FILES.md](FILES.md)), instruments in a file of their own of the same shape (a header, rows, names), MIDI files read ([MIDI.md](MIDI.md)); export as assembler source for all of them, so a game can take them.

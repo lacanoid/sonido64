@@ -1,4 +1,4 @@
-; made by tools/midiplay_tab.py: do not edit
+; made by tools/notes_tab.py: do not edit
 ; the SID frequency values of MIDI notes 0-127 (A4 = 69 = 440 Hz)
 nt_pal_lo:  .byte $8B, $93, $9C, $A6, $AF, $BA, $C5, $D1, $DD, $EA, $F8, $07, $16, $27, $39, $4B
             .byte $5F, $74, $8A, $A1, $BA, $D4, $F0, $0E, $2D, $4E, $71, $96, $BE, $E7, $14, $42

@@ -20,7 +20,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | CRSR up/down | choose a file |
 | CRSR left/right, F3/F5 | a page up/down |
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
-| RETURN, R | run the chosen file (a PRG); a `.SN64` (or `.SON64`) file is opened in Sonido64; another SEQ or USR file in the editor (as E); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
+| RETURN, R | run the chosen file (a PRG); a `.SN64` (or `.SON64`) file is opened in Sonido64, a `.MID` file played by MIDIPLAY, of any type (the Ultimate's menu copies files as PRG; such a file has the document icon); another SEQ or USR file in the editor (as E); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
 | P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image; on drive 8 after mounting an image (below), back to the drive it came from |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
@@ -66,6 +66,19 @@ In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc)
 - `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, drive U's commands, mounting): 1 built in, the build **mb64u** (about 9.8 KB on disk, the first file on the disk, so `LOAD"*",8` starts it; it comes back to `//:MB64U`); 0 (the default: **mb64** and **mb64m**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two have no drive U and no mounting (`U NEEDS XDOS64 LOADED (OR MB64U)`).
 - `DCLICK`: the time for a double click, in frames.
 - `SHELL_FILE`: the file Minibench is loaded again from when a program ends (with xdos64 and an REU it comes back from the REU instead, [XDOS.md](XDOS.md#the-reu)): `//:MB64` (`//:MB64U`, `//:MB64M` for those builds), `MB64` in the root directory on sd2iec and CMD drives, whatever directory the browsing left the drive in; a 1541 ignores the `//:`. If that fails, the launcher tries the name without `//:` (`MB64`) in the current directory. Keep MB64 in the root directory of an SD card or CMD partition. (VICE's host-folder drive does not take `//:`, so there Minibench comes back only from its own folder.)
+
+## Views: simple and all (planned)
+
+**Decided 2026-12-11, to be built later.** Two views of the same directory, as a Mac's Finder hides the system's files until asked:
+
+- **Simple** (the default): what a user runs or opens.
+  - Shown: folders, disk images and partitions; programs; documents a program opens (by their extension, from APPS: `.SN64` Sonido64, `.MID` MIDIPLAY, `.TXT` and SEQ files the editor); **USR files always**, even of a kind no program knows (they are the user's); separators (an empty DEL file whose name starts with `-`), drawn as headings across the row, without icon, type or size.
+  - Hidden: the system's files, named in APPS by `-` lines (patterns, as the shell's): by default `-MB64*` (the shell's other builds; the one running is the list itself), `-XDOS64`, `-*.APP`; other DEL files; REL files.
+- **All**: every file, as now.
+
+Changed with `.` (as a Mac's Command-Shift-period) or A, and an **ALL** button on the button bar, lit in the full view; the choice is kept through running a program (a byte in KEEP, $013E, the last free one), and a fresh start shows the simple view. The header says what is hidden: `31 OF 42 FILES`. RUN and the other keys act on what is shown. The file chooser ([GUI.md](GUI.md#choosing-a-file)) needs it more (the user, 2026-12-11): there, with a program's mask, first.
+
+How (found while starting it): hidden files are left out as the directory is read (`parse_line`, and `read_udir` for drive U), counted in a variable, and the directory read again on a change; the patterns a small table of strings with `*` first or last until APPS exists; the ALL button between U and TURBO (with `MB_QUIT` and drive U the row is then too long: an assert).
 
 ## Opening documents: APPS (planned)
 

@@ -228,6 +228,11 @@ Two ways, one or both per program:
 
   Built: `common/chooser.inc`, in the ROM font, about 2.6 KB of code with the mouse (and `common/ports.inc`) and 3.3 KB of data (144 entries); while it runs it has its own raster IRQ, to read the mouse once a frame, and puts back the one there was; `CHOOSE` (`cmds/choose.s`) is an example command that prints the chosen file as it can be loaded (`"/GAMES/:FOO",8`). Because of its size it is a **build-time option**. txed64 (OPEN) has its code and variables under BASIC's ROM ($A000, switched out while it runs: `CH_SEGS`); Sonido64 (LOAD) has its code in its own memory and its variables over its file buffer, idle while choosing (`CH_VARS`). Both build it with `CH_STAY`: the drive is left in the chosen file's directory and the answer is the name alone, so a save goes back where the file came from. A double click opens only after a click: a file chosen by keys and then clicked is chosen, not opened.
 
+**A mask, and hidden files** (proposed 2026-12-11): the program tells the chooser what it opens, so the list holds only that: MIDIPLAY's OPEN shows `.MID` files, its LIB `.IN64` files, Sonido64's `.SN64`. A mask is a few CBM types and extensions (`,U .MID`); folders, disk images and partitions are always shown, so the user can still go where the files are. A key (`.`, as in Minibench's views) shows every file, and back. Hidden files belong here even more than in Minibench: a program's chooser has no reason to show the system's files at all.
+
+- Filtered in the chooser, not by the drive: the DOS can list one type (`$:*=U`, the type after `=`: `LOAD"$:*=U",8`), but not folders and images beside it, nor an extension on a 1541 (its `*` matches only at the end of a pattern).
+- The chooser's call gets the mask as a pointer (0: everything), as it gets its title.
+
 **Two sizes** (proposed 2026-12-11): a **small** chooser that only asks for a name (typed, with the drive), as programs did before, small enough to be in every program and on any machine; and the **big** one, the list above, kept in the REU by the core and brought in fast when called. A program asks for a file the same way in both; with no REU (or no core) it gets the small one, or the big one when it carries its own copy ([SYS.md](SYS.md#three-kinds-of-programs)).
 
 ## Selections and the clipboard

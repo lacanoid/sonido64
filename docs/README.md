@@ -1,6 +1,6 @@
 # Documentation
 
-**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and amon (imon and amon improve on the first run64's kmon64); the commands INFO, CHOOSE, CLOCK, KEYS, MIDIPLAY and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE; the apps Sonido64 (the SID sound effect editor the project began as) and txed64 (the text and BASIC editor). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and amon (imon and amon improve on the first run64's kmon64); the commands INFO, CHOOSE, CLOCK, KEYS, MIDIPLAY, INSTED and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE; the apps Sonido64 (the SID sound effect editor the project began as) and txed64 (the text and BASIC editor). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
@@ -10,14 +10,14 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.32 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.20 | [EDITOR.md](EDITOR.md) |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.33 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.21 | [EDITOR.md](EDITOR.md) |
 
 ### Shells: where programs are started
 
 | Shell | What | Version | Read |
 | --- | --- | --- | --- |
-| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.42 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs or opens; drives 8-11 and the Ultimate's files | 0.44 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.09 | [SHELL.md](SHELL.md#imon) |
 | **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.08 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
@@ -34,11 +34,12 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds (its own driver) | 0.04 | [SHELL.md](SHELL.md#commands) |
 | [`PUZZLE`](SHELL.md#commands) | the 15 puzzle, as the classic Mac's, with five PETSCII pictures; click or CRSR keys; sounds | 0.01 | [SHELL.md](SHELL.md#commands) |
 | [`KEYS`](SHELL.md#commands) | the keyboard on the screen, as the Mac's Key Caps: the keys lit as they are held, what each types with SHIFT, C= or CTRL; click a key to type it | 0.01 | [SHELL.md](SHELL.md#commands) |
-| [`MIDIPLAY ["NAME"]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen | 0.02 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
+| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen | 0.04 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
+| [`INSTED ["NAME"]`](INSTED.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (three notes at once), a piano keyboard on the screen; SAVE | 0.01 | [INSTED.md](INSTED.md) · [SOUND.md](SOUND.md) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.09 | [SHELL.md](SHELL.md#commands) |
-| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.10 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.20 | [EDITOR.md](EDITOR.md) |
-| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.32 | [FILES.md](FILES.md) |
+| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.11 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.21 | [EDITOR.md](EDITOR.md) |
+| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.33 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
 ### The core
@@ -82,6 +83,7 @@ So that someone who knows one program knows them all:
 - **To write an app for run64:** [APPS.md](APPS.md), the way in: which example to start from, then the file's head, memory, the screen, the frame, input, files, sounds, quitting and testing, each pointing to the convention it follows ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md)).
 - **The sound apps** (a sketch): [SOUND.md](SOUND.md): Sonido64, an instrument editor and the MIDI player, and the sound layer they share (notes, the SIDs, the engine, playing from the keyboard).
 - **MIDIPLAY, a MIDI player**: [MIDI.md](MIDI.md): MIDI files (type 0 and 1) played on the SID with an instrument library (`GM.IN64`); later on up to 8 SIDs on an Ultimate 64; J. S. Bach's Prelude in C and inventions on the disk as examples.
+- **INSTED, the instrument editor** (a first sketch): [INSTED.md](INSTED.md): browse a library's instruments, play them from the keyboard, change their bytes.
 - **From the first run64:** [FROM-RUN64.md](FROM-RUN64.md): what [run64](https://github.com/lacanoid/run64) has (kmon, pip, the boot loader, batch files, vdc64 ...) and what to bring over (draft).
 - **What apps still need from the system:** [NEEDS.md](NEEDS.md), learned from building Sonido64 and the programs after it (draft).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.

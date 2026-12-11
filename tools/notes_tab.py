@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""midiplay_tab.py: cmds/midiplay_tab.inc, MIDIPLAY's note table.
+"""notes_tab.py: common/notes_tab.inc, the note table of the instrument
+engine (common/instr.inc: MIDIPLAY, INSTED).
 
 The SID's frequency values for the 128 MIDI notes (A4 = note 69 = 440 Hz,
 equal temperament), for PAL (clock 985248 Hz) and NTSC (1022727 Hz):
 value = f * 16777216 / clock, rounded, clamped to $FFFF (the top notes,
-above about 3.9 kHz on PAL, all get $FFFF). MIDIPLAY chooses the table at
+above about 3.9 kHz on PAL, all get $FFFF). The program chooses the table at
 the start.
 
-    python3 tools/midiplay_tab.py cmds/midiplay_tab.inc
+    python3 tools/notes_tab.py common/notes_tab.inc
 """
 import sys
 
@@ -31,13 +32,13 @@ def rows(label, data):
 
 
 def main():
-    out = ['; made by tools/midiplay_tab.py: do not edit',
+    out = ['; made by tools/notes_tab.py: do not edit',
            '; the SID frequency values of MIDI notes 0-127 (A4 = 69 = 440 Hz)']
     for name, clock in CLOCKS:
         v = values(clock)
         out += rows(f'nt_{name}_lo', [x & 0xFF for x in v])
         out += rows(f'nt_{name}_hi', [x >> 8 for x in v])
-    open(sys.argv[1] if len(sys.argv) > 1 else 'cmds/midiplay_tab.inc', 'w').write('\n'.join(out) + '\n')
+    open(sys.argv[1] if len(sys.argv) > 1 else 'common/notes_tab.inc', 'w').write('\n'.join(out) + '\n')
 
 
 main()

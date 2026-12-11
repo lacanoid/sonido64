@@ -50,7 +50,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.02"
+.define MIDIPLAY_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,25 +62,16 @@ VIC_IRR    = $D019
 VIC_IMR    = $D01A
 VIC_BORDER = $D020
 VIC_BG0    = $D021
-SID        = $D400              ; voice n's registers at SID + 7 n:
-SID_FLO    = 0                  ;  frequency
-SID_FHI    = 1
-SID_PLO    = 2                  ;  pulse width
-SID_PHI    = 3
-SID_CTRL   = 4                  ;  waveform, test, gate
-SID_AD     = 5
-SID_SR     = 6
-SID_VOL    = $D418              ; the filter's mode and the volume
 CIA1_PRA   = $DC00              ; (ports.inc)
 CIA1_ICR   = $DC0D
-SPR_DATA   = $3800              ; the pointer's sprite (ports.inc)
+SPR_DATA   = $39C0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $4800                ; the MIDI file, up to MBUF_END (16 KB)
-MBUF_END = $8800
-LIB      = $8800                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (6 KB)
+MBUF     = $4AC0                ; the MIDI file, up to MBUF_END (16.2 KB)
+MBUF_END = $8B00
+LIB      = $8B00                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (5.25 KB)
 
 FRAME_PAL  = 19950              ; a frame in microseconds: 312 x 63 /
 FRAME_NTSC = 16716              ;  985248 Hz, 263 x 65 / 1022727 Hz
@@ -89,14 +80,6 @@ MAX_TRK    = 16                 ; tracks
 DRUM_CH    = 9                  ; MIDI channel 10
 BI_N       = 17                 ; the built-in sounds (bi_ins)
 
-; an instrument (docs/SOUND.md: 16 bytes)
-I_AD = 0
-I_SR = 1
-I_WAVE = 2
-I_PWL = 4
-I_PWH = 5
-I_TRANS = 10
-I_DETUNE = 11
 
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9                 ; C= + O
@@ -137,6 +120,7 @@ ip = ch_c                       ; (the library: building, names)
         .segment "ZPFREE": zeropage ; $FB-$FE: the player's (the IRQ's)
 rp:     .res 2                  ; the next byte of the track
 zt:     .res 2                  ; (skip; the instrument)
+wp = rp                         ; (wt_row: the row; rp kept)
 
         .segment "LOADADDR"
         .word $0801
@@ -184,12 +168,12 @@ start:  tsx
         sta old_cinv
         lda CINV+1
         sta old_cinv+1
-        jsr take_args           ; (BUF first: nothing else has used it)
         lda FA                  ; the drive we came from, 8 if lower
         cmp #8
         bcs :+
         lda #8
 :       sta drive
+        jsr take_args           ; (BUF first: nothing else has used it)
         lda #$80                ; SHIFT + C= does not switch the font
         sta MODE
         lda #0
@@ -235,8 +219,11 @@ start:  tsx
         sta lname-1,x
         dex
         bne :-
-        jsr load_lib
-        lda flen                ; a name given: load it and play
+        jsr load_lib            ; (from our own drive)
+        lda adrive              ; /Dn given: the file's drive
+        beq :+
+        sta drive
+:       lda flen                ; a name given: load it and play
         beq loop
         jsr load_file
 
@@ -949,7 +936,31 @@ note_on:
         lda zt+1
         adc p_ins+1
         sta zt+1
-        ldx #2                  ; the voice: the same channel and key
+        lda #0
+        sta vleg
+        ldy #I_GLIDE            ; legato (an instrument that glides or
+        lda (zt),y              ;  is not restarted): its channel's held
+        sta vgl                 ;  voice, played on
+        ldy #I_RS
+        lda (zt),y
+        sta vrs
+        lda vgl
+        bne :+
+        lda vrs
+        and #$40
+        beq @pick
+:       ldx #2
+:       lda v_state,x
+        cmp #1
+        bne :+
+        lda v_ch,x
+        cmp chan
+        bne :+
+        inc vleg
+        jmp voice_take
+:       dex
+        bpl :--
+@pick:  ldx #2                  ; the voice: the same channel and key
 :       lda v_state,x
         beq @n
         lda v_ch,x
@@ -957,257 +968,17 @@ note_on:
         bne @n
         lda v_key,x
         cmp d1
-        beq @take
+        beq voice_take
 @n:     dex
         bpl :-
         lda #0                  ; else not held: the one let go longest ago
         jsr oldest
-        bpl @take
+        bpl voice_take
         lda #1                  ; else held: the oldest
         jsr oldest
-@take:  stx vx
-        lda #1
-        sta v_state,x
-        lda chan
-        sta v_ch,x
-        lda d1
-        sta v_key,x
-        jsr stamp
-        lda vins
-        sta v_ins,x
-        ldy #I_AD               ; what the gate needs at the next frame
-        lda (zt),y
-        sta v_ad,x
-        ldy #I_SR
-        lda (zt),y
-        sta v_sr,x
-        ldy #I_WAVE
-        lda (zt),y
-        and #$FE
-        sta v_wave,x
-        ldy #I_TRANS            ; the note transposed: 0-127
-        lda (zt),y
-        ldx #0
-        ora #0
-        bpl :+
-        dex
-:       stx vf+1
-        clc
-        adc vnote
-        sta vnote
-        lda vf+1
-        adc #0
-        bmi @low
-        bne @high
-        lda vnote
-        bpl @pitch
-@high:  lda #127
-        bne :+
-@low:   lda #0
-:       sta vnote
-@pitch: ldx vnote               ; its frequency, detuned
-        lda ntsc
-        bne :+
-        lda nt_pal_lo,x
-        sta vf
-        lda nt_pal_hi,x
-        sta vf+1
-        jmp :++
-:       lda nt_ntsc_lo,x
-        sta vf
-        lda nt_ntsc_hi,x
-        sta vf+1
-:       ldy #I_DETUNE
-        lda (zt),y
-        ldx #0
-        ora #0
-        bpl :+
-        dex
-:       clc
-        adc vf
-        sta vf
-        txa
-        adc vf+1
-        sta vf+1
-        ldx vx
-        lda vf
-        sta sh_flo,x
-        lda vf+1
-        sta sh_fhi,x
-        ldy voff,x
-        sta SID+SID_FHI,y
-        lda vf
-        sta SID+SID_FLO,y
-        sty vo
-        ldy #I_PWL
-        lda (zt),y
-        ldx vo
-        sta SID+SID_PLO,x
-        ldy #I_PWH
-        lda (zt),y
-        sta SID+SID_PHI,x
-        lda #$0F                ; the hard restart: the release at its
-        sta SID+SID_AD,x        ;  fastest, the test bit, no gate; the gate
-        lda #$00                ;  at the next frame
-        sta SID+SID_SR,x
-        lda #$08
-        sta SID+SID_CTRL,x
-        ldx vx
-        sta sh_ctrl,x
-        lda #1
-        sta v_pend,x
-        lda chan                ; a drum: let go at once (its note off is
-        cmp #DRUM_CH            ;  not waited for: the gate stays on, the
-        bne :+                  ;  sound ends with its decay)
-        lda #2
-        sta v_state,x
-:       rts
-
-; oldest: X = the voice with the smallest stamp of those held (A = 1)
-; or not held (A = 0: free or let go; a free one's stamp is 0); N set:
-; none
-oldest: sta vst
-        lda #$FF
-        sta vbest
-        sta vbest+1
-        sta vbest+2
-        ldx #2
-@v:     ldy #0                  ; Y: 1 held
-        lda v_state,x
-        cmp #1
-        bne :+
-        iny
-:       cpy vst
-        bne @n
-        lda v_age,x             ; older than the best so far?
-        cmp vbest
-        lda v_age+3,x
-        sbc vbest+1
-        bcs @n
-        lda v_age,x
-        sta vbest
-        lda v_age+3,x
-        sta vbest+1
-        stx vbest+2
-@n:     dex
-        bpl @v
-        ldx vbest+2
-        rts
-
-; stamp: voice X's stamp the newest
-stamp:  inc age
-        bne :+
-        inc age+1
-:       lda age
-        sta v_age,x
-        lda age+1
-        sta v_age+3,x
-        rts
-
-; note_off: chan, d1 the key: that voice let go
-note_off:
-        ldx #2
-:       lda v_state,x
-        cmp #1
-        bne @n
-        lda v_ch,x
-        cmp chan
-        bne @n
-        lda v_key,x
-        cmp d1
-        beq voice_off
-@n:     dex
-        bpl :-
-        rts
-
-; voice_off: voice X let go: the gate off (its gate still waiting: on
-; for a frame, then off)
-voice_off:
-        lda #2
-        sta v_state,x
-        jsr stamp
-        lda v_pend,x
-        beq :+
-        lda #2
-        sta v_pend,x
-        rts
-:       lda v_wave,x
-        sta sh_ctrl,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
-        rts
-
-; voices_frame: at the start of each frame, the gates that wait: on
-; (pend 1), on and off the frame after (2), off (3)
-voices_frame:
-        ldx #2
-@v:     lda v_pend,x
-        beq @n
-        ldy voff,x
-        cmp #3
-        beq @off
-        lda v_ad,x
-        sta SID+SID_AD,y
-        lda v_sr,x
-        sta SID+SID_SR,y
-        lda v_wave,x
-        ora #1
-        sta SID+SID_CTRL,y
-        sta sh_ctrl,x
-        lda v_pend,x
-        cmp #2
-        bne :+
-        lda #3                  ; (let go already: off next frame)
-        sta v_pend,x
-        bne @n
-:       lda #0
-        sta v_pend,x
-        beq @n
-@off:   lda v_wave,x
-        sta SID+SID_CTRL,y
-        sta sh_ctrl,x
+        .include "instr.inc"         ; (voice_take, the engine; voices_reset
+                                ;  goes on here)
         lda #0
-        sta v_pend,x
-@n:     dex
-        bpl @v
-        rts
-
-; gates_off: every voice let go (STOP, the end); interrupts off or from
-; the IRQ
-gates_off:
-        ldx #2
-@v:     lda #0
-        sta v_pend,x
-        lda v_state,x
-        beq @n
-        lda #2
-        sta v_state,x
-        lda v_wave,x
-        sta sh_ctrl,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
-@n:     dex
-        bpl @v
-        rts
-
-; voices_reset: all free, silent; the channels' programs 0
-voices_reset:
-        lda #0
-        sta age
-        sta age+1
-        ldx #2
-:       sta v_state,x
-        sta v_pend,x
-        sta v_age,x
-        sta v_age+3,x
-        sta v_wave,x
-        sta sh_ctrl,x
-        sta sh_flo,x
-        sta sh_fhi,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
-        dex
-        bpl :-
         ldx #15
 :       sta prog,x
         sta bank_msb,x
@@ -1400,6 +1171,15 @@ lib_check:
 :
         ldy #0                  ; 1 + 2 w bytes
         lda (ip),y
+        sta lib_w
+        lda ip
+        clc
+        adc #1
+        sta p_waves
+        lda ip+1
+        adc #0
+        sta p_waves+1
+        lda (ip),y
         asl a
         tax
         lda #0
@@ -1585,10 +1365,12 @@ bi_names:
 ; Files
 
 ; take_args: the command line (SHELL.md, Arguments): MIDIPLAY ["]NAME["]
-; -> fname, flen (0: none)
+; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive (Minibench gives it
+; for a file on another drive than its own)
 take_args:
         lda #0
         sta flen
+        sta adrive
         lda BUF                 ; run from BASIC: none
         bmi @r
         ldy COUNT
@@ -1618,6 +1400,38 @@ take_args:
         iny
         bne @plain
 @got:   stx flen
+@sl:    lda BUF,y               ; then /Dn: the drive
+        beq @r
+        iny
+        cmp #'/'
+        bne @sl
+        lda BUF,y
+        cmp #'D'
+        bne @sl
+        iny
+        ldx #0                  ; X: the number
+@dig:   lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @dn
+        sta vtmp
+        txa                     ; X x 10 + the digit
+        asl a
+        sta d1
+        asl a
+        asl a
+        clc
+        adc d1
+        adc vtmp
+        tax
+        iny
+        bne @dig
+@dn:    cpx #8                  ; 8-30
+        bcc @r
+        cpx #31
+        bcs @r
+        stx adrive              ; (taken after GM.IN64 is read)
 @r:     rts
 @add:   cpx #NAME_MAX
         bcs :+
@@ -3083,7 +2897,7 @@ row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrep
 
-        .include "midiplay_tab.inc"
+        .include "notes_tab.inc"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
         .include "chooser.inc"
@@ -3128,6 +2942,8 @@ scan:      .res 1               ; 1: events only read past (song_length)
 lib_n:     .res 1
 p_ins:     .res 2
 lib_b:     .res 1               ; banks
+lib_w:     .res 1               ; the wave table's rows
+p_waves:   .res 2               ;  its first row
 lib_k:     .res 1               ; kits
 p_banks:   .res 2
 p_kits:    .res 2
@@ -3172,6 +2988,7 @@ vcnt:      .res 1
 status:    .res 1
 chan:      .res 1
 d1:        .res 1
+adrive:    .res 1               ; the file's drive from /Dn (0: none)
 d2:        .res 1
 non_count: .res 2               ; notes on played (for tests)
 prog:      .res 16              ; the channels' programs
@@ -3179,26 +2996,7 @@ bank_msb:  .res 16              ;  their banks (CC 0, CC 32)
 bank_lsb:  .res 16
 ch_ins:    .res 16              ;  their instruments (chan_resolve)
 ; the voices
-v_state:   .res 3               ; 0 free, 1 held, 2 released
-v_ch:      .res 3
-v_key:     .res 3
-v_ins:     .res 3
-v_ad:      .res 3               ; the instrument's, for the gate
-v_sr:      .res 3
-v_wave:    .res 3
-v_pend:    .res 3               ; the gate at the next frame (voices_frame)
-v_age:     .res 6               ; stamps: low bytes, then high bytes
-age:       .res 2
-sh_ctrl:   .res 3               ; the SID's registers as written
-sh_flo:    .res 3
-sh_fhi:    .res 3
-vins:      .res 1
-vnote:     .res 1
-vo:        .res 1
-vx:        .res 1
-vf:        .res 2
-vst:       .res 1
-vbest:     .res 3
+        instr_vars
 ; the main loop's
 m1:        .res 2
 m2:        .res 2
