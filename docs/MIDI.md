@@ -18,7 +18,7 @@ Pieces by J. S. Bach. The Prelude is written from the score by `tools/bach_midi.
 
 The prelude needs more than three voices to sound as written: on one SID the held notes are cut short; on two SIDs (6 voices) it plays whole. A good first test of voice allocation.
 
-`INVENT4.MID`: the two-part invention 4 in D minor (BWV 775), from the Mutopia Project (Bach-Gesellschaft edition, public domain; `data/midi/README.md`). A type 1 file, 3 tracks, 384 ticks a quarter: two voices, so it plays whole on one SID, and tests reading type 1. `CONTRA13R.MID` and `CONTRA13I.MID`: The Art of Fugue, Contrapunctus 13 a 3, rectus and inversus, the mirror fugue (BWV 1080; Mutopia, public domain): three voices, 4 tracks, so each fills one SID. On the .d81 only (43 blocks each).
+`INVENT4.MID`: the two-part invention 4 in D minor (BWV 775), from the Mutopia Project (Bach-Gesellschaft edition, public domain; `data/midi/README.md`). A type 1 file, 3 tracks, 384 ticks a quarter: two voices, so it plays whole on one SID, and tests reading type 1. `KUNST13R.MID` and `KUNST13I.MID`: The Art of Fugue, Contrapunctus 13 a 3, rectus and inversus, the mirror fugue (BWV 1080; Mutopia, public domain): three voices, 4 tracks, so each fills one SID. On the .d81 only (43 blocks each).
 
 ## On a plain C64: one SID
 

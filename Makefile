@@ -245,7 +245,7 @@ $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 # written from the scores by tools/bach_midi.py
 MIDIS   = prelude
 MID_DATA = invent4	# data/midi/, from the Mutopia Project (its README.md)
-MID_LONG = contra13r contra13i	# the same, longer: on the .d81 only
+MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
 MID_OUT = $(MIDIS:%=$(BUILD)/%.mid)
 $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
