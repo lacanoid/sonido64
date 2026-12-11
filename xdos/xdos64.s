@@ -788,7 +788,7 @@ ult_nox: lda #0
         .include "ult.inc"
 
 ; ---------------------------------------------------------------------------
-; The sound driver (src/sound.s, as in Sonido64 and JOUST64) and the UI
+; The sound driver (src/sound.s, as in Sonido64) and the UI
 ; table (data/tables/ui.s), under the KERNAL with the library: Minibench
 ; and other programs play their sounds with it (xcall "sfx_play").
 
@@ -834,7 +834,7 @@ xs_stop:
         rts
 
 ; xs_frame: once a video frame; on NTSC (60 Hz) every sixth is left out,
-; so the effects keep their 50 Hz length (as JOUST64 does)
+; so the effects keep their 50 Hz length (as Sonido64 does)
 xs_frame:
         lda ntsc
         beq @go

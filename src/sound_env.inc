@@ -1,4 +1,4 @@
-; What the JOUST64 driver (sound.s) needs from the program around it
+; What the sound driver (sound.s) needs from the program around it
 ; (docs/SPEC.md, section 2). The storage is in sound_env.s.
 
 SID     = $D400

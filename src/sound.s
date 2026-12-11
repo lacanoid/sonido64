@@ -1,62 +1,34 @@
 ; ===========================================================================
-; sound.s - SID sound effects modelled on the arcade Joust sound board
+; sound.s - SID sound effects from tables of 12-byte rows
 ;
-; The arcade sounds come from a 6808 program (joust.snd) that drives an
-; 8-bit DAC. tools/sound/ runs that program in an emulator for every sound
-; command and measures each 20 ms: loudness, pitch and how noisy it is.
-; The table below copies those measurements onto SID settings: waveform,
-; start pitch, pitch slide per frame, length, envelope, pulse width, and a
-; loop period (re-sweep, optionally re-gated) for warbling or pumping
-; sounds. An effect can chain to the next one (player death, spawn hum).
-; Arcade lengths are 60 Hz frames, converted here to 50 Hz.
-; All noise effects are pitched one octave below the arcade match (by request).
-;
-;   effect      arcade   heard as
-;   FLAP        cmd 33   noise swelling for 0.13 s
-;   SKID        cmd 38   buzzy ~770 Hz squeal, cut when the skid ends (cmd 39)
-;   BUMP        cmd 6    short low noise thump
-;   KILL        cmd 22   0.7 s noise crash falling in pitch (pterodactyl;
-;                        the end of DIE)
-;   POP         -        0.1 s low noise thump falling (enemy unseated, v81:
-;                        the crash was too long)
-;   EGG         cmd 3    chirp rising 280 -> 710 Hz (egg collected)
-;   DIE         cmd 22 x5  crash restarted 4 times (player unseated)
-;   SPAWN       cmd 18 + 20  rising chirps 150 -> 1700 Hz every 0.14 s (the
-;                            tonal part of cmd 18), then a soft low hum
-;                            until moving; the arcade noise left out
-;   HATCH       cmd 2    pumping noise, 1.1 s (egg cracks)
-;   ESPAWN      cmd 7    low warble 130-215 Hz, 1.5 s (enemy materialises)
-;   CLANG       cmd 8    1055 -> 926 Hz sweeps every 0.2 s (dead heat)
-;   STEP1/2     cmd 34/35  footstep clicks, alternating
-;   KNIGHT      cmd 12   short noise (hatched knight stands up)
-;   TROLL       cmd 9    pulsing ~170 Hz growl, 0.37 s (the hand takes hold)
-;   SCREECH     cmd 36 + 37  pterodactyl: ~360 -> 230 Hz, then 300 -> 180 Hz
-;   XLIFE       cmd 11   rising sweeps 200 -> 1100 Hz, 7 a second, fading
-;                        over 1.25 s (extra life)
+; Each row sets a voice: waveform, start pitch, pitch slide per frame,
+; length, envelope, pulse width, and a loop period (re-sweep, optionally
+; re-gated) for warbling or pumping sounds. An effect can chain to the
+; next one. docs/SPEC.md has the format.
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Sonido64: copied from reference/joust64/sound.s. Changes with no change
-; in behaviour for the JOUST64 table: the line below brings in what the
+; Sonido64: changes from the driver it began as, with no change in
+; behaviour for the built-in table: the line below brings in what the
 ; driver needs from outside (sound_env.inc); the built-in fx_tab at the end
 ; is left out (fx_tab is the editor's working table, main.s); and sfx_load
 ; computes id * 12 in 16 bits, so effects 86-255 work too.
 ;
-; Two extensions (Sonido64 V0.12; JOUST64 does not have them yet):
+; Two extensions (Sonido64 V0.12):
 ; - Voice -1 ($FF; any negative value) is "any voice": the third voice if
 ;   it is free, else the second, else the first, else the third anyway.
 ;   (Positive numbers stay free for more voices, e.g. 8 SIDs.)
 ; - A chain to an effect on another voice (or on any voice) starts it at
 ;   once, beside this one; a chain on the same voice waits for the end, as
 ;   before. At most three effects start together (no endless loop).
-;   (The JOUST64 table's chains all stay on one voice: no change there.)
+;   (The built-in table's chains all stay on one voice: no change there.)
 ; ---------------------------------------------------------------------------
 
 ; SND_SMALL (xdos64's, for the interface's sounds): smaller, as it needs
 ; no more: no NTSC pitch scaling (a note 4 % sharp there), one table (no
 ; ideas: tab_lo/tab_hi one byte each, no sl_tab, sv_tab), chains on the
 ; same voice only (none started at once on another), no sv_id. Sonido64
-; keeps all of it, the JOUST64 driver as it was.
+; keeps all of it, the driver as it was.
 
 ; Where it goes: Sonido64's segments, or (SND_CORE) all in one segment,
 ; with the environment given by the includer: xdos64's under the KERNAL
@@ -219,7 +191,7 @@ fx_pk:  lda fx_tab                  ; (address set by fx_addr)
 sl_done:     rts
 
 ; fx_addr: tmp_sid = effect id -> the address of its row in fx_rd and
-; fx_pk (id * 12 in 16 bits; the JOUST64 version was right up to id 85)
+; fx_pk (id * 12 in 16 bits; the first version was right up to id 85)
 fx_addr:
         lda #0
         sta fx_rd+2

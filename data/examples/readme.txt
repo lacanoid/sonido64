@@ -13,12 +13,18 @@ CHOOSE    choose a file, print its path
 HELLO     prints its arguments (BASIC)
 OOPS      ends with an error (BASIC)
 
-JOUST64.SN64   a Sonido64 table: the
-               23 effects of JOUST64
+GAME.SN64      a Sonido64 table: 23
+               effects for a game
+PRELUDE.MID    J. S. Bach: the Prelude
+               in C, BWV 846 (MIDI)
+INVENT4.MID    Invention 4, BWV 775
+               (Mutopia)
+CONTRA13.MID   Art of Fugue: Contra-
+               punctus 13 rectus
 README         this text: a user file
                (USR) for the editor
 
-Sonido64 loads JOUST64 with L: it adds
+Sonido64 loads GAME with L: it adds
 the .SN64 itself.
 
 The manual is in MANUAL.TXT and the

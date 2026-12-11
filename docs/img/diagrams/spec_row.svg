@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="190" viewBox="0 0 800 190" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
 <rect width="800" height="190" fill="#ffffff"/>
-<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">An effect: 12 bytes (POP, effect 22 of JOUST64)</text>
+<text x="20.0" y="22.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">An effect: 12 bytes (POP, effect 22 of GAME)</text>
 <rect x="20.0" y="60.0" width="62.0" height="44.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="51.0" y="82.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">2</text>
 <text x="51.0" y="96.0" font-size="11" text-anchor="middle" fill="#555">voice</text>

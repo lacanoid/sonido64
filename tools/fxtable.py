@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Turn an effect table source (data/joust64_fx.s format) into a ca65 module
+"""Turn an effect table source (data/tables/*.s format) into a ca65 module
 with the rows and the 8-character names (PETSCII upper case, space padded).
 
-    fxtable.py [--drop-digit-names] data/joust64_fx.s LABEL > build/LABEL.s
-    fxtable.py [--drop-digit-names] --prg data/joust64_fx.s OUT.prg
+    fxtable.py [--drop-digit-names] data/tables/game.s LABEL > build/LABEL.s
+    fxtable.py [--drop-digit-names] --prg data/tables/game.s OUT.prg
 
 The second form writes a Sonido64 table file (docs/FILES.md): load address
 $C000, "SFX", format 1, the number of effects, the rows, the names.

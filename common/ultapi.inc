@@ -30,7 +30,7 @@ uf_nameat  = 8                  ; ult_name = entry A of the folder
 uf_fatmnt  = 9                  ; ult_name on the software IEC drive,
                                 ; mounted (firmware 3.15: GET_FATNAME)
 uf_opendir = 10                 ; the folder, opened for READ_DIR
-; the sound driver (JOUST64's, src/sound.s), API 2:
+; the sound driver (Sonido64's, src/sound.s), API 2:
 uf_sfx_init  = 11               ; silence; X = 0: the built-in UI table,
                                 ; else A/X its address (12-byte rows)
 uf_sfx_play  = 12               ; A = the effect

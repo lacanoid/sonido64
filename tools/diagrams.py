@@ -216,7 +216,7 @@ def components():
         return xs
 
     band(42, 104, 'programs', ['transient: in the', 'TPA, one at a time'])
-    row(52, 84, [['SONIDO64', 'the SID effect editor', 'the JOUST64 driver as is',
+    row(52, 84, [['SONIDO64', 'the SID effect editor', 'its own sound driver',
                   'tables, A/B, variations'],
                  ['TXED64', 'the text and BASIC', 'editor, any drive;',
                   "Minibench's EDIT"],
@@ -658,7 +658,7 @@ def xdos_call():
 @diagram
 def spec_row():
     d = D(800, 190)
-    d.text(20, 22, 'An effect: 12 bytes (POP, effect 22 of JOUST64)', 'start', 15, True)
+    d.text(20, 22, 'An effect: 12 bytes (POP, effect 22 of GAME)', 'start', 15, True)
     cells = [('2', 1, 'sel', 'voice'), ('$80', 1, 'box', 'wave'),
              ('$1800', 2, 'tpa', 'pitch'), ('-$0300', 2, 'tpa', 'slide'),
              ('4', 1, 'box', 'length'), ('$00', 1, 'res', 'AD'), ('$F2', 1, 'res', 'SR'),
@@ -708,7 +708,7 @@ def files_table():
         d.text(x + w / 2, 82, label, 'middle', 13, True)
         d.text(x + w / 2, 98, sub, 'middle', 11, color='#555')
         x += w
-    d.text(20, 140, 'JOUST64.SN64: 23 effects, 467 bytes, 2 blocks', 'start', 12, color='#444')
+    d.text(20, 140, 'GAME.SN64: 23 effects, 467 bytes, 2 blocks', 'start', 12, color='#444')
     return d
 
 

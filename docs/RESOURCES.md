@@ -83,7 +83,7 @@ Sprites, characters and sounds are bytes, but a resource is text, so it can be o
 | --- | --- | --- |
 | a sprite | 63 | 101 characters |
 | a character | 8 | 13 |
-| a sound's row (Sonido64, the JOUST64 driver) | 12 | 20 |
+| a sound's row (Sonido64's driver) | 12 | 20 |
 | a whole effect of 8 rows | 96 | 154 |
 
 Each fits one line (up to 250 characters), so **one line is one resource**, named by its line number, with a name word for people:

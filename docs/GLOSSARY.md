@@ -21,12 +21,12 @@ The words these docs use for the system's parts, each with where it is explained
 | **defined command** | a command of amon's made from a line of AMON.APP | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | **drive U** | the Ultimate's own file system (SD card, USB), in Minibench | [MINIBENCH.md](MINIBENCH.md#directories) |
 | **EBR** | the expansion boot record: the REU's last page, its partitions and blocks | [XDOS.md](XDOS.md#the-ebr) |
-| **effect** | a sound: rows of 12 bytes played by the JOUST64 driver | [SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row) |
+| **effect** | a sound: rows of 12 bytes played by the sound driver | [SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row) |
 | **full screen** | C= + F: the program's own view alone | [GUI.md](GUI.md#c--key-the-program-wide-commands) |
 | **glyph** | a symbol of the interface (arrow, check box) by function, for each font | [GLYPHS.md](GLYPHS.md) |
 | **header** | row 1: where we are; the navigation bar | [GUI.md](GUI.md#the-screen) |
 | **imon** | the small command-line shell | [SHELL.md](SHELL.md#imon) |
-| **JOUST64 driver** | the sound driver all effects are played with, unchanged | [SPEC.md](SPEC.md#2-the-sound-driver) |
+| **sound driver** | `src/sound.s`, which plays every effect; a small build (`SND_SMALL`) in xdos64 | [SPEC.md](SPEC.md#2-the-sound-driver) |
 | **KEEP** | the memory where a shell keeps its state while a program runs | [RUNNING.md](RUNNING.md#memory-the-shell-keeps) |
 | **launcher** | the small code that runs a program and brings the shell back | [SHELL.md](SHELL.md#the-launcher) |
 | **memory model** | where a program runs and what it may use | [SYS.md](SYS.md#memory-models-where-a-program-runs) |

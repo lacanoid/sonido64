@@ -30,7 +30,7 @@
 ; turns the speed towards it round, times BOUNCE/8; the floor slows a ball
 ; rolling on it. Speeds are kept below 10 pixels a frame.
 ;
-; Sounds: the JOUST64 driver in its small form (src/sound.s, SND_SMALL, as
+; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
 ; in xdos64) built in, with BALLS' own table (sfx_tab): a hard bounce off a
 ; wall or another ball, a kick, a new ball, a click for the other buttons.
 ; ===========================================================================

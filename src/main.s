@@ -1,9 +1,9 @@
 ; ===========================================================================
 ; main.s - Sonido64: SID sound effect editor for the Commodore 64
 ;
-; The JOUST64 driver plays the table being edited. A raster IRQ calls
+; The sound driver plays the table being edited. A raster IRQ calls
 ; snd_frame 50 times a second (every frame on PAL; on NTSC every sixth call
-; is skipped, as in JOUST64), then the KERNAL IRQ (keyboard scan).
+; is skipped, so effects keep their 50 Hz length), then the KERNAL IRQ (keyboard scan).
 ;
 ; The character set is chars14_mac (font.inc): black ink, a paper colour
 ; per cell; text is written with fcode. Effect names are kept as PETSCII
@@ -20,8 +20,8 @@
 
         .import sound_init, sfx_play, sfx_idea, sfx_stop, snd_frame
         .import ntsc, sv_id, sv_dur, sv_fhi, sv_tab
-        .import j64_rows, j64_names
-        .importzp j64_count       ; a constant, 1-255
+        .import bi_rows, bi_names
+        .importzp bi_count       ; a constant, 1-255
         .import __BSS_RUN__, __BSS_SIZE__
         .export fx_tab, idea_tab
 
@@ -677,7 +677,7 @@ is_changed:
 @r:     rts
 
 ; ---------------------------------------------------------------------------
-; load_builtin: the JOUST64 table, as loaded and as the working copy
+; load_builtin: the built-in table (GAME), as loaded and as the working copy
 
 load_builtin:
         ldx #def_name_len-1     ; the table's name
@@ -687,7 +687,7 @@ load_builtin:
         sta fname,x
         dex
         bpl :-
-        lda #<j64_count
+        lda #<bi_count
         sta fx_count
         sta orig_count
         lda #<fx_tab
@@ -696,25 +696,25 @@ load_builtin:
         lda #<orig_tab
         ldx #>orig_tab
         jsr @rows
-        lda #<j64_names
+        lda #<bi_names
         sta ptr
-        lda #>j64_names
+        lda #>bi_names
         sta ptr+1
         lda #<fx_names
         sta dst
         lda #>fx_names
         sta dst+1
-        lda #<(j64_count*8)
-        ldx #>(j64_count*8)
+        lda #<(bi_count*8)
+        ldx #>(bi_count*8)
         jmp copy_mem
 @rows:  sta dst
         stx dst+1
-        lda #<j64_rows
+        lda #<bi_rows
         sta ptr
-        lda #>j64_rows
+        lda #>bi_rows
         sta ptr+1
-        lda #<(j64_count*12)
-        ldx #>(j64_count*12)
+        lda #<(bi_count*12)
+        ldx #>(bi_count*12)
         jmp copy_mem
 
 ; ---------------------------------------------------------------------------

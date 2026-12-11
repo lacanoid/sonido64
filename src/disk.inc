@@ -730,7 +730,7 @@ write_mem:
 
 ; ---------------------------------------------------------------------------
 ; Export: a SEQ file of .byte lines, one per effect with its name as a
-; comment (the format of data/joust64_fx.s). ASCII, CR LF at line ends.
+; comment (the format of data/tables/*.s). ASCII, CR LF at line ends.
 
 do_export:
         lda #<txt_saving

@@ -1,4 +1,4 @@
-; Storage the JOUST64 driver uses (see sound_env.inc). Cleared at start-up.
+; Storage the sound driver uses (see sound_env.inc). Cleared at start-up.
 
         .export ntsc
         .export sv_start, sv_id, sv_wave, sv_flo, sv_fhi, sv_slo, sv_shi

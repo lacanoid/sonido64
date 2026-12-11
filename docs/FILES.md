@@ -20,11 +20,11 @@ Saved with S or C= + S, loaded with L or C= + O. Saved as a USR file (a user fil
 
 A file is 7 + 20 × n bytes: 467 for 23 effects, 5107 at most. Load stops after 7 bytes when the header is not this one ("NOT A SONIDO64 TABLE").
 
-`tools/fxtable.py --prg data/joust64_fx.s joust64.sn64` makes one from an assembler table; the Makefile does this for the example table, written to the disk images as the USR file `JOUST64.SN64`, and four more from `data/tables/`: `ARCADE`, `UI`, `DRUMS`, `SCIFI` (`.SN64`). Names: `.SN64` is added to a name typed without a dot ([SYS.md](SYS.md), File names).
+`tools/fxtable.py --prg data/tables/game.s game.sn64` makes one from an assembler table; the Makefile does this for every table in `data/tables/`, written to the disk images as USR files: `GAME.SN64` (the built-in effects), `ARCADE`, `UI`, `DRUMS`, `SCIFI` (`.SN64`). Names: `.SN64` is added to a name typed without a dot ([SYS.md](SYS.md), File names).
 
 ## Export (SEQ)
 
-X writes the table as assembler source, the format of `data/joust64_fx.s`: ASCII, CR LF line ends, one `.byte` line per effect, the length in decimal and everything else in hex, with the number and name as a comment.
+X writes the table as assembler source, the format of `data/tables/*.s`: ASCII, CR LF line ends, one `.byte` line per effect, the length in decimal and everything else in hex, with the number and name as a comment.
 
 ```
 ; Sonido64 export

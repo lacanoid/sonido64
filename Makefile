@@ -3,7 +3,7 @@
 #   make        every program, and the disk as build/sonido64.d81 and .d64:
 #               Minibench mb64u first (it boots with LOAD"*",8 and RUN), then
 #               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
-#               XDOS64, the table JOUST64.SN64, the text README, the manual (*.TXT), and the
+#               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
 #   make u64    the .d81 on an Ultimate 64 (U64_HOST=...); make u64-d64
@@ -28,7 +28,7 @@ D64     = $(BUILD)/sonido64.d64
 D81     = $(BUILD)/sonido64.d81
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/j64.o
+OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/builtin.o
 INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
@@ -99,12 +99,12 @@ $(BUILD):
 $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
 	$(AS) -I src -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
-# the built-in table, rows and names, from data/joust64_fx.s: the
+# the built-in table, rows and names, from data/tables/game.s: the
 # effects without the ones with a digit in the name (except chain targets)
-$(BUILD)/j64.s: data/joust64_fx.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py --drop-digit-names $< j64 > $@
+$(BUILD)/builtin.s: data/tables/game.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --drop-digit-names $< bi > $@
 
-$(BUILD)/j64.o: $(BUILD)/j64.s
+$(BUILD)/builtin.o: $(BUILD)/builtin.s
 	$(AS) -g -o $@ $<
 
 $(PRG): $(OBJS) $(CFG)
@@ -236,13 +236,18 @@ $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
 # more example tables: data/tables/NAME.s -> NAME.SN64
-TABLES  = arcade ui drums scifi
+TABLES  = game arcade ui drums scifi
 TBL_SN  = $(TABLES:%=$(BUILD)/%.sn64)
 $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
-$(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py --prg $< $@
+# example MIDI files (docs/MIDI.md): short pieces by J. S. Bach,
+# written from the scores by tools/bach_midi.py
+MIDIS   = prelude
+MID_DATA = invent4 contra13	# data/midi/, from the Mutopia Project (its README.md)
+MID_OUT = $(MIDIS:%=$(BUILD)/%.mid)
+$(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
+	python3 tools/bach_midi.py $* $@
 
 # the disk, as a .d64 (1541) and a .d81 (1581): Minibench first, so
 # LOAD"*",8 and RUN start it; the C128 boot block (run64's, data/boot) in
@@ -250,7 +255,7 @@ $(BUILD)/joust64.sn64: data/joust64_fx.s tools/fxtable.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(BUILD)/joust64.sn64 $(TBL_SN) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
@@ -269,8 +274,9 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
-	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \
 	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
+	    $(foreach m,$(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u") \
+	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf

@@ -40,10 +40,12 @@ Small choices made along the way, easy to change:
 - Program files (`.APP`): the kinds of line beyond amon's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
 - Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
+- Batch files in amon (designed): where the core keeps their state, and without xdos64. ([COMMANDS.md](COMMANDS.md#batch-files))
 - What goes into amon, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon))
 
 ## Apps and files
 
+- What the system gives apps: dialogs from the core or carried by each app; a frame IRQ owned by the system or an include; dialogs in the app's font or the ROM's. ([NEEDS.md](NEEDS.md#questions))
 - Whether an app names its icon on its `APPS` line. ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned))
 - Whose bits win when a program carries its own and the `APPS` line gives others: the list's (it is the user's), or the stricter of the two. ([SYS.md](SYS.md#capabilities))
 - Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([SYS.md](SYS.md#files-and-drives))

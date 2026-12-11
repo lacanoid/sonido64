@@ -1,0 +1,122 @@
+# Writing an app for run64
+
+How to write a program that fits into run64: started from a shell, on the system's screen and keys, using the shared code, and giving the machine back when it ends. This page is the way in: it says what to do, in order, and points to the pages that define each convention ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). Sonido64 is the worked example of a whole app; LISSAJOUS the smallest program with a window, buttons and the mouse.
+
+**Keeping this page.** run64's conventions are being found by writing apps. When building one shows a rule, a trap or a piece worth sharing, it goes into the page that defines it and is summed up here, so the next app starts from it. What the system does not give yet, and should: [NEEDS.md](NEEDS.md).
+
+## 1. Start from an example
+
+| You are writing | Start from | Why |
+| --- | --- | --- |
+| a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (600 lines) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
+| the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
+| something that reads the keyboard itself | `cmds/keys.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
+| an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
+| a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
+| a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
+
+A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS` and to `DISK_FILES` (the line that writes it on the disk). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as Sonido64 (`src/`) and txed64 (`txed/`) have.
+
+## 2. The file's head
+
+```
+        .include "sys.inc"              ; ROM and system names (SYS.md)
+        .include "proginfo.inc"
+THEME_MODES = 3                         ; light and dark
+        .include "theme.inc"            ; colours by name (GUI.md, Colours)
+GLYPHS_FONT = 1                         ; the ROM's upper case set
+        .include "glyphs.inc"           ; CH_CLOSE, CH_UP, CH_SB_THUMB ...
+
+.define NAME_VERSION "0.01"
+
+        .segment "LOADADDR"
+        .word $0801
+        .segment "EXEHDR"               ; 10 SYS ..., then the letters
+        prog_info "+PNCEIDGK #T"
+```
+
+- **No bare ROM or system address**: names from `sys.inc` (`GETIN`, `NDX`, `MODE`, `STKEY`, `NMINV`, `KBD_NORM` ...). A name that is missing goes into `common/rom.inc` first, then into `sys.inc` (`make` checks them). Hardware registers (VIC, SID, CIA) are defined in the program, by their usual names.
+- **The letters** (`prog_info`) say what the program is and needs ([SYS.md](SYS.md#the-letters)): `P N` PAL and NTSC, `C` a C128 in C64 mode, `E` ends cleanly, `I` leaves the IRQ and NMI vectors as found, `D` leaves the drives alone, `A` takes arguments, `G` graphical, `K` keyboard alone, `J` a joystick; `!M` needs a mouse; `#T` writes only the TPA (add `B`, `E` ... for the areas it uses).
+- **The version** is shown in the title (`NAME  V0.01`) and goes up with every build given out ([CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md), How the user works).
+
+## 3. Memory
+
+The program has the TPA, $0801 to $9FFF ([SYS.md](SYS.md#memory)); BASIC's ROM may be switched out for the RAM under it, $A000-$BFFF (say `B` in the letters). It must leave alone: **KEEP** ($0110-$013E), **LAUNCH** ($0334-$03FB: the shells' launcher), **CORE** and **NUCLEUS** ($CC00-$CFFF: xdos64). $C000-$CBFF (EDITOR) is free when no resident editor is there (say `E`).
+
+- **Zero page**: $02-$8F is BASIC's; a program may use it. The sound driver, where it is built in, uses $1E-$1F. cmds.cfg gives a command $22-$29.
+- **The VIC sees** $0000-$3FFF (bank 0): the screen at $0400, a font at $3800 (Sonido64, Minibench), sprites in a free 64-byte block (the pointer: `SPR_DATA`). $1000-$1FFF shows the ROM font to the VIC, not RAM.
+- **When it does not fit**: a dialog's data can lie over a buffer the program does not need while the dialog is open (Sonido64 lays the file chooser's over its file buffer, `CH_VARS`); code can run under BASIC's ROM with the ROM switched out while it runs (txed64's chooser, `CH_SEGS`). `make sizes` ([SIZES.md](SIZES.md)) shows where the bytes went.
+
+## 4. Starting
+
+1. Keep what you will change, to give it back at the end: `$D011`, `$D015`, `$D018`, `$D020`, `$D021`, the IRQ (and NMI) vectors, `MODE` ($0291, SHIFT + C=), the cursor colour, the zero page you use. [RUNNING.md](RUNNING.md) lists what the shells expect.
+2. Read the arguments if it takes any: `NAME ARGS` in BASIC's input buffer ([SHELL.md](SHELL.md#arguments); Sonido64's `take_args`).
+3. The drive: the one the program was loaded from, `FA` ($BA), 8 if it is lower.
+4. PAL or NTSC: from the raster (`detect_system`) or, with xdos64 loaded, from `CAP_MACH` ([SYS.md](SYS.md#capabilities)).
+5. The font and the colours: `$D018` for the font (the ROM's upper case set: `and #$F1 / ora #$04`), `$D021` to `COL_INK`, the border `COL_FRAME`.
+6. `mouse_init` (`ports.inc`) if there is a pointer.
+
+## 5. The screen
+
+[GUI.md](GUI.md#the-screen): 40 × 25, a window.
+
+- **Row 0, the title bar**: the close box (`CH_CLOSE`, colour `COL_CLOSE` in the ROM font), a space, the title (`NAME  Vx.yy`), stripes (`CH_STRIPES`) to the end; in the ROM font the row in `COL_TITLE_ROM`.
+- **The buttons**: a row of words, the key letter of each in `COL_KEY`, the rest `COL_BTN`; on row 1 (the demos) or row 23 (Minibench, txed64). A click on a button does what its key does.
+- **Row 24, the status line**: what the program is doing, messages, questions, a name being typed.
+- **Text is reversed**: black ink on a paper colour, the paper is the colour RAM ($D021 holds the ink). In the ROM font a reversed screen code is `$80 +` the code; in chars14_mac the font is drawn that way ([FONT.md](FONT.md)).
+- **Colours by meaning**, never by number: `COL_PAPER`, `COL_SEL` (the chosen item), `COL_BTN`, `COL_KEY`, `COL_ON` (a toggle on), `COL_EDIT` (a value being typed, messages) ([GUI.md](GUI.md#colours)). Built light and dark (`THEME_MODES`, `make THEME=dark`).
+- **Symbols by name** from `glyphs.inc` (`CH_UP`, `CH_DOWN`, `CH_SB_TRACK`, `CH_SB_THUMB`, `CH_CLOSE` ...), so the program builds in any font ([GLYPHS.md](GLYPHS.md)).
+- **Lists** have a scroll bar in their last column when they are longer than the screen: arrows a line, the track a page (both repeating while held), the thumb dragged; scrolling does not change the chosen item ([GUI.md](GUI.md#controls); Minibench's `sb_*`, txed64's `sb_*`).
+
+## 6. The frame
+
+Everything that moves runs once a frame: the pointer, sounds, animation, the keys. Two ways:
+
+- **Poll the raster** in the main loop (the demos): wait for a line below the text (`FRAME_LINE = 251`), do the frame's work, look at the keys and the mouse.
+- **A raster IRQ** (Sonido64, Minibench): the frame's work in the interrupt, then on to the KERNAL's (`KEY`). Put the KERNAL's IRQ back on quitting.
+
+Work that must run 50 times a second (the sound driver) skips every sixth frame on NTSC ([SYS.md](SYS.md#interrupts-and-timing)).
+
+## 7. Keys, the mouse, the joystick
+
+- **Keys** with `GETIN`. The keys every program shares ([GUI.md](GUI.md#keys-used-everywhere)): RUN/STOP cancels or leaves, C= + Q quits, C= + O and C= + S open and save, F1 the options; the cursor keys move; RETURN does.
+- **The mouse**: a 1351 in port 1 ([GUI.md](GUI.md#input-devices), `ports.inc`). Once a frame `read_ports`, then `mdelta` on the POT values, `move_axis`, `pointer_pos`; the pointer comes on (`pointer_on`) when the mouse first moves, so a joystick in port 1 still works. `mouse_cell` gives the cell under the pointer. A click is the left button going down; a double click, a second click on the same item within `DCLICK` frames.
+- **Trap: the button is a key.** The 1351's buttons pull port 1's lines, which the KERNAL's keyboard scan reads as keys (often a space). Do not take "any key" as meaning something about the mouse: a double click was lost that way (Minibench 0.39). Filter: ignore keys while a button is held (txed64), or act only on keys that are yours (Minibench, the chooser), or mask port 1's lines when reading the matrix (KEYS).
+- **The joystick** in port 2 (`PORTS_JOY`, `joy_keys` in `ports.inc`): up and down choose, fire does.
+
+## 8. Files
+
+- **Names and types**: a document has an extension and a file type that say what it is (Sonido64: `.SN64`, USR; [SYS.md](SYS.md#files-and-drives), [FILES.md](FILES.md) for Sonido64's format, with a header that is checked on loading).
+- **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. Sonido64's `cmd_open`, `read_status`, `status_msg` (src/disk.inc).
+- **Saving over a file**: scratch it, then write (`S0:NAME`), and say so if the scratch fails.
+- **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title`, the ROM font while it runs (switch `$D018` and back) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. Sonido64's `choose_load` and txed64's `choose` are the two ways of calling it.
+- **Typing a name**: on the status line ([GUI.md](GUI.md#typing-a-name); Sonido64's `prompt_start`).
+
+## 9. Sounds
+
+The interface's sounds are abstract, by meaning ([GUI.md](GUI.md#abstract-sounds)): a tick when the choice moves, a select, OK, an error. Two ways to play them:
+
+- **Through xdos64**, when it is loaded (Minibench): its driver and its table of abstract sounds.
+- **Built in**: `src/sound.s` in its small form, in the program's code (`SND_CORE`, `SND_SMALL`, `SND_IN_CODE`; `fx_tab` the program's own table of 12-byte rows, [SPEC.md](SPEC.md)), driven from the frame (`snd_frame`, the NTSC skip). BALLS and PUZZLE do this; their tables were made in Sonido64.
+
+Stop every voice on quitting.
+
+## 10. Quitting
+
+- The close box, C= + Q, a QUIT button, or (where every key is the program's, as in KEYS) RUN/STOP + RESTORE.
+- With unsaved changes, ask first, on the status line ("SAVE CHANGES? Y/N").
+- Give back what step 4 kept: the vectors, the VIC registers, `MODE`, the sprites off, the voices silent. Clear the screen. Then `RTS` (or end through BASIC) to come back to BASIC, and from there to the shell ([RUNNING.md](RUNNING.md#coming-back)).
+
+## 11. Testing
+
+- **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/amon.prg`, then type the name), PAL and NTSC, light and dark.
+- **What VICE cannot be driven to do** through the monitor: hold keys in the matrix (`key` fills the keyboard buffer), press RESTORE, hold RUN/STOP. Those wait for the real machine.
+- **The real machine**: the user's Ultimate 64 (`make u64` copies the disk there).
+
+## 12. Before it is given out
+
+- The version up, the title showing it.
+- The program in `docs/README.md`'s table (with its version), a row in [SHELL.md](SHELL.md#commands) for a command, a page of its own for an app.
+- A changelog entry in the project page, newest first.
+- `make prebuilt sizes docindex`; the disks (`.d81`, `.d64`) built and the program on them.
+- What it taught: into the convention pages and this page; what it missed: into [NEEDS.md](NEEDS.md).

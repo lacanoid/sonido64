@@ -9,7 +9,7 @@
 <rect x="170.0" y="52.0" width="195.0" height="84.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
 <text x="267.5" y="74.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">SONIDO64</text>
 <text x="267.5" y="90.2" font-size="12" text-anchor="middle" fill="#444">the SID effect editor</text>
-<text x="267.5" y="106.2" font-size="12" text-anchor="middle" fill="#444">the JOUST64 driver as is</text>
+<text x="267.5" y="106.2" font-size="12" text-anchor="middle" fill="#444">its own sound driver</text>
 <text x="267.5" y="122.2" font-size="12" text-anchor="middle" fill="#444">tables, A/B, variations</text>
 <rect x="375.0" y="52.0" width="195.0" height="84.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
 <text x="472.5" y="74.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">TXED64</text>

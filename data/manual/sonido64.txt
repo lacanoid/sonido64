@@ -42,8 +42,8 @@ C=+Q        quit (asks to save)
 Tables are named .SN64. Type a name
 without a dot and .SN64 is added.
 Tables on this disk:
-JOUST64.SN64  the 23 effects of the
-              game JOUST64
+GAME.SN64     23 effects for a game,
+              the built-in table
 ARCADE.SN64   coins, jumps, lasers
 UI.SN64       clicks, beeps, alerts
 DRUMS.SN64    a drum kit

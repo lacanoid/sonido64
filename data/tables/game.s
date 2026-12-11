@@ -1,4 +1,4 @@
-; The JOUST64 effect table (V.90): 23 effects of 12 bytes, ca65 syntax.
+; GAME: the built-in effects, 23 sounds for a game, 12 bytes each, ca65 syntax.
 ; Byte layout: see docs/SPEC.md. The comment after each row is its name.
 
 fx_tab:

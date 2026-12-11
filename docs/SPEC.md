@@ -3,9 +3,9 @@
 <img src="img/screens/sonido64.png" alt="Sonido64: the effects list, the fields, the voices and the buttons" width="640">
 <img src="img/screens/sonido64_ideas.png" alt="Sonido64: the ideas page" width="640">
 
-Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver (which comes from the game JOUST64), plays them on the real SID through that same driver, and loads and saves the table on disk.
+Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
 
-It grew out of a web-based editor made for JOUST64 (`reference/web-editor/`). That editor plays effects through a software model of the SID; Sonido64 plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
+It grew out of a web-based editor (`reference/web-editor/`). That editor plays effects through a software model of the SID; Sonido64 plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
 
 The design rests on three facts:
 
@@ -30,7 +30,7 @@ Effect *n* starts at byte *n* × 12 of the table. A table of more than 21 effect
 | 10 | loop | bits 0-6: period in frames (0 = no loop); bit 7: re-gate | every *period* frames the pitch jumps back to the start pitch; with bit 7 the gate is also switched off and on, so the envelope restarts |
 | 11 | next | 0-254, or $FF | the effect that starts when this one ends (a chain); $FF = none |
 
-Example, the JOUST64 enemy-unseated pop (effect 22):
+Example, POP (effect 22 of the built-in table):
 
 ```
 .byte 2, $80, $00, $18, $00, $FD,   4, $00, $F2, $00, $00, $FF
@@ -43,13 +43,13 @@ Voice 3, noise, start pitch $1800, slide -$0300 per frame, 4 frames, attack 0 de
 
 ## 2. The sound driver
 
-The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). Sonido64 must play effects with this driver, unchanged in behaviour, so an effect sounds the same in the editor and in a game.
+The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). Sonido64 plays effects with this driver, and its behaviour stays as it is, so an effect sounds the same in the editor and in a game that uses the driver.
 
 **Per-voice state** (3 bytes each, one per voice): effect id, waveform, current pitch (16 bits), start pitch (for the loop), slide (16 bits), frames left, AD, SR, pulse width, loop byte, loop counter, next effect, start flag, idle counter.
 
 **Starting an effect** (`sfx_play`, A = effect number, from the main program; it disables interrupts while it works): the 12-byte row is copied into the state of the voice named in byte 0. The loop counter is set to the loop period and the start flag is set. Nothing is written to the SID yet.
 
-**Sonido64 V0.12 extensions** (the driver in `src/sound.s`; JOUST64's copy does not have them yet, and the JOUST64 table sounds the same with both):
+**Sonido64 V0.12 extensions** (the built-in table sounds the same with and without them):
 
 - **Any voice:** a negative voice byte (-1, $FF) takes the third voice if it is free (its length is 0), else the second, else the first; with all three busy, the third.
 - **Ideas (V0.17):** `sfx_idea` plays a row of the ideas table (`idea_tab`) as `sfx_play` plays one of the effects table. Each voice keeps which table its effect came from (`sv_tab`), and its next effect is read from the same table, so ideas chain among ideas. `sfx_play` always uses the effects table: effects sound as before.
@@ -73,7 +73,7 @@ The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`,
 
 **Size:** about 300 bytes of code, plus 14 bytes of state per voice.
 
-**What the driver needs from the program around it** (in JOUST64 these live in other files):
+**What the driver needs from the program around it** (`src/sound_env.inc`):
 
 - `SID = $D400`, `SIGVOL = $D418`.
 - `ntsc`: 1 byte, 1 on an NTSC machine.
@@ -84,9 +84,9 @@ The driver is in `reference/joust64/sound.s` (routines `sound_init`, `sfx_play`,
 
 For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it can grow (see 4). The driver reads it through a 16-bit address, so a table of up to 255 effects works.
 
-## 3. The JOUST64 table
+## 3. The built-in table
 
-`data/joust64_fx.s` holds the 23 effects of JOUST64 V.90, with their names. It is the first table Sonido64 loads, and the reference for testing: an effect played in Sonido64 must sound like the same row in the game. Effects 9-11 (the old death chain) and 12 (HUM) are no longer used by the game.
+`data/tables/game.s` holds 23 effects for a game, with their names (`GAME.SN64` on the disk). It is the first table Sonido64 loads, and the reference for testing the driver: a change to the driver must leave these sounding the same. Effects 9-11 (a death chain) and 12 (HUM) are older versions, kept as examples.
 
 ## 4. What the editor does
 
@@ -149,7 +149,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 ### Files
 
 - Load and save the table as a small USR file (PRG until V0.22): the rows (12 bytes each) and the names (8 characters each), on the drive the editor was loaded from (`$BA`).
-- Export the table as a SEQ text file of `.byte` lines, one per effect with its name as a comment, ready for an assembler source (the format of `data/joust64_fx.s`).
+- Export the table as a SEQ text file of `.byte` lines, one per effect with its name as a comment, ready for an assembler source (the format of `data/tables/*.s`).
 - Read the drive status (channel 15) after every disk command, and show errors. When a save replaces a file, scratch first, check the status, and stop on an error (a write-protected disk answers there).
 
 ### Nice to have
@@ -162,4 +162,4 @@ The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of
 
 ## 6. The web editor, for reference
 
-`reference/web-editor/sound_editor.html` opens in any browser with the JOUST64 table built in. It shows the intended behaviour of every feature above: the field ranges and the values shown beside them, the ideas generator (its rules are in the function `newIdea`), Add and Delete on ideas, and the export formats. Its SID model (oscillators, noise generator, envelope rates) is not needed on the C64.
+`reference/web-editor/sound_editor.html` opens in any browser with the built-in table. It shows the intended behaviour of every feature above: the field ranges and the values shown beside them, the ideas generator (its rules are in the function `newIdea`), Add and Delete on ideas, and the export formats. Its SID model (oscillators, noise generator, envelope rates) is not needed on the C64.

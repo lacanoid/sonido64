@@ -37,7 +37,7 @@
 ; unpacked (its runs) into pic_chr and pic_col, 32 x 20 cells, from which
 ; the tiles are drawn.
 ;
-; Sounds: the JOUST64 driver in its small form (src/sound.s, SND_SMALL, as
+; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
 ; in xdos64) built in, with PUZZLE's own table (sfx_tab): a slide, a move
 ; refused, the shuffle, a picture changed, SOLVE, and the fanfare (two
 ; voices, each a chain of notes).

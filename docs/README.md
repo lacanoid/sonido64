@@ -1,6 +1,6 @@
 # Documentation
 
-Sonido64, a SID sound effect editor for the Commodore 64, and the small system around it: Minibench and imon (shells), CHOOSE (a file chooser), the text and BASIC editor txed64, the core xdos64 and the commands INFO, CHOOSE and CLOCK. Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and amon (imon and amon improve on the first run64's kmon64); the commands INFO, CHOOSE, CLOCK, KEYS and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE; the apps Sonido64 (the SID sound effect editor the project began as) and txed64 (the text and BASIC editor). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 ## Programs
 
@@ -78,7 +78,11 @@ So that someone who knows one program knows them all:
 - **On the disk:** a short user's manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`); open them from Minibench.
 - **To use Sonido64:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, keys), then [SPEC.md](SPEC.md) section 1 for what the fields mean.
 - **To use the shells:** [MINIBENCH.md](MINIBENCH.md), then [SHELL.md](SHELL.md).
-- **To write a program that fits in:** [GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md) (what a program does to fit in).
+- **To write an app for run64:** [APPS.md](APPS.md), the way in: which example to start from, then the file's head, memory, the screen, the frame, input, files, sounds, quitting and testing, each pointing to the convention it follows ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md)).
+- **The sound apps** (a sketch): [SOUND.md](SOUND.md): Sonido64, an instrument editor and the MIDI player, and the sound layer they share (notes, the SIDs, the engine, playing from the keyboard).
+- **A MIDI player** (an idea): [MIDI.md](MIDI.md): MIDI files played on the SID, and on up to 8 SIDs on an Ultimate 64; J. S. Bach's Prelude in C on the disk as an example.
+- **From the first run64:** [FROM-RUN64.md](FROM-RUN64.md): what [run64](https://github.com/lacanoid/run64) has (kmon, pip, the boot loader, batch files, vdc64 ...) and what to bring over (draft).
+- **What apps still need from the system:** [NEEDS.md](NEEDS.md), learned from building Sonido64 and the programs after it (draft).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
 
 ## Lists

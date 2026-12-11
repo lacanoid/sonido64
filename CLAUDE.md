@@ -1,53 +1,50 @@
-# CLAUDE.md: working on Sonido64
+# CLAUDE.md: working on run64
 
-Sonido64 is a SID sound effect editor that runs on the Commodore 64. Read `docs/SPEC.md` first: it holds the effect format, the driver's behaviour and every feature the editor needs.
+This repository began as Sonido64, a SID sound effect editor, and has grown into **run64**, a small system for the Commodore 64: the next generation of run64 (github.com/lacanoid/run64), whose name it takes. A core (xdos64), shells (Minibench, imon, amon), commands (INFO, CHOOSE, CLOCK, ...) and apps (Sonido64, the example program, and txed64), sharing one interface, one set of system conventions and one disk. Start at `docs/README.md`: every program, its state and its documents.
 
-## The one rule
+## Aims
 
-Effects must sound exactly as they do in a game that uses the JOUST64 driver. So:
+- **The next generation of run64.** imon and amon are improved versions of the first run64's kmon64 (github.com/lacanoid/run64, `tools/kmon.s`): smaller, more robust, more correct. Good parts of the first run64 are brought over, as `docs/FROM-RUN64.md` lists. Programs written for the first run64's shells keep working with ours: the argument convention (`docs/SHELL.md`, Arguments), the commands kmon64 users know.
+- **One system, not a set of programs.** Every program follows the same conventions: `docs/GUI.md` (the screen, keys, mouse, colours, sounds), `docs/SYS.md` (memory, ROM names, capabilities, files and drives), `docs/SHELL.md` (shells, running programs and coming back), `docs/XDOS.md` (the core). A new idea goes into these first, then into the programs.
+- **Apps can be written from the docs.** `docs/APPS.md` is how to write an app for run64, Sonido64 the worked example. What building an app teaches (a rule, a trap, a piece worth sharing) goes into the convention page that defines it and is summed up in APPS.md; what the system should give and does not yet goes into `docs/NEEDS.md`.
+- **Small, because memory is shared.** The nucleus ($CF00), the library under the KERNAL and the exchange area ($CC00) are shared by every program and scarce. Growing them needs a reason; `make sizes` (`docs/SIZES.md`) shows where the bytes are.
+- **The real machine first.** The user's machine: an Ultimate 64 on firmware before 3.15, JiffyDOS, drives 8, 9 and 10. Also: a plain C64 with a 1541, PAL and NTSC, an REU or none, later the C128 (`docs/C128.md`).
 
-- Use the driver from `reference/joust64/sound.s` without changing what it does: same 12-byte rows, same per-frame steps, same NTSC pitch scaling, same AD/SR zeroing after 12 idle frames.
-- Copy it into `src/` and give it what it needs from outside (listed in SPEC.md, section 2) in a separate file, rather than editing its logic. Changes for the editor (a table address that can be set, more effects) are fine when they keep the behaviour.
-- Call `snd_frame` 50 times a second: from the raster IRQ every frame on PAL, and on NTSC (60 Hz) skip every sixth call, as JOUST64 does.
+## Rules
+
+- **ROM and system addresses by name only.** Programs include `common/sys.inc`, the subset of `common/rom.inc` they use; never a bare ROM or system address in the code. A new name goes into rom.inc first, then into sys.inc with the same name and value (`make` runs `tools/syscheck.py`). Names: as in pagetable.com's c64ref maps, else the 1994 C64 ROM map at zimmers.net, else our own, marked as such. Hardware registers (VIC, SID, CIA) are defined in the program that uses them.
+- **Sonido64's sound driver keeps its behaviour** (`docs/SPEC.md`): the same 12-byte rows, same per-frame steps, NTSC pitch scaling, AD/SR zeroing after 12 idle frames, `snd_frame` 50 times a second. `src/sound.s` built without `SND_SMALL` must stay byte-identical in what it does. The system's own sounds (xdos64, `SND_SMALL`) are ours to change: a smaller driver, the abstract sounds of `docs/GUI.md`.
+- **Disk**: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command, and after a failed load (so the drive LED stops flashing).
+- **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers); it must not break a joystick in port 1 when no mouse is there. In every program that has a pointer.
+- **Text**: the chars14_mac font (`data/fonts`, `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`); colours by name from `common/theme.inc` (light and dark).
+
+## Building and testing
+
+- ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` builds every program and the disk, `build/sonido64.d81` (1581) and `build/sonido64.d64` (1541), the same files; Minibench boots from it, on a C128 too. `make prebuilt` the ready Sonido64; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
+- Programs load at $0801 with a BASIC `SYS` line (the linker config per program in `cmds/NAME.cfg` when it needs its own). Keep the driver's `CODE2` segment in RAM (it modifies itself).
+- **VICE** (`x64sc`, PAL and NTSC): `tools/vicetest.py` drives it through the binary monitor (keys, memory, the screen, PNGs, a fake mouse).
+- **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies the disk by FTP to the Ultimate's /SD, without touching the C64; the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
+
+## How the user works
+
+- The user names features and checks every build on the real machine or in VICE. Each build: the disk (.d81 and .d64) and the programs that changed, sent as files; the version on screen goes up in every program that changed (its `version.inc` or `VERSION`), with the version table in `docs/README.md` kept to match.
+- "Should" is a requirement; "could" is a suggestion, to do or to weigh against its cost.
+- Ask before big changes of direction; small choices, make and mention.
+- A changelog entry for each change in README.md, under "## Changelog", newest first.
+- Commit and push only when the user says so, each time.
 
 ## Repository
 
 ```
-docs/SPEC.md              what to build
-data/joust64_fx.s         the first table: 23 JOUST64 effects with names
-reference/joust64/        the driver as it is in JOUST64 (do not edit; copy)
-reference/web-editor/     the web version: open sound_editor.html in a browser
-src/                      Sonido64, the C64 program
-common/                   shared: theme.inc (colours), font, text, ports, the shells' launcher, sys.inc and rom.inc
-mb/                       Minibench (mb64), the shell (docs/MINIBENCH.md, docs/RUNNING.md)
-imon/                     imon, a small command-line shell for testing, and amon built from it (AMON; docs/SHELL.md)
-cmds/                     small commands for the shells: CHOOSE, the file chooser example; INFO, the system report; CLOCK
-xdos/                     xdos64, the core for a start: the nucleus at $CF00 (docs/XDOS.md)
+docs/                     the documentation; docs/README.md is its home page
+src/                      Sonido64, the sound effect editor (docs/SPEC.md, docs/FILES.md)
+mb/                       Minibench, the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
+imon/                     imon, the command-line shell, and amon built from it (docs/SHELL.md, docs/COMMANDS.md)
+xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
+cmds/                     commands: INFO, CHOOSE, CLOCK, KEYS; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
+common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
+data/                     tables (sounds), fonts, the boot block
+tools/                    build and test tools (Python)
+reference/web-editor/     the web sound editor Sonido64 grew out of
 ```
-
-Conventions for every program: `docs/GUI.md` (user interface abstractions), `docs/SYS.md` (system abstractions) and `docs/SHELL.md` (shells, running programs). The text editor, txed64: `docs/EDITOR.md`.
-
-## Tools and conventions (proposed; confirm with the user)
-
-- Assembler: ca65/ld65 (cc65 suite); the driver is written for it. One `Makefile`: `make` builds every program and the one disk, as `build/sonido64.d81` (the default) and `build/sonido64.d64` (Minibench boots from it, on a C128 too; everything else is on it too); `make prebuilt` the ready program. Docs start at `docs/README.md`.
-- Test in VICE (`x64sc`), PAL and NTSC. The user also tests on real hardware: `U64_HOST=… make u64` (tools/u64run.py) runs the .d81 on their Ultimate 64 (and copies it by FTP to its /SD, to stay).
-- The program loads at $0801 with a BASIC `SYS` line. Keep the driver's `CODE2` segment in RAM (it modifies itself).
-- ROM addresses: programs include `common/sys.inc`, the subset of `common/rom.inc` they use (the documented KERNAL jump table and vectors whole; of the undocumented routines and the system variables only those used); never a bare ROM or system address in the code. `rom.inc` is the reference where names are settled first: a new one goes into rom.inc, then is copied into sys.inc with the same name and value (`make` runs tools/syscheck.py, which checks this and warns about unused entries in sys.inc). Names in rom.inc: as in pagetable.com's c64ref maps (c64mem, c64disasm, kernal), else as in the 1994 C64 ROM map at zimmers.net (maps/C64rom.txt, C64rom.lib), else our own name marked as such (rom.inc's header).
-- Text: the chars14_mac font (`data/fonts`, see `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`; colours in `common/theme.inc`).
-- Disk: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command; after a failed load too, so the drive LED stops flashing.
-- Mouse: 1351 in port 1, proportional mode (SID POT registers); it must not break joystick use in port 1 when no mouse is there.
-
-## How the user works
-
-- The user names features and checks every build on a real C64 or an emulator. Give a built PRG and D64 each time, with a version number shown on screen that goes up with every build.
-- Ask before big changes of direction; small choices, make and mention.
-- Keep a short changelog in README.md.
-
-## First steps
-
-1. Set up the build (Makefile, linker config, BASIC stub) and an empty program that shows a title line.
-2. Bring in the driver and the JOUST64 table; a key plays effect 0-22 so the sound can be compared with the game.
-3. The screen layout and keyboard editing (SPEC.md, section 4), then joystick, then mouse.
-4. Load/save and the SEQ export.
-5. Variations: revert, random variation, A/B slots, ideas with Add and Delete.

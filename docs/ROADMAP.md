@@ -6,19 +6,26 @@ What is being worked on, what has been talked about, and how far each thing has 
 
 ## The programs
 
+**Consolidating the specs** (2026-12-10, 2026-12-11). The project is **run64**, the next generation of [run64](https://github.com/lacanoid/run64): CLAUDE.md, the project page and this roadmap are rewritten around the system (the aims, the rules as they hold now), with Sonido64 as one of its apps. Open: the repository may later move to another one on GitHub (then the links, the documentation's address and the disk's name, `sonido64.d81`, follow). Sonido64 stays in the system as its example program, and work on it goes on: what it shows an app needs is in [NEEDS.md](NEEDS.md), how to write one in [APPS.md](APPS.md). Everything stays in this one repository for now: first something that works well here, then the system (the OS part) may be forked into a project of its own. What to bring over from the first run64: [FROM-RUN64.md](FROM-RUN64.md).
+
 | Program | Now | Status | Next |
 | --- | --- | --- | --- |
-| **Sonido64**, the sound effect editor | 0.26 | done: editing, the five first steps of CLAUDE.md, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen |
-| **Minibench**, the shell with a file list | 0.26 | done: list, drives 8-11 and U, images, running and coming back, sounds with xdos64, kept in the REU | fewer builds (below); a setting for the sounds |
-| **imon**, the small command-line shell | 0.06 | done | keep itself in the REU, as Minibench does (a few lines) |
-| **amon**, a bigger build of imon | 0.02 | built: defined commands from `AMON.APP` or built in ([SHELL.md](SHELL.md#amon)) | next: the requirement checks, history, assigns |
-| **xdos64**, the core | 0.06 | done: nucleus and launcher, the Ultimate library, the sound driver, capabilities, the REU (EBR, partitions, named blocks) | where the library lives (open, below); slimming the nucleus |
-| **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs a machine with firmware 3.15 or later to test |
-| **txed64**, the text and BASIC editor | 0.05 | partly: TEXT, LINES and BASIC modes (F1 converts), load and save, close box, mouse, fast paging | selections, cut and paste, undo, find, go to, RENUMBER, ASCII; the resident build at $C000 ([EDITOR.md](EDITOR.md)) |
-| **INFO**, the system report | 0.08 | done: machine, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | – |
-| **CHOOSE**, the file chooser command | 0.03 | done | – |
-| a partition tool | – | idea | show and change the REU's partitions (as INFO shows them, made editable) |
-| a RAM disk | – | idea | a drive in an REU partition |
+| **xdos64**, the core | 0.12 | done: nucleus and launcher, the Ultimate library, the sound driver (small build, the abstract sounds), capabilities, the REU (EBR, partitions, named blocks) | slimming the nucleus; typeahead (SHELL.md) |
+| **Minibench**, the shell with a file list | 0.42 | done: list, drives 8-11 and U, images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
+| **imon**, the small command-line shell | 0.09 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
+| **amon**, a bigger build of imon | 0.08 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
+| **Sonido64**, the sound effect editor | 0.31 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
+| **txed64**, the text and BASIC editor | 0.19 | partly: TEXT, LINES and BASIC modes, load and save, mouse, fast paging, file chooser, scroll bar | selections, cut and paste, undo, find, RENUMBER; the resident build ([EDITOR.md](EDITOR.md)) |
+| **INFO**, the system report | 0.09 | done | – |
+| **CHOOSE**, the file chooser command | 0.09 | done | – |
+| **CLOCK** | 0.19 | done: clock, stopwatch, timer; digital and analog; mouse | – |
+| **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.08, 0.04, 0.06, 0.02, 0.04, 0.01 | done | UILAB: a place for GUI ideas |
+| **KEYS**, the keyboard viewer | 0.01 | done | – |
+| **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
+| the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
+| an instrument editor | – | idea ([SOUND.md](SOUND.md)) | the instrument format, then the engine |
+| a MIDI player, more sound apps | – | idea ([MIDI.md](MIDI.md)); example files on the disk | one SID and type 0 files first, then the U64's SIDs |
+| a partition tool, a RAM disk | – | idea | |
 
 ## The core (xdos64)
 

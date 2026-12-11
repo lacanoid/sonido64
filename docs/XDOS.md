@@ -57,9 +57,9 @@ A program calls a function with `ucall "name"`. With the library built in (MB64U
 
 ## The sound driver
 
-Since xdos64 0.03 the core also carries Sonido64's sound driver (the JOUST64 driver, `src/sound.s`) and a built-in table, the 18 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
+Since xdos64 0.03 the core also carries Sonido64's sound driver (`src/sound.s`) and a built-in table, the 18 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
 
-Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as the interface's sounds need no more: no NTSC pitch scaling (there a note is 4 % sharp; the lengths stay right, as before), one table (no ideas table), chains on the same voice only, no record of each voice's effect number. A table's rows play as in Sonido64 otherwise. Sonido64 keeps the whole driver, the JOUST64 one as it was (its build is the same byte for byte).
+Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as the interface's sounds need no more: no NTSC pitch scaling (there a note is 4 % sharp; the lengths stay right, as before), one table (no ideas table), chains on the same voice only, no record of each voice's effect number. A table's rows play as in Sonido64 otherwise. Sonido64 keeps the whole driver as it was (its build is the same byte for byte).
 
 | Function | Does |
 | --- | --- |
