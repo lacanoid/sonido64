@@ -26,11 +26,12 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
 | [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.11 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
-| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.16 | [SHELL.md](SHELL.md#commands) |
+| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.17 | [SHELL.md](SHELL.md#commands) |
 | [`BOXES`](SHELL.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen; SPACE: a box a frame; then how many a second | 0.07 | [SHELL.md](SHELL.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus, with the keys and the mouse | 0.03 | (none: a demo) |
 | [`PLANETS`](SHELL.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.04 | [SHELL.md](SHELL.md#commands) |
 | [`LISSAJOUS`](SHELL.md#commands) | a demo: seven balls along a Lissajous curve; its frequencies, phase, the balls' gap and speed set by keys or clicks | 0.01 | [SHELL.md](SHELL.md#commands) |
+| [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks | 0.01 | [SHELL.md](SHELL.md#commands) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.07 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.13 | [EDITOR.md](EDITOR.md) |

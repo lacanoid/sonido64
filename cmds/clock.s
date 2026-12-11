@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.16"
+.define CLOCK_VERSION "0.17"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -392,12 +392,7 @@ mouse:  jsr read_ports
         beq @n
         cmp #'%'
         beq @n
-        cmp #'~'
-        bne :+
-        lda #' '                ; ~SPACE~: SPACE
-        sta mk_key
-        jmp @n
-:       lda bcol
+        lda bcol
         cmp mc_col
         beq @key
         inc bcol
@@ -1002,7 +997,7 @@ draw_status:
 @r:     rts
 
 ; put_bar: the text A/X from column Y of the row at sp: ^ makes the next
-; letter a key (light blue), ~ ... ~ the letters between; the rest in
+; letter a key (light blue), * ... * and % ... % a toggle; the rest in
 ; buttons' grey, spaces white, or (tabm set) on the colours there
 put_bar:
         sta ptr
@@ -1010,7 +1005,6 @@ put_bar:
         sty bcol
         ldy #0
         sty mark
-        sty keym
         sty litm
         sty lits
 @n:     lda (ptr),y
@@ -1033,18 +1027,11 @@ put_bar:
         eor #1
         sta lits
         jmp @n
-:       cmp #'~'
-        bne :+
-        lda keym
-        eor #1
-        sta keym
-        jmp @n
 :       sty ty
         ldy bcol
         pha
         ldx #COL_KEY
         lda mark
-        ora keym
         bne @col
         lda tabm
         bne @ch
@@ -1332,8 +1319,8 @@ txt_alarm: .byte "TIME IS UP: A KEY STOPS THE ALARM", 0
 ; the header: each tab's buttons; *ANALOG* and %SET% toggles (lit when
 ; on); the clock's in set mode last (hdr_of)
 hdr_c:     .byte " %^SET%  *^ANALOG*  ^QUIT", 0
-hdr_w:     .byte " ~SPACE~ GO/STOP  ^ZERO  *^ANALOG*  ^QUIT", 0
-hdr_t:     .byte " ^MIN+ ^SEC+ ~SPACE~ GO ^ZERO *^ANALOG* ^QUIT", 0
+hdr_w:     .byte " ^ZERO  *^ANALOG*  ^QUIT", 0
+hdr_t:     .byte " ^MIN+  ^SEC+  ^ZERO  *^ANALOG*  ^QUIT", 0
 hdr_cs:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  %^SET%  ^QUIT", 0
 hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t, <hdr_cs
 hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t, >hdr_cs
@@ -1693,7 +1680,7 @@ last_t:  .res 1                  ; the TOD's tenths when last seen
 tabm:    .res 1                  ; put_bar: on the colours there
 bcol:    .res 1
 mark:    .res 1
-keym:    .res 1
+
 ty:      .res 1
 alarm_s: .res 1                  ; the alarm's seconds so far
 cnt_start:                       ; (cleared at the start)

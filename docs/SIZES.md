@@ -16,7 +16,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | AMON | 5490 | 22 | imon with defined commands, and xdos64's REU part |
 | CHOOSE | 3093 | 13 | the file chooser command |
 | INFO | 3463 | 14 | the system report |
-| CLOCK | 5158 | 21 | a clock, a stopwatch and a timer |
+| CLOCK | 5101 | 21 | a clock, a stopwatch and a timer |
 | BOXES | 2399 | 10 | a demo: boxes as fast as possible |
 | UILAB | 5023 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
 | PLANETS | 11214 | 45 | a demo: the planets, the moon, the earth now |

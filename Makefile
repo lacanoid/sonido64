@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -160,7 +160,13 @@ $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 
 # C128 mode, a test (docs/C128.md): imon with the 128's names (c128/sys.inc
 # first on the include path); not on the disks yet
-c128: $(BUILD)/imon128.prg
+c128: $(BUILD)/imon128.prg $(BUILD)/c128.d81
+# its test disk: no boot block (the 128 would boot it, into C64 mode)
+$(BUILD)/c128.d81: $(BUILD)/imon128.prg $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+	rm -f $@
+	$(C1541) -format "c128 test,28" d81 $@ -write $(BUILD)/imon128.prg imon128 \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/tbuf.prg tbuf >/dev/null
 $(BUILD)/imon128.o: imon/imon.s $(UM_INCS) c128/sys.inc | $(BUILD)
 	$(AS) -I c128 -I imon -I common -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
 $(BUILD)/imon128.prg: $(BUILD)/imon128.o c128/imon.cfg
@@ -255,6 +261,7 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/uilab.prg uilab \
 	    -write $(BUILD)/planets.prg planets \
 	    -write $(BUILD)/lissajous.prg lissajous \
+	    -write $(BUILD)/balls.prg balls \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    -write $(BUILD)/joust64.sn64 "joust64.sn64,u" \

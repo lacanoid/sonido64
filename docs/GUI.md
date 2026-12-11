@@ -84,7 +84,7 @@ A program with a few views of the same thing, each a screen of its own, shows th
 - Full screen (C= + F) hides the tab bar with the rest.
 - What goes on in a tab not shown goes on: CLOCK's stopwatch and timer keep counting.
 
-Built: CLOCK, PLANETS (its own simpler drawing, names only). A routine draws a bar from one text, `^` before a key's letter, `~ ... ~` round a key's name (`~SPACE~`): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
+Built: CLOCK, PLANETS (its own simpler drawing, names only). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
 
 ### The status line (row 24): status, messages, questions
 
