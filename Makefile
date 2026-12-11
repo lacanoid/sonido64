@@ -244,7 +244,8 @@ $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 # example MIDI files (docs/MIDI.md): short pieces by J. S. Bach,
 # written from the scores by tools/bach_midi.py
 MIDIS   = prelude
-MID_DATA = invent4 contra13	# data/midi/, from the Mutopia Project (its README.md)
+MID_DATA = invent4	# data/midi/, from the Mutopia Project (its README.md)
+MID_LONG = contra13r contra13i	# the same, longer: on the .d81 only
 MID_OUT = $(MIDIS:%=$(BUILD)/%.mid)
 $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
@@ -255,7 +256,7 @@ $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
@@ -287,7 +288,8 @@ $(D64): $(DISK_DEPS)
 
 $(D81): $(DISK_DEPS)
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) >/dev/null
+	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) \
+	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") >/dev/null
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

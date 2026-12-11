@@ -19,8 +19,11 @@ PRELUDE.MID    J. S. Bach: the Prelude
                in C, BWV 846 (MIDI)
 INVENT4.MID    Invention 4, BWV 775
                (Mutopia)
-CONTRA13.MID   Art of Fugue: Contra-
+CONTRA13R.MID  Art of Fugue: Contra-
                punctus 13 rectus
+CONTRA13I.MID  ... and inversus
+               (both on the 1581 disk
+               only)
 README         this text: a user file
                (USR) for the editor
 
