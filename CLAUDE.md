@@ -23,7 +23,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 - ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` builds every program and the disk, `build/sonido64.d81` (1581) and `build/sonido64.d64` (1541), the same files; Minibench boots from it, on a C128 too. `make prebuilt` the ready Sonido64; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
 - Programs load at $0801 with a BASIC `SYS` line (the linker config per program in `cmds/NAME.cfg` when it needs its own). Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - **VICE** (`x64sc`, PAL and NTSC): `tools/vicetest.py` drives it through the binary monitor (keys, memory, the screen, PNGs, a fake mouse).
-- **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies the disk by FTP to the Ultimate's /SD, without touching the C64; the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
+- **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies both disks (.d64 and .d81) by FTP to the Ultimate's /SD, without touching the C64; the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
 
 ## How the user works
 

@@ -82,6 +82,10 @@ The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUN
 - **The clipboard** (GUI.md, Selections): copy an effect from one table and paste it into another, or into txed64 as text (the SEQ export's format).
 - **The C= + key commands** everywhere (GUI.md): Sonido64 has C= + O, S, Q; the rest wait for 5 above.
 
+## Who carries it
+
+The services below are what the core can give to the programs that know it ([SYS.md](SYS.md#three-kinds-of-programs): native, aware and unaware programs). Each is written once and built either into the core or into an aware program that must run without it.
+
 ## In order
 
 What would help the next app most, for what it costs:

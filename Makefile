@@ -6,7 +6,7 @@
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
-#   make u64    the .d81 on an Ultimate 64 (U64_HOST=...); make u64-d64
+#   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
@@ -47,7 +47,7 @@ AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -61,13 +61,16 @@ all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_P
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# make u64 only copies the disk by FTP to the Ultimate's /SD (mount and run
-# it from the Ultimate's menu); the .d64 for now, make u64-d81 the .d81.
-# make u64-run also mounts it on drive A, resets the C64 and runs it.
-u64: $(D64)
+# make u64 only copies the disks by FTP to the Ultimate's /SD, both the
+# .d64 and the .d81 (mount and run them from the Ultimate's menu); make
+# u64-d64 or u64-d81 copies one. make u64-run also mounts the .d64 on
+# drive A, resets the C64 and runs it.
+u64: $(D64) $(D81)
 	python3 tools/u64run.py --ftp-only $(D64)
+	python3 tools/u64run.py --ftp-only $(D81)
 
-u64-d64: u64
+u64-d64: $(D64)
+	python3 tools/u64run.py --ftp-only $(D64)
 
 u64-d81: $(D81)
 	python3 tools/u64run.py --ftp-only $(D81)
@@ -185,7 +188,7 @@ $(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
 	$(LD) -C imon/amon.cfg -m $(BUILD)/amon.map -Ln $(BUILD)/amon.lbl -o $@ $(BUILD)/amon.o
 
 # txed64: the editor (copies itself to $8400; the text is BASIC's program)
-$(BUILD)/txed64.o: txed/txed64.s txed/version.inc common/sys.inc | $(BUILD)
+$(BUILD)/txed64.o: txed/txed64.s txed/version.inc $(wildcard common/*.inc) | $(BUILD)
 	$(AS) -I txed -I common $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
 
 $(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
@@ -250,13 +253,17 @@ MID_OUT = $(MIDIS:%=$(BUILD)/%.mid)
 $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
 
+# instrument libraries (docs/SOUND.md): data/instruments/NAME.s -> NAME.IN64
+$(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
+	python3 tools/instruments.py $< $@
+
 # the disk, as a .d64 (1541) and a .d81 (1581): Minibench first, so
 # LOAD"*",8 and RUN start it; the C128 boot block (run64's, data/boot) in
 # track 1, sectors 0 and 1, marked used, so a C128 starts Minibench too
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
@@ -265,20 +272,25 @@ DISK_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
-	    -write $(BUILD)/clock.prg clock \
-	    -write $(BUILD)/boxes.prg boxes \
-	    -write $(BUILD)/uilab.prg uilab \
-	    -write $(BUILD)/planets.prg planets \
-	    -write $(BUILD)/lissajous.prg lissajous \
 	    -write $(BUILD)/balls.prg balls \
-	    -write $(BUILD)/keys.prg keys \
-	    -write $(BUILD)/puzzle.prg puzzle \
+	    -write $(BUILD)/midiplay.prg midiplay \
+	    -write $(BUILD)/gm.in64 "gm.in64,u" \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(TX_PRG) txed64 \
 	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
 	    $(foreach m,$(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u") \
-	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s") \
+	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
+# the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
+# the system): the demos, KEYS, CLOCK, the test programs, the long MIDI files
+DISK_D81 = -write $(BUILD)/clock.prg clock \
+	    -write $(BUILD)/keys.prg keys \
+	    -write $(BUILD)/puzzle.prg puzzle \
+	    -write $(BUILD)/boxes.prg boxes \
+	    -write $(BUILD)/uilab.prg uilab \
+	    -write $(BUILD)/planets.prg planets \
+	    -write $(BUILD)/lissajous.prg lissajous \
+	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf
 
@@ -288,8 +300,7 @@ $(D64): $(DISK_DEPS)
 
 $(D81): $(DISK_DEPS)
 	rm -f $@
-	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) \
-	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") >/dev/null
+	$(C1541) -format "sonido64,s6" d81 $@ $(BOOT_WRITE) $(DISK_FILES) $(DISK_D81) >/dev/null
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

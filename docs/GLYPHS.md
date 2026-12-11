@@ -130,6 +130,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_SOLID` | solid block | `#` | reversed space ![](img/glyphs/pg-A0.png) $A0 | ![](img/glyphs/pt-A0.png) $A0 | ![](img/glyphs/c14-00.png) $00 | ▉ $4E (7/8) | █ $DB | — | — |
 | `CH_GREY` | grey, 50% | `:` | ▒ ![](img/glyphs/pg-66.png) $66 | ▒ ![](img/glyphs/pt-66.png) $66 | ![](img/glyphs/c14-01.png) ![](img/glyphs/c14-02.png) ![](img/glyphs/c14-03.png) ![](img/glyphs/c14-04.png) $01-$04 (four patterns) | checker $57, inverse $56 | ▒ $B1 (░ $B0 light, ▓ $B2 dark) | — | — |
 | `CH_GREY_HALF` | grey, half the cell | — | ![](img/glyphs/pg-5C.png) $5C (left), ![](img/glyphs/pg-68.png) $68 (bottom) | ![](img/glyphs/pt-5C.png) $5C, ![](img/glyphs/pt-68.png) $68 | — | — | ▌ $DD ▐ $DE ▀ $DF ▄ $DC (solid halves) | — | — |
+| `CH_HALF_INK_R`, `CH_HALF_INK_L` | half the cell ink, the other half the paper (a piano's black key: MIDIPLAY) | — | ▌ $61 (not reversed: the right half ink), $E1 (reversed: the left half ink) | ▌ $61, $E1 | — (for it, solid ink $00) | — | ▌ $DD ▐ $DE | — | — |
 | `CH_DIAG` | diagonal stripes | `/` | ◤ ![](img/glyphs/pg-69.png) $69, ◥ ![](img/glyphs/pg-5F.png) $5F | ▨ ![](img/glyphs/pt-5F.png) $5F, ![](img/glyphs/pt-69.png) $69 | — | — | — | — | — |
 | `CH_LINES` | line patterns | `=` | — | — | ![](img/glyphs/c14-2C.png) $2C, ![](img/glyphs/c14-31.png) ![](img/glyphs/c14-32.png) ![](img/glyphs/c14-33.png) $31-$33 | — | ≡ $F0 | ≡ $F0 | — |
 

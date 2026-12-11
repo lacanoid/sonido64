@@ -11,6 +11,7 @@ How to write a program that fits into run64: started from a shell, on the system
 | a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (600 lines) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
 | something that reads the keyboard itself | `cmds/keys.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
+| a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte into a buffer with the drive's errors, its own linker config |
 | an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
@@ -111,7 +112,7 @@ Stop every voice on quitting.
 
 - **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/amon.prg`, then type the name), PAL and NTSC, light and dark.
 - **What VICE cannot be driven to do** through the monitor: hold keys in the matrix (`key` fills the keyboard buffer), press RESTORE, hold RUN/STOP. Those wait for the real machine.
-- **The real machine**: the user's Ultimate 64 (`make u64` copies the disk there).
+- **The real machine**: the user's Ultimate 64 (`make u64` copies both disks there).
 
 ## 12. Before it is given out
 

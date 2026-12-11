@@ -26,6 +26,8 @@ Small choices made along the way, easy to change:
 
 ## The core (xdos64)
 
+- The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([SYS.md](SYS.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))
+- Three kinds of programs (native, aware, unaware) and which services the core gives: proposed; which come first, and whether the sound apps become native. ([SYS.md](SYS.md#three-kinds-of-programs))
 - Where the core keeps more than one page of parts, and how a program asks the nucleus for one. ([XDOS.md](XDOS.md#to-settle))
 - Bringing the core back after a program destroyed it: from disk or the REU, by itself, when a shell finds the signatures gone. ([XDOS.md](XDOS.md#to-settle))
 - Keeping the capabilities in a file, so a cold start need not test again. ([ROADMAP.md](ROADMAP.md#the-core-xdos64))

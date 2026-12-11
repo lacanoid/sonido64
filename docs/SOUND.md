@@ -67,6 +67,42 @@ The hard restart ADSR is one for all, `$0F00`. **The wave table** is shared by t
 
 Sources: [GoatTracker 2's readme](https://sources.debian.org/data/main/g/goattracker/2.70-1/readme.txt), [SID-Wizard's format (pysidwizard)](https://raw.githubusercontent.com/anarkiwi/pysidwizard/main/docs/format.md), [Rob Hubbard's music, disassembled](http://www.1xn.org/text/C64/rob_hubbards_music.txt), [JCH's comparison of C64 editors](http://chordian.net/c64editors.htm), [Cynthcart's MIDI code](https://github.com/PaulSlocum/cynthcart).
 
+## Instrument libraries
+
+**Decided 2026-12-11:** the sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. Editing them is the instrument editor's work (a separate app, later); the player only loads and uses them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
+
+### Banks and kits
+
+MIDI chooses a sound by **bank and program**: bank select (controller 0, the MSB, and 32, the LSB) names a bank, and the next program change chooses a program in it, so a channel has 128 × 16384 sounds to choose from, not only 128. General MIDI uses bank 0; GS (Roland) and XG (Yamaha) put **variations** of a program in other banks (GS: bank 8 the first variations, 16 the second), and choose a **drum kit** by the program on channel 10 (GS: 0 standard, 8 room, 16 power, 24 electronic, 25 TR-808, 32 jazz, 40 brush, 48 orchestra, 56 sound effects).
+
+A library holds **banks** and **kits** (decided 2026-12-11):
+
+- **Bank 0** (MSB 0, LSB 0) maps all 128 programs. Other banks give only what differs: the tool fills in the rest from bank 0, so a variation bank of six sounds is six lines of text.
+- **Kit 0** (program 0 on channel 10) maps the keys. Other kits give only what differs, the rest filled in from kit 0.
+- **Playing**: a bank the library does not have plays as bank 0 (as GS and XG players do); a kit it does not have, as kit 0. The bank is taken at the next program change, as MIDI says.
+- An instrument is a byte, so a library has up to 255 instruments, shared by all its banks and kits: GM's 128, its drums, and the variations.
+
+### The file (`.IN64`, USR), version 2
+
+| Bytes | What |
+| --- | --- |
+| 4 | `IN64` |
+| 1 | the format's version, 2 |
+| 1 | n, the number of instruments (1-255) |
+| 1 | b, the number of banks (1 and more; bank 0 first) |
+| 1 | k, the number of kits (1 and more; kit 0 first) |
+| n × 16 | the instruments, as above (the second proposal) |
+| 1 + 2w | the wave table: w rows, then the rows (2 bytes each) |
+| b × 130 | the banks: the MSB, the LSB, then the program map, program 0-127 → instrument (`$FF`: instrument 0) |
+| k × 257 | the kits: the program on channel 10 that chooses it, then key → instrument (`$FF`: silent), then key → the note it sounds at |
+| n × 12 | the names, PETSCII upper case, padded with spaces |
+
+Version 1 (2026-12-11, MIDIPLAY 0.01) had one program map and one drum map and at most 128 instruments; it is not read any more. `GM.IN64` is 148 instruments, 2 banks and 2 kits: 4935 bytes (20 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
+
+Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by a tool at build time; the instrument editor will read and write the file itself.
+
+**What MIDIPLAY 0.02 uses of it**: the waveform, AD, SR, the pulse width, transpose and detune, the banks, the kits and the names; the wave table, vibrato, the sweeps, the filter and glide come with the next versions, so a library made now keeps working and sounds better later.
+
 ## The sound layer
 
 What the sound apps share, in `common/` (or `sound/`), each piece a module with its own size in [SIZES.md](SIZES.md):
@@ -84,12 +120,14 @@ And from the app layer, which the sound apps are the first to use: the frame and
 ## In order
 
 1. Take out of Sonido64 and KEYS what is already there: the note table, the matrix scan, the SID finder (new, small).
-2. Instruments: the engine and the format, tried first inside Sonido64's screen (a page of instruments beside the effects) or as the instrument editor started from Sonido64's sources.
+2. Instruments: the engine and the library format (MIDIPLAY 0.01 plays with `GM.IN64`), then the instrument editor as an app of its own, started from Sonido64's sources.
 3. The MIDI player on one SID, type 0 files, with a table of instruments.
 4. More SIDs on the U64.
 
 ## Questions
 
-- One app with two pages (effects and instruments), or two apps from shared sources? Sonido64 is 20 KB already, so two apps seems likelier; they would look and work the same.
+Decided (2026-12-11): the instrument editor is an app of its own, not a page of Sonido64 or of the player: the player only loads libraries, Sonido64 stays the effects editor, and they share the sound layer's code.
+
+
 - The instrument editor's name, and its file's extension.
 - Is the instrument format above close to what you want? It takes the players' wave table but keeps the pulse and the filter as fixed sweeps; pulse and filter tables (GoatTracker's) could come later.

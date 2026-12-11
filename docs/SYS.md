@@ -64,6 +64,41 @@ The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's t
 
 A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** is the core for a start: its nucleus, the Ultimate library it keeps for programs, and what is planned for it are in [XDOS.md](XDOS.md). Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
 
+### Three kinds of programs
+
+**Proposed 2026-12-11.** By how much a program depends on the system:
+
+| Kind | The core (xdos64) | Its letters | Examples |
+| --- | --- | --- | --- |
+| **native** | needed: it uses the core's services and does not carry its own | `!X` | (none yet) |
+| **aware** | used when it is there, else the program does without, or carries a copy of its own | `+X` | Minibench (the REU copy, the sounds), amon, INFO |
+| **unaware** | not known: any C64 program | none | BASIC programs, games, the first run64's programs, most software |
+
+- **Unaware** programs are why the shells exist: run them, get the machine back when they end ([RUNNING.md](RUNNING.md)). They may overwrite anything outside KEEP and LAUNCH, the core too; the core finds that out by its signatures and is brought back (from the REU or the disk, [XDOS.md](XDOS.md#to-settle)).
+- **Aware** programs are the rule for now: they run on a plain C64 with nothing loaded, and are smaller or better with the core.
+- **Native** programs are small because the system carries the rest. A shell refuses to run one without the core, or loads the core first.
+
+**What the core is for** (2026-12-11): above all, **managing the REU**, so that programs share it: who has which blocks, named blocks, services kept there and brought into a window when called, programs kept there and started fast. Without an REU the core is little more than a **resident loader high in memory**, which the shells need (coming back after a program, LAUNCH, KEEP); the services stay in the programs.
+
+**What the system can give programs** (each written once, as a module): what is resident and shared, so it is in memory once instead of in every program:
+
+| Service | Now | Where it would live |
+| --- | --- | --- |
+| the shells' launcher, coming back | the launcher in LAUNCH, the nucleus | as now |
+| the Ultimate's library, the REU's blocks | xdos64 (under the KERNAL, through the stub at $CE00) | as now |
+| the sound driver and the interface's sounds | xdos64 (`SND_SMALL`); Sonido64, BALLS, PUZZLE carry their own | the core, the whole driver with instruments ([SOUND.md](SOUND.md)) |
+| instrument libraries, note tables | – (MIDIPLAY loads `GM.IN64` itself) | the core keeps the library loaded, in the REU or under the KERNAL, for every sound app |
+| the file chooser, a save dialog, a question | `chooser.inc` built into each program (2.6 KB of code, 3.3 KB of data) | first: two sizes ([GUI.md](GUI.md#choosing-a-file)): the small one (a name typed) in the program, the big one (the list) in the REU, brought in fast when called |
+| the frame IRQ, input (keys, mouse, joystick) | each program its own | an include first, then the core ([NEEDS.md](NEEDS.md), 3 and 5) |
+| the mouse pointer | `ports.inc` in each program | with the frame |
+| the disk layer (commands, the error channel) | each program its own | an include, then the core ([NEEDS.md](NEEDS.md), 8) |
+| settings: the theme, the drive, the turbo | build options | a settings file the core reads |
+| the clipboard | – | the core, in the REU ([GUI.md](GUI.md#selections-and-the-clipboard)) |
+
+**One source, two builds**: a service is written once and built either into the core (for native and aware programs) or into a program (an aware program's copy, used without the core), as the sound driver already is (`SND_IN_CODE` in BALLS, the core's in Minibench) and as MB64U carries the Ultimate library. A program calls it the same way in both (through `xcall`, [XDOS.md](XDOS.md)), so which copy answers is decided at the first call.
+
+**The cost** is the core's memory: the nucleus and the CORE pages are small and shared; services go under the KERNAL ($E000-$FFFF, 8 KB, called through the stub) or into the REU (brought into a window when called). Without an REU, what does not fit stays in the programs: that is what aware programs are for.
+
 ### Memory models: where a program runs
 
 Where a program sits while it runs is its **memory model**. Five are common on the C64, and each tells what the program leaves free and whether it stays:
@@ -182,6 +217,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | J | a joystick |
 | P | paddles |
 | N | a network (the Ultimate's) |
+| X | the core, xdos64 (a native program, below: Three kinds of programs) |
 
 `#` memory written (SYS.md, Named areas; `PR_MEM`):
 

@@ -16,8 +16,8 @@
 ; the program; the screen at $0400, the ROM font. Keys as Minibench's.
 ;
 ; The mouse (1351, port 1), as in Minibench: click a file to choose it,
-; click it again soon (a double click) to open it; the arrows at the right
-; scroll; the keys on the bottom line can be clicked. It needs ports.inc
+; click it again soon (a double click) to open it; the scroll bar at the
+; right scrolls (arrows, track, thumb); the keys on the bottom line can be clicked. It needs ports.inc
 ; and theme.inc included before, and glyphs.inc (a ROM font), with SCREEN, SPR_DATA (64 bytes for the
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
@@ -40,6 +40,9 @@ CH_MAX    = 144                 ; entries kept
 .endif
 CH_ROWS   = 21                  ; list rows (2-22)
 CH_DEPTH  = 8                   ; directories deep
+CH_TRACK  = CH_ROWS-2           ; the scroll bar's track (rows 3-21)
+CH_SB_DELAY = 20                ; frames before a held arrow repeats
+CH_SB_REP = 3                   ; then a step every 3 frames
 CH_SCREEN = $0400
 CH_COLRAM = $D800
 .ifndef CH_DCLICK
@@ -72,6 +75,10 @@ chooser:
         lda #0
         sta mouse_on
         sta ch_mbprev
+        sta ch_sbm
+        sta ch_chg
+        lda #1
+        sta ch_follow
         jsr ch_read
 ch_loop:
         jsr ch_draw
@@ -84,18 +91,25 @@ ch_loop:
         bne :-
         jsr read_ports
         jsr ch_mouse            ; A: a key it stands for, or 0
-        bne @do
+        beq @key
+        cmp #$FE                ; (the scroll bar moved the list: drawn
+        bne @do                 ; as it is, the choice not followed)
+        jmp ch_loop
 @key:   jsr GETIN
         beq @poll
-@do:    ldx #ch_nkeys-1
+@do:    ldy #1                  ; a key: the list follows the choice
+        sty ch_follow
+        ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
         dex
         bpl :-
         jmp ch_loop             ; (not one of ours: the 1351's button
-:       ldy #0                  ; can read as a key) one of ours: the
-        sty ch_cok              ; next click is a first one
-        txa                     ; to the action: it ends with jmp ch_loop,
+:       cmp #$FF                ; can read as a key) one of ours: the
+        beq :+                  ; next click is a first one (not after
+        ldy #0                  ; $FF, a click: a second may follow)
+        sty ch_cok
+:       txa                     ; to the action: it ends with jmp ch_loop,
         asl a                   ; or returns from chooser with RTS
         tax
         lda ch_acts+1,x
@@ -321,9 +335,17 @@ ch_mouse:
         tax
         eor ch_mbprev
         stx ch_mbprev
-        beq @n2                 ; no change
-        txa
+        bne @chgd
+        txa                     ; no change: held on the scroll bar,
+        beq @n2                 ; each frame
+        lda ch_sbm
+        beq @n2
+        jsr mouse_cell
+        jsr ch_sbhold
+        jmp @moved
+@chgd:  txa
         bne :+                  ; (let go)
+        sta ch_sbm
 @n2:    jmp @none
 :
         jsr mouse_cell
@@ -336,18 +358,19 @@ ch_mouse:
         cmp #CH_ROWS
         bcs @n2
         tay
-        lda mc_col              ; the arrows
+        lda mc_col              ; the scroll bar
         cmp #39
         bne @file
         lda ch_n
         cmp #CH_ROWS+1
         bcc @file
-        lda #$91
-        cpy #0
-        beq @r
-        lda #$11
-        cpy #CH_ROWS-1
-        beq @r
+        jsr ch_sbpress
+@moved: lda ch_chg              ; the list moved: $FE, drawn again
+        beq @n2
+        lda #0
+        sta ch_chg
+        lda #$FE
+        rts
 @file:  tya
         clc
         adc ch_top
@@ -441,9 +464,11 @@ ch_irq_off:
         lda #$81                ; the CIA's timer IRQ again
         sta CH_CIA1_ICR
         cli
-        lda VIC_SPREN           ; the pointer off
-        and #<~PTR_BIT
-        sta VIC_SPREN
+        lda VIC_SPREN           ; the pointer off, and known to be off,
+        and #<~PTR_BIT          ; so the program shows it again when
+        sta VIC_SPREN           ; the mouse moves (mouse_poll)
+        lda #0
+        sta mouse_on
         lda ch_vic
         sta CH_VIC_BORDER
         lda ch_vic+1
@@ -897,6 +922,277 @@ ch_parse:
 ; The screen
 
 ; ch_draw: the title, the header, the list, the keys
+; ---------------------------------------------------------------------------
+; The scroll bar (column 39, rows 2-22, as Minibench's: docs/GUI.md): the
+; arrows scroll a line, the track a page, both repeating while held; the
+; thumb is dragged. Scrolling does not change the chosen file.
+
+; ch_sbgeom: ch_sbmax (the highest top), ch_sbsize, ch_sbroom (where the
+; thumb can move), ch_sbpos (its first cell in the track)
+ch_sbgeom:
+        lda ch_n
+        sec
+        sbc #CH_ROWS
+        bcc @none
+        beq @none
+        sta ch_sbmax
+        lda #<(CH_TRACK*CH_ROWS) ; the size: the track x the screen's
+        sta ch_dv               ; share of the list (at least 1)
+        lda #>(CH_TRACK*CH_ROWS)
+        sta ch_dv+1
+        lda ch_n
+        jsr ch_sbdiv
+        bne :+
+        lda #1
+:       sta ch_sbsize
+        lda #CH_TRACK
+        sec
+        sbc ch_sbsize
+        sta ch_sbroom
+        lda #0                  ; the place: room x top / max
+        sta ch_dv
+        sta ch_dv+1
+        ldx ch_sbroom
+        beq @div
+:       lda ch_dv
+        clc
+        adc ch_top
+        sta ch_dv
+        bcc :+
+        inc ch_dv+1
+:       dex
+        bne :--
+@div:   lda ch_sbmax
+        jsr ch_sbdiv
+        cmp ch_sbroom
+        bcc :+
+        lda ch_sbroom
+:       sta ch_sbpos
+        rts
+@none:  lda #0
+        sta ch_sbmax
+        sta ch_sbpos
+        lda #CH_TRACK
+        sta ch_sbsize
+        rts
+
+; ch_sbdiv: A = ch_dv / A (the answer under 256)
+ch_sbdiv:
+        sta ch_dvd
+        ldx #0
+:       lda ch_dv
+        sec
+        sbc ch_dvd
+        tay
+        lda ch_dv+1
+        sbc #0
+        bcc :+
+        sta ch_dv+1
+        sty ch_dv
+        inx
+        bne :-
+:       txa
+        rts
+
+; ch_sbdraw: the bar, when the list is longer than the screen
+ch_sbdraw:
+        lda ch_n
+        cmp #CH_ROWS+1
+        bcc @r
+        jsr ch_sbgeom
+        ldx #0                  ; X: the row in the list
+@row:   txa
+        clc
+        adc #2
+        tay
+        lda ch_lo,y
+        sta ch_t
+        lda ch_hi,y
+        sta ch_t+1
+        lda #CH_UP
+        cpx #0
+        beq @put
+        lda #CH_DOWN
+        cpx #CH_ROWS-1
+        beq @put
+        txa                     ; the track: the thumb where it is
+        sec
+        sbc #1
+        sec
+        sbc ch_sbpos
+        cmp ch_sbsize
+        lda #CH_SB_TRACK
+        bcs @put
+        lda #CH_SB_THUMB
+@put:   ldy #39
+        sta (ch_t),y
+        lda ch_t+1              ; its colour: the bar's
+        clc
+        adc #>(CH_COLRAM-CH_SCREEN)
+        sta ch_t+1
+        lda #COL_BTN
+        sta (ch_t),y
+        inx
+        cpx #CH_ROWS
+        bne @row
+@r:     rts
+
+; ch_sbpress: the button down on the bar, Y its row in the list
+ch_sbpress:
+        lda #CH_SB_DELAY
+        sta ch_sbr
+        tya
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #CH_ROWS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below it,
+        tya                     ; on it
+        sec
+        sbc ch_sbpos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp ch_sbsize
+        bcc :+
+        lda #4
+        bne @go
+:       sta ch_sbgrab           ; the thumb: where it was taken
+        lda #5
+        sta ch_sbm
+        rts
+@go:    sta ch_sbm
+        jmp ch_sbstep
+
+; ch_sbhold: each frame while the button is held after ch_sbpress
+ch_sbhold:
+        lda ch_sbm
+        cmp #5
+        bne :+
+        jmp ch_sbdrag
+:       dec ch_sbr
+        bne @r
+        lda #CH_SB_REP
+        sta ch_sbr
+        lda ch_sbm              ; the track: until the thumb is there
+        cmp #3
+        bcc ch_sbstep
+        jsr ch_sbptr
+        bcc @r
+        sec
+        sbc ch_sbpos
+        ldx ch_sbm
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc ch_sbstep
+:       bcc @r                  ; (4: below it)
+        cmp ch_sbsize
+        bcs ch_sbstep
+@r:     rts
+
+; ch_sbstep: a step of ch_sbm: 1 a line up, 2 down, 3 a page up, 4 down
+ch_sbstep:
+        lda ch_top
+        ldx ch_sbm
+        cpx #3
+        bcs @page
+        cpx #1
+        bne @dn
+        cmp #0
+        beq @r
+        sec
+        sbc #1
+        jmp ch_sbset
+@dn:    cmp ch_sbmax
+        bcs @r
+        clc
+        adc #1
+        jmp ch_sbset
+@page:  bne @pdn
+        sec
+        sbc #CH_ROWS-1
+        bcs ch_sbset
+        lda #0
+        beq ch_sbset
+@pdn:   clc
+        adc #CH_ROWS-1
+        bcs :+
+        cmp ch_sbmax
+        bcc ch_sbset
+:       lda ch_sbmax
+        jmp ch_sbset
+@r:     rts
+
+; ch_sbset: the list's top = A (ch_chg: it moved)
+ch_sbset:
+        cmp ch_top
+        beq :+
+        sta ch_top
+        inc ch_chg
+        jsr ch_sbgeom
+:       rts
+
+; ch_sbptr: A = the pointer's cell in the track (carry set), or carry
+; clear when it is not on it
+ch_sbptr:
+        lda mc_row
+        sec
+        sbc #3
+        bcc @no
+        cmp #CH_TRACK
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; ch_sbdrag: the thumb follows the pointer (as far as it goes), the list
+; with it
+ch_sbdrag:
+        lda mc_row              ; the thumb's first cell: the pointer's
+        sec                     ; row less where it was taken
+        sbc #3
+        bcs :+
+        lda #0
+:       sec
+        sbc ch_sbgrab
+        bcs :+
+        lda #0
+:       cmp ch_sbroom
+        bcc :+
+        lda ch_sbroom
+:       sta ch_tt               ; top: the cell x max / room, the nearest
+        lda #0
+        sta ch_dv
+        sta ch_dv+1
+        ldx ch_tt
+        beq @div
+:       lda ch_dv
+        clc
+        adc ch_sbmax
+        sta ch_dv
+        bcc :+
+        inc ch_dv+1
+:       dex
+        bne :--
+@div:   lda ch_sbroom
+        lsr a
+        clc
+        adc ch_dv
+        sta ch_dv
+        bcc :+
+        inc ch_dv+1
+:       lda ch_sbroom
+        jsr ch_sbdiv
+        cmp ch_sbmax
+        bcc :+
+        lda ch_sbmax
+:       jmp ch_sbset
+
 ch_draw:
         ldx #0                  ; row 0: the title bar, reversed
         lda #<ch_t_title
@@ -934,7 +1230,12 @@ ch_draw:
 :       iny
         lda #$A2
         sta (ch_q),y
-        lda ch_sel              ; keep the chosen one on screen
+        lda ch_follow           ; after a key: the chosen one on screen
+        bne :+
+        jmp @rows
+:       lda #0
+        sta ch_follow
+        lda ch_sel
         cmp ch_top
         bcs :+
         sta ch_top
@@ -946,7 +1247,8 @@ ch_draw:
         sec
         sbc #CH_ROWS-1
         sta ch_top
-:       lda #0
+:
+@rows:  lda #0
         sta ch_i                ; the row in the list
 @row:   ldx #COL_PAPER          ; (the chosen one: cyan)
         lda ch_i
@@ -996,13 +1298,7 @@ ch_draw:
         lda ch_i
         cmp #CH_ROWS
         bcc @row
-        lda ch_n                ; longer than the screen: the arrows
-        cmp #CH_ROWS+1
-        bcc @keys
-        lda #CH_UP
-        sta CH_SCREEN+2*40+39
-        lda #CH_DOWN
-        sta CH_SCREEN+(CH_ROWS+1)*40+39
+        jsr ch_sbdraw           ; longer than the screen: the scroll bar
 @keys:  ldx #24                 ; row 24: the keys
         lda #<ch_t_keys
         ldy #>ch_t_keys
@@ -1184,5 +1480,17 @@ ch_vo   .set 0
         chvar ch_t3, CH_MAX
         chvar ch_names, CH_MAX*16
         chvar ch_cok, 1                 ; 1: ch_sel chosen by a click
+        chvar ch_follow, 1              ; 1: the list follows ch_sel (a key)
+        chvar ch_chg, 1                 ; the scroll bar moved the list
+        chvar ch_sbm, 1                 ; held on the bar: 1-4 a step, 5 the thumb
+        chvar ch_sbr, 1                 ; frames to the next repeat
+        chvar ch_sbmax, 1
+        chvar ch_sbsize, 1
+        chvar ch_sbroom, 1
+        chvar ch_sbpos, 1
+        chvar ch_sbgrab, 1
+        chvar ch_dv, 2
+        chvar ch_dvd, 1
+        chvar ch_tt, 1
 CH_VARS_SIZE = ch_vo
         .segment "CODE"

@@ -1,8 +1,20 @@
-# A MIDI player (an idea)
+# MIDIPLAY, a MIDI player
 
-**A first sketch (2026-12-11), for discussion.** More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs.
+More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) is the first build: one SID, type 0 and type 1 files. Below it, what it does now; then the plan it came from, kept for what is next.
 
-## What it does
+## What 0.01 does
+
+- **Runs** from a shell: `MIDIPLAY "NAME"` or `MIDIPLAY NAME` plays the file (the arguments as [SHELL.md](SHELL.md#arguments) has them); `MIDIPLAY` alone opens the window. The files come from the drive it was loaded from; the drive's own message (`62,FILE NOT FOUND`) on the status line when one is missing.
+- **Buttons** (row 1, clicked with the 1351 mouse in port 1, or their letters): **OPEN** (O, C= + O: the file chooser), **PLAY** (P: from where it stopped; after the end, from the start), **STOP** (S: the notes let go; a second STOP goes back to the start), **LIB** (L: another instrument library, chosen), **QUIT** (Q, C= + Q, the close box). SPACE and RETURN (fire on a joystick in port 2) play and stop, RUN/STOP stops.
+- **Reads** standard MIDI files of type 0 and type 1 (up to 16 tracks), whole into memory (16 KB at most, $4800-$8BFF): the header checked, every `MTrk` chunk found (other chunks skipped). Type 2 and SMPTE time are refused with a message ("TYPE 2: NOT PLAYED", "SMPTE TIME: NOT YET"). Running status (cancelled by sysex and meta events), notes off as note on with velocity 0, program changes, CC 120 and 123 (all notes off), the tempo (`FF 51`) and the end of a track (`FF 2F`); sysex and the other meta events skipped by their length. A track that runs past its chunk or the file ends there.
+- **Timing, exact**: a raster IRQ once a frame adds FRAME_US × TPQ (the frame's length in microseconds, 19950 on PAL and 16716 on NTSC, times the file's ticks a quarter note) to a 32-bit sum, and counts a tick each time it can take the tempo (microseconds a quarter note) off it; each track then plays the events whose tick has come. Nothing is rounded away, so the tempo is the same on PAL and NTSC (measured in VICE: 105.6 ticks a second for the Prelude on both). A tempo change counts from the next frame.
+- **Voices**: a note on takes the voice already playing its channel and key, else the free voice let go longest ago, else the oldest held note's ([SOUND.md](SOUND.md)). A note off clears the gate only, so the release sounds. Hard restart of one frame: the note on writes the pitch, the pulse width, AD `$0F` SR `$00` and the test bit with the gate off; the next frame the instrument's AD, SR and waveform with the gate. Channel 10's notes off are not waited for (a drum ends with its decay).
+- **Sounds**: from an instrument library ([SOUND.md](SOUND.md#instrument-libraries)): `GM.IN64`, the General MIDI set on the disk (`data/instruments/gm.s`, made by `tools/instruments.py`), is read at the start; LIB reads another. A program change chooses an instrument through the library's banks (bank select, controllers 0 and 32, taken at the next program change; a bank the library lacks plays as bank 0); channel 10 plays the instrument of its kit (chosen by the program on channel 10, else kit 0) at its note. Since 0.02. 0.01 uses an instrument's waveform, AD, SR, pulse width, transpose and detune; the wave table, vibrato, the pulse sweep, the filter and glide wait for the next versions. Without a library ("NO GM.IN64: BUILT-IN SOUNDS") a small set built in plays: a sound for each General MIDI family (the program / 8) and noise drums.
+- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the three voices (the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`). Drawn by the main loop; the IRQ only plays.
+
+**Next**: more SIDs on the U64 (6 voices: the Prelude whole), the instruments' wave tables, vibrato, sweeps and filter, the sustain pedal (CC 64), the instrument editor to make libraries, a position to start from, channels turned off and on, files longer than the buffer (the REU).
+
+## The plan (the first sketch, 2026-12-11)
 
 - Opens a standard MIDI file (`.MID`) with the file chooser and plays it: the notes on the SID's voices, each MIDI channel with its own sound.
 - Shows what is playing: which keys are down (a keyboard drawn as KEYS draws one, or a roll of notes going by), the voices in use, the time, the tempo.
@@ -18,7 +30,7 @@ Pieces by J. S. Bach. The Prelude is written from the score by `tools/bach_midi.
 
 The prelude needs more than three voices to sound as written: on one SID the held notes are cut short; on two SIDs (6 voices) it plays whole. A good first test of voice allocation.
 
-`INVENT4.MID`: the two-part invention 4 in D minor (BWV 775), from the Mutopia Project (Bach-Gesellschaft edition, public domain; `data/midi/README.md`). A type 1 file, 3 tracks, 384 ticks a quarter: two voices, so it plays whole on one SID, and tests reading type 1. `KUNST13R.MID` and `KUNST13I.MID`: The Art of Fugue, Contrapunctus 13 a 3, rectus and inversus, the mirror fugue (BWV 1080; Mutopia, public domain): three voices, 4 tracks, so each fills one SID. On the .d81 only (43 blocks each).
+`INVENT4.MID`: the two-part invention 4 in D minor (BWV 775), from the Mutopia Project (Bach-Gesellschaft edition, public domain; `data/midi/README.md`). A type 1 file, 3 tracks, 384 ticks a quarter: two voices, so it plays whole on one SID (MIDIPLAY 0.01 plays it). `KUNST13R.MID` and `KUNST13I.MID`: The Art of Fugue, Contrapunctus 13 a 3, rectus and inversus, the mirror fugue (BWV 1080; Mutopia, public domain): three voices, 4 tracks, so each fills one SID. On the .d81 only (43 blocks each).
 
 ## On a plain C64: one SID
 

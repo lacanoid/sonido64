@@ -88,6 +88,10 @@ glyph CH_WINDOWS,   $36, $D7, $8F   ; windows, overlapping (ROM: for them, a cir
 glyph CH_SOLID,     $00, $20, $20   ; solid ink
 glyph CH_GREY,      $02, $E6, $E6   ; grey, 50% (chars14: $01-$04 four patterns)
 glyph CH_DIAG,      $02, $E9, $DF   ; diagonal (chars14: for it, grey)
+glyph CH_HALF_INK_R, $00, $61, $61  ; the right half ink, the left the paper (ROM: ▌ not
+                                    ;  reversed; chars14: for it, solid ink)
+glyph CH_HALF_INK_L, $00, $E1, $E1  ; the left half ink, the right the paper (ROM: ▌
+                                    ;  reversed). MIDIPLAY's black keys
 
 ; --- Objects and text ---------------------------------------------------
 glyph CH_FOLDER,    $0D, $DA, $AF   ; a folder (gfx: a diamond; text: "/")
