@@ -132,6 +132,7 @@ DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
 NDX     = $C6                   ; keys in the buffer
 BLNSW   = $CC                   ; cursor blink off when not 0
+BLNON   = $CF                   ; the blinking cursor shown now when not 0
 R6510   = $01                   ; the CPU port: ROMs in or out
 RVS     = $C7                   ; reverse on when not 0
 QTSW    = $D4                   ; in quotes when not 0
@@ -144,6 +145,7 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
+GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
 RPTFLG  = $028A                 ; key repeat: $80 all keys, 0 the usual
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held

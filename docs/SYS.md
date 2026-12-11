@@ -208,7 +208,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | --- | --- | --- | --- |
 | Sonido64 | `PNCEIDAJGK`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone | | `TB`: its data runs into the RAM under BASIC ($A000) |
 | Minibench (all builds) | `PNCEIDXJGKS`: knows the core, joystick alone too (up, down, fire) | | `TKLR`: KEEP and LAUNCH (a shell), the REU (itself kept there, through the core) |
-| txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its tables at $C000 |
+| txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its variables, buffers and tables at $C000-$C613 |
 | imon | `PNCEIODATKL`: text only (CHROUT and GETIN), its output redirectable | | `TKL` |
 | amon | `PNCEIODAXTKL` | | `TKLCNHR`: with an REU, the REU part of xdos64 it carries (CORE, NUCLEUS, UNDERKERNAL, the REU) |
 | CHOOSE | `PNCEIDAFK` | | `T` |

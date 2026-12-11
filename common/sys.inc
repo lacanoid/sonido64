@@ -111,6 +111,7 @@ RVS     = $C7                   ; reverse on when not 0
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
 BLNSW   = $CC                   ; cursor blink off when not 0
+BLNON   = $CF                   ; the blinking cursor shown now when not 0
 KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
                                 ; stack page: BASIC's number output ends at
                                 ; $010F, its stack stops at $013F, the
@@ -119,6 +120,7 @@ KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
 BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
+GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no

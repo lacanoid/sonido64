@@ -21,7 +21,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | UILAB | 5023 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
 | PLANETS | 11214 | 45 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4784 | 19 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 7378 | 30 | the text and BASIC editor |
+| TXED64 | 8413 | 34 | the text and BASIC editor |
 
 ## Minibench's build options
 

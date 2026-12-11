@@ -11,7 +11,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.29 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.13 | [EDITOR.md](EDITOR.md) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.14 | [EDITOR.md](EDITOR.md) |
 
 ### Shells: where programs are started
 
@@ -31,10 +31,10 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus, with the keys and the mouse | 0.03 | (none: a demo) |
 | [`PLANETS`](SHELL.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.04 | [SHELL.md](SHELL.md#commands) |
 | [`LISSAJOUS`](SHELL.md#commands) | a demo: seven balls along a Lissajous curve; its frequencies, phase, the balls' gap and speed set by keys or clicks | 0.01 | [SHELL.md](SHELL.md#commands) |
-| [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks | 0.01 | [SHELL.md](SHELL.md#commands) |
+| [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds with xdos64 | 0.02 | [SHELL.md](SHELL.md#commands) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.08 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.07 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.13 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.14 | [EDITOR.md](EDITOR.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.29 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 

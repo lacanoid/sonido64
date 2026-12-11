@@ -11,7 +11,8 @@
 ;   BOUNCE  0-8: how much of its speed a ball keeps in a bounce (8 all of
 ;           it, 0 none), off the walls and off each other
 ;   BIG     the balls twice the size (a toggle, lit when on)
-;   NEW     a ball at a random place;  KICK  every ball thrown up
+;   NEW     a ball at a random place;  KICK  every ball thrown up, and
+;           the screen shaken a little (the VIC's smooth scroll)
 ;   CLEAR   no balls;  QUIT
 ; The letter raises a value (round to the lowest after the highest), the
 ; letter shifted lowers it; a click raises it, the right button lowers it.
@@ -28,6 +29,10 @@
 ; pushed apart by as much as they overlap, so they do not stick. A wall
 ; turns the speed towards it round, times BOUNCE/8; the floor slows a ball
 ; rolling on it. Speeds are kept below 10 pixels a frame.
+;
+; Sounds, when xdos64 is loaded (its sound driver, with BALLS' own table,
+; sfx_tab): a hard bounce off a wall or another ball, a kick, a new ball,
+; a click for the other buttons; quiet without it.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -37,14 +42,18 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BALLS_VERSION "0.01"
+.define BALLS_VERSION "0.02"
+ULT_XDOS = 1                    ; (xdos64's sound driver: xcall)
+        .include "ultapi.inc"
 
 SCREEN  = $0400
 COLRAM  = $D800
 VIC_SP0X   = $D000              ; sprite 0's x (then y, sprite 1's ...)
 VIC_SP0Y   = $D001
 VIC_SPXMSB = $D010              ; bit 8 of each sprite's x
+VIC_CTRL1  = $D011              ; the vertical smooth scroll (bits 0-2)
 VIC_RASTER = $D012
+VIC_CTRL2  = $D016              ; the horizontal smooth scroll (bits 0-2)
                                 ; (VIC_SPREN, $D015: ports.inc's)
 VIC_SPYEXP = $D017
 VIC_MEMSETUP = $D018            ; the screen and character set's places
@@ -75,6 +84,16 @@ COL_SH   = 11                   ; the shadow: dark grey
 ; the values at the start
 DEF_G = 3
 DEF_E = 6
+
+; BALLS' sounds (sfx_tab's rows)
+S_KICK  = 0                     ; (and S_KICK+1 with it, on another voice)
+S_WALL  = 2
+S_HIT   = 3
+S_POP   = 4
+S_CLICK = 5
+HARD_W  = 40                    ; a bounce heard: 2.5 pixels a frame
+HARD_H  = 3                     ; (off a ball: s from $300)
+SHAKE   = 14                    ; the shake's frames
 
         .segment "ZEROPAGE"
 cp:     .res 2                  ; (puts)
@@ -115,6 +134,10 @@ start:  lda VIC_BORDER
         sta grav
         lda #DEF_E
         sta elast
+        lda #0
+        sta shk
+        jsr shake               ; (the scroll as it should be)
+        jsr snd_init
         jsr mouse_init
         ldx #63                 ; the ball
 :       lda ball,x
@@ -160,12 +183,17 @@ loop:   lda VIC_RASTER          ; below the screen
         jsr step
         jsr collide
         jsr walls
-:       jsr show
+:       jsr shake
+        jsr show
+        jsr snd_frame
         jsr poll
         bcc loop
 
 ; quit: the sprites off, the screen and its colours as they were
-quit:   lda #0
+quit:   jsr snd_quit
+        lda #0
+        sta shk
+        jsr shake
         sta VIC_SPREN
         sta VIC_SPXMSB
         sta VIC_SPMC
@@ -413,6 +441,11 @@ impulse:
 @big:   lda #$FF                ; (more than 16 bits: the most)
         sta m0
         sta m1
+:       lda m1                  ; hard enough: heard
+        cmp #HARD_H
+        bcc :+
+        lda #S_HIT
+        jsr snd_play
 :       lda elast
         clc
         adc #8
@@ -581,6 +614,7 @@ bvx:    lda vxl,x
         sta t0
         lda vxh,x
         sta t1
+        jsr hard
         jsr bounce
         lda t0
         sta vxl,x
@@ -591,12 +625,30 @@ bvy:    lda vyl,x
         sta t0
         lda vyh,x
         sta t1
+        jsr hard
         jsr bounce
         lda t0
         sta vyl,x
         lda t1
         sta vyh,x
         rts
+
+; hard: a bounce off a wall heard when t (the speed) is HARD_W or more
+hard:   lda t1
+        bpl :+
+        lda t0                  ; (< 0: t0 at most -HARD_W, t1 $FF)
+        cmp #<-HARD_W+1
+        lda t1
+        sbc #$FF
+        bcc @s
+        rts
+:       bne @s
+        lda t0
+        cmp #HARD_W
+        bcs @s
+        rts
+@s:     lda #S_WALL
+        jmp snd_play
 
 ; bounce: t = -t * BOUNCE / 8
 bounce: lda t1
@@ -702,7 +754,7 @@ show:   lda #0
         lsr t1
         ror a
         clc
-        adc #24
+        adc ox                  ; (24, shaken)
         sta VIC_SP0X,y
         lda t1
         adc #0
@@ -720,7 +772,7 @@ show:   lda #0
         lsr t1
         ror a
         clc
-        adc #50
+        adc oy                  ; (50, shaken)
         sta VIC_SP0Y,y
         sec
         rol en
@@ -893,8 +945,15 @@ set_v:  sta vxl,x
         sta vyh,x
         rts
 
-; kick: every ball up (64-127) and sideways (-64 to 63)
-kick:   ldx #NB-1
+; kick: every ball up (64-127) and sideways (-64 to 63); the screen shaken,
+; a thump
+kick:   lda #SHAKE
+        sta shk
+        lda #S_KICK
+        jsr snd_play
+        lda #S_KICK+1
+        jsr snd_play
+        ldx #NB-1
 @b:     lda on,x
         beq @n
         jsr rnd
@@ -924,6 +983,91 @@ kick:   ldx #NB-1
         sta vxh,x
 @n:     dex
         bpl @b
+        rts
+
+; shake: the screen (the VIC's smooth scroll) and the balls (ox, oy) a
+; few pixels off while shk counts down; below the screen, once a frame
+shake:  ldx shk
+        beq :+
+        dec shk
+:       lda VIC_CTRL1           ; (bit 7, the raster's: 0)
+        and #$78
+        ora shk_y,x
+        sta VIC_CTRL1
+        lda VIC_CTRL2
+        and #$F8
+        ora shk_x,x
+        sta VIC_CTRL2
+        lda shk_x,x
+        clc
+        adc #24
+        sta ox
+        lda shk_y,x
+        clc
+        adc #50-3
+        sta oy
+        lda #0
+        rts
+
+; ---------------------------------------------------------------------------
+; Sounds: xdos64's driver, with sfx_tab (snd = 1 when it is there)
+
+snd_init:
+        lda #0
+        sta snd
+        lda XSIG
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        lda #<sfx_tab
+        ldx #>sfx_tab
+        xcall "sfx_init"
+        bcs @r
+        inc snd
+@r:     rts
+
+; snd_play: A = the sound; keeps X, Y
+snd_play:
+        stx snd_x
+        sty snd_y
+        ldx snd
+        beq :+
+        xcall "sfx_play"
+:       ldx snd_x
+        ldy snd_y
+        rts
+
+; snd_frame: once a frame
+snd_frame:
+        lda snd
+        beq :+
+        xcall "sfx_frame"
+:       rts
+
+; snd_quit: quiet, and the built-in table back (the shell's sounds)
+snd_quit:
+        lda snd
+        beq :+
+        ldx #0
+        xcall "sfx_init"
+:       rts
+
+; key_snd: A = a key (kept): its sound (KICK's own, in kick; Q none)
+key_snd:
+        pha
+        ldx #S_POP
+        cmp #KEY_ADD
+        beq @p
+        ldx #S_CLICK
+        cmp #'K'
+        bne @p
+        pla
+        rts
+@p:     txa
+        jsr snd_play
+        pla
         rts
 
 ; ---------------------------------------------------------------------------
@@ -1097,6 +1241,7 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         beq @full
         cmp #KEY_CBM_F
         beq @full
+        jsr key_snd
         cmp #KEY_ADD
         bne :+
         jmp add_ball
@@ -1433,6 +1578,19 @@ exps:    .byte 0, (1 << NB) - 1
 ytops:   .byte >(16*16), 0      ; window, full screen
 bottoms: .byte 192, 200
 
+; the shake, from its end (rest: x 0, y 3) to its start
+shk_x:   .byte 0,0,1,0,1,0,2,1,2,0,2,1,3,0,2
+shk_y:   .byte 3,3,4,3,2,4,2,4,2,5,1,5,1,5,2
+
+; the sounds (docs/SPEC.md: 12 bytes a row; voice $FF any)
+sfx_tab:
+.byte $00, $80, $00, $28, $00, $FE, $0C, $09, $00, $00, $00, $FF   ; 0 KICK: noise falling
+.byte $01, $10, $00, $0C, $C0, $FF, $0A, $09, $00, $00, $00, $FF   ; 1 (KICK: a low thud)
+.byte $FF, $10, $00, $14, $00, $FF, $02, $05, $00, $00, $00, $FF   ; 2 WALL: a soft tock
+.byte $FF, $40, $00, $30, $00, $00, $02, $04, $00, $08, $00, $FF   ; 3 HIT: a click
+.byte $FF, $10, $00, $18, $00, $03, $05, $06, $00, $00, $00, $FF   ; 4 POP: a rising bloop
+.byte $FF, $80, $00, $80, $00, $00, $01, $00, $A0, $00, $00, $FF   ; 5 CLICK (as the UI's)
+
 ; the balls' colours
 ball_col: .byte 2, 7, 5, 14, 4, 8, 3
 
@@ -1502,6 +1660,12 @@ old_border: .res 1
 old_chars:  .res 1
 old_bg:  .res 1
 mb_prev: .res 1
+shk:     .res 1                 ; the shake: frames left
+ox:      .res 1                 ; the sprites' x, y at 0, 0 (shaken)
+oy:      .res 1
+snd:     .res 1                 ; 1: xdos64's sound driver
+snd_x:   .res 1
+snd_y:   .res 1
 bar_key: .res 40
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

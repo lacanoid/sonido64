@@ -273,5 +273,5 @@ Programs name a sound by **what happened**, not by how it sounds: `SFX_TICK` mea
 - One way to ask a question and to type a name (Sonido64 and Minibench each have their own).
 - The C= + key commands in every program (C= + Q everywhere; C= + O, S, N in Sonido64 and txed64).
 - Help on screen: a key that shows all keys.
-- Sounds ([above](#abstract-sounds)): Minibench plays them when xdos64 is loaded (the core's sound driver); the other programs not yet.
+- Sounds ([above](#abstract-sounds)): Minibench plays them when xdos64 is loaded (the core's sound driver); the other programs not yet (BALLS plays its own table with the same driver: a demo's sounds, not the abstract ones).
 - Fonts as build-time variants (above): Sonido64 in the ROM font, the lower-case set, one build option shared by all programs (Minibench has its own, `MB_ROMFONT`).

@@ -157,6 +157,11 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta mode
         sta msg
         sta tcbm
+        sta hoff
+        sta in_opts
+        lda #1                  ; long lines wrap
+        sta wrap
+        lda #0
         lda #<LINES_ADDR
         sta laddr
         lda #>LINES_ADDR
@@ -290,7 +295,7 @@ keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP, KEY_HOME, KEY_CLR
 NKEYS = * - keys
 kjump:  .word k_right-1, k_left-1, k_down-1, k_up-1, k_home-1, k_clr-1
         .word k_del-1, k_inst-1, k_ret-1, k_ret-1, k_pgup-1, k_pgdn-1
-        .word k_stop-1, k_mode-1
+        .word k_stop-1, k_opts-1
 
 k_none: rts
 
@@ -806,8 +811,12 @@ k_exit: jsr commit
         lda VARTAB+1
         sta ARYTAB+1
         sta STREND+1
-        lda #0
-        sta BLNSW
+        sei                     ; the KERNAL's cursor: still off (BASIC's
+        lda #0                  ; input turns it on), not shown, and the
+        sta BLNON               ; colour under it the ink's: else its first
+        lda COLOR               ; blink keeps a colour of the editor's
+        sta GDCOL               ; screen (a white cursor in the shell)
+        cli
         lda old_border          ; BASIC's colours and set again
         sta VIC_BORDER
         lda old_bg
@@ -1302,8 +1311,22 @@ detok:  ldx #0
         bne :+
         stx dlen
         rts
-:       sta ch
-        lda mode
+:       sta ch                  ; (most bytes: put as they are, whatever
+        cmp #'"'                ; the state: only " : and tokens change it)
+        beq @st
+        cmp #':'
+        beq @st
+        cmp #$80
+        bcs @st
+        cpx #255
+        bcs @n
+        sta dbuf,x
+        inx
+        iny
+        bne @l
+        stx dlen
+        rts
+@st:    lda mode
         cmp #1
         bne @put
         lda inq
@@ -1341,8 +1364,9 @@ detok:  ldx #0
 @put:   lda ch
         jsr dput
 @n:     iny
-        bne @l
-        stx dlen
+        beq :+
+        jmp @l
+:       stx dlen
         rts
 
 ; dput: A to dbuf at X (at most 255)
@@ -1395,7 +1419,23 @@ kw_init:
         asl a
         bcc :-
         bcs @k
-@r:     rts
+@r:     lda #$FF            ; kw_head: per first letter, its first
+        ldx #127                ; keyword; kw_next: the next with the same
+:       sta kw_head,x           ; letter ($FF: none), in RESLST's order
+        dex
+        bpl :-
+        ldx #NKW-1
+:       ldy kw_off,x
+        lda RESLST,y
+        and #$7F
+        tay
+        lda kw_head,y
+        sta kw_next,x
+        txa
+        sta kw_head,y
+        dex
+        bpl :-
+        rts
 
 ; crunch: lbuf into tbuf (tlen) and nnum: for BASIC the number first (none:
 ; the line's own), one space after it skipped, then the text tokenized as
@@ -1502,11 +1542,13 @@ crunch: lda lnum
         lda #TOK_PRINT
         sta ch
         bne @put
-:       cmp #$80                ; graphics, digits and ; : < = ... as they are
+:       cmp #$80                ; graphics as they are
         bcs @put
-        cmp #'A'
+        cmp #'0'                ; digits, : and ; as they are (as CRUNCH);
+        bcc :+                  ; the operators (+ - * / ^ > = <) are
+        cmp #'<'                ; tokens too
         bcc @put
-        jsr match               ; a keyword here?
+:       jsr match               ; a keyword here?
         bcc @put
         lda tok
         sta ch
@@ -1545,15 +1587,25 @@ tput:   cpy #MAXL
 ; match: a keyword at lbuf,x? carry set: tok, and mend (after it)
 match:  sty ysave
         stx xsave
-        lda #<RESLST
+        lda lbuf,x              ; only the keywords with its first letter
+        bmi @no                 ; (kw_head, kw_next) are compared
+        tax
+        lda kw_head,x
+@k:     tax
+        bpl @try
+@no:    ldx xsave
+        ldy ysave
+        clc
+        rts
+@try:   stx mk
+        lda kw_off,x
+        clc
+        adc #<RESLST
         sta r
         lda #>RESLST
+        adc #0
         sta r+1
-        lda #$80
-        sta tok
-@kw:    ldy #0
-        lda (r),y
-        beq @none               ; the table's end
+        ldy #0
         ldx xsave
 @c:     cpx llen
         bcs @fail
@@ -1574,23 +1626,16 @@ match:  sty ysave
         beq @fail
 @yes:   inx
         stx mend
+        lda mk
+        ora #$80
+        sta tok
         ldx xsave
         ldy ysave
         sec
         rts
-@fail:  ldy #0                  ; the next keyword
-:       lda (r),y
-        inc r
-        bne :+
-        inc r+1
-:       asl a
-        bcc :--
-        inc tok
-        jmp @kw
-@none:  ldx xsave
-        ldy ysave
-        clc
-        rts
+@fail:  ldx mk
+        lda kw_next,x
+        jmp @k
 
 ; mul10: nnum = nnum * 10
 mul10:  lda nnum
@@ -1653,8 +1698,15 @@ numtxt: sta w
 pow_lo: .byte <10000, <1000, <100, <10
 pow_hi: .byte >10000, >1000, >100, >10
 
-; div40: A / 40: A = the quotient, X = the remainder
-div40:  ldx #0
+; div40: A / 40: A = the quotient, X = the remainder: a column of a line
+; as a row and a column on the screen. Without wrap a line is one row:
+; A = 0, X = A (the column in the line; hoff not taken off)
+div40:  ldx wrap
+        bne :+
+        tax
+        lda #0
+        rts
+:       ldx #0
 :       cmp #40
         bcc :+
         sbc #40
@@ -1740,7 +1792,10 @@ mouse_poll:
 ; k_up (a row of a long line, or the next line), so the cursor moves row
 ; by row to the clicked one, then to the column.
 t_click:
-        lda mc_row
+        lda in_opts
+        beq :+
+        jmp opt_click
+:       lda mc_row
         bne @text
         lda mc_col
         cmp #2
@@ -1788,6 +1843,10 @@ t_click:
         clc
         adc #40
         bne :-
+:       ldx wrap
+        bne :+
+        clc
+        adc hoff
 :       clc
         adc mc_col
         bcs :+
@@ -1800,7 +1859,24 @@ t_click:
 ; draw: what changed since the last draw: the cursor's line (typing,
 ; moving in it), the cursor moved to the line after or before (the old
 ; cursor put back, the screen scrolled when needed), else all of it
-draw:   lda rflag
+draw:   lda wrap                ; without wrap: hoff keeps the cursor on
+        bne @go                 ; the screen (all redrawn when it moves)
+        lda cpos
+        cmp hoff
+        bcs :+
+        sbc #9                  ; (carry clear: cpos - 10)
+        bcs @sh
+        lda #0
+        beq @sh
+:       sbc hoff
+        cmp #40
+        bcc @go
+        lda cpos
+        sbc #29                 ; (carry set)
+@sh:    sta hoff
+        lda #1
+        sta rflag
+@go:    lda rflag
         bne @all
         lda idx
         cmp didx
@@ -1856,7 +1932,12 @@ draw:   lda rflag
 @ok:    sta row                 ; the cursor: reversed
         lda cpos
         jsr div40
-        stx col
+        txa
+        ldx wrap
+        bne :+
+        sec
+        sbc hoff
+:       sta col
         ldy row
         lda row_lo,y
         clc
@@ -2131,8 +2212,11 @@ draw_cur:
 ; draw_rows: wlen characters at w, 40 a row from row (wlen / 40 + 1 rows,
 ; up to the last text row); row after them
 draw_rows:
-        lda #0
-        sta off
+        lda #0                  ; without wrap: one row, from hoff
+        ldx wrap
+        bne :+
+        lda hoff
+:       sta off
 @row:   lda row
         cmp #TROW+NROWS
         bcs @r
@@ -2164,6 +2248,8 @@ draw_rows:
         sta rcol
         jsr color_row
         inc row
+        lda wrap
+        beq @r
         lda off
         clc
         adc #40
@@ -2250,24 +2336,25 @@ draw_buttons:
         bpl :-
         rts
 
-; the button bar (BROW): its text (PETSCII), colours and actions
+; the button bar (BROW): its text (PETSCII), colours and actions:
+; " NEW OPEN SAVE F1 OPTIONS  UP  DOWN QUIT"
 btn_txt:
         .byte $20, $CE, $C5, $D7, $20, $CF, $D0, $C5, $CE, $20
-        .byte $D3, $C1, $D6, $C5, $20, $C6, $31, $20, $CD, $CF
-        .byte $C4, $C5, $20, $D0, $C1, $C7, $C5, $20, $D5, $D0
+        .byte $D3, $C1, $D6, $C5, $20, $C6, $31, $20, $CF, $D0
+        .byte $D4, $C9, $CF, $CE, $D3, $20, $20, $D5, $D0, $20
         .byte $20, $C4, $CF, $D7, $CE, $20, $D1, $D5, $C9, $D4
 btn_col:
         .byte COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN
         .byte COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_KEY
-        .byte COL_KEY, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_BTN
-        .byte COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_KEY, COL_KEY, COL_PAPER, COL_BTN
+        .byte COL_KEY, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_BTN, COL_BTN
+        .byte COL_BTN, COL_PAPER, COL_PAPER, COL_BTN, COL_BTN, COL_PAPER, COL_PAPER, COL_BTN
         .byte COL_BTN, COL_BTN, COL_BTN, COL_PAPER, COL_KEY, COL_BTN, COL_BTN, COL_BTN
 btn_act:
         .byte 0, 1, 1, 1, 0, 2, 2, 2, 2, 0
         .byte 3, 3, 3, 3, 0, 4, 4, 4, 4, 4
-        .byte 4, 4, 0, 5, 5, 5, 5, 5, 5, 5
+        .byte 4, 4, 4, 4, 4, 0, 0, 5, 5, 0
         .byte 0, 6, 6, 6, 6, 0, 7, 7, 7, 7
-btn_jmp: .word k_new-1, k_open-1, k_save-1, k_mode-1, k_pgup-1, k_pgdn-1, k_quit-1
+btn_jmp: .word k_new-1, k_open-1, k_save-1, k_opts-1, k_pgup-1, k_pgdn-1, k_quit-1
 
 ; draw_title: the title bar (row 0), as Minibench's: the close box, the
 ; name, * when unsaved, stripes to the end
@@ -2684,14 +2771,10 @@ hget:   lda eof
         inc hn
 :       rts
 
-; k_mode (F1): TEXT, then LINES (numbered, as typed), then BASIC
-; (tokenized), then TEXT again; the whole text converted
-k_mode: jsr commit
-        bcc :+
-        rts
-:       ldx mode
-        lda mnext,x
-        sta nmode
+; set_mode: the mode nmode (TEXT, LINES numbered as typed, BASIC
+; tokenized), the whole text converted (the line in lbuf put back first)
+set_mode:
+        ldx mode
         lda meff,x              ; text converts as lines, numbered first
         sta eold
         ldx nmode
@@ -2702,49 +2785,357 @@ k_mode: jsr commit
         jsr renum
 :       lda eold
         cmp enew
-        beq @set
-        cmp #1                  ; from BASIC the text grows: room for it?
+        bne :+
+        jmp @set
+:       cmp #1                  ; from BASIC the text grows: room for it?
         bne @go
         jsr room
         bcc @go
         lda #M_MEM
         sta msg
         rts
-@go:    lda TXTTAB
-        sta cur
+; the text moved to the top (its end at TEXT_END), then each line
+; converted once, down into place from TXTTAB: one pass (a line at a time
+; put back with commit moved all that follows it, and relinked)
+@go:    lda VARTAB              ; mlen: the text and its end
+        sec
+        sbc TXTTAB
+        sta mlen
+        lda VARTAB+1
+        sbc TXTTAB+1
+        sta mlen+1
+        lda #<TEXT_END
+        sec
+        sbc mlen
+        sta q
+        sta s                   ; s: the line read
+        lda #>TEXT_END
+        sbc mlen+1
+        sta q+1
+        sta s+1
+        lda TXTTAB
+        sta p
+        sta cur                 ; cur: where it goes
         lda TXTTAB+1
+        sta p+1
         sta cur+1
+        jsr move_up
 @l:     ldy #1
-        lda (cur),y
-        beq @set
+        lda (s),y
+        bne :+
+        jmp @end
+:       jsr rec_size
+        sta osize
+        lda s
+        sta p
+        lda s+1
+        sta p+1
         lda eold                ; spelled out as it was
         sta mode
-        jsr load_line
+        jsr detok
+        ldy #2
+        lda (s),y
+        sta lnum
+        iny
+        lda (s),y
+        sta lnum+1
+        ldx #0
+:       cpx dlen
+        bcs :+
+        lda dbuf,x
+        sta lbuf,x
+        inx
+        bne :-
+:       stx llen
         lda enew                ; and put back as it will be
         sta mode
-        lda #1
-        sta ldirty
-        jsr commit
+        jsr crunch              ; tbuf, tlen, nnum
+        lda s                   ; the next line read
+        clc
+        adc osize
+        sta s
         bcc :+
+        inc s+1
+:       lda tlen                ; w: after this one, at most s
+        clc
+        adc #5
+        adc cur
+        sta w
+        lda cur+1
+        adc #0
+        sta w+1
+        cmp s+1
+        bcc @put
+        bne @full
+        lda s
+        cmp w
+        bcs @put
+@full:  lda s                   ; (cannot be, room said so) the rest as
+        sec                     ; it is, after what is converted
+        sbc osize
+        sta p
+        lda s+1
+        sbc #0
+        sta p+1
+        lda #<TEXT_END
+        sec
+        sbc p
+        sta mlen
+        lda #>TEXT_END
+        sbc p+1
+        sta mlen+1
+        lda cur
+        sta q
+        clc
+        adc mlen
+        sta VARTAB
+        lda cur+1
+        sta q+1
+        adc mlen+1
+        sta VARTAB+1
+        jsr move_down
+        jsr relink
         lda #M_MEM
         sta msg
         bne @set
-:       ldy #0
-        lda (cur),y
-        tax
+@put:   ldy #0                  ; link, number, text, $00
+        lda w
+        sta (cur),y
         iny
-        lda (cur),y
-        stx cur
+        lda w+1
+        sta (cur),y
+        iny
+        lda nnum
+        sta (cur),y
+        iny
+        lda nnum+1
+        sta (cur),y
+        ldx #0
+:       cpx tlen
+        bcs :+
+        iny
+        lda tbuf,x
+        sta (cur),y
+        inx
+        bne :-
+:       iny
+        lda #0
+        sta (cur),y
+        lda w
+        sta cur
+        lda w+1
         sta cur+1
         jmp @l
+@end:   lda #0                  ; the end
+        tay
+        sta (cur),y
+        iny
+        sta (cur),y
+        lda cur
+        clc
+        adc #2
+        sta VARTAB
+        lda cur+1
+        adc #0
+        sta VARTAB+1
 @set:   lda nmode
         sta mode
         lda #1
         sta dirty
         jmp text_home
 
-mnext:  .byte 2, 0, 1           ; TEXT > LINES > BASIC > TEXT
 meff:   .byte 2, 1, 2
+
+; k_opts (F1, the OPTIONS button): the options page over the text: the
+; mode (T, L, B: the whole text converted at once) and line wrap (W), by
+; key or click; RETURN, F1, RUN/STOP or a click elsewhere go back
+k_opts: jsr commit
+        bcc :+
+        rts
+:       lda #1
+        sta in_opts
+@draw:  jsr draw_opts
+@key:   lda #0
+        sta okey
+        lda #1
+        sta want_click
+        jsr getkey
+        ldx #0
+        stx want_click
+        stx msg
+        tax
+        bne :+
+        lda okey
+        beq @key
+:       ldx #0                  ; T, B, L: the mode
+:       cmp okeys,x
+        beq @mode
+        inx
+        cpx #3
+        bcc :-
+        cmp #'W'
+        bne :+
+        lda wrap
+        eor #1
+        sta wrap
+        lda #0
+        sta hoff
+        beq @draw
+:       cmp #KEY_RET
+        beq @back
+        cmp #KEY_F1
+        beq @back
+        cmp #KEY_STOP
+        bne @key
+@back:  lda #0
+        sta in_opts
+        jmp full
+@mode:  cpx mode
+        beq @key
+        stx nmode
+        lda #<txt_conv
+        ldx #>txt_conv
+        jsr status_txt
+        jsr set_mode
+        jmp @draw
+
+okeys:  .byte 'T', 'B', 'L'     ; by mode: TEXT, BASIC, LINES
+orow:   .byte 4, 6, 5           ; its row on the page
+
+; opt_click: a click on the options page: on an option its key, the close
+; box RUN/STOP, elsewhere RETURN (back)
+opt_click:
+        ldx #KEY_RET
+        lda mc_row
+        bne :+
+        lda mc_col
+        cmp #2
+        bcs @k
+        ldx #KEY_STOP
+        bne @k
+:       cmp #8
+        bne :+
+        ldx #'W'
+        bne @k
+:       ldy #2
+:       cmp orow,y
+        bne :+
+        ldx okeys,y
+        bne @k
+:       dey
+        bpl :--
+@k:     stx okey
+        rts
+
+; draw_opts: the options page: the text rows cleared, the lines of opt_txt
+; (row, column, text), the marks of what is on (lit), the keys
+draw_opts:
+        lda #TROW
+        sta row
+        lda #0
+        sta wlen
+:       jsr draw_rows
+        lda row
+        cmp #TROW+NROWS
+        bcc :-
+        ldx #0
+@l:     lda opt_txt,x
+        bmi @marks
+        stx lx
+        tax
+        jsr row_at
+        ldx lx
+        lda opt_txt+1,x
+        sta scol
+        txa
+        clc
+        adc #<(opt_txt+2)
+        pha
+        lda #0
+        adc #>(opt_txt+2)
+        tax
+        pla
+        jsr sput
+        ldx lx                  ; the next: after the $00
+:       inx
+        lda opt_txt+1,x
+        bne :-
+        inx
+        inx
+        bne @l
+@marks: ldy mode                ; the mode's ( ) and wrap's [ ]: * and lit
+        ldx orow,y
+        jsr opt_mark
+        lda wrap
+        beq :+
+        ldx #8
+        jsr opt_mark
+:       ldx #2                  ; the keys
+:       lda orow,x
+        tay
+        lda #12
+        jsr key_col
+        dex
+        bpl :-
+        ldy #8
+        lda #12
+        jsr key_col
+        lda msg
+        bne :+
+        lda #<txt_optst
+        ldx #>txt_optst
+        jmp status_txt
+:       jmp draw_status
+
+; opt_mark: * in the ( ) or [ ] on row X (columns 8-10), lit
+opt_mark:
+        jsr row_at
+        lda #9
+        sta scol
+        lda #'*'
+        jsr cput
+        lda scr+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta scr+1
+        lda #COL_ON
+        ldy #10
+:       sta (scr),y
+        dey
+        cpy #8
+        bcs :-
+        rts
+
+; key_col: the cell at row Y, column A in the key colour (X kept)
+key_col:
+        clc
+        adc row_lo,y
+        sta scr
+        lda row_hi,y
+        adc #>(COLRAM-SCREEN)
+        sta scr+1
+        tya
+        pha
+        ldy #0
+        lda #COL_KEY
+        sta (scr),y
+        pla
+        tay
+        rts
+
+; the options page: row, column, text ($00); $FF at the end
+opt_txt:
+        .byte 2, 1, "OPTIONS", 0
+        .byte 4, 1, "MODE", 0
+        .byte 4, 8, "( ) TEXT    PLAIN TEXT, AS TYPED", 0
+        .byte 5, 8, "( ) LINES   NUMBERED, AS TYPED", 0
+        .byte 6, 8, "( ) BASIC   A BASIC PROGRAM", 0
+        .byte 8, 1, "VIEW", 0
+        .byte 8, 8, "[ ] WRAP LONG LINES", 0
+        .byte 11, 1, "A KEY OR A CLICK CHANGES AN OPTION;", 0
+        .byte 12, 1, "A NEW MODE CONVERTS ALL THE TEXT.", 0
+        .byte 14, 1, "RETURN, F1 OR RUN/STOP: BACK", 0
+        .byte $FF
 
 ; renum: the lines numbered 10, 20, 30 ... (at most 63999)
 renum:  lda TXTTAB
@@ -3321,6 +3712,8 @@ txt_lines:  .byte "  LINES", 0
 mtxt_lo:    .byte <txt_text, <txt_basic, <txt_lines
 mtxt_hi:    .byte >txt_text, >txt_basic, >txt_lines
 txt_free:   .byte " FREE", 0
+txt_conv:   .byte "CONVERTING ...", 0
+txt_optst:  .byte "OPTIONS", 0
 txt_saveas: .byte "SAVE AS: ", 0
 txt_open:   .byte "OPEN: ", 0
 txt_ask:    .byte "SAVE CHANGES? Y/N, STOP STAYS", 0
@@ -3353,6 +3746,10 @@ rcol:    .res 1                 ; color_row's colour
 old_border: .res 1
 old_bg:  .res 1
 mode:    .res 1                 ; 0 TEXT, 1 BASIC (tokenized, numbers), 2 LINES (numbers, as typed)
+wrap:    .res 1                 ; long lines wrap (else one row each, hoff)
+hoff:    .res 1                 ; without wrap: the first column shown
+in_opts: .res 1                 ; the options page is up
+okey:    .res 1                 ; opt_click: the key a click stands for
 dirty:   .res 1                 ; changes not saved
 msg:     .res 1                 ; the message on the status line (M_...)
 tcbm:    .res 1                 ; tests: the next key as with C= held
@@ -3414,16 +3811,19 @@ flen:    .res 1
 ftype:   .res 1
 nlen:    .res 1
 nbuf:    .res NAME_MAX+8
-lbuf:    .res 256
-dbuf:    .res 256
-tbuf:    .res 256
 
 ; At $C000 (EDITOR, docs/SYS.md: free RAM BASIC does not use). Not in the
 ; tape buffer: the shells' launcher is there when xdos64 is not loaded,
 ; and quitting goes back through it (IERROR)
         .segment "TAPE"
 jbuf:    .res 256               ; (moved here: room in HI)
+dbuf:    .res 256               ; (moved here too)
+lbuf:    .res 256
+tbuf:    .res 256
 kw_off:  .res NKW               ; where each keyword starts in RESLST
+kw_head: .res 128              ; kw_init: the first keyword per letter
+kw_next: .res NKW               ; the next with the same letter
+mk:      .res 1
 cscr:    .res 2                 ; the cursor's cell, as last drawn
 didx:    .res 2                 ; idx, crow, lrows as last drawn
 dcrow:   .res 1
