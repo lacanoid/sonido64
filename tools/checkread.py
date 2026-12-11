@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""checkread.py - the results of a checklist (docs/CHECKLIST.md), as the user
+marked it in CHECKLIST on the C64: what to act on.
+
+    checkread.py DISK.d81|DISK.d64 [NAME]   the list NAME (TO TEST.CHK) on
+                                            the disk image, read with c1541
+    checkread.py FILE                       the list itself (PETSCII, as
+                                            CHECKLIST saves it), or ASCII text
+    options: --ascii  print the whole list as ASCII text instead
+             --all    list the items that work too
+
+Prints the counts, then the items broken [!], those not sure [?], the
+answers to the questions (a blank: four or more underscores, filled in as
+_ANSWER_, shown as [ANSWER]), the notes ("    > " lines) on the other items, and the items
+still open [ ], each under its heading.
+"""
+import glob, os, re, subprocess, sys, tempfile
+
+def pet2asc(data):
+    """PETSCII text (the lower and upper case set) -> ASCII: the inverse of
+    tools/asc2pet.py ($41-$5A a-z, $C1-$DA and $61-$7A A-Z, $A4 _, CR a
+    line end)."""
+    out = []
+    for c in data:
+        if c == 0x0D:
+            out.append('\n')
+        elif c == 0x0A:
+            pass
+        elif 0x41 <= c <= 0x5A:
+            out.append(chr(c + 0x20))
+        elif 0xC1 <= c <= 0xDA:
+            out.append(chr(c - 0x80))
+        elif 0x61 <= c <= 0x7A:
+            out.append(chr(c - 0x20))
+        elif c == 0xA4:
+            out.append('_')
+        elif c == 0xA0:
+            out.append(' ')
+        elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D):
+            out.append(chr(c))
+        else:
+            out.append('?')
+    return ''.join(out)
+
+def c1541():
+    for p in sorted(glob.glob('/Applications/vice-*/bin/c1541')) + ['c1541']:
+        if p == 'c1541' or os.path.exists(p):
+            return p
+
+def from_image(path, name):
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, 'list')
+        for t in ',u', ',s', ',p':      # (c1541 wants the type)
+            subprocess.run([c1541(), '-attach', path, '-read', name.lower() + t, out],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if os.path.exists(out):
+                return open(out, 'rb').read()
+        sys.exit(f'{path}: no file "{name}" on it')
+
+def is_item(l):
+    return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX!?'
+
+def is_note(l):
+    return l.startswith('    >')
+
+def blank(l):
+    """'q': a question not answered (a blank: 4 or more underscores), 'a':
+    answered (the answer between two single underscores), None"""
+    m = re.search(r'_{4,}', l)
+    if m:
+        return 'q'
+    if re.search(r'(?<!_)_[^_]+_(?!_)', l):
+        return 'a'
+    return None
+
+def answer(l):
+    m = re.search(r'(?<!_)_([^_]+)_(?!_)', l)
+    return m.group(1) if m else None
+
+def parse(lines):
+    """entries: dicts with state (' ' x ! ? or None: a question that is not
+    an item), text (the lines joined), note, answers, questions, heading"""
+    entries, heading, cur = [], '', None
+    for i, l in enumerate(lines):
+        nxt = lines[i + 1] if i + 1 < len(lines) else ''
+        if nxt and set(nxt) <= set('-=') and len(nxt) >= 2 and not is_item(l):
+            heading = l.strip()
+            cur = None
+            continue
+        if is_item(l) or (not l.startswith('    ') and blank(l)):
+            cur = dict(state=l[1].lower() if is_item(l) else None,
+                       lines=[l[4:] if is_item(l) else l], note=None,
+                       heading=heading, blanks=[])
+            entries.append(cur)
+            if blank(l):
+                cur['blanks'].append((blank(l), l))
+        elif cur and is_note(l):
+            cur['note'] = l[5:].strip()
+        elif cur and l.startswith('    ') and l.strip():
+            cur['lines'].append(l.strip())
+            if blank(l):
+                cur['blanks'].append((blank(l), l))
+        else:
+            cur = None
+    for e in entries:
+        e['text'] = re.sub(r'(?<!_)_([^_]+)_(?!_)', r'[\1]',
+                           ' '.join(x.strip() for x in e['lines']))
+    return entries
+
+def show(e, with_note=True):
+    h = f'{e["heading"]}: ' if e['heading'] else ''
+    s = f'  {h}{e["text"]}'
+    if with_note and e['note']:
+        s += f'\n      > {e["note"]}'
+    return s
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if not args:
+        sys.exit(__doc__)
+    path = args[0]
+    name = args[1] if len(args) > 1 else 'TO TEST.CHK'
+    if path.lower().endswith(('.d64', '.d81', '.d71')):
+        data = from_image(path, name)
+        title = f'{path}: {name}'
+    else:
+        data = open(path, 'rb').read()
+        title = path
+    if b'\r' in data or any(0xC1 <= c <= 0xDA for c in data):
+        text = pet2asc(data)
+    else:
+        text = data.decode('latin-1')
+    if '--ascii' in sys.argv:
+        sys.stdout.write(text)
+        return
+    lines = text.split('\n')
+    if lines and lines[-1] == '':
+        lines.pop()
+    entries = parse(lines)
+    items = [e for e in entries if e['state'] is not None]
+    n = {s: sum(e['state'] == s for e in items) for s in ' x!?'}
+    print(f'{title}: {len(items)} items: {n["x"]} work [x], {n["!"]} broken [!], '
+          f'{n["?"]} not sure [?], {n[" "]} open [ ]')
+
+    def group(label, pick, with_note=True):
+        es = [e for e in entries if pick(e)]
+        if es:
+            print(f'\n{label} ({len(es)})')
+            for e in es:
+                print(show(e, with_note))
+
+    group('BROKEN [!]', lambda e: e['state'] == '!')
+    group('NOT SURE [?]', lambda e: e['state'] == '?')
+    qs = [(e, k, l) for e in entries for k, l in e['blanks']]
+    if qs:
+        print(f'\nANSWERS ({sum(k == "a" for _, k, _ in qs)} of {len(qs)})')
+        for e, k, l in qs:
+            h = f'{e["heading"]}: ' if e['heading'] else ''
+            q = l[4:] if is_item(l) else l.strip()
+            if k == 'a':
+                q = re.sub(r'(?<!_)_([^_]+)_(?!_)', r'[\1]', q)
+            print(f'  {h}{q}' + ('' if k == 'a' else '   (not answered)'))
+    group('NOTES (on items not broken or unsure)',
+          lambda e: e['note'] and e['state'] not in ('!', '?'))
+    if '--all' in sys.argv:
+        group('WORKS [x]', lambda e: e['state'] == 'x', False)
+    group('OPEN [ ] (not tried)', lambda e: e['state'] == ' ', False)
+
+if __name__ == '__main__':
+    main()

@@ -21,6 +21,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **CLOCK** | 0.19 | done: clock, stopwatch, timer; digital and analog; mouse | – |
 | **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.08, 0.06, 0.06, 0.02, 0.04, 0.01 | done | UILAB: the GUI workbench (the user, 2026-12-12): shared GUI code (menus, pop-ups, select controls, skins) is built and tried in UILAB first, then moved into `common/` and the apps; working on UILAB improves the skin and GUI code every app gets |
 | **KEYS**, the keyboard viewer | 0.01 | done | – |
+| **CHECKLIST**, a checklist (the TO TEST list) | 0.01 | done: states, blanks answered, notes, the pop-up, save; `tools/checkread.py` ([CHECKLIST.md](CHECKLIST.md)) | – |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
 | the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
 | **KLANG**, the instrument editor (INSTED up to 0.03) | 0.04 | done: browse, play from the keys, edit, save; the voice test; layers ([KLANG.md](KLANG.md)) | the gui64 look (0.05), then chains ([SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11)); settings in its `.APP` |

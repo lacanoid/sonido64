@@ -80,7 +80,7 @@ The name: `.APP` says it is about a program. On sd2iec and CMD drives a `NAME.AP
 
 amon reads `AMON.APP` (now: its commands, the letter lines). **Minibench reads the `^`, `.` and `,` lines** (Minibench 0.45, below) to open documents; the other kinds (the requirement check before a run, amon's requirement checks) are still planned.
 
-The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `KLANG.APP` (`.IN64`) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
+The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `KLANG.APP` (`.IN64`), `CHECKLIST.APP` (`.CHK`, on the .d81 only) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
 
 ### Minibench's apps table: -APPS
 

@@ -14,6 +14,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.36 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.22 | [EDITOR.md](EDITOR.md) |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's TO TEST list | `.CHK` lists (text) | 0.01 | [CHECKLIST.md](CHECKLIST.md) · `tools/checkread.py` reads the results |
 
 ### Shells: where programs are started
 
@@ -69,6 +70,7 @@ So that someone who knows one program knows them all:
 - [SHELL.md](SHELL.md): **shells**: the launcher they share, arguments, coming back from a program, commands.
 - [FONT.md](FONT.md): the chars14_mac font: ink and paper, the interface pieces.
 - [GLYPHS.md](GLYPHS.md): the interface symbols by function, compared across ASCII, PETSCII (graphics and text), chars14_mac, Apple's MouseText, the IBM PC's CP437 and the Atari ST's set, with a symbolic name for each and pictures of the characters.
+- [SPEED.md](SPEED.md): what is fast on a C64 and what is slow, disks and drives especially: the fast ways to prefer and the slow ones to avoid in designs; known, believed, and still to measure.
 - [SIZES.md](SIZES.md): the sizes of the programs, of Minibench's build options and of the modules (made by `make sizes`).
 
 ## Where to start
@@ -87,6 +89,7 @@ So that someone who knows one program knows them all:
 - **How sounds are made**: [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer, the frame, effects and instruments, an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, pitch; with figures computed from the engine.
 - **MIDIPLAY, a MIDI player**: [MIDI.md](MIDI.md): MIDI files (type 0 and 1) played on the SID with an instrument library (`GM.IN64`); later on up to 8 SIDs on an Ultimate 64; J. S. Bach's Prelude in C and inventions on the disk as examples.
 - **KLANG, the instrument editor** (a first sketch): [KLANG.md](KLANG.md): browse a library's instruments, play them from the keyboard, change their bytes.
+- **CHECKLIST, testing a build**: [CHECKLIST.md](CHECKLIST.md): `TO TEST.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`.
 - **From the first run64:** [FROM-RUN64.md](FROM-RUN64.md): what [run64](https://github.com/lacanoid/run64) has (kmon, pip, the boot loader, batch files, vdc64 ...) and what to bring over (draft).
 - **What apps still need from the system:** [NEEDS.md](NEEDS.md), learned from building Sonido64 and the programs after it (draft).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.

@@ -22,6 +22,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | PLANETS | 11441 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4789 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 13280 | 53 | the text and BASIC editor |
+| CHECKLIST | 13417 | 53 | a checklist: the TO TEST list (font at $2000 included) |
 
 ## Minibench's build options
 
@@ -49,7 +50,7 @@ What each option costs in the file, from the table:
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 205 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
 | the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 253 (16 in BSS); 280 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |
-| pop-up menus, pull-downs, select controls (`common/popup.inc`) | 849 (282 in BSS, 256 of them the cells under a menu) | in the program | UILAB |
+| pop-up menus, pull-downs, select controls (`common/popup.inc`) | 849 (282 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
 | the Ultimate library (`common/ult.inc`) | 1572 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |

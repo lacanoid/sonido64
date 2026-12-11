@@ -9,6 +9,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 - **One system, not a set of programs.** Every program follows the same conventions: `docs/GUI.md` (the screen, keys, mouse, colours, sounds), `docs/SYS.md` (memory, ROM names, capabilities, files and drives), `docs/SHELL.md` (shells, running programs and coming back), `docs/XDOS.md` (the core). A new idea goes into these first, then into the programs.
 - **Apps can be written from the docs.** `docs/APPS.md` is how to write an app for run64, Sonido64 the worked example. What building an app teaches (a rule, a trap, a piece worth sharing) goes into the convention page that defines it and is summed up in APPS.md; what the system should give and does not yet goes into `docs/NEEDS.md`.
 - **Small, because memory is shared.** The nucleus ($CF00), the library under the KERNAL and the exchange area ($CC00) are shared by every program and scarce. Growing them needs a reason; `make sizes` (`docs/SIZES.md`) shows where the bytes are.
+- **Fast, by design.** Prefer the fast ways and avoid the slow ones (`docs/SPEED.md`: LOAD whole files rather than reading byte by byte, the REU for what is used again, ask the drive for less); add what is learnt or measured there.
 - **The real machine first.** The user's machine: an Ultimate 64 on firmware before 3.15, JiffyDOS, drives 8, 9 and 10. Also: a plain C64 with a 1541, PAL and NTSC, an REU or none, later the C128 (`docs/C128.md`).
 
 ## Rules

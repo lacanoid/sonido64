@@ -1,0 +1,2841 @@
+; ===========================================================================
+; checklist - a checklist (docs/CHECKLIST.md)
+;
+;   CHECKLIST ["]NAME["] [,U|,S] [/Dn]  the list NAME (a .CHK file, PETSCII
+;                         text) on drive n (Minibench gives it for a file
+;                         on another drive than its own)
+;   CHECKLIST             TO TEST.CHK from the drive it was loaded from
+;
+; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
+; their continuation lines indented 4 spaces, headings underlined with
+; '-' or '='. An item's box cycles [ ] -> [x] works -> [!] broken -> [?]
+; not sure -> [ ] (SPACE on the cursor's item, a click on its box or
+; line); the right button (SHIFT + RETURN on the cursor's item) pops the
+; states up (common/popup.inc). A run of 4 or more underscores is a blank
+; to fill: RETURN or a click on it types the answer in place, kept as
+; _ANSWER_ (an empty answer puts the blank back). N (or NOTE in the
+; pop-up) adds or edits the item's note, a line "    > ..." under it.
+; CRSR up/down move between items, HOME the first, F1/F7 a page. S or
+; C= + S save (the file scratched and written again); Q, RUN/STOP, C= + Q
+; or the close box quit (asking to save first when changed); F3 or C= + O
+; open another list (the file chooser). The status line counts the
+; states. On opening, the cursor is on the first item still open.
+;
+; The text is kept as lines (up to MAXL, each up to LINE_MAX characters,
+; in slots of SLOT bytes from POOL), the file's bytes as they are.
+; ===========================================================================
+
+        .include "sys.inc"
+        .import __BSS_RUN__, __BSS_SIZE__
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
+        .include "theme.inc"
+GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
+        .include "font.inc"     ; (fcode; glyphs.inc)
+
+.define CHECKLIST_VERSION "0.01"
+
+SCREEN  = $0400
+COLRAM  = $D800
+VIC_CTRL1  = $D011              ; bit 7: the raster's bit 8
+VIC_RASTER = $D012
+VIC_MEMSETUP = $D018            ; the screen and character set's places
+VIC_IRR    = $D019
+VIC_IMR    = $D01A
+VIC_BORDER = $D020
+VIC_BG0    = $D021
+CIA1_PRA   = $DC00              ; (ports.inc: CIA1_PRB)
+CIA1_ICR   = $DC0D
+SPR_DATA   = $27C0              ; the pointer's sprite (ports.inc)
+CH_BLOCK   = $A0                ; a paper cell
+IRQ_LINE   = 251                ; below the text (PAL and NTSC)
+
+; the states' colours (paper of the box), by the theme's mode
+.if THEME_IS_DARK
+COL_X    = 5                    ; green: works
+COL_BAD  = 2                    ; red: broken
+COL_UNS  = 9                    ; brown: not sure (orange: an answer)
+.else
+COL_X    = 13                   ; light green
+COL_BAD  = 10                   ; light red
+COL_UNS  = 8                    ; orange
+.endif
+COL_NOTE = COL_BTN              ; a note's text
+COL_ANS  = COL_ON               ; an answer
+
+KEY_RETURN = $0D
+KEY_SRETURN = $8D               ; SHIFT + RETURN
+KEY_DEL   = $14
+KEY_STOP  = $03
+KEY_DOWN  = $11
+KEY_UP    = $91
+KEY_HOME  = $13
+KEY_F1    = $85
+KEY_F3    = $86
+KEY_F7    = $88
+KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
+KEY_CBM_O = $B9                 ; C= + O
+KEY_CBM_S = $AE                 ; C= + S
+KEY_CLOSE = $FF                 ; (the close box clicked)
+
+PET_x     = $58                 ; x in the lower and upper case set
+PET_X     = $D8                 ; X
+PET_UNDER = $A4                 ; the underscore (C= + @; ASCII "_")
+
+BAR_ROW  = 1                    ; the buttons, the file's name
+L_ROW    = 2                    ; the list: rows 2-23
+L_ROWS   = 22
+TX_COL   = 1                    ; the text: columns 1-38
+TX_W     = 38
+SB_COL   = 39                   ; the scroll bar
+SB_TRACK = L_ROWS-2
+SB_DELAY = 20                   ; frames before a held arrow repeats
+SB_REP   = 3                    ;  then a step every 3 frames
+STA_ROW  = 24
+NAME_COL = 24                   ; the file's name: columns 24-38
+
+MAXL     = 250                  ; lines at most
+LINE_MAX = 40                   ; characters in a line read
+ED_MAX   = 38                   ;  in a line typed
+SLOT     = 40                   ; a line's room
+POOL     = $5800                ; the lines' slots, up to POOL_END
+POOL_END = $9F00
+MSG_TIME = 150                  ; frames a message stays
+MSG_LONG = 250                  ;  an error
+
+K_TEXT   = 0                    ; the kinds of lines (kind)
+K_ITEM   = 1
+K_CONT   = 2
+K_NOTE   = 3
+NOTE_LEN = 6                    ; "    > "
+
+LF_FILE  = 2                    ; logical file and secondary address
+LF_CMD   = 15
+NAME_MAX = 16
+
+        .segment "ZEROPAGE"     ; $22-$29: the main loop's; lent to the
+ch_p:   .res 2                  ;  chooser while it runs
+ch_q:   .res 2
+ch_t:   .res 2
+ch_c:   .res 2
+cp = ch_p                       ; a text
+dp = ch_q                       ; the screen
+ep = ch_t                       ;  and its colour RAM
+lp = ch_c                       ; a line
+
+        .segment "ZPX": zeropage ; $57-$5E
+pz:     .res 6                  ; popup.inc's (PU_ZP)
+PU_ZP = pz
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .segment "EXEHDR"               ; 10 SYS ..., then the letters
+        prog_info "+PNCEIDAGKJ #T"
+
+        .segment "CODE"
+
+start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
+        sta cp                  ;  last program left)
+        lda #>__BSS_RUN__
+        sta cp+1
+        ldx #>__BSS_SIZE__+1
+        ldy #0
+        tya
+:       sta (cp),y
+        iny
+        bne :-
+        inc cp+1
+        dex
+        bne :-
+        jsr sys_init            ; (app.inc: the machine kept, given back
+                                ;  by sys_quit)
+        jsr take_args           ; (BUF first: nothing else has used it)
+        lda FA                  ; the drive we came from, 8 if lower
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        lda adrive              ; /Dn given: the list's drive
+        beq :+
+        sta drive
+:       lda #$80                ; SHIFT + C= does not switch the font
+        sta MODE
+        lda #0
+        sta NDX
+        lda #FONT_MEM           ; the screen at $0400, the font (chars14_mac)
+        sta VIC_MEMSETUP
+        lda #COL_INK            ; the ink (the font: a set bit is paper)
+        sta VIC_BG0
+        lda #0
+        sta VIC_SPREN
+        lda #$FF
+        sta cur
+        jsr irq_on
+        lda frame               ; a frame later: the POT values settled
+:       cmp frame
+        beq :-
+        jsr mouse_init
+        ldx flen                ; a name given, else TO TEST.CHK
+        bne :++
+        ldx #txt_deflt_len
+        stx flen
+:       lda txt_deflt-1,x
+        sta fname-1,x
+        dex
+        bne :-
+:       jsr draw_screen
+        jsr load_list
+
+; the main loop, once a frame: the mouse, the keys, the screen
+loop:   jsr tick
+        bcc :+
+        jsr click
+        jmp loop
+:       lda redraw              ; (the scroll bar moved the list)
+        beq :+
+        jsr draw_list
+:       jsr msg_tick
+        jsr GETIN
+        beq loop
+        jsr do_key
+        jmp loop
+
+; do_key: the key A, if it is one of ours
+do_key: ldx #NKEYS-1
+:       cmp keys,x
+        beq @do
+        dex
+        bpl :-
+        rts                     ; not ours (the 1351's button): nothing
+@do:    txa
+        asl a
+        tax
+        lda key_acts+1,x
+        pha
+        lda key_acts,x
+        pha
+        rts
+
+keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
+        .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
+        .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
+        .byte KEY_F3, KEY_CBM_O
+NKEYS = * - keys
+key_acts:
+        .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
+        .word k_cycle-1, k_return-1, k_menu-1, k_note-1
+        .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
+        .word k_open-1, k_open-1
+
+; ---------------------------------------------------------------------------
+; Moving: the cursor is on an entry's head (head: an item, or a line with
+; a blank)
+
+k_down: ldx cur
+        inx                     ; (none: $FF + 1, the first)
+        txa
+        jsr head_from
+        bcs set_cur
+        rts
+k_up:   lda cur
+        cmp #$FF
+        beq :+
+        cmp #0
+        beq :+
+        sec
+        sbc #1
+        jsr head_back
+        bcs set_cur
+:       rts
+k_home: lda #0
+        jsr head_from
+        bcs set_cur
+        rts
+k_pgdn: lda cur
+        cmp #$FF
+        bne :+
+        lda #0
+:       clc
+        adc #L_ROWS-1
+        bcs :+
+        cmp n
+        bcc :++
+:       ldx n                   ; past the end: the last
+        dex
+        txa
+        jsr head_back
+        bcs set_cur
+        rts
+:       jsr head_from
+        bcs set_cur
+        ldx n
+        dex
+        txa
+        jsr head_back
+        bcs set_cur
+        rts
+k_pgup: lda cur
+        cmp #$FF
+        beq k_home
+        sec
+        sbc #L_ROWS-1
+        bcs :+
+        lda #0
+:       jsr head_back
+        bcs set_cur
+        jmp k_home
+set_cur:
+        sta cur
+        inc follow
+        jmp draw_list
+
+; head_from: the first head at line A or after: carry set, A; else clear
+head_from:
+        tax
+:       cpx n
+        bcs @no
+        jsr is_head
+        bcs @y
+        inx
+        bne :-
+@no:    clc
+        rts
+@y:     txa
+        rts
+
+; head_back: the last head at line A (< n) or before
+head_back:
+        tax
+:       jsr is_head
+        bcs @y
+        dex
+        cpx #$FF
+        bne :-
+        clc
+        rts
+@y:     txa
+        rts
+
+; ---------------------------------------------------------------------------
+; The states
+
+; k_cycle: SPACE: the cursor's item to its next state
+k_cycle:
+        ldx cur
+        cpx #$FF
+        beq @r
+        jsr kind
+        cmp #K_ITEM
+        bne @draw               ; (a question that is not an item)
+        ldy #1
+        lda (lp),y
+        jsr st_num
+        clc
+        adc #1
+        and #3
+        jmp set_st
+@draw:  jmp draw_list
+@r:     rts
+
+; set_state: the cursor's item to state A (0 open, 1 works, 2 broken, 3
+; not sure)
+set_state:
+        pha
+        ldx cur
+        jsr kind
+        cmp #K_ITEM
+        beq :+
+        pla
+        rts
+:       pla
+set_st: tax
+        lda st_chr,x
+        ldy #1
+        sta (lp),y
+; changed: the list changed: so marked, drawn
+changed:
+        lda #1
+        sta dirty
+        jsr draw_name
+        jsr draw_list
+        jmp status_back
+
+; st_num: A, a box's character: its state 0-3, carry set; carry clear
+; when it is none (Y used)
+st_num: ldy #0
+        cmp #' '
+        beq @y
+        iny
+        cmp #PET_x
+        beq @y
+        cmp #PET_X
+        beq @y
+        iny
+        cmp #'!'
+        beq @y
+        iny
+        cmp #'?'
+        beq @y
+        clc
+        rts
+@y:     tya
+        sec
+        rts
+
+; ---------------------------------------------------------------------------
+; The pop-up menu (common/popup.inc): the states, a note, the answer
+
+; k_menu: SHIFT + RETURN: under the cursor's item, its first entry lit
+k_menu: ldx cur
+        cpx #$FF
+        bne :+
+        rts
+:       lda #0
+        sta pu_btn
+        txa                     ; its row on the screen, the next
+        sec
+        sbc l_top
+        clc
+        adc #L_ROW+1
+        sta pu_r
+        lda #TX_COL+3
+        sta pu_c
+        ldy #0
+        jsr menu_which
+        jsr popup
+        jmp menu_do
+
+; menu_ptr: the right button: at the pointer (Y $FF: none lit)
+menu_ptr:
+        lda #MB_RIGHT
+        sta pu_btn
+        ldy #$FF
+        jsr menu_which
+        jsr popup_ptr
+menu_do:
+        bcs @r                  ; nothing chosen
+        cmp #4
+        bcc set_state
+        beq :+
+        jmp k_return            ; ANSWER
+:       jmp k_note              ; NOTE
+@r:     rts
+
+; menu_which: A/X the menu for the cursor's entry: with ANSWER when it
+; has a blank (Y kept)
+menu_which:
+        sty mw_y
+        ldx cur
+        jsr blank_of
+        ldy mw_y
+        lda #<mn_ans
+        ldx #>mn_ans
+        bcs :+
+        lda #<mn_st
+        ldx #>mn_st
+:       rts
+
+; pu_tick: a frame while the menu is open (popup.inc)
+pu_tick:
+        jmp tick
+
+; ---------------------------------------------------------------------------
+; Answers and notes: a line typed
+
+; k_return: RETURN: the answer to the cursor's entry's blank; none: its
+; note
+k_return:
+        ldx cur
+        cpx #$FF
+        bne :+
+        rts
+:       jsr blank_of
+        bcs :+
+        jmp k_note
+:       tax
+; edit_blank: the blank (or the answer) on line X typed
+edit_blank:
+        stx ed_line
+        jsr find_blank
+        jsr line_to_ed
+        lda bl_k
+        bne @ans
+        ldy bl_s                ; the underscores -> "__", the answer
+        lda #PET_UNDER          ;  typed between them
+        sta ed_txt,y
+        iny
+        sta ed_txt,y
+        iny
+        ldx bl_e                ;  the rest after them
+:       cpx ed_len
+        bcs :+
+        lda ed_txt,x
+        sta ed_txt,y
+        inx
+        iny
+        bne :-
+:       sty ed_len
+        ldx bl_s
+        inx
+        stx ed_a
+        stx ed_e
+        jmp @go
+@ans:   ldx bl_s                ; "_ANSWER_": the answer
+        inx
+        stx ed_a
+        lda bl_e
+        sta ed_e
+@go:    lda #<txt_ans
+        ldy #>txt_ans
+        jsr prompt
+        jsr edit
+        bcs @done               ; cancelled: as it was
+        lda ed_e
+        cmp ed_a
+        bne @store
+        ldx ed_len              ; empty: the blank back ("__" ->
+@sh:    dex                     ;  "____")
+        cpx ed_a
+        beq @fill
+        lda ed_txt,x
+        sta ed_txt+2,x
+        jmp @sh
+@fill:  lda #PET_UNDER
+        ldx ed_a
+        sta ed_txt-1,x
+        sta ed_txt,x
+        sta ed_txt+1,x
+        sta ed_txt+2,x
+        inc ed_len
+        inc ed_len
+@store: jsr store_ed
+        jmp changed
+@done:  jsr draw_list
+        jmp status_back
+
+; k_note: N: the cursor's entry's note, a line "    > ..." after it
+k_note: ldx cur
+        cpx #$FF
+        bne :+
+        rts
+:       lda #0
+        sta ed_new
+        jsr note_of
+        bcs @have
+        jsr entry_end           ; a new line after the entry
+        jsr insert_line
+        bcc :+
+        lda #<txt_noroom
+        ldy #>txt_noroom
+        jmp msg_e
+:       inc ed_new
+        lda ins_at
+@have:  tax
+        stx ed_line
+        jsr line_to_ed
+        lda ed_len              ; at least "    > "
+        cmp #NOTE_LEN
+        bcs :+
+        lda #'>'
+        sta ed_txt+4
+        lda #' '
+        sta ed_txt+5
+        lda #NOTE_LEN
+        sta ed_len
+:       lda #NOTE_LEN
+        sta ed_a
+        lda ed_len
+        sta ed_e
+        lda #<txt_note
+        ldy #>txt_note
+        jsr prompt
+        jsr edit
+        bcs @cancel
+        lda ed_len
+        cmp #NOTE_LEN+1
+        bcc @empty
+        jsr store_ed
+        jmp changed
+@empty: ldx ed_line             ; nothing in it: the line gone
+        jsr delete_line
+        lda ed_new
+        bne @drawn
+        jmp changed
+@cancel:
+        lda ed_new              ; a new one: gone again
+        beq @drawn
+        ldx ed_line
+        jsr delete_line
+@drawn: jsr draw_list
+        jmp status_back
+
+; edit: line ed_line typed in ed_txt (ed_len), from ed_a (fixed before),
+; the cursor at ed_e (what is after it moves along). Keys: DEL, RETURN
+; ends (carry clear), RUN/STOP or a click cancels (carry set)
+edit:   lda #1
+        sta editing
+        lda ed_line
+        jsr show_line
+        jsr draw_list
+@draw:  lda ed_line
+        sec
+        sbc l_top
+        tax
+        jsr draw_row
+@w:     jsr tick
+        bcs @cancel
+        jsr GETIN
+        beq @w
+        cmp #KEY_RETURN
+        beq @ok
+        cmp #KEY_STOP
+        beq @cancel
+        cmp #KEY_DEL
+        beq @del
+        cmp #$A0                ; SHIFT + SPACE: a space
+        bne :+
+        lda #' '
+:       jsr ed_ok
+        bcc @w
+        ldx ed_len
+        cpx #ED_MAX
+        bcs @w                  ; full
+        sta ed_c
+@ins:   cpx ed_e                ; what is after the cursor moves on
+        beq :+
+        lda ed_txt-1,x
+        sta ed_txt,x
+        dex
+        jmp @ins
+:       lda ed_c
+        sta ed_txt,x
+        inc ed_e
+        inc ed_len
+        jmp @draw
+@del:   ldx ed_e
+        cpx ed_a
+        beq @w
+@dl:    cpx ed_len              ; the character before the cursor out
+        bcs :+
+        lda ed_txt,x
+        sta ed_txt-1,x
+        inx
+        bne @dl
+:       dec ed_e
+        dec ed_len
+        jmp @draw
+@ok:    clc
+        bcc :+
+@cancel:
+        sec
+:       php
+        lda #0
+        sta editing
+        plp
+        rts
+
+; ed_ok: carry set when A may be typed: $20-$5A, $C1-$DA (not [ ], the
+; underscore and the graphics)
+ed_ok:  cmp #$20
+        bcc @no
+        cmp #$5B
+        bcc @y
+        cmp #$C1
+        bcc @no
+        cmp #$DB
+        bcs @no
+@y:     sec
+        rts
+@no:    clc
+        rts
+
+; line_to_ed: line ed_line into ed_txt, ed_len
+line_to_ed:
+        ldx ed_line
+        jsr line
+        sta ed_len
+        tay
+:       dey
+        bmi :+
+        lda (lp),y
+        sta ed_txt,y
+        jmp :-
+:       rts
+
+; store_ed: ed_txt (ed_len) into line ed_line
+store_ed:
+        ldx ed_line
+        jsr line
+        lda ed_len
+        sta l_len,x
+        tay
+:       dey
+        bmi :+
+        lda ed_txt,y
+        sta (lp),y
+        jmp :-
+:       rts
+
+; insert_line: a line "    > " at A (the lines from A on move down):
+; carry clear, ins_at; carry set: no room
+insert_line:
+        sta ins_at
+        lda n
+        cmp #MAXL
+        bcs @full
+        lda pool_p
+        cmp #<(POOL_END-SLOT)
+        lda pool_p+1
+        sbc #>(POOL_END-SLOT)
+        bcs @full
+        ldx n
+@sh:    cpx ins_at
+        beq @put
+        lda l_lo-1,x
+        sta l_lo,x
+        lda l_hi-1,x
+        sta l_hi,x
+        lda l_len-1,x
+        sta l_len,x
+        dex
+        jmp @sh
+@put:   lda pool_p
+        sta l_lo,x
+        sta lp
+        lda pool_p+1
+        sta l_hi,x
+        sta lp+1
+        lda #NOTE_LEN
+        sta l_len,x
+        tay
+:       dey
+        bmi :+
+        lda txt_notep,y
+        sta (lp),y
+        jmp :-
+:       jsr pool_next
+        inc n
+        clc
+        rts
+@full:  sec
+        rts
+
+; delete_line: line X out (the slot is not used again)
+delete_line:
+:       inx
+        cpx n
+        bcs :+
+        lda l_lo,x
+        sta l_lo-1,x
+        lda l_hi,x
+        sta l_hi-1,x
+        lda l_len,x
+        sta l_len-1,x
+        jmp :-
+:       dec n
+        rts
+
+; pool_next: the next slot
+pool_next:
+        lda pool_p
+        clc
+        adc #SLOT
+        sta pool_p
+        bcc :+
+        inc pool_p+1
+:       rts
+
+; ---------------------------------------------------------------------------
+; The lines: what each is
+
+; line: X a line -> lp its text, A its length (kl too)
+line:   lda l_lo,x
+        sta lp
+        lda l_hi,x
+        sta lp+1
+        lda l_len,x
+        sta kl
+        rts
+
+; kind: X a line -> A its kind (X kept; lp, kl set): K_ITEM "[c]" with c
+; a state; K_NOTE "    >"; K_CONT four spaces; else K_TEXT
+kind:   jsr line
+        cmp #3
+        bcc @ni
+        ldy #0
+        lda (lp),y
+        cmp #'['
+        bne @ni
+        ldy #2
+        lda (lp),y
+        cmp #']'
+        bne @ni
+        dey
+        lda (lp),y
+        jsr st_num
+        bcc @ni
+        lda #K_ITEM
+        rts
+@ni:    lda kl
+        cmp #4
+        bcc @text
+        ldy #3
+:       lda (lp),y
+        cmp #' '
+        bne @text
+        dey
+        bpl :-
+        lda kl
+        cmp #5
+        bcc @cont
+        ldy #4
+        lda (lp),y
+        cmp #'>'
+        bne @cont
+        lda #K_NOTE
+        rts
+@cont:  lda #K_CONT
+        rts
+@text:  lda #K_TEXT
+        rts
+
+; find_blank: X a line (kept): carry set when it has a blank, 4 or more
+; underscores (bl_k 0: from bl_s to bl_e, past them), or an answer, a
+; blank filled in: the text between two single underscores (bl_k 1: the
+; first at bl_s, the second at bl_e); lp, kl set
+find_blank:
+        jsr line
+        ldy #0
+@u:     cpy kl
+        bcs @no
+        lda (lp),y
+        cmp #PET_UNDER
+        bne @un
+        sty bl_s
+:       iny
+        cpy kl
+        bcs :+
+        lda (lp),y
+        cmp #PET_UNDER
+        beq :-
+:       sty bl_e
+        tya
+        sec
+        sbc bl_s
+        cmp #4
+        bcs @blank
+        cmp #1                  ; (2 or 3: nothing)
+        bne @u
+:       cpy kl                  ; one: an answer, to the next
+        bcs @no
+        lda (lp),y
+        cmp #PET_UNDER
+        beq :+
+        iny
+        bne :-
+:       sty bl_e
+        lda #1
+        sta bl_k
+        sec
+        rts
+@blank: lda #0
+        sta bl_k
+        sec
+        rts
+@un:    iny
+        bne @u
+@no:    clc
+        rts
+
+; is_head: X a line (kept): carry set when it starts an entry: an item,
+; or a line of text (not indented) with a blank
+is_head:
+        jsr kind
+        cmp #K_ITEM
+        beq @y
+        cmp #K_TEXT
+        bne @n
+        jmp find_blank
+@y:     sec
+        rts
+@n:     clc
+        rts
+
+; owner: X a line -> X the head of its entry (going up the indented
+; lines), carry set; carry clear: none
+owner:  jsr is_head
+        bcs @r
+        jsr kind
+        cmp #K_CONT
+        beq :+
+        cmp #K_NOTE
+        bne @no
+:       txa
+        beq @no
+        dex
+        jmp owner
+@no:    clc
+@r:     rts
+
+; entry_end: X a head (kept) -> A the line after its entry (its indented
+; lines)
+entry_end:
+        stx ee_h
+:       inx
+        cpx n
+        bcs :+
+        jsr kind
+        cmp #K_CONT
+        beq :-
+        cmp #K_NOTE
+        beq :-
+:       txa
+        ldx ee_h
+        rts
+
+; note_of: X a head (kept) -> carry set, A its note's line
+note_of:
+        jsr entry_end
+        sta ee_e
+:       inx
+        cpx ee_e
+        bcs @no
+        jsr kind
+        cmp #K_NOTE
+        bne :-
+        txa
+        ldx ee_h
+        sec
+        rts
+@no:    ldx ee_h
+        clc
+        rts
+
+; blank_of: X a head (kept) -> carry set, A the first of its lines with a
+; blank (or an answer)
+blank_of:
+        jsr entry_end
+        sta ee_e
+@l:     jsr kind
+        cmp #K_NOTE
+        beq :+
+        jsr find_blank
+        bcs @y
+:       inx
+        cpx ee_e
+        bcc @l
+        ldx ee_h
+        clc
+        rts
+@y:     txa
+        ldx ee_h
+        sec
+        rts
+
+; count: c_st, the items in each state
+count:  lda #0
+        ldx #3
+:       sta c_st,x
+        dex
+        bpl :-
+        ldx #0
+@l:     cpx n
+        bcs @r
+        jsr kind
+        cmp #K_ITEM
+        bne :+
+        ldy #1
+        lda (lp),y
+        jsr st_num
+        stx cn_x
+        tax
+        inc c_st,x
+        ldx cn_x
+:       inx
+        bne @l
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; The mouse, once a frame
+
+; tick: wait for the next frame; the pointer follows the mouse; a held
+; button on the scroll bar scrolls. Carry set: a button pressed (mc_btn:
+; MB_LEFT or MB_RIGHT) at mc_row, mc_col
+tick:   lda frame
+:       cmp frame
+        beq :-
+        jsr read_ports
+        jsr joy_keys
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda in_p1               ; the buttons: pressed now, not before
+        and #MB_LEFT|MB_RIGHT
+        tax
+        eor mb_prev
+        stx mb_prev
+        and mb_prev
+        beq @held
+        ldx mouse_on
+        beq @no
+        and #MB_LEFT            ; (both: the left)
+        bne :+
+        lda #MB_RIGHT
+:       sta mc_btn
+        jsr mouse_cell
+        sec
+        rts
+@held:  lda sb_m                ; held on the scroll bar
+        beq @no
+        lda mb_prev
+        and #MB_LEFT
+        bne :+
+        sta sb_m                ; let go
+        beq @no
+:       jsr mouse_cell
+        jsr sb_hold
+@no:    clc
+        rts
+
+; click: a button pressed at mc_row, mc_col
+click:  lda mc_row
+        bne @rows
+        lda mc_col              ; the close box
+        beq :+
+        rts
+:       lda #KEY_CLOSE
+        jmp do_key
+@rows:  cmp #BAR_ROW
+        bne :+
+        lda mc_btn
+        cmp #MB_LEFT
+        bne @r
+        ldx mc_col
+        lda bar_key,x           ; a button (0: none)
+        beq @r
+        jmp do_key
+:       cmp #L_ROW
+        bcc @r
+        cmp #L_ROW+L_ROWS
+        bcs @r
+        sec
+        sbc #L_ROW
+        tay                     ; Y: the row in the list
+        ldx mc_col
+        cpx #SB_COL
+        bne @line
+        lda mc_btn
+        cmp #MB_LEFT
+        bne @r
+        lda n
+        cmp #L_ROWS+1
+        bcc @r
+        jmp sb_press
+@line:  tya
+        clc
+        adc l_top
+        cmp n
+        bcs @r
+        sta ck_l
+        tax
+        jsr owner
+        bcc @r
+        stx cur
+        lda mc_btn
+        cmp #MB_RIGHT
+        bne @left
+        jsr draw_list
+        jmp menu_ptr
+@left:  ldx ck_l                ; an item's box: its state
+        jsr kind
+        cmp #K_ITEM
+        bne :+
+        lda mc_col
+        cmp #TX_COL+3
+        bcs :+
+        jmp k_cycle
+:       ldx ck_l                ; its note
+        jsr kind
+        cmp #K_NOTE
+        bne :+
+        jmp k_note
+:       jsr find_blank          ; a blank, an answer
+        bcc :+
+        jmp edit_blank
+:       jmp k_cycle             ; the item's line
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; Saving, quitting, opening
+
+k_save: lda n
+        bne :+
+        lda #<txt_empty
+        ldy #>txt_empty
+        jmp msg_e
+:       jmp save_list
+
+; k_quit: asking first when changed: Y saves (and quits when it could),
+; N quits, RUN/STOP stays
+k_quit: jsr ask_save
+        bcs :+
+        rts
+:       jmp quit
+
+; k_open: another list from the chooser (asking first when changed)
+k_open: jsr ask_save
+        bcs :+
+        rts
+:       jsr choose
+        bcs @r
+        ldx ch_olen             ; its name
+        beq @r
+        cpx #NAME_MAX+1
+        bcs @long
+        stx flen
+:       dex
+        bmi :+
+        lda ch_out,x
+        sta fname,x
+        jmp :-
+:       lda ch_drive
+        sta drive
+        ldx ch_sel              ; its type: SEQ written as SEQ, else USR
+        lda ch_t1,x
+        cmp #'S'
+        beq :+
+        lda #'U'
+:       sta ftype
+        jsr draw_name
+        jmp load_list
+@long:  lda #<txt_long
+        ldy #>txt_long
+        jmp msg_e
+@r:     rts
+
+; ask_save: carry set when the list may go (no changes; saved; or the
+; user says N); carry clear: stay
+ask_save:
+        lda dirty
+        beq @go
+        lda #<txt_saveq
+        ldy #>txt_saveq
+        jsr ask
+        cmp #'N'
+        beq @go
+        cmp #'Y'
+        bne @stay
+        jsr save_list
+        bcc @go
+        clc                     ; (could not: the drive's answer shown)
+        rts
+@stay:  jsr status_back
+        clc
+        rts
+@go:    sec
+        rts
+
+; ask: the question at A/Y on the status line: A = Y, N or RUN/STOP; a
+; click is RUN/STOP; the keys let go before going on
+ask:    jsr prompt
+        lda #0
+        sta NDX                 ; (keys typed before are not answers)
+@w:     jsr tick
+        bcs @stop
+        jsr GETIN
+        cmp #'Y'
+        beq @a
+        cmp #'N'
+        beq @a
+        cmp #KEY_STOP
+        bne @w
+@stop:  lda #KEY_STOP
+@a:     pha
+        jsr keys_up
+        pla
+        rts
+
+; keys_up: wait until no key is held (at most about a second), the keys
+; typed forgotten
+keys_up:
+        ldx #0
+        ldy #0
+@k:     lda #0
+        sta CIA1_PRA
+        lda CIA1_PRB
+        cmp #$FF
+        beq @up
+        dex
+        bne @k
+        dey
+        bne @k
+@up:    lda #$7F
+        sta CIA1_PRA
+        lda #0
+        sta NDX
+        rts
+
+; choose: the file chooser; carry set: cancelled. The screen drawn again
+choose: jsr irq_off
+        lda drive
+        sta ch_drive
+        jsr chooser             ; (in our font: its skin is ours)
+        php
+        lda #COL_INK
+        sta VIC_BG0
+        jsr irq_on              ; ours again (it put back the CIA's)
+        lda frame
+:       cmp frame
+        beq :-
+        jsr mouse_init
+        lda #0
+        sta mb_prev
+        sta sb_m
+        jsr draw_screen
+        plp
+        rts
+
+; ---------------------------------------------------------------------------
+; The IRQ: once a frame, at IRQ_LINE: the clock, the keys
+
+irq_on: sei
+        lda #$7F                ; CIA 1's timer IRQ off: the raster drives
+        sta CIA1_ICR            ;  the keyboard scan and the clock
+        lda CIA1_ICR
+        lda #<irq
+        sta CINV
+        lda #>irq
+        sta CINV+1
+        lda #IRQ_LINE
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$7F
+        sta VIC_CTRL1
+        lda #1
+        sta VIC_IMR
+        sta VIC_IRR
+        cli
+        rts
+
+; irq_off: the KERNAL's IRQ from CIA 1's timer again
+irq_off:
+        sei
+        lda #0
+        sta VIC_IMR
+        lda #$0F
+        sta VIC_IRR
+        lda qu_cinv
+        sta CINV
+        lda qu_cinv+1
+        sta CINV+1
+        lda #$81
+        sta CIA1_ICR
+        cli
+        rts
+
+irq:    lda #1
+        sta VIC_IRR             ; acknowledged
+        inc frame
+        jsr UDTIM               ; the clock (and the STOP flag)
+        lda #$FF                ; anything pressed in port 1 (the mouse's
+        sta CIA1_PRA            ;  buttons, a joystick)? It would read as
+        lda CIA1_PRB            ;  keys: no keyboard scan this frame
+        cmp #$FF
+        bne :+
+        jsr SCNKEY
+:       lda #$7F                ; port 1 for the POT registers
+        sta CIA1_PRA
+        lda CIA1_ICR
+        pla                     ; as the KERNAL's IRQ ends
+        tay
+        pla
+        tax
+        pla
+        rti
+
+; quit: the machine as it was; back to BASIC (and the shell)
+quit:   jmp sys_quit
+
+        .include "app.inc"
+
+; ---------------------------------------------------------------------------
+; The screen
+
+; draw_screen: the paper, the title bar, the buttons, the list, the
+; status line
+draw_screen:
+        ldx #0
+:       lda #CH_BLOCK
+        sta SCREEN,x
+        sta SCREEN+$100,x
+        sta SCREEN+$200,x
+        sta SCREEN+$2E8,x
+        lda #COL_PAPER
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2E8,x
+        inx
+        bne :-
+        lda #COL_FRAME
+        sta VIC_BORDER
+        ldx #39
+:       lda #CH_STRIPES
+        sta SCREEN,x
+        dex                     ; (on the paper: the font's own title bar)
+        bpl :-
+        lda #CH_CLOSE
+        sta SCREEN
+        lda #CH_BLOCK
+        sta SCREEN+1
+        ldx #0
+        ldy #2
+        jsr at
+        lda #COL_PAPER
+        sta pcol
+        lda #<txt_title
+        ldy #>txt_title
+        jsr puts
+        lda #<bar
+        ldy #>bar
+        jsr draw_bar
+        jsr draw_name
+        inc follow
+        jsr draw_list
+        jmp status_back
+
+; draw_bar: the text at A/Y (ASCII) as buttons on row 1: {K the key K
+; (the next letter in the key's colour), ~K the key K (not shown); a
+; space the paper, no key. The keys by column in bar_key
+draw_bar:
+        sta cp
+        sty cp+1
+        ldx #BAR_ROW
+        ldy #0
+        jsr at
+        lda #0
+        sta bi
+        sta bcol
+        sta key
+        sta kcol
+@n:     ldy bi
+        lda (cp),y
+        beq @rest
+        inc bi
+        cmp #'{'
+        bne :+
+        lda #COL_KEY
+        sta kcol
+        bne @kb
+:       cmp #'~'
+        bne :+
+@kb:    ldy bi
+        lda (cp),y              ; {K, ~K: the key K, not shown
+        sta key
+        inc bi
+        jmp @n
+:       cmp #' '
+        bne :+
+        ldy bcol                ; between buttons: the paper, no key
+        lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        lda #0
+        sta key
+        jsr @k
+        jmp @n
+:       jsr scr_rev
+        ldy bcol
+        sta (dp),y
+        lda kcol                ; a key's letter, or the button
+        bne :+
+        lda #COL_BTN
+:       sta (ep),y
+        lda #0
+        sta kcol
+        jsr @k
+        jmp @n
+@rest:  rts
+@k:     ldx bcol                ; the key at this column
+        lda key
+        sta bar_key,x
+        inc bcol
+        rts
+
+; draw_name: the file's name at the right of the button bar, and * when
+; changed
+draw_name:
+        ldx #BAR_ROW
+        ldy #NAME_COL
+        jsr at
+        ldy #TX_W+TX_COL-NAME_COL
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        dey
+        bpl :-
+        lda #TX_W+TX_COL-1      ; the name ends at column 37
+        sec
+        sbc flen
+        tay
+        ldx #BAR_ROW
+        jsr at
+        lda #COL_PAPER
+        sta pcol
+        ldx #0
+:       cpx flen
+        beq :+
+        lda fname,x
+        jsr scr_rev
+        jsr putc
+        inx
+        bne :-
+:       lda dirty
+        beq :+
+        lda #CH_STAR
+        jsr putc
+:       rts
+
+; draw_list: the lines from l_top, the cursor's entry lit; after a move
+; the entry on the screen (follow); the scroll bar
+draw_list:
+        lda #0
+        sta redraw
+        lda n                   ; the top within the list
+        sec
+        sbc #L_ROWS
+        bcs :+
+        lda #0
+:       cmp l_top
+        bcs :+
+        sta l_top
+:       lda #0
+        sta sel_e
+        ldx cur
+        cpx #$FF
+        beq @rows
+        jsr entry_end
+        sta sel_e
+        lda follow
+        beq @rows
+        lda #0
+        sta follow
+        lda sel_e               ; its end, then its head, on the screen
+        sec
+        sbc #1
+        jsr show_line
+        lda cur
+        jsr show_line
+@rows:  ldx #0
+:       stx dl_i
+        jsr draw_row
+        ldx dl_i
+        inx
+        cpx #L_ROWS
+        bne :-
+        jmp sb_draw
+
+; show_line: line A on the screen (l_top moved if not)
+show_line:
+        cmp l_top
+        bcs :+
+        sta l_top
+        rts
+:       sec
+        sbc #L_ROWS-1
+        bcc :+
+        cmp l_top
+        bcc :+
+        sta l_top
+:       rts
+
+; draw_row: row X of the list (the line l_top + X)
+draw_row:
+        stx dr_r
+        txa
+        clc
+        adc #L_ROW
+        sta dr_sr
+        tax
+        ldy #0
+        jsr at
+        ldy #SB_COL-1           ; blank first
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        dey
+        bpl :-
+        lda dr_r
+        clc
+        adc l_top
+        bcs @r
+        cmp n
+        bcc :+
+@r:     rts
+:       tax
+        stx dr_l
+        lda #COL_PAPER          ; the cursor's entry lit
+        cpx cur
+        bcc :+
+        cpx sel_e
+        bcs :+
+        lda #COL_SEL
+:       sta dr_c
+        jsr kind
+        sta dr_k
+        lda kl
+        sta dr_n
+        lda #0
+        sta dr_ed
+        lda editing             ; the line being typed: as typed
+        beq :+
+        cpx ed_line
+        bne :+
+        inc dr_ed
+        lda #<ed_txt
+        sta lp
+        lda #>ed_txt
+        sta lp+1
+        lda ed_len
+        sta dr_n
+:       ldx dr_sr
+        ldy #TX_COL
+        jsr at
+        jsr is_rule             ; a heading's line
+        bcc @text
+        sta dr_g
+        ldy #0
+:       cpy dr_n
+        bcs @kinds
+        cpy #TX_W
+        bcs @kinds
+        lda dr_g
+        sta (dp),y
+        lda dr_c
+        sta (ep),y
+        iny
+        bne :-
+@text:  ldy #0
+:       cpy dr_n
+        bcs @kinds
+        cpy #TX_W
+        bcs @kinds
+        lda (lp),y
+        jsr pet2f
+        sta (dp),y
+        lda dr_c
+        sta (ep),y
+        iny
+        bne :-
+@kinds: lda dr_k                ; an item: its box in its state's colour
+        cmp #K_ITEM
+        bne @note
+        ldy #1
+        lda (lp),y
+        jsr st_num
+        tax
+        lda st_col,x
+        ldy #2
+:       sta (ep),y
+        dey
+        bpl :-
+        bmi @ans
+@note:  cmp #K_NOTE             ; a note: its text
+        bne @ans
+        ldy #4
+:       cpy dr_n
+        bcs @ed
+        cpy #TX_W
+        bcs @ed
+        lda #COL_NOTE
+        sta (ep),y
+        iny
+        bne :-
+@ans:   lda dr_ed               ; an answer (not while typed)
+        bne @ed
+        ldx dr_l
+        jsr find_blank
+        bcc @ed
+        lda bl_k
+        beq @ed
+        ldy bl_s                ;  (its underscores shown as paper)
+        lda #CH_BLOCK
+        sta (dp),y
+        ldy bl_e
+        cpy #TX_W
+        bcs :+
+        sta (dp),y
+:       ldy bl_s
+:       cpy #TX_W
+        bcs @ed
+        lda #COL_ANS
+        sta (ep),y
+        cpy bl_e
+        iny
+        bcc :-
+@ed:    lda dr_ed               ; being typed: the part typed, the cursor
+        beq @done
+        ldy ed_a
+:       cpy ed_e
+        bcs :+
+        cpy #TX_W
+        bcs @done
+        lda #COL_EDIT
+        sta (ep),y
+        iny
+        bne :-
+:       cpy #TX_W
+        bcs @done
+        lda #COL_KEY
+        sta (ep),y
+@done:  rts
+
+; is_rule: carry set when the line at lp (dr_n) is all '-' (A = CH_HLINE)
+; or all '=' (A = CH_STRIPES), 2 or more
+is_rule:
+        lda dr_n
+        cmp #2
+        bcc @no
+        ldy #0
+        lda (lp),y
+        cmp #'-'
+        beq :+
+        cmp #'='
+        bne @no
+:       sta ir_c
+        ldy dr_n
+        dey
+:       lda (lp),y
+        cmp ir_c
+        bne @no
+        dey
+        bpl :-
+        lda ir_c
+        cmp #'-'
+        beq :+
+        lda #CH_STRIPES
+        sec
+        rts
+:       lda #CH_HLINE
+        sec
+        rts
+@no:    clc
+        rts
+
+; pet2f: a PETSCII character of the text (the lower and upper case set)
+; -> its code in chars14_mac (? for those it has not)
+pet2f:  cmp #$20
+        bcc @q
+        cmp #$40
+        bcc @o80                ; $20-$3F: space, digits, signs
+        beq @at
+        cmp #$5B
+        bcc @o80                ; $41-$5A: a-z
+        cmp #$60
+        bcc @a40                ; $5B-$5F: [ \ ] ^ _
+        cmp #$80
+        bcc @shift              ; $60-$7F: A-Z (as $C0-$DF)
+        cmp #$A0
+        beq @r                  ; SHIFT + SPACE
+        cmp #PET_UNDER
+        beq @und
+        cmp #$C1
+        bcc @q
+        cmp #$DB
+        bcs @q
+        sec                     ; $C1-$DA: A-Z
+        sbc #$40
+@r:     rts
+@o80:   ora #$80
+        rts
+@at:    lda #$80
+        rts
+@a40:   clc
+        adc #$40
+        rts
+@shift: and #$1F
+        beq @q
+        cmp #27
+        bcs @q
+        ora #$80
+        rts
+@und:   lda #CH_UNDER
+        rts
+@q:     lda #CH_QUEST
+        rts
+
+; ---------------------------------------------------------------------------
+; The status line: the counts, messages, questions
+
+; status_back: no message: the counts
+status_back:
+        lda #0
+        sta msg_t
+; draw_summary: [x] n  [!] n  [?] n  [ ] n
+draw_summary:
+        jsr count
+        ldx #39
+:       lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        lda #COL_BTN
+        sta COLRAM+STA_ROW*40,x
+        dex
+        bpl :-
+        ldx #STA_ROW
+        ldy #1
+        jsr at
+        lda #0
+        sta sm_i
+@st:    ldx sm_i
+        lda sm_ord,x
+        sta sm_s
+        tax
+        lda st_col,x
+        sta pcol
+        lda #fbyte('[')
+        jsr putc
+        ldx sm_s
+        lda st_f,x
+        jsr putc
+        lda #fbyte(']')
+        jsr putc
+        lda #COL_BTN
+        sta pcol
+        lda #CH_BLOCK
+        jsr putc
+        ldx sm_s
+        lda c_st,x
+        jsr put_dec
+        lda #CH_BLOCK
+        jsr putc
+        jsr putc
+        inc sm_i
+        lda sm_i
+        cmp #4
+        bne @st
+        rts
+
+; msg: the text at A/Y (fcode, 0 at the end) on the status line for a
+; while (msg_e: as an error, in COL_EDIT)
+msg:    ldx #COL_BTN
+        .byte $2C               ; (skips the next ldx)
+msg_e:  ldx #COL_EDIT
+        stx msg_col
+        sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        sta msg_txt,y
+        beq :+
+        iny
+        cpy #38
+        bcc :-
+        lda #0
+        sta msg_txt,y
+:       lda #MSG_TIME
+        sta msg_t
+msg_draw:
+        ldx #39
+:       lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        lda msg_col
+        sta COLRAM+STA_ROW*40,x
+        dex
+        bpl :-
+        ldx #STA_ROW
+        ldy #1
+        jsr at
+        lda msg_col
+        sta pcol
+        lda #<msg_txt
+        ldy #>msg_txt
+        jmp puts
+
+; prompt: the text at A/Y on the status line until it is replaced
+prompt: jsr msg_e
+        lda #0
+        sta msg_t
+        rts
+
+; msg_tick: once a frame: a message's time; at its end the counts again
+msg_tick:
+        lda msg_t
+        beq :+
+        dec msg_t
+        bne :+
+        jmp draw_summary
+:       rts
+
+; msg_drv: the text at A/Y (fcode), then the drive's answer (stbuf), as
+; an error
+msg_drv:
+        sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sta msg_txt,y
+        iny
+        bne :-
+:       ldx #0
+:       cpx stlen
+        bcs :+
+        cpy #38
+        bcs :+
+        lda stbuf,x
+        jsr scr_rev
+        sta msg_txt,y
+        inx
+        iny
+        bne :-
+:       lda #0
+        sta msg_txt,y
+        lda #COL_EDIT
+        sta msg_col
+        lda #MSG_LONG
+        sta msg_t
+        jmp msg_draw
+
+; ---------------------------------------------------------------------------
+        .segment "HICODE"       ; (past the font: checklist.cfg)
+; The scroll bar (column 39, rows 2-23, as KLANG's and Minibench's:
+; docs/GUI.md): the arrows scroll a line, the track a page, both repeating
+; while held; the thumb is dragged. Scrolling does not move the cursor.
+
+; sb_geom: sb_max (the highest top), sb_size, sb_room, sb_pos
+sb_geom:
+        lda n
+        sec
+        sbc #L_ROWS
+        bcc @none
+        beq @none
+        sta sb_max
+        lda #<(SB_TRACK*L_ROWS) ; the size: the track x the screen's
+        sta dv                  ;  share of the list (at least 1)
+        lda #>(SB_TRACK*L_ROWS)
+        sta dv+1
+        lda n
+        jsr sb_div
+        bne :+
+        lda #1
+:       sta sb_size
+        lda #SB_TRACK
+        sec
+        sbc sb_size
+        sta sb_room
+        lda #0                  ; the place: room x top / max
+        sta dv
+        sta dv+1
+        ldx sb_room
+        beq @div
+:       lda dv
+        clc
+        adc l_top
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_max
+        jsr sb_div
+        cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_pos
+        rts
+@none:  lda #0
+        sta sb_max
+        sta sb_pos
+        lda #SB_TRACK
+        sta sb_size
+        rts
+
+; sb_div: A = dv / A (the answer under 256)
+sb_div: sta dvd2
+        ldx #0
+:       lda dv
+        sec
+        sbc dvd2
+        tay
+        lda dv+1
+        sbc #0
+        bcc :+
+        sta dv+1
+        sty dv
+        inx
+        bne :-
+:       txa
+        rts
+
+; sb_draw: the bar, when the list is longer than the screen
+sb_draw:
+        lda n
+        cmp #L_ROWS+1
+        bcs :+
+        rts                     ; (the column blank: draw_row)
+:       jsr sb_geom
+        ldx #0                  ; X: the row in the list
+@row:   stx li
+        txa
+        clc
+        adc #L_ROW
+        tax
+        ldy #SB_COL
+        jsr at
+        ldx li
+        lda #CH_UP
+        cpx #0
+        beq @put
+        lda #CH_DOWN
+        cpx #L_ROWS-1
+        beq @put
+        txa                     ; the track: the thumb where it is
+        sec
+        sbc #1
+        sec
+        sbc sb_pos
+        cmp sb_size
+        lda #CH_SB_TRACK
+        bcs @put
+        lda #CH_SB_THUMB
+@put:   ldy #0
+        sta (dp),y
+        lda #COL_BTN
+        sta (ep),y
+        ldx li
+        inx
+        cpx #L_ROWS
+        bne @row
+        rts
+
+; sb_press: the button down on the bar, Y its row in the list
+sb_press:
+        lda #SB_DELAY
+        sta sb_r
+        tya
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #L_ROWS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below it,
+        tya                     ;  on it
+        sec
+        sbc sb_pos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp sb_size
+        bcc :+
+        lda #4
+        bne @go
+:       sta sb_grab             ; the thumb: where it was taken
+        lda #5
+        sta sb_m
+        rts
+@go:    sta sb_m
+        jmp sb_step
+
+; sb_hold: each frame while the button is held after sb_press
+sb_hold:
+        lda sb_m
+        cmp #5
+        bne :+
+        jmp sb_drag
+:       dec sb_r
+        bne @r
+        lda #SB_REP
+        sta sb_r
+        lda sb_m                ; the track: until the thumb is there
+        cmp #3
+        bcc sb_step
+        jsr sb_ptr
+        bcc @r
+        sec
+        sbc sb_pos
+        ldx sb_m
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc sb_step
+:       bcc @r                  ; (4: below it)
+        cmp sb_size
+        bcs sb_step
+@r:     rts
+
+; sb_step: a step of sb_m: 1 a line up, 2 down, 3 a page up, 4 down
+sb_step:
+        lda l_top
+        ldx sb_m
+        cpx #3
+        bcs @page
+        cpx #1
+        bne @dn
+        cmp #0
+        beq @r
+        sec
+        sbc #1
+        jmp sb_set
+@dn:    cmp sb_max
+        bcs @r
+        clc
+        adc #1
+        jmp sb_set
+@page:  bne @pdn
+        sec
+        sbc #L_ROWS-1
+        bcs sb_set
+        lda #0
+        beq sb_set
+@pdn:   clc
+        adc #L_ROWS-1
+        bcs :+
+        cmp sb_max
+        bcc sb_set
+:       lda sb_max
+        jmp sb_set
+@r:     rts
+
+; sb_set: the list's top = A (redraw: it moved)
+sb_set: cmp l_top
+        beq :+
+        sta l_top
+        inc redraw
+        jsr sb_geom
+:       rts
+
+; sb_ptr: A = the pointer's cell in the track (carry set), or carry
+; clear when it is not on it
+sb_ptr: lda mc_row
+        sec
+        sbc #L_ROW+1
+        bcc @no
+        cmp #SB_TRACK
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; sb_drag: the thumb follows the pointer (as far as it goes), the list
+; with it
+sb_drag:
+        lda mc_row              ; the thumb's first cell: the pointer's
+        sec                     ;  row less where it was taken
+        sbc #L_ROW+1
+        bcs :+
+        lda #0
+:       sec
+        sbc sb_grab
+        bcs :+
+        lda #0
+:       cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_tt               ; top: the cell x max / room, the nearest
+        lda #0
+        sta dv
+        sta dv+1
+        ldx sb_tt
+        beq @div
+:       lda dv
+        clc
+        adc sb_max
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_room
+        beq :+
+        lsr a
+        clc
+        adc dv
+        sta dv
+        bcc :+
+        inc dv+1
+:       lda sb_room
+        beq :+
+        jsr sb_div
+        cmp sb_max
+        bcc :++
+:       lda sb_max
+:       jmp sb_set
+
+; ---------------------------------------------------------------------------
+; Files
+
+; load_list: the list fname read from the drive into lines; the cursor on
+; the first item still open
+load_list:
+        lda #0
+        sta n
+        sta dirty
+        sta l_top
+        lda #$FF
+        sta cur
+        lda #<POOL
+        sta pool_p
+        lda #>POOL
+        sta pool_p+1
+        lda #<txt_reading
+        ldy #>txt_reading
+        jsr prompt
+        jsr name_cp
+        lda #0
+        sta wmode
+        jsr SETNAM              ; the command channel
+        jsr cmd_open
+        bcc :+
+        jmp @drv
+:       lda #0                  ; as named (SEQ), then as a USR file
+        sta try_usr
+@open:  jsr set_name
+        lda #LF_FILE
+        ldx drive
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcc :+
+        jmp @kerr
+:       jsr read_status         ; there? (62: not found)
+        bcc @found
+        cmp #64                 ; 64, FILE TYPE MISMATCH: USR
+        bne :+
+        lda try_usr
+        beq :++
+:       jmp @bad
+:       inc try_usr
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jmp @open
+@found: ldx #LF_FILE
+        jsr CHKIN
+        bcs @kerr
+        lda #0
+        sta rl
+        lda pool_p
+        sta lp
+        lda pool_p+1
+        sta lp+1
+@rd:    jsr CHRIN
+        jsr add_byte
+        bcs @big
+        jsr READST
+        beq @rd
+        and #$BF                ; anything but the end: an error
+        bne @kerr
+        lda rl                  ; the last line, without a RETURN
+        beq :+
+        jsr end_line
+        bcs @big
+:       jsr close_file
+        bcs @drv
+        lda #0                  ; the first item still open, else the
+        jsr head_from           ;  first entry
+        bcc @shown
+        sta cur
+        tax
+@first: cpx n
+        bcs @shown
+        jsr kind
+        cmp #K_ITEM
+        bne :+
+        ldy #1
+        lda (lp),y
+        cmp #' '
+        beq @open1
+:       inx
+        bne @first
+@open1: stx cur
+        txa                     ; a few lines above it on the screen
+        sec
+        sbc #4
+        bcs :+
+        lda #0
+:       sta l_top
+@shown: jsr draw_list
+        jmp status_back
+@big:   pha                     ; too many lines, or one too long
+        jsr close_file
+        lda #0
+        sta n
+        jsr draw_list
+        pla
+        tax
+        lda big_lo,x
+        ldy big_hi,x
+        jmp msg_e
+@kerr:  jsr read_status
+@bad:   jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr cmd_close
+@drv:   lda #0
+        sta n
+        jsr draw_list
+        lda #<txt_none
+        ldy #>txt_none
+        jmp msg_drv
+
+; add_byte: the byte A read into the line being read; carry set: too
+; much (A: 0 too many lines, 1 a line too long)
+add_byte:
+        cmp #$0D
+        beq end_line
+        cmp #$0A                ; (LF: from a PC, dropped)
+        beq @r
+        ldy rl
+        cpy #LINE_MAX
+        bcs @wide
+        sta (lp),y
+        inc rl
+@r:     clc
+        rts
+@wide:  lda #1
+        sec
+        rts
+; end_line: the line read is a line of the list
+end_line:
+        ldx n
+        cpx #MAXL
+        bcs @many
+        lda lp
+        sta l_lo,x
+        lda lp+1
+        sta l_hi,x
+        lda rl
+        sta l_len,x
+        inc n
+        jsr pool_next
+        lda pool_p
+        sta lp
+        lda pool_p+1
+        sta lp+1
+        lda #0
+        sta rl
+        clc
+        rts
+@many:  lda #0
+        sec
+        rts
+
+; save_list: the list written over its file: scratched ("S0:NAME"),
+; then written as its type (USR, or SEQ); carry clear: saved, else the
+; drive's answer on the status line
+save_list:
+        lda #<txt_saving
+        ldy #>txt_saving
+        jsr prompt
+        jsr name_cp
+        lda #'S'                ; "S0:NAME": scratched (62: not there)
+        sta cmdbuf
+        ldx #1
+        jsr name_at
+        ldx #<cmdbuf
+        ldy #>cmdbuf
+        jsr SETNAM
+        jsr cmd_open
+        bcc :+
+        jmp @err
+:       jsr read_status
+        bcc @open
+        cmp #62
+        beq @open
+        jsr cmd_close
+        jmp @err
+@open:  lda #1                  ; "0:NAME,U,W"
+        sta try_usr
+        sta wmode
+        jsr set_name
+        lda #LF_FILE
+        ldx drive
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcs @kerr
+        jsr read_status
+        bcs @bad
+        ldx #LF_FILE
+        jsr CHKOUT
+        bcs @kerr
+        ldx #0
+@wl:    cpx n
+        bcs @end
+        stx sv_x
+        jsr line
+        sta sv_n
+        ldy #0
+:       cpy sv_n
+        bcs :+
+        lda (lp),y
+        sty sv_y
+        jsr CHROUT
+        ldy sv_y
+        iny
+        bne :-
+:       lda #$0D
+        jsr CHROUT
+        ldx sv_x
+        inx
+        bne @wl
+@end:   jsr close_file
+        bcs @err
+        lda #0
+        sta dirty
+        jsr draw_name
+        lda #<txt_saved
+        ldy #>txt_saved
+        jsr msg
+        clc
+        rts
+@kerr:  jsr read_status
+@bad:   jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr cmd_close
+@err:   lda #<txt_notsaved
+        ldy #>txt_notsaved
+        jsr msg_drv
+        sec
+        rts
+
+; name_cp: nbuf = fname
+name_cp:
+        ldx flen
+        stx nlen
+:       lda fname-1,x
+        sta nbuf-1,x
+        dex
+        bne :-
+        rts
+
+; take_args: the command line (SHELL.md, Arguments): CHECKLIST ["]NAME["]
+; [,T] [/Dn] -> fname, flen (0: none); ,S or ,U the type (ftype, USR
+; else); /Dn the drive, adrive (0: none)
+take_args:
+        lda #0
+        sta flen
+        sta adrive
+        lda #'U'
+        sta ftype
+        lda BUF                 ; run from BASIC: none
+        bpl :+
+        rts
+:
+        ldy COUNT
+:       lda BUF,y               ; spaces
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       ldx #0
+        cmp #'"'
+        bne @plain
+        iny
+:       lda BUF,y               ; "NAME"
+        beq @got
+        cmp #'"'
+        beq @got
+        jsr @add
+        iny
+        bne :-
+@plain: lda BUF,y               ; NAME up to a space or a comma
+        beq @got
+        cmp #' '
+        beq @got
+        cmp #','
+        beq @got
+        jsr @add
+        iny
+        bne @plain
+@got:   stx flen
+@sl:    lda BUF,y               ; then ,T the type, /Dn the drive
+        beq @r
+        iny
+        cmp #','
+        bne :+
+        lda BUF,y
+        cmp #'S'
+        beq @ty
+        cmp #'U'
+        bne @sl
+@ty:    sta ftype
+        jmp @sl
+:       cmp #'/'
+        bne @sl
+        lda BUF,y
+        cmp #'D'
+        bne @sl
+        iny
+        ldx #0                  ; X: the number
+@dig:   lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @dn
+        sta ta_d
+        txa                     ; X x 10 + the digit
+        asl a
+        sta ta_t
+        asl a
+        asl a
+        clc
+        adc ta_t
+        adc ta_d
+        tax
+        iny
+        bne @dig
+@dn:    cpx #8                  ; 8-30
+        bcc @r
+        cpx #31
+        bcs @r
+        stx adrive
+@r:     rts
+@add:   cpx #NAME_MAX
+        bcs :+
+        sta fname,x
+        inx
+:       rts
+
+; close_file: the file closed, the drive's answer read; carry set when
+; it is an error
+close_file:
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr read_status
+        php
+        jsr cmd_close
+        plp
+        rts
+
+; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
+; name, and ",U" on the second try (to write: ",T,W", T ftype: wmode)
+set_name:
+        ldx #0
+        jsr name_at
+        lda try_usr
+        beq :+
+        lda #','
+        sta cmdbuf,x
+        inx
+        lda #'U'
+        ldy wmode
+        beq @t
+        lda ftype
+@t:     sta cmdbuf,x
+        inx
+        lda wmode
+        beq :+
+        lda #','
+        sta cmdbuf,x
+        inx
+        lda #'W'
+        sta cmdbuf,x
+        inx
+:       txa
+        ldx #<cmdbuf
+        ldy #>cmdbuf
+        jmp SETNAM
+
+; name_at: "0:" and the name (nbuf, nlen) into cmdbuf from X (with a
+; colon in the name, a path: the name alone); A, X = the length
+name_at:
+        ldy #0
+:       cpy nlen
+        beq :+
+        lda nbuf,y
+        iny
+        cmp #':'
+        bne :-
+        ldy #0                  ; (a colon: as it is)
+        beq @name
+:       lda #'0'
+        sta cmdbuf,x
+        inx
+        lda #':'
+        sta cmdbuf,x
+        inx
+        ldy #0
+@name:  cpy nlen
+        beq :+
+        lda nbuf,y
+        sta cmdbuf,x
+        inx
+        iny
+        bne @name
+:       txa
+        rts
+
+; cmd_open: channel 15 opened (the name set before); carry set: no drive
+cmd_open:
+        lda #LF_CMD
+        ldx drive
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs nodev
+        jsr READST
+        bmi nodev
+        clc
+        rts
+
+cmd_close:
+        jsr CLRCHN
+        lda #LF_CMD
+        jmp CLOSE
+
+; read_status: the drive's status line into stbuf; A = its number,
+; carry set when it is an error (20 or more; 99: no drive)
+read_status:
+        ldx #LF_CMD
+        jsr CHKIN
+        bcs nodev
+        ldy #0
+@rd:    sty st_y
+        jsr CHRIN
+        ldy st_y
+        cmp #$0D
+        beq @end
+        cpy #38
+        bcs :+
+        sta stbuf,y
+        iny
+:       sty st_y
+        jsr READST
+        ldy st_y
+        and #$80                ; no drive
+        bne nodev
+        jsr READST
+        ldy st_y
+        and #$40                ; the end of the line
+        beq @rd
+@end:   sty stlen
+        jsr CLRCHN
+        lda stbuf               ; "nn,..." -> nn
+        and #$0F
+        asl a
+        sta st_y
+        asl a
+        asl a
+        adc st_y
+        sta st_y
+        lda stbuf+1
+        and #$0F
+        adc st_y
+        cmp #20
+        rts
+nodev:  jsr cmd_close
+        ldx #txt_nodrive_len-1
+:       lda txt_nodrive,x
+        sta stbuf,x
+        dex
+        bpl :-
+        lda #txt_nodrive_len
+        sta stlen
+        lda #99
+        sec
+        rts
+
+        .segment "CODE"
+; ---------------------------------------------------------------------------
+; Text
+
+; at: dp = the screen at row X, column Y; ep its colour RAM; cx 0
+at:     tya
+        clc
+        adc row_lo,x
+        sta dp
+        sta ep
+        lda row_hi,x
+        adc #0
+        sta dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta ep+1
+        lda #0
+        sta cx
+        rts
+
+; puts: the text at A/Y (font codes, $00 at its end) at dp + cx, in pcol
+puts:   sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sty ps_y
+        jsr putc
+        ldy ps_y
+        iny
+        bne :-
+:       rts
+
+; putc: the font code A at dp + cx, in pcol; cx moves on (A, X, Y kept)
+putc:   sty pc_y
+        ldy cx
+        sta (dp),y
+        pha
+        lda pcol
+        sta (ep),y
+        pla
+        inc cx
+        ldy pc_y
+        rts
+
+; put_dec: A (0-255) in decimal, no leading zeros
+put_dec:
+        ldx #0                  ; X: digits put
+        ldy #100
+        jsr @dig
+        ldy #10
+        jsr @dig
+        ora #fbyte('0')
+        jmp putc
+@dig:   sty pd_d
+        ldy #0
+:       cmp pd_d
+        bcc :+
+        sbc pd_d
+        iny
+        bne :-
+:       pha
+        tya
+        bne :+
+        cpx #0
+        beq @none
+:       ora #fbyte('0')
+        jsr putc
+        inx
+@none:  pla
+        rts
+
+; scr_rev: ASCII (PETSCII, the upper case set) to its code in the font
+scr_rev:
+        cmp #$40
+        bcc :+
+        and #$3F
+:       ora #$80
+        rts
+
+; ---------------------------------------------------------------------------
+; Texts (fcode: the font's codes; 0 at the end)
+
+        .segment "RODATA"
+
+txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
+             .byte 0
+ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST   DRIVE", 0
+        .assert .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 14 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+bar:         .byte " ~", KEY_F3, "OPEN  {SSAVE  {NNOTE  {QQUIT", 0
+txt_reading: fcode "READING"
+             .byte 0
+txt_saving:  fcode "SAVING"
+             .byte 0
+txt_saved:   fcode "SAVED"
+             .byte 0
+txt_notsaved: fcode "NOT SAVED: "
+             .byte 0
+txt_none:    fcode "NO LIST: "
+             .byte 0
+txt_many:    fcode "TOO BIG: OVER 250 LINES"
+             .byte 0
+txt_wide:    fcode "NOT A LIST: A LINE OVER 40"
+             .byte 0
+big_lo:      .byte <txt_many, <txt_wide
+big_hi:      .byte >txt_many, >txt_wide
+txt_empty:   fcode "NOTHING TO SAVE"
+             .byte 0
+txt_long:    fcode "NAME TOO LONG"
+             .byte 0
+txt_noroom:  fcode "NO ROOM FOR A NOTE"
+             .byte 0
+txt_ans:     fcode "ANSWER: RETURN ENDS, STOP CANCELS"
+             .byte 0
+txt_note:    fcode "NOTE: RETURN ENDS, STOP CANCELS"
+             .byte 0
+txt_saveq:   fcode "SAVE CHANGES? Y/N  (STOP: STAY)"
+             .byte 0
+txt_nodrive: .byte "NO DRIVE"
+txt_nodrive_len = * - txt_nodrive
+txt_deflt:   .byte "TO TEST.CHK"
+txt_deflt_len = * - txt_deflt
+txt_notep:   .byte "    > "            ; a note's start
+
+st_chr:  .byte ' ', PET_x, '!', '?'     ; the states in the file
+st_f:    fcode " x!?"                   ;  on the screen
+st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS
+sm_ord:  .byte 1, 2, 3, 0               ; the counts' order
+
+; the pop-up menus (popup.inc): N, W, then N strings in the font's codes
+MN_W = 14
+.macro mn_states
+        fcode "[ ] OPEN"
+        .byte 0
+        fcode "[x] WORKS"
+        .byte 0
+        fcode "[!] BROKEN"
+        .byte 0
+        fcode "[?] NOT SURE"
+        .byte 0
+        fcode "NOTE"
+        .byte 0
+.endmacro
+mn_st:  .byte 5, MN_W
+        mn_states
+mn_ans: .byte 6, MN_W           ; (an entry with a blank)
+        mn_states
+        fcode "ANSWER"
+        .byte 0
+
+row_lo: .repeat 25, i
+        .byte <(SCREEN + i*40)
+        .endrep
+row_hi: .repeat 25, i
+        .byte >(SCREEN + i*40)
+        .endrep
+
+        .segment "CODE"
+PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+        .include "ports.inc"
+        .include "popup.inc"
+; the file chooser (common/chooser.inc), in our skin (chars14_mac,
+; GLYPHS_FONT 0: no font switch), past the font
+        .segment "HICODE"
+CH_STAY = 1                     ; the drive left in the list's directory:
+        .include "chooser.inc"  ;  SAVE writes it back there
+
+; ---------------------------------------------------------------------------
+; The font: chars14_mac at $2000 (checklist.cfg), where the VIC-II sees RAM
+        .segment "FONT"
+font:   .incbin "chars14_mac.bin", 0, $7C0
+        .assert font = $2000, error, "the font must be at $2000"
+FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
+        .segment "CODE"
+
+        .segment "BSS"
+drive:     .res 1
+adrive:    .res 1               ; the drive from /Dn (0: none)
+ftype:     .res 1               ; the file's type when written: U or S
+ta_d:      .res 1               ; (take_args)
+ta_t:      .res 1
+frame:     .res 1               ; frames (the IRQ counts)
+fname:     .res NAME_MAX        ; the list's name
+flen:      .res 1
+nbuf:      .res NAME_MAX        ; (the name for the drive)
+nlen:      .res 1
+cmdbuf:    .res NAME_MAX+8
+try_usr:   .res 1
+wmode:     .res 1               ; 1: set_name for writing
+stbuf:     .res 40
+stlen:     .res 1
+st_y:      .res 1
+; the list
+n:         .res 1               ; its lines
+l_lo:      .res MAXL            ; each line's slot
+l_hi:      .res MAXL
+l_len:     .res MAXL            ;  and length
+pool_p:    .res 2               ; the next slot
+rl:        .res 1               ; (load_list: the line being read)
+dirty:     .res 1               ; 1: changed since read or saved
+cur:       .res 1               ; the cursor's entry ($FF: none)
+sel_e:     .res 1               ;  the line after it
+l_top:     .res 1               ; the first line on the screen
+follow:    .res 1               ; 1: the list follows the cursor
+redraw:    .res 1               ; 1: the scroll bar moved the list
+kl:        .res 1               ; (line: the length)
+bl_s:      .res 1               ; (find_blank)
+bl_e:      .res 1
+bl_k:      .res 1
+ee_h:      .res 1               ; (entry_end, note_of, blank_of)
+ee_e:      .res 1
+c_st:      .res 4               ; the items in each state
+cn_x:      .res 1
+ck_l:      .res 1               ; (click: the line)
+mw_y:      .res 1
+ins_at:    .res 1               ; (insert_line)
+; typing
+editing:   .res 1               ; 1: ed_line is being typed
+ed_line:   .res 1
+ed_new:    .res 1               ; 1: the note's line is new
+ed_a:      .res 1               ; the part typed: from
+ed_e:      .res 1               ;  to the cursor
+ed_len:    .res 1
+ed_c:      .res 1
+ed_txt:    .res LINE_MAX+2
+sv_x:      .res 1               ; (save_list)
+sv_y:      .res 1
+sv_n:      .res 1
+; the screen
+cx:        .res 1               ; (putc: the column from dp)
+pcol:      .res 1               ;  the colour
+pc_y:      .res 1
+ps_y:      .res 1
+pd_d:      .res 1
+dl_i:      .res 1               ; (draw_list, draw_row)
+dr_r:      .res 1
+dr_sr:     .res 1
+dr_l:      .res 1
+dr_c:      .res 1
+dr_k:      .res 1
+dr_n:      .res 1
+dr_g:      .res 1
+dr_ed:     .res 1
+ir_c:      .res 1
+sm_i:      .res 1               ; (draw_summary)
+sm_s:      .res 1
+li:        .res 1
+bi:        .res 1               ; (draw_bar)
+bcol:      .res 1
+key:       .res 1
+kcol:      .res 1
+bar_key:   .res 40              ; the buttons' keys by column
+mb_prev:   .res 1               ; the mouse's buttons last frame
+mc_btn:    .res 1               ;  the one pressed
+msg_col:   .res 1               ; the message
+msg_t:     .res 1               ;  its frames left (0: the counts)
+msg_txt:   .res 40
+sb_max:    .res 1               ; the scroll bar
+sb_size:   .res 1
+sb_room:   .res 1
+sb_pos:    .res 1
+sb_m:      .res 1               ;  held: 1-4 a step, 5 the thumb dragged
+sb_r:      .res 1
+sb_grab:   .res 1
+sb_tt:     .res 1
+dv:        .res 2
+dvd2:      .res 1
+pc_t:      .res 1               ; (ports.inc)
+pc_w:      .res 1
+        .segment "CODE"
+        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= POOL, lderror, "the variables (cleared by the page) run into POOL"

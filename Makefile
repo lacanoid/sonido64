@@ -53,11 +53,14 @@ AM_INFO = $(BUILD)/amon.app.prg
 # resource files as AMON.APP), and Minibench's apps table made from them,
 # -APPS (tools/apps.py, docs/RESOURCES.md): a fresh disk needs no reading
 APPS    = midiplay sonido64 klang txed64
-APP_PRGS = $(APPS:%=$(BUILD)/%.app.prg)
+# CHECKLIST's on the .d81 only (the .d64 is full), with the list it opens;
+# the apps table, the same on both disks, names it too
+APPS_D81 = checklist
+APP_PRGS = $(APPS:%=$(BUILD)/%.app.prg) $(APPS_D81:%=$(BUILD)/%.app.prg)
 APPS_PRG = $(BUILD)/apps.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -194,8 +197,8 @@ $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 $(APP_PRGS): $(BUILD)/%.app.prg: data/apps/%.app.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py $< $@
 
-$(APPS_PRG): $(APPS:%=data/apps/%.app.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/apps.txt $(APPS:%=data/apps/%.app.txt) data/amon/amon.app.txt
+$(APPS_PRG): $(APPS:%=data/apps/%.app.txt) $(APPS_D81:%=data/apps/%.app.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/apps.txt $(APPS:%=data/apps/%.app.txt) $(APPS_D81:%=data/apps/%.app.txt) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/apps.txt $@
 
 $(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc $(BUILD)/xdosemb.bin | $(BUILD)
@@ -235,6 +238,7 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
+$(BUILD)/checklist.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s
@@ -250,8 +254,9 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # what to test on the real machine in this build (the .d81: the .d64 is
-# full), second on the disk; keep data/examples/totest.txt current
-$(BUILD)/totest.pet: data/examples/totest.txt tools/asc2pet.py | $(BUILD)
+# full), second on the disk, TO TEST.CHK: a checklist, opened in CHECKLIST
+# (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current
+$(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
@@ -329,7 +334,9 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
 # demos and the test programs, each group after a separator (an empty DEL
 # file, tools/dirsep.py)
 SEPS = ----music---- ----demos---- ----tests----
-DISK_D81 = -write $(BUILD)/clock.prg clock \
+DISK_D81 = -write $(BUILD)/checklist.prg checklist \
+	    $(foreach a,$(APPS_D81),-write $(BUILD)/$(a).app.prg $(a).app) \
+	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
 	    -write $(BUILD)/empty "----music----,s" \
 	    $(DISK_MID) \
@@ -357,7 +364,7 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "to test,u" $(DISK_FILES) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "to test.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 prebuilt: $(PRG)
