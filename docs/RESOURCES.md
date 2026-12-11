@@ -25,7 +25,7 @@ So the line number is an identifier in a resource file, a BASIC line's number in
 | --- | --- | --- |
 | `NAME.APP` | a program file: what a program is, where, what it opens and needs; amon's holds its commands (built: `AMON.APP`) | below |
 | `ASSIGNS` | device names and paths (`SYS:`, `C:`) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
-| `APPS` | which program opens which documents | [MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned) |
+| `-APPS` | which program opens which documents: Minibench's apps table, made from the `.APP` files | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | icons | Minibench's file icons, a program's own icon | below |
 | sprites | mouse pointers, a game's figures | below |
 | characters | custom characters, a whole font | below |
@@ -56,11 +56,48 @@ A **program file**, `NAME.APP`, tells how to run a program, as Windows's `.PIF` 
 
 Every kind but the program's own is read the same way by every reader: Minibench, a shell, INFO. A reader takes the kinds it knows and passes over the rest, so a kind can be added later without breaking an old reader.
 
-**Why a file of its own, beside the program.** A program we did not write (a game, a tool on the USB stick) cannot carry its letters in its first block ([SYS.md](SYS.md#the-letters)): its `.APP` can, and says where it is, so a folder of `.APP` files is a menu of programs kept anywhere. A program brings its own `.APP`; no shared list is edited. What it costs on a 1541: a directory entry and a block each, and a file read for each, so a listing reads a `.APP` only when its program is opened, and `APPS` (Minibench's planned list) can stay as the fast index, made from the `.APP` files.
+**Why a file of its own, beside the program.** A program we did not write (a game, a tool on the USB stick) cannot carry its letters in its first block ([SYS.md](SYS.md#the-letters)): its `.APP` can, and says where it is, so a folder of `.APP` files is a menu of programs kept anywhere. A program brings its own `.APP`; no shared list is edited. What it costs on a 1541: a directory entry and a block each, and a file read for each, so a listing reads only the `.APP` files whose programs (Minibench's table, below: the fast index, made from the `.APP` files) does not have yet.
+
+**A program's settings in its `.APP` (proposed 2026-12-11).** The program's own lines (a letter first) can hold its settings and preferences, small things it should remember between runs: INSTED's octave and the library it had open, MIDIPLAY's library, the last folder. Written as words and values, one a line (`OCTAVE 3`, `LIB GM.IN64`, `DRIVE 10`), so they can be read and changed in the editor as well. The program reads them at start (the shared init could do it: the `.APP` is found where the program was loaded from) and writes the file back when one changes (scratched, then written, the drive's answer read: a write-protected disk keeps the old settings without a fuss). Other readers pass over these lines, and Minibench's `-APPS` keeps only the `^ . ,` lines, so settings never reach the table. **Not here**: the machine's and the user's settings that every program shares (the theme, the joystick's port, a left-handed mouse: `CAP_PREFS`, [SYS.md](SYS.md#capabilities)), which belong to one file the core reads. Open: whether a program on someone else's disk (a read-only one, the USB stick) keeps its settings elsewhere, e.g. in a `.APP` of the same name on the home drive.
 
 The name: `.APP` says it is about a program. On sd2iec and CMD drives a `NAME.APP` could later also be a folder holding the program and its files, as a Mac's `.app` is.
 
-amon reads `AMON.APP` (now: its commands, the letter lines); the other kinds are planned for Minibench (opening documents, the requirement check before a run) and for amon's requirement checks.
+amon reads `AMON.APP` (now: its commands, the letter lines). **Minibench reads the `^`, `.` and `,` lines** (Minibench 0.45, below) to open documents; the other kinds (the requirement check before a run, amon's requirement checks) are still planned.
+
+The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `INSTED.APP` (`.IN64`) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
+
+### Minibench's apps table: -APPS
+
+Minibench keeps **a small table of apps in memory**: for each program (up to 32) its drive and file name, and the document kinds they claim (up to 64 in all: an extension from a `.` line, a CBM type from a `,` line). It is filled:
+
+- **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-MB64*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, and the table fills on the go.
+- **On the go**: when Minibench reads a directory with `NAME.APP` files whose programs the table does not have (by name: `MIDIPLAY.APP` is the program MIDIPLAY), it reads those (a block each, `READING n .APP FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
+- **All over again** with F7 or the APPS button: the table emptied, every `.APP` of the folder shown read, `-APPS` written (`READING 7 .APP FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
+
+What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `+ ! #`, `&` lines and the program's own are passed over: the table keeps only what opening a document needs.
+
+**Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (SONIDO64, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in INSTED, `X.MID` (USR) in MIDIPLAY, though TXED64 claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon.
+
+**`-APPS` is a resource file**, the same format as a `.APP` (numbered lines, linked as BASIC keeps a program, at $A000), so `TYPE`, txed64's lines mode and Minibench's one reader take both. Program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then a line for each document kind it claims:
+
+```
+100 ^*://:MIDIPLAY
+101 .MID
+200 ^*://:SONIDO64
+201 .SN64
+202 .SON64
+300 ^*://:INSTED
+301 .IN64
+400 ^*://:TXED64
+401 .TXT
+402 ,S
+403 ,U
+500 ^*://:AMON
+```
+
+`*` there is the drive `-APPS` is on (Minibench writes `*` for its own drive, a number for another), so a disk works in any drive. The disks carry it ready (`tools/apps.py`, from the `.APP` files at build time), so a fresh disk needs no reading.
+
+**Later, in the core.** Minibench's table is small on purpose and needs nothing but Minibench (no xdos64, no REU). The core is to keep a fuller one: file types and apps with titles and letters, kept in the REU, so it stays up to date even across a reset (the REU keeps its contents) and neither Minibench nor any program has to read `-APPS` again after one. The core would also collect and manage the **assigns** (the `=` lines of the `.APP` files, and amon's), kept in the REU across resets, with amon their main user; Minibench does not need them. For assigns to work in unaware programs (ordinary C64 programs, [SYS.md](SYS.md#three-kinds-of-programs)), the names those give OPEN, LOAD and SAVE have to be rewritten by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), so assigns have to live in resident code: the core, xdos64 (which hooks none of them yet).
 
 ## Finding a resource by its number
 
@@ -74,6 +111,15 @@ A resource's line number is its **identifier**: two bytes, found by following th
 | $2000-$20FF | characters (the low byte the screen code) |
 
 A program wanting pointer 3 looks for line $1003; one wanting all icons walks from the first line at $1100 or above while the high byte is $11.
+
+**Big resources in the REU (proposed 2026-12-11, the user).** A resource file too big to keep in the C64's memory (a help text, a font set, a big `.APP`, a library of sounds or pointers) can be kept by the core in the REU, with the [string store](XDOS.md#the-reu) (its lines are strings: a line number, the text up to 255 bytes) and an index the core builds when it loads the file: per line its number, its first character (the kind: `?` `^` `.` `,` `+` `=` `&` `;` or a letter) and its handle. A program then asks for lines instead of walking them:
+
+- **by number**: line $1003 (exact), the first line at or after a number, or a range low-high (all of group $11: $1100-$11FF; the high byte alone, the low byte alone);
+- **by kind**: the lines whose first character is `.` (the documents an app opens), `=` (assigns), `?` (help), or a letter (the program's own: `OCTAVE`);
+- **both**: kind and range together (the `&` data lines from $1000 to $10FF);
+- the answer one line at a time into the program's page (the first, then the next that matches: a cursor the core keeps), or its handle, or how many match.
+
+The index is small (4-5 bytes a line, in the REU), the search a walk over it by DMA a page at a time, not over the text. Without an REU, the same calls walk the lines in the C64's memory (as now: links and numbers), so a program asks the same way either way; only the size that fits differs.
 
 ## Binary data as text: base32
 

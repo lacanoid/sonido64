@@ -86,6 +86,16 @@ start:  tsx                     ; X returns to BASIC from here
         jsr sh_start            ; the launcher; back from a program?
         cmp #1
         bne @first
+.ifndef C128
+        sei                     ; the KERNAL's cursor as new: a program
+        lda #0                  ;  that left it blinking (on its own
+        sta BLNON               ;  screen, or while READY printed) left
+        lda COLOR               ;  a colour of its screen as the one
+        sta GDCOL               ;  under it (a white cursor); our text
+        lda #1                  ;  then prints over its cell, without a
+        sta BLNSW               ;  blink until CHRIN turns it on
+        cli
+.endif
 .ifdef AMON
         jsr load_info
         lda k_state             ; the current drive (k_dev: the program's)

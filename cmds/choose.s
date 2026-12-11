@@ -19,7 +19,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.11"
+.define CHOOSE_VERSION "0.12"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -37,8 +37,7 @@ ch_c:   .res 2
 
 VIC_MEMSETUP = $D018           ; the screen and character set's places
 
-start:  tsx
-        stx sp_save
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda FA                  ; the current drive
         cmp #8
         bcs :+
@@ -77,19 +76,14 @@ start:  tsx
         sta ch_drive
 @go:
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-        sta old_chars           ;  the glyphs are drawn in it (in the
+                                ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
         ora #$04                ;  is a V)
         sta VIC_MEMSETUP
         jsr chooser
         php
-        lda old_chars           ; the character set it was started with
-        sta VIC_MEMSETUP
-        lda #0                  ; the cursor again
-        sta BLNSW
-        lda #$93                ; a clear screen for the answer
-        jsr CHROUT
-        plp
+        jsr sys_back            ; the machine as it was (app.inc), a
+        plp                     ;  clear screen for the answer
         bcc @ok
         lda ch_nodrv
         beq @end
@@ -115,9 +109,14 @@ start:  tsx
         jsr LINPRT
         lda #$0D
         jsr CHROUT
-@end:   ldx sp_save
+@end:   ldx qu_sp            ; (from any depth)
         txs
         rts
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; puts: print the text at A/Y ($00 at the end)
 puts:   sta ch_t
@@ -137,9 +136,7 @@ ch_t_title: .byte "CHOOSE V", CHOOSE_VERSION, "                  DRIVE", 0
         .include "chooser.inc"
 
         .segment "BSS"
-sp_save: .res 1
 pc_t:    .res 1                 ; (ports.inc)
-old_chars: .res 1
 pc_w:    .res 1
 num:     .res 1
 digit:   .res 1

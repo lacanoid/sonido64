@@ -1,18 +1,57 @@
 # MIDIPLAY, a MIDI player
 
-More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) is the first build: one SID, type 0 and type 1 files. Below it, what it does now; then the plan it came from, kept for what is next.
+More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)). Below, what it does now; then the plan it came from, kept for what is next.
 
-## What 0.01 does
+## What it does
 
 - **Runs** from a shell: `MIDIPLAY "NAME"` or `MIDIPLAY NAME` plays the file (the arguments as [SHELL.md](SHELL.md#arguments) has them); `MIDIPLAY` alone opens the window. The files come from the drive it was loaded from; the drive's own message (`62,FILE NOT FOUND`) on the status line when one is missing.
 - **Buttons** (row 1, clicked with the 1351 mouse in port 1, or their letters): **OPEN** (O, C= + O: the file chooser), **PLAY** (P: from where it stopped; after the end, from the start), **STOP** (S: the notes let go; a second STOP goes back to the start), **LIB** (L: another instrument library, chosen), **QUIT** (Q, C= + Q, the close box). SPACE and RETURN (fire on a joystick in port 2) play and stop, RUN/STOP stops.
-- **Reads** standard MIDI files of type 0 and type 1 (up to 16 tracks), whole into memory (16 KB at most, $4AC0-$8AFF): the header checked, every `MTrk` chunk found (other chunks skipped). Type 2 and SMPTE time are refused with a message ("TYPE 2: NOT PLAYED", "SMPTE TIME: NOT YET"). Running status (cancelled by sysex and meta events), notes off as note on with velocity 0, program changes, CC 120 and 123 (all notes off), the tempo (`FF 51`) and the end of a track (`FF 2F`); sysex and the other meta events skipped by their length. A track that runs past its chunk or the file ends there.
+- **Reads** standard MIDI files of type 0 and type 1 (up to 16 tracks) from the drive byte by byte, each track converted as it comes into a compact form in memory (below: Memory): the header checked, every `MTrk` chunk converted (other chunks skipped). Type 2 and SMPTE time are refused with a message ("TYPE 2: NOT PLAYED", "SMPTE TIME: NOT YET"). Running status (cancelled by sysex and meta events), notes off as note on with velocity 0, program changes, CC 120 and 123 (all notes off), the tempo (`FF 51`) and the end of a track (`FF 2F`); sysex and the other meta events skipped by their length. A track that runs past its chunk or the file ends there.
 - **Timing, exact**: a raster IRQ once a frame adds FRAME_US × TPQ (the frame's length in microseconds, 19950 on PAL and 16716 on NTSC, times the file's ticks a quarter note) to a 32-bit sum, and counts a tick each time it can take the tempo (microseconds a quarter note) off it; each track then plays the events whose tick has come. Nothing is rounded away, so the tempo is the same on PAL and NTSC (measured in VICE: 105.6 ticks a second for the Prelude on both). A tempo change counts from the next frame.
-- **Voices**: a note on takes the voice already playing its channel and key, else the free voice let go longest ago, else the oldest held note's ([SOUND.md](SOUND.md)). A note off clears the gate only, so the release sounds. Hard restart of one frame: the note on writes the pitch, the pulse width, AD `$0F` SR `$00` and the test bit with the gate off; the next frame the instrument's AD, SR and waveform with the gate. Channel 10's notes off are not waited for (a drum ends with its decay).
-- **Sounds**: from an instrument library ([SOUND.md](SOUND.md#instrument-libraries)): `GM.IN64`, the General MIDI set on the disk (`data/instruments/gm.s`, made by `tools/instruments.py`), is read at the start; LIB reads another. A program change chooses an instrument through the library's banks (bank select, controllers 0 and 32, taken at the next program change; a bank the library lacks plays as bank 0); channel 10 plays the instrument of its kit (chosen by the program on channel 10, else kit 0) at its note. Since 0.02. Since 0.03 every byte of an instrument plays: the wave table, vibrato, the pulse sweep, glide and legato, the filter (one, shared) and its sweep, the hard restart ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)). Without a library ("NO GM.IN64: BUILT-IN SOUNDS") a small set built in plays: a sound for each General MIDI family (the program / 8) and noise drums.
-- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the three voices (the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`). Drawn by the main loop; the IRQ only plays.
+- **SIDs**: at the start MIDIPLAY looks for a second SID at $D420, $D500 and $DE00 (the first that is not a mirror of $D400 and answers as a 6581 or 8580: `common/sidfind.inc`, INFO's test); found, it plays on 6 voices, voices 1-3 on the SID at $D400 and 4-6 on the second, each SID with its own filter. The SIDS line says what was found (`1 $D400`, `2 $D400 $D420`). On a U64 the second SID (an UltiSID or a chip in a socket) has to be placed at one of these addresses in the Ultimate's menu; elsewhere it is not looked for. Since 0.06. A channel's pan (CC 10) does not choose the SID (yet).
+- **Voices**: a note on takes the voice already playing its channel and key, else the free voice let go longest ago, else a held layer's (the layer dropped), else the oldest held note's ([SOUND.md](SOUND.md)). An instrument with layers (0.08) then gives each layer a voice of its own, only one free or let go: a layer never cuts a held note, and is dropped when there is none. A note off lets go of all its voices. A note off clears the gate only, so the release sounds. Hard restart of one frame: the note on writes the pitch, the pulse width, AD `$0F` SR `$00` and the test bit with the gate off; the next frame the instrument's AD, SR and waveform with the gate. Channel 10's notes off are not waited for (a drum ends with its decay).
+- **Sounds**: from an instrument library ([SOUND.md](SOUND.md#instrument-libraries)): `GM.IN64`, the General MIDI set on the disk (`data/instruments/gm.s`, made by `tools/instruments.py`), is read at the start; LIB reads another. A program change chooses an instrument through the library's banks (bank select, controllers 0 and 32, taken at the next program change; a bank the library lacks plays as bank 0); channel 10 plays the instrument of its kit (chosen by the program on channel 10, else kit 0) at its note. Since 0.02. Since 0.03 every byte of an instrument plays: the wave table, vibrato, the pulse sweep, glide and legato, the filter (one a SID, shared by its voices) and its sweep, the hard restart ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)). Without a library ("NO GM.IN64: BUILT-IN SOUNDS") a small set built in plays: a sound for each General MIDI family (the program / 8) and noise drums.
+- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the SIDs found, the voices (three rows, six with a second SID: the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name, and `LAYER n` for a voice that plays a layer of the note on voice n), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`; the second SID's `COL_POINTER`, `COL_BTN`, `COL_TRACE`). Drawn by the main loop; the IRQ only plays.
 
-**Next**: more SIDs on the U64 (6 voices: the Prelude whole), the instruments' wave tables, vibrato, sweeps and filter, the sustain pedal (CC 64), the instrument editor to make libraries, a position to start from, channels turned off and on, files longer than the buffer (the REU).
+## Memory (since 0.05)
+
+MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERNAL and the I/O stay in: MIDIPLAY, its file chooser and the instrument engine never call BASIC), so $A000-$BFFF is plain RAM; QUIT switches it back ($01 as it was). RUN/STOP + RESTORE needs nothing: the KERNAL's NMI calls IOINIT, which puts $01 back, before it goes to BASIC. So it writes the RAM under BASIC: its letters are `+PNCEIDAGKJ #TB` ([SYS.md](SYS.md#the-letters), B = UNDERBASIC).
+
+| Where | What |
+| --- | --- |
+| $0801-$3FBF | the program |
+| $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
+| $4000-$42BF | the tables: the built-in sounds, the texts of the included parts (0.08) |
+| $42C0-$537F | the variables (the file chooser's too) |
+| $5380-$A9FF | the compact events of all tracks (MBUF, 22144 bytes; 23616 in 0.06-0.07, 24448 in 0.05) |
+| $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5256) |
+| $57-$58, $FB-$FE | zero page beside the main loop's $22-$29: the engine's `sidp` (BASIC's, its ROM out), the track's place and the instrument |
+
+**The compact form.** The file is not kept: as it is read, each track becomes a stream of items, each a wait and an event, keeping only what MIDIPLAY plays. Velocities (but velocity 0, a note off), other controllers, pitch bend, aftertouch, sysex and the other meta events are left out, and their waits added to the next item's.
+
+| Bytes | Meaning |
+| --- | --- |
+| `D` ($00-$EF), `N` | wait D ticks, then the note byte N |
+| `D` ($F0-$FD), `L`, `N` | wait (D - $F0) × 256 + L ticks (up to 3583), then N |
+| `$FE`, `L`, `H` | wait H × 256 + L ticks, nothing else (longer waits, and the wait before an escape) |
+| `$FF`, `K`, ... | an escape, no wait: K $00-$0F the track's channel from now; $10 P a program change; $11 V, $12 V bank select (CC 0, CC 32); $13 all notes off (CC 120, 123); $14 L M H the tempo; $15 the track's end |
+| the note byte N | $00-$7F a note on of that key, $80-$FF a note off of key N - $80, on the track's channel |
+
+A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 becomes `60 3C`. A channel escape comes only when a track's channel changes: once in most type 1 tracks, often in a type 0 file with several channels. Each track ends with `$FF $15`, after the waits left, so a track's length (the bar of how far) is the same as before.
+
+**What fits**: 22144 bytes of events (0.08; 23616 before), about 5500 notes (on and off: 4 bytes a note in type 1 files, 4.5 to 5.5 in type 0 files with several channels). Measured (the file → the compact form):
+
+| File | Raw | Compact |
+| --- | --- | --- |
+| `INVENT4.MID` (type 1) | 3793 | 1804 (48%) |
+| `KUNST13R.MID` (type 1) | 10853 | 5165 (48%) |
+| `PRELUDE.MID` (type 0, 2 channels) | 4327 | 2748 (64%) |
+| BWV 810, the prelude (type 1, a sequencer's file) | 26695 | 13286 (50%) |
+| a test file of notes with running status (type 1) | 36909 | 23243 (63%) |
+
+So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 22 KB, ABOUT 5500 NOTES" (MIDIPLAY stops reading there and plays nothing). Reading is as fast as the drive gives bytes (CHRIN), as before: about 2 KB a second on a 1541 without a fast loader.
+
+**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (INSTED), files up to about 47 KB (0.05), a second SID (0.06).
 
 ## The plan (the first sketch, 2026-12-11)
 
@@ -20,7 +59,20 @@ More sound apps beside Sonido64; the first, a player for MIDI files that plays t
 - Shows what is playing: which keys are down (a keyboard drawn as KEYS draws one, or a roll of notes going by), the voices in use, the time, the tempo.
 - PLAY, STOP, a position to start from; a channel turned off and on (to hear one hand alone); the tempo changed.
 
+**Out of voices**: when a note has to take a voice from a note still held, cutting it short, MIDIPLAY counts it and shows `OUT OF VOICES: n` on the TIME line (since 0.07): the music wants more voices than there are. A second SID gives six. Layers (0.08) are given up first: a layer that finds no free voice, or whose voice a new note takes, is counted apart, `LAYERS n DROPPED (OUT OF VOICES)` on the row under the bar (shown once there is one); the note itself still sounds.
+
 ## Examples on the disk
+
+On the .d81 after the separator `----music----`, on the .d64 too.
+
+**Showcase pieces**, composed for run64 to show `GM.IN64`'s instruments (`tools/showcase_midi.py`): type 1, 96 ticks a quarter, a track a channel; TOUR, GROOVE and NOCTURNE never have more than three notes at once (the drums one at a time), so one SID plays them whole; FAT is for two SIDs:
+
+| File | What it shows | Length | Size |
+| --- | --- | --- | --- |
+| `TOUR.MID` | one four-bar theme (C, A minor, F, G) played in turn by ten instruments: piano, vibraphone, drawbar organ, nylon guitar, strings, trumpet, alto sax, flute, square lead, sawtooth lead; a fingered bass, the drums from the third turn | 1:28 | 5.4 KB |
+| `GROOVE.MID` | A minor, 104 BPM: synth bass 1 (its filter sweeps), the standard kit with tom fills (falling in pitch), a sawtooth lead; then bank 8's synth bass 3, the TR-808 kit (program 25 on channel 10) and the square lead (its pulse sweeps) | 0:57 | 4.4 KB |
+| `NOCTURNE.MID` | E minor, 3/4, slow: flute (vibrato) over harp and contrabass, then bank 8's slow strings, celesta and cello | 1:05 | 2.0 KB |
+| `FAT.MID` | bank 8's layered sounds (0.08): the TOUR theme three times, a fat lead (saw, square, brass) over a held fat sound (pad, strings, organ: 3 voices a note) and synth bass 1; at the end the fat choir. **Needs two SIDs** (6 voices): on one, layers are dropped | 1:02 | 2.3 KB |
 
 Pieces by J. S. Bach. The Prelude is written from the score by `tools/bach_midi.py` (the notes typed there, not taken from other MIDI files), type 0, 96 ticks a quarter note, two channels (the right hand on 1, the left on 2):
 

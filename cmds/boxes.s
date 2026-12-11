@@ -27,7 +27,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.08"
+.define BOXES_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -54,15 +54,12 @@ pp:     .res 2                  ; the RTS's place in fill_col
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-        sta old_chars           ;  the glyphs are drawn in it (in the
+                                ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
         ora #$04                ;  is a V)
         sta VIC_MEMSETUP
-        lda VIC_BG0
-        sta old_bg
         lda #COL_INK            ; (black: the glyphs in reversed cells)
         sta VIC_BG0
         lda #0
@@ -318,8 +315,6 @@ draw_screen:
 
 ; done: the time it took, the screen back, how many a second
 done:
-        lda old_chars           ; the character set it was started with
-        sta VIC_MEMSETUP
         sei
         lda TIME+2              ; the jiffies since the start
         sec
@@ -332,15 +327,8 @@ done:
         sbc t0+2
         sta den+2
         cli
-        lda #0
-        sta NDX                 ; (the key not typed into the shell)
-        sta VIC_SPREN           ; (the pointer off)
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93                ; the screen cleared
-        jsr CHROUT
+        jsr sys_back            ; the machine as it was (app.inc), the
+                                ;  screen cleared
         lda #0                  ; boxes x 60 (jiffies a second) / jiffies
         sta num
         sta num+1
@@ -395,6 +383,11 @@ done:
         lda #<txt_secs
         ldy #>txt_secs
         jmp puts                ; (then READY: the shell comes back)
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; rnd: A = the next of a 16-bit xorshift (7, 9, 8)
 rnd:    lda seed+1
@@ -488,9 +481,6 @@ tab24:  .repeat 256, i
 
         .segment "BSS"
 slow:    .res 1                 ; a box a frame
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 seed:    .res 2
 x1:      .res 1
 w:       .res 1

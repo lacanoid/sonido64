@@ -8,20 +8,20 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 10528 | 42 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 9943 | 40 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 7884 | 32 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 20748 | 82 | the effect editor |
-| IMON | 1434 | 6 | the command-line shell |
-| AMON | 5508 | 22 | imon with defined commands, and xdos64's REU part |
-| CHOOSE | 3746 | 15 | the file chooser command |
+| MB64U | 12171 | 48 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 11586 | 46 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 9510 | 38 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 20830 | 83 | the effect editor |
+| IMON | 1450 | 6 | the command-line shell |
+| AMON | 5524 | 22 | imon with defined commands, and xdos64's REU part |
+| CHOOSE | 4060 | 16 | the file chooser command |
 | INFO | 3446 | 14 | the system report |
-| CLOCK | 5117 | 21 | a clock, a stopwatch and a timer |
-| BOXES | 2412 | 10 | a demo: boxes as fast as possible |
-| UILAB | 5036 | 20 | a demo: GUI ideas (controls, bars, dialogs, menus) |
-| PLANETS | 11227 | 45 | a demo: the planets, the moon, the earth now |
+| CLOCK | 5325 | 21 | a clock, a stopwatch and a timer |
+| BOXES | 2626 | 11 | a demo: boxes as fast as possible |
+| UILAB | 5250 | 21 | a demo: GUI ideas (controls, bars, dialogs, menus) |
+| PLANETS | 11441 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4789 | 19 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 13203 | 52 | the text and BASIC editor |
+| TXED64 | 13280 | 53 | the text and BASIC editor |
 
 ## Minibench's build options
 
@@ -29,25 +29,26 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 10528 | 42 | 8290 | 2048 | 7450 |
-| MB64 | 0 | 1 | 0 | 9943 | 40 | 7705 | 2048 | 7024 |
-| MB64M | 1 | 1 | 0 | 7884 | 32 | 7694 | 0 | 7024 |
-| — | 0 | 0 | 1 | 9315 | 37 | 7077 | 2048 | 7450 |
-| — | 0 | 0 | 0 | 8618 | 34 | 6380 | 2048 | 7024 |
-| — | 1 | 0 | 0 | 6559 | 26 | 6369 | 0 | 7024 |
-| — | 1 | 1 | 1 | 8468 | 34 | 8278 | 0 | 7450 |
+| MB64U | 0 | 1 | 1 | 12171 | 48 | 9933 | 2048 | 8882 |
+| MB64 | 0 | 1 | 0 | 11586 | 46 | 9348 | 2048 | 8456 |
+| MB64M | 1 | 1 | 0 | 9510 | 38 | 9320 | 0 | 8456 |
+| — | 0 | 0 | 1 | 10972 | 44 | 8734 | 2048 | 8882 |
+| — | 0 | 0 | 0 | 10275 | 41 | 8037 | 2048 | 8456 |
+| — | 1 | 0 | 0 | 8199 | 33 | 8009 | 0 | 8456 |
+| — | 1 | 1 | 1 | 10094 | 40 | 9904 | 0 | 8882 |
 
 What each option costs in the file, from the table:
 
 - The Ultimate library built in: 585 bytes (mb64u against mb64).
-- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1325 bytes with the library from xdos64, 1213 with it built in.
-- chars14_mac against the ROM font: 2059 bytes (the font, 2048, less the PETSCII stand-ins).
+- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1311 bytes with the library from xdos64, 1199 with it built in.
+- chars14_mac against the ROM font: 2076 bytes (the font, 2048, less the PETSCII stand-ins).
 
 ## Modules
 
 | Module | Bytes | Where it runs | In |
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 205 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
+| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 253 (16 in BSS); 280 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
 | the Ultimate library (`common/ult.inc`) | 1572 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |

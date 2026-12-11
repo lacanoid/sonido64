@@ -42,7 +42,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BALLS_VERSION "0.04"
+.define BALLS_VERSION "0.05"
 
 
 SCREEN  = $0400
@@ -106,12 +106,9 @@ dp:     .res 2                  ; (puts: where on the screen)
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
-        sta old_chars           ;  (the glyphs are drawn in it)
+                                ;  (the glyphs are drawn in it)
         and #$F1
         ora #$04
         sta VIC_MEMSETUP
@@ -189,24 +186,22 @@ loop:   lda VIC_RASTER          ; below the screen
         bcc loop
 
 ; quit: the sprites off, the screen and its colours as they were
-quit:   jsr snd_quit
-        lda #0
+quit:   jmp sys_quit            ; the machine as it was (app.inc)
+QUIT_HOOK = 1
+quit_hook:                      ; (then app.inc: silent, sprites off, ...)
+        lda #0                  ; not shaken
         sta shk
         jsr shake
-        sta VIC_SPREN
         sta VIC_SPXMSB
         sta VIC_SPMC
         sta VIC_SPXEXP
         sta VIC_SPYEXP
-        sta NDX
-        lda old_chars
-        sta VIC_MEMSETUP
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93                ; a clear screen
-        jmp CHROUT
+        rts
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; ---------------------------------------------------------------------------
 ; The physics
@@ -1042,8 +1037,6 @@ snd_tick:
         rts
 :       jmp snd_frame
 
-; snd_quit: quiet (the SID's registers 0)
-snd_quit = sound_init
 
 ; the driver (src/sound.s) and what it needs: the SID, the table, its state
 SND_CORE = 1
@@ -1660,9 +1653,6 @@ bstart:  .res 1
 tx:      .res 1
 ty:      .res 1
 seed:    .res 2
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 mb_prev: .res 1
 shk:     .res 1                 ; the shake: frames left
 ox:      .res 1                 ; the sprites' x, y at 0, 0 (shaken)

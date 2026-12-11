@@ -1,0 +1,124 @@
+; ===========================================================================
+; sidfind.inc - finding SIDs: where a second SID may be ($D420, $D500,
+; $DE00: the usual places on an Ultimate 64 and on cartridges), whether a
+; place is only a mirror of $D400 (a stock C64 has the SID at every $20 up
+; to $D7FF), and which model answers there. Taken out of INFO; used by
+; INFO (its list), MIDIPLAY and INSTED (sid_second).
+;
+; The program gives: sid_at (2 bytes: the place tested), sm_v (a byte),
+; sid_at_z (2 bytes of zero page, for (zp),y); with SID_SECOND defined,
+; also si_n (a byte) for sid_second.
+; ===========================================================================
+
+sid_lo: .byte <$D400, <$D420, <$D500, <$DE00
+sid_hi: .byte >$D400, >$D420, >$D500, >$DE00
+
+; sid_model: A = voice 3's output 12 cycles after it is let go at
+; frequency $FFFF with the sawtooth: $0B a 6581, $0A an 8580 (as Sonido64's
+; detect_sid). The addresses are patched in, so the timing is the same.
+sid_model:
+        lda sid_at
+        clc
+        adc #$12
+        sta sm_c1+1
+        sta sm_c2+1
+        sta sm_c3+1
+        lda sid_at
+        clc
+        adc #$0E
+        sta sm_f1+1
+        adc #1
+        sta sm_f2+1
+        lda sid_at
+        clc
+        adc #$1B
+        sta sm_o+1
+        lda sid_at+1
+        sta sm_c1+2
+        sta sm_c2+2
+        sta sm_c3+2
+        sta sm_f1+2
+        sta sm_f2+2
+        sta sm_o+2
+        php
+        sei
+        lda #$FF
+sm_c1:  sta $FFFF               ; test bit (and the rest) on
+sm_f1:  sta $FFFF
+sm_f2:  sta $FFFF
+        lda #$20                ; sawtooth, test off
+sm_c2:  sta $FFFF
+        nop
+        nop
+        nop
+        nop
+sm_o:   lda $FFFF
+        tax
+        lda #0
+sm_c3:  sta $FFFF
+        plp
+        txa
+        rts
+
+; sid_mirror: carry set when sid_at is $D400 again (a mirror): $D400's
+; voice 3 runs with noise; the test bit is set at sid_at; if $D41B then
+; stays still, the test bit stopped $D400 itself
+sid_mirror:
+        lda sid_at
+        sta sid_at_z
+        lda sid_at+1
+        sta sid_at_z+1
+        lda #$FF
+        sta $D40E
+        sta $D40F
+        lda #$80                ; noise, running
+        sta $D412
+        ldy #$12
+        lda #$08                ; the test bit there
+        sta (sid_at_z),y
+        ldx #8
+        lda $D41B
+        sta sm_v
+:       lda $D41B               ; still?
+        cmp sm_v
+        bne @runs
+        dex
+        bne :-
+        sec                     ; still: a mirror
+        bcs @r
+@runs:  clc
+@r:     lda #0
+        sta $D412
+        ldy #$12
+        sta (sid_at_z),y
+        rts
+
+.ifdef SID_SECOND
+; sid_second: the second SID: A (low) Y (high) its address, Y = 0: none.
+; The first of $D420, $D500, $DE00 that is not a mirror of $D400 and
+; answers as a 6581 or an 8580 (sid_model)
+sid_second:
+        ldx #1
+@t:     stx si_n
+        lda sid_hi,x
+        sta sid_at+1
+        lda sid_lo,x
+        sta sid_at
+        jsr sid_mirror
+        bcs @n
+        jsr sid_model
+        cmp #$0B
+        beq @y
+        cmp #$0A
+        beq @y
+@n:     ldx si_n
+        inx
+        cpx #4
+        bne @t
+        lda #0
+        tay
+        rts
+@y:     lda sid_at
+        ldy sid_at+1
+        rts
+.endif

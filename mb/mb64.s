@@ -53,6 +53,7 @@ KEY_CLR = $93                   ; SHIFT + CLR/HOME
 KEY_DEL = $14
 KEY_F3  = $86
 KEY_F5  = $87
+KEY_F7  = $88
 KEY_CBM_Q = $AB
 
 LIST_TOP = 2                    ; the file list: rows 2-21
@@ -120,7 +121,7 @@ start:
 .if !MB_ROMFONT
         jsr copy_parts          ; the font
 .endif
-        jsr sys_save
+        jsr sys_init
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
         lda #1
@@ -150,6 +151,7 @@ start:
         sta mb_prev
         jsr mouse_init
         jsr draw_all
+        jsr ap_load             ; the apps table (-APPS), if there is one
         jsr read_dir
         lda back
         beq main_loop
@@ -190,43 +192,32 @@ main_loop:
 ; ---------------------------------------------------------------------------
 ; Start-up and the way out
 
-; copy_parts: the font to $3800 (the launcher: sh_start)
+; copy_parts: the font to $3800 (the launcher: sh_start), from its end
+; down: in the file it may reach past $3800 (MAIN ends at $4000)
 .if !MB_ROMFONT
 copy_parts:
-        lda #<__FONT_LOAD__
+        lda #<(__FONT_LOAD__+$700)
         sta ptr
-        lda #>__FONT_LOAD__
+        lda #>(__FONT_LOAD__+$700)
         sta ptr+1
-        lda #<__FONT_RUN__
+        lda #<(__FONT_RUN__+$700)
         sta ptr3
-        lda #>__FONT_RUN__
+        lda #>(__FONT_RUN__+$700)
         sta ptr3+1
-        lda #<__FONT_SIZE__
-        ldx #>__FONT_SIZE__
-.endif
-; copy_mem: A/X bytes from ptr to ptr3 (upwards)
-copy_mem:
-        sta cm_n
-        stx cm_n+1
-        ldy #0
-@l:     lda cm_n
-        ora cm_n+1
-        beq @r
-        lda (ptr),y
+        ldx #8
+@p:     ldy #$FF
+:       lda (ptr),y
         sta (ptr3),y
-        inc ptr
-        bne :+
-        inc ptr+1
-:       inc ptr3
-        bne :+
-        inc ptr3+1
-:       lda cm_n
-        bne :+
-        dec cm_n+1
-:       dec cm_n
-        jmp @l
-@r:     rts
-
+        dey
+        cpy #$FF
+        bne :-
+        dec ptr+1
+        dec ptr3+1
+        dex
+        bne @p
+        rts
+        .assert __FONT_SIZE__ = $800, error, "copy_parts: 8 pages"
+.endif
 clear_bss:
         lda #<__BSS_RUN__
         sta ptr
@@ -244,26 +235,14 @@ clear_bss:
         bne :-
         rts
 
-; sys_save / sys_back: what Minibench changes, kept and given back
-sys_save:
-        ldx #5
-:       ldy sys_regs,x
-        lda $D000,y
-        sta vic_save,x
-        dex
-        bpl :-
-        lda COLOR
-        sta vic_save+6
-        lda MODE
-        sta vic_save+7
-        lda CINV
-        sta cinv_save
-        lda CINV+1
-        sta cinv_save+1
-        rts
+; sys_init / sys_back: what Minibench changes, kept and given back
+; (common/app.inc; sys_back also before a program is run)
+QUIT_HOOK = 1
+        .include "app.inc"
 
-sys_back:
-        lda snd                 ; sounds: the last one heard, then quiet
+; quit_hook: the sounds: the last one heard, then quiet
+quit_hook:
+        lda snd
         beq @q
         lda frame
         clc
@@ -274,34 +253,7 @@ sys_back:
         xcall "sfx_init"
         lda #0
         sta snd
-@q:     sei
-        lda #0
-        sta VIC_IMR             ; no raster IRQ
-        lda #$FF
-        sta VIC_IRR
-        lda cinv_save
-        sta CINV
-        lda cinv_save+1
-        sta CINV+1
-        lda #$81                ; CIA 1's timer IRQ again
-        sta CIA1_ICR
-        ldx #5
-:       ldy sys_regs,x
-        lda vic_save,x
-        sta $D000,y
-        dex
-        bpl :-
-        lda vic_save+6
-        sta COLOR
-        lda vic_save+7
-        sta MODE
-        lda #0
-        sta NDX
-        sta QTSW                ; not in quotes
-        sta INSRT               ; no inserts
-        sta RVS                 ; no reverse
-        cli
-        jmp CLSR
+@q:     rts
 
 ; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
 k_quit: lda #SFX_CLOSE
@@ -444,7 +396,17 @@ k_run:  lda nfiles
         lda #SFX_OPEN
         jsr snd_play
         jmp k_cd
-:       lda f_type,x
+:       lda sel                 ; the apps table: the program that
+        jsr doc_ext             ;  claims the name's extension
+        bcc :+
+        jmp k_app
+:       jsr is_mid              ; (built in) a MIDI file, of any type (the
+        bcc :+                  ;  Ultimate's menu copies files as PRG):
+        lda #<txt_mid           ;  played by MIDIPLAY
+        ldx #>txt_mid
+        jmp k_open
+:       ldx sel
+        lda f_type,x
         cmp #'P'                ; PRG: run; SEQ, USR: edited
         beq @prg
         cmp #'S'
@@ -454,10 +416,14 @@ k_run:  lda nfiles
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg_bad
-@ed:    jsr is_sn64             ; a Sonido64 table: opened in SONIDO64
-        bcs :+
-        jmp k_edit
-:       lda #<txt_son
+@ed:    jsr is_sn64             ; (built in) a Sonido64 table: SONIDO64
+        bcs @son
+        ldx sel                 ; the table: the program that claims the
+        lda f_type,x            ;  type (an extension outranks it)
+        jsr doc_type
+        jcs k_app
+        jmp k_edit              ; (built in) the editor
+@son:   lda #<txt_son
         ldx #>txt_son
         jmp k_open
 @prg:   lda #SFX_ACTIVATE       ; a program: run
@@ -511,9 +477,14 @@ run_go: jsr sys_back            ; the screen as BASIC knows it
 ; another drive (docs/EDITOR.md, With Minibench)
 k_edit: lda #<txt_txed
         ldx #>txt_txed
-; k_open: the chosen file opened in the program A/X names (//:NAME, 0)
+; k_open: the chosen file opened in the program A/X names (//:NAME, 0),
+; on Minibench's drive
 k_open: sta ptr3
         stx ptr3+1
+        lda mb_drive
+        sta op_drv
+; k_open_d: the same, the program ptr3 names on drive op_drv
+k_open_d:
         lda #SFX_OPEN
         jsr snd_play
         lda nfiles
@@ -541,7 +512,7 @@ k_open: sta ptr3
         sta l_last
         lda top
         sta l_top
-        lda mb_drive            ; the editor from Minibench's drive
+        lda op_drv              ; the program from its drive
         sta k_dev
         jsr sh_self
         ldy #0                  ; the command line
@@ -586,7 +557,7 @@ k_open: sta ptr3
         sta BUF,y
         iny
         lda drive               ; another drive: /Dn
-        cmp mb_drive
+        cmp op_drv
         beq @end
         lda #' '
         sta BUF,y
@@ -598,12 +569,7 @@ k_open: sta ptr3
         sta BUF,y
         iny
         lda drive
-        ldx #'0'-1
-:       inx
-        sec
-        sbc #10
-        bcs :-
-        adc #10+'0'
+        jsr dec_split
         pha
         cpx #'0'
         beq :+
@@ -617,44 +583,104 @@ k_open: sta ptr3
         sta BUF,y
         jmp run_go
 
+; k_app: the chosen file opened in app A of the table (docs/RESOURCES.md)
+k_app:  tax
+        lda app_drv,x
+        sta op_drv
+        txa
+        jsr app_addr
+        lda ptr
+        sta ptr3
+        lda ptr+1
+        sta ptr3+1
+        jmp k_open_d
+
+; dec_split: A (0-99) -> X its tens' digit ('0' for none), A its units'
+dec_split:
+        ldx #'0'-1
+:       inx
+        sec
+        sbc #10
+        bcs :-
+        adc #10+'0'
+        rts
+
+; is_mid: carry set when the chosen file's name ends in .MID
+; (letters in any case: file_ends)
+is_mid: lda sel
+; is_mid_a: the same for file A
+is_mid_a:
+        ldx #<ext_mid
+        ldy #>ext_mid
+        jmp file_ends
+
 ; is_sn64: carry set when the chosen file's name ends in .SN64 or .SON64
 is_sn64:
         lda sel
+        ldx #<ext_sn64
+        ldy #>ext_sn64
+        jsr file_ends
+        bcs :+
+        lda sel
+        ldx #<ext_son64
+        ldy #>ext_son64
+        jmp file_ends
+:       rts
+
+; file_ends: A = a file, X/Y = an extension (".MID", 0): carry set when
+; the file's name ends in it
+file_ends:
+        stx ptr
+        sty ptr+1
+        sta de_f
         jsr name_addr
-        ldx sel
+        ldx de_f
         lda f_len,x
-        sec
-        sbc #5
-        bcc @no
-        tay
-        ldx #0
-:       lda (ptr3),y
-        cmp ext_sn64,x
-        bne @old
+        sta de_l
+; name_ends: carry set when the name at ptr3 (de_l characters) ends in
+; the text at ptr (to its 0), its letters in any case: an Ultimate's menu
+; and PC tools give names in other PETSCII cases ($6D or $CD for M)
+name_ends:
+        ldy #0                  ; its length
+:       lda (ptr),y
+        beq :+
         iny
-        inx
-        cpx #5
         bne :-
+:       sty de_n
+        lda de_l
         sec
-        rts
-@old:   ldx sel
-        lda f_len,x
-        sec
-        sbc #6
+        sbc de_n
         bcc @no
+        sta de_o
+        ldy #0
+@c:     cpy de_n
+        beq @yes
+        sty de_y
+        lda (ptr),y
+        jsr fold
+        sta ne_t
+        tya
+        clc
+        adc de_o
         tay
-        ldx #0
-:       lda (ptr3),y
-        cmp ext_son64,x
+        lda (ptr3),y
+        jsr fold
+        cmp ne_t
         bne @no
+        ldy de_y
         iny
-        inx
-        cpx #6
-        bne :-
-        sec
+        bne @c
+@yes:   sec
         rts
 @no:    clc
         rts
+
+; fold: A = a character, a letter in any PETSCII case ($4D, $6D, $CD) as
+; one ($4D); below $40 (digits, ".") as it is
+fold:   cmp #$40
+        bcc :+
+        and #$5F
+:       rts
 
 ; ---------------------------------------------------------------------------
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
@@ -666,43 +692,26 @@ is_image:
         lda sel
 ; is_img: the same for file A
 is_img: sta ii
-        jsr name_addr
-        ldx ii
-        ldy f_len,x
-        cpy #5
-        bcc @no
-        dey
-        dey
-        dey
-        dey
-        lda (ptr3),y
-        cmp #'.'
-        bne @no
-        iny
-        sty ii+1
-        ldx #0
-@e:     ldy ii+1
-        lda (ptr3),y
-        cmp img_ext,x
-        bne @nx
-        iny
-        lda (ptr3),y
-        cmp img_ext+1,x
-        bne @nx
-        iny
-        lda (ptr3),y
-        cmp img_ext+2,x
-        bne @nx
-        sec
-        rts
-@nx:    inx
-        inx
-        inx
-        cpx #12
+        lda #0
+        sta ii+1
+@e:     lda ii+1                ; the next of img_ext
+        clc
+        adc #<img_ext
+        tax
+        lda #>img_ext
+        adc #0
+        tay
+        lda ii
+        jsr file_ends
+        bcs @r
+        lda ii+1
+        clc
+        adc #5
+        sta ii+1
+        cmp #4*5
         bcc @e
-@no:    clc
-        rts
-img_ext: .byte "D64D71D81DNP"
+        clc
+@r:     rts
 
 ; file_icon: A = file: A = its icon (a folder, a program, a disk image,
 ; a document)
@@ -732,7 +741,14 @@ file_icon:
         jsr is_img
         lda #CH_DISK
         bcs :+
+        lda ii                  ; a document a program claims (the apps
+        jsr doc_ext             ;  table, by its extension), or a MIDI
+        bcs @d                  ;  file copied as a PRG
+        lda ii
+        jsr is_mid_a
         lda #CH_PROG
+        bcc :+
+@d:     lda #CH_DOC
 :       rts
 @cbm:   cmp #'C'                ; CBM: a partition (1581, CMD)
         bne @doc
@@ -1091,7 +1107,11 @@ read_dir:
         lda #2
         jsr CLOSE
         jsr read_status
-        jmp rd_done
+        jsr rd_done
+        lda d_ok                ; read: its .APP files not in the table yet
+        bne :+
+        rts
+:       jmp ap_scan
 @nodev: jsr CLRCHN
         jsr no_drive
 rd_done:
@@ -1312,6 +1332,8 @@ cmd_status:
         beq rs_done
 @show:  lda #0
         sta d_ok
+        lda cs_quiet            ; (quiet: d_ok only)
+        bne rs_done
         jsr msg_row
         ldx #0
 :       lda d_buf,x
@@ -1327,6 +1349,8 @@ cmd_status:
 no_drive:
         lda #0
         sta d_ok
+        lda cs_quiet
+        bne rs_done
         jsr msg_row
         lda #<txt_nodev
         ldx #>txt_nodev
@@ -1740,23 +1764,13 @@ draw_buttons:
 :       cpx #BTN_D8
         bcc @k
         cpx #BTN_D8+4
-        .if MB_DRIVE_U
-        bcc :+
-        bne @k                  ; (U: lit when the drive is U)
-        lda drive
-        cmp #UDRV
-        beq @lit
-        bne @k0
-:
-        .else
         bcs @k
-        .endif
         txa
         clc
         adc #8-BTN_D8
         cmp drive
         bne @k0
-@lit:   lda #COL_SEL
+        lda #COL_SEL
         bne @k
 @k0:    lda #COL_BTN
 @k:     sta pcolor
@@ -2495,6 +2509,7 @@ ult_find:
         .if MB_DRIVE_U
         .include "ufs.inc"
         .endif
+        .include "apps.inc"
 
         .segment "RODATA"
 
@@ -2504,7 +2519,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F, 'E', 'T'
+        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -2516,6 +2531,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_du-1
         .endif
         .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
+        .word k_apps-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -2526,48 +2542,40 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
 ; (also the close box, Q, C= + Q).
 ; (No LIST button: the current drive's button, or its key, reads the
 ; directory again.)
-BTN_D8 = 1                      ; the drive buttons 8 9 10 11, then U
-; TURBO (T) after them, on a U64 only.
-BTN_TURBO = 5 + MB_DRIVE_U
-NBTN = 6 + MB_DRIVE_U + MB_QUIT
+BTN_D8 = 1                      ; the drive buttons 8 9 10 11
+; (no U button: drive U, for Ultimate firmware before 3.15, is hidden; the
+; U key still goes there.) APPS (F7: the apps table made again); TURBO (T)
+; after it, on a U64 only.
+BTN_TURBO = 6
+NBTN = 7 + MB_QUIT
 btn_col: .byte 0, 7, 10, 13, 17
-        .if MB_DRIVE_U
-        .byte 21
-        .endif
-        .byte 21 + MB_DRIVE_U*4 ; TURBO
+        .byte 21                ; APPS
+        .byte 27                ; TURBO
         .if MB_QUIT
         .byte 34, 40
         .else
-        .byte 28 + MB_DRIVE_U*4
+        .byte 34
         .endif
 btn_key: .byte 1, 1, 1, 2, 2
-        .if MB_DRIVE_U
-        .byte 1
-        .endif
+        .byte $FF               ; (APPS: its key F7, no letter)
         .byte 1
         .if MB_QUIT
         .byte 1
         .endif
 btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
-        .if MB_DRIVE_U
-        .word k_du-1
-        .endif
+        .word k_apps-1
         .word k_turbo-1
         .if MB_QUIT
         .word k_quit-1
         .endif
 btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
-        .if MB_DRIVE_U
-        .byte <b_du
-        .endif
+        .byte <b_apps
         .byte <b_turbo
         .if MB_QUIT
         .byte <b_quit
         .endif
 btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
-        .if MB_DRIVE_U
-        .byte >b_du
-        .endif
+        .byte >b_apps
         .byte >b_turbo
         .if MB_QUIT
         .byte >b_quit
@@ -2577,9 +2585,7 @@ b_d8:    stext " 8 "
 b_d9:    stext " 9 "
 b_d10:   stext " 10 "
 b_d11:   stext " 11 "
-        .if MB_DRIVE_U
-b_du:    stext " U "
-        .endif
+b_apps:  stext " APPS "
 b_turbo: stext " TURBO "
         .if MB_QUIT
 b_quit:  stext " QUIT "
@@ -2617,14 +2623,16 @@ txt_noprg:   stext "NOT A PROGRAM (PRG)"
 txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
 txt_txed:    .byte "//:TXED64", 0
 txt_son:     .byte "//:SONIDO64", 0
-ext_sn64:    .byte ".SN64"
-ext_son64:   .byte ".SON64"
+txt_mid:     .byte "//:MIDIPLAY", 0
+ext_sn64:    .byte ".SN64", 0
+ext_son64:   .byte ".SON64", 0
+ext_mid:     .byte ".MID", 0
+img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
 dollar:      .byte "$"
 txt_loading: .byte "LOADING ", 0
 
-sys_regs: .byte $11, $15, $18, $1A, $20, $21
 
         .if !MB_ROMFONT
         .segment "FONT"
@@ -2638,6 +2646,8 @@ sys_regs: .byte $11, $15, $18, $1A, $20, $21
         .import __FONT_LOAD__, __FONT_RUN__, __FONT_SIZE__
         .endif
         .import __BSS_RUN__, __BSS_SIZE__
+        .import __LAUNCH_LOAD__, __LAUNCH_SIZE__
+        .assert __LAUNCH_LOAD__ + __LAUNCH_SIZE__ <= SPR_DATA, error, "the code reaches the pointer's sprite ($3700)"
 
 ; ---------------------------------------------------------------------------
 
@@ -2646,8 +2656,6 @@ snd:      .res 1         ; 1: xdos64's sound driver plays
 snd_x:    .res 1
 snd_y:    .res 1
 sp_save:  .res 1
-vic_save: .res 8
-cinv_save: .res 2
 frame:    .res 1
 drive:    .res 1
 mb_drive: .res 1
@@ -2662,7 +2670,6 @@ free:     .res 2
 li:       .res 1
 fi:       .res 1
 bi:       .res 1
-cm_n:     .res 2
 msg_t:    .res 1
 joy_now:  .res 1
 joy_prev: .res 1

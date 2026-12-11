@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.19"
+.define CLOCK_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -125,10 +125,11 @@ cp:     .res 2
 
         .segment "CODE"
 
-start:  lda #0
+start:  jsr sys_init            ; what quit gives back (app.inc)
+        lda #0
         sta setm
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-        sta old_chars           ;  the glyphs are drawn in it (in the
+                                ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
         ora #$04                ;  is a V)
         sta VIC_MEMSETUP
@@ -136,10 +137,6 @@ start:  lda #0
         sta ptr_en
         sta mb_prev
         jsr mouse_init
-        lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
         lda #COL_FRAME
         sta VIC_BORDER
         lda #COL_INK
@@ -282,20 +279,12 @@ loop:   lda TIME+2              ; a frame
 :       jsr tab_key             ; the tab's own keys
         jmp loop
 
-quit:
-        lda old_chars           ; the character set it was started with
-        sta VIC_MEMSETUP
-        lda #0                  ; no sprites, no sound
-        sta VIC_SPREN
-        sta SID_VCREG1
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #0
-        sta MODE
-        lda #$93                ; the screen cleared
-        jmp CHROUT              ; (then READY: the shell comes back)
+quit:   jmp sys_quit            ; the machine as it was (app.inc)
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; ---------------------------------------------------------------------------
 ; The time
@@ -1643,9 +1632,6 @@ mb_prev: .res 1                 ; the left button, as last seen
 mk_key:  .res 1                 ; (mouse: the button's key)
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 hours:   .res 1
 mins:    .res 1
 secs:    .res 1

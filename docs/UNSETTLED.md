@@ -10,6 +10,9 @@ Questions put to the user, with a proposal on the table:
 | --- | --- | --- |
 | Where the core's library lives: under the KERNAL (now), or in the REU, brought into a window for each call | decided for the REU's own functions (xdos64 0.07: kept in the REU, run in a window under the KERNAL, $FB00-$FEFF since 0.08); still open for the Ultimate functions and the sound driver, which are to become optional in a build | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
 | What else leaves the nucleus | the key-release wait (`l_keys`) moves to the shells; the unused `:*` path goes: about 50 bytes | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| A program's settings in its `.APP` | its own lines as `WORD VALUE`, read at start (by the shared init), written back on a change; shared settings stay in the core's file | [RESOURCES.md](RESOURCES.md#program-files-app) |
+| Layered and chained instruments (fat sounds, D-50-style morphing) | layers on more voices with detune/transpose/delay; chains switch a voice to the next instrument after some frames; a new library section (`.IN64` v3) | [SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11) |
+| Separators as virtual folders on drives without directories | a separator heads a folder in Minibench's list (and the chooser's); the disk unchanged | [MINIBENCH.md](MINIBENCH.md#directories) |
 | Minibench's builds: mb64u, mb64, mb64m | one build that uses xdos64 when it is there; depends on where the library lives | [ROADMAP.md](ROADMAP.md#shells-commands-and-files) |
 
 ## Chosen while building, to confirm
@@ -50,7 +53,7 @@ Small choices made along the way, easy to change:
 ## Apps and files
 
 - What the system gives apps: dialogs from the core or carried by each app; a frame IRQ owned by the system or an include; dialogs in the app's font or the ROM's. ([NEEDS.md](NEEDS.md#questions))
-- Whether an app names its icon on its `APPS` line. ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned))
+- Whether an app names its icon on its `APPS` line. ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table))
 - Whose bits win when a program carries its own and the `APPS` line gives others: the list's (it is the user's), or the stricter of the two. ([SYS.md](SYS.md#capabilities))
 - Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([SYS.md](SYS.md#files-and-drives))
 

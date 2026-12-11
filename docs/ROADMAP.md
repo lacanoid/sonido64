@@ -11,7 +11,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Program | Now | Status | Next |
 | --- | --- | --- | --- |
 | **xdos64**, the core | 0.12 | done: nucleus and launcher, the Ultimate library, the sound driver (small build, the abstract sounds), capabilities, the REU (EBR, partitions, named blocks) | slimming the nucleus; typeahead (SHELL.md) |
-| **Minibench**, the shell with a file list | 0.44 | done: list, drives 8-11 and U, images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
+| **Minibench**, the shell with a file list | 0.45 | done: list, drives 8-11 and U (hidden), the apps table (`.APP`, `-APPS`), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
 | **imon**, the small command-line shell | 0.09 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
 | **amon**, a bigger build of imon | 0.08 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
 | **Sonido64**, the sound effect editor | 0.31 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
@@ -23,8 +23,9 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **KEYS**, the keyboard viewer | 0.01 | done | – |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
 | the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
-| an instrument editor | – | idea ([SOUND.md](SOUND.md)) | the instrument format, then the engine |
-| a MIDI player, more sound apps | – | idea ([MIDI.md](MIDI.md)); example files on the disk | one SID and type 0 files first, then the U64's SIDs |
+| **INSTED**, the instrument editor | 0.03 | done: browse, play from the keys, edit, save; the voice test ([INSTED.md](INSTED.md)) | layers (0.04, in progress), then chains ([SOUND.md](SOUND.md#layers-and-chains-proposed-2026-12-11)); settings in its `.APP` |
+| **MIDIPLAY**, the MIDI player | 0.07 | done: type 0 and 1, the instrument engine, banks and kits, files to about 6000 notes, a second SID, OUT OF VOICES ([MIDI.md](MIDI.md)) | layers (0.08, in progress); a tracks page; longer files from the REU when there is one (without: as now) |
+| **a MIDI editor** (planned 2026-12-11) | – | idea: a full editor/sequencer for MIDI files, the user's next big sound app | its basic version works without an REU (what fits in memory); with one, its data in the REU (a song outgrows the C64's memory): needs the core's REU services ([NEEDS.md](NEEDS.md#not-yet-met-but-sonido64-will-need)); built on MIDIPLAY's reader and player and the instrument engine |
 | a partition tool, a RAM disk | – | idea | |
 
 ## The core (xdos64)
@@ -71,7 +72,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Defined commands (in `AMON.APP`, a program file) | done in amon | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
 | Small command programs for the sets: TYPE, COPY, ASSIGN | idea | |
-| Minibench's `APPS` list: which program opens which documents | designed | [MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned) |
+| Minibench's apps table: which program opens which documents | done (0.45: `.APP` files, `-APPS`); a fuller one in the core later | [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | Assigns (`SYS:` = `8://SYS/`), names of 1 to 4 letters, a small table in the core | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds-planned) |
 | Resources and resource files: numbered text lines (commands, assigns, apps); icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |

@@ -11,7 +11,7 @@ How to write a program that fits into run64: started from a shell, on the system
 | a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (600 lines) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
 | something that reads the keyboard itself | `cmds/keys.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
-| a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte into a buffer with the drive's errors, its own linker config |
+| a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte with the drive's errors and converted as it comes into a compact form, BASIC's ROM switched out for the RAM under it, its own linker config |
 | an app with a list, fields and the C64's keys as a piano, in the ROM font with the chooser | `cmds/insted.s` | a list with the scroll bar, fields decoded, the keyboard matrix read for key releases (port 1 masked), the instrument engine `common/instr.inc` shared with MIDIPLAY, saving over a file |
 | an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
@@ -51,7 +51,19 @@ The program has the TPA, $0801 to $9FFF ([SYS.md](SYS.md#memory)); BASIC's ROM m
 
 ## 4. Starting
 
-1. Keep what you will change, to give it back at the end: `$D011`, `$D015`, `$D018`, `$D020`, `$D021`, the IRQ (and NMI) vectors, `MODE` ($0291, SHIFT + C=), the cursor colour, the zero page you use. [RUNNING.md](RUNNING.md) lists what the shells expect.
+1. `jsr sys_init` first thing (`common/app.inc`, [SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)). **It keeps** what the end gives back, `$D011 $D015 $D018 $D01A $D020 $D021`, the IRQ vector, `$01`, `MODE` ($0291, SHIFT + C=), the cursor colour, the stack pointer, and with `QUIT_ZP_AT`/`QUIT_ZP_N` the zero page you use. What else you change (the NMI vector, other sprite registers) you keep yourself and give back in `quit_hook`. [RUNNING.md](RUNNING.md) lists what the shells expect. **It finds the capabilities**: `app_caps`, in `CAP_MACH`'s layout (`common/caps.inc`), the same whether xdos64 is loaded or not (its tested bits when its nucleus is there, else PAL or NTSC; with `APP_DETECT` the C128, JiffyDOS and a REU, with `APP_SID2` a second SID); `app_known` says which bits were tested, `app_xd` whether the core is there; test them with `lda app_caps` / `and #CM_REU`. **It checks the needs**: the `!` letters of your `prog_info` (step 2, [SYS.md](SYS.md#the-letters)): a REU (`!R`), a second SID (`!S`), JiffyDOS, a C128, an Ultimate, the core (`!X`). One missing prints `NEEDS A REU` and ends back in BASIC before anything is changed, so you declare what you need once, in the letters, and never start without it.
+
+The skeleton:
+
+        .include "sys.inc"
+        .include "proginfo.inc"
+        .segment "EXEHDR"
+        prog_info "+PNCEIDGK !R #T"     ; needs a REU (det_p: 2 bytes of zero page for its test)
+        .segment "CODE"
+start:  jsr sys_init            ; kept, capabilities, needs
+        ...                     ; the program, any depth
+quit:   jmp sys_quit            ; given back, then RTS to BASIC and the shell
+        .include "app.inc"
 2. Read the arguments if it takes any: `NAME ARGS` in BASIC's input buffer ([SHELL.md](SHELL.md#arguments); Sonido64's `take_args`).
 3. The drive: the one the program was loaded from, `FA` ($BA), 8 if it is lower.
 4. PAL or NTSC: from the raster (`detect_system`) or, with xdos64 loaded, from `CAP_MACH` ([SYS.md](SYS.md#capabilities)).
@@ -101,13 +113,13 @@ The interface's sounds are abstract, by meaning ([GUI.md](GUI.md#abstract-sounds
 - **Through xdos64**, when it is loaded (Minibench): its driver and its table of abstract sounds.
 - **Built in**: `src/sound.s` in its small form, in the program's code (`SND_CORE`, `SND_SMALL`, `SND_IN_CODE`; `fx_tab` the program's own table of 12-byte rows, [SPEC.md](SPEC.md)), driven from the frame (`snd_frame`, the NTSC skip). BALLS and PUZZLE do this; their tables were made in Sonido64.
 
-Stop every voice on quitting.
+Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own, or a second SID found at run time, in `quit_hook`).
 
 ## 10. Quitting
 
 - The close box, C= + Q, a QUIT button, or (where every key is the program's, as in KEYS) RUN/STOP + RESTORE.
 - With unsaved changes, ask first, on the status line ("SAVE CHANGES? Y/N").
-- Give back what step 4 kept: the vectors, the VIC registers, `MODE`, the sprites off, the voices silent. Clear the screen. Then `RTS` (or end through BASIC) to come back to BASIC, and from there to the shell ([RUNNING.md](RUNNING.md#coming-back)).
+- `jmp sys_quit` (`common/app.inc`), from anywhere: the keys let go, your `quit_hook` (`QUIT_HOOK = 1`: your own driver's silence, the NMI vector), the voices silent, the IRQ, the VIC registers (the sprites off), `MODE`, `$01`, the zero page back, the screen cleared, the KERNAL's cursor reset (else it comes back in a colour of your screen), then `RTS` to BASIC and from there to the shell ([RUNNING.md](RUNNING.md#coming-back)). To print an answer first, `jsr sys_back` instead, print, then `ldx qu_sp / txs / rts` (CHOOSE).
 
 ## 11. Testing
 

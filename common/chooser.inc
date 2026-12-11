@@ -103,15 +103,16 @@ ch_loop:
         jmp ch_loop
 @key:   jsr GETIN
         beq @poll
-@do:    ldy #1                  ; a key: the list follows the choice
-        sty ch_follow
-        ldx #ch_nkeys-1
+@do:    ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
         dex
         bpl :-
         jmp ch_loop             ; (not one of ours: the 1351's button
-:       cmp #$FF                ; can read as a key) one of ours: the
+:       ldy #1                  ; can read as a key, and must not bring
+        sty ch_follow           ; the list back to the choice after the
+        cmp #$FF                ; scroll bar moved it) one of ours: the
+                                ; list follows the choice; the
         beq :+                  ; next click is a first one (not after
         ldy #0                  ; $FF, a click: a second may follow)
         sty ch_cok
@@ -356,7 +357,13 @@ ch_mouse:
 :
         jsr mouse_cell
         lda mc_row
-        cmp #24
+        bne :+
+        lda mc_col              ; the close box: cancel
+        cmp #2
+        bcs @n2
+        lda #$03
+        rts
+:       cmp #24
         beq @keys
         sec
         sbc #2
@@ -421,8 +428,8 @@ ch_mouse:
         rts
 
 ; the bottom line's keys: first column, column after the last, key
-ch_mkeys: .byte 1, 12, $0D,  14, 18, $5F,  20, 21, '8',  22, 23, '9'
-        .byte 24, 25, '0',  26, 27, '1',  35, 39, $03,  0
+ch_mkeys: .byte 1, 10, $0D,  12, 16, $5F,  18, 19, '8',  20, 21, '9'
+        .byte 22, 23, '0',  24, 25, '1',  34, 40, $03,  0
 
 ; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
 ; then the IRQ there was; off: that IRQ, the CIA's timer, no pointer
@@ -1349,11 +1356,42 @@ ch_clear:
 
 ; ch_text_rev: X = row, A/Y = text ($00 at the end): the row reversed,
 ; the text from column 1
-ch_title_rev:                   ; (the title bar: COL_TITLE_ROM)
-        sta ch_t
-        sty ch_t+1
-        lda #COL_TITLE_ROM
-        bne ch_trc
+ch_title_rev:                   ; (the title bar: COL_TITLE_ROM): the
+        sta ch_t                ; close box at column 0, the title from
+        sty ch_t+1              ; column 2, one space fewer in its first
+        lda #COL_TITLE_ROM      ; run of spaces, so "DRIVE" still ends
+        jsr ch_trc              ; at 35
+        lda #$A0                ; (column 1: a reversed space)
+        sta CH_SCREEN+1
+        lda #0
+        sta ch_tdrop
+        tay                     ; Y: in the title, X: the column
+        ldx #2
+@c:     lda (ch_t),y
+        beq @end
+        cmp #' '
+        bne @put
+        lda ch_tdrop
+        bne @sp
+        iny                     ; two spaces: this one dropped
+        lda (ch_t),y
+        dey
+        cmp #' '
+        bne @sp
+        inc ch_tdrop
+        iny
+        bne @c
+@sp:    lda #' '
+@put:   jsr ch_scr
+        sta CH_SCREEN,x
+        inx
+        iny
+        bne @c
+@end:   lda #CH_CLOSE
+        sta CH_SCREEN
+        lda #COL_CLOSE
+        sta CH_COLRAM
+        rts
 ch_text_rev:
         sta ch_t
         sty ch_t+1
@@ -1432,7 +1470,7 @@ ch_hi:  .repeat 25, i
         .endrepeat
 
 ch_dollar:  .byte "$"
-ch_t_keys:  .byte "RETURN OPEN  ", $5F, " UP  8 9 0 1 DRIVE  STOP", 0
+ch_t_keys:  .byte "RETURN OK  ", $5F, " UP  8 9 0 1 DRIVE   CANCEL", 0
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0
@@ -1485,6 +1523,7 @@ ch_vo   .set 0
         chvar ch_t2, CH_MAX
         chvar ch_t3, CH_MAX
         chvar ch_names, CH_MAX*16
+        chvar ch_tdrop, 1               ; (ch_title_rev)
         chvar ch_cok, 1                 ; 1: ch_sel chosen by a click
         chvar ch_follow, 1              ; 1: the list follows ch_sel (a key)
         chvar ch_chg, 1                 ; the scroll bar moved the list

@@ -26,7 +26,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.04"
+.define UILAB_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -87,15 +87,12 @@ sptr:   .res 2                  ; a string
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-        sta old_chars           ;  the glyphs are drawn in it (in the
+                                ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
         ora #$04                ;  is a V)
         sta VIC_MEMSETUP
-        lda VIC_BG0
-        sta old_bg
         lda #COL_INK
         sta VIC_BG0
         lda #COL_FRAME
@@ -141,18 +138,12 @@ main:   lda want_quit       ; (FILE, QUIT)
         beq main
         jsr key
         bcc main
-quit:
-        lda old_chars           ; the character set it was started with
-        sta VIC_MEMSETUP
-        lda #0
-        sta NDX
-        sta VIC_SPREN
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93
-        jmp CHROUT
+quit:   jmp sys_quit            ; the machine as it was (app.inc)
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; ---------------------------------------------------------------------------
 ; tick: wait for the next jiffy; the pointer follows the mouse; the BARS
@@ -1632,9 +1623,6 @@ PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
         .include "ports.inc"
 
         .segment "BSS"
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 tab:     .res 1
 focus:   .res 1                 ; the item focused ($FF: none)
 val:     .res 16                ; the items' values

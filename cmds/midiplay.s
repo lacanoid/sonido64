@@ -5,9 +5,16 @@
 ;   MIDIPLAY              the window; O opens a file
 ;
 ; Plays standard MIDI files of type 0 and type 1 (up to 16 tracks) on the
-; SID's three voices; type 2 and SMPTE time are refused with a message.
-; The file is read whole into memory (MBUF), then played from a raster IRQ
-; once a frame. The sounds come from an instrument library (docs/SOUND.md,
+; SID's three voices, six with a second SID (found at the start at $D420,
+; $D500 or $DE00: sidfind.inc; shown as SIDS); type 2 and SMPTE time are
+; refused with a message.
+; The file is read from the drive byte by byte and each track converted as
+; it comes into a compact form (MBUF, below), keeping only what is played;
+; then played from a raster IRQ once a frame. BASIC's ROM is switched out
+; for the whole run (R6510's LORAM bit: BASIC is never called, the KERNAL
+; and I/O stay in): MBUF and the library run on into $A000-$BFFF, and QUIT
+; switches it back. (RUN/STOP + RESTORE: the KERNAL's IOINIT puts $01 back
+; before it goes to BASIC.) The sounds come from an instrument library (docs/SOUND.md,
 ; Instrument libraries): GM.IN64 from the drive at the start, another with
 ; LIB; without one, a small set built in (a sound for each General MIDI
 ; family, and the drums).
@@ -40,6 +47,20 @@
 ; its format, the tempo, the time, the library, a bar of how far, the
 ; three voices, a piano keyboard lit by the held notes (a colour a voice),
 ; the status line. Drawn by the main loop once a frame; the IRQ only plays.
+;
+; The compact events (docs/MIDI.md), a stream a track: items, each a wait
+; and an event, on the track's channel (set by an escape):
+;   D $00-$EF         wait D ticks, then a note byte
+;   D $F0-$FD, L      wait (D-$F0) x 256 + L ticks, then a note byte
+;   $FE, L, H         wait H x 256 + L ticks, no event
+;   $FF, K, ...       an escape, no wait: K $00-$0F the channel; $10 P a
+;                     program; $11 V, $12 V bank select (CC 0, CC 32); $13
+;                     all notes off (CC 120, 123); $14 L M H the tempo; $15
+;                     the track's end
+;   the note byte     $00-$7F a note on of that key, $80-$FF a note off
+; The rest of a file (velocities, other controllers, pitch bend, sysex, the
+; other meta events) is left out as it is read; the waits of what is left
+; out added to the next item's.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -50,7 +71,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.04"
+.define MIDIPLAY_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -64,14 +85,16 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 CIA1_PRA   = $DC00              ; (ports.inc)
 CIA1_ICR   = $DC0D
-SPR_DATA   = $39C0              ; the pointer's sprite (ports.inc)
+SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $4AC0                ; the MIDI file, up to MBUF_END (16.2 KB)
-MBUF_END = $8B00
-LIB      = $8B00                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (5.25 KB)
+MBUF     = $5380                ; the compact events, up to MBUF_END
+MBUF_END = $AA00                ;  (21.6 KB; $A000- under BASIC's ROM)
+LIB      = MBUF_END             ; the instrument library, up to LIB_END
+LIB_END  = MEM_UNDERBASIC_END+1 ;  (5.5 KB)
+P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
+                                ;  the KERNAL's; out: RAM at $A000-$BFFF)
 
 FRAME_PAL  = 19950              ; a frame in microseconds: 312 x 63 /
 FRAME_NTSC = 16716              ;  985248 Hz, 263 x 65 / 1022727 Hz
@@ -92,13 +115,15 @@ R_INFO   = 4
 R_TEMPO  = 5
 R_TIME   = 6
 R_LIB    = 7
+R_SIDS   = 8                    ; the SIDs found
 R_PROG   = 9                    ; the bar: how far in the song
 PROG_COL = 1
 PROG_W   = 38
+R_LAYS   = 10                   ; layers dropped (out of voices)
 R_VHEAD  = 11
-R_VOICE  = 12                   ; three rows
+R_VOICE  = 12                   ; six rows (the last three: a second SID)
 VAL_COL  = 8                    ; where the values start
-KB_ROW   = 17                   ; the keyboard: rows 17-19
+KB_ROW   = 19                   ; the keyboard: rows 19-21
 KB_COL   = 1                    ;  38 white keys from column 1
 KB_LOW   = 36                   ;  C2 (MIDI 36) to E7 (100)
 KB_HIGH  = 100
@@ -122,11 +147,15 @@ rp:     .res 2                  ; the next byte of the track
 zt:     .res 2                  ; (skip; the instrument)
 wp = rp                         ; (wt_row: the row; rp kept)
 
+        .segment "ZPSID": zeropage ; $57-$58: BASIC's (its ROM is out)
+sidp:   .res 2                  ; (instr.inc: a voice's registers;
+sid_at_z = sidp                 ;  sidfind.inc before)
+
         .segment "LOADADDR"
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #T"
+        prog_info "+PNCEIDAGKJ #TB"
 
         .segment "CODE"
 
@@ -147,6 +176,10 @@ start:  tsx
         bne :-
         tsx                     ; (sp_save was cleared)
         stx sp_save
+        lda R6510               ; BASIC's ROM out: RAM to $BFFF (QUIT puts
+        sta old_r6510           ;  it back)
+        and #<~P_LORAM
+        sta R6510
         ldx #3                  ; the zero page we take from $FB
 :       lda rp,x
         sta zp_save,x
@@ -204,6 +237,10 @@ start:  tsx
         ldy #>FRAME_NTSC
 :       stx frame_us
         sty frame_us+1
+        jsr sid_second          ; a second SID? (sidfind.inc)
+        sta sid2
+        sty sid2+1
+        jsr voices_setup        ; 3 voices, or 6
         jsr sid_init
         jsr lib_builtin         ; (until GM.IN64 is read)
         jsr voices_reset
@@ -398,31 +435,25 @@ rewind: sei
         sta tempo+2
         inc tempo_new
         jsr voices_reset
-        ldx #0                  ; each track: its first delta
+        ldx #0                  ; each track: its first wait
 @trk:   stx trk
         lda t_beg_lo,x
         sta t_ptr_lo,x
         lda t_beg_hi,x
         sta t_ptr_hi,x
         lda #0
-        sta t_run,x
         sta t_done,x
+        sta t_ch,x
+        sta t_n2,x
+        sta t_n3,x
         jsr trk_in
-        jsr read_vlq
+        jsr read_delta
         ldx trk
         lda delta
         sta t_n0,x
         lda delta+1
         sta t_n1,x
-        lda delta+2
-        sta t_n2,x
-        lda delta+3
-        sta t_n3,x
-        lda teof
-        beq :+
-        sta t_done,x
-        inc ndone
-:       jsr trk_out
+        jsr trk_out
         ldx trk
         inx
         cpx ntracks
@@ -585,10 +616,8 @@ play_frame:
 @ev:    jsr event
         lda teof
         bne @end
-        jsr read_vlq
-        lda teof
-        bne @end
-        ldx trk                 ; t_next += delta
+        jsr read_delta
+        ldx trk                 ; t_next += the wait (16 bits)
         lda t_n0,x
         clc
         adc delta
@@ -596,13 +625,11 @@ play_frame:
         lda t_n1,x
         adc delta+1
         sta t_n1,x
-        lda t_n2,x
-        adc delta+2
-        sta t_n2,x
-        lda t_n3,x
-        adc delta+3
-        sta t_n3,x
-        jsr due
+        bcc :+
+        inc t_n2,x
+        bne :+
+        inc t_n3,x
+:       jsr due
         bcs @ev
         jsr trk_out
         jmp @next
@@ -610,7 +637,6 @@ play_frame:
         lda #1
         sta t_done,x
         inc ndone
-        jsr trk_out
 @next:  ldx trk
         inx
         cpx ntracks
@@ -637,19 +663,17 @@ due:    ldx trk
         sbc t_n3,x
         rts
 
-; trk_in, trk_out: track trk's place, end and running status to and from
-; rp, tend, running (and teof cleared)
+; trk_in, trk_out: track trk's place, its next item's kind and its
+; channel to and from rp, kind, chan (and teof cleared)
 trk_in: ldx trk
         lda t_ptr_lo,x
         sta rp
         lda t_ptr_hi,x
         sta rp+1
-        lda t_end_lo,x
-        sta tend
-        lda t_end_hi,x
-        sta tend+1
-        lda t_run,x
-        sta running
+        lda t_kind,x
+        sta kind
+        lda t_ch,x
+        sta chan
         lda #0
         sta teof
         rts
@@ -659,214 +683,125 @@ trk_out:
         sta t_ptr_lo,x
         lda rp+1
         sta t_ptr_hi,x
-        lda running
-        sta t_run,x
+        lda kind
+        sta t_kind,x
+        lda chan
+        sta t_ch,x
         rts
 
 ; ---------------------------------------------------------------------------
-; Reading a track (from the IRQ, or with the player stopped)
+; Playing a track's compact events (from the IRQ, or with the player
+; stopped; written by the conversion, so always ended by $FF $15)
 
-; getb: A = the next byte of the track; past its end: 0, and teof set
-getb:   lda rp+1
-        cmp tend+1
-        bcc @ok
-        bne @past
-        lda rp
-        cmp tend
-        bcs @past
-@ok:    ldy #0
+EK_NOTE = 0                     ; kind: a note byte comes,
+EK_WAIT = 1                     ;  nothing (a wait alone),
+EK_ESC  = 2                     ;  an escape
+ESC_CHAN  = $00                 ; the escapes ($FF, then): the channel
+ESC_PROG  = $10                 ;  ($00-$0F), the others
+ESC_BMSB  = $11
+ESC_BLSB  = $12
+ESC_OFF   = $13
+ESC_TEMPO = $14
+ESC_END   = $15
+
+; getb: A = the next byte (Y and the flags its)
+getb:   ldy #0
         lda (rp),y
         inc rp
         bne :+
         inc rp+1
-:       tay                     ; (the flags: the byte's)
-        rts
-@past:  lda #1
-        sta teof
-        lda #0
+:       tay
         rts
 
-; read_vlq: delta = a variable length number (up to 4 bytes); more:
-; teof (a broken file)
-read_vlq:
+; read_delta: the next item's wait (delta, 16 bits) and kind
+read_delta:
         lda #0
         sta delta+1
-        sta delta+2
-        sta delta+3
+        sta kind                ; (EK_NOTE)
         jsr getb
-        sta delta
-        bpl @r                  ; (one byte: the usual)
-        lda #3
-        sta vcnt
-@more:  lda delta               ; the 7 bits so far, then 7 more
-        and #$7F
-        sta delta
-        ldx #7
-:       asl delta
-        rol delta+1
-        rol delta+2
-        rol delta+3
-        dex
-        bne :-
-        jsr getb
-        tax
-        and #$7F
-        ora delta
-        sta delta
-        txa
-        bpl @r
-        dec vcnt
-        bne @more
-        lda #1                  ; a fifth byte: not a MIDI file
-        sta teof
-@r:     rts
-
-; skip: rp += delta (a length just read), not past the track's end
-skip:   lda delta+2
-        ora delta+3
-        bne @past
-        lda tend                ; zt = what is left
-        sec
-        sbc rp
-        sta zt
-        lda tend+1
-        sbc rp+1
-        sta zt+1
-        lda zt                  ; left < delta: past the end
-        cmp delta
-        lda zt+1
-        sbc delta+1
-        bcc @past
-        lda rp
-        clc
-        adc delta
-        sta rp
-        lda rp+1
-        adc delta+1
-        sta rp+1
-        rts
-@past:  lda #1
-        sta teof
-        rts
-
-; event: one event. Running status for the channel messages; sysex and
-; meta events cancel it. With scan set (at loading) only read past.
-event:  jsr getb
-        ldx teof
-        bne @r
-        cmp #$80
-        bcs @status
-        ldx running             ; a data byte: the status before
-        beq @bad
-        sta d1
-        stx status
-        jmp @chan
-@status:
         cmp #$F0
-        bcs @sys
-        sta status
-        sta running
+        bcc @one
+        cmp #$FE
+        bcc @two
+        bne @esc
+        inc kind                ; $FE L H: a wait alone (EK_WAIT)
         jsr getb
+        sta delta
+        jsr getb
+        sta delta+1
+        rts
+@two:   and #$0F                ; $F0-$FD L
+        sta delta+1
+        jsr getb
+@one:   sta delta
+        rts
+@esc:   lda #EK_ESC             ; $FF: no wait
+        sta kind
+        lda #0
+        sta delta
+        rts
+
+; event: the item's event (kind); the track's end: teof
+event:  ldx kind
+        bne @nn
+        jsr getb                ; a note: on, or off ($80 + the key)
+        bmi @off
         sta d1
-@chan:  lda status
-        and #$0F
-        sta chan
-        lda status
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        sec
-        sbc #8
-        tax
-        lda scan
-        beq :+
-        lda ev_len,x            ; scanning: the second byte, if any
-        beq @r
-        jmp getb
-:       txa
+        inc non_count
+        bne :+
+        inc non_count+1
+:       jmp note_on
+@off:   and #$7F
+        sta d1
+        jmp note_off
+@nn:    dex
+        beq @r                  ; (EK_WAIT: nothing)
+        jsr getb                ; an escape
+        cmp #ESC_PROG
+        bcs @k
+        sta chan                ; the channel
+@r:     rts
+@k:     sbc #ESC_PROG
+        cmp #ESC_END-ESC_PROG+1
+        bcs @r
         asl a
         tax
-        lda ev_acts+1,x
+        lda esc_acts+1,x
         pha
-        lda ev_acts,x
+        lda esc_acts,x
         pha
-@r:     rts
-@bad:   lda #1                  ; data with no status: broken, the end
-        sta teof
         rts
-@sys:   ldx #0
-        stx running
-        cmp #$FF
-        beq @meta
-        cmp #$F0
-        beq @sysex
-        cmp #$F7
-        bne @bad                ; (F1-F6, F8-FE: not in a file)
-@sysex: jsr read_vlq
-        jmp skip
-@meta:  jsr getb
-        sta d1
-        jsr read_vlq
-        lda d1
-        cmp #$2F                ; the end of the track
-        beq @bad
-        cmp #$51
-        bne @skip
-        lda scan
-        bne @skip
-        lda delta               ; the tempo: 3 bytes, high first
-        cmp #3
-        bne @skip
-        lda delta+1
-        bne @skip
-        jsr getb
-        sta d2
-        jsr getb
-        tax
-        jsr getb
-        ldy d2                  ; under 512 microseconds: not taken
-        bne :+
-        cpx #2
-        bcc @r2
-:       sta tempo
-        stx tempo+1
-        sty tempo+2
-        inc tempo_new
-@r2:    rts
-@skip:  jmp skip
-
-ev_len: .byte 1, 1, 1, 1, 0, 0, 1        ; 8n-En: a second data byte
-ev_acts:
-        .word ev_off-1, ev_on-1, ev_d2-1, ev_ctrl-1
-        .word ev_prog-1, ev_d1-1, ev_d2-1
-
-ev_d2:  jsr getb                ; An, En: a second data byte, nothing done
-ev_d1:  rts                     ; Dn: one byte only
-ev_prog:
-        lda d1                  ; Cn: the channel's program, in its bank
+esc_acts:
+        .word es_prog-1, es_bmsb-1, es_blsb-1, es_off-1, es_tempo-1
+        .word es_end-1
+es_prog:
+        jsr getb                ; the channel's program, in its bank
         ldx chan
         sta prog,x
         jmp chan_resolve
-ev_ctrl:
-        jsr getb                ; Bn: CC 0 and 32, bank select (taken at
-        sta d2                  ;  the next program change); CC 120 and
-        ldx chan                ;  123, all notes off
-        lda d1
-        bne :+
-        lda d2
+es_bmsb:
+        jsr getb                ; bank select (taken at the next program
+        ldx chan                ;  change)
         sta bank_msb,x
         rts
-:       cmp #32
-        bne :+
-        lda d2
+es_blsb:
+        jsr getb
+        ldx chan
         sta bank_lsb,x
         rts
-:       cmp #120
-        beq :+
-        cmp #123
-        bne @r
-:       ldx #2
+es_tempo:
+        jsr getb                ; low, middle, high
+        sta tempo
+        jsr getb
+        sta tempo+1
+        jsr getb
+        sta tempo+2
+        inc tempo_new
+        rts
+es_end: lda #1
+        sta teof
+        rts
+es_off: ldx vlast               ; all notes off: the channel's held voices
 @v:     lda v_state,x
         cmp #1
         bne @n
@@ -876,23 +811,14 @@ ev_ctrl:
         jsr voice_off
 @n:     dex
         bpl @v
-@r:     rts
-ev_off: jsr getb                ; 8n: note off
-        jmp note_off
-ev_on:  jsr getb                ; 9n: note on; velocity 0 is off
-        cmp #0
-        bne :+
-        jmp note_off
-:       inc non_count
-        bne note_on
-        inc non_count+1
-        ; (on)
+        rts
 
 ; ---------------------------------------------------------------------------
 ; Voices: v_state 0 free, 1 held, 2 released; v_age a stamp, bigger later
 
 ; note_on: chan, d1 the key. The instrument and the note first (the drum
-; map, or the program map), then the voice
+; map, or the program map), then the voices (instr.inc's note_play: the
+; note's, its layers')
 note_on:
         lda chan
         cmp #DRUM_CH
@@ -919,64 +845,8 @@ note_on:
         sta vins
         lda d1
         sta vnote
-@ins:   lda vins                ; zt = the instrument: p_ins + 16 x it
-        ldx #0
-        stx zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        clc
-        adc p_ins
-        sta zt
-        lda zt+1
-        adc p_ins+1
-        sta zt+1
-        lda #0
-        sta vleg
-        ldy #I_GLIDE            ; legato (an instrument that glides or
-        lda (zt),y              ;  is not restarted): its channel's held
-        sta vgl                 ;  voice, played on
-        ldy #I_RS
-        lda (zt),y
-        sta vrs
-        lda vgl
-        bne :+
-        lda vrs
-        and #$40
-        beq @pick
-:       ldx #2
-:       lda v_state,x
-        cmp #1
-        bne :+
-        lda v_ch,x
-        cmp chan
-        bne :+
-        inc vleg
-        jmp voice_take
-:       dex
-        bpl :--
-@pick:  ldx #2                  ; the voice: the same channel and key
-:       lda v_state,x
-        beq @n
-        lda v_ch,x
-        cmp chan
-        bne @n
-        lda v_key,x
-        cmp d1
-        beq voice_take
-@n:     dex
-        bpl :-
-        lda #0                  ; else not held: the one let go longest ago
-        jsr oldest
-        bpl voice_take
-        lda #1                  ; else held: the oldest
-        jsr oldest
-        .include "instr.inc"         ; (voice_take, the engine; voices_reset
+@ins:   ; (on: the voices)
+        .include "instr.inc"         ; (note_play, the engine; voices_reset
                                 ;  goes on here)
         lda #0
         ldx #15
@@ -1074,18 +944,11 @@ chan_resolve:
 :       sta ch_ins,x
         rts
 
-; sid_init: the SID's registers 0, the volume up
+; sid_init: the SIDs' registers 0, the volume up
 sid_init:
-        ldx #$18
-        lda #0
-:       sta SID,x
-        dex
-        bpl :-
         lda #$0F
-        sta SID_VOL
-        rts
+        jmp sids_clear
 
-voff:   .byte 0, 7, 14          ; the voices' registers
 
 ; ---------------------------------------------------------------------------
 ; The instrument library (docs/SOUND.md, Instrument libraries)
@@ -1127,12 +990,17 @@ load_lib:
 ; lib_check: LIB holds a library (as far as lp): the pointers set, carry
 ; clear; else carry set
 lib_check:
-        ldx #4                  ; "IN64", version 2
+        ldx #3                  ; "IN64", version 2 or 3 (layers)
 :       lda LIB,x
         cmp txt_in64,x
         bne @bad0
         dex
         bpl :-
+        lda LIB+4
+        cmp #2
+        bcc @bad0
+        cmp #4
+        bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
         sta lib_b
@@ -1235,6 +1103,9 @@ lib_check:
         sta ip+1
         jsr @inside2
         bcs @bad
+        lda LIB+4               ; the layers (version 3)
+        jsr lib_layers
+        bcs @bad
         jsr chans_resolve       ; the channels' instruments in it
         clc
         rts
@@ -1319,9 +1190,10 @@ lib_builtin:
         sta BI_NM-1,x
         dex
         bne :-
-        lda #<(BI_NM+BI_N*12)
+        stx BI_NM+BI_N*12       ; no layers
+        lda #<(BI_NM+BI_N*12+1)
         sta lp
-        lda #>(BI_NM+BI_N*12)
+        lda #>(BI_NM+BI_N*12+1)
         sta lp+1
         jsr lib_check           ; (the pointers)
         lda #0
@@ -1353,6 +1225,7 @@ bi_ins: .byte $09,$48,$40,0, $00,$04, 0,0,0,0, 0,0, 0,0,0, $81 ; piano
         .byte $08,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; percussive
         .byte $0A,$08,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; sound effects
         .byte $06,$00,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; drums
+        .segment "RODATA"       ; (the tables: past the sprite)
 bi_names:
         .byte "PIANO       CHROM. PERC.ORGAN       GUITAR      "
         .byte "BASS        STRINGS     ENSEMBLE    BRASS       "
@@ -1360,6 +1233,7 @@ bi_names:
         .byte "SYNTH FX    ETHNIC      PERCUSSIVE  SOUND FX    "
         .byte "DRUMS       "
         .assert * - bi_names = BI_N*12, error, "bi_names: 12 each"
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; Files
@@ -1462,7 +1336,7 @@ choose: jsr halt
         plp
         rts
 
-; load_file: fname read into MBUF and checked; played
+; load_file: fname read and converted into MBUF (convert); played
 load_file:
         jsr halt
         lda #0
@@ -1480,59 +1354,51 @@ load_file:
         sta nbuf-1,x
         dex
         bne :-
-        lda #<MBUF
-        sta lp
-        lda #>MBUF
-        sta lp+1
-        lda #>MBUF_END
-        sta lim
-        jsr read_file
+        jsr file_open
         bcc :+
-        cmp #1
-        beq @long
-        jmp status_msg
-:       lda lp
-        sta mend
-        lda lp+1
-        sta mend+1
-        jmp check_file
-@long:  lda #<txt_long
-        ldy #>txt_long
+        jmp status_msg          ; (62, FILE NOT FOUND ...)
+:       jsr convert
+        bcs @err
+        jsr close_file
+        bcs @st
+        jsr draw_info
+        lda frame_us            ; FRAME_US x TPQ
+        sta m1
+        lda frame_us+1
+        sta m1+1
+        lda tpq
+        sta m2
+        lda tpq+1
+        sta m2+1
+        jsr mul16
+        ldx #3
+:       lda prod,x
+        sta fstep,x
+        dex
+        bpl :-
+        jsr rewind
+        inc tempo_new
+        lda #1
+        sta loaded
+        jmp play
+@err:   sta cv_msg              ; (0: a read error, the drive's message)
+        sty cv_msg+1
+        jsr close_file
+        lda ferr
+        bne @st
+        lda cv_msg
+        ldy cv_msg+1
         jmp msg_e
+@st:    jmp status_msg
 
 ; read_file: the file nbuf (nlen) read from lp up to the page lim; carry
 ; clear: read, lp past its end. Carry set: A = 0 the drive's error
 ; (stbuf), 1 too long
 read_file:
-        lda #0                  ; the command channel
-        jsr SETNAM
-        jsr cmd_open
-        bcc :+
+        jsr file_open
+        bcc @rd
         lda #0
         rts
-:       lda #0                  ; as named (PRG, SEQ), then as a USR file
-        sta try_usr
-@open:  jsr set_name
-        lda #LF_FILE
-        ldx drive
-        ldy #LF_FILE
-        jsr SETLFS
-        jsr OPEN
-        bcs @kerr
-        jsr read_status         ; there? (62: not found)
-        bcc @found
-        cmp #64                 ; 64, FILE TYPE MISMATCH: USR
-        bne @bad
-        lda try_usr
-        bne @bad
-        inc try_usr
-        jsr CLRCHN
-        lda #LF_FILE
-        jsr CLOSE
-        jmp @open
-@found: ldx #LF_FILE
-        jsr CHKIN
-        bcs @kerr
 @rd:    lda lp+1                ; full: too long
         cmp lim
         beq @long
@@ -1545,7 +1411,7 @@ read_file:
 :       jsr READST
         beq @rd
         and #$BF                ; anything but the end: an error
-        bne @kerr
+        bne file_err
         jsr close_file
         lda #0
         rts                     ; (carry from close_file)
@@ -1553,8 +1419,43 @@ read_file:
         lda #1
         sec
         rts
-@kerr:  jsr read_status
-@bad:   jsr CLRCHN
+
+; file_open: the command channel and the file nbuf (nlen) opened, the file
+; the input; carry set: not (the drive's answer in stbuf, all closed)
+file_open:
+        lda #0                  ; the command channel
+        jsr SETNAM
+        jsr cmd_open
+        bcc :+
+        rts
+:       lda #0                  ; as named (PRG, SEQ), then as a USR file
+        sta try_usr
+@open:  jsr set_name
+        lda #LF_FILE
+        ldx drive
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcs file_err
+        jsr read_status         ; there? (62: not found)
+        bcc @found
+        cmp #64                 ; 64, FILE TYPE MISMATCH: USR
+        bne file_bad
+        lda try_usr
+        bne file_bad
+        inc try_usr
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jmp @open
+@found: ldx #LF_FILE
+        jsr CHKIN
+        bcs file_err
+        rts
+file_err:
+        jsr read_status
+file_bad:
+        jsr CLRCHN
         lda #LF_FILE
         jsr CLOSE
         jsr cmd_close
@@ -1692,241 +1593,556 @@ status_msg:
         ldy #>stbuf
         jmp msg_e
 
-; check_file: the header ("MThd", 6 bytes or more: the format, the
-; tracks, the division); the tracks found ("MTrk" chunks), their lengths
-; in ticks; played
-check_file:
+; ---------------------------------------------------------------------------
+; Converting: the file read from the drive byte by byte (CHRIN), each MTrk
+; chunk converted into compact events as it comes (the format at the top)
+
+; convert: the open file's header ("MThd", 6 bytes or more: the format,
+; the tracks, the division) and its tracks ("MTrk" chunks; others skipped)
+; into MBUF; slen the longest track's length in ticks. Carry set: A/Y the
+; message (ferr: a read error, the drive's)
+cv_nomidi:
+        lda #<txt_nomidi
+        ldy #>txt_nomidi
+        sec
+        rts
+convert:
+        lda #0
+        sta fend
+        sta ferr
+        sta toolong
+        jsr chunk_head          ; the header
+        bcs cv_nomidi
         ldx #3
-:       lda MBUF,x
+:       lda hbuf,x
         cmp txt_mthd,x
-        bne @nomidi
+        bne cv_nomidi
         dex
         bpl :-
-        lda MBUF+4              ; the header's length: under 256, 6+
-        ora MBUF+5
-        ora MBUF+6
-        bne @nomidi
-        lda MBUF+7
+        lda crem+3              ; its length: under 256, 6 or more
+        ora crem+2
+        ora crem+1
+        bne cv_nomidi
+        lda crem
         cmp #6
-        bcc @nomidi
-        lda MBUF+9              ; the format
+        bcc cv_nomidi
+        ldx #0
+:       stx cv_x
+        jsr cgetb
+        ldx cv_x
+        sta hbuf,x
+        inx
+        cpx #6
+        bcc :-
+        lda teof
+        bne cv_nomidi
+        jsr skip_chunk
+        lda hbuf+1              ; the format
         sta fmt
-        lda MBUF+8
-        bne @nomidi
-        lda MBUF+10             ; the tracks (high first)
+        lda hbuf
+        bne cv_nomidi
+        lda hbuf+2              ; the tracks (high first)
         sta ntrk+1
-        lda MBUF+11
+        lda hbuf+3
         sta ntrk
-        lda MBUF+12             ; the division: ticks a quarter note
+        lda hbuf+4              ; the division: ticks a quarter note
         sta tpq+1
-        lda MBUF+13
+        lda hbuf+5
         sta tpq
         inc fmt_shown
         jsr draw_info
         lda tpq+1
-        bmi @smpte
+        bmi cv_smpte
         ora tpq
-        beq @nomidi
-        lda fmt
-        cmp #2
-        bcc @chunks
-        lda #<txt_type2
-        ldy #>txt_type2
-        jmp msg_e
-@smpte: lda #<txt_smpte
-        ldy #>txt_smpte
-        jmp msg_e
-@nomidi:
-        lda #<txt_nomidi
-        ldy #>txt_nomidi
-        jmp msg_e
-@many:  lda #<txt_many
-        ldy #>txt_many
-        jmp msg_e
-@chunks:
-        lda #<(MBUF+8)          ; the chunks after the header
-        clc
-        adc MBUF+7
-        sta cp
-        lda #>(MBUF+8)
-        adc #0
-        sta cp+1
-        lda #0
-        sta ntracks
-@chunk: lda cp                  ; 8 bytes left at least?
-        clc
-        adc #8
-        tax
-        lda cp+1
-        adc #0
-        cmp mend+1
-        bcc :+
-        beq @eq
-@donej: jmp @done
-@eq:    cpx mend
-        beq :+
-        bcs @donej
-:       jsr chunk_len           ; tlen: its length (clamped)
-        ldy #3
-:       lda (cp),y
-        cmp txt_mtrk,y
-        bne @other
-        dey
-        bpl :-
-        ldx ntracks             ; a track
-        cpx #MAX_TRK
-        bcs @many
-        lda cp
-        clc
-        adc #8
-        sta t_beg_lo,x
-        lda cp+1
-        adc #0
-        sta t_beg_hi,x
-        lda t_beg_lo,x          ; its end: no further than the file's
-        clc
-        adc tlen
-        sta t_end_lo,x
-        lda t_beg_hi,x
-        adc tlen+1
-        sta t_end_hi,x
-        bcs @cut
-        cmp mend+1
-        bcc @in
-        bne @cut
-        lda t_end_lo,x
-        cmp mend
-        bcc @in
-@cut:   lda mend
-        sta t_end_lo,x
-        lda mend+1
-        sta t_end_hi,x
-@in:    inc ntracks
-@other: lda tlen+1              ; the next chunk (65535 or more: the end)
-        and tlen
-        cmp #$FF
-        beq @done
-        lda cp
-        clc
-        adc #8
-        sta cp
-        bcc :+
-        inc cp+1
-:       lda cp
-        clc
-        adc tlen
-        sta cp
-        lda cp+1
-        adc tlen+1
-        sta cp+1
-        bcs @done
-        jmp @chunk
-@done:  lda ntracks
         bne :+
-        lda #<txt_notrk
-        ldy #>txt_notrk
-        jmp msg_e
-:       jsr song_length
-        lda frame_us            ; FRAME_US x TPQ
-        sta m1
-        lda frame_us+1
-        sta m1+1
-        lda tpq
-        sta m2
-        lda tpq+1
-        sta m2+1
-        jsr mul16
-        ldx #3
-:       lda prod,x
-        sta fstep,x
-        dex
-        bpl :-
-        jsr rewind
-        inc tempo_new
-        lda #1
-        sta loaded
-        jmp play
-
-; chunk_len: tlen = the length of the chunk at cp, 65535 when more
-chunk_len:
-        ldy #4
-        lda (cp),y
-        iny
-        ora (cp),y
-        bne @max
-        iny
-        lda (cp),y
-        sta tlen+1
-        iny
-        lda (cp),y
-        sta tlen
-        rts
-@max:   lda #$FF
-        sta tlen
-        sta tlen+1
-        rts
-
-; song_length: slen = the longest track's end, in ticks (each track read
-; once through, its events skipped)
-song_length:
-        lda #0
+        jmp cv_nomidi           ; (no division)
+:       lda #0
         ldx #3
 :       sta slen,x
         dex
         bpl :-
-        inc scan
+        lda #<MBUF
+        sta lp
+        lda #>MBUF
+        sta lp+1
+        lda fmt
+        cmp #2
+        bcc cv_chunk
+        lda #<txt_type2
+        ldy #>txt_type2
+        sec
+        rts
+cv_smpte: lda #<txt_smpte
+        ldy #>txt_smpte
+        sec
+        rts
+cv_many:  lda #<txt_many
+        ldy #>txt_many
+        sec
+        rts
+cv_long:  lda #<txt_long
+        ldy #>txt_long
+        sec
+        rts
+cv_rderr: lda #0
+        tay
+        sec
+        rts
+cv_chunk:
+        lda ferr
+        bne cv_rderr
+        jsr chunk_head          ; the next chunk (none: the end)
+        bcs @done
+        ldy #3
+:       lda hbuf,y
+        cmp txt_mtrk,y
+        bne @other
+        dey
+        bpl :-
+        lda ntracks             ; a track
+        cmp #MAX_TRK
+        bcs cv_many
+        jsr cv_track
+        lda toolong
+        bne cv_long
+        inc ntracks
+        bne cv_chunk
+@other: jsr skip_chunk
+        jmp cv_chunk
+@done:  lda ferr
+        bne cv_rderr
+        lda ntracks
+        bne :+
+        lda #<txt_notrk
+        ldy #>txt_notrk
+        sec
+        rts
+:       clc
+        rts
+
+; chunk_head: a chunk's 8 bytes into hbuf, its length into crem; carry
+; set: the file ended first
+chunk_head:
         ldx #0
-@trk:   stx trk
-        lda t_beg_lo,x
-        sta t_ptr_lo,x
-        lda t_beg_hi,x
-        sta t_ptr_hi,x
+:       stx cv_x
+        jsr fgetb
+        bcs @r
+        ldx cv_x
+        sta hbuf,x
+        inx
+        cpx #8
+        bcc :-
+        ldx #3                  ; the length, high first
+        ldy #4
+:       lda hbuf,y
+        sta crem,x
+        iny
+        dex
+        bpl :-
         lda #0
-        sta t_run,x
-        sta now
-        sta now+1
-        sta now+2
-        sta now+3
-        jsr trk_in
-@ev:    jsr read_vlq
+        sta teof
+        clc
+@r:     rts
+
+; skip_chunk: the rest of the chunk read past
+skip_chunk:
+        lda #0
+        sta teof
+:       jsr cgetb
+        lda teof
+        beq :-
+        rts
+
+; fgetb: A = the file's next byte, carry clear; carry set: none (the
+; file's end was read, or an error: ferr). X, Y lost
+fgetb:  lda fend
+        bne @none
+        jsr CHRIN
+        sta fbyte
+        jsr READST
+        beq @ok
+        inc fend                ; the end (this byte the last), or an
+        and #$BF                ;  error
+        beq @ok
+        inc ferr
+@none:  lda #0
+        sec
+        rts
+@ok:    lda fbyte
+        clc
+        rts
+
+; cgetb: A = the chunk's next byte (the flags its); past its end (crem
+; bytes) or the file's: 0, and teof set. X, Y lost
+cgetb:  lda crem
+        ora crem+1
+        ora crem+2
+        ora crem+3
+        beq @end
+        ldx #0                  ; crem - 1
+:       lda crem,x
+        dec crem,x
+        tay
+        bne :+
+        inx
+        bne :-
+:       jsr fgetb
+        bcs @end
+        tay
+        rts
+@end:   lda #1
+        sta teof
+        lda #0
+        rts
+
+; cvlq: vq = a variable length number (up to 4 bytes) from the chunk;
+; more: teof (a broken track)
+cvlq:   lda #0
+        sta vq
+        sta vq+1
+        sta vq+2
+        sta vq+3
+        lda #4
+        sta vcnt
+@more:  jsr cgetb
+        sta fbyte
+        ldx #7                  ; the 7 bits so far, then 7 more
+:       asl vq
+        rol vq+1
+        rol vq+2
+        rol vq+3
+        dex
+        bne :-
+        lda fbyte
+        and #$7F
+        ora vq
+        sta vq
+        lda fbyte
+        bpl @r
+        dec vcnt
+        bne @more
+        lda #1                  ; a fifth byte: broken
+        sta teof
+@r:     rts
+
+; cskip: vq bytes of the chunk read past
+cskip:
+@l:     lda vq
+        ora vq+1
+        ora vq+2
+        ora vq+3
+        beq @r
+        lda teof
+        bne @r
+        jsr cgetb
+        ldx #0                  ; vq - 1
+:       lda vq,x
+        dec vq,x
+        tay
+        bne @l
+        inx
+        bne :-
+@r:     rts
+
+; cv_track: the chunk (a track) converted at lp; its start in t_beg (at
+; ntracks); slen the longer of it and its length in ticks; toolong set
+; when MBUF is full. The chunk read to its end
+cv_track:
+        ldx ntracks
+        lda lp
+        sta t_beg_lo,x
+        lda lp+1
+        sta t_beg_hi,x
+        lda #$FF                ; no channel yet
+        sta cur_ch
+        lda #0
+        sta running
+        ldx #3
+:       sta wait,x
+        sta tick,x
+        dex
+        bpl :-
+@ev:    jsr cvlq                ; the delta
         lda teof
         bne @end
-        lda now                 ; (now: the tick reached)
+        ldx #0                  ; wait and tick += it
+        ldy #4
         clc
-        adc delta
-        sta now
-        lda now+1
-        adc delta+1
-        sta now+1
-        lda now+2
-        adc delta+2
-        sta now+2
-        lda now+3
-        adc delta+3
-        sta now+3
-        jsr event
+:       lda wait,x
+        adc vq,x
+        sta wait,x
+        inx
+        dey
+        bne :-
+        ldx #0
+        ldy #4
+        clc
+:       lda tick,x
+        adc vq,x
+        sta tick,x
+        inx
+        dey
+        bne :-
+        jsr cv_event
+        lda toolong
+        bne @r
         lda teof
         beq @ev
-@end:   lda slen                ; the longest so far?
-        cmp now
+@end:   lda #ESC_END            ; the end, after the waits left
+        jsr put_esc
+        lda slen                ; the longest so far?
+        cmp tick
         lda slen+1
-        sbc now+1
+        sbc tick+1
         lda slen+2
-        sbc now+2
+        sbc tick+2
         lda slen+3
-        sbc now+3
+        sbc tick+3
         bcs :+
         ldx #3
-@cp:    lda now,x
+@cp:    lda tick,x
         sta slen,x
         dex
         bpl @cp
-:       ldx trk
-        inx
-        cpx ntracks
-        bcs :+
-        jmp @trk
-:       dec scan
+:       jmp skip_chunk          ; (the rest of a broken track)
+@r:     rts
+
+; cv_event: one event converted. Running status for the channel
+; messages; sysex and meta events cancel it. The track's end (or a broken
+; track): teof
+cv_event:
+        jsr cgetb
+        ldx teof
+        bne @r
+        cmp #$80
+        bcs @status
+        ldx running             ; a data byte: the status before
+        beq @bad
+        sta d1
+        stx status
+        jmp @chan
+@status:
+        cmp #$F0
+        bcs @sys
+        sta status
+        sta running
+        jsr cgetb
+        sta d1
+@chan:  lda status
+        and #$0F
+        sta chan
+        lda status
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sec
+        sbc #8
+        asl a
+        tax
+        lda cv_acts+1,x
+        pha
+        lda cv_acts,x
+        pha
+@r:     rts
+@bad:   lda #1                  ; data with no status: broken, the end
+        sta teof
+        rts
+@sys:   ldx #0
+        stx running
+        cmp #$FF
+        beq @meta
+        cmp #$F0
+        beq @sysex
+        cmp #$F7
+        bne @bad                ; (F1-F6, F8-FE: not in a file)
+@sysex: jsr cvlq
+        jmp cskip
+@meta:  jsr cgetb               ; its type, its length
+        sta d2
+        jsr cvlq
+        lda teof
+        bne @r
+        lda d2
+        cmp #$2F                ; the end of the track
+        beq @bad
+        cmp #$51
+        bne @skip
+        lda vq                  ; the tempo: 3 bytes, high first
+        cmp #3
+        bne @skip
+        lda vq+1
+        ora vq+2
+        ora vq+3
+        bne @skip
+        jsr cgetb
+        sta tp+2
+        jsr cgetb
+        sta tp+1
+        jsr cgetb
+        sta tp
+        lda tp+2                ; under 512 microseconds: not taken
+        bne :+
+        lda tp+1
+        cmp #2
+        bcc @r
+:       lda #ESC_TEMPO
+        jsr put_esc
+        lda tp
+        jsr put
+        lda tp+1
+        jsr put
+        lda tp+2
+        jmp put
+@skip:  jmp cskip
+
+cv_acts:
+        .word cv_off-1, cv_on-1, cv_d2-1, cv_ctrl-1
+        .word cv_prog-1, cv_d1-1, cv_d2-1
+
+cv_d2:  jsr cgetb               ; An, En: a second data byte, left out
+cv_d1:  rts                     ; Dn: one byte only
+cv_off: jsr cgetb               ; 8n: note off (the velocity left out)
+cv_off2:
+        lda d1
+        ora #$80
+        jmp put_note
+cv_on:  jsr cgetb               ; 9n: note on; velocity 0 is off
+        beq cv_off2
+        lda d1
+        and #$7F
+        jmp put_note
+cv_prog:
+        jsr put_chan            ; Cn: the program
+        lda #ESC_PROG
+        jsr put_esc
+        lda d1
+        jmp put
+cv_ctrl:
+        jsr cgetb               ; Bn: CC 0 and 32 (bank select), 120 and
+        sta d2                  ;  123 (all notes off); the others left
+        lda d1                  ;  out
+        ldx #ESC_BMSB
+        cmp #0
+        beq @v
+        ldx #ESC_BLSB
+        cmp #32
+        beq @v
+        cmp #120
+        beq @off
+        cmp #123
+        bne @r
+@off:   jsr put_chan
+        lda #ESC_OFF
+        jmp put_esc
+@v:     stx cv_x
+        jsr put_chan
+        lda cv_x
+        jsr put_esc
+        lda d2
+        jmp put
+@r:     rts
+
+; put_chan: the channel escape when chan is not the track's channel now
+put_chan:
+        lda chan
+        cmp cur_ch
+        beq @r
+        sta cur_ch
+        lda #$FF
+        jsr put
+        lda cur_ch
+        jmp put
+@r:     rts
+
+; put_note: the note byte A, after the wait (and on chan)
+put_note:
+        sta nbyte
+        jsr put_chan
+@l:     lda wait+2
+        ora wait+3
+        bne @fe
+        lda wait+1
+        cmp #$0E                ; 3584 or more: waits alone first
+        bcs @fe
+        cmp #0
+        bne @two
+        lda wait
+        cmp #$F0
+        bcs @two
+        jsr put                 ; D: the wait
+        jmp @nb
+@two:   lda wait+1              ; $F0 + H, L
+        ora #$F0
+        jsr put
+        lda wait
+        jsr put
+@nb:    lda #0
+        sta wait
+        sta wait+1
+        lda nbyte
+        jmp put
+@fe:    jsr put_fe
+        jmp @l
+
+; put_esc: the escape A after the wait (as waits alone)
+put_esc:
+        sta nbyte
+@l:     lda wait
+        ora wait+1
+        ora wait+2
+        ora wait+3
+        beq :+
+        jsr put_fe
+        jmp @l
+:       lda #$FF
+        jsr put
+        lda nbyte
+        jmp put
+
+; put_fe: a wait alone ($FE L H), as much of wait as 16 bits hold
+put_fe: lda #$FE
+        jsr put
+        lda wait+2
+        ora wait+3
+        bne @max
+        lda wait
+        jsr put
+        lda wait+1
+        jsr put
+        lda #0
+        sta wait
+        sta wait+1
+        rts
+@max:   lda #$FF                ; 65535
+        jsr put
+        jsr put
+        lda wait                ; wait - 65535
+        sec
+        sbc #$FF
+        sta wait
+        lda wait+1
+        sbc #$FF
+        sta wait+1
+        lda wait+2
+        sbc #0
+        sta wait+2
+        lda wait+3
+        sbc #0
+        sta wait+3
+        rts
+
+; put: A into MBUF at lp; full: toolong set, nothing written (A kept)
+put:    ldy lp+1
+        cpy #>MBUF_END
+        bcs @full
+        ldy #0
+        sta (lp),y
+        inc lp
+        bne :+
+        inc lp+1
+:       rts
+@full:  sty toolong
         rts
 
 ; ---------------------------------------------------------------------------
@@ -2055,12 +2271,18 @@ draw_screen:
         ldx lab_i
         dex
         bpl @lab
-        .repeat 3, i            ; the voices' numbers, in their colours
+        .repeat INSTR_NV, i     ; the voices' numbers, in their colours
+        .if i = 3
+        lda vlast
+        cmp #5
+        bcc :+
+        .endif
         lda #('1'+i) | $80
         sta SCREEN+(R_VOICE+i)*40+1
         lda v_lit_col+i
         sta COLRAM+(R_VOICE+i)*40+1
         .endrep
+:       jsr draw_sids
         jsr draw_bar
         jsr draw_info
         jsr draw_lib
@@ -2071,10 +2293,53 @@ draw_screen:
         jsr msg_draw
 :       rts
 
-NLABELS = 6
-lab_row: .byte R_FILE, R_INFO, R_TEMPO, R_TIME, R_LIB, R_VHEAD
-lab_lo:  .byte <txt_l_file, <txt_l_info, <txt_l_tempo, <txt_l_time, <txt_l_lib, <txt_l_voices
-lab_hi:  .byte >txt_l_file, >txt_l_info, >txt_l_tempo, >txt_l_time, >txt_l_lib, >txt_l_voices
+NLABELS = 7
+lab_row: .byte R_FILE, R_INFO, R_TEMPO, R_TIME, R_LIB, R_SIDS, R_VHEAD
+lab_lo:  .byte <txt_l_file, <txt_l_info, <txt_l_tempo, <txt_l_time, <txt_l_lib, <txt_l_sids, <txt_l_voices
+lab_hi:  .byte >txt_l_file, >txt_l_info, >txt_l_tempo, >txt_l_time, >txt_l_lib, >txt_l_sids, >txt_l_voices
+
+; draw_sids: the SIDs found: "1 $D400", "2 $D400 $D420"
+draw_sids:
+        ldx #R_SIDS
+        jsr clear_val
+        lda nchips
+        ora #'0'
+        jsr putc
+        lda #>SID
+        ldx #<SID
+        jsr puthex4
+        lda nchips
+        cmp #2
+        bcc @r
+        lda sid2+1
+        ldx sid2
+        jmp puthex4
+@r:     rts
+
+; puthex4: a space and $ and A (high) X (low) in hex
+puthex4:
+        pha
+        lda #CH_BLOCK
+        jsr putc
+        lda #'$'
+        jsr putc
+        pla
+        jsr puthex2
+        txa
+puthex2:
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @dig
+        pla
+        and #$0F
+@dig:   cmp #10
+        bcc :+
+        adc #'A'-'0'-10-1
+:       adc #'0'
+        jmp putc
 
 ; draw_bar: the buttons: ^ the next letter a key's, a space the paper
 draw_bar:
@@ -2262,7 +2527,47 @@ draw_play:
         jsr putc
         lda rem
         jsr put2
-        jsr draw_prog
+        lda ncut                ; notes cut short (out of voices), if any
+        ora ncut+1
+        beq :+
+        lda #<txt_cut
+        ldy #>txt_cut
+        jsr puts
+        sei
+        lda ncut
+        ldx ncut+1
+        cli
+        jsr putnum
+:       ldx #R_LAYS             ; layers dropped, if any
+        ldy #1
+        jsr at
+        sei
+        lda ldrop
+        ldx ldrop+1
+        cli
+        sta quot
+        stx quot+1
+        ora quot+1
+        bne :+
+        ldy #38
+        lda #CH_BLOCK
+@cl:    sta (dp),y
+        dey
+        bpl @cl
+        bmi @lay
+:       lda #<txt_l_lays
+        ldy #>txt_l_lays
+        jsr puts
+        ldx #R_LAYS
+        ldy #VAL_COL
+        jsr at
+        lda quot
+        ldx quot+1
+        jsr putnum
+        lda #<txt_lays
+        ldy #>txt_lays
+        jsr puts
+@lay:   jsr draw_prog
         jsr draw_voices
         jmp kb_update
 
@@ -2438,9 +2743,27 @@ draw_voices:
         iny
         cpy #12
         bcc :-
-@nx:    ldx vi
+@nx:    lda #CH_BLOCK           ; a layer: LAYER n, n the note's voice
+        jsr putc
+        ldx vi
+        lda v_state,x
+        beq :+
+        lda v_lay,x
+        beq :+
+        lda #<txt_layer
+        ldy #>txt_layer
+        jsr puts
+        ldx vi
+        lda v_lay,x
+        ora #'0'
+        jsr putc
+        jmp @nv
+:       lda #<(txt_blank12+5)
+        ldy #>(txt_blank12+5)
+        jsr puts
+@nv:    ldx vi
         inx
-        cpx #3
+        cpx nvoices
         bcs :+
         jmp @v
 :       rts
@@ -2466,7 +2789,7 @@ puts4:  sta cp
 
 ; kb_draw: the keyboard, nothing lit
 kb_draw:
-        ldx #2
+        ldx #INSTR_NV-1
         lda #$FF
 :       sta kb_lit,x
         dex
@@ -2482,7 +2805,7 @@ kb_draw:
 ; kb_update: each voice's lit key as its held note now (only what
 ; changed drawn again)
 kb_update:
-        ldx #2
+        ldx vlast
 @v:     stx kb_v
         lda #$FF                ; held: its key (in the range)
         ldy v_state,x
@@ -2546,7 +2869,7 @@ kb_column:
         sta kb_wc
         lda #0
         sta kb_bc
-        ldy #2
+        ldy vlast
 @v:     lda kb_lit,y
         cmp #$FF
         beq @n
@@ -2601,7 +2924,8 @@ kb_col_top:                     ; each column's top: a black key, or none
         .byte CH_HALF_INK_R
         .endif
         .endrep
-v_lit_col: .byte COL_SEL, COL_ON, COL_KEY  ; the voices' colours
+v_lit_col: .byte COL_SEL, COL_ON, COL_KEY  ; the voices' colours (the
+        .byte COL_POINTER, COL_BTN, COL_TRACE ;  second SID's: 4-6)
 
 ; at: dp = the screen at row X, column Y
 at:     tya
@@ -2798,9 +3122,8 @@ quit:   ldx #0                  ; first the keys let go (C= + Q), at most
         sta CIA1_PRA
         jsr irq_off
         sei
-        jsr sid_init            ; silent
-        lda #0
-        sta SID_VOL
+        lda #0                  ; silent
+        jsr sids_clear
         lda old_spren
         sta VIC_SPREN
         lda old_chars
@@ -2813,6 +3136,8 @@ quit:   ldx #0                  ; first the keys let go (C= + Q), at most
         sta MODE
         lda old_color
         sta COLOR
+        lda old_r6510           ; BASIC's ROM back
+        sta R6510
         ldx #3
 :       lda zp_save,x
         sta rp,x
@@ -2857,13 +3182,18 @@ txt_l_info: .byte "FORMAT", 0
 txt_l_tempo: .byte "TEMPO", 0
 txt_l_time: .byte "TIME", 0
 txt_l_lib:  .byte "SOUNDS", 0
+txt_l_sids: .byte "SIDS", 0
 txt_l_voices: .byte "  NOTE CH STATE INSTRUMENT", 0
 txt_fmt:    .byte "TYPE ", 0
 txt_trk:    .byte "  TRACKS ", 0
 txt_tpq:    .byte "  TPQ ", 0
 txt_bpm:    .byte " BPM", 0
+txt_cut:    .byte "  OUT OF VOICES: ", 0
+txt_l_lays: .byte "LAYERS", 0
+txt_lays:   .byte " DROPPED (OUT OF VOICES)", 0
 txt_builtin: .byte "BUILT IN", 0
 txt_vnone:  .byte "---", $A0, $A0, "--", $A0, 0
+txt_layer:  .byte "LAYER ", 0
 txt_blank12: .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 0
 txt_states: .byte "FREEHELDOFF "
 txt_notes:  .byte "C-C#D-D#E-F-F#G-G#A-A#B-"
@@ -2873,7 +3203,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 16 KB AT MOST", 0
+txt_long:   .byte "TOO LONG: 22 KB, ABOUT 5500 NOTES", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0
@@ -2886,7 +3216,7 @@ txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_mthd:   .byte "MThd"
 txt_mtrk:   .byte "MTrk"
-txt_in64:   .byte "IN64", 2
+txt_in64:   .byte "IN64", 3
 txt_gm:     .byte "GM.IN64"
 txt_gm_len = * - txt_gm
 
@@ -2901,6 +3231,11 @@ row_hi: .repeat 25, i
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
         .include "chooser.inc"
+SID_SECOND = 1                  ; (sid_second too)
+        .include "sidfind.inc"
+
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= MBUF, lderror, "the variables run into MBUF"
+        .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"
 sp_save:   .res 1
@@ -2912,6 +3247,11 @@ old_spren: .res 1
 old_mode:  .res 1
 old_color: .res 1
 old_cinv:  .res 2
+old_r6510: .res 1
+sid2:      .res 2               ; the second SID (high 0: none)
+sid_at:    .res 2               ; (sidfind.inc)
+sm_v:      .res 1
+si_n:      .res 1
 drive:     .res 1
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
@@ -2929,15 +3269,29 @@ try_usr:   .res 1
 stbuf:     .res 40
 stlen:     .res 1
 st_y:      .res 1
-mend:      .res 2               ; the file's end in MBUF
 fmt:       .res 1
 fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
 ntrk:      .res 2
 tpq:       .res 2
-tlen:      .res 2
 loaded:    .res 1               ; 1: tracks ready
 slen:      .res 4               ; the song's length in ticks
-scan:      .res 1               ; 1: events only read past (song_length)
+; the conversion
+hbuf:      .res 8               ; a chunk's head; the header
+crem:      .res 4               ; the chunk's bytes left
+fend:      .res 1               ; 1: the file's end read
+ferr:      .res 1               ; 1: a read error
+fbyte:     .res 1
+toolong:   .res 1               ; not 0: MBUF full
+cv_x:      .res 1
+cv_msg:    .res 2
+vq:        .res 4               ; a number read (a delta, a length)
+wait:      .res 4               ; the wait before the next item
+tick:      .res 4               ; the track's ticks so far
+cur_ch:    .res 1               ; the track's channel as written ($FF none)
+nbyte:     .res 1
+tp:        .res 3               ; a tempo
+running:   .res 1               ; the running status (0: none)
+status:    .res 1
 ; the library
 lib_n:     .res 1
 p_ins:     .res 2
@@ -2957,19 +3311,17 @@ ndone:     .res 1               ; tracks ended
 trk:       .res 1               ; the track being read
 t_beg_lo:  .res MAX_TRK
 t_beg_hi:  .res MAX_TRK
-t_end_lo:  .res MAX_TRK
-t_end_hi:  .res MAX_TRK
-t_ptr_lo:  .res MAX_TRK
+t_ptr_lo:  .res MAX_TRK         ; (at the next item's event)
 t_ptr_hi:  .res MAX_TRK
-t_run:     .res MAX_TRK         ; running status
+t_kind:    .res MAX_TRK         ; the next item's kind (EK_)
+t_ch:      .res MAX_TRK         ; the channel
 t_done:    .res MAX_TRK
 t_n0:      .res MAX_TRK         ; the tick of its next event
 t_n1:      .res MAX_TRK
 t_n2:      .res MAX_TRK
 t_n3:      .res MAX_TRK
-tend:      .res 2               ; the track being read: its end
-teof:      .res 1               ;  1: ended (or broken)
-running:   .res 1               ;  its running status (0: none)
+kind:      .res 1               ; the track being played: its item's kind
+teof:      .res 1               ;  1: ended (or broken, converting)
 ; the player (the IRQ's)
 playing:   .res 1
 ended:     .res 1               ; 1: the song's end
@@ -2979,13 +3331,12 @@ acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
 tempo_new: .res 1               ; (the screen: shown again)
 now:       .res 4               ; ticks played
-delta:     .res 4
+delta:     .res 2               ; (a wait)
 pframes:   .res 4               ; frames played (for tests)
 tus:       .res 3               ; microseconds into the second
 secs:      .res 2               ; seconds played
 cap_hit:   .res 1               ; (frames with more than MAX_TICKS)
 vcnt:      .res 1
-status:    .res 1
 chan:      .res 1
 d1:        .res 1
 adrive:    .res 1               ; the file's drive from /Dn (0: none)
@@ -3020,7 +3371,7 @@ msg_col:   .res 1
 msg_len:   .res 1
 msg_txt:   .res 40
 bar_key:   .res 40
-kb_lit:    .res 3               ; each voice's key lit ($FF: none)
+kb_lit:    .res INSTR_NV               ; each voice's key lit ($FF: none)
 kb_v:      .res 1
 kb_c:      .res 1
 kb_y:      .res 1

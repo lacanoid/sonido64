@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="320" viewBox="0 0 780 320" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#352879"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#352879"/></marker></defs>
+<rect width="780" height="320" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Sound effects: a start pitch and a slide a frame (Sonido64&#x27;s driver)</text>
+<line x1="70.0" y1="240.0" x2="260.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="64.0" y="244.0" font-size="11" text-anchor="end" fill="#444444">0</text>
+<line x1="70.0" y1="160.0" x2="260.0" y2="160.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="64.0" y="164.0" font-size="11" text-anchor="end" fill="#444444">2000</text>
+<line x1="70.0" y1="80.0" x2="260.0" y2="80.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="64.0" y="84.0" font-size="11" text-anchor="end" fill="#444444">4000</text>
+<line x1="70.0" y1="80.0" x2="70.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="70.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">0</text>
+<line x1="117.5" y1="80.0" x2="117.5" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="117.5" y="255.0" font-size="11" text-anchor="middle" fill="#444444">5</text>
+<line x1="165.0" y1="80.0" x2="165.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="165.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">10</text>
+<line x1="212.5" y1="80.0" x2="212.5" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="212.5" y="255.0" font-size="11" text-anchor="middle" fill="#444444">15</text>
+<line x1="260.0" y1="80.0" x2="260.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="260.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">20</text>
+<line x1="70.0" y1="240.0" x2="260.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<line x1="70.0" y1="80.0" x2="70.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<text x="26.0" y="160.0" font-size="12" text-anchor="middle" fill="#352879" transform="rotate(-90 26.0 160.0)">Hz</text>
+<path d="M70.0,201.0 L79.5,201.0" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M79.5,205.5 L89.0,205.5" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M89.0,210.0 L98.5,210.0" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M98.5,214.5 L108.0,214.5" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M108.0,219.1 L117.5,219.1" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M117.5,223.6 L127.0,223.6" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M127.0,228.1 L136.5,228.1" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M136.5,232.6 L146.0,232.6" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M146.0,237.1 L155.5,237.1" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M155.5,87.7 L165.0,87.7" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M165.0,92.2 L174.5,92.2" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M174.5,96.7 L184.0,96.7" fill="none" stroke="#888888" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M79.5,201.0 L79.5,205.5" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M89.0,205.5 L89.0,210.0" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M98.5,210.0 L98.5,214.5" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M108.0,214.5 L108.0,219.1" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M117.5,219.1 L117.5,223.6" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M127.0,223.6 L127.0,228.1" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M136.5,228.1 L136.5,232.6" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M146.0,232.6 L146.0,237.1" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M155.5,237.1 L155.5,87.7" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M165.0,87.7 L165.0,92.2" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M174.5,92.2 L174.5,96.7" fill="none" stroke="#888888" stroke-width="0.8" stroke-linejoin="round"/>
+<line x1="184.0" y1="80.0" x2="184.0" y2="240.0" stroke="#c0392b" stroke-width="1.0" stroke-dasharray="3 3"/>
+<text x="187.0" y="94.0" font-size="10" text-anchor="start" fill="#c0392b">gate off</text>
+<text x="70.0" y="52.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">DIE (game.s 5)</text>
+<text x="70.0" y="67.0" font-size="10" text-anchor="start" fill="#444444">noise, slide -1923, 12 frames</text>
+<text x="151.5" y="140.8" font-size="10" text-anchor="end" fill="#c0392b">wraps past 0</text>
+<line x1="310.0" y1="240.0" x2="500.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="304.0" y="244.0" font-size="11" text-anchor="end" fill="#444444">0</text>
+<line x1="310.0" y1="160.0" x2="500.0" y2="160.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="304.0" y="164.0" font-size="11" text-anchor="end" fill="#444444">200</text>
+<line x1="310.0" y1="80.0" x2="500.0" y2="80.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="304.0" y="84.0" font-size="11" text-anchor="end" fill="#444444">400</text>
+<line x1="310.0" y1="80.0" x2="310.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="310.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">0</text>
+<line x1="341.7" y1="80.0" x2="341.7" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="341.7" y="255.0" font-size="11" text-anchor="middle" fill="#444444">5</text>
+<line x1="373.3" y1="80.0" x2="373.3" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="373.3" y="255.0" font-size="11" text-anchor="middle" fill="#444444">10</text>
+<line x1="405.0" y1="80.0" x2="405.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="405.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">15</text>
+<line x1="436.7" y1="80.0" x2="436.7" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="436.7" y="255.0" font-size="11" text-anchor="middle" fill="#444444">20</text>
+<line x1="468.3" y1="80.0" x2="468.3" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="468.3" y="255.0" font-size="11" text-anchor="middle" fill="#444444">25</text>
+<line x1="500.0" y1="80.0" x2="500.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="500.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">30</text>
+<line x1="310.0" y1="240.0" x2="500.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<line x1="310.0" y1="80.0" x2="310.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<text x="405.0" y="272.0" font-size="12" text-anchor="middle" fill="#352879">frames</text>
+<path d="M310.0,154.3 L316.3,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M316.3,163.3 L322.7,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M322.7,172.3 L329.0,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M329.0,181.4 L335.3,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M335.3,154.3 L341.7,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M341.7,163.3 L348.0,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M348.0,172.3 L354.3,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M354.3,181.4 L360.7,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M360.7,154.3 L367.0,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M367.0,163.3 L373.3,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M373.3,172.3 L379.7,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M379.7,181.4 L386.0,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M386.0,154.3 L392.3,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M392.3,163.3 L398.7,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M398.7,172.3 L405.0,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M405.0,181.4 L411.3,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M411.3,154.3 L417.7,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M417.7,163.3 L424.0,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M424.0,172.3 L430.3,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M430.3,181.4 L436.7,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M436.7,154.3 L443.0,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M443.0,163.3 L449.3,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M449.3,172.3 L455.7,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M455.7,181.4 L462.0,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M462.0,154.3 L468.3,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M468.3,163.3 L474.7,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M474.7,172.3 L481.0,172.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M481.0,181.4 L487.3,181.4" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M487.3,154.3 L493.7,154.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M493.7,163.3 L500.0,163.3" fill="none" stroke="#d9730d" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M316.3,154.3 L316.3,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M322.7,163.3 L322.7,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M329.0,172.3 L329.0,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M335.3,181.4 L335.3,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M341.7,154.3 L341.7,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M348.0,163.3 L348.0,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M354.3,172.3 L354.3,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M360.7,181.4 L360.7,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M367.0,154.3 L367.0,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M373.3,163.3 L373.3,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M379.7,172.3 L379.7,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M386.0,181.4 L386.0,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M392.3,154.3 L392.3,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M398.7,163.3 L398.7,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M405.0,172.3 L405.0,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M411.3,181.4 L411.3,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M417.7,154.3 L417.7,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M424.0,163.3 L424.0,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M430.3,172.3 L430.3,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M436.7,181.4 L436.7,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M443.0,154.3 L443.0,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M449.3,163.3 L449.3,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M455.7,172.3 L455.7,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M462.0,181.4 L462.0,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M468.3,154.3 L468.3,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M474.7,163.3 L474.7,172.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M481.0,172.3 L481.0,181.4" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M487.3,181.4 L487.3,154.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M493.7,154.3 L493.7,163.3" fill="none" stroke="#d9730d" stroke-width="0.8" stroke-linejoin="round"/>
+<text x="310.0" y="52.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">ESPAWN (game.s 8)</text>
+<text x="310.0" y="67.0" font-size="10" text-anchor="start" fill="#444444">pulse, slide -384, loop 4</text>
+<line x1="550.0" y1="240.0" x2="740.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="544.0" y="244.0" font-size="11" text-anchor="end" fill="#444444">0</text>
+<line x1="550.0" y1="160.0" x2="740.0" y2="160.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="544.0" y="164.0" font-size="11" text-anchor="end" fill="#444444">400</text>
+<line x1="550.0" y1="80.0" x2="740.0" y2="80.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="544.0" y="84.0" font-size="11" text-anchor="end" fill="#444444">800</text>
+<line x1="550.0" y1="80.0" x2="550.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="550.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">0</text>
+<line x1="581.7" y1="80.0" x2="581.7" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="581.7" y="255.0" font-size="11" text-anchor="middle" fill="#444444">2</text>
+<line x1="613.3" y1="80.0" x2="613.3" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="613.3" y="255.0" font-size="11" text-anchor="middle" fill="#444444">4</text>
+<line x1="645.0" y1="80.0" x2="645.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="645.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">6</text>
+<line x1="676.7" y1="80.0" x2="676.7" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="676.7" y="255.0" font-size="11" text-anchor="middle" fill="#444444">8</text>
+<line x1="708.3" y1="80.0" x2="708.3" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="708.3" y="255.0" font-size="11" text-anchor="middle" fill="#444444">10</text>
+<line x1="740.0" y1="80.0" x2="740.0" y2="240.0" stroke="#e6e3f5" stroke-width="1.0"/>
+<text x="740.0" y="255.0" font-size="11" text-anchor="middle" fill="#444444">12</text>
+<line x1="550.0" y1="240.0" x2="740.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<line x1="550.0" y1="80.0" x2="550.0" y2="240.0" stroke="#352879" stroke-width="1.0"/>
+<path d="M550.0,167.8 L565.8,167.8" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M565.8,158.8 L581.7,158.8" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M581.7,149.8 L597.5,149.8" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M597.5,140.8 L613.3,140.8" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M613.3,131.8 L629.2,131.8" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M629.2,122.7 L645.0,122.7" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M645.0,113.7 L660.8,113.7" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M660.8,104.7 L676.7,104.7" fill="none" stroke="#138a7e" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M565.8,167.8 L565.8,158.8" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M581.7,158.8 L581.7,149.8" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M597.5,149.8 L597.5,140.8" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M613.3,140.8 L613.3,131.8" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M629.2,131.8 L629.2,122.7" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M645.0,122.7 L645.0,113.7" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M660.8,113.7 L660.8,104.7" fill="none" stroke="#138a7e" stroke-width="0.8" stroke-linejoin="round"/>
+<line x1="676.7" y1="80.0" x2="676.7" y2="240.0" stroke="#c0392b" stroke-width="1.0" stroke-dasharray="3 3"/>
+<text x="679.7" y="94.0" font-size="10" text-anchor="start" fill="#c0392b">gate off</text>
+<text x="550.0" y="52.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">OPEN (ui.s 8)</text>
+<text x="550.0" y="67.0" font-size="10" text-anchor="start" fill="#444444">triangle, slide +768, 8 frames</text>
+<text x="70.0" y="305.0" font-size="11" text-anchor="start" fill="#444444" font-style="italic">falling noise: an explosion; a falling pulse, looped: a zap; rising: &quot;open&quot;</text>
+</svg>

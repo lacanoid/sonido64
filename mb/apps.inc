@@ -1,0 +1,743 @@
+; ===========================================================================
+; apps.inc - Minibench's apps table: which program opens which documents
+; (docs/RESOURCES.md, Program files; docs/MINIBENCH.md, Opening documents)
+;
+; The table, in memory while Minibench runs: up to NAPPS programs, each its
+; drive and its file name ("//:MIDIPLAY", from the .APP's ^ line, * the
+; drive the .APP was found on, a name without a path in the root), and up
+; to NDOCS document kinds, each an extension (".MID") or a CBM type (",U")
+; and the program that claims it. Filled from -APPS, a resource file in
+; Minibench's home (//:-APPS on its drive), at the start; from the NAME.APP
+; files of a directory read whose programs it lacks (then -APPS written
+; again); or all over again from the folder's .APP files (F7, the APPS
+; button). Without any of it the built-in rules of k_run hold.
+;
+; -APPS is a resource file as a .APP is (tools/lines.py): numbered lines,
+; linked as BASIC keeps a program, at $A000. App n (from 0) is lines
+; 100*(n+1) on: its ^ line ("^*://:NAME", * the drive -APPS is on, or
+; "^10://:NAME"), then a line for each document kind (".MID", ",U").
+; Extensions are compared with their letters in any PETSCII case (fold).
+; Kept small on purpose: no titles, letters or assigns (the core is to
+; keep a fuller table later, docs/RESOURCES.md).
+; ===========================================================================
+
+NAPPS    = 32                   ; programs
+SPEC_LEN = 24                   ; a program's name ("//:NAME", 0) at most
+NDOCS    = 64                   ; document kinds
+DOC_LEN  = 8                    ; one: "." or "," and up to 6, then 0
+KEY_LEN  = 20                   ; a .APP's name without .APP, at most
+RES_AT   = $A000                ; a resource file's address (lines.py)
+
+; ap_load: -APPS from Minibench's home, if it is there
+ap_load:
+        lda #ta_rlen
+        ldx #<txt_apps
+        ldy #>txt_apps
+        jsr SETNAM
+        lda mb_drive
+        sta ap_drv
+; ap_read: the resource file named (SETNAM) read from drive ap_drv, each
+; line given to ap_line; then the drive's answer, quietly
+ap_read:
+        lda drive
+        pha
+        lda ap_drv
+        sta drive
+        lda #$FF                ; (no ^ line yet)
+        sta ap_cur
+        jsr CLALL
+        lda #2
+        ldx drive
+        ldy #2
+        jsr SETLFS
+        jsr OPEN
+        bcs @close
+        ldx #2
+        jsr CHKIN
+        bcs @close
+        jsr getb                ; the address (a file not there: an error)
+        jsr getb
+        lda d_st
+        bne @close
+@line:  jsr getb                ; the link: 0 at the end
+        sta d_link
+        jsr getb
+        ora d_link
+        beq @close
+        jsr getb                ; the line's number
+        jsr getb
+        lda d_st
+        bne @close
+        ldx #0                  ; the text, to its 0
+@ch:    jsr getb
+        beq @eol
+        cpx #79
+        bcs :+
+        sta d_buf,x
+        inx
+:       lda d_st
+        beq @ch
+@eol:   stx d_n
+        jsr ap_line
+        lda d_st
+        beq @line
+@close: jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jsr st_quiet
+        pla
+        sta drive
+        rts
+
+; st_quiet: the drive's answer read, not shown (d_ok 1 when 00)
+st_quiet:
+        lda #1
+        sta cs_quiet
+        jsr read_status
+        lda #0
+        sta cs_quiet
+        rts
+
+; ap_line: a line of a resource file (d_buf, d_n): ^ a program, . , its
+; documents; the other kinds passed over
+ap_line:
+        lda d_n
+        beq ap_r
+        lda d_buf
+        cmp #'^'
+        beq ap_spec
+        cmp #'.'
+        beq ap_docs
+        cmp #','
+        beq ap_docs
+ap_r:   rts
+
+; ap_docs: the document kinds on the line ("." an extension, "," a CBM
+; type; several, between spaces), for the program of the last ^ line
+ap_docs:
+        lda ap_cur
+        bmi ap_r
+        ldy #0
+@tok:   cpy d_n
+        bcs ap_r
+        lda d_buf,y
+        cmp #' '
+        bne :+
+        iny
+        bne @tok
+:       cmp #'.'
+        beq @ok
+        cmp #','
+        beq @ok
+@skip:  iny                     ; (not a kind: passed over)
+        cpy d_n
+        bcs ap_r
+        lda d_buf,y
+        cmp #' '
+        bne @skip
+        beq @tok
+@ok:    ldx ndocs
+        cpx #NDOCS
+        bcs ap_r
+        lda ap_cur
+        sta doc_app,x
+        sty ap_s
+        txa
+        jsr doc_addr
+        ldx ap_s
+        ldy #0
+:       cpx d_n
+        bcs @e
+        lda d_buf,x
+        cmp #' '
+        beq @e
+        cpy #DOC_LEN-1
+        bcs @sk
+        sta (ptr),y
+        iny
+@sk:    inx
+        bne :-
+@e:     lda #0
+        sta (ptr),y
+        inc ndocs
+        txa
+        tay
+        jmp @tok
+
+; ap_spec: a ^ line: the program, "*:NAME" (the drive the file was read
+; from) or "8:NAME"; a NAME without a path ":" is in the root ("//:NAME").
+; Another drive (U:) or a program the table has (by its name): passed over
+ap_spec:
+        lda #$FF
+        sta ap_cur
+        lda napps
+        cmp #NAPPS
+        bcs ap_r
+        ldy #1
+        lda d_buf,y
+        cmp #'*'
+        bne @num
+        iny
+        lda ap_drv
+        bne @drv
+@num:   lda #0
+        sta ap_t
+@dig:   lda d_buf,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @nd
+        sta ap_t2
+        lda ap_t                ; x 10, + the digit
+        asl a
+        asl a
+        adc ap_t
+        asl a
+        adc ap_t2
+        sta ap_t
+        iny
+        cpy d_n
+        bcc @dig
+        rts
+@nd:    lda ap_t
+@drv:   cmp #8                  ; 8-30
+        jcc ap_r
+        cmp #31
+        jcs ap_r
+        sta ap_d
+        lda d_buf,y
+        cmp #':'
+        jne ap_r
+        iny
+        sty ap_s
+        lda #0                  ; the name: to a space or the end; a path?
+        sta ap_t
+:       cpy d_n
+        bcs :++
+        lda d_buf,y
+        cmp #' '
+        beq :++
+        cmp #':'
+        bne :+
+        inc ap_t
+:       iny
+        bne :--
+:       sty ap_e
+        cpy ap_s
+        jeq ap_r                ; (no name)
+        lda napps               ; into the next place
+        jsr app_addr
+        ldy #0
+        lda ap_t
+        bne @cp
+        lda #'/'                ; no path: the root's
+        sta (ptr),y
+        iny
+        sta (ptr),y
+        iny
+        lda #':'
+        sta (ptr),y
+        iny
+@cp:    ldx ap_s
+:       cpx ap_e
+        bcs :+
+        cpy #SPEC_LEN-1
+        bcs :+
+        lda d_buf,x
+        sta (ptr),y
+        inx
+        iny
+        bne :-
+:       lda #0
+        sta (ptr),y
+        jsr spec_key            ; its name, as the key
+        ldx #0
+:       lda (ptr),y
+        beq :+
+        cpx #KEY_LEN
+        bcs :+
+        sta ap_key,x
+        inx
+        iny
+        bne :-
+:       stx ap_klen
+        jsr app_find            ; the table has it: passed over
+        bcs @r
+        ldx napps
+        lda ap_d
+        sta app_drv,x
+        stx ap_cur
+        inc napps
+@r:     rts
+
+; app_addr: A = an app -> ptr = its name (app_spec + A x 24); X = 0
+app_addr:
+        sta ptr
+        asl a
+        adc ptr                 ; x 3
+        ldx #0
+        stx ptr+1
+        asl a
+        rol ptr+1
+        asl a
+        rol ptr+1
+        asl a
+        rol ptr+1               ; x 24
+        adc #<app_spec
+        sta ptr
+        lda ptr+1
+        adc #>app_spec
+        sta ptr+1
+        rts
+        .assert SPEC_LEN = 24 && NAPPS <= 32, error, "app_addr: x 24, under 32"
+
+; doc_addr: A = a document kind -> ptr = it (doc_txt + A x 8); X = 0
+doc_addr:
+        ldx #0
+        stx ptr+1
+        asl a
+        rol ptr+1
+        asl a
+        rol ptr+1
+        asl a
+        rol ptr+1
+        adc #<doc_txt
+        sta ptr
+        lda ptr+1
+        adc #>doc_txt
+        sta ptr+1
+        rts
+        .assert DOC_LEN = 8, error, "doc_addr: x 8"
+
+; spec_key: ptr = a program's name -> Y = where its key starts (after the
+; last ":")
+spec_key:
+        ldy #0
+        sty ap_t
+@l:     lda (ptr),y
+        beq @e
+        iny
+        cmp #':'
+        bne @l
+        sty ap_t
+        beq @l
+@e:     ldy ap_t
+        rts
+
+; app_find: carry set when a program in the table has the key ap_key
+; (ap_klen characters)
+app_find:
+        ldx #0
+@a:     cpx napps
+        bcs @no
+        stx ap_j
+        txa
+        jsr app_addr
+        jsr spec_key
+        ldx #0
+@m:     lda (ptr),y
+        cpx ap_klen
+        beq @end
+        jsr fold                ; (letters in any case)
+        sta ne_t
+        lda ap_key,x
+        jsr fold
+        cmp ne_t
+        bne @nx
+        iny
+        inx
+        bne @m
+@end:   cmp #0
+        beq @yes
+@nx:    ldx ap_j
+        inx
+        bne @a
+@no:    clc
+        rts
+@yes:   sec
+        rts
+
+; doc_ext: A = a file: carry set when a program claims its name's
+; extension (letters in any case), A = that program
+doc_ext:
+        sta de_f
+        jsr name_addr           ; (ptr3)
+        ldx de_f
+        lda f_len,x
+        sta de_l
+        lda #'.'
+        sta de_k
+        ldx #0
+de_lp:  cpx ndocs
+        bcs de_no
+        stx de_i
+        txa
+        jsr doc_addr
+        ldy #0
+        lda (ptr),y
+        cmp de_k
+        bne de_nx
+        cmp #','
+        beq de_ty
+        jsr name_ends           ; an extension
+        bcs de_yes
+        bcc de_nx
+de_ty:  iny                     ; a type: its letter
+        lda (ptr),y
+        cmp de_l
+        beq de_yes
+de_nx:  ldx de_i
+        inx
+        bne de_lp
+de_no:  clc
+        rts
+de_yes: ldx de_i
+        lda doc_app,x
+        sec
+        rts
+
+; doc_type: A = a type's first letter (S, U ...): carry set when a program
+; claims it, A = that program
+doc_type:
+        sta de_l
+        lda #','
+        sta de_k
+        ldx #0
+        beq de_lp
+
+; ---------------------------------------------------------------------------
+; The .APP files of a directory
+
+; k_apps: F7, the APPS button: the table made again from every .APP file
+; in the folder shown, and saved
+k_apps:
+        .if MB_DRIVE_U
+        lda drive
+        cmp #UDRV
+        beq @r
+        .endif
+        lda #SFX_ACTIVATE
+        jsr snd_play
+        lda #0
+        sta napps
+        sta ndocs
+        inc ap_force
+        jsr ap_scan
+        dec ap_force
+@r:     rts
+
+; ap_scan: the list's .APP files whose programs the table lacks, read
+; (the status line says how many); something added, -APPS written
+ap_scan:
+        lda #0
+        sta ap_n
+        jsr ap_each             ; (0: counted)
+        lda ap_n
+        ora ap_force
+        bne :+
+        rts
+:       jsr msg_row             ; READING n .APP FILES...
+        lda #<txt_rdapp
+        ldx #>txt_rdapp
+        jsr print_txt
+        lda ap_n
+        jsr print_n2
+        lda #<txt_appf
+        ldx #>txt_appf
+        jsr print_txt
+        jsr msg_end
+        lda napps
+        sta ap_old
+        lda #1                  ; (1: read)
+        jsr ap_each
+        lda napps
+        cmp ap_old
+        bne :+
+        lda ap_force
+        bne :+
+        jmp msg_clear
+:       jsr draw_list           ; (the icons)
+        jsr ap_save
+        bcs @fail
+        lda ap_force
+        bne :+
+        jmp msg_clear
+:       jsr msg_row             ; n APPS, SAVED
+        lda napps
+        jsr print_n2
+        lda #<txt_saved
+        ldx #>txt_saved
+        jsr print_txt
+        jmp msg_end
+@fail:  lda #<txt_nosave
+        ldx #>txt_nosave
+        jmp msg
+
+; print_n2: A (0-99), in one or two digits
+print_n2:
+        sta num
+        ldx #0
+        stx num+1
+        inx
+        cmp #10
+        bcc :+
+        inx
+:       jmp print_u16w
+
+; ap_each: A = 0: ap_n counts the .APP files (PRG) whose programs (by the
+; file's name) the table lacks; 1: they are read
+ap_each:
+        sta ap_pass
+        ldx #0
+@f:     cpx nfiles
+        bcs @r
+        stx ap_i
+        lda f_type,x
+        cmp #'P'
+        bne @nx
+        lda f_len,x             ; NAME.APP: NAME, the key
+        cmp #5
+        bcc @nx
+        sbc #4
+        cmp #KEY_LEN+1
+        bcs @nx
+        sta ap_klen
+        txa
+        ldx #<ext_app
+        ldy #>ext_app
+        jsr file_ends
+        bcc @nx
+        ldy #0
+:       lda (ptr3),y
+        sta ap_key,y
+        iny
+        cpy ap_klen
+        bne :-
+        jsr app_find
+        bcs @nx
+        lda ap_pass
+        bne @rd
+        inc ap_n
+        bne @nx
+@rd:    lda ap_i                ; read it
+        jsr name_addr
+        ldx ap_i
+        lda f_len,x
+        ldx ptr3
+        ldy ptr3+1
+        jsr SETNAM
+        lda drive
+        sta ap_drv
+        jsr ap_read
+@nx:    ldx ap_i
+        inx
+        bne @f
+@r:     rts
+
+; ap_save: the table written to -APPS in Minibench's home (scratched,
+; then written); carry set when the drive refused (write protected, full)
+ap_save:
+        lda drive
+        pha
+        lda mb_drive
+        sta drive
+        lda #1
+        sta cs_quiet
+        lda #ta_slen            ; S//:-APPS (its answer not looked at)
+        ldx #<txt_scr
+        ldy #>txt_scr
+        jsr cmd_status
+        jsr CLALL
+        lda #ta_wlen
+        ldx #<txt_apps
+        ldy #>txt_apps
+        jsr SETNAM
+        lda #2
+        ldx drive
+        ldy #2
+        jsr SETLFS
+        jsr OPEN
+        jcs @end
+        ldx #2
+        jsr CHKOUT
+        jcs @end
+        lda #<RES_AT            ; the address, and the first line's
+        sta wr_a
+        jsr CHROUT
+        lda #>RES_AT
+        sta wr_a+1
+        jsr CHROUT
+        lda #0
+        sta ln_base
+        sta ln_base+1
+        ldx #0
+@app:   cpx napps
+        jcs @fin
+        stx ap_j
+        lda ln_base             ; its lines from 100 x (n + 1)
+        clc
+        adc #100
+        sta ln_base
+        sta ln_num
+        lda ln_base+1
+        adc #0
+        sta ln_base+1
+        sta ln_num+1
+        lda #'^'                ; ^*://:NAME (* the drive -APPS is on), or
+        sta d_buf               ;  ^9://:NAME
+        ldy #1
+        lda app_drv,x
+        cmp mb_drive
+        bne :+
+        lda #'*'
+        bne :++
+:       jsr dec_split
+        cpx #'0'
+        beq :+
+        pha
+        txa
+        sta d_buf,y
+        iny
+        pla
+:       sta d_buf,y
+        iny
+        lda #':'
+        sta d_buf,y
+        iny
+        sty ap_s
+        lda ap_j
+        jsr app_addr
+        ldx ap_s
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        sta d_buf,x
+        inx
+        iny
+        bne :-
+:       stx d_n
+        jsr wr_line
+        ldx #0                  ; its documents, a line each
+@d:     cpx ndocs
+        bcs @na
+        lda doc_app,x
+        cmp ap_j
+        bne @dn
+        stx de_i
+        inc ln_num
+        bne :+
+        inc ln_num+1
+:       txa
+        jsr doc_addr
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        sta d_buf,y
+        iny
+        bne :-
+:       sty d_n
+        jsr wr_line
+        ldx de_i
+@dn:    inx
+        bne @d
+@na:    ldx ap_j
+        inx
+        jne @app
+@fin:   lda #0                  ; the end: a 0 link
+        jsr CHROUT
+        lda #0
+        jsr CHROUT
+@end:   jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jsr st_quiet
+        pla
+        sta drive
+        lda d_ok                ; carry set: not saved
+        eor #1
+        lsr a
+        rts
+
+; wr_line: d_buf (d_n characters) as the line ln_num: the link (the next
+; line's address), the number, the text, 0
+wr_line:
+        lda d_n
+        clc
+        adc #5
+        adc wr_a
+        sta wr_a
+        lda wr_a+1
+        adc #0
+        sta wr_a+1
+        lda wr_a
+        jsr CHROUT
+        lda wr_a+1
+        jsr CHROUT
+        lda ln_num
+        jsr CHROUT
+        lda ln_num+1
+        jsr CHROUT
+        ldy #0
+:       cpy d_n
+        bcs :+
+        lda d_buf,y
+        sty ap_y
+        jsr CHROUT
+        ldy ap_y
+        iny
+        bne :-
+:       lda #0
+        jmp CHROUT
+
+        .segment "RODATA"
+; "S//:-APPS,P,W": the scratch, the name to read, the name to write
+txt_scr:  .byte "S"
+txt_apps: .byte "//:-APPS"
+ta_rlen = * - txt_apps
+ta_slen = * - txt_scr
+          .byte ",P,W"
+ta_wlen = * - txt_apps
+ext_app:  .byte ".APP", 0
+txt_rdapp: stext "READING "
+txt_appf:  stext " .APP FILES..."
+txt_saved: stext " APPS, SAVED"
+txt_nosave: stext "-APPS NOT SAVED"
+
+        .segment "BSS"
+napps:    .res 1                ; the programs in the table
+ndocs:    .res 1                ; the document kinds
+app_drv:  .res NAPPS            ; each program's drive
+app_spec: .res NAPPS*SPEC_LEN   ;  and its name ("//:NAME", 0)
+doc_app:  .res NDOCS            ; each document kind's program
+doc_txt:  .res NDOCS*DOC_LEN    ;  and the kind (".MID", ",U"; 0)
+ap_key:   .res KEY_LEN          ; a program's key: its name
+ap_klen:  .res 1
+ap_cur:   .res 1                ; the program of the last ^ line ($FF none)
+ap_drv:   .res 1                ; the drive of the file read
+ap_d:     .res 1
+ap_s:     .res 1
+ap_e:     .res 1
+ap_t:     .res 1
+ap_t2:    .res 1
+ap_j:     .res 1
+ap_i:     .res 1
+ap_y:     .res 1
+ap_n:     .res 1                ; .APP files to read
+ap_old:   .res 1
+ap_pass:  .res 1
+ap_force: .res 1                ; 1: F7 (all again, saved even if none)
+cs_quiet: .res 1                ; 1: cmd_status shows nothing
+op_drv:   .res 1                ; k_open_d: the program's drive
+de_f:     .res 1
+de_l:     .res 1
+de_i:     .res 1
+de_n:     .res 1
+de_o:     .res 1
+de_y:     .res 1
+ne_t:     .res 1                ; (name_ends, app_find)
+de_k:     .res 1                ; the kind looked for: . or ,
+wr_a:     .res 2                ; ap_save: the next line's address
+ln_num:   .res 2                ;  this line's number
+ln_base:  .res 2                ;  this app's first
+
+        .segment "CODE"

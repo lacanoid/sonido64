@@ -1274,90 +1274,15 @@ has_changes:
 @y:     sec
         rts
 
-; sys_save (at start) / quit: what the program changes is kept and given
-; back, so it returns as it came (to BASIC, or to a shell such as run64's
-; loader, which hooks BASIC's READY in $0300 and lives in the tape buffer:
-; neither is touched; no RESTOR, IOINIT or CINT)
-sys_save:
-        ldx #0                  ; (more than 128: count up)
-:       lda ZP_SAVE_AT,x
-        sta zp_save,x
-        inx
-        cpx #ZP_SAVE_N
-        bne :-
-        ldx #5                  ; VIC-II registers
-:       ldy sys_regs,x
-        lda $D000,y
-        sta vic_save,x
-        dex
-        bpl :-
-        lda COLOR
-        sta vic_save+6
-        lda MODE
-        sta vic_save+7
-        lda CINV
-        sta cinv_save
-        lda CINV+1
-        sta cinv_save+1
-        rts
+; sys_init (at start) / quit: what the program changes is kept and given
+; back, so it returns as it came (common/app.inc; its settings in main.s)
+        .include "app.inc"
+quit    = sys_quit
 
-; quit: back to whoever started the program (BASIC: READY.)
-quit:   ldx #0                  ; first let go of the keys (C= + Q), at
-        ldy #0                  ; most about a second: none are typed
-@k:     lda #0                  ; into BASIC or a shell
-        sta CIA1_PRA
-        lda $DC01
-        cmp #$FF
-        beq @up
-        dex
-        bne @k
-        dey
-        bne @k
-@up:    lda #$7F
-        sta CIA1_PRA
+; quit_hook: the driver silent (then app.inc: the SID's volume 0, ...)
+quit_hook:
         sei
-        jsr sound_init          ; silence
-        lda #0
-        sta $D418               ; volume 0
-        sta VIC_IMR             ; no raster IRQ
-        lda #$FF
-        sta VIC_IRR
-        lda cinv_save           ; the IRQ as it was, from CIA 1's timer
-        sta CINV
-        lda cinv_save+1
-        sta CINV+1
-        lda #$81
-        sta CIA1_ICR
-        lda #$37                ; BASIC ROM back
-        sta R6510
-        ldx #0                  ; BASIC's zero page back
-:       lda zp_save,x
-        sta ZP_SAVE_AT,x
-        inx
-        cpx #ZP_SAVE_N
-        bne :-
-        ldx #5                  ; VIC-II: sprites, font, colours
-:       ldy sys_regs,x
-        lda vic_save,x
-        sta $D000,y
-        dex
-        bpl :-
-        lda vic_save+6
-        sta COLOR               ; the cursor's colour
-        lda vic_save+7
-        sta MODE                ; SHIFT+C= as it was
-        lda #0
-        sta NDX                 ; no keys waiting
-        sta QTSW                ; not in quotes
-        sta INSRT               ; no inserts
-        sta RVS                 ; no reverse
-        jsr CLSR                ; clear the screen, cursor home
-        ldx sp_save             ; back to SYS: BASIC carries on
-        txs
-        cli
-        rts
-
-sys_regs: .byte $11, $15, $18, $1A, $20, $21
+        jmp sound_init
 
 prompt_cancel:
         lda #0

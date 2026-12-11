@@ -33,7 +33,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYS_VERSION "0.01"
+.define KEYS_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -78,18 +78,13 @@ ep:     .res 2                  ; the colour RAM
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
-        sta old_chars
         and #$F1
         ora #$04
         sta VIC_MEMSETUP
-        lda MODE                ; SHIFT + C= switches the set, as it does
-        sta old_mode            ;  on the C64
-        lda #0
+        lda #0                  ; SHIFT + C= switches the set, as it does
+                                ;  on the C64
         sta MODE
         lda #COL_INK
         sta VIC_BG0
@@ -141,25 +136,20 @@ loop:   lda VIC_RASTER          ; below the screen
         bcc loop
 
 ; quit: the NMI, the set, the colours as they were
-quit:   sei
+quit:   jmp sys_quit            ; the machine as it was (app.inc)
+QUIT_HOOK = 1
+quit_hook:                      ; (then app.inc: the rest)
+        sei
         lda old_nmi
         sta NMINV
         lda old_nmi+1
         sta NMINV+1
-        cli
-        lda #0
-        sta VIC_SPREN
-        sta NDX
-        lda old_mode
-        sta MODE
-        lda old_chars
-        sta VIC_MEMSETUP
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93                ; a clear screen
-        jmp CHROUT
+        rts
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; nmi: RESTORE (the KERNAL's NMI has done SEI and nothing else): lit for
 ; a moment; with RUN/STOP held, the end
@@ -972,10 +962,6 @@ jfree:   .res 1
 ki:      .res 1
 kw:      .res 1
 tmp:     .res 1
-old_border: .res 1
-old_bg:  .res 1
-old_chars: .res 1
-old_mode: .res 1
 old_nmi: .res 2
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

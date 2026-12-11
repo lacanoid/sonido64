@@ -1,9 +1,11 @@
 ; ===========================================================================
 ; instr.inc - the instrument engine (docs/SOUND.md): notes played on the
-; SID's three voices with the 16-byte instruments of a library, a frame at
-; a time: the hard restart, the wave table, the pulse sweep, the glide, the
-; vibrato, the filter and its sweep. Shared by MIDIPLAY and INSTED; taken
-; out of MIDIPLAY 0.03 as it was (its program file byte for byte the same).
+; SIDs' voices (three, six with a second SID) with the 16-byte
+; instruments of a library, a frame at a time: the hard restart, the wave
+; table, the pulse sweep, the glide, the vibrato, the filter (one a SID)
+; and its sweep; 50 frames a second on PAL and NTSC. Shared by MIDIPLAY and
+; INSTED; taken out of MIDIPLAY 0.03 as it was; a second SID since
+; MIDIPLAY 0.06.
 ;
 ; Included in the program's CODE where it is to be; the program then goes
 ; on with what voices_reset does more (MIDIPLAY: the channels' programs and
@@ -14,21 +16,44 @@
 ;   zt, wp, rp    zero page, 2 bytes each: zt the instrument being played,
 ;                 wp the wave table's row; wt_row keeps rp around its use of
 ;                 wp (MIDIPLAY: wp = rp, a track's place; INSTED: rp = wp)
+;   sidp          zero page, 2 bytes: the registers of the voice (or the
+;                 chip) being written, (sidp),y
 ;   ntsc          1 on an NTSC machine (the note table)
 ;   chan, d1      the channel and the key of a note on or off (INSTED: 0
 ;                 and the note)
 ;   DRUM_CH       the channel whose notes are drums, let go at once (MIDI's
 ;                 10: 9; INSTED none: $FF)
 ;   lib_w, p_waves  the library's wave table: its rows, the first
-;   voff          .byte 0, 7, 14 (the voices' registers)
+;   lib_n, p_ins  the library's instruments: how many, the first
 ;   nt_pal_lo ... the note table (notes_tab.inc)
+; and sets lib_l, p_lay (instr_vars: the layers, none: lib_l 0) when it
+; reads a library (lib_layers).
 ;
-; A note on: the program finds the instrument (zt, vins, vnote, d1, chan,
-; vgl = its I_GLIDE, vrs = its I_RS) and the voice X (legato: the voice
-; held on the channel, vleg 1; else as `oldest` finds it, vleg 0), then
-; jmp voice_take. A note off: note_off (chan, d1), or voice_off (X). Once
-; a frame (from the IRQ): voices_frame. All let go: gates_off; all free
-; and silent: voices_reset.
+; A note on: the program finds the instrument and the note (vins, vnote,
+; d1, chan), then note_play: the voices (below) taken and set up. A note
+; off: note_off (chan, d1: all its voices), or voice_off (X). Once a frame
+; (from the IRQ): voices_frame. All let go: gates_off; all free and
+; silent: voices_reset.
+;
+; Layers (since MIDIPLAY 0.08, INSTED 0.04; docs/SOUND.md): an instrument
+; may have up to two more instruments played with it, each on a voice of
+; its own (v_lay: 1 + the voice of the note it belongs to; 0 a note's own
+; voice), at the note + the layer's transpose (semitones), detuned (v_det,
+; frequency steps), started after a delay (v_dly, frames). The note's own
+; voice: the voice of this channel and key, else the one let go longest
+; ago, else a held layer's (dropped: ldrop), else the oldest held note's
+; (cut: ncut). A layer's voice: only one let go or free (none: dropped,
+; ldrop): a layer never cuts a held note. Legato: the held layers go on
+; with their note (its glide, its restart).
+;
+; Voices: up to 6, on one SID or two (INSTR_NV = 6 reserved). Before the
+; first voices_reset the program calls voices_setup with the second SID's
+; address (none: Y = 0): voices 0-2 on the SID at $D400, 3-5 on the
+; second; nvoices 3 or 6, vlast the last (2 or 5), nchips 1 or 2. Each
+; voice's registers at vb_lo/vb_hi (vsid: sidp = them), its chip in
+; v_chip_t; each chip its own filter (f_* by chip; its registers at
+; chip_lo/chip_hi + F_*). sids_clear: every chip's registers 0, A the
+; volume.
 ; ===========================================================================
 
 ; ---- the constants
@@ -62,53 +87,68 @@ I_RS = 15                       ;  restart: HR frames, test bit, legato
 SID_CLO    = $D415              ; the filter's cutoff (3 + 8 bits)
 SID_CHI    = $D416
 SID_RES    = $D417              ; resonance, the voices filtered
+F_CLO      = $15                ; (the same from a chip's first register)
+F_CHI      = $16
+F_RES      = $17
+F_VOL      = $18
+INSTR_NV   = 6                  ; voices at most: two SIDs
 
 ; ---- the variables: `instr_vars` in the program's BSS
 
 .macro instr_vars
-v_state:   .res 3               ; 0 free, 1 held, 2 released
-v_ch:      .res 3
-v_key:     .res 3
-v_ins:     .res 3
-v_ad:      .res 3               ; the instrument's, for the gate
-v_sr:      .res 3
-v_wave:    .res 3
-v_pend:    .res 3               ; the gate at the next frame (voices_frame)
-v_age:     .res 6               ; stamps: low bytes, then high bytes
+v_state:   .res INSTR_NV               ; 0 free, 1 held, 2 released
+v_ch:      .res INSTR_NV
+v_key:     .res INSTR_NV
+v_ins:     .res INSTR_NV
+v_ad:      .res INSTR_NV               ; the instrument's, for the gate
+v_sr:      .res INSTR_NV
+v_wave:    .res INSTR_NV
+v_pend:    .res INSTR_NV               ; the gate at the next frame (voices_frame)
+v_age:     .res 2*INSTR_NV               ; stamps: low bytes, then high bytes
 age:       .res 2
-sh_ctrl:   .res 3               ; the SID's registers as written
-sh_flo:    .res 3
-sh_fhi:    .res 3
+sh_ctrl:   .res INSTR_NV               ; the SID's registers as written
+sh_flo:    .res INSTR_NV
+sh_fhi:    .res INSTR_NV
 vins:      .res 1
 ; the instrument engine, a voice each
-v_ipl:     .res 3               ; its instrument
-v_iph:     .res 3
-v_note:    .res 3               ; its note, transposed
-v_wn:      .res 3               ;  as the wave table has it now
-v_drum:    .res 3               ; 1: a drum (the gate kept on)
-v_fbl:     .res 3               ; the frequency: the note's (the target)
-v_fbh:     .res 3
-v_fcl:     .res 3               ;  where it is (gliding to the target)
-v_fch:     .res 3
-v_gsl:     .res 3               ;  the glide's step, frames left
-v_gsh:     .res 3
-v_gn:      .res 3
-v_vq:      .res 3               ; vibrato: a quarter cycle (0: none),
-v_vc:      .res 3               ;  the frame in the cycle, the delay,
-v_vd:      .res 3               ;  the step, the offset now
-v_vsl:     .res 3
-v_vsh:     .res 3
-v_vol:     .res 3
-v_voh:     .res 3
-v_pwl:     .res 3               ; the pulse width, its sweep
-v_pwh:     .res 3
-v_ps:      .res 3
-v_wt:      .res 3               ; the wave table's next row (0: none)
-f_route:   .res 1               ; the filter: the voices through it,
-f_mode:    .res 1               ;  mode, resonance, cutoff, sweep
-f_res:     .res 1
-f_cut:     .res 1
-f_sw:      .res 1
+v_ipl:     .res INSTR_NV               ; its instrument
+v_iph:     .res INSTR_NV
+v_note:    .res INSTR_NV               ; its note, transposed
+v_wn:      .res INSTR_NV               ;  as the wave table has it now
+v_drum:    .res INSTR_NV               ; 1: a drum (the gate kept on)
+v_fbl:     .res INSTR_NV               ; the frequency: the note's (the target)
+v_fbh:     .res INSTR_NV
+v_fcl:     .res INSTR_NV               ;  where it is (gliding to the target)
+v_fch:     .res INSTR_NV
+v_gsl:     .res INSTR_NV               ;  the glide's step, frames left
+v_gsh:     .res INSTR_NV
+v_gn:      .res INSTR_NV
+v_vq:      .res INSTR_NV               ; vibrato: a quarter cycle (0: none),
+v_vc:      .res INSTR_NV               ;  the frame in the cycle, the delay,
+v_vd:      .res INSTR_NV               ;  the step, the offset now
+v_vsl:     .res INSTR_NV
+v_vsh:     .res INSTR_NV
+v_vol:     .res INSTR_NV
+v_voh:     .res INSTR_NV
+v_pwl:     .res INSTR_NV               ; the pulse width, its sweep
+v_pwh:     .res INSTR_NV
+v_ps:      .res INSTR_NV
+v_wt:      .res INSTR_NV               ; the wave table's next row (0: none)
+f_route:   .res 2               ; the filter, a chip each: the voices
+f_mode:    .res 2               ;  through it, mode, resonance, cutoff,
+f_res:     .res 2               ;  sweep
+f_cut:     .res 2
+f_sw:      .res 2
+vb_lo:     .res INSTR_NV        ; each voice's registers
+vb_hi:     .res INSTR_NV
+chip_lo:   .res 2               ; each chip's first register
+chip_hi:   .res 2
+nvoices:   .res 1               ; 3 or 6
+vlast:     .res 1               ;  the last: 2 or 5
+nchips:    .res 1               ; 1 or 2
+vchip:     .res 1               ; (filt_note)
+vxf:       .res 1               ; (filt_write)
+nt_skip:   .res 1               ; (voices_frame: NTSC's frames)
 vleg:      .res 1               ; (note_on: legato, the glide, restart)
 vgl:       .res 1
 vfound:    .res 1
@@ -118,20 +158,336 @@ dvl:       .res 1               ; (div16)
 dvh:       .res 1
 dvd:       .res 1
 vnote:     .res 1
-vo:        .res 1
 vx:        .res 1
 vf:        .res 2
 vst:       .res 1
 vbest:     .res 3
+; the layers (note_play)
+v_lay:     .res INSTR_NV        ; 0 a note's own voice, else 1 + its voice
+v_det:     .res INSTR_NV        ; the layer's detune (signed steps)
+v_dly:     .res INSTR_NV        ; frames before it starts
+v_ltr:     .res INSTR_NV        ; the layer's transpose (legato: again)
+vlay:      .res 1               ; (voice_take: the next voice's)
+vdet:      .res 1
+vdly:      .res 1
+vltr:      .res 1
+vmain:     .res 1               ; (note_play: the note's own voice, its
+vnote0:    .res 1               ;  note, the layer, its entry's copy)
+vli:       .res 1
+vlb:       .res 8
+ncut:      .res 2               ; notes cut short: out of voices
+ldrop:     .res 2               ; layers dropped: out of voices
+lib_l:     .res 1               ; the library's layer entries
+p_lay:     .res 2               ;  the first
 .endmacro
 
 ; ---- the code
 
+; note_play: the note vnote (d1 the key, chan the channel) with the
+; instrument vins, and its layers: the voices taken (as above) and set up
+; for the next frame
+note_play:
+        jsr ins_zt
+        lda #0
+        sta vleg
+        sta vlay                ; (the note's own voice: no layer, no
+        sta vdet                ;  detune, no delay)
+        sta vdly
+        sta vltr
+        ldy #I_GLIDE            ; legato (an instrument that glides or
+        lda (zt),y              ;  is not restarted): its channel's held
+        sta vgl                 ;  voice, played on
+        ldy #I_RS
+        lda (zt),y
+        sta vrs
+        lda vgl
+        bne :+
+        lda vrs
+        and #$40
+        beq @pick
+:       ldx vlast
+:       lda v_state,x
+        cmp #1
+        bne :+
+        lda v_lay,x
+        bne :+
+        lda v_ch,x
+        cmp chan
+        bne :+
+        inc vleg
+        jsr voice_take
+        jsr lay_follow          ; (its layers with it)
+        jmp drums_go
+:       dex
+        bpl :--
+@pick:  ldx vlast               ; the voice: the same channel and key
+:       lda v_state,x
+        beq @n
+        lda v_lay,x
+        bne @n
+        lda v_ch,x
+        cmp chan
+        bne @n
+        lda v_key,x
+        cmp d1
+        beq @same
+@n:     dex
+        bpl :-
+        lda #0                  ; else not held: the one let go longest ago
+        jsr oldest
+        bpl @take
+        lda #2                  ; else a held layer: dropped
+        jsr oldest
+        bmi :+
+        jsr drop
+        jmp @take
+:       inc ncut                ; else held: the oldest, cut short (out
+        bne :+                  ;  of voices: counted)
+        inc ncut+1
+:       lda #1
+        jsr oldest
+        jmp @take
+@same:  jsr lay_off             ; (the same note again: its layers let go)
+@take:  jsr voice_take
+        lda vx                  ; the layers
+        sta vmain
+        lda vnote
+        sta vnote0
+        jsr lay_find
+        bcs @r
+        ldx #0
+@l:     stx vli
+        lda vlb,x               ; the layer's instrument ($FF: none)
+        cmp lib_n
+        bcs @nx
+        sta vins
+        lda vlb+1,x
+        sta vdet
+        lda vlb+2,x
+        sta vltr
+        clc
+        adc vnote0
+        jsr clamp_note
+        sta vnote
+        lda vlb+3,x
+        sta vdly
+        ldx vmain
+        inx
+        stx vlay
+        lda #0
+        sta vgl
+        sta vleg
+        jsr ins_zt
+        ldy #I_RS
+        lda (zt),y
+        sta vrs
+        lda #0                  ; a voice not held, or none: dropped
+        jsr oldest
+        bpl :+
+        jsr drop
+        jmp @nx
+:       jsr voice_take
+@nx:    lda vli
+        clc
+        adc #4
+        tax
+        cpx #8
+        bcc @l
+@r:     ; (on)
+; drums_go: a drum's voices (the note's, its layers') let go at once:
+; its note off is not waited for, the gate stays on, the sound ends with
+; its decay (after the layers were given voices: not these)
+drums_go:
+        lda chan
+        cmp #DRUM_CH
+        bne @r
+        ldx vlast
+:       lda v_state,x
+        cmp #1
+        bne :+
+        lda v_ch,x
+        cmp #DRUM_CH
+        bne :+
+        lda #2
+        sta v_state,x
+:       dex
+        bpl :--
+@r:     rts
+
+; drop: a layer dropped (out of voices), counted
+drop:   inc ldrop
+        bne :+
+        inc ldrop+1
+:       rts
+
+; lay_follow: legato: the layers held of the note on voice vx go on to its
+; new note (vnote; vgl, vrs the note's), each its own instrument
+lay_follow:
+        lda vx
+        sta vmain
+        lda vnote
+        sta vnote0
+        ldx vlast
+@v:     stx vli
+        lda v_state,x
+        cmp #1
+        bne @n
+        ldy v_lay,x
+        dey
+        cpy vmain
+        bne @n
+        lda v_lay,x
+        sta vlay
+        lda v_ins,x
+        sta vins
+        lda v_ipl,x
+        sta zt
+        lda v_iph,x
+        sta zt+1
+        lda v_det,x
+        sta vdet
+        lda v_ltr,x
+        sta vltr
+        clc
+        adc vnote0
+        jsr clamp_note
+        sta vnote
+        lda #1
+        sta vleg
+        jsr voice_take
+@n:     ldx vli
+        dex
+        bpl @v
+        rts
+
+; lay_off: the layers held of the note on voice X let go (X kept)
+lay_off:
+        stx vmain
+        inc vmain
+        ldx vlast
+:       lda v_state,x
+        cmp #1
+        bne @n
+        lda v_lay,x
+        cmp vmain
+        bne @n
+        jsr voice_off
+@n:     dex
+        bpl :-
+        ldx vmain
+        dex
+        rts
+
+; lay_find: the layers of instrument vins: carry clear, its entry's 8
+; bytes in vlb (zt used); carry set: none
+lay_find:
+        ldx lib_l
+        beq @none
+        lda p_lay
+        sta zt
+        lda p_lay+1
+        sta zt+1
+@e:     ldy #0
+        lda (zt),y
+        cmp vins
+        beq @found
+        lda zt
+        clc
+        adc #9
+        sta zt
+        bcc :+
+        inc zt+1
+:       dex
+        bne @e
+@none:  sec
+        rts
+@found: ldy #8
+:       lda (zt),y
+        sta vlb-1,y
+        dey
+        bne :-
+        clc
+        rts
+
+; ins_zt: zt = the instrument vins (p_ins + 16 x it)
+ins_zt: lda vins
+        ldx #0
+        stx zt+1
+        asl a
+        rol zt+1
+        asl a
+        rol zt+1
+        asl a
+        rol zt+1
+        asl a
+        rol zt+1
+        clc
+        adc p_ins
+        sta zt
+        lda zt+1
+        adc p_ins+1
+        sta zt+1
+        rts
+
+; lib_layers: a library's layers, after its names (ip their end, lp the
+; data's end, A the version): version 2 none; 3: a count, then 9 bytes an
+; entry (the instrument; two layers: instrument ($FF none), detune,
+; transpose, delay). lib_l, p_lay set, ip past them; carry set: they do
+; not fit
+lib_layers:
+        ldy #0
+        sty lib_l
+        cmp #3
+        bcc @ok
+        lda ip                  ; the count there?
+        cmp lp
+        lda ip+1
+        sbc lp+1
+        bcs @r
+        lda (ip),y
+        sta lib_l
+        tax
+        inc ip
+        bne :+
+        inc ip+1
+:       lda ip
+        sta p_lay
+        lda ip+1
+        sta p_lay+1
+        inx
+@e:     dex                     ; 9 bytes each
+        beq @end
+        lda ip
+        clc
+        adc #9
+        sta ip
+        bcc @e
+        inc ip+1
+        bne @e
+@end:   lda lp                  ; carry clear: ip <= lp
+        cmp ip
+        lda lp+1
+        sbc ip+1
+        bcc @bad
+@ok:    clc
+        rts
+@bad:   sec
+@r:     rts
+
 ; voice_take: the note (d1 the key, vnote the note, vins the instrument,
 ; zt it, vgl its glide, vrs its restart byte, vleg 1: legato, played on
-; the voice held) on voice X: the voice set up for the next frame
+; the voice held; vlay, vdet, vdly, vltr: a layer's) on voice X: the
+; voice set up for the next frame
 voice_take:
         stx vx
+        lda vlay
+        sta v_lay,x
+        lda vdet
+        sta v_det,x
+        lda vdly
+        sta v_dly,x
+        lda vltr
+        sta v_ltr,x
         lda vleg                ; (a glide: only after legato)
         sta vfound
         lda vleg                ; legato: no restart (bit 6), the
@@ -213,11 +569,9 @@ voice_take:
         sta v_ps,x
         lda #0
         sta v_drum,x
-        lda chan                ; a drum: let go at once (its note off is
-        cmp #DRUM_CH            ;  not waited for: the gate stays on, the
-        bne :+                  ;  sound ends with its decay)
-        lda #2
-        sta v_state,x
+        lda chan                ; a drum: let go at once (drums_go)
+        cmp #DRUM_CH
+        bne :+
         inc v_drum,x
 :       jsr filt_note
         lda vrs                 ; the hard restart: the release at its
@@ -227,16 +581,28 @@ voice_take:
         sta v_pend,x
         rts
 :       sta v_pend,x
-        ldy voff,x
+        jsr vsid
         lda #$0F
-        sta SID+SID_AD,y
+        ldy #SID_AD
+        sta (sidp),y
         lda #$00
-        sta SID+SID_SR,y
+        ldy #SID_SR
+        sta (sidp),y
         bit vrs
         bpl :+
         lda #$08
-:       sta SID+SID_CTRL,y
+:       ldy #SID_CTRL
+        sta (sidp),y
         sta sh_ctrl,x
+        rts
+
+; vsid: sidp = voice X's registers (A, X, Y kept)
+vsid:   pha
+        lda vb_lo,x
+        sta sidp
+        lda vb_hi,x
+        sta sidp+1
+        pla
         rts
 
 ; clamp_note: A + carry from a signed add -> 0-127 (A: note + signed
@@ -251,7 +617,8 @@ clamp_note:
 :       lda #0
 @r:     rts
 
-; note_freq: vf = note A's frequency, detuned by the instrument (zt)
+; note_freq: vf = note A's frequency, detuned by the instrument (zt) and
+; voice X's layer (v_det)
 note_freq:
         tay
         lda ntsc
@@ -265,8 +632,11 @@ note_freq:
         sta vf
         lda nt_ntsc_hi,y
         sta vf+1
-:       ldy #I_DETUNE
-        lda (zt),y
+:       ldy #I_DETUNE           ; the instrument's detune, then the
+        lda (zt),y              ;  layer's (X the voice)
+        jsr add_det
+        lda v_det,x
+add_det:                        ; vf += A (signed)
         beq @r
         ldy #0
         ora #0
@@ -380,75 +750,155 @@ dv_neg: lda #0
         rts
 
 ; filt_note: the filter for voice X's new note (zt): an instrument with
-; the filter on takes it (mode, resonance, cutoff, sweep) and the voice is
-; routed through it; one without, the voice not
+; the filter on takes its chip's filter (mode, resonance, cutoff, sweep)
+; and the voice is routed through it; one without, the voice not
 filt_note:
+        lda v_chip_t,x
+        sta vchip
         ldy #I_FILT
         lda (zt),y
         bmi :+
         lda vmask,x
         eor #$FF
-        and f_route
-        sta f_route
+        ldy vchip
+        and f_route,y
+        sta f_route,y
         jmp filt_write
-:       pha
+:       ldy vchip
+        pha
         and #$70
-        sta f_mode
+        sta f_mode,y
         pla
         asl a
         asl a
         asl a
         asl a
-        sta f_res
-        lda f_route
+        sta f_res,y
+        lda f_route,y
         ora vmask,x
-        sta f_route
+        sta f_route,y
         ldy #I_CUT
         lda (zt),y
-        sta f_cut
+        ldy vchip
+        sta f_cut,y
         ldy #I_CSW
         lda (zt),y
-        sta f_sw
-; filt_write: the filter's registers as they are
+        ldy vchip
+        sta f_sw,y
+; filt_write: chip Y's filter registers as they are (sidp: the chip's; X
+; kept)
 filt_write:
-        lda f_res
-        ora f_route
-        sta SID_RES
-        lda f_mode
+        stx vxf
+        tya
+        tax
+        jsr csid
+        ldy #F_RES
+        lda f_res,x
+        ora f_route,x
+        sta (sidp),y
+        ldy #F_VOL
+        lda f_mode,x
         ora #$0F
-        sta SID_VOL
-        lda f_cut
-        sta SID_CHI
+        sta (sidp),y
+        ldy #F_CHI
+        lda f_cut,x
+        sta (sidp),y
+        ldy #F_CLO
         lda #0
-        sta SID_CLO
+        sta (sidp),y
+        ldx vxf
         rts
 
-vmask:  .byte 1, 2, 4
+; csid: sidp = chip X's registers (A, X, Y kept)
+csid:   pha
+        lda chip_lo,x
+        sta sidp
+        lda chip_hi,x
+        sta sidp+1
+        pla
+        rts
 
-; oldest: X = the voice with the smallest stamp of those held (A = 1)
-; or not held (A = 0: free or let go; a free one's stamp is 0); N set:
-; none
+vmask:    .byte 1, 2, 4, 1, 2, 4        ; a voice's bit in its chip's filter
+v_chip_t: .byte 0, 0, 0, 1, 1, 1        ; its chip
+v_reg_t:  .byte 0, 7, 14, 0, 7, 14      ; its registers in the chip
+
+; voices_setup: the voices on the SID at $D400 and the second at A (low)
+; Y (high); Y = 0: none (3 voices)
+voices_setup:
+        sta chip_lo+1
+        sty chip_hi+1
+        lda #<SID
+        sta chip_lo
+        lda #>SID
+        sta chip_hi
+        ldx #2
+        lda #1
+        cpy #0
+        beq :+
+        ldx #5
+        lda #2
+:       stx vlast
+        inx
+        stx nvoices
+        sta nchips
+        ldx #INSTR_NV-1
+@v:     ldy v_chip_t,x
+        lda chip_lo,y
+        clc
+        adc v_reg_t,x
+        sta vb_lo,x
+        lda chip_hi,y
+        adc #0
+        sta vb_hi,x
+        dex
+        bpl @v
+        rts
+
+; sids_clear: every chip's registers 0, the volume A
+sids_clear:
+        sta vtmp
+        ldx nchips
+        dex
+@c:     jsr csid
+        ldy #F_VOL
+        lda vtmp
+        sta (sidp),y
+        lda #0
+        dey
+:       sta (sidp),y
+        dey
+        bpl :-
+        dex
+        bpl @c
+        rts
+
+; oldest: X = the voice with the smallest stamp of those held (A = 1: a
+; note's own voice; A = 2: a layer's) or not held (A = 0: free or let go;
+; a free one's stamp is 0); N set: none
 oldest: sta vst
         lda #$FF
         sta vbest
         sta vbest+1
         sta vbest+2
-        ldx #2
-@v:     ldy #0                  ; Y: 1 held
+        ldx vlast
+@v:     ldy #0                  ; Y: 1 held, 2 a held layer
         lda v_state,x
         cmp #1
         bne :+
+        iny
+        lda v_lay,x
+        beq :+
         iny
 :       cpy vst
         bne @n
         lda v_age,x             ; older than the best so far?
         cmp vbest
-        lda v_age+3,x
+        lda v_age+INSTR_NV,x
         sbc vbest+1
         bcs @n
         lda v_age,x
         sta vbest
-        lda v_age+3,x
+        lda v_age+INSTR_NV,x
         sta vbest+1
         stx vbest+2
 @n:     dex
@@ -463,12 +913,12 @@ stamp:  inc age
 :       lda age
         sta v_age,x
         lda age+1
-        sta v_age+3,x
+        sta v_age+INSTR_NV,x
         rts
 
-; note_off: chan, d1 the key: that voice let go
+; note_off: chan, d1 the key: its voices let go (the note's, its layers')
 note_off:
-        ldx #2
+        ldx vlast
 :       lda v_state,x
         cmp #1
         bne @n
@@ -477,15 +927,24 @@ note_off:
         bne @n
         lda v_key,x
         cmp d1
-        beq voice_off
+        bne @n
+        jsr voice_off
 @n:     dex
         bpl :-
         rts
 
 ; voice_off: voice X let go: the gate off (still waiting for its gate:
-; on for a frame, then off: voices_frame)
+; on for a frame, then off: voices_frame); a layer not started yet: free,
+; never heard. X kept
 voice_off:
-        lda #2
+        lda v_dly,x
+        beq :+
+        lda #0
+        sta v_dly,x
+        sta v_pend,x
+        sta v_state,x
+        rts
+:       lda #2
         sta v_state,x
         jsr stamp
         lda v_pend,x
@@ -494,39 +953,53 @@ voice_off:
         bne :+
         lda v_wave,x
         sta sh_ctrl,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
+        jsr vsid
+        ldy #SID_CTRL
+        sta (sidp),y
 :       rts
 
 ; voices_frame: at the start of each frame, each voice that sounds: the
 ; hard restart's frames counted, then the gate on (the first frame of
 ; the note); the instrument's frame (eng_step); the gate as the note is
-; (held, or a drum), else off; then the filter's sweep
+; (held, or a drum), else off; then the filter's sweep; (each chip's). 50 times
+; a second: on NTSC every sixth frame does nothing
 voices_frame:
-        ldx #2
+        lda ntsc                ; NTSC: every sixth frame skipped, so the
+        beq :+                  ;  engine runs 50 times a second (as
+        inc nt_skip             ;  Sonido64's driver)
+        lda nt_skip
+        cmp #6
+        bcc :+
+        lda #0
+        sta nt_skip
+        rts
+:       ldx vlast
 @v:     lda v_state,x
         beq @n
-        lda v_ipl,x             ; zt = its instrument
+        lda v_dly,x             ; a layer's delay: counted
+        beq :+
+        dec v_dly,x
+        jmp @n
+:       lda v_ipl,x             ; zt = its instrument
         sta zt
         lda v_iph,x
         sta zt+1
-        ldy voff,x
-        sty vo
+        jsr vsid
         lda v_pend,x
         beq @run
         dec v_pend,x
         bne @n                  ; (still restarting)
         jsr eng_step            ; the first frame: its sound, then the
-        ldy vo                  ;  envelope and the gate
-        lda v_ad,x
-        sta SID+SID_AD,y
+        lda v_ad,x              ;  envelope and the gate
+        ldy #SID_AD
+        sta (sidp),y
         lda v_sr,x
-        sta SID+SID_SR,y
+        ldy #SID_SR
+        sta (sidp),y
         lda v_wave,x
         ora #1
         bne @ctrl
 @run:   jsr eng_step
-        ldy vo
         lda v_wave,x
         ldy v_state,x
         cpy #1
@@ -534,35 +1007,40 @@ voices_frame:
         ldy v_drum,x
         beq :++
 :       ora #1
-:       ldy vo
-@ctrl:  sta SID+SID_CTRL,y
+:
+@ctrl:  ldy #SID_CTRL
+        sta (sidp),y
         sta sh_ctrl,x
 @n:     dex
         bpl @v
-        lda f_sw                ; the cutoff's sweep (0-255, held at
-        beq @r                  ;  the ends)
-        lda f_route
-        beq @r
-        lda f_sw
+        ldx nchips              ; each chip's cutoff sweep (0-255, held
+        dex                     ;  at the ends)
+@f:     lda f_sw,x
+        beq @fn
+        lda f_route,x
+        beq @fn
+        lda f_sw,x
         bmi @down
         clc
-        adc f_cut
-        bcc :+
+        adc f_cut,x
+        bcc @set
         lda #$FF
-:       sta f_cut
-        sta SID_CHI
-@r:     rts
+        bne @set
 @down:  clc
-        adc f_cut
-        bcs :+
+        adc f_cut,x
+        bcs @set
         lda #0
-:       sta f_cut
-        sta SID_CHI
+@set:   sta f_cut,x
+        jsr csid
+        ldy #F_CHI
+        sta (sidp),y
+@fn:    dex
+        bpl @f
         rts
 
 ; eng_step: voice X's instrument (zt), a frame: the wave table's row,
 ; the pulse sweep, the glide, the vibrato; its frequency and pulse width
-; written (vo: its registers)
+; written (sidp: its registers)
 eng_step:
         lda v_wt,x
         beq @pulse
@@ -652,20 +1130,23 @@ eng_step:
         sta v_vc,x
         sta v_vol,x
         sta v_voh,x
-@out:   ldy vo
+@out:   ldy #SID_FLO
         lda v_fcl,x             ; the frequency: where it is, and the
         clc                     ;  vibrato
         adc v_vol,x
-        sta SID+SID_FLO,y
+        sta (sidp),y
         sta sh_flo,x
         lda v_fch,x
         adc v_voh,x
-        sta SID+SID_FHI,y
+        iny                     ; (SID_FHI)
+        sta (sidp),y
         sta sh_fhi,x
         lda v_pwl,x
-        sta SID+SID_PLO,y
+        iny                     ; (SID_PLO)
+        sta (sidp),y
         lda v_pwh,x
-        sta SID+SID_PHI,y
+        iny                     ; (SID_PHI)
+        sta (sidp),y
         rts
 
 ; wt_row: voice X's wave table row, then the next: a waveform (0: kept;
@@ -746,9 +1227,10 @@ wt_go:  lda #2                  ; (two jumps at most a frame)
 ; gates_off: every voice let go (STOP, the end); interrupts off or from
 ; the IRQ
 gates_off:
-        ldx #2
+        ldx vlast
 @v:     lda #0
         sta v_pend,x
+        sta v_dly,x
         lda v_state,x
         beq @n
         lda #2
@@ -757,8 +1239,9 @@ gates_off:
         sta v_drum,x
         lda v_wave,x
         sta sh_ctrl,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
+        jsr vsid
+        ldy #SID_CTRL
+        sta (sidp),y
 @n:     dex
         bpl @v
         rts
@@ -768,11 +1251,15 @@ voices_reset:
         lda #0
         sta age
         sta age+1
-        ldx #2
+        sta ncut
+        sta ncut+1
+        sta ldrop
+        sta ldrop+1
+        ldx vlast
 :       sta v_state,x
         sta v_pend,x
         sta v_age,x
-        sta v_age+3,x
+        sta v_age+INSTR_NV,x
         sta v_wave,x
         sta sh_ctrl,x
         sta sh_flo,x
@@ -784,15 +1271,25 @@ voices_reset:
         sta v_vq,x
         sta v_wt,x
         sta v_ps,x
-        ldy voff,x
-        sta SID+SID_CTRL,y
+        sta v_lay,x
+        sta v_dly,x
+        jsr vsid
+        ldy #SID_CTRL
+        sta (sidp),y
         dex
         bpl :-
-        sta f_route             ; the filter: no voice, open
-        sta f_sw
-        sta f_res
-        sta f_mode
+        ldy nchips              ; each filter: no voice, open
+        dey
+:       lda #0
+        sta f_route,y
+        sta f_sw,y
+        sta f_res,y
+        sta f_mode,y
         lda #$FF
-        sta f_cut
+        sta f_cut,y
+        sty vchip
         jsr filt_write
+        ldy vchip
+        dey
+        bpl :-
         ; (the program goes on: MIDIPLAY its channels, INSTED rts)

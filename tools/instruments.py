@@ -20,14 +20,23 @@ opened by a label on a line of its own:
     kit_P:         another kit, chosen by program P on channel 10: .byte
                    KEY, INSTRUMENT, NOTE; keys not given: as in kit 0
                    (INSTRUMENT $FF: silent)
+    layers:        instruments played with others, each on a voice of its
+                   own (docs/SOUND.md, Layers): .byte INSTRUMENT, then one
+                   or two layers of 4 values each: the layer's instrument,
+                   its detune (signed frequency steps), transpose (signed
+                   semitones) and delay (frames before it starts); a line
+                   an instrument, once each
 
 Numbers: decimal, $hex, or negative decimal (a byte, two's complement).
 The names are cut to 12 characters, upper case, padded with spaces.
-The file, version 2: "IN64", 2, n (1-255 instruments), b (banks, 1 and
+The file, version 3: "IN64", 3, n (1-255 instruments), b (banks, 1 and
 more), k (kits, 1 and more); the instruments; w and the wave table's rows;
 the banks, each MSB, LSB and 128 instruments ($FF: none); the kits, each
-its program, 128 instruments ($FF: silent) and 128 notes; the names. Bank
-0 and kit 0 come first. On the disk as a USR file (GM.IN64).
+its program, 128 instruments ($FF: silent) and 128 notes; the names; the
+layers: m (0-255), then m entries of 9 bytes: the instrument, then two
+layers, each its instrument ($FF: none), detune, transpose, delay.
+Version 2 is the same without the layers. Bank 0 and kit 0 come first. On
+the disk as a USR file (GM.IN64).
 """
 import re
 import sys
@@ -43,7 +52,7 @@ def num(t):
 
 def parse(path):
     sec = None
-    ins, names, waves, progs = [], [], [], []
+    ins, names, waves, progs, layers = [], [], [], [], []
     banks, kits = {}, {0: []}      # (msb, lsb) -> [(prog, ins)]; prog -> [(key, ins, note)]
     for ln, line in enumerate(open(path), 1):
         code, _, comment = line.partition(';')
@@ -90,6 +99,10 @@ def parse(path):
             if len(vals) != 2 or vals[0] > 127:
                 sys.exit(f'{where}: PROGRAM, INSTRUMENT expected')
             banks[sec[1:]].append(vals)
+        elif sec == 'layers':
+            if len(vals) not in (5, 9):
+                sys.exit(f'{where}: INSTRUMENT and one or two layers of 4 values expected')
+            layers.append((vals + [0xFF, 0, 0, 0])[:9])
         elif isinstance(sec, tuple) and sec[0] == 'kit':
             if len(vals) != 3 or vals[0] > 127:
                 sys.exit(f'{where}: KEY, INSTRUMENT, NOTE expected')
@@ -128,7 +141,20 @@ def parse(path):
         if base is None:
             base = (dins, dnote)
         kit_maps.append((prog, dins, dnote))
-    out = bytearray(b'IN64') + bytes([2, n, len(bank_maps), len(kit_maps)])
+    if len(layers) > 255:
+        sys.exit(f'{path}: 255 layer entries at most')
+    seen = set()
+    for e in layers:
+        if e[0] in seen:
+            sys.exit(f'{path}: instrument {e[0]} has layers twice')
+        seen.add(e[0])
+        if e[0] == 0xFF:
+            sys.exit(f'{path}: the layers: an instrument, not $FF')
+        check(e[0], 'the layers')
+        for i in (1, 5):
+            if e[i] != 0xFF:
+                check(e[i], f'the layers of {e[0]}')
+    out = bytearray(b'IN64') + bytes([3, n, len(bank_maps), len(kit_maps)])
     for v in ins:
         out += bytes(v)
     out += bytes([len(waves)])
@@ -140,6 +166,9 @@ def parse(path):
         out += bytes([prog]) + bytes(dins) + bytes(dnote)
     for s in names:
         out += s.encode('ascii')
+    out += bytes([len(layers)])
+    for e in layers:
+        out += bytes(e)
     return out
 
 

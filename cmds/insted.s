@@ -1,27 +1,31 @@
 ; ===========================================================================
 ; insted - the instrument editor, a first sketch (docs/INSTED.md)
 ;
-;   INSTED ["]NAME["]     the library NAME (an .IN64 file)
+;   INSTED ["]NAME["] [,U] [/Dn]  the library NAME (an .IN64 file), on
+;                         drive n (Minibench gives it for a file on another
+;                         drive than its own)
 ;   INSTED                GM.IN64 from the drive it was loaded from
 ;
 ; Browse an instrument library (docs/SOUND.md, Instrument libraries): its
-; instruments as a list at the right (number and name, the chosen one lit,
-; the scroll bar in column 39), the chosen one's 16 bytes as fields at the
-; left (hex, and decoded where it is short). Play: the C64's keys as a
-; piano, as trackers have them (Z S X D C V G B H N J M an octave, Q 2 W 3
-; E R 5 T 6 Y 7 U I the next), read from the keyboard matrix, so a key
-; sounds as long as it is held; up to three notes at once, through the
-; instrument engine (common/instr.inc, MIDIPLAY's). The piano keyboard on
-; the screen is lit by the notes and can be clicked. Tweak: a field chosen
-; (CRSR left/right, a click) changes with + and - (SHIFT: a bigger step),
-; heard at the next note; SAVE writes the library back (C= + S).
+; instruments as a list at the left (number and name, the chosen one lit,
+; the scroll bar right of it, column 18), the chosen one's 16 bytes as
+; fields at the right (hex, and decoded where it is short). Play: the
+; C64's main keys as a piano, two octaves, as trackers have them (Z S X D
+; C V G B H N J M , L . ; / and Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P), read
+; from the keyboard matrix, so a key sounds as long as it is held; up to
+; three notes at once, through the instrument engine (common/instr.inc,
+; MIDIPLAY's). The piano keyboard on the screen is lit by the notes and
+; can be clicked. Tweak: CRSR up/down choose a field, CRSR left/right
+; change it (with C= held: a bigger step), heard at the next note.
 ;
-; The keys: CRSR up/down the instrument, F3/F5 a page, HOME the first;
-; CRSR left/right the field; + - change it; F1/F7 the octave; O (C= + O)
-; OPEN another library (the file chooser); C= + S SAVE; RUN/STOP all notes
-; off; C= + Q, the close box, QUIT quit (asking first when the library has
-; changes not saved). The mouse (1351, port 1) clicks the buttons, the
-; list, the fields, the scroll bar and the piano.
+; The keys (none of them in the piano's rows): + - the instrument (SHIFT:
+; a page), HOME the first; F1/F7 the octave; F2 (F4) TEST: a tone on each
+; SID voice in turn, then each SID's filter (a second SID looked for at
+; the start, as MIDIPLAY: sidfind.inc); F3 (C= + O) OPEN another library
+; (the file chooser); F5 (C= + S) SAVE; RUN/STOP, F8, C= + Q, the close box
+; QUIT (asking first when the library has changes not saved). The mouse
+; (1351, port 1) clicks the buttons, the list, the fields, the scroll bar
+; and the piano.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -32,7 +36,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define INSTED_VERSION "0.01"
+.define INSTED_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -46,13 +50,13 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 CIA1_PRA   = $DC00              ; (ports.inc: CIA1_PRB)
 CIA1_ICR   = $DC0D
-SPR_DATA   = $3C00              ; the pointer's sprite (ports.inc)
+SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $5000                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (20 KB)
+LIB      = $5900                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (18.25 KB)
 DRUM_CH  = $FF                  ; (instr.inc: no channel is drums here)
 BI_N     = 17                   ; the built-in sounds (bi_ins)
 
@@ -70,6 +74,10 @@ KEY_F1    = $85
 KEY_F3    = $86
 KEY_F5    = $87
 KEY_F7    = $88
+KEY_F2    = $89
+KEY_F4    = $8A
+KEY_F8    = $8C
+KEY_F6    = $8B
 KEY_SPLUS = $DB                 ; SHIFT + +, SHIFT + -
 KEY_SMINUS = $DD
 
@@ -77,28 +85,33 @@ BAR_ROW  = 1                    ; the button bar
 HEAD_ROW = 2                    ; the header: the instrument, the library
 L_ROW    = 3                    ; the fields and the list: rows 3-17
 L_ROWS   = 15
-L_COL    = 22                   ; the list's text (number, name)
-SB_COL   = 39                   ; the scroll bar
+L_COL    = 1                    ; the list's text (number, name)
+SB_COL   = 18                   ; the scroll bar
 SB_TRACK = L_ROWS-2             ;  its track (rows 4-16)
 SB_DELAY = 20                   ; frames before a held arrow repeats
 SB_REP   = 3                    ;  then a step every 3 frames
-F_COL    = 1                    ; a field: its name,
-FV_COL   = 9                    ;  its value in hex,
-FD_COL   = 13                   ;  decoded (8 characters)
-F_W      = 20                   ; the fields' width (columns 1-20)
-NFIELDS  = 15
+F_COL    = 20                   ; a field: its name,
+FV_COL   = 28                   ;  its value in hex,
+FD_COL   = 32                   ;  decoded (8 characters)
+F_W      = 20                   ; the fields' width (columns 20-39)
+NFIELDS  = 15                   ; the fields of the 16 bytes (page 0),
+NLFIELDS = 8                    ;  of the layers (page 1: after them)
 F_PULSE  = 4                    ; (the one of 12 bits)
+LN_COL   = F_COL+2              ; (a layer's sound's name, the row below)
 V_ROW    = 18                   ; - and +, the voices
-OCT_COL  = 22                   ; OCTAVE n on the button bar
+OCT_COL  = 27                   ; OCTAVE n on the button bar
 KB_ROW   = 19                   ; the piano keyboard: rows 19-21
 KB_COL   = 1                    ;  38 white keys from column 1
 KB_W     = 38
 KB_LOW   = 36                   ;  C2 (MIDI 36) to E7 (100)
 KB_HIGH  = 100
-HELP_ROW = 22                   ; two rows of keys
+HELP_ROW = 22                   ; a row of keys
+SIDS_ROW = 23                   ; the SIDs found
 STA_ROW  = 24
-NPK      = 25                   ; the piano's keys on the C64's keyboard
+NPK      = 34                   ; the piano's keys on the C64's keyboard
 KM_CBM   = 61                   ; C= in the matrix (held: no notes)
+KM_LSHIFT = 15                  ; the SHIFT keys (with C= + CRSR: which
+KM_RSHIFT = 52                  ;  way)
 
 LF_FILE  = 2                    ; logical file and secondary address
 LF_CMD   = 15
@@ -120,6 +133,10 @@ ip = ch_c                       ; (the library: building, names; the
 zt:     .res 2                  ; the instrument being played
 wp:     .res 2                  ; (wt_row: the wave table's row)
 rp = wp                         ; (wt_row keeps rp: MIDIPLAY's)
+
+        .segment "ZPSID": zeropage ; $57-$58: BASIC's floating point
+sidp:   .res 2                  ;  scratch, idle: the engine's (instr.inc;
+sid_at_z = sidp                 ;  sidfind.inc and the test too)
 
         .segment "LOADADDR"
         .word $0801
@@ -173,12 +190,18 @@ start:  tsx
         bcs :+
         lda #8
 :       sta drive
-        lda #$80                ; SHIFT + C= does not switch the font
+        lda adrive              ; /Dn given: the library's drive
+        beq :+
+        sta drive
+:       lda #$80                ; SHIFT + C= does not switch the font
         sta MODE
         lda #0
         sta NDX
         lda #3                  ; the octave: Z is C-3
         sta octave
+        lda #NFIELDS            ; the fields: page 0's, then 1's first
+        sta fend
+        sta fsel2
         ldx #NPK-1              ; no key held
         lda #$FF
 :       sta pk_note,x
@@ -194,6 +217,12 @@ start:  tsx
         lda #0
         sta VIC_SPREN
         jsr detect_system
+        jsr sid_second          ; a second SID? (for the test; sidfind.inc)
+        sta sid2
+        sty sid2+1
+        lda #0                  ; the engine: one SID, 3 voices
+        tay
+        jsr voices_setup
         jsr sid_init
         jsr lib_builtin         ; (until the library is read)
         jsr voices_reset
@@ -251,16 +280,18 @@ loop:   lda frame
         pha
         rts                     ; (the action returns to the loop)
 
-keys:   .byte KEY_DOWN, KEY_UP, KEY_F5, KEY_F3, KEY_HOME
-        .byte KEY_RIGHT, KEY_LEFT, '+', '-', KEY_SPLUS, KEY_SMINUS
-        .byte KEY_F1, KEY_F7, 'O', KEY_CBM_O, KEY_CBM_S, KEY_STOP
-        .byte KEY_CBM_Q, KEY_CLOSE
+keys:   .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME
+        .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
+        .byte KEY_F1, KEY_F7, KEY_F3, KEY_CBM_O, KEY_F5, KEY_CBM_S
+        .byte KEY_F2, KEY_F4, KEY_STOP, KEY_F8, KEY_CBM_Q, KEY_CLOSE
+        .byte KEY_F6
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
-        .word k_fnext-1, k_fprev-1, k_plus-1, k_minus-1, k_bplus-1, k_bminus-1
-        .word k_octdn-1, k_octup-1, k_open-1, k_open-1, k_save-1, k_stop-1
-        .word k_quit-1, k_quit-1
+        .word k_fnext-1, k_fprev-1, k_plus-1, k_minus-1
+        .word k_octdn-1, k_octup-1, k_open-1, k_open-1, k_save-1, k_save-1
+        .word k_test-1, k_test-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
+        .word k_page-1
 
 k_down: ldx cur
         inx
@@ -299,38 +330,44 @@ k_none: jmp loop
 k_fnext:
         ldx fsel
         inx
-        cpx #NFIELDS
+        cpx fend
         bcc :+
-        ldx #0
+        ldx fbase
 :       stx fsel
         jmp k_fields
 k_fprev:
         ldx fsel
-        dex
-        bpl :+
-        ldx #NFIELDS-1
-:       stx fsel
+        cpx fbase
+        bne :+
+        ldx fend
+:       dex
+        stx fsel
 k_fields:
         jsr draw_fields
         jmp loop
 
-k_plus: lda #0                  ; + and -: a step; SHIFT: a bigger one
-        ldx #0
-        beq k_chg
+
+k_plus: lda #0                  ; CRSR right and left: a step; with C=
+        beq k_chg               ;  held a bigger one
 k_minus:
         lda #1
-        ldx #0
-        beq k_chg
-k_bplus:
-        lda #0
-        ldx #1
-        bne k_chg
-k_bminus:
-        lda #1
-        ldx #1
 k_chg:  sta fdir
-        stx fbig
-        jsr change
+        lda #0
+        sta fbig
+        lda #KM_CBM
+        jsr held
+        beq @go
+        inc fbig                ; C= held: the KERNAL gives CRSR left for
+        lda #0                  ;  both (its C= table is the SHIFT one), so
+        sta fdir                ;  the direction from SHIFT in the matrix
+        lda #KM_LSHIFT
+        jsr held
+        bne @left
+        lda #KM_RSHIFT
+        jsr held
+        beq @go
+@left:  inc fdir
+@go:    jsr change
         jmp loop
 
 k_octdn:
@@ -341,20 +378,19 @@ k_octdn:
 k_octup:
         lda octave
         cmp #7
-        bcs k_none
-        inc octave
+        bcc :+
+        jmp k_none
+:       inc octave
 k_oct:  jsr draw_oct
         jmp loop
 
-k_stop: jsr halt
-        lda #<txt_silent
-        ldy #>txt_silent
-        jsr msg
+k_test: jsr voice_test
         jmp loop
 
 k_open: jsr ask_discard
-        bcc k_none
-        jsr choose
+        bcs :+
+        jmp k_none
+:       jsr choose
         bcs @help
         ldx ch_olen             ; its name
         beq @help
@@ -380,6 +416,19 @@ k_open: jsr ask_discard
         jmp loop
 
 k_save: jsr save_lib
+        jmp loop
+
+; k_page: F6: the fields of the 16 bytes, or of the layers (each page
+; keeps its chosen field)
+k_page: lda fsel
+        ldx fsel2
+        stx fsel
+        sta fsel2
+        lda page
+        eor #1
+        sta page
+        jsr set_page
+        jsr draw_page
         jmp loop
 
 k_quit: lda dirty
@@ -521,7 +570,7 @@ piano:  lda #KM_CBM
         adc pk_t                ; (x 6)
         asl a                   ; (x 12)
         adc #12
-        adc pk_i
+        adc pk_semi,x
         sta pk_note,x
         jsr note_down
         jmp @n
@@ -553,59 +602,33 @@ held:   pha
         rts
 bits:   .byte 1, 2, 4, 8, 16, 32, 64, 128
 
-; the piano's keys in the matrix (column x 8 + row), a semitone each from
-; C: Z S X D C V G B H N J M, then Q 2 W 3 E R 5 T 6 Y 7 U I
+; the piano's keys in the matrix (column x 8 + row) and their semitones
+; from the octave's C: Z S X D C V G B H N J M , L . ; / (C to E above),
+; then Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P (the next octave, C to E above)
 pk_place:
         .byte 12, 13, 23, 18, 20, 31, 26, 28, 29, 39, 34, 36
+        .byte 47, 42, 44, 50, 55
         .byte 62, 59, 9, 8, 14, 17, 16, 22, 19, 25, 24, 30, 33
+        .byte 32, 38, 35, 41
         .assert * - pk_place = NPK, error, "pk_place: NPK keys"
+pk_semi:
+        .byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+        .byte 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+        .assert * - pk_semi = NPK, error, "pk_semi: NPK keys"
 
-; note_down: the note A on, with the chosen instrument: legato (it glides
-; or is not restarted) on the voice held, else the voice that plays this
-; note, else the one let go longest ago, else the oldest held
+; note_down: the note A on, with the chosen instrument and its layers
+; (instr.inc's note_play: legato on the voice held, else the voice that
+; plays this note, else the one let go longest ago, else a layer's, else
+; the oldest held)
 note_down:
         sei
         sta d1
         sta vnote
         lda #0
         sta chan
-        sta vleg
         lda cur
         sta vins
-        jsr ins_zt
-        ldy #I_GLIDE
-        lda (zt),y
-        sta vgl
-        ldy #I_RS
-        lda (zt),y
-        sta vrs
-        lda vgl
-        bne :+
-        lda vrs
-        and #$40
-        beq @pick
-:       ldx #2                  ; legato: the voice held
-:       lda v_state,x
-        cmp #1
-        bne :+
-        inc vleg
-        bne @take
-:       dex
-        bpl :--
-@pick:  ldx #2                  ; the voice of this note
-:       lda v_state,x
-        beq :+
-        lda v_key,x
-        cmp d1
-        beq @take
-:       dex
-        bpl :--
-        lda #0                  ; else not held: the one let go longest ago
-        jsr oldest
-        bpl @take
-        lda #1                  ; else held: the oldest
-        jsr oldest
-@take:  jsr voice_take
+        jsr note_play
         cli
         rts
 
@@ -619,26 +642,6 @@ note_up:
         cli
         rts
 
-; ins_zt: zt = the instrument vins (p_ins + 16 x it)
-ins_zt: lda vins
-        ldx #0
-        stx zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        asl a
-        rol zt+1
-        clc
-        adc p_ins
-        sta zt
-        lda zt+1
-        adc p_ins+1
-        sta zt+1
-        rts
-
 ; ---------------------------------------------------------------------------
 ; The instrument engine (docs/SOUND.md), shared with MIDIPLAY
 
@@ -647,16 +650,12 @@ ins_zt: lda vins
 
 ; sid_init: the SID's registers 0, the volume up
 sid_init:
-        ldx #$18
-        lda #0
-:       sta SID,x
-        dex
-        bpl :-
         lda #$0F
-        sta SID_VOL
-        rts
+        jmp sids_clear
 
-voff:   .byte 0, 7, 14          ; the voices' registers
+; a second SID (sid_second: the voice test's)
+SID_SECOND = 1
+        .include "sidfind.inc"
 
 ; ---------------------------------------------------------------------------
 ; The IRQ: once a frame, at IRQ_LINE: the voices, the clock, the keys
@@ -699,8 +698,10 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        lda testing             ; (the voice test plays the SIDs itself)
+        bne :+
         jsr voices_frame
-        jsr UDTIM               ; the clock (and the STOP flag)
+:       jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
         lda CIA1_PRB            ;  keys: no keyboard scan this frame
@@ -721,12 +722,18 @@ irq:    lda #1
 ; Editing: the chosen field of the chosen instrument
 
 ; change: the field fsel up (fdir 0) or down (1) by its step (fbig: the
-; bigger one); the library changed, heard at the next note
-change: jsr cur_ip
-        ldx fsel
+; bigger one); the library changed, heard at the next note. A layer's
+; field: the instrument's entry made when it has none
+change: jsr fld_ipw
+        bcc :+
+        rts                     ; (no room for an entry)
+:       ldx fsel
         ldy f_off,x
         cpx #F_PULSE
         beq @pw
+        lda f_dec,x
+        cmp #D_LAY
+        beq @lay
         lda f_small,x
         ldx fbig
         beq :+
@@ -773,21 +780,63 @@ change: jsr cur_ip
         sbc fstep+1
 @pend:  and #$0F
         sta (ip),y
+        jmp @done
+@lay:   lda f_small,x           ; a layer's sound: $FF (none), then 0 to
+        ldx fbig                ;  the last instrument, and round
+        beq :+
+        ldx fsel
+        lda f_big,x
+:       sta fstep
+        lda (ip),y
+        ldx fdir
+        bne @ldn
+        cmp #$FF
+        bne :+
+        lda #0
+        beq @lput
+:       clc
+        adc fstep
+        bcs @loff
+        cmp lib_n
+        bcc @lput
+@loff:  lda #$FF
+        bne @lput
+@ldn:   cmp #$FF
+        bne :+
+        ldx lib_n
+        dex
+        txa
+        jmp @lput
+:       sec
+        sbc fstep
+        bcc @loff
+@lput:  sta (ip),y
 @done:  lda #1
         sta dirty
         jsr draw_head
         jmp draw_fields
 
 ; the fields: the byte, the steps (+ -, SHIFT + -), how it is shown
+; (page 0, the 16 bytes; then page 1, the layers: an entry's bytes 1-8)
 f_off:   .byte I_AD, I_SR, I_WAVE, I_WT, I_PWL, I_PSW, I_VIB, I_VDEL
          .byte I_GLIDE, I_TRANS, I_DETUNE, I_FILT, I_CUT, I_CSW, I_RS
+         .byte 0, 1, 2, 3, 4, 5, 6, 7
 f_small: .byte 1, 1, $10, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+         .byte 1, 1, 1, 1, 1, 1, 1, 1
 f_big:   .byte $10, $10, 2, $10, 0, $10, $10, $10, $10, 12, $10, $10, $10, $10, $40
+         .byte $10, $10, 12, $10, $10, $10, 12, $10
 f_dec:   .byte D_NONE, D_NONE, D_WAVE, D_OFF, D_PCT, D_SIGNED, D_VIB, D_DEC
          .byte D_OFFDEC, D_SIGNED, D_SIGNED, D_FILT, D_NONE, D_SIGNED, D_RS
+         .byte D_LAY, D_SIGNED, D_SIGNED, D_DEC, D_LAY, D_SIGNED, D_SIGNED, D_DEC
+f_row:   .repeat NFIELDS, i     ; its row
+         .byte L_ROW+i
+         .endrep
+         .byte L_ROW, L_ROW+2, L_ROW+3, L_ROW+4  ; (a sound's name the row
+         .byte L_ROW+6, L_ROW+8, L_ROW+9, L_ROW+10 ;  below it)
 f_name:  .byte "AD     SR     WAVE   W.TABLEPULSE  P.SWEEPVIBRATO"
          .byte "V.DELAYGLIDE  TRANSP.DETUNE FILTER CUTOFF C.SWEEPRESTART"
-         .assert * - f_name = NFIELDS*7, error, "f_name: 7 each"
+         .byte "LAYER 1DETUNE TRANSP.DELAY  LAYER 2DETUNE TRANSP.DELAY  "
+         .assert * - f_name = (NFIELDS+NLFIELDS)*7, error, "f_name: 7 each"
 D_NONE   = 0
 D_WAVE   = 1
 D_OFF    = 2
@@ -798,12 +847,160 @@ D_DEC    = 6
 D_OFFDEC = 7
 D_FILT   = 8
 D_RS     = 9
+D_LAY    = 10
 dec_lo: .byte <(dc_none-1), <(dc_wave-1), <(dc_off-1), <(dc_pct-1)
         .byte <(dc_signed-1), <(dc_vib-1), <(dc_dec-1), <(dc_offdec-1)
-        .byte <(dc_filt-1), <(dc_rs-1)
+        .byte <(dc_filt-1), <(dc_rs-1), <(dc_lay-1)
 dec_hi: .byte >(dc_none-1), >(dc_wave-1), >(dc_off-1), >(dc_pct-1)
         .byte >(dc_signed-1), >(dc_vib-1), >(dc_dec-1), >(dc_offdec-1)
-        .byte >(dc_filt-1), >(dc_rs-1)
+        .byte >(dc_filt-1), >(dc_rs-1), >(dc_lay-1)
+
+; set_page: the fields of the page: fbase, fend; the help row
+set_page:
+        ldx #0
+        ldy #NFIELDS
+        lda page
+        beq :+
+        ldx #NFIELDS
+        ldy #NFIELDS+NLFIELDS
+:       stx fbase
+        sty fend
+        ldx #HELP_ROW
+        ldy #1
+        jsr at
+        lda #<txt_help1
+        ldy #>txt_help1
+        jsr puts
+        lda #<txt_hlay
+        ldy #>txt_hlay
+        ldx page
+        beq :+
+        lda #<txt_hfld
+        ldy #>txt_hfld
+:       jmp puts
+
+; draw_page: the fields' side (columns F_COL-39, rows L_ROW to +14)
+; cleared, the page's fields drawn
+draw_page:
+        ldx #L_ROW
+@r:     stx fi
+        ldy #F_COL
+        jsr at
+        ldy #F_W-1
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        dey
+        bpl :-
+        ldx fi
+        inx
+        cpx #L_ROW+L_ROWS
+        bcc @r
+        lda page
+        beq :+
+        ldx #L_ROW+L_ROWS-2     ; what the layers are
+        ldy #F_COL
+        jsr at
+        lda #<txt_lay1
+        ldy #>txt_lay1
+        jsr puts
+        ldx #L_ROW+L_ROWS-1
+        ldy #F_COL
+        jsr at
+        lda #<txt_lay2
+        ldy #>txt_lay2
+        jsr puts
+:       jmp draw_fields
+
+; fld_ip: ip = the bytes the page's fields show: the chosen instrument's
+; 16 (page 0), or its layers' 8 (page 1: its entry's, lay_none when it
+; has none). fld_ipw: the same, an entry made when it has none (carry
+; set: no room)
+fld_ip: lda page
+        bne :+
+        jmp cur_ip
+:
+        jsr lay_ent
+        bcc lay_ip1
+        lda #<lay_none
+        sta ip
+        lda #>lay_none
+        sta ip+1
+        rts
+fld_ipw:
+        lda page
+        bne :+
+        jsr cur_ip
+        clc
+        rts
+:       jsr lay_ent
+        bcc lay_ip1
+        lda lib_l               ; a new entry at the library's end
+        cmp #255
+        bcs fld_no
+        lda lib_endp
+        sta ip
+        clc
+        adc #9
+        tax
+        lda lib_endp+1
+        sta ip+1
+        adc #0
+        cmp #>LIB_END
+        bcs fld_no
+        sta lib_endp+1
+        stx lib_endp
+        ldy #8
+:       lda lay_none-1,y
+        sta (ip),y
+        dey
+        bne :-
+        lda cur
+        sta (ip),y
+        inc lib_l
+        lda p_lay               ; (the count before the entries)
+        sec
+        sbc #1
+        sta cp
+        lda p_lay+1
+        sbc #0
+        sta cp+1
+        lda lib_l
+        sta (cp),y
+lay_ip1:
+        inc ip                  ; (its 8 bytes)
+        bne :+
+        inc ip+1
+:       clc
+fld_no: rts
+lay_none: .byte $FF, 0, 0, 0, $FF, 0, 0, 0
+
+; lay_ent: ip = the chosen instrument's layer entry, carry clear; carry
+; set: none
+lay_ent:
+        lda p_lay
+        sta ip
+        lda p_lay+1
+        sta ip+1
+        ldx lib_l
+        beq @no
+@e:     ldy #0
+        lda (ip),y
+        cmp cur
+        beq @yes
+        lda ip
+        clc
+        adc #9
+        sta ip
+        bcc :+
+        inc ip+1
+:       dex
+        bne @e
+@no:    sec
+        rts
+@yes:   clc
+        rts
 
 ; cur_ip: ip = the chosen instrument (p_ins + 16 x cur)
 cur_ip: lda cur
@@ -824,6 +1021,299 @@ cur_ip: lda cur
         adc p_ins+1
         sta ip+1
         rts
+
+; ---------------------------------------------------------------------------
+; The voice test (F2, F4, TEST): can each SID voice be heard?
+
+; voice_test: a short tone on each voice in turn (SID 1's three, then the
+; second SID's when there is one), each higher, the status line saying
+; which; then a filter sweep on each SID; then what was found. A key or a
+; click stops it; everything silent after. The engine rests meanwhile
+; (testing: the IRQ leaves the SIDs alone), set up for both SIDs, then for
+; one again.
+voice_test:
+        jsr halt
+        jsr keys_up             ; (the key that started it let go)
+        lda #1
+        sta testing
+        lda sid2
+        ldy sid2+1
+        jsr voices_setup        ; the voices of both SIDs
+        lda #$0F
+        jsr sids_clear
+        lda #0
+        sta tv
+@v:     ldx tv                  ; voice tv: a square, gate on
+        jsr vsid
+        lda tv_note,x
+        jsr t_freq
+        ldy #2
+        lda #0                  ; the pulse width $800
+        sta (sidp),y
+        iny
+        lda #8
+        sta (sidp),y
+        ldy #5
+        lda #$09                ; AD, SR
+        sta (sidp),y
+        iny
+        lda #$A8
+        sta (sidp),y
+        ldy #4
+        lda #$41
+        sta (sidp),y
+        jsr tb_clr              ; SID n $xxxx VOICE m
+        ldx tv
+        lda v_chip_t,x
+        jsr tb_sid
+        lda #<txt_t_voice
+        ldy #>txt_t_voice
+        jsr tb_str
+        lda tv
+        cmp #3
+        bcc :+
+        sbc #3
+:       clc
+        adc #'1'
+        jsr tb_c
+        jsr t_msg
+        lda #25                 ; half a second
+        jsr t_wait
+        bcs @x
+        ldx tv
+        jsr vsid
+        ldy #4
+        lda #$40                ; gate off
+        sta (sidp),y
+        lda #8
+        jsr t_wait
+        bcs @x
+        inc tv
+        lda tv
+        cmp nvoices
+        bcc @v
+        bcs @fl
+@x:     jmp @stop               ; (a key or a click)
+@fl:    lda #0                  ; the filters: a saw on each SID's voice 1,
+        sta tchip               ;  through the low pass, the cutoff rising
+@f:     jsr tb_clr
+        lda tchip
+        jsr tb_sid
+        lda #<txt_t_filt
+        ldy #>txt_t_filt
+        jsr tb_str
+        jsr t_msg
+        ldx tchip
+        jsr csid
+        lda #36                 ; C-2
+        jsr t_freq
+        ldy #5
+        lda #0
+        sta (sidp),y
+        iny
+        lda #$F0
+        sta (sidp),y
+        ldy #F_RES
+        lda #$F1                ; resonance 15, voice 1 filtered
+        sta (sidp),y
+        iny
+        lda #$1F                ; low pass, volume 15
+        sta (sidp),y
+        ldy #4
+        lda #$21
+        sta (sidp),y
+        lda #0
+        sta tcut
+@s:     ldx tchip
+        jsr csid
+        ldy #F_CHI
+        lda tcut
+        sta (sidp),y
+        lda #1
+        jsr t_wait
+        bcs @x
+        lda tcut
+        clc
+        adc #4
+        sta tcut
+        bcc @s                  ; (64 frames)
+        ldx tchip
+        jsr csid
+        ldy #4
+        lda #$20
+        sta (sidp),y
+        lda #10
+        jsr t_wait
+        bcs @x
+        inc tchip
+        lda tchip
+        cmp nchips
+        bcc @f
+        lda sid2+1              ; what was found
+        bne :+
+        lda #<txt_t_one
+        ldy #>txt_t_one
+        bne @m
+:       jsr tb_clr
+        lda #<txt_t_two
+        ldy #>txt_t_two
+        jsr tb_str
+        ldx #0
+        jsr tb_chip
+        ldx #1
+        jsr tb_chip
+        lda #<tbuf
+        ldy #>tbuf
+        bne @m
+@stop:  lda #<txt_t_stop
+        ldy #>txt_t_stop
+@m:     jsr msg
+        lda #0                  ; every SID silent, the engine on one again
+        jsr sids_clear
+        lda #0
+        tay
+        jsr voices_setup
+        jsr sid_init
+        jsr voices_reset
+        lda #0
+        sta testing
+        rts
+
+tv_note: .byte 60, 64, 67, 72, 76, 79   ; C-4 E G C-5 E G: rising
+
+; t_freq: the frequency of note A at sidp (no detune)
+t_freq: tax
+        ldy #0
+        lda ntsc
+        bne :+
+        lda nt_pal_lo,x
+        sta (sidp),y
+        lda nt_pal_hi,x
+        jmp :++
+:       lda nt_ntsc_lo,x
+        sta (sidp),y
+        lda nt_ntsc_hi,x
+:       iny
+        sta (sidp),y
+        rts
+
+; t_wait: A frames; carry set when a key or a click stopped it
+t_wait: sta tw
+@f:     lda frame
+:       cmp frame
+        beq :-
+        jsr GETIN
+        bne @stop
+        jsr read_ports
+        lda in_p1               ; the left button pressed (not held)
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        beq :+
+        txa
+        bne @stop
+:       dec tw
+        bne @f
+        clc
+        rts
+@stop:  sec
+        rts
+
+t_msg:  lda #<tbuf
+        ldy #>tbuf
+        jmp msg
+
+; tbuf, a text built: tb_clr empties it, tb_c adds the character A, tb_str
+; the text at A/Y, tb_sid "SID n $xxxx" (SID A: 0 the first, 1 the
+; second), tb_chip " $xxxx" (SID X), tb_sids "1 $D400" or "2 $D400 $D420"
+tb_clr: lda #0
+        sta tbi
+        sta tbuf
+        rts
+tb_c:   ldy tbi
+        sta tbuf,y
+        iny
+        sty tbi
+        lda #0
+        sta tbuf,y
+        rts
+tb_str: sta cp
+        sty cp+1
+        ldy #0
+@c:     lda (cp),y
+        beq @r
+        sty tb_y
+        jsr tb_c
+        ldy tb_y
+        iny
+        bne @c
+@r:     rts
+tb_sid: pha
+        lda #<txt_t_sid
+        ldy #>txt_t_sid
+        jsr tb_str
+        pla
+        tax
+        clc
+        adc #'1'
+        jsr tb_c
+tb_chip:
+        lda #>SID
+        ldy #<SID
+        cpx #0
+        beq :+
+        lda sid2+1
+        ldy sid2
+:       sty tb_lo
+        pha
+        lda #' '
+        jsr tb_c
+        lda #'$'
+        jsr tb_c
+        pla
+        jsr tb_hex
+        lda tb_lo
+tb_hex: pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @nib
+        pla
+        and #$0F
+@nib:   cmp #10
+        bcc :+
+        adc #'A'-'0'-10-1       ; (carry set)
+:       adc #'0'
+        jmp tb_c
+tb_sids:
+        lda #'1'
+        ldx sid2+1
+        beq :+
+        lda #'2'
+:       jsr tb_c
+        ldx #0
+        jsr tb_chip
+        lda sid2+1
+        beq :+
+        ldx #1
+        jsr tb_chip
+:       rts
+
+; draw_sids: the SIDs found, under the help
+draw_sids:
+        jsr tb_clr
+        lda #<txt_l_sids
+        ldy #>txt_l_sids
+        jsr tb_str
+        jsr tb_sids
+        ldx #SIDS_ROW
+        ldy #1
+        jsr at
+        lda #<tbuf
+        ldy #>tbuf
+        jmp puts
 
 ; ---------------------------------------------------------------------------
 ; The screen
@@ -878,18 +1368,8 @@ draw_screen:
         ldy #>bar2
         ldx #V_ROW
         jsr draw_bar
-        ldx #HELP_ROW
-        ldy #1
-        jsr at
-        lda #<txt_help1
-        ldy #>txt_help1
-        jsr puts
-        ldx #HELP_ROW+1
-        ldy #1
-        jsr at
-        lda #<txt_help2
-        ldy #>txt_help2
-        jsr puts
+        jsr set_page            ; (the help row)
+        jsr draw_sids
         jsr draw_oct
         jsr kb_draw
         inc follow
@@ -1004,7 +1484,7 @@ draw_ins:
         sta redraw
         jsr draw_head
         jsr draw_list
-        jmp draw_fields
+        jmp draw_page
 
 ; draw_head: the chosen instrument's number and name; the library's name
 ; (and * when changed)
@@ -1133,14 +1613,14 @@ draw_list:
         bcc @row
         jmp sb_draw
 
-; draw_fields: the chosen instrument's fields, the chosen field lit
+; draw_fields: the chosen instrument's fields (of the page), the chosen
+; field lit
 draw_fields:
-        lda #0
+        lda fbase
         sta fi
-df_row: jsr cur_ip              ; (put_name moves ip)
-        lda fi
-        clc
-        adc #L_ROW
+df_row: jsr fld_ip              ; (put_name moves ip)
+        ldx fi
+        lda f_row,x
         tax
         ldy #F_COL
         jsr at
@@ -1221,9 +1701,32 @@ dc_none:
         inx
         cpx #8
         bcc :-
-        inc fi
+        ldx fi                  ; a layer's sound: its name below
+        lda f_dec,x
+        cmp #D_LAY
+        bne @nx
+        ldy f_row,x
+        iny
+        tya
+        tax
+        ldy #LN_COL
+        jsr at
+        jsr fld_ip
+        ldx fi
+        ldy f_off,x
+        lda (ip),y
+        cmp lib_n
+        bcs @none
+        jsr put_name
+        jmp @nx
+@none:  ldy #11
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+@nx:    inc fi
         lda fi
-        cmp #NFIELDS
+        cmp fend
         bcs :+
         jmp df_row
 :       rts
@@ -1346,6 +1849,11 @@ dc_signed:
 ; in decimal
 dc_dec: jsr d_num
         jmp dc_done
+
+; a layer's sound: OFF ($FF, or none such), else its number
+dc_lay: cmp lib_n
+        bcs d_offs
+        bcc dc_dec
 
 ; OFF for 0, else in decimal
 dc_offdec:
@@ -1470,8 +1978,8 @@ d_num:  ldx #0                  ; X: digits so far (a zero once one is)
 @none:  pla
         rts
 
-; draw_voices: the three voices on V_ROW: the number in its colour, its
-; note while held (C-4), else ---
+; draw_voices: the three voices on V_ROW: the number in its colour (+
+; after it: a layer), its note while held (C-4), else ---
 draw_voices:
         ldx #0
 @v:     stx vi
@@ -1489,8 +1997,14 @@ draw_voices:
         lda v_lit_col,x
         sta (ep),y
         inc dp
-        lda #CH_BLOCK
-        jsr putc
+        lda #CH_BLOCK           ; (+: a layer of a note)
+        ldy v_state,x
+        cpy #1
+        bne :+
+        ldy v_lay,x
+        beq :+
+        lda #'+'
+:       jsr putc
         ldx vi
         lda v_state,x
         cmp #1
@@ -1525,8 +2039,9 @@ draw_voices:
 @nx:    ldx vi
         inx
         cpx #3
-        bcc @v
-        rts
+        bcs :+
+        jmp @v
+:       rts
 v_col:  .byte 16, 23, 30        ; the voices' columns
 
 ; ---------------------------------------------------------------------------
@@ -2111,8 +2626,12 @@ mouse:  lda in_potx
         jsr sb_press
         clc
         rts
-:       cpx #L_COL
-        bcc @field
+:       cpx #F_COL
+        bcs @field
+        cpx #SB_COL             ; (the list: L_COL to the scroll bar)
+        bcs @no2
+        cpx #L_COL
+        bcc @no2
         tya                     ; an instrument
         clc
         adc l_top
@@ -2122,11 +2641,17 @@ mouse:  lda in_potx
         inc redraw
 @no2:   clc
         rts
-@field: cpx #F_COL
-        bcc @no2
-        cpx #F_COL+F_W
+@field: cpx #F_COL+F_W
         bcs @no2
-        sty fsel
+        ldx fbase               ; the page's field on this row
+:       lda f_row,x
+        cmp mc_row
+        beq :+
+        inx
+        cpx fend
+        bcc :-
+        bcs @no2
+:       stx fsel
         inc redraw
         clc
         rts
@@ -2193,12 +2718,17 @@ load_lib:
 ; lib_check: LIB holds a library (as far as lp): the pointers set, its
 ; end (lib_endp), carry clear; else carry set
 lib_check:
-        ldx #4                  ; "IN64", version 2
+        ldx #3                  ; "IN64", version 2 or 3 (layers)
 :       lda LIB,x
         cmp txt_in64,x
         bne @bad0
         dex
         bpl :-
+        lda LIB+4
+        cmp #2
+        bcc @bad0
+        cmp #4
+        bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
         sta lib_b
@@ -2289,9 +2819,30 @@ lib_check:
         lda p_names+1
         adc prod+1
         sta ip+1
-        sta lib_endp+1
         jsr @inside2
         bcs @bad
+        lda LIB+4               ; the layers (version 3)
+        jsr lib_layers
+        bcs @bad
+        lda LIB+4               ; version 2: none, an empty section added
+        cmp #3                  ;  (saved as version 3)
+        bcs @end
+        lda #3
+        sta LIB+4
+        ldy #0
+        tya
+        sta (ip),y
+        inc ip
+        bne :+
+        inc ip+1
+:       lda ip
+        sta p_lay
+        lda ip+1
+        sta p_lay+1
+@end:   lda ip                  ; the end (SAVE)
+        sta lib_endp
+        lda ip+1
+        sta lib_endp+1
         clc
         rts
 @bad:   sec
@@ -2375,9 +2926,10 @@ lib_builtin:
         sta BI_NM-1,x
         dex
         bne :-
-        lda #<(BI_NM+BI_N*12)
+        stx BI_NM+BI_N*12       ; no layers
+        lda #<(BI_NM+BI_N*12+1)
         sta lp
-        lda #>(BI_NM+BI_N*12)
+        lda #>(BI_NM+BI_N*12+1)
         sta lp+1
         jsr lib_check           ; (the pointers)
         lda #0
@@ -2393,6 +2945,7 @@ BI_B  = BI_W+1                  ;  its bank,
 BI_K  = BI_B+130                ;  its kit,
 BI_NM = BI_K+257                ;  its names
 
+        .segment "RODATA"       ; (the tables: past the sprite)
 ; the built-in sounds: AD, SR, waveform, wave table, pulse width (low,
 ; high), pulse sweep, vibrato, its delay, glide, transpose, detune,
 ; filter, cutoff, its sweep, restart (docs/SOUND.md)
@@ -2413,6 +2966,7 @@ bi_ins: .byte $09,$48,$40,0, $00,$04, 0,0,0,0, 0,0, 0,0,0, $81 ; piano
         .byte $08,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; percussive
         .byte $0A,$08,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; sound effects
         .byte $06,$00,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; drums
+        .segment "CODE"
 bi_names:
         .byte "PIANO       CHROM. PERC.ORGAN       GUITAR      "
         .byte "BASS        STRINGS     ENSEMBLE    BRASS       "
@@ -2507,10 +3061,12 @@ save_lib:
 ; Files
 
 ; take_args: the command line (SHELL.md, Arguments): INSTED ["]NAME["]
-; -> fname, flen (0: none)
+; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive, adrive (0: none),
+; as MIDIPLAY takes it
 take_args:
         lda #0
         sta flen
+        sta adrive
         lda BUF                 ; run from BASIC: none
         bmi @r
         ldy COUNT
@@ -2540,6 +3096,38 @@ take_args:
         iny
         bne @plain
 @got:   stx flen
+@sl:    lda BUF,y               ; then /Dn: the drive
+        beq @r
+        iny
+        cmp #'/'
+        bne @sl
+        lda BUF,y
+        cmp #'D'
+        bne @sl
+        iny
+        ldx #0                  ; X: the number
+@dig:   lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @dn
+        sta ta_d
+        txa                     ; X x 10 + the digit
+        asl a
+        sta ta_t
+        asl a
+        asl a
+        clc
+        adc ta_t
+        adc ta_d
+        tax
+        iny
+        bne @dig
+@dn:    cpx #8                  ; 8-30
+        bcc @r
+        cpx #31
+        bcs @r
+        stx adrive
 @r:     rts
 @add:   cpx #NAME_MAX
         bcs :+
@@ -2933,9 +3521,8 @@ msg_draw:
 quit:   jsr keys_up             ; the keys let go (C= + Q): none typed
         jsr irq_off             ;  into the shell
         sei
-        jsr sid_init            ; silent
-        lda #0
-        sta SID_VOL
+        lda #0                  ; silent
+        jsr sids_clear
         lda old_spren
         sta VIC_SPREN
         lda old_chars
@@ -2985,13 +3572,23 @@ detect_system:
 txt_title:  .byte "INSTED  V", INSTED_VERSION, " ", 0
 ch_t_title: .byte "INSTED  V", INSTED_VERSION, " OPEN A LIBRARY  DRIVE", 0
         .assert .strlen("INSTED  V") + .strlen(INSTED_VERSION) + 17 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
-bar:        .byte " ^OPEN  ~", KEY_CBM_S, "SAVE  ~", KEY_CLOSE, "QUIT  {", KEY_F1, "F1"
+bar:        .byte " ~", KEY_F3, "OPEN  ~", KEY_F5, "SAVE  ~", KEY_F2, "TEST  ~", KEY_CLOSE, "QUIT {", KEY_F1, "F1"
             .byte "          {", KEY_F7, "F7", 0
-bar2:       .byte " ^-  ^+ ", 0
+bar2:       .byte " ^-  ^+  ~", KEY_LEFT, "<  ~", KEY_RIGHT, "> ", 0
 txt_oct:    .byte "OCTAVE ", 0
-txt_help1:  .byte "CRSR SOUND, FIELD  + - CHANGE (SHIFT)", 0
-txt_help2:  .byte "PLAY: Z S X D C V... Q 2 W 3 E R 5...", 0
-txt_help:   .byte "CRSR, + -, F1 F7, O OPEN, C= S SAVE", 0
+txt_help1:  .byte "+- SOUND CRSR FIELD (C=: BIG) F6 ", 0
+txt_hlay:   .byte "LAYERS", 0
+txt_hfld:   .byte "FIELDS", 0
+txt_lay1:   .byte "PLAYED WITH IT, EACH", 0
+txt_lay2:   .byte "ON A VOICE: F6 BACK", 0
+txt_help:   .byte "F3 OPEN  F5 SAVE  F2 TEST  F1 F7 OCTAVE", 0
+txt_l_sids: .byte "PLAY Z../ Q..P   SIDS ", 0
+txt_t_sid:  .byte "SID ", 0
+txt_t_voice: .byte " VOICE ", 0
+txt_t_filt: .byte " FILTER", 0
+txt_t_one:  .byte "1 SID $D400: NO SECOND SID FOUND", 0
+txt_t_two:  .byte "2 SIDS:", 0
+txt_t_stop: .byte "TEST STOPPED", 0
 txt_builtin: .byte "BUILT IN", 0
 txt_notes:  .byte "C-C#D-D#E-F-F#G-G#A-A#B-"
 txt_waves:  .byte "TRISAWPULNOI"
@@ -3002,7 +3599,6 @@ txt_rng:    .byte "RNG", 0
 txt_sr:     .byte "S+R", 0
 txt_tst:    .byte "TST", 0
 txt_loading: .byte "LOADING", 0
-txt_silent: .byte "ALL NOTES OFF", 0
 txt_libok:  .byte "LIBRARY LOADED", 0
 txt_nolib:  .byte ": BUILT IN", 0
 txt_libbad: .byte "NOT AN IN64 LIBRARY: BUILT-IN SOUNDS", 0
@@ -3012,7 +3608,7 @@ txt_quitq:  .byte "CHANGES NOT SAVED: QUIT? Y/N", 0
 txt_discq:  .byte "CHANGES NOT SAVED: OPEN ANOTHER? Y/N", 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
-txt_in64:   .byte "IN64", 2
+txt_in64:   .byte "IN64", 3
 txt_gm:     .byte "GM.IN64"
 txt_gm_len = * - txt_gm
 txt_new:    .byte "NEW.IN64"
@@ -3025,7 +3621,9 @@ row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrep
 
+        .segment "RODATA"       ; (the note table: past the sprite)
         .include "notes_tab.inc"
+        .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
 CH_STAY = 1                     ; the drive left in the library's directory:
@@ -3042,8 +3640,24 @@ old_mode:  .res 1
 old_color: .res 1
 old_cinv:  .res 2
 drive:     .res 1
+adrive:    .res 1               ; the drive from /Dn (0: none)
+ta_d:      .res 1               ; (take_args)
+ta_t:      .res 1
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
+testing:   .res 1               ; the voice test runs (the engine rests)
+sid2:      .res 2               ; the second SID (high 0: none)
+sid_at:    .res 2               ; (sidfind.inc)
+sm_v:      .res 1
+si_n:      .res 1
+tv:        .res 1               ; (the voice test: the voice, the SID,
+tchip:     .res 1               ;  the cutoff, frames to wait)
+tcut:      .res 1
+tw:        .res 1
+tbi:       .res 1               ; (tbuf: its length, scratch)
+tb_y:      .res 1
+tb_lo:     .res 1
+tbuf:      .res 40
 fname:     .res NAME_MAX        ; the argument
 flen:      .res 1
 lname:     .res NAME_MAX        ; the library (llen 0: built in)
@@ -3073,6 +3687,10 @@ l_top:     .res 1               ; the list's first row
 follow:    .res 1               ; 1: the list follows the choice
 redraw:    .res 1               ; 1: the mouse changed what is shown
 fsel:      .res 1               ; the chosen field
+fsel2:     .res 1               ;  the other page's
+page:      .res 1               ; 0 the 16 bytes, 1 the layers
+fbase:     .res 1               ;  its fields: the first, past the last
+fend:      .res 1
 fdir:      .res 1               ; (change: 0 up, 1 down; the bigger step)
 fbig:      .res 1
 fstep:     .res 2

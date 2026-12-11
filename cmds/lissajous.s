@@ -34,7 +34,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define LISSAJOUS_VERSION "0.02"
+.define LISSAJOUS_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -82,12 +82,9 @@ dp:     .res 2                  ; (puts: where on the screen)
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
-        lda VIC_BG0
-        sta old_bg
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
-        sta old_chars           ;  (the glyphs are drawn in it)
+                                ;  (the glyphs are drawn in it)
         and #$F1
         ora #$04
         sta VIC_MEMSETUP
@@ -137,18 +134,17 @@ loop:   lda VIC_RASTER          ; below the screen
         bcc loop
 
 ; quit: the sprites off, the screen and its colours as they were
-quit:   lda #0
-        sta VIC_SPREN
+quit:   jmp sys_quit            ; the machine as it was (app.inc)
+QUIT_HOOK = 1
+quit_hook:
+        lda #0
         sta VIC_SPXMSB
-        sta NDX
-        lda old_chars
-        sta VIC_MEMSETUP
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93                ; a clear screen
-        jmp CHROUT
+        rts
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 
 ; move_balls: ball i at ti = t - i GAP: x from A ti + PHASE, y from B ti
 move_balls:
@@ -595,9 +591,6 @@ tmp:     .res 1
 key:     .res 1
 kcol:    .res 1
 full:    .res 1                 ; 1: full screen, the curve alone
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 mb_prev: .res 1                 ; the buttons, as last seen
 bar_key: .res 40                ; the key of the button in each column
 pc_t:    .res 1                 ; (ports.inc)

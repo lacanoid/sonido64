@@ -57,8 +57,10 @@ KEY_DOWN = $11
 KEY_UP  = $91
 KEY_RIGHT = $1D
 KEY_LEFT = $9D
-ZP_SAVE_AT = $02                ; BASIC's zero page: ours ($22-$31) and the
-ZP_SAVE_N = $8E                 ; driver's ($1E-$1F) are in it
+QUIT_ZP_AT = $02                ; app.inc: BASIC's zero page kept (ours,
+QUIT_ZP_N = $8E                 ;  $22-$31, and the driver's, $1E-$1F, in it)
+QUIT_DATA = 1                   ;  its variables in DATA (BSS is cleared)
+QUIT_HOOK = 1                   ;  quit_hook: the driver silent
 KEY_SPACE = $20
 SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, sonido64.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q
@@ -95,9 +97,7 @@ start:
         .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
-        tsx                     ; quit returns to BASIC from here
-        stx sp_save
-        jsr sys_save            ; what quit gives back (disk.inc)
+        jsr sys_init            ; what quit gives back (app.inc)
         lda FA                  ; the drive, before BSS is cleared
         pha
         lda #$36                ; BASIC ROM out: RAM up to $BFFF
@@ -1238,12 +1238,6 @@ txt_ntsc:      stext "NTSC"
         .segment "SPRITES"
         .res $100               ; the pointer, the scope, the envelope
         .assert * = $3800, error, "sprites must end at the font"
-
-        .segment "DATA"
-zp_save:  .res ZP_SAVE_N        ; (not in BSS: not cleared)
-sp_save:  .res 1
-vic_save: .res 8                ; $D011 $D015 $D018 $D01A $D020 $D021 $0286 $0291
-cinv_save: .res 2
 
 ; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
 

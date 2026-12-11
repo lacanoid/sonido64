@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.06"
+.define PLANETS_VERSION "0.07"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -123,15 +123,12 @@ gq:     .res 2
 
         .segment "CODE"
 
-start:  lda VIC_BORDER
-        sta old_border
+start:  jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set:
-        sta old_chars           ;  the glyphs are drawn in it (in the
+                                ;  the glyphs are drawn in it (in the
         and #$F1                ;  lower case set the close box's cross
         ora #$04                ;  is a V)
         sta VIC_MEMSETUP
-        lda VIC_BG0
-        sta old_bg
         lda #COL_FRAME
         sta VIC_BORDER
         lda #COL_INK
@@ -195,18 +192,12 @@ k_full: lda full                ; full screen: the picture alone, the
         eor #1                  ;  border black
         sta full
         jmp redraw
-k_quit:
-        lda old_chars           ; the character set it was started with
-        sta VIC_MEMSETUP
-        lda #0
-        sta VIC_SPREN
-        sta NDX
-        lda old_border
-        sta VIC_BORDER
-        lda old_bg
-        sta VIC_BG0
-        lda #$93
-        jmp CHROUT
+k_quit: jmp sys_quit            ; the machine as it was (app.inc)
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+        .include "app.inc"
 k_run:  lda run
         eor #1
         sta run
@@ -1973,9 +1964,6 @@ nep_row: .res 1
 nep_col: .res 1
 nep_ch:  .res 1
 nep_cl:  .res 1
-old_border: .res 1
-old_chars:  .res 1
-old_bg:  .res 1
 run:     .res 1
 full:    .res 1                 ; full screen
 tab:     .res 1

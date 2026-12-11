@@ -71,7 +71,7 @@ A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) canno
 
 and **before returning**: wait until the keys are let go, empty the keyboard buffer ($C6) and clear the screen editor's modes (quotes $D4, inserts $D8, reverse $C7), so nothing stray is typed or printed.
 
-Sonido64 does all of this in `sys_save` (at start) and `quit` (`src/disk.inc`).
+All of this is shared code: `sys_init` (at start) and `sys_quit` in `common/app.inc` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)), used by Sonido64, Minibench and the commands; it also leaves the KERNAL's cursor as new (not blinking, not shown, `GDCOL` = `COLOR`), else it comes back in a colour of the program's screen.
 
 **What need not be given back:** the screen's contents and colour RAM (the shell draws its own), the memory from $0801 up (the program's own; the shell is loaded again), the SID's other registers.
 

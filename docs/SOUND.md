@@ -1,5 +1,7 @@
 # The sound apps and what they share
 
+How the sounds are made, for synth people (the SID, the frame, an instrument as a patch, recipes, voices): [SYNTHESIS.md](SYNTHESIS.md).
+
 **A first sketch (2026-12-11), for discussion.** Sonido64 is the first of a family of sound apps. Beside it: an **instrument editor**, for the sounds that notes are played with, and the **MIDI player** ([MIDI.md](MIDI.md)). Around them, companion apps that are not about sound: txed64 for the exported sources, Minibench to open the files, KEYS's keyboard. They share a sound layer and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)), which are being built and tested here, in the sound apps, before the system goes on as a project of its own.
 
 ## The family
@@ -67,6 +69,40 @@ The hard restart ADSR is one for all, `$0F00`. **The wave table** is shared by t
 
 Sources: [GoatTracker 2's readme](https://sources.debian.org/data/main/g/goattracker/2.70-1/readme.txt), [SID-Wizard's format (pysidwizard)](https://raw.githubusercontent.com/anarkiwi/pysidwizard/main/docs/format.md), [Rob Hubbard's music, disassembled](http://www.1xn.org/text/C64/rob_hubbards_music.txt), [JCH's comparison of C64 editors](http://chordian.net/c64editors.htm), [Cynthcart's MIDI code](https://github.com/PaulSlocum/cynthcart).
 
+### Layers and chains (proposed 2026-12-11; layers built: MIDIPLAY 0.08, INSTED 0.04)
+
+The user's idea: fuller sounds as on big synths. Two ways, both built from the instruments already there, so the 16 bytes stay as they are:
+
+- **Layers ("fat" sounds)**: a note plays two (or three) instruments at once, each on its own voice, as a big synth stacks oscillators: the second detuned a few steps (chorus), an octave up or a fifth (organ, power chords), another waveform (a saw under a pulse). Settings per layer: which instrument, its detune and transpose, and a delay of some frames (a layer that comes in late, a soft attack under a hard one). The cost is voices: on one SID a two-layer sound leaves one voice; on two SIDs (MIDIPLAY 0.06) it is how six voices make three fat ones. When voices run out the layers are given up first, the note's own voice last (MIDIPLAY's OUT OF VOICES counts what is cut).
+- **Chains (linear synthesis, as on Roland's D-50)**: a sound morphs into another: after some frames (or when the first's wave table stops) the voice goes on with the next instrument's settings without a new attack: a breathy noise-and-pulse attack becoming a clean sustain, a plucked start becoming a pad, a bell turning into strings. On one voice, so it costs nothing. The wave table does a little of this already (waveforms and notes changing a frame at a time); a chain adds the envelope, the pulse, vibrato and filter of the next sound. A chain of attack + sustain is D-50's idea of a sampled attack and a synthesized body, made of SID sounds.
+
+Both together: a layer can be a chain. In INSTED: a page to set them, and the layers heard while playing. Open (for chains): whether a chain crossfades (the envelope can't, so it is a switch at the frame: the sustain level kept or the next one's attack).
+
+#### Layers, as built (2026-12-11)
+
+- **Two layers at most**, so a note takes 3 voices at most: one SID's three for one fat note, two SIDs' six for two (or three notes of two voices). A fourth voice would leave one SID nothing for a second note; two layers already give the big-synth stacks: two detuned copies around the note (a chorus), an octave and a fifth or twelfth (organ drawbars), a sound under another.
+- **A layer** is an instrument of the library, played on a voice of its own with all of its own bytes (envelope, waveform or wave table, pulse sweep, vibrato, filter, hard restart), at the note + the layer's **transpose** (semitones, then the instrument's own TRANSP.), **detuned** by the layer's steps (added to the instrument's own DETUNE: steps of the frequency value, so 20 beat about 1.2 times a second against the note at any pitch), its gate **delay** frames after the note's own (its hard restart counted from there). A layer's own layers are not played. Velocity, pitch bend: not yet (MIDIPLAY leaves them out).
+- **Voices** (`note_play` in `common/instr.inc`): the note's own voice first, as before (the voice of the same channel and key, else the one let go longest ago), but when none is free **a held layer is dropped before a held note is cut**; then each layer takes only a voice let go or free: **a layer never cuts a held note**, and without a free voice it is dropped. MIDIPLAY counts both: notes cut (`OUT OF VOICES: n` on the TIME line) and layers dropped (`LAYERS n DROPPED`, on the row under the bar).
+- **A note off** lets go of all of the note's voices (they share its channel and key); a layer whose delay has not run out yet is freed unheard.
+- **Legato and glide**: the layers held with a note go on to the next legato note with it, each at its own transpose and detune, gliding over the note's GLIDE frames, restarted or not as the note is.
+- **The filter**: a layer whose instrument has FILTER on takes its voice's chip's filter, as any note does (the last note to take it wins).
+- **Drums**: a kit's instrument may have layers too; all of its voices are let go at once.
+
+In the library: a section after the names, `.IN64` version 3 (below). In the text source, `layers:` (`tools/instruments.py`): a line an instrument, `.byte INSTRUMENT, L1, DETUNE, TRANSPOSE, DELAY [, L2, DETUNE, TRANSPOSE, DELAY]`.
+
+`GM.IN64`'s fat sounds are in bank 8 (bank 0's stay one voice a note, so the General MIDI files and the showcase pieces play on one SID as before); `FAT.MID` plays them, on two SIDs:
+
+| Bank 8 program | Instrument | Layers | Voices |
+| --- | --- | --- | --- |
+| 18 rock organ | 152 FAT ORGAN | rock organ an octave up; drawbar organ a twelfth up, detuned 6 | 3 |
+| 49 string ensemble 2 | 150 FAT STRINGS | string ens. 1 detuned −16; synth strings 1 an octave up, 10 frames late | 3 |
+| 52 choir aahs | 153 FAT CHOIR | voice oohs detuned +12, 4 frames late | 2 |
+| 62 synth brass 1 | 151 FAT BRASS | synth brass 2 detuned −18 | 2 |
+| 80 square lead | 149 FAT SQR LEAD | saw lead an octave down, detuned +10 | 2 |
+| 81 saw lead | 148 FAT SAW LEAD | saw lead detuned +20 | 2 |
+| 89 warm pad | 154 FAT PAD | warm pad detuned +16; halo pad an octave up, detuned −8, 15 frames late | 3 |
+| 90 polysynth | 155 FAT POLYSYN | polysynth detuned −14 | 2 |
+
 ## Instrument libraries
 
 **Decided 2026-12-11:** the sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. Editing them is the instrument editor's work (a separate app, later); the player only loads and uses them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
@@ -82,12 +118,12 @@ A library holds **banks** and **kits** (decided 2026-12-11):
 - **Playing**: a bank the library does not have plays as bank 0 (as GS and XG players do); a kit it does not have, as kit 0. The bank is taken at the next program change, as MIDI says.
 - An instrument is a byte, so a library has up to 255 instruments, shared by all its banks and kits: GM's 128, its drums, and the variations.
 
-### The file (`.IN64`, USR), version 2
+### The file (`.IN64`, USR), version 3
 
 | Bytes | What |
 | --- | --- |
 | 4 | `IN64` |
-| 1 | the format's version, 2 |
+| 1 | the format's version, 3 (2: without the layers) |
 | 1 | n, the number of instruments (1-255) |
 | 1 | b, the number of banks (1 and more; bank 0 first) |
 | 1 | k, the number of kits (1 and more; kit 0 first) |
@@ -96,20 +132,23 @@ A library holds **banks** and **kits** (decided 2026-12-11):
 | b × 130 | the banks: the MSB, the LSB, then the program map, program 0-127 → instrument (`$FF`: instrument 0) |
 | k × 257 | the kits: the program on channel 10 that chooses it, then key → instrument (`$FF`: silent), then key → the note it sounds at |
 | n × 12 | the names, PETSCII upper case, padded with spaces |
+| 1 + 9m | the layers (version 3): m entries, each the instrument, then two layers of 4 bytes: the layer's instrument (`$FF`: none), detune (signed steps), transpose (signed semitones), delay (frames) |
 
-Version 1 (2026-12-11, MIDIPLAY 0.01) had one program map and one drum map and at most 128 instruments; it is not read any more. `GM.IN64` is 148 instruments, 2 banks and 2 kits: 4935 bytes (20 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
+An entry, e.g. GM.IN64's FAT STRINGS: `96 30 F0 00 00 32 08 0C 0A`: instrument 150 ($96) plays with 48 ($30, STRING ENS 1) detuned −16 ($F0), no transpose, no delay, and 50 ($32, SYNTH STR 1) detuned +8, an octave up (+12, $0C), 10 frames late ($0A). Instruments without layers have no entry.
+
+**Version 3** (2026-12-11, MIDIPLAY 0.08, INSTED 0.04) adds the layers at the end, so everything before them is as in version 2. MIDIPLAY 0.08 and INSTED 0.04 read both; INSTED saves version 3 (a version 2 library gets an empty layers section). MIDIPLAY 0.07 and INSTED 0.03 check for version 2 and refuse a version 3 file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"), so GM.IN64 on the disk needs the new ones. Version 1 (2026-12-11, MIDIPLAY 0.01) had one program map and one drum map and at most 128 instruments; it is not read any more. `GM.IN64` is 156 instruments, 2 banks, 2 kits and 8 layer entries: 5256 bytes (21 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
 
 Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by a tool at build time; the instrument editor will read and write the file itself.
 
-**What MIDIPLAY uses of it**: since 0.03 all of it: the 16 bytes (the wave table, vibrato, the pulse sweep, glide and legato, the filter and its sweep, the hard restart), the banks, the kits and the names.
+**What MIDIPLAY uses of it**: since 0.03 all of it: the 16 bytes (the wave table, vibrato, the pulse sweep, glide and legato, the filter and its sweep, the hard restart), the banks, the kits and the names; since 0.08 the layers.
 
 ## The sound layer
 
 What the sound apps share, in `common/` (or `sound/`), each piece a module with its own size in [SIZES.md](SIZES.md):
 
-1. **Notes**: the frequency values of 96 notes (8 octaves) for PAL and NTSC, made by a tool; note names (`C-4`, `F#3`) for the screens.
+1. **Notes**: the frequency values of the 128 MIDI notes for PAL and NTSC (`common/notes_tab.inc`, made by `tools/notes_tab.py`); note names (`C-4`, `F#3`) for the screens.
 2. **The SIDs**: finding which SIDs answer and where (one on a C64; up to 8 on a U64, [MIDI.md](MIDI.md#on-an-ultimate-64)), and a voice number across them (0-23: SID = voice / 3).
-3. **The engine**: one routine a frame that moves every voice: effects as Sonido64's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and INSTED ([INSTED.md](INSTED.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
+3. **The engine**: one routine a frame that moves every voice: effects as Sonido64's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and INSTED ([INSTED.md](INSTED.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. **Two SIDs** (since MIDIPLAY 0.06): up to 6 voices, data-driven: `voices_setup` (the second SID's address, or none) sets `nvoices` (3 or 6), each voice's registers (`vb_lo`/`vb_hi`, written through the zero-page pointer `sidp`) and its chip; each chip has its own filter (`f_route`, `f_mode`, `f_res`, `f_cut`, `f_sw` by chip), and a filtered note takes its voice's chip's filter; `sids_clear` silences every chip. INSTED calls it with none (3 voices, as before). The second SID is found by `common/sidfind.inc` (INFO's test, shared: the first of $D420, $D500, $DE00 that is not a mirror of $D400 and answers as a 6581 or 8580). **NTSC**: `voices_frame` skips every sixth frame on NTSC, as Sonido64's driver, so the instruments' frames run 50 times a second on both (the notes' timing is MIDIPLAY's own, in real time). The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
 4. **Voice allocation**: a note on takes a free voice, else the oldest or the one in its release; a note off releases it. Used by the MIDI player and by playing from the keyboard.
 5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so this needs the keyboard matrix read directly, as KEYS does (`cmds/keys.s`, with port 1 masked): that scan becomes a shared module.
 6. **Files**: `.SN64` effects ([FILES.md](FILES.md)), instruments in a file of their own of the same shape (a header, rows, names), MIDI files read ([MIDI.md](MIDI.md)); export as assembler source for all of them, so a game can take them.

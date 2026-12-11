@@ -19,7 +19,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc` | txed64, CHOOSE |
 | Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, CLOCK, INFO, each its own |
 | The arguments (`SONIDO64 "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
-| Quitting: the machine given back | `sys_save`, `k_quit` | the rules ([RUNNING.md](RUNNING.md)) | every program, each its own list of registers |
+| Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY, INSTED (to come), txed64 (its own, through READY) |
 | The machine: PAL/NTSC, the SID | `detect_system`, `detect_sid` | `detect.inc` (xdos64, INFO); the capability bytes when xdos64 is loaded | BALLS, PUZZLE (PAL/NTSC for the sound) |
 | The sound driver | the whole driver (`sound.s`) | `sound.s` in its small form: xdos64, BALLS, PUZZLE | Minibench through xdos64 |
 | Colours, light and dark | `theme.inc` | yes | every program |
@@ -50,7 +50,7 @@ Each of these happened while building Sonido64 or the programs after it.
    *Need:* **should** one line-input routine (the status-line prompt: a label, a starting text, the characters refused, RETURN and RUN/STOP), and **should** a save dialog: the chooser with a name line, so a file is saved where it was opened from (Sonido64 and txed64 now leave the drive in that directory, `CH_STAY`, as a first step).
 
 7. **Files of one kind.** Sonido64 opens `.SN64` tables; the chooser shows every file, and a wrong one is found only when it is loaded (the header check, "SFX").
-   *Need:* **should** the chooser told what the app opens: a type (`U`, `S`, `P`) and an extension, its files shown first or alone, the others greyed. **Could:** the app's files named in its `APPS` line ([MINIBENCH.md](MINIBENCH.md#opening-documents-apps-planned)), so Minibench opens a `.SN64` with Sonido64 and the chooser knows the same list.
+   *Need:* **should** the chooser told what the app opens: a type (`U`, `S`, `P`) and an extension, its files shown first or alone, the others greyed. **Could:** the app's files named in its `APPS` line ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)), so Minibench opens a `.SN64` with Sonido64 and the chooser knows the same list.
 
 8. **The drive's answers.** Every program reads the error channel, shows `62,FILE NOT FOUND` its own way, and handles a missing drive its own way (Sonido64 waits for a time-out; INFO tests first).
    *Need:* **should** a small disk layer: send a command, read the status into a buffer, tell an error from `00` and `01`, show it on the status line as GUI.md says. Shared code, not a service: an include.
@@ -62,10 +62,10 @@ Each of these happened while building Sonido64 or the programs after it.
     *Need:* **should** the widgets GUI.md describes as includes: the title bar with the close box, the button bar (one table format: text, key, action), the list with its scroll bar, the status line with messages. Each drawn in either font. A program then lays out its screen and gives them its data.
 
 11. **Quitting.** Each program keeps its own list of what to give back ($D011, $D015, $D018, $D020, $D021, the IRQ, MODE, the cursor colour) and some forget one (txed64's white cursor, fixed in 0.14).
-    *Need:* **should** `sys_save` and `sys_restore` shared: the registers and vectors RUNNING.md lists, saved at start and put back at the end, by one routine.
+    *Need:* **should** `sys_save` and `sys_restore` shared: the registers and vectors RUNNING.md lists, saved at start and put back at the end, by one routine. **Done** (2026-12-11): `common/app.inc`, `sys_init` and `sys_quit` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)), with the KERNAL's cursor reset as well.
 
 12. **The machine, tested again.** Sonido64 tests PAL/NTSC and the SID itself; xdos64 has already tested them and keeps the answers in the capability bytes ([SYS.md](SYS.md#capabilities)).
-    *Need:* **could** an app reads `CAP_MACH` when xdos64 is loaded and tests only otherwise (`detect.inc`).
+    *Need:* **could** an app reads `CAP_MACH` when xdos64 is loaded and tests only otherwise (`detect.inc`). **Done** (2026-12-11) in `sys_init` (`common/app.inc`): `app_caps`, from the core or its own tests, and the `!` letters checked against it.
 
 13. **Versions and builds.** Every changed program gets a new version shown on screen, kept in step with the table in docs/README.md by hand; xdos64 now keeps its version as four characters in the nucleus.
     *Need:* **could** a program's version in one place its title, `INFO` and the docs all read (the `prog_info` header, [SYS.md](SYS.md#versions-and-builds)).
@@ -78,6 +78,7 @@ The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUN
 ## Not yet met, but Sonido64 will need
 
 - **Help on screen** (GUI.md, Aims): a key that shows the keys; the text kept as a resource ([RESOURCES.md](RESOURCES.md)), not in the program.
+- **A MIDI editor's data in the REU** (planned 2026-12-11, the user: "a full MIDI editor later ... will have to store the midi data in REU"): a song's events, kept in the REU and brought into C64 memory a piece at a time, for editing and playing. So the core's REU services are needed by an app: named blocks an app allocates and frees, fast copies in and out (the REU's DMA), the blocks surviving a reset (an editor's work not lost). The MIDI editor is a reason to build them, and to build them first for it. Without an REU it would edit what fits in memory, as MIDIPLAY plays it. MIDIPLAY can then use the same storage for files longer than its 23 KB of events (the user, 2026-12-11): the converted events in the REU, fetched a page at a time ahead of the player. **The REU is an extra, never a requirement** (the user): MIDIPLAY, and the MIDI editor's basic version, work on a C64 without one, with what fits in memory; with an REU (and the core) they do more. So no `!R` in their letters.
 - **Undo** beyond REVERT (the table as loaded): a few steps, kept in the REU when there is one ([XDOS.md](XDOS.md#the-reu), named blocks).
 - **The clipboard** (GUI.md, Selections): copy an effect from one table and paste it into another, or into txed64 as text (the SEQ export's format).
 - **The C= + key commands** everywhere (GUI.md): Sonido64 has C= + O, S, Q; the rest wait for 5 above.
@@ -95,7 +96,7 @@ What would help the next app most, for what it costs:
 | 1 | the zero-page map, the scratch area an app lends (4, 1) | SYS.md: rules only | – |
 | 2 | one frame routine and one input stream (3, 5) | an include; later the nucleus | 300-500 bytes |
 | 3 | the widgets: title bar, button bar, list and scroll bar, status line, line input (10, 6) | includes, in either font | 1-1.5 KB |
-| 4 | the disk layer and `sys_save`/`sys_restore` (8, 11) | includes | 300 bytes |
+| 4 | the disk layer and `sys_save`/`sys_restore` (8, 11; 11 done: `common/app.inc`) | includes | 300 bytes |
 | 5 | dialogs from the core: open, save, a question (1, 2, 6, 7) | xdos64, in the REU or under the KERNAL | 3 KB outside the app |
 | 6 | one sound API (9) | xdos64's driver, or the built-in copy | – |
 | 7 | capabilities read, versions in one place, test hooks (12-14) | small changes | – |
