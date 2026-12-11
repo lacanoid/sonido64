@@ -177,9 +177,14 @@ main_loop:
         jsr mouse_poll
         jsr GETIN
         beq main_loop
-        ldx #0                  ; a key: the next click is a first one
-        stx click_ok
-        jsr do_key
+        ldx sel                 ; a key that chooses another file: the
+        stx sel_old             ; next click on it is a first one (not
+        jsr do_key              ; any key: the 1351's button in port 1
+        lda sel                 ; can read as one)
+        cmp sel_old
+        beq main_loop
+        lda #0
+        sta click_ok
         jmp main_loop
 
 ; ---------------------------------------------------------------------------
@@ -1352,6 +1357,10 @@ draw_all:
         .if MB_QUIT
         lda #CH_CLOSE           ; (config.inc)
         sta SCREEN
+        .if MB_ROMFONT
+        lda #COL_CLOSE          ; the close box's own colour
+        sta COLRAM
+        .endif
         .endif
         lda #CH_SPACE
         sta SCREEN+1
@@ -1573,6 +1582,7 @@ fix_top:
 
 ; draw_list: rows 2-21: blocks, name, type; the chosen one cyan
 draw_list:
+        jsr sb_geom
         lda #COL_PAPER
         sta pcolor
         lda #0
@@ -1657,20 +1667,34 @@ draw_list:
         jmp @arrow
 @blank: lda #39
         jsr put_spaces
-@arrow: lda #COL_PAPER          ; column 39: the scroll arrows
-        sta pcolor
-        lda #CH_SPACE           ; (both while the list is longer than
-        ldy nfiles              ; the screen, as a scroll bar's)
+@arrow: lda #COL_BTN            ; column 39: the scroll bar (while the
+        sta pcolor              ; list is longer than the screen): the
+        lda #CH_SPACE           ; arrows, the track, the thumb
+        ldy nfiles
         cpy #LIST_ROWS+1
+        bcs :+
+        ldy #COL_PAPER
+        sty pcolor
         bcc @put
-        ldx li
+:       ldx li
         bne :+
         lda #CH_UP
         bne @put
 :       cpx #LIST_ROWS-1
-        bne @put
+        bne :+
         lda #CH_DOWN
+        bne @put
+:       dex                     ; the track: the thumb where it is
+        txa
+        sec
+        sbc sb_pos
+        cmp sb_size
+        lda #CH_SB_TRACK
+        bcs @put
+        lda #CH_SB_THUMB
 @put:   jsr put_char
+        lda #COL_PAPER          ; (the next row's colour)
+        sta pcolor
         inc li
         lda li
         cmp #LIST_ROWS
@@ -2110,11 +2134,18 @@ mouse_poll:
         eor mb_prev
         and #MB_LEFT
         stx mb_prev
-        beq @r                  ; no change
+        beq @held               ; no change
         txa
-        beq @r                  ; let go
+        beq @up                 ; let go
         jsr mouse_cell
         jmp mouse_click
+@held:  txa                     ; held on the scroll bar: on with it
+        beq @r
+        lda sb_mode
+        beq @r
+        jsr mouse_cell
+        jmp sb_hold
+@up:    sta sb_mode             ; (0)
 @r:     rts
 
 mouse_click:
@@ -2169,19 +2200,10 @@ mouse_click:
         cmp #LIST_ROWS
         bcs @r
         tay
-        lda mc_col              ; column 39: the arrows scroll, the
-        cmp #39                 ; upper half below the arrow pages up,
-        bne @f                  ; the lower half above it pages down
-        tya
-        bne :+
-        jmp k_up
-:       cpy #LIST_ROWS-1
-        bne :+
-        jmp k_down
-:       cpy #LIST_ROWS/2
-        bcs :+
-        jmp k_pgup
-:       jmp k_pgdn
+        lda mc_col              ; column 39: the scroll bar
+        cmp #39
+        bne @f
+        jmp sb_press
 @f:     tya
         clc
         adc top
@@ -2205,6 +2227,242 @@ mouse_click:
         sta click_t
         lda #1
         sta click_ok
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; The scroll bar (column 39, as a desktop's): the arrows scroll a line,
+; the track above or below the thumb a page, both again and again while
+; the button is held (the track's until the thumb reaches the pointer);
+; the thumb is dragged. The list scrolls, the chosen file stays chosen
+; (the keys bring it back on the list). The thumb's size: the share of
+; the list on the screen; its place: top's in the list.
+
+SB_TRACK = LIST_ROWS-2          ; the track's cells
+SB_DELAY = 20                   ; frames before a held button repeats
+SB_REP   = 3                    ; then a step every 3 frames
+
+; sb_geom: sb_max (the highest top), sb_size, sb_room (the track the
+; thumb can move in), sb_pos (the thumb's first cell in the track)
+sb_geom:
+        lda nfiles
+        sec
+        sbc #LIST_ROWS
+        bcc @none
+        beq @none
+        sta sb_max
+        lda #<(SB_TRACK*LIST_ROWS) ; the size: SB_TRACK x the screen's
+        sta dv                  ; share of the list (at least 1)
+        lda #>(SB_TRACK*LIST_ROWS)
+        sta dv+1
+        lda nfiles
+        jsr sb_div
+        bne :+
+        lda #1
+:       sta sb_size
+        lda #SB_TRACK
+        sec
+        sbc sb_size
+        sta sb_room
+        jsr sb_mul              ; the place: sb_room x top / sb_max
+        lda sb_max
+        jsr sb_div
+        cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_pos
+        rts
+@none:  lda #0
+        sta sb_max
+        sta sb_pos
+        lda #SB_TRACK
+        sta sb_size
+        rts
+
+; sb_mul: dv = sb_room x top
+sb_mul: lda #0
+        sta dv
+        sta dv+1
+        ldx sb_room
+        beq @r
+:       lda dv
+        clc
+        adc top
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@r:     rts
+
+; sb_div: A = dv / A (dv up to SB_TRACK x 255, the answer under 256)
+sb_div: sta dvd
+        ldx #0
+:       lda dv
+        sec
+        sbc dvd
+        tay
+        lda dv+1
+        sbc #0
+        bcc :+
+        sta dv+1
+        sty dv
+        inx
+        bne :-
+:       txa
+        rts
+
+; sb_press: the button down on the scroll bar, Y its row in the list
+sb_press:
+        lda nfiles
+        cmp #LIST_ROWS+1
+        bcc @r
+        lda #SB_DELAY
+        sta sb_rep
+        tya
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #LIST_ROWS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below it,
+        tya                     ; on it
+        sec
+        sbc sb_pos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp sb_size
+        bcc :+
+        lda #4
+        bne @go
+:       sta sb_grab             ; the thumb: where it was taken
+        lda #5
+        sta sb_mode
+@r:     rts
+@go:    sta sb_mode
+        jmp sb_step
+
+; sb_hold: each frame while the button is held after sb_press
+sb_hold:
+        lda sb_mode
+        cmp #5
+        bne :+
+        jmp sb_drag
+:       dec sb_rep
+        bne @r
+        lda #SB_REP
+        sta sb_rep
+        lda sb_mode             ; the track: until the thumb is there
+        cmp #3
+        bcc sb_step
+        jsr sb_ptr
+        bcc @r
+        sec
+        sbc sb_pos
+        ldx sb_mode
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc sb_step
+:       bcc @r                  ; (4: below it)
+        cmp sb_size
+        bcs sb_step
+@r:     rts
+
+; sb_step: a step of sb_mode: 1 a line up, 2 down, 3 a page up, 4 down
+sb_step:
+        lda top
+        ldx sb_mode
+        cpx #3
+        bcs @page
+        cpx #1
+        bne @dn
+        cmp #0
+        beq @r
+        dec top
+        jmp draw_list
+@dn:    cmp sb_max
+        bcs @r
+        inc top
+        jmp draw_list
+@page:  bne @pdn
+        sec
+        sbc #LIST_ROWS-1
+        bcs @set
+        lda #0
+        beq @set
+@pdn:   clc
+        adc #LIST_ROWS-1
+        bcs :+
+        cmp sb_max
+        bcc @set
+:       lda sb_max
+@set:   cmp top
+        beq @r
+        sta top
+        jmp draw_list
+@r:     rts
+
+; sb_ptr: A = the pointer's cell in the track (carry set), or carry clear
+; when it is on neither
+sb_ptr: lda mc_row
+        sec
+        sbc #LIST_TOP+1
+        bcc @no
+        cmp #SB_TRACK
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; sb_drag: the thumb follows the pointer (as far as it goes), and the
+; list with it
+sb_drag:
+        lda mc_row              ; the thumb's first cell: the pointer's
+        sec                     ; row less where it was taken
+        sbc #LIST_TOP+1
+        bcs :+
+        lda #0
+:       sec
+        sbc sb_grab
+        bcs :+
+        lda #0
+:       cmp sb_room
+        bcc :+
+        lda sb_room             ; (sb_room: 1 or more, the list longer
+:       sta tmp_t               ; top: the cell x sb_max / sb_room, the
+        lda #0                  ; nearest
+        sta dv
+        sta dv+1
+        ldx tmp_t
+        beq @div
+:       lda dv
+        clc
+        adc sb_max
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_room
+        lsr a
+        clc
+        adc dv
+        sta dv
+        bcc :+
+        inc dv+1
+:       lda sb_room
+        jsr sb_div
+        cmp sb_max
+        bcc :+
+        lda sb_max
+:       cmp top
+        beq @r
+        sta top
+        jmp draw_list
 @r:     rts
 
 ; ---------------------------------------------------------------------------
@@ -2413,6 +2671,18 @@ joy_rep:  .res 1
 mb_prev:  .res 1
 click_t:  .res 1
 click_ok: .res 1                ; 1: the last choice was a click
+sb_mode:  .res 1                ; the scroll bar held: 0 not, 1 up arrow,
+                                ; 2 down arrow, 3-4 the track, 5 the thumb
+sb_rep:   .res 1                ; frames to the next step
+sb_max:   .res 1                ; the highest top
+sb_size:  .res 1                ; the thumb's cells
+sb_room:  .res 1                ; the cells it can move
+sb_pos:   .res 1                ; its first cell in the track
+sb_grab:  .res 1                ; where on it it was taken
+dv:       .res 2                ; (sb_div)
+dvd:      .res 1
+tmp_t:    .res 1
+sel_old:  .res 1
 d_st:     .res 1
 d_link:   .res 1
 d_blk:    .res 2

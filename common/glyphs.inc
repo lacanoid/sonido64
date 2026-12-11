@@ -58,8 +58,8 @@ glyph CH_GROW,      $2B, $EC, $EC   ; grow box (ROM: a lower right quarter block
 glyph CH_MOVE,      $AB, $DB, $DB   ; move (chars14: for it, "+"; ROM: a cross line)
 
 ; --- Scroll bars -------------------------------------------------
-glyph CH_SB_TRACK,  $1C, $E6, $E6   ; the track (ROM: grey) (chars14: to check)
-glyph CH_SB_THUMB,  $1B, $20, $20   ; the thumb (ROM: an ink square) (chars14: to check)
+glyph CH_SB_TRACK,  $1B, $E6, $E6   ; the track (ROM: grey, a checker)
+glyph CH_SB_THUMB,  $1C, $20, $20   ; the thumb (ROM: an ink square)
 
 ; --- Lines, frames, windows ------------------------------------------
 glyph CH_HLINE,     $3A, $C0, $C0   ; a line across the middle

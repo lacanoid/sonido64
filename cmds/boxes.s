@@ -27,7 +27,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.07"
+.define BOXES_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -300,6 +300,8 @@ draw_screen:
         bpl :-
         lda #CH_CLOSE
         sta SCREEN
+        lda #COL_CLOSE          ; the close box's own colour
+        sta COLRAM
         lda #CH_BLOCK           ; (a space)
         sta SCREEN+1
         ldx #0

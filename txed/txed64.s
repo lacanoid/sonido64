@@ -6,7 +6,7 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $7D00 at the start (STARTUP) and runs there, so
+; editor copies itself to $7800 at the start (STARTUP) and runs there, so
 ; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
@@ -35,6 +35,12 @@ SROW    = 24                    ; the status line
 MAXL    = 250                   ; a line's length, at most (stored)
 NKW     = 76                    ; BASIC's keywords (tokens $80-$CB)
 PAGE    = 20                    ; lines a page (F3, F5)
+                                ; tw: the text's columns, 40, or 39 with
+                                ; the scroll bar (the lines wrap again)
+SB_COL  = 39                    ; the scroll bar: column 39 of the text
+SB_TRACK = NROWS-2              ;  rows, the arrows at its ends
+SB_DELAY = 20                   ; frames before a held button repeats
+SB_REP  = 3                     ;  then a step every 3 frames
 
 KEY_RET   = $0D
 KEY_SRET  = $8D
@@ -83,7 +89,7 @@ top:    .res 2                  ; the first line on the screen
         prog_info "+PNCEIDAFKL #TE"
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $7D00, then main
+; The start: the editor to $7800, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -182,6 +188,8 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta hexn
         lda #1                  ; long lines wrap
         sta wrap
+        lda #40                 ; all 40 columns (39 with the scroll bar)
+        sta tw
         lda #0
         lda #<LINES_ADDR
         sta laddr
@@ -356,7 +364,7 @@ k_down: lda cpos
         beq @next
         lda cpos
         clc
-        adc #40
+        adc tw
         bcs :+                  ; (past 255: the end)
         cmp llen
         bcc :++
@@ -376,7 +384,7 @@ k_up:   lda cpos
         beq @prev
         lda cpos
         sec
-        sbc #40
+        sbc tw
         sta cpos
         rts
 @prev:  jsr go_prev
@@ -388,7 +396,7 @@ k_up:   lda cpos
 :       dex
         bmi :+
         clc
-        adc #40
+        adc tw
         bne :-
 :       clc
         adc col
@@ -1852,7 +1860,7 @@ ndig:   sec
 @no:    sec
         rts
 
-; div40: A / 40: A = the quotient, X = the remainder: a column of a line
+; div40: A / TW (39): A = the quotient, X = the remainder: a column of a line
 ; as a row and a column on the screen. Without wrap a line is one row:
 ; A = 0, X = A (the column in the line; hoff not taken off)
 div40:  ldx wrap
@@ -1861,9 +1869,9 @@ div40:  ldx wrap
         lda #0
         rts
 :       ldx #0
-:       cmp #40
+:       cmp tw
         bcc :+
-        sbc #40
+        sbc tw
         inx
         bne :-
 :       stx dtmp
@@ -1932,12 +1940,23 @@ mouse_poll:
         eor mb_prev
         and #MB_LEFT
         stx mb_prev
-        beq @no                 ; no change
+        beq @held               ; no change
         txa
-        beq @no                 ; let go
+        beq @up                 ; let go
+        lda #0
+        sta mheld
         jsr mouse_cell
         sec
         rts
+@held:  txa                     ; held on the scroll bar: each frame
+        beq @no
+        lda sb_mode
+        beq @no
+        sta mheld
+        jsr mouse_cell
+        sec
+        rts
+@up:    sta sb_mode             ; (0)
 @no:    clc
         rts
 
@@ -1949,12 +1968,16 @@ t_click:
         lda in_opts
         beq :+
         jmp opt_click
+:       lda mheld               ; held on the scroll bar
+        beq :+
+        jmp sb_hold
 :       lda mc_row
         bne @text
         lda mc_col
         cmp #2
-        bcs @r
+        bcs @r0
         jmp k_quit
+@r0:    rts
 @text:  cmp #BROW
         bne @t2
         ldx mc_col              ; a button: its action, as its key
@@ -1969,7 +1992,13 @@ t_click:
         rts
 @t2:    cmp #TROW+NROWS
         bcs @r
-        lda crow
+        lda mc_col              ; column 39: the scroll bar, if there is one
+        cmp #SB_COL
+        bcc :+
+        lda sb_on
+        beq @r
+        jmp sb_press
+:       lda crow
         bmi @r
         lda cpos                ; the cursor's row on the screen
         jsr div40
@@ -1995,7 +2024,7 @@ t_click:
 :       dex
         bmi :+
         clc
-        adc #40
+        adc tw
         bne :-
 :       ldx wrap
         bne :+
@@ -2013,7 +2042,10 @@ t_click:
 ; draw: what changed since the last draw: the cursor's line (typing,
 ; moving in it), the cursor moved to the line after or before (the old
 ; cursor put back, the screen scrolled when needed), else all of it
-draw:   lda wrap                ; without wrap: hoff keeps the cursor on
+draw:   lda rflag               ; (all drawn: the scroll bar too)
+        ora sbfull
+        sta sbfull
+        lda wrap                ; without wrap: hoff keeps the cursor on
         bne @go                 ; the screen (all redrawn when it moves)
         lda cpos
         cmp hoff
@@ -2023,7 +2055,7 @@ draw:   lda wrap                ; without wrap: hoff keeps the cursor on
         lda #0
         beq @sh
 :       sbc hoff
-        cmp #40
+        cmp tw
         bcc @go
         lda cpos
         sbc #29                 ; (carry set)
@@ -2121,7 +2153,540 @@ draw:   lda wrap                ; without wrap: hoff keeps the cursor on
         beq :+
         sta tdirty
         jsr draw_title
-:       jmp draw_status
+:       jsr sb_update
+        jmp draw_status
+
+; ---------------------------------------------------------------------------
+; The scroll bar (column 39, while the text is longer than the screen), as
+; a desktop's: the arrows scroll a line, the track above or below the
+; thumb a page, again and again while the button is held (the track's
+; until the thumb reaches the pointer); the thumb is dragged. The thumb's
+; size is the share of the lines on the screen, its place the top line's.
+; The cursor stays where it is while it is on the screen, else it goes to
+; the nearest line that is.
+
+; sb_update: after a draw: the top line's number (sb_topi) and the lines
+; (sb_lines) counted again when needed, the bar drawn when they changed
+sb_update:
+        lda sbfull
+        bne @walk
+        lda sbgeo
+        beq :+
+        jmp @geo
+:       lda top
+        cmp sb_top
+        bne @chg
+        lda top+1
+        cmp sb_top+1
+        bne @chg
+        rts
+@chg:   lda top                 ; the top the cursor's line: its number
+        cmp cur
+        bne :+
+        lda top+1
+        cmp cur+1
+        bne :+
+        lda idx
+        sta sb_topi
+        lda idx+1
+        sta sb_topi+1
+        jmp @geo
+:       lda sb_top              ; the line after the last top: one more
+        sta w
+        lda sb_top+1
+        sta w+1
+        ldy #0
+        lda (w),y
+        cmp top
+        bne @walk
+        iny
+        lda (w),y
+        cmp top+1
+        bne @walk
+        inc sb_topi
+        bne @geo
+        inc sb_topi+1
+        bne @geo
+@walk:  lda #0                  ; from the start: the lines, the top's
+        sta sbfull
+        sta sb_lines
+        sta sb_lines+1
+        lda TXTTAB
+        sta w
+        lda TXTTAB+1
+        sta w+1
+@l:     lda w
+        cmp top
+        bne :+
+        lda w+1
+        cmp top+1
+        bne :+
+        lda sb_lines
+        sta sb_topi
+        lda sb_lines+1
+        sta sb_topi+1
+:       ldy #1
+        lda (w),y               ; (the end: a link of 0)
+        beq @geo
+        inc sb_lines
+        bne :+
+        inc sb_lines+1
+:       dey
+        lda (w),y
+        tax
+        iny
+        lda (w),y
+        stx w
+        sta w+1
+        jmp @l
+@geo:   lda #0
+        sta sbgeo
+        lda top
+        sta sb_top
+        lda top+1
+        sta sb_top+1
+        lda sb_lines            ; the highest top: the lines less a screen
+        sec                     ; (at least where the top is)
+        sbc #NROWS
+        sta sb_max
+        lda sb_lines+1
+        sbc #0
+        sta sb_max+1
+        bcs :+
+        lda #0
+        sta sb_max
+        sta sb_max+1
+:       lda sb_max
+        cmp sb_topi
+        lda sb_max+1
+        sbc sb_topi+1
+        bcs :+
+        lda sb_topi
+        sta sb_max
+        lda sb_topi+1
+        sta sb_max+1
+:       lda #40                 ; shown or not: the text's width (when it
+        ldx sb_max              ; changes, all drawn again)
+        bne :+
+        ldx sb_max+1
+        beq :++
+:       lda #39
+:       cmp tw
+        beq :+
+        sta tw
+        jsr full
+:       lda sb_max
+        ora sb_max+1
+        sta sb_on
+        bne :+
+        jmp sb_draw
+:       lda #1                  ; the thumb's size: SB_TRACK x the share
+        ldx sb_lines+1          ; of the lines on the screen
+        bne @sz
+        lda #<(SB_TRACK*NROWS)
+        sta dv
+        lda #>(SB_TRACK*NROWS)
+        sta dv+1
+        lda sb_lines
+        jsr div16
+        lda dv+1
+        bne @big
+        lda dv
+        bne :+
+        lda #1
+:       cmp #SB_TRACK
+        bcc @sz
+@big:   lda #SB_TRACK-1
+@sz:    sta sb_size
+        lda #SB_TRACK
+        sec
+        sbc sb_size
+        sta sb_room
+        lda sb_topi             ; its place: sb_room x top / sb_max (both
+        sta tq                  ; halved until sb_max is under 256)
+        lda sb_topi+1
+        sta tq+1
+        lda sb_max
+        sta tm
+        lda sb_max+1
+:       beq :+
+        lsr a
+        ror tm
+        lsr tq+1
+        ror tq
+        tax
+        txa
+        jmp :-
+:       lda tq
+        ldx sb_room
+        jsr mul8
+        lda tm
+        jsr div16
+        lda dv
+        cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_pos
+        ; (on to sb_draw)
+
+; sb_draw: column 39 of the text rows: the bar, or the paper
+sb_draw:
+        ldx #0
+@r:     txa
+        clc
+        adc #TROW
+        tay
+        lda row_lo,y
+        sta w
+        lda row_hi,y
+        sta w+1
+        lda sb_on
+        bne :+
+        lda #$A0                ; no bar: the paper
+        ldy #COL_PAPER
+        bne @put
+:       lda #CH_UP
+        cpx #0
+        beq @bar
+        lda #CH_DOWN
+        cpx #NROWS-1
+        beq @bar
+        txa                     ; the track: the thumb where it is
+        sec
+        sbc #1
+        sec
+        sbc sb_pos
+        cmp sb_size
+        lda #CH_SB_TRACK
+        bcs @bar
+        lda #CH_SB_THUMB
+@bar:   ldy #COL_BTN
+@put:   sty tm
+        ldy #SB_COL
+        sta (w),y
+        lda w+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta w+1
+        lda tm
+        sta (w),y
+        inx
+        cpx #NROWS
+        bne @r
+        rts
+
+; div16: dv = dv / A, A = the remainder
+div16:  sta dvd
+        lda #0
+        ldx #16
+@l:     asl dv
+        rol dv+1
+        rol a
+        bcs :+
+        cmp dvd
+        bcc @n
+:       sbc dvd
+        inc dv
+@n:     dex
+        bne @l
+        rts
+
+; mul8: dv = A x X (X small)
+mul8:   sta mt
+        lda #0
+        sta dv
+        sta dv+1
+        cpx #0
+        beq @r
+:       lda dv
+        clc
+        adc mt
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@r:     rts
+
+; sb_press: the button down on the scroll bar (mc_row)
+sb_press:
+        lda #SB_DELAY
+        sta sb_rep
+        lda mc_row
+        sec
+        sbc #TROW
+        tay
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #NROWS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below, on
+        tya
+        sec
+        sbc sb_pos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp sb_size
+        bcc :+
+        lda #4
+        bne @go
+:       sta sb_grab
+        lda #5
+        sta sb_mode
+        rts
+@go:    sta sb_mode
+        jmp sb_step
+
+; sb_hold: each frame while the button is held after sb_press
+sb_hold:
+        lda sb_on
+        beq @r
+        lda sb_mode
+        cmp #5
+        bne :+
+        jmp sb_drag
+:       dec sb_rep
+        bne @r
+        lda #SB_REP
+        sta sb_rep
+        lda sb_mode             ; the track: until the thumb is there
+        cmp #3
+        bcc sb_step
+        lda mc_row
+        sec
+        sbc #TROW+1
+        bcc @r
+        cmp #SB_TRACK
+        bcs @r
+        sec
+        sbc sb_pos
+        ldx sb_mode
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc sb_step
+:       bcc @r                  ; (4: below it)
+        cmp sb_size
+        bcs sb_step
+@r:     rts
+
+; sb_step: a step of sb_mode from the top: 1 a line up, 2 down, 3 a page
+; up, 4 down (as far as there is)
+sb_step:
+        ldx sb_mode
+        lda st_lo-1,x
+        clc
+        adc sb_topi
+        sta tgt
+        lda st_hi-1,x
+        adc sb_topi+1
+        sta tgt+1
+        bpl :+                  ; (texts have fewer than 32768 lines)
+        lda #0
+        sta tgt
+        sta tgt+1
+:       lda sb_max
+        cmp tgt
+        lda sb_max+1
+        sbc tgt+1
+        bcc :+
+        jmp sb_goto
+:       lda sb_max
+        sta tgt
+        lda sb_max+1
+        sta tgt+1
+        jmp sb_goto
+st_lo:  .byte <-1, <1, <(1-NROWS), <(NROWS-1)
+st_hi:  .byte >-1, >1, >(1-NROWS), >(NROWS-1)
+
+; sb_drag: the thumb follows the pointer (as far as it goes), the top
+; line with it: the cell x sb_max / sb_room, the nearest
+sb_drag:
+        lda mc_row
+        sec
+        sbc #TROW+1
+        bcs :+
+        lda #0
+:       sec
+        sbc sb_grab
+        bcs :+
+        lda #0
+:       cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta tc
+        lda sb_max              ; q, r = sb_max / sb_room
+        sta dv
+        lda sb_max+1
+        sta dv+1
+        lda sb_room
+        jsr div16
+        sta tr
+        lda dv                  ; tgt = cell x q
+        sta tq
+        lda dv+1
+        sta tq+1
+        lda #0
+        sta tgt
+        sta tgt+1
+        ldx tc
+        beq @f
+:       lda tgt
+        clc
+        adc tq
+        sta tgt
+        lda tgt+1
+        adc tq+1
+        sta tgt+1
+        dex
+        bne :-
+@f:     lda tr                  ; + (cell x r + sb_room / 2) / sb_room
+        ldx tc
+        jsr mul8
+        lda sb_room
+        lsr a
+        clc
+        adc dv
+        sta dv
+        bcc :+
+        inc dv+1
+:       lda sb_room
+        jsr div16
+        lda dv
+        clc
+        adc tgt
+        sta tgt
+        bcc :+
+        inc tgt+1
+:       lda tgt
+        cmp sb_topi
+        bne sb_goto
+        lda tgt+1
+        cmp sb_topi+1
+        bne sb_goto
+        rts
+
+; sb_goto: line tgt at the top; the cursor kept if it is still on the
+; screen, else on the nearest line that is
+sb_goto:
+        jsr commit
+        bcc :+
+        rts
+:       lda TXTTAB
+        sta w
+        lda TXTTAB+1
+        sta w+1
+        lda tgt
+        sta tq
+        lda tgt+1
+        sta tq+1
+@w:     lda tq
+        ora tq+1
+        beq @top
+        ldy #0
+        lda (w),y
+        tax
+        iny
+        lda (w),y
+        stx w
+        sta w+1
+        lda tq
+        bne :+
+        dec tq+1
+:       dec tq
+        jmp @w
+@top:   lda w
+        sta top
+        sta sb_top
+        lda w+1
+        sta top+1
+        sta sb_top+1
+        lda tgt
+        sta sb_topi
+        lda tgt+1
+        sta sb_topi+1
+        lda #1
+        sta sbgeo
+        lda idx                 ; the cursor above the top: the top line
+        cmp tgt
+        lda idx+1
+        sbc tgt+1
+        bcs @below
+        lda top
+        sta cur
+        lda top+1
+        sta cur+1
+        lda tgt
+        sta idx
+        lda tgt+1
+        sta idx+1
+        jmp @load
+@below: lda #0                  ; from the top, the rows of each line
+        sta tc
+@ln:    lda w
+        sta p
+        lda w+1
+        sta p+1
+        jsr detok
+        lda dlen
+        jsr div40
+        sec                     ; (rows - 1, +1)
+        adc tc
+        cmp #NROWS+1
+        bcs @over
+        sta tc
+        lda tgt                 ; the cursor's line: on the screen
+        cmp idx
+        bne :+
+        lda tgt+1
+        cmp idx+1
+        beq @load
+:       ldy #1
+        lda (w),y               ; (the end)
+        beq @load
+        lda w
+        sta tq
+        lda w+1
+        sta tq+1
+        dey
+        lda (w),y
+        tax
+        iny
+        lda (w),y
+        stx w
+        sta w+1
+        inc tgt
+        bne @ln
+        inc tgt+1
+        bne @ln
+@over:  lda w                   ; the cursor below the screen: the last
+        cmp top                 ; line on it (the top, if that one alone
+        bne :+                  ; is longer than the screen)
+        lda w+1
+        cmp top+1
+        beq @set
+:       lda tq
+        sta w
+        lda tq+1
+        sta w+1
+        lda tgt
+        bne :+
+        dec tgt+1
+:       dec tgt
+@set:   lda w
+        sta cur
+        lda w+1
+        sta cur+1
+        lda tgt
+        sta idx
+        lda tgt+1
+        sta idx+1
+@load:  jsr load_line
+        jmp full
 
 ; moved: the cursor went to the next or the previous line (idx one more
 ; or less than didx), nothing else changed: the old cursor put back, the
@@ -2282,7 +2847,8 @@ copy_row:
         lda row_hi,x
         sta w+1
         sty ysave
-        ldy #39
+        ldy tw                  ; (not the scroll bar)
+        dey
 :       lda (scr),y
         sta (w),y
         dey
@@ -2396,17 +2962,17 @@ draw_rows:
 :       eor #$80                ; reversed: black on the paper
         sta (scr),y
         iny
-        cpy #40
+        cpy tw
         bcc @c
         lda #COL_PAPER
         sta rcol
-        jsr color_row
+        jsr color_text
         inc row
         lda wrap
         beq @r
         lda off
         clc
-        adc #40
+        adc tw
         bcs @r
         sta off
         cmp wlen
@@ -2414,15 +2980,20 @@ draw_rows:
         beq @row
 @r:     rts
 
-; color_row: the row at scr in the colour rcol
+; color_row: the row at scr in the colour rcol (color_text: its text,
+; not the scroll bar)
+color_text:
+        ldy tw
+        .byte $2C               ; (BIT: skips the next)
 color_row:
+        ldy #40
+        dey
         lda scr+1
         pha
         clc
         adc #>(COLRAM-SCREEN)
         sta scr+1
         lda rcol
-        ldy #39
 :       sta (scr),y
         dey
         bpl :-
@@ -2553,6 +3124,8 @@ draw_title:
         jsr color_row           ;  as the other ROM-font programs'
         lda #'*'+$80            ; the close box: an asterisk, then a space
         sta SCREEN              ; (reversed, as the rest of the title)
+        lda #COL_CLOSE          ; its own colour
+        sta COLRAM
         lda #$A0
         sta SCREEN+1
         rts
@@ -4024,6 +4597,29 @@ numd:    .res 1                 ; TEXT: its lines have numbers of their own
 hexn:    .res 1                 ; line numbers in hex
 wrap:    .res 1                 ; long lines wrap (else one row each, hoff)
 hoff:    .res 1                 ; without wrap: the first column shown
+sbfull:  .res 1                 ; the scroll bar: lines to count again
+sbgeo:   .res 1                 ;  drawn again
+sb_on:   .res 1                 ;  shown (the text longer than the screen)
+sb_mode: .res 1                 ;  held: 1-2 arrows, 3-4 track, 5 thumb
+mheld:   .res 1                 ;  (mouse_poll: held on it)
+sb_rep:  .res 1                 ;  frames to the next step
+sb_lines: .res 2                ; the text's lines
+sb_topi: .res 2                 ; the top line's number (from 0)
+sb_top:  .res 2                 ; the top as last counted
+sb_max:  .res 2                 ; the highest top
+sb_size: .res 1                 ; the thumb's cells
+sb_room: .res 1                 ; the cells it moves in
+sb_pos:  .res 1                 ; its first cell
+sb_grab: .res 1                 ; where on it it was taken
+tgt:     .res 2
+tq:      .res 2
+tm:      .res 1
+tc:      .res 1
+tr:      .res 1
+dv:      .res 2
+dvd:     .res 1
+mt:      .res 1
+tw:      .res 1                 ; the text's columns: 40, 39
 in_opts: .res 1                 ; the options page is up
 okey:    .res 1                 ; opt_click: the key a click stands for
 dirty:   .res 1                 ; changes not saved

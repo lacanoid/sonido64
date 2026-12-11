@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.18"
+.define CLOCK_VERSION "0.19"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -877,6 +877,8 @@ draw_all:
         lda #CH_CLOSE
         dey
         sta (sp),y
+        lda #COL_CLOSE          ; the close box's own colour
+        sta COLRAM
         ldy #2
         lda #<txt_title
         ldx #>txt_title

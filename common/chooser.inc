@@ -87,15 +87,15 @@ ch_loop:
         bne @do
 @key:   jsr GETIN
         beq @poll
-        ldx #0                  ; (a key: the next click is a first one)
-        stx ch_cok
 @do:    ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
         dex
         bpl :-
-        jmp ch_loop
-:       txa                     ; to the action: it ends with jmp ch_loop,
+        jmp ch_loop             ; (not one of ours: the 1351's button
+:       ldy #0                  ; can read as a key) one of ours: the
+        sty ch_cok              ; next click is a first one
+        txa                     ; to the action: it ends with jmp ch_loop,
         asl a                   ; or returns from chooser with RTS
         tax
         lda ch_acts+1,x

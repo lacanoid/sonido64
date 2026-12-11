@@ -10,7 +10,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Use
 
-**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec, the Ultimate's IEC drive and drive U give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll arrows.
+**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec, the Ultimate's IEC drive and drive U give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll bar.
 
 ![Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg)
 
@@ -30,7 +30,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 ![What RETURN does with each kind of file](img/diagrams/minibench_open.svg)
 
 
-Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the arrows at the right (both shown while the list is longer than the screen) scroll, and a click between them pages: in the upper half up, in the lower half down; the back button at the left of the header (the navigation bar) backs up; the close box at the top left and the QUIT button quit (with `MB_QUIT = 1`). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
+Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a button; the scroll bar at the right (while the list is longer than the screen), as a desktop's: the arrows scroll the list a line, the track above or below the thumb a page, again and again while the button is held (the track's until the thumb reaches the pointer), and the thumb can be dragged; the thumb's size is the share of the list on the screen. Scrolling leaves the chosen file chosen (the keys bring it back on the list); the back button at the left of the header (the navigation bar) backs up; the close box at the top left and the QUIT button quit (with `MB_QUIT = 1`). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
 
 ## Directories
 

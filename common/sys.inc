@@ -88,6 +88,10 @@ NEWSTT  = $A7AE                 ; run the next statement
 LINPRT  = $BDCD                 ; print the number X (low) A (high)
 CLSR    = $E544                 ; clear the screen, cursor home
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
+KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 each:
+KBD_SHIFT = $EBC2               ;  plain, with SHIFT, with C=, with CTRL
+KBD_CBM = $EC03                 ;  (KERNAL 3; our names)
+KBD_CTRL = $EC78
 
 ; ---------------------------------------------------------------------------
 ; System variables, used

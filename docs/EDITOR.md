@@ -6,15 +6,16 @@ A screen editor for the C64 for text files and BASIC programs, working the way t
 
 ## What is built (0.06)
 
-The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7D00-$9FFF: the code, about 8.5 KB; its variables, buffers and tables at $C000-$C613, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$7CFF (about 29 KB) and what the editor leaves behind is the program BASIC sees.
+The TPA build, the way the section Two builds calls likelier: **the editor moves itself to the top of the TPA** ($7800-$9FFF: the code, about 9.7 KB; its variables, buffers and tables at $C000-$C613, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$77FF (about 28 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
-- The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns, or (an option) each line stays one row and the screen scrolls sideways with the cursor.
+- The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns (39 while the scroll bar is shown), or (an option) each line stays one row and the screen scrolls sideways with the cursor.
 - The line with the cursor is edited spelled out and put back when the cursor leaves it: tokenized by the editor's own tokenizer and lister (RESLST, BASIC's rules). For BASIC the line number is part of the line's text: typed, changed or deleted like the rest (no number: the line keeps its own).
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
 - **The title bar** as the other ROM-font programs' ([GUI.md](GUI.md#the-title-bar-row-0)): in the title colour (`COL_TITLE`: light blue; grey in a dark build; `make TITLE_COLOR=n`), the close box (`*`), the name and `*` when unsaved, then `=` stripes to the end.
 - **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`; `make THEME=dark`: white ink on black, [GUI.md](GUI.md#light-and-dark)); the cursor is the one character not reversed.
+- **A scroll bar** in column 39 while the text is longer than the screen, as Minibench's: the arrows scroll a line, the track a page (both repeat while the button is held), the thumb is dragged; its size is the share of the lines on the screen. The cursor stays where it is while it is on the screen, else it goes to the nearest line that is. With the bar the text is 39 columns wide, without it 40: the lines wrap again when it comes or goes (a width kept in a variable, `tw`, for 80 columns later).
 - **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 OPTIONS, UP, DOWN (a page), QUIT, their keys in light blue; a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (`*` in light blue, before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
 - C= + S saves (the name asked on the status line, the current one there), C= + O opens (the file chooser: GUI.md, Choosing a file; the drive is left in the file's directory, so a save goes back there), C= + N a new text, C= + Q back to BASIC or Minibench (asking first when there are unsaved changes, `*` in the title).
@@ -52,7 +53,7 @@ The same source, built two ways (a setting in the editor's config file, as Minib
 
 | | TPA build (`txed64`), first | Resident build (`txed64r`), later |
 | --- | --- | --- |
-| Where the editor is | at the top of the TPA ($7D00-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
+| Where the editor is | at the top of the TPA ($7800-$9FFF), moved there from $0801 at the start; its code may be larger than 3 KB | $C000-$CBFF, 3 KB, outside BASIC's memory (the core has $CC00-$CFFF) |
 | Where the text is | at TXTTAB ($0801): it is the BASIC program | at TXTTAB ($0801): it is the BASIC program |
 | Starting | `LOAD` and `RUN`, or from Minibench like any program (EDIT: with a file); a file opened with C= + O | `SYS 49152` after its loader has put it there; EDIT from Minibench |
 | Leaving | C= + Q asks to save, then ends: back to BASIC or Minibench; the text stays as the BASIC program until something else is loaded | back to BASIC with the text kept; `SYS 49152` returns |

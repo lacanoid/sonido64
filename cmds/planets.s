@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.05"
+.define PLANETS_VERSION "0.06"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -1356,6 +1356,9 @@ draw_all:
         lda #CH_CLOSE
         ldy #0
         sta (sp),y
+        lda #COL_CLOSE          ; the close box's own colour
+        sta COLRAM
+        ldy #0
         lda #CH_BLOCK
         iny
         sta (sp),y

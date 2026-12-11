@@ -26,7 +26,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.03"
+.define UILAB_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -596,6 +596,8 @@ draw_all:
         jsr at
         lda #CH_CLOSE
         jsr putc
+        lda #COL_CLOSE          ; the close box's own colour
+        sta COLRAM
         lda #CH_BLOCK
         jsr putc
         lda #<txt_title

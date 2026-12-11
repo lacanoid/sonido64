@@ -58,6 +58,7 @@ COL_POINTER = 2                 ; red: the mouse pointer (arrow)
 COL_HAND    = 8                 ; orange: the pointer while picking a target
 COL_TRACE   = 6                 ; blue: the scope's traces (Sonido64)
 COL_TITLE   = 14                ; light blue: the title bar (the ROM font)
+COL_CLOSE   = 7                 ; yellow: the close box (the ROM font)
 .else
 COL_INK     = 1                 ; white: the ink of all text ($D021)
 COL_FRAME   = 11                ; dark grey: the border
@@ -74,6 +75,7 @@ COL_POINTER = 7                 ; yellow: the mouse pointer (white was lost in
 COL_HAND    = 8                 ; orange: picking a target
 COL_TRACE   = 14                ; light blue: the scope's traces
 COL_TITLE   = 12                ; grey: the title bar (the ROM font)
+COL_CLOSE   = 8                 ; orange: the close box (the ROM font)
 .endif
 
 ; The title bar in the ROM font (mb64m, CLOCK, CHOOSE, BOXES), where the
