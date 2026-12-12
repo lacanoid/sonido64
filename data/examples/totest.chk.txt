@@ -12,7 +12,7 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.53, MIDIPLAY 0.16,
+Minibench 0.54, MIDIPLAY 0.16,
 KLANG 0.13 (was INSTED), Sonido64
 0.42, CHOOSE 0.16, txed64 0.27,
 CLOCK 0.22, amon 0.10, imon 0.11,
@@ -21,6 +21,9 @@ ISHOWSPEED 0.07
 
 New: have a look first
 ----------------------
+[ ] Minibench: TURBO (T) is now
+    OFF / T:AUTO / ON; AUTO runs
+    marked apps at 48 MHz
 [ ] Minibench: apps are NAME.R64; a
     long disk opens in the short
     list (A: all files / short)
@@ -73,6 +76,17 @@ Feedback (any app)
 
 Minibench
 ---------
+[ ] TURBO AUTO: a marked app runs
+    fast (BOXES: far more boxes a
+    second than 650?) ____
+    ^BOXES
+[ ] an unmarked one at 1 MHz
+    (INFO, MIDIPLAY: normal speed)
+[ ] back in Minibench: TURBO as
+    you left it (AUTO, ON or OFF)
+[ ] TURBO ON, OFF: every program
+    fast / at 1 MHz; loads OK at
+    48 MHz from your drives? ____
 [ ] the .d81 opens in the short
     list: apps (.R64), documents,
     folders; the bottom line says
@@ -143,95 +157,12 @@ CHECKLIST (this list)
 [ ] the pop-up has NEW ITEM
 [ ] light and dark (make THEME=dark)
 
-MIDIPLAY and KLANG
-------------------
+MIDIPLAY, KLANG, ISHOWSPEED, UILAB
+----------------------------------
 [ ] their items are in a second
     list, RELEASE2.CHK (F3 opens
     it, or R on the line below)
     ^CHECKLIST RELEASE2.CHK
-
-ISHOWSPEED (how fast is the disk?)
-----------------------------------
-[ ] A on drive 8, Y to write: all
-    tests give times; S saves
-[ ] the same on drive 9 and 10 (8 9
-    0 keys), S after each
-[ ] @0: test (SPACE on it) on each
-    drive: SAFE or BAD? ____
-[ ] SEND (E): to the Ultimate, or
-    give back SPEED.RES on the disk
-
-UILAB
------
-[ ] drag the title bar down (or D,
-    then CRSR down): it follows,
-    stays where you let go
-    ^UILAB
-[ ] above it: memory as a picture;
-    BITMAP (FX tab) or 0-7 while
-    down: 8 places; $0000 and $8000
-    show the ROM font lower down
-[ ] the pointer over both parts; no
-    flicker or torn line at the
-    split, nor while it moves
-[ ] borders: black above; below,
-    white as far as the screen went
-    down, then grey (PAL and NTSC)
-[ ] back up (drag, or HOME): the
-    screen as before, UILAB works
-[ ] menus: press, drag, let go;
-    slide along the bar; a click
-    leaves it open
-    ^UILAB
-[ ] right button: a pop-up menu;
-    near the edges; SHIFT+RETURN
-[ ] select controls: WAVE, DRIVE
-[ ] mouse buttons type no keys
-    (no tab change, no SPACE)
-[ ] SKIN: GUI64 (the start) / ROM
-[ ] MENUS (CONTROLS): try HYBRID,
-    HOLD (Mac), CLICK (Windows) on
-    the menu bar, a right-button
-    pop-up, WAVE
-    Menu mode I prefer: ____
-[ ] FX (tab 5): EFFECT TV, OPEN:
-    TV ON: a dot, a line, the line
-    opens out to the picture
-[ ] TV, CLOSE: TV OFF as before
-[ ] SLIDE RT, OPEN: white comes in
-    from the right over the old,
-    a teal edge
-[ ] SLIDE RT, CLOSE, REU on (FX
-    tab: SLIDES: REU DMA, AT ...):
-    the old screen slides away
-    right, smooth, no tearing
-[ ] SLIDE UP: the same from the
-    bottom (CLOSE: slides down)
-[ ] the slides with the REU off in
-    the U64's menu (FX tab: CPU):
-    black comes over the old from
-    the left (the top); smooth
-[ ] DURATION slider: 200, 400, 800
-    MS: each effect that long
-    (status line: 10/20/40 FRAMES)
-[ ] after xdos64 with the REU: the
-    slides, then Minibench still
-    comes back fast (REU kept)
-    Effects I like now: ____
-[ ] DIALOG tab: three frames side
-    by side, SQUARE SHADOW ROUND:
-    thin lines, a title strip,
-    clean corners (GUI64 and ROM)
-[ ] FRAME: each; ALERT, QUESTION,
-    ABOUT in it
-    Frame I like: ____
-[ ] OPTIONS...: CRSR, SPACE, RETURN,
-    S W M D V, left/right change
-[ ] OPTIONS: mouse: a box, a
-    choice, - and +, OK, CANCEL
-[ ] OK: status "N CHANGED", kept
-    when opened again; CANCEL and
-    RUN/STOP: nothing changed
 
 Compare by ear
 --------------

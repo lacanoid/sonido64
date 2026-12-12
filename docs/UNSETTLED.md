@@ -38,7 +38,7 @@ Small choices made along the way, easy to change:
 ## The core (xdos64)
 
 - The file chooser's mask (a program's types and extensions) and hidden files, before Minibench's views. ([GUI.md](GUI.md#choosing-a-file))
-- Minibench's simple and full views (decided, to be built later; USR files always shown). ([MINIBENCH.md](MINIBENCH.md#views-simple-and-all-proposed))
+- Minibench's simple and full views (decided, to be built later; USR files always shown). ([MINIBENCH.md](MINIBENCH.md#the-short-list))
 - The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([SYS.md](SYS.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))
 - Three kinds of programs (native, aware, unaware) and which services the core gives: proposed; which come first, and whether the sound apps become native. ([SYS.md](SYS.md#three-kinds-of-programs))
 - Where the core keeps more than one page of parts, and how a program asks the nucleus for one. ([XDOS.md](XDOS.md#to-settle))
