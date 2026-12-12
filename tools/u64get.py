@@ -5,6 +5,7 @@ common/usave.inc writes them into the Ultimate's /SD/RUN64/RESULTS as
 NAME-nnn.EXT), fetched by FTP into build/results/ and read:
   .CHK  tools/checkread.py (a checklist: what to act on)
   .RES  tools/speedread.py (ISHOWSPEED's measurements), when it is there
+  .FBK  tools/fbread.py (a feedback line and its screen, docs/FEEDBACK.md)
   else  only fetched
 Each report is printed and kept next to its file (build/results/NAME.EXT.txt).
 A file is new when build/results/ has none of its name and size.
@@ -24,7 +25,7 @@ DIR: --dir, else U64_RESULTS_DIR, else /SD/RUN64/RESULTS.
 import argparse, ftplib, os, re, socket, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-READERS = {'.chk': 'checkread.py', '.res': 'speedread.py'}
+READERS = {'.chk': 'checkread.py', '.res': 'speedread.py', '.fbk': 'fbread.py'}
 
 
 def connect(host, timeout):

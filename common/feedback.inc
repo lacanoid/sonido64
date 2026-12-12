@@ -27,8 +27,9 @@
 ; and defines before the include:
 ;   FB_ID     (.define) its name and version: "MIDIPLAY V", MIDIPLAY_VERSION
 ;   SCREEN    the screen; COL_EDIT, COL_KEY (theme.inc)
-;   FB_COL    the corner's column (default 39), FB_AT its code ($80: @ in
-;             chars14_mac, a reversed @ in the ROM font)
+;   FB_COL    the corner's column (default 39)
+; and includes glyphs.inc before it: the corner is CH_FEEDBACK (docs/GLYPHS.md;
+; chars14_mac's @ $C0, the ROM font's reversed @ $80)
 ; The program must leave $C480-$CBFF to whatever is there meanwhile: its
 ; IRQ must not use it (MIDIPLAY's variables end below). Uses app_drv
 ; (app.inc, with FEEDBACK): the drive it came from.
@@ -37,9 +38,10 @@
 .ifndef FB_COL
 FB_COL = 39
 .endif
-.ifndef FB_AT
-FB_AT = $80
+.ifndef CH_FEEDBACK
+        .error "feedback.inc: include glyphs.inc first (CH_FEEDBACK)"
 .endif
+FB_AT    = CH_FEEDBACK          ; the corner's @ (glyphs.inc)
 FB_KEY   = $BF                  ; C= + B (GETIN)
 FB_MAX   = 37                   ; characters typed (cmds/fbline.s)
 FB_MOD   = $C480                ; FBLINE, to $CBFF (cmds/fbline.s)

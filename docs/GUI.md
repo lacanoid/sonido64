@@ -45,6 +45,7 @@ Every program draws it the same way: the title in black, `=` stripes to the end.
 - **The close box** (optional), at the left: `CH_CLOSE` (GLYPHS.md: a cross in the ROM's graphics set; `*` in txed64, which uses the lower-case set); a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
 - **Stripes** from after the title to the end of the line.
+- **The feedback corner** (development builds, `make FEEDBACK=1`): an `@` (`CH_FEEDBACK`) in the last column, in the key colour; a click on it opens the feedback line, as C= + B does ([FEEDBACK.md](FEEDBACK.md)). Drawn by `fb_icon` each time the program draws its title bar; a program built with FEEDBACK=0 has none.
 
 Nothing else goes there, so it reads the same in every program.
 
@@ -208,6 +209,7 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + C | copy |
 | C= + V | paste |
 | C= + Z | undo |
+| C= + B | feedback (development builds, FEEDBACK=1): a line typed on the status line, sent with the screen ([FEEDBACK.md](FEEDBACK.md)); also a click on the `@` in the title bar's corner |
 | C= + F | find, where there is something to search (a text, a list); else full screen: the program's own view alone, without the title bar, header, button bar and status line, and C= + F again (or RUN/STOP) brings them back (CLOCK) |
 
 A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)

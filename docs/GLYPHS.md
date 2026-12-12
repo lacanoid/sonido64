@@ -149,6 +149,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_ELLIPSIS` | ellipsis … | `...` | — | — | ![](img/glyphs/c14-3B.png) $3B, ![](img/glyphs/c14-DE.png) $DE | … $49 | — | — | — |
 | `CH_LOGO` | the system's logo | — | — | — | ![](img/glyphs/c14-3C.png) ![](img/glyphs/c14-3D.png) ![](img/glyphs/c14-3E.png) ![](img/glyphs/c14-3F.png) $3C-$3F (four cells) | apples $40, $41 | — (☺ $01, ☻ $02) | the Atari logo $0E-$0F (two cells) | — |
 | `CH_POUND`, `CH_PI` | £, π | — | £ ![](img/glyphs/pg-1C.png) $1C, π ![](img/glyphs/pg-5E.png) $5E | £ ![](img/glyphs/pt-1C.png) $1C | — | — | £ $9C, π $E3 | £ $9C, π $E3 | £ $A3 |
+| `CH_FEEDBACK` | the feedback corner: an @ (the title bar's top right, development builds, [FEEDBACK.md](FEEDBACK.md)) | `@` | @ ![](img/glyphs/pg-00.png) $00, reversed | the same | ![](img/glyphs/c14-C0.png) $C0 (not $80, the @ of the upper-case row with its line along the top) | — | — | — | — |
 | `CH_SUITS` | ♠ ♥ ♣ ♦ | — | ![](img/glyphs/pg-41.png) $41 ![](img/glyphs/pg-53.png) $53 ![](img/glyphs/pg-58.png) $58 ![](img/glyphs/pg-5A.png) $5A | — | — | — | ♥ $03 ♦ $04 ♣ $05 ♠ $06 | — | — |
 | `CH_NOTE` | a note (sound, music) | — | — | — | — | — | ♪ $0D, ♫ $0E | ♪ $0B (and a bell 🔔 $0A) | — |
 | `CH_RUNNER` | a running man (IIc only, dropped) | — | — | — | — | $46 + $47 | — | — (J. R. "Bob" Dobbs's face $1C-$1F, four cells) | — |

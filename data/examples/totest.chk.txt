@@ -29,12 +29,38 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.51, MIDIPLAY 0.14,
-KLANG 0.11 (was INSTED), Sonido64
-0.40, CHOOSE 0.15, txed64 0.26,
-CLOCK 0.20, amon 0.10, imon 0.11,
-UILAB 0.11, CHECKLIST 0.08,
-ISHOWSPEED 0.05
+Minibench 0.52, MIDIPLAY 0.15,
+KLANG 0.12 (was INSTED), Sonido64
+0.41, CHOOSE 0.15, txed64 0.26,
+CLOCK 0.21, amon 0.10, imon 0.11,
+UILAB 0.12, CHECKLIST 0.09,
+ISHOWSPEED 0.06
+
+New: have a look first
+----------------------
+[ ] Minibench: apps are NAME.R64; a
+    long disk opens in the short
+    list (A: all files / short)
+[ ] feedback in any app: C= + B or
+    a click on the @ top right; type
+    a line, RETURN (goes to us with
+    a copy of your screen)
+[ ] MIDIPLAY: the TRACKS tab (T):
+    mute (SPACE), solo (X), another
+    sound (+ -), F the file's own
+    ^MIDIPLAY FAT.MID
+[ ] FAT.MID on two SIDs: new fat
+    sounds, six sections
+    ^MIDIPLAY FAT.MID
+[ ] UILAB: FX tab: TV on/off, the
+    slides, DURATION; DIALOG tab:
+    the frames, OPTIONS...
+    ^UILAB
+[ ] CHECKLIST: A adds your own item;
+    saving is quick now (only your
+    answers, TO TEST.ANS)
+[ ] ISHOWSPEED: names your drives
+    ^ISHOWSPEED
 
 Fixed: check again
 ------------------
@@ -44,6 +70,15 @@ Fixed: check again
     ^ISHOWSPEED
 [ ] ISHOWSPEED: 9 with no drive 9: a
     message, no hang
+
+Feedback (any app)
+------------------
+[ ] C= + B: a feedback line; type,
+    RETURN: SENT
+[ ] a click on the @ (top right)
+    opens it too; RUN/STOP cancels
+[ ] music goes on while typing
+    (MIDIPLAY, KLANG)
 
 Minibench
 ---------

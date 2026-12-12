@@ -127,6 +127,7 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 - **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/amon.prg`, then type the name), PAL and NTSC, light and dark.
 - **What VICE cannot be driven to do** through the monitor: hold keys in the matrix (`key` fills the keyboard buffer), press RESTORE, hold RUN/STOP. Those wait for the real machine.
 - **The real machine**: the user's Ultimate 64 (`make u64` copies both disks there).
+- **The feedback line** ([FEEDBACK.md](FEEDBACK.md)): `.include "feedback.inc"` with `FB_ID`, `jsr fb_key` after the main loop's `GETIN`, `jsr fb_icon` after the title bar; then C= + B (or the `@`) in the app sends a line and the screen from the real machine. About 510 bytes; keep $C480-$CBFF out of the IRQ.
 
 ## 12. Before it is given out
 

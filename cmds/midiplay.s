@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.14"
+.define MIDIPLAY_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -279,6 +279,9 @@ loop:   lda frame
 :       jsr mouse               ; a click: as its key
         bcs @key
         jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq loop
 @key:   cmp #'0'                ; 1-9, 0: channel 1-9, 10 muted or not
         bcc :+                  ;  (the track list)
@@ -2714,6 +2717,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         ldx #39                 ; the status line
         lda #COL_BTN
 :       sta COLRAM+STA_ROW*40,x
@@ -4090,6 +4096,11 @@ QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
 QUIT_ZP_N  = 4
         .include "app.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "MIDIPLAY V", MIDIPLAY_VERSION
+        .segment "HICODE"
+        .include "feedback.inc"
+.endif
 
         .import __CHBSS_RUN__, __CHBSS_SIZE__
         .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the chooser's variables run past EDITOR"

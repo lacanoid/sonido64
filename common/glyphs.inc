@@ -122,3 +122,5 @@ glyph CH_BULLET,    $AA, $D1, $AA   ; a bullet (for it, "*")
 glyph CH_ELLIPSIS,  $3B, $AE, $AE   ; an ellipsis (ROM: for it, ".")
 glyph CH_POUND,     $A3, $9C, $9C   ; the pound sign (chars14: for it, "#")
 glyph CH_PI,        $A3, $DE, $A3   ; pi (for it, "#")
+glyph CH_FEEDBACK,  $C0, $80, $80   ; the feedback corner, an @ (common/feedback.inc; chars14: its
+                                    ;  @ with the paper, $C0, not $80, the one with a line along the top)

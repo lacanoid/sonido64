@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.11"
+.define KLANG_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,8 +62,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $6200                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (15.5 KB)
+LIB      = $6500                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (14.75 KB; 15.5 before the feedback line)
 DRUM_CH  = $FF                  ; (instr.inc: no channel is drums here)
 BI_N     = 17                   ; the built-in sounds (bi_ins)
 
@@ -251,6 +251,9 @@ loop:   lda frame
         beq :+
         jsr draw_ins
 :       jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq loop
 @key:   ldx #NKEYS-1
 :       cmp keys,x
@@ -1486,6 +1489,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         ldx #39                 ; the status line
         lda #COL_BTN
 :       sta COLRAM+STA_ROW*40,x
@@ -3940,6 +3946,13 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 CH_STAY = 1                     ; the drive left in the library's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
         .segment "CODE"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "KLANG V", KLANG_VERSION
+        .pushseg
+        .segment "HICODE"
+        .include "feedback.inc"
+        .popseg
+.endif
         .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
         .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= LIB+256, lderror, "the variables (cleared by the page) clear more than LIB's first page (read after)"
 

@@ -39,7 +39,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.11"
+.define UILAB_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -94,16 +94,16 @@ ROW_STATUS = 24
 ROW_TOP    = 2                  ; the content: rows 2-23
 ROW_BOT    = 23
 
-; items: 10 bytes each (Y = item * 10; up to 25 items)
-I_TAB  = 0                      ; its tab
-I_ROW  = 1
-I_COL  = 2
-I_TYPE = 3
-I_GRP  = 4                      ; radio: its group
-I_VAL  = 5                      ; the value at the start
-I_ACT  = 6                      ; button: what it does; menu: which
-I_W    = 7                      ; its width on the screen (the mouse)
-I_LBL  = 8                      ; its label (2)
+; items: 9 bytes each (Y = item * 9; up to 28 items); a tab's are
+; tab_first-tab_end
+I_ROW  = 0
+I_COL  = 1
+I_TYPE = 2
+I_GRP  = 3                      ; radio: its group
+I_VAL  = 4                      ; the value at the start
+I_ACT  = 5                      ; button: what it does; menu: which
+I_W    = 6                      ; its width on the screen (the mouse)
+I_LBL  = 7                      ; its label (2)
 T_CHECK  = 0
 T_RADIO  = 1
 T_BUTTON = 2
@@ -213,6 +213,9 @@ main:   lda want_quit       ; (FILE, QUIT)
         jsr click
         bcs quit
 @key:   jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq main
         jsr key
         bcc main
@@ -326,7 +329,10 @@ key:    cmp #'J'                ; the joystick: keys or pointer
         beq @quit
         cmp #KEY_STOP
         beq @quit
-        ldx #NTABS-1            ; 1-5, F1-F7: the tabs
+        cmp #'D'                ; the screen dragged down (uidrag.inc)
+        bne :+
+        jmp drag_key
+:       ldx #NTABS-1            ; 1-5, F1-F7: the tabs
 :       cmp tab_keys,x
         beq @tab
         cmp tab_fkeys,x
@@ -433,8 +439,9 @@ click:  lda mc_btn
 :       lda mc_row
         bne @tabs
         lda mc_col              ; the close box
-        bne @no
-        sec
+        beq :+
+        jmp drag                ; the title bar: dragged down (uidrag.inc)
+:       sec
         rts
 @tabs:  cmp #ROW_TABS
         bne @items
@@ -511,16 +518,16 @@ item_at:
 @no:    sec
         rts
 
-; item_y: Y = A * 10 (keeps X)
-item_y: asl a
-        sta tmpi
+; item_y: Y = A * 9 (keeps X)
+item_y: sta tmpi
         asl a
         asl a
-        adc tmpi                ; (carry clear: A < 26)
+        asl a
+        adc tmpi                ; (carry clear: A < 29)
         tay
         rts
 
-; type_of: A = item X's type (keeps X; Y = X * 10)
+; type_of: A = item X's type (keeps X; Y = X * 9)
 type_of:
         txa
         jsr item_y
@@ -941,6 +948,9 @@ draw_all:
         jsr puts
         lda #CH_BLOCK
         jsr putc
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         ldx #0                  ; the tabs
 @t:     stx tmp5
         lda #COL_BTN
@@ -2100,13 +2110,13 @@ tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
 tab_first: .byte 0, 13, 13, 18, 22 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 18, 22, 26
+tab_end:   .byte 13, 13, 18, 22, 27
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
 .macro item tb, row, col, type, grp, v, act, label
         .local l
-        .byte tb, row, col, type, grp, v, act
+        .byte row, col, type, grp, v, act ; (tb: the tab, by tab_first)
   .if type = T_BUTTON || type = T_MENU
         .byte .strlen(label) + 2
   .elseif type = T_SLIDER
@@ -2130,33 +2140,35 @@ items:
         item 0, 11, 3, T_RADIO,  1, 0, 1, "SLOW"
         item 0, 12, 3, T_RADIO,  1, 1, 2, "NORMAL"
         item 0, 13, 3, T_RADIO,  1, 0, 4, "FAST"
-VOL_ITEM = (* - items) / 10
+VOL_ITEM = (* - items) / 9
         item 0, 17, 3, T_SLIDER, 0, 15, 0, "VOLUME"
         item 0, 20, 3, T_BUTTON, 0, 0, 0, "OK"
         item 0, 20, 9, T_BUTTON, 0, 0, 0, "CANCEL"
         item 0,  5, 25, T_SELECT, 0, 0, 0, "WAVE"
         item 0,  7, 24, T_SELECT, 0, 0, 1, "DRIVE"
-SKIN_ITEM = (* - items) / 10
+SKIN_ITEM = (* - items) / 9
         item 0,  9, 25, T_SELECT, 0, 0, 2, "SKIN"
-MODE_ITEM = (* - items) / 10
+MODE_ITEM = (* - items) / 9
         item 0, 11, 24, T_SELECT, 0, 0, 3, "MENUS"
         item 2,  5, 3, T_BUTTON, 0, 0, 1, "ALERT..."
         item 2,  7, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
         item 2,  9, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
         item 2, 11, 3, T_BUTTON, 0, 0, 6, "OPTIONS..."
-FRAME_ITEM = (* - items) / 10
+FRAME_ITEM = (* - items) / 9
         item 2,  5, 24, T_SELECT, 0, 0, 5, "FRAME"
         item 3,  3, 1, T_MENU,   0, 0, 0, "FILE"
         item 3,  3, 8, T_MENU,   0, 0, 1, "EDIT"
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
         item 3,  3, 22, T_MENU,  0, 0, 3, "HELP"
-FX_ITEM = (* - items) / 10
+FX_ITEM = (* - items) / 9
         item 4,  6, 3, T_SELECT, 0, 0, 4, "EFFECT"
-DUR_ITEM = (* - items) / 10
+DUR_ITEM = (* - items) / 9
         item 4,  8, 3, T_SLIDER, 0, 5, 0, "DURATION"
         item 4, 10, 3, T_BUTTON, 0, 0, 4, "OPEN"
         item 4, 10, 11, T_BUTTON, 0, 0, 5, "CLOSE"
-NITEMS = (* - items) / 10
+BMP_ITEM = (* - items) / 9
+        item 4, 19, 3, T_SELECT, 0, 0, 6, "BITMAP" ; (uidrag.inc)
+NITEMS = (* - items) / 9
 
 
 ; the tabs' own text: row, column, string; $FF
@@ -2181,14 +2193,18 @@ tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
         .byte 12, 1, "OR PRESS ON A TITLE, DRAG TO AN ENTRY", 0
         .byte 13, 1, "AND LET GO; ALONG THE BAR: THE OTHERS", 0
         .byte $FF
+        .pushseg
+        .segment "HICODE"       ; (past the font: room)
 tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte 4, 1, "200-800 MS, 400 THE STANDARD", 0
         .byte 12, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
         .byte 13, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
         .byte 14, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
         .byte 16, 1, "CLOSE: BACK INTO IT, TO BLACK.", 0
+        .byte 18, 1, "DRAG THE TITLE BAR DOWN (OR D):", 0
         .byte 22, 1, "THE STATUS LINE: FRAMES, JIFFIES", 0
         .byte $FF
+        .popseg
 
 dg_alert:
         .byte DG_TOP+2, DG_L+2, "SOMETHING HAPPENED THAT", 0
@@ -2233,8 +2249,8 @@ mn_help: .byte 4, MN_W
         scr "MOUSE"
         scr "GLOSSARY"
         scr "ABOUT"
-sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx, <sl_frame ; the
-sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx, >sl_frame ;  select
+sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx, <sl_frame, <sl_bmp ; the
+sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx, >sl_frame, >sl_bmp ;  select
                                                                 ;  controls' choices
 sl_frame: .byte 3, SEL_W        ; the dialogs' frames (frst_tab)
         scr "SQUARE"
@@ -2389,6 +2405,12 @@ FX_TV = 1
 FX_SLIDE = 1
 FX_REU = 1                      ; (the slides by DMA)
         .include "fx.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc), past
+.define FB_ID "UILAB V", UILAB_VERSION
+        .segment "HICODE"       ;  the font (uilab.cfg)
+        .include "feedback.inc"
+.endif
+        .include "uidrag.inc"   ; the screen dragged down (HICODE)
 
         .segment "BSS"
 tab:     .res 1

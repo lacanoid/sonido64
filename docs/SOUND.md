@@ -94,6 +94,10 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 
 | Bank 8 program | Instrument | Layers | Voices |
 | --- | --- | --- | --- |
+| 0 acoustic grand | 136 FAT PIANO | the piano detuned +12 (a chorus; 136 was DETUNED PNO, a copy of honky-tonk, before 2026-12-12) | 2 |
+| 4 electric piano 1 | 137 FAT EP 2PW | electric piano 2 (a pulse of 12%, a quicker decay) under the square (50%), detuned −10 (137 was EP SQUARE, the square alone) | 2 |
+| 39 synth bass 2 | 164 FAT SUB BASS | a saw bass; the acoustic bass (a triangle) an octave under it | 2 |
+| 86 fifths lead | 165 FAT SAW 5TH | the saw lead detuned +14; the square lead a fifth up, detuned −6 | 3 |
 | 18 rock organ | 152 FAT ORGAN | rock organ an octave up; drawbar organ a twelfth up, detuned 6 | 3 |
 | 49 string ensemble 2 | 150 FAT STRINGS | string ens. 1 detuned −16; synth strings 1 an octave up, 10 frames late | 3 |
 | 52 choir aahs | 153 FAT CHOIR | voice oohs detuned +12, 4 frames late | 2 |
@@ -102,6 +106,10 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 | 81 saw lead | 148 FAT SAW LEAD | saw lead detuned +20 | 2 |
 | 89 warm pad | 154 FAT PAD | warm pad detuned +16; halo pad an octave up, detuned −8, 15 frames late | 3 |
 | 90 polysynth | 155 FAT POLYSYN | polysynth detuned −14 | 2 |
+
+The ways of being fat, so: two copies detuned (saw lead, brass, polysynth, piano), three (strings, pad, saw 5th), an octave (square lead, strings, pad), a fifth (saw 5th) or a twelfth (organ), two pulse widths (EP), a waveform under another (saw over a triangle sub-octave: the sub bass; a square over saws: the saw 5th), a layer coming in late (strings, choir, pad). 136, 137, 164 and 165 since 2026-12-12 (the user: "perhaps a bit more (fat) instrument variations").
+
+**Room**: `GM.IN64` is 5631 bytes since then, and MIDIPLAY reads a library into 5632 ($AA00-$BFFF; a longer one is not read: "NO GM.IN64"). A new instrument costs 28 bytes (16, and its name's 12) and a layer entry 9, so that is all there is: two new instruments, and 136 and 137 (bank 8's, used by no piece; 136 a copy of 3) given layers. More sounds need MIDIPLAY's library room made larger first (its event buffer, MBUF, ends where the library starts), or other sounds out.
 
 #### Chains, as built (2026-12-12)
 

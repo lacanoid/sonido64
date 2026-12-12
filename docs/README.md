@@ -12,15 +12,15 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.40 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.41 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.26 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's TO TEST list | `.CHK` lists (text), `.ANS` answers | 0.08 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's TO TEST list | `.CHK` lists (text), `.ANS` answers | 0.09 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 
 ### Shells: where programs are started
 
 | Shell | What | Version | Read |
 | --- | --- | --- | --- |
-| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A: all); drives 8-11 and the Ultimate's files | 0.51 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A: all); drives 8-11 and the Ultimate's files | 0.52 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.11 | [SHELL.md](SHELL.md#imon) |
 | **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.10 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
@@ -29,7 +29,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
 | [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.12 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
-| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.20 | [SHELL.md](SHELL.md#commands) |
+| [`CLOCK`](SHELL.md#commands) | a clock, a stopwatch and a timer, as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one | 0.21 | [SHELL.md](SHELL.md#commands) |
 | [`BOXES`](SHELL.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen; SPACE: a box a frame; then how many a second | 0.09 | [SHELL.md](SHELL.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, a duration slider), with the keys and the mouse | 0.11 | (none: a demo) |
 | [`PLANETS`](SHELL.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.07 | [SHELL.md](SHELL.md#commands) |
@@ -37,13 +37,13 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds (its own driver) | 0.05 | [SHELL.md](SHELL.md#commands) |
 | [`PUZZLE`](SHELL.md#commands) | the 15 puzzle, as the classic Mac's, with five PETSCII pictures; click or CRSR keys; sounds | 0.02 | [SHELL.md](SHELL.md#commands) |
 | [`KEYS`](SHELL.md#commands) | the keyboard on the screen, as the Mac's Key Caps: the keys lit as they are held, what each types with SHIFT, C= or CTRL; click a key to type it | 0.02 | [SHELL.md](SHELL.md#commands) |
-| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, a second SID (6 voices) when there is one; layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once | 0.14 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
-| [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (three notes at once), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.11 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
-| [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, the REU and a CPU copy on drive 8-11, in CPU cycles; the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the .d81 | 0.05 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
+| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, a second SID (6 voices) when there is one; layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once | 0.15 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
+| [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (three notes at once), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.12 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
+| [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, the REU and a CPU copy on drive 8-11, in CPU cycles; the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the .d81 | 0.06 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.09 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.15 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.26 | [EDITOR.md](EDITOR.md) |
-| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.40 | [FILES.md](FILES.md) |
+| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.41 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
 ### The core
@@ -92,6 +92,7 @@ So that someone who knows one program knows them all:
 - **KLANG, the instrument editor** (a first sketch): [KLANG.md](KLANG.md): browse a library's instruments, play them from the keyboard, change their bytes.
 - **CHECKLIST, testing a build**: [CHECKLIST.md](CHECKLIST.md): `TO TEST.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`.
 - **ISHOWSPEED, measuring the disk**: [ISHOWSPEED.md](ISHOWSPEED.md): the figures of [SPEED.md](SPEED.md) measured on the real machines, read back with `tools/speedread.py`.
+- **The feedback line** (development builds): [FEEDBACK.md](FEEDBACK.md): C= + B or the `@` in any app's corner, a line typed and the screen sent to the Ultimate or saved on the disk, read back with `tools/fbread.py`.
 - **From the first run64:** [FROM-RUN64.md](FROM-RUN64.md): what [run64](https://github.com/lacanoid/run64) has (kmon, pip, the boot loader, batch files, vdc64 ...) and what to bring over (draft).
 - **What apps still need from the system:** [NEEDS.md](NEEDS.md), learned from building Sonido64 and the programs after it (draft).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
