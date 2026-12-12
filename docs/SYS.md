@@ -25,6 +25,29 @@ How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal wit
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDD4) and stub ($CDFE-$CE7C) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
 
+### Free zero page
+
+Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when each is free (the KERNAL's and BASIC's own use from the standard C64 memory maps; JiffyDOS and the Ultimate's firmware not checked for their own use of the tape and RS-232 bytes):
+
+| Block | Bytes | Free when | Who of ours uses it |
+| --- | ---: | --- | --- |
+| $03-$8F | 141 | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, Sonido64 $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
+| $A5-$AB | 7 | no tape and no RS-232 in use (tape sync and buffer pointer, RS-232 input bits) | – |
+| $B0-$B6 | 7 | no tape and no RS-232 (tape timing, the tape buffer's address, RS-232 output bits) | – |
+| $FB-$FE | 4 | always: free for programs (the KERNAL and BASIC never touch it) | txed64, CHECKLIST, KLANG, MIDIPLAY (`ZP2`) and others: taken by whichever program runs |
+| $F7-$FA | 4 | no RS-232 channel open (its two buffers' addresses, set by OPEN) | – |
+| $BD-$BF | 3 | no tape and no RS-232 (parity, block count, tape scratch) | – |
+| $9B-$9C | 2 | no tape (parity, the byte-received flag) | – |
+| $9E-$9F | 2 | no tape (the pass's error log) | – |
+| $02 | 1 | always: unused by the ROMs | – |
+| $92 | 1 | no tape (timing) | – |
+| $96 | 1 | no tape (sync) | – |
+| $FF | 1 | BASIC is not turning a number into text | – |
+
+**Not free**, though often taken to be: $C0 (the tape motor's flag, read by the KERNAL's interrupt every jiffy), $A3-$A4 (the serial bus's bit count and EOI: every disk access), $97 (the keyboard and CHRIN's scratch), $90-$91, $93-$95, $98-$9A, $9D, $A0-$A2 (the clock), $AC-$AF, $B7-$BC, $C1-$F6 (LOAD and SAVE, the file table's current entry, the screen editor), $00-$01 (the processor's port).
+
+So with the KERNAL in use and BASIC's page lent, a program has the 141 bytes of $03-$8F, $02 and $FB-$FE: 146; without tape and RS-232, 28 more.
+
 ### Named areas
 
 The areas have names, so the docs, the code and the capability bits can say which one they mean. In the source the names are constants in `common/sys.inc` (start and end, `MEM_` before the name: `MEM_EDITOR`, `MEM_EDITOR_END`), and each area is a bit in `PR_MEM` and `RES_MEM` (`RM_EDITOR` …).
