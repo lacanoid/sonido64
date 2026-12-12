@@ -55,9 +55,9 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.45 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.30 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.16 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.46 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.31 | [EDITOR.md](EDITOR.md) |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.17 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 
 ### Shells: where programs are started
 
@@ -80,13 +80,13 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`BALLS`](SHELL.md#commands) | a demo: up to seven coloured balls bouncing in gravity and off each other; a click adds one; gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds (its own driver) | 0.07 | [SHELL.md](SHELL.md#commands) |
 | [`PUZZLE`](SHELL.md#commands) | the 15 puzzle, as the classic Mac's, with five PETSCII pictures; click or CRSR keys; sounds | 0.03 | [SHELL.md](SHELL.md#commands) |
 | [`KEYS`](SHELL.md#commands) | the keyboard on the screen, as the Mac's Key Caps: the keys lit as they are held, what each types with SHIFT, C= or CTRL; click a key to type it | 0.03 | [SHELL.md](SHELL.md#commands) |
-| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, a second SID (6 voices) when there is one; layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once | 0.19 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
-| [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (chords: three notes at once, six on two SIDs), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.16 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
+| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, a second SID (6 voices) when there is one; layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once | 0.20 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
+| [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (chords: three notes at once, six on two SIDs), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.17 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
 | [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, the REU and a CPU copy on drive 8-11, in CPU cycles; the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the .d81 | 0.11 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: its type (C64, C128, U64, MEGA65 ...), KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.10 | [SHELL.md](SHELL.md#commands) |
-| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.18 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.30 | [EDITOR.md](EDITOR.md) |
-| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.45 | [FILES.md](FILES.md) |
+| [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.19 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.31 | [EDITOR.md](EDITOR.md) |
+| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.46 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |
 
 ### The core: its parts

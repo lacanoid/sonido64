@@ -101,6 +101,7 @@ chooser:
         sta ch_chg
         lda #1
         sta ch_follow
+ch_reloop:                      ; (the directory read, then the loop)
         jsr ch_read
 ch_loop:
         jsr ch_draw
@@ -203,13 +204,11 @@ ch_d11: lda #11
         sta ch_n
         sta ch_hlen
         jsr ch_there
-        bcc :+
-        lda #<ch_t_nodrv
+        bcs :+
+        jmp ch_reloop
+:       lda #<ch_t_nodrv
         ldy #>ch_t_nodrv
-        jsr ch_msg_now
-        jmp ch_loop
-:       jsr ch_read
-        jmp ch_loop
+        jmp ch_say
 
 ch_cancel:
         jsr ch_restore
@@ -280,12 +279,10 @@ ch_return:
         bcc @read
         dec ch_depth            ; (did not go in)
         jmp ch_loop
-@read:  jsr ch_read
-        jmp ch_loop
+@read:  jmp ch_reloop
 @deep:  lda #<ch_t_deep
         ldy #>ch_t_deep
-        jsr ch_msg_now
-        jmp ch_loop
+        jmp ch_say
 @file:
 .ifdef CH_STAY
         lda #0                  ; CH_STAY: the drive stays in the file's
@@ -335,11 +332,10 @@ ch_parent:
         bcc @read
         dec ch_depth            ; (at the top already)
 @r:     jmp ch_loop
+@read:  jmp ch_reloop
 @top:   lda #<ch_t_top
         ldy #>ch_t_top
-        jsr ch_msg_now
-        jmp ch_loop
-@read:  jsr ch_read
+ch_say: jsr ch_msg_now          ; (a message, then the loop)
         jmp ch_loop
 
 ; ---------------------------------------------------------------------------
@@ -376,9 +372,8 @@ ch_mouse:
         jsr move_axis
         jsr pointer_pos
 @still: lda mouse_on
-        bne :+
-        jmp @none
-:       lda in_p1
+        beq @n2
+        lda in_p1
         and #MB_LEFT
         tax
         eor ch_mbprev
@@ -846,7 +841,10 @@ ch_there:
         asl a
         rts
 
-; ch_read: the directory into the entries
+; ch_read: the directory into the entries. The chooser drawn at once,
+; empty, with READING THE DIRECTORY on row 23 (and the busy pointer, when
+; the program has PORTS_BUSY); the list drawn again as the entries come
+; (each of the first screenful, then every 8th: the scroll bar grows)
 ch_read:
 .ifndef CH_NOFAKE
         lda ch_ff               ; (from a fake folder: it is chosen then)
@@ -865,10 +863,14 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         sta ch_sel
         sta ch_top
         sta ch_hlen
+.ifdef PORTS_BUSY
+        jsr busy_on
+.endif
+        jsr ch_drawnf           ; the chooser at once, the list empty
+        lda #<ch_t_read         ; row 23: reading
+        ldy #>ch_t_read
+        jsr ch_msg_now          ; (A = 0 after it)
         sta ch_i                ; 0: the header line next
-        lda #<ch_t_none         ; row 23: no message
-        ldy #>ch_t_none
-        jsr ch_msg_now
         lda #1
         ldx #<ch_dollar
         ldy #>ch_dollar
@@ -904,7 +906,13 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         beq @line
 @done:  jsr CLRCHN
         lda #2
-        jmp CLOSE
+        jsr CLOSE
+.ifdef PORTS_BUSY
+        jsr busy_off
+.endif
+        lda #<ch_t_none         ; row 23: no message
+        ldy #>ch_t_none
+        jmp ch_msg_now
 
 ; ch_parse: one line (ch_line, ch_j bytes): the header, or an entry
 ch_parse:
@@ -995,6 +1003,12 @@ ch_parse:
         bcs @nk
 .endif
         inc ch_n
+        lda ch_n                ; drawn as they come: each of the first
+        cmp #CH_ROWS+1          ;  screenful, then every 8th
+        bcc :+
+        and #7
+        bne @nk
+:       jmp ch_drawnf
 @nk:    rts
 
 .ifndef CH_NOFAKE
@@ -1344,23 +1358,37 @@ ch_sbdrag:
 :       jmp ch_sbset
 
 ch_draw:
+        lda ch_follow           ; after a key: the chosen one on screen
+        beq ch_drawnf
+        lda #0
+        sta ch_follow
+        lda ch_sel
+        cmp ch_top
+        bcs :+
+        sta ch_top
+:       sec
+        sbc ch_top
+        cmp #CH_ROWS
+        bcc ch_drawnf
+        lda ch_sel
+        sec
+        sbc #CH_ROWS-1
+        sta ch_top
+ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         ldx #0                  ; row 0: the title bar, reversed
         lda #<ch_t_title
         ldy #>ch_t_title
         jsr ch_title_rev
-        lda ch_drive            ; the drive's number in it
+        ldx #37                 ; the drive's number in it
+        lda ch_drive
         cmp #10
         bcc :+
-        lda #$B1                ; ("1": text, the same code in both skins)
-        sta CH_SCREEN+37
-        lda ch_drive
-        sec
-        sbc #10
-        ora #$B0
-        sta CH_SCREEN+38
-        bne @head
+        sbc #10                 ; (carry set)
+        ldy #$B1                ; ("1": text, the same code in both skins)
+        sty CH_SCREEN+37
+        inx
 :       ora #$B0
-        sta CH_SCREEN+37
+        sta CH_SCREEN,x
 @head:  lda #COL_BTN             ; row 1: the navigation bar, as
         sta ch_col              ;  Minibench's (GUI.md): the back
         ldx #1                  ;  button at column 1 (the arrow, as a
@@ -1390,24 +1418,6 @@ ch_draw:
 :       iny
         lda #$A2
         sta (ch_q),y
-        lda ch_follow           ; after a key: the chosen one on screen
-        bne :+
-        jmp @rows
-:       lda #0
-        sta ch_follow
-        lda ch_sel
-        cmp ch_top
-        bcs :+
-        sta ch_top
-:       sec
-        sbc ch_top
-        cmp #CH_ROWS
-        bcc :+
-        lda ch_sel
-        sec
-        sbc #CH_ROWS-1
-        sta ch_top
-:
 @rows:  lda #0
         sta ch_i                ; the row in the list
 @row:   ldx #COL_PAPER          ; (the chosen one: cyan)
@@ -1664,6 +1674,7 @@ ch_t_keys:  .byte "RETURN OK        8 9 10 11 DRIVE CANCEL", 0  ; (up: the back
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0
+ch_t_read:  .byte "READING THE DIRECTORY" ; (its $00: ch_t_none's)
 ch_t_none:  .byte 0
 
 .macro chvar nm, sz

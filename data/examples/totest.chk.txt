@@ -12,16 +12,20 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.59, MIDIPLAY 0.19,
-KLANG 0.16 (was INSTED), Sonido64
-0.45, CHOOSE 0.18, txed64 0.30,
+Minibench 0.59, MIDIPLAY 0.20,
+KLANG 0.17 (was INSTED), Sonido64
+0.46, CHOOSE 0.19, txed64 0.31,
 CLOCK 0.25, amon 0.12, imon 0.11,
-UILAB 0.15, CHECKLIST 0.16,
+UILAB 0.15, CHECKLIST 0.17,
 ISHOWSPEED 0.11, INFO 0.10, XDOS64
 0.13
 
 New: have a look first
 ----------------------
+[ ] a chooser (CHOOSE, MIDIPLAY O,
+    drives 8-11): shows at once,
+    READING THE DIRECTORY, then the
+    files appear: ____
 [ ] Minibench: into DEMOS and back
     out is quick (no READING), the
     folder chosen; a .MID in MUSIC
