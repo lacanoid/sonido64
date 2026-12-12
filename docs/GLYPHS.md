@@ -142,6 +142,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_PROG` | a program | `*` | — (mb64m: ● ![](img/glyphs/pg-51.png) $51) | — | ![](img/glyphs/c14-0E.png) $0E (a window) | — | — | — | — |
 | `CH_DOC` | a document | — | — (mb64m: ○ ![](img/glyphs/pg-57.png) $57) | — | — (Minibench draws ![](img/glyphs/c14-E0.png) $E0) | — | — | — | — |
 | `CH_DISK` | a disk, a disk image | — | — (mb64m: ▒ ![](img/glyphs/pg-66.png) $66) | — | — (Minibench draws ![](img/glyphs/c14-E1.png) $E1) | — | — | — | ¤ $A4 (as a stand-in) |
+| `CH_LAYERS`, `CH_CHAIN` | a sound with layers (a stack: two sheets), with a chain (an arrow on): KLANG's list | `=`, `>` | — (`=` $3D, `>` $3E as stand-ins) | — (the same) | — (for them, windows $36 and `>`; KLANG draws its own at $E2, $E3) | — | — | — | — |
 | `CH_DIAMOND` | a diamond (a bullet) | — | ♦ ![](img/glyphs/pg-5A.png) $5A | — | — | ◆ $5B | ♦ $04 | — | — |
 | `CH_BULLET` | a dot (a bullet) | `*` | ● ![](img/glyphs/pg-51.png) $51 | — | — | — | • $07, ∙ $F9 | • $F9 | · $B7 |
 | `CH_ELLIPSIS` | ellipsis … | `...` | — | — | ![](img/glyphs/c14-3B.png) $3B, ![](img/glyphs/c14-DE.png) $DE | … $49 | — | — | — |

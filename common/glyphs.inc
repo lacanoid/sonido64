@@ -100,6 +100,10 @@ glyph CH_DOC,       $0E, $D7, $8F   ; a document (chars14: for it, a window - pr
                                     ;  their own; gfx: a circle; text: "O")
 glyph CH_DISK,      $34, $E6, $E6   ; a disk, a disk image (chars14: for it, a box -
                                     ;  programs draw their own; ROM: grey)
+glyph CH_LAYERS,    $36, $BD, $BD   ; a sound with layers, a stack (chars14: for it,
+                                    ;  windows - KLANG draws its own; ROM: "=")
+glyph CH_CHAIN,     $BE, $BE, $BE   ; a sound with a chain, an arrow on (for it, ">";
+                                    ;  KLANG draws its own)
 glyph CH_DIAMOND,   $AA, $DA, $AA   ; a diamond (for it, "*")
 glyph CH_BULLET,    $AA, $D1, $AA   ; a bullet (for it, "*")
 glyph CH_ELLIPSIS,  $3B, $AE, $AE   ; an ellipsis (ROM: for it, ".")

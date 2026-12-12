@@ -22,7 +22,7 @@ and the time it was made (YYMMDDHHMM).
 Versions: check the title bars
 ------------------------------
 Minibench 0.47, MIDIPLAY 0.09,
-KLANG 0.07 (was INSTED), Sonido64
+KLANG 0.08 (was INSTED), Sonido64
 0.37, CHOOSE 0.13, txed64 0.23,
 CLOCK 0.20, amon 0.09, imon 0.10,
 UILAB 0.08, CHECKLIST 0.03,
@@ -103,6 +103,12 @@ KLANG (the instrument editor)
 [ ] give a sound a chain (CHAIN 1,
     AFTER, MORPH: ENV, ATK, G, P),
     hear it; SAVE, open it again
+[ ] the icons show which sounds are
+    layered/chained (list, header)
+[ ] add a layer: its icon appears;
+    set it OFF: the icon goes
+[ ] the tab row: SOUND LAYERS CHAIN
+    clicked; F6 still cycles
 [ ] OPEN: the chooser in KLANG's own
     look (no font switch), light and
     dark; back: the screen as before
