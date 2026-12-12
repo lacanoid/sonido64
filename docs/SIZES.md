@@ -23,7 +23,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | XDOS64 | 4789 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 13318 | 53 | the text and BASIC editor |
 | CHECKLIST | 16759 | 66 | a checklist: the TO TEST list (font at $2000 included) |
-| ISHOWSPEED | 12019 | 48 | the disk speed measurer (font at $2000 included) |
+| ISHOWSPEED | 12453 | 50 | the disk speed measurer (font at $2000 included) |
 
 ## Minibench's build options
 

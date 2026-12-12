@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.02"
+.define IS_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -77,6 +77,7 @@ NAME_COL = 3                    ; a test's name: columns 3-16
 TIME_END = 25                   ; the time: right-aligned to column 25
 RATE_END = 33                   ; bytes a second: to column 33
 NOTE_COL = 35                   ; a note: columns 35-38
+DRV_MAX = 38                    ; the drive's text, at most
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
 
@@ -1457,6 +1458,13 @@ scratch:
 ; send_cmd: the command at A/Y (X long) on the command channel, its answer
 ; read; carry set: an error
 send_cmd:
+        jsr send_only
+        bcc :+
+        jmp nodev
+:       jmp read_status
+; send_only: the command at A/Y (X long) sent, not its answer read; carry
+; set: no drive (the channel not closed)
+send_only:
         sta cp
         sty cp+1
         stx sc_n
@@ -1473,9 +1481,11 @@ send_cmd:
         iny
         bne :-
 :       jsr CLRCHN
-        jmp read_status
+        clc
+        rts
 @no:    jsr CLRCHN
-        jmp nodev
+        sec
+        rts
 
 ; save_buf: SAVE the buffer under the name A/Y (X long), timed; carry set:
 ; an error (the result's)
@@ -1927,14 +1937,19 @@ get_build:
         sta drive
         rts
 
-; drive_id: what the drive says it is, into drv_txt, drv_len: the
-; command channel's first answer when it is the power-on message (73),
-; else its ROM's text read with M-R where CBM DOS keeps it ($E5B7 in a
-; 1541 or 1571, $A6DB in a 1581); else "?". Cheap: no reset, no drive
-; code
+        .segment "HICODE"
+; drive_id: what the drive says it is, into drv_txt, drv_len, in this
+; order: the command channel's first answer when it is the power-on
+; message (73); CBM DOS's or JiffyDOS's name read with M-R where CBM DOS
+; keeps it ($E5B7 in a 1541 or 1571, $A6DB in a 1581); the answer to UI
+; (a soft reset) when it is a 73; a printable text at those places (6
+; characters or more); else the answer to UI as it came ("30,SYNTAX
+; ERROR,00,00"), for the results to tell us. No drive code
 drive_id:
         lda #0
         sta drv_len
+        lda #1
+        sta mr_ok
         lda #0
         jsr SETNAM
         jsr cmd_open
@@ -1942,8 +1957,38 @@ drive_id:
         jmp @none
 :       jsr read_status
         cmp #73
-        bne @mr
-        ldy #0                  ; "73,TEXT,00,00": the text
+        beq @t73
+        ldx #0                  ; M-R in a 1541, 1571
+        jsr mr_name
+        bcs @take
+        ldx #mr_1581-mr_1541    ; in a 1581
+        jsr mr_name
+        bcs @take
+        lda #<txt_ui            ; UI, its answer after half a second
+        ldy #>txt_ui
+        ldx #2
+        jsr send_ui
+        cmp #73
+        beq @t73
+        lda #0                  ; a printable text at either place
+        sta mr_ok
+        ldx #0
+        jsr mr_name
+        bcs @take
+        ldx #mr_1581-mr_1541
+        jsr mr_name
+        bcs @take
+        ldx #0                  ; the answer as it came
+:       cpx stlen
+        bcs :+
+        lda stbuf,x
+        sta drv_txt,x
+        inx
+        cpx #DRV_MAX
+        bcc :-
+:       stx drv_len
+        jmp @close
+@t73:   ldy #0                  ; "73,TEXT,00,00": the text
 :       iny
         cpy stlen
         bcs @close
@@ -1959,32 +2004,11 @@ drive_id:
         beq :+
         sta drv_txt,x
         inx
-        cpx #30
+        cpx #DRV_MAX
         bcc :-
 :       stx drv_len
         jmp @close
-@mr:    ldx #0                  ; M-R in a 1541, 1571
-        jsr mread
-        bcs @close
-        jsr is_cbm
-        bcs @take
-        ldx #mr_1581-mr_1541    ; in a 1581
-        jsr mread
-        bcs @close
-        jsr is_cbm
-        bcs @take
-        lda #'?'
-        sta drv_txt
-        lda #1
-        sta drv_len
-        bne @close
-@take:  ldx #0
-:       lda mrbuf,x
-        and #$7F
-        sta drv_txt,x
-        inx
-        cpx mr_n
-        bcc :-
+@take:  ldx mr_n                ; drv_txt made by mr_name
         stx drv_len
 @close: jmp cmd_close
 @none:  ldx #txt_nodrive_len
@@ -1993,6 +2017,90 @@ drive_id:
         sta drv_txt-1,x
         dex
         bne :-
+        rts
+
+; send_ui: the command at A/Y (X long) sent, then about half a second
+; (the drive resets) before its answer is read (read_status)
+send_ui:
+        jsr send_only
+        bcc :+
+        jmp nodev
+:       lda frame
+        clc
+        adc #25
+:       cmp frame
+        bne :-
+        jmp read_status
+
+; mr_name: the M-R at mr_1541 + X read; carry set when its bytes are a
+; name: "CBM DOS..." (as it is), "JIFFY" in it ("1541 JIFFYDOS" or "1581
+; JIFFYDOS"), or, when mr_ok is 0, a printable text of 6 characters or
+; more; drv_txt and mr_n then hold it
+mr_name:
+        stx mr_x
+        jsr mread
+        bcc :+
+        jmp @no
+:       ldx #0                  ; the top bits off, printable ones counted
+        stx mr_p
+:       lda mrbuf,x
+        and #$7F
+        sta mrbuf,x
+        sta drv_txt,x
+        cmp #$20
+        bcc :+
+        cmp #$60
+        bcs :+
+        cpx mr_p
+        bne :+
+        inc mr_p
+:       inx
+        cpx mr_n
+        bcc :--
+        ldx #6                  ; "CBM DOS"
+:       lda mrbuf,x
+        cmp txt_cbmdos,x
+        bne @jf
+        dex
+        bpl :-
+        sec
+        rts
+@jf:    lda #0                  ; "JIFFY" anywhere
+        sta mr_q
+@j1:    ldx mr_q
+        ldy #0
+:       lda mrbuf,x
+        cmp txt_jiffy+2,y
+        bne @j2
+        inx
+        iny
+        cpy #5
+        bcc :-
+        ldx #txt_jdos_len-1     ; "1541 JIFFYDOS"
+:       lda txt_jdos,x
+        sta drv_txt,x
+        dex
+        bpl :-
+        ldx mr_x
+        beq :+
+        lda #'8'
+        sta drv_txt+1
+:       lda #txt_jdos_len
+        sta mr_n
+        sec
+        rts
+@j2:    inc mr_q
+        lda mr_q
+        cmp mr_n
+        bcc @j1
+        lda mr_ok               ; any printable text
+        bne @no
+        lda mr_p
+        cmp #6
+        bcc @no
+        sta mr_n
+        rts                     ; (carry set)
+@no:    clc
         rts
 
 ; mread: the M-R command at mr_1541 + X sent, its bytes read into mrbuf
@@ -2037,18 +2145,7 @@ mread:  lda mr_1541+5,x
         sec
         rts
 
-; is_cbm: carry set when mrbuf starts "CBM DOS" (the top bits off)
-is_cbm: ldx #6
-:       lda mrbuf,x
-        and #$7F
-        cmp txt_cbmdos,x
-        bne @no
-        dex
-        bpl :-
-        sec
-        rts
-@no:    clc
-        rts
+        .segment "CODE"
 
 ; drv_digits: the drive number A (8-30) as two characters: A the first
 ; (a space below 10), X the second
@@ -3394,6 +3491,9 @@ txt_wq_d:    fcode "  ? Y/N"
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_cbmdos:  .byte "CBM DOS"
+txt_jdos:    .byte "1541 JIFFYDOS"
+txt_jdos_len = * - txt_jdos
+txt_ui:      .byte "UI"
 ; the results (ASCII: ln_str)
 txt_hdr:     .byte "ISHOWSPEED V", IS_VERSION, "  BUILD ", 0
 txt_mach:    .byte "MACHINE ", 0
@@ -3557,11 +3657,15 @@ res_xh:    .res NTESTS
 res_any:   .res 1               ; 1: something to save
 res_dirty: .res 1               ; 1: not saved
 ; the drive and the disk
-drv_txt:   .res 32
+drv_txt:   .res DRV_MAX+2
 drv_len:   .res 1
+mr_ok:     .res 1               ; 0: any printable text a name
+mr_p:      .res 1               ; printable characters at the start
+mr_q:      .res 1
+mr_x:      .res 1
 bname:     .res NAME_MAX        ; the build (the disk's name)
 blen:      .res 1
-mrbuf:     .res 20
+mrbuf:     .res 24
 mr_n:      .res 1
 stbuf:     .res 40
 stlen:     .res 1

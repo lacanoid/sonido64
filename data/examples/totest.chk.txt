@@ -34,7 +34,14 @@ KLANG 0.10 (was INSTED), Sonido64
 0.39, CHOOSE 0.15, txed64 0.25,
 CLOCK 0.20, amon 0.09, imon 0.10,
 UILAB 0.09, CHECKLIST 0.06,
-ISHOWSPEED 0.02
+ISHOWSPEED 0.03
+
+Fixed: check again
+------------------
+[ ] ISHOWSPEED: the drive line,
+    drives 8, 9, 10 (was "drive 8 ?"
+    on the U64): ____
+    ^ISHOWSPEED
 
 Minibench
 ---------
@@ -181,10 +188,6 @@ KLANG (the instrument editor)
 
 ISHOWSPEED (how fast is the disk?)
 ----------------------------------
-[ ] the drive line: drives 8, 9, 10
-    each say what they are (was
-    "drive 8 ?" on the U64): ____
-    ^ISHOWSPEED
 [ ] A on drive 8, Y to write: all
     tests give times; S saves
 [ ] the same on drive 9 and 10 (8 9
