@@ -131,6 +131,25 @@ Keys typed for a program before it runs: a text streamed into the keyboard buffe
 
 **kmon64 has it** ([run64's tools/kmon.s](https://github.com/lacanoid/run64/blob/master/tools/kmon.s), `CMDKEYS`): `K TEXT` (or `' TEXT`) keeps the rest of the line, `_` for RETURN, up to 80 characters; a routine on the IRQ vector ($0314) puts **one key** into the buffer each interrupt when it is empty (NDX, $C6, is 0), and when the text has run out puts the vector back. The routine and its text are copied to $CC00 (its `EXT1`). A key at a time means a program that empties the buffer before it asks (`POKE 198,0`, common before GET) loses one key at most.
 
+**The keyboard buffer at a program's start: the program decides** (the user, 2026-12-12). A **command-line program** (imon's commands, a BASIC program, anything that reads its input with CHRIN or GETIN) **does not clear** the buffer: what is typed ahead is its input. A **GUI program clears it by default** (`sys_init` in `common/app.inc`, Bench), so a key pressed while it loads (RETURN from the shell, a click's key) does nothing unwanted; a GUI program that takes typed-ahead keys says so (a flag before `sys_init`) and keeps them. Typeahead that must reach a GUI program goes in after its start, from the interrupt, one key at a time (as kmon64 does), so it comes after the clearing.
+
+**Parameters as typeahead (planned, the user 2026-12-12: "a shell feature which turns defined command parameters into typeahead and runs the program").** Many programs, old BASIC ones most, take their parameters by asking (INPUT "FILE NAME"; "DRIVE"; "PLAY AGAIN?") rather than from a command line. A program's resources ([RESOURCES.md](RESOURCES.md), its `.APP` or `.R64` lines) can say **how its questions map to parameters**: a line such as `KEYS {1}_{2}_` (the first argument, RETURN, the second, RETURN). The shell then turns a command line into typeahead and runs the program:
+
+```
+CONVERT SONG.MID 9      → runs CONVERT with the keys "SONG.MID⏎9⏎"
+```
+
+so a program that only asks can be used like a command (in a batch file, from Bench's "run with arguments", from another program), and a program that reads its arguments the run64 way ([Arguments](#arguments)) needs no `KEYS` line. Without arguments the program runs and asks as before. **Small, with room to grow** (the user: "with interesting possibilities, but not too large"): the shell's part is a short loop over the line, a few marks only:
+
+| Mark | Typed |
+| --- | --- |
+| `{1}`…`{9}` | that argument (nothing when it is missing) |
+| `{*}` | all the arguments, as typed |
+| `_` | RETURN (as kmon64) |
+| `{1:8}` | the argument, or `8` when it is missing |
+
+Everything else is typed as it stands. What this already allows: answering a menu (`KEYS 2_{1}_`: choose 2, then the name), a fixed answer to a question a program always asks (`Y_`), several programs set up the same way in a batch file. Not in it: conditions, waiting for a prompt, loops (a batch file or a program does that). Where the text waits: below.
+
 imon and amon would take the same command (`K`, `'`, `_`), as better versions of kmon64, and mend what can go wrong there:
 
 - **The text's length**: the copy counts up to 255 characters into a place of 80; ours stops at the end of its place.
