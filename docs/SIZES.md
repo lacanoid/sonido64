@@ -18,7 +18,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | INFO | 3446 | 14 | the system report |
 | CLOCK | 5325 | 21 | a clock, a stopwatch and a timer |
 | BOXES | 2626 | 11 | a demo: boxes as fast as possible |
-| UILAB | 9275 | 37 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 10825 | 43 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11441 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4789 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 13280 | 53 | the text and BASIC editor |
@@ -50,6 +50,7 @@ What each option costs in the file, from the table:
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 205 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
 | the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 253 (16 in BSS); 280 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |
+| transitions (`common/fx.inc`): the frame loop and the rectangle fill; each effect | 249; zoom 285, fade 94, blinds 108, dissolve 105, tvoff 149 (40 in BSS) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |

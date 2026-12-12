@@ -13,8 +13,9 @@
 ;   2 BARS      a progress bar, level meters, a list with a scroll bar
 ;   3 DIALOGS   buttons that open dialogs: an alert, a question, about
 ;   4 MENUS     a menu bar with pull-down menus
+;   5 FX        transitions (common/fx.inc): an effect, OPEN, CLOSE
 ;
-; Keys: 1-4 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
+; Keys: 1-5 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
 ; the list), CRSR left/right the slider (in a menu: the next menu);
 ; RETURN or SPACE does it; SHIFT+RETURN the focused item's pop-up menu;
 ; RUN/STOP or <- closes a dialog or a menu; Q, C= + Q or RUN/STOP quits.
@@ -36,7 +37,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.07"
+.define UILAB_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -45,7 +46,8 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 SID_VOL    = $D418
 CIA1_PRA = $DC00                ; (ports.inc)
-SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
+SPR_DATA = $3780                ; the pointer's sprite (ports.inc), below
+                                ;  FONT_RAM
 CH_BLOCK = $A0                  ; a reversed space: the cell all paper
 FONT_RAM = $3800                ; chars14_mac copied here (the second skin)
 
@@ -115,7 +117,7 @@ T_SLIDER = 3
 T_MENU   = 4
 T_SELECT = 5                    ; I_ACT: which (sel_lo); its value: the choice
 SL_W = 16                       ; a slider's track
-SEL_W = 8                       ; a select control's button (its menu's W)
+SEL_W = 9                       ; a select control's button (its menu's W)
 
         .segment "ZEROPAGE"
 sp:     .res 2                  ; the output's place on the screen
@@ -293,7 +295,7 @@ key:    cmp #'J'                ; the joystick: keys or pointer
         beq @quit
         cmp #KEY_STOP
         beq @quit
-        ldx #3                  ; 1-4, F1-F7: the tabs
+        ldx #NTABS-1            ; 1-5, F1-F7: the tabs
 :       cmp tab_keys,x
         beq @tab
         cmp tab_fkeys,x
@@ -380,8 +382,8 @@ key:    cmp #'J'                ; the joystick: keys or pointer
         clc
         rts
 
-tab_keys:  .byte "1234"
-tab_fkeys: .byte KEY_F1, KEY_F3, KEY_F5, KEY_F7
+tab_keys:  .byte "12345"
+tab_fkeys: .byte KEY_F1, KEY_F3, KEY_F5, KEY_F7, '5'
 
 ; ---------------------------------------------------------------------------
 ; click: at mc_row, mc_col; carry set: quit. The left button acts (a
@@ -405,7 +407,7 @@ click:  lda mc_btn
         rts
 @tabs:  cmp #ROW_TABS
         bne @items
-        ldx #3
+        ldx #NTABS-1
         lda mc_col
 :       cmp tab_col,x
         bcs :+
@@ -546,7 +548,10 @@ activate:
         bne @menu
         lda items+I_ACT,y
         beq :+
-        jmp dialog              ; 1-3: a dialog
+        cmp #4
+        bcc @dg
+        jmp fx_play             ; 4, 5: a transition, open or close
+@dg:    jmp dialog              ; 1-3: a dialog
 :       lda #<txt_pressed
         ldx #>txt_pressed
         jmp status_lbl
@@ -601,6 +606,79 @@ activate:
         pla
         jmp colon_item
 @r:     rts
+
+; fx_play: A = 4 OPEN, 5 CLOSE (item Y): the transition chosen by EFFECT,
+; from the button (a key) or the cell clicked; the screen cleared held a
+; moment ("loading"), then the tab again; frames and jiffies counted
+fx_play:
+        sec
+        sbc #4
+        sta fx_dir
+        tax
+        lda fx_end,x            ; open: to paper; close: to black
+        sta fx_paper
+        lda mc_row              ; the cell clicked
+        sta fx_row
+        lda mc_col
+        sta fx_col
+        lda act_btn
+        bne :+
+        lda items+I_ROW,y       ; by a key: the button
+        sta fx_row
+        lda items+I_COL,y
+        clc
+        adc #2
+        sta fx_col
+:       lda focus
+        pha
+        ldx val+FX_ITEM
+        lda fx_lo,x
+        sta fx_jmp+1
+        lda fx_hi,x
+        sta fx_jmp+2
+        lda TIME+2
+        sta fx_t0
+fx_jmp: jsr fx_zoom             ; (the effect chosen)
+        lda TIME+2
+        sec
+        sbc fx_t0
+        sta fx_t0               ; (the jiffies)
+        ldx #25                 ; half a second "loading"
+:       jsr fx_wait
+        dex
+        bne :-
+        jsr draw_all
+        pla
+        jsr set_focus
+        ldx val+FX_ITEM         ; "ZOOM: OPEN 20 FRAMES 24 JIFFIES"
+        lda sl_lo_fx
+        sta pu_m
+        lda sl_hi_fx
+        sta pu_m+1
+        txa
+        jsr pu_item
+        jsr status
+        ldx fx_dir
+        lda #<txt_fxs
+        cpx #0
+        beq :+
+        lda #<(txt_fxs + 8)
+:       ldx #>txt_fxs
+        jsr puts
+        lda fx_n
+        jsr num2
+        lda #<txt_frm
+        ldx #>txt_frm
+        jsr puts
+        lda fx_t0
+        jsr num2
+        lda #<txt_jif
+        ldx #>txt_jif
+        jmp puts
+
+fx_end: .byte COL_PAPER, FX_DARK
+sl_lo_fx = sel_lo + 4
+sl_hi_fx = sel_hi + 4
 
 ; colon_item: ": " and item A of the last pop-up menu, at sp+Y
 colon_item:
@@ -818,7 +896,7 @@ draw_all:
         sta (cp),y
         ldx tmp5
         inx
-        cpx #4
+        cpx #NTABS
         bne @t
         lda #COL_PAPER          ; the content
         sta pcol
@@ -1838,17 +1916,19 @@ row_hi: .repeat 25, i
         .endrepeat
 
 ; the tabs: " 1 CONTROLS " " 2 BARS " " 3 DIALOGS " " 4 MENUS "
-tab_col:    .byte 0, 12, 20, 31
-tab_lbl_lo: .byte <tl0, <tl1, <tl2, <tl3
-tab_lbl_hi: .byte >tl0, >tl1, >tl2, >tl3
-tl0:    .byte " 1 CONTROLS ", 0
-tl1:    .byte " 2 BARS ", 0
-tl2:    .byte " 3 DIALOGS ", 0
-tl3:    .byte " 4 MENUS ", 0
-tab_first: .byte 0, 13, 13, 16  ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 16, 20
-tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3
-tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3
+NTABS = 5
+tab_col:    .byte 0, 11, 18, 27, 35
+tab_lbl_lo: .byte <tl0, <tl1, <tl2, <tl3, <tl4
+tab_lbl_hi: .byte >tl0, >tl1, >tl2, >tl3, >tl4
+tl0:    .byte " 1 CONTROLS", 0
+tl1:    .byte " 2 BARS", 0
+tl2:    .byte " 3 DIALOG", 0
+tl3:    .byte " 4 MENUS", 0
+tl4:    .byte " 5 FX", 0
+tab_first: .byte 0, 13, 13, 16, 20 ; the tabs' items: first, and past the last
+tab_end:   .byte 13, 13, 16, 20, 23
+tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
+tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
 .macro item tb, row, col, type, grp, v, act, label
         .local l
@@ -1892,6 +1972,10 @@ MODE_ITEM = (* - items) / 10
         item 3,  3, 8, T_MENU,   0, 0, 1, "EDIT"
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
         item 3,  3, 22, T_MENU,  0, 0, 3, "HELP"
+FX_ITEM = (* - items) / 10
+        item 4,  7, 3, T_SELECT, 0, 0, 4, "EFFECT"
+        item 4,  9, 3, T_BUTTON, 0, 0, 4, "OPEN"
+        item 4,  9, 11, T_BUTTON, 0, 0, 5, "CLOSE"
 NITEMS = (* - items) / 10
 
 
@@ -1915,6 +1999,14 @@ tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
         .byte 10, 1, "CRSR TO CHOOSE, RUN/STOP CLOSES.", 0
         .byte 12, 1, "OR PRESS ON A TITLE, DRAG TO AN ENTRY", 0
         .byte 13, 1, "AND LET GO; ALONG THE BAR: THE OTHERS", 0
+        .byte $FF
+tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
+        .byte 4, 1, "400 MS: 20 FRAMES PAL, 24 NTSC", 0
+        .byte 12, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
+        .byte 13, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
+        .byte 14, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
+        .byte 16, 1, "CLOSE: BACK INTO IT, TO BLACK.", 0
+        .byte 22, 1, "THE STATUS LINE: FRAMES, JIFFIES", 0
         .byte $FF
 
 dg_alert:
@@ -1962,8 +2054,19 @@ mn_help: .byte 4, MN_W
         scr "MOUSE"
         scr "GLOSSARY"
         scr "ABOUT"
-sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode ; the select controls'
-sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode ;  choices
+sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx ; the select
+sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx ;  controls' choices
+sl_fx:  .byte 5, SEL_W          ; the transitions (fx.inc), as fx_lo
+        scr "ZOOM"
+        scr "FADE"
+        scr "BLINDS"
+        scr "DISSOLVE"
+        scr "TV OFF"
+fx_lo:  .byte <fx_zoom, <fx_fade, <fx_blinds, <fx_dissolve, <fx_tvoff
+fx_hi:  .byte >fx_zoom, >fx_fade, >fx_blinds, >fx_dissolve, >fx_tvoff
+txt_fxs: .byte ": OPEN ", 0, ": CLOSE ", 0
+txt_frm: .byte " FRAMES ", 0
+txt_jif: .byte " JIFFIES", 0
 sl_skin: .byte 2, SEL_W
         scr "GUI64"
         scr "ROM"
@@ -2052,6 +2155,13 @@ PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
         .include "ports.inc"
 PU_ZP = sp                      ; (sp, cp, sptr: not kept across a menu)
         .include "popup.inc"
+FX_ZP = sp                      ; (sp, cp: not kept across a transition)
+FX_ZOOM = 1                     ; all five, to try them
+FX_FADE = 1
+FX_BLINDS = 1
+FX_DISSOLVE = 1
+FX_TVOFF = 1
+        .include "fx.inc"
 
         .segment "BSS"
 tab:     .res 1
@@ -2091,6 +2201,7 @@ tmp9:    .res 1
 tmpy:    .res 1
 skin:    .res SK_N              ; the skin drawn with (skin_set)
 pu_mode: .res 1                 ; the menus' click rule (PU_MODE_VAR)
+fx_t0:   .res 1                 ; the jiffy clock when a transition began
 tmpi:    .res 1
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

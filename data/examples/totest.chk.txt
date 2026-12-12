@@ -22,7 +22,7 @@ Minibench 0.47, MIDIPLAY 0.09,
 KLANG 0.07 (was INSTED), Sonido64
 0.36, CHOOSE 0.12, txed64 0.22,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.07, CHECKLIST 0.02,
+UILAB 0.08, CHECKLIST 0.02,
 ISHOWSPEED 0.01
 
 CHECKLIST (this list)
@@ -132,6 +132,10 @@ UILAB
     the menu bar, a right-button
     pop-up, WAVE
     Menu mode I prefer: ____
+[ ] FX (tab 5): each transition,
+    OPEN and CLOSE (400 ms)
+    Open effect I like: ____
+    Close effect I like: ____
 
 ISHOWSPEED (how fast is the disk?)
 ----------------------------------

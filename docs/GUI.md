@@ -306,6 +306,25 @@ Programs name a sound by **what happened**, not by how it sounds: `SFX_TICK` mea
 - Rows 4, 6 and 17 are not events: OK, BACK and DONE chain to them (a two-note sound).
 - **Shaping them**: the sounds are the rows of `UI.SN64` on the disk; edit it in Sonido64, save, and bring it back into the source with `tools/sn64src.py ui.sn64 data/tables/ui.s` (the next build of xdos64 carries them). The rows 12-17 are first sketches.
 
+## Transitions (2026-12-12)
+
+Proposed by the user: a short effect from one screen to the next, **when a program is opened from Minibench and when it closes**, "C64-funky", small. Tried in UILAB 0.08 (tab 5 FX: an EFFECT select control, OPEN and CLOSE buttons; the status line shows the frames and the jiffies it took), from `common/fx.inc`.
+
+- **400 ms, the standard**: 20 frames on PAL, 24 on NTSC (from `app_caps`), timed by the raster (each frame's work done in the bottom border onward, only the cells that change, so none takes longer than a frame; measured 24-25 jiffies, the last one the final clear).
+- **The effects**, each both ways (`fx_dir`: 0 open, 1 close), each ending with the whole screen blank in `fx_paper` (open: the new program's paper; close: black, or what comes next):
+
+| Effect | Open | Close | Bytes |
+| --- | --- | --- | ---: |
+| ZOOM | a box with a lit edge growing from a cell (the file's row under the pointer) to the screen: the Mac's | the screen shrinking back into the cell | 285 |
+| FADE | the colours through the C64's brightness order up to white (half the screen a frame: a funky split) | down to black | 94 |
+| BLINDS | four bands of ten columns closing from their left | from their right | 108 |
+| DISSOLVE | the cells in a random order (a 10-bit LFSR), about 50 a frame | the same | 105 |
+| TV OFF | (works, but it is a closing effect) | the picture shut from the top and bottom to the middle row, a bright line shrinking to a dot | 149 |
+
+  Plus 249 bytes shared (the frame loop, the rectangle fill, a multiply) and 40 of BSS. Fitting: ZOOM for opening (it says where the program came from) and for closing back into its file; TV OFF and FADE for closing; BLINDS and DISSOLVE either way.
+- **Using it**: define the effects wanted (`FX_ZOOM = 1`, ...) before `.include "fx.inc"`, then set `fx_dir`, `fx_paper` (and `fx_row`, `fx_col` for ZOOM) and `jsr fx_zoom` (`fx_fade`, `fx_blinds`, `fx_dissolve`, `fx_tvoff`); it returns after the 400 ms. Only names: a blank cell (`FX_BLANK`, `CH_BLOCK`), theme colours (`COL_SEL` the zoom's edge; the TV's dark and bright from `COL_INK` and `COL_PAPER`); 4 bytes of zero page (`FX_ZP`). Not a raster-bar effect yet (it needs an interrupt of its own).
+- **The plan (not built; the user picks the effects in UILAB first)**: Minibench plays an OPEN transition (ZOOM from the chosen row) **before** it loads the program, and leaves the cleared screen as the loading screen. Playing it in a raster interrupt **while** loading would hide the 400 ms, but JiffyDOS (and the other fast loaders, and the Ultimate's own) turn the interrupts off during each transfer, so it would stutter and stop: before is the one recommended; the 400 ms could be turned off in the settings. And `sys_quit` (`common/app.inc`) plays a CLOSE transition when the program defines one (`APP_FX_CLOSE`), before the machine is put back.
+
 ## Shared code and building blocks
 
 `common/`: `sys.inc` (the ROM entry points and system variables the programs use) and `rom.inc` (the full reference they are taken from, documented and undocumented apart), `theme.inc` (colours), `font.inc` (font codes, the `fcode` and `stext` macros for text in the source), `text.inc` (writing text and numbers to the screen), `ports.inc` (the control ports, mouse movement, the pointer), `popup.inc` (pop-up menus, pull-down menus, select controls). A new program starts from these and from the layout above.
