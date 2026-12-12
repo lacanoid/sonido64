@@ -250,7 +250,7 @@ ps_view:
         lda vflip
         eor #$80
         sta vflip
-        jmp read_dir
+        jmp rd_view             ; (the list kept: not read again)
 @r:     rts
 
 .endif

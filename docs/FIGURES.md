@@ -93,7 +93,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 35 | 6. Pitch | Note, MIDI, PAL, NTSC, Hz | 6 | [SYNTHESIS](SYNTHESIS.md#6-pitch) |
 | 36 | 1. Start from an example | You are writing, Start from, Why | 9 | [APPS](APPS.md#1-start-from-an-example) |
 | 37 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
-| 38 | Colours | Name, Light, Dark, Meaning | 12 | [GUI](GUI.md#colours) |
+| 38 | Colours | Name, Light, Dark, Meaning | 13 | [GUI](GUI.md#colours) |
 | 39 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
 | 40 | Keys used everywhere | Key, Meaning | 8 | [GUI](GUI.md#keys-used-everywhere) |
 | 41 | C= + key: the program-wide commands | Keys, Command | 12 | [GUI](GUI.md#c--key-the-program-wide-commands) |
@@ -167,7 +167,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 109 | Finding a place in a file (seeking) | Drive | 4 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
 | 110 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 111 | The programs | Program, Bytes, Blocks, What | 16 | [SIZES](SIZES.md#the-programs) |
-| 112 | What the shells and the core are made of | File, MB64U, MB64, MB64M, AMON, IMON, XDOS64 | 27 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 112 | What the shells and the core are made of | File, MB64U, MB64, MB64M, AMON, IMON, XDOS64 | 26 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 113 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 114 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 115 | Modules | Routine, Bytes, For, What it does | 20 | [SIZES](SIZES.md#modules) |
@@ -189,6 +189,6 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 131 | The file | A line, Is | 14 | [CHECKLIST](CHECKLIST.md#the-file) |
 | 132 | Keys and the mouse | Key, Does | 16 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 133 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
-| 134 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, Where | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
+| 134 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
 | 135 | What the first run64 has | Part, Where, What it is | 17 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 136 | What to bring, and how | Part, Proposal, Why | 14 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |

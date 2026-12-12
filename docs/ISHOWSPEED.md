@@ -54,7 +54,7 @@ READ SEQ        ERROR 62
 END
 ```
 
-**E (SEND)** writes the same text into the Ultimate's own file system, `/SD/RUN64/RESULTS/SPEED-BUILD-nnn.RES` (`common/usave.inc`, as CHECKLIST's SEND; BUILD the disk name's stamp, `SPEED-2612120708-001.RES`), for `tools/u64get.py` to fetch; the status line says the file's name (`SENT: SPEED-2612120708-001.RES`); without an Ultimate it says so.
+**E (SEND)** writes the same text into the Ultimate's own file system, `/SD/RUN64/RESULTS/SPEED-REL-nnn.RES` (`common/usave.inc`, as CHECKLIST's SEND; REL run64's release, `SPEED-0.58-001.RES`; the build, the disk's name, is in the results), for `tools/u64get.py` to fetch; the status line says the file's name (`SENT: SPEED-0.58-001.RES`); without an Ultimate it says so.
 
 `tools/speedread.py DISK.d81` (or `.d64`, or the file itself, as u64get.py calls it) prints a markdown table, one row per drive and test, the figure in the Stock or the JiffyDOS column as the machine said; `--setup TEXT` adds a first column (where it was measured), `--raw` prints the file as text.
 

@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.10"
+.define IS_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -349,7 +349,7 @@ k_save: lda res_any
         .segment "HICODE"
 ; k_send: E, SEND: the results (as SPEED.RES has them) into the
 ; Ultimate's own file system (common/usave.inc: /SD/RUN64/RESULTS/
-; SPEED-BUILD-nnn.RES, the build from the disk's name); the status line
+; SPEED-REL-nnn.RES, REL the release); the status line
 ; says the file's name, or why not
 k_send: lda res_any
         bne :+
@@ -372,10 +372,6 @@ k_send: lda res_any
         sta sb_end
         lda vp+1
         sta sb_end+1
-        lda #<bname             ; the build in the file's name
-        ldx #>bname
-        ldy blen
-        jsr us_build
         lda #<nm_send
         ldx #>nm_send
         ldy #nm_send_len
@@ -409,7 +405,7 @@ k_send: lda res_any
         bne :-
 :       ldx #COL_EDIT
         jmp msg_ln
-@sent:  lda #<txt_sent          ; "SENT: SPEED-2612120708-001.RES" (the
+@sent:  lda #<txt_sent          ; "SENT: SPEED-0.58-001.RES" (the
         ldy #>txt_sent          ;  file's name only: with the folder, more
         jsr ln_str              ;  than 40 columns)
         ldx #0

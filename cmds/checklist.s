@@ -21,7 +21,7 @@
 ; or the close box quit (saved first when changed: a save that fails
 ; stays, the second Q quits without); E SEND:
 ; saved first if changed, then written into the Ultimate's file system
-; (common/usave.inc: /SD/RUN64/RESULTS/NAME-BUILD-nnn.CHK), for
+; (common/usave.inc: /SD/RUN64/RESULTS/NAME-REL-nnn.CHK), for
 ; tools/u64get.py to fetch by FTP; F3 or C= + O
 ; open another list (the file chooser). The status line counts the
 ; states. On opening, the cursor is on the first item still open, or with
@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.15"
+.define CHECKLIST_VERSION "0.16"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1220,8 +1220,8 @@ k_save: lda n
         .pushseg
         .segment "HICODE"
 ; k_send: E, SEND: the list saved first when changed, then sent to the
-; Ultimate's file system (common/usave.inc: NAME-BUILD-nnn.CHK, the
-; build from the disk's name); the status line says the file's name, or
+; Ultimate's file system (common/usave.inc: NAME-REL-nnn.CHK, REL the
+; release); the status line says the file's name, or
 ; why not
 k_send: lda n
         bne :+
@@ -1240,10 +1240,6 @@ k_send: lda n
 :       lda #<txt_sending
         ldy #>txt_sending
         jsr prompt
-        lda #<bd_name           ; the build in the file's name
-        ldx #>bd_name
-        ldy bd_len
-        jsr us_build
         lda #<fname
         ldx #>fname
         ldy flen
@@ -1271,7 +1267,7 @@ k_send: lda n
 :       lda #COL_EDIT
         ldx #MSG_LONG
         jmp mt_show
-@sent:  lda #<txt_sent          ; "SENT: RELEASE-2612120708-007.CHK" (the
+@sent:  lda #<txt_sent          ; "SENT: RELEASE-0.58-007.CHK" (the
         ldy #>txt_sent          ;  file's name only: with the folder, more
         jsr mt_start            ;  than 40 columns)
         ldx #0

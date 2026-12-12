@@ -8,14 +8,17 @@
 ;
 ; us_send   A/X the file's name, Y its length (1-24; PETSCII capitals,
 ;           which are ASCII). Writes the program's bytes as a new file in
-;           the folder US_DIR (default "/SD/RUN64/RESULTS"; each folder of
-;           the path made when missing), named NAME-BUILD-nnn: the name
-;           with the build (us_build) and a number before its extension
-;           (RELEASE-2612120708-007.CHK; no build: RELEASE-007.CHK), the
-;           number the first that is not there yet, 001-250, so a send
-;           never overwrites another. The build in the name keeps the
-;           files of two builds apart when old ones are deleted from the
-;           card and the numbers start at 001 again (tools/u64get.py).
+;           the folder US_DIR (default "/SD/RUN64/RESULTS"; each folder
+;           of the path made when missing), named NAME-REL-nnn: the name
+;           with run64's release (RUN64_RELEASE: the file RELEASE, put
+;           into build/release.inc by the Makefile; 0.58) and a number
+;           before its extension (RELEASE-0.58-007.CHK; an empty release:
+;           RELEASE-007.CHK), the number the first that is not there yet,
+;           001-250, so a send never overwrites another. The release in
+;           the name keeps the files of two releases apart when old ones
+;           are deleted from the card and the numbers start at 001 again
+;           (tools/u64get.py); the build itself (the disk's name, "run64
+;           2612120708") is in the records.
 ;           The bytes come from two routines of the program:
 ;             us_rewind  the start (called once)
 ;             us_byte    the next byte in A, carry clear; carry set at the
@@ -28,17 +31,11 @@
 ;             US_E_FULL   no number free (or the file could not be made)
 ;             US_E_WRITE  writing (or closing) failed
 ;           and uci_st (uci_sn bytes) the Ultimate's own status text.
-; us_build  A/X a disk's name, Y its length (the build: the disk the
-;           program came from, "run64 2612120708"; spaces at the end
-;           skipped): its last word, when that is 10 digits after a space
-;           (run64's stamp, YYMMDDHHMM), goes into the next us_send's
-;           names; else none. Call it before us_send (us_bdl is not set
-;           otherwise). Changes uci_ptr, A, X, Y.
 ; us_dir    the folder (US_DIR, $00 at its end). (The status lines show
-;           only us_fn: "SENT: ", the folder and a name with the build
-;           are more than 40 columns.)
+;           only us_fn: "SENT: ", the folder and the name are more than
+;           40 columns.)
 ;
-; Needs: uci.inc's zero-page pointer uci_ptr (2 bytes; define it before,
+; Needs: release.inc (build/: -I build), uci.inc's zero-page pointer uci_ptr (2 bytes; define it before,
 ; else `ptr`); uci.inc is included here unless the program has (UCI_DEFS
 ; and uci_cmd defined). BSS: about 160 bytes (here and uci.inc's). The
 ; Ultimate library is built in (uci.inc, about 300 bytes), not xdos64's:
@@ -63,7 +60,9 @@
 US_TARGET = 2                   ; the DOS target (1: Minibench's drive U)
 US_CHUNK  = 124                 ; bytes a WRITE_DATA command
 US_MAXN   = 250                 ; the numbers tried
-US_BDN    = 10                  ; the build's digits (YYMMDDHHMM)
+        .include "release.inc"  ; RUN64_RELEASE (the Makefile makes it)
+US_RLN    = .strlen(RUN64_RELEASE)
+        .assert US_RLN < 8, error, "usave.inc: RELEASE too long"
 US_E_NOULT = 0
 US_E_DIR   = 1
 US_E_FULL  = 2
@@ -80,7 +79,7 @@ us_send:
         bcc :+
         ldy #24
 :       sty us_nml
-        jsr us_name             ; us_fn: NAME-BUILD-nnn.EXT (the number
+        jsr us_name             ; us_fn: NAME-REL-nnn.EXT   (the number
         jsr uci_detect          ;  later: us_dig)          ; an Ultimate's command interface?
         lda uci_kind
         bne :+
@@ -228,8 +227,8 @@ us_cd:  lda #0
         lda #$11
         jmp us_cmd
 
-; us_name: us_fn = the name (uci_ptr, us_nml bytes) with "-", the build
-; and "-" (us_build; none: only "-") and room for the number (us_dp)
+; us_name: us_fn = the name (uci_ptr, us_nml bytes) with "-", the
+; release and "-" (none: only "-") and room for the number (us_dp)
 ; before its extension (the last "."; none: at the end)
 us_name:
         ldy us_nml              ; the last "."
@@ -254,20 +253,16 @@ us_name:
 :       lda #'-'
         sta us_fn,x
         inx
-        ldy #0                  ; the build and "-", if any
-@bd:    cpy us_bdl
-        bcs @nb
-        lda us_bd,y
+.if US_RLN > 0
+        ldy #0                  ; the release and "-"
+:       lda us_rel,y
         sta us_fn,x
         inx
         iny
-        bne @bd
-@nb:    tya
-        beq :+
-        lda #'-'
-        sta us_fn,x
-        inx
-:       stx us_dp               ; the number's three digits (us_dig)
+        cpy #US_RLN+1
+        bcc :-
+.endif
+        stx us_dp               ; the number's three digits (us_dig)
         inx
         inx
         inx
@@ -307,47 +302,15 @@ us_dig: ldy us_dp
         sta us_fn,y
         rts
 
-us_build:
-        sta uci_ptr
-        stx uci_ptr+1
-        ldx #0
-        stx us_bdl
-@sp:    dey                     ; spaces at the end skipped
-        bmi @r
-        lda (uci_ptr),y
-        cmp #' '
-        beq @sp
-        cmp #$A0
-        beq @sp
-        ldx #US_BDN             ; 10 digits, from the last
-@dg:    tya
-        bmi @r
-        lda (uci_ptr),y
-        cmp #'0'
-        bcc @r
-        cmp #'9'+1
-        bcs @r
-        sta us_bd-1,x
-        dey
-        dex
-        bne @dg
-        tya                     ; a space before them
-        bmi @r
-        lda (uci_ptr),y
-        cmp #' '
-        bne @r
-        lda #US_BDN
-        sta us_bdl
-@r:     rts
-
 us_dir: .byte US_DIR, 0
+.if US_RLN > 0
+us_rel: .byte RUN64_RELEASE, '-'
+.endif
 
         .pushseg
         .segment "BSS"
 us_nml:  .res 1                 ; the name's length (the name: uci_ptr)
-us_fn:   .res 24+1+US_BDN+4     ; the file's name: NAME-BUILD-nnn.EXT
-us_bd:   .res US_BDN            ; the build (us_build)
-us_bdl:  .res 1                 ;  its length: US_BDN, or 0 (none)
+us_fn:   .res 24+1+US_RLN+1+3   ; the file's name: NAME-REL-nnn.EXT
 us_fnl:  .res 1
 us_num:  .res 1
 us_dot:  .res 1

@@ -15,6 +15,7 @@
 ;               options (common/options.inc); three frames (frame.inc)
 ;   4 MENUS     a menu bar with pull-down menus
 ;   5 FX        transitions (common/fx.inc): an effect, its duration,
+;               ACCEL (7 none; more: speeding up, less: slowing down),
 ;               OPEN, CLOSE; BITMAP: what shows above the screen when it
 ;               is dragged down (the title bar, or D: cmds/uidrag.inc)
 ;
@@ -40,7 +41,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.14"
+.define UILAB_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -86,7 +87,8 @@ SK_TRACK     = 12               ; a scroll bar's or slider's track, thumb
 SK_THUMB     = 13
 SK_UP        = 14               ; the scroll bar's arrows
 SK_DOWN      = 15
-SK_N         = 16               ; (a dialog's frame: frst, frame.inc)
+SK_FB        = 16               ; the feedback corner's @ (feedback.inc)
+SK_N         = 17               ; (a dialog's frame: frst, frame.inc)
 PU_SKIN = skin                  ; (popup.inc reads its three)
 PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
 
@@ -662,6 +664,25 @@ fx_play:
         asl a
         adc #10
         sta fx_dur
+        lda val+ACC_ITEM        ; ACCEL: 7 none; 8-15 in, 6-0 out, the
+        ldx #0                  ;  strength 32 * n - 1
+        sec
+        sbc #7
+        beq @e
+        ldx #1
+        bcs :+
+        eor #$FF
+        adc #1
+        inx
+:       asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sec
+        sbc #1
+        sta fx_es
+@e:     stx fx_ease
         ldx fx_dir
         lda fx_end,x            ; open: to paper; close: to black
         sta fx_paper
@@ -1153,6 +1174,8 @@ draw_item:
         lda val,x
         cpx #DUR_ITEM
         beq @ms
+        cpx #ACC_ITEM
+        beq @acc
         jsr num2
         ldx tmp8
         rts
@@ -1162,6 +1185,29 @@ draw_item:
         jsr num2
         lda #<txt_ms
         ldx #>txt_ms
+        jsr puts
+        ldx tmp8
+        rts
+@acc:   sec                     ; ACCEL: "IN  n", "OUT n", "NONE "
+        sbc #7
+        beq @none
+        ldx #>txt_in
+        pha
+        lda #<txt_in
+        bcs :+
+        pla
+        eor #$FF
+        adc #1
+        pha
+        lda #<txt_out
+:       jsr puts
+        pla
+        ora #$B0
+        jsr putc
+        ldx tmp8
+        rts
+@none:  lda #<txt_none
+        ldx #>txt_none
         jsr puts
         ldx tmp8
         rts
@@ -2111,7 +2157,7 @@ tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
 tab_first: .byte 0, 13, 13, 18, 22 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 18, 22, 27
+tab_end:   .byte 13, 13, 18, 22, 28
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
@@ -2165,8 +2211,10 @@ FX_ITEM = (* - items) / 9
         item 4,  6, 3, T_SELECT, 0, 0, 4, "EFFECT"
 DUR_ITEM = (* - items) / 9
         item 4,  8, 3, T_SLIDER, 0, 5, 0, "DURATION"
-        item 4, 10, 3, T_BUTTON, 0, 0, 4, "OPEN"
-        item 4, 10, 11, T_BUTTON, 0, 0, 5, "CLOSE"
+ACC_ITEM = (* - items) / 9      ; 7 none, less: out (slowing), more: in
+        item 4,  9, 3, T_SLIDER, 0, 7, 0, "ACCEL   " ; (fx.inc's FX_EASE)
+        item 4, 11, 3, T_BUTTON, 0, 0, 4, "OPEN"
+        item 4, 11, 11, T_BUTTON, 0, 0, 5, "CLOSE"
 BMP_ITEM = (* - items) / 9
         item 4, 19, 3, T_SELECT, 0, 0, 6, "BITMAP" ; (uidrag.inc)
 NITEMS = (* - items) / 9
@@ -2198,9 +2246,9 @@ tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
         .segment "HICODE"       ; (past the font: room)
 tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte 4, 1, "200-800 MS, 400 THE STANDARD", 0
-        .byte 12, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
-        .byte 13, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
-        .byte 14, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
+        .byte 13, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
+        .byte 14, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
+        .byte 15, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
         .byte 16, 1, "CLOSE: BACK INTO IT, TO BLACK.", 0
         .byte 18, 1, "DRAG THE TITLE BAR DOWN (OR D):", 0
         .byte 22, 1, "THE STATUS LINE: FRAMES, JIFFIES", 0
@@ -2303,6 +2351,10 @@ txt_fxs: .byte ": OPEN ", 0, ": CLOSE ", 0
 txt_frm: .byte " FRAMES ", 0
 txt_jif: .byte " JIFFIES", 0
 txt_ms:  .byte "0 MS", 0
+txt_in:  .byte "IN  ", 0        ; (ACCEL: the same page)
+txt_out: .byte "OUT ", 0
+txt_none: .byte "NONE ", 0
+        .assert >txt_in = >txt_out, error, "uilab: txt_in, txt_out not on one page"
 txt_rdma: .byte "SLIDES: REU DMA, AT ", 0
 txt_rcpu: .byte "SLIDES: CPU (NO REU)", 0
 txt_rful: .byte "SLIDES: CPU (NO REU PAGES FREE)", 0
@@ -2318,13 +2370,14 @@ skin_hi: .byte >skin_c14, >skin_rom
 skin_rom:                       ; the ROM's upper case and graphics set
         .byte CH_BLOCK, COL_BTN, COL_SEL, $04, COL_TITLE_ROM, COL_CLOSE
         .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
-        .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN
+        .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN, CH_FEEDBACK
 skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte CH_BLOCK, COL_BTN, COL_SEL, (FONT_RAM / $0800) << 1
         .byte COL_PAPER, COL_PAPER
         .byte k14::CH_STRIPES, k14::CH_CLOSE, k14::CH_BOX, k14::CH_RADIO
         .byte k14::CH_BOX_ON, k14::CH_RADIO_ON
         .byte k14::CH_SB_TRACK, k14::CH_SB_THUMB, k14::CH_UP, k14::CH_DOWN
+        .byte k14::CH_FEEDBACK
         .assert * - skin_c14 = SK_N, error, "the skin table"
 
 sl_wave: .byte 4, SEL_W
@@ -2405,9 +2458,11 @@ FX_DISSOLVE = 1
 FX_TV = 1
 FX_SLIDE = 1
 FX_REU = 1                      ; (the slides by DMA)
+FX_EASE = 1                     ; ACCEL
         .include "fx.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc), past
 .define FB_ID "UILAB V", UILAB_VERSION
+FB_AT_VAR = skin+SK_FB          ; the @ in the skin's font (ROM $80, chars14 $C0)
         .segment "HICODE"       ;  the font (uilab.cfg)
         .include "feedback.inc"
 .endif

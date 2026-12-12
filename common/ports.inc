@@ -45,7 +45,12 @@ py = pos + 2
 ma_d:     .res 1
 mc_col:   .res 1                ; the cell under the pointer
 mc_row:   .res 1
-ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand
+ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand, 2 busy
+.ifdef PORTS_BUSY
+busy_prev: .res 1               ; the shape before busy_on
+busy_t:   .res 1                ; busy_tick's frames
+busy_f:   .res 1                ; busy_tick: the first byte drawn
+.endif
 ptr_hot:  .res 1                ; its hot spot's x
 
         .segment "RODATA"
@@ -59,9 +64,53 @@ hand:   .byte $06,$00,0, $0F,$00,0, $0F,$00,0, $0F,$00,0, $0F,$F0,0, $0F,$7C,0
         .byte $0F,$6E,0, $6F,$6F,0, $FF,$FF,0, $FF,$FF,0, $7F,$FF,0, $3F,$FF,0
         .byte $3F,$FE,0, $1F,$FE,0, $1F,$FC,0, $0F,$FC,0, $0F,$F8,0
         .res 64 - 51, 0
+.ifdef PORTS_BUSY
+; the busy pointer (busy_on): a sleeping cloud, "z Z" rising from it. One
+; row a line, '#' a pixel set: edit the picture, srow makes the bytes.
+; Rows 0-9 are only the z's (busy_tick draws them one by one).
+.macro srow s
+        .assert .strlen(s) = 24, error, "srow: 24 pixels"
+        .local v
+        v .set 0
+        .repeat 24, i
+          .if .strat(s, i) = $23          ; '#'
+            v .set v | (1 << (23 - i))
+          .endif
+        .endrep
+        .byte ^v, >v, <v
+.endmacro
+busy:   srow "..................######"   ;  0  the big Z
+        srow "......................#."
+        srow ".....................#.."
+        srow "....................#..."
+        srow "...................#...."
+        srow "..................######"   ;  5
+        srow ".............####......."   ;  6  the small z
+        srow "...............#........"
+        srow "..............#........."
+        srow ".............####......."   ;  9
+        srow ".......####............."   ; 10  the cloud
+        srow ".....########..........."
+        srow "....##########..###....."
+        srow "...###########.#####...."
+        srow ".###################...."
+        srow "#####################..."   ; 15
+        srow "#####################..."
+        srow "####.##.#####.##.####..."   ;     its eyes, closed
+        srow "#####..#######..#####..."
+        srow "#####################..."
+        srow ".###################...."   ; 20
+        .byte 0
+.endif
 
-hot_x:  .byte 0, 5                ; arrow, hand: x of the hot spot
+hot_x:  .byte 0, 5                ; arrow, hand (, busy): x of the hot spot
+.ifdef PORTS_BUSY
+        .byte 0
+.endif
 ptr_col: .byte COL_POINTER, COL_HAND
+.ifdef PORTS_BUSY
+        .byte COL_BUSY
+.endif
 
 
         .segment "CODE"
@@ -241,22 +290,87 @@ pointer_shape:
         tax
         lda hot_x,x
         sta ptr_hot
-        ldy #62
-        cpx #0
-        bne @h
-@a:     lda arrow,y
-        sta SPR_DATA,y
+        txa                     ; the shapes 64 bytes apart: its last byte
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        ora #62
+        tay
+        ldx #62
+@c:     lda arrow,y
+        sta SPR_DATA,x
         dey
-        bpl @a
-        bmi @p
-@h:     lda hand,y
-        sta SPR_DATA,y
-        dey
-        bpl @h
-@p:     lda ptr_col,x           ; (theme.inc)
+        dex
+        bpl @c
+        ldx ptr_shape
+        lda ptr_col,x           ; (theme.inc)
         sta VIC_SPRCOL
         jmp pointer_pos
 @r:     rts
+        .assert hand = arrow + 64, error, "pointer_shape: shapes 64 bytes apart"
+
+.ifdef PORTS_BUSY
+        .assert busy = arrow + 128, error, "pointer_shape: shapes 64 bytes apart"
+; busy_on: the busy pointer (the cloud) in place of the arrow or the hand,
+; around something slow (reading a directory, a disk command, loading).
+; Only the sprite's picture changes: with the pointer off nothing shows,
+; with it on the cloud shows where the arrow was. Twice is once.
+busy_on:
+        lda ptr_shape
+        cmp #2
+        beq @r
+        sta busy_prev
+        lda #0
+        sta busy_t
+        lda #2
+        jmp pointer_shape
+@r:     rts
+
+; busy_off: the shape there was before busy_on (the arrow if none yet)
+busy_off:
+        lda ptr_shape
+        cmp #2
+        bne @r
+        lda busy_prev
+        cmp #2
+        bcc :+
+        lda #0
+:       jmp pointer_shape
+@r:     rts
+
+; busy_tick: from the program's frame IRQ (optional): while busy, the z's
+; rise: none, z, z Z, z Z (16 frames each). It draws rows 0-9 only.
+busy_tick:
+        lda ptr_shape
+        cmp #2
+        bne @r
+        inc busy_t
+        lda busy_t
+        and #$0F
+        bne @r
+        lda busy_t
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        tax
+        lda bt_first,x          ; the first byte drawn, those before it
+        sta busy_f              ;  cleared
+        ldy #29                 ; rows 0-9: 30 bytes
+@l:     lda #0
+        cpy busy_f
+        bcc :+
+        lda busy,y
+:       sta SPR_DATA,y
+        dey
+        bpl @l
+@r:     rts
+bt_first: .byte 30, 18, 0, 0    ; none, the small z (rows 6-9), both
+.endif
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer
 mouse_cell:

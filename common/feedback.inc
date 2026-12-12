@@ -1,40 +1,39 @@
 ; ===========================================================================
-; feedback.inc - a line of feedback (a bug, a wish) from inside a program,
-; with the screen as it was, to the developers (docs/FEEDBACK.md). For
-; development builds: `make FEEDBACK=1` (the default for now) defines
-; FEEDBACK; without it a program includes nothing of this.
+; feedback.inc - feedback (a bug, a wish) from inside a program, with the
+; screen as it was, to the developers (docs/FEEDBACK.md). For development
+; builds: `make FEEDBACK=1` (the default for now) defines FEEDBACK;
+; without it a program includes nothing of this.
 ;
-; C= + B, or a click on the @ in the title bar's top right corner, opens a
-; line on the status line:  @THE LINE TYPED  (up to FB_MAX characters,
-; edited with CRSR, HOME, DEL, typing over: common/lineed.inc; RETURN sends, RUN/STOP
-; cancels); the rest of the screen is not
-; touched, and the status line comes back as it was. RETURN loads FBLINE
-; (cmds/fbline.s, one copy on the disk for all programs) from the drive the
-; program came from, at $C480-$CBFF: what is there (EDITOR's top) is kept
-; under the KERNAL meanwhile ($E880-$EFFF, swapped with interrupts off,
-; twice about 40 ms) and put back. FBLINE makes the record (the program,
-; the build, the line, the screen) and sends it to the Ultimate, or adds it
-; to the file FEEDBACK on the drive; it says so on the status line: SENT,
-; SAVED, NOT SAVED: and the drive's words; NO FBLINE when it is not there.
-; The program's IRQ goes on all the while (its music plays on), but for
-; the two swaps.
+; C= + B or C= + @, or a click on the @ in the title bar's top right
+; corner, loads
+; FBLINE (cmds/fbline.s, one copy on the disk for all programs) from the
+; drive the program came from, at FB_MOD-$CBFF (EDITOR): what is there is
+; kept under the KERNAL meanwhile (FB_KEEP.., swapped with interrupts
+; off, twice about 70 ms) and put back. FBLINE does the rest: the five
+; lowest rows become a field to type in (up to about 200 characters;
+; RETURN sends, RUN/STOP cancels), it makes the record (the program, the
+; build, the text, the screen as it was) and sends it to the Ultimate, or
+; adds it to the file FEEDBACK on the drive, says so on the status line
+; (SENT, SAVED, NOT SAVED: and the drive's words), and puts the rows back.
+; NO FBLINE on the status line when it is not there. The program's IRQ
+; goes on all the while (its music plays on), but for the two swaps.
 ;
 ; The program calls:
 ;   fb_key    right after its GETIN, in its main loop: A the key (0 none);
-;             C= + B, or the left button just pressed with the pointer on
+;             C= + B or C= + @, or the left button just pressed with the pointer on
 ;             the corner (when ports.inc is included before this file),
 ;             opens the line; then A = 0. Flags as A. X, Y changed.
 ;   fb_icon   after it draws its title bar: the @ in its corner
 ; and defines before the include:
 ;   FB_ID     (.define) its name and version: "MIDIPLAY V", MIDIPLAY_VERSION
-;   SCREEN    the screen; COL_EDIT, COL_SEL (the cursor), COL_KEY (theme.inc); the
-;             line editor (lineed.inc) is included here when the program
-;             has not
+;   SCREEN    the screen; COL_EDIT, COL_SEL (the cursor), COL_KEY (theme.inc)
 ;   FB_COL    the corner's column (default 39)
+;   FB_AT_VAR (optional) a byte holding the corner's glyph, for a program
+;             whose font changes as it runs (UILAB's skins); else CH_FEEDBACK
 ; and includes glyphs.inc before it: the corner is CH_FEEDBACK (docs/GLYPHS.md;
 ; chars14_mac's @ $C0, the ROM font's reversed @ $80)
-; The program must leave $C480-$CBFF to whatever is there meanwhile: its
-; IRQ must not use it (MIDIPLAY's variables end below). Uses app_drv
+; The program's IRQ must not use FB_MOD-$CBFF (what is there is moved
+; away meanwhile). Uses app_drv
 ; (app.inc, with FEEDBACK): the drive it came from.
 ; ===========================================================================
 
@@ -46,27 +45,29 @@ FB_COL = 39
 .endif
 FB_AT    = CH_FEEDBACK          ; the corner's @ (glyphs.inc)
 FB_KEY   = $BF                  ; C= + B (GETIN)
-FB_MAX   = 37                   ; characters typed (cmds/fbline.s)
-FB_MOD   = $C480                ; FBLINE, to $CBFF (cmds/fbline.s)
-FB_KEEP  = $E800                ; what was there, meanwhile (FB_KEEP+$80)
+FB_KEY2  = $A4                  ; C= + @ (the user: "C= @ IS A GOOD SHORTCUT")
+FB_MOD   = $C100                ; FBLINE, to $CBFF (cmds/fbline.s)
+FB_KEEP  = $E800                ; what was there, meanwhile (FB_KEEP +
+                                ;  FB_MOD's low byte, to $F2FF; free under
+                                ;  the KERNAL: xdos64's library ends $E6AF)
 FB_ROW   = SCREEN + 24*40       ; the status line
 FB_CROW  = $D800 + 24*40        ;  its colours
 FB_LF    = 13
-FB_SPACE = $A0                  ; a space, as fb_code gives it
-
-.ifndef le_key                  ; the line editor (in the program's segment
-LE_BUF = fb_line                ;  unless it has its own already; then
-        .include "lineed.inc"   ;  the only field, at a fixed place)
-.endif
 
 fb_icon:
+.ifdef FB_AT_VAR
+        lda FB_AT_VAR
+.else
         lda #FB_AT
+.endif
         sta SCREEN+FB_COL
         lda #COL_KEY
         sta $D800+FB_COL
         rts
 
 fb_key: cmp #FB_KEY
+        beq @go
+        cmp #FB_KEY2
         beq @go
 .ifdef mouse_cell
         pha                     ; the left button just pressed, on the
@@ -95,76 +96,12 @@ fb_key: cmp #FB_KEY
         lda #0
         rts
 
-; fb_open: the line typed and sent (or not); the status line back
+; fb_open: FBLINE loaded and called (it does the typing, the sending and
+; the screen); not there: NO FBLINE on the status line for 2 seconds
 fb_open:
-        ldx #39
-:       lda FB_ROW,x
-        sta fb_srow,x
-        lda FB_CROW,x
-        sta fb_scol,x
-        dex
-        bpl :-
-        lda #0
-        sta NDX
-        sta le_len
-        lda #FB_MAX
-        sta le_max
-.ifndef LE_BUF
-        lda #<fb_line
-        ldy #>fb_line
-.endif
-        jsr le_init
-@draw:  ldx #39                 ; @, the line, the cursor (lineed.inc)
-:       lda #FB_SPACE
-        sta FB_ROW,x
-        lda #COL_EDIT
-        sta FB_CROW,x
-        dex
-        bpl :-
-        lda #FB_AT
-        sta FB_ROW
-:       inx
-        cpx le_len
-        beq :+
-        lda fb_line,x
-        jsr fb_code
-        sta FB_ROW+1,x
-        bne :-
-:       ldx le_pos
-        lda #COL_SEL
-        sta FB_CROW+1,x
-        lda le_len
-        bne @key
-        ldx #fb_t_hint-fb_txt   ; empty: what to do
-        ldy #3
-        jsr fb_puts
-@key:   jsr GETIN
-        beq @key
-        cmp #13
-        beq @send
-        cmp #3                  ; RUN/STOP
-        bne :+
-        jmp @back
-:       jsr le_key              ; CRSR, HOME, CLR, DEL, INST
-        bcc @draw
-        cmp #$20                ; (PETSCII $20-$5F: what the drive and
-        bcc @key                ;  the reader know)
-        cmp #$60
-        bcs @key
-        jsr le_type
-        jmp @draw
-@send:  ldx le_pos              ; (the line stays while it is sent)
-        lda #COL_EDIT
-        sta FB_CROW+1,x
-        lda le_len
-        sta fb_len
-        lda #<fb_t_id
-        sta fb_par
-        lda #>fb_t_id
-        sta fb_par+1
         lda app_drv
         sta fb_par+2
-        jsr fb_swap             ; EDITOR's top kept
+        jsr fb_swap             ; EDITOR kept
         lda #6                  ; LOAD"FBLINE",drive,1
         ldx #<fb_t_mod
         ldy #>fb_t_mod
@@ -178,7 +115,7 @@ fb_open:
         bcs @nomod
         lda #<fb_par
         ldx #>fb_par
-        jsr FB_MOD              ; the record made, sent or saved
+        jsr FB_MOD              ; typed, the record made, sent or saved
         jmp @put
 @nomod: lda #0                  ; not there: the drive's status read (its
         jsr SETNAM              ;  light off), "NO FBLINE"
@@ -198,31 +135,42 @@ fb_open:
 @cl:    jsr CLRCHN
         lda #FB_LF
         jsr CLOSE
-        ldx #fb_t_nomod-fb_txt
-        ldy #0
-        jsr fb_puts
-@put:   jsr fb_swap             ; EDITOR's top back
-        lda #120                ; the answer: 2 s, or until a key
-        sta fb_len
+        ldx #39                 ; the status line kept at FB_MOD (free
+:       lda FB_ROW,x            ;  meanwhile), the message
+        sta FB_MOD,x
+        lda FB_CROW,x
+        sta FB_MOD+40,x
+        lda #COL_EDIT
+        sta FB_CROW,x
+        lda #FB_SPACE
+        cpx #fb_t_nomod_n
+        bcs :+
+        lda fb_t_nomod,x
+:       sta FB_ROW,x
+        dex
+        bpl :--
+        lda #120                ; 2 s, or until a key
+        sta FB_MOD+80
 :       lda TIME+2
 :       cmp TIME+2
         beq :-
         jsr GETIN
-        bne @back
-        dec fb_len
+        bne :+
+        dec FB_MOD+80
         bne :--
-@back:  ldx #39
-:       lda fb_srow,x
+:       ldx #39                 ; the status line back
+:       lda FB_MOD,x
         sta FB_ROW,x
-        lda fb_scol,x
+        lda FB_MOD+40,x
         sta FB_CROW,x
         dex
         bpl :-
+@put:   jsr fb_swap             ; EDITOR back
         lda #0
         sta NDX
         rts
 
-; fb_swap: $C480-$CBFF and FB_KEEP+$80.. swapped (interrupts off, the
+; fb_swap: FB_MOD-$CBFF and FB_KEEP.. swapped (interrupts off, the
 ; RAM under the KERNAL in)
 fb_swap:
         php
@@ -257,42 +205,18 @@ fb_swap:
         plp
         rts
 
-; fb_code: PETSCII A -> the code on the screen ($80 + the screen code:
-; chars14_mac's text, the ROM font's reversed)
-fb_code:
-        and #$7F
-        cmp #$60
-        bcc :+
-        sbc #$20
-:       cmp #$40
-        bcc :+
-        sbc #$40
-:       ora #$80
-        rts
-
-; fb_puts: the text at fb_txt+X (to its 0) on the status line from Y
-fb_puts:
-        lda fb_txt,x
-        beq @r
-        jsr fb_code
-        sta FB_ROW,y
-        inx
-        iny
-        bne fb_puts
-@r:     rts
-
-fb_txt:
-fb_t_hint:  .byte "FEEDBACK: RETURN SENDS", 0
-fb_t_nomod: .byte "NO FBLINE", 0
+FB_SPACE = $A0                  ; a space on the screen ($80 + its code)
+fb_t_nomod: .repeat .strlen("NO FBLINE"), i     ; (as screen codes, $80 +)
+              .byte (.strat("NO FBLINE", i) & $3F) | $80
+            .endrepeat
+fb_t_nomod_n = * - fb_t_nomod
 fb_t_mod:   .byte "FBLINE"
 fb_t_id:    .byte FB_ID, 0
+fb_par:     .word fb_t_id       ; FBLINE's parameters: the program, the
+            .byte 0             ;  drive (fb_open sets it), the field's
+            .byte COL_EDIT, COL_SEL ; colours
 
         .pushseg
         .segment "BSS"
 fb_mb:   .res 1                 ; the left button, as last seen
-fb_scol: .res 40                ; the status line's colours as they were
-fb_par:  .res 4                 ; FBLINE's parameters: the program, the
-fb_len:  .res 1                 ;  drive; the line;
-fb_line: .res FB_MAX
-fb_srow: .res 40                ;  the status line as it was
         .popseg

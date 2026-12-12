@@ -2,14 +2,15 @@
 """fbread.py FILE [FILE ...]
 The feedback sent or saved from the C64 (common/feedback.inc, docs/FEEDBACK.md),
 read: for each record the program and its version, the build (the disk's
-name and drive), the line typed, then the screen as it was, 25 lines.
+name and drive), the text typed (up to 198 characters, in lines of 70),
+then the screen as it was, 25 lines.
 
-FILE: a record sent to the Ultimate (FEEDBACK-BUILD-nnn.FBK, as tools/u64get.py
+FILE: a record sent to the Ultimate (FEEDBACK-0.58-nnn.FBK, as tools/u64get.py
 fetches it), the file FEEDBACK copied off a disk (records one after
 another), or a disk image (.d64, .d81): its file FEEDBACK is found and read,
 even when it was left open (a "*SEQ": VICE's image as it was at the quit).
 """
-import os, sys
+import os, sys, textwrap
 
 MAGIC = b'RUN64 FEEDBACK '
 
@@ -73,8 +74,9 @@ def records(data):
 
 def report(lines, screen):
     kind, prog, build, line = (petscii(x) for x in lines)
+    text = textwrap.wrap(line, 70) or ['']
     w = [f'program: {prog}', f'build:   {build.strip() or "(the disk name not read)"}',
-         f'line:    {line}', f'({kind})', 'screen:', '+' + '-' * 40 + '+']
+         f'text:    {text[0]}'] + [f'         {t}' for t in text[1:]] + [ f'({kind})', 'screen:', '+' + '-' * 40 + '+']
     for r in range(25):
         row = screen[r * 40:r * 40 + 40]
         w.append('|' + ''.join(scr(c) for c in row).ljust(40) + '|')

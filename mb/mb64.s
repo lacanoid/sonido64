@@ -282,6 +282,7 @@ quit_hook:
 ; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
 k_quit: lda #SFX_CLOSE
         jsr snd_play
+        jsr busy_on
         jsr ps_quit             ; the place: the REU, MB64.CFG
         jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
@@ -315,6 +316,7 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr busy_tick           ; the busy pointer's z's
         lda snd                 ; xdos64's sound driver: a frame
         beq @k
         lda XFN                 ; (the main program may be setting it)
@@ -475,6 +477,7 @@ run_len:
         sta k_dev
         lda #SFX_ACTIVATE
         jsr snd_play
+        jsr busy_on             ; until sys_back (the pointer off)
         jsr keep_place
         lda mb_drive            ; the program comes back to Minibench
         jsr sh_self
@@ -488,7 +491,8 @@ run_len:
         sta BUF,y
         dey
         bpl :-
-run_go: jsr tb_run              ; the speed for it (TURBO AUTO: its H)
+run_go: jsr busy_on
+        jsr tb_run              ; the speed for it (TURBO AUTO: its H)
         jsr sys_back            ; the screen as BASIC knows it
         ldx #0                  ; "LOADING NAME"
 :       lda txt_loading,x
@@ -546,7 +550,8 @@ k_open_d:
         ldx #>txt_noedit
         jmp msg_bad
 :       sta ii                  ; (the type's letter)
-        jsr keep_place
+        stx op_sel              ; (keep_place: in a fake folder sel is
+        jsr keep_place          ;  the place above it then)
         lda op_drv              ; the program from its drive
         sta k_dev
         jsr sh_self
@@ -565,9 +570,9 @@ k_open_d:
         sta BUF,y
         iny
         sty ii+1
-        lda sel
-        jsr name_addr
-        ldx sel
+        lda op_sel              ; the document's name (0.58 had sel here:
+        jsr name_addr           ;  from a fake folder another file's,
+        ldx op_sel              ;  or none)
         lda f_len,x
         tax
         ldy #0
@@ -930,8 +935,8 @@ k_parent:
         jsr snd_play
         lda fd_ff               ; in a fake folder: back to the list,
         beq :+                  ;  the folder chosen
-        jsr fd_up
-        jmp read_dir
+        jsr fd_up               ;  (from the list kept)
+        jmp rd_view
 :       lda mount_from          ; on the drive an image was mounted on:
         beq @cd                 ; back to the drive it came from
         ldx drive
@@ -959,6 +964,7 @@ k_parent:
         sta nav_dir
         lda #3
 cd_send:
+        jsr busy_on             ; (off: read_dir's rd_done, or below)
         ldx #<cmdbuf
         ldy #>cmdbuf
         jsr cmd_status          ; the drive's answer, when not 00
@@ -969,7 +975,7 @@ cd_send:
         ldx d_ok
         bne :+
         sta sel
-        rts                     ; (an error: the list stays)
+        jmp busy_off            ; (an error: the list stays)
 :       ldx drive               ; the levels gone down: a name and the
         tya                     ;  line chosen there, kept per drive
         beq @z
@@ -1085,6 +1091,7 @@ read_dir:
         lda #<txt_reading
         ldx #>txt_reading
         jsr msg
+        jsr busy_on             ; the busy pointer (rd_done: off)
         ldx #DNAME_LEN-1        ; no disk name yet
         lda #' '
 :       sta dname,x
@@ -1107,7 +1114,7 @@ read_dir:
         ldy #0
         jsr SETLFS
         jsr OPEN
-        bcs @nodev
+        bcs rd_nodev
         ldx #2
         jsr CHKIN
         bcs @close
@@ -1149,16 +1156,21 @@ read_dir:
         lda #2
         jsr CLOSE
         jsr read_status
+        jsr fd_save             ; the whole list kept (fd_ff's view of it)
+rd_filt:
+        jsr fd_filter           ; the fake folder's files (or the top's)
         lda d_ok                ; read: its .R64 files not in the table yet
         beq rd_done             ;  (before the view: the documents they
         jsr ap_scan             ;  open are in the short list)
         jmp rd_done
-@nodev: jsr CLRCHN
+rd_nodev: jsr CLRCHN
         jsr no_drive
+        jsr fd_save
 ; rd_done: the list read: its view (the short list when the whole one
 ; does not fit on a screen, unless the user chose the other: vflip), then
 ; shown
 rd_done:
+        jsr busy_off
         lda nfiles
         sta nall
         lda #0
@@ -1187,6 +1199,18 @@ rd_done:
         jsr msg_clear
 :       rts
 
+; rd_view: the list again from the one kept (fd_save), not read: into a
+; fake folder and out, the whole list after the short one (0.59; the
+; user: "you may not need to reread directory"). Read again only when the
+; directory may have changed: another drive or directory, SCAN, a start
+; (after a program)
+rd_view:
+        jsr fd_load
+        lda fd_cnt
+        bne rd_filt
+        beq rd_done             ; (no separators: the same files, their
+                                ;  apps read)
+
 ; rd_new: another directory: read, in the view that fits it
 rd_new: lda #0
         sta vflip
@@ -1212,9 +1236,9 @@ k_view: lda nall
         lda #0
         ldx vshort
         beq @short
-        sta sel                 ; the whole list: read again
+        sta sel                 ; the whole list: the one kept again
         sta top
-        jmp read_dir
+        jmp rd_view
 @short: sta top
         sta v_seln
         lda sel                 ; the chosen file, kept if it is shown
@@ -1430,30 +1454,33 @@ parse_line:
         cmp #'<'
         bne :+
         sta f_flag,y
-:       jsr mb_fake             ; (the fake folders: kept?)
-        bcs :+
+:       jsr mb_fake             ; (a separator: a folder)
         inc nfiles
-:       rts
+        rts
 
 ; ---------------------------------------------------------------------------
 ; Fake folders (common/fakedir.inc, docs/MINIBENCH.md): the separators in
 ; a directory as folders. fd_ff: the folder shown (the how-manyth
-; separator), 0 the top; opening one reads the directory again
+; separator), 0 the top. The whole directory is read and kept (fd_save,
+; fd_all: up to MAX_FILES entries); the list shown is made from it
+; (fd_filter), so a folder is opened and left without reading (rd_view)
 
-; mb_fake: file nfiles just parsed (ptr3 its name): carry set when it is
-; not kept. A separator: at the top a folder (its label, DIR, f_flag
-; FD_FLAG); in a folder its label the level shown, when it is this
-; folder's. A file: kept when it is in the folder shown (none at the top)
+; mb_fake: file nfiles just parsed (ptr3 its name): a separator made a
+; folder (its label, DIR, f_flag FD_FLAG), counted in fd_cnt; one with
+; no label ("--------") the end of a folder (f_flag FD_END, not shown)
 mb_fake:
         ldx nfiles
         lda f_len,x
         jsr fd_sep
-        bcc @file
+        bcc @r
         inc fd_cnt
-        ldx fd_ff
-        bne @in
-        ldx nfiles              ; the top: a folder
-        sta f_len,x
+        ldx nfiles
+        tay
+        bne :+
+        lda #FD_END
+        sta f_flag,x
+        rts
+:       sta f_len,x
         tay
         lda #' '                ; (the label padded)
 :       cpy #NAME_LEN
@@ -1469,24 +1496,103 @@ mb_fake:
         sta f_type2,x
         lda #FD_FLAG
         sta f_flag,x
-        clc
-        rts
-@in:    cpx fd_cnt
-        bne @skip
-        tay                     ; this folder's: its label, for the
-        lda #0                  ;  navigation bar
+@r:     rts
+
+; fd_filter: the list (all its nfiles, as read) made fd_ff's, in place:
+; at the top the files not in a folder, and the folders; in a folder the
+; files after it up to the next separator, its label in fd_name
+fd_filter:
+        lda fd_cnt              ; (no separators: as it is)
+        beq @r
+        lda #0
+        sta v_i
+        sta v_n
+        sta fd_k
+        sta fd_in
+@l:     lda v_i
+        cmp nfiles
+        bcs @end
+        tax
+        lda f_flag,x
+        cmp #FD_END             ; the end of a folder: the top's again
+        bne :+
+        lda #0
+        sta fd_in
+        beq @nx
+:       cmp #FD_FLAG
+        bne @file
+        inc fd_k
+        lda fd_k
+        sta fd_in
+        lda fd_ff
+        beq @keep               ; (the top: the folders)
+        cmp fd_k
+        bne @nx
+        txa                     ; this folder's: its label
+        jsr name_addr
+        ldx v_i
+        ldy f_len,x
+        lda #0
         sta fd_name,y
+        sec
 :       dey
-        bmi @skip
+        bmi @nx
         lda (ptr3),y
         sta fd_name,y
-        bcs :-                  ; (carry set)
-@skip:  sec
-        rts
-@file:  lda fd_cnt              ; carry set unless fd_cnt = fd_ff
-        eor fd_ff
-        cmp #1
-        rts
+        bcs :-                  ; (always)
+@file:  lda fd_in
+        cmp fd_ff
+        bne @nx
+@keep:  jsr v_move
+        inc v_n
+@nx:    inc v_i
+        bne @l
+@end:   lda v_n
+        sta nfiles
+@r:     rts
+
+; fd_save: the list read (f_blk_lo to the names' end, FD_ALL bytes) kept
+; in fd_all; fd_load: the list from there again (about 2 frames each)
+fd_save:
+        lda nfiles
+        sta fd_n
+        lda #<f_blk_lo
+        ldx #>f_blk_lo
+        ldy #<fd_all
+        sty ptr3
+        ldy #>fd_all
+        bne fd_copy             ; (always)
+fd_load:
+        lda fd_n
+        sta nfiles
+        lda #<f_blk_lo
+        sta ptr3
+        ldy #>f_blk_lo
+        lda #<fd_all
+        ldx #>fd_all
+fd_copy:                        ; A/X -> ptr3 (low byte set), Y its high
+        sta ptr
+        stx ptr+1
+        sty ptr3+1
+        ldx #>FD_ALL
+        ldy #0
+@p:     lda (ptr),y             ; the whole pages
+        sta (ptr3),y
+        iny
+        bne @p
+        inc ptr+1
+        inc ptr3+1
+        dex
+        bne @p
+@b:     cpy #<FD_ALL            ; the rest
+        beq @r
+        lda (ptr),y
+        sta (ptr3),y
+        iny
+        bne @b
+@r:     rts
+FD_ALL = MAX_FILES*7 + MAX_FILES*NAME_LEN
+        .assert f_names = f_blk_lo + MAX_FILES*7, error, "fd_save: the list's arrays one after another"
 
 ; fd_open: into the chosen fake folder (the place kept, to come back)
 fd_open:
@@ -1511,7 +1617,7 @@ fd_open:
         sta sel
         sta top
         sta vflip
-        jmp read_dir
+        jmp rd_view             ; (from the list kept, not read)
 
 ; fd_up: out of the fake folder: the place kept
 fd_up:  lda #0
@@ -1554,6 +1660,7 @@ keep_place:
 
 FD_P = ptr3
 FD_FLAG = '/'                   ; f_flag: a fake folder
+FD_END  = '|'                   ;  the end of one (an empty separator)
         .include "fakedir.inc"
 
 ; name_addr: A = file -> ptr3 = its name
@@ -2946,6 +3053,7 @@ sb_drag:
 ; ---------------------------------------------------------------------------
 
         .include "text.inc"
+PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
         .include "ports.inc"
         .include "launcher.inc"
 l_last = k_state                ; the file last run (its place in the list)
@@ -3226,6 +3334,9 @@ fd_a:     .res 1                ; (fakedir.inc)
 fd_b:     .res 1
 fd_c:     .res 1
 fd_name:  .res NAME_LEN+1       ; the folder's label (0 at its end)
+fd_k:     .res 1                ; (fd_filter) folders passed
+fd_in:    .res 1                ;  the folder the files are in (0 none)
+fd_n:     .res 1                ; the files kept in fd_all
 nb_end:   .res 1
 nt_lo:    .res 1
 nt_hi:    .res 1
@@ -3238,3 +3349,6 @@ f_type2:  .res MAX_FILES
 f_flag:   .res MAX_FILES        ; "*" not closed, "<" locked
 f_names:  .res MAX_FILES*NAME_LEN
 na_t:     .res 2
+
+        .segment "HIBSS"        ; after HICODE, to $8FFF (mb64.cfg)
+fd_all:   .res FD_ALL           ; the whole list read (fd_save)

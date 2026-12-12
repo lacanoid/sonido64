@@ -858,6 +858,7 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         lda #0
 .ifndef CH_NOFAKE
         sta ch_fcnt
+        sta ch_fin
 .endif
         sta ch_cok
         sta ch_n
@@ -1000,8 +1001,9 @@ ch_parse:
 ; ch_fake: the entry just parsed (ch_p, ch_len), for the fake folders
 ; (fakedir.inc): carry set when it is not kept. A separator: at the top a
 ; folder (its label, "DIR", ch_elen's bit 7), in a folder its label as
-; the header when it is this folder's; a file: kept when it is in the
-; folder shown (none at the top)
+; the header when it is this folder's; one with no label the end of a
+; folder (not kept); a file: kept when it is in the folder shown (none
+; at the top: in no folder)
 .ifdef CH_FAKEHI                 ; (its code in HICODE: MIDIPLAY)
         .pushseg
         .segment "HICODE"
@@ -1011,7 +1013,10 @@ ch_fake:
         jsr fd_sep
         sta ch_len
         bcc @file
+        beq @end                ; (no label: the end of a folder)
         inc ch_fcnt
+        lda ch_fcnt
+        sta ch_fin
         lda ch_ff
         bne @in
         ldx ch_n                ; the top: a folder
@@ -1041,7 +1046,10 @@ ch_fake:
         bcs @h                  ; (carry set)
 @skip:  sec
         rts
-@file:  lda ch_fcnt             ; carry set unless ch_fcnt = ch_ff
+@end:   lda #0                  ; the files after it: the top's
+        sta ch_fin
+        beq @skip
+@file:  lda ch_fin              ; carry set unless ch_fin = ch_ff
         eor ch_ff
         cmp #1
         rts
@@ -1723,6 +1731,7 @@ ch_vo   .set 0
         chvar ch_ff, 1                  ; the fake folder shown (0: none)
         chvar ch_fb, 1                  ; the one come back from
         chvar ch_fcnt, 1                ; separators read
+        chvar ch_fin, 1                 ; the folder the entries are in
         chvar fd_a, 1                   ; (fakedir.inc)
         chvar fd_b, 1
         chvar fd_c, 1

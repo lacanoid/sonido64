@@ -54,8 +54,12 @@ MIDIPLAY
     channel; INVENT4.MID shows the
     track names ONE, TWO
     ^MIDIPLAY INVENT4.MID
-[ ] a row's mark (left) lights
-    while its notes sound
+[ ] TRACKS: the VOICES column
+    shows each row's voices,
+    coloured while held
+    ^MIDIPLAY CHASE.MID
+[ ] FAT.MID, two SIDs: a fat
+    sound shows 2-3 voices (4-6)
 [ ] SPACE (or a click) on a row,
     playing: MUTE, its notes stop
     at once; again: back
@@ -67,6 +71,17 @@ MIDIPLAY
     sound (a * shows), heard at
     once; F: the file's own again
 [ ] another file: no MUTE, no *
+[ ] I on a row: the list of
+    sounds, whole screen; CRSR
+    moves, heard at once
+[ ] RETURN takes it (* shows);
+    RUN/STOP gives the old back
+[ ] a click on a row's sound
+    opens it; a click on a name
+    takes it
+[ ] R: border band and RASTER
+    LINES n in the title; R off
+[ ] RASTER LINES on CHASE: ____
 [ ] the file again (from the REU):
     the names are still there
 [ ] V: the voices again; OPEN from

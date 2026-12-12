@@ -27,6 +27,11 @@ BUILD   = build
 # the disks' name: run64 and the build time (YYMMDDHHMM), as run64 does,
 # so the disk shows which build it is (16 characters: the most a name has)
 VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
+# the release: the number in the file RELEASE, set by hand and bumped for
+# each release pushed for testing; in the names of the files sent to the
+# Ultimate (common/usave.inc: RELEASE-0.58-001.CHK) and in the TO TEST
+# list's first line
+RELEASE := $(strip $(shell cat RELEASE))
 PRG     = $(BUILD)/sonido64.prg
 D64     = $(BUILD)/sonido64.d64
 D81     = $(BUILD)/sonido64.d81
@@ -263,6 +268,9 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o: $(BUILD)/release.inc
+$(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
+	printf '.define RUN64_RELEASE "%s"\n' '$(RELEASE)' > $@
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/checklist.o: $(FONTS)
 $(BUILD)/ishowspeed.o: $(FONTS)
@@ -283,8 +291,10 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # what to test on the real machine in this build (the .d81: the .d64 is
 # full), second on the disk, RELEASE.CHK: a checklist, opened in CHECKLIST
 # (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current
-$(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py | $(BUILD)
-	python3 tools/asc2pet.py $< $@
+# (@RELEASE@ in it: the release)
+$(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py RELEASE | $(BUILD)
+	sed 's/@RELEASE@/$(RELEASE)/g' $< > $(BUILD)/totest.txt
+	python3 tools/asc2pet.py $(BUILD)/totest.txt $@
 $(BUILD)/totest2.pet: data/examples/totest2.chk.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
@@ -358,18 +368,25 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(XD_PRG) xdos64 \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(TX_PRG) txed64.r64 \
-	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
-	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
+	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
+# the manual's texts: at the top on the .d64, in TEXTS on the .d81 (the
+# user: "make folder for text files", 2026-12-12; README.TXT and the .CHK
+# lists stay at the top)
+DISK_TEXTS = $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 # the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
 # the system): the MIDI files (the long ones too), CLOCK and KEYS, then the
 # demos (BALLS with them since 2026-12-12) and the test programs, each group after a separator (an empty DEL
-# file, tools/dirsep.py)
-SEPS = ----music---- ----demos---- ----tests----
+# file, tools/dirsep.py); the texts first. The last group ends with an
+# empty separator (--------): files written later, at the directory's end,
+# show at the top (the user, 2026-12-12)
+SEPS = ----texts---- ----music---- ----demos---- ----tests---- --------
 DISK_D81 = -write $(MB_PRG_M) mb64m \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
+	    -write $(BUILD)/empty "----texts----,s" \
+	    $(DISK_TEXTS) \
 	    -write $(BUILD)/empty "----music----,s" \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
@@ -384,16 +401,18 @@ DISK_D81 = -write $(MB_PRG_M) mb64m \
 	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/tbuf.prg tbuf
+	    -write $(BUILD)/tbuf.prg tbuf \
+	    -write $(BUILD)/empty "--------,s"
 
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) \
-	    -write $(BUILD)/empty "----music----,s" $(DISK_MID_D64) >/dev/null
-	python3 tools/dirsep.py $@ ----music----
+	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
+	    -write $(BUILD)/empty "----music----,s" $(DISK_MID_D64) \
+	    -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----music---- --------
 
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@

@@ -2,16 +2,17 @@
 """u64get.py [-H HOST] [-P PASSWORD] [--dir DIR] [--out OUT] [--watch [SECONDS]]
 The results sent from the C64 (CHECKLIST's SEND, ISHOWSPEED's results:
 common/usave.inc writes them into the Ultimate's /SD/RUN64/RESULTS as
-NAME-BUILD-nnn.EXT, BUILD the disk's stamp, RELEASE-2612120708-007.CHK;
-from a disk without one NAME-nnn.EXT), fetched by FTP into build/results/
-and read:
+NAME-REL-nnn.EXT, REL run64's release (the file RELEASE),
+RELEASE-0.58-007.CHK; earlier builds sent NAME-BUILD-nnn.EXT, BUILD the
+disk's stamp, RELEASE-2612120708-007.CHK, or NAME-nnn.EXT), fetched by
+FTP into build/results/ and read:
   .CHK  tools/checkread.py (a checklist: what to act on)
   .RES  tools/speedread.py (ISHOWSPEED's measurements), when it is there
   .FBK  tools/fbread.py (a feedback line and its screen, docs/FEEDBACK.md)
   else  only fetched
 Each report is printed and kept next to its file (build/results/NAME.EXT.txt).
 A file is new when build/results/ has none of its name and size (the
-build in the name: the numbers starting at 001 again, after old files are
+release in the name: the numbers starting at 001 again, after old files are
 deleted from the card, do not make a new file look like an old one).
 
 Once (make u64get): the new files, or none new: the newest again.
@@ -43,8 +44,8 @@ def connect(host, timeout):
 
 
 def listing(host, password, folder):
-    """[(name, size)] of the files in FOLDER, oldest first (by the build
-    and the number in NAME-BUILD-nnn, none before any, then the name);
+    """[(name, size)] of the files in FOLDER, oldest first (order: by the
+    release or build and the number, then the name);
     None when the folder is not there yet."""
     with connect(host, 20) as f:
         f.login('user', password or '')
@@ -72,12 +73,23 @@ def listing(host, password, folder):
 
 
 def order(entry):
-    """NAME-BUILD-nnn.EXT (BUILD 10 digits) or NAME-nnn.EXT: (BUILD or '',
-    nnn, the name)."""
-    m = re.search(r'(?:-(\d{10}))?-(\d{3})(\.[^.]*)?$', entry[0])
-    if not m:
-        return ('', 0, entry[0])
-    return (m.group(1) or '', int(m.group(2)), entry[0])
+    """The sort key of NAME-REL-nnn.EXT (REL a release, 0.58),
+    NAME-BUILD-nnn.EXT (BUILD 10 digits, YYMMDDHHMM: the builds before
+    releases were used) or NAME-nnn.EXT: none first, then the builds,
+    then the releases (by their numbers: 0.9 before 0.10), then nnn and
+    the name."""
+    name = entry[0]
+    m = re.search(r'-(\d+(?:\.\d+)+)-(\d{3})(\.[^.]*)?$', name)
+    if m:
+        rel = tuple(int(p) for p in m.group(1).split('.'))
+        return (2, rel, '', int(m.group(2)), name)
+    m = re.search(r'-(\d{10})-(\d{3})(\.[^.]*)?$', name)
+    if m:
+        return (1, (), m.group(1), int(m.group(2)), name)
+    m = re.search(r'-(\d{3})(\.[^.]*)?$', name)
+    if m:
+        return (0, (), '', int(m.group(1)), name)
+    return (0, (), '', 0, name)
 
 
 def fetch(host, password, folder, name, out):

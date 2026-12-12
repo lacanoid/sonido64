@@ -1,5 +1,5 @@
-Release: to test on the U64
-===========================
+Release @RELEASE@: to test on the U64
+================================
 
 The most important first. SPACE or a
 click: works [x], broken [!], not
@@ -12,40 +12,51 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.58, MIDIPLAY 0.18,
-KLANG 0.15 (was INSTED), Sonido64
-0.44, CHOOSE 0.17, txed64 0.29,
-CLOCK 0.24, amon 0.12, imon 0.11,
-UILAB 0.14, CHECKLIST 0.15,
-ISHOWSPEED 0.10, INFO 0.10, XDOS64
+Minibench 0.59, MIDIPLAY 0.19,
+KLANG 0.16 (was INSTED), Sonido64
+0.45, CHOOSE 0.18, txed64 0.30,
+CLOCK 0.25, amon 0.12, imon 0.11,
+UILAB 0.15, CHECKLIST 0.16,
+ISHOWSPEED 0.11, INFO 0.10, XDOS64
 0.13
 
 New: have a look first
 ----------------------
+[ ] Minibench: into DEMOS and back
+    out is quick (no READING), the
+    folder chosen; a .MID in MUSIC
+    opens in MIDIPLAY by its name;
+    TEXTS holds the .TXT; a file
+    saved later shows at the top.
+    Into DEMOS, seconds: ____
+[ ] Minibench: z Z cloud pointer, busy
 [ ] INFO: MACHINE ULTIMATE 64 (the
     command interface on; off: C64),
     with turbo on: ULTIMATE 64, FAST
-[ ] Minibench 0.58: the pointer
-    comes on when the mouse moves;
-    a click chooses, two run
-[ ] Minibench: RETURN on RELEASE.CHK
-    opens it in CHECKLIST (0.57 hung)
+    ^INFO
+[ ] a click on a ^ line (yellow, the
+    run sign) runs it: ^INFO above
 [ ] CHECKLIST E: SENT: RELEASE-
-    2612...-001.CHK (the number in
-    the disk's name); feedback too:
-    FEEDBACK-2612...-001.FBK
+    @RELEASE@-001.CHK (the release, as
+    in the first line); feedback too:
+    FEEDBACK-@RELEASE@-001.FBK
+[ ] feedback (C= + B): five rows to
+    type in, about 200 characters;
+    CRSR, DEL; RETURN: SENT, the rows
+    back; STOP: nothing sent
+[ ] feedback: C= + @ opens it too;
+    RETURN on an empty field (or
+    spaces): nothing sent
 [ ] amon: $, then ! runs $ again
     (shown first); INFO, then !
     (with XDOS64/REU: INFO again;
     no REU: ?NO PREVIOUS COMMAND)
-[ ] typing a name or a note: CRSR
-    left/right, typing inserts, DEL,
-    HOME (N a note here, Sonido64 S,
-    txed64 C= + S, feedback C= + B)
+    ^AMON
 [ ] txed64: C= + R runs the BASIC
     program, back after it (an error:
     at its line); C= + CRSR right:
     the end of the line
+    ^TXED64
 [ ] Minibench: ----MUSIC---- etc.
     are folders now (.d81 bottom):
     RETURN opens, <- back
@@ -80,6 +91,12 @@ New: have a look first
 [ ] UILAB: FX tab: TV on/off, the
     slides, DURATION; DIALOG tab:
     the frames, OPTIONS...
+    ^UILAB
+[ ] UILAB: the @ top right is an @
+    (was a copyright sign)
+[ ] UILAB FX: ACCEL: right speeds
+    up (IN n), left slows down (OUT
+    n); OPEN, CLOSE: ZOOM, a slide
     ^UILAB
 [ ] CHECKLIST: A adds your own item;
     saving is quick now (only your

@@ -55,6 +55,7 @@ read_udir:
 @full:  ucall "stop"
 @end:   lda #1
 @draw:  sta d_ok
+        jsr fd_save             ; (kept: the views from it, rd_view)
         jmp rd_done
 
 ; u_entry: uci_buf (an entry) to file nfiles (in Y)

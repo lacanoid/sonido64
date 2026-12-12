@@ -560,8 +560,10 @@ k_apps:
         sta napps
         sta ndocs
         inc ap_force
+        jsr busy_on
         jsr ap_scan
         dec ap_force
+        jmp busy_off
 @r:     rts
 
 ; ap_scan: the list's .R64 files the table lacks, read
@@ -876,6 +878,7 @@ ap_self:  .res 1                ;  not 0: a NAME.R64 scanned (ap_each)
 ap_hit:   .res 1                ;  the place its ^ line's program went
 cs_quiet: .res 1                ; 1: cmd_status shows nothing
 op_drv:   .res 1                ; k_open_d: the program's drive
+op_sel:   .res 1                ; k_open_d: the document
 de_f:     .res 1
 de_l:     .res 1
 de_i:     .res 1

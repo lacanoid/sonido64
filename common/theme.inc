@@ -57,6 +57,7 @@ COL_EDIT    = 7                 ; yellow: a value being typed, messages
 COL_ON      = 13                ; light green: a button that is on (a toggle, armed; yellow until 2026-12-12, the user)
 COL_POINTER = 2                 ; red: the mouse pointer (arrow)
 COL_HAND    = 8                 ; orange: the pointer while picking a target
+COL_BUSY    = 6                 ; blue: the pointer while busy (the cloud)
 COL_TRACE   = 6                 ; blue: the scope's traces (Sonido64)
 COL_TITLE   = 14                ; light blue: the title bar (the ROM font)
 COL_CLOSE   = 7                 ; yellow: the close box (the ROM font)
@@ -75,6 +76,7 @@ COL_ON      = 8                 ; orange: a button that is on (brown was
 COL_POINTER = 7                 ; yellow: the mouse pointer (white was lost in
                                 ;  CLOCK's white numbers)
 COL_HAND    = 8                 ; orange: picking a target
+COL_BUSY    = 14                ; light blue: busy (the cloud)
 COL_TRACE   = 14                ; light blue: the scope's traces
 COL_TITLE   = 12                ; grey: the title bar (the ROM font)
 COL_CLOSE   = 8                 ; orange: the close box (the ROM font)

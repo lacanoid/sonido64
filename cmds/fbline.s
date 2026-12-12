@@ -1,40 +1,48 @@
 ; ===========================================================================
-; fbline.s - FBLINE, the feedback line's second half (docs/FEEDBACK.md):
-; the record made and sent to the Ultimate, or saved on the drive. One copy
+; fbline.s - FBLINE, the feedback line (docs/FEEDBACK.md): typed, the
+; record made and sent to the Ultimate, or saved on the drive. One copy
 ; on the disk for every program: a program built with FEEDBACK
-; (common/feedback.inc) types the line itself, then loads this file at
-; FB_MOD ($C480-$CBFF, the top of EDITOR: what was there is kept under the
-; KERNAL meanwhile and put back) and calls it with A/X its parameters:
+; (common/feedback.inc) catches C= + B (or the click on its corner), then
+; loads this file at FB_MOD ($C100-$CBFF, EDITOR: what was there is kept
+; under the KERNAL meanwhile and put back) and calls it with A/X its
+; parameters:
 ;   +0  the program's name and version (an address: PETSCII, 0 at the end)
 ;   +2  the drive it came from
-;   +3  (0)
-;   +4  the line's length, +5 the line (FB_MAX bytes)
-;   +5+FB_MAX  the status line as it was (40 bytes of screen codes)
-; It writes its answer on the status line ("SENT", "SAVED", "NOT SAVED:"
-; and the drive's words) and returns; registers changed. Zero page: TAPE1
-; ($B2-$B3, the tape's), kept and given back, for usave.inc and uci.inc.
+;   +3  COL_EDIT, +4 COL_SEL (the program's theme: the field, the cursor)
+; The lowest FB_NR rows (20-24) are kept, then become the field: "@" and
+; up to FB_MAX characters over the five rows (common/lineed.inc: CRSR
+; left and right, HOME, DEL, typing inserts; RETURN sends, RUN/STOP
+; cancels). The answer on the status line ("SENT", "SAVED", "NOT SAVED:"
+; and the drive's words) for 2 seconds or until a key; then the rows are
+; put back as they were and it returns; registers changed. Zero page:
+; TAPE1 ($B2-$B3, the tape's), kept and given back, for usave.inc and
+; uci.inc.
 ;
 ; The record (PETSCII; tools/fbread.py reads it):
 ;   RUN64 FEEDBACK 1 CR        the kind and its version
 ;   NAME VERSION CR            the program's
 ;   DISKNAME Dn CR             the build: the name of the disk in the drive
 ;                              the program came from (VOLNAME), the drive
-;   THE LINE TYPED CR
-;   1000 bytes                 the screen, its status line as it was
-; Sent: /SD/RUN64/RESULTS/FEEDBACK-BUILD-nnn.FBK (common/usave.inc, the
-; command interface built in; BUILD the disk name's stamp, 2612120708;
-; a disk without one: FEEDBACK-nnn.FBK); else, or when that fails, added
+;   THE TEXT TYPED CR          (one line, up to FB_MAX characters)
+;   1000 bytes                 the screen as it was before the field
+; Sent: /SD/RUN64/RESULTS/FEEDBACK-REL-nnn.FBK (common/usave.inc, the
+; command interface built in; REL run64's release, FEEDBACK-0.58-001.FBK);
+; else, or when that fails, added
 ; at the end of the SEQ file FEEDBACK on the drive (made when not there).
 ; ===========================================================================
 
         .include "sys.inc"
 
-FB_MOD   = $C480
-FB_MAX   = 37                   ; (common/feedback.inc)
+FB_MOD   = $C100                ; (common/feedback.inc, fbline.cfg)
+FB_NR    = 5                    ; the rows of the field (the lowest)
+FB_NC    = FB_NR * 40           ;  its cells
+FB_MAX   = FB_NC - 2            ; characters typed ("@", the cursor at the end)
 FB_IDN   = 24                   ; the program's name and version: at most
-FB_PN    = 5 + FB_MAX + 40      ; the parameters' bytes
+FB_PN    = 5                    ; the parameters' bytes
 SCREEN   = $0400
-FB_ROW   = SCREEN + 24*40
+FB_TOP   = SCREEN + (25-FB_NR)*40 ; the field
+FB_CTOP  = $D800 + (25-FB_NR)*40  ;  its colours
+FB_ROW   = SCREEN + 24*40       ; the status line
 FB_LF    = 13                   ; the file (listing, FEEDBACK)
 FB_LFC   = 12                   ; the drive's command channel
 FB_SPACE = $A0                  ; a space, as fb_code gives it
@@ -56,12 +64,105 @@ fb_main:
         pha
         lda TAPE1+1
         pha
+        jsr fb_type             ; the text typed (carry set: cancelled)
+        bcs :+
         jsr fb_send
+        jsr fb_wait             ; the answer shown
+:       ldx #FB_NC-1            ; the rows back
+:       lda fb_rows,x
+        sta FB_TOP,x
+        lda fb_rcol,x
+        sta FB_CTOP,x
+        dex
+        cpx #$FF
+        bne :-
+        lda #0
+        sta NDX
         pla
         sta TAPE1+1
         pla
         sta TAPE1
         rts
+
+; fb_type: the rows kept, the field typed; carry set: RUN/STOP
+fb_type:
+        ldx #FB_NC-1
+:       lda FB_TOP,x
+        sta fb_rows,x
+        lda FB_CTOP,x
+        sta fb_rcol,x
+        dex
+        cpx #$FF
+        bne :-
+        lda #0
+        sta NDX
+        sta le_len
+        lda #FB_MAX
+        sta le_max
+        jsr le_init
+@draw:  ldx #FB_NC-1            ; "@", the text, the cursor
+:       lda #FB_SPACE
+        sta FB_TOP,x
+        lda fb_ced
+        sta FB_CTOP,x
+        dex
+        cpx #$FF
+        bne :-
+        lda #$80                ; (@: $80 + its screen code, 0)
+        sta FB_TOP
+:       inx
+        cpx le_len
+        beq :+
+        lda fb_line,x
+        jsr fb_code
+        sta FB_TOP+1,x
+        bne :-
+:       ldx le_pos
+        lda fb_csel
+        sta FB_CTOP+1,x
+        lda le_len
+        bne @key
+        ldx #fb_t_hint-fb_txt   ; empty: what to do
+        ldy #3
+        jsr fb_puts
+@key:   jsr GETIN
+        beq @key
+        cmp #13
+        beq @send
+        cmp #3                  ; RUN/STOP
+        beq @r
+        jsr le_key              ; CRSR, HOME, DEL
+        bcc @draw
+        cmp #$20                ; (PETSCII $20-$5F: what the drive and
+        bcc @key                ;  the reader know)
+        cmp #$60
+        bcs @key
+        jsr le_type
+        jmp @draw
+@send:  ldx le_len              ; empty, or only spaces: cancelled
+:       dex                     ;  (the user: "DO NOT SEND EMPTY
+        bmi @r                  ;  FEEDBACK"; carry set by the CMP #13)
+        lda fb_line,x
+        cmp #' '
+        beq :-
+        ldx le_pos              ; (the text stays while it is sent)
+        lda fb_ced
+        sta FB_CTOP+1,x
+        clc
+@r:     rts
+
+; fb_wait: 2 seconds, or until a key
+fb_wait:
+        lda #120
+        sta fb_i
+:       lda TIME+2
+:       cmp TIME+2
+        beq :-
+        jsr GETIN
+        bne :+
+        dec fb_i
+        bne :--
+:       rts
 
 fb_send:
         lda #0
@@ -121,11 +222,7 @@ fb_send:
         jsr fb_tput
         dec fb_i
         bne @nm
-@nob:   lda #<fb_tb             ; the build, for the file's name
-        ldx #>fb_tb             ;  (FEEDBACK-BUILD-nnn.FBK): the record
-        ldy fb_tn               ;  so far ends with the disk's name, and
-        jsr us_build            ;  a CR before it (us_build: the last word)
-        jsr fb_fclose
+@nob:   jsr fb_fclose
         lda #' '
         jsr fb_tput
         lda #'D'
@@ -142,17 +239,26 @@ fb_send:
         jsr fb_tput
         lda #13
         jsr fb_tput
-        ldx #0                  ; the line
-:       cpx fb_len
-        beq :+
-        lda fb_line,x
-        jsr fb_tput
+        ldx le_len              ; the text typed, a CR after it (us_byte)
+        lda #13
+        sta fb_line,x
         inx
-        bne :-
-:       lda #13
-        jsr fb_tput
+        txa
+        clc
+        adc #<fb_line
+        sta fb_elo+1
+        lda #>fb_line
+        adc #0
+        sta fb_ehi+1
+        lda fb_tn
+        clc
+        adc #<fb_tb
+        sta fb_elo
+        lda #>fb_tb
+        adc #0
+        sta fb_ehi
         lda #<fb_t_fbk          ; the Ultimate: /SD/RUN64/RESULTS/
-        ldx #>fb_t_fbk          ;  FEEDBACK-BUILD-nnn.FBK
+        ldx #>fb_t_fbk          ;  FEEDBACK-REL-nnn.FBK
         ldy #12
         jsr us_send
         ldx #fb_t_sent-fb_txt   ; "SENT"
@@ -194,10 +300,10 @@ fb_send:
         beq @cl
         lda fb_es,x
         jsr fb_code
-        sta FB_ROW,y
+        sta FB_TOP,y
         inx
         iny
-        cpy #40
+        cpy #FB_NC
         bcc :-
 @cl:    jsr CLRCHN
         lda #FB_LF
@@ -220,16 +326,19 @@ fb_tput:
         rts
 
 ; fb_msg: the status line cleared, the text at fb_txt+X on it; Y after
+; (from FB_TOP)
 fb_msg: ldy #39
         lda #FB_SPACE
 :       sta FB_ROW,y
         dey
         bpl :-
-        iny
+        ldy #FB_ROW-FB_TOP
+; fb_puts: the text at fb_txt+X (to its 0) at FB_TOP+Y
+fb_puts:
 :       lda fb_txt,x
         beq @r
         jsr fb_code
-        sta FB_ROW,y
+        sta FB_TOP,y
         inx
         iny
         bne :-
@@ -295,51 +404,46 @@ fb_ok:  lda fb_es
 :       rts
 
 ; us_rewind, us_byte: the record, a byte at a time (for usave.inc and the
-; drive): the text, then the screen, its status line as it was
+; drive): four parts (fb_rlo/hi to fb_elo/hi): the text, the line typed
+; and its CR, the screen above the field, the field's rows as they were
 us_rewind:
-        lda #0
+        lda #$FF
         sta fb_ph
-        sta fb_i
-        rts
+fb_part:                        ; the next part; carry set: none
+        inc fb_ph
+        ldx fb_ph
+        cpx #4
+        bcs @r
+        lda fb_rlo,x
+        sta us_rd+1
+        lda fb_rhi,x
+        sta us_rd+2
+@r:     rts
 us_byte:
-        lda fb_ph
-        bne @scr
-        ldx fb_i
-        cpx fb_tn
-        bcs @t
-        inc fb_i
-        lda fb_tb,x
-        clc
+        ldx fb_ph
+        lda us_rd+1
+        cmp fb_elo,x
+        bne us_rd
+        lda us_rd+2
+        cmp fb_ehi,x
+        bne us_rd
+        jsr fb_part
+        bcc us_byte
         rts
-@t:     inc fb_ph
-        lda #<SCREEN
-        sta @rd+1
-        lda #>SCREEN
-        sta @rd+2
-@scr:   lda @rd+1
-        ldx @rd+2
-        cmp #<FB_ROW            ; the status line: as it was
+us_rd:  lda SCREEN
+        inc us_rd+1
         bne :+
-        cpx #>FB_ROW
-        bne :+
-        lda #<fb_srow
-        sta @rd+1
-        lda #>fb_srow
-        sta @rd+2
-:       cmp #<(fb_srow+40)      ; the end
-        bne @rd
-        cpx #>(fb_srow+40)
-        bne @rd
-        sec
-        rts
-@rd:    lda SCREEN
-        inc @rd+1
-        bne :+
-        inc @rd+2
+        inc us_rd+2
 :       clc
         rts
 
+fb_rlo:     .byte <fb_tb, <fb_line, <SCREEN, <fb_rows
+fb_rhi:     .byte >fb_tb, >fb_line, >SCREEN, >fb_rows
+fb_elo:     .byte 0, 0, <FB_TOP, <(fb_rows+FB_NC)   ; (the first two: set
+fb_ehi:     .byte 0, 0, >FB_TOP, >(fb_rows+FB_NC)   ;  by fb_ends)
+
 fb_txt:
+fb_t_hint:  .byte "FEEDBACK: RETURN SENDS, STOP CANCELS", 0
 fb_t_head:  .byte "RUN64 FEEDBACK 1", 13, 0
 fb_t_sent:  .byte "SENT", 0
 fb_t_saved: .byte "SAVED", 0
@@ -351,6 +455,9 @@ fb_t_fbk:   .byte "FEEDBACK.FBK"
 
 ; the Ultimate: usave.inc over its own uci.inc (no xdos64 needed); the
 ; answers over the command being sent (it has gone by then)
+LE_BUF = fb_line                ; the line editor (one field)
+        .include "lineed.inc"
+
 uci_ptr = TAPE1
 UCI_EXT = 1
         .include "usave.inc"
@@ -366,17 +473,18 @@ uci_buf = us_cbuf               ; (UCI_BUF bytes: the answers, unused)
 fb_par:                         ; the parameters
           .res 2
 fb_drv:   .res 1
-          .res 1
-fb_len:   .res 1
-fb_line:  .res FB_MAX
-fb_srow:  .res 40
+fb_ced:   .res 1                ; COL_EDIT
+fb_csel:  .res 1                ; COL_SEL
           .assert * - fb_par = FB_PN, error, "fb_par"
-fb_tb:    .res 17 + FB_IDN+1 + 16+5 + FB_MAX+1 ; the record's text (its
-                                ;  four lines)
+fb_line:  .res FB_MAX+1         ; the text typed (and its CR)
+fb_rows:  .res FB_NC            ; the field's rows as they were
+fb_rcol:  .res FB_NC            ;  their colours
+fb_tb:    .res 17 + FB_IDN+1 + 16+5 ; the record's first three lines
 fb_tn:    .res 1
 fb_i:     .res 1
 fb_ph:    .res 1
 fb_es     = us_fn               ; the drive's status (32 bytes; after
                                 ;  us_send, or before it builds us_fn)
 fb_esn:   .res 1
+          .assert us_fnl - us_fn >= 32, error, "fb_es: us_fn too short"
           .assert * <= $CC00, error, "FBLINE: past $CBFF (CORE)"

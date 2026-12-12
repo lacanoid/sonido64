@@ -26,6 +26,10 @@
 ;                revealing the new under it: with FX_REU and a REU free
 ;                (fx_ru) the old screen moves, by DMA; else it stays and
 ;                the new one slides over it from the other side
+;   FX_EASE      acceleration: the progress the effects get bent by fx_ease
+;                (0 none, as it was; 1 in: starting slow, speeding up; 2
+;                out: starting fast, slowing down), fx_es its strength
+;                (1-255: the curve p*p, blended with the line by fx_es/256)
 ;   FX_REU       (with FX_SLIDE) fx_reu: A = the REU's last bank; finds 16
 ;                pages it may use for 400 ms (docs/GUI.md, Transitions):
 ;                fx_ru 1, fx_rb, fx_rp (bank, page); else fx_ru 0
@@ -108,6 +112,13 @@ fx_dur:   .res 1                ; the frames asked for (0: 20, 400 ms)
 fx_ax:    .res 1                ; the slide's axis: 0 columns, 1 rows
 fx_ln:    .res 2                ; a DMA's length
 .endif
+.ifdef FX_EASE
+fx_ease:  .res 1                ; 0 none, 1 in, 2 out
+fx_es:    .res 1                ;  its strength (1-255)
+fx_mt:    .res 1                ; (fx_in1, fx_mul)
+fx_mq:    .res 1
+fx_mb:    .res 1
+.endif
 .ifdef FX_REU
 fx_ru:    .res 1                ; 1: the REU's pages fx_rb:fx_rp used
 fx_rb:    .res 1
@@ -170,6 +181,9 @@ fx_run: stx @cb+1
         lda fx_acc+1
         adc fx_stp+1
         sta fx_acc+1
+.ifdef FX_EASE
+        jsr fx_curve            ; (bent: accelerating, decelerating)
+.endif
 @cb:    jsr @cb                 ; (the callback: in RAM, changed)
         jmp @f
 @end:   lda fx_paper            ; the whole screen
@@ -250,6 +264,48 @@ fx_line:
         lda fx_s
         sta fx_cp
         rts
+
+.ifdef FX_EASE
+; fx_curve: A, the progress (0-255), bent as fx_ease and fx_es say;
+; X kept. Out is in mirrored: 255 - in(255 - p)
+fx_curve:
+        ldy fx_ease
+        beq @x
+        dey
+        beq fx_in1
+        eor #$FF
+        jsr fx_in1
+        eor #$FF
+@x:     rts
+; fx_in1: A = t - (t - t*t/256) * fx_es/256 (Y changed)
+fx_in1: sta fx_mt
+        sta fx_mb
+        jsr fx_mul              ; t*t/256
+        sta fx_mq
+        lda fx_mt
+        sec
+        sbc fx_mq               ; t - t*t/256 (0-64)
+        ldy fx_es
+        sty fx_mb
+        jsr fx_mul              ;  * fx_es/256
+        sta fx_mq
+        lda fx_mt
+        sec
+        sbc fx_mq
+        rts
+; fx_mul: A = A * fx_mb / 256 (fx_mb cleared, Y 0)
+fx_mul: sta fx_mq
+        lda #0
+        ldy #8
+@b:     lsr fx_mb
+        bcc :+
+        clc
+        adc fx_mq
+:       ror a
+        dey
+        bne @b
+        rts
+.endif
 
 ; fx_wait: the next frame (the raster into the bottom border)
 fx_wait:

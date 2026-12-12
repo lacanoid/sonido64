@@ -33,6 +33,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 - "Should" is a requirement; "could" is a suggestion, to do or to weigh against its cost.
 - Ask before big changes of direction; small choices, make and mention.
 - A changelog entry for each change in README.md, under "## Changelog", newest first.
+- **The release number** lives in the file `RELEASE` (0.58): bumped by hand for each release pushed to the user for testing; it names the files sent to the Ultimate (`RELEASE-0.58-001.CHK`) and heads the TO TEST list (`@RELEASE@` in `data/examples/totest.chk.txt`).
 - Commit and push only when the user says so, each time.
 
 ## Repository
