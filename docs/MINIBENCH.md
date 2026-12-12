@@ -10,7 +10,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Use
 
-**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec, the Ultimate's IEC drive and drive U give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll bar.
+**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec, the Ultimate's IEC drive and drive U give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll bar. **An app shows without `.R64`, its type `APP`** (0.60; the user: "remove .r64 extension (from display, that is) and show PRG as APP for such files. should reduce screen clutter."): a PRG named `NAME.R64` (the extension in any PETSCII case) is listed as `NAME`, type `APP`, the program icon. Display only: its real name is used for everything else (running it, the apps table, the place kept in `MB64.CFG`, EDIT, the command line a launched program gets). Decided as each row is drawn (`file_ends` on the name, about 70 bytes in `draw_list`; nothing kept per file). The file chooser (`common/chooser.inc`) still shows the whole name: the same there is a possible follow-up (MIDIPLAY has about 3 bytes left in its HICODE).
 
 ![Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg)
 
@@ -26,7 +26,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
 | U | drive U: the Ultimate's own file system (hidden: no button; below) |
 | F7 | the apps table made again from every app (`NAME.R64`) in the folder shown, and saved (the SCAN button; slow: a file each) |
-| A | the other view: the [short list](#the-short-list) or the whole directory |
+| A, . | the other view: the [short list](#the-short-list) or the whole directory (the `.` button) |
 | Q, C= + Q | quit to BASIC (`RUN` starts Minibench again): only with `MB_QUIT = 1` |
 
 ![What RETURN does with each kind of file](img/diagrams/minibench_open.svg)
@@ -46,7 +46,7 @@ Entries such as `.` and `..`, when the drive lists them, work as directories too
 
 The status line shows the blocks free and the number of files, `XDOS` when xdos64 is loaded, the machine in the right corner (`C64`; `U64` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `common/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error.
 
-Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
+Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). **A disk image has the disk icon by its extension alone, whatever its type** (0.60; the user: "disk images (here on drive 10) show document icon, it should be disk"): `.D64`, `.D71`, `.D81`, `.DNP` in any PETSCII case, a PRG, SEQ, USR or DIR (the Ultimate's software IEC drive lists them as files, sd2iec as DIR), the rule drive U already followed (where the type is the extension: also G64, G71). Before, only a PRG got it, so an image listed as SEQ or USR had the page. RETURN on one goes into it or mounts it, as before (also by its extension). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
 
 **EDIT** (E, and RETURN or a double click on a SEQ or USR file): the file opened in the [editor](EDITOR.md), txed64. Minibench runs `//:TXED64.R64` from its own drive (the root of an sd2iec or CMD drive, where TXED64.R64 is kept beside MB64) with the command line `TXED64 "NAME",T` (T the type: P, S or U) and `/Dn` when the file is on another drive ([SHELL.md](SHELL.md), Arguments). The editor loads the file; C= + Q in it comes back to Minibench, on the same file. Not on drive U (`EDIT: A PRG, SEQ OR USR FILE`).
 
@@ -90,7 +90,7 @@ In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc)
 
 Hidden: plain PRGs (most of any old disk), `.CFG` files, `-` files (`-APPS`), separators, files of a type alone (a USR file without a claimed extension) and the rest. The status line says which view: `12 OF 59 FILES` in the short list (`FILES` left out when the numbers are long enough to reach XDOS), `59 FILES` in the whole one.
 
-**A** switches to the other view (no button: none fits on the button row beside TURBO with a cell between, [GUI.md](GUI.md)). A directory the user switched **keeps its view while they are in it**: reading it again, running a program and coming back (a bit of KEEP's `k_state`: the list's first row is under 128); another directory or drive opens in the view that fits it.
+**A** or **`.`** switches to the other view, and so does a click on the **`.` button** at the right end of the button row (0.60, columns 37-39; the user: "in minibench i don't know if i am in short mode. add a visible button. can be short ('.'). make it toggle on '.' key."). The button is **lit** (`COL_ON`, as TURBO ON) while the short list is shown **and hides files**; plain in the whole list, and plain too when a short list happens to hide nothing (every file is an app, a document or a folder): lit means "files are hidden", which is what the user needs to know; `.` still switches there. The status line says it in numbers as well. A directory the user switched **keeps its view while they are in it**: reading it again, running a program and coming back (a bit of KEEP's `k_state`: the list's first row is under 128); another directory or drive opens in the view that fits it.
 
 How: the whole directory is read as before; when the short list is wanted, the list is made the short one **in place**, in one pass over it (the files kept moved down, about 0.1 s for 144 files); the apps of a directory new to the table are read first (`READING n .R64 FILES...`), so their documents are in it. The whole list again is made from the directory kept (since 0.59, as the fake folders: no reading). About 330 bytes of code.
 

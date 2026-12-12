@@ -769,6 +769,11 @@ file_icon:
         rts
 :
         .endif
+        txa                     ; a disk image by its extension, of any
+        jsr is_img              ;  type (an Ultimate's IEC drive lists
+        lda #CH_DISK            ;  them as PRG, SEQ ..., sd2iec as DIR):
+        bcs @r                  ;  the rule U's u_isimg follows
+        ldx ii
         lda f_type,x
         cmp #'D'
         bne @prg
@@ -776,13 +781,9 @@ file_icon:
         cmp #'I'
         bne @doc
         lda #CH_FOLDER
-        rts
+@r:     rts
 @prg:   cmp #'P'
         bne @cbm
-        txa
-        jsr is_img
-        lda #CH_DISK
-        bcs :+
         lda ii                  ; a document a program claims (the apps
         jsr doc_ext             ;  table, by its extension), or a MIDI
         bcs @d                  ;  file copied as a PRG
@@ -2070,32 +2071,61 @@ draw_list:
         lda #' '
 :       jsr ascii_to_font
         jsr put_char
+        ldx fi                  ; an app (a PRG, NAME.R64): NAME, APP
+        lda f_type,x            ;  (display only: dl_n the letters shown)
+        cmp #'P'
+        bne @na
+        txa
+        ldx #<ext_r64
+        ldy #>ext_r64
+        jsr file_ends
+        lda de_o                ; (the length without ".R64")
+        bcs :+
+@na:    lda #NAME_LEN
+:       sta dl_n
         lda fi                  ; 2-27: the name
         jsr name_addr
         ldy #0
-:       lda (ptr3),y
-        sty pc_y
+:       lda #' '
+        cpy dl_n
+        bcs :+
+        lda (ptr3),y
+:       sty pc_y
         jsr ascii_to_font
         jsr put_char
         ldy pc_y
         iny
         cpy #NAME_LEN
-        bne :-
+        bne :--
         jsr put_space           ; 29: the icon
         lda fi
         jsr file_icon
         jsr put_char
         jsr put_space           ; 31-33: the type; 34: "<" locked
         ldx fi
-        lda f_type,x
-        jsr ascii_to_font
-        jsr put_char
+        lda dl_n                ; an app: APP
+        cmp #NAME_LEN
+        bcs @ty
+        ldx #2
+:       lda txt_app,x
+        sta ty_s,x
+        dex
+        bpl :-
+        bmi @ty3
+@ty:    lda f_type,x
+        sta ty_s
         lda f_type1,x
-        jsr ascii_to_font
-        jsr put_char
+        sta ty_s+1
         lda f_type2,x
+        sta ty_s+2
+@ty3:   ldx #0
+:       lda ty_s,x
         jsr ascii_to_font
         jsr put_char
+        inx
+        cpx #3
+        bne :-
+        ldx fi
         lda f_flag,x
         cmp #'<'
         beq :+
@@ -2175,6 +2205,8 @@ draw_buttons:
         lda mk
         cmp #MK_U64
         beq :+
+        inx                     ; (not shown: the next)
+        bne @b
 @rr:    jmp @r
 :       lda btn_col,x
         stx bi
@@ -2204,6 +2236,15 @@ draw_buttons:
         lda turbo               ; (ON: COL_ON, the colour of a button
         cmp #2                  ;  that is on)
         bne @k0
+        lda #COL_ON
+        bne @k
+:       cpx #BTN_SHORT          ; ".": lit while the short list hides
+        bne :+                  ;  files
+        lda vshort
+        beq @k0
+        lda nfiles
+        cmp nall
+        beq @k0
         lda #COL_ON
         bne @k
 :       cpx #BTN_D8
@@ -2240,8 +2281,10 @@ draw_buttons:
         sta pcolor
         rts
 
-; draw_status: row 24: blocks free, the drive
+; draw_status: row 24: blocks free, the drive (and row 23 again: the
+; "." button lit or not)
 draw_status:
+        jsr draw_buttons
         ldx #24
         lda #0
         jsr set_pos
@@ -2761,7 +2804,7 @@ mouse_click:
         bne @bc
         lda mk
         cmp #MK_U64
-        bne @r1
+        bne :+
 @bc:    lda mc_col
         cmp btn_col,x
         bcc :+
@@ -3101,7 +3144,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A'
+        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A', '.'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -3113,7 +3156,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_du-1
         .endif
         .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
-        .word k_apps-1, k_view-1
+        .word k_apps-1, k_view-1, k_view-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -3130,39 +3173,46 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; (no U button: drive U, for Ultimate firmware before 3.15, is hidden; the
 ; U key still goes there.) SCAN (F7: the apps table made again from
 ; the .R64 files: "scan" said nicer than "rebuild", the user); TURBO (T)
-; after it, on a U64 only.
+; after it, on a U64 only. "." (the key ".", or A): the short list or
+; the whole one, lit while the short list hides files.
 BTN_TURBO = 6
-NBTN = 7 + MB_QUIT
+BTN_SHORT = 7
+NBTN = 8 + MB_QUIT
 btn_col: .byte 0, 7, 10, 13, 17
         .byte 22                ; SCAN
         .byte 29                ; TURBO
+        .byte 37                ; "."
         .if MB_QUIT
-        .byte 36, 42
-        .error "no room for QUIT on row 23 (it would end at 41)"
+        .byte 40, 46
+        .error "no room for QUIT on row 23 (it would end at 45)"
         .else
-        .byte 36
+        .byte 40
         .endif
 btn_key: .byte 1, 1, 1, 2, 2
         .byte $FF               ; (SCAN: its key F7, no letter)
         .byte 1
+        .byte 1                 ; "."
         .if MB_QUIT
         .byte 1
         .endif
 btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .word k_apps-1
         .word k_turbo-1
+        .word k_view-1
         .if MB_QUIT
         .word k_quit-1
         .endif
 btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
         .byte <b_apps
         .byte <b_turbo
+        .byte <b_short
         .if MB_QUIT
         .byte <b_quit
         .endif
 btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
         .byte >b_apps
         .byte >b_turbo
+        .byte >b_short
         .if MB_QUIT
         .byte >b_quit
         .endif
@@ -3174,6 +3224,7 @@ b_d11:   stext " 11 "
 b_apps:  stext " SCAN "
 b_turbo: stext " TURBO "
 b_auto:  stext " T:AUTO"            ; (TURBO AUTO; as wide)
+b_short: stext " . "
         .if MB_QUIT
 b_quit:  stext " QUIT "
         .endif
@@ -3215,6 +3266,7 @@ txt_mid:     .byte "//:MIDIPLAY.R64", 0
 ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
+txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
@@ -3303,6 +3355,8 @@ mount_from: .res 1              ; the drive an image on 8 was mounted from
 pi_n:     .res 1                ; pi_turbo: the bytes left to look at,
 pi_in:    .res 1                ;  in the letters, the byte before
 pi_p:     .res 1
+dl_n:     .res 1                ; draw_list: the name's letters shown
+ty_s:     .res 3                ;  and the type shown
 mk:       .res 1                ; the machine (MK_...): uci_kind, kept
 ulib:     .res 1                ; the Ultimate library is there (xdos64's)
 pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)

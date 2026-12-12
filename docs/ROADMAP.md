@@ -92,6 +92,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | One way to ask a question and to type a name | open | Sonido64 and Minibench each have their own |
 | C= + key commands in every program | partly | only C= + Q everywhere so far |
 | Help on screen: a key that shows all keys | idea | |
+| Tooltips: a button's help on the status line while the pointer rests on it | guideline, not built | [GUI.md](GUI.md#tooltips-a-guideline-not-built-yet); Minibench's small buttons first (`.`, 8 9 10 11, SCAN, TURBO, the back button, the @), a table of texts in HICODE; maybe a shared mechanism in `common/ports.inc` with a table per app |
 | Sounds for clicks and errors | done in Minibench | with xdos64; Sonido64 and txed64 not yet |
 | Fonts as build-time variants, one option for all programs | designed | [GUI.md](GUI.md); Minibench has `MB_ROMFONT` |
 

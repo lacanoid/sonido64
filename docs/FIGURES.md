@@ -180,11 +180,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 120 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 121 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 122 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 123 | The programs | Program, Now, Status, Next | 19 | [ROADMAP](ROADMAP.md#the-programs) |
+| 123 | The programs | Program, Now, Status, Next | 21 | [ROADMAP](ROADMAP.md#the-programs) |
 | 124 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 125 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
 | 126 | Shells, commands and files | Item, Status, Notes | 13 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
-| 127 | The interface | Item, Status, Notes | 5 | [ROADMAP](ROADMAP.md#the-interface) |
+| 127 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 128 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
 | 129 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 130 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |

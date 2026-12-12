@@ -26,8 +26,10 @@ P, DEL, arrow    back up a folder,
 8 9 0 1          drive 8, 9, 10, 11
 U                the Ultimate's own
                  files (SD, USB)
-A                the short list or
-                 all the files
+A, .             the short list or
+                 all the files (the
+                 . button: lit when
+                 files are hidden)
 
 A long directory opens in the short
 list: the first file, the apps
@@ -35,6 +37,10 @@ list: the first file, the apps
 folders and disk images. The bottom
 line says 12 OF 59 FILES. A short
 one shows all its files.
+
+An app, NAME.R64, is listed as NAME,
+type APP. A disk image has the disk
+icon, whatever its type.
 
 The keys of a button are shown in
 yellow.

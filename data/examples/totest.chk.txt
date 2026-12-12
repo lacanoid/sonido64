@@ -12,7 +12,7 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.59, MIDIPLAY 0.20,
+Minibench 0.60, MIDIPLAY 0.20,
 KLANG 0.17 (was INSTED), Sonido64
 0.46, CHOOSE 0.19, txed64 0.31,
 CLOCK 0.25, amon 0.12, imon 0.11,
@@ -34,6 +34,10 @@ New: have a look first
     saved later shows at the top.
     Into DEMOS, seconds: ____
 [ ] Minibench: z Z cloud pointer, busy
+[ ] Minibench: the . button (bottom
+    right; key .): lit = short list
+[ ] drive 10: a .D64 shows the disk
+    icon; RETURN mounts it
 [ ] INFO: MACHINE ULTIMATE 64 (the
     command interface on; off: C64),
     with turbo on: ULTIMATE 64, FAST
@@ -78,9 +82,6 @@ New: have a look first
 [ ] Minibench: TURBO (T) is now
     OFF / T:AUTO / ON; AUTO runs
     marked apps at 48 MHz
-[ ] Minibench: apps are NAME.R64; a
-    long disk opens in the short
-    list (A: all files / short)
 [ ] feedback in any app: C= + B or
     a click on the @ top right; type
     a line, RETURN (goes to us with
@@ -152,13 +153,13 @@ Minibench
     list: apps (.R64), documents,
     folders; the bottom line says
     31 OF 54 FILES (or near)
-[ ] A: all the files (54 FILES); A
+[ ] A or .: all the files (54 FILES);
     again: the short list
 [ ] a short directory (the .d64, or
     a disk of a few files) opens
     with all its files
-[ ] RETURN on MIDIPLAY.R64 starts
-    MIDIPLAY; quit: back on it
+[ ] RETURN on MIDIPLAY (APP, no
+    .R64) starts it; quit: back on it
 [ ] RETURN on CHASE.MID plays it
 [ ] amon: type MIDIPLAY CHASE.MID:
     it plays (the file is
