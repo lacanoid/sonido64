@@ -28,6 +28,7 @@ The resident editor's C= + R ([EDITOR.md](EDITOR.md)) is a tiny shell of the sam
 One launcher for all shells (`common/launcher.inc`), the same bytes in each, so it does not matter which shell put it there or if one copies it over another's. Its code lives at $0334-$03F0 (the 8 unused bytes before the tape buffer, and the tape buffer); what changes lives in **KEEP**.
 
 - The shell runs a program by filling in the command line (BUF, COUNT) and KEEP, hooking READY ($0300) and jumping into the launcher (`sh_run`).
+- **A program that is not a shell can run another** (READ's EDIT, 2026-12-12): it includes the launcher with `LAUNCH_ONLY = 1` (only the resident part, `l_run` and the rest, 188 bytes; the shells' bytes unchanged), fills in BUF, COUNT, `k_len` and `k_dev`, gives the machine back (`sys_back`) and jumps into the launcher, the nucleus's when READY is hooked to it (`N_RUN`), else its own copy at $0334 (then with `k_shlen` 0: no shell to come back to). KEEP still names the shell that started it, so the program run comes back to that shell, not to the one that ran it.
 - The launcher loads the program to $0801 (secondary address 0, as `LOAD"NAME",8`) and RUNs it as BASIC's RUN does (LNKPRG, RUNC, STXTPT, NEWSTT). A program must therefore be at $0801 with a BASIC line (a `SYS` for machine language).
 - On return: puts $0300 back, keeps the ending ($80 READY, a BASIC error number, $F0 + the KERNAL's error when it could not be loaded), waits for the keys to be let go (at most about a second) and empties the keyboard buffer, stays in BASIC if RUN/STOP is still held then (so RUN/STOP + RESTORE, let go, comes back to the shell; held a second longer, stays in BASIC), then loads the **shell to return to** and RUNs it.
 - All it has to know about the shell is the name of its file and its drive. With no name, it loads `:*`, the first file, from that drive. A name with a path (`//:MB64`) that does not load is tried once more without it (`MB64` in the current directory).
@@ -42,7 +43,9 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 1 | how it ended ($FF: nothing to report) |
 | 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` amon, `C` CHECKLIST) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 16 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name |
-| 1 + 1 + 16 | the shell that started this one, if one did |
+| 1 + 1 + 16 | the shell that started this one, if one did | (planned: 14 for the name, for the colours below)
+| 2 | planned: the system's colours, from the boot sector or as found at the start (border, background, text: nybbles; [PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep)) |
+| 1 | the system's preference byte, $013E: turbo (Minibench's TURBO), and bits for the smallest preferences ([PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep)) |
 
 Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from: Minibench `//:MB64` (`//:MB64U`, `//:MB64M` by the build), imon `//:IMON`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
 

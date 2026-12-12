@@ -32,6 +32,32 @@ They are very small on purpose, so they can be kept in small places. Proposed, t
 - **Where programs read them**: read from the boot sector once, at the shell's start (one block from the drive the shell came from, `U1` and `B-P`, a fraction of a second); kept while the machine runs with the capabilities ([below](#kept-together-with-the-capabilities-in-memory)).
 - **PREFERENCES writes them back** to the boot sector with `U2` (only those bytes changed, the rest of the sector as read), on the drive the system booted from; a write-protected disk, or a disk without the sector (`CBM` and `RUN64` not found): it says so and keeps them for this session only.
 
+## The smallest ones in KEEP
+
+The user, 2026-12-12: "a good place for tiny preferences is KEEP as well." KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every program leaves alone that **survives a reset** (RAMTAS clears pages 0, 2 and 3, not page 1) and needs neither the core nor a REU. It is nearly full: $0110-$013D are the launcher's (the signature, the program, the shell to go back to and the one that started it), and its last byte, **$013E**, is Minibench's TURBO choice (0 OFF, 1 AUTO, 2 ON: two bits).
+
+So $013E becomes **the system's preference byte**, a bit each (the same bits as the boot sector's control byte where they match, so copying one to the other is a byte):
+
+| Bits | What |
+| --- | --- |
+| 0-1 | turbo: OFF, AUTO, ON (Minibench's TURBO today; the system's default from now) |
+| 2 | activity on the border (above) |
+| 3 | load the core at start |
+| 4 | the sounds off (the system's sounds, [GUI.md](GUI.md)) |
+| 5-7 | free |
+
+Every program may read it (`lda KEEP_PREFS`); only the shells and PREFERENCES write it. It is lost at power-off; the boot sector keeps it over that. KEEP itself will not grow (the launcher owns it; $0100-$010F below it is BASIC's number buffer, $013F above it the stack's end).
+
+**And the boot sector's colours, from the start** (the user: "that could keep the colors and stuff from the bootblock. boot64 would put it there if found"). The boot sector's four bytes (17 control, 18 background, 19 text, 20 border) fit in KEEP as **three**: the preference byte above, and the three colours as nybbles in two bytes (border and background; text and one free nybble). The two bytes come from the launcher's name of the shell that started this one (`k_upname`, 16 → 14 bytes: a shell's file name is at most 8, `//:MB64U`), so KEEP keeps its size and place:
+
+| KEEP | What |
+| --- | --- |
+| $013C | border (high nybble), background (low) |
+| $013D | text colour (high nybble), free (low) |
+| $013E | the preference byte (table above) |
+
+**Who puts them there**: BOOT64 ([BOOT64.md](BOOT64.md)), first thing: the boot sector of the disk it was loaded from (`RUN64` at byte 7) if there is one, else the colours as it finds them (the C128's boot and `autostart64` have set them already; on a plain C64 the KERNAL's own); a shell started without BOOT64 does the same when KEEP has no `SH`. After that every program reads them from KEEP (no disk, no core, no REU), puts them back when it goes to BASIC, and PREFERENCES changes them (in KEEP at once, in the boot sector when saved). They hold through every program and every reset; the boot sector keeps them over a power-off.
+
 ## Kept together with the capabilities, in memory
 
 The user: "preferences go nicely together with machine capabilities, those are worth remembering too as it takes a long time and lots of code to figure them out. but maybe not permanently remembering, such as on a disk." So:
