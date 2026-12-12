@@ -50,7 +50,7 @@ pp:     .res 2                  ; the RTS's place in fill_col
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDGK #T"
+        prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"
 

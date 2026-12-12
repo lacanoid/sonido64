@@ -76,8 +76,8 @@ A program calls them with `xcall "sfx_play"` (always through the stub, also in a
 sequenceDiagram
     participant M as Minibench
     participant I as its raster IRQ
-    participant S as the stub $CE00
-    participant D as the driver $E000
+    participant S as the stub #36;CE00
+    participant D as the driver #36;E000
     M->>S: sfx_init (X = 0)
     S->>D: the UI table, silence
     M->>S: sfx_play SFX_TICK

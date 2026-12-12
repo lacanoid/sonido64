@@ -10,7 +10,7 @@
 ;           which are ASCII). Writes the program's bytes as a new file in
 ;           the folder US_DIR (default "/SD/RUN64/RESULTS"; each folder of
 ;           the path made when missing), named NAME-nnn: the name with a
-;           number before its extension (TO TEST-007.CHK), the first that
+;           number before its extension (RELEASE-007.CHK), the first that
 ;           is not there yet, 001-250, so a send never overwrites another.
 ;           The bytes come from two routines of the program:
 ;             us_rewind  the start (called once)

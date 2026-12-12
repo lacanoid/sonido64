@@ -31,7 +31,7 @@ ch_c:   .res 2
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDAFK #T"
+        prog_info "+PNCEIDAFKH #T"
 
         .segment "CODE"
 

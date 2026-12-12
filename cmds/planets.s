@@ -119,7 +119,7 @@ gq:     .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIDGK #T"
+        prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"
 

@@ -1,0 +1,106 @@
+MIDIPLAY and KLANG: to test
+===========================
+
+The second part of RELEASE.CHK (one
+list holds at most 250 lines). Marks
+and SEND as there.
+
+MIDIPLAY
+--------
+[ ] Minibench: the SCAN button (was
+    APPS) reads every .R64 again
+[ ] ORFF.MID: TIME at the end ____
+[ ] ORFF.MID load time: ____ s
+    (RETURN to PLAYING; was it
+    shorter than with 0.09?)
+[ ] while loading: LOADING 1 KB,
+    2 KB ... on the status line
+[ ] ORFF.MID a second time (another
+    file between, or quit and run
+    MIDIPLAY again; a REU on):
+    ____ s
+[ ] SHIFT LOCK on as it loads: read
+    from the disk again (slow)
+[ ] CHASE.MID: on one SID, OUT OF
+    VOICES shows near the end
+    ^MIDIPLAY CHASE.MID
+[ ] two SIDs: the SIDS line finds
+    the second; CHASE plays whole
+[ ] SIDS line shows: ____
+[ ] FAT.MID on two SIDs: fat sounds
+    (detune, layers), LAYER rows
+[ ] FAT.MID on two SIDs: more fat
+    sounds: five sections (piano,
+    EP, sub bass; saw 5th; pad;
+    strings; organ, brass), no OUT
+    OF VOICES, no LAYERS DROPPED
+    ^MIDIPLAY FAT.MID
+[ ] fat sound I like most: ____
+[ ] the new kick and the two-frame
+    hard restart: how do they sound?
+[ ] quit: the cursor is not white
+[ ] CHAIN.MID (one SID): each sound
+    goes on as another, no click
+[ ] the piano darkens as it fades;
+    the flute's chiff; the brass
+    scoops up; the bells shimmer;
+    the new age pad swells
+[ ] which chain sounds best? ____
+[ ] which needs work? ____
+[ ] voice rows: >1 >2 as they go on
+[ ] TOUR, GROOVE, NOCTURNE sound as
+    before
+[ ] T: the TRACKS tab, a row a
+    channel; INVENT4.MID shows the
+    track names ONE, TWO
+    ^MIDIPLAY INVENT4.MID
+[ ] a row's mark (left) lights
+    while its notes sound
+[ ] SPACE (or a click) on a row,
+    playing: MUTE, its notes stop
+    at once; again: back
+[ ] 1-9, 0: channel 1-9, 10 muted
+    or back (in both tabs)
+[ ] X on a row: SOLO, the others
+    silent; X again: all back
+[ ] + and - on a row: another
+    sound (a * shows), heard at
+    once; F: the file's own again
+[ ] another file: no MUTE, no *
+[ ] the file again (from the REU):
+    the names are still there
+[ ] V: the voices again; OPEN from
+    TRACKS comes back to TRACKS
+[ ] OPEN: 128 files listed at most
+    (was 144): enough? ____
+
+KLANG (the instrument editor)
+-----------------------------
+[ ] the new look (light and dark)
+    ^KLANG
+[ ] a chord of 3 keys: all sound
+    (e.g. Z C B: C E G)
+[ ] two SIDs: 6 voices, fat chords
+    (a FAT sound, 3 keys; the
+    voices row shows all six)
+[ ] chords that don't sound: ____
+[ ] the piano: two rows of keys,
+    +/- instrument, F1/F7 octave
+[ ] F2 voice test: hear all voices,
+    your second SID too
+[ ] F6 layers page; a fat sound on
+    the piano
+[ ] F6 again: the chains page;
+    CHN PIANO (161) on the piano
+[ ] give a sound a chain (CHAIN 1,
+    AFTER, MORPH: ENV, ATK, G, P),
+    hear it; SAVE, open it again
+[ ] the icons show which sounds are
+    layered/chained (list, header)
+[ ] add a layer: its icon appears;
+    set it OFF: the icon goes
+[ ] the tab row: SOUND LAYERS CHAIN
+    clicked; F6 still cycles
+[ ] OPEN: the chooser in KLANG's own
+    look (no font switch), light and
+    dark; back: the screen as before

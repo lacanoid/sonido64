@@ -2,7 +2,7 @@
 """checkread.py - the results of a checklist (docs/CHECKLIST.md), as the user
 marked it in CHECKLIST on the C64: what to act on.
 
-    checkread.py DISK.d81|DISK.d64 [NAME]   the list NAME (TO TEST.CHK) on
+    checkread.py DISK.d81|DISK.d64 [NAME]   the list NAME (RELEASE.CHK) on
                                             the disk image, read with c1541
     checkread.py FILE [ANSWERS]             the list itself (PETSCII, or
                                             ASCII text; as SEND sends it), and
@@ -199,7 +199,7 @@ def main():
     if not args:
         sys.exit(__doc__)
     path = args[0]
-    name = args[1] if len(args) > 1 else 'TO TEST.CHK'
+    name = args[1] if len(args) > 1 else 'RELEASE.CHK'
     ans = None
     if path.lower().endswith(('.d64', '.d81', '.d71')):
         data = from_image(path, name)

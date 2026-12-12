@@ -154,7 +154,7 @@ What the U64 gives (its documentation, below; to be tried on the user's machine,
 
 - **More SIDs.** The two UltiSIDs can each be placed at an address of their own ($D400, $D420, $D500 ...), and with the address range split, the U64 has up to **8 SIDs: 24 voices and 8 filters**. With 6 voices the prelude plays as written; with 24, a whole piano part with the pedal down. The player finds which addresses answer (it writes and reads back a SID register that can be read, or asks the Ultimate's configuration through its command interface, `common/uci.inc`).
 - **Stereo.** Each SID has its own place in the U64's audio mixer: the left hand on one, the right on another; or a channel's pan (`CC 10`) choosing the SID.
-- **Speed.** The turbo CPU (up to 48 MHz) merges a type 1 file at once and leaves time for a busy screen. The letters (`H`, [SYS.md](SYS.md#the-letters)) say whether a program runs right in turbo.
+- **Speed.** The turbo CPU (up to 48 MHz) merges a type 1 file at once and leaves time for a busy screen. The letters (`H`, [SYS.md](SYS.md#the-letters)) say whether a program runs right in turbo; MIDIPLAY has no `H` yet, as its search for a second SID counts loops ([SYS.md](SYS.md#turbo-h-which-programs)), so Minibench's TURBO AUTO runs it at 1 MHz (TURBO ON still runs it fast).
 - **Memory.** An REU of up to 16 MB holds any file whole, and many; xdos64's named blocks keep the last one played.
 - **No MIDI port.** The Ultimate does not emulate a MIDI cartridge (Sequential, Passport, Datel) as far as its documentation and users' reports go, and its USB port is not a MIDI interface. Playing from a keyboard would need a real MIDI cartridge on a real C64: later, if ever.
 

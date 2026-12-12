@@ -240,7 +240,7 @@ Letters are capitals, so a list reads the same in either character set; within o
 
 Where a program's bits are written: in its file, right after the BASIC `SYS` line (after BASIC's end, `$00 $00`), **`PI` and the letters as text**, as a program file's lines write them (`+PNCEIDGK #T`), and a 0; the code starts after them, and the `SYS` names that place. A shell reads them with the file's first block before running it (as it already finds the start address), with the same parser as for a `.APP` file; a dump shows them as they are (`...SYS2076...PI+PNCEIDGK #T.`). Text and not packed bits: a few bytes more, read the same way everywhere. `common/proginfo.inc` writes the line and the letters (`prog_info "+PNCEIDGK #T"` in the EXEHDR segment) and sets `PI_START`.
 
-**Our programs' letters** (2026-12-10), in their files:
+**Our programs' letters** (2026-12-10), in their files (since 2026-12-12 also `H` where [Turbo (H): which programs](#turbo-h-which-programs) says yes):
 
 | Program | `+` capabilities | `!` needs | `#` writes |
 | --- | --- | --- | --- |
@@ -259,7 +259,33 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 **Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).
 
-What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it keeps the speed the shell was left at. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. Minibench now runs every program at the speed it was left at ([MINIBENCH.md](MINIBENCH.md), Turbo); with the letters it would choose. Our programs get `H` once each has been tried in turbo on a U64 (none yet: none counts loops for timing, as far as the code shows, but the drives' I/O at full speed is to be tried).
+What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it reads the letters from the program's first block just before running it. imon, amon and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at.
+
+#### Turbo (H): which programs
+
+Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as turbo compatible"); not yet tried one by one on the U64. **How the U64's turbo works** (its documentation, *Turbo mode settings*): the CPU runs at up to 48 MHz and its accesses to the machine's own chips, the VIC, the SID and the CIAs, are not slowed down (only the cartridge port's bus, and SIDs in the sockets, go at 1 MHz); the CIAs' timers and the TOD clock still count at 1 MHz and 50/60 Hz, the VIC still draws 50 or 60 frames a second. So a loop that waits for a raster line, a frame, a timer or the jiffy clock lasts as long, and a loop that counts instructions is 48 times shorter. **The IEC bus at 48 MHz** (the KERNAL's serial routines, JiffyDOS, real drives) is not described there: uncertain. The user has run programs with TURBO on since Minibench 0.33, and the one fault seen was a directory read through OPEN and CHRIN in imon (fixed 2026-12-10 by reading the bus with ACPTR); the drives' I/O at full speed is still to be tried on purpose (TO TEST).
+
+| Program | `H` | Why |
+| --- | --- | --- |
+| Minibench | yes | waits by the raster and the frame; its TURBO itself measured by the raster |
+| txed64 | yes | text; the frame IRQ (the cursor, the scroll bars' repeat) |
+| imon, amon | yes | text; the directory read with ACPTR (above) |
+| CHOOSE | yes | the mouse's POT lines waited for by raster lines (2026-12-11), not a counted loop |
+| CLOCK | yes | the CIA's TOD clock, the Ultimate's time |
+| BOXES | yes | only faster (more boxes a second) |
+| PLANETS | yes | the time from the Ultimate or the TOD clock; one frame a step |
+| LISSAJOUS, BALLS, KEYS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
+| PUZZLE | yes | its colour split waits for raster lines (`set_bg`), not cycles; the sounds from the frame |
+| CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
+| XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
+| Sonido64 | **no** | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: at 48 MHz the model shown would be wrong |
+| MIDIPLAY, KLANG | **no** | the second SID is found by `sidfind.inc`: `sid_mirror` reads `$D41B` eight times in a counted loop and `sid_model` reads 4 NOPs after a write; at 48 MHz a second SID would be taken for a mirror (or a wrong model), so one SID only. The music itself is fine (the raster IRQ) |
+| INFO | **no** | the same SID tests: its SIDS lines would be wrong |
+| UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
+| ISHOWSPEED | **no** | it measures the disk as a stock C64 does: its CPU copy and the byte-by-byte tests would measure the turbo CPU, and its `cycles` would no longer be the CPU's (the CIA timers it times with run at 1 MHz anyway, so the times as such would be true) |
+| FBLINE, HELLO, OOPS, TBUF | no letters | tools and tests: 1 MHz |
+
+To make a **no** a yes: time the SID tests by raster lines or a CIA timer instead of counted reads (`sidfind.inc`, Sonido64's `detect_sid`): MIDIPLAY, KLANG, INFO and Sonido64 would then be `H`. Also counted, but long enough to matter less: the Ultimate's command interface waits up to 65536 loops for an answer (`uci_wait` in `common/uci.inc`: about a second at 1 MHz, 1/50 s at 48 MHz), so a slow command (a mount) could time out in turbo; it should be timed by the raster too.
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 

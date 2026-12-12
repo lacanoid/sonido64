@@ -281,9 +281,11 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # what to test on the real machine in this build (the .d81: the .d64 is
-# full), second on the disk, TO TEST.CHK: a checklist, opened in CHECKLIST
+# full), second on the disk, RELEASE.CHK: a checklist, opened in CHECKLIST
 # (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current
 $(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+$(BUILD)/totest2.pet: data/examples/totest2.chk.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
@@ -337,7 +339,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(BUILD)/totest2.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(MB_PRG_U) mb64u
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(MB_PRG) mb64 \
@@ -345,7 +347,6 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
-	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 \
 	    -write $(BUILD)/klang.prg klang.r64 \
 	    -write $(APPS_PRG) -apps \
@@ -357,7 +358,7 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 # the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
 # the system): the MIDI files (the long ones too), CLOCK and KEYS, then the
-# demos and the test programs, each group after a separator (an empty DEL
+# demos (BALLS with them since 2026-12-12) and the test programs, each group after a separator (an empty DEL
 # file, tools/dirsep.py)
 SEPS = ----music---- ----demos---- ----tests----
 DISK_D81 = -write $(MB_PRG_M) mb64m \
@@ -376,6 +377,7 @@ DISK_D81 = -write $(MB_PRG_M) mb64m \
 	    -write $(BUILD)/uilab.prg uilab.r64 \
 	    -write $(BUILD)/planets.prg planets \
 	    -write $(BUILD)/lissajous.prg lissajous \
+	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf
@@ -391,7 +393,7 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "to test.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" -write $(BUILD)/totest2.pet "release2.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 prebuilt: $(PRG)

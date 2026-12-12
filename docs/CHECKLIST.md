@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.04) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `TO TEST.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.04) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the TO TEST list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -8,7 +8,7 @@ CHECKLIST (`cmds/checklist.s`, version 0.04) shows a checklist, a text file with
 ## Starting it
 
 - From **Minibench**: RETURN on a `.CHK` file (CHECKLIST.R64 claims the extension in its resource lines). E still opens it in txed64: it is plain text.
-- From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `TO TEST.CHK` from the drive it was loaded from.
+- From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `RELEASE.CHK` from the drive it was loaded from.
 - On opening, the cursor is on the first entry still to do, scrolled into view: an item still `[ ]`, or one whose blank is still empty (answer some, save, test some, answer more, over several sittings); none left: the top.
 - Back from a program it ran (below): the same list, the cursor on the same entry, the list scrolled as it was.
 
@@ -16,7 +16,7 @@ CHECKLIST is on the .d81 only (the .d64 is full); Minibench's apps table is the 
 
 ## The file
 
-A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools/asc2pet.py` makes it from ASCII, CR at each line's end), USR (or SEQ). The source of `TO TEST.CHK` is `data/examples/totest.chk.txt`. Lines are at most 38 characters (40 are read); at most 250 lines (about 10 KB); a longer file, or a longer line, is refused with a message (`TOO BIG: OVER 250 LINES`, `NOT A LIST: A LINE OVER 40`).
+A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools/asc2pet.py` makes it from ASCII, CR at each line's end), USR (or SEQ). The source of `RELEASE.CHK` is `data/examples/totest.chk.txt`. Lines are at most 38 characters (40 are read); at most 250 lines (about 10 KB); a longer file, or a longer line, is refused with a message (`TOO BIG: OVER 250 LINES`, `NOT A LIST: A LINE OVER 40`).
 
 | A line | Is |
 | --- | --- |
@@ -66,7 +66,7 @@ The status line counts the items: `[x]12 [!]2 [?]1 [*]1 [-]3 [ ]30` (six counts,
 
 ## Saving and quitting
 
-**Save** writes only **the answers file**, `NAME.ANS` beside the list (`TO TEST.CHK` → `TO TEST.ANS`: the extension replaced; a name without one gets `.ANS`, cut to fit 16), a USR file: scratched (`S0:NAME.ANS`), then written, the drive's answer read after each step. The list itself (`NAME.CHK`) is the build's and is never written by CHECKLIST. The answers file holds only what changed: typically a block or two (TO TEST with a few dozen marks: about 1-2 KB at most, against the 25 blocks or so of the list that 0.06 wrote back each time; with JiffyDOS on a 1541 a block or two is well under a second, [SPEED.md](SPEED.md)). Scratch, then write, rather than `@0:`: the file is small, and `@0:` is not safe on every drive.
+**Save** writes only **the answers file**, `NAME.ANS` beside the list (`RELEASE.CHK` → `RELEASE.ANS`: the extension replaced; a name without one gets `.ANS`, cut to fit 16), a USR file: scratched (`S0:NAME.ANS`), then written, the drive's answer read after each step. The list itself (`NAME.CHK`) is the build's and is never written by CHECKLIST. The answers file holds only what changed: typically a block or two (TO TEST with a few dozen marks: about 1-2 KB at most, against the 25 blocks or so of the list that 0.06 wrote back each time; with JiffyDOS on a 1541 a block or two is well under a second, [SPEED.md](SPEED.md)). Scratch, then write, rather than `@0:`: the file is small, and `@0:` is not safe on every drive.
 
 ### The answers file
 
@@ -85,13 +85,13 @@ Opening a list reads `NAME.CHK`, then applies `NAME.ANS` if it is there. A line 
 
 An entry names the program it is about with a run line, `    ^NAME ARGS` under its item (`    ^CLOCK`, `    ^MIDIPLAY CHASE.MID`); R, RUN in the pop-up or a click on the run line saves the list when changed and runs it, the way Minibench runs a program ([RUNNING.md](RUNNING.md), [SHELL.md](SHELL.md#the-launcher)): the command line in BUF (the name, then the arguments; COUNT at them), the launcher (`common/launcher.inc`, in the tape buffer, or xdos64's nucleus) loads NAME from the drive CHECKLIST came from and RUNs it, with CHECKLIST (`//:CHECKLIST.R64`, `SHELL_ID` `C`) as the shell to return to; a NAME not on the disk is run as `NAME.R64` (`^MIDIPLAY CHASE.MID` runs MIDIPLAY.R64, [SHELL.md](SHELL.md#arguments)). When the program quits, CHECKLIST comes back: from the REU when xdos64 has one (CHECKLIST keeps a copy of itself there at its start, as Minibench and amon do: the launcher's `rx_shell` finds it by name), else loaded from disk. It reads the list again (as saved) and puts the cursor and the scroll back. A program that could not be loaded, or ended with a BASIC error, is reported on the status line (`NOT LOADED: NAME`, `IT ENDED WITH AN ERROR: nn`).
 
-What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens `TO TEST.CHK` and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
+What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens `RELEASE.CHK` and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
 
 Quitting CHECKLIST goes back to the shell that started it (Minibench, amon), as one shell started from another does (`sh_leave`); Minibench then starts afresh at the top of its list.
 
 ## SEND: the results to the developers, without copying the disk
 
-On an Ultimate (64, or a 1541 Ultimate II/II+ cartridge) with its **command interface** on (its menu: C64 and cartridge settings, Command Interface: enabled), **E** (or SEND in the pop-up) saves the list first when it has changes, then writes it as a new file into the Ultimate's own file system: `/SD/RUN64/RESULTS/TO TEST-001.CHK`, the next one `-002`, and so on (the first number free, up to 250: a send never overwrites one before it; the folders are made when missing). The status line says where it went: `SENT: /SD/RUN64/RESULTS/TO TEST-003.CHK`; or why not, with the Ultimate's words: `NOT SENT: FOLDER 83,...` (no SD card), `NOT SENT: WRITING 72,...`. Then tell us "sent".
+On an Ultimate (64, or a 1541 Ultimate II/II+ cartridge) with its **command interface** on (its menu: C64 and cartridge settings, Command Interface: enabled), **E** (or SEND in the pop-up) saves the list first when it has changes, then writes it as a new file into the Ultimate's own file system: `/SD/RUN64/RESULTS/RELEASE-001.CHK`, the next one `-002`, and so on (the first number free, up to 250: a send never overwrites one before it; the folders are made when missing). The status line says where it went: `SENT: /SD/RUN64/RESULTS/RELEASE-003.CHK`; or why not, with the Ultimate's words: `NOT SENT: FOLDER 83,...` (no SD card), `NOT SENT: WRITING 72,...`. Then tell us "sent".
 
 Without an Ultimate (or with its command interface off) SEND does nothing but say `NO ULTIMATE: SAVE AND COPY THE DISK`.
 
@@ -105,7 +105,7 @@ U64_HOST=192.168.x.y make u64get     # once: the new files (none new: the newest
 python3 tools/u64get.py --watch 30   # another interval; -H HOST, --dir, --out
 ```
 
-The round trip: **SEND on the C64 → the watcher fetches → build/results/**, where each file is kept with its report beside it (`build/results/TO TEST-003.CHK.txt`). `tools/u64get.py` reads `.CHK` files with checkread.py and `.RES` files (ISHOWSPEED's) with `tools/speedread.py`; others are only fetched. A file is new when build/results/ has none of the same name and size. When the Ultimate does not answer, the watcher says so once and keeps trying, up to a minute apart.
+The round trip: **SEND on the C64 → the watcher fetches → build/results/**, where each file is kept with its report beside it (`build/results/RELEASE-003.CHK.txt`). `tools/u64get.py` reads `.CHK` files with checkread.py and `.RES` files (ISHOWSPEED's) with `tools/speedread.py`; others are only fetched. A file is new when build/results/ has none of the same name and size. When the Ultimate does not answer, the watcher says so once and keeps trying, up to a minute apart.
 
 **common/usave.inc**, for other programs (ISHOWSPEED): `us_send` with A/X the name, Y its length, and two routines of the program, `us_rewind` (the start) and `us_byte` (the next byte, carry set at the end), writes the bytes as `/SD/RUN64/RESULTS/NAME-nnn.EXT` through the command interface's DOS target 2 (target 1 is Minibench's drive U, left where it is): CHANGE_DIR and CREATE_DIR down the path, OPEN_FILE (write, create new: a number taken tries the next), WRITE_DATA in 124-byte pieces, CLOSE_FILE, each command's status read. Carry clear: sent, `us_fn` the name (`us_fnl` long), `us_num` the number, `us_dir` the folder; carry set: A is `US_E_NOULT`, `US_E_DIR`, `US_E_FULL` or `US_E_WRITE`, and `uci_st` (`uci_sn` bytes) the Ultimate's status. The command interface library (`common/uci.inc`, about 300 bytes) is built in, not xdos64's: smaller for one program than the stub's calls, and it works without the core. `US_DIR` (a `.define`) sends elsewhere. The header of the include has the details.
 
@@ -114,9 +114,9 @@ The round trip: **SEND on the C64 → the watcher fetches → build/results/**, 
 ## The round trip: tools/checkread.py
 
 ```
-python3 tools/checkread.py build/sonido64.d81      # TO TEST.CHK from the disk (c1541)
+python3 tools/checkread.py build/sonido64.d81      # RELEASE.CHK from the disk (c1541)
 python3 tools/checkread.py DISK.d81 "OTHER.CHK"    # another list on it
-python3 tools/checkread.py "TO TEST.CHK"           # the file itself (and TO TEST.ANS
+python3 tools/checkread.py "RELEASE.CHK"           # the file itself (and RELEASE.ANS
                                                    #  beside it, if there)
 python3 tools/checkread.py LIST.CHK LIST.ANS       # a list and its answers
     --ascii   the whole list as ASCII text (PETSCII converted back)
@@ -127,7 +127,7 @@ From a disk image it reads `NAME.ANS` too, and applies it as CHECKLIST does (SEN
 
 ```
 build: RUN64 2612101935 D8 V0.01   (0.04 and later: before, "no #BUILD line")
-t1.d81: TO TEST.CHK: 35 items: 2 work [x], 2 broken [!], 1 not sure [?], 0 not understood [*], 30 open [ ]
+t1.d81: RELEASE.CHK: 35 items: 2 work [x], 2 broken [!], 1 not sure [?], 0 not understood [*], 30 open [ ]
 
 BROKEN [!] (2)
   CHECKLIST (this list): SPACE, a click on a box or a line: open, works, broken, not sure

@@ -22,7 +22,7 @@ flowchart LR
     O3 -. sync, ring .-> O1
     O1 -. sync, ring .-> O2
     O2 -. sync, ring .-> O3
-    E1 --> R{"routing ($D417)"}
+    E1 --> R{"routing (#36;D417)"}
     E2 --> R
     E3 --> R
     R -- filtered --> F["filter: low, band, high pass, cutoff, resonance"]
@@ -143,7 +143,7 @@ A note on finds its instrument (the channel's program through the library's bank
 ```mermaid
 flowchart TB
     S["a frame, each voice that sounds"] --> P{"hard restart frames left?"}
-    P -- "yes, counting" --> W["wait: gate off, ADSR $0F00"]
+    P -- "yes, counting" --> W["wait: gate off, ADSR #36;0F00"]
     P -- "the last" --> G["the note's first frame: AD, SR"]
     P -- "none" --> R["a frame of the note"]
     G --> ES["the instrument's step"]

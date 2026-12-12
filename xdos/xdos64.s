@@ -57,7 +57,7 @@ SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIODAXT #TCNHR"
+        prog_info "+PNCEIODAXTH #TCNHR"
         .endif
 
         .segment "CODE"

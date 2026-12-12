@@ -74,7 +74,7 @@ ep:     .res 2                  ; the colour RAM
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDGK #T"
+        prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"
 

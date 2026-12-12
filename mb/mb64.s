@@ -81,7 +81,7 @@ ptr3:   .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIDXJGKS #TKLR"
+        prog_info "+PNCEIDXJGKSH #TKLR"
 
         .segment "CODE"
 

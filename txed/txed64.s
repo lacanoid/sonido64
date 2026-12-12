@@ -87,7 +87,7 @@ top:    .res 2                  ; the first line on the screen
 
         .include "txed64.r64.inc"      ; (its resource lines: an app, TXED64.R64)
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDAFKL #TE"
+        prog_info "+PNCEIDAFKLH #TE"
 
 ; ---------------------------------------------------------------------------
 ; The start: the editor to $7800, then main

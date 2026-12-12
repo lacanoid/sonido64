@@ -4,7 +4,7 @@
 ;   CHECKLIST ["]NAME["] [,U|,S] [/Dn]  the list NAME (a .CHK file, PETSCII
 ;                         text) on drive n (Minibench gives it for a file
 ;                         on another drive than its own)
-;   CHECKLIST             TO TEST.CHK from the drive it was loaded from
+;   CHECKLIST             RELEASE.CHK from the drive it was loaded from
 ;
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.10"
+.define CHECKLIST_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -161,7 +161,7 @@ PU_ZP = pz
 
         .include "checklist.r64.inc"      ; (its resource lines: an app, CHECKLIST.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #T"
+        prog_info "+PNCEIDAGKJH #T"
 
         .segment "CODE"
 
@@ -212,7 +212,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
 :       cmp frame
         beq :-
         jsr mouse_init
-        ldx flen                ; a name given, else TO TEST.CHK
+        ldx flen                ; a name given, else RELEASE.CHK
         bne :++
         ldx #txt_deflt_len
         stx flen
@@ -1268,7 +1268,7 @@ k_send: lda n
 :       lda #COL_EDIT
         ldx #MSG_LONG
         jmp mt_show
-@sent:  lda #<txt_sent          ; "SENT: /SD/RUN64/RESULTS/TO TEST-007.CHK"
+@sent:  lda #<txt_sent          ; "SENT: /SD/RUN64/RESULTS/RELEASE-007.CHK"
         ldy #>txt_sent
         jsr mt_start
         ldx #0
@@ -1856,7 +1856,7 @@ hex_in: jsr @d
 @ok:    rts
 
 ; ans_name: nbuf (nlen) = the answers file's name: the list's with the
-; extension ANS (TO TEST.CHK: TO TEST.ANS; none: .ANS added, the name cut
+; extension ANS (RELEASE.CHK: RELEASE.ANS; none: .ANS added, the name cut
 ; to fit 16)
 ans_name:
         jsr name_cp
@@ -3860,7 +3860,7 @@ txt_lost:    fcode "BACK; THE LIST'S NAME WAS LOST"
              .byte 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
-txt_deflt:   .byte "TO TEST.CHK"
+txt_deflt:   .byte "RELEASE.CHK"
 txt_deflt_len = * - txt_deflt
 txt_notep:   .byte "    > "            ; a note's start
 
