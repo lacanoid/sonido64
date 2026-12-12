@@ -172,14 +172,16 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 
 | | true drive 1541 | true drive 1581 | virtual drive (traps), .d64 / .d81 | U64, 1541 JiffyDOS | U64, 1581 JiffyDOS | U64, sd2iec |
 | --- | --- | --- | --- | --- | --- | --- |
-| FIND DIR (12 entries, 2 blocks) | 1.284 s | to test | 0.061 s / 0.061 s | ____ s | ____ s | ____ s |
+| FIND DIR (12 entries, 2 blocks) | 1.284 s | to test | 0.061 s / 0.061 s | ____ s | **5.322 s** (73 entries, the .d81's 10 blocks) | ____ s |
 | FIND OPEN (OPEN + M-R) | 0.888 s, SAME | N/A | N/A | ____ s | N/A | N/A |
-| PATCH 8 bytes (U1, B-P, U2) | to test | to test | 0.020 s / 0.020 s | ____ s | ____ s | ____ s |
-| REWRITE (read, scratch, write 16 KB) | about 93 s (READ SEQ + WRITE SEQ above: 43 + 50 s) | about 57 s (33 + 24 s) | 3.14 s / 3.14 s | ____ s | ____ s | ____ s |
+| PATCH 8 bytes (U1, B-P, U2) | to test | to test | 0.020 s / 0.020 s | ____ s | **0.788 s**, read back OK | ____ s |
+| REWRITE (read, scratch, write 16 KB) | about 93 s (READ SEQ + WRITE SEQ above: 43 + 50 s) | about 57 s (33 + 24 s) | 3.14 s / 3.14 s | ____ s | **62.115 s**, read back OK | ____ s |
 
 (Only short runs in VICE: the 1541's PATCH and the 1581's are left for the U64's drives, which run the same ROMs. JiffyDOS: VICE has no JiffyDOS ROMs here.)
 
 **So**: finding the block and patching it should cost a second or two on a stock 1541 (FIND DIR 1.28 s for two directory blocks: B-P to each entry costs about as much as reading the whole block, 256 bytes at 380 a second being 0.67 s; PATCH's own time to test), rewriting a 16 KB file a minute and a half: **some 50 times faster, and the difference grows with the file**. FIND OPEN beats FIND DIR when the file is far down the directory (the drive searches on its side, sending nothing), but only a 1541 or 1571 gives the answer. A program that patches the same file often keeps the track and sector it found (they change only when the file is written again). The fastest of all: a format that keeps what changes in a small file of its own, or at a known block. Not for a file being written (its blocks are not final) or a REL file's side sectors; the drive's BAM is not touched, so nothing else changes. ![Patching in place against rewriting](img/patch.svg)
+
+**On the U64** (ISHOWSPEED 0.13, its 1581 with JiffyDOS 6.0, the release 0.66 .d81, 2026-12-12; `SPEED-0.66-001.RES`): PATCH **0.79 s** against REWRITE **62 s**, about **80 times** faster. Finding the block the slow way is the cost now: FIND DIR took **5.3 s** for 73 entries (10 directory blocks, a B-P and 19 bytes an entry: some 70 ms an entry, the commands' round trips, not the bytes). So on a big directory: B-P only to entries whose first name byte matches (one byte read, not 19), or read each block whole (256 bytes at about 570 a second, 0.45 s a block), or keep the track and sector once found (Bench has the directory already). FIND OPEN: n/a on the 1581, as expected. The same run: READ USR 572 B/s, WRITE USR 492 B/s (JiffyDOS does not speed the 1581's byte transfers much here), OPEN FIRST 0.97 s, OPEN LAST 0.45 s, the REU 0.91 MB/s, the CPU's copy 65 KB/s (1 MHz).
 
 ### Opening a file
 
