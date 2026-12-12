@@ -103,7 +103,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 45 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 7 | [GUI](GUI.md#transitions-2026-12-12) |
 | 46 | Memory | Where, Who | 10 | [SYS](SYS.md#memory) |
 | 47 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [SYS](SYS.md#free-zero-page) |
-| 48 | The whole zero page | Address, Label, What, F | 125 | [SYS](SYS.md#the-whole-zero-page) |
+| 48 | The zero page we deal with | Address, Label, What, Free, Ours | 44 | [SYS](SYS.md#the-zero-page-we-deal-with) |
 | 49 | Named areas | Name, Where, Size, What | 8 | [SYS](SYS.md#named-areas) |
 | 50 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [SYS](SYS.md#three-kinds-of-programs) |
 | 51 | Three kinds of programs | Service, Now, Where it would live | 12 | [SYS](SYS.md#three-kinds-of-programs) |

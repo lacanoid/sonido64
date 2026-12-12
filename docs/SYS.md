@@ -48,137 +48,56 @@ Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when 
 
 So with the KERNAL in use and BASIC's page lent, a program has the 141 bytes of $03-$8F, $02 and $FB-$FE: 146; without tape and RS-232, 28 more.
 
-#### The whole zero page
+#### The zero page we deal with
 
-**F** in the last column: free as in the table above (B: when BASIC is lent; T: without tape and RS-232; A: always).
+Only the bytes our programs use or may use: the free ones (**A** always, **B** when BASIC is lent, **T** without tape and RS-232) and the system's bytes our code reads or writes (by its name in `common/rom.inc` and `sys.inc`).
 
-| Address | Label | What | F |
-| --- | --- | --- | :---: |
-| $00 | D6510 | the processor port's direction | |
-| $01 | R6510 | the processor port: the ROMs in or out, the tape | |
-| $02 | – | unused | A |
-| $03-$04 | ADRAY1 | the address of the float-to-integer routine | B |
-| $05-$06 | ADRAY2 | the address of the integer-to-float routine | B |
-| $07 | CHARAC | a character searched for | B |
-| $08 | ENDCHR | the end character (quotes) | B |
-| $09 | TRMPOS | the cursor's column before TAB/SPC | B |
-| $0A | VERCK | LOAD 0 / VERIFY 1 (BASIC's) | B |
-| $0B | COUNT | an index into the input buffer; ours: where a program's arguments start in BUF, set by the shell that runs it (read it first) | B |
-| $0C | DIMFLG | DIM's flag | B |
-| $0D | VALTYP | the type: string $FF, number 0 | B |
-| $0E | INTFLG | integer $80, float 0 | B |
-| $0F | GARBFL | quotes and garbage collection flag | B |
-| $10 | SUBFLG | subscripts and FN allowed | B |
-| $11 | INPFLG | INPUT 0, GET $40, READ $98 | B |
-| $12 | TANSGN | TAN's sign, comparisons | B |
-| $13 | CHANNL | the current I/O channel (CMD) | B |
-| $14-$15 | LINNUM | a line number, an address (SYS, PEEK) | B |
-| $16 | TEMPPT | the next string in the stack below | B |
-| $17-$18 | LASTPT | the last string's address | B |
-| $19-$21 | TEMPST | the stack of three temporary strings | B |
-| $22-$25 | INDEX | temporary pointers (INDEX1, INDEX2) | B |
-| $26-$2A | RESHO | the result of multiplying and dividing | B |
-| $2B-$2C | TXTTAB | the start of the BASIC program | B |
-| $2D-$2E | VARTAB | the start of the variables | B |
-| $2F-$30 | ARYTAB | the start of the arrays | B |
-| $31-$32 | STREND | the end of the arrays | B |
-| $33-$34 | FRETOP | the bottom of the strings | B |
-| $35-$36 | FRESPC | the newest string | B |
-| $37-$38 | MEMSIZ | the top of BASIC's memory | B |
-| $39-$3A | CURLIN | the line being run ($FF in the high byte: direct mode) | B |
-| $3B-$3C | OLDLIN | the line where it stopped (CONT) | B |
-| $3D-$3E | OLDTXT | the statement where it stopped | B |
-| $3F-$40 | DATLIN | the line of the current DATA | B |
-| $41-$42 | DATPTR | the next DATA item | B |
-| $43-$44 | INPPTR | where INPUT reads | B |
-| $45-$46 | VARNAM | the current variable's name | B |
-| $47-$48 | VARPNT | the current variable's value | B |
-| $49-$4A | FORPNT | FOR's variable | B |
-| $4B-$4C | OPPTR | the operator table's place | B |
-| $4D | OPMASK | the comparison's mask | B |
-| $4E-$4F | DEFPNT | the FN being defined | B |
-| $50-$52 | DSCPNT | a string's descriptor | B |
-| $53 | FOUR6 | the garbage collection's step | B |
-| $54-$56 | JMPER | a jump for the functions | B |
-| $57-$60 | TEMPF1, TEMPF2 | two floating point scratch numbers | B |
-| $61-$66 | FAC1 | floating point accumulator 1 (FACEXP, FACHO, FACSGN) | B |
-| $67 | SGNFLG | the series' sign | B |
-| $68 | BITS | FAC1's overflow | B |
-| $69-$6E | ARG | floating point accumulator 2 (ARGEXP, ARGHO, ARGSGN) | B |
-| $6F | ARISGN | the two signs compared | B |
-| $70 | FACOV | FAC1's rounding byte | B |
-| $71-$72 | FBUFPT | a pointer into the number buffer, the series | B |
-| $73-$8A | CHRGET | the routine that reads the next character (CHRGOT $79, TXTPTR $7A-$7B) | B |
-| $8B-$8F | RNDX | RND's seed | B |
-| $90 | STATUS | the I/O status (ST) | |
-| $91 | STKEY | RUN/STOP and the bottom keyboard row | |
-| $92 | SVXT | tape timing | T |
-| $93 | VERCK | LOAD 0 / VERIFY 1 (the KERNAL's) | |
-| $94 | C3PO | a serial character waiting | |
-| $95 | BSOUR | that character | |
-| $96 | SYNO | tape sync | T |
-| $97 | XSAV | the keyboard and CHRIN's scratch | |
-| $98 | LDTND | open files | |
-| $99 | DFLTN | the input device | |
-| $9A | DFLTO | the output device | |
-| $9B | PRTY | tape parity | T |
-| $9C | DPSW | tape: a byte received | T |
-| $9D | MSGFLG | the KERNAL's messages | |
-| $9E | PTR1 | tape: pass 1's errors | T |
-| $9F | PTR2 | tape: pass 2's errors | T |
-| $A0-$A2 | TIME | the jiffy clock | |
-| $A3 | R2D2 | the serial bus: bits (tape: PCNTR) | |
-| $A4 | BSOUR1 | the serial bus: EOI (tape: FIRT) | |
-| $A5 | CNTDN | tape: the sync countdown | T |
-| $A6 | BUFPT | tape: the buffer's index | T |
-| $A7 | INBIT | RS-232: the bit in (tape: a temporary) | T |
-| $A8 | BITCI | RS-232: the bits in | T |
-| $A9 | RINONE | RS-232: the start bit | T |
-| $AA | RIDATA | RS-232: the byte in | T |
-| $AB | RIPRTY | RS-232: its parity | T |
-| $AC-$AD | SAL | LOAD and SAVE: the current address; the screen scroll | |
-| $AE-$AF | EAL | LOAD and SAVE: the end address | |
-| $B0-$B1 | CMP0 | tape timing | T |
-| $B2-$B3 | TAPE1 | the tape buffer's address | T |
-| $B4 | BITTS | RS-232: the bits out | T |
-| $B5 | NXTBIT | RS-232: the next bit out | T |
-| $B6 | RODATA | RS-232: the byte out | T |
-| $B7 | FNLEN | the file name's length | |
-| $B8 | LA | the logical file | |
-| $B9 | SA | the secondary address | |
-| $BA | FA | the device | |
-| $BB-$BC | FNADR | the file name's address | |
-| $BD | ROPRTY | RS-232: the parity out; tape: a byte | T |
-| $BE | FSBLK | tape: the blocks to go | T |
-| $BF | MYCH | tape: the byte being read | T |
-| $C0 | CAS1 | the tape motor (the interrupt reads it) | |
-| $C1-$C2 | STAL | LOAD and SAVE: the start address | |
-| $C3-$C4 | MEMUSS | LOAD's address; a temporary | |
-| $C5 | LSTX | the key held at the last scan | |
-| $C6 | NDX | keys in the buffer | |
-| $C7 | RVS | reverse on | |
-| $C8 | INDX | the input line's end | |
-| $C9-$CA | LXSP | where input started (row, column) | |
-| $CB | SFDX | the key held now | |
-| $CC | BLNSW | the cursor's blink off when not 0 | |
-| $CD | BLNCT | the blink's countdown | |
-| $CE | GDBLN | the character under the cursor | |
-| $CF | BLNON | the cursor shown now | |
-| $D0 | CRSW | input from the screen or the keys | |
-| $D1-$D2 | PNT | the cursor's line in screen memory | |
-| $D3 | PNTR | the cursor's column | |
-| $D4 | QTSW | in quotes | |
-| $D5 | LNMX | the logical line's length | |
-| $D6 | TBLX | the cursor's row | |
-| $D7 | DATA | the last character typed or printed | |
-| $D8 | INSRT | inserts pending | |
-| $D9-$F2 | LDTB1 | the screen's line links | |
-| $F3-$F4 | USER | the cursor's line in colour memory | |
-| $F5-$F6 | KEYTAB | the keyboard's decoding table | |
-| $F7-$F8 | RIBUF | RS-232: the input buffer's address | T |
-| $F9-$FA | ROBUF | RS-232: the output buffer's address | T |
-| $FB-$FE | FREKZP | free for programs | A |
-| $FF | BASZPT | BASIC: a number turned into text | B |
+| Address | Label | What | Free | Ours |
+| --- | --- | --- | :---: | --- |
+| $01 | R6510 | the processor port: the ROMs in or out | | banking: the RAM under BASIC and the KERNAL (xdos64, txed64, the chooser under BASIC) |
+| $02 | – | unused by the ROMs | A | – |
+| $03-$0A | ADRAY1 ... VERCK | BASIC's | B | – |
+| $0B | COUNT | an index into the input buffer | B | where a program's arguments start in BUF, set by the shell that runs it (read it first) |
+| $0C-$1D | DIMFLG ... TEMPST | BASIC's | B | – |
+| $1E-$1F | TEMPST | BASIC's temporary strings | B | the sound driver (`sfx_x`), from its interrupt |
+| $20-$21 | TEMPST | BASIC's temporary strings | B | – |
+| $22-$29 | INDEX, RESHO | BASIC's temporary pointers | B | the chooser's four pointers (lent by each app), most programs' `ZP`; Sonido64 $22-$31 |
+| $2A | RESHO | BASIC's | B | (Sonido64) |
+| $2B-$2C | TXTTAB | the start of the BASIC program | B | the launcher, txed64 (the text), the shells (the TPA's start) |
+| $2D-$2E | VARTAB | the start of the variables | B | the launcher, txed64 (the text's end) |
+| $2F-$30 | ARYTAB | the start of the arrays | B | set with VARTAB (txed64, the launcher) |
+| $31-$32 | STREND | the end of the arrays | B | as ARYTAB |
+| $33-$34 | FRETOP | the bottom of the strings | B | txed64's C= + R (lowered with MEMSIZ) |
+| $37-$38 | MEMSIZ | the top of BASIC's memory | B | txed64's C= + R: the editor's start while it runs |
+| $35-$56 | FRESPC ... JMPER | BASIC's | B | – |
+| $57-$60 | TEMPF1, TEMPF2 | BASIC's floating point scratch | B | the pop-up menu $57-$5C (`ZPX`), txed64 $57-$5A |
+| $61-$72 | FAC1 ... FBUFPT | BASIC's floating point | B | – |
+| $73-$8A | CHRGET (TXTPTR $7A-$7B) | the routine that reads BASIC's next character | B | TXTPTR: txed64's C= + R (where an error was) |
+| $8B-$8F | RNDX | RND's seed | B | – |
+| $90 | STATUS | the I/O status (ST) | | every disk routine (READST) |
+| $91 | STKEY | RUN/STOP | | RUN/STOP tests |
+| $92 | SVXT | tape timing | T | – |
+| $96 | SYNO | tape sync | T | – |
+| $9A | DFLTO | the output device | | (the shells) |
+| $9B-$9C | PRTY, DPSW | tape | T | – |
+| $9D | MSGFLG | the KERNAL's messages | | the shells (LOAD's messages off) |
+| $9E-$9F | PTR1, PTR2 | tape | T | – |
+| $A0-$A2 | TIME | the jiffy clock | | CLOCK, timeouts, ISHOWSPEED |
+| $A5-$AB | CNTDN ... RIPRTY | tape, RS-232 in | T | – |
+| $B0-$B1 | CMP0 | tape timing | T | – |
+| $B2-$B3 | TAPE1 | the tape buffer's address | T | (the launcher's place, the tape buffer) |
+| $B4-$B6 | BITTS, NXTBIT, RODATA | RS-232 out | T | – |
+| $BA | FA | the device last used | | the drive a program was loaded from: every program |
+| $BD-$BF | ROPRTY, FSBLK, MYCH | tape, RS-232 | T | – |
+| $C6 | NDX | keys in the buffer | | the keyboard buffer: typeahead, the launcher, every key loop |
+| $C7 | RVS | reverse on | | (printing) |
+| $CC | BLNSW | the cursor's blink off | | the cursor off in every full-screen program |
+| $CF | BLNON | the cursor shown now | | as BLNSW |
+| $D4 | QTSW | in quotes | | (printing control codes) |
+| $D8 | INSRT | inserts pending | | (printing control codes) |
+| $F7-$FA | RIBUF, ROBUF | RS-232 buffers' addresses | T | – |
+| $FB-$FE | FREKZP | free for programs | A | `ZP2` in txed64, CHECKLIST, KLANG, MIDIPLAY and others |
+| $FF | BASZPT | BASIC: a number turned into text | B | – |
 
 ### Named areas
 
