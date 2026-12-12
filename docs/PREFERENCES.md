@@ -37,8 +37,10 @@ The user: "preferences go nicely together with machine capabilities, those are w
 | | The system's preferences | The capabilities ([SYS.md](SYS.md#capabilities)) |
 | --- | --- | --- |
 | what | chosen by the user | found by testing the machine: PAL or NTSC, the machine type, JiffyDOS, the REU and its size, the SIDs, the drives, FAST |
-| on disk | **yes**: the boot sector, so they last a power-off | **no**: a machine, its cartridges and its drives change between sessions; tested again after a power-off |
+| on disk | **yes**: the boot sector, so they last a power-off | **no**: a machine, its cartridges and its drives change between sessions; tested again after a power-off. Except what no test can find out (below) |
 | in memory | yes | yes |
+
+**Except what cannot be found out** (the user: "capabilities could be stored on disk if it is something we can't find out. for example that we are using vice."): a fact about the machine no test can tell, the user states once in PREFERENCES and it is kept on disk with the preferences, as a bit of the control byte (or the second one): first **running in VICE** (VICE 3.8 has no way for a program to know: [SYS.md](SYS.md#capabilities)), then perhaps THEC64, or an Ultimate 64 whose command interface is off. It joins the tested capabilities in memory (the type bits gain a "said by the user" one), and programs read it the same way; SYSINFO shows it as stated, not found.
 
 **One block in memory for both**, kept where a reset does not wipe it: the nucleus's page (the capabilities are already there, $CFDF-$CFFA, [XDOS.md](XDOS.md#the-nucleus-cf00)), the preferences beside them, and the same block in the REU with xdos64 (survives a reset even when a program has written over $CF00). A mark and a sum on the block say it is whole. At a start a shell (or xdos64) looks for the block first: found and whole, it uses it and **skips the tests** (the slow part: the drives, the SIDs, the REU's size); not found, it tests, reads the preferences from the boot sector, and writes the block. After a power-off the REU and memory are empty, so everything is tested again, as it should be. A program or the user can ask for the tests again (SYSINFO's R, a key in PREFERENCES), for after a drive or a cartridge is changed with the power on.
 

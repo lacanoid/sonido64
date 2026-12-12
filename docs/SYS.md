@@ -164,6 +164,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | BOXES | `PNCEIDGK`: the mouse's pointer | | `T` |
 | UILAB | `PNCEIDGK`: the mouse's pointer | | `T` |
 | PLANETS | `PNCEIDGK`: sprites (the planets, the mouse's pointer) | | `T` |
+| SYSINFO | `PNCEIDGKJ`: not `H` (the SID's model is timed in cycles) | | `T` |
 | XDOS64 | `PNCEIODAXT`: `REU:` as an argument | | `TCNHR` |
 
 **Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).

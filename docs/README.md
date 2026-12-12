@@ -16,6 +16,7 @@
   - [KLANG](KLANG.md), the instrument editor: browse a library, play it from the keyboard, change its bytes.
   - [txed64](EDITOR.md), the text and BASIC editor.
   - [ISHOWSPEED](ISHOWSPEED.md): how fast is the disk?
+  - [SYSINFO](SYSINFO.md): what is this machine? INFO's report in a window with tabs.
   - The commands and demos (CLOCK, INFO, CHOOSE, KEYS, BOXES, PLANETS, LISSAJOUS, BALLS, PUZZLE, UILAB): [SHELL.md](SHELL.md#commands); every program with its version: [the programs](#the-programs), below.
 - **How sounds are made:** [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer, effects and instruments, an instrument's 16 bytes as a synth patch with recipes; figures computed from the engine.
 - **The words used:** [GLOSSARY.md](GLOSSARY.md).
@@ -84,7 +85,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, a second SID (6 voices) when there is one; layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once | 0.20 | [MIDI.md](MIDI.md) · [SHELL.md](SHELL.md#commands) |
 | [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (chords: three notes at once, six on two SIDs), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.17 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
 | [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, the REU and a CPU copy on drive 8-11, in CPU cycles; the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the .d81 | 0.11 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
-| [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: its type (C64, C128, U64, MEGA65 ...), KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.10 | [SHELL.md](SHELL.md#commands) |
+| [`SYSINFO`](SYSINFO.md) | what is this machine? INFO's report as an app (`SYSINFO.R64`): tabs MACHINE (the type, KERNAL, JiffyDOS, the CPU's speed, the Ultimate, the capabilities), SOUND (the SIDs, the video), MEMORY (a map, the TPA, the shell, what is resident, the REU and its partitions), DRIVES (8-11 and what each says it is, the Ultimate's drives, drive U); R asks again; on the .d81 | 0.01 | [SYSINFO.md](SYSINFO.md) |
+| [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: its type (C64, C128, U64, MEGA65 ...), KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.11 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.19 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.31 | [EDITOR.md](EDITOR.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.46 | [FILES.md](FILES.md) |

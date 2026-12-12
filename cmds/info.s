@@ -26,7 +26,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define INFO_VERSION "0.10"
+.define INFO_VERSION "0.11"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -42,9 +42,6 @@ det_p    = tp                   ; (detect.inc)
         prog_info "+PNCEIOAXTK #T"
 
         .segment "CODE"
-
-VIC_CTRL1  = $D011
-VIC_RASTER = $D012
 
 ; the saved copy (/F): everything printed, from CAP_BUF up
 CAP_BUF = $3000
@@ -305,33 +302,12 @@ jiffy:  lda #<t_jiffy
         jsr puts
         jmp newline
 
-; video: the raster lines (the highest line seen, over a few frames)
+; video: the raster lines (video.inc), PAL or NTSC, the KERNAL's flag
 video:
         lda #<t_video
         ldy #>t_video
         jsr puts
-        lda #0
-        sta lmax
-        ldx #0
-        ldy #48                 ; (48 * 256 reads: about 5 frames)
-@l:     bit VIC_CTRL1
-        bpl @n                  ; line 256 and up only
-        lda VIC_RASTER
-        cmp lmax
-        bcc @n
-        sta lmax
-@n:     dex
-        bne @l
-        dey
-        bne @l
-        lda lmax                ; lines = 256 + the highest + 1
-        clc
-        adc #1
-        tax
-        lda #1
-        adc #0
-        sta lmax+1
-        stx lmax
+        jsr vid_lines
         ldx #<t_ntsc            ; 312: PAL; 263, 262: NTSC
         ldy #>t_ntsc
         lda lmax
@@ -351,25 +327,18 @@ video:
         jsr hex8
         jmp newline
 
-; vdc: a C128's 80-column chip (8563/8568), there in C64 mode too: its
-; register 18 (the update address, high) keeps $55 and $AA written to it
-; through $D600/$D601. Its status ($D600) bits 0-2 are its version.
-VDC_ADR  = $D600
-VDC_DATA = $D601
+; vdc: a C128's 80-column chip (8563/8568), there in C64 mode too
+; (video.inc: vdc_find), and its version
 vdc:    lda #<t_vdc
         ldy #>t_vdc
         jsr puts
-        lda #$55
-        jsr vdc_try
-        bne @none
-        lda #$AA
-        jsr vdc_try
-        bne @none
+        jsr vdc_find
+        bcs @none
+        pha
         lda #<t_vdcyes
         ldy #>t_vdcyes
         jsr puts
-        lda VDC_ADR
-        and #$07
+        pla
         jsr hex8
         jmp newline
 @none:  lda #<t_none
@@ -377,36 +346,7 @@ vdc:    lda #<t_vdc
         jsr puts
         jmp newline
 
-; vdc_try: Z set when register 18 gives back A
-vdc_try:
-        sta sm_v
-        ldx #18
-        jsr vdc_reg
-        bcs @no
-        lda sm_v
-        sta VDC_DATA
-        ldx #18
-        jsr vdc_reg
-        bcs @no
-        lda VDC_DATA
-        cmp sm_v
-        rts
-@no:    lda #1                  ; (Z clear)
-        rts
-
-; vdc_reg: select register X, then wait for ready (bit 7); carry set if
-; it never comes (no VDC)
-vdc_reg:
-        stx VDC_ADR
-        ldy #0
-:       bit VDC_ADR
-        bmi :+
-        dey
-        bne :-
-        sec
-        rts
-:       clc
-        rts
+        .include "video.inc"    ; (vid_lines, vdc_find)
 
 ; ---------------------------------------------------------------------------
 ; The SIDs
@@ -523,7 +463,10 @@ reu:    lda #<t_reu
         sta REU_LEN+1
         lda #$91                ; REU -> C64
         sta REU_CMD
-        ldx #4
+        lda ebr+4               ; "XEBR", version 2 or later (3 since
+        cmp #2                  ;  xdos64 0.07)
+        bcc @r
+        ldx #3
 :       lda ebr,x
         cmp t_ebr,x
         bne @r
@@ -1106,7 +1049,7 @@ t_osc:     .byte " (", 0
 t_mirror:  .byte "THE SAME (A MIRROR)", 0
 t_reu:     .byte "REU      ", 0
 t_ind:     .byte "         ", 0
-t_ebr:     .byte "XEBR", 2
+t_ebr:     .byte "XEBR"
 t_kb:      .byte " KB (", 0
 t_ult:     .byte "ULTIMATE ", 0
 t_xdos:    .byte "XDOS64   ", 0

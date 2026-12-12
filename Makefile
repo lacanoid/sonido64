@@ -61,12 +61,12 @@ AM_INFO = $(BUILD)/amon.app.prg
 # (tools/lines.py --rem -> build/NAME.r64.inc, put there by prog_info),
 # and Minibench's apps table made from them, -APPS (tools/apps.py): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab
+R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab sysinfo
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/ishowspeed.prg $(BUILD)/fbline.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -226,7 +226,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang checklist ishowspeed uilab,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang checklist ishowspeed uilab sysinfo,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/apps.txt $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt
@@ -274,6 +274,7 @@ $(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/checklist.o: $(FONTS)
 $(BUILD)/ishowspeed.o: $(FONTS)
+$(BUILD)/sysinfo.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s
@@ -385,6 +386,7 @@ DISK_D81 = -write $(MB_PRG_M) mb64m \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
+	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/empty "----texts----,s" \
 	    $(DISK_TEXTS) \
 	    -write $(BUILD)/empty "----music----,s" \

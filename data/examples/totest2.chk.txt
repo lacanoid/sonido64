@@ -131,6 +131,23 @@ ISHOWSPEED (how fast is the disk?)
 [ ] SEND (E): to the Ultimate, or
     give back SPEED.RES on the disk
 
+SYSINFO (what is this machine?)
+-------------------------------
+[ ] MACHINE: U64 and FAST lit as
+    they should; CPU ____ X A C64
+    ^SYSINFO
+[ ] JIFFYDOS YES; ULTIMATE U64,
+    FIRMWARE BEFORE 3.15
+[ ] SOUND: the SIDs as the U64's
+    menu sets them: ____
+[ ] MEMORY: the map; xdos64 lit
+    (CORE, NUCLEUS, LIBRARY), the
+    REU's size and partitions
+[ ] DRIVES: 8 9 10 named right;
+    drive A, IEC drive, U's folder
+[ ] M S Y D, CRSR, clicks on the
+    tabs; R again; Q back to shell
+
 UILAB
 -----
 [ ] drag the title bar down (or D,
