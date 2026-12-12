@@ -178,6 +178,9 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         inc cp+1
         dex
         bne :-
+.ifdef FEEDBACK
+        jsr fb_init             ; the feedback line's code to $C000 (first:
+.endif                          ;  loaded over BSS)
         jsr sys_init            ; (app.inc: the machine kept, given back
                                 ;  by sys_quit)
         jsr take_args           ; (BUF first: nothing else has used it)
@@ -237,6 +240,9 @@ loop:   jsr tick
         jsr draw_list
 :       jsr msg_tick
         jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq loop
         jsr do_key
         jmp loop
@@ -2346,6 +2352,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         lda #<bar
         ldy #>bar
         jsr draw_bar
@@ -3921,6 +3930,15 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .segment "HICODE"
 CH_STAY = 1                     ; the drive left in the list's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
+; the feedback line (common/feedback.inc): its code run at $C000
+.ifdef FEEDBACK
+.define FB_ID "CHECKLIST V", CHECKLIST_VERSION
+FB_USAVE = 1                    ; (usave.inc: ours, below)
+FB_COPY = 1
+        .pushseg
+        .segment "FBCODE"
+        .include "feedback.inc"
+.endif
 ; SEND: a file into the Ultimate's file system (the library built in)
 uci_ptr = cp
         .include "usave.inc"

@@ -44,6 +44,8 @@
 ;   FB_USAVE = 1     the program includes usave.inc itself (after this
 ;             file): us_rewind/us_byte are then shared (fb_busy says whose)
 ;   uci_ptr / ptr    two bytes of zero page (usave.inc)
+;   FB_NOULT = 1     no Ultimate: the disk only (no usave.inc: about 460
+;             bytes less; Minibench's MB64U, which has no room)
 ; Transport: usave.inc over the program's own uci.inc when it has one
 ; (included before), else over xdos64's library (only when it is loaded:
 ; else the disk). app.inc keeps app_drv, the drive, when FEEDBACK is on.
@@ -69,37 +71,6 @@ FB_LFC   = 12                   ; the drive's command channel
 FB_SPACE = $A0                  ; a space, as fb_code gives it
 FB_CUR   = $9F                  ; "_"
 
-; the variables: in BSS, or from FB_VARS (a buffer of the program's,
-; idle while the line is open: FB_VARS_SIZE bytes)
-fb_vo .set 0
-.macro fbv name, size
-  .ifdef FB_VARS
-name = FB_VARS + fb_vo
-fb_vo .set fb_vo + size
-  .else
-name: .res size
-  .endif
-.endmacro
-        .pushseg
-        .segment "BSS"
-fb_mb:  .res 1                  ; the left button, as last seen
-        .popseg
-        .pushseg
-        .segment "BSS"
-        fbv fb_srow, 40         ; the status line as it was
-        fbv fb_scol, 40         ;  its colours
-        fbv fb_line, FB_MAX     ; the line typed
-        fbv fb_len, 1
-        fbv fb_busy, 1          ; 1: usave.inc sends our record
-        fbv fb_tb, 112          ; the record's text
-        fbv fb_tn, 1
-        fbv fb_i, 1
-        fbv fb_ph, 1            ; fb_byte: 0 the text, 1 the screen
-        fbv fb_es, 32           ; the drive's status
-        fbv fb_esn, 1
-        fbv fb_dp, 1            ; where "Dn" is in fb_tb
-FB_VARS_SIZE = fb_vo
-        .popseg
 
 .ifdef FB_COPY
 fb_run:                         ; (where it runs: the copy's start)
@@ -153,6 +124,9 @@ fb_open:
         lda #0
         sta fb_len
         sta NDX
+        sta fb_tn
+        ldx #fb_t_head-fb_txt   ; the record's text: "RUN64 FEEDBACK 1",
+        jsr fb_tadd             ;  the program, then the line typed
 @draw:  jsr fb_clear
         lda #FB_AT
         sta FB_ROW
@@ -290,10 +264,13 @@ fb_tput:
 
 ; fb_send: the record made and sent, or saved; the answer on the line
 fb_send:
-        lda #0
+        lda #13                 ; after the line typed: CR, the build
+        ldx fb_len
+        sta fb_line,x
+        inx
+        txa
+        adc #FB_HL-1            ; (carry set: by the CMP #13)
         sta fb_tn
-        ldx #fb_t_head-fb_txt   ; "RUN64 FEEDBACK 1", the program
-        jsr fb_tadd
         lda #FB_LFC             ; the drive's command channel
         ldx app_drv
         ldy #15
@@ -304,7 +281,9 @@ fb_send:
         lda #5                  ; the build: the disk's name, from the
         ldx #<fb_t_dir          ;  header of a listing that matches no
         ldy #>fb_t_dir          ;  file ($:Q#Q: two lines, quick)
-        jsr fb_fopen
+        jsr SETNAM
+        ldy #0                  ; (as LOAD: the listing)
+        jsr fb_fopsa
         bcs @nob
         ldx #FB_LF
         jsr CHKIN
@@ -335,36 +314,22 @@ fb_send:
 @nob:   jsr fb_fclose
         lda #' '
         jsr fb_tput
-        lda fb_tn
-        sta fb_dp
         lda #'D'
         jsr fb_tput
-        lda app_drv             ; the drive: 8-30
-        ldx #'0'-1
-        sec
-:       inx
-        sbc #10
-        bcs :-
-        adc #'0'+10
+        lda app_drv             ; the drive: 8-19
+        cmp #10
+        bcc :+
         pha
-        txa
-        cmp #'0'
-        beq :+
+        lda #'1'
         jsr fb_tput
-:       pla
+        pla
+        sbc #10
+:       ora #'0'
         jsr fb_tput
         lda #13
         jsr fb_tput
-        ldx #0                  ; the line
-:       cpx fb_len
-        beq :+
-        lda fb_line,x
-        jsr fb_tput
-        inx
-        bne :-
-:       lda #13
-        jsr fb_tput
-.if FB_CORE
+.ifndef FB_NOULT
+  .if FB_CORE
         lda app_xd              ; xdos64's library: only when it is there
         beq @disk
         lda XSIG
@@ -373,7 +338,7 @@ fb_send:
         lda XSIG+1
         cmp #'U'
         bne @disk
-.endif
+  .endif
         lda #1
         sta fb_busy
         lda #<fb_t_fbk
@@ -382,18 +347,9 @@ fb_send:
         jsr us_send
         lda #0
         sta fb_busy
-        bcs @disk
-        ldx #fb_t_sent-fb_txt   ; "SENT: FEEDBACK-003.FBK"
-        jsr fb_msg
-        ldx #0
-:       lda us_fn,x
-        jsr fb_code
-        sta FB_ROW,y
-        iny
-        inx
-        cpx us_fnl
-        bcc :-
-        bcs @cl
+        ldx #fb_t_sent-fb_txt   ; "SENT"
+        bcc @msg
+.endif
 @disk:  lda #12                 ; FEEDBACK,S,A: added at the end
         ldx #<fb_t_app
         ldy #>fb_t_app
@@ -401,13 +357,7 @@ fb_send:
         bcs @nodrv
         jsr fb_ok
         beq @wr
-        lda fb_es               ; 62: not there yet, made
-        cmp #'6'
-        bne @err
-        lda fb_es+1
-        cmp #'2'
-        bne @err
-        jsr fb_fclose1
+        jsr fb_fclose1          ; (62: not there yet) made
         lda #12                 ; FEEDBACK,S,W
         ldx #<fb_t_new
         ldy #>fb_t_new
@@ -425,21 +375,11 @@ fb_send:
 :       jsr fb_fclose1
         jsr fb_ok
         bne @err
-        ldx #fb_t_saved-fb_txt  ; "SAVED: FEEDBACK ON D8"
-        jsr fb_msg
-        ldx fb_dp               ; (the drive: in the record's text, "Dn")
-:       lda fb_tb,x
-        cmp #13
-        beq @cl
-        jsr fb_code
-        sta FB_ROW,y
-        iny
-        inx
-        bne :-
+        ldx #fb_t_saved-fb_txt  ; "SAVED"
+@msg:   jsr fb_msg
+        jmp @cl
 @nodrv: lda #0
         sta fb_esn
-        ldx #fb_t_nodrv-fb_txt
-        .byte $2C
 @err:   ldx #fb_t_not-fb_txt    ; "NOT SAVED: " the drive's words
         jsr fb_msg
         jsr fb_pute
@@ -453,9 +393,10 @@ fb_send:
 ; drive's status read (fb_es); carry set: no drive
 fb_fopen:
         jsr SETNAM
+        ldy #2
+fb_fopsa:                       ; (Y the secondary address)
         lda #FB_LF
         ldx app_drv
-        ldy #2
         jsr SETLFS
         jsr OPEN
         bcs :+
@@ -554,19 +495,24 @@ fb_usby:
 
 fb_txt:
 fb_t_head:  .byte "RUN64 FEEDBACK 1", 13, FB_ID, 13, 0
+FB_HL = * - fb_t_head - 1
 fb_t_hint:  .byte "FEEDBACK: RETURN SENDS", 0
 fb_t_dir:   .byte "$:Q#Q"
 fb_t_app:   .byte "FEEDBACK,S,A"
 fb_t_new:   .byte "FEEDBACK,S,W"
-fb_t_sent:  .byte "SENT: ", 0
-fb_t_saved: .byte "SAVED: FEEDBACK ON ", 0
+.ifndef FB_NOULT
+fb_t_sent:  .byte "SENT", 0
+.endif
+fb_t_saved: .byte "SAVED", 0
 fb_t_not:   .byte "NOT SAVED: ", 0
-fb_t_nodrv: .byte "NOT SAVED: NO DRIVE", 0
+.ifndef FB_NOULT
 fb_t_fbk:   .byte "FEEDBACK.FBK"
+.endif
         .assert * - fb_txt < 256, error, "feedback.inc: fb_txt too long"
 
 ; the Ultimate: usave.inc, over the program's uci.inc or xdos64's library
-.ifndef FB_USAVE
+.ifdef FB_NOULT
+.elseif .not .defined(FB_USAVE)
   .if FB_CORE
     .ifndef uci_ptr
 uci_ptr = ptr
@@ -598,6 +544,37 @@ us_by = fb_byte
 us_rw = fb_usrw                 ; (before the program's usave.inc)
 us_by = fb_usby
 .endif
+
+; the variables: in BSS, or from FB_VARS (a buffer of the program's,
+; idle while the line is open: FB_VARS_SIZE bytes)
+fb_vo .set 0
+.macro fbv name, size
+  .ifdef FB_VARS
+name = FB_VARS + fb_vo
+fb_vo .set fb_vo + size
+  .else
+name: .res size
+  .endif
+.endmacro
+        .pushseg
+        .segment "BSS"
+fb_mb:  .res 1                  ; the left button, as last seen
+        .popseg
+        .pushseg
+        .segment "BSS"
+        fbv fb_srow, 40         ; the status line as it was
+        fbv fb_scol, 40         ;  its colours
+        fbv fb_len, 1
+        fbv fb_busy, 1          ; 1: usave.inc sends our record
+        fbv fb_tb, FB_HL+FB_MAX+1+16+5 ; the record's text
+fb_line = fb_tb + FB_HL         ;  (the line typed, in it)
+        fbv fb_tn, 1
+        fbv fb_i, 1
+        fbv fb_ph, 1            ; fb_byte: 0 the text, 1 the screen
+        fbv fb_es, 32           ; the drive's status
+        fbv fb_esn, 1
+FB_VARS_SIZE = fb_vo
+        .popseg
 
 .ifdef FB_COPY
 fb_end:

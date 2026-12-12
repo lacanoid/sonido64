@@ -797,6 +797,7 @@ fx_cmd = fx_t                   ; (the rectangles' bytes: not used here)
 fx_sst = fx_b
 fx_un  = fx_l
 fx_cnt = fx_r
+fx_px  = fx_p
 
 ; fx_skeep: the REU's two planes made: new, edge, old
 fx_skeep:
@@ -837,7 +838,9 @@ fx_skeep:
         tay
         lda #FX_STASH
         jsr fx_units
-:       lda #0                  ; the old
+:       dex
+        bpl @pl
+        lda #0                  ; the old
         sta FX_R_ACR
         jsr fx_sbase
         lda fx_sov,y
@@ -845,17 +848,12 @@ fx_skeep:
         lda fx_sovh,y
         sta fx_v+1
         lda #FX_STASH
-        jsr fx_sold
-        dex
-        bpl @pl
-        rts
+        bne fx_sold
 
-; fx_smove: frame d: the window on each plane, from the top (ahead of the
-; raster)
+; fx_smove: frame d: the window on the planes, from the top (ahead of the
+; raster: each row's screen and colours together)
 fx_smove:
-        ldx #0
-@pl:    jsr fx_sbase
-        tya
+        ldy fx_ax
         bne @v
         lda #40                 ; columns: at 40-d of each row
         sec
@@ -864,58 +862,52 @@ fx_smove:
         lda #0
         sta fx_v+1
         beq @go
-@v:     txa                     ; rows: at 40 * (25-d)
-        pha
-        lda #25
+@v:     lda #25                 ; rows: at 40 * (25-d)
         sec
         sbc fx_i
         tax
         jsr fx_line
-        pla
-        tax
         lda fx_s+1
         sec
         sbc #>SCREEN
         sta fx_v+1
         lda fx_s
         sta fx_v
-        jsr fx_sbase            ; (fx_s again)
-@go:    lda #FX_FETCH
-        jsr fx_sold
-        inx
-        cpx #2
-        bcc @pl
-        rts
-
-; fx_sbase: fx_s the plane X's first byte, fx_ln a unit's length; Y the
-; axis
-fx_sbase:
-        lda #0
-        sta fx_s
-        lda fx_sc64,x
-        sta fx_s+1
-        ldy fx_ax
-        lda fx_sln,y
-        sta fx_ln
-        lda fx_slnh,y
-        sta fx_ln+1
-        rts
-; fx_sold: command A on the units, a row apart (Y the axis)
+@go:    jsr fx_sbase
+        lda #FX_FETCH
+; fx_sold: command A on the units, a row apart (Y the axis), both planes
 fx_sold:
+        ldx #2
         pha
         lda fx_ssst,y
         tay
         pla
 ; fx_units: command A, fx_un times: the C64's fx_s (+ Y each), the REU's
-; fx_v (+ 80 each) in plane X, fx_ln bytes
+; fx_v (+ 80 each) in plane X (2: both, the colour RAM's at fx_s +
+; COLRAM-SCREEN)
 fx_units:
         sta fx_cmd
         sty fx_sst
+        stx fx_px
         lda fx_un
         sta fx_cnt
-@u:     lda fx_cmd
-        jsr fx_rx
-        dec fx_cnt
+@u:     ldx fx_px
+        cpx #2
+        bcc @one
+        ldx #0
+        jsr @rx
+        lda fx_s+1
+        pha
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta fx_s+1
+        inx
+        jsr @rx
+        pla
+        sta fx_s+1
+        bne @nx
+@one:   jsr @rx
+@nx:    dec fx_cnt
         beq @r
         lda fx_v
         clc
@@ -931,6 +923,21 @@ fx_units:
         inc fx_s+1
         bne @u
 @r:     rts
+@rx:    lda fx_cmd
+        jmp fx_rx
+
+; fx_sbase: fx_s the screen, fx_ln a unit's length; Y the axis
+fx_sbase:
+        lda #<SCREEN
+        sta fx_s
+        lda #>SCREEN
+        sta fx_s+1
+        ldy fx_ax
+        lda fx_sln,y
+        sta fx_ln
+        lda fx_slnh,y
+        sta fx_ln+1
+        rts
 
 ; fx_rx: one DMA, command A: the C64's fx_s, the REU's fx_v in plane X
 ; (fx_rp, + 8 pages for the colour RAM), fx_ln bytes
@@ -957,7 +964,6 @@ fx_rx:  pha
         pla
         sta FX_R_CMD
         rts
-fx_sc64:   .byte >SCREEN, >COLRAM
 fx_sfill:  .byte <fx_sblank, <fx_paper
 fx_sfillh: .byte >fx_sblank, >fx_paper
 fx_sun:    .byte 25, 1          ; units

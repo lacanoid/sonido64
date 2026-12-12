@@ -64,18 +64,31 @@ glyph CH_SB_THUMB,  $1C, $20, $20   ; the thumb (ROM: an ink square)
 ; --- Lines, frames, windows ------------------------------------------
 glyph CH_HLINE,     $3A, $C0, $C0   ; a line across the middle
 glyph CH_VLINE,     $25, $DD, $DD   ; chars14: a line down the left edge; ROM: the middle
-glyph CH_EDGE_T,    $3A, $E3, $E3   ; a line along the top (chars14: for it, the middle)
-glyph CH_EDGE_B,    $3A, $E4, $E4   ; along the bottom (chars14: for it, the middle)
+glyph CH_EDGE_T,    $60, $E3, $E3   ; a line along the top (chars14: a blank with its rule)
+glyph CH_EDGE_B,    $27, $E4, $E4   ; along the bottom
 glyph CH_EDGE_L,    $25, $E5, $E5   ; along the left edge
-glyph CH_EDGE_R,    $25, $E7, $E7   ; along the right edge (chars14: for it, the left)
-glyph CH_CORNER_TL, $DC, $F0, $F0   ; square corners (chars14: for them, the
-glyph CH_CORNER_TR, $DD, $EE, $EE   ;  rounded ones, until its frame pieces
-glyph CH_CORNER_BL, $DB, $ED, $ED   ;  $07-$0C, $15-$2D are named)
-glyph CH_CORNER_BR, $DF, $FD, $FD
-glyph CH_ROUND_TL,  $DC, $D5, $F0   ; rounded corners (text: for them, square)
-glyph CH_ROUND_TR,  $DD, $C9, $EE
-glyph CH_ROUND_BL,  $DB, $CA, $ED
-glyph CH_ROUND_BR,  $DF, $CB, $FD
+glyph CH_EDGE_R,    $29, $E7, $E7   ; along the right edge
+glyph CH_CORNER_TL, $23, $F0, $F0   ; square corners (chars14: along the cell's
+glyph CH_CORNER_TR, $28, $EE, $EE   ;  edges, as CH_EDGE_*; ROM: lines through
+glyph CH_CORNER_BL, $26, $ED, $ED   ;  the middle)
+glyph CH_CORNER_BR, $2A, $FD, $FD
+glyph CH_ROUND_TL,  $E8, $D5, $F0   ; rounded corners (chars14: thin, along the
+glyph CH_ROUND_TR,  $E9, $C9, $EE   ;  edges, drawn into its spare $E8-$EB;
+glyph CH_ROUND_BL,  $EA, $CA, $ED   ;  ROM: through the middle; text: for them,
+glyph CH_ROUND_BR,  $EB, $CB, $FD   ;  square)
+; a dialog's frame (frame.inc; docs/GUI.md, Dialogs): the title strip's
+; ends and run, the sides, the bottom. chars14: thin lines along the cells'
+; outer edges, the title bar's stripes; ROM graphics: the 2-pixel edge
+; lines (the title strip: blanks and "=" in the title bar's colour); ROM
+; text (no 2-pixel corners there): lines through the middle
+glyph CH_DLG_TL,    $23, $A0, $F0
+glyph CH_DLG_T,     $32, $BD, $C0
+glyph CH_DLG_TR,    $28, $A0, $EE
+glyph CH_DLG_L,     $25, $F4, $DD
+glyph CH_DLG_R,     $29, $EA, $DD
+glyph CH_DLG_BL,    $26, $CC, $ED
+glyph CH_DLG_B,     $27, $EF, $C0
+glyph CH_DLG_BR,    $2A, $FA, $FD
 glyph CH_TEE_L,     $AB, $EB, $EB   ; tees: from the left edge ├, right ┤,
 glyph CH_TEE_R,     $AB, $F3, $F3   ;  top ┬, bottom ┴ (chars14: for them, "+")
 glyph CH_TEE_T,     $AB, $F2, $F2

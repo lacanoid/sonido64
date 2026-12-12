@@ -8,21 +8,21 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 13059 | 52 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 12474 | 50 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 10398 | 41 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 22413 | 89 | the effect editor |
+| MB64U | 13932 | 55 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 13347 | 53 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 11271 | 45 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 22306 | 88 | the effect editor |
 | IMON | 1585 | 7 | the command-line shell |
 | AMON | 5663 | 23 | imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4109 | 17 | the file chooser command |
 | INFO | 3446 | 14 | the system report |
 | CLOCK | 5336 | 22 | a clock, a stopwatch and a timer |
 | BOXES | 2637 | 11 | a demo: boxes as fast as possible |
-| UILAB | 12416 | 49 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 14111 | 56 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11452 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4789 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 13395 | 53 | the text and BASIC editor |
-| CHECKLIST | 17195 | 68 | a checklist: the TO TEST list (font at $2000 included) |
+| CHECKLIST | 18121 | 72 | a checklist: the TO TEST list (font at $2000 included) |
 | ISHOWSPEED | 12515 | 50 | the disk speed measurer (font at $2000 included) |
 
 ## Minibench's build options
@@ -31,13 +31,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 13048 | 52 | 10810 | 2048 | 8894 |
-| MB64 | 0 | 1 | 0 | 12463 | 50 | 10225 | 2048 | 8468 |
-| MB64M | 1 | 1 | 0 | 10387 | 41 | 10197 | 0 | 8468 |
-| — | 0 | 0 | 1 | 11849 | 47 | 9611 | 2048 | 8894 |
-| — | 0 | 0 | 0 | 11152 | 44 | 8914 | 2048 | 8468 |
-| — | 1 | 0 | 0 | 9076 | 36 | 8886 | 0 | 8468 |
-| — | 1 | 1 | 1 | 10971 | 44 | 10781 | 0 | 8894 |
+| MB64U | 0 | 1 | 1 | 13045 | 52 | 10807 | 2048 | 8894 |
+| MB64 | 0 | 1 | 0 | 12460 | 50 | 10222 | 2048 | 8468 |
+| MB64M | 1 | 1 | 0 | 10384 | 41 | 10194 | 0 | 8468 |
+| — | 0 | 0 | 1 | 11846 | 47 | 9608 | 2048 | 8894 |
+| — | 0 | 0 | 0 | 11149 | 44 | 8911 | 2048 | 8468 |
+| — | 1 | 0 | 0 | 9073 | 36 | 8883 | 0 | 8468 |
+| — | 1 | 1 | 1 | 10968 | 44 | 10778 | 0 | 8894 |
 
 What each option costs in the file, from the table:
 
@@ -51,8 +51,10 @@ What each option costs in the file, from the table:
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 205 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
 | the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 264 (16 in BSS); 291 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |
-| transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 315; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 316, their REU part 227 and its pages found 178 (63 in BSS, all built) | in the program | UILAB |
+| transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 315; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (63 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
+| a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |
+| an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
 | the Ultimate library (`common/ult.inc`) | 1572 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |

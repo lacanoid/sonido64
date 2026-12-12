@@ -82,6 +82,7 @@ The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUN
 - **Undo** beyond REVERT (the table as loaded): a few steps, kept in the REU when there is one ([XDOS.md](XDOS.md#the-reu), named blocks).
 - **The clipboard** (GUI.md, Selections): copy an effect from one table and paste it into another, or into txed64 as text (the SEQ export's format).
 - **The C= + key commands** everywhere (GUI.md): Sonido64 has C= + O, S, Q; the rest wait for 5 above.
+- **REU pages lent for a moment** (2026-12-12, the slides of [GUI.md](GUI.md#transitions-2026-12-12)): a program that needs scratch in the REU for a short job (a transition's two screens, a copy, a sort) finds it now by reading the EBR itself (`fx_reu` in `common/fx.inc`: the pages after XDOS's next free one). The core could lend pages and say where, so each program need not know the EBR.
 
 ## Who carries it
 

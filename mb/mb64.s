@@ -180,8 +180,10 @@ main_loop:
         jsr read_ports
         jsr msg_tick
         jsr joy_poll
-        jsr mouse_poll
         jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq main_loop
         ldx sel                 ; a key that chooses another file: the
         stx sel_old             ; next click on it is a first one (not
@@ -1553,6 +1555,9 @@ draw_all:
         lda #>static
         sta ptr+1
         jsr print_texts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         jsr draw_buttons
         jmp draw_status
 
@@ -2695,6 +2700,14 @@ ult_find:
         .include "ufs.inc"
         .endif
         .include "apps.inc"
+
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "MINIBENCH V", MB_VERSION
+.ifdef MB_ULT_BUILTIN
+FB_NOULT = 1                    ; (MB64U: no room for usave.inc; the disk)
+.endif
+        .include "feedback.inc"
+.endif
 
         .segment "RODATA"
 

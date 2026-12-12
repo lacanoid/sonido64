@@ -71,14 +71,16 @@ op_p:   .res 2
 
         .segment "BSS"
 op_tab: .res 2                  ; the table
-op_n:   .res 1                  ; its options, the controls' column
-op_vc:  .res 1
-op_f:   .res 1                  ; the focus: an option, OP_n (OK), n + 1
+op_n:   .res 1                  ; its options
+op_n2:  .res 1                  ;  + 2: the focus stops (OK, CANCEL)
+op_vc:  .res 1                  ; the controls' column
+op_f:   .res 1                  ; the focus: an option, n (OK), n + 1
 op_v:   .res OP_MAX             ; the values while it is open
 op_e:   .res 8                  ; an option's 8 bytes (op_get)
 op_x:   .res 1
 op_y:   .res 1
 op_y0:  .res 1
+op_org: .res 1                  ; the column Y counts from
 op_k:   .res 1                  ; the segment being drawn
 op_kc:  .res 1                  ; the label's key letter (its code)
 op_mc:  .res 1                  ; a click's column ($FF: none)
@@ -96,7 +98,9 @@ options:
         lda (op_p),y            ; N, W, V, the title
         sta op_n
         clc
-        adc #5
+        adc #2
+        sta op_n2
+        adc #3
         sta fr_h
         eor #$FF
         sec
@@ -131,103 +135,23 @@ options:
         jmp @get
 :       lda #0
         sta op_f
-        lda #$FF
+@none:  lda #$FF
         sta op_mc
-
 @draw:  jsr op_rows
 @loop:  jsr OP_TICK
-        bcs @click
-        jsr GETIN
-        beq @loop
-        ldx op_f
-        cmp #$03                ; RUN/STOP, <-: cancel
-        beq @can
-        cmp #$5F
-        beq @can
-        cmp #$11                ; CRSR down
-        bne :+
-        inx
-        cpx op_n
-        inx
-        dex                     ; (n + 2: round to the first)
-        bcc @fx
-        cpx op_n
-        beq @fx
-        dex
-        cpx op_n
-        beq @f1
-        ldx #0
-        beq @fx
-@f1:    inx
-        inx
-        cpx op_n                ; (n + 1 < n + 2: kept)
-@fx:    stx op_f
-        jmp @draw
-:       cmp #$91                ; CRSR up
-        bne :+
-        dex
-        bpl @fx
-        ldx op_n
-        inx
-        bne @fx
-:       cmp #$1D                ; CRSR right
-        bne :+
-        cpx op_n
-        bcc @next
-        ldx op_n
-        inx
-        bne @fx
-:       cmp #$9D                ; CRSR left
-        bne :+
-        cpx op_n
-        bcc @prev
-        ldx op_n
-        bcs @fx
-:       cmp #$0D                ; RETURN, SPACE: the next; a button: it
-        beq @do
-        cmp #' '
-        beq @do
-        ldx op_n                ; a letter: its option's next value
-@key:   dex
-        bmi @loop
-        pha
-        jsr op_get
-        pla
-        cmp op_e+1
-        bne @key
-        stx op_f
-        bcs @next               ; (equal: carry set)
-@do:    cpx op_n
-        bcc @next
-        beq @ok
-@can:   sec
-        rts
-
-@next:  jsr op_get              ; option X: the next value, round
-        lda op_v,x
-        cmp op_e+3
-        bcc :+
-        lda op_e+2
-        sbc #1                  ; (carry set)
-:       adc #1                  ; (carry clear)
-@set:   sta op_v,x
-        jmp @draw
-@prev:  jsr op_get              ; the value before, round
-        lda op_v,x
-        cmp op_e+2
-        beq :+
-        bcc :+
-        sbc #1
-        bcs @set
-:       lda op_e+3
-        bcs @set
-        bcc @set
-
-@click: lda mc_col
+        bcs :+
+        jmp @keys
+:
+        lda mc_col              ; a click: inside the frame?
         sta op_mc
+        sec
+        sbc fr_c
+        cmp fr_w
+        bcs @none
         lda mc_row
         sec
         sbc fr_r
+        bcc @none
         sbc #2
         bcc @none
         tax
@@ -237,13 +161,11 @@ options:
         cpx op_n
         bne @none
         jsr op_btns
-        ldx #$FF
-        stx op_mc
         lda op_hs
         beq @ok
         cmp #1
         beq @can
-        bne @loop
+        bne @none
 @opt:   stx op_f
         jsr op_row              ; (op_hs: the segment clicked)
         ldx op_f
@@ -251,23 +173,38 @@ options:
         sta op_mc
         lda op_e
         beq @next               ; a check box: turned
-        cmp #OP_NUM
-        beq :+
-        lda op_hs               ; one of several: the one clicked
-        bpl @set
-        bmi @draw
-:       lda op_hs               ; a number: - or +
-        beq @prev
-        cmp #2
-        beq @next
-        bne @draw
-@none:  lda #$FF
-        sta op_mc
-        jmp @loop
+        lda op_hs
+        cmp #$FF
+        beq @draw
+        ldy op_e
+        cpy #OP_NUM
+        bne @set                ; one of several: the one clicked
+        cmp #1                  ; a number: - or +
+        bcc @prev
+        beq @draw
 
-@ok:    ldy #0                  ; OK: the values back; A the changes
-        sty op_k
-        ldx op_n
+@next:  jsr op_get              ; option X: the next value; the last: the
+        lda op_v,x              ;  first
+        cmp op_e+3
+        bcs :+
+        adc #1                  ; (carry clear)
+        bcc @set
+:       lda op_e+2
+        bcs @set
+@prev:  jsr op_get              ; the value before; the first: the last
+        lda op_v,x
+        cmp op_e+2
+        beq :+
+        bcc :+
+        sbc #1                  ; (carry set)
+        bcs @set
+:       lda op_e+3
+@set:   sta op_v,x
+        jmp @draw
+
+@ok:    ldx op_n                ; OK: the values back; A the changes
+        lda #0
+        sta op_k
 :       dex
         bmi :+
         jsr op_var
@@ -280,6 +217,65 @@ options:
 :       lda op_k
         clc
         rts
+@can:   sec
+        rts
+
+@keys:  jsr GETIN
+        beq @loop2
+        ldx op_f
+        cmp #$03                ; RUN/STOP, <-: cancel
+        beq @can
+        cmp #$5F
+        beq @can
+        cmp #$11                ; CRSR down: the next, round
+        bne :+
+        inx
+        cpx op_n2
+        bcc @fx
+        ldx #0
+        beq @fx
+:       cmp #$91                ; CRSR up
+        bne :+
+        dex
+        bpl @fx
+        ldx op_n2
+@last:  dex
+@fx:    stx op_f
+        jmp @draw
+:       cmp #$1D                ; CRSR right: up; on the buttons CANCEL
+        bne :+
+        cpx op_n
+        bcc @next2
+        ldx op_n2
+        bcs @last
+:       cmp #$9D                ; CRSR left: down; on the buttons OK
+        bne :+
+        cpx op_n
+        bcc @prev2
+        ldx op_n
+        bcs @fx
+:       cmp #$0D                ; RETURN, SPACE: the next; a button: it
+        beq @do
+        cmp #' '
+        beq @do
+        ldx op_n                ; a letter: its option's next value
+@key:   dex
+        bmi @loop2
+        pha
+        jsr op_get
+        pla
+        cmp op_e+1
+        bne @key
+        stx op_f
+        beq @next2
+@do:    cpx op_n
+        bcc @next2
+        beq @ok2
+        bne @can
+@ok2:   jmp @ok
+@prev2: jmp @prev
+@next2: jmp @next
+@loop2: jmp @loop
 
 ; op_var: op_p at option X's variable (X kept, Y = 0)
 op_var: jsr op_get
@@ -290,7 +286,7 @@ op_var: jsr op_get
         ldy #0
         rts
 
-; op_get: option X's 8 bytes in op_e (X kept)
+; op_get: option X's 8 bytes in op_e (X kept, op_x = X)
 op_get: stx op_x
         lda op_tab
         sta op_p
@@ -315,14 +311,17 @@ op_get: stx op_x
 op_rows:
         ldx #0
 :       jsr op_row
+        ldx op_x
         inx
         cpx op_n
         bcc :-
-; op_btns: OK and CANCEL at the right of row n + 3 (op_hs: 0 OK, 1
-; CANCEL under op_mc)
+; op_btns: OK and CANCEL at the right of row n + 3; op_hs 0 (OK) or 1
+; (CANCEL) if op_mc is on one
 op_btns:
         lda #0
         sta op_k
+        sta op_kc
+        sta op_y
         lda #$FF
         sta op_hs
         lda fr_c
@@ -330,6 +329,7 @@ op_btns:
         adc fr_w
         sbc #15-1               ; (carry clear: - 15)
         tax
+        stx op_org
         lda fr_r
         clc
         adc op_n
@@ -339,29 +339,35 @@ op_btns:
         ldx #>op_tok
         ldy op_n
         jsr @b
+        lda #COL_PAPER
+        sta fr_col
         lda #FR_BLANK
         jsr fr_put
+        sty op_y
         lda #<op_tcan
         ldx #>op_tcan
-        ldy op_n
-        iny
+        ldy op_n2
+        dey
 @b:     sta op_p
         stx op_p+1
         lda #COL_BTN
         cpy op_f
-        bne op_seg_y
+        bne :+
         lda #COL_SEL
-        bne op_seg_y
+:       ldy op_y
+        jmp op_seg
 
-; op_row: option X (X kept); with op_mc a column, op_hs the segment there
+; op_row: option X (op_x = X); with op_mc a column, op_hs the segment
+; there ($FF: none)
 op_row: jsr op_get
         lda #$FF
         sta op_hs
         lda op_e+1              ; its letter, as put on the screen
         beq :+
-        ora #$80
+        clc
+        adc #$40
 :       sta op_kc
-        lda #COL_PAPER
+        lda #COL_PAPER          ; focused: lit
         cpx op_f
         bne :+
         lda #COL_SEL
@@ -370,15 +376,14 @@ op_row: jsr op_get
         clc
         adc fr_r
         adc #2
-        pha
         ldx fr_c
         inx
         inx
-        pla
+        stx op_org
         jsr fr_at
         lda op_e
-        bne :++
-        ldx op_x                ; a check box
+        bne @lbl
+        ldx op_x                ; a check box, then its label
         OP_LDA_BOX
         ldy op_v,x
         beq :+
@@ -387,79 +392,75 @@ op_row: jsr op_get
         jsr fr_put
         lda #FR_BLANK
         jsr fr_put
-:       lda op_e+6              ; the label
+@lbl:   lda op_e+6              ; the label
         sta op_p
         lda op_e+7
         sta op_p+1
         jsr op_str
-        ldx op_x
         lda op_e
         beq @r
-        lda #COL_PAPER          ; blanks to the controls
-        sta fr_col
-:       lda #FR_BLANK
+        lda #COL_PAPER          ; blanks to the controls (V counts from
+        sta fr_col              ;  the frame's edge, Y from 2 in)
+:       tya
+        clc
+        adc #2
+        cmp op_vc
+        bcs :+
+        lda #FR_BLANK
         jsr fr_put
-        iny
-        cpy op_vc
-        dey
-        dey                     ; (V counts from the frame: we are 2 in)
-        bcc :-
-        iny
+        jmp :-
+:       sty op_y
         lda #0
         sta op_k
         sta op_kc
         lda op_e
         cmp #OP_NUM
         beq @num
-:       ldx op_x                ; one of several: hi + 1 segments
-        lda #COL_BTN
-        ldy op_k
-        cpy op_v,x
+@seg:   ldx op_x                ; one of several: hi + 1 segments, the
+        ldy #COL_BTN            ;  chosen one lit
+        lda op_v,x
+        cmp op_k
         bne :+
-        lda #COL_SEL
-:       ldy op_y
+        ldy #COL_SEL
+:       tya
+        ldy op_y
         jsr op_seg
-        lda op_k
-        cmp op_e+3
-        bcc :--
-        beq :--
+        lda op_e+3
+        cmp op_k
+        bcs @seg
 @r:     rts
+
 @num:   lda #<op_tmin           ; a number: - nnn +
         ldx #>op_tmin
         jsr @b
         ldx op_x
         lda op_v,x
-        ldx #$A0                ; three digits, the first zeros blank
-        stx op_num
-        stx op_num+1
-        ldx #2
-:       ldy #$B0-1
+        ldx #$B0-1              ; the hundreds
         sec
-:       iny
+:       inx
+        sbc #100
+        bcs :-
+        adc #100                ; (carry clear)
+        stx op_num
+        ldx #$B0-1              ; the tens, the ones
+        sec
+:       inx
         sbc #10
         bcs :-
-        adc #10
-        pha
-        tya                     ; (the tens: carried on)
-        sec
-        sbc #$B0
-        ldy op_num+3            ; (the digit is A + $B0)
-        sta op_num+3
-        pla
-        ora #$B0
-        sta op_num,x
-        lda op_num+3
-        dex
-        bmi :+
-        beq :++
-        cmp #0
-        bne :--
-        beq :+
-:       ora #$B0                ; (the hundreds, if any)
-        sta op_num
-:       lda #0
-        sta op_num+3
-        lda #<op_num
+        adc #10+$B0             ; (carry clear)
+        stx op_num+1
+        ldx #0
+        stx op_num+3
+        sta op_num+2
+        lda #$B0                ; leading zeros blank
+        cmp op_num
+        bne :+
+        ldx #FR_BLANK
+        stx op_num
+        cmp op_num+1
+        bne :+
+        stx op_num+1
+:       lda #<op_num
         ldx #>op_num
         sta op_p
         stx op_p+1
@@ -473,9 +474,8 @@ op_row: jsr op_get
         lda #COL_BTN
         ldy op_y
 ; op_seg: a blank, the string at op_p, a blank, in colour A, at Y; op_k
-; counted; op_hs = op_k if op_mc was in it
+; + 1; op_hs = op_k if op_mc was on it; op_y = Y after it
 op_seg: sta fr_col
-op_seg_y:
         sty op_y0
         lda #FR_BLANK
         jsr fr_put
@@ -485,9 +485,7 @@ op_seg_y:
         sty op_y
         lda op_mc
         sec
-        sbc fr_s                ; (the column: fr_s's low byte past the
-        sec                     ;  row's start; see op_col)
-        sbc op_col
+        sbc op_org
         cmp op_y0
         bcc :+
         cmp op_y
@@ -498,7 +496,7 @@ op_seg_y:
         rts
 
 ; op_str: the string at op_p, at Y (op_p past its 0); the key letter
-; (op_kc) in COL_KEY, once
+; (op_kc) in COL_KEY, the first time
 op_str: sty op_y
         ldy #0
         lda (op_p),y
@@ -507,14 +505,23 @@ op_str: sty op_y
         inc op_p+1
 :       ldy op_y
         cmp #0
-        beq :+
+        beq @r
+        cmp op_kc
+        php
         jsr fr_put
-        cmp op_kc               ; (A: the colour: never a letter's code)
-        jmp op_str
-:       rts
+        plp
+        bne op_str
+        dey
+        lda #COL_KEY
+        sta (fr_cl),y
+        iny
+        lda #0
+        sta op_kc
+        beq op_str
+@r:     rts
 
-op_tok:  .byte $8F, $8B, 0      ; OK (reversed screen codes: the same in
-op_tcan: .byte $83, $81, $8E, $83, $85, $8C, 0 ; every font) CANCEL
+op_tok:  .byte $8F, $8B, 0      ; OK, CANCEL (reversed screen codes: the
+op_tcan: .byte $83, $81, $8E, $83, $85, $8C, 0 ; same in every font)
 op_tmin: .byte $AD, 0           ; -
 op_tpls: .byte $AB, 0           ; +
 op_end:                         ; (make sizes)

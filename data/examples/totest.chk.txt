@@ -33,7 +33,7 @@ Minibench 0.51, MIDIPLAY 0.13,
 KLANG 0.11 (was INSTED), Sonido64
 0.40, CHOOSE 0.15, txed64 0.26,
 CLOCK 0.20, amon 0.10, imon 0.11,
-UILAB 0.10, CHECKLIST 0.08,
+UILAB 0.11, CHECKLIST 0.08,
 ISHOWSPEED 0.05
 
 Fixed: check again
@@ -215,10 +215,44 @@ UILAB
     the menu bar, a right-button
     pop-up, WAVE
     Menu mode I prefer: ____
-[ ] FX (tab 5): each transition,
-    OPEN and CLOSE (400 ms)
-    Open effect I like: ____
-    Close effect I like: ____
+[ ] FX (tab 5): EFFECT TV, OPEN:
+    TV ON: a dot, a line, the line
+    opens out to the picture
+[ ] TV, CLOSE: TV OFF as before
+[ ] SLIDE RT, OPEN: white comes in
+    from the right over the old,
+    a teal edge
+[ ] SLIDE RT, CLOSE, REU on (FX
+    tab: SLIDES: REU DMA, AT ...):
+    the old screen slides away
+    right, smooth, no tearing
+[ ] SLIDE UP: the same from the
+    bottom (CLOSE: slides down)
+[ ] the slides with the REU off in
+    the U64's menu (FX tab: CPU):
+    black comes over the old from
+    the left (the top); smooth
+[ ] DURATION slider: 200, 400, 800
+    MS: each effect that long
+    (status line: 10/20/40 FRAMES)
+[ ] after xdos64 with the REU: the
+    slides, then Minibench still
+    comes back fast (REU kept)
+    Effects I like now: ____
+[ ] DIALOG tab: three frames side
+    by side, SQUARE SHADOW ROUND:
+    thin lines, a title strip,
+    clean corners (GUI64 and ROM)
+[ ] FRAME: each; ALERT, QUESTION,
+    ABOUT in it
+    Frame I like: ____
+[ ] OPTIONS...: CRSR, SPACE, RETURN,
+    S W M D V, left/right change
+[ ] OPTIONS: mouse: a box, a
+    choice, - and +, OK, CANCEL
+[ ] OK: status "N CHANGED", kept
+    when opened again; CANCEL and
+    RUN/STOP: nothing changed
 
 Compare by ear
 --------------

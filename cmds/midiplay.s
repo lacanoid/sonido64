@@ -3770,13 +3770,13 @@ tl_rows:
 :       sta (lp),y
         dey
         bne :-
+        cpx tl_n                ; (a row in use: each cell written over,
+        bcc :++                 ;  none blank between: no flicker)
         lda #CH_BLOCK
         ldy #38
 :       sta (dp),y
         dey
         bne :-
-        cpx tl_n
-        bcc :+
         jmp @nx
 :       txa                     ; the channel, 01-16
         clc
@@ -3816,31 +3816,27 @@ tl_rows:
         jmp @fl
 :       lda ch_ins,x
         jsr put_iname
-        lda #CH_BLOCK
+@fl:    lda #CH_BLOCK
         jsr putc
         ldx tl_c                ; chosen here: *
         lda ch_ovr,x
-        beq @fl
+        beq :+
         lda #'*'
+        .byte $2C
+:       lda #CH_BLOCK
         jsr putc
-@fl:    lda tl_i                ; MUTE, SOLO
-        clc
-        adc #TL_ROW
-        tax
-        ldy #31
-        jsr at
-        ldx tl_c
+        lda #CH_BLOCK
+        jsr putc
+        ldx tl_c                ; SOLO, MUTE, or none
         inx
-        cpx solo
-        bne :+
         lda #<txt_solo
-        ldy #>txt_solo
-        jsr puts
-        jmp @nx
-:       lda ch_mute-1,x
-        beq @nx
+        cpx solo
+        beq :+
         lda #<txt_mute
-        ldy #>txt_mute
+        ldy ch_mute-1,x
+        bne :+
+        lda #<txt_none4
+:       ldy #>txt_solo
         jsr puts
 @nx:    ldx tl_i
         dex
@@ -4011,9 +4007,11 @@ txt_tab_v:  .byte "   VOICES   ", 0
 txt_tab_t:  .byte "   TRACKS   ", 0
 txt_tl_head: .byte "CH TRACK      SOUND", 0
 txt_tl_help: .byte "SPACE MUTE  X SOLO  + - SOUND  F FILE", 0
-txt_drums:  .byte "DRUMS", 0
+txt_drums:  .byte "DRUMS       ", 0
+txt_solo:   .byte "SOLO", 0     ; (the three in one page: txt_solo's)
 txt_mute:   .byte "MUTE", 0
-txt_solo:   .byte "SOLO", 0
+txt_none4:  .byte "    ", 0
+        .assert >txt_solo = >txt_none4, error, "txt_solo, txt_mute, txt_none4: one page"
         .segment "CODE"
 
 ; ---------------------------------------------------------------------------

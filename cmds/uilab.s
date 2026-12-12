@@ -11,7 +11,8 @@
 ;   1 CONTROLS  check boxes, radio buttons, a slider, buttons, select
 ;               controls
 ;   2 BARS      a progress bar, level meters, a list with a scroll bar
-;   3 DIALOGS   buttons that open dialogs: an alert, a question, about
+;   3 DIALOGS   buttons that open dialogs: an alert, a question, about,
+;               options (common/options.inc); three frames (frame.inc)
 ;   4 MENUS     a menu bar with pull-down menus
 ;   5 FX        transitions (common/fx.inc): an effect, its duration,
 ;               OPEN, CLOSE
@@ -38,7 +39,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.10"
+.define UILAB_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -84,15 +85,7 @@ SK_TRACK     = 12               ; a scroll bar's or slider's track, thumb
 SK_THUMB     = 13
 SK_UP        = 14               ; the scroll bar's arrows
 SK_DOWN      = 15
-SK_RTL       = 16               ; a dialog's frame: the corners, the edges
-SK_RTR       = 17
-SK_RBL       = 18
-SK_RBR       = 19
-SK_ET        = 20
-SK_EB        = 21
-SK_EL        = 22
-SK_ER        = 23
-SK_N         = 24
+SK_N         = 16               ; (a dialog's frame: frst, frame.inc)
 PU_SKIN = skin                  ; (popup.inc reads its three)
 PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
 
@@ -588,7 +581,10 @@ activate:
         beq :+
         cmp #4
         bcc @dg
+        cmp #6
+        bcs @op
         jmp fx_play             ; 4, 5: a transition, open or close
+@op:    jmp opt_demo            ; 6: the options dialog
 @dg:    jmp dialog              ; 1-3: a dialog
 :       lda #<txt_pressed
         ldx #>txt_pressed
@@ -627,12 +623,14 @@ activate:
         cpx #MODE_ITEM          ; MENUS: the click rule
         bne :+
         sta pu_mode
-:       cpx #SKIN_ITEM          ; SKIN: UILAB drawn again in it
+:       cpx #FRAME_ITEM         ; FRAME: the dialogs' frame
+        beq @fr
+        cpx #SKIN_ITEM          ; SKIN: UILAB drawn again in it
         bne :+
         tax
         jsr skin_set
-        jsr draw_all
-        lda #SKIN_ITEM
+@fr:    jsr draw_all
+        lda sl_i
         jsr set_focus
         ldx sl_i
 :       jsr draw_item
@@ -920,6 +918,7 @@ clear_rows:
 
 ; draw_all: the title bar, the tabs, the tab's content
 draw_all:
+        jsr frame_set           ; (the dialogs' frame, in the skin)
         ldx #0                  ; the title bar
         ldy #0
         jsr at
@@ -1009,7 +1008,8 @@ draw_all:
         cmp #4
         bne @txt
         jsr fx_info
-@txt:   ldx tab                 ; and the tab's own text
+@txt:   jsr dg_samples          ; (DIALOGS: the frames side by side)
+        ldx tab                 ; and the tab's own text
         lda tab_text_lo,x
         sta sptr
         lda tab_text_hi,x
@@ -1613,49 +1613,22 @@ dialog: ldx focus
         jmp puts
 
 dg_draw:
-        lda #COL_BTN            ; the frame
-        sta pcol
-        ldx #DG_TOP
-        ldy #DG_L
-        jsr at
-        lda skin+SK_RTL
-        jsr putc
-        ldx #DG_W-2
-        lda skin+SK_ET
-        jsr fill
-        lda skin+SK_RTR
-        jsr putc
-        ldx #DG_TOP+1
-@r:     stx tmp5
-        ldy #DG_L
-        jsr at
-        lda #COL_BTN
-        sta pcol
-        lda skin+SK_EL
-        jsr putc
-        lda #COL_PAPER
-        sta pcol
-        ldx #DG_W-2
-        lda #CH_BLOCK
-        jsr fill
-        lda #COL_BTN
-        sta pcol
-        lda skin+SK_ER
-        jsr putc
-        ldx tmp5
-        inx
-        cpx #DG_BOT
-        bne @r
-        ldy #DG_L
-        jsr at
-        lda skin+SK_RBL
-        jsr putc
-        ldx #DG_W-2
-        lda skin+SK_EB
-        jsr fill
-        lda skin+SK_RBR
-        jsr putc
-        ldx dg                  ; its title, its lines
+        lda #DG_TOP             ; the frame, its title (frame.inc)
+        sta fr_r
+        lda #DG_L
+        sta fr_c
+        lda #DG_W
+        sta fr_w
+        lda #DG_BOT-DG_TOP+1
+        sta fr_h
+        ldx dg
+        lda dg_name_lo,x
+        pha
+        lda dg_name_hi,x
+        tax
+        pla
+        jsr frame
+        ldx dg                  ; its lines
         lda dg_text_lo,x
         sta sptr
         lda dg_text_hi,x
@@ -1696,6 +1669,124 @@ dg_text_lo: .byte <dg_alert, <dg_ask, <dg_about
 dg_text_hi: .byte >dg_alert, >dg_ask, >dg_about
 dg_name_lo: .byte <txt_alert, <txt_ask, <txt_about
 dg_name_hi: .byte >txt_alert, >txt_ask, >txt_about
+
+; dg_samples: on DIALOGS, the three frames side by side (FRAME chooses
+; the dialogs')
+dg_samples:
+        lda tab
+        cmp #2
+        bne @r
+        ldx #2
+@s:     stx tmp5
+        txa
+        jsr frame_x
+        ldx tmp5
+        lda smp_col,x
+        sta fr_c
+        lda #SMP_ROW
+        sta fr_r
+        lda #SMP_W
+        sta fr_w
+        lda #SMP_H
+        sta fr_h
+        lda smp_lo,x
+        pha
+        lda smp_hi,x
+        tax
+        pla
+        jsr frame
+        ldx tmp5
+        dex
+        bpl @s
+@r:     ; (frame_set: the one chosen again)
+
+; frame_set: the dialogs' frame style (frst, FR_STYLE): FRAME's in the
+; skin's; frame_x: A's (0-2) in the skin's
+frame_set:
+        lda val+FRAME_ITEM
+frame_x:
+        sta tmp
+        lda val+SKIN_ITEM       ; (skin * 3 + frame) * 11
+        asl a
+        adc val+SKIN_ITEM
+        adc tmp
+        tax
+        ldy frst_at,x
+        ldx #0
+:       lda frst_tab,y
+        sta frst,x
+        iny
+        inx
+        cpx #11
+        bcc :-
+        rts
+
+SMP_ROW = 15                    ; the samples: rows 15-19 (the shadow 20)
+SMP_W   = 12
+SMP_H   = 5
+smp_col: .byte 1, 14, 27
+smp_lo:  .byte <(sl_frame+2), <(sl_frame+9), <(sl_frame+16)
+smp_hi:  .byte >(sl_frame+2), >(sl_frame+9), >(sl_frame+16)
+frst_at: .repeat 6, i
+        .byte i * 11
+        .endrepeat
+; the frames (frame.inc's FR_STYLE): TL T TR, L R, BL B BR, the title's
+; colour, what is added to its codes, the shadow. gui64: SQUARE, SHADOW,
+; ROUND; then the ROM's
+frst_tab:
+        .byte k14::CH_DLG_TL, k14::CH_DLG_T, k14::CH_DLG_TR
+        .byte k14::CH_DLG_L, k14::CH_DLG_R
+        .byte k14::CH_DLG_BL, k14::CH_DLG_B, k14::CH_DLG_BR, COL_PAPER, $C0, 0
+        .byte k14::CH_DLG_TL, k14::CH_DLG_T, k14::CH_DLG_TR
+        .byte k14::CH_DLG_L, k14::CH_DLG_R
+        .byte k14::CH_DLG_BL, k14::CH_DLG_B, k14::CH_DLG_BR, COL_PAPER, $C0, 1
+        .byte k14::CH_ROUND_TL, k14::CH_DLG_T, k14::CH_ROUND_TR
+        .byte k14::CH_DLG_L, k14::CH_DLG_R
+        .byte k14::CH_ROUND_BL, k14::CH_DLG_B, k14::CH_ROUND_BR, COL_PAPER, $C0, 0
+        .byte CH_DLG_TL, CH_DLG_T, CH_DLG_TR, CH_DLG_L, CH_DLG_R
+        .byte CH_DLG_BL, CH_DLG_B, CH_DLG_BR, COL_TITLE_ROM, 0, 0
+        .byte CH_DLG_TL, CH_DLG_T, CH_DLG_TR, CH_DLG_L, CH_DLG_R
+        .byte CH_DLG_BL, CH_DLG_B, CH_DLG_BR, COL_TITLE_ROM, 0, 1
+        .byte CH_ROUND_TL, CH_HLINE, CH_ROUND_TR, CH_VLINE, CH_VLINE
+        .byte CH_ROUND_BL, CH_HLINE, CH_ROUND_BR, COL_PAPER, 0, 0
+
+; opt_demo: OPTIONS..., the options dialog (common/options.inc)
+opt_demo:
+        lda focus
+        sta dg_f
+        lda #<op_demo
+        ldx #>op_demo
+        jsr options
+        php
+        pha
+        jsr draw_all            ; the dialog gone: the tab again
+        lda dg_f
+        jsr set_focus
+        pla
+        sta dg_n                ; (how many changed)
+        plp
+        bcs @can
+        lda #<txt_opok          ; "OPTIONS: OK, 2 CHANGED"
+        ldx #>txt_opok
+        jsr status
+        lda dg_n
+        jsr num2
+        lda #<txt_chg
+        ldx #>txt_chg
+        jmp puts
+@can:   lda #<txt_opcan
+        ldx #>txt_opcan
+        jmp status
+
+; op_tick: a frame for options.inc: carry set, a click of the left button
+op_tick:
+        jsr tick
+        bcc :+
+        lda mc_btn
+        cmp #MB_LEFT
+        beq :+
+        clc
+:       rts
 
 ; ---------------------------------------------------------------------------
 ; MENUS: a pull-down under the focused title (common/popup.inc); CRSR
@@ -2008,8 +2099,8 @@ tl1:    .byte " 2 BARS", 0
 tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
-tab_first: .byte 0, 13, 13, 16, 20 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 16, 20, 24
+tab_first: .byte 0, 13, 13, 18, 22 ; the tabs' items: first, and past the last
+tab_end:   .byte 13, 13, 18, 22, 26
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
@@ -2049,9 +2140,12 @@ SKIN_ITEM = (* - items) / 10
         item 0,  9, 25, T_SELECT, 0, 0, 2, "SKIN"
 MODE_ITEM = (* - items) / 10
         item 0, 11, 24, T_SELECT, 0, 0, 3, "MENUS"
-        item 2,  6, 3, T_BUTTON, 0, 0, 1, "ALERT..."
-        item 2,  9, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
-        item 2, 12, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
+        item 2,  5, 3, T_BUTTON, 0, 0, 1, "ALERT..."
+        item 2,  7, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
+        item 2,  9, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
+        item 2, 11, 3, T_BUTTON, 0, 0, 6, "OPTIONS..."
+FRAME_ITEM = (* - items) / 10
+        item 2,  5, 24, T_SELECT, 0, 0, 5, "FRAME"
         item 3,  3, 1, T_MENU,   0, 0, 0, "FILE"
         item 3,  3, 8, T_MENU,   0, 0, 1, "EDIT"
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
@@ -2079,6 +2173,7 @@ tx1:    .byte 3, 1, "A PROGRESS BAR", 0
         .byte 22, 1, "RIGHT BUTTON ON A LINE: ITS MENU", 0
         .byte $FF
 tx2:    .byte 3, 1, "BUTTONS THAT OPEN A DIALOG", 0
+        .byte 13, 1, "THE FRAMES: FRAME CHOOSES THE DIALOGS'", 0
         .byte 22, 1, "RETURN: THE BUTTON, RUN/STOP: CANCEL", 0
         .byte $FF
 tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
@@ -2096,16 +2191,14 @@ tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte $FF
 
 dg_alert:
-        .byte DG_TOP+1, DG_L+2, "ALERT", 0
-        .byte DG_TOP+3, DG_L+2, "SOMETHING HAPPENED THAT", 0
-        .byte DG_TOP+4, DG_L+2, "YOU SHOULD KNOW ABOUT.", 0
+        .byte DG_TOP+2, DG_L+2, "SOMETHING HAPPENED THAT", 0
+        .byte DG_TOP+3, DG_L+2, "YOU SHOULD KNOW ABOUT.", 0
         .byte $FF
-dg_ask: .byte DG_TOP+1, DG_L+2, "QUESTION", 0
-        .byte DG_TOP+3, DG_L+2, "THROW AWAY THE CHANGES", 0
-        .byte DG_TOP+4, DG_L+2, "TO THIS EFFECT?", 0
+dg_ask: .byte DG_TOP+2, DG_L+2, "THROW AWAY THE CHANGES", 0
+        .byte DG_TOP+3, DG_L+2, "TO THIS EFFECT?", 0
         .byte $FF
 dg_about:
-        .byte DG_TOP+1, DG_L+2, "UILAB V", UILAB_VERSION, 0
+        .byte DG_TOP+2, DG_L+2, "UILAB V", UILAB_VERSION, 0
         .byte DG_TOP+3, DG_L+2, "A LABORATORY FOR GUI IDEAS", 0
         .byte DG_TOP+4, DG_L+2, "OF SONIDO64 AND MINIBENCH", 0
         .byte $FF
@@ -2140,8 +2233,45 @@ mn_help: .byte 4, MN_W
         scr "MOUSE"
         scr "GLOSSARY"
         scr "ABOUT"
-sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx ; the select
-sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx ;  controls' choices
+sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx, <sl_frame ; the
+sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx, >sl_frame ;  select
+                                                                ;  controls' choices
+sl_frame: .byte 3, SEL_W        ; the dialogs' frames (frst_tab)
+        scr "SQUARE"
+        scr "SHADOW"
+        scr "ROUND"
+; the options dialog (OPTIONS...; common/options.inc): N, W, V, the title;
+; type, key, lo, hi, the variable, the label (and one of several's choices)
+op_demo: .byte 5, 32, 10
+        .addr txt_opts
+        .byte OP_ON, 'S', 0, 1
+        .addr od_snd, ol_snd
+        .byte OP_ON, 'W', 0, 1
+        .addr od_wrap, ol_wrap
+        .byte OP_ONE, 'M', 0, 2
+        .addr od_mode, ol_mode
+        .byte OP_ONE, 'D', 0, 3
+        .addr od_drv, ol_drv
+        .byte OP_NUM, 'V', 0, 15
+        .addr od_vol, ol_vol
+ol_snd:  scr "SOUND"
+ol_wrap: scr "WRAP LONG LINES"
+ol_mode: scr "MODE"
+        scr "TEXT"
+        scr "LINES"
+        scr "BASIC"
+ol_drv:  scr "DRIVE"
+        scr "8"
+        scr "9"
+        scr "10"
+        scr "11"
+ol_vol:  scr "VOLUME"
+txt_opts: scr "OPTIONS"
+od_snd:  .byte 1                ; the values (written by OK)
+od_wrap: .byte 0
+od_mode: .byte 0
+od_drv:  .byte 0
+od_vol:  .byte 15
 sl_fx:  .byte 7, SEL_W          ; the transitions (fx.inc), as fx_lo
         scr "ZOOM"
         scr "FADE"
@@ -2172,17 +2302,12 @@ skin_rom:                       ; the ROM's upper case and graphics set
         .byte CH_BLOCK, COL_BTN, COL_SEL, $04, COL_TITLE_ROM, COL_CLOSE
         .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
         .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN
-        .byte CH_ROUND_TL, CH_ROUND_TR, CH_ROUND_BL, CH_ROUND_BR
-        .byte CH_EDGE_T, CH_EDGE_B, CH_EDGE_L, CH_EDGE_R
 skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte CH_BLOCK, COL_BTN, COL_SEL, (FONT_RAM / $0800) << 1
         .byte COL_PAPER, COL_PAPER
         .byte k14::CH_STRIPES, k14::CH_CLOSE, k14::CH_BOX, k14::CH_RADIO
         .byte k14::CH_BOX_ON, k14::CH_RADIO_ON
         .byte k14::CH_SB_TRACK, k14::CH_SB_THUMB, k14::CH_UP, k14::CH_DOWN
-        .byte k14::CH_ROUND_TL, k14::CH_ROUND_TR, k14::CH_ROUND_BL
-        .byte k14::CH_ROUND_BR, k14::CH_EDGE_T, k14::CH_EDGE_B
-        .byte k14::CH_EDGE_L, k14::CH_EDGE_R
         .assert * - skin_c14 = SK_N, error, "the skin table"
 
 sl_wave: .byte 4, SEL_W
@@ -2233,9 +2358,12 @@ txt_pressed: .byte ": PRESSED", 0
 txt_closed: .byte "MENU CLOSED", 0
 txt_ok:     .byte ": OK", 0
 txt_cancel: .byte ": CANCEL", 0
-txt_alert:  .byte "ALERT", 0
-txt_ask:    .byte "QUESTION", 0
-txt_about:  .byte "ABOUT", 0
+txt_alert:  scr "ALERT"         ; (screen codes: the frame's titles)
+txt_ask:    scr "QUESTION"
+txt_about:  scr "ABOUT"
+txt_opok:   .byte "OPTIONS: OK, ", 0
+txt_chg:    .byte " CHANGED", 0
+txt_opcan:  .byte "OPTIONS: CANCEL", 0
 txt_bok:    .byte " OK ", 0
 txt_bcan:   .byte " CANCEL ", 0
 txt_line:   .byte " LINE ", 0
@@ -2245,6 +2373,13 @@ PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
         .include "ports.inc"
 PU_ZP = sp                      ; (sp, cp, sptr: not kept across a menu)
         .include "popup.inc"
+FR_ZP = sp                      ; (sp, cp, sptr: not kept across a dialog)
+FR_STYLE = frst                 ; the frame chosen (FRAME, the skin)
+OP_ZP = sptr
+OP_TICK = op_tick
+OP_BOX = skin+SK_MARKS          ; the check boxes, in the skin
+OP_BOX_ON = skin+SK_MARKS+2
+        .include "options.inc"
 FX_ZP = sp                      ; (sp, cp: not kept across a transition)
 FX_ZOOM = 1                     ; all of them, to try them
 FX_FADE = 1
@@ -2292,6 +2427,7 @@ tmp8:    .res 1
 tmp9:    .res 1
 tmpy:    .res 1
 skin:    .res SK_N              ; the skin drawn with (skin_set)
+frst:    .res 11                ; the dialogs' frame (frame.inc's FR_STYLE)
 pu_mode: .res 1                 ; the menus' click rule (PU_MODE_VAR)
 fx_t0:   .res 1                 ; the jiffy clock when a transition began
 tmpi:    .res 1
