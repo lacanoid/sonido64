@@ -1,92 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 630" font-family="Helvetica,Arial,sans-serif" font-size="12">
-<rect width="760" height="630" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 718" font-family="Helvetica,Arial,sans-serif" font-size="12">
+<rect width="760" height="718" fill="white"/>
 <text x="10" y="24" font-size="16" font-weight="bold">Relative drive speed: times a stock 1541 (16 KB file)</text>
-<line x1="130.0" x2="130.0" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="130.0" y="562" text-anchor="middle" fill="#666">0×</text>
-<line x1="223.3" x2="223.3" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="223.3" y="562" text-anchor="middle" fill="#666">0.5×</text>
-<line x1="316.7" x2="316.7" y1="44" y2="546" stroke="#999" stroke-dasharray="4 3"/>
-<text x="316.7" y="562" text-anchor="middle" fill="#666">1×</text>
-<line x1="410.0" x2="410.0" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="410.0" y="562" text-anchor="middle" fill="#666">1.5×</text>
-<line x1="503.3" x2="503.3" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="503.3" y="562" text-anchor="middle" fill="#666">2×</text>
-<line x1="596.7" x2="596.7" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="596.7" y="562" text-anchor="middle" fill="#666">2.5×</text>
-<line x1="690.0" x2="690.0" y1="44" y2="546" stroke="#e5e5e5"/>
-<text x="690.0" y="562" text-anchor="middle" fill="#666">3×</text>
-<text x="120" y="94.0" text-anchor="end" font-weight="bold">LOAD</text>
+<line x1="130.0" x2="130.0" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="130.0" y="632" text-anchor="middle" fill="#666">0×</text>
+<line x1="223.3" x2="223.3" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="223.3" y="632" text-anchor="middle" fill="#666">0.5×</text>
+<line x1="316.7" x2="316.7" y1="44" y2="616" stroke="#999" stroke-dasharray="4 3"/>
+<text x="316.7" y="632" text-anchor="middle" fill="#666">1×</text>
+<line x1="410.0" x2="410.0" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="410.0" y="632" text-anchor="middle" fill="#666">1.5×</text>
+<line x1="503.3" x2="503.3" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="503.3" y="632" text-anchor="middle" fill="#666">2×</text>
+<line x1="596.7" x2="596.7" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="596.7" y="632" text-anchor="middle" fill="#666">2.5×</text>
+<line x1="690.0" x2="690.0" y1="44" y2="616" stroke="#e5e5e5"/>
+<text x="690.0" y="632" text-anchor="middle" fill="#666">3×</text>
+<text x="120" y="101.0" text-anchor="end" font-weight="bold">LOAD</text>
 <rect x="130" y="50" width="186.7" height="12" fill="#9aa5b1"/>
 <text x="321.7" y="60" font-size="10">1×</text>
 <rect x="130" y="64" width="237.7" height="12" fill="#4a7fb5"/>
 <text x="372.7" y="74" font-size="10">1.3×</text>
 <rect x="130" y="78" width="348.8" height="12" fill="#5aa469"/>
 <text x="483.8" y="88" font-size="10">1.9×</text>
-<rect x="130" y="92" width="560.0" height="12" fill="#e3b23c"/>
-<path d="M656.0 106 L664.0 90 M664.0 106 L672.0 90" stroke="white" stroke-width="3"/>
-<text x="696.0" y="102" font-weight="bold" font-size="11" fill="#e3b23c">7.8×</text>
-<rect x="130" y="106" width="560.0" height="12" fill="#d9822b"/>
+<rect x="130" y="92" width="240.1" height="12" fill="#8e6bbf"/>
+<text x="375.1" y="102" font-size="10">1.3×</text>
+<rect x="130" y="106" width="560.0" height="12" fill="#e3b23c"/>
 <path d="M656.0 120 L664.0 104 M664.0 120 L672.0 104" stroke="white" stroke-width="3"/>
-<text x="696.0" y="116" font-weight="bold" font-size="11" fill="#d9822b">16.5×</text>
-<rect x="130" y="120" width="560.0" height="12" fill="#b5482f"/>
+<text x="696.0" y="116" font-weight="bold" font-size="11" fill="#e3b23c">7.8×</text>
+<rect x="130" y="120" width="560.0" height="12" fill="#d9822b"/>
 <path d="M656.0 134 L664.0 118 M664.0 134 L672.0 118" stroke="white" stroke-width="3"/>
-<text x="696.0" y="130" font-weight="bold" font-size="11" fill="#b5482f">21.2×</text>
-<text x="120" y="196.0" text-anchor="end" font-weight="bold">READ PRG (CHRIN)</text>
-<rect x="130" y="152" width="186.7" height="12" fill="#9aa5b1"/>
-<text x="321.7" y="162" font-size="10">1×</text>
-<rect x="130" y="166" width="240.6" height="12" fill="#4a7fb5"/>
-<text x="375.6" y="176" font-size="10">1.3×</text>
-<rect x="130" y="180" width="363.0" height="12" fill="#5aa469"/>
-<text x="498.0" y="190" font-size="10">1.9×</text>
-<rect x="130" y="194" width="257.7" height="12" fill="#e3b23c"/>
-<text x="392.7" y="204" font-size="10">1.4×</text>
-<rect x="130" y="208" width="285.1" height="12" fill="#d9822b"/>
-<text x="420.1" y="218" font-size="10">1.5×</text>
-<rect x="130" y="222" width="295.4" height="12" fill="#b5482f"/>
-<text x="430.4" y="232" font-size="10">1.6×</text>
-<text x="120" y="298.0" text-anchor="end" font-weight="bold">READ SEQ</text>
-<rect x="130" y="254" width="186.7" height="12" fill="#9aa5b1"/>
-<text x="321.7" y="264" font-size="10">1×</text>
-<rect x="130" y="268" width="241.2" height="12" fill="#4a7fb5"/>
-<text x="376.2" y="278" font-size="10">1.3×</text>
-<rect x="130" y="282" width="364.5" height="12" fill="#5aa469"/>
-<text x="499.5" y="292" font-size="10">2.0×</text>
-<rect x="130" y="296" width="234.8" height="12" fill="#e3b23c"/>
-<text x="369.8" y="306" font-size="10">1.3×</text>
-<rect x="130" y="310" width="286.9" height="12" fill="#d9822b"/>
-<text x="421.9" y="320" font-size="10">1.5×</text>
-<rect x="130" y="324" width="296.2" height="12" fill="#b5482f"/>
-<text x="431.2" y="334" font-size="10">1.6×</text>
-<text x="120" y="400.0" text-anchor="end" font-weight="bold">SAVE</text>
-<rect x="130" y="356" width="186.7" height="12" fill="#9aa5b1"/>
-<text x="321.7" y="366" font-size="10">1×</text>
-<rect x="130" y="370" width="350.9" height="12" fill="#4a7fb5"/>
-<text x="485.9" y="380" font-size="10">1.9×</text>
-<rect x="130" y="384" width="465.9" height="12" fill="#5aa469"/>
-<text x="600.9" y="394" font-size="10">2.5×</text>
-<rect x="130" y="398" width="191.5" height="12" fill="#e3b23c"/>
-<text x="326.5" y="408" font-size="10">1.0×</text>
-<rect x="130" y="412" width="273.3" height="12" fill="#d9822b"/>
-<text x="408.3" y="422" font-size="10">1.5×</text>
-<rect x="130" y="426" width="295.8" height="12" fill="#b5482f"/>
-<text x="430.8" y="436" font-size="10">1.6×</text>
-<text x="120" y="502.0" text-anchor="end" font-weight="bold">WRITE SEQ</text>
-<rect x="130" y="458" width="186.7" height="12" fill="#9aa5b1"/>
-<text x="321.7" y="468" font-size="10">1×</text>
-<rect x="130" y="472" width="390.6" height="12" fill="#4a7fb5"/>
-<text x="525.6" y="482" font-size="10">2.1×</text>
-<rect x="130" y="486" width="519.8" height="12" fill="#5aa469"/>
-<text x="654.8" y="496" font-size="10">2.8×</text>
-<rect x="130" y="500" width="184.4" height="12" fill="#e3b23c"/>
-<text x="319.4" y="510" font-size="10">1.0×</text>
-<rect x="130" y="514" width="298.1" height="12" fill="#d9822b"/>
-<text x="433.1" y="524" font-size="10">1.6×</text>
-<rect x="130" y="528" width="323.9" height="12" fill="#b5482f"/>
-<text x="458.9" y="538" font-size="10">1.7×</text>
-<rect x="10" y="580" width="12" height="12" fill="#9aa5b1"/><text x="28" y="590">1541 stock (VICE)</text>
-<rect x="255" y="580" width="12" height="12" fill="#4a7fb5"/><text x="273" y="590">1581 stock (VICE)</text>
-<rect x="500" y="580" width="12" height="12" fill="#5aa469"/><text x="518" y="590">host folder (VICE)</text>
-<rect x="10" y="598" width="12" height="12" fill="#e3b23c"/><text x="28" y="608">1541 JiffyDOS (U64)</text>
-<rect x="255" y="598" width="12" height="12" fill="#d9822b"/><text x="273" y="608">1581 JiffyDOS (U64)</text>
-<rect x="500" y="598" width="12" height="12" fill="#b5482f"/><text x="518" y="608">sd2iec JiffyDOS (U64)</text>
+<text x="696.0" y="130" font-weight="bold" font-size="11" fill="#d9822b">16.5×</text>
+<rect x="130" y="134" width="560.0" height="12" fill="#b5482f"/>
+<path d="M656.0 148 L664.0 132 M664.0 148 L672.0 132" stroke="white" stroke-width="3"/>
+<text x="696.0" y="144" font-weight="bold" font-size="11" fill="#b5482f">21.2×</text>
+<text x="120" y="217.0" text-anchor="end" font-weight="bold">READ PRG (CHRIN)</text>
+<rect x="130" y="166" width="186.7" height="12" fill="#9aa5b1"/>
+<text x="321.7" y="176" font-size="10">1×</text>
+<rect x="130" y="180" width="240.6" height="12" fill="#4a7fb5"/>
+<text x="375.6" y="190" font-size="10">1.3×</text>
+<rect x="130" y="194" width="363.0" height="12" fill="#5aa469"/>
+<text x="498.0" y="204" font-size="10">1.9×</text>
+<rect x="130" y="208" width="244.5" height="12" fill="#8e6bbf"/>
+<text x="379.5" y="218" font-size="10">1.3×</text>
+<rect x="130" y="222" width="257.7" height="12" fill="#e3b23c"/>
+<text x="392.7" y="232" font-size="10">1.4×</text>
+<rect x="130" y="236" width="285.1" height="12" fill="#d9822b"/>
+<text x="420.1" y="246" font-size="10">1.5×</text>
+<rect x="130" y="250" width="295.4" height="12" fill="#b5482f"/>
+<text x="430.4" y="260" font-size="10">1.6×</text>
+<text x="120" y="333.0" text-anchor="end" font-weight="bold">READ SEQ</text>
+<rect x="130" y="282" width="186.7" height="12" fill="#9aa5b1"/>
+<text x="321.7" y="292" font-size="10">1×</text>
+<rect x="130" y="296" width="241.2" height="12" fill="#4a7fb5"/>
+<text x="376.2" y="306" font-size="10">1.3×</text>
+<rect x="130" y="310" width="364.5" height="12" fill="#5aa469"/>
+<text x="499.5" y="320" font-size="10">2.0×</text>
+<rect x="130" y="324" width="245.1" height="12" fill="#8e6bbf"/>
+<text x="380.1" y="334" font-size="10">1.3×</text>
+<rect x="130" y="338" width="234.8" height="12" fill="#e3b23c"/>
+<text x="369.8" y="348" font-size="10">1.3×</text>
+<rect x="130" y="352" width="286.9" height="12" fill="#d9822b"/>
+<text x="421.9" y="362" font-size="10">1.5×</text>
+<rect x="130" y="366" width="296.2" height="12" fill="#b5482f"/>
+<text x="431.2" y="376" font-size="10">1.6×</text>
+<text x="120" y="449.0" text-anchor="end" font-weight="bold">SAVE</text>
+<rect x="130" y="398" width="186.7" height="12" fill="#9aa5b1"/>
+<text x="321.7" y="408" font-size="10">1×</text>
+<rect x="130" y="412" width="350.9" height="12" fill="#4a7fb5"/>
+<text x="485.9" y="422" font-size="10">1.9×</text>
+<rect x="130" y="426" width="465.9" height="12" fill="#5aa469"/>
+<text x="600.9" y="436" font-size="10">2.5×</text>
+<rect x="130" y="440" width="443.4" height="12" fill="#8e6bbf"/>
+<text x="578.4" y="450" font-size="10">2.4×</text>
+<rect x="130" y="454" width="191.5" height="12" fill="#e3b23c"/>
+<text x="326.5" y="464" font-size="10">1.0×</text>
+<rect x="130" y="468" width="273.3" height="12" fill="#d9822b"/>
+<text x="408.3" y="478" font-size="10">1.5×</text>
+<rect x="130" y="482" width="295.8" height="12" fill="#b5482f"/>
+<text x="430.8" y="492" font-size="10">1.6×</text>
+<text x="120" y="565.0" text-anchor="end" font-weight="bold">WRITE SEQ</text>
+<rect x="130" y="514" width="186.7" height="12" fill="#9aa5b1"/>
+<text x="321.7" y="524" font-size="10">1×</text>
+<rect x="130" y="528" width="390.6" height="12" fill="#4a7fb5"/>
+<text x="525.6" y="538" font-size="10">2.1×</text>
+<rect x="130" y="542" width="519.8" height="12" fill="#5aa469"/>
+<text x="654.8" y="552" font-size="10">2.8×</text>
+<rect x="130" y="556" width="493.9" height="12" fill="#8e6bbf"/>
+<text x="628.9" y="566" font-size="10">2.6×</text>
+<rect x="130" y="570" width="184.4" height="12" fill="#e3b23c"/>
+<text x="319.4" y="580" font-size="10">1.0×</text>
+<rect x="130" y="584" width="298.1" height="12" fill="#d9822b"/>
+<text x="433.1" y="594" font-size="10">1.6×</text>
+<rect x="130" y="598" width="323.9" height="12" fill="#b5482f"/>
+<text x="458.9" y="608" font-size="10">1.7×</text>
+<rect x="10" y="650" width="12" height="12" fill="#9aa5b1"/><text x="28" y="660">1541 stock (VICE)</text>
+<rect x="255" y="650" width="12" height="12" fill="#4a7fb5"/><text x="273" y="660">1581 stock (VICE)</text>
+<rect x="500" y="650" width="12" height="12" fill="#5aa469"/><text x="518" y="660">host folder (VICE)</text>
+<rect x="10" y="668" width="12" height="12" fill="#8e6bbf"/><text x="28" y="678">sd2iec stock (U64)</text>
+<rect x="255" y="668" width="12" height="12" fill="#e3b23c"/><text x="273" y="678">1541 JiffyDOS (U64)</text>
+<rect x="500" y="668" width="12" height="12" fill="#d9822b"/><text x="518" y="678">1581 JiffyDOS (U64)</text>
+<rect x="10" y="686" width="12" height="12" fill="#b5482f"/><text x="28" y="696">sd2iec JiffyDOS (U64)</text>
 </svg>
