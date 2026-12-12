@@ -9,7 +9,8 @@
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
 ; '-' or '='. An item's box cycles [ ] -> [x] works -> [!] broken -> [?]
-; not sure -> [ ] (SPACE on the cursor's item, a click on its box or
+; not sure -> [*] I don't understand the question -> [ ] (? sets [*]
+; at once; SPACE on the cursor's item, a click on its box or
 ; line); the right button (SHIFT + RETURN on the cursor's item) pops the
 ; states up (common/popup.inc). A run of 4 or more underscores is a blank
 ; to fill: RETURN or a click on it types the answer in place, kept as
@@ -23,7 +24,8 @@
 ; (common/usave.inc: /SD/RUN64/RESULTS/NAME-nnn.CHK), for
 ; tools/u64get.py to fetch by FTP; F3 or C= + O
 ; open another list (the file chooser). The status line counts the
-; states. On opening, the cursor is on the first item still open.
+; states. On opening, the cursor is on the first item still open, or with
+; a blank still empty; each save or SEND writes the "#BUILD" line.
 ;
 ; A shell (docs/SHELL.md, docs/RUNNING.md): an entry's line "    ^NAME
 ; ARGS" names a program (shown with a run sign); R, RUN in the pop-up or a
@@ -47,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.03"
+.define CHECKLIST_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -69,10 +71,12 @@ IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 COL_X    = 5                    ; green: works
 COL_BAD  = 2                    ; red: broken
 COL_UNS  = 9                    ; brown: not sure (orange: an answer)
+COL_HUH  = 4                    ; purple: I don't understand the question
 .else
 COL_X    = 13                   ; light green
 COL_BAD  = 10                   ; light red
 COL_UNS  = 8                    ; orange
+COL_HUH  = 14                   ; light blue
 .endif
 COL_NOTE = COL_BTN              ; a note's text
 COL_ANS  = COL_ON               ; an answer
@@ -214,6 +218,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         dex
         bne :-
 :       jsr draw_screen
+        jsr read_build          ; the disk CHECKLIST came from: its name
         jsr load_list
         lda back
         beq loop
@@ -252,13 +257,13 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E', 'R'
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_open-1, k_open-1, k_send-1, k_run-1
+        .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -365,13 +370,18 @@ k_cycle:
         jsr st_num
         clc
         adc #1
-        and #3
-        jmp set_st
+        cmp #NSTATES
+        bcc :+
+        lda #0
+:       jmp set_st
 @draw:  jmp draw_list
 @r:     rts
 
+; k_huh: ?: the cursor's item to [*], "I don't understand the question"
+k_huh:  lda #4
+
 ; set_state: the cursor's item to state A (0 open, 1 works, 2 broken, 3
-; not sure)
+; not sure, 4 not understood)
 set_state:
         pha
         ldx cur
@@ -395,7 +405,7 @@ changed:
         jsr draw_list
         jmp status_back
 
-; st_num: A, a box's character: its state 0-3, carry set; carry clear
+; st_num: A, a box's character: its state 0-4, carry set; carry clear
 ; when it is none (Y used)
 st_num: ldy #0
         cmp #' '
@@ -410,6 +420,9 @@ st_num: ldy #0
         beq @y
         iny
         cmp #'?'
+        beq @y
+        iny
+        cmp #'*'
         beq @y
         clc
         rts
@@ -449,14 +462,14 @@ menu_ptr:
         jsr popup_ptr
 menu_do:
         bcs @r                  ; nothing chosen
-        cmp #4
+        cmp #NSTATES
         bcs @n4
         jmp set_state
-@n4:    beq :+
-        cmp #5
+@n4:    beq :+                  ; NSTATES: NOTE
+        cmp #NSTATES+1
         bne @ans
         jmp k_send              ; SEND
-@ans:   cmp #7                  ; 6: ANSWER (when there), else RUN
+@ans:   cmp #NSTATES+3          ; then ANSWER (when there), else RUN
         beq @run
         ldx mn_a
         beq @run
@@ -992,7 +1005,7 @@ blank_of:
 
 ; count: c_st, the items in each state
 count:  lda #0
-        ldx #3
+        ldx #NSTATES-1
 :       sta c_st,x
         dex
         bpl :-
@@ -1170,6 +1183,10 @@ k_send: lda n
         lda #<txt_empty
         ldy #>txt_empty
         jmp msg_e
+:       jsr put_build           ; (the "#BUILD" line changed: saved too)
+        bcc :+
+        lda #1
+        sta dirty
 :       lda dirty
         beq :+
         jsr save_list
@@ -1552,6 +1569,176 @@ k_run:  ldx cur
         ldx #$FA                ; a fresh stack for BASIC
         txs
         jmp sh_run
+
+; read_build: bd_name (bd_len) = the name of the disk in the drive
+; CHECKLIST came from (the build: RUN64 and its time), from the header
+; of a listing that matches no file ($:Q#Q: two lines, quick); none: 0
+read_build:
+        lda drive
+        pha
+        lda mydrv
+        sta drive
+        lda #0
+        sta bd_len
+        jsr SETNAM
+        jsr cmd_open
+        bcs @out
+        lda #5
+        ldx #<bd_dir
+        ldy #>bd_dir
+        jsr SETNAM
+        lda #LF_FILE
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        bcs @cl
+        ldx #LF_FILE
+        jsr CHKIN
+        bcs @cl
+        lda #6                  ; the load address, link, line number
+        sta bd_i
+:       jsr CHRIN
+        dec bd_i
+        bne :-
+        lda #24                 ; up to the quote
+        sta bd_i
+:       jsr READST
+        bne @cl
+        jsr CHRIN
+        cmp #'"'
+        beq @nm
+        dec bd_i
+        bne :-
+        beq @cl
+@nm:    jsr READST
+        bne @cl
+        jsr CHRIN
+        cmp #'"'
+        beq @cl
+        ldx bd_len
+        cpx #16
+        bcs @cl
+        sta bd_name,x
+        inc bd_len
+        bne @nm
+@cl:    jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr read_status         ; (62 for the pattern: as expected)
+        jsr cmd_close
+@out:   pla
+        sta drive
+:       ldx bd_len              ; trailing spaces off
+        beq :+
+        lda bd_name-1,x
+        cmp #' '
+        bne :+
+        dec bd_len
+        bne :-
+:       rts
+
+; put_build: the line "#BUILD NAME Dn Vv.vv" (the disk's name, the drive
+; CHECKLIST came from, its version) put in the list: the one there
+; updated, else a new first line. Carry set when the list changed
+put_build:
+        ldx #0
+:       lda bd_head,x           ; "#BUILD "
+        sta bd_txt,x
+        inx
+        cpx #7
+        bne :-
+        ldy #0
+:       cpy bd_len              ; the name, its letters as capitals
+        beq :++
+        lda bd_name,y
+        cmp #$41
+        bcc :+
+        cmp #$5B
+        bcs :+
+        ora #$80
+:       sta bd_txt,x
+        inx
+        iny
+        bne :--
+:       lda #' '
+        sta bd_txt,x
+        inx
+        lda #$C4                ; D
+        sta bd_txt,x
+        inx
+        lda mydrv               ; the drive, in decimal
+        ldy #'0'-1
+        sec
+:       iny
+        sbc #10
+        bcs :-
+        adc #'0'+10
+        pha
+        cpy #'0'
+        beq :+
+        tya
+        sta bd_txt,x
+        inx
+:       pla
+        sta bd_txt,x
+        inx
+        ldy #0
+:       lda bd_ver,y            ; " V0.04"
+        beq :+
+        sta bd_txt,x
+        inx
+        iny
+        bne :-
+:       stx bd_tl
+        ldx #0                  ; the line there?
+@f:     cpx n
+        bcs @ins
+        jsr line                ; (A: its length)
+        cmp #6
+        bcc @nx
+        ldy #5
+:       lda (lp),y
+        cmp bd_head,y
+        bne @nx
+        dey
+        bpl :-
+        lda kl                  ; the same already?
+        cmp bd_tl
+        bne @put
+        tay
+:       dey
+        bmi @same
+        lda (lp),y
+        cmp bd_txt,y
+        beq :-
+@put:   lda bd_tl
+        sta l_len,x
+        tay
+:       dey
+        bmi :+
+        lda bd_txt,y
+        sta (lp),y
+        jmp :-
+:       sec
+        rts
+@same:  clc
+        rts
+@nx:    inx
+        bne @f
+@ins:   lda #0                  ; a new first line (no room: none)
+        jsr insert_line
+        bcs @same
+        lda cur                 ; the cursor and the view move with it
+        cmp #$FF
+        beq :+
+        inc cur
+:       lda l_top
+        beq :+
+        inc l_top
+:       ldx #0
+        jsr line
+        jmp @put
 
 ; bk_sum: A = the sum over BUF+BK_AT's record (but its last byte)
 bk_sum: lda #$A5
@@ -2154,12 +2341,11 @@ draw_summary:
         ldx sm_s
         lda c_st,x
         jsr put_dec
-        lda #CH_BLOCK
-        jsr putc
+        lda #CH_BLOCK           ; (one space: five counts in 38)
         jsr putc
         inc sm_i
         lda sm_i
-        cmp #4
+        cmp #NSTATES
         bne @st
         rts
 
@@ -2562,8 +2748,9 @@ load_list:
         jmp @open
 @found: ldx #LF_FILE
         jsr CHKIN
-        bcs @kerr
-        lda #0
+        bcc :+
+        jmp @kerr
+:       lda #0
         sta rl
         lda pool_p
         sta lp
@@ -2583,20 +2770,30 @@ load_list:
 :       jsr close_file
         bcs @drv
         lda #0                  ; the first item still open, else the
-        jsr head_from           ;  first entry
+        jsr head_from           ;  first entry (the top)
         bcc @shown
         sta cur
         tax
-@first: cpx n
+@first: cpx n                   ; (or the first with a blank still empty)
         bcs @shown
         jsr kind
+        cmp #K_NOTE             ; (notes, run lines: neither)
+        bcs @nx
         cmp #K_ITEM
-        bne :+
+        bne @bl
         ldy #1
         lda (lp),y
         cmp #' '
         beq @open1
-:       inx
+@bl:    jsr find_blank
+        bcc @nx
+        lda bl_k
+        bne @nx
+        stx fb_x
+        jsr owner               ; its entry's head
+        bcs @open1
+        ldx fb_x
+@nx:    inx
         bne @first
 @open1: stx cur
         txa                     ; a few lines above it on the screen
@@ -2675,7 +2872,10 @@ end_line:
 ; then written as its type (USR, or SEQ); carry clear: saved, else the
 ; drive's answer on the status line
 save_list:
-        lda #<txt_saving
+        jsr put_build           ; the "#BUILD ..." line, current
+        bcc :+
+        jsr draw_list
+:       lda #<txt_saving
         ldy #>txt_saving
         jsr prompt
         jsr name_cp
@@ -3123,6 +3323,9 @@ txt_note:    fcode "NOTE: RETURN ENDS, STOP CANCELS"
              .byte 0
 txt_norun:   fcode "NOTHING TO RUN HERE"
              .byte 0
+bd_dir:      .byte "$:Q#Q"          ; (no file has this name)
+bd_head:     .byte "#", $C2, $D5, $C9, $CC, $C4, " "   ; #BUILD (PETSCII)
+bd_ver:      .byte " ", $D6, CHECKLIST_VERSION, 0      ; " V0.04"
 txt_runp:    .byte "RUNNING ", 0    ; (PETSCII, on BASIC's screen)
 txt_notld:   fcode "NOT LOADED: "
              .byte 0
@@ -3136,13 +3339,14 @@ txt_deflt:   .byte "TO TEST.CHK"
 txt_deflt_len = * - txt_deflt
 txt_notep:   .byte "    > "            ; a note's start
 
-st_chr:  .byte ' ', PET_x, '!', '?'     ; the states in the file
-st_f:    fcode " x!?"                   ;  on the screen
-st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS
-sm_ord:  .byte 1, 2, 3, 0               ; the counts' order
+NSTATES = 5
+st_chr:  .byte ' ', PET_x, '!', '?', '*'        ; the states in the file
+st_f:    fcode " x!?*"                          ;  on the screen
+st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS, COL_HUH
+sm_ord:  .byte 1, 2, 3, 4, 0                    ; the counts' order
 
 ; the pop-up menus (popup.inc): N, W, then N strings in the font's codes
-MN_W = 14
+MN_W = 21
 .macro mn_states
         fcode "[ ] OPEN"
         .byte 0
@@ -3152,22 +3356,24 @@ MN_W = 14
         .byte 0
         fcode "[?] NOT SURE"
         .byte 0
+        fcode "[*] DON'T UNDERSTAND"
+        .byte 0
         fcode "NOTE"
         .byte 0
         fcode "SEND"
         .byte 0
 .endmacro
-mn_st:  .byte 6, MN_W
+mn_st:  .byte 7, MN_W
         mn_states
-mn_ans: .byte 7, MN_W           ; (an entry with a blank)
+mn_ans: .byte 8, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
-mn_run: .byte 7, MN_W           ; (with a program to run)
+mn_run: .byte 8, MN_W           ; (with a program to run)
         mn_states
         fcode "RUN"
         .byte 0
-mn_ar:  .byte 8, MN_W           ; (both)
+mn_ar:  .byte 9, MN_W           ; (both)
         mn_states
         fcode "ANSWER"
         .byte 0
@@ -3242,7 +3448,7 @@ bl_e:      .res 1
 bl_k:      .res 1
 ee_h:      .res 1               ; (entry_end, note_of, blank_of)
 ee_e:      .res 1
-c_st:      .res 4               ; the items in each state
+c_st:      .res NSTATES               ; the items in each state
 cn_x:      .res 1
 ck_l:      .res 1               ; (click: the line)
 mw_y:      .res 1
@@ -3256,6 +3462,12 @@ ed_e:      .res 1               ;  to the cursor
 ed_len:    .res 1
 ed_c:      .res 1
 ed_txt:    .res LINE_MAX+2
+bd_name:   .res 16              ; the disk's name (the build)
+bd_len:    .res 1
+bd_i:      .res 1
+bd_tl:     .res 1
+fb_x:      .res 1               ; (load_list)               ; (put_build: the line, its length)
+bd_txt:    .res 40
 mydrv:     .res 1               ; the drive CHECKLIST came from
 back:      .res 1               ; 1 back from a program, 2 (its list lost)
 bk_err:    .res 1               ;  how it ended (k_err)

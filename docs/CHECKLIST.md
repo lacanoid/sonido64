@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.03) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `TO TEST.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.04) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `TO TEST.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the TO TEST list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -9,7 +9,7 @@ CHECKLIST (`cmds/checklist.s`, version 0.03) shows a checklist, a text file with
 
 - From **Minibench**: RETURN on a `.CHK` file (`CHECKLIST.APP` claims the extension). E still opens it in txed64: it is plain text.
 - From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `TO TEST.CHK` from the drive it was loaded from.
-- On opening, the cursor is on the first item still open, a few lines from the top: where the user left off.
+- On opening, the cursor is on the first entry still to do, scrolled into view: an item still `[ ]`, or one whose blank is still empty (answer some, save, test some, answer more, over several sittings); none left: the top.
 - Back from a program it ran (below): the same list, the cursor on the same entry, the list scrolled as it was.
 
 CHECKLIST is on the .d81 only (the .d64 is full); Minibench's apps table is the same on both disks.
@@ -23,7 +23,9 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | `[ ] text` | an item, open; its continuation lines are indented 4 spaces |
 | `[x] text` | works |
 | `[!] text` | broken |
-| `[?] text` | not sure |
+| `[?] text` | not sure (the result: does it work?) |
+| `[*] text` | **I don't understand the question**: the developers rewrite it |
+| `#BUILD RUN64 2612121530 D8 V0.04` | the build the list was tested on: written (or brought up to date) as the first line whenever CHECKLIST saves or sends the list; the name of the disk CHECKLIST was loaded from (the build's stamp, `VOLNAME` in the Makefile), that drive, CHECKLIST's version. The disk's name is read once at the start, from the header of a listing that matches no file (`$:Q#Q`, [SPEED.md](SPEED.md)) |
 | `... ____ ...` | a **blank**: 4 or more underscores (`_`, PETSCII $A4) on an item's line, or on a line of its own: a question |
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
 | `    > text` | the **note** of the item above (one per item) |
@@ -40,10 +42,11 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | CRSR up / down | the previous / next entry (text is skipped) |
 | HOME | the first entry |
 | F1 / F7 | a page up / down |
-| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[ ]` |
+| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[*]` → `[ ]` |
+| ? | the cursor's item to `[*]`, I don't understand the question |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
@@ -54,7 +57,7 @@ Typing an answer or a note: the line itself is edited in place (yellow, the curs
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
-The status line counts the items: `[x] 12  [!] 2  [?] 1  [ ] 30`; a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
+The status line counts the items: `[x] 12 [!] 2 [?] 1 [*] 1 [ ] 30`; a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
 
 ## Saving and quitting
 
@@ -102,10 +105,11 @@ python3 tools/checkread.py "TO TEST.CHK"           # the file itself
     --all     the items that work too
 ```
 
-It prints the counts, then what to act on: the items **broken**, those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
+It prints the build (`build: RUN64 2612121530 D8 V0.04`, from the `#BUILD` line), the counts, then what to act on: the items **not understood** (`NOT UNDERSTOOD [*]`: questions to rewrite), the items **broken**, those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
 
 ```
-t1.d81: TO TEST.CHK: 35 items: 2 work [x], 2 broken [!], 1 not sure [?], 30 open [ ]
+build: RUN64 2612101935 D8 V0.01   (0.04 and later: before, "no #BUILD line")
+t1.d81: TO TEST.CHK: 35 items: 2 work [x], 2 broken [!], 1 not sure [?], 0 not understood [*], 30 open [ ]
 
 BROKEN [!] (2)
   CHECKLIST (this list): SPACE, a click on a box or a line: open, works, broken, not sure
@@ -127,7 +131,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4400-$5BFF; the lines in 40-byte slots from $5C00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4800-$5BFF; the lines in 40-byte slots from $5C00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
 - The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; saved line by line.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
 - Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).

@@ -9,7 +9,10 @@ marked it in CHECKLIST on the C64: what to act on.
     options: --ascii  print the whole list as ASCII text instead
              --all    list the items that work too
 
-Prints the counts, then the items broken [!], those not sure [?], the
+Prints the build first (the "#BUILD NAME Dn Vv" line CHECKLIST 0.04 writes
+when it saves or sends: the disk's name, the drive it ran from, its
+version), then the counts, then the items not understood [*] (the user did not
+understand the question: rewrite it), broken [!], those not sure [?], the
 answers to the questions (a blank: four or more underscores, filled in as
 _ANSWER_, shown as [ANSWER]), the notes ("    > " lines) on the other items, and the items
 still open [ ], each under its heading.
@@ -58,7 +61,7 @@ def from_image(path, name):
         sys.exit(f'{path}: no file "{name}" on it')
 
 def is_item(l):
-    return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX!?'
+    return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX!?*'
 
 def is_note(l):
     return l.startswith('    >')
@@ -142,11 +145,13 @@ def main():
     lines = text.split('\n')
     if lines and lines[-1] == '':
         lines.pop()
+    builds = [l[len('#BUILD'):].strip() for l in lines if l.upper().startswith('#BUILD')]
+    print('build: ' + (builds[0] if builds else '(no #BUILD line: saved by CHECKLIST before 0.04)'))
     entries = parse(lines)
     items = [e for e in entries if e['state'] is not None]
-    n = {s: sum(e['state'] == s for e in items) for s in ' x!?'}
+    n = {s: sum(e['state'] == s for e in items) for s in ' x!?*'}
     print(f'{title}: {len(items)} items: {n["x"]} work [x], {n["!"]} broken [!], '
-          f'{n["?"]} not sure [?], {n[" "]} open [ ]')
+          f'{n["?"]} not sure [?], {n["*"]} not understood [*], {n[" "]} open [ ]')
 
     def group(label, pick, with_note=True):
         es = [e for e in entries if pick(e)]
@@ -155,6 +160,7 @@ def main():
             for e in es:
                 print(show(e, with_note))
 
+    group('NOT UNDERSTOOD [*] (the question: rewrite it)', lambda e: e['state'] == '*')
     group('BROKEN [!]', lambda e: e['state'] == '!')
     group('NOT SURE [?]', lambda e: e['state'] == '?')
     qs = [(e, k, l) for e in entries for k, l in e['blanks']]
@@ -166,8 +172,8 @@ def main():
             if k == 'a':
                 q = re.sub(r'(?<!_)_([^_]+)_(?!_)', r'[\1]', q)
             print(f'  {h}{q}' + ('' if k == 'a' else '   (not answered)'))
-    group('NOTES (on items not broken or unsure)',
-          lambda e: e['note'] and e['state'] not in ('!', '?'))
+    group('NOTES (on the other items)',
+          lambda e: e['note'] and e['state'] not in ('!', '?', '*'))
     if '--all' in sys.argv:
         group('WORKS [x]', lambda e: e['state'] == 'x', False)
     group('OPEN [ ] (not tried)', lambda e: e['state'] == ' ', False)

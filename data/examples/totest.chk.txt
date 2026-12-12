@@ -12,9 +12,13 @@ U64 (SEND), then tell us "sent".
 A line with a run sign: R (or a
 click on it) runs that program, and
 quitting it comes back here.
-Else send us the disk (or this
-file): checkread.py reads it. (It
-is text: txed64 opens it too.)
+Box [*] = I don't understand the
+question: press ? (or DON'T
+UNDERSTAND in the pop-up), and we
+will write it again.
+Without SEND: send us the disk (or
+this file): checkread.py reads it.
+(It is text: txed64 opens it too.)
 
 The disk's name is the build: run64
 and the time it was made (YYMMDDHHMM).
@@ -25,7 +29,7 @@ Minibench 0.48, MIDIPLAY 0.10,
 KLANG 0.08 (was INSTED), Sonido64
 0.37, CHOOSE 0.13, txed64 0.23,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.08, CHECKLIST 0.03,
+UILAB 0.08, CHECKLIST 0.04,
 ISHOWSPEED 0.01
 
 CHECKLIST (this list)
@@ -33,7 +37,10 @@ CHECKLIST (this list)
 [ ] Minibench opens TO TEST.CHK in
     CHECKLIST; E: in txed64
 [ ] SPACE, a click on a box or a line:
-    open, works, broken, not sure
+    open, works, broken, not sure,
+    don't understand [*]
+[ ] ? marks [*]; the pop-up has
+    [*] DON'T UNDERSTAND
 [ ] right button, SHIFT+RETURN: the
     states and NOTE as a pop-up
 [ ] a blank: type in it, DEL, RETURN;
@@ -41,7 +48,11 @@ CHECKLIST (this list)
 [ ] N: a note under an item
 [ ] S saves; quit and open again:
     the marks kept, the cursor on
-    the first item still open
+    the first item still open (or
+    with a blank still empty)
+[ ] saving puts a #BUILD line at
+    the top: this disk's name, D8,
+    CHECKLIST's version
 [ ] Q with changes: saved, then quits
     (no question); write-protected:
     NOT SAVED, stays; Q again quits

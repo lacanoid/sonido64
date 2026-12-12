@@ -67,8 +67,8 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 16 | How BASIC stores text | Bytes, What | 4 | [EDITOR](EDITOR.md#how-basic-stores-text) |
 | 17 | Keys | Key, What | 19 | [EDITOR](EDITOR.md#keys) |
 | 18 | Memory | Where, What | 3 | [EDITOR](EDITOR.md#memory) |
-| 19 | The file | A line, Is | 10 | [CHECKLIST](CHECKLIST.md#the-file) |
-| 20 | Keys and the mouse | Key, Does | 12 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
+| 19 | The file | A line, Is | 12 | [CHECKLIST](CHECKLIST.md#the-file) |
+| 20 | Keys and the mouse | Key, Does | 13 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 21 | Use | Key, What it does | 10 | [MINIBENCH](MINIBENCH.md#use) |
 | 22 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 23 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
