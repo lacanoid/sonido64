@@ -1,6 +1,6 @@
 # ISHOWSPEED: how fast is this disk?
 
-ISHOWSPEED (`cmds/ishowspeed.s`, version 0.03; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
+ISHOWSPEED (`cmds/ishowspeed.s`, version 0.04; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
 
 <img src="img/screens/ishowspeed.png" alt="ISHOWSPEED: a run on a stock 1541 in VICE" width="640">
 
@@ -8,7 +8,7 @@ ISHOWSPEED (`cmds/ishowspeed.s`, version 0.03; the user's name for it) is the me
 
 The gui64 skin (chars14_mac, the title bar with the close box, buttons on row 1, the status line), light and dark.
 
-- **Row 1**: RUN, ALL, SAVE, SEND, QUIT, and the drives **8 9 10 11** (the one tested lit; keys 8 9 0 1).
+- **Row 1**: RUN, ALL, SAVE, SEND, QUIT, and the drives **8 9 10 11** (the one tested lit; keys 8 9 0 1). A drive that is not there is not switched to: the status line says `NO DRIVE 9` and the drive stays (checked first with LISTEN and its status, as the file chooser does: the KERNAL would wait for it for ever).
 - **Row 2, the machine**: PAL or NTSC, JiffyDOS (in the C64's KERNAL) yes or no, a REU, a C128: `app_caps` from `sys_init` with `APP_DETECT` ([SYS.md](SYS.md#capabilities)).
 - **Row 3, the drive**: what it says it is, no drive code, in this order: the command channel's first answer when it is the power-on message (`73,CBM DOS V2.6 1541,00,00`); the ROM's own text read with `M-R` where CBM DOS keeps it ($E5B7 in a 1541 or 1571, $A6DB in a 1581) when it starts `CBM DOS`, or has `JIFFY` in it (shown as `1541 JIFFYDOS` or `1581 JIFFYDOS`); then `UI` is sent (a soft reset; its answer read half a second later) and taken when it is a `73`; then any printable text of 6 characters or more at those two ROM places; else the answer to `UI` exactly as it came (e.g. `31,SYNTAX ERROR,00,00`; on screen the first 29 characters, up to 38 in the results' `DRIVE` line), so a drive nothing recognises still tells us what it said. (Before 0.03 that case was `?`: the user's U64 with JiffyDOS showed `drive 8 ?`.) In VICE: a 1541 `CBM DOS V2.6 1541`, a 1581 `CBM DOS V10 1581` (`COPYRIGHT CBM DOS V10 1581` when the program finds the power-on message), disk traps `VIRTUAL DRIVE EMULATION V3.5`, the filesystem device `VICE FS DRIVER V2.0`.
 - **Rows 5-20, the tests**, each with a check box (SPACE or a click), its time in seconds, bytes a second, and a note (files in a directory, `SAFE`/`BAD` for `@0:`, `E62` a drive's error, `SKIP`, `STOP`, `-` no REU).
@@ -43,7 +43,7 @@ In this order; each makes the files it needs and a run scratches them before and
 **S** appends the table to `SPEED.RES`, a SEQ text file (PETSCII, capitals, as the TO TEST list) on the drive the program was loaded from (written new when it is not there): one block a run, so several drives and machines collect in one file.
 
 ```
-ISHOWSPEED V0.03  BUILD RUN64 2612121530
+ISHOWSPEED V0.04  BUILD RUN64 2612121530
 MACHINE PAL  JIFFYDOS NO  REU YES
 DRIVE 8  CBM DOS V2.6 1541
 DIR FULL $      1344 B  3.576 S  375 B/S  3523571 CYC  40 FILES

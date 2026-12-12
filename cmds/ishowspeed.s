@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.03"
+.define IS_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -316,7 +316,10 @@ k_d11:  lda #11
         bne :+
         rts
 :       sta nd
-        jsr ask_save            ; the results so far belong to the drive
+        jsr drv_there           ; not there: a message, the drive kept
+        bcc :+
+        jmp no_drive
+:       jsr ask_save            ; the results so far belong to the drive
         bcs :+
         rts
 :       lda nd
@@ -3318,6 +3321,40 @@ md_go:  stx md_n
         .segment "HICODE"
 ; ---------------------------------------------------------------------------
 ; The drive: the command channel, its answers (as CHECKLIST's)
+
+; drv_there: carry set when drive A does not answer (the KERNAL would
+; wait for it for ever when talked to; as common/chooser.inc's ch_there)
+drv_there:
+        ldx #0
+        stx STATUS
+        jsr LISTEN
+        lda #$6F
+        jsr SECOND
+        jsr UNLSN
+        lda STATUS
+        asl a
+        rts
+
+; no_drive: "NO DRIVE 9" (nd) on the status line
+no_drive:
+        jsr ln_clr
+        ldx #0
+:       lda txt_nodrive,x
+        jsr ln_chr
+        inx
+        cpx #txt_nodrive_len
+        bcc :-
+        lda #' '
+        jsr ln_chr
+        lda nd
+        jsr drv_digits
+        cmp #' '
+        beq :+
+        jsr ln_chr
+:       txa
+        jsr ln_chr
+        ldx #COL_EDIT
+        jmp msg_ln
 
 ; cmd_open: channel 15 opened (the name set before); carry set: no drive
 cmd_open:
