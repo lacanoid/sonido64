@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.16"
+.define MIDIPLAY_VERSION "0.17"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -4089,6 +4089,7 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
 CH_MAX  = 128                   ;  since the track list; 128 entries fit
                                 ;  there, 144 did not)
+CH_FAKEHI = 1                   ; (the fake folders' code in HICODE: past the tables)
         .include "chooser.inc"
 SID_SECOND = 1                  ; (sid_second too)
         .include "sidfind.inc"

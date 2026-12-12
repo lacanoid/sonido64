@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.12"
+.define CHECKLIST_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -120,7 +120,7 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6400                ; the lines' slots, up to POOL_END
+POOL     = $6500                ; the lines' slots, up to POOL_END (MAXL x SLOT fit)
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error

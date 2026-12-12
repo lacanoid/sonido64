@@ -12,15 +12,24 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.54, MIDIPLAY 0.16,
-KLANG 0.13 (was INSTED), Sonido64
-0.42, CHOOSE 0.16, txed64 0.27,
-CLOCK 0.22, amon 0.10, imon 0.11,
-UILAB 0.13, CHECKLIST 0.12,
-ISHOWSPEED 0.07
+Minibench 0.55, MIDIPLAY 0.17,
+KLANG 0.14 (was INSTED), Sonido64
+0.43, CHOOSE 0.17, txed64 0.28,
+CLOCK 0.23, amon 0.10, imon 0.11,
+UILAB 0.13, CHECKLIST 0.13,
+ISHOWSPEED 0.08
 
 New: have a look first
 ----------------------
+[ ] Minibench: ----MUSIC---- etc.
+    are folders now (.d81 bottom):
+    RETURN opens, <- back
+[ ] in a folder: run a demo; back in
+    Minibench the folder is chosen
+[ ] a chooser (MIDIPLAY O, CHOOSE):
+    the same folders, opens a file
+    in one
+    ^CHOOSE
 [ ] Minibench: TURBO (T) is now
     OFF / T:AUTO / ON; AUTO runs
     marked apps at 48 MHz
@@ -54,7 +63,8 @@ New: have a look first
     (or D): memory shows above; 0-7
     another bitmap; HOME: back
     ^UILAB
-[ ] the key letters are yellow now
+[ ] the key letters are yellow now,
+    a button that is on light green
 
 Fixed: check again
 ------------------

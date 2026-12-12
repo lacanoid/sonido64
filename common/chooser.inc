@@ -78,6 +78,9 @@ CH_SP     = $A0                 ; a space: paper (reversed in the ROM fonts)
 chooser:
         lda #0
         sta ch_depth
+.ifndef CH_NOFAKE
+        sta ch_ff
+.endif
         sta ch_nodrv
         lda #1                  ; no cursor
         sta BLNSW
@@ -236,7 +239,23 @@ ch_return:
         cmp #'.'
         bne @go
         jmp ch_parent
-@go:    jsr ch_enterable
+@go:
+.ifndef CH_NOFAKE
+        ldx ch_sel              ; a fake folder: its files (the list
+        lda ch_elen,x           ;  read again); ch_ff: the how-manyth
+        bpl @real
+        ldy #0
+:       lda ch_elen,x
+        bpl :+
+        iny
+:       dex
+        bpl :--
+        sty ch_ff
+        jsr ch_readf
+        jmp ch_loop
+@real:
+.endif
+        jsr ch_enterable
         bcs @file
         ldx ch_depth            ; going down: back where it came up from?
         beq @push
@@ -280,6 +299,10 @@ ch_return:
 
 ; DEL, left arrow: the parent
 ch_parent:
+.ifndef CH_NOFAKE
+        lda ch_ff               ; in a fake folder: back to the list
+        bne @read
+.endif
         ldx ch_depth
         beq @up
         dex
@@ -697,6 +720,7 @@ ch_slot_x:
 ch_name_at:
         tax
         lda ch_elen,x
+        and #$7F                ; (bit 7: a fake folder)
         sta ch_len
         lda #0
         sta ch_p+1
@@ -824,7 +848,17 @@ ch_there:
 
 ; ch_read: the directory into the entries
 ch_read:
+.ifndef CH_NOFAKE
+        lda ch_ff               ; (from a fake folder: it is chosen then)
+        sta ch_fb
         lda #0
+        sta ch_ff
+ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
+.endif
+        lda #0
+.ifndef CH_NOFAKE
+        sta ch_fcnt
+.endif
         sta ch_cok
         sta ch_n
         sta ch_sel
@@ -955,8 +989,76 @@ ch_parse:
         sta ch_t2,x
         lda ch_line+2,y
         sta ch_t3,x
+.ifndef CH_NOFAKE
+        jsr ch_fake
+        bcs @nk
+.endif
         inc ch_n
+@nk:    rts
+
+.ifndef CH_NOFAKE
+; ch_fake: the entry just parsed (ch_p, ch_len), for the fake folders
+; (fakedir.inc): carry set when it is not kept. A separator: at the top a
+; folder (its label, "DIR", ch_elen's bit 7), in a folder its label as
+; the header when it is this folder's; a file: kept when it is in the
+; folder shown (none at the top)
+.ifdef CH_FAKEHI                 ; (its code in HICODE: MIDIPLAY)
+        .pushseg
+        .segment "HICODE"
+.endif
+ch_fake:
+        lda ch_len
+        jsr fd_sep
+        sta ch_len
+        bcc @file
+        inc ch_fcnt
+        lda ch_ff
+        bne @in
+        ldx ch_n                ; the top: a folder
+        lda ch_len
+        ora #$80
+        sta ch_elen,x
+        lda #'D'
+        sta ch_t1,x
+        lda #'I'
+        sta ch_t2,x
+        lda #'R'
+        sta ch_t3,x
+        lda ch_fcnt             ; (the one come back from: chosen)
+        cmp ch_fb
+        bne :+
+        stx ch_sel
+:       clc
         rts
+@in:    cmp ch_fcnt
+        bne @skip
+        ldy ch_len              ; this folder's: the header
+        sty ch_hlen
+@h:     dey
+        bmi @skip
+        lda (ch_p),y
+        sta ch_head,y
+        bcs @h                  ; (carry set)
+@skip:  sec
+        rts
+@file:  lda ch_fcnt             ; carry set unless ch_fcnt = ch_ff
+        eor ch_ff
+        cmp #1
+        rts
+
+FD_P = ch_p
+.ifdef CH_FDFONT                ; (fakedir.inc's code in FONT2: KLANG)
+        .pushseg
+        .segment "FONT2"        ; (after the font)
+.endif
+        .include "fakedir.inc"
+.ifdef CH_FDFONT
+        .popseg
+.endif
+.ifdef CH_FAKEHI
+        .popseg
+.endif
+.endif
 
 ; ---------------------------------------------------------------------------
 ; The screen
@@ -1617,5 +1719,13 @@ ch_vo   .set 0
         chvar ch_dv, 2
         chvar ch_dvd, 1
         chvar ch_tt, 1
+.ifndef CH_NOFAKE
+        chvar ch_ff, 1                  ; the fake folder shown (0: none)
+        chvar ch_fb, 1                  ; the one come back from
+        chvar ch_fcnt, 1                ; separators read
+        chvar fd_a, 1                   ; (fakedir.inc)
+        chvar fd_b, 1
+        chvar fd_c, 1
+.endif
 CH_VARS_SIZE = ch_vo
         .segment "CODE"

@@ -37,6 +37,12 @@ Small choices made along the way, easy to change:
 
 ## The core (xdos64)
 
+- **Some or all of run64 on a cartridge** (the user, 2026-12-12: "at some point"). The study, with what the Ultimate emulates, the memory map, sizes, the start from reset, settings in the flash, a first step and the questions for the user: [CARTRIDGE.md](CARTRIDGE.md). To think through:
+  - **Which kind:** a plain 8/16 KB ROM (ROML at $8000, ROMH at $A000) holds about the core and Minibench; a bank-switched one (EasyFlash: 1 MB of flash, writable, which the U64 emulates from a .crt) could hold every app, the instruments and the settings, and start them with no disk at all.
+  - **The memory map:** while a cartridge's ROM is mapped, its area reads as ROM. We use that RAM: txed64's editor at $7800-$9FFF, the chooser under BASIC at $A000 (txed64), xdos64's library under the KERNAL. The usual way, and the simplest here: the cartridge copies what is asked for into RAM and switches itself off, so the map stays as it is now; only a few bytes (a bank switch and a copy loop, in the I/O area or the stack page) stay to fetch the next app.
+  - **What it changes:** apps start in a moment (flash, not the serial bus); settings saved to the flash (.CFG); the disk keeps the user's documents. The launcher and KEEP would need a "load from the cartridge" path beside LOAD.
+  - **To find out:** which cartridge types the U64 and the 1541 Ultimate II+ emulate and can be sent over its network interface (a .crt with `make u64`); whether stock C64 users (a real EasyFlash) are worth a build.
+
 - The file chooser's mask (a program's types and extensions) and hidden files, before Minibench's views. ([GUI.md](GUI.md#choosing-a-file))
 - Minibench's simple and full views (decided, to be built later; USR files always shown). ([MINIBENCH.md](MINIBENCH.md#the-short-list))
 - The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([SYS.md](SYS.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))

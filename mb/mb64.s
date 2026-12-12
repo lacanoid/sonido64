@@ -382,7 +382,12 @@ k_run:  lda nfiles
         jmp u_run
 :
         .endif
-        jsr is_image            ; a disk image (NAME.D64 ...): mounted on
+        ldx sel                 ; a fake folder: its files
+        lda f_flag,x
+        cmp #FD_FLAG
+        bne :+
+        jmp fd_open
+:       jsr is_image            ; a disk image (NAME.D64 ...): mounted on
         bcc :+                  ; drive 8 (an Ultimate's IEC drive), or
         lda #SFX_OPEN           ; gone into (CD)
         jsr snd_play
@@ -446,11 +451,7 @@ run_len:
         sta k_dev
         lda #SFX_ACTIVATE
         jsr snd_play
-        lda sel
-        sta l_last
-        lda top
-        ora vflip               ; (bit 7: the other view, chosen)
-        sta l_top
+        jsr keep_place
         lda mb_drive            ; the program comes back to Minibench
         jsr sh_self
         ldy k_len               ; the command line: the name alone
@@ -521,11 +522,7 @@ k_open_d:
         ldx #>txt_noedit
         jmp msg_bad
 :       sta ii                  ; (the type's letter)
-        lda sel
-        sta l_last
-        lda top
-        ora vflip               ; (bit 7: the other view, chosen)
-        sta l_top
+        jsr keep_place
         lda op_drv              ; the program from its drive
         sta k_dev
         jsr sh_self
@@ -907,7 +904,11 @@ k_cd:   lda #'C'
 k_parent:
         lda #SFX_BACK
         jsr snd_play
-        lda mount_from          ; on the drive an image was mounted on:
+        lda fd_ff               ; in a fake folder: back to the list,
+        beq :+                  ;  the folder chosen
+        jsr fd_up
+        jmp read_dir
+:       lda mount_from          ; on the drive an image was mounted on:
         beq @cd                 ; back to the drive it came from
         ldx drive
         cpx ult_drv
@@ -1056,6 +1057,7 @@ read_dir:
         sta free
         sta free+1
         sta d_line
+        sta fd_cnt
         lda #<txt_reading
         ldx #>txt_reading
         jsr msg
@@ -1164,6 +1166,7 @@ rd_done:
 ; rd_new: another directory: read, in the view that fits it
 rd_new: lda #0
         sta vflip
+        sta fd_ff
         jmp read_dir
 
 ; ---------------------------------------------------------------------------
@@ -1203,9 +1206,12 @@ k_view: lda nall
 ; v_short: the list (nfiles) made the short list, in place; v_seln the
 ; new place of file v_sel
 v_short:
-        lda #1                  ; (the first file: always)
-        sta v_n
-        sta vshort
+        lda #1                  ; (the first file: always, but in a fake
+        sta vshort              ;  folder)
+        ldx fd_ff
+        beq :+
+        lda #0
+:       sta v_n
 @l:     cmp nfiles
         bcs @end
         sta v_i
@@ -1400,8 +1406,116 @@ parse_line:
         cmp #'<'
         bne :+
         sta f_flag,y
-:       inc nfiles
+:       jsr mb_fake             ; (the fake folders: kept?)
+        bcs :+
+        inc nfiles
+:       rts
+
+; ---------------------------------------------------------------------------
+; Fake folders (common/fakedir.inc, docs/MINIBENCH.md): the separators in
+; a directory as folders. fd_ff: the folder shown (the how-manyth
+; separator), 0 the top; opening one reads the directory again
+
+; mb_fake: file nfiles just parsed (ptr3 its name): carry set when it is
+; not kept. A separator: at the top a folder (its label, DIR, f_flag
+; FD_FLAG); in a folder its label the level shown, when it is this
+; folder's. A file: kept when it is in the folder shown (none at the top)
+mb_fake:
+        ldx nfiles
+        lda f_len,x
+        jsr fd_sep
+        bcc @file
+        inc fd_cnt
+        ldx fd_ff
+        bne @in
+        ldx nfiles              ; the top: a folder
+        sta f_len,x
+        tay
+        lda #' '                ; (the label padded)
+:       cpy #NAME_LEN
+        bcs :+
+        sta (ptr3),y
+        iny
+        bne :-
+:       lda #'D'
+        sta f_type,x
+        lda #'I'
+        sta f_type1,x
+        lda #'R'
+        sta f_type2,x
+        lda #FD_FLAG
+        sta f_flag,x
+        clc
         rts
+@in:    cpx fd_cnt
+        bne @skip
+        tay                     ; this folder's: its label, for the
+        lda #0                  ;  navigation bar
+        sta fd_name,y
+:       dey
+        bmi @skip
+        lda (ptr3),y
+        sta fd_name,y
+        bcs :-                  ; (carry set)
+@skip:  sec
+        rts
+@file:  lda fd_cnt              ; carry set unless fd_cnt = fd_ff
+        eor fd_ff
+        cmp #1
+        rts
+
+; fd_open: into the chosen fake folder (the place kept, to come back)
+fd_open:
+        lda #SFX_OPEN
+        jsr snd_play
+        lda sel
+        sta fd_sel
+        tax
+        lda top
+        sta fd_top
+        lda vflip
+        sta fd_vf
+        ldy #0                  ; the how-manyth folder
+:       lda f_flag,x
+        cmp #FD_FLAG
+        bne :+
+        iny
+:       dex
+        bpl :--
+        sty fd_ff
+        lda #0
+        sta sel
+        sta top
+        sta vflip
+        jmp read_dir
+
+; fd_up: out of the fake folder: the place kept
+fd_up:  lda #0
+        sta fd_ff
+        lda fd_sel
+        sta sel
+        lda fd_top
+        sta top
+        lda fd_vf
+        sta vflip
+        rts
+
+; keep_place: the list's place, for coming back from a program (KEEP's
+; two bytes: from a fake folder, the folder's place at the top)
+keep_place:
+        lda fd_ff
+        beq :+
+        jsr fd_up
+:       lda sel
+        sta l_last
+        lda top
+        ora vflip               ; (bit 7: the other view, chosen)
+        sta l_top
+        rts
+
+FD_P = ptr3
+FD_FLAG = '/'                   ; f_flag: a fake folder
+        .include "fakedir.inc"
 
 ; name_addr: A = file -> ptr3 = its name
 name_addr:
@@ -1651,7 +1765,21 @@ draw_header:
 ; 1 the name at ptr3, 2 the arrow alone, 3 mount_from's drive), nt_lo/hi
 ; the level shown
 nav_where:
+        jsr nav_w0
+        lda fd_ff               ; in a fake folder: its label, the
+        beq @r                  ;  level it is in on the button
+        lda nt_lo
+        sta ptr3
+        lda nt_hi
+        sta ptr3+1
+        lda #<fd_name
+        sta nt_lo
+        lda #>fd_name
+        sta nt_hi
         lda #1
+        sta nb_k
+@r:     rts
+nav_w0: lda #1
         sta nb_k
         .if MB_DRIVE_U
         lda drive               ; U: from the folder's path (u_header)
@@ -2352,6 +2480,7 @@ set_drive:
         lda #0                  ; that drive's place again (read_dir
         sta sel                 ; checks it against the list)
         sta top
+        sta fd_ff               ; (not in a fake folder)
         cpx #NDRV
         bcs :+
         lda d_sel,x
@@ -2956,7 +3085,11 @@ txt_loading: .byte "LOADING ", 0
         .endif
         .import __BSS_RUN__, __BSS_SIZE__
         .import __LAUNCH_LOAD__, __LAUNCH_SIZE__
-        .assert __LAUNCH_LOAD__ + __LAUNCH_SIZE__ <= SPR_DATA, error, "the code reaches the pointer's sprite ($3700)"
+        .assert __LAUNCH_LOAD__ <= SPR_DATA, error, "the code reaches the pointer's sprite ($3700)"
+                                ; (the launcher's image, after the code, may:
+                                ;  sh_start copies it to the tape buffer
+                                ;  before the pointer is drawn, and the
+                                ;  font's after it, before $4000: MAIN)
 
 ; ---------------------------------------------------------------------------
 
@@ -3042,6 +3175,15 @@ nav_t:    .res 1
 nav_l:    .res 1
 nav_y:    .res 1
 nb_k:     .res 1
+fd_ff:    .res 1                ; the fake folder shown (0: none)
+fd_cnt:   .res 1                ; separators read
+fd_sel:   .res 1                ; the place at the top, kept in a folder
+fd_top:   .res 1
+fd_vf:    .res 1
+fd_a:     .res 1                ; (fakedir.inc)
+fd_b:     .res 1
+fd_c:     .res 1
+fd_name:  .res NAME_LEN+1       ; the folder's label (0 at its end)
 nb_end:   .res 1
 nt_lo:    .res 1
 nt_hi:    .res 1

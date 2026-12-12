@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.13"
+.define KLANG_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3947,10 +3947,10 @@ row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
         .endrep
 
+row_hi: .repeat 25, i           ; (0.11-0.?: in RODATA, CODE was full
+        .byte >(SCREEN + i*40)  ;  with KLANG.R64's resource lines; back
+        .endrep                 ;  in CODE for the fake folders)
         .segment "RODATA"       ; (the note table: past the sprite)
-row_hi: .repeat 25, i           ; (0.11: here, CODE was full with
-        .byte >(SCREEN + i*40)  ;  KLANG.R64's resource lines)
-        .endrep
         .include "notes_tab.inc"
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
@@ -3960,7 +3960,9 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 ; GLYPHS_FONT 0: no font switch); its code past the sprite
         .segment "HICODE"
 CH_STAY = 1                     ; the drive left in the library's directory:
-        .include "chooser.inc"  ;  SAVE writes it back there
+                                ;  SAVE writes it back there
+CH_FDFONT = 1                   ; (fakedir.inc's code after the font:
+        .include "chooser.inc"  ;  TABLES is full, 2026-12-12)
         .segment "CODE"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "KLANG V", KLANG_VERSION
