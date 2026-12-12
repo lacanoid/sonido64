@@ -29,6 +29,7 @@
     - [MEMORY.md](MEMORY.md): the memory map, the zero page (free and used), KEEP, the core, kinds of programs and memory models, the REU;
     - [DEVICES.md](DEVICES.md): interrupts and timing, the machine, files and drives (types, extensions, loading, saving, directories), the keyboard.
   - [SHELL.md](SHELL.md): the shells: the launcher they share, arguments, coming back from a program.
+  - [PREFERENCES.md](PREFERENCES.md): the system's preferences (a few bytes in the boot sector, as run64 keeps them) and the shell's (`MB64.CFG`); a plan.
   - [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: apps (`NAME.R64`), settings (`NAME.CFG`), commands, assigns, icons.
   - [FONT.md](FONT.md) (chars14_mac: ink and paper, the interface pieces) and [GLYPHS.md](GLYPHS.md) (the interface symbols by function, across character sets, with a name for each).
 - **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts).
