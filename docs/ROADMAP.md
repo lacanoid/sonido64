@@ -81,6 +81,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds-planned) |
 | Resources and resource files: numbered text lines (commands, assigns, apps); icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
+| **BOOT64**, a tiny boot program: tests, preferences, a fast loader (in its own file) when there is no JiffyDOS, then the shell | planned (2026-12-12) | [BOOT64.md](BOOT64.md) |
 | Booting from a reset with KEEP | idea | [SHELL.md](SHELL.md#the-launcher) |
 | Minibench's builds: mb64u, mb64, mb64m now; one build that uses xdos64 when it is there | open | depends on where the library lives |
 | Memory models (LOW, LOW8, HIGH, EDITOR, CORE) | done (described) | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |
