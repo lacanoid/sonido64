@@ -27,7 +27,9 @@
 ; LAUNCH_VERSION) hooks READY to it and runs programs through it.
 ; ===========================================================================
 
-LAUNCH_VERSION = 3              ; up with every change to the launcher or KEEP
+LAUNCH_VERSION = 4              ; up with every change to the launcher or KEEP
+                                ; (4: names without "//:", 12; the tiny
+                                ; preferences at KEEP_TINY, 2026-12-12)
 
 NUC      = $CF00                ; the nucleus:
 N_SIG    = NUC                  ;  "XD"
@@ -54,13 +56,13 @@ k_state  = KEEP+8               ; 2 bytes, that shell's own (Minibench: the
                                 ; list's place)
 k_shdev  = KEEP+10              ; the shell to return to: its drive,
 k_shlen  = KEEP+11              ; its file's name: the length (0: ":*")
-k_shname = KEEP+12              ; and the name, K_NAME bytes
-K_NAME   = 16
+k_shname = KEEP+12              ; and the name, K_NAME bytes, without the
+K_NAME   = 12                   ; "//:" (the launcher puts it before)
 k_updev  = k_shname+K_NAME      ; the shell that started this one, if
 k_uplen  = k_updev+1            ; one did (imon from Minibench): back to
 k_upname = k_uplen+1            ; it when this one is left (0: none)
 K_END    = k_upname+K_NAME
-        .assert K_END <= $013F, error, "KEEP is $0110-$013E"
+        .assert K_END <= KEEP_TINY, error, "KEEP: the launcher's part reaches the tiny preferences"
 
         .segment "LAUNCH"
 
@@ -95,36 +97,33 @@ l_hook: stx k_err
         bcc l_start
 @disk:
 .endif
-        lda k_shlen             ; the shell
+        ldx k_shlen             ; the shell
         bne :+
         lda #2                  ; no name: ":*", the first file
         ldx #<l_star
         ldy #>l_star
-        bne @try
-:       ldx #<k_shname
-        ldy #>k_shname
-@try:   jsr l_shload
+        jsr l_shload
         bcc l_start
-        lda k_shname            ; "//...:NAME" did not load (or the path
-        cmp #'/'                ; is not understood): NAME in the current
-        bne @basic              ; directory
-        ldy #0
-:       iny
-        cpy k_shlen
         bcs @basic
-        lda k_shname,y
-        cmp #':'
+:       lda k_shname-1,x        ; "//:NAME" (from the root: sd2iec, CMD),
+        sta BUF+2,x             ;  in BUF (the program's line is done)
+        dex
         bne :-
-        iny                     ; after the ":"
-        tya
+        lda #':'
+        sta BUF+2
+        lda #'/'
+        sta BUF
+        sta BUF+1
+        lda k_shlen
         clc
-        adc #<k_shname
-        tax
-        tya
-        eor #$FF                ; the length: k_shlen - Y
-        sec
-        adc k_shlen
-        ldy #>k_shname
+        adc #3
+        ldx #<BUF
+        ldy #>BUF
+        jsr l_shload
+        bcc l_start
+        lda k_shlen             ; did not load (or the path is not
+        ldx #<k_shname          ;  understood): NAME in the current
+        ldy #>k_shname          ;  directory
         jsr l_shload
         bcc l_start
 @basic: ldx #$80                ; READY.
@@ -196,6 +195,7 @@ l_keys: ldx #0
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
         .endif
 
+.ifndef LAUNCH_ONLY            ; (READ: the launcher alone, for EDIT; no shell)
 .ifdef SH_HICODE                ; (the shell's part: HICODE if the shell says)
         .segment "HICODE"
 .else
@@ -273,6 +273,7 @@ sh_start:
         sta k_sig+1
         lda #$FF
         sta k_err
+        sta KEEP_MARK           ; (not "P": prefs_fill fills them)
 @fresh: lda #0                  ; from BASIC: no shell to go back to
         sta k_uplen
 @copy:  ldx #0                  ; the launcher to the tape buffer
@@ -281,8 +282,67 @@ sh_start:
         inx
         cpx #<__LAUNCH_SIZE__
         bne :-
+.ifndef IN_NUCLEUS              ; (xdos64 is not a shell)
+        jsr prefs_fill          ; the tiny preferences, if not there yet
+        ror sh_new              ; (bit 7: filled now)
+        jsr prefs_repeat        ; (the key repeat: KEEP's)
+.endif
         lda sh_how
         rts
+
+; prefs_fill: the tiny preferences (KEEP_TINY, common/prefs.inc) when KEEP
+; has none (after power-on, or left by an older shell): the colours as
+; they are now (border, background, COLOR), the theme's pointer colour,
+; TURBO AUTO, the shell's theme (KP_DARK), the rest 0 (drive 8). Carry
+; set: filled now (the shell may then read the boot sector's: bb_read,
+; bb_take)
+.ifdef COL_POINTER
+SH_PTR = COL_POINTER
+.else
+SH_PTR = 2                      ; (red: the light theme's)
+.endif
+.ifdef THEME_IS_DARK
+SH_PREFS = 1 | (THEME_IS_DARK * KP_DARK)
+.else
+SH_PREFS = 1
+.endif
+.ifndef IN_NUCLEUS
+prefs_fill:
+        jsr prefs_ok
+        bcc :+
+        clc
+        rts
+:       ldx #KEEP_TINY_N-4      ; (the bytes kept for more: 0)
+        lda #0
+:       sta KEEP_TINY,x
+        dex
+        bpl :-
+        lda #BB_P
+        sta KEEP_MARK
+        lda PF_BG
+        and #$0F
+        sta KEEP_COLS
+        lda PF_BORDER
+        asl a
+        asl a
+        asl a
+        asl a
+        ora KEEP_COLS
+        sta KEEP_COLS
+        lda COLOR
+        asl a
+        asl a
+        asl a
+        asl a
+        ora #SH_PTR
+        sta KEEP_COLS+1
+        lda #SH_PREFS
+        sta KEEP_PREFS
+        sec
+        rts
+
+        .include "prefs.inc"
+.endif
 
 ; sh_self: A = the shell's drive: the program about to be run returns to
 ; this shell (SHELL_FILE from that drive); its k_err is $FF until then
@@ -423,11 +483,12 @@ sh_hooked:
 @r:     rts
 
 sh_file: .byte SHELL_FILE
-        .assert .strlen(SHELL_FILE) <= K_NAME, error, "SHELL_FILE: at most 16 characters"
+        .assert .strlen(SHELL_FILE) <= K_NAME, error, "SHELL_FILE: at most 12 characters, without the //:"
 
         .segment "BSS"
 sh_how: .res 1
 sh_t:   .res 1                  ; (sh_r64)
+sh_new: .res 1                  ; bit 7: the tiny preferences filled at this start
 sh_lrun:  .res 2                ; the launcher's l_run and l_hook: the tape
 sh_lhook: .res 2                ; buffer's, or the nucleus's
 .ifdef SH_HICODE
@@ -435,3 +496,4 @@ sh_lhook: .res 2                ; buffer's, or the nucleus's
 .else
         .segment "CODE"
 .endif
+.endif                          ; (LAUNCH_ONLY)

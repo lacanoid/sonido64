@@ -10,8 +10,6 @@ MIDIPLAY
 [ ] a load ends in NO FILE (header
     shown): what did the status
     line say before? ____
-[ ] Minibench: the SCAN button (was
-    APPS) reads every .R64 again
 [ ] ORFF.MID: TIME at the end ____
 [ ] ORFF.MID load time: ____ s
     (RETURN to PLAYING; was it
@@ -125,6 +123,9 @@ KLANG (the instrument editor)
 
 ISHOWSPEED (how fast is the disk?)
 ----------------------------------
+[ ] 0.13: known tests grey, the new
+    ticked; A, Y: FIND DIR ____ s,
+    PATCH ____ s, REWRITE ____ s OK?
 [ ] OPEN LAST without JiffyDOS
     (1541, sd2iec): a time, not
     error 64 / 62
@@ -150,10 +151,20 @@ SYSINFO (what is this machine?)
 [ ] MEMORY: the map; xdos64 lit
     (CORE, NUCLEUS, LIBRARY), the
     REU's size and partitions
+[ ] MEMORY: FREE ____K, XDOS ____K
+    USED; a MIDI file played, then
+    MIDI CACHE 43K in the list
 [ ] DRIVES: 8 9 10 named right;
     drive A, IEC drive, U's folder
 [ ] M S Y D, CRSR, clicks on the
     tabs; R again; Q back to shell
+
+DLIST (DEMOS: a display list)
+-----------------------------
+[ ] 1-4: bars, split, border, a
+    moving bar; edges clean? ____
+    ^DLIST
+[ ] Q back: keys, cursor, TI ok
 
 UILAB
 -----
@@ -173,21 +184,6 @@ UILAB
     down, then grey (PAL and NTSC)
 [ ] back up (drag, or HOME): the
     screen as before, UILAB works
-[ ] menus: press, drag, let go;
-    slide along the bar; a click
-    leaves it open
-    ^UILAB
-[ ] right button: a pop-up menu;
-    near the edges; SHIFT+RETURN
-[ ] select controls: WAVE, DRIVE
-[ ] mouse buttons type no keys
-    (no tab change, no SPACE)
-[ ] SKIN: GUI64 (the start) / ROM
-[ ] MENUS (CONTROLS): try HYBRID,
-    HOLD (Mac), CLICK (Windows) on
-    the menu bar, a right-button
-    pop-up, WAVE
-    Menu mode I prefer: ____
 [ ] FX (tab 5): EFFECT TV, OPEN:
     TV ON: a dot, a line, the line
     opens out to the picture
@@ -226,3 +222,11 @@ UILAB
 [ ] OK: status "N CHANGED", kept
     when opened again; CANCEL and
     RUN/STOP: nothing changed
+
+CALC (top of the .d81)
+----------------------
+[ ] 2 RETURN 3 + : 5; 7 RETURN 2 / :
+    3.5; 1 RETURN 0 / : ERROR 0
+[ ] F1 7 2: FIX 2; F1 8 3: SCI 3;
+    a click on keys, and on an f label
+[ ] M 1, RETURN, R 1; M + 1: R1 grows

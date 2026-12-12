@@ -10,10 +10,11 @@ How to write a program that fits into run64: started from a shell, on the system
 | --- | --- | --- |
 | a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (600 lines) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
-| something that reads the keyboard itself | `cmds/keys.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
+| something that reads the keyboard itself | `cmds/keycaps.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
 | a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte with the drive's errors and converted as it comes into a compact form, BASIC's ROM switched out for the RAM under it, its own linker config |
 | an app with a list, fields and the C64's keys as a piano, in chars14_mac (since KLANG 0.05), the chooser in the same skin (0.06) | `cmds/klang.s` | a list with the scroll bar, fields decoded, the keyboard matrix read for key releases (port 1 masked), the instrument engine `common/instr.inc` shared with MIDIPLAY, saving over a file |
 | a document app in chars14_mac that edits text lines in place, with a pop-up menu | `cmds/checklist.s` | a text file read into lines (slots and a table), a line typed in place, the right button's pop-up (`popup.inc`), a status-line question, saving over a file with the write-protect message ([CHECKLIST.md](CHECKLIST.md)) |
+| a document viewer in chars14_mac that runs another app on its file | `cmds/read.s` | a long text read byte by byte into high memory (BASIC's ROM out), rows made once with word wrap, the scroll bar for 16-bit row counts, a search typed on the status line (`lineed.inc`), running another program with arguments through the launcher without being a shell (`LAUNCH_ONLY`) ([READ.md](READ.md)) |
 | an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
@@ -96,7 +97,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 
 - **Keys** with `GETIN`. The keys every program shares ([GUI.md](GUI.md#keys-used-everywhere)): RUN/STOP cancels or leaves, C= + Q quits, C= + O and C= + S open and save, F1 the options; the cursor keys move; RETURN does.
 - **The mouse**: a 1351 in port 1 ([GUI.md](GUI.md#input-devices), `ports.inc`). Once a frame `read_ports`, then `mdelta` on the POT values, `move_axis`, `pointer_pos`; the pointer comes on (`pointer_on`) when the mouse first moves, so a joystick in port 1 still works. `mouse_cell` gives the cell under the pointer. A click is the left button going down; a double click, a second click on the same item within `DCLICK` frames.
-- **Trap: the button is a key.** The 1351's buttons pull port 1's lines, which the KERNAL's keyboard scan reads as keys (often a space). Do not take "any key" as meaning something about the mouse: a double click was lost that way (Minibench 0.39). Filter: ignore keys while a button is held (txed64), or act only on keys that are yours (Minibench, the chooser), or mask port 1's lines when reading the matrix (KEYS).
+- **Trap: the button is a key.** The 1351's buttons pull port 1's lines, which the KERNAL's keyboard scan reads as keys (often a space). Do not take "any key" as meaning something about the mouse: a double click was lost that way (Minibench 0.39). Filter: ignore keys while a button is held (txed64), or act only on keys that are yours (Minibench, the chooser), or mask port 1's lines when reading the matrix (KEYCAPS).
 - **The joystick** in port 2 (`PORTS_JOY`, `joy_keys` in `ports.inc`): up and down choose, fire does.
 
 ## 8. Files
@@ -118,9 +119,10 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 
 ## 10. Quitting
 
-- The close box, C= + Q, a QUIT button, or (where every key is the program's, as in KEYS) RUN/STOP + RESTORE.
+- The close box, C= + Q, a QUIT button, or (where every key is the program's, as in KEYCAPS) RUN/STOP + RESTORE.
 - With unsaved changes, ask first, on the status line ("SAVE CHANGES? Y/N").
-- `jmp sys_quit` (`common/app.inc`), from anywhere: the keys let go, your `quit_hook` (`QUIT_HOOK = 1`: your own driver's silence, the NMI vector), the voices silent, the IRQ, the VIC registers (the sprites off), `MODE`, `$01`, the zero page back, the screen cleared, the KERNAL's cursor reset (else it comes back in a colour of your screen), then `RTS` to BASIC and from there to the shell ([RUNNING.md](RUNNING.md#coming-back)). To print an answer first, `jsr sys_back` instead, print, then `ldx qu_sp / txs / rts` (CHOOSE).
+- **The tiny preferences** (`common/prefs.inc`, included by app.inc and ports.inc): read them from KEEP when `KEEP_MARK` is `P`; the mouse pointer's colour comes from there already (ports.inc's arrow), the colours on quitting too (sys_back); for long byte-by-byte work, `ACTIVITY` at each step (the border flickers when the user asked for it) and the border put back after. A tight program includes `prefs.inc` first in a segment with room (Sonido64's CHCODE, MIDIPLAY's and UILAB's HICODE): about 50 bytes.
+- `jmp sys_quit` (`common/app.inc`), from anywhere: the keys let go, your `quit_hook` (`QUIT_HOOK = 1`: your own driver's silence, the NMI vector), the voices silent, the IRQ, the VIC registers (the sprites off), then **the system's colours** (border, background, text colour) when KEEP has them (`prefs_colours`, `common/prefs.inc`: the user's, set in PREFS or taken from the boot sector; [PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep)), `MODE`, `$01`, the zero page back, the screen cleared, the KERNAL's cursor reset (else it comes back in a colour of your screen), then `RTS` to BASIC and from there to the shell ([RUNNING.md](RUNNING.md#coming-back)). To print an answer first, `jsr sys_back` instead, print, then `ldx qu_sp / txs / rts` (CHOOSE).
 
 ## 11. Testing
 

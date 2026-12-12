@@ -8,6 +8,7 @@ How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal wit
 - [common/rom.inc](https://github.com/lacanoid/sonido64/blob/main/common/rom.inc) is the reference, where names and addresses are settled first, in three parts: documented, undocumented, system variables. Names come from pagetable.com's c64ref maps, else the 1994 C64 ROM map (zimmers.net), else our own (marked).
 - A new entry goes into rom.inc, then into sys.inc with the same name and value; `make` checks that they agree (`tools/syscheck.py`) and warns about unused entries.
 - No bare ROM or system address in the code. Hardware registers (VIC-II, SID, CIA) are named in each program.
+- Our own names in the memory areas' part (marked): `KEEP` and its parts, among them the **tiny preferences** (2026-12-12): `KEEP_TINY` $0136 (9 bytes), `KEEP_MARK` $0137, `KEEP_DRIVE` $013A, `KEEP_PREFS2` $013B, `KEEP_COLS` $013C (2 bytes), `KEEP_PREFS` $013E; their bits and the routines that read them in `common/prefs.inc` ([PREFERENCES.md](PREFERENCES.md#the-map)). `RPTFLG` ($028A, key repeat) joined sys.inc for them.
 - Prefer the documented KERNAL calls; undocumented routines only where the KERNAL has nothing (relinking BASIC, running a program, the keyword table).
 
 ## Memory and devices
@@ -161,7 +162,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | amon | `PNCEIODAXTKL` | | `TKLCNHR`: with an REU, the REU part of xdos64 it carries (CORE, NUCLEUS, UNDERKERNAL, the REU) |
 | CHOOSE | `PNCEIDAFK` | | `T` |
 | INFO | `PNCEIOAXTK`: not D, `/D` resets the drives | | `T` |
-| CLOCK | `PNCEIDGK`: sprites (the analog face, the mouse's pointer) | | `T` |
+| ALARM CLOCK | `PNCEIDGK`: sprites (the analog face, the mouse's pointer) | | `T` |
 | BOXES | `PNCEIDGK`: the mouse's pointer | | `T` |
 | UILAB | `PNCEIDGK`: the mouse's pointer | | `T` |
 | PLANETS | `PNCEIDGK`: sprites (the planets, the mouse's pointer) | | `T` |
@@ -170,7 +171,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 **Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).
 
-What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it takes the letters just before running it: since 0.62 from its apps table when there is an `-APPS` (the letters of every app, written there by SCAN and the build), else from the program's first block ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)). imon, amon and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at.
+What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it takes the letters just before running it: since 0.62 from its apps table when there is an `-APPS` (the letters of every app, written there by SCAN and the build), else from the program's first block ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)). imon, amon and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at. A program that switches the turbo itself (UILAB 0.17's TURBO, to compare its experiments) uses `common/turbo.inc`: `tb_find` (an Ultimate's command interface there, and 15 written to `$D031` measured fast), `turbo_now` (Minibench's raster measure); it puts back the speed it found when it quits.
 
 ### Turbo (H): which programs
 
@@ -182,10 +183,11 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | txed64 | yes | text; the frame IRQ (the cursor, the scroll bars' repeat) |
 | imon, amon | yes | text; the directory read with ACPTR (above) |
 | CHOOSE | yes | the mouse's POT lines waited for by raster lines (2026-12-11), not a counted loop |
-| CLOCK | yes | the CIA's TOD clock, the Ultimate's time |
+| ALARM CLOCK | yes | the CIA's TOD clock, the Ultimate's time; ALARMS.SN64 from its drive |
 | BOXES | yes | only faster (more boxes a second) |
 | PLANETS | yes | the time from the Ultimate or the TOD clock; one frame a step |
-| LISSAJOUS, BALLS, KEYS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
+| LISSAJOUS, BALLS, KEYCAPS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
+| DLIST | yes | its display list waits for raster lines; the moving bar's step from the frame |
 | PUZZLE | yes | its colour split waits for raster lines (`set_bg`), not cycles; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |

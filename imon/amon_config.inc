@@ -3,7 +3,7 @@
 ; ===========================================================================
 
 ; The file amon is loaded again from when a program ends (as imon's).
-.define SHELL_FILE "//:AMON"
+.define SHELL_FILE "AMON"
 
 ; amon's mark in KEEP (common/launcher.inc).
 SHELL_ID = 'A'

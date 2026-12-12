@@ -13,6 +13,14 @@ program, not tokenized.
                                       ONLY, only the lines whose first
                                       character is in it, as "A-Z": a
                                       program file's commands)
+    lines.py --stub IN.txt OUT.prg [ADDR]
+                                      the same, its first line 0
+                                      PRINT"RUN64 RESOURCE":END
+                                      (tokenized: a resource file loaded
+                                      and RUN as a program says what it
+                                      is; readers pass it over, its
+                                      first byte a token, -APPS's
+                                      ap_line among them)
     lines.py --rem IN.txt OUT.inc     an app's resource lines as BASIC
                                       REM lines, for its NAME.R64 (docs/
                                       RESOURCES.md, Apps as NAME.R64):
@@ -64,6 +72,7 @@ def inc(lines, label):
     return '\n'.join(s) + '\n'
 
 REM = 0x8F                      # BASIC's REM token
+STUB = (0, b'\x99"RUN64 RESOURCE":\x80')  # 0 PRINT"RUN64 RESOURCE":END
 
 def rem_inc(lines):
     lines = [l for l in lines if l[1][:1] not in (b';', b'^')]
@@ -86,9 +95,16 @@ if __name__ == '__main__':
             sys.exit(__doc__)
         open(sys.argv[3], 'w').write(rem_inc(read(sys.argv[2])))
         sys.exit()
+    stub = len(sys.argv) > 1 and sys.argv[1] == '--stub'
+    if stub:
+        del sys.argv[1]
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     lines = read(sys.argv[1])
+    if stub:
+        if lines and lines[0][0] == 0:
+            sys.exit('--stub: line 0 is the stub\'s')
+        lines.insert(0, STUB)
     out = sys.argv[2]
     if out.endswith('.inc'):
         # (the built-in copy without its comments: they are for the file)

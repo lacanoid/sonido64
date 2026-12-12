@@ -1,11 +1,11 @@
 ; ===========================================================================
-; keys - the keyboard on the screen, its keys lit as they are held, as
-; the Mac's Key Caps (docs/SHELL.md, Commands)
+; keycaps - the keyboard on the screen, its keys lit as they are held,
+; as the Mac's Key Caps (docs/SHELL.md, Commands); KEYS until 0.04
 ;
-;   KEYS            until RUN/STOP + RESTORE, the close box or QUIT
+;   KEYCAPS         until RUN/STOP + RESTORE, the close box or QUIT
 ;
-; The C64's keyboard is drawn, every key in its place (tools/keys_tab.py:
-; cmds/keys_tab.inc). Once a frame the keyboard matrix is read (CIA 1),
+; The C64's keyboard is drawn, every key in its place (tools/keycaps_tab.py:
+; cmds/keycaps_tab.inc). Once a frame the keyboard matrix is read (CIA 1),
 ; and every key held is lit, as many at once as the matrix tells apart;
 ; RESTORE, which is not in the matrix, lights for a moment through the
 ; NMI. The keys show what they type with the modifiers held: SHIFT, C=
@@ -18,8 +18,18 @@
 ; The mouse (1351, port 1): a click on a key types it; a click on SHIFT,
 ; C= or CTRL holds it for the next key (lit yellow), SHIFT LOCK until
 ; clicked again. The buttons: CLEAR (the line), CASE (the other
-; character set, as SHIFT + C=), QUIT. RUN/STOP + RESTORE, the close box
-; or QUIT ends it: every key is a key to look at, so none quits.
+; character set, as SHIFT + C=), SOUND (on, off), QUIT. RUN/STOP +
+; RESTORE, the close box or QUIT ends it: every key is a key to look at,
+; so none quits (and none turns the sound off: the button does).
+;
+; Sounds (SID voice 1, its own few lines: snd_play, snd_frame): each key
+; pressed, or clicked, sounds. A one-character key is a note (k_snd: C
+; major along its row, a row an octave above the one below; the note
+; table for PAL or NTSC), so the keyboard plays music; SHIFT, C=, CTRL
+; a tick; RETURN a bell, DEL and CLR/HOME their sweeps down, RESTORE one
+; up, SPACE a thump, the other keys a click. Off from the start when the
+; system's sounds are off (KP_QUIET in KEEP_PREFS, common/prefs.inc,
+; through app.inc); quitting silences the SID (app.inc).
 ;
 ; In the ROM font, light or dark (theme.inc): the keys' caps on the
 ; button colour's case, lit cyan; the text reversed, the colour RAM the
@@ -33,7 +43,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYS_VERSION "0.04"
+.define KEYCAPS_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -64,6 +74,12 @@ KM_CBM   = 61
 KM_CTRL  = 58
 KM_RESTORE = $FF                ; (not in the matrix: the NMI)
 REST_T   = 12                   ; frames RESTORE stays lit
+SID_FREQ = $D400                ; voice 1: the frequency,
+SID_PW   = $D402                ;  the pulse width,
+SID_CTRL = $D404                ;  the waveform and gate,
+SID_AD   = $D405                ;  attack and decay,
+SID_SR   = $D406                ;  sustain and release
+SID_VOL  = $D418                ; the volume
 
         .segment "ZEROPAGE"
 cp:     .res 2                  ; a text, a table
@@ -73,7 +89,7 @@ ep:     .res 2                  ; the colour RAM
         .segment "LOADADDR"
         .word $0801
 
-        .include "keys.r64.inc"        ; (its resource lines: an app, KEYS.R64)
+        .include "keycaps.r64.inc"     ; (its resource lines: an app, KEYCAPS.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDGKH #T"
 
@@ -89,7 +105,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta MODE
         lda #COL_INK
         sta VIC_BG0
-        lda NMINV               ; RESTORE: ours while KEYS runs
+        lda NMINV               ; RESTORE: ours while KEYCAPS runs
         sta old_nmi
         lda NMINV+1
         sta old_nmi+1
@@ -109,7 +125,18 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mlit
         sta last_k
         sta shown_m             ; (the labels drawn at the first frame)
-        jsr mouse_init
+        lda #$08                ; the sound: a square wave, loud
+        sta SID_PW+1
+        lda #$0F
+        sta SID_VOL
+        lda KEEP_MARK           ; on, unless the system's sounds are off
+        cmp #'P'
+        bne :+
+        lda KEEP_PREFS
+        and #KP_QUIET
+        bne :++
+:       inc snd_on
+:       jsr mouse_init
         jsr draw_screen
 
 ; the loop: a frame: the matrix, the keys lit, the labels when the
@@ -121,7 +148,13 @@ loop:   lda VIC_RASTER          ; below the screen
         beq :-
         lda quitf               ; RUN/STOP + RESTORE
         bne quit
-        jsr scan
+        jsr snd_frame
+        lda rest_new            ; RESTORE pressed: its sound
+        beq :+
+        lsr rest_new
+        lda #SN_RESTORE
+        jsr snd_play
+:       jsr scan
         jsr mods
         jsr draw_labels
         jsr draw_lit
@@ -157,6 +190,7 @@ quit_hook:                      ; (then app.inc: the rest)
 nmi:    pha
         lda #REST_T
         sta rest_t
+        sta rest_new
         lda STKEY
         cmp #$7F
         bne :+
@@ -415,6 +449,7 @@ draw_screen:
 :       sta COLRAM+STA_ROW*40,x
         dex
         bpl :-
+        jsr draw_sbtn
         jsr draw_field
         jmp draw_status
 
@@ -588,6 +623,8 @@ new_key:
         bne :-
         rts
 :       sty last_k
+        lda k_snd,y
+        jsr snd_play
         jmp draw_status
 
 ; draw_status: the last key's name, the last code typed
@@ -864,6 +901,9 @@ mouse:  jsr read_ports
         clc
         rts
 @hit:   sty last_k
+        lda k_snd,y             ; its sound, as when it is pressed
+        jsr snd_play
+        ldy last_k
         lda k_idx,y             ; a modifier: held for the next key
         ldx #3
 :       cmp mod_idx,x
@@ -903,10 +943,20 @@ mouse:  jsr read_ports
         clc
         rts
 
-; button: A = a button's first letter: CLEAR, CASE, QUIT (carry set)
+; button: A = a button's first letter: CLEAR, CASE, SOUND, QUIT (carry
+; set)
 button: cmp #'Q'
         beq @quit
-        cmp #'C'
+        cmp #'S'
+        bne :+
+        lda snd_on              ; SOUND: on, off
+        eor #1
+        sta snd_on
+        lda #0                  ; (off: silent now)
+        sta snd_t
+        sta SID_CTRL
+        jmp draw_sbtn
+:        cmp #'C'
         bne @r
         lda mc_col
         cmp #case_col
@@ -924,11 +974,98 @@ button: cmp #'Q'
 @quit:  sec
         rts
 
-txt_title: .byte "KEYS  V", KEYS_VERSION, " ", 0
+txt_title: .byte "KEYCAPS  V", KEYCAPS_VERSION, " ", 0
 txt_hint1: .byte "TYPE, OR CLICK A KEY; SHIFT, C=, CTRL:", 0
 txt_hint2: .byte "CLICK TO HOLD. RUN/STOP+RESTORE: QUIT", 0
-txt_btns:  .byte " CLEAR CASE QUIT", 0
+txt_btns:  .byte " CLEAR CASE SOUND QUIT", 0
 case_col = 7                    ; (CASE's first column in txt_btns)
+sound_col = 12                  ; (SOUND's)
+
+; draw_sbtn: the SOUND button, on (COL_ON) or off; carry clear
+draw_sbtn:
+        ldx #4
+        lda #COL_BTN
+        ldy snd_on
+        beq :+
+        lda #COL_ON
+:       sta COLRAM+BTN_ROW*40+sound_col,x
+        dex
+        bpl :-
+        clc
+        rts
+
+; ---------------------------------------------------------------------------
+; Sounds: voice 1, one sound at a time
+
+; snd_play: A = a key's sound (k_snd): a note (the MIDI number), or one
+; of the others (SN_..., $80 + its row of sfx), when the sound is on
+snd_play:
+        ldx snd_on
+        beq @r
+        tax
+        bmi @fx
+        lda PALNTS              ; a note: its frequency for the machine
+        beq :+
+        lda nt_pal_lo,x
+        ldy nt_pal_hi,x
+        jmp @nt
+:       lda nt_ntsc_lo,x
+        ldy nt_ntsc_hi,x
+@nt:    ldx #0                  ; (sfx's first row: the notes')
+        beq @set
+@fx:    and #$7F                ; another: its row (1 on), 6 bytes
+        asl a
+        sta tmp
+        asl a
+        adc tmp
+        tax
+        lda #0
+        ldy sfx+3,x
+@set:   sta SID_FREQ
+        sty SID_FREQ+1
+        sty snd_hi
+        lda #0                  ; the gate off, then on: the sound again
+        sta SID_CTRL
+        lda sfx+1,x
+        sta SID_AD
+        lda sfx+2,x
+        sta SID_SR
+        lda sfx+4,x
+        sta snd_sw
+        lda sfx+5,x
+        sta snd_t
+        lda sfx,x
+        sta snd_wv
+        ora #1
+        sta SID_CTRL
+@r:     rts
+
+; snd_frame: once a frame: the sweep, the gate let go when the time is up
+snd_frame:
+        lda snd_t
+        beq @r
+        lda snd_sw
+        beq :+
+        clc
+        adc snd_hi
+        sta snd_hi
+        sta SID_FREQ+1
+:       dec snd_t
+        bne @r
+        lda snd_wv
+        sta SID_CTRL
+@r:     rts
+
+; the sounds: waveform, attack/decay, sustain/release, the frequency's
+; high byte, a step for it each frame, the frames the gate is held
+sfx:    .byte $41, $0A, $09, 0,   0,   8   ; a note (square)
+        .byte $81, $00, $00, $C0, 0,   1   ; SN_TICK: SHIFT, C=, CTRL
+        .byte $81, $01, $00, $30, 0,   1   ; SN_CLICK: the other keys
+        .byte $11, $0A, $0A, $40, 0,   4   ; SN_RETURN: a bell
+        .byte $21, $05, $00, $20, $FE, 8   ; SN_DEL: down
+        .byte $81, $08, $00, $50, $FA, 10  ; SN_CLR: a whoosh down
+        .byte $11, $08, $08, $10, 6,   16  ; SN_RESTORE: up
+        .byte $81, $02, $00, $08, 0,   1   ; SN_SPACE: a thump
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -937,7 +1074,8 @@ row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrepeat
 
-        .include "keys_tab.inc"
+        .include "keycaps_tab.inc"
+        .include "notes_tab.inc"
         .include "ports.inc"
 
         .segment "BSS"
@@ -953,7 +1091,13 @@ quitf:   .res 1                 ; RUN/STOP + RESTORE
 flen:    .res 1                 ; the typed line's length
 got:     .res 1                 ; 1 once a code was typed
 mb_prev: .res 1                 ; the left button, as last seen
+rest_new: .res 1                ; RESTORE pressed (the NMI), not yet heard
+snd_on:  .res 1                 ; 1: the sound on
+snd_t:   .res 1                 ; frames the gate is still held
 vars_end:
+snd_hi:  .res 1                 ; the frequency's high byte (the sweep)
+snd_sw:  .res 1                 ; its step a frame
+snd_wv:  .res 1                 ; the waveform (the gate let go)
 fbuf:    .res F_LEN             ; the typed line (screen codes)
 code:    .res 1                 ; the last code typed
 mlit:    .res 1                 ; the key the mouse holds down ($FF none)

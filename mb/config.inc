@@ -47,15 +47,16 @@ MB_CFG_TEXT = 0
 DCLICK = 25
 
 ; The file Minibench is loaded again from when a program ends (on the
-; drive it was started from). "//:" is the root directory on sd2iec and
-; CMD drives, wherever the browsing left the current one; a 1541 ignores
-; it. Keep MB64 in the root there.
+; drive it was started from), at most 12 characters: the launcher puts
+; "//:" before it (the root directory on sd2iec and CMD drives, wherever
+; the browsing left the current one; a 1541 ignores it), then tries the
+; name alone. Keep MB64 in the root there.
 .if MB_ROMFONT
-.define SHELL_FILE "//:MB64M"
+.define SHELL_FILE "MB64M"
 .elseif MB_ULT_BUILTIN
-.define SHELL_FILE "//:MB64U"
+.define SHELL_FILE "MB64U"
 .else
-.define SHELL_FILE "//:MB64"
+.define SHELL_FILE "MB64"
 .endif
 
 ; Minibench's mark in KEEP, so it knows a program it ran is coming back

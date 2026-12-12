@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.19"
+.define CHECKLIST_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -144,7 +144,7 @@ K_RUN    = 4                    ; "    ^NAME ARGS": a program to run
                                 ; (K_CONT and up: indented, in an entry)
 
 SHELL_ID = 'C'                  ; the launcher (docs/SHELL.md)
-.define SHELL_FILE "//:CHECKLIST.R64"  ; (16: the most KEEP holds)
+.define SHELL_FILE "CHECKLIST.R*"  ; (12: the most KEEP holds; the launcher puts "//:" before)
 BK_AT    = $40                  ; at BUF+BK_AT while a program runs: "CK",
 BK_LEN   = 2+3+NAME_MAX+1       ;  drive, type, length, the name, a sum
 CH_RUNS  = $E4                  ; the run sign (a spare code of the font,

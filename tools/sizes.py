@@ -55,7 +55,8 @@ w('## The programs')
 w('')
 w('| Program | Bytes | Blocks | What |')
 w('| --- | ---: | ---: | --- |')
-progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on the disk)'),
+progs = [('boot64', 'the boot program: the preferences, then the shell (the first file on the disk)'),
+         ('mb64u', 'Minibench, the Ultimate library built in (the second file on the disk, started by BOOT64)'),
          ('mb64', 'Minibench, the Ultimate library from xdos64'),
          ('mb64m', 'Minibench in the ROM font, the library from xdos64'),
          ('sonido64', 'the effect editor'),
@@ -63,15 +64,17 @@ progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on 
          ('amon', 'imon with defined commands, and xdos64\'s REU part'),
          ('choose', 'the file chooser command'),
          ('info', 'the system report'),
-         ('clock', 'a clock, a stopwatch and a timer'),
+         ('alarmclock', 'ALARM CLOCK: a clock, an alarm, a stopwatch and a timer'),
          ('boxes', 'a demo: boxes as fast as possible'),
          ('uilab', 'a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins)'),
          ('planets', 'a demo: the planets, the moon, the earth now'),
          ('xdos64', 'the core: the nucleus, the Ultimate library and its stub'),
          ('txed64', 'the text and BASIC editor'),
          ('checklist', 'a checklist: the RELEASE lists (font at $2000 included)'),
+         ('read', 'the text reader: pages, find, a small Markdown (font at $2000 included)'),
          ('ishowspeed', 'the disk speed measurer (font at $2000 included)'),
-         ('sysinfo', 'what is this machine: INFO as an app (font at $2000 included)')]
+         ('sysinfo', 'what is this machine: INFO as an app (font at $2000 included)'),
+         ('calc', 'an RPN calculator, BASIC\'s floating point (font at $2000 included)')]
 for p, what in progs:
     n = os.path.getsize(os.path.join(B, p + '.prg'))
     w(f'| {p.upper()} | {n} | {blocks(n)} | {what} |')
@@ -397,8 +400,8 @@ w('')
 w('| Module | Bytes | Where it runs | In |')
 w('| --- | ---: | --- | --- |')
 w(f'| the shells\' launcher (`common/launcher.inc`) | {x["LAUNCH"][1]} | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |')
-Q = labels(os.path.join(B, 'clock.lbl')), labels(os.path.join(B, 'sonido64.lbl'))
-w(f'| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | {Q[0]["quit_end"] - Q[0]["sys_init"]} (16 in BSS); {Q[1]["quit_end"] - Q[1]["sys_init"]} with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |')
+Q = labels(os.path.join(B, 'alarmclock.lbl')), labels(os.path.join(B, 'sonido64.lbl'))
+w(f'| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | {Q[0]["quit_end"] - Q[0]["sys_init"]} (16 in BSS); {Q[1]["quit_end"] - Q[1]["sys_init"]} with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |')
 U = labels(os.path.join(B, 'uilab.lbl'))
 fxe = ', '.join(f'{e} {U["fx_" + e + "_end"] - U["fx_" + e]}' for e in ('zoom', 'fade', 'blinds', 'dissolve', 'tv'))
 fxe += f', the two slides {U["fx_skeep"] - U["fx_slide"]}, their REU part {U["fx_slide_end"] - U["fx_skeep"]} and its pages found {U["fx_reu_end"] - U["fx_reu"]}'

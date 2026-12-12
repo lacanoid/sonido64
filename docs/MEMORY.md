@@ -7,7 +7,7 @@ Where our programs live in the C64's memory, and what they may use: the map, the
 | --- | --- |
 | $02-$8F | BASIC's zero page: a program may use it, but saves it at start and gives it back on quitting |
 | $0100-$010F | BASIC's number output (and the bottom of the 6502 stack) |
-| $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)); leave alone |
+| $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
 | $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
@@ -74,7 +74,7 @@ Only the bytes our programs use or may use: the free ones (**A** always, **B** w
 | $9B-$9C | PRTY, DPSW | tape | T | – |
 | $9D | MSGFLG | the KERNAL's messages | | the shells (LOAD's messages off) |
 | $9E-$9F | PTR1, PTR2 | tape | T | – |
-| $A0-$A2 | TIME | the jiffy clock | | CLOCK, timeouts, ISHOWSPEED |
+| $A0-$A2 | TIME | the jiffy clock | | ALARM CLOCK, timeouts, ISHOWSPEED |
 | $A5-$AB | CNTDN ... RIPRTY | tape, RS-232 in | T | – |
 | $B0-$B1 | CMP0 | tape timing | T | – |
 | $B2-$B3 | TAPE1 | the tape buffer's address | T | (the launcher's place, the tape buffer) |
@@ -101,7 +101,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **EDITOR** | $C000-$CBFF | 3 KB | a resident program: the editor's resident build (planned) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
-| **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset |
+| **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
 | **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); $FB00-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
@@ -113,7 +113,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 
 **The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
 
-**What a shell keeps across a program** (2026-12-12): KEEP is full (the launcher's data, the shell's state, the names to go back to), and it belongs to the launcher, not to whichever shell runs, so no shell puts more there; LAUNCH is the launcher's code. A shell kept in the REU (Minibench, amon) can keep more **in its own file**: the REU copy is brought back as it was, so a variable in the file's image (not in BSS) outlives the program if the shell keeps itself again before it runs one. amon does that for the previous command line (`!`, [SHELL.md](SHELL.md#amon)): 89 bytes in its file, amon kept again (`rx_keep`, MEM_TPA-VARTAB) before each program. Without an REU the shell is loaded from the disk again and that is lost. Page 1 above KEEP is the stack's; kmon64's $0160-$01B8 is not used.
+**What a shell keeps across a program** (2026-12-12): KEEP is full (the launcher's data, the shell's state, the names to go back to, the system's tiny preferences; its spare bits: [PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep)), and it belongs to the launcher, not to whichever shell runs, so no shell puts more there; LAUNCH is the launcher's code. A shell kept in the REU (Minibench, amon) can keep more **in its own file**: the REU copy is brought back as it was, so a variable in the file's image (not in BSS) outlives the program if the shell keeps itself again before it runs one. amon does that for the previous command line (`!`, [SHELL.md](SHELL.md#amon)): 89 bytes in its file, amon kept again (`rx_keep`, MEM_TPA-VARTAB) before each program. Without an REU the shell is loaded from the disk again and that is lost. Page 1 above KEEP is the stack's; kmon64's $0160-$01B8 is not used.
 
 ## Resident and transient
 

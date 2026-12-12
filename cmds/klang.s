@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.17"
+.define KLANG_VERSION "0.18"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -511,7 +511,7 @@ halt:   sei
 ; ---------------------------------------------------------------------------
 ; Playing: the piano's keys in the keyboard matrix, notes on and off
 
-; kscan: mat, a bit set for each key held (mat+column, bit row: as KEYS);
+; kscan: mat, a bit set for each key held (mat+column, bit row: as KEYCAPS);
 ; the lines a joystick or the mouse in port 1 holds low with no column
 ; chosen are not keys. (Tests replace it with an RTS and set mat.)
 kscan:  php
@@ -654,6 +654,10 @@ SID_SECOND = 1
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
 QUIT_ZP_N  = 4
+        .pushseg                ; the tiny preferences (common/prefs.inc:
+        .segment "HICODE"       ;  sys_back's colours, the pointer's): CODE
+        .include "prefs.inc"    ;  is full
+        .popseg
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

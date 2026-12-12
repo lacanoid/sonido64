@@ -41,7 +41,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.16"
+.define UILAB_VERSION "0.17"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -88,7 +88,9 @@ SK_THUMB     = 13
 SK_UP        = 14               ; the scroll bar's arrows
 SK_DOWN      = 15
 SK_FB        = 16               ; the feedback corner's @ (feedback.inc)
-SK_N         = 17               ; (a dialog's frame: frst, frame.inc)
+SK_HEART     = 17               ; the like buttons' first two (lab.inc)
+SK_NOPE      = 18
+SK_N         = 19               ; (a dialog's frame: frst, frame.inc)
 PU_SKIN = skin                  ; (popup.inc reads its three)
 PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
 
@@ -203,7 +205,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         ldx CAP_REU
 :       txa
         jsr fx_reu
-@nreu:  jsr draw_all
+@nreu:  jsr lab_init            ; TURBO, REU (cmds/uilab_x.inc)
+        jsr draw_all
         lda #<txt_hello
         ldx #>txt_hello
         jsr status
@@ -222,11 +225,16 @@ main:   lda want_quit       ; (FILE, QUIT)
         beq main
         jsr key
         bcc main
-quit:   jmp sys_quit            ; the machine as it was (app.inc)
+quit:   jsr tb_quit             ; the speed as it was found
+        jmp sys_quit            ; the machine as it was (app.inc)
 
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+        .pushseg                ; the tiny preferences (sys_back's colours,
+        .segment "HICODE"       ;  the pointer's: common/prefs.inc), past
+        .include "prefs.inc"    ;  the font
+        .popseg
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
@@ -277,9 +285,11 @@ tick:   lda TIME+2
         jsr pointer_on
 @move:  lda mdx
         ldx #0
+        jsr decel               ; DECEL: small moves finer
         jsr move_axis
         lda mdy
         ldx #2
+        jsr decel
         jsr move_axis
         jsr pointer_pos
 @still: lda in_p1
@@ -312,7 +322,9 @@ pu_tick:
 
 ; ---------------------------------------------------------------------------
 ; key: A, a key from the main loop; carry set: quit
-key:    cmp #'J'                ; the joystick: keys or pointer
+key:    jsr lab_key             ; T, R, C= + 1-4 (uilab_x.inc)
+        bcs @none
+        cmp #'J'                ; the joystick: keys or pointer
         bne :+
         lda joy_mode
         eor #1
@@ -349,8 +361,13 @@ key:    cmp #'J'                ; the joystick: keys or pointer
         cpx #1
         beq @bars
         cmp #KEY_DOWN
-        beq @next
-        cmp #KEY_UP
+        bne :+
+        ldx focus               ; on a menu's title: opens it (as on a
+        jsr type_of             ;  menu bar; the user, 0.17)
+        cmp #T_MENU
+        bne @next
+        jmp @do
+:       cmp #KEY_UP
         beq @prev
         cmp #KEY_RIGHT
         beq @right
@@ -443,6 +460,8 @@ click:  lda mc_btn
         bne @tabs
         lda mc_col              ; the close box
         beq :+
+        jsr lab_click           ; TURBO, REU, the like buttons
+        bcs @no
         jmp drag                ; the title bar: dragged down (uidrag.inc)
 :       sec
         rts
@@ -749,7 +768,7 @@ fx_end: .byte COL_PAPER, FX_DARK
 
 ; fx_info: FX's line: the slides by the REU (where) or by the CPU
 fx_info:
-        ldx #18
+        ldx #21                 ; (row 21: 18 is the drag's text)
         ldy #1
         jsr at
         lda #COL_PAPER
@@ -765,7 +784,12 @@ fx_info:
         jsr hex2
         lda #0
         jmp hex2
-@cpu:   lda app_caps
+@cpu:   lda reu_have            ; switched off (REU)
+        beq :+
+        lda #<txt_roff
+        ldx #>txt_roff
+        jmp puts
+:       lda app_caps
         and #CM_REU
         beq :+
         lda #<txt_rful
@@ -973,6 +997,7 @@ draw_all:
 .ifdef FEEDBACK
         jsr fb_icon             ; the @ in the title bar's corner
 .endif
+        jsr lab_bar             ; TURBO, REU, the like buttons
         ldx #0                  ; the tabs
 @t:     stx tmp5
         lda #COL_BTN
@@ -2157,7 +2182,7 @@ tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
 tab_first: .byte 0, 13, 13, 18, 22 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 18, 22, 28
+tab_end:   .byte 13, 13, 18, 22, 29
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
@@ -2213,6 +2238,8 @@ DUR_ITEM = (* - items) / 9
         item 4,  8, 3, T_SLIDER, 0, 5, 0, "DURATION"
 ACC_ITEM = (* - items) / 9      ; 7 none, less: out (slowing), more: in
         item 4,  9, 3, T_SLIDER, 0, 7, 0, "ACCEL   " ; (fx.inc's FX_EASE)
+DEC_ITEM = (* - items) / 9      ; the pointer: 0 off, 1-15 small moves finer
+        item 4, 10, 3, T_SLIDER, 0, 0, 0, "DECEL   " ; (uilab_x.inc)
         item 4, 11, 3, T_BUTTON, 0, 0, 4, "OPEN"
         item 4, 11, 11, T_BUTTON, 0, 0, 5, "CLOSE"
 BMP_ITEM = (* - items) / 9
@@ -2250,7 +2277,9 @@ tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte 14, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
         .byte 15, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
         .byte 16, 1, "CLOSE: BACK INTO IT, TO BLACK.", 0
+        .byte 10, 32, "(MOUSE)", 0
         .byte 18, 1, "DRAG THE TITLE BAR DOWN (OR D):", 0
+        .byte 20, 1, "IN TURBO ITS SPLIT JUMPS: CYCLE-TIMED", 0
         .byte 22, 1, "THE STATUS LINE: FRAMES, JIFFIES", 0
         .byte $FF
         .popseg
@@ -2371,6 +2400,7 @@ skin_rom:                       ; the ROM's upper case and graphics set
         .byte CH_BLOCK, COL_BTN, COL_SEL, $04, COL_TITLE_ROM, COL_CLOSE
         .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
         .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN, CH_FEEDBACK
+        .byte $D3, $D6          ; a heart, a cross (the graphics set's)
 skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte CH_BLOCK, COL_BTN, COL_SEL, (FONT_RAM / $0800) << 1
         .byte COL_PAPER, COL_PAPER
@@ -2378,6 +2408,7 @@ skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte k14::CH_BOX_ON, k14::CH_RADIO_ON
         .byte k14::CH_SB_TRACK, k14::CH_SB_THUMB, k14::CH_UP, k14::CH_DOWN
         .byte k14::CH_FEEDBACK
+        .byte LK_HEART, LK_NOPE ; (drawn into chars14_mac's spare codes)
         .assert * - skin_c14 = SK_N, error, "the skin table"
 
 sl_wave: .byte 4, SEL_W
@@ -2463,10 +2494,12 @@ FX_EASE = 1                     ; ACCEL
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc), past
 .define FB_ID "UILAB V", UILAB_VERSION
 FB_AT_VAR = skin+SK_FB          ; the @ in the skin's font (ROM $80, chars14 $C0)
+FB_TEXT = 1                     ; fb_text: the like buttons' records
         .segment "HICODE"       ;  the font (uilab.cfg)
         .include "feedback.inc"
 .endif
         .include "uidrag.inc"   ; the screen dragged down (HICODE)
+        .include "uilab_x.inc"  ; TURBO, REU, DECEL, the like buttons (HICODE)
 
         .segment "BSS"
 tab:     .res 1

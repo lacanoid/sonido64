@@ -65,6 +65,8 @@ SFX_DENIED = 13
 SFX_ON     = 14
 SFX_OFF    = 15
 SFX_DONE   = 16
+SFX_KEYUP  = 18                 ; a key let go (SFX_KEY: pressed)
+SFX_QUESTION = 19               ; the program needs input
 
 ; The core: the exchange area and the stub (xdos64 puts them there)
 XCHG     = $CC00

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" font-family="Helvetica,Arial,sans-serif" font-size="12">
+<rect width="760" height="250" fill="white"/>
+<text x="10" y="24" font-size="16" font-weight="bold">Changing 8 bytes of a 16 KB file: in place or rewritten (seconds, log scale)</text>
+<line x1="260.0" x2="260.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="260.0" y="226" text-anchor="middle" fill="#666">0.01</text>
+<line x1="348.0" x2="348.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="348.0" y="226" text-anchor="middle" fill="#666">0.1</text>
+<line x1="436.0" x2="436.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="436.0" y="226" text-anchor="middle" fill="#666">1</text>
+<line x1="524.0" x2="524.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="524.0" y="226" text-anchor="middle" fill="#666">10</text>
+<line x1="612.0" x2="612.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="612.0" y="226" text-anchor="middle" fill="#666">100</text>
+<line x1="700.0" x2="700.0" y1="44" y2="210" stroke="#e5e5e5"/>
+<text x="700.0" y="226" text-anchor="middle" fill="#666">1000</text>
+<text x="250" y="63" text-anchor="end">1541 stock (VICE): FIND DIR</text>
+<rect x="260" y="50" width="185.6" height="16" fill="#9aa5b1"/>
+<text x="450.6" y="63" font-size="10">1.284 s</text>
+<text x="250" y="83" text-anchor="end">1541 stock (VICE): FIND OPEN</text>
+<rect x="260" y="70" width="171.5" height="16" fill="#9aa5b1"/>
+<text x="436.5" y="83" font-size="10">0.888 s</text>
+<text x="250" y="103" text-anchor="end">1541 stock (VICE): PATCH</text>
+<text x="265" y="103" fill="#999">to measure</text>
+<text x="250" y="123" text-anchor="end">1541 stock (VICE): REWRITE</text>
+<rect x="260" y="110" width="349.4" height="16" fill="#9aa5b1"/>
+<text x="614.4" y="123" font-size="10">93.5 s</text>
+<text x="250" y="143" text-anchor="end">virtual drive (VICE): FIND DIR</text>
+<rect x="260" y="130" width="69.1" height="16" fill="#5aa469"/>
+<text x="334.1" y="143" font-size="10">0.061 s</text>
+<text x="250" y="163" text-anchor="end">virtual drive (VICE): FIND OPEN</text>
+<text x="265" y="163" fill="#999">to measure</text>
+<text x="250" y="183" text-anchor="end">virtual drive (VICE): PATCH</text>
+<rect x="260" y="170" width="26.5" height="16" fill="#5aa469"/>
+<text x="291.5" y="183" font-size="10">0.02 s</text>
+<text x="250" y="203" text-anchor="end">virtual drive (VICE): REWRITE</text>
+<rect x="260" y="190" width="219.7" height="16" fill="#5aa469"/>
+<text x="484.7" y="203" font-size="10">3.139 s</text>
+</svg>

@@ -27,7 +27,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.09"
+.define BOXES_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800

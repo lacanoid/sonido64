@@ -40,14 +40,14 @@ The screen is a window, and its first row is the window's title bar, as on an Am
 = MINIBENCH  V0.28 =====================
 ```
 
-Every program draws it the same way: the title in black, `=` stripes to the end. In chars14_mac (Minibench mb64 and mb64u) on white: the font's own title bar stands out. **In the ROM font** (mb64m, txed64, CHOOSE, CLOCK, BOXES, UILAB) the whole row is in **the title colour**, `COL_TITLE_ROM`: `COL_TITLE` from the theme (light blue; grey in dark), unless the program chooses its own, as suits it (CLOCK white in light), and `make TITLE_COLOR=n` sets one for all. The close box, when there is one, is part of the bar; in the ROM font it has a colour of its own, `COL_CLOSE` (yellow; orange in dark), to stand out as the one cell that does something.
+Every program draws it the same way: the title in black, `=` stripes to the end. In chars14_mac (Minibench mb64 and mb64u) on white: the font's own title bar stands out. **In the ROM font** (mb64m, txed64, CHOOSE, ALARM CLOCK, BOXES, UILAB) the whole row is in **the title colour**, `COL_TITLE_ROM`: `COL_TITLE` from the theme (light blue; grey in dark), unless the program chooses its own, as suits it (ALARM CLOCK white in light), and `make TITLE_COLOR=n` sets one for all. The close box, when there is one, is part of the bar; in the ROM font it has a colour of its own, `COL_CLOSE` (yellow; orange in dark), to stand out as the one cell that does something.
 
 - **The close box** (optional), at the left: `CH_CLOSE` (GLYPHS.md: a cross in the ROM's graphics set; `*` in txed64, which uses the lower-case set); a click quits, as C= + Q does. A program that is the machine's shell leaves it out (Minibench by default).
 - **A space**, then **the title**: the program's name and version, or what is open in it (a file name, with a mark for unsaved changes in an editor).
 - **Stripes** from after the title to the end of the line.
 - **The feedback corner** (development builds, `make FEEDBACK=1`): an `@` (`CH_FEEDBACK`) in the last column, in the key colour; a click on it opens the feedback line, as C= + B and C= + @ do ([FEEDBACK.md](FEEDBACK.md)). Drawn by `fb_icon` each time the program draws its title bar; a program built with FEEDBACK=0 has none.
 
-Nothing else goes there, so it reads the same in every program.
+Nothing else goes there, so it reads the same in every program. (One exception, for test builds: UILAB 0.17 puts its TURBO and REU switches and the like buttons between the title and the `@`, [Experiments](#experiments-2026-12-12).)
 
 ### The navigation bar (row 1): levels, and the way back
 
@@ -65,7 +65,7 @@ A program that goes **down into levels** (Minibench: a drive, a directory, a dis
 
 So "back" has a place of its own and leaves the button bar, which in Minibench is full (its PARENT button goes there, and QUIT has room again). A program remembers **the names on the way down**, a short stack (Minibench: the directories gone into, per drive, as it keeps each drive's selected line), so the back button can name where it leads and the list comes back with the line that was chosen there.
 
-The navigation bar and the tab bar go together, as on an iPhone: the tabs at the bottom choose a view, the navigation bar at the top goes down and back within it, and its right end holds the view's buttons (CLOCK's header is a navigation bar with buttons only, as it has no levels).
+The navigation bar and the tab bar go together, as on an iPhone: the tabs at the bottom choose a view, the navigation bar at the top goes down and back within it, and its right end holds the view's buttons (ALARM CLOCK's header is a navigation bar with buttons only, as it has no levels).
 
 Built: Minibench 0.30 (`draw_header`, `nav_where` in `mb/mb64.s`). The file chooser has the same back button in the same place (2026-12-12, the user: "minibench and file chooser have back/parent button in different places"): row 1, the arrow at column 1 as a key, the header after it; a click on it (columns 0-2) goes up as ← does; the keys line no longer names it. Where it does not know the level above (just started in a directory), the button is the arrow alone.
 
@@ -76,16 +76,16 @@ A program with a few views of the same thing, each a screen of its own, shows th
 ```
  SPACE GO/STOP  ZERO  ANALOG  QUIT          (the header: this tab's buttons)
  ...
-    CLOCK      STOPWATCH      TIMER         (the tab bar)
+   CLOCK   STOPWATCH   TIMER     ALARM      (the tab bar)
 ```
 
-- **Each tab** is a field of its own width (12 cells in CLOCK, one white cell between), its name in the middle; the tab shown in cyan (`COL_SEL`, as a chosen item), the others light grey (`COL_BTN`).
+- **Each tab** is a field of its own width (9 cells in ALARM CLOCK's four, 12 in its three before 0.27; one white cell between), its name in the middle; the tab shown in cyan (`COL_SEL`, as a chosen item), the others light grey (`COL_BTN`).
 - **A key each**, a letter of the name in the key colour (yellow), as on a button (C, W, T); a click on a tab, where there is a mouse, does the same.
 - **The status line** says what the tab shown is doing (`RUNNING`, `STOPPED`).
 - Full screen (C= + F) hides the tab bar with the rest.
-- What goes on in a tab not shown goes on: CLOCK's stopwatch and timer keep counting.
+- What goes on in a tab not shown goes on: ALARM CLOCK's stopwatch and timer keep counting, and its alarm is checked whatever tab is shown (when it rings, its tab comes up).
 
-Built: CLOCK, PLANETS (its own simpler drawing, names only), KLANG 0.08 (its pages SOUND, LAYERS, CHAIN; its own drawing, the buttons staying on the button bar, and F6 the key of all three in turn, as their letters are the piano's; the SIDs found at the right). MIDIPLAY (VOICES and TRACKS, V and T; its buttons stay in the header, row 1). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
+Built: ALARM CLOCK, PLANETS (its own simpler drawing, names only), KLANG 0.08 (its pages SOUND, LAYERS, CHAIN; its own drawing, the buttons staying on the button bar, and F6 the key of all three in turn, as their letters are the piano's; the SIDs found at the right). MIDIPLAY (VOICES and TRACKS, V and T; its buttons stay in the header, row 1). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/alarmclock.s`, to move to `common/` when a second program has tabs.
 
 ### The status line (row 24): status, messages, questions
 
@@ -110,22 +110,22 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 | COL_SEL | cyan | blue | the chosen item: effect, field, file, the current drive's button |
 | COL_BTN | light grey | grey | buttons |
 | COL_KEY | yellow (light blue until 2026-12-12) | purple | the character of a button that is its key |
-| COL_ON | light green (yellow until 2026-12-12) | orange | a button that is on: a toggle (Minibench's TURBO and `.` (the short list hiding files), CLOCK's ANALOG and SET), an action armed (Sonido64's STORE and RECALL); in the dark theme not brown (hardly told from the grey buttons) nor yellow (the white letters lost on it) |
+| COL_ON | light green (yellow until 2026-12-12) | orange | a button that is on: a toggle (Minibench's TURBO and `.` (the short list hiding files), ALARM CLOCK's ANALOG, SET and ON), an action armed (Sonido64's STORE and RECALL); in the dark theme not brown (hardly told from the grey buttons) nor yellow (the white letters lost on it) |
 | COL_EDIT | yellow | brown | a value being typed; messages |
-| COL_POINTER | red | yellow | the mouse pointer (arrow); not white, lost among white text (CLOCK's numbers) |
+| COL_POINTER | red | yellow | the mouse pointer (arrow); not white, lost among white text (ALARM CLOCK's numbers) |
 | COL_HAND | orange | orange | the pointer while picking a target (hand) |
 | COL_BUSY | blue | light blue | the pointer while busy (the sleeping cloud) |
 | COL_TRACE | blue | light blue | traces in a display (Sonido64's scope) |
-| COL_TITLE | light blue | grey | the title bar in the ROM font (`COL_TITLE_ROM`, what a program uses, is COL_TITLE unless the program chooses its own, CLOCK white in light, or `make TITLE_COLOR=n` sets one for all) |
+| COL_TITLE | light blue | grey | the title bar in the ROM font (`COL_TITLE_ROM`, what a program uses, is COL_TITLE unless the program chooses its own, ALARM CLOCK white in light, or `make TITLE_COLOR=n` sets one for all) |
 
 ### Light and dark
 
 **Two modes, as a variant chosen when the program is built**, the way the font is (the ROM's or chars14_mac): **light**, black ink on light papers, and **dark**, white ink on dark papers. Our text is reversed (the ink is the screen's background colour, $D021, the paper each cell's colour RAM), so dark mode is $D021 white and the papers dark, and each light colour has its dark partner in the C64's own palette: yellow and brown, light blue and blue, light grey and dark grey, white and black (the table above).
 
-- **A program says which modes it supports**, and which is its own, before it includes `theme.inc`: `THEME_MODES = 3` (light and dark; the default is light only), `THEME_DEFAULT = 2` (dark; the default is light when it can). The author decides: one mode, or both. `THEME_IS_DARK` then says which the build got, for the program's own colours (CLOCK's hands: dark grey on white, light grey on black).
+- **A program says which modes it supports**, and which is its own, before it includes `theme.inc`: `THEME_MODES = 3` (light and dark; the default is light only), `THEME_DEFAULT = 2` (dark; the default is light when it can). The author decides: one mode, or both. `THEME_IS_DARK` then says which the build got, for the program's own colours (ALARM CLOCK's hands: dark grey on white, light grey on black).
 - **`make THEME=dark`** (or `light`) builds every program that supports the mode in it; the others keep their own, with a warning. Unset, each is built in its own.
 - **The theme is chosen per system** (planned, [PREFERENCES.md](PREFERENCES.md)): the system's preferences say light or dark; an app shows the most appropriate of the themes it was built with (both: the one asked for; one: that one). Which themes an app has stays a build-time choice.
-- Now: Minibench (all three builds), txed64, CHOOSE, BOXES, UILAB support both, light their own; **CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
+- Now: Minibench (all three builds), txed64, CHOOSE, BOXES, UILAB support both, light their own; **ALARM CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
 
 ## Fonts
 
@@ -168,7 +168,7 @@ The five sets (ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText), t
 
 **Fields** (Sonido64): one per line, the value as hex and as a readable unit (Hz, ms, %). CRSR up/down choose the field, left/right change the value (bigger steps with SHIFT); hex can be typed. Mouse: click a field, then drag left/right with the button held (small steps first, bigger the further). Switches are check boxes or radio buttons, toggled by a click.
 
-**Menus** (UILAB 0.06: a menu bar with pull-down menus). **Dragging**: press on a menu's title and keep the button held: the menu opens; move down the items (the one under the pointer lit) and let go on one to do it, elsewhere to do nothing; while held, sliding along the bar opens the other menus. A click without dragging (let go where it was pressed, or quickly, without having been over an item) opens the menu and leaves it open: then a click on an item does it, a click on another title opens that one, on its own title or anywhere else closes it. Keys: RETURN opens the focused menu with its first item lit, CRSR up/down the item, left/right the next menu, RETURN chooses, RUN/STOP or <- closes. (Before 0.06 only the press was seen: a menu opened on the press and nothing happened on letting go, so dragging did nothing.)
+**Menus** (UILAB 0.06: a menu bar with pull-down menus). **Keys**: RETURN or CRSR down on a focused title opens its menu (CRSR down since UILAB 0.17, the user), CRSR left/right the next menu. **Dragging**: press on a menu's title and keep the button held: the menu opens; move down the items (the one under the pointer lit) and let go on one to do it, elsewhere to do nothing; while held, sliding along the bar opens the other menus. A click without dragging (let go where it was pressed, or quickly, without having been over an item) opens the menu and leaves it open: then a click on an item does it, a click on another title opens that one, on its own title or anywhere else closes it. Keys: RETURN opens the focused menu with its first item lit, CRSR up/down the item, left/right the next menu, RETURN chooses, RUN/STOP or <- closes. (Before 0.06 only the press was seen: a menu opened on the press and nothing happened on letting go, so dragging did nothing.)
 
 **Pop-up menus** (UILAB 0.06): the **right button** opens a small menu at the pointer, the choices that fit what is under it (UILAB: on a widget USE, DEFAULT, INFO; on a line of a list OPEN, DELETE, INFO; elsewhere ABOUT, HELP, QUIT). No bar, no title, no frame: the items in the button colour, the one lit in the selection colour. It opens beside the pointer, on its right; near the right edge on its left; near the bottom moved up: always whole on the screen. Drag to an item and let go to do it; let go elsewhere: nothing; a quick click (let go soon, nothing chosen) leaves it open to click in; a click outside closes it (with the right button: a new one there). Keys: CRSR up/down and RETURN in it, RUN/STOP closes it; **SHIFT+RETURN** opens it for the focused item, its first item lit (the right button stands for SHIFT, as in BALLS and LISSAJOUS). Quick: it opens in the frame of the press, and what was under it (the cells and their colours) is saved and put back when it closes, so the program draws nothing again.
 
@@ -218,7 +218,7 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + Z | undo |
 | C= + R | run: what is edited, and back (txed64: the BASIC program, back at the same place or at an error's line) |
 | C= + B, C= + @ | feedback (development builds, FEEDBACK=1): a field typed on the five lowest rows (RETURN on an empty one sends nothing), sent with the screen ([FEEDBACK.md](FEEDBACK.md)); also a click on the `@` in the title bar's corner |
-| C= + F | find, where there is something to search (a text, a list); else full screen: the program's own view alone, without the title bar, header, button bar and status line, and C= + F again (or RUN/STOP) brings them back (CLOCK) |
+| C= + F | find, where there is something to search (a text, a list); else full screen: the program's own view alone, without the title bar, header, button bar and status line, and C= + F again (or RUN/STOP) brings them back (ALARM CLOCK) |
 
 A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N and C= + R in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
 
@@ -334,19 +334,23 @@ Programs name a sound by **what happened**, not by how it sounds: `SFX_TICK` mea
 | `SFX_SELECT` | 2 | something chosen directly: an item clicked, one of a few (a drive, a tab) | a click on a file; D, 8-11, the drives' buttons |
 | `SFX_OK` | 3 | done, confirmed (row 4 its second half) | (not yet) |
 | `SFX_BACK` | 5 | back a level, cancelled (row 6 its second half) | PARENT, DEL, the back button |
-| `SFX_ERROR` | 7 | something went wrong | the messages of failure |
+| `SFX_ERROR` | 7 | **a big error**: the machine or a device failed (a drive's error, a file not loaded or not saved, no answer) | the messages of failure |
 | `SFX_OPEN` | 8 | opening: a directory or disk image entered, a file opened in a program | RETURN on a directory or an image, E |
 | `SFX_CLOSE` | 9 | closing: quitting, a window or dialog closed | Q, C= + Q, the close box |
-| `SFX_KEY` | 10 | a key typed into a text field | (not yet) |
-| `SFX_ALERT` | 11 | attention: a question, an alert | (not yet) |
+| `SFX_KEY` | 10 | a key pressed (typed into a text field; KEYCAPS) | (not yet) |
+| `SFX_ALERT` | 11 | attention without a question: a warning, something to notice | (not yet) |
 | `SFX_ACTIVATE` | 12 | the chosen thing does what it does: a program run, a default button | RETURN, R, fire or a double click on a program |
-| `SFX_DENIED` | 13 | nothing to do there: the end of a list, a button that is off | (not yet) |
+| `SFX_DENIED` | 13 | **a small error**, the user's: nothing to do there (the end of a list, a button that is off, a click on nothing, a key that does nothing here) | (not yet) |
 | `SFX_ON` | 14 | a toggle switched on | TURBO on |
 | `SFX_OFF` | 15 | a toggle switched off | TURBO off |
 | `SFX_DONE` | 16 | a longer job finished: saved, copied (row 17 its second half) | (not yet) |
+| `SFX_KEYUP` | 18 | a key let go (with KEY: a key's press and release, 2026-12-12) | (not yet) |
+| `SFX_QUESTION` | 19 | the program needs input: a yes/no, a name, a choice (the user, 2026-12-12) | (not yet) |
 
+- **Two kinds of error** (the user, 2026-12-12: "small error (user error, like clicking something) big error (i/o failure)"): DENIED for what the user tried that cannot be done (soft, short: nothing broke), ERROR for what failed (a drive, a file: the user needs to look). Never ERROR for a user's slip.
 - **One event, one sound, however it was done**, with one exception: moving the cursor (TICK) and pointing at a thing (SELECT) are different acts, so a click that chooses a file plays SELECT where the cursor keys play TICK.
 - **Short and quiet**: a tenth of a second or so; nothing for what happens all the time (the pointer moving, the screen redrawn).
+- **The sounds are a Sonido64 file** (the user: "these can be made into sonido file"): `UI.SN64` in the SOUNDS folder is built from `data/tables/ui.s` and is Sonido64's own format; xdos64 carries the same rows built in. **Planned**: the system loads `UI.SN64` (or the file the preferences name: a sound theme) at start into the core's table (`xs_init` takes any table's address already), so a table edited in Sonido64 and saved is heard at the next start, no rebuild; the built-in rows stay as the fallback.
 - Rows 4, 6 and 17 are not events: OK, BACK and DONE chain to them (a two-note sound).
 - **Shaping them**: the sounds are the rows of `UI.SN64` on the disk; edit it in Sonido64, save, and bring it back into the source with `tools/sn64src.py ui.sn64 data/tables/ui.s` (the next build of xdos64 carries them). The rows 12-17 are first sketches.
 
@@ -378,6 +382,12 @@ Proposed by the user: a short effect from one screen to the next, **when a progr
 ## Experiments (2026-12-12)
 
 Ideas tried in UILAB first; a program uses them only once they are worth it.
+
+- **Switches for comparing** (UILAB 0.17; the user: "can you add turbo toggle? to uilab. REU (for the effects) toggle?"). In the title bar after the title, small buttons with no padding and a blank each side (`X UILAB  V0.17 = TURBO REU ===  ♥ ✗ ? !  @`, `cmds/uilab_x.inc`), lit (`COL_ON`) when on, else the key letter yellow. **TURBO** (T or a click): the U64's turbo off and on (`common/turbo.inc`: there only when an Ultimate's command interface answers and writing 15 to `$D031` makes the CPU measurably fast, so not in VICE nor with *Turbo Control* off; the speed found is put back on quitting). **REU** (R): the transitions' slides and the dragged screen's rows by the REU's DMA or by the CPU (`fx.inc`'s `fx_ru`; there only with a REU whose pages were found), the FX tab's `SLIDES:` line says which. **The REU follows TURBO**: at the start and each time TURBO is switched, the REU is on at 1 MHz and off in turbo (the user: "effects and such should probably default to cpu if in turbo mode"; [SPEED.md](SPEED.md#the-reu): the DMA is a byte a 1 MHz cycle, the turbo CPU faster); the user's REU choice holds until TURBO changes again. In turbo the drag's split (below) is cycle-timed and lands in the wrong place: expected, said on the FX tab, not redesigned yet.
+- **DECEL, the pointer's fine moves** (UILAB 0.17, a slider on FX under ACCEL; the user wrote "deceleration?" next to it): the counterpart of an acceleration, small slow mouse moves scaled down for precise pointing. Of each frame's move the first 4 counts go at (16 − n)/16 (n the slider, 0 off, 15 a sixteenth), the rest as they are (a fast move is as before, no jump between the two); the sixteenths left over are kept per axis, so moves finer than a pixel a count add up and none is lost. (ACCEL is the transitions' easing, fx.inc's `fx_ease`, whose OUT already slows them down; another reading of "deceleration" is inertia, the Amiga's dragged screen gliding on and slowing when let go: not built.)
+- **Like buttons, for test builds** (UILAB 0.17, with FEEDBACK; the user: "a bunch of small buttons (icons) for me to click when i like an experiment and send them as feedback"): four one-cell icons left of the `@`, ♥ like, ✗ dislike, ? unclear, ! more of this (chars14_mac: a heart and a cross drawn into its spare $E0-$E1; the ROM's graphics set has both), one blank apart; a click or **C= + 1-4** sends a record at once, nothing typed, through the feedback line ([FEEDBACK.md](FEEDBACK.md#one-click-records)): the kind, the tab and its main settings and the switches, `LIKE: FX ZOOM 400 MS, ACCEL 7, SKIN GUI64, MENUS HYBRID, TURBO OFF, REU ON, DECEL 0`, with the screen. The status line then says `SENT: LIKE FX` (or `NOT SENT:`). A way for a tester to vote on experiments in passing; a program could keep them in its test builds.
+
+- **Display lists** (DLIST 0.01, `common/dlist.inc`, [DLIST.md](DLIST.md)): raster effects as a list of entries run by one IRQ; UILAB's chained raster IRQs below could be written as one (later).
 
 - **The screen dragged down, as on the Amiga** (UILAB 0.12, `cmds/uidrag.inc`). Press on the title bar and drag down (or D: a row down, then CRSR down/up); let go and the screen stays there; drag it back to row 0 (or HOME, RUN/STOP, <-, D) and the program is back, its screen as it was to the byte. While it is down the program is frozen (the user: fine, it "would complicate things a lot"); the keys are the drag's: 0-7 the bitmap, + and - the next.
 - **What shows above**: a hires bitmap, one of the 8 places the VIC-II can show one: 4 banks ($DD00) x 2 halves ($D018 bit 3), chosen with BITMAP on the FX tab (a select control) or 0-7 while down. Set bits white, clear ones dark grey ($1B in its video matrix), the border black. The VIC-II reads RAM everywhere, but for the character ROM at $1000-$1FFF and $9000-$9FFF in banks 0 and 2: **$0000** the zero page, the stack, the screen ($0400: the rows above the split hold $1B, the bitmap's colours), UILAB's code, then the ROM font; **$2000** code and data, the pointer's sprite ($3780) and chars14_mac ($3800); **$4000** UILAB's HICODE and variables; **$6000** free RAM (the bank's matrix at $7800 and sprite at $7C00 in its last rows); **$8000** free RAM, then the ROM font from $9000; **$A000** the RAM under BASIC; **$C000** the EDITOR area, the core ($CC00) and the RAM under the I/O (the bank's matrix and sprite at $D800); **$E000** the RAM under the KERNAL (xdos64's library). Each bank needs a video matrix and the pointer's sprite in it (the pointer shows over both parts): $0400/$3780 in bank 0, $7800/$7C00, $8800/$8C00, $D800/$DC00 (under the I/O), filled when chosen.

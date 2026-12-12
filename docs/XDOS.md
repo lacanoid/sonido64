@@ -58,7 +58,7 @@ A program calls a function with `ucall "name"`. With the library built in (MB64U
 
 ## The sound driver
 
-Since xdos64 0.03 the core also carries Sonido64's sound driver (`src/sound.s`) and a built-in table, the 18 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
+Since xdos64 0.03 the core also carries Sonido64's sound driver (`src/sound.s`) and a built-in table, the 20 rows of `UI.SN64` (18 until 0.14: KEYUP and QUESTION added) (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
 
 Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as the interface's sounds need no more: no NTSC pitch scaling (there a note is 4 % sharp; the lengths stay right, as before), one table (no ideas table), chains on the same voice only, no record of each voice's effect number. A table's rows play as in Sonido64 otherwise. Sonido64 keeps the whole driver as it was (its build is the same byte for byte).
 
@@ -158,6 +158,29 @@ So the RAM under the KERNAL holds nothing of the REU's between calls: a program 
 What made it smaller (xdos64 0.08, from 896 bytes in 4 pages): `rx_mount` and what only it uses (264 bytes) left out of the code kept; `rx_put` copies its parameters into a block's entry in one loop, since they lie in the entry's order (`rx_name`, `rx_nlen`, `rx_start`, `rx_end`; an `.assert` keeps them so).
 
 ![What the REU holds](img/diagrams/xdos_reu.svg)
+
+### Who uses the REU
+
+Audited 2026-12-12 (every program in `cmds/`, `mb/`, `txed/`, `src/`, `xdos/`, `imon/`, `common/` that sets the REU's registers or calls `rx_put`), to tell whether the free space the EBR gives can be trusted. Addresses as bank:page.
+
+| Program | Writes | Where in the REU | In the EBR? | Collides with |
+| --- | --- | --- | --- | --- |
+| xdos64, and amon's built-in core (`xdosemb.bin`) | the EBR; the REU's code (3 pages) and the window kept during a call (4 pages); the blocks | the REU's last page; XDOS's first 7 pages; then from the next free page (offset 5) | yes: the partitions, the next free page, the blocks | nothing |
+| Minibench (itself, MB64.CFG's block), amon, CHECKLIST | their copy and settings, through `rx_put` | XDOS's partition, after the code | yes: blocks | nothing |
+| MIDIPLAY 0.21 (its cache) | two slots of 86 pages (a head, the file converted) | the partition named `MIDIPLAY`, when there is one; else **00:00-00:AB** (43 KB), when the REU has 128 KB or more and no partition starts in bank 0 | **no**, unless a `MIDIPLAY` partition is made | any other program using bank 0 without a partition (another system's RAM disk); not with xdos64's: a partition in bank 0 turns the cache off |
+| UILAB 0.17 (`common/fx.inc`, the slides by DMA) | 16 pages, only while a slide runs | with an EBR (version 3): XDOS's next free page and the 15 after it; without one: 00:00-00:0F | no (for a moment, in pages no one holds) | without an EBR, MIDIPLAY's cache's first slot (MIDIPLAY caches only with an EBR, so only when the EBR is gone and the cache still there); its head's mark then fails and the file is read from disk |
+| ISHOWSPEED 0.13 (the REU's speed test) | bank 0, 64 KB | 00:00-00:FF, fetched and stashed back as it was | no (put back) | nothing |
+| the REU's detection (`common/detect.inc`: INFO, SYSINFO, xdos64, every app with `APP_DETECT`) | one byte a bank | offset 0 of banks 0, 1, 3, 7 ... 255, kept and put back | no (put back) | nothing |
+| INFO, SYSINFO, the launcher (`rx_shell`), the other `rx_get` callers | nothing: they read | the EBR, the blocks | | |
+| txed64, Sonido64, KLANG, READ and the rest | nothing | | | |
+
+So the only lasting area outside the EBR is MIDIPLAY's cache. **The free space** (SYSINFO 0.02, `common/reufree.inc`, for Bench's toolbar later): every page of the REU, less the EBR's, less each partition's, plus what is left of XDOS's partition after its next free page, less the known fixed areas no EBR records:
+
+| Fixed area | Where | Counted when |
+| --- | --- | --- |
+| MIDIPLAY's cache | 00:00-00:AB, 172 pages (43 KB) | an EBR, the REU of 128 KB or more, no `MIDIPLAY` partition, no partition starting in bank 0 |
+
+In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default partition (XDOS, the top bank, 255 pages) and amon kept: 2047 - 255 + 224 - 172 = 1844 pages, `FREE 461K  XDOS 7K USED`. Without an EBR nothing is recorded: `FREE ?  NO EBR: NOT RECORDED`. To have MIDIPLAY's cache recorded, make it a partition: `XDOS64 REU:XDOS 07,MIDIPLAY 00 00` (a bank; it then lives there and is counted with the partitions).
 
 ## Builds (planned)
 

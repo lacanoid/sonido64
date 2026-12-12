@@ -44,7 +44,7 @@ src/                      Sonido64, the sound effect editor (docs/SPEC.md, docs/
 mb/                       Minibench, the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, the command-line shell, and amon built from it (docs/SHELL.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
-cmds/                     commands: INFO, CHOOSE, CLOCK, KEYS; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
+cmds/                     commands: INFO, CHOOSE, ALARMCLOCK, KEYCAPS, PREFS, READ, BOOT64; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
 data/                     tables (sounds), fonts, the boot block

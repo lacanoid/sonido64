@@ -1188,6 +1188,10 @@ draw_voices:
         rts
 
         .include "text.inc"
+        .pushseg                ; the tiny preferences (ports.inc's pointer,
+        .segment "CHCODE"       ;  app.inc's sys_back): in HIGH, MAIN is full
+        .include "prefs.inc"
+        .popseg
         .include "ports.inc"
         .include "screen.inc"
         .include "fields.inc"

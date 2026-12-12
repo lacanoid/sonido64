@@ -25,7 +25,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.01"
+.define SI_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -40,6 +40,7 @@ CIA1_PRA   = $DC00              ; (ports.inc: CIA1_PRB)
 CIA1_ICR   = $DC0D
 SPR_DATA   = $27C0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a paper cell
+COL_MC     = COL_BUSY           ; MIDIPLAY's cache in the REU (not in the EBR)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
 KEY_RETURN = $0D
@@ -340,6 +341,8 @@ quit:   jmp sys_quit
         .include "machine.inc"  ; (det_type, det_speed)
         .include "video.inc"    ; (vid_lines, vdc_find)
         .include "sidfind.inc"  ; (sid_lo, sid_hi, sid_model, sid_mirror)
+RF_EBR = ebr
+        .include "reufree.inc"  ; (reu_free: the REU's free pages)
 
 ; ---------------------------------------------------------------------------
 ; Finding out: everything into the variables, nothing drawn
@@ -466,7 +469,8 @@ find_reu:
         dex
         bpl :-
         inc ebr_ok
-@r:     rts
+@r:     lda rlast               ; the free space (reufree.inc)
+        jmp reu_free
 
 ; find_xdos: xd_ok (the nucleus), xd_lnch (its launcher), xd_vok and
 ; xd_ver (its version, from 0.12), xd_stub (the library's stub at $CDFE),
@@ -1865,7 +1869,7 @@ pg_memory:
 :       ldx #0
 :       cpx K_SHLEN
         beq @on
-        cpx #16
+        cpx #12                 ; (KEEP: 12 at most, no "//:")
         beq @on
         lda K_SHNAME,x
         jsr putch
@@ -2131,7 +2135,16 @@ reu_parts:
         iny
         cpy #4
         bne @p
-@put:   lda tc
+@put:   bit rf_flags            ; MIDIPLAY's cache (reufree.inc): bank 0
+        bvc :+
+        lda pg+1
+        bne :+
+        lda pg
+        cmp #RF_MC_PAGES
+        bcs :+
+        lda #COL_MC
+        sta tc
+:       lda tc
         sta pcol
         lda #CH_EDGE_R
         jsr putc
@@ -2145,8 +2158,9 @@ reu_parts:
         inc mk
         lda mk
         cmp #32
-        bne @cell
-        lda ebr_ok              ; the partitions
+        beq :+
+        jmp @cell
+:       lda ebr_ok              ; the partitions
         bne :+
         ldx #18
         ldy #2
@@ -2154,14 +2168,16 @@ reu_parts:
         jsr paper
         lda #<txt_noebr
         ldy #>txt_noebr
-        jmp pr
+        jsr pr
+        jmp reu_freeln
 :       ldx #16
         ldy #0
 @l:     stx px_
         sty py_
         lda ebr,x
-        beq @nl
-        tya
+        bne :+
+        jmp @nl
+:       tya
         clc
         adc #18
         tax
@@ -2204,6 +2220,20 @@ reu_parts:
         jsr phex2
         lda #$FF
         jsr phex2
+        lda #' '                ; its size: last - first + 1 pages
+        jsr putch
+        ldx px_
+        sec
+        lda ebr+14,x
+        sbc ebr+12,x
+        sta num
+        lda ebr+15,x
+        sbc ebr+13,x
+        sta num+1
+        inc num
+        bne :+
+        inc num+1
+:       jsr pkb
 @nl:    lda px_
         clc
         adc #16
@@ -2213,7 +2243,93 @@ reu_parts:
         cpy #4
         beq :+
         jmp @l
-:       rts
+:       bit rf_flags            ; MIDIPLAY's cache, on the first free row
+        bvc reu_freeln
+        ldx #16
+        ldy #18
+:       lda ebr,x
+        beq :+
+        iny
+        txa
+        adc #16                 ; (carry clear)
+        tax
+        cmp #80
+        bcc :-
+        bcs reu_freeln
+:       tya
+        tax
+        ldy #2
+        jsr at
+        lda #COL_MC
+        sta pcol
+        lda #CH_BLOCK
+        jsr putc
+        jsr putc
+        jsr paper
+        inc cx
+        lda #<txt_mc
+        ldy #>txt_mc
+        jsr pr
+        lda #18
+        sta cx
+        lda #<txt_mcat
+        ldy #>txt_mcat
+        jsr pr
+        lda #<RF_MC_PAGES
+        sta num
+        lda #0
+        sta num+1
+        jsr pkb
+        ; (on to the free space)
+
+; reu_freeln: the REU's free space (reufree.inc), counted from the EBR;
+; without one, not recorded
+reu_freeln:
+        ldx #22
+        lda #<txt_l_free
+        ldy #>txt_l_free
+        jsr label
+        bit rf_flags
+        bmi :+
+        lda #<txt_rfnone
+        ldy #>txt_rfnone
+        jmp pr
+:       lda #COL_ON
+        sta pcol
+        lda #' '
+        jsr putch
+        lda rf_free
+        sta num
+        lda rf_free+1
+        sta num+1
+        jsr pkb
+        lda #' '
+        jsr putch
+        jsr paper
+        lda rf_xp
+        beq @r
+        inc cx
+        lda #<txt_rfx
+        ldy #>txt_rfx
+        jsr pr
+        lda rf_xused
+        sta num
+        lda rf_xused+1
+        sta num+1
+        jsr pkb
+        lda #<txt_rfused
+        ldy #>txt_rfused
+        jmp pr
+@r:     rts
+
+; pkb: num pages as KB (num / 4, rounded down), then "K"
+pkb:    lsr num+1
+        ror num
+        lsr num+1
+        ror num
+        jsr pdec
+        lda #'K'
+        jmp putch
 
 ; ---------------------------------------------------------------------------
 ; DRIVES: 8-11, the Ultimate
@@ -2814,6 +2930,12 @@ txt_kb:      .byte " KB ", 0
 txt_banks:   .byte " BANKS OF 64 KB", 0
 txt_bank0:   .byte "$00", 0
 txt_noebr:   .byte "NO PARTITIONS (NO XDOS64 EBR)", 0
+txt_l_free:  .byte "FREE", 0
+txt_rfnone:  .byte " ?  NO EBR: NOT RECORDED", 0
+txt_rfx:     .byte "XDOS ", 0
+txt_rfused:  .byte " USED", 0
+txt_mc:      .byte "MIDI CACHE", 0
+txt_mcat:    .byte "$000000-$00ABFF ", 0
 txt_ebr:     .byte "XEBR"
 part_col:    .byte COL_ON, COL_SEL, COL_KEY, COL_BTN
 

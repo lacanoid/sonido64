@@ -113,12 +113,8 @@ ps_start:
         lda #1                  ; the place
         sta ps_dir
         jsr ps_xfer
-        lda turbo
-        cmp #3
-        bcc :+
-        lda #1                  ; (AUTO)
-        sta turbo
-:       lda mk
+        jsr tb_get              ; (TURBO: KEEP's, the system's, not the
+        lda mk                  ;  file's: PREFS sets it)
         cmp #MK_U64
         bne :+
         jsr tb_apply

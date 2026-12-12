@@ -1,0 +1,58 @@
+; ALARMS.SN64: alarm sounds, for ALARM CLOCK's alarm (and its timer) and as
+; examples. 12 bytes a row (docs/SPEC.md). First sketches, made without
+; listening: to shape in Sonido64.
+;
+; Every row is on voice 0, so a chain waits for the end of the row before
+; it (the same in Sonido64's driver and in the small one ALARM CLOCK uses;
+; a chain to "any voice" would start at once in Sonido64). A row that no
+; other row chains to is a sound of its own: ALARM CLOCK offers those.
+; The tricks: a re-gated loop (byte 10, bit 7) with a short decay and
+; sustain 0 makes a row of beeps or strikes; a row with attack 15 (8 s)
+; and sustain 0 after a sound that has died away is a rest (its level
+; stays under 1 %).
+
+fx_tab:
+; BEEPBEEP: a digital watch: four short beeps at 3.3 kHz, a square wave,
+; re-gated every 6 frames, each dying in 72 ms
+.byte 0, $40, $00, $E0, $00, $00,  24, $03, $00, $08, $86, $FF   ; 0 BEEPBEEP
+; BELL: a twin-bell alarm clock: a narrow pulse at 2.4 kHz struck every
+; 3 frames (17 a second), then the other bell a little lower
+.byte 0, $40, $A4, $9F, $C0, $FF,  50, $04, $00, $03, $83, $02   ; 1 BELL
+.byte 0, $40, $FD, $98, $C0, $FF,  50, $04, $03, $03, $83, $FF   ; 2 BELL 2
+; CHIME: C, E, G rising (C6 E6 G6), triangle, each ringing out
+.byte 0, $10, $9C, $45, $00, $00,  16, $09, $00, $00, $00, $04   ; 3 CHIME
+.byte 0, $10, $B4, $57, $00, $00,  16, $09, $00, $00, $00, $05   ; 4 CHIME 2
+.byte 0, $10, $4D, $68, $00, $00,  60, $0A, $0A, $00, $00, $FF   ; 5 CHIME 3
+; CUCKOO: a falling major third, E5 then C5, soft triangle; the first
+; note dies away before the second
+.byte 0, $10, $DA, $2B, $00, $00,  12, $15, $00, $00, $00, $07   ; 6 CUCKOO
+.byte 0, $10, $CE, $22, $00, $00,  22, $18, $06, $00, $00, $FF   ; 7 CUCKOO 2
+; ROOSTER: cock-a-doodle-doo, a sawtooth: two short notes, a rising
+; one, and a long high one with a rough warble (the pitch swept back
+; every 4 frames)
+.byte 0, $20, $42, $21, $60, $00,   6, $10, $A2, $00, $00, $09   ; 8 ROOSTER
+.byte 0, $20, $EF, $1D, $00, $00,   5, $10, $A2, $00, $00, $0A   ; 9 ROOSTER2
+.byte 0, $20, $E9, $27, $80, $00,  10, $10, $A2, $00, $00, $0B   ; 10 ROOSTER3
+.byte 0, $20, $37, $35, $A0, $FF,  45, $10, $A9, $00, $04, $FF   ; 11 ROOSTER4
+; KLAXON: a-oo-ga: a low, nasal narrow pulse rising from 147 Hz, then
+; falling a little
+.byte 0, $40, $C7, $09, $18, $00,  30, $20, $F0, $03, $00, $0D   ; 12 KLAXON
+.byte 0, $40, $97, $0C, $F8, $FF,  15, $00, $F3, $03, $00, $FF   ; 13 KLAXON 2
+; SIREN: a square wave sweeping up from 600 Hz to 1070 Hz in a second,
+; and down again
+.byte 0, $40, $00, $28, $A0, $00,  50, $00, $F0, $08, $00, $0F   ; 14 SIREN
+.byte 0, $40, $40, $47, $60, $FF,  50, $00, $F2, $08, $00, $FF   ; 15 SIREN 2
+; GENTLE: to wake gently: G5 then C6, triangle, half a second's attack,
+; a long release
+.byte 0, $10, $26, $34, $00, $00,  50, $A0, $8A, $00, $00, $11   ; 16 GENTLE
+.byte 0, $10, $9C, $45, $00, $00,  75, $A9, $6B, $00, $00, $FF   ; 17 GENTLE 2
+; BUZZER: a very narrow pulse at 105 Hz, re-gated every 2 frames with
+; a short decay to sustain 8: a rattling buzz
+.byte 0, $40, $00, $07, $00, $00,  30, $01, $80, $01, $82, $FF   ; 18 BUZZER
+; MORSE: SOS at 800 Hz: dits re-gated every 4 frames, a rest, dahs every
+; 12, a rest, dits
+.byte 0, $40, $37, $35, $00, $00,  12, $02, $00, $08, $84, $14   ; 19 MORSE
+.byte 0, $40, $37, $35, $00, $00,   6, $F0, $00, $08, $00, $15   ; 20 MORSE 2
+.byte 0, $40, $37, $35, $00, $00,  36, $05, $00, $08, $8C, $16   ; 21 MORSE 3
+.byte 0, $40, $37, $35, $00, $00,   6, $F0, $00, $08, $00, $17   ; 22 MORSE 4
+.byte 0, $40, $37, $35, $00, $00,  12, $02, $00, $08, $84, $FF   ; 23 MORSE 5

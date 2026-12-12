@@ -24,6 +24,10 @@
 ;             the corner (when ports.inc is included before this file),
 ;             opens the line; then A = 0. Flags as A. X, Y changed.
 ;   fb_icon   after it draws its title bar: the @ in its corner
+;   fb_text   (with FB_TEXT defined) A/X a text (PETSCII $20-$5F, 0 at the
+;             end, up to 198): sent at once with the screen, as if typed
+;             and RETURN pressed (UILAB's like buttons); carry set when
+;             it was sent or saved
 ; and defines before the include:
 ;   FB_ID     (.define) its name and version: "MIDIPLAY V", MIDIPLAY_VERSION
 ;   SCREEN    the screen; COL_EDIT, COL_SEL (the cursor), COL_KEY (theme.inc)
@@ -98,9 +102,17 @@ fb_key: cmp #FB_KEY
 
 ; fb_open: FBLINE loaded and called (it does the typing, the sending and
 ; the screen); not there: NO FBLINE on the status line for 2 seconds
+.ifdef FB_TEXT
+fb_text:
+        sta fb_par+5
+        stx fb_par+6
+        lda app_drv             ; bit 7: FBLINE sends the text at once
+        ora #$80
+        bne fb_op2
+.endif
 fb_open:
         lda app_drv
-        sta fb_par+2
+fb_op2: sta fb_par+2
         jsr fb_swap             ; EDITOR kept
         lda #6                  ; LOAD"FBLINE",drive,1
         ldx #<fb_t_mod
@@ -165,7 +177,10 @@ fb_open:
         sta FB_CROW,x
         dex
         bpl :-
-@put:   jsr fb_swap             ; EDITOR back
+.ifdef FB_TEXT
+        clc                     ; (not sent)
+.endif
+@put:   jsr fb_swap             ; EDITOR back (the flags kept)
         lda #0
         sta NDX
         rts
@@ -215,6 +230,9 @@ fb_t_id:    .byte FB_ID, 0
 fb_par:     .word fb_t_id       ; FBLINE's parameters: the program, the
             .byte 0             ;  drive (fb_open sets it), the field's
             .byte COL_EDIT, COL_SEL ; colours
+.ifdef FB_TEXT
+            .word 0             ; fb_text's text (FBLINE's +5)
+.endif
 
         .pushseg
         .segment "BSS"

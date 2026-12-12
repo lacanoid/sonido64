@@ -69,7 +69,7 @@ def from_image(path, name='speed.res'):
 
 FIG = re.compile(r'^(?P<name>.+?)\s{2,}(?:(?P<bytes>\d+) B\s+)?(?P<sec>[\d.]+) S\s+'
                  r'(?:(?P<rate>\d+) B/S\s+)?(?P<cyc>\d+) CYC\s*(?P<note>.*)$')
-WORD = re.compile(r'^(?P<name>.+?)\s{2,}(?P<word>ERROR \d+|SKIPPED|STOPPED|NO REU)\s*$')
+WORD = re.compile(r'^(?P<name>.+?)\s{2,}(?P<word>ERROR \d+|SKIPPED|STOPPED|NO REU|N/A)\s*$')
 
 def runs(text):
     """the runs: dicts with build, machine, jiffy, drive, results [(test,

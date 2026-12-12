@@ -104,6 +104,7 @@ start:
         sta mb_drive
         lda #0
         sta back
+        jsr copy_parts          ; HICODE (sh_start is there), the font
         jsr sh_start            ; the launcher; back from a program?
         cmp #1
         bne @first
@@ -125,8 +126,16 @@ start:
         lda #$FF                ; (reported)
         sta k_err
 @first:
-        jsr copy_parts          ; HICODE, the font
-        jsr sys_init
+        bit sh_new              ; KEEP's tiny preferences filled now: the
+        bpl :+                  ;  boot sector's, if Minibench's drive has
+        lda mb_drive            ;  run64's (common/prefs.inc)
+        jsr bb_read
+        bcs :+
+        jsr bb_take
+        bcs :+
+        lsr sh_new              ; (TURBO from there: tb_start)
+        jsr prefs_repeat
+:       jsr sys_init
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
         lda #1
@@ -149,6 +158,7 @@ start:
         lda #0                  ; the pointer hidden until the mouse moves
         sta mouse_on            ;  (BSS: not cleared by the load)
         sta mb_prev
+        sta mb_let
         jsr mouse_init
         jsr draw_all
         jsr ap_load             ; the apps table (-APPS), if there is one
@@ -265,6 +275,11 @@ clear_bss:
 ; sys_init / sys_back: what Minibench changes, kept and given back
 ; (common/app.inc; sys_back also before a program is run)
 QUIT_HOOK = 1
+PREFS_SECTOR = $9D00            ; (persist.inc's PS_TXT, not used yet then)
+        .pushseg                ; the tiny preferences (sys_back's colours,
+        .segment "HICODE"       ;  the pointer's, the boot sector's)
+        .include "prefs.inc"
+        .popseg
         .include "app.inc"
 
 ; quit_hook: the sounds: the last one heard, then quiet
@@ -344,6 +359,9 @@ xd_here:
 snd_init:
         lda #0
         sta snd
+        lda KEEP_PREFS          ; the system's sounds off (KP_QUIET,
+        and #KP_QUIET           ;  common/prefs.inc): no driver
+        bne @r
         jsr xd_here
         bne @r
         ldx #0                  ; the built-in UI table
@@ -1183,25 +1201,22 @@ rd_filt:
 rd_nodev: jsr CLRCHN
         jsr no_drive
         jsr fd_save
-; rd_done: the list read: its view (the short list when the whole one
-; does not fit on a screen, unless the user chose the other: vflip), then
-; shown
+; rd_done: the list read: its view (the short list; when the whole one
+; fits on a screen, only `-` and .CFG files hidden; the whole list when
+; the user chose it: vflip), then shown
 rd_done:
         jsr busy_off
+        lda #COL_FRAME          ; (the border after ACTIVITY)
+        sta VIC_BORDER
         lda nfiles
         sta nall
         lda #0
         sta vshort
-        lda #LIST_ROWS
-        cmp nfiles              ; (carry clear: more than a screen)
-        lda #0
-        bcs :+
-        lda #$80
-:       eor vflip
-        beq :+
+        bit vflip               ; the whole list, chosen
+        bmi :+
         lda #$FF                ; (no selection to follow)
         sta v_sel
-        jsr v_short
+        jsr v_dflt
 :       lda sel                 ; the selection within the list
         cmp nfiles
         bcc :+
@@ -1260,7 +1275,7 @@ k_view: lda nall
         sta v_seln
         lda sel                 ; the chosen file, kept if it is shown
         sta v_sel
-        jsr v_short
+        jsr v_dflt
         lda v_seln
         sta sel
         jsr fix_top
@@ -1268,8 +1283,17 @@ k_view: lda nall
         jmp draw_status
 @r:     rts
 
-; v_short: the list (nfiles) made the short list, in place; v_seln the
-; new place of file v_sel
+; v_dflt: the view not chosen: the short list, or, when the whole list
+; fits on a screen (v_lite), the whole list without `-` files (-APPS) and
+; .CFG files (0.63; the user: "-APPS was first shown, then I clicked on it
+; and it magically disappeared": a list that fits was shown whole)
+v_dflt: lda #0
+        sta v_lite
+        lda #LIST_ROWS
+        cmp nfiles              ; (carry set: it fits)
+        rol v_lite
+; v_short: the list (nfiles) made the short list (v_lite: the light one),
+; in place; v_seln the new place of file v_sel
 v_short:
         lda #1                  ; (the first file: always, but in a fake
         sta vshort              ;  folder)
@@ -1301,7 +1325,9 @@ v_short:
         rts
 
 ; v_keep: carry set when file v_i (A) is in the short list
-v_keep: tax
+v_keep: ldx v_lite
+        bne v_sys
+        tax
         lda f_type,x            ; a directory
         cmp #'D'
         bne :+
@@ -1325,6 +1351,25 @@ v_keep: tax
         ldy #>ext_r64
         jmp file_ends
 @yes:   rts
+
+; v_sys: carry clear when file A is the system's: a name starting with
+; "-" (-APPS), a .CFG (MB64.CFG)
+v_sys:  pha
+        jsr name_addr
+        ldy #0
+        lda (ptr3),y
+        tay
+        pla
+        cpy #'-'
+        beq @no
+        ldx #<ext_cfg
+        ldy #>ext_cfg
+        jsr file_ends
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
 
 ; v_move: file v_i to the place v_n (not after it)
 v_move: ldx v_i
@@ -1368,8 +1413,10 @@ getb:   jsr CHRIN
         rts
 
 ; parse_line: d_buf (d_n characters), d_blk -> the header, a file, or
-; the blocks free
+; the blocks free; each a step for ACTIVITY (the border, KP_ACT:
+; common/prefs.inc; rd_done puts it back)
 parse_line:
+        ACTIVITY
         ldx #0                  ; the first quote
 :       cpx d_n
         bcs @free
@@ -2063,7 +2110,8 @@ draw_list:
         sta pcolor
         lda #0
         sta li
-@row:   lda li
+@row:   jsr mb_watch            ; (the button, while drawing)
+        lda li
         clc
         adc #LIST_TOP
         tax
@@ -2342,7 +2390,9 @@ draw_status:
         jsr print_txt
 @nf:    lda vshort
         beq @all
-        lda nfiles              ; the short list: "12 OF 59 FILES"
+        lda nfiles              ; the short list: "12 OF 59 FILES" (but
+        cmp nall                ;  "7 FILES" when it hides none)
+        beq @all
         jsr print_n3
         lda #<txt_of
         ldx #>txt_of
@@ -2565,18 +2615,22 @@ tb_start:
         lda mk
         cmp #MK_U64
         bne tb_r
-        lda back
-        beq :+
-        lda turbo
-        cmp #3
-        bcc tb_set
+        bit sh_new              ; KEEP's preferences new (no boot sector's):
+        bmi :+                  ;  as the CPU runs now
+        jsr tb_get
+        bcc tb_apply
 :       jsr turbo_now           ; 0 or 15
         cmp #1                  ; -> 1 AUTO or 2 ON
         lda #1
         adc #0
 tb_set: sta turbo
-; tb_apply: Minibench's own speed: full when ON, else 1 MHz
+; tb_apply: Minibench's own speed: full when ON, else 1 MHz; TURBO into
+; KEEP_PREFS (the system's)
 tb_apply:
+        lda KEEP_PREFS
+        and #<~KP_TURBO
+        ora turbo
+        sta KEEP_PREFS
         lda turbo
         cmp #2
 tb_c:   lda #0                  ; (carry set: full)
@@ -2584,6 +2638,16 @@ tb_c:   lda #0                  ; (carry set: full)
         lda #15
 :       sta U64_TURBO
 tb_r:   rts
+
+; tb_get: TURBO from KEEP_PREFS (3: AUTO); carry clear
+tb_get: lda KEEP_PREFS
+        and #KP_TURBO
+        cmp #3
+        bcc :+
+        lda #1
+:       sta turbo
+        clc
+        rts
 
 ; turbo_now: A = 15 when the CPU runs faster than 1 MHz, else 0: the
 ; loops one raster line takes (at 1 MHz about 5, 11 cycles each, of 63)
@@ -2715,7 +2779,20 @@ mouse_poll:
         jsr pointer_pos
 @still: lda mouse_on
         beq @r
-        lda in_p1
+        ldx mb_let              ; the button while the list was drawn
+        beq @nl                 ;  (mb_watch): let go, maybe pressed again
+        lda #0
+        sta mb_let
+        sta mb_prev
+        sta sb_mode
+        dex
+        beq @nl                 ; (1: let go: as a let-go now)
+        lda in_p1               ; (2: pressed again: a press now)
+        and #MB_LEFT
+        sta mb_prev
+        jsr mouse_cell
+        jmp mouse_click
+@nl:    lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -2812,13 +2889,46 @@ mouse_click:
         bcs @t
         jmp k_run
 @ch:    sta sel
+        jsr @t                  ; (the press's time, before the drawing)
         lda #SFX_SELECT         ; chosen by a click
         jsr snd_play
-        jsr draw_list
+        jmp draw_list
 @t:     lda frame
         sta click_t
         lda #1
         sta click_ok
+@r:     rts
+
+; mb_watch: once a row while the list is drawn (about 4 frames at 1 MHz,
+; the button not read meanwhile): the left button let go is kept in
+; mb_let (1), and pressed again after that (2), so a quick double click
+; on a file not yet chosen (its first click draws the list) still has
+; its second press. The POT values are kept (read now they may not
+; have settled)
+mb_watch:
+        lda mouse_on
+        beq @r
+        lda in_potx
+        pha
+        lda in_poty
+        pha
+        jsr read_ports
+        pla
+        sta in_poty
+        pla
+        sta in_potx
+        lda in_p1
+        and #MB_LEFT
+        bne @dn
+        lda mb_let              ; let go (2, pressed again, stays)
+        bne @r
+        lda #1
+        sta mb_let
+        rts
+@dn:    lda mb_let              ; pressed again after a let-go
+        beq @r
+        lda #2
+        sta mb_let
 @r:     rts
 
 ; ---------------------------------------------------------------------------
@@ -3062,13 +3172,13 @@ sb_drag:
         .include "text.inc"
 PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
         .include "ports.inc"
-        .include "launcher.inc"
+SH_HICODE = 1                   ; (the shell's part in HICODE: MAIN is full;
+        .include "launcher.inc" ;  copy_parts before sh_start)
+        .segment "CODE"
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
 K_FD   = k_shname+K_NAME-2      ; the fake folder then, and its complement
         .assert .strlen(SHELL_FILE) <= K_NAME-2, error, "KEEP: no room for the folder after SHELL_FILE"
-turbo  = K_END                  ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP's last byte: kept while a program runs)
-        .assert K_END <= MEM_KEEP_END, error, "KEEP: no byte for TURBO"
         .if !ULT_XDOS
         .include "ult.inc"
         .endif
@@ -3210,7 +3320,13 @@ static: .byte 0, 2, COL_TITLE_ROM
         .else
 static: .byte 0, 2, COL_PAPER
         .endif
-        fcode "MINIBENCH  V", MB_VERSION, " "
+        .if MB_ULT_BUILTIN              ; (0.63; the user: "titlebar should
+        fcode "BENCH U  V", MB_VERSION, " " ;  say bench. maybe also a
+        .elseif MB_ROMFONT              ;  variation (u,m)")
+        fcode "BENCH M  V", MB_VERSION, " "
+        .else
+        fcode "BENCH  V", MB_VERSION, " "
+        .endif
         .byte $FF
         .byte $FF
 
@@ -3239,6 +3355,7 @@ txt_mid:     .byte "//:MIDIPLAY.R64", 0
 ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
+ext_cfg:     .byte ".CFG", 0
 txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"
@@ -3277,6 +3394,8 @@ frame:    .res 1
 drive:    .res 1
 mb_drive: .res 1
 back:     .res 1                ; 1: back from a program
+turbo:    .res 1                ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP_PREFS's
+                                ;  bits 0-1: kept while a program runs)
 last_err: .res 1
 sel:      .res 1                ; the chosen file
 top:      .res 1                ; the first on the list
@@ -3285,11 +3404,14 @@ d_top:    .res NDRV             ; another is shown (U = 1, 8-11)
 nfiles:   .res 1
 nall:     .res 1                ; the files read (nfiles: those shown)
 vshort:   .res 1                ; 1: the short list shown
-vflip:    .res 1                ; $80: the other view than the one that
-                                ; fits, chosen in this directory (A)
+vflip:    .res 1                ; $80: the whole list, chosen in this
+                                ; directory (A; 0.62: the other view
+                                ; than the one that fits)
 v_i:      .res 1
 v_n:      .res 1
 v_sel:    .res 1
+v_lite:   .res 1                ; not 0: the short list hides only
+                                ; `-` and .CFG files (the list fits)
 v_seln:   .res 1
 free:     .res 2
 li:       .res 1
@@ -3303,6 +3425,7 @@ joy_rep:  .res 1
 mb_prev:  .res 1
 click_t:  .res 1
 click_ok: .res 1                ; 1: the last choice was a click
+mb_let:   .res 1                ; the button while drawing: 1 let go, 2 again
 sb_mode:  .res 1                ; the scroll bar held: 0 not, 1 up arrow,
                                 ; 2 down arrow, 3-4 the track, 5 the thumb
 sb_rep:   .res 1                ; frames to the next step
@@ -3381,5 +3504,5 @@ f_flag:   .res MAX_FILES        ; "*" not closed, "<" locked
 f_names:  .res MAX_FILES*NAME_LEN
 na_t:     .res 2
 
-        .segment "HIBSS"        ; after HICODE, to $8FFF (mb64.cfg)
+        .segment "HIBSS"        ; after HICODE, to $9CFF (mb64.cfg)
 fd_all:   .res FD_ALL           ; the whole list read (fd_save)

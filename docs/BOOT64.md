@@ -1,4 +1,7 @@
-# BOOT64: a tiny boot program for the C64 (planned)
+# BOOT64: a tiny boot program for the C64
+
+**0.01 is built** (2026-12-12, the user: "make a simple implementation so we can see how well it integrates"): `cmds/boot64.s`, 1.2 KB (5 blocks), the first file on both disks, Minibench (MB64U) second. What it does and does not do yet is in [BOOT64 0.01](#boot64-001-what-is-built); the rest of this page is the plan.
+
 
 The user, 2026-12-12: "a tiny boot program for c64 without jiffydos which could run some initial test and provide a turbo loader, perhaps load preferences. should be small. turbo loader could actually be in another file if that helps."
 
@@ -19,6 +22,16 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes BOOT64, small, instead 
 3. **Uses a fast loader when there is none** (no JiffyDOS in the C64) and the preferences allow it, from **its own file** (FASTLOAD, loaded only when needed, so BOOT64 stays a few blocks).
 4. **Loads the shell** (Bench, or the program the preferences name; with it the core when the preferences say so), fast, **and hands control to it**. BOOT64 and its loader are used **once** (the user: "loader loads only once and then handles control to shell"): nothing of them stays in memory, every place is the shell's and the programs' again.
 
+## BOOT64 0.01: what is built
+
+1. **Which machine.** Two BASIC lines: `0 IF PEEK(65532)<>226 AND PEEK(791)<>12 THEN PRINT"RUN64 NEEDS A C64":END`, `1 SYS 2xxx`. BASIC, so it runs wherever a VIC-20 or a Plus/4 puts the program (`LOAD"*",8` relocates it to their BASIC start; a SYS address would be wrong there). `PEEK(791)=12`: a C128 booted by run64's boot sector (its BRK vector at $0C00, `autostart64`); its `SYS` finds the zeros the boot sector left at $0800-$08FF, a BRK, and autostart64 copies BOOT64 into C64 mode and runs it (as it did Minibench's `SYS` before). A C128 in its own mode not booted from our disk says `RUN64 NEEDS A C64`.
+2. **The machine's quick tests** (`common/detect.inc`'s `det_mach`: PAL or NTSC, C128, JiffyDOS, the REU). **Not kept**: the capabilities' place is the nucleus's page, which only xdos64 sets up and protects; without the core there is none, so the shell and the apps test as before. Kept for BOOT64's own choices later (the fast loader: JiffyDOS or not).
+3. **The tiny preferences into KEEP** ([PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep), `common/prefs.inc`): those KEEP has when it has `SH` and the mark (kept through a reset), else filled as a shell fills them (the colours as they are, TURBO AUTO); then the boot sector of the drive BOOT64 came from (`bb_read`: `U1` of track 1, sector 0, its first 34 bytes, the error channel read): ours after the mark (`bb_take`), else run64's colours (bytes 18-20). Then **KEEP's launcher part made valid**: `SH`, `k_err` $FF, `k_id` 0 (no shell ran anything), `k_uplen` 0, the shell to come back to (`k_shdev`, `k_shname`). A shell starting next finds `SH` and the mark, so its `sh_start` fills nothing and Minibench does not read the boot sector again (no change to the shells' code).
+4. **The colours set** (`prefs_colours`), the screen cleared, one line: `BOOT64 0.01`.
+5. **The shell, by the launcher** (`common/launcher.inc` with `LAUNCH_ONLY`, as READ's EDIT): the launcher copied to the tape buffer, the name in BUF, `l_run`: loaded over BOOT64 at $0801 and RUN, exactly as `LOAD` and `RUN` would (READY not hooked: Minibench starts as from BASIC, its REU copy and KEEP as always). The shell is `K2_SHELL`'s: 0 Bench (MB64U, which runs on every C64, an Ultimate or not), 1 IMON, 2 AMON, 3 (another: its name is not kept yet) MB64U. **With `KP_CORE`** ("load the core"): XDOS64 is run first, READY hooked to the launcher, so when xdos64 ends the launcher loads the shell (`k_shname`) as after any program.
+
+Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3. A shell that does not load: the launcher tries `//:NAME` and `NAME`, then READY (no loop back to BOOT64).
+
 ## The fast loader
 
 It loads the few big files of the start (the shell, the core) faster than the KERNAL can; it is not a resident fast loader. What it can do depends on the drive, told by the drive's answer (`docs/ISHOWSPEED.md`, row 3), never guessed:
@@ -37,4 +50,4 @@ It loads the few big files of the start (the shell, the core) faster than the KE
 ## To settle
 
 - The 1581's drive code; whether the Ultimate's turbo (U64) changes what drive code may do (timing loops: run the loader at 1 MHz).
-- On a C128, the boot sector (run64's `bootsect.128`) already starts things; BOOT64 is for the C64.
+- On a C128, the boot sector (run64's `bootsect.128`) already starts things; BOOT64 is for the C64 (0.01: the boot sector loads BOOT64, which goes into C64 mode through autostart64).

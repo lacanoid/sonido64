@@ -45,6 +45,8 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 
 **So**: the REU is the fastest storage there is, about a thousand times the speed of a stock drive. Anything read twice is worth keeping in the REU: Minibench itself (it comes back from the REU, [XDOS.md](XDOS.md#the-reu)), the instrument library, the apps table, a song (the MIDI editor, [NEEDS.md](NEEDS.md)). Page-sized transfers (XDOS.md, "a transfer in 4 bytes") cost nothing to set up.
 
+**In turbo, the CPU first** (the user, 2026-12-12, on UILAB's switches: "effects and such should probably default to cpu if in turbo mode"). The REU moves a byte a **1 MHz cycle** whatever the CPU's speed (its DMA runs on the C64's bus clock), while a U64 in turbo copies with the CPU at up to 48 MHz: some 13 cycles a byte at 48 MHz is about 4 bytes a 1 MHz cycle, four times the DMA. So **in turbo use the CPU's paths** for copies the size of a screen or less (transitions, scrolling, a dragged screen's rows), and the REU for storage (what the C64's RAM has no room for: kept programs, tables, songs) and big moves; at 1 MHz the REU wins from about 5 bytes on (below). Built: UILAB 0.17's REU switch follows its TURBO switch ([GUI.md](GUI.md#experiments-2026-12-12)): the REU at 1 MHz, the CPU in turbo, the user's choice until TURBO changes again.
+
 **Short transfers too** (the user, 2026-12-12: "short transfers from REU (strings) could be useful for fast zero page swaps"). The set-up is fixed (the C64 and REU addresses, the length, the command: about 10 register writes, 40-50 cycles), then a byte a cycle, so a transfer beats the CPU's copy (`LDA abs,X` / `STA abs,X` / `INX` / `BNE`: about 13 cycles a byte) from about **4-5 bytes** on. Uses:
 - **Zero page swaps**: a program, the shell or the core keeps its zero page in the REU and swaps it with the one in use, in one SWAP (2 cycles a byte: $02-$FF in about 550 cycles all told, against about 6,600 by the CPU both ways). So a program can use all of the zero page and give BASIC's back on leaving, the core can have its own while it runs (a call into the core: swap in, work, swap out), a shell switching tasks swaps theirs. **Not $00-$01**: the DMA writes the RAM under the CPU's port, not the port itself; start at $02. The same for the stack page ($0100), with the stack pointer kept by the CPU.
 - **Strings and small records**: a name, a line, a table entry fetched straight to where it is used (a directory entry, an -APPS line, a message), rather than through a buffer: a REU address per string, a length, done.
@@ -136,9 +138,48 @@ VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better 
 | 1541, 1571, 1581: SEQ/PRG/USR files | **no seeking**: to read from the middle, read everything before it | known |
 | REL files (all CBM drives) | position to a record with the `P` command: fast | known |
 | sd2iec: `P` on any file | supported (an sd2iec extension) | believed |
+| changing bytes inside a file (not seeking: patching a block) | `U1`, `B-P`, `U2` on its block: see [Patching in place](#patching-in-place) | measured (VICE) |
 | the Ultimate: drive U (its file system) | seeking through the command interface | to measure |
 
 **So**: a format we design is read from its start, or loaded whole; an index at the start of a file (where things are) is worth it only if it can be used without reading what comes before.
+
+### Patching in place
+
+The user (2026-12-12): "can we replace only a few bytes at the beginning of a file without copying the whole file?" and "can you find this first block quickly?". **Yes, on a drive with block access**: a file's bytes live in blocks of 256, each starting with a link (track and sector of the next block; track 0 on the last, its sector then the last byte used), so a file's byte *n* in its first block is the block's byte *n* + 2. Changing a few bytes is: find the first block, read it into a drive buffer, change the bytes there, write it back. The rest of the file, its length and its directory entry stay as they were.
+
+**The method** (ISHOWSPEED's PATCH, [ISHOWSPEED.md](ISHOWSPEED.md#the-tests)):
+
+1. `OPEN 15,dev,15` (the command channel) and `OPEN 5,dev,5,"#"` (a buffer in the drive, secondary 5).
+2. `U1:5 0 T S` reads block T/S into the buffer (`U1` is `B-R` without its quirk: all 256 bytes, the pointer at 0). Read the error channel.
+3. `B-P:5 2` points the buffer to the file's first byte (+2: past the link). For a PRG file, +2 and +3 are its load address: the program's own first byte is at +4.
+4. PRINT#5 the bytes (CHROUT), then `U2:5 0 T S` writes the block back. Read the error channel; `CLOSE 5`.
+
+**Finding the first block** (FIND DIR): read the directory's blocks as blocks, not as the listing. The header's link (18/0 on a 1541 or 1571, 40/0 on a 1581: its +0, +1) points to the first directory block (18/1, 40/3); each directory block has the link at +0/+1 and eight entries of 32 bytes from +2: **+2 the type** ($80 closed, + 1 SEQ, 2 PRG, 3 USR), **+3/+4 the first track and sector**, **+5..+20 the name** (padded with $A0), +30/+31 the blocks. `U1` the block, read the link, then `B-P` to each entry (2, 34, 66 ... 226) and read 19 bytes; follow the link to the next block. Or **by OPEN** (FIND OPEN): open the file for reading and read $18/$19 of a 1541's or 1571's memory with `M-R`: the header of the last block it read, the file's first (verified in VICE, true drives, a 1541 and a 1571, 2026-12-12: right after the OPEN, and after other files opened before it). Two traps found on the way: $80/$81 (the 1541's TRACK and SECTOR) are 0 after an OPEN; and **FILTRK/FILSEC** ($0280/$0285 in a 1541 and 1571, $0297/$029C in a 1581: the first block of each file the last command named) hold the answer right after the OPEN but are cleared by the next command, the `M-R` itself. A 1581 has no fixed place with it (its job headers, $0B-$1C, two bytes a buffer, depend on which buffer the file got): FIND OPEN is N/A there, as on an sd2iec and the Ultimate's own DOS.
+
+**Where it works**:
+
+| Drive | Block access (`#`, U1, B-P, U2) | FIND OPEN ($18/$19) | |
+| --- | --- | --- | --- |
+| 1541, 1571 | yes | yes | known; verified (VICE, true drive) |
+| 1581 | yes (directory at 40/3) | no fixed place | known; the M-R places looked for in VICE (true drive); PATCH to test |
+| the Ultimate's emulated 1541 (and 1581) | yes: it runs the drive's own ROM | as the drive's | believed; to check |
+| sd2iec, inside a disk image (.d64, .d81) | yes | no (sd2iec has no 1541 RAM) | believed; to check |
+| sd2iec, a FAT folder | no (no blocks: the file is a host file) | no | known (sd2iec's docs); ISHOWSPEED says N/A |
+| the Ultimate's own IEC drive (its DOS) | unknown | no | to check |
+| VICE's virtual drive (disk traps) | yes, on an image | no | measured |
+
+**VICE** (3.8, stock ROMs, PAL, 2026-12-12; ISHOWSPEED 0.13, SPEEDTEST.SEQ 16384 bytes, 65 blocks; a disk with 12 files, so the file's entry is the 12th, in the second directory block):
+
+| | true drive 1541 | true drive 1581 | virtual drive (traps), .d64 / .d81 | U64, 1541 JiffyDOS | U64, 1581 JiffyDOS | U64, sd2iec |
+| --- | --- | --- | --- | --- | --- | --- |
+| FIND DIR (12 entries, 2 blocks) | 1.284 s | to test | 0.061 s / 0.061 s | ____ s | ____ s | ____ s |
+| FIND OPEN (OPEN + M-R) | 0.888 s, SAME | N/A | N/A | ____ s | N/A | N/A |
+| PATCH 8 bytes (U1, B-P, U2) | to test | to test | 0.020 s / 0.020 s | ____ s | ____ s | ____ s |
+| REWRITE (read, scratch, write 16 KB) | about 93 s (READ SEQ + WRITE SEQ above: 43 + 50 s) | about 57 s (33 + 24 s) | 3.14 s / 3.14 s | ____ s | ____ s | ____ s |
+
+(Only short runs in VICE: the 1541's PATCH and the 1581's are left for the U64's drives, which run the same ROMs. JiffyDOS: VICE has no JiffyDOS ROMs here.)
+
+**So**: finding the block and patching it should cost a second or two on a stock 1541 (FIND DIR 1.28 s for two directory blocks: B-P to each entry costs about as much as reading the whole block, 256 bytes at 380 a second being 0.67 s; PATCH's own time to test), rewriting a 16 KB file a minute and a half: **some 50 times faster, and the difference grows with the file**. FIND OPEN beats FIND DIR when the file is far down the directory (the drive searches on its side, sending nothing), but only a 1541 or 1571 gives the answer. A program that patches the same file often keeps the track and sector it found (they change only when the file is written again). The fastest of all: a format that keeps what changes in a small file of its own, or at a known block. Not for a file being written (its blocks are not final) or a REL file's side sectors; the drive's BAM is not touched, so nothing else changes. ![Patching in place against rewriting](img/patch.svg)
 
 ### Opening a file
 
@@ -170,6 +211,6 @@ VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better 
 
 ## To measure: ISHOWSPEED
 
-The measuring program planned here is built: **[ISHOWSPEED](ISHOWSPEED.md)** (on the .d81). It times, on drive 8, 9, 10 or 11, a full directory, a pattern that matches nothing, one name, opening the first and the last file, SAVE, LOAD and a byte-by-byte read of a 16 KB program, writing and reading 16 KB byte by byte as SEQ and as USR, `@0:` (checked afterwards), and for comparison the REU (64 KB each way) and a CPU copy of 16 KB, in CPU cycles; it appends the figures to `SPEED.RES` (or SENDs them to the Ultimate), and `tools/speedread.py` makes the table to paste here.
+The measuring program planned here is built: **[ISHOWSPEED](ISHOWSPEED.md)** (on the .d81). Since 0.13 (the user: "fix it so that it runs only the tests you don't know about. you can put it in the build, no need to bother with files") it checks at the start only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built into the program from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`), shown in grey; a new measurement goes into speedchart.py and the next build stops asking for it. It times, on drive 8, 9, 10 or 11, a full directory, a pattern that matches nothing, one name, opening the first and the last file, SAVE, LOAD and a byte-by-byte read of a 16 KB program, writing and reading 16 KB byte by byte as SEQ and as USR, `@0:` (checked afterwards), and for comparison the REU (64 KB each way) and a CPU copy of 16 KB, in CPU cycles; it appends the figures to `SPEED.RES` (or SENDs them to the Ultimate), and `tools/speedread.py` makes the table to paste here.
 
 Measured so far: VICE 3.8 with stock ROMs (above, marked). Still to measure, from the user's file: the U64 with JiffyDOS on drives 8, 9 and 10 (the Ultimate's emulated 1541s and its software IEC drive), the JiffyDOS speedup for LOAD against CHRIN (the user's question: is SEQ slow even with JiffyDOS?), and which drives have `@0:` safe. Not measured yet: drive U (the Ultimate's file system through `mb/ufs.inc`), NTSC, sd2iec.

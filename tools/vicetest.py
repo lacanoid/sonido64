@@ -110,12 +110,12 @@ def scr2asc(c):
     return {0x05: '^', 0x06: 'v', 0x25: '|', 0x32: '=', 0x34: 'o', 0x35: '*',
             0x38: '(', 0x39: '@', 0x3A: '-'}.get(c, '#')
 
-# wait for the title bar ("S" of SONIDO64 or "M" of MINIBENCH in column 2)
+# wait for the title bar ("S" of SONIDO64, "M" of MINIBENCH or "B" of BENCH in column 2)
 for _ in range(0 if 'nowait' in opts else 200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
-        if 'IMON V' in s or 'AMON V' in s or 'INFO V' in s or 'MINIBENCH' in s or 'TXED64 V' in s or 'XDOS' in s or 'CLOCK  V' in s or 'LISSAJOUS  V' in s or 'BALLS  V' in s or 'PUZZLE  V' in s or 'KEYS  V' in s or 'MIDIPLAY  V' in s or 'KLANG  V' in s: break
-    elif mem(0x0402, 1) in (b"\x93", b"\x8d"): break
+        if 'IMON V' in s or 'AMON V' in s or 'INFO V' in s or 'BENCH' in s or 'TXED64 V' in s or 'XDOS' in s or 'CLOCK  V' in s or 'LISSAJOUS  V' in s or 'BALLS  V' in s or 'PUZZLE  V' in s or 'KEYCAPS  V' in s or 'MIDIPLAY  V' in s or 'KLANG  V' in s: break
+    elif mem(0x0402, 1) in (b"\x93", b"\x8d", b"\x82"): break
     wait(0.1)
 else:
     if 'nowait' not in opts: sys.exit('program did not start')

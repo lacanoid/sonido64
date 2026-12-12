@@ -22,9 +22,9 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 | --- | --- |
 | $0801-$3FBF | the program |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
-| $4000-$4FCF | the tables (to $4EFF before 0.19's list of sounds, to $4DFF before 0.18, the line editor): the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite), most of the conversion's (0.10) the track list's and the list of sounds'; in a FEEDBACK build the feedback line's ([FEEDBACK.md](FEEDBACK.md)): to $4FCC in 0.19 (with FEEDBACK), 3 bytes left |
-| $4FD0-$54FF | the variables (from $4F00 before 0.19, full now: 1321 bytes with FEEDBACK, to $54F8; from $4E00 before 0.18; at $4C00 before the feedback line, and since the track list: before, they were at $C000 and the file chooser's at $4800-$54FF) |
-| $5500-$A9FF | the compact events of all tracks (MBUF, 21760 bytes; 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
+| $4000-$50CF | the tables (to $4FCF before 0.21's tiny preferences, to $4EFF before 0.19's list of sounds, to $4DFF before 0.18, the line editor): the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite), most of the conversion's (0.10) the track list's and the list of sounds'; in a FEEDBACK build the feedback line's ([FEEDBACK.md](FEEDBACK.md)): to $4FCC in 0.19 (with FEEDBACK), 3 bytes left |
+| $50D0-$55FF | the variables (from $4FD0 before 0.21, from $4F00 before 0.19, full now: 1321 bytes with FEEDBACK, to $54F8; from $4E00 before 0.18; at $4C00 before the feedback line, and since the track list: before, they were at $C000 and the file chooser's at $4800-$54FF) |
+| $5600-$A9FF | the compact events of all tracks (MBUF, 21504 bytes; 21760 in 0.09-0.20, 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
 | $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5539) |
 | $C000-$CB99 | the file chooser's variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 2970 bytes: 128 files listed at most, 144 before; since the track list) |
 | $57-$58, $FB-$FE | zero page beside the main loop's $22-$29: the engine's `sidp` (BASIC's, its ROM out), the track's place and the instrument |
@@ -116,7 +116,7 @@ Measured in VICE (x64sc 3.8, PAL, one SID, CHASE.MID): about 17 lines stopped (3
 ## The plan (the first sketch, 2026-12-11)
 
 - Opens a standard MIDI file (`.MID`) with the file chooser and plays it: the notes on the SID's voices, each MIDI channel with its own sound.
-- Shows what is playing: which keys are down (a keyboard drawn as KEYS draws one, or a roll of notes going by), the voices in use, the time, the tempo.
+- Shows what is playing: which keys are down (a keyboard drawn as KEYCAPS draws one, or a roll of notes going by), the voices in use, the time, the tempo.
 - PLAY, STOP, a position to start from; a channel turned off and on (to hear one hand alone); the tempo changed.
 
 **Out of voices**: when a note has to take a voice from a note still held, cutting it short, MIDIPLAY counts it and shows `OUT OF VOICES: n` on the TIME line (since 0.07): the music wants more voices than there are. A second SID gives six. Layers (0.08) are given up first: a layer that finds no free voice, or whose voice a new note takes, is counted apart, `LAYERS n DROPPED (OUT OF VOICES)` on the row under the bar (shown once there is one); the note itself still sounds.
@@ -148,6 +148,21 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 
 `INVENT4.MID`: the two-part invention 4 in D minor (BWV 775), from the Mutopia Project (Bach-Gesellschaft edition, public domain; `data/midi/README.md`). A type 1 file, 3 tracks, 384 ticks a quarter: two voices, so it plays whole on one SID (MIDIPLAY 0.01 plays it). `KUNST13R.MID` and `KUNST13I.MID`: The Art of Fugue, Contrapunctus 13 a 3, rectus and inversus, the mirror fugue (BWV 1080; Mutopia, public domain): three voices, 4 tracks, so each fills one SID. On the .d81 only (43 blocks each).
 
+## The test disk
+
+`build/midi.d64` (`make midi`; 2026-12-12, the user: "make a disk of midi files to test with midiplayer. try to find them, not write your own. prefer catchy lively folk tunes, j.s.bach, modern techno and electric music and such"): MIDI files found on the web, not written for run64, all public domain, CC0, CC BY or CC BY-SA, as downloaded; the credits (title, author, source, licence) in [data/midi/test/README.md](../data/midi/test/README.md), the files there too. A disk of its own, stand-alone, with only what plays them:
+
+| File | Blocks | What |
+| --- | --- | --- |
+| `MIDIPLAY.R64` | 73 | first, so `LOAD"*",8,1` and `RUN` start it (RUN from BASIC: no shell needed; QUIT goes back to BASIC); the C128 boot block as on the main disks, so a C128 boots it too |
+| `GM.IN64` | 23 | the instruments, read at the start |
+| `CREDITS.TXT` | 7 | the credits (SEQ, PETSCII; CC BY and CC BY-SA ask for the authors' names) |
+| BACH | 119 | `MENUET` (BWV Anh. 114), `INVENT8` (BWV 779), `PRELUDE2` and `FUGUE2` (the Well-Tempered Clavier I, C minor, BWV 847), `CELLOSUITE1` (the Prelude, BWV 1007), `GIGUE` (Partita 3, BWV 1006) |
+| FOLK | 109 | `SOLDIERSJOY` (a reel), `REDAPPLERAG`, `HORNPIPE` (College Hornpipe), `HALLING` (Norwegian, Halvorsen), `SWEDANCE` (a Swedish dance, 1814), `ROMANIAN` (Bartók), `MOUNTAIN` (She'll Be Coming 'Round the Mountain: banjo and harmonica) |
+| ELECTRO | 118 | `EMPACOTATRON` (techno, its melody), `RPGTITLE` (chiptune), `QUANTUM2` (EDM) |
+
+346 blocks of music, 213 blocks free. The three groups are fake folders (separators, `tools/dirsep.py`): OPEN shows MIDIPLAY, GM.IN64, CREDITS.TXT and three folders. Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No shell on it (Minibench's MB64U would fit, 68 blocks); the main disks have one.
+
 ## On a plain C64: one SID
 
 - **Voices** (from the comparison in [SOUND.md](SOUND.md#how-other-sid-players-do-it)): a new note takes the free voice that was let go longest ago (its release the most faded), else the oldest held note's; on a U64 first a voice on the SID that already plays this channel, so the filter and the stereo place follow the channel. A file player looks ahead and gives a stolen voice its hard restart 2 frames early. A note off is found by channel and key, velocity 0 counts as one, and only the gate goes off. While the sustain pedal (CC 64) is down, notes off wait. Notes that found no voice may wait in a reserve and come in when one is free (as Cynthcart does).
@@ -174,7 +189,7 @@ What the U64 gives (its documentation, below; to be tried on the user's machine,
 | the instruments | Sonido64's rows and driver (`src/sound.s`): a note is an effect with its pitch given | a call that plays a row at a given pitch on a given voice of a given SID |
 | the SIDs | – | finding them; the driver with more than three voices (the driver's voice numbers: "positive numbers stay free for more voices, e.g. 8 SIDs") |
 | the MIDI file | – | the reader (type 0, type 1 merged), the tempo, the voice allocation |
-| the keyboard on screen | KEYS (`cmds/keys.s`) | 5 octaves, lit by the notes |
+| the keyboard on screen | KEYCAPS (`cmds/keycaps.s`) | 5 octaves, lit by the notes |
 
 ## Questions
 

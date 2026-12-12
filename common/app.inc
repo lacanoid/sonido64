@@ -42,7 +42,9 @@
 ; sys_back, in this order: quit_hook (if QUIT_HOOK), SEI, the SID silent
 ; (gates off, volume 0; also at QUIT_SID2 if defined), the raster IRQ off
 ; and acknowledged, CINV back, CIA 1's timer IRQ on, the zero page back,
-; the VIC-II registers back (sprites off with $D015), COLOR, MODE, R6510
+; the VIC-II registers back (sprites off with $D015), COLOR, then the
+; system's colours if KEEP has them (prefs_colours, common/prefs.inc: the
+; border, background and COLOR the user chose), MODE, R6510
 ; (BASIC's ROM back), NDX QTSW INSRT RVS 0, the screen cleared (CLSR),
 ; the KERNAL's cursor reset: not blinking (BLNSW 1, until BASIC's or the
 ; shell's input turns it on), not shown (BLNON 0), the colour under it the
@@ -352,6 +354,7 @@ sys_back:
         bpl :-
         lda qu_color
         sta COLOR               ; the cursor's colour
+        jsr prefs_colours       ; the system's colours, if KEEP has them
         lda qu_mode
         sta MODE                ; SHIFT + C= as it was
         lda qu_r6510            ; (BASIC's ROM back: last)
@@ -373,4 +376,5 @@ sys_back:
         rts
 
 qu_regs: .byte $11, $15, $18, $1A, $20, $21
+        .include "prefs.inc"    ; (prefs_colours; once)
 quit_end:

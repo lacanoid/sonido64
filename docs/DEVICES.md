@@ -7,6 +7,7 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 - One raster IRQ per frame, below the text (line 250), which does the program's per-frame work and then goes on to the KERNAL's IRQ (`KEY`, $EA31: the clock, the keyboard, the cursor).
 - Work that must run 50 times a second (Sonido64's sound driver) skips every sixth frame on NTSC (60 Hz).
 - PAL or NTSC is found at start (the highest raster line) and shown where it matters.
+- Several raster effects a frame (colour bars, a font or bitmap from a line on, the open border): a display list, `common/dlist.inc` ([DLIST.md](DLIST.md)): one raster IRQ runs a list of WAIT, POKE, CALL ... entries, CIA 1's timer IRQ off meanwhile, the KERNAL's IRQ once a frame where the list says, all put back by `dl_stop`.
 
 ## The machine
 

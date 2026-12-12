@@ -1,6 +1,6 @@
 # What an app needs from run64
 
-**A draft (2026-12-11), for review.** Sonido64 is run64's example program: a whole app on the system's conventions, the one that has met every part of them first. This page sets down what building it (and txed64, KEYS and PUZZLE after it) showed that an app needs from the system, what the system gives now, and what it should give. It is a list of needs, not a design. Each need, once agreed, goes into the page it belongs to ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [XDOS.md](XDOS.md)) and onto the [roadmap](ROADMAP.md).
+**A draft (2026-12-11), for review.** Sonido64 is run64's example program: a whole app on the system's conventions, the one that has met every part of them first. This page sets down what building it (and txed64, KEYS, now KEYCAPS, and PUZZLE after it) showed that an app needs from the system, what the system gives now, and what it should give. It is a list of needs, not a design. Each need, once agreed, goes into the page it belongs to ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [XDOS.md](XDOS.md)) and onto the [roadmap](ROADMAP.md).
 
 "Should" here is a requirement, "could" a suggestion (as everywhere in these pages).
 
@@ -13,11 +13,11 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | The font and writing text | chars14_mac at $3800, `text.inc` | `font.inc`, `text.inc` | Minibench (mb64, mb64u); the ROM-font programs write their own text |
 | The frame: a raster IRQ, 50 times a second | `irq_init`, `irq` (main.s) | no | Minibench, txed64 (polls the jiffy clock), the demos (poll the raster), the chooser (its own IRQ) |
 | The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc` | every program with a pointer; each has its own `mouse_poll` |
-| Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYS: five more formats |
+| Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYCAPS: five more formats |
 | A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser (arrows) |
 | Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | the editing keys: `lineed.inc` (2026-12-12, [GUI.md](GUI.md#typing-text)); the prompt itself no ([GUI.md](GUI.md#typing-a-name) describes it) | txed64 (`ask_name`), CHECKLIST, the feedback line: the same keys |
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc` | txed64, CHOOSE |
-| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, CLOCK, INFO, each its own |
+| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, ALARM CLOCK, INFO, each its own |
 | The arguments (`SONIDO64 "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
 | Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY (0.08), KLANG (0.04), txed64 (its own, through READY) |
 | The machine: PAL/NTSC, the SID | `detect_system`, `detect_sid` | `detect.inc` (xdos64, INFO); the capability bytes when xdos64 is loaded | BALLS, PUZZLE (PAL/NTSC for the sound) |
@@ -25,7 +25,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | Colours, light and dark | `theme.inc` | yes | every program |
 | Glyphs (close box, arrows, the scroll bar) | its own font's codes | `glyphs.inc` | every program |
 
-The rows marked "no" are what every new app writes again. KEYS and PUZZLE, written on 2026-12-11, each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.
+The rows marked "no" are what every new app writes again. KEYS (now KEYCAPS) and PUZZLE, written on 2026-12-11, each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.
 
 ## What went wrong, and what it says
 
@@ -43,7 +43,7 @@ Each of these happened while building Sonido64 or the programs after it.
 4. **Zero page.** The chooser needs four pointers; each app has to lend it four of its own (txed64 aliases `r`, `s`, `scr`, `w`; Sonido64 `scr`, `colp`, `ptr`, `ptr2`) and save them around the call. The sound driver uses $1E/$1F wherever it is built in.
    *Need:* **should** a zero-page map in SYS.md: the bytes the system's code (dialogs, the driver, the frame) uses, the bytes an app owns, and which are saved by whom. The free blocks are listed (2026-12-12): [MEMORY.md](MEMORY.md#free-zero-page); who owns which bytes, still to do.
 
-5. **The mouse button is a key.** The 1351's button pulls a joystick line in port 1, which the KERNAL's keyboard scan reads as a key. Minibench 0.39 took that key as "chosen by the keyboard" and every double click became two single ones (fixed in 0.40). Each program has its own guard: txed64 drops keys for a few frames, Minibench ignores what does not change the choice, KEYS masks the port's lines out of the matrix.
+5. **The mouse button is a key.** The 1351's button pulls a joystick line in port 1, which the KERNAL's keyboard scan reads as a key. Minibench 0.39 took that key as "chosen by the keyboard" and every double click became two single ones (fixed in 0.40). Each program has its own guard: txed64 drops keys for a few frames, Minibench ignores what does not change the choice, KEYCAPS masks the port's lines out of the matrix.
    *Need:* **should** one input routine, used by every app and dialog: keys (with C= and SHIFT as GUI.md defines them), the mouse (moves, clicks, double clicks, a button held: for scroll bars and dragging) and the joystick, as one stream of events, with the port-1 ghost keys filtered once.
 
 6. **Typing a name, three times.** Sonido64 and txed64 each have their own prompt; GUI.md describes Sonido64's as the model. Since 2026-12-12 they (and CHECKLIST's lines, the feedback line) share the editing, `common/lineed.inc` (CRSR, typing inserts, DEL, HOME); the drawing and the prompt are still each its own. Saving still means typing the name, even where opening has a chooser.
@@ -70,7 +70,7 @@ Each of these happened while building Sonido64 or the programs after it.
 13. **Versions and builds.** Every changed program gets a new version shown on screen, kept in step with the table in docs/README.md by hand; xdos64 now keeps its version as four characters in the nucleus.
     *Need:* **could** a program's version in one place its title, `INFO` and the docs all read (the `prog_info` header, [SYS.md](SYS.md#versions-and-builds)).
 
-14. **Tests.** Sonido64 is tested in VICE through `tools/vicetest.py`: keys, memory by label, screenshots, a fake mouse. That works for any program built with labels. The keyboard matrix (KEYS) and RESTORE cannot be driven that way.
+14. **Tests.** Sonido64 is tested in VICE through `tools/vicetest.py`: keys, memory by label, screenshots, a fake mouse. That works for any program built with labels. The keyboard matrix (KEYCAPS) and RESTORE cannot be driven that way.
     *Need:* **could** a test hook in the frame routine (3 above): the events of 5 fed from memory, so a test can hold keys and press RESTORE.
 
 The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUND.md)) are where these are built and tried first.

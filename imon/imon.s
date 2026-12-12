@@ -204,6 +204,7 @@ loop:   ldx drive               ; "8> "
 :       jmp cmd_run
 
 cmd_exit:
+        jsr prefs_colours       ; the system's colours (KEEP's, if there)
         jsr sh_leave            ; started by another shell: back to it
         ldx sp_save
         txs

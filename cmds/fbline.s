@@ -9,6 +9,10 @@
 ;   +0  the program's name and version (an address: PETSCII, 0 at the end)
 ;   +2  the drive it came from
 ;   +3  COL_EDIT, +4 COL_SEL (the program's theme: the field, the cursor)
+;   +5  a text to send at once (an address: PETSCII, 0 at the end), read
+;       only when bit 7 of +2 is set (feedback.inc's fb_text: UILAB's like
+;       buttons): it is shown in the field and sent, nothing typed
+; Returns carry set when the record was sent or saved.
 ; The lowest FB_NR rows (20-24) are kept, then become the field: "@" and
 ; up to FB_MAX characters over the five rows (common/lineed.inc: CRSR
 ; left and right, HOME, DEL, typing inserts; RETURN sends, RUN/STOP
@@ -38,7 +42,8 @@ FB_NR    = 5                    ; the rows of the field (the lowest)
 FB_NC    = FB_NR * 40           ;  its cells
 FB_MAX   = FB_NC - 2            ; characters typed ("@", the cursor at the end)
 FB_IDN   = 24                   ; the program's name and version: at most
-FB_PN    = 5                    ; the parameters' bytes
+FB_PN    = 7                    ; the parameters' bytes (+5: fb_text's;
+                                ;  read past an older program's 5, not used)
 SCREEN   = $0400
 FB_TOP   = SCREEN + (25-FB_NR)*40 ; the field
 FB_CTOP  = $D800 + (25-FB_NR)*40  ;  its colours
@@ -60,6 +65,13 @@ fb_main:
         sta fb_par,x
         dex
         bpl @p
+        lda fb_drv              ; bit 7: the text given, sent at once
+        asl a
+        ror fb_auto
+        lsr a
+        sta fb_drv
+        lda #0
+        sta fb_res
         lda TAPE1               ; (usave.inc's pointer: kept)
         pha
         lda TAPE1+1
@@ -71,17 +83,27 @@ fb_main:
 :       ldx #FB_NC-1            ; the rows back
 :       lda fb_rows,x
         sta FB_TOP,x
-        lda fb_rcol,x
-        sta FB_CTOP,x
         dex
         cpx #$FF
         bne :-
+        ldx #FB_NC/2-1          ; their colours (two a byte; colour RAM
+:       lda fb_rcol,x           ;  keeps the low four bits)
+        sta FB_CTOP,x
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta FB_CTOP+FB_NC/2,x
+        dex
+        bpl :-
         lda #0
         sta NDX
         pla
         sta TAPE1+1
         pla
         sta TAPE1
+        lda fb_res              ; carry set: sent or saved
+        lsr a
         rts
 
 ; fb_type: the rows kept, the field typed; carry set: RUN/STOP
@@ -89,15 +111,40 @@ fb_type:
         ldx #FB_NC-1
 :       lda FB_TOP,x
         sta fb_rows,x
-        lda FB_CTOP,x
-        sta fb_rcol,x
         dex
         cpx #$FF
         bne :-
+        ldx #FB_NC/2-1          ; their colours, two a byte (the second
+:       lda FB_CTOP+FB_NC/2,x   ;  half's in the high four bits)
+        asl a
+        asl a
+        asl a
+        asl a
+        sta fb_i
+        lda FB_CTOP,x
+        and #$0F
+        ora fb_i
+        sta fb_rcol,x
+        dex
+        bpl :-
         lda #0
         sta NDX
         sta le_len
-        lda #FB_MAX
+        bit fb_auto             ; a text given: copied in (fb_text)
+        bpl @le
+        lda fb_tx
+        sta @rd+1
+        lda fb_tx+1
+        sta @rd+2
+        ldx #0
+@rd:    lda $FFFF,x
+        beq :+
+        sta fb_line,x
+        inx
+        cpx #FB_MAX
+        bcc @rd
+:       stx le_len
+@le:    lda #FB_MAX
         sta le_max
         jsr le_init
 @draw:  ldx #FB_NC-1            ; "@", the text, the cursor
@@ -125,7 +172,9 @@ fb_type:
         ldx #fb_t_hint-fb_txt   ; empty: what to do
         ldy #3
         jsr fb_puts
-@key:   jsr GETIN
+@key:   bit fb_auto             ; (given: sent as it is)
+        bmi @send
+        jsr GETIN
         beq @key
         cmp #13
         beq @send
@@ -289,7 +338,8 @@ fb_send:
         jsr fb_ok
         bne @err
         ldx #fb_t_saved-fb_txt  ; "SAVED"
-@msg:   jsr fb_msg
+@msg:   inc fb_res              ; (SENT, SAVED)
+        jsr fb_msg
         jmp @cl
 @nodrv: lda #0
         sta fb_esn
@@ -475,12 +525,15 @@ fb_par:                         ; the parameters
 fb_drv:   .res 1
 fb_ced:   .res 1                ; COL_EDIT
 fb_csel:  .res 1                ; COL_SEL
+fb_tx:    .res 2                ; the text given (with bit 7 of the drive)
           .assert * - fb_par = FB_PN, error, "fb_par"
 fb_line:  .res FB_MAX+1         ; the text typed (and its CR)
 fb_rows:  .res FB_NC            ; the field's rows as they were
-fb_rcol:  .res FB_NC            ;  their colours
+fb_rcol:  .res FB_NC/2          ;  their colours, two a byte
 fb_tb:    .res 17 + FB_IDN+1 + 16+5 ; the record's first three lines
 fb_tn:    .res 1
+fb_auto:  .res 1                ; bit 7: the text given, not typed
+fb_res:   .res 1                ; 1: sent or saved
 fb_i:     .res 1
 fb_ph:    .res 1
 fb_es     = us_fn               ; the drive's status (32 bytes; after

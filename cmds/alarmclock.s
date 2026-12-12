@@ -1,16 +1,30 @@
 ; ===========================================================================
-; clock - a clock (docs/SHELL.md, Commands)
+; alarmclock - ALARM CLOCK, a clock with an alarm (docs/SHELL.md, Commands;
+; CLOCK until 0.26: amon's CLOCK runs it)
 ;
-;   CLOCK             the time, large, until Q or RUN/STOP
+;   ALARMCLOCK        the time, large, until Q or RUN/STOP
 ;
-; Three tabs, as an iPhone's clock app (docs/GUI.md, the tab bar): the
-; CLOCK (C), the STOPWATCH (W) and the TIMER (T), in a tab bar at the
-; bottom; each tab's buttons in the header. The stopwatch: SPACE starts
-; and stops it, Z zeroes it. The timer: M a minute more, S ten seconds,
-; SPACE starts and stops, Z zeroes; at 0 it beeps (the SID) and the
-; border flashes, for a minute or until a key. Both go on counting
-; while another tab is shown. They show minutes and seconds (up to
-; 99:59), and tenths.
+; Four tabs, as an iPhone's clock app (docs/GUI.md, the tab bar): the
+; CLOCK (C), the STOPWATCH (W), the TIMER (T) and the ALARM (L), in a tab
+; bar at the bottom; each tab's buttons in the header. The stopwatch:
+; SPACE starts and stops it, Z zeroes it. The timer: M a minute more, S
+; ten seconds, SPACE starts and stops, Z zeroes; at 0 it rings, for a
+; minute or until a key. Both go on counting while another tab is shown.
+; They show minutes and seconds (up to 99:59), and tenths.
+;
+; The alarm: H and M set its hour and minute (up), O turns it on and off,
+; S the next sound, P plays it. It is checked once a second, whatever the
+; tab; when the clock comes to its minute it rings: its tab comes up (out
+; of full screen), the sound again and again, the border flashing, for a
+; minute or until SPACE or Z (snooze: again in 5 minutes) or S, RETURN or
+; RUN/STOP (stop). It rings only while ALARM CLOCK runs.
+;
+; The sounds: ALARMS.SN64 (data/tables/alarms.s), read from the drive
+; ALARM CLOCK came from when the alarm tab is first shown: the rows no
+; other row chains to are its sounds. Without it, a beep of our own. They
+; play with the sound driver's small form (src/sound.s, SND_SMALL, as
+; xdos64 and BALLS), stepped once a frame from the main loop; the timer
+; rings with the same sound.
 ;
 ; Two faces: digital, and analog (A, the ANALOG toggle, lit when on): the numbers 1-12 round a
 ; circle in the ROM font, and three circles (sprites) sliding round: the
@@ -34,6 +48,7 @@
 ; status line (the date and where the time comes from; what runs).
 ; ===========================================================================
 
+        .macpack longbranch
         .include "sys.inc"
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark, dark its own (as a
@@ -43,7 +58,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.26"
+.define CLOCK_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,13 +77,16 @@ KEY_STOP = $03
 KEY_SPACE = ' '
 KEY_RETURN = $0D
 
-SID_FRELO1 = $D400              ; voice 1: the frequency,
-SID_FREHI1 = $D401
-SID_VCREG1 = $D404              ;  the waveform and gate,
-SID_ATDCY1 = $D405              ;  attack and decay, sustain and release
-SID_SUREL1 = $D406
-SID_SIGVOL = $D418              ; the volume
-BEEP_FREQ  = 34000              ; about 2 kHz
+SID     = $D400                 ; (the sound driver's names)
+SIGVOL  = $D418                 ; the volume
+TBL_BUF = $3200                 ; ALARMS.SN64, read here (after the
+TBL_MAX = 1024                  ;  sprites; at most this much)
+TBL_ROWS = 50                   ; a table of more rows is not taken
+NSOUNDS = 32                    ; the sounds offered, at most
+LF_TBL  = 2                     ; the file's channel
+LF_CMD  = 15
+R_TIMER = 1                     ; alarm: what rings
+R_ALARM = 2
 KEY_CBM_F = $BB                 ; C= + F, as GETIN gives it
 KEY_CLOSE = $FF                 ; (the close box clicked)
 
@@ -111,6 +129,7 @@ STA_ROW = 24
 V_CLOCK = 0                     ; the tabs (view)
 V_WATCH = 1
 V_TIMER = 2
+V_ALARM = 3
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -120,7 +139,7 @@ cp:     .res 2
         .segment "LOADADDR"
         .word $0801
 
-        .include "clock.r64.inc"        ; (its resource lines: an app, CLOCK.R64)
+        .include "alarmclock.r64.inc"   ; (its resource lines: an app, ALARMCLOCK.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDGKH #T"
 
@@ -167,6 +186,21 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         lda #$FF
         sta last_s
         sta last_h
+        sta last_am             ; (the alarm: a new minute at the first check)
+        lda FA                  ; the drive it came from, 8 if lower
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        lda #7                  ; the alarm: 07:00, off, the built-in beep
+        sta al_h
+        lda #0
+        sta al_m
+        sta al_on
+        sta snz
+        sta tbl_tried
+        jsr tbl_builtin
+        jsr snd_init
         jsr ult_time            ; the Ultimate's clock, if there is one
         lda ndate
         bne :+
@@ -180,6 +214,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
 loop:   lda TIME+2              ; a frame
 :       cmp TIME+2
         beq :-
+        jsr snd_tick            ; the sounds' step
         jsr read_tod
 @tk:    lda tenths              ; each tenth of a second on: the
         cmp last_t              ;  stopwatch, the timer, the alarm (one
@@ -235,11 +270,32 @@ loop:   lda TIME+2              ; a frame
         bne :+
         jsr mouse               ; a click: as its key
         bcc @l
-:        ldx alarm               ; the alarm: a key stops it, and is used
-        beq :+                  ;  for nothing else
+:       ldx alarm               ; ringing: the timer's, any key stops it;
+        beq @nr                 ;  the alarm's, SPACE or Z snooze, S,
+        cpx #R_ALARM            ;  RETURN or RUN/STOP stop, Q quits; the
+        beq @ra                 ;  rest are not used
         jsr alarm_off
 @l:     jmp loop
-:       cmp #KEY_CLOSE          ; the close box
+@ra:    cmp #KEY_SPACE
+        beq @snz
+        cmp #'Z'
+        bne :+
+@snz:   jsr snooze
+        jmp loop
+:       cmp #'S'
+        beq @off
+        cmp #KEY_RETURN
+        beq @off
+        cmp #KEY_STOP
+        bne :+
+@off:   jsr alarm_off
+        jmp loop
+:       cmp #'Q'
+        beq quit
+        cmp #KEY_CLOSE
+        beq quit
+        jmp loop
+@nr:    cmp #KEY_CLOSE          ; the close box
         beq quit
         cmp #'C'                ; the tabs
         bne :+
@@ -252,12 +308,13 @@ loop:   lda TIME+2              ; a frame
 :       cmp #'T'
         bne :+
         lda #V_TIMER
+        bne @view
+:       cmp #'L'
+        bne :+
+        lda #V_ALARM
 @view:  cmp view
         beq @l
-        sta view
-        ldx #0                  ; another tab: set mode left
-        stx setm
-        jsr draw_all
+        jsr show_tab
         jmp loop
 :       cmp #'A'                ; ANALOG: a toggle, the analog face or
         bne :+                  ;  the digital one
@@ -401,7 +458,7 @@ mouse:  jsr read_ports
         sec                     ;  timer go or stop; the clock: nothing)
         rts
 :
-        ldx #2
+        ldx #3
         lda mc_col
 :       cmp tab_seg,x
         bcs :+
@@ -423,7 +480,7 @@ col_at: txa
         tay
         rts
 
-tab_keys: .byte "CWT"
+tab_keys: .byte "CWTL"
 
 ; read_tod: hours (0-23), mins, secs (0-59), tenths, from the TOD
 read_tod:
@@ -552,7 +609,10 @@ tab_key:
         bpl :-
         jmp draw_status
 @r:     rts
-@tim:   cmp #'M'                ; the timer: M a minute more, S ten seconds
+@tim:   cpx #V_ALARM
+        bne @tm2
+        jmp al_key
+@tm2:   cmp #'M'                ; the timer: M a minute more, S ten seconds
         bne :+
         jmp tm_min
 :       cmp #'S'
@@ -640,54 +700,197 @@ tick:   lda sw_run
         ora tm_t
         bne @al
         sta tm_run
+        lda #R_TIMER
         jsr alarm_on
-@al:    lda alarm
+@al:    lda last_t              ; a new second: the alarm's time?
+        bne :+
+        jsr al_check
+:       lda alarm
         beq @r
-        ldx last_t              ; two beeps a second, the border with them
-        lda beep_on,x
-        beq :+
-        lda #$11                ; triangle, gate on
-        sta SID_VCREG1
-        lda #COL_POINTER
-        sta VIC_BORDER
-        bne @sec
-:       lda #$10                ; gate off
-        sta SID_VCREG1
+        ldx last_t              ; the border flashing, twice a second
         lda #COL_FRAME
-        sta VIC_BORDER
-@sec:   cpx #0                  ; a minute of it at most
+        ldy flash_on,x
+        beq :+
+        lda #COL_POINTER
+:       sta VIC_BORDER
+        lda sv_dur              ; the sound ended: half a second, then
+        ora sv_dur+1            ;  again
+        ora sv_dur+2
+        bne @sec
+        dec gap
+        bpl @sec
+        lda #4
+        sta gap
+        jsr play_snd
+@sec:   ldx last_t              ; a minute of it at most
         bne @r
         inc alarm_s
         lda alarm_s
         cmp #60
-        bcs alarm_off
+        jcs alarm_off
 @r:     rts
 
-alarm_on:
+; al_check: once a second: the alarm's minute (on), or the snooze's,
+; come: it rings, once in that minute (fired: rung, or the alarm set,
+; in this minute)
+al_check:
+        lda mins
+        cmp last_am
+        bne :+
+        lda hours
+        cmp last_ah
+        beq :++
+:       lda mins                ; a new minute
+        sta last_am
+        lda hours
+        sta last_ah
+        lda #0
+        sta fired
+:       lda fired
+        bne @r
+        lda al_on
+        beq @snz
+        lda hours
+        cmp al_h
+        bne @snz
+        lda mins
+        cmp al_m
+        beq @ring
+@snz:   lda snz
+        beq @r
+        lda hours
+        cmp sn_h
+        bne @r
+        lda mins
+        cmp sn_m
+        bne @r
+@ring:  lda #0
+        sta snz
         lda #1
+        sta fired
+        lda #R_ALARM
+        jmp alarm_on
+@r:     rts
+
+; alarm_on: A = what rings (R_TIMER, R_ALARM): the sound now, the
+; border flashing; the alarm's tab shown (out of full screen)
+alarm_on:
         sta alarm
         lda #0
         sta alarm_s
-        sta SID_ATDCY1
-        lda #$F0
-        sta SID_SUREL1
-        lda #<BEEP_FREQ
-        sta SID_FRELO1
-        lda #>BEEP_FREQ
-        sta SID_FREHI1
-        lda #$0F
-        sta SID_SIGVOL
-        jmp draw_status
+        sta gap
+        jsr sound_init
+        lda alarm
+        cmp #R_ALARM
+        bne :+
+        lda #0
+        sta full
+        lda #V_ALARM
+        jmp show_tab
+:       jmp draw_status
+
+; alarm_off: the ringing stopped (the alarm stays on, for tomorrow)
 alarm_off:
         lda #0
         sta alarm
-        lda #$10
-        sta SID_VCREG1
+        jsr sound_init          ; (silent)
         lda #COL_FRAME
         sta VIC_BORDER
-        jmp draw_status
+        lda view
+        cmp #V_ALARM
+        bne :+
+        jmp draw_all            ; (its header back)
+:       jmp draw_status
 
-beep_on: .byte 1, 1, 0, 1, 1, 0, 0, 0, 0, 0
+; snooze: the ringing stopped, again in 5 minutes
+snooze: lda mins
+        clc
+        adc #5
+        ldx hours
+        cmp #60
+        bcc :+
+        sbc #60
+        inx
+        cpx #24
+        bcc :+
+        ldx #0
+:       sta sn_m
+        stx sn_h
+        lda #1
+        sta snz
+        jmp alarm_off
+
+; show_tab: A = the tab to show (set mode left); the alarm's, the first
+; time: ALARMS.SN64 read
+show_tab:
+        sta view
+        lda #0
+        sta setm
+        lda view
+        cmp #V_ALARM
+        bne :+
+        lda tbl_tried
+        bne :+
+        inc tbl_tried
+        jsr tbl_load
+:       jmp draw_all
+
+; al_key: A, a key for the alarm's tab: H, M its hour and minute up, O
+; on or off, S the next sound (played), P the sound played
+al_key: cmp #'H'
+        bne :++
+        ldx al_h
+        inx
+        cpx #24
+        bcc :+
+        ldx #0
+:       stx al_h
+        bpl @set
+:       cmp #'M'
+        bne :++
+        ldx al_m
+        inx
+        cpx #60
+        bcc :+
+        ldx #0
+:       stx al_m
+@set:   lda #1                  ; (set: not in this minute)
+        sta fired
+        lda #0
+        sta snz
+        rts
+:       cmp #'O'
+        bne :+
+        lda al_on
+        eor #1
+        sta al_on
+        jsr @set
+        jmp draw_all
+:       cmp #'S'
+        bne :++
+        ldx al_snd
+        inx
+        cpx s_cnt
+        bcc :+
+        ldx #0
+:       stx al_snd
+        jsr play_snd
+        lda #$FF                ; its name drawn again
+        sta last_s
+        jmp draw_status
+:       cmp #'P'
+        bne :+
+        jmp play_snd
+:       rts
+
+; play_snd: the sound chosen, from the start (the others stopped)
+play_snd:
+        jsr sound_init
+        ldx al_snd
+        lda s_row,x
+        jmp sfx_play
+
+flash_on: .byte 1, 1, 0, 1, 1, 0, 0, 0, 0, 0
 
 ; display: dH dM dS dT, what the tab shows; b1 b2 the large pair
 display:
@@ -702,6 +905,18 @@ display:
         lda secs
         sta dS
         lda tenths
+        sta dT
+        rts
+:       cpx #V_ALARM            ; the alarm: its HH:MM, 0 seconds
+        bne :+
+        lda al_h
+        sta dH
+        sta b1
+        lda al_m
+        sta dM
+        sta b2
+        lda #0
+        sta dS
         sta dT
         rts
 :       lda #0
@@ -879,6 +1094,12 @@ draw_all:
 .ifdef FEEDBACK
         jsr fb_icon             ; the @ in the title bar's corner
 .endif
+        lda setm                ; %...%: set mode, or the alarm on
+        ldy view
+        cpy #V_ALARM
+        bne :+
+        lda al_on
+:       sta onv
         ldx #HDR_ROW            ; the header: the tab's buttons
         jsr row_at
         jsr hdr_of
@@ -899,23 +1120,23 @@ draw_all:
         bne :+
         lda #COL_SEL
 :       ldy tab_seg,x
-        ldx #12
+        ldx #TAB_W
 :       sta (cp),y
         iny
         dex
         bne :-
         ldx cnt
-        lda tab_lo,x
+        lda tb_lo,x
         pha
         ldy tab_col,x
-        lda tab_hi,x
+        lda tb_hi,x
         tax
         pla
         inc tabm
         jsr put_bar
         ldx cnt
         inx
-        cpx #3
+        cpx #4
         bcc @tab
         jsr draw_status
 @face:  lda #$FF                ; all drawn at the next frame
@@ -934,14 +1155,10 @@ draw_all:
 ; comes from; the stopwatch's and the timer's state
 draw_status:
         lda full
-        bne @r
+        jne @r
         ldx #STA_ROW
         jsr row_at
-        ldy #39
-        lda #$A0
-:       sta (sp),y
-        dey
-        bpl :-
+        jsr blank_row
         ldy #1
         lda view
         bne @nclk
@@ -981,10 +1198,14 @@ draw_status:
         lda #<txt_wrun
         ldx #>txt_wrun
         bne @put
-@tim:   lda #<txt_alarm
+@tim:   cmp #V_ALARM
+        bne :+
+        jmp al_status
+:       lda #<txt_alarm
         ldx #>txt_alarm
         ldy alarm
-        bne @put
+        cpy #R_TIMER
+        beq @put
         lda #<txt_trun
         ldx #>txt_trun
         ldy tm_run
@@ -1044,7 +1265,7 @@ put_bar:
         and analog              ;  set mode)
         bne :+
         lda lits
-        and setm
+        and onv
         beq @col
 :       ldx #COL_ON
 @col:   txa
@@ -1170,6 +1391,10 @@ draw_colon:
 draw_secs:
         lda view
         beq @sec
+        cmp #V_ALARM
+        bne :+
+        jmp draw_alinfo
+:
         lda #10                 ; "."
         ldx #SEC_COL
         jsr small_digit
@@ -1304,7 +1529,7 @@ font:   .byte 7,5,5,5,7, 2,6,2,2,7, 7,1,7,4,7, 7,1,7,1,7, 5,5,7,1,1
         .byte 7,4,7,1,7, 7,4,7,5,7, 7,1,1,1,1, 7,5,7,5,7, 7,5,7,1,7
         .byte 0,0,0,0,2             ; 10: a point
 
-txt_title: .byte "CLOCK  V", CLOCK_VERSION, " ", 0
+txt_title: .byte "ALARM CLOCK  V", CLOCK_VERSION, " ", 0
 txt_hz50:  .byte "THE CIA'S CLOCK, 50 HZ: S TO SET IT", 0
 txt_hz60:  .byte "THE CIA'S CLOCK, 60 HZ: S TO SET IT", 0
 txt_set:   .byte "SET: H HOUR+, M MINUTE+, Z :00, S DONE", 0
@@ -1313,33 +1538,394 @@ txt_wstop: .byte "STOPPED", 0
 txt_wrun:  .byte "RUNNING", 0
 txt_tstop: .byte "STOPPED: M A MINUTE MORE, S 10 SECONDS", 0
 txt_trun:  .byte "RUNNING", 0
-txt_alarm: .byte "TIME IS UP: A KEY STOPS THE ALARM", 0
+txt_alarm: .byte "TIME IS UP: A KEY STOPS IT", 0
+txt_aon:   .byte "ALARM ON ", 0
+txt_aoff:  .byte "ALARM OFF", 0
+txt_snd:   .byte "SOUND: ", 0
+txt_only:  .byte "IT RINGS ONLY WHILE ALARM CLOCK RUNS", 0
+txt_ring:  .byte "WAKE UP! SPACE: SNOOZE 5 MIN, S: STOP", 0
+txt_snz:   .byte "SNOOZING: AGAIN AT ", 0
+txt_snext: .byte ": S NEXT SOUND, P PLAYS IT", 0
+txt_nofile: .byte ": NO ALARMS.SN64, BUILT IN", 0
+txt_load:  .byte "READING ALARMS.SN64", 0
 
-; the header: each tab's buttons; *ANALOG* and %SET% toggles (lit when
-; on); the clock's in set mode last (hdr_of)
+; the header: each tab's buttons; *ANALOG*, %SET% and %ON% toggles (lit
+; when on); the clock's in set mode and the ringing alarm's last (hdr_of)
 hdr_c:     .byte " %^SET%  *^ANALOG*  ^QUIT", 0
 hdr_w:     .byte " ^ZERO  *^ANALOG*  ^QUIT", 0
 hdr_t:     .byte " ^MIN+  ^SEC+  ^ZERO  *^ANALOG*  ^QUIT", 0
+hdr_a:     .byte " ^HOUR+ ^MIN+ %^ON% ^SOUND ^PLAY *^ANALOG* ^QUIT", 0
 hdr_cs:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  %^SET%  ^QUIT", 0
-hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t, <hdr_cs
-hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t, >hdr_cs
+hdr_ar:    .byte " SNOO^ZE 5 MIN  ^STOP  ^QUIT", 0
+hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t, <hdr_a, <hdr_cs, <hdr_ar
+hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t, >hdr_a, >hdr_cs, >hdr_ar
 
-; hdr_of: X = the header shown: the tab's, or the clock's in set mode
+; hdr_of: X = the header shown: the tab's, the clock's in set mode, the
+; alarm's while it rings
 hdr_of: ldx view
         bne :+
         lda setm
-        beq :+
-        ldx #3
-:       rts
+        beq @r
+        ldx #4
+@r:     rts
+:       cpx #V_ALARM
+        bne @r
+        lda alarm
+        cmp #R_ALARM
+        bne @r
+        ldx #5
+        rts
 
-; the tab bar: three tabs 12 wide, the name in the middle
+; the tab bar: four tabs 9 wide (one white cell between), the name in
+; the middle
+TAB_W = 9
 tab_t0:    .byte "^CLOCK", 0
 tab_t1:    .byte "STOP^WATCH", 0
 tab_t2:    .byte "^TIMER", 0
-tab_lo:    .byte <tab_t0, <tab_t1, <tab_t2
-tab_hi:    .byte >tab_t0, >tab_t1, >tab_t2
-tab_seg:   .byte 1, 14, 27
-tab_col:   .byte 4, 15, 30
+tab_t3:    .byte "A^LARM", 0
+tb_lo:     .byte <tab_t0, <tab_t1, <tab_t2, <tab_t3
+tb_hi:     .byte >tab_t0, >tab_t1, >tab_t2, >tab_t3
+tab_seg:   .byte 1, 11, 21, 31
+tab_col:   .byte 3, 11, 23, 33
+
+; ---------------------------------------------------------------------------
+; The alarm's screen
+
+; draw_alinfo: the alarm's tab, digital: on or off, the sound, the rule
+draw_alinfo:
+        ldx #SEC_ROW+1
+        jsr row_at
+        lda #<txt_aoff
+        ldx #>txt_aoff
+        ldy al_on
+        beq :+
+        lda #<txt_aon
+        ldx #>txt_aon
+:       ldy #15
+        jsr put_txt
+        ldx #SEC_ROW+3
+        jsr row_at
+        jsr blank_row
+        jsr get_name
+        lda #<txt_snd
+        ldx #>txt_snd
+        ldy #12
+        jsr put_txt
+        lda #<nm_buf
+        ldx #>nm_buf
+        jsr put_txt
+        ldx #BAR_ROW
+        jsr row_at
+        lda #<txt_only
+        ldx #>txt_only
+        ldy #2
+        jmp put_txt
+
+; al_status: the alarm's tab's status line (the row at sp, blank):
+; ringing, snoozing, or the sound
+al_status:
+        lda alarm
+        cmp #R_ALARM
+        bne :+
+        lda #<txt_ring
+        ldx #>txt_ring
+        ldy #1
+        jmp put_txt
+:       lda snz
+        beq :+
+        lda #<txt_snz
+        ldx #>txt_snz
+        ldy #1
+        jsr put_txt
+        lda sn_h
+        jsr put2
+        lda #':'
+        jsr put1
+        lda sn_m
+        jmp put2
+:       jsr get_name
+        lda #<nm_buf
+        ldx #>nm_buf
+        ldy #1
+        jsr put_txt
+        lda tbl_ok
+        bmi @sn
+        lda tbl_tried           ; (not read yet: nothing said)
+        beq @sn
+        lda #<txt_nofile
+        ldx #>txt_nofile
+        jmp put_txt
+@sn:    lda #<txt_snext
+        ldx #>txt_snext
+        jmp put_txt
+
+; get_name: the sound chosen's name into nm_buf (its spaces at the end
+; left out, a 0 after it)
+get_name:
+        ldx al_snd
+        lda s_row,x
+        sta tmp
+        lda #0
+        sta tmp+1
+        asl tmp                 ; * 8
+        rol tmp+1
+        asl tmp
+        rol tmp+1
+        asl tmp
+        rol tmp+1
+        lda tmp
+        clc
+        adc nm_lo
+        sta ptr
+        lda tmp+1
+        adc nm_hi
+        sta ptr+1
+        ldy #7
+:       lda (ptr),y
+        sta nm_buf,y
+        dey
+        bpl :-
+        ldy #8
+:       lda nm_buf-1,y
+        cmp #' '
+        bne :+
+        dey
+        bne :-
+:       lda #0
+        sta nm_buf,y
+        rts
+
+; blank_row: the row at sp blank (white paper)
+blank_row:
+        ldy #39
+        lda #$A0
+:       sta (sp),y
+        dey
+        bpl :-
+        rts
+
+; ---------------------------------------------------------------------------
+; The sounds: ALARMS.SN64, or the built-in beep
+
+; tbl_builtin: the built-in table: one sound, BEEP
+tbl_builtin:
+        lda #<beep_tab
+        sta tab_lo
+        lda #>beep_tab
+        sta tab_hi
+        lda #<beep_name
+        sta nm_lo
+        lda #>beep_name
+        sta nm_hi
+        lda #1
+        sta s_cnt
+        lda #0
+        sta s_row
+        sta al_snd
+        sta tbl_ok
+        rts
+
+; tbl_load: ALARMS.SN64 read from the drive (a USR file, docs/FILES.md)
+; to TBL_BUF, byte by byte, at most TBL_MAX; taken when it is a table of
+; 1-TBL_ROWS rows, whole: its sounds are the rows no row chains to (at
+; most NSOUNDS). Else the built-in beep stays.
+tbl_load:
+        ldx #STA_ROW
+        jsr row_at
+        jsr blank_row
+        lda #<txt_load
+        ldx #>txt_load
+        ldy #1
+        jsr put_txt
+        lda #<TBL_BUF
+        sta ptr
+        lda #>TBL_BUF
+        sta ptr+1
+        lda #tbl_fname_n
+        ldx #<tbl_fname
+        ldy #>tbl_fname
+        jsr SETNAM
+        lda #LF_TBL
+        ldx drive
+        ldy #2
+        jsr SETLFS
+        jsr OPEN
+        bcs @cl
+        ldx #LF_TBL
+        jsr CHKIN
+        bcs @cl
+@rd:    jsr CHRIN
+        ldy #0
+        sta (ptr),y
+        inc ptr
+        bne :+
+        inc ptr+1
+:       jsr READST              ; the end, or an error (not there)
+        bne @cl
+        lda ptr+1
+        cmp #>(TBL_BUF+TBL_MAX)
+        bcc @rd
+@cl:    jsr CLRCHN
+        lda #LF_TBL
+        jsr CLOSE
+        jsr drv_status          ; (the drive's light off)
+        lda TBL_BUF+2           ; "SFX", format 1, 1-TBL_ROWS rows
+        cmp #'S'
+        jne @bad
+        lda TBL_BUF+3
+        cmp #'F'
+        jne @bad
+        lda TBL_BUF+4
+        cmp #'X'
+        jne @bad
+        lda TBL_BUF+5
+        cmp #1
+        jne @bad
+        ldx TBL_BUF+6
+        stx tbl_n
+        jeq @bad
+        cpx #TBL_ROWS+1
+        jcs @bad
+        lda #<(TBL_BUF+7)       ; the names after the rows (nm_lo), the
+        sta tmp                 ;  end after the names (tmp)
+        lda #>(TBL_BUF+7)
+        sta tmp+1
+:       lda tmp
+        clc
+        adc #12
+        sta tmp
+        bcc :+
+        inc tmp+1
+:       dex
+        bne :--
+        lda tmp
+        sta nm_lo
+        lda tmp+1
+        sta nm_hi
+        ldx tbl_n
+:       lda tmp
+        clc
+        adc #8
+        sta tmp
+        bcc :+
+        inc tmp+1
+:       dex
+        bne :--
+        lda ptr                 ; all of it read?
+        cmp tmp
+        lda ptr+1
+        sbc tmp+1
+        jcc @bad
+        lda #0                  ; the sounds: the rows no row chains to
+        sta s_cnt
+        sta tbl_i
+@si:    lda #<(TBL_BUF+7+11)
+        sta ptr
+        lda #>(TBL_BUF+7+11)
+        sta ptr+1
+        ldx tbl_n
+        ldy #0
+@sj:    lda (ptr),y
+        cmp tbl_i
+        beq @chd
+        lda ptr
+        clc
+        adc #12
+        sta ptr
+        bcc :+
+        inc ptr+1
+:       dex
+        bne @sj
+        ldx s_cnt
+        cpx #NSOUNDS
+        bcs @chd
+        lda tbl_i
+        sta s_row,x
+        inc s_cnt
+@chd:   inc tbl_i
+        lda tbl_i
+        cmp tbl_n
+        bcc @si
+        lda s_cnt
+        jeq @bad
+        lda #<(TBL_BUF+7)
+        sta tab_lo
+        lda #>(TBL_BUF+7)
+        sta tab_hi
+        lda #0
+        sta al_snd
+        lda #$80
+        sta tbl_ok
+        rts
+@bad:   jmp tbl_builtin
+
+; drv_status: the drive's status read (and let go), so its light stops
+drv_status:
+        lda #0
+        jsr SETNAM
+        lda #LF_CMD
+        ldx drive
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs @c
+        ldx #LF_CMD
+        jsr CHKIN
+        bcs @c
+:       jsr CHRIN
+        cmp #KEY_RETURN
+        beq @c
+        jsr READST
+        beq :-
+@c:     jsr CLRCHN
+        lda #LF_CMD
+        jmp CLOSE
+
+tbl_fname: .byte "ALARMS.SN64,U"
+tbl_fname_n = * - tbl_fname
+
+; the built-in sound: two beeps at 2 kHz, a triangle re-gated every 15
+; frames, each dying in 0.2 s (as the timer's beep before 0.27)
+beep_tab:  .byte 0, $10, $D0, $84, $00, $00, 30, $06, $00, $00, $8F, $FF
+beep_name: .byte "BEEP    "
+
+; snd_init: the driver ready, silent (NTSC: a frame in six left out)
+snd_init:
+        lda PALNTS
+        eor #1
+        and #1
+        sta ntsc
+        lda #6
+        sta six
+        ldx #2
+:       lda #$FF                ; no chains waiting
+        sta sv_next,x
+        lda #0
+        sta sv_idle,x
+        dex
+        bpl :-
+        jmp sound_init
+
+; snd_tick: once a video frame; on NTSC every sixth left out, so the
+; sounds keep their 50 Hz length
+snd_tick:
+        lda ntsc
+        beq :+
+        dec six
+        bne :+
+        lda #6
+        sta six
+        rts
+:       jmp snd_frame
+
+; the driver (src/sound.s, its small form) and what it needs
+SND_CORE = 1
+SND_SMALL = 1
+SND_IN_CODE = 1
+fx_tab  = beep_tab              ; (tab_lo, tab_hi: the table now)
+idea_tab = beep_tab
+        .include "sound.s"
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The analog face
@@ -1440,8 +2026,11 @@ face_tick:
 :       ldx #SPR_MIN
         jsr set_spr
         lda #(1<<SPR_SEC) | (1<<SPR_MIN)
-        ldx view                ; the hour's: the clock's only
+        ldx view                ; the hour's: the clock's and the alarm's
+        beq :+
+        cpx #V_ALARM
         bne @on
+:
         lda dH                  ; 5 places an hour, one more each 12
         cmp #12                 ;  minutes, and the way to the next by
         bcc :+                  ;  the minutes and seconds past
@@ -1478,7 +2067,10 @@ face_tick:
         jsr row_at
         ldy #CTR_COL
         lda view
+        beq :+
+        cmp #V_ALARM
         bne @mst
+:
         lda dS                  ;  (at a new second)
         cmp last_s
         bne :+
@@ -1633,7 +2225,7 @@ spr_nbit: .byte $FE, $FD, $FB
         .segment "CODE"
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
-.define FB_ID "CLOCK V", CLOCK_VERSION
+.define FB_ID "ALARM CLOCK V", CLOCK_VERSION
         .include "feedback.inc"
 .endif
 
@@ -1697,3 +2289,43 @@ cnt_end:                  ; the way from one to the next, of 256
 ma:      .res 1                  ; mulf
 plo:     .res 1
 date:    .res 16
+drive:   .res 1                  ; the drive it came from
+al_h:    .res 1                  ; the alarm: its hour, minute,
+al_m:    .res 1
+al_on:   .res 1                  ;  1 on,
+al_snd:  .res 1                  ;  its sound (of s_row)
+snz:     .res 1                  ; 1: snoozing, till sn_h:sn_m
+sn_h:    .res 1
+sn_m:    .res 1
+fired:   .res 1                  ; 1: rung (or set) in this minute
+last_am: .res 1                  ; the minute last checked
+last_ah: .res 1
+gap:     .res 1                  ; ringing: tenths till the sound again
+onv:     .res 1                  ; put_bar: %...% lit
+tbl_tried: .res 1                ; 1: ALARMS.SN64 read (or tried)
+tbl_ok:  .res 1                  ; $80: it is the table
+tbl_n:   .res 1                  ; its rows
+tbl_i:   .res 1
+s_cnt:   .res 1                  ; the sounds: how many, their rows
+s_row:   .res NSOUNDS
+nm_lo:   .res 1                  ; the names' address
+nm_hi:   .res 1
+nm_buf:  .res 9
+six:     .res 1                  ; (snd_tick: NTSC's frames)
+ntsc:    .res 1                  ; the sound driver's state
+sv_start: .res 3
+sv_wave: .res 3
+sv_flo:  .res 3
+sv_fhi:  .res 3
+sv_slo:  .res 3
+sv_shi:  .res 3
+sv_dur:  .res 3
+sv_ad:   .res 3
+sv_sr:   .res 3
+sv_pw:   .res 3
+sv_loop: .res 3
+sv_lcnt: .res 3
+sv_next: .res 3
+sv_idle: .res 3
+tmp_sid: .res 1
+tmp_sv:  .res 1

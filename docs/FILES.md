@@ -20,7 +20,7 @@ Saved with S or C= + S, loaded with L or C= + O. Saved as a USR file (a user fil
 
 A file is 7 + 20 × n bytes: 467 for 23 effects, 5107 at most. Load stops after 7 bytes when the header is not this one ("NOT A SONIDO64 TABLE").
 
-`tools/fxtable.py --prg data/tables/game.s game.sn64` makes one from an assembler table; the Makefile does this for every table in `data/tables/`, written to the disk images as USR files: `GAME.SN64` (the built-in effects), `ARCADE`, `UI`, `DRUMS`, `SCIFI` (`.SN64`). Names: `.SN64` is added to a name typed without a dot ([SYS.md](SYS.md), File names).
+`tools/fxtable.py --prg data/tables/game.s game.sn64` makes one from an assembler table; the Makefile does this for every table in `data/tables/`, written to the disk images as USR files: `GAME.SN64` (the built-in effects), `ARCADE`, `UI`, `DRUMS`, `SCIFI`, `ALARMS` (`.SN64`). `ALARMS.SN64` (0.27, `data/tables/alarms.s`) holds ALARM CLOCK's alarm sounds, first sketches to shape in Sonido64: BEEPBEEP (a digital watch), BELL (a twin-bell clock, struck 17 times a second), CHIME (C E G rising), CUCKOO, ROOSTER, KLAXON, SIREN, GENTLE (a slow attack, to wake gently), BUZZER and MORSE (SOS); 24 rows, every one on voice 1 (0), so a chain waits for the row before it in Sonido64 as in ALARM CLOCK's small driver, and ALARM CLOCK offers the rows no row chains to. A row of beeps or strikes is one row re-gated by its loop, with a short decay to sustain 0; a rest is a row with attack 15 and sustain 0 after a sound that has died away. Names: `.SN64` is added to a name typed without a dot ([SYS.md](SYS.md), File names).
 
 ## Export (SEQ)
 

@@ -8,23 +8,26 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 16413 | 65 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 15828 | 63 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 13756 | 55 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 21684 | 86 | the effect editor |
-| IMON | 1610 | 7 | the command-line shell |
-| AMON | 5896 | 24 | imon with defined commands, and xdos64's REU part |
-| CHOOSE | 4409 | 18 | the file chooser command |
+| BOOT64 | 1233 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
+| MB64U | 17126 | 68 | Minibench, the Ultimate library built in (the second file on the disk, started by BOOT64) |
+| MB64 | 16539 | 66 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 14469 | 57 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 22026 | 87 | the effect editor |
+| IMON | 1761 | 7 | the command-line shell |
+| AMON | 6062 | 24 | imon with defined commands, and xdos64's REU part |
+| CHOOSE | 4463 | 18 | the file chooser command |
 | INFO | 3807 | 15 | the system report |
-| CLOCK | 5744 | 23 | a clock, a stopwatch and a timer |
-| BOXES | 2637 | 11 | a demo: boxes as fast as possible |
-| UILAB | 16425 | 65 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
-| PLANETS | 11452 | 46 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 4999 | 20 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 14591 | 58 | the text and BASIC editor |
-| CHECKLIST | 18125 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
-| ISHOWSPEED | 12979 | 52 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 12509 | 50 | what is this machine: INFO as an app (font at $2000 included) |
+| ALARMCLOCK | 7776 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| BOXES | 2691 | 11 | a demo: boxes as fast as possible |
+| UILAB | 17752 | 70 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| PLANETS | 11506 | 46 | a demo: the planets, the moon, the earth now |
+| XDOS64 | 5029 | 20 | the core: the nucleus, the Ultimate library and its stub |
+| TXED64 | 14631 | 58 | the text and BASIC editor |
+| CHECKLIST | 18195 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
+| READ | 13769 | 55 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| ISHOWSPEED | 15374 | 61 | the disk speed measurer (font at $2000 included) |
+| SYSINFO | 12842 | 51 | what is this machine: INFO as an app (font at $2000 included) |
+| CALC | 15895 | 63 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
 
@@ -48,34 +51,35 @@ By file (bytes in the program file):
 
 | File | MB64U | MB64 | MB64M | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 11217 | 11236 | 11211 |  |  |  |
-| mb/apps.inc | 1896 | 1872 | 1872 |  |  |  |
-| mb/persist.inc | 1177 | 1177 | 1177 |  |  |  |
+| mb/mb64.s | 11304 | 11321 | 11283 |  |  |  |
+| mb/apps.inc | 1929 | 1952 | 1952 |  |  |  |
+| mb/persist.inc | 1168 | 1168 | 1168 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
-| common/ports.inc | 674 | 674 | 674 |  |  |  |
-| mb/boot.inc | 639 | 639 | 639 |  |  |  |
+| common/ports.inc | 677 | 677 | 677 |  |  |  |
+| mb/boot.inc | 639 | 618 | 618 |  |  |  |
+| common/launcher.inc | 499 | 498 | 499 | 498 | 498 | 288 |
 | common/ult.inc | 445 |  |  |  |  | 445 |
-| common/launcher.inc | 428 | 427 | 428 | 427 | 427 | 285 |
+| common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 343 | 343 | 343 |  |  |  |
+| common/font.inc | 303 | 301 | 316 |  |  |  |
+| common/app.inc | 270 | 270 | 270 |  |  |  |
 | common/uci.inc | 270 |  |  |  |  | 270 |
-| common/app.inc | 267 | 267 | 267 |  |  |  |
-| common/font.inc | 170 | 194 | 194 |  |  |  |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
-| LAUNCH (the launcher, copied away) | 188 | 188 | 188 | 188 | 188 | 205 |
+| LAUNCH (the launcher, copied away) | 191 | 191 | 191 | 191 | 191 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
-| xdosemb.bin |  |  |  | 2645 |  |  |
-| imon/imon.s |  |  |  | 1248 | 969 |  |
+| xdosemb.bin |  |  |  | 2651 |  |  |
+| imon/imon.s |  |  |  | 1251 | 972 |  |
 | imon/amon.inc |  |  |  | 1060 |  |  |
-| build/amon_info.inc |  |  |  | 302 |  |  |
+| build/amon_info.inc |  |  |  | 311 |  |  |
 | other |  |  |  | 24 | 24 |  |
 | xdos/xdos64.s |  |  |  |  |  | 2639 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
-| data/tables/ui.s |  |  |  |  |  | 216 |
+| data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
-| **in the file** | 21163 | 20578 | 18506 | 5894 | 1608 | 4997 |
-| BSS | 9742 | 9316 | 9316 | 296 | 101 | 6 |
+| **in the file** | 21876 | 21289 | 19219 | 6060 | 1759 | 5027 |
+| BSS | 9749 | 9323 | 9323 | 297 | 102 | 7 |
 
 ## Minibench's build options
 
@@ -83,37 +87,37 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 16053 | 64 | 11901 | 2048 | 9740 |
-| MB64 | 0 | 1 | 0 | 15468 | 61 | 11316 | 2048 | 9314 |
-| MB64M | 1 | 1 | 0 | 13396 | 53 | 11292 | 0 | 9314 |
-| — | 0 | 0 | 1 | 14839 | 59 | 10699 | 2048 | 9740 |
-| — | 0 | 0 | 0 | 14142 | 56 | 10002 | 2048 | 9314 |
-| — | 1 | 0 | 0 | 12070 | 48 | 9978 | 0 | 9314 |
-| — | 1 | 1 | 1 | 13980 | 56 | 11876 | 0 | 9740 |
+| MB64U | 0 | 1 | 1 | 16766 | 67 | 11732 | 2048 | 9747 |
+| MB64 | 0 | 1 | 0 | 16179 | 64 | 11146 | 2048 | 9321 |
+| MB64M | 1 | 1 | 0 | 14109 | 56 | 11123 | 0 | 9321 |
+| — | 0 | 0 | 1 | 15552 | 62 | 10530 | 2048 | 9747 |
+| — | 0 | 0 | 0 | 14853 | 59 | 9832 | 2048 | 9321 |
+| — | 1 | 0 | 0 | 12783 | 51 | 9809 | 0 | 9321 |
+| — | 1 | 1 | 1 | 14693 | 58 | 11707 | 0 | 9747 |
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 585 bytes (mb64u against mb64).
+- The Ultimate library built in: 587 bytes (mb64u against mb64).
 - Drive U (its screens, keys and commands, `mb/ufs.inc`): 1326 bytes with the library from xdos64, 1214 with it built in.
-- chars14_mac against the ROM font: 2072 bytes (the font, 2048, less the PETSCII stand-ins).
+- chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
 ## Modules
 
 | Module | Bytes | Where it runs | In |
 | --- | ---: | --- | --- |
-| the shells' launcher (`common/launcher.inc`) | 205 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
-| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 264 (16 in BSS); 291 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |
+| the shells' launcher (`common/launcher.inc`) | 208 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
+| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 315 (16 in BSS); 294 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
 | transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 394; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (68 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 1572 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |
+| the Ultimate library (`common/ult.inc`) | 1596 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |
 | its stub (`XU` and the bank switch) | 256 | $CDFE | xdos64 |
 | its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 1572 bytes), from its labels and their source files (the debug information): the Ultimate library (763 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (809 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 1596 bytes), from its labels and their source files (the debug information): the Ultimate library (763 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (833 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
@@ -148,7 +152,7 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 
 | Routine | Bytes | For | What it does |
 | --- | ---: | --- | --- |
-| `fx_tab` | 216 | the sounds' table | the built-in sounds, 12 bytes a row (UI.SN64) |
+| `fx_tab` | 240 | the sounds' table | the built-in sounds, 12 bytes a row (UI.SN64) |
 | `sound_init` | 27 | the driver | silences the SID and the voices |
 | `sfx_play` | 15 | the driver | plays an effect on a free voice |
 | `sfx_stop` | 19 | the driver | lets a voice fade out |
@@ -166,4 +170,4 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `xs_frame` | 22 | the API's entries | once a frame; on NTSC every sixth left out |
 | (variables) | 46 | variables | the driver's variables: 18 of them (`xs_six` ... `tmp_sv`) |
 
-By part: the sounds' table 216, the driver 458, variables 64, the API's entries 71 bytes.
+By part: the sounds' table 240, the driver 458, variables 64, the API's entries 71 bytes.

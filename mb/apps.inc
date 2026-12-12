@@ -730,6 +730,17 @@ ap_save:
         lda #>RES_AT
         sta wr_a+1
         jsr CHROUT
+        lda #0                  ; line 0: PRINT"RUN64 RESOURCE":END, so
+        sta ln_num              ;  RUN says what it is (0.63; tools/
+        sta ln_num+1            ;  lines.py --stub; ap_line passes it
+        tax                     ;  over: its first byte a token)
+:       lda ap_stub,x
+        sta d_buf,x
+        inx
+        cpx #AP_STUB_N
+        bne :-
+        stx d_n
+        jsr wr_line
         lda #0
         sta ln_base
         sta ln_base+1
@@ -859,6 +870,8 @@ wr_line:
         .segment "RODATA"
 ; "S//:-APPS,P,W": the scratch, the name to read, the name to write
 txt_scr:  .byte "S"
+ap_stub:  .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
+AP_STUB_N = * - ap_stub
 txt_apps: .byte "//:-APPS"
 ta_rlen = * - txt_apps
 ta_slen = * - txt_scr

@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.20"
+.define MIDIPLAY_VERSION "0.21"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -93,8 +93,9 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5500                ; the compact events, up to MBUF_END
-MBUF_END = $AA00                ;  (21.25 KB; $A000- under BASIC's ROM)
+MBUF     = $5600                ; the compact events, up to MBUF_END
+MBUF_END = $AA00                ;  (21 KB; $A000- under BASIC's ROM; from
+                                ;  $5500 until the tiny preferences)
 LIB      = MBUF_END             ; the instrument library, up to LIB_END
 LIB_END  = MEM_UNDERBASIC_END+1 ;  (5.5 KB)
 P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
@@ -4411,8 +4412,11 @@ txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0
 txt_type2:  .byte "TYPE 2: NOT PLAYED", 0
 txt_smpte:  .byte "SMPTE TIME: NOT YET", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
+        .pushseg                ; (past the tables: CODE is full)
+        .segment "HICODE"
 txt_nolib:  .byte "NO GM.IN64: BUILT-IN SOUNDS", 0
 txt_libbad: .byte "NOT AN IN64 LIBRARY: BUILT-IN SOUNDS", 0
+        .popseg
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_mthd:   .byte "MThd"
@@ -4429,6 +4433,10 @@ row_hi: .repeat 25, i
         .endrep
 
         .include "notes_tab.inc"
+        .pushseg                ; the tiny preferences (the pointer's and
+        .segment "HICODE"       ;  sys_back's colours: common/prefs.inc),
+        .include "prefs.inc"    ;  past the tables
+        .popseg
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,

@@ -1277,8 +1277,12 @@ has_changes:
         rts
 
 ; sys_init (at start) / quit: what the program changes is kept and given
-; back, so it returns as it came (common/app.inc; its settings in main.s)
+; back, so it returns as it came (common/app.inc; its settings in main.s).
+; In CHCODE (HIGH, below $A000): MAIN is full (2026-12-12)
+        .pushseg
+        .segment "CHCODE"
         .include "app.inc"
+        .popseg
 quit    = sys_quit
 
 ; quit_hook: the driver silent (then app.inc: the SID's volume 0, ...)

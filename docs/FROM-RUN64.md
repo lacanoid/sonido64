@@ -21,6 +21,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 | **mtop** | `tools/mtop.s` | sets the top of BASIC's memory |
 | **sjload / VDOS** (`!`) | `tools/sjload.s`, `vdos.s` (public domain) | a fast loader, JiffyDOS-compatible, auto-running `:*` |
 | **itools** | `itools/` | macros (`xy.s`: 16-bit values in X and Y), `print.s`, `imenu` (menus from tables), `idump` (a disassembler), `pipe.s` |
+| **The raster demo** | `demos/raster.s` | a display list: one raster IRQ reads a list of entries (wait for a line, store a byte, call a routine) |
 | **fifth** | `fifth/` | a small Forth-like language with a monitor (`5mon`) |
 | **uname** | `c/uname`, ROADMAP | which machine: the byte at $FFFE (C64 72, C128 23, VIC-20 114, PET ...) |
 | **Third-party programs** | `c1541/`, `c1571/`, `c1581/` | ramdos, SpeedScript, Blitz!, assemblers, Forth, CP/M+, BASIC 3.5, smon ... as files on the disks |
@@ -33,6 +34,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 - **The C128**: kmon128 is studied in [C128.md](C128.md), with a first test (imon128).
 - **Typeahead** is designed from kmon's `K` ([SHELL.md](SHELL.md#typeahead-an-idea-from-kmon64)).
 - **The command sets** (CP/M, RT-11, AmigaDOS ...) that kmon took after are compared in [CMDSETS.md](CMDSETS.md).
+- **The raster demo's display list** is brought as `common/dlist.inc` (2026-12-12, [DLIST.md](DLIST.md)): the same idea, with 9-bit lines, END, POKES, JUMP, a list swapped between frames, the KERNAL's IRQ once a frame and everything put back; the demo DLIST shows it. UILAB's raster IRQs could become a list later.
 
 ## What to bring, and how
 

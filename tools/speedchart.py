@@ -14,6 +14,15 @@ CFG = [  # name, [LOAD, CHRIN, READ SEQ, SAVE, WRITE SEQ], colour
     ('1581 JiffyDOS (U64)', [6418, 582, 584, 511, 519], '#d9822b'),
     ('sd2iec JiffyDOS (U64)', [8241, 603, 603, 553, 564], '#b5482f'),
 ]
+# Patching in place against rewriting (docs/SPEED.md, Patching in place):
+# seconds for 8 bytes changed in SPEEDTEST.SEQ (16 KB): FIND DIR (its first
+# block from the directory), FIND OPEN (by OPEN and M-R), PATCH (U1, B-P,
+# 8 bytes, U2), REWRITE (read whole, scratch, write whole); None: to measure
+PATCH_TESTS = ['FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE']
+PATCHES = [
+    ('1541 stock (VICE)', [1.284, 0.888, None, 93.5], '#9aa5b1'),   # REWRITE: about READ + WRITE SEQ's (43.1 + 50.4 s)
+    ('virtual drive (VICE)', [0.061, None, 0.020, 3.139], '#5aa469'),
+]
 IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs', 'img')
 
 
@@ -49,8 +58,36 @@ def chart(name, title, value, cap, ticks, fmt):
     open(os.path.join(IMG, name), 'w').write('\n'.join(s))
 
 
-chart('speeds.svg', 'Drive speeds measured so far (bytes a second, 16 KB file)',
-      lambda vals, i: vals[i], 1000, range(0, 1001, 200), lambda v: f'{v:g}')
-base = CFG[0][1]
-chart('speeds_rel.svg', 'Relative drive speed: times a stock 1541 (16 KB file)',
-      lambda vals, i: vals[i] / base[i], 3.0, [k * 0.5 for k in range(7)], lambda v: f'{v:.1f}×' if v % 0.5 else f'{v:g}×')
+def patch_chart(name):
+    """seconds on a log scale (0.01 to 1000), a row a setup and test"""
+    import math
+    rows = [(nm, t, v, c) for nm, vals, c in PATCHES for t, v in zip(PATCH_TESTS, vals)]
+    L, W, T, bh = 260, 760, 50, 16
+    H = T + len(rows) * (bh + 4) + 40
+    X = lambda v: L + (W - L - 60) * (math.log10(v) + 2) / 5
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Helvetica,Arial,sans-serif" font-size="12">',
+         f'<rect width="{W}" height="{H}" fill="white"/>',
+         '<text x="10" y="24" font-size="16" font-weight="bold">Changing 8 bytes of a 16 KB file: in place or rewritten (seconds, log scale)</text>']
+    bot = T + len(rows) * (bh + 4)
+    for v in (0.01, 0.1, 1, 10, 100, 1000):
+        s.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{T - 6}" y2="{bot}" stroke="#e5e5e5"/>')
+        s.append(f'<text x="{X(v):.1f}" y="{bot + 16}" text-anchor="middle" fill="#666">{v:g}</text>')
+    for i, (nm, t, v, c) in enumerate(rows):
+        y = T + i * (bh + 4)
+        s.append(f'<text x="{L - 10}" y="{y + bh - 3}" text-anchor="end">{nm}: {t}</text>')
+        if v is None:
+            s.append(f'<text x="{L + 5}" y="{y + bh - 3}" fill="#999">to measure</text>')
+        else:
+            s.append(f'<rect x="{L}" y="{y}" width="{X(v) - L:.1f}" height="{bh}" fill="{c}"/>')
+            s.append(f'<text x="{X(v) + 5:.1f}" y="{y + bh - 3}" font-size="10">{v:g} s</text>')
+    s.append('</svg>')
+    open(os.path.join(IMG, name), 'w').write('\n'.join(s))
+
+
+if __name__ == '__main__':   # (tools/speedknown.py imports CFG)
+    patch_chart('patch.svg')
+    chart('speeds.svg', 'Drive speeds measured so far (bytes a second, 16 KB file)',
+          lambda vals, i: vals[i], 1000, range(0, 1001, 200), lambda v: f'{v:g}')
+    base = CFG[0][1]
+    chart('speeds_rel.svg', 'Relative drive speed: times a stock 1541 (16 KB file)',
+          lambda vals, i: vals[i] / base[i], 3.0, [k * 0.5 for k in range(7)], lambda v: f'{v:.1f}×' if v % 0.5 else f'{v:g}×')

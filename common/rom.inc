@@ -110,6 +110,46 @@ QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
 NEWSTT  = $A7AE                 ; run the next statement
 LINGET  = $A96B                 ; read a line number into LINNUM
 LINPRT  = $BDCD                 ; print the number X (low) A (high)
+; BASIC's floating point (names as in c64ref's c64disasm, Microsoft's
+; source). FAC is the accumulator ($61-$66), ARG the second ($69-$6E); a
+; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
+; (high), for MOVMF in X (low) and Y. An error (overflow, division by
+; zero, illegal quantity) goes to ERROR, through IERROR, X its number
+GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
+SNGFLT  = $B3A2                 ; FAC = Y (0-255)
+FSUB    = $B850                 ; FAC = mem - FAC
+FADD    = $B867                 ; FAC = mem + FAC
+LOG     = $B9EA                 ; FAC = LOG(FAC), natural
+FMULT   = $BA28                 ; FAC = mem * FAC
+CONUPK  = $BA8C                 ; ARG = mem
+MUL10   = $BAE2                 ; FAC = FAC * 10
+DIV10   = $BAFE                 ; FAC = FAC / 10
+FDIV    = $BB0F                 ; FAC = mem / FAC
+MOVFM   = $BBA2                 ; FAC = mem
+MOVMF   = $BBD4                 ; mem (X/Y) = FAC, rounded
+MOVFA   = $BBFC                 ; FAC = ARG
+MOVAF   = $BC0C                 ; ARG = FAC, rounded
+SIGN    = $BC2B                 ; A = the sign of FAC: $FF, 0, 1
+ABS     = $BC58                 ; FAC = ABS(FAC)
+FCOMP   = $BC5B                 ; compare FAC with mem: A = 0, 1 (FAC
+                                ; greater), $FF (FAC less)
+QINT    = $BC9B                 ; FAC to a 32-bit integer in FACHO..
+INT     = $BCCC                 ; FAC = INT(FAC), the floor
+FIN     = $BCF3                 ; the number at TXTPTR (after CHRGET) to FAC
+FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
+SQR     = $BF71                 ; FAC = SQR(FAC)
+FPWRT   = $BF7B                 ; FAC = ARG ^ FAC (A = FACEXP before)
+NEGOP   = $BFB4                 ; FAC = -FAC
+EXP     = $BFED                 ; FAC = e ^ FAC
+RND     = $E097                 ; FAC = RND(FAC)
+COS     = $E264                 ; FAC = COS(FAC), radians
+SIN     = $E26B
+TAN     = $E2B4
+ATN     = $E30E
+PIVAL   = $AEA8                 ; constants (MFLPT): pi
+FONE    = $B9BC                 ; 1
+FHALF   = $BF11                 ; 0.5
+PI2     = $E2E0                 ; pi/2
 
 ; KERNAL
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
@@ -140,6 +180,12 @@ FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
 CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
 TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
+FACEXP  = $61                   ; BASIC's floating point accumulator FAC:
+FACHO   = $62                   ;  the exponent, the mantissa (4 bytes),
+FACSGN  = $66                   ;  the sign
+ARGEXP  = $69                   ; ARG, the second: the exponent ...
+ARGSGN  = $6E                   ;  ... the sign
+CHRGET  = $73                   ; the next character at TXTPTR (TXTPTR + 1)
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)
@@ -169,7 +215,7 @@ KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
 GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
-RPTFLG  = $028A                 ; key repeat: $80 all keys, 0 the usual
+RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
@@ -179,6 +225,15 @@ PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 
 MEM_KEEP        = $0110         ; the shells' data, kept through a reset
 MEM_KEEP_END    = $013E
+KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E
+                                ; (common/prefs.inc, docs/PREFERENCES.md)
+KEEP_MARK       = $0137         ; "P": the tiny preferences are there
+KEEP_DRIVE      = $013A         ; the default drive: 8 + the low nybble
+KEEP_PREFS2     = $013B         ; the shell, mouse speed, double-click, repeat
+KEEP_COLS       = $013C         ; border (high nybble), background (low);
+                                ; +1: text colour (high), the pointer (low)
+KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, the core,
+                                ; sounds off, dark, 80 columns, port 2
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03FB
 MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ

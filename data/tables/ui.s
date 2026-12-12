@@ -21,3 +21,5 @@ fx_tab:
 .byte $FF, $10, $00, $48, $00, $FA, $04, $00, $A1, $00, $00, $FF   ; 15 OFF
 .byte $FF, $10, $00, $30, $00, $00, $04, $00, $C4, $00, $00, $11   ; 16 DONE
 .byte $FF, $10, $00, $40, $00, $00, $08, $00, $C4, $00, $00, $FF   ; 17 (DONE 2)
+.byte $FF, $80, $00, $E0, $00, $00, $01, $00, $80, $00, $00, $FF   ; 18 KEYUP (a softer, higher click than KEY: the key let go)
+.byte $FF, $40, $00, $38, $00, $03, $0A, $00, $C4, $08, $00, $FF   ; 19 QUESTION (rising: the program needs an answer)

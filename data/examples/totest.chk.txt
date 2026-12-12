@@ -3,6 +3,34 @@ Release @RELEASE@, @DATE@
 
 New: have a look first
 ----------------------
+[ ] LOAD"*",8 RUN: BOOT64, BENCH U
+[ ] PREFS (TOOLS): BORDER RED, USE,
+    Q: READY. has a red border
+[ ] PREFS SAVE, power off and on:
+    the colours as saved; a locked
+    disk: WRITE PROTECTED
+[ ] imon from BIN, X: back in BENCH;
+    BORDER WHEN BUSY on: a folder
+    flickers the border
+[ ] C128 boot: BOOT64, then BENCH U
+[ ] MIDI.D64 (new disk): LOAD"*",8,1
+    RUN: MIDIPLAY; O: BACH, FOLK,
+    ELECTRO play; the best? ____
+[ ] KEYCAPS: keys sound; SOUND: quiet
+[ ] ALARM CLOCK L: M to 1 min ahead,
+    O: rings; SPACE snooze, S stop
+[ ] ALARM CLOCK L, S: each sound
+    plays; the best one? ____
+[ ] READ: README.TXT (RETURN) opens
+    in READ; SPACE F1 CRSR / N work
+[ ] READ HELP.MD: headings, colours;
+    CRSR right, RETURN on a link; the
+    back arrow comes back
+    ^READ HELP.MD
+[ ] READ: E opens txed64 on the text;
+    C= + Q there: back in Minibench
+[ ] READ: O, the chooser: a text on
+    drive 9 or 10 opens
 [ ] imon/amon: $ or TYPE; SPACE
     pauses, SPACE goes on, STOP ends
 [ ] CHECKLIST E twice: SENT -001,
@@ -23,25 +51,28 @@ New: have a look first
     TEXTS holds the .TXT; a file
     saved later shows at the top.
     Into DEMOS, seconds: ____
+[ ] Minibench: the title says BENCH U
+    V0.63; -APPS and MB64.CFG are
+    not in the top list, at once and
+    after a program (19 OF 20 FILES);
+    . shows them, . again hides them
+[ ] Minibench: a quick double click
+    on a file not chosen: it opens
+[ ] LOAD"-APPS",8 RUN: it says
+    RUN64 RESOURCE
 [ ] Minibench B (or SHIFT+RETURN)
     on BALLS in DEMOS: a reset, the
     C64 banner, BALLS loads and runs;
     quit it: plain BASIC, no
     Minibench. A game that failed?
-[ ] Minibench TURBO AUTO (T): CLOCK
-    (TOOLS) runs fast, SYSINFO at
-    1 MHz; the drive starts only for
-    the LOAD (letters from -APPS)
-[ ] Minibench buttons: 8 9 10 11 and
-    . unpadded; clicks hit them OK
-[ ] drive 10: a .D64 shows the disk
-    icon; RETURN mounts it
+[ ] Minibench TURBO AUTO (T): ALARM
+    CLOCK (TOOLS) runs fast, SYSINFO
+    at 1 MHz; the drive starts only
+    for the LOAD (letters from -APPS)
 [ ] INFO: MACHINE ULTIMATE 64 (the
     command interface on; off: C64),
     with turbo on: ULTIMATE 64, FAST
     ^INFO
-[ ] a click on a ^ line (yellow, the
-    run sign) runs it: ^INFO above
 [ ] CHECKLIST E: SENT: RELEASE-
     @RELEASE@-001.CHK (the release, as
     in the first line); feedback too:
@@ -67,7 +98,7 @@ New: have a look first
     feedback
     ^PUZZLE
 [ ] Minibench: folders BIN (IMON,
-    XDOS64...), TOOLS (CLOCK, KEYS),
+    XDOS64..), TOOLS (ALARMCLOCK..),
     SOUNDS (.SN64), GM.IN64 in MUSIC
 [ ] no < at a disk's top; run HELLO
     in TESTS: back in TESTS (no REU)
@@ -77,10 +108,6 @@ New: have a look first
     a folder or dir, pick a file,
     reset, LOAD"MB64U",8 + RUN: the
     same place; other disk: its top
-[ ] a chooser (MIDIPLAY O, CHOOSE):
-    the same folders, opens a file
-    in one
-    ^CHOOSE
 [ ] Minibench: TURBO (T) is now
     OFF / T:AUTO / ON; AUTO runs
     marked apps at 48 MHz
@@ -91,29 +118,18 @@ New: have a look first
 [ ] FAT.MID on two SIDs: new fat
     sounds, six sections
     ^MIDIPLAY FAT.MID
-[ ] UILAB: FX tab: TV on/off, the
-    slides, DURATION; DIALOG tab:
-    the frames, OPTIONS...
+[ ] UILAB FX: TV, slides, ACCEL;
+    drag the title bar (or D): 0-7
+    bitmaps; @ top right both skins
     ^UILAB
-[ ] UILAB 0.15 (title!): the @ top
-    right in SKIN GUI64 and ROM: an
-    @ or a (C)? ____
-[ ] UILAB FX: ACCEL: right speeds
-    up (IN n), left slows down (OUT
-    n); OPEN, CLOSE: ZOOM, a slide
+[ ] UILAB 0.17: T TURBO, R REU:
+    OPEN/CLOSE, D at 1 MHz/turbo
+    (split jumps: ok); DECEL 8
+    finer; C= 1-4: SENT: LIKE FX
     ^UILAB
-[ ] CHECKLIST: A adds your own item;
-    saving is quick now (only your
-    answers, RELEASE.ANS)
-[ ] ISHOWSPEED: names your drives
-    ^ISHOWSPEED
 [ ] KLANG: chords on all SIDs (two
     SIDs: six voices, fat chords)
     ^KLANG
-[ ] UILAB: drag the title bar down
-    (or D): memory shows above; 0-7
-    another bitmap; HOME: back
-    ^UILAB
 
 Fixed: check again
 ------------------
@@ -124,7 +140,6 @@ Fixed: check again
 [ ] ISHOWSPEED: the drive line,
     drives 8, 9, 10 (was "drive 8 ?"
     on the U64): ____
-    ^ISHOWSPEED
 [ ] ISHOWSPEED: 9 with no drive 9: a
     message, no hang
 
@@ -146,29 +161,16 @@ Minibench
 [ ] TURBO ON, OFF: every program
     fast / at 1 MHz; loads OK at
     48 MHz from your drives? ____
-[ ] the .d81 opens in the short
-    list: apps (.R64), documents,
-    folders; the bottom line says
-    31 OF 54 FILES (or near)
-[ ] A or .: all the files (54 FILES);
-    again: the short list
-[ ] a short directory (the .d64, or
-    a disk of a few files) opens
-    with all its files
 [ ] RETURN on MIDIPLAY (APP, no
     .R64) starts it; quit: back on it
 [ ] amon: type MIDIPLAY CHASE.MID:
     it plays (the file is
     MIDIPLAY.R64); X: back here
     ^AMON
-[ ] RUN, the drives 8 9 10 11 (one
-    group), SCAN, TURBO: white
-    between; a click there: nothing;
-    10, 11 and TURBO work
 
 Quitting (all programs)
 -----------------------
-[ ] CLOCK, BALLS, KEYS ...: back at
+[ ] ALARM CLOCK, BALLS ...: back at
     the prompt, the cursor in its
     colour, typing works
 
@@ -179,8 +181,6 @@ The file chooser
     buttons, white between them
 [ ] a click on 10 or 11 (or the keys
     0, 1): that drive
-[ ] a long directory: the scroll
-    bar's arrows, track and thumb
 
 CHECKLIST (this list)
 ---------------------
@@ -201,11 +201,6 @@ CHECKLIST (this list)
     shows as [ ] + YOUR TEXT
 [ ] your item is kept after S, quit
     and open again; mark it too
-[ ] DEL on your item asks DELETE
-    YOUR ITEM? Y/N; Y removes it
-[ ] DEL on this item: ONLY YOUR OWN
-    ITEMS (+) CAN GO; it stays
-[ ] the pop-up has NEW ITEM
 [ ] light and dark (make THEME=dark)
 
 MIDIPLAY, KLANG, ISHOWSPEED, UILAB
@@ -224,10 +219,11 @@ piece, by hand and by our engine.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.62, MIDIPLAY 0.20,
-KLANG 0.17 (was INSTED), Sonido64
-0.46, CHOOSE 0.19, txed64 0.32,
-CLOCK 0.26, amon 0.13, imon 0.12,
-UILAB 0.16, CHECKLIST 0.19,
-ISHOWSPEED 0.12, INFO 0.10, XDOS64
-0.13, PUZZLE 0.04
+Minibench 0.63, MIDIPLAY 0.21, KLANG
+0.18, Sonido64 0.47, CHOOSE 0.20,
+txed64 0.33, ALARM CLOCK 0.27, amon
+0.14, imon 0.13, UILAB 0.17, CHECKLIST
+0.20, ISHOWSPEED 0.13, INFO 0.10,
+XDOS64 0.14, PUZZLE 0.05, READ 0.01,
+DLIST 0.01, BOOT64 0.01, KEYCAPS 0.05,
+PREFS 0.01, SYSINFO 0.02, CALC 0.01

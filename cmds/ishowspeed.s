@@ -8,8 +8,14 @@
 ; matches nothing, one name), opening the first file and the last, SAVE,
 ; LOAD and a byte-by-byte read (CHRIN) of a 16 KB program, writing (CHROUT)
 ; and reading 16 KB as SEQ and as USR, a save with replace (@0:) checked
-; afterwards; and for comparison the REU (64 KB each way) and a CPU copy
-; of 16 KB. Timed in CPU cycles with CIA 2's timers A and B chained as a
+; afterwards; finding SPEEDTEST.SEQ's first block (in the directory's
+; blocks, U1 and B-P; and by OPEN and an M-R of the last block header a
+; 1541 or 1571 read), patching 8 bytes of it in place (U1, B-P, PRINT#, U2) and the
+; same by reading, scratching and writing the whole file again; and for
+; comparison the REU (64 KB each way) and a CPU copy of 16 KB. At the
+; start only the tests not yet measured for this setup (the drive's kind,
+; JiffyDOS, an Ultimate) are checked: speedknown.inc, made by
+; tools/speedknown.py from what docs/SPEED.md has. Timed in CPU cycles with CIA 2's timers A and B chained as a
 ; 32-bit counter (the KERNAL's IRQ on, as in normal use: CIA 1's timer),
 ; shown as seconds and bytes a second (PAL 985248 Hz, NTSC 1022727 Hz).
 ; The test files are SPEEDTEST.PRG, .SEQ and .USR, scratched before and
@@ -33,7 +39,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.12"
+.define IS_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -69,7 +75,8 @@ BAR_ROW  = 1                    ; the buttons
 MACH_ROW = 2                    ; the machine
 DRV_ROW  = 3                    ; the drive
 HEAD_ROW = 4                    ; the table's head
-T_ROW    = 5                    ; the tests: rows 5-20
+T_ROW    = 5                    ; the tests: rows 5-20 (VIS, scrolled)
+
 BUILD_ROW = 22                  ; the build
 RES_ROW  = 23                   ; where the results go
 STA_ROW  = 24
@@ -105,10 +112,26 @@ T_RSEQ   = 9
 T_WUSR   = 10
 T_RUSR   = 11
 T_REPL   = 12
-T_REUF   = 13
-T_REUS   = 14
-T_CPU    = 15
-NTESTS   = 16
+T_FDIR   = 13                   ; SPEEDTEST.SEQ's first block: the directory
+T_FOPEN  = 14                   ;  the same: OPEN, then M-R ($18/$19)
+T_PATCH  = 15                   ; 8 bytes patched in place (U1, B-P, U2)
+T_REWR   = 16                   ;  the same by rewriting the whole file
+T_REUF   = 17
+T_REUS   = 18
+T_CPU    = 19
+NTESTS   = 20
+VIS      = 16                   ; the tests shown at once (rows 5-20)
+MORE_ROW = 21                   ; "MORE BELOW" / "MORE ABOVE"
+LF_BUF   = 5                    ; the buffer channel ("#"), secondary 5 too
+K_1541   = 1                    ; the drive's kinds (dkind; speedknown.inc)
+K_1571   = 2
+K_1581   = 3
+K_SD2IEC = 4
+K_UDOS   = 5                    ; (the Ultimate's own IEC drive: to check)
+SK_JIFFY = 8                    ; a setup: the kind, + JiffyDOS, + an Ultimate
+SK_ULT   = 16
+HDR_1541 = $0018                ; a 1541's (1571's) last block header read:
+                                ;  its track, sector (VICE, 2026-12-12)
 
 ; a result's state (res_st)
 RS_NONE  = 0
@@ -118,6 +141,7 @@ RS_SKIP  = 3                    ; (not allowed to write, write protected)
 RS_STOP  = 4
 RS_NOREU = 5
 RS_BAD   = 6                    ; done, but what was read back differs
+RS_NA    = 7                    ; not for this drive (FIND OPEN: no M-R)
 
 ; a test's needs (t_need)
 N_WRITE  = 1                    ; it writes
@@ -186,13 +210,6 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         sta VIC_BG0
         lda #0
         sta VIC_SPREN
-        ldx #NTESTS-1           ; all checked but @0:
-:       lda #1
-        sta chk,x
-        dex
-        bpl :-
-        lda #0
-        sta chk+T_REPL
         lda app_caps            ; the clock: PAL or NTSC
         and #CM_PAL
         beq :+
@@ -213,8 +230,13 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         ldy #>txt_reading
         jsr prompt
         jsr get_build           ; the disk's name: the build
+        jsr uci_detect          ; an Ultimate? (for what is known)
+        lda uci_kind
+        sta is_ult
         jsr drive_id
+        jsr set_checks          ; what is not known yet: checked
         jsr draw_screen
+        jsr known_msg
 
 ; the main loop, once a frame: the mouse, the keys
 loop:   jsr tick
@@ -269,7 +291,12 @@ k_home: ldx #0
 set_cur:
         lda cur
         stx cur
-        tax
+        pha
+        jsr scroll_to           ; (scrolled: every row again)
+        pla
+        bcc :+
+        jmp draw_tests
+:       tax
         jsr draw_test           ; the old row, the new
         ldx cur
         jmp draw_test
@@ -335,8 +362,10 @@ k_d11:  lda #11
         jsr prompt
         jsr drive_id
         jsr draw_drive
+        jsr set_checks
         jsr draw_tests
-        jmp status_back
+        jsr status_back
+        jmp known_msg
 
 ; k_save: the results appended to SPEED.RES
 k_save: lda res_any
@@ -600,9 +629,10 @@ click:  lda mc_row
         jmp do_key
 :       cmp #T_ROW
         bcc @r
-        cmp #T_ROW+NTESTS
+        cmp #T_ROW+VIS
         bcs @r
         sbc #T_ROW-1            ; (carry clear: -1 more)
+        adc top                 ; (carry clear) the test shown there
         tax
         lda mc_col
         cmp #3                  ; the box: checked or not
@@ -785,6 +815,8 @@ run:    lda #0                  ; does it write?
         sta wrote
         sta errlen
         sta have_last
+        sta fd_have
+        sta fd_fmt
         lda #<txt_running
         ldy #>txt_running
         jsr prompt
@@ -858,7 +890,11 @@ run:    lda #0                  ; does it write?
 
 ; row_running: test ti's row lit while it runs, its name on the status line
 row_running:
-        ldx ti
+        ldx ti                  ; shown (scrolled to it)
+        jsr scroll_to
+        bcc :+
+        jsr draw_tests
+:       ldx ti
         lda #1
         sta running
         jsr draw_test
@@ -1681,12 +1717,36 @@ write_test:
         lda wt_a
         ldy wt_y
         ldx wt_x
+        jsr t_start
+        jsr write_tb
+        bcs @bad
+        jsr t_stop
+        jsr take_cyc
+        jsr read_status
+        bcs @err
+        lda #<$4000
+        ldy #>$4000
+        ldx #0
+        jsr set_n
+        clc
+        rts
+@bad:   lda stopped
+        bne @stop
+        jsr t_stop              ; (the KERNAL said no)
+        jsr read_status
+@err:   jsr test_err
+@stop:  sec
+        rts
+
+; write_tb: the buffer (16 KB) written byte by byte (CHROUT) as the file
+; A/Y (X long), OPEN to CLOSE; carry set: the KERNAL said no, or RUN/STOP
+; (stopped 1, t_st RS_STOP)
+write_tb:
         jsr set_nam
         lda #LF_FILE
         ldx drive
         ldy #LF_FILE
         jsr SETLFS
-        jsr t_start
         jsr OPEN
         bcs @kerr
         ldx #LF_FILE
@@ -1711,29 +1771,16 @@ write_test:
         dex
         bne @b
         jsr close_f
-        jsr t_stop
-        jsr take_cyc
-        jsr read_status
-        bcs @err
-        lda #<$4000
-        ldy #>$4000
-        ldx #0
-        jsr set_n
         clc
         rts
-@stop:  jsr close_f
-        lda #1
+@stop:  lda #1
         sta stopped
         lda #RS_STOP
         sta t_st
-        sec
-        rts
 @kerr:  jsr close_f
-        jsr t_stop
-        jsr read_status
-@err:   jsr test_err
         sec
         rts
+
 
 ; open_test: the file A/Y (X long) opened (secondary 0: any type) and its
 ; first byte read, timed; then closed
@@ -2674,7 +2721,12 @@ test_line:
         ldy #>txt_lcyc
         jsr ln_str
         ldx wr_i                ; the note
-        lda res_st,x
+        cpx #T_FDIR             ; (FIND, PATCH, REWRITE: their own)
+        bcc :+
+        cpx #T_REUF
+        bcs :+
+        jmp ln_new
+:       lda res_st,x
         cmp #RS_BAD
         bne :++
         lda #<txt_lbad
@@ -3063,7 +3115,7 @@ ln_row: ldy #0
         jmp :-
 :       rts
 
-; draw_tests: every test's row
+; draw_tests: every test's row (those shown), and what is above or below
 draw_tests:
         ldx #NTESTS-1
 :       stx dt_i
@@ -3071,17 +3123,16 @@ draw_tests:
         ldx dt_i
         dex
         bpl :-
-        rts
+        jmp draw_more
 
 ; draw_test: test X's row: its box, its name, its results; lit when it is
 ; the cursor's (or running)
 draw_test:
         stx dr_i
-        txa
-        clc
-        adc #T_ROW
-        tax
-        ldy #0
+        jsr t_scr               ; not shown: nothing
+        bcc :+
+        rts
+:       ldy #0
         jsr at
         ldx dr_i                ; the row's colour
         lda #COL_PAPER
@@ -3119,7 +3170,7 @@ draw_test:
         ldx dr_i
         lda res_st,x
         bne :+
-        rts
+        jmp dt_known            ; (no result: the known figure, if any)
 :       cmp #RS_OK
         beq @fig
         cmp #RS_BAD
@@ -3142,7 +3193,7 @@ draw_test:
         jsr nb_shift
         lda #'E'
         sta nb
-        jmp @note
+        jmp dt_note
 @word:  tax                     ; SKIP, STOP, -: words
         lda nt_lo,x
         sta cp
@@ -3155,7 +3206,7 @@ draw_test:
         iny
         bne :-
 :       sty nlen
-        jmp @note
+        jmp dt_note
 @fig:   ldx dr_i                ; the time
         jsr fmt_time
         lda #TIME_END
@@ -3169,24 +3220,29 @@ draw_test:
         lda #RATE_END
         jsr put_right
 :       ldx dr_i                ; the note: OK, BAD, files
-        lda res_st,x
+        cpx #T_FDIR             ; (FIND, PATCH, REWRITE: their own)
+        bcc :+
+        cpx #T_REUF
+        bcs :+
+        jmp dt_new
+:       lda res_st,x
         cmp #RS_BAD
         bne :+
         lda #<txt_bad
         ldy #>txt_bad
-        jmp @txt
+        jmp dt_txt
 :       cpx #T_REPL
         bne :+
         lda #<txt_ok
         ldy #>txt_ok
-        jmp @txt
+        jmp dt_txt
 :       cpx #T_OFIRST
-        bcs @r
+        bcs dt_r
         lda res_xl,x
         ldy res_xh,x
         jsr fmt_u16
-        jmp @note
-@txt:   sta cp
+        jmp dt_note
+dt_txt: sta cp                  ; (the text at A/Y as the note)
         sty cp+1
         ldy #0
 :       lda (cp),y
@@ -3195,11 +3251,9 @@ draw_test:
         iny
         bne :-
 :       sty nlen
-@note:  ldx dr_i
-        txa
-        clc
-        adc #T_ROW
-        tax
+dt_note:
+        ldx dr_i                ; (the note in nb)
+        jsr t_scr
         ldy #NOTE_COL
         jsr at
         ldx #0
@@ -3212,7 +3266,8 @@ draw_test:
         jsr putc
         inx
         bne :-
-@r:     rts
+@r:
+dt_r:   rts
 
 ; put_right: nb (nlen) on test dr_i's row, its end at column A
 put_right:
@@ -3221,11 +3276,9 @@ put_right:
         tay
         iny
         ldx dr_i
-        txa
-        clc
-        adc #T_ROW
-        tax
+        jsr t_scr
         jsr at
+
         ldx #0
 :       cpx nlen
         beq :+
@@ -3612,10 +3665,11 @@ txt_skip:    .byte "SKIP", 0
 txt_stop:    .byte "STOP", 0
 txt_dash:    .byte "-", 0
 ; the words for a result's state (RS_...): on the screen, in the file
-nt_lo:  .byte 0, 0, 0, <txt_skip, <txt_stop, <txt_dash, 0
-nt_hi:  .byte 0, 0, 0, >txt_skip, >txt_stop, >txt_dash, 0
-st_lo:  .byte 0, 0, 0, <txt_lskip, <txt_lstop, <txt_lnoreu, 0
-st_hi:  .byte 0, 0, 0, >txt_lskip, >txt_lstop, >txt_lnoreu, 0
+txt_na:      .byte "N/A", 0
+nt_lo:  .byte 0, 0, 0, <txt_skip, <txt_stop, <txt_dash, 0, <txt_na
+nt_hi:  .byte 0, 0, 0, >txt_skip, >txt_stop, >txt_dash, 0, >txt_na
+st_lo:  .byte 0, 0, 0, <txt_lskip, <txt_lstop, <txt_lnoreu, 0, <txt_na
+st_hi:  .byte 0, 0, 0, >txt_lskip, >txt_lstop, >txt_lnoreu, 0, >txt_na
 
 ; the files' names
 .macro fname lbl, str
@@ -3634,6 +3688,8 @@ lbl:    .byte str
         fname nm_wusr, "0:SPEEDTEST.USR,U,W"
         fname nm_rusr, "0:SPEEDTEST.USR,U,R"
         fname nm_scratch, "S0:SPEEDTEST.*"
+        fname nm_sseq, "S0:SPEEDTEST.SEQ"
+        fname nm_hash, "#"
         fname nm_resa, "0:SPEED.RES,S,A"
         fname nm_resw, "0:SPEED.RES,S,W"
         fname nm_send, "SPEED.RES"
@@ -3641,6 +3697,11 @@ lbl:    .byte str
 ; M-R: where CBM DOS keeps its name ("CBM DOS V2.6 1541"), 17 and 16 bytes
 mr_1541: .byte "M-R", $B7, $E5, 17
 mr_1581: .byte "M-R", $DB, $A6, 16
+; M-R: the track and sector of the last block a 1541 or 1571 read, right
+; after an OPEN its first (VICE, true drives, 2026-12-12; FILTRK and
+; FILSEC, $0280/$0285, $0297/$029C in a 1581, hold it after the OPEN
+; too, but the next command, the M-R itself, clears them)
+mr_hdr:  .byte "M-R", <HDR_1541, >HDR_1541, 2
 
 ; the tests: their names (ASCII), what they need, their routines
 tn_0:   .byte "DIR FULL $", 0
@@ -3659,16 +3720,26 @@ tn_12:  .byte "SAVE @0: PRG", 0
 tn_13:  .byte "REU FETCH 64K", 0
 tn_14:  .byte "REU STASH 64K", 0
 tn_15:  .byte "CPU COPY 16K", 0
+tn_f1:  .byte "FIND DIR", 0
+tn_f2:  .byte "FIND OPEN M-R", 0
+tn_f3:  .byte "PATCH 8 BYTES", 0
+tn_f4:  .byte "REWRITE SEQ", 0
 tn_lo:  .byte <tn_0, <tn_1, <tn_2, <tn_3, <tn_4, <tn_5, <tn_6, <tn_7
-        .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_12, <tn_13, <tn_14, <tn_15
+        .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_12
+        .byte <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
 tn_hi:  .byte >tn_0, >tn_1, >tn_2, >tn_3, >tn_4, >tn_5, >tn_6, >tn_7
-        .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_12, >tn_13, >tn_14, >tn_15
+        .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_12
+        .byte >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
 t_need: .byte 0, 0, 0, 0, 0
         .byte N_WRITE, N_PRG, N_PRG, N_WRITE, N_SEQ, N_WRITE, N_USR
-        .byte N_PRG, 0, 0, 0
+        .byte N_PRG, N_SEQ, N_SEQ, N_SEQ, N_SEQ, 0, 0, 0
+        .assert * - t_need = NTESTS, error, "t_need"
 t_acts: .word t_dfull-1, t_dnone-1, t_done-1, t_ofirst-1, t_olast-1
         .word t_save-1, t_load-1, t_rprg-1, t_wseq-1, t_rseq-1
-        .word t_wusr-1, t_rusr-1, t_repl-1, t_reuf-1, t_reus-1, t_cpu-1
+        .word t_wusr-1, t_rusr-1, t_repl-1
+        .word t_fdir-1, t_fopen-1, t_patch-1, t_rewr-1
+        .word t_reuf-1, t_reus-1, t_cpu-1
+
 
 clk_pal:  .byte <985248, >985248, ^985248          ; PAL's cycles a second
 clk_ntsc: .byte <1022727, >1022727, ^1022727      ; NTSC's
@@ -3684,6 +3755,873 @@ row_lo: .repeat 25, i
 row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrep
+
+        .segment "HICODE"
+; ---------------------------------------------------------------------------
+; Patching in place (docs/SPEED.md, Patching in place): SPEEDTEST.SEQ's
+; first block found (in the directory's blocks; by OPEN and an M-R), 8
+; bytes of it changed (U1, B-P, PRINT#, U2), and the same change made by
+; reading, scratching and writing the whole file
+
+; t_fdir: the first block found in the directory's blocks (fd_find)
+t_fdir: lda #N_SEQ
+        jsr need_file
+        bcs @r
+        jsr fd_find
+        bcs @r
+        lda fd_t
+        sta rs_fdt
+        lda fd_s
+        sta rs_fds
+        lda fd_n
+        sta t_x
+@r:     rts
+
+; need_fd: the first block known (fd_find, not counted, if not)
+need_fd:
+        lda fd_have
+        beq fd_find
+        clc
+        rts
+
+; fd_find: SPEEDTEST.SEQ's entry looked for in the directory's blocks,
+; timed: the buffer channel opened, a block read (U1), each entry's type,
+; track, sector and name read (19 bytes from +2: B-P to it, the first
+; right after the link), the link (+0, +1) followed. fd_t, fd_s; fd_n the
+; entries looked at; fd_have 1. Carry set: an error (62: not there; N/A:
+; no block access)
+fd_find:
+        jsr fd_hdr              ; where the directory starts (not timed)
+        bcc :+
+        rts
+:       jsr t_start
+        jsr buf_open
+        bcc @blk0
+        jmp @err
+@blk0:
+        lda fd_dt
+        sta bk_t
+        lda fd_ds
+        sta bk_s
+        lda #0
+        sta fd_n
+@blk:   lda #'1'
+        jsr blk_cmd
+        bcc :+
+        jmp @err
+:       jsr buf_in
+        jsr CHRIN               ; the link: the next block
+        sta fd_lt
+        jsr CHRIN
+        sta fd_ls
+        lda #2
+        sta fd_o
+@ent:   jsr fd_entry
+        inc fd_n
+        lda fe                  ; a SEQ file, closed, of our name?
+        and #$87
+        cmp #$81
+        bne @nx
+        ldx #15
+:       lda fe+3,x
+        cmp nm_dseq,x
+        bne @nx
+        dex
+        bpl :-
+        lda fe+1
+        sta fd_t
+        lda fe+2
+        sta fd_s
+        jsr buf_close
+        jsr t_stop
+        jsr take_cyc
+        lda #1
+        sta fd_have
+        clc
+@r:     rts
+@nx:    lda fd_o                ; the next entry
+        clc
+        adc #32
+        sta fd_o
+        bcc @ent                ; (past the block's end: 258 is 2)
+        jsr CLRCHN
+        lda fd_lt
+        beq @none
+        sta bk_t
+        lda fd_ls
+        sta bk_s
+        jmp @blk
+@none:  jsr buf_close           ; not there: 62
+        jsr t_stop
+        lda #62
+        sta t_x
+        lda #RS_ERR
+        sta t_st
+        sec
+        rts
+@err:   pha
+        jsr buf_close
+        jsr t_stop
+        pla
+        jsr test_err
+        sec
+        rts
+
+; fd_entry: the entry at fd_o (B-P to it, unless it is the first) read:
+; 19 bytes into fe (the type, the track and sector, the name)
+fd_entry:
+        lda fd_o
+        cmp #2
+        beq :+
+        jsr CLRCHN
+        lda fd_o
+        jsr bp_send
+        jsr buf_in
+:       ldy #0
+:       sty fe_y
+        jsr CHRIN
+        ldy fe_y
+        sta fe,y
+        iny
+        cpy #19
+        bcc :-
+        rts
+
+; fd_hdr: where the directory starts, from the disk's header (once a run,
+; not timed): 40/0 with "D" at +2 (a 1581's, its link 40/3), else 18/0
+; with "A" (a 1541's or 1571's: 18/1). Carry set: neither (no block
+; access, as an sd2iec's FAT folder): N/A
+fd_hdr: lda fd_fmt
+        bne @have
+        jsr buf_open
+        bcs @na
+        lda #40
+        ldx #'D'
+        jsr fh_try
+        bcc @ok
+        lda #18
+        ldx #'A'
+        jsr fh_try
+        bcc @ok
+        jsr buf_close
+@na:    lda #RS_NA
+        sta t_st
+        sec
+        rts
+@ok:    jsr buf_close
+        inc fd_fmt
+@have:  clc
+        rts
+
+; fh_try: track A's sector 0 read; carry clear when its byte 2 is X and
+; its link on the same track: fd_dt, fd_ds the link
+fh_try: sta bk_t
+        stx fh_c
+        lda #0
+        sta bk_s
+        lda #'1'
+        jsr blk_cmd
+        bcs @r
+        jsr buf_in
+        jsr CHRIN
+        sta fd_dt
+        jsr CHRIN
+        sta fd_ds
+        jsr CHRIN
+        sta fh_b
+        jsr CLRCHN
+        lda fh_b
+        cmp fh_c
+        bne @no
+        lda fd_dt
+        cmp bk_t
+        bne @no
+        clc
+        rts
+@no:    sec
+@r:     rts
+
+; buf_open: the buffer channel opened (OPEN 5,drive,5,"#"), its answer
+; read; carry set: an error, A its number
+buf_open:
+        lda #<nm_hash
+        ldy #>nm_hash
+        ldx #nm_hash_len
+        jsr set_nam
+        lda #LF_BUF
+        ldx drive
+        ldy #LF_BUF
+        jsr SETLFS
+        jsr OPEN
+        bcs :+
+        jmp read_status
+:       jsr read_status
+        sec
+        rts
+buf_in: ldx #LF_BUF
+        jmp CHKIN
+buf_close:
+        jsr CLRCHN
+        lda #LF_BUF
+        jmp CLOSE
+
+; blk_cmd: "U1:5 0 T S" (A: "1" a read, "2" a write; bk_t, bk_s) sent,
+; its answer read; carry set: an error, A its number
+blk_cmd:
+        pha
+        ldx #txt_u1_len-1
+:       lda txt_u1,x
+        sta cmdbuf,x
+        dex
+        bpl :-
+        pla
+        sta cmdbuf+1
+        ldx #txt_u1_len
+        lda bk_t
+        jsr cb_num
+        lda #' '
+        sta cmdbuf,x
+        inx
+        lda bk_s
+        jsr cb_num
+        lda #<cmdbuf
+        ldy #>cmdbuf
+        jmp send_cmd
+
+; bp_send: "B-P:5 N" (N: A) sent; its answer not read (FIND DIR: a B-P
+; within the block cannot fail); carry set: no drive
+bp_send:
+        pha
+        ldx #txt_bp_len-1
+:       lda txt_bp,x
+        sta cmdbuf,x
+        dex
+        bpl :-
+        pla
+        ldx #txt_bp_len
+        jsr cb_num
+        lda #<cmdbuf
+        ldy #>cmdbuf
+        jmp send_only
+
+; cb_num: A as three digits into cmdbuf from X (X moves on)
+cb_num: ldy #'0'-1
+        sec
+:       iny
+        sbc #100
+        bcs :-
+        adc #100
+        jsr @put
+        ldy #'0'-1
+        sec
+:       iny
+        sbc #10
+        bcs :-
+        adc #10
+        jsr @put
+        ora #'0'
+        tay
+@put:   pha
+        tya
+        sta cmdbuf,x
+        inx
+        pla
+        rts
+
+; t_fopen: SPEEDTEST.SEQ opened, then the drive's last block header read
+; with M-R ($18/$19 in a 1541 or 1571: the file's first block, read by
+; the OPEN); timed OPEN (and its answer) to the M-R's bytes; compared with
+; FIND DIR's. Other drives (a 1581: no such place found; sd2iec, the
+; Ultimate's DOS): N/A
+t_fopen:
+        lda #N_SEQ
+        jsr need_file
+        bcs @r
+        lda dkind
+        ldx #mr_hdr-mr_1541
+        cmp #K_1541
+        beq @go
+        cmp #K_1571
+        beq @go
+@na:    lda #RS_NA
+        sta t_st
+@r:     rts
+@go:    stx fo_x
+        jsr need_fd
+        bcs @r
+        lda #LF_FILE
+        sta os_sa
+        jsr t_start
+        lda #<nm_rseq
+        ldy #>nm_rseq
+        ldx #nm_rseq_len
+        jsr open_r
+        bcs @kerr
+        jsr CLRCHN
+        jsr read_status         ; the OPEN's answer
+        bcs @err
+        ldx fo_x
+        jsr mread
+        php
+        jsr t_stop
+        jsr take_cyc
+        jsr close_f
+        plp
+        bcs @na                 ; (no answer)
+        lda mrbuf
+        sta rs_fot
+        lda mrbuf+1
+        sta rs_fos
+
+        cmp fd_s
+        bne @bad
+        lda mrbuf
+        cmp fd_t
+        beq @r
+@bad:   lda #RS_BAD             ; not the same
+        sta t_st
+        rts
+@kerr:  jsr close_f
+        jsr t_stop
+        jsr read_status
+        jmp test_err
+@err:   pha
+        jsr close_f
+        jsr t_stop
+        pla
+        jmp test_err
+
+; t_patch: 8 bytes ("PATCHED!") written over the file's first 8, in
+; place: the buffer channel, U1 of its first block, B-P to +2, PRINT#,
+; U2; then (not timed) the file read back: 16384 bytes, the 8 changed,
+; the rest as written
+t_patch:
+        lda #N_SEQ
+        jsr need_file
+        bcs @r
+        jsr need_fd
+        bcs @r
+        jsr t_start
+        jsr buf_open
+        bcs @err
+        lda fd_t
+        sta bk_t
+        lda fd_s
+        sta bk_s
+        lda #'1'                ; the block in
+        jsr blk_cmd
+        bcs @err
+        lda #2                  ; to the file's first byte
+        jsr bp_send
+        bcs @nod
+        jsr read_status
+        bcs @err
+        ldx #LF_BUF
+        jsr CHKOUT
+        ldx #0
+:       lda txt_patch,x
+        stx pt_x
+        jsr CHROUT
+        ldx pt_x
+        inx
+        cpx #8
+        bcc :-
+        jsr CLRCHN
+        lda #'2'                ; the block out
+        jsr blk_cmd
+        bcs @err
+        jsr buf_close
+        jsr t_stop
+        jsr take_cyc
+        lda #<txt_patch
+        ldy #>txt_patch
+        jmp check_file
+@nod:   lda #99
+@err:   pha
+        jsr buf_close
+        jsr t_stop
+        pla
+        jmp test_err
+@r:     rts
+
+; t_rewr: the same change ("REWRITE!") the usual way, timed: the file
+; read whole (CHRIN), the 8 bytes changed, scratched, written again
+; (CHROUT); then read back (not timed)
+t_rewr: lda #N_SEQ
+        jsr need_file
+        bcs @r
+        jsr t_start
+        jsr read_tb
+        bcs @r
+        ldx #7
+:       lda txt_rewr,x
+        sta TB,x
+        dex
+        bpl :-
+        lda #<nm_sseq
+        ldy #>nm_sseq
+        ldx #nm_sseq_len
+        jsr send_cmd
+        bcs @err
+        lda #0                  ; (its blocks will move)
+        sta fd_have
+        lda #<nm_wseq
+        ldy #>nm_wseq
+        ldx #nm_wseq_len
+        jsr write_tb
+        bcs @kerr
+        jsr t_stop
+        jsr take_cyc
+        jsr read_status
+        bcs @err
+        lda #<$4000
+        ldy #>$4000
+        ldx #0
+        jsr set_n
+        lda #<txt_rewr
+        ldy #>txt_rewr
+        jmp check_file
+@kerr:  lda stopped
+        bne @r
+        jsr read_status
+@err:   jmp test_err
+@r:     rts
+
+; read_tb: SPEEDTEST.SEQ read byte by byte into the buffer, to its end
+; (at most 16 KB); rb_n the bytes. Carry set: an error (the result's) or
+; RUN/STOP
+read_tb:
+        lda #LF_FILE
+        sta os_sa
+        lda #<nm_rseq
+        ldy #>nm_rseq
+        ldx #nm_rseq_len
+        jsr open_r
+        bcs @kerr
+        lda #<TB
+        sta vp
+        lda #>TB
+        sta vp+1
+        lda #0
+        sta rb_n
+        sta rb_n+1
+@b:     jsr CHRIN
+        ldy #0
+        sta (vp),y
+        inc vp
+        bne :+
+        inc vp+1
+:       inc rb_n
+        bne :+
+        inc rb_n+1
+        lda STKEY               ; RUN/STOP, every page
+        cmp #$7F
+        beq @stop
+:       lda STATUS
+        bne @end
+        lda vp+1
+        cmp #>TB_END
+        bcc @b
+@end:   sta rt_st
+        jsr close_f
+        jsr read_status
+        bcs @err
+        lda rt_st
+        and #$BF
+        bne @serr
+        clc
+        rts
+@stop:  jsr close_f
+        lda #1
+        sta stopped
+        lda #RS_STOP
+        sta t_st
+        sec
+        rts
+@kerr:  jsr close_f
+        jsr read_status
+@err:   jsr test_err
+        sec
+        rts
+@serr:  lda #RS_ERR
+        sta t_st
+        sec
+        rts
+
+; check_file: SPEEDTEST.SEQ read back (not timed): 16384 bytes, the
+; first 8 those at A/Y, the rest pattern 0's; else RS_BAD
+check_file:
+        sta cf_p
+        sty cf_p+1
+        jsr read_tb
+        bcs @r
+        lda rb_n
+        bne @bad
+        lda rb_n+1
+        cmp #>$4000
+        bne @bad
+        lda cf_p
+        sta cp
+        lda cf_p+1
+        sta cp+1
+        ldy #7
+:       lda (cp),y
+        cmp TB,y
+        bne @bad
+        tya                     ; (pattern 0's: byte i of page 0 is i)
+        sta TB,y
+        dey
+        bpl :-
+        lda #0
+        jmp verify
+@bad:   lda #RS_BAD
+        sta t_st
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; What is known already (speedknown.inc, from docs/SPEED.md by
+; tools/speedknown.py): the setup is the drive's kind, JiffyDOS, an
+; Ultimate; a test known there starts unchecked, its figure shown grey
+
+; set_kind: the drive's kind (dkind, K_...) from what it says (drv_txt)
+set_kind:
+        ldx #NKIND-1
+@k:     stx sk_x
+        lda kd_lo,x
+        sta cp
+        lda kd_hi,x
+        sta cp+1
+        jsr drv_has
+        ldx sk_x
+        bcs @f
+        dex
+        bpl @k
+@f:     inx                     ; (none: 0)
+        stx dkind
+        rts
+
+; drv_has: carry set when the text at cp (0 at its end) is in drv_txt
+drv_has:
+        ldx #0
+@s:     stx dh_x
+        ldy #0
+@c:     lda (cp),y
+        beq @yes
+        cpx drv_len
+        bcs @no
+        cmp drv_txt,x
+        bne @nx
+        inx
+        iny
+        bne @c
+@nx:    ldx dh_x
+        inx
+        cpx drv_len
+        bcc @s
+@no:    clc
+        rts
+@yes:   sec
+        rts
+
+; set_checks: the tests not known for this setup checked (not @0:, as
+; before: it is asked for by hand); ck_n how many
+set_checks:
+        jsr set_kind
+        lda app_caps
+        and #CM_JIFFY
+        beq :+
+        lda #SK_JIFFY
+:       ora dkind
+        ldx is_ult
+        beq :+
+        ora #SK_ULT
+:       ldx #SK_N-1
+:       cmp sk_key,x
+        beq :+
+        dex
+        bpl :-
+:       stx sk_i                ; ($FF: none known)
+        bmi :+
+        lda sk_lo,x
+        sta kn_ld+1
+        lda sk_hi,x
+        sta kn_ld+2
+:       lda #0
+        sta ck_n
+        ldx #NTESTS-1
+@t:     jsr known_of
+        bne @kn
+        cpx #T_REPL
+        beq @kn
+        inc ck_n
+        lda #1
+        .byte $2C
+@kn:    lda #0
+        sta chk,x
+        dex
+        bpl @t
+        rts
+
+; known_of: test X's known figure: A its place in sk_pool, 0 none (X kept)
+known_of:
+        lda sk_i
+        bmi :+
+kn_ld:  lda $FFFF,x             ; (the setup's row: set_checks)
+        rts
+:       lda #0
+        rts
+
+; known_msg: all known here: said
+known_msg:
+        lda ck_n
+        bne :+
+        lda #<txt_allknown
+        ldy #>txt_allknown
+        jmp msg
+:       rts
+
+; dt_known: test dr_i's known figure on its row, grey (a time, "T", or
+; bytes a second, "R")
+dt_known:
+        ldx dr_i
+        jsr known_of
+        beq @r
+        tax
+        lda sk_pool,x
+        sta kn_c
+        ldy #0
+:       inx
+        lda sk_pool,x
+        beq :+
+        sta nb,y
+        iny
+        bne :-
+:       sty nlen
+        lda #COL_BTN
+        sta pcol
+        lda #TIME_END
+        ldx kn_c
+        cpx #'T'
+        beq :+
+        lda #RATE_END
+:       jmp put_right
+@r:     rts
+
+; dt_new: the notes of FIND DIR (the block found, the entries looked at),
+; FIND OPEN (its block, SAME or DIFF), PATCH and REWRITE (OK or BAD)
+dt_new: cpx #T_PATCH
+        bcs @ok
+        lda rs_fdt
+        ldy rs_fds
+        cpx #T_FDIR
+        beq :+
+        lda rs_fot
+        ldy rs_fos
+:       jsr ts_nb               ; "17/1" where bytes a second go
+        lda #RATE_END
+        jsr put_right
+        ldx dr_i
+        cpx #T_FDIR
+        bne @ok
+        lda res_xl,x
+        ldy #0
+        jsr fmt_u16
+        jmp dt_note
+@ok:    lda res_st,x
+        cmp #RS_BAD
+        beq @bad
+        lda #<txt_same
+        ldy #>txt_same
+        cpx #T_FOPEN
+        beq :+
+        lda #<txt_ok2
+        ldy #>txt_ok2
+:       jmp dt_txt
+@bad:   lda #<txt_diff
+        ldy #>txt_diff
+        cpx #T_FOPEN
+        beq :+
+        lda #<txt_bad
+        ldy #>txt_bad
+:       jmp dt_txt
+
+; ln_new: the same in the results' line
+ln_new: cpx #T_PATCH
+        bcs @pr
+        lda #<txt_lts
+        ldy #>txt_lts
+        jsr ln_str
+        ldx wr_i
+        lda rs_fdt
+        ldy rs_fds
+        cpx #T_FDIR
+        beq :+
+        lda rs_fot
+        ldy rs_fos
+:       jsr ts_nb
+        jsr ln_nb
+        ldx wr_i
+        cpx #T_FDIR
+        bne @fo
+        lda res_xl,x
+        ldy #0
+        jsr fmt_u16
+        lda #' '
+        jsr ln_chr
+        jsr ln_chr
+        jsr ln_nb
+        lda #<txt_lent
+        ldy #>txt_lent
+        jmp ln_str
+@fo:    lda res_st,x
+        cmp #RS_BAD
+        beq :+
+        lda #<txt_lsame
+        ldy #>txt_lsame
+        jmp ln_str
+:       lda #<txt_ldiff
+        ldy #>txt_ldiff
+        jmp ln_str
+@pr:    lda #<txt_l8
+        ldy #>txt_l8
+        jsr ln_str
+        ldx wr_i
+        lda res_st,x
+        cmp #RS_BAD
+        beq :+
+        lda #<txt_lok2
+        ldy #>txt_lok2
+        jmp ln_str
+:       lda #<txt_lbad
+        ldy #>txt_lbad
+        jmp ln_str
+
+; ts_nb: track A, sector Y as "17/1" in nb, nlen
+ts_nb:  sty tn_s
+        ldx #0
+        stx nlen
+        jsr nb_dec
+        lda #'/'
+        ldx nlen
+        sta nb,x
+        inc nlen
+        lda tn_s
+; nb_dec: A in decimal (no leading zeros) added to nb
+nb_dec: sta nd_v
+        lda #0
+        sta nd_f
+        ldy #2
+@d:     ldx #'0'
+        lda nd_v
+@l:     cmp p10,y
+        bcc @o
+        sbc p10,y
+        inx
+        bne @l
+@o:     sta nd_v
+        cpy #0
+        beq @put                ; (the units: always)
+        cpx #'0'
+        bne @put
+        lda nd_f
+        beq @n                  ; (a leading zero)
+@put:   txa
+        ldx nlen
+        sta nb,x
+        inc nlen
+        inc nd_f
+@n:     dey
+        bpl @d
+        rts
+
+; ---------------------------------------------------------------------------
+; The list scrolled: VIS tests shown from top
+
+; t_scr: test X's row on the screen in X; carry set: not shown
+t_scr:  txa
+        sec
+        sbc top
+        bcc @no
+        cmp #VIS
+        bcs @r
+        adc #T_ROW              ; (carry clear)
+        tax
+        clc
+@r:     rts
+@no:    sec
+        rts
+
+; scroll_to: top moved so that test X is shown; carry set: it moved
+scroll_to:
+        cpx top
+        bcs :+
+        stx top                 ; above: the first shown
+        sec
+        rts
+:       txa
+        sec
+        sbc #VIS-1
+        bcc @in
+        cmp top
+        beq @in
+        bcc @in
+        sta top                 ; below: the last shown
+        sec
+        rts
+@in:    clc
+        rts
+
+; draw_more: "MORE TESTS BELOW" (or above, or both) under the list
+draw_more:
+        jsr ln_clr
+        lda #<txt_mbelow
+        ldy #>txt_mbelow
+        ldx top
+        beq :+
+        lda #<txt_mboth
+        ldy #>txt_mboth
+        cpx #NTESTS-VIS
+        bcc :+
+        lda #<txt_mabove
+        ldy #>txt_mabove
+:       jsr ln_str
+        ldx #MORE_ROW
+        jmp ln_row
+
+        .segment "RODATA"
+txt_u1:      .byte "U1:5 0 "
+txt_u1_len = * - txt_u1
+txt_bp:      .byte "B-P:5 "
+txt_bp_len = * - txt_bp
+nm_dseq:     .byte "SPEEDTEST.SEQ", $A0, $A0, $A0   ; as in the directory
+txt_patch:   .byte "PATCHED!"
+txt_rewr:    .byte "REWRITE!"
+p10:         .byte 1, 10, 100
+txt_same:    .byte "SAME", 0
+txt_diff:    .byte "DIFF", 0
+txt_ok2:     .byte "OK", 0
+txt_lts:     .byte "  T/S ", 0
+txt_lent:    .byte " ENTRIES", 0
+txt_lsame:   .byte "  SAME", 0
+txt_ldiff:   .byte "  DIFF", 0
+txt_l8:      .byte "  8 BYTES", 0
+txt_lok2:    .byte "  OK", 0
+txt_mbelow:  .byte "MORE TESTS BELOW: CRSR DOWN", 0
+txt_mabove:  .byte "MORE TESTS ABOVE: CRSR UP", 0
+txt_mboth:   .byte "MORE TESTS ABOVE AND BELOW", 0
+txt_allknown: fcode "ALL KNOWN HERE"
+             .byte 0
+; the drives' kinds (K_...: 1 on), by what they say they are
+kd_1541:     .byte "1541", 0
+kd_1571:     .byte "1571", 0
+kd_1581:     .byte "1581", 0
+kd_sd2iec:   .byte "SD2IEC", 0
+kd_udos:     .byte "ULTIMATE", 0
+kd_lo:  .byte <kd_1541, <kd_1571, <kd_1581, <kd_sd2iec, <kd_udos
+kd_hi:  .byte >kd_1541, >kd_1571, >kd_1581, >kd_sd2iec, >kd_udos
+NKIND = 5
+        .include "speedknown.inc"
+        .assert SK_NTESTS = NTESTS, error, "speedknown.inc: run make (tools/speedknown.py)"
 
         .segment "HICODE"
 ; SEND: a file into the Ultimate's file system (the library built in)
@@ -3833,6 +4771,42 @@ md_p:      .res 2
 md_n:      .res 1
 md_y:      .res 1
 md_i:      .res 1
+; FIND, PATCH, REWRITE; what is known
+top:       .res 1               ; the first test shown
+is_ult:    .res 1               ; an Ultimate (uci_kind)
+dkind:     .res 1               ; the drive's kind (K_...)
+sk_i:      .res 1               ; the setup's row in speedknown.inc, $FF none
+sk_x:      .res 1
+ck_n:      .res 1               ; the tests checked by set_checks
+kn_c:      .res 1
+dh_x:      .res 1
+fd_fmt:    .res 1               ; 1: fd_dt, fd_ds known (this run)
+fd_have:   .res 1               ; 1: fd_t, fd_s known (this run)
+fd_dt:     .res 1               ; the directory's first block
+fd_ds:     .res 1
+fd_t:      .res 1               ; SPEEDTEST.SEQ's first block
+fd_s:      .res 1
+fd_n:      .res 1               ; the entries looked at
+fd_o:      .res 1               ; the entry's place in the block
+fd_lt:     .res 1               ; the block's link
+fd_ls:     .res 1
+fe:        .res 19              ; an entry: type, track, sector, name
+fe_y:      .res 1
+fh_c:      .res 1
+fh_b:      .res 1
+bk_t:      .res 1               ; U1, U2's block
+bk_s:      .res 1
+fo_x:      .res 1
+pt_x:      .res 1
+cf_p:      .res 2
+rb_n:      .res 2
+rs_fdt:    .res 1               ; FIND DIR's answer, FIND OPEN's (shown)
+rs_fds:    .res 1
+rs_fot:    .res 1
+rs_fos:    .res 1
+nd_v:      .res 1
+nd_f:      .res 1
+tn_s:      .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"

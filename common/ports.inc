@@ -307,10 +307,12 @@ pointer_shape:
         bpl @c
         ldx ptr_shape
         lda ptr_col,x           ; (theme.inc)
+        jsr prefs_ptr           ; (the arrow: the system's colour, if set)
         sta VIC_SPRCOL
         jmp pointer_pos
 @r:     rts
         .assert hand = arrow + 64, error, "pointer_shape: shapes 64 bytes apart"
+        .include "prefs.inc"    ; (prefs_ptr; once)
 
 .ifdef PORTS_BUSY
         .assert busy = arrow + 128, error, "pointer_shape: shapes 64 bytes apart"
