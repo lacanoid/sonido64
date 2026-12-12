@@ -115,7 +115,6 @@ FCOMP   = $BC5B                 ; compare FAC with mem: A = 0, 1 (FAC
 QINT    = $BC9B                 ; FAC to a 32-bit integer in FACHO..
 INT     = $BCCC                 ; FAC = INT(FAC), the floor
 FIN     = $BCF3                 ; the number at TXTPTR (after CHRGET) to FAC
-FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
 SQR     = $BF71                 ; FAC = SQR(FAC)
 FPWRT   = $BF7B                 ; FAC = ARG ^ FAC (A = FACEXP before)
 NEGOP   = $BFB4                 ; FAC = -FAC

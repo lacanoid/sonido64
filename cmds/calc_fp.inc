@@ -75,6 +75,9 @@ calc_reset:
         sta st_begin+ST_LEN-$100,x
         inx
         bne :-
+        sta ent                 ; nothing being typed, no HYP waiting
+        sta hyp
+        sta shift
         ldx #3
 :       lda txt_magic,x
         sta st_magic,x
@@ -457,8 +460,7 @@ fmt_dg: lda #0
         bpl @fok
 @tos2:  jmp @tosci
 @fok:   lda sx                  ; digits kept: sx + 1 + ddig, at most 10
-        clc
-        adc #1
+        sec                     ; (the 1)
         adc ddig
         cmp #11
         bcc :+
@@ -628,72 +630,185 @@ fac_digits:
         and #$80
         sta fneg
         jsr ABS
-        jsr FOUT                ; " 1.2345E+12", " .00123", " 123"
-        sta zq
-        sty zq+1
+        jmp bn_digits
+
+; bn_digits: the digits of FAC (not 0, its sign taken), exact: its 32-bit
+; mantissa put in a fixed-point number (bnb: 20 bytes of fraction, 16 of
+; integer, low byte first: its lowest bit at bit FACEXP), divided or
+; multiplied by 10 to 1-9.99..; then 11 digits taken, the 11th rounds.
+; (BASIC's FOUT gives 9 digits: the 10th would always show 0)
+BN_INT = 20                     ; the integer part's byte
+bn_digits:
+        ldx #BN_LEN-1
         lda #0
-        sta tc                  ; a point seen
-        sta bn                  ; a digit other than 0 seen
-        lda #$FF                ; (the exponent - 1, so far)
+:       sta bnb,x
+        dex
+        bpl :-
         sta sx
-        ldy #0
-@c:     lda (zq),y
-        beq @end
-        iny
-        cmp #'.'
-        bne :+
-        inc tc
-        bne @c
-:       cmp #'E'
-        beq @e
-        cmp #'0'
-        bcc @c
-        cmp #'9'+1
-        bcs @c
-        and #$0F
-        bne @nz
-        ldx bn                  ; a leading 0
-        bne @nz
-        ldx tc
-        beq @c
-        dec sx
-        jmp @c
-@nz:    inc bn
-        ldx nd
-        cpx #10
-        bcs :+
-        sta dg,x
-        inc nd
-:       ldx tc
-        bne @c
-        inc sx
-        jmp @c
-@e:     lda (zq),y              ; E+12, E-05
-        sta tt
-        iny
-        lda (zq),y
-        and #$0F
-        asl a
-        sta tt+1
-        asl a
-        asl a
-        adc tt+1
-        sta tt+1
-        iny
-        lda (zq),y
-        and #$0F
-        adc tt+1
-        ldx tt
-        cpx #'-'
-        bne :+
-        eor #$FF
-        sec
-        adc #0
+        lda FACEXP              ; its byte, its shift
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda FACHO+3
+        sta bnb,x
+        lda FACHO+2
+        sta bnb+1,x
+        lda FACHO+1
+        sta bnb+2,x
+        lda FACHO
+        sta bnb+3,x
+        stx blo                 ; (its lowest byte)
+        txa
         clc
-:       clc
-        adc sx
-        sta sx
-@end:   rts
+        adc #4
+        sta bhi                 ; the highest byte (maybe 0)
+        lda FACEXP
+        and #7
+        beq @big
+        tay
+@sh:    ldx blo                 ; (the 5 bytes shifted left)
+        lda #5
+        sta bcy
+        clc
+:       rol bnb,x
+        inx
+        dec bcy
+        bne :-
+        dey
+        bne @sh
+@big:   ldx bhi                 ; 10 or more: / 10
+        cpx #BN_INT
+        beq @b20
+        bcc @small
+        lda bnb,x               ; (its top byte 0: one lower)
+        bne @div
+        dec bhi
+        jmp @big
+@b20:   lda bnb+BN_INT
+        cmp #10
+        bcc @small
+@div:   jsr bn_win
+        jsr bn_div10
+        inc sx
+        jmp @big
+@small: lda bnb+BN_INT          ; under 1: * 10
+        bne @dig
+        jsr bn_win
+        jsr bn_mul10
+        dec sx
+        ldx bhi                 ; (it grew into the next byte)
+        lda bnb+1,x
+        beq @small
+        inc bhi
+        jmp @small
+@dig:   lda #BN_INT             ; the digits: 11
+        sta bhi
+        jsr bn_win
+        ldx #0
+:       lda bnb+BN_INT
+        sta dg11,x
+        lda #0
+        sta bnb+BN_INT
+        txa
+        pha
+        jsr bn_mul10
+        pla
+        tax
+        inx
+        cpx #11
+        bcc :-
+        lda dg11+10             ; the 11th rounds
+        cmp #5
+        ldx #9
+:       lda dg11,x
+        adc #0
+        cmp #10
+        bcc :+
+        lda #0                  ; (carry stays set)
+:       sta dg,x
+        dex
+        bpl :--
+        bcc :+
+        lda #1                  ; 9.999999999|5: 10
+        sta dg
+        inc sx
+:       ldx #10                 ; nd: the trailing 0s not counted
+:       dex
+        beq :+
+        lda dg,x
+        beq :-
+:       inx
+        stx nd
+        rts
+
+; bn_win: blo, the window's lowest byte: bhi - 9 (72 bits are enough
+; for 11 digits)
+bn_win: lda bhi
+        sec
+        sbc #9
+        bcs :+
+        lda #0
+:       sta blo
+        rts
+
+; bn_div10: bnb (blo-bhi) / 10
+bn_div10:
+        ldx bhi
+        lda #0
+@b:     ldy #8
+:       asl bnb,x
+        rol a
+        cmp #10
+        bcc :+
+        sbc #10
+        inc bnb,x
+:       dey
+        bne :--
+        dex
+        bmi :+
+        cpx blo
+        bcs @b
+:       rts
+
+; bn_mul10: bnb (blo-bhi) * 10, the carry into bhi + 1 (if not past the
+; integer byte)
+bn_mul10:
+        ldx blo
+        lda #0
+        sta bcy
+@b:     lda bnb,x               ; b * 10 + carry: (b * 4 + b) * 2
+        sta bt
+        lda #0
+        sta bt+1
+        asl bt
+        rol bt+1
+        asl bt
+        rol bt+1
+        lda bt
+        clc
+        adc bnb,x
+        sta bt
+        bcc :+
+        inc bt+1
+:       asl bt
+        rol bt+1
+        lda bt
+        clc
+        adc bcy
+        sta bnb,x
+        lda bt+1
+        adc #0
+        sta bcy
+        inx
+        cpx bhi
+        bcc @b
+        beq @b
+        cpx #BN_INT+1
+        bcs :+
+        lda bcy
+        sta bnb,x
+:       rts
 
 ; dg_round: keep the first A digits of dg (1-10), rounded; sx up when
 ; it carries (9.99 -> 10.0)
@@ -900,8 +1015,15 @@ a_rcl:  jsr reg_of
         jsr fop_zq
         jmp set1
 
-; fop_zq: FAC = mem(zq) op FAC, op aop: 1 + 2 - 3 * 4 /
-fop_zq: lda aop
+; fop_zq: FAC = mem(zq) op FAC, op aop: 1 + 2 - 3 * 4 /; an overflow in
+; it is ERROR 1 (in_sto)
+fop_zq: lda #1
+        sta in_sto
+        jsr @op
+        lda #0
+        sta in_sto
+        rts
+@op:    lda aop
         ldx #<FADD
         ldy #>FADD
         cmp #1
@@ -1334,6 +1456,17 @@ hms_sign:
 ; ---------------------------------------------------------------------------
 ; Hyperbolic
 
+; a_hyp, a_ahyp: HYP and HYP-1 wait for SIN, COS or TAN (act_key turns
+; them into SINH .. ATANH); STOP: off
+a_hyp:  lda #1
+        .byte $2C               ; (skips the next lda)
+a_ahyp: lda #2
+        cmp hyp
+        bne :+
+        lda #0
+:       sta hyp
+        rts
+
 ; ex_pm: tf1 = e^x, FAC = e^-x (x in X)
 ex_pm:  fld SX
         jsr EXP
@@ -1380,8 +1513,6 @@ a_asinh:                        ; LN(|x| + SQR(x*x + 1)), the sign of x
 :       jmp set1
 a_acosh:                        ; LN(x + SQR(x*x - 1))
         need_float
-        fld FONE
-        fst tf1
         fld SX
         fmul SX
         fsub FONE               ; (1 - x*x: then negated)
@@ -1393,10 +1524,10 @@ a_acosh:                        ; LN(x + SQR(x*x - 1))
 a_atanh:                        ; LN((1 + x) / (1 - x)) / 2
         need_float
         fld SX
-        fsub FONE
+        fadd FONE
         fst tf1
         fld SX
-        fadd FONE
+        fsub FONE               ; (FSUB: mem - FAC, so 1 - x)
         fdiv tf1
         jsr LOG
         fmul FHALF
@@ -1437,12 +1568,12 @@ a_fact: need_float
 @done:  jmp set1
 @err:   ldx #0
         jmp calc_err
-@gamma: fadd FONE               ; z = x + 1; Gamma(z), z shifted up to 10
+@gamma: fadd FONE               ; z = x + 1; Gamma(z), z shifted up to 5
         fst tf1                 ; z
         fld FONE
         fst tf2                 ; the product
 @up:    fld tf1
-        fcmp c_10
+        fcmp c_5
         bpl @st
         fld tf1
         fmul tf2
@@ -1452,13 +1583,12 @@ a_fact: need_float
         fst tf1
         jmp @up
 @st:    fld tf1                 ; ln G = (z - .5) ln z - z + ln(2pi)/2
-        jsr LOG                 ;  + 1/(12 z) - 1/(360 z^3) + 1/(1260 z^5)
+        jsr LOG                 ;  + 1/(12 z) - 1/(360 z^3) + .. 1/(1188 z^9)
         fst tf3
         fld FHALF
         fsub tf1
         fmul tf3
-        fsub tf1
-        jsr NEGOP               ; ((z - .5) ln z - z): negated twice
+        fsub tf1                ; (z - (z - .5) ln z)
         jsr NEGOP
         fadd c_hlnpi2
         fst tf3
@@ -1467,14 +1597,16 @@ a_fact: need_float
         fst tf4
         fmul tf4                ; 1/z^2
         fst tf5
-        fmul c_1o1260           ; ((1/1260 / z^2 - 1/360) / z^2 + 1/12) / z
-        fsub c_1o360
+        fmul c_1o1188           ; ((((w/1188 - 1/1680) w + 1/1260) w
+        fsub c_1o1680           ;  - 1/360) w + 1/12) / z, w = 1/z^2
         jsr NEGOP
         fmul tf5
+        fadd c_1o1260
+        fmul tf5
+        fsub c_1o360            ; (1/360 - ..)
         jsr NEGOP
+        fmul tf5
         fadd c_1o12
-        jsr NEGOP
-        jsr NEGOP
         fmul tf4
         fadd tf3
         jsr EXP
@@ -1633,41 +1765,43 @@ a_sminus:
         sta aop                 ; (fop_zq: + or -)
         need_float
         fld FONE
-        lda #<R0
+        lda #R0-regs
         jsr st_acc
         fld SX
-        lda #<R1
+        lda #R1-regs
         jsr st_acc
         fld SX
         fmul SX
-        lda #<R2
+        lda #R2-regs
         jsr st_acc
         fld SY
-        lda #<R3
+        lda #R3-regs
         jsr st_acc
         fld SY
         fmul SY
-        lda #<R4
+        lda #R4-regs
         jsr st_acc
         fld SX
         fmul SY
-        lda #<R5
+        lda #R5-regs
         jsr st_acc
         jsr save_lx
         fld R0
         jsr setx
         jmp lift_off
 
-; st_acc: the register at regs page + A: R op FAC (aop + or -)
-st_acc: sta zq
+; st_acc: the register at regs + A: R op FAC (aop + or -)
+st_acc: clc
+        adc #<regs
+        sta zq
         lda #>regs
+        adc #0
         sta zq+1
         lda aop                 ; R - FAC: FSUB is mem - FAC
         jsr fop_zq
         ldx zq
         ldy zq+1
         jmp MOVMF
-        .assert >(regs + 6*SLOT) = >regs, error, "R0-R5 in one page"
 
 ; st_need: ERROR 2 when n < A
 st_need:
@@ -1823,6 +1957,9 @@ c_1o60:   .byte $7B, $08, $88, $88, $89
 c_1o3600: .byte $75, $11, $A2, $B3, $C5
 c_1o12:   .byte $7D, $2A, $AA, $AA, $AB
 c_1o1260: .byte $76, $50, $0D, $00, $D0
+c_1o1680: .byte $76, $1C, $09, $C0, $9C
+c_1o1188: .byte $76, $5C, $A8, $F1, $59
+c_5:      .byte $83, $20, $00, $00, $00
 c_hlnpi2: .byte $80, $6B, $3F, $8E, $43
 c_256:    .byte $89, $00, $00, $00, $00
 txt_magic: .byte "CAL1"
@@ -1851,6 +1988,13 @@ cnt:     .res 1
 cy:      .res 2
 cx16:    .res 2
 ci:      .res 2
+BN_LEN = 37
+bnb:       .res BN_LEN
+bhi:       .res 1
+blo:       .res 1
+bcy:       .res 1
+bt:        .res 2
+dg11:      .res 11
 tf1:     .res 5                 ; floating point scratch
 tf2:     .res 5
 tf3:     .res 5

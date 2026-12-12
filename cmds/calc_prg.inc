@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; calc_prg.inc - CALC's programs and files (calc.s): to come (step 4:
 ; PRGM mode, labels, GTO GSB RTN, tests, flags, DSE ISG, SAVE and LOAD of
-; NAME.CAL). CALC 0.01: these do nothing yet; HYP waits for step 2.
+; NAME.CAL). Until then these do nothing.
 ; ===========================================================================
 
 a_lbl:
@@ -20,12 +20,9 @@ a_fq:
 a_xi:
 a_test:
 a_pr:
-a_mode:
 a_sst:
 a_bst:
 a_clp:
-a_hyp:
-a_ahyp:
 prg_insert:
 prg_delete:
 prg_stop:

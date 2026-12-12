@@ -21,7 +21,8 @@ import speedchart                                          # noqa: E402
 # ISHOWSPEED's tests, in its order (T_DFULL ... T_CPU)
 TESTS = ['DIR FULL', 'DIR NONE', 'DIR ONE', 'OPEN FIRST', 'OPEN LAST',
          'SAVE', 'LOAD', 'READ PRG', 'WRITE SEQ', 'READ SEQ', 'WRITE USR',
-         'READ USR', 'SAVE @0:', 'FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE',
+         'READ USR', 'READ SEQ TOD', 'READ SEQ BLANK', 'READ SEQ BARE',
+         'WRITE SEQ BARE', 'SAVE @0:', 'FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE',
          'REU FETCH', 'REU STASH', 'CPU COPY']
 
 # the drive's kind as ISHOWSPEED tells it (K_... in ishowspeed.s)

@@ -225,8 +225,11 @@ UILAB
 
 CALC (top of the .d81)
 ----------------------
-[ ] 2 RETURN 3 + : 5; 7 RETURN 2 / :
-    3.5; 1 RETURN 0 / : ERROR 0
-[ ] F1 7 2: FIX 2; F1 8 3: SCI 3;
-    a click on keys, and on an f label
-[ ] M 1, RETURN, R 1; M + 1: R1 grows
+[ ] 30 S: 0.5; 2 Q: 1.4142; 5 F1 I:
+    120; 4 RETURN 3 F3 I: 5 (Y 53.13)
+[ ] 2 RETURN 1 A, 4 RETURN 2 A, F1 1:
+    1.5; a click on keys and labels
+[ ] F7: HEX; FF RETURN 0F F1 *: F
+[ ] 8 F1 I, 7F RETURN 1 +: 80, G lit
+[ ] C= D: dark and back; keys easy to
+    read: ____

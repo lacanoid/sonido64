@@ -30,8 +30,9 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.01"
-CALC_STEP = 1                   ; what is built: 1 the RPN core (0.01)
+.define CALC_VERSION "0.03"
+CALC_STEP = 3                   ; what is built: 1 the RPN core (0.01), 2 the
+                                ; functions (0.02), 3 INTEGER mode (0.03)
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,7 +63,9 @@ KEY_CBM_Q = $AB                 ; C= + Q
 KEY_CBM_S = $AE                 ; C= + S
 KEY_CBM_O = $B9                 ; C= + O
 KEY_CBM_N = $AA                 ; C= + N
+KEY_CBM_D = $AC                 ; C= + D
 KEY_CLOSE = $FF                 ; (the close box clicked)
+ERR_OVERFLOW = 15               ; BASIC's error number for OVERFLOW
 
 ; the screen
 ROW_MODE = 1                    ; the header: the modes
@@ -159,10 +162,15 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         jsr make_glyphs
         lda #FONT_MEM
         sta VIC_MEMSETUP
-        lda #COL_INK
-        sta VIC_BG0
-        lda #COL_FRAME
-        sta VIC_BORDER
+        lda KEEP_MARK           ; light or dark: the system's (KEEP)
+        cmp #'P'
+        bne :+
+        lda KEEP_PREFS
+        and #KP_DARK
+        beq :+
+        lda #1
+        sta dark
+:       jsr thm_set
         lda #40
         sta clip
         jsr irq_on
@@ -211,7 +219,13 @@ loop:   lda running
 ; err_trap: BASIC's floating point found an error (X its number): the
 ; operation is not done (nothing was stored yet), ERROR 0
 err_trap:
-        ldx #0
+        cpx #ERR_OVERFLOW       ; an overflow in STO or RCL arithmetic:
+        bne :+                  ;  ERROR 1 (a register)
+        lda in_sto
+        beq :+
+        ldx #1
+        bne calc_err
+:       ldx #0
 ; calc_err: ERROR X (0 improper math, 1 overflow of a register, 2
 ; statistics, 3 a register, 4 a label or step, 5 subroutines, 6 a flag),
 ; from any depth: back to the main loop
@@ -220,6 +234,7 @@ calc_err:
         lda #1
         sta err_on
         lda #0
+        sta in_sto
         sta running
         sta pend
         sta shift
@@ -284,7 +299,23 @@ key_char:
 :       cmp #KEY_CBM_N
         bne :+
         jmp k_new
-:       jsr find_key            ; on the keypad?
+:       cmp #KEY_CBM_D          ; C= D: light, dark (for the session)
+        bne :+
+        lda dark
+        eor #1
+        sta dark
+        jsr thm_set
+        jmp draw_screen
+:       ldx imode               ; 0.01's keys in FLOAT: N CHS, M STO
+        bne @fk
+        ldx #NALIAS-1
+:       cmp alias_from,x
+        bne :+
+        lda alias_to,x
+        sta kc
+:       dex
+        bpl :--
+@fk:    jsr find_key            ; on the keypad?
         bcc :+
         rts
 :       lda kp_face,x           ; f and g themselves
@@ -313,6 +344,10 @@ key_char:
         lda #0                  ; again: off
 :       sta shift
 @r:     rts
+
+alias_from: .byte 'N', 'M'
+alias_to:   .byte 'H', 'O'
+NALIAS = alias_to - alias_from
 
 ; act0: the action A with no argument, at once
 act0:   ldx #0
@@ -695,6 +730,30 @@ irq:    lda #1
         pla
         rti
 
+; thm_set: the colours of the theme (dark 0 light, 1 dark) into c_ink ..
+; c_sel; the border and the ink. theme.inc's two sets (docs/GUI.md),
+; picked as CALC runs: the system's (KEEP_PREFS's KP_DARK), C= D swaps
+thm_set:
+        ldx #THM_N-1
+        ldy #THM_N*2-1
+        lda dark
+        bne :+
+        ldy #THM_N-1
+:       lda thm_tab,y
+        sta c_ink,x
+        dey
+        dex
+        bpl :-
+        lda c_ink
+        sta VIC_BG0
+        lda c_frame
+        sta VIC_BORDER
+        rts
+                                ; ink frame paper btn key edit on sel
+thm_tab:   .byte 0, 12, 1, 15, 7, 7, 13, 3       ; light (theme.inc)
+           .byte 1, 11, 0, 12, 4, 9, 8, 6        ; dark (theme.inc)
+THM_N = 8
+
 ; quit_hook: BASIC's error vector back (app.inc)
 quit_hook:
         lda old_err
@@ -812,7 +871,7 @@ draw_screen:
         sta SCREEN+$100,x
         sta SCREEN+$200,x
         sta SCREEN+$2E8,x
-        lda #COL_PAPER
+        lda c_paper
         sta COLRAM,x
         sta COLRAM+$100,x
         sta COLRAM+$200,x
@@ -831,7 +890,7 @@ draw_screen:
         ldx #0
         ldy #2
         jsr at
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda #<txt_title
         ldy #>txt_title
@@ -863,12 +922,12 @@ pr_keys:
 @n:     lda (zq),y
         beq @r
         iny
-        ldx #COL_PAPER
+        ldx c_paper
         cmp #'{'
         bne :+
         lda (zq),y
         iny
-        ldx #COL_KEY
+        ldx c_key
 :       stx pcol
         sty pk_y
         jsr putch
@@ -904,7 +963,7 @@ draw_keypad:
         jsr at
         ldy kk
         lda kp_f,y
-        ldx #COL_ON
+        ldx c_on
         jsr klabel
         ldx krow                ; the face
         inx
@@ -914,60 +973,57 @@ draw_keypad:
         lda kp_face,y
         bne @face
         ldx #4                  ; no key here
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda #' '
 :       jsr putch
         dex
         bne :-
         jmp @g
-@face:  ldx #COL_BTN
+@face:  ldx c_btn
         cmp #A_F                ; f, g lit when on
         bne :+
         ldy shift
         cpy #1
         bne :+
-        ldx #COL_ON
+        ldx c_on
 :       cmp #A_G
         bne :+
         ldy shift
         cpy #2
         bne :+
-        ldx #COL_SEL
-:       stx pcol
+        ldx c_sel
+:       stx fcol
         jsr aname_ptr
-        ldx #3
-        ldy #0
+        jsr key_spot            ; where its C64 key shows (kpos)
+        ldy #0                  ; the face: 3 cells, the key's lit
+@c:     lda fcol
+        cpy kpos
+        bne :+
+        lda c_key
+:       sta pcol
+        cpy kpos
+        bne :+
+        lda kins                ; (the key put in: its glyph)
+        beq :+
+        lda kchr
+        jsr key_glyph
+        jsr putc
+        jmp :++
 :       lda (zq),y
         jsr putch
-        iny
-        dex
-        bne :-
-        ldx kk                  ; its C64 key, unless it is the face's
-        lda kp_ch,x             ;  own character (digits, + - * / .) or
-        ldy #COL_KEY            ;  F1, F3 (f, g)
-        cmp #KEY_F1
-        beq @nok
-        cmp #KEY_F3
-        beq @nok
-        cmp #$40
-        bcs :+
-        cmp #$20
-        bcc :+
-        ldy #0
-        cmp (zq),y
+:       iny
+        cpy #3
+        bne @c
+        cpy kpos                ; the gap between the keys (or its key)
         bne :+
-        ldy #1
-        lda (zq),y
-        cmp #' '
-        beq @nok
-        lda kp_ch,x
-        ldy #COL_KEY
-:       sty pcol
+        lda c_key
+        sta pcol
+        lda kchr
         jsr key_glyph
         jsr putc
         jmp @g
-@nok:   lda #COL_PAPER
+:       lda c_paper
         sta pcol
         lda #' '
         jsr putch
@@ -978,7 +1034,7 @@ draw_keypad:
         jsr at
         ldy kk
         lda kp_g,y
-        ldx #COL_SEL
+        ldx c_sel
         jsr klabel
         inc kk
         lda kk
@@ -987,12 +1043,63 @@ draw_keypad:
         jmp @k
 :       rts
 
+; key_spot: where the key kk's C64 key shows on its face (name at zq):
+; kpos the cell (0-2, $FF none), kins 1 when it is put in (the face's
+; third cell, empty) rather than lit in the name (a letter of it: SIN's
+; S). None for the face's own character (digits, + - * / . %), f, g,
+; RETURN and the back arrow
+key_spot:
+        ldx kk
+        lda kp_ch,x
+        sta kchr
+        lda #$FF
+        sta kpos
+        lda #0
+        sta kins
+        lda kchr
+        cmp #KEY_F1
+        beq @r
+        cmp #KEY_F3
+        beq @r
+        cmp #KEY_RETURN
+        beq @r
+        cmp #KEY_BACK
+        beq @r
+        ldy #1                  ; the name is the key itself
+        lda (zq),y
+        cmp #' '
+        bne :+
+        dey
+        lda (zq),y
+        cmp kchr
+        beq @r
+:       ldy #0                  ; a letter of the name (either case)
+@m:     lda (zq),y
+        cmp #$61
+        bcc :+
+        cmp #$7B
+        bcs :+
+        and #$DF
+:       cmp kchr
+        beq @at
+        iny
+        cpy #3
+        bne @m
+        ldy #2                  ; else in the third cell, if empty, or in
+        lda (zq),y              ;  the gap after it (DEC: its letters are
+        cmp #' '                ;  digits)
+        beq :+
+        iny
+:       inc kins
+@at:    sty kpos
+@r:     rts
+
 ; klabel: the name of the action A (4 cells, trailing spaces as paper) in
 ; the paper X; none: 4 paper cells
 klabel: stx pcol
         tax
         bne :+
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
 :       txa
         jsr aname_ptr
@@ -1000,7 +1107,7 @@ klabel: stx pcol
 :       lda (zq),y
         cmp #' '
         bne :+
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda #' '
 :       jsr putch
@@ -1069,7 +1176,7 @@ draw_mode:
         ldx #ROW_MODE
         ldy #1
         jsr at
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda imode
         bne @int
@@ -1104,25 +1211,25 @@ draw_mode:
         ldy cm_hi,x
         jsr pr
         jsr space2
-        lda #COL_ON             ; C and G: carry, overflow (flags 4, 5)
+        lda c_on             ; C and G: carry, overflow (flags 4, 5)
         ldx #4
         jsr flag_x
         beq :+
         sta pcol
 :       lda #'C'
         jsr putch
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda #' '
         jsr putch
-        lda #COL_ON
+        lda c_on
         ldx #5
         jsr flag_x
         beq :+
         sta pcol
 :       lda #'G'
         jsr putch
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
 @rest:  lda #26
         sta cx
@@ -1133,7 +1240,7 @@ draw_mode:
         sta pcol
         lda sh_ch-1,x
         jsr putch
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
 :       lda #28
         sta cx
@@ -1146,13 +1253,12 @@ draw_mode:
         sta cx
         lda prgm
         beq :+
-        lda #COL_ON
+        lda c_on
         sta pcol
         lda #<txt_prgm
         ldy #>txt_prgm
         jsr pr
 :       rts
-sh_col: .byte COL_ON, COL_SEL
 sh_ch:  .byte 'f', 'g'
 
 space2: lda #' '
@@ -1201,7 +1307,7 @@ draw_stack:
         tax
         ldy #1
         jsr at
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         lda tt
         jsr putch
@@ -1292,7 +1398,7 @@ bin_part:
         sec
         sbc tc
         sta cx
-        lda #COL_PAPER
+        lda c_paper
         sta pcol
         ldy bo
 @b:     lda obuf,y
@@ -1380,7 +1486,7 @@ put_big:
         sta SCREEN+ROW_X*40,x
         lda tt+1
         sta SCREEN+ROW_X*40+40,x
-        lda #COL_PAPER
+        lda c_paper
         sta COLRAM+ROW_X*40,x
         sta COLRAM+ROW_X*40+40,x
         inc bcol
@@ -1421,7 +1527,7 @@ draw_status:
         ldx #STA_ROW
         ldy #1
         jsr at
-        lda #COL_EDIT
+        lda c_edit
         sta pcol
         lda pend
         beq @msg
@@ -1456,7 +1562,7 @@ draw_status:
         lda #0
         sta msg_p+1
         rts
-@none:  lda #COL_PAPER
+@none:  lda c_paper
         sta pcol
         lda hyp
         beq :+
@@ -1482,7 +1588,7 @@ clear_row:
         ldy #39
 :       lda #CH_BLOCK
         sta (dp),y
-        lda #COL_PAPER
+        lda c_paper
         sta (ep),y
         dey
         bpl :-
@@ -1600,8 +1706,8 @@ PORTS_JOY = 1
 
         .segment "RODATA"
 txt_title:   .byte "CALC  V", CALC_VERSION, 0
-txt_help1:   .byte " {F{1 f  {F{3 g  {R{E{T{U{R{N ENTER  {D{E{L ", G_BACK, " CLx", 0
-txt_help2:   .byte " C={N NEW  C={Q QUIT  {S{T{O{P CANCELS", 0
+txt_help1:   .byte " {F{1 f {F{3 g {F{7 FLOAT/INT {R{E{T{U{R{N ENTER", 0
+txt_help2:   .byte " C={N NEW C={D DARK C={Q QUIT {S{T{O{P CANCELS", 0
 txt_lastx:   .byte "LAST X", 0
 txt_bits:    .byte "-BIT", 0
 txt_hyp:     .byte "HYP", 0
@@ -1717,6 +1823,16 @@ act:       .res 1               ; the action being done, its argument
 arg:       .res 1
 afl:       .res 1
 jv:        .res 2
+c_ink:     .res 1               ; the theme's colours (thm_set)
+c_frame:   .res 1
+c_paper:   .res 1
+c_btn:     .res 1
+c_key:     .res 1
+c_edit:    .res 1
+c_on:      .res 1
+c_sel:     .res 1
+sh_col = c_on                   ; (f, g: c_on, c_sel)
+dark:      .res 1               ; 1: the dark theme
 kc:        .res 1               ; the key
 kk:        .res 1
 kp_face:   .res NKEYS           ; the mode's keypad: the faces' actions,
@@ -1734,6 +1850,11 @@ bo:        .res 1
 bcol:      .res 1
 pk_y:      .res 1
 gx:        .res 1
+fcol:      .res 1
+kpos:      .res 1
+kins:      .res 1
+kchr:      .res 1
+in_sto:    .res 1
 cx:        .res 1
 acol:      .res 1
 clip:      .res 1

@@ -70,7 +70,7 @@ act_fl:
         action A_RDN,   {"R", G_DOWN}, a_rdn, 0
         action A_RUP,   {"R", G_UP}, a_rup, 0
         action A_XY,    {"x", G_SWAP, "y"}, a_xy, 0
-        action A_LSTX,  "LSTx", a_lstx, 0
+        action A_LSTX,  "LST", a_lstx, 0
         action A_ADD,   "+", a_add, 0
         action A_SUB,   "-", a_sub, 0
         action A_MUL,   "*", a_mul, 0
@@ -89,7 +89,7 @@ act_fl:
 ; the scientific functions (FLOAT; calc_fp.inc)
         action A_SQRT,  {G_SQRT, "x"}, a_sqrt, 0
         action A_SQ,    {"x", G_SQ}, a_sq, 0
-        action A_INV,   "1/x", a_inv, 0
+        action A_INV,   {"x", G_INV}, a_inv, 0
         action A_POW,   {"y", G_SUPX}, a_pow, 0
         action A_LN,    "LN", a_ln, 0
         action A_EXP,   {"e", G_SUPX}, a_exp, 0
@@ -100,9 +100,9 @@ act_fl:
         action A_SIN,   "SIN", a_sin, 0
         action A_COS,   "COS", a_cos, 0
         action A_TAN,   "TAN", a_tan, 0
-        action A_ASIN,  {"SIN", G_INV}, a_asin, 0
-        action A_ACOS,  {"COS", G_INV}, a_acos, 0
-        action A_ATAN,  {"TAN", G_INV}, a_atan, 0
+        action A_ASIN,  "ASN", a_asin, 0
+        action A_ACOS,  "ACS", a_acos, 0
+        action A_ATAN,  "ATN", a_atan, 0
         action A_SINH,  "SINH", a_sinh, 0
         action A_COSH,  "COSH", a_cosh, 0
         action A_TANH,  "TANH", a_tanh, 0
@@ -110,28 +110,28 @@ act_fl:
         action A_ACOSH, {"CSH", G_INV}, a_acosh, 0
         action A_ATANH, {"TNH", G_INV}, a_atanh, 0
         action A_TOH,   ">H", a_toh, 0
-        action A_TOHMS, ">HMS", a_tohms, 0
-        action A_TORAD, ">RAD", a_torad, 0
-        action A_TODEG, ">DEG", a_todeg, 0
+        action A_TOHMS, "HMS", a_tohms, 0
+        action A_TORAD, ">RD", a_torad, 0
+        action A_TODEG, ">DG", a_todeg, 0
         action A_TOP,   ">P", a_top, 0
         action A_TOR,   ">R", a_tor, 0
         action A_INT,   "INT", a_int, 0
-        action A_FRAC,  "FRAC", a_frac, 0
+        action A_FRAC,  "FRC", a_frac, 0
         action A_RND,   "RND", a_rnd, 0
         action A_ABS,   "ABS", a_abs, 0
         action A_FACT,  "x!", a_fact, 0
         action A_PI,    {G_PI}, a_pi, 0
-        action A_RAN,   "RAN#", a_ran, 0
-        action A_CYX,   "Cy,x", a_cyx, 0
-        action A_PYX,   "Py,x", a_pyx, 0
+        action A_RAN,   "RAN", a_ran, 0
+        action A_CYX,   "Cyx", a_cyx, 0
+        action A_PYX,   "Pyx", a_pyx, 0
         action A_SPLUS, {G_SIGMA, "+"}, a_splus, 0
         action A_SMINUS, {G_SIGMA, "-"}, a_sminus, 0
         action A_MEAN,  {G_XBAR}, a_mean, 0
         action A_SDEV,  "s", a_sdev, 0
-        action A_LR,    "L.R.", a_lr, 0
+        action A_LR,    "L.R", a_lr, 0
         action A_YR,    {"y", ",", "r"}, a_yr, 0
         action A_CLS,   {"CL", G_SIGMA}, a_cls, 0
-        action A_CLR,   "CLRG", a_clr, 0
+        action A_CLR,   "CLR", a_clr, 0
         action A_FIX,   "FIX", a_fix, AK_DIG
         action A_SCI,   "SCI", a_sci, AK_DIG
         action A_ENG,   "ENG", a_eng, AK_DIG
@@ -172,8 +172,8 @@ act_fl:
         action A_RRN,   "RRn", a_rrn, 0
         action A_RLCN,  "RLCn", a_rlcn, 0
         action A_RRCN,  "RRCn", a_rrcn, 0
-        action A_MASKL, "MSKL", a_maskl, 0
-        action A_MASKR, "MSKR", a_maskr, 0
+        action A_MASKL, "MKL", a_maskl, 0
+        action A_MASKR, "MKR", a_maskr, 0
         action A_RMD,   "RMD", a_rmd, 0
         action A_XOR,   "XOR", a_xor, 0
         action A_AND,   "AND", a_and, 0
@@ -213,7 +213,7 @@ __ = A_NONE
 kp_tab_lo: .byte <kp_float, <kp_int
 kp_tab_hi: .byte >kp_float, >kp_int
 
-.if CALC_STEP >= 2
+.if CALC_STEP >= 4
 kp_float:                       ; FLOAT: the faces
         kp A_SQRT,  A_LN,    A_LOG,   A_POW,   A_INV,   A_CHS,   A_D7,  A_D8,   A_D9,  A_DIV
         kp A_SST,   A_GTO,   A_SIN,   A_COS,   A_TAN,   A_EEX,   A_D4,  A_D5,   A_D6,  A_MUL
@@ -230,34 +230,34 @@ kp_float:                       ; FLOAT: the faces
         kp A_PR,    A_CLP,   A_CLR,   __,       __,       __,       A_YR,  __,      __,     A_XNE0
         kp __,       __,       __,       __,       A_CLS,   __,       __,     __,      A_INTG, A_XEQ0
                                 ; the C64 keys
-        .byte "QLG^IN789/"
+        .byte "QLG^IH789/"
         .byte KEY_DOWN, "JSCTE456*"
         .byte "PUVX", KEY_BACK, KEY_RETURN, "123-"
-        .byte KEY_F1, KEY_F3, "MRA%0.H+"
+        .byte KEY_F1, KEY_F3, "ORA%0.Y+"
 
 .else
-kp_float:                       ; FLOAT (0.01: the RPN core)
-        kp __,       __,       __,       __,       __,       A_CHS,   A_D7,  A_D8,   A_D9,  A_DIV
-        kp __,       __,       __,       __,       __,       A_EEX,   A_D4,  A_D5,   A_D6,  A_MUL
-        kp __,       __,       A_RDN,   A_XY,    A_BACK,  A_ENTER, A_D1,  A_D2,   A_D3,  A_SUB
-        kp A_F,     A_G,     A_STO,   A_RCL,   __,       __,       A_D0,  A_DOT,  __,     A_ADD
+kp_float:                       ; FLOAT (0.02: the RPN core, the functions)
+        kp A_SQRT,  A_LN,    A_LOG,   A_POW,   A_INV,   A_CHS,   A_D7,  A_D8,   A_D9,  A_DIV
+        kp __,      __,      A_SIN,   A_COS,   A_TAN,   A_EEX,   A_D4,  A_D5,   A_D6,  A_MUL
+        kp __,      __,      A_RDN,   A_XY,    A_BACK,  A_ENTER, A_D1,  A_D2,   A_D3,  A_SUB
+        kp A_F,     A_G,     A_STO,   A_RCL,   A_SPLUS, A_PCT,   A_D0,  A_DOT,  A_HYP, A_ADD
                                 ; f
-        kp __,       __,       __,       __,       __,       __,       A_FIX, A_SCI,  A_ENG, __
-        kp __,       __,       __,       __,       __,       __,       __,     __,      __,     __
-        kp __,       __,       A_RUP,   __,       A_CLX,   A_LSTX,  __,     __,      __,     __
-        kp __,       __,       __,       __,       __,       __,       __,     __,      __,     __
+        kp A_SQ,    A_EXP,   A_ALOG,  A_DPCT,  A_FACT,  A_ABS,   A_FIX, A_SCI,  A_ENG, __
+        kp __,      __,      A_ASIN,  A_ACOS,  A_ATAN,  A_PI,    A_INT, A_FRAC, A_CYX, __
+        kp __,      __,      A_RUP,   __,      A_CLX,   A_LSTX,  A_MEAN, A_SDEV, A_LR, __
+        kp __,      __,      __,      __,      A_SMINUS, __,     __,    __,     A_AHYP, __
                                 ; g
-        kp __,       __,       __,       __,       __,       __,       __,     __,      __,     __
-        kp __,       __,       __,       __,       __,       __,       __,     __,      __,     __
-        kp __,       __,       A_CLR,   __,       __,       __,       __,     __,      __,     __
-        kp __,       __,       __,       __,       __,       __,       __,     __,      __,     __
+        kp A_TOH,   A_TOHMS, A_TORAD, A_TODEG, A_TOP,   A_TOR,   A_DEG, A_RAD,  A_GRD, __
+        kp __,      __,      __,      __,      __,      A_RAN,   A_RND, __,     A_PYX, __
+        kp __,      __,      A_CLR,   __,      __,      __,      A_YR,  __,     __,    __
+        kp __,      __,      __,      __,      A_CLS,   __,      __,    __,     __,    __
                                 ; the C64 keys
-        .byte "QLG^IN789/"
+        .byte "QLG^IH789/"
         .byte KEY_DOWN, "JSCTE456*"
         .byte "PUVX", KEY_BACK, KEY_RETURN, "123-"
-        .byte KEY_F1, KEY_F3, "MRA%0.H+"
-
+        .byte KEY_F1, KEY_F3, "ORA%0.Y+"
 .endif
+.if CALC_STEP >= 4
 kp_int:                         ; INTEGER
         kp A_DA,    A_DB,    A_DC,    A_DD,    A_DE,    A_DF,    A_D7,  A_D8,   A_D9,  A_DIV
         kp A_SST,   A_GTO,   A_HEX,   A_DECM,  A_OCT,   A_BIN,   A_D4,  A_D5,   A_D6,  A_MUL
@@ -275,8 +275,30 @@ kp_int:                         ; INTEGER
         kp __,       __,       __,       __,       __,       __,       A_XEQY, A_XEQ0, __,     __
                                 ; the C64 keys
         .byte "ABCDEF789/"
-        .byte KEY_DOWN, "JHKOZ456*"
+        .byte KEY_DOWN, "JHKTI456*"
         .byte "PUVX", KEY_BACK, KEY_RETURN, "123-"
-        .byte KEY_F1, KEY_F3, "MRQN0.L+"
+        .byte KEY_F1, KEY_F3, "ORQS0.L+"
+.else
+kp_int:                         ; INTEGER (0.03: the program steps to come)
+        kp A_DA,    A_DB,    A_DC,    A_DD,    A_DE,    A_DF,    A_D7,  A_D8,   A_D9,  A_DIV
+        kp __,      __,      A_HEX,   A_DECM,  A_OCT,   A_BIN,   A_D4,  A_D5,   A_D6,  A_MUL
+        kp __,      __,      A_RDN,   A_XY,    A_BACK,  A_ENTER, A_D1,  A_D2,   A_D3,  A_SUB
+        kp A_F,     A_G,     A_STO,   A_RCL,   A_SQRT,  A_CHS,   A_D0,  A_DOT,  A_FLT, A_ADD
+                                ; f
+        kp A_SL,    A_SR,    A_RL,    A_RR,    A_RLN,   A_RRN,   A_MASKL, A_MASKR, A_RMD, A_XOR
+        kp __,      __,      A_TWOS,  A_ONES,  A_UNS,   A_WSIZE, A_SB,  A_CB,   A_BQ,  A_AND
+        kp __,      __,      A_RUP,   __,      A_CLX,   A_LSTX,  A_OR,  A_NOT,  __,    __
+        kp __,      __,      __,      __,      __,      __,      __,    __,     __,    __
+                                ; g
+        kp A_LJ,    A_ASR,   A_RLC,   A_RRC,   __,      __,      A_NB,  A_ABS,  __,    A_DBLD
+        kp __,      __,      A_RLCN,  __,      A_RRCN,  __,      __,    __,     __,    A_DBLM
+        kp __,      __,      A_CLR,   __,      __,      __,      __,    __,     __,    A_DBLR
+        kp __,      __,      __,      __,      __,      __,      __,    __,     __,    __
+                                ; the C64 keys
+        .byte "ABCDEF789/"
+        .byte KEY_DOWN, "JHKTI456*"
+        .byte "PUVX", KEY_BACK, KEY_RETURN, "123-"
+        .byte KEY_F1, KEY_F3, "ORQS0.L+"
+.endif
 
         .segment "HICODE"

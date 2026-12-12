@@ -81,9 +81,36 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | Question | | |
 | --- | --- | --- |
 | on a stock C64, is CHRIN much slower than LOAD? | **no**: the same 16 KB file read byte by byte (OPEN, CHKIN, CHRIN to the end, OPEN to CLOSE timed) took 2% longer than LOADing it: 381 against 388 bytes a second on a 1541, 491 against 494 on a 1581. The bus is the cost, not the call | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
-| with JiffyDOS, is CHRIN as fast as LOAD? | the user suspects SEQ reading stays slow even with JiffyDOS. JiffyDOS speeds up the byte protocol for both, but LOAD may get more of the speedup than reading byte by byte | to measure |
+| with JiffyDOS, is CHRIN as fast as LOAD? | **no, far from it**: the U64's 1581 with JiffyDOS loaded at 6418 bytes a second and read byte by byte at 582; and that is about 4 times slower than JiffyDOS's own figures for reading byte by byte: [below](#jiffydos-byte-by-byte-why-so-slow) | measured (the U64, ISHOWSPEED 0.13, 2026-12-12); the cause to find |
 | does the file's type (SEQ, USR, PRG) matter? | **no**: PRG, SEQ and USR read at 378-383 bytes a second on a 1541, 487-495 on a 1581 | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | work done on each byte as it is read (MIDIPLAY converting a MIDI file) | **adds to the bus's time** unless the drive is slow enough to hide it. A 35.9 KB file: the conversion alone (the virtual drive) took 13.4 s in MIDIPLAY 0.09 (about 350 cycles a byte: 66 of them the KERNAL's CHRIN and READST) and 6.7 s in 0.10 (about 175: CHRIN 40, a cheaper parser, `STATUS` read instead of READST's call). On a 1581 that was 84.8 s against 73.1 s, the bus's time alone (35.9 KB at 491 bytes a second); on a 1541, 96.9 s against 91.7 s (its slower bus hid most of it). With a fast bus (JiffyDOS) the CPU's part counts most: 350 cycles a byte alone is a limit of about 2.8 KB a second. ACPTR instead of CHRIN saves about 27 cycles a byte more ([MIDI.md](MIDI.md#loading-and-the-cache-010)) | measured (VICE 3.8, stock ROMs, PAL, VICE's profiler, 2026-12-12) |
+
+### JiffyDOS byte by byte: why so slow?
+
+The user (2026-12-12, ISHOWSPEED 0.13 on the U64, drive 8 its 1581 with JiffyDOS 6.0, the C64 with the JiffyDOS KERNAL): "SOMETHING SEEMS OFF, TOO SLOW BUT I'M NOT SURE IT REALLY IS". The figures, bytes a second:
+
+| | LOAD | READ PRG (CHRIN) | READ SEQ | READ USR | WRITE SEQ | WRITE USR | SAVE |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1581, JiffyDOS (U64) | 6418 | 582 | 584 | 572 | 519 | 492 | 511 |
+| 1541, JiffyDOS (U64) | 3013 | 526 | 478 | | 321 | | 358 |
+| sd2iec, JiffyDOS (U64) | 8241 | 603 | 603 | | 564 | | 553 |
+| 1541, stock (U64) | 384 | 382 | 378 | | 360 | | 384 |
+| sd2iec, stock (U64) | 499 | 499 | 499 | | 860 | | 829 |
+
+**JiffyDOS's own manual** says a 125-block SEQ or USR file reads in 15 seconds with JiffyDOS against 84 stock (5.6 times; about 2100 bytes a second on a 1541, even from BASIC's `GET#`). Ours gain a fifth to two fifths over the stock protocol (sd2iec 499 to 603, 1541 380 to 478-526), about **4 times slower than the manual's**: the user's hunch is right. And writing gets *slower* with JiffyDOS on the sd2iec (860 to 564, SAVE 829 to 553). A constant small gain on every drive, writes losing, looks like either the stock protocol through JiffyDOS's KERNAL or JiffyDOS's 2-bit transfer held up before every byte: not JiffyDOS's byte transfer at its speed. LOAD gets it (its own block protocol), byte by byte does not.
+
+**What it is not** (the code read, 0.14): ISHOWSPEED's read loop is OPEN, CHKIN once, then per byte CHRIN and a look at `STATUS` (and `STKEY` every 256 bytes): no TALK again per byte, some 50 cycles of ours a byte, nothing near the 1.7 ms a byte measured. CIA 2's timers (the timing) touch none of the serial lines: the IEC lines are CIA 2's port A, the timers can drive only port B (the user port) and only with their control registers' bit 1 set, which ours never are; their NMIs are off, and they are set before the OPEN and read after the CLOSE. JiffyDOS's C64 side is not known to use CIA 2's timers (the stock KERNAL times the bus with CIA 1's timer B, left alone).
+
+**The candidates** (VICE has no JiffyDOS ROMs here to try them):
+
+1. **The VIC stealing cycles.** JiffyDOS's transfer is timed to the cycle, two bits at a time with no handshake; masking interrupts is not enough, the C64's side must keep the VIC from stealing cycles: wait out the badlines (40 cycles every eighth line) and sprite DMA, or blank the screen (MEGA65's Open ROMs, notes on the JiffyDOS protocol). During ISHOWSPEED's tests the screen is on and the pointer's sprite may be: if JiffyDOS waits for a safe moment before each byte, or falls back, that costs per byte.
+2. **The IRQ** (the KERNAL's, from CIA 1's timer, 60 a second, as in normal use).
+3. **CIA 2's timers running**: unlikely, as above, but cheap to rule out.
+4. **None of ours**: JiffyDOS's byte transfers are this slow with these drives on the U64 (its KERNAL's per-byte path, the drives' own per-byte work); then a program's only fast way with JiffyDOS is LOAD.
+
+**How ISHOWSPEED 0.14 tells** ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)): four new rows, run in one go with the others: **READ SEQ TOD** (timed by CIA 1's TOD clock, CIA 2's timers off), **READ SEQ BLANK** (that, sprites off and the screen blank), **READ SEQ BARE** (that, and no IRQ at all), **WRITE SEQ BARE**. Against READ SEQ: TOD faster, CIA 2 matters (3); BLANK faster, the VIC (1); BARE faster, the IRQ (2); all the same, none of ours (4). In VICE with stock ROMs all read alike (VICE 3.8, PAL, 2026-12-12: a true-drive 1541, READ SEQ 380 bytes a second (43.1 s), READ SEQ BARE **389** (42.06 s): 2% faster, the CPU no longer sharing its cycles with the VIC and the IRQ; disk traps: 13,660 against 14,370 for all three TOD rows, the TOD's tenth of a second, 0.12 s in VICE, being the resolution on a 1.2 s read). On the U64: to measure (TO TEST).
+
+If it is the VIC or the IRQ, the fix is for every program that streams a file with JiffyDOS: blank the screen and the sprites (or at least the sprites) and hold the IRQ while it reads, as fast loaders do; and ISHOWSPEED's normal tests would say so.
 
 **So, for now**: when a program needs a whole file, LOAD it (to an address it chooses: the secondary address 0 and `LOAD`'s X/Y). Resources, `-APPS`, `.APP` files, `.IN64` libraries are loaded whole for that reason. A catch for text files (SEQ, USR): LOAD takes a file's first two bytes as its load address, so a text file loaded whole loses them (or they must be dummy bytes our own formats put there; CHECKLIST and txed64 read text byte by byte for now). Byte-by-byte reading is for what has to be streamed or is too big (MIDIPLAY reads a MIDI file as it converts it).
 
@@ -204,7 +231,7 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 
 ## Traps: the slow ways (collected)
 
-- Reading a SEQ file byte by byte where a LOAD would do: on a stock C64 it costs nothing more (2%, measured); with JiffyDOS still to measure.
+- Reading a SEQ file byte by byte where a LOAD would do: on a stock C64 it costs nothing more (2%, measured); with JiffyDOS **11 times slower** (582 against 6418 bytes a second, the U64's 1581), and slower than JiffyDOS's own figures: [why](#jiffydos-byte-by-byte-why-so-slow), to find.
 - Seeking in the middle of a file on a CBM drive (there is none: it means reading).
 - Listing a whole directory to find one file or the free space.
 - `CHROUT` for screen drawing in a hurry.

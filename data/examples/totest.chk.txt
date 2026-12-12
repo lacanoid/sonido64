@@ -142,6 +142,11 @@ Fixed: check again
     on the U64): ____
 [ ] ISHOWSPEED: 9 with no drive 9: a
     message, no hang
+[ ] ISHOWSPEED 0.14 on 8, A then S:
+    B/S READ SEQ TOD ____ BLANK ____
+    BARE ____  WRITE SEQ BARE ____
+[ ] ISHOWSPEED on 9 and 10: no row
+    SKIPPED; the scroll bar drags
 
 Feedback (any app)
 ------------------
@@ -223,7 +228,7 @@ Minibench 0.63, MIDIPLAY 0.21, KLANG
 0.18, Sonido64 0.47, CHOOSE 0.20,
 txed64 0.33, ALARM CLOCK 0.27, amon
 0.14, imon 0.13, UILAB 0.17, CHECKLIST
-0.20, ISHOWSPEED 0.13, INFO 0.10,
+0.20, ISHOWSPEED 0.14, INFO 0.10,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
 DLIST 0.01, BOOT64 0.01, KEYCAPS 0.05,
-PREFS 0.01, SYSINFO 0.02, CALC 0.01
+PREFS 0.01, SYSINFO 0.02, CALC 0.03

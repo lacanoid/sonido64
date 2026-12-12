@@ -12,7 +12,10 @@
 ; blocks, U1 and B-P; and by OPEN and an M-R of the last block header a
 ; 1541 or 1571 read), patching 8 bytes of it in place (U1, B-P, PRINT#, U2) and the
 ; same by reading, scratching and writing the whole file again; and for
-; comparison the REU (64 KB each way) and a CPU copy of 16 KB. At the
+; comparison the REU (64 KB each way) and a CPU copy of 16 KB; and (0.14,
+; JiffyDOS's slow byte transfers) READ SEQ timed by CIA 1's TOD with CIA
+; 2 off, then also blank (no sprites, no badlines), then also with no
+; IRQ (BARE), and WRITE SEQ BARE. At the
 ; start only the tests not yet measured for this setup (the drive's kind,
 ; JiffyDOS, an Ultimate) are checked: speedknown.inc, made by
 ; tools/speedknown.py from what docs/SPEED.md has. Timed in CPU cycles with CIA 2's timers A and B chained as a
@@ -23,7 +26,7 @@
 ; S appends the results to SPEED.RES (SEQ, PETSCII text) on the drive the
 ; program was loaded from; tools/speedread.py turns it into a table.
 ;
-; Keys: CRSR up/down a test, SPACE checks it, RETURN or R runs the cursor's
+; Keys: CRSR up/down a test (the scroll bar with the mouse), SPACE checks it, RETURN or R runs the cursor's
 ; test alone, A runs the checked ones; 8 9 0 1 the drive (8 9 10 11);
 ; S saves the results; Q, RUN/STOP, C= + Q or the close box quit (asking
 ; when the results are not saved). RUN/STOP stops a run.
@@ -39,7 +42,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.13"
+.define IS_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -111,17 +114,24 @@ T_WSEQ   = 8
 T_RSEQ   = 9
 T_WUSR   = 10
 T_RUSR   = 11
-T_REPL   = 12
-T_FDIR   = 13                   ; SPEEDTEST.SEQ's first block: the directory
-T_FOPEN  = 14                   ;  the same: OPEN, then M-R ($18/$19)
-T_PATCH  = 15                   ; 8 bytes patched in place (U1, B-P, U2)
-T_REWR   = 16                   ;  the same by rewriting the whole file
-T_REUF   = 17
-T_REUS   = 18
-T_CPU    = 19
-NTESTS   = 20
+T_RSEQT  = 12                   ; READ SEQ timed by CIA 1's TOD (CIA 2 off)
+T_RSEQB  = 13                   ;  that, sprites off and the screen blank
+T_RSEQX  = 14                   ;  that, and no IRQ at all: BARE
+T_WSEQX  = 15                   ; WRITE SEQ the same way, BARE
+T_REPL   = 16
+T_FDIR   = 17                   ; SPEEDTEST.SEQ's first block: the directory
+T_FOPEN  = 18                   ;  the same: OPEN, then M-R ($18/$19)
+T_PATCH  = 19                   ; 8 bytes patched in place (U1, B-P, U2)
+T_REWR   = 20                   ;  the same by rewriting the whole file
+T_REUF   = 21
+T_REUS   = 22
+T_CPU    = 23
+NTESTS   = 24
 VIS      = 16                   ; the tests shown at once (rows 5-20)
-MORE_ROW = 21                   ; "MORE BELOW" / "MORE ABOVE"
+SB_COL   = 39                   ; the scroll bar (rows 5-20)
+SB_TRACK = VIS-2
+SB_DELAY = 20                   ; frames before a held arrow repeats
+SB_REP   = 3                    ;  then a step every 3 frames
 LF_BUF   = 5                    ; the buffer channel ("#"), secondary 5 too
 K_1541   = 1                    ; the drive's kinds (dkind; speedknown.inc)
 K_1571   = 2
@@ -142,6 +152,7 @@ RS_STOP  = 4
 RS_NOREU = 5
 RS_BAD   = 6                    ; done, but what was read back differs
 RS_NA    = 7                    ; not for this drive (FIND OPEN: no M-R)
+RS_NOFILE = 8                   ; the file it reads could not be written
 
 ; a test's needs (t_need)
 N_WRITE  = 1                    ; it writes
@@ -604,8 +615,9 @@ tick:   lda frame
         eor mb_prev
         stx mb_prev
         and mb_prev
-        beq @no
-        ldx mouse_on
+        bne :+
+        jmp sb_held             ; (held on the scroll bar: carry clear)
+:       ldx mouse_on
         beq @no
         jsr mouse_cell
         sec
@@ -631,7 +643,11 @@ click:  lda mc_row
         bcc @r
         cmp #T_ROW+VIS
         bcs @r
-        sbc #T_ROW-1            ; (carry clear: -1 more)
+        ldx mc_col              ; the scroll bar
+        cpx #SB_COL
+        bne :+
+        jmp sb_click
+:       sbc #T_ROW-1            ; (carry clear: -1 more)
         adc top                 ; (carry clear) the test shown there
         tax
         lda mc_col
@@ -725,7 +741,11 @@ quit:   jmp sys_quit
 ; t_start: counting from now (A, X, Y kept)
 t_start:
         pha
-        lda #0
+        lda bmode               ; (BARE: CIA 1's TOD, CIA 2 left off)
+        beq :+
+        pla
+        jmp tod_start
+:       lda #0
         sta CIA2_CRA
         sta CIA2_CRB
         lda #$FF
@@ -743,7 +763,10 @@ t_start:
         rts
 
 ; t_stop: the cycles since t_start in cyc (4 bytes)
-t_stop: lda old_cra
+t_stop: lda bmode
+        beq :+
+        jmp tod_stop
+:       lda old_cra
         and #$80
         sta CIA2_CRA            ; A stopped: B no longer counts
         lda CIA2_TALO
@@ -815,6 +838,7 @@ run:    lda #0                  ; does it write?
         sta wrote
         sta errlen
         sta have_last
+        sta nf_bad
         sta fd_have
         sta fd_fmt
         lda #<txt_running
@@ -838,9 +862,10 @@ run:    lda #0                  ; does it write?
         bne @tests
         jsr scratch
         bcc :+
-        lda #1                  ; (26: write protected; another error:
-        sta wprot               ;  no writing either)
-        jsr keep_err
+        cmp #26                 ; 26: write protected, no writing. Another
+        bne :+                  ;  answer (62 from a DOS when nothing
+        sta wprot               ;  matched, 0.14) does not stop the writes:
+        jsr keep_err            ;  each test meets its own error, if any
         jmp @tests
 :       inc wrote
 @tests: lda #0
@@ -1026,10 +1051,7 @@ t_dfull:
         lda #<nm_dfull
         ldy #>nm_dfull
         ldx #nm_dfull_len
-        jsr dir_test
-        bcs :+
-        jsr keep_last
-:       rts
+        jmp dir_test
 
 t_dnone:
         lda #<nm_dnone
@@ -1048,13 +1070,6 @@ t_done: jsr need_last
         lda #<cmdbuf
         ldy #>cmdbuf
         jmp dir_test
-
-; t_ofirst: "*" opened, a byte read
-t_ofirst:
-        lda #<nm_first
-        ldy #>nm_first
-        ldx #nm_first_len
-        jmp open_test
 
 ; t_olast: the last file in the directory opened, a byte read
 t_olast:
@@ -1090,11 +1105,17 @@ t_save: lda #0
         ldy #>nm_prg
         ldx #nm_prg_len
         jsr save_buf
-        bcs :+
-        lda made
-        ora #N_PRG
+        lda #N_PRG
+        bcs made_bad
+        ora made
         sta made
-:       rts
+        rts
+
+; made_bad: the test file A could not be written (nf_bad: not again)
+made_bad:
+        ora nf_bad
+        sta nf_bad
+        rts
 
 ; t_load: LOAD it whole, then compared with what was saved
 t_load: jsr need_prg
@@ -1122,11 +1143,11 @@ t_wseq: lda #<nm_wseq
         ldy #>nm_wseq
         ldx #nm_wseq_len
         jsr write_test
-        bcs :+
-        lda made
-        ora #N_SEQ
+        lda #N_SEQ
+        bcs made_bad
+        ora made
         sta made
-:       rts
+        rts
 
 t_rseq: lda #N_SEQ
         jsr need_file
@@ -1141,11 +1162,11 @@ t_wusr: lda #<nm_wusr
         ldy #>nm_wusr
         ldx #nm_wusr_len
         jsr write_test
-        bcs :+
-        lda made
-        ora #N_USR
+        lda #N_USR
+        bcs made_bad
+        ora made
         sta made
-:       rts
+        rts
 
 t_rusr: lda #N_USR
         jsr need_file
@@ -1314,20 +1335,23 @@ t_cpu:  lda #>COPY_SRC
 ; ---------------------------------------------------------------------------
 ; What the tests share
 
-; need_last: the last file's name known (a directory read, not timed, if
-; not); have_last: 1 known, 2 none
+; need_last: the first and the last file's names known (a directory
+; read, not timed, each line looked at as it comes: kl_line); have_last:
+; 1 known, 2 none; have_first the same
 need_last:
         lda have_last
         bne @r
+        lda #2
+        sta have_last
+        sta have_first
+        lda #1
+        sta ds_keep
         lda #<nm_dfull
         ldy #>nm_dfull
         ldx #nm_dfull_len
         jsr dir_read
-        bcs :+
-        jsr keep_last
-        rts
-:       lda #2
-        sta have_last
+        lda #0
+        sta ds_keep
 @r:     rts
 
 ; add_last: the last name (else SPEEDTEST.PRG) into cmdbuf from X; X the
@@ -1353,34 +1377,35 @@ add_last:
         bne :-
 @r:     rts
 
-; keep_last: the last file of the directory, from the directory read:
-; the line before BLOCKS FREE, or the one before it when that is not a
-; file to open (our disks end with a DEL separator, "--------"; a REL
-; file, a folder): last_nm, last_len, last_ty its type (P, S, U); have_last
-; 1 (2: none)
-keep_last:
-        lda #2
+; kl_line: (dir_read, ds_keep) the line just read, slot A: when it is a
+; file to open (PRG, SEQ, USR; not the header, a DEL separator, a REL
+; file, a folder), the last one so far, and the first if none was yet
+; (0.14: any line, not only the last two: an sd2iec's or the Ultimate's
+; folder may end with folders)
+kl_line:
+        jsr kl_try
+        bcs @r
+        ldx #NAME_MAX
+:       lda kl_nm,x             ; (and kl_len, kl_ty after it)
+        sta last_nm,x
+        dex
+        bpl :-
+        lda kl_ty
+        sta last_ty
+        lda #1
         sta have_last
-        lda ds_lines+1          ; three lines at least: a file
-        bne :+
-        lda ds_lines
-        cmp #3
-        bcc @r
-:       ldx ds_slot             ; the line before the last
-        lda slot_nx,x
-        jsr kl_try
-        bcc @r
-        lda ds_lines+1          ; four lines: the one before it
-        bne :+
-        lda ds_lines
-        cmp #4
-        bcc @r
-:       lda ds_slot
-        jsr kl_try
+        cmp have_first
+        beq @r
+        sta have_first
+        ldx #NAME_MAX+2
+:       lda kl_nm,x
+        sta first_nm,x
+        dex
+        bpl :-
 @r:     rts
 
-; kl_try: slot A's line: its name (between the quotes) and type; carry
-; clear: a file to open (PRG, SEQ, USR), have_last 1
+; kl_try: slot A's line: its name (between the quotes) into kl_nm, kl_len,
+; its type kl_ty; carry clear: a file to open (PRG, SEQ, USR)
 kl_try: tax
         lda ds_tlen,x
         sta kl_e
@@ -1404,10 +1429,10 @@ kl_try: tax
         beq @q
         cpx #NAME_MAX
         bcs :-
-        sta last_nm,x
+        sta kl_nm,x
         inx
         bne :-
-@q:     stx last_len
+@q:     stx kl_len
         txa
         beq @no
 :       cpy kl_e                ; the type: past the spaces (and a "*":
@@ -1424,9 +1449,7 @@ kl_try: tax
         beq @ok
         cmp #'U'
         bne @no
-@ok:    sta last_ty
-        lda #1
-        sta have_last
+@ok:    sta kl_ty
         clc
         rts
 @no:    sec
@@ -1440,6 +1463,9 @@ need_file:
         sta nf_f
         and made
         bne @ok
+        lda nf_f                ; failed before in this run: not again
+        and nf_bad
+        bne @nof
         lda nf_f
         cmp #N_PRG
         bne :+
@@ -1452,8 +1478,16 @@ need_file:
 :       jsr t_wusr
 @chk:   lda t_st
         cmp #RS_OK
+        beq :+
+        cmp #RS_ERR             ; an error: "NO FILE" (the writing's error
+        bne @no                 ;  number kept); STOP, SKIP as they are
+        lda nf_f
+        ora nf_bad
+        sta nf_bad
+@nof:   lda #RS_NOFILE
+        sta t_st
         bne @no
-        lda #0                  ; (the writing's figures are not the test's)
+:       lda #0                  ; (the writing's figures are not the test's)
         ldx #3
 :       sta t_cyc,x
         dex
@@ -1918,6 +1952,11 @@ dir_read:
         ora ds_lines+1
         bne :+
         jsr keep_hdr
+        jmp :++
+:       lda ds_keep             ; (need_last: the first and last files)
+        beq :+
+        lda ds_slot
+        jsr kl_line
 :       inc ds_lines
         bne :+
         inc ds_lines+1
@@ -2427,14 +2466,19 @@ div:    lda #0
 dec_out:
         lda #0
         sta nlen
-@d:     lda #10
-        sta d_d
-        lda #0
-        sta d_d+1
-        sta d_d+2
-        sta d_d+3
-        jsr div
-        lda d_r
+@d:     lda #0                  ; d_n / 10, the remainder in A (0.14:
+        ldx #7                  ;  in place, a byte at a time, some ten
+@by:    ldy #8                  ;  times faster than div)
+@bit:   asl d_n,x
+        rol a
+        cmp #10
+        bcc :+
+        sbc #10
+        inc d_n,x
+:       dey
+        bne @bit
+        dex
+        bpl @by
         ora #'0'
         ldx nlen
         sta dg,x
@@ -2742,8 +2786,9 @@ test_line:
         ldy #>txt_lok
         jmp ln_str
 :       cpx #T_OFIRST
-        bcs :+
-        lda res_xl,x            ; a directory's files
+        bcc :+
+        jmp ln_ofn
+:       lda res_xl,x            ; a directory's files
         ldy res_xh,x
         jsr fmt_u16
         lda #' '
@@ -2753,7 +2798,6 @@ test_line:
         lda #<txt_lfiles
         ldy #>txt_lfiles
         jmp ln_str
-:       rts
 
 ; n_of: test X's bytes into d_n as a number; carry set: none (0)
 n_of:   stx ti3
@@ -3123,7 +3167,7 @@ draw_tests:
         ldx dt_i
         dex
         bpl :-
-        jmp draw_more
+        jmp sb_draw
 
 ; draw_test: test X's row: its box, its name, its results; lit when it is
 ; the cursor's (or running)
@@ -3165,7 +3209,7 @@ draw_test:
 :       lda #CH_BLOCK           ; the rest: paper
         jsr putc
         lda cx
-        cmp #40
+        cmp #SB_COL             ; (column 39: the scroll bar's)
         bcc :-
         ldx dr_i
         lda res_st,x
@@ -3237,8 +3281,9 @@ draw_test:
         ldy #>txt_ok
         jmp dt_txt
 :       cpx #T_OFIRST
-        bcs dt_r
-        lda res_xl,x
+        bcc :+
+        jmp dt_ofn
+:       lda res_xl,x
         ldy res_xh,x
         jsr fmt_u16
         jmp dt_note
@@ -3666,10 +3711,12 @@ txt_stop:    .byte "STOP", 0
 txt_dash:    .byte "-", 0
 ; the words for a result's state (RS_...): on the screen, in the file
 txt_na:      .byte "N/A", 0
-nt_lo:  .byte 0, 0, 0, <txt_skip, <txt_stop, <txt_dash, 0, <txt_na
-nt_hi:  .byte 0, 0, 0, >txt_skip, >txt_stop, >txt_dash, 0, >txt_na
-st_lo:  .byte 0, 0, 0, <txt_lskip, <txt_lstop, <txt_lnoreu, 0, <txt_na
-st_hi:  .byte 0, 0, 0, >txt_lskip, >txt_lstop, >txt_lnoreu, 0, >txt_na
+txt_nofl:    .byte "NOFL", 0
+txt_lnofl:   .byte "NO FILE", 0
+nt_lo:  .byte 0, 0, 0, <txt_skip, <txt_stop, <txt_dash, 0, <txt_na, <txt_nofl
+nt_hi:  .byte 0, 0, 0, >txt_skip, >txt_stop, >txt_dash, 0, >txt_na, >txt_nofl
+st_lo:  .byte 0, 0, 0, <txt_lskip, <txt_lstop, <txt_lnoreu, 0, <txt_na, <txt_lnofl
+st_hi:  .byte 0, 0, 0, >txt_lskip, >txt_lstop, >txt_lnoreu, 0, >txt_na, >txt_lnofl
 
 ; the files' names
 .macro fname lbl, str
@@ -3685,6 +3732,7 @@ lbl:    .byte str
         fname nm_rprg, "0:SPEEDTEST.PRG,P,R"
         fname nm_wseq, "0:SPEEDTEST.SEQ,S,W"
         fname nm_rseq, "0:SPEEDTEST.SEQ,S,R"
+        fname nm_wsqx, "0:SPEEDTEST.WSB,S,W"
         fname nm_wusr, "0:SPEEDTEST.USR,U,W"
         fname nm_rusr, "0:SPEEDTEST.USR,U,R"
         fname nm_scratch, "S0:SPEEDTEST.*"
@@ -3724,19 +3772,25 @@ tn_f1:  .byte "FIND DIR", 0
 tn_f2:  .byte "FIND OPEN M-R", 0
 tn_f3:  .byte "PATCH 8 BYTES", 0
 tn_f4:  .byte "REWRITE SEQ", 0
+tn_b1:  .byte "READ SEQ TOD", 0
+tn_b2:  .byte "READ SEQ BLANK", 0
+tn_b3:  .byte "READ SEQ BARE", 0
+tn_b4:  .byte "WRITE SEQ BARE", 0
 tn_lo:  .byte <tn_0, <tn_1, <tn_2, <tn_3, <tn_4, <tn_5, <tn_6, <tn_7
-        .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_12
-        .byte <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
+        .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_b1, <tn_b2, <tn_b3, <tn_b4
+        .byte <tn_12, <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
 tn_hi:  .byte >tn_0, >tn_1, >tn_2, >tn_3, >tn_4, >tn_5, >tn_6, >tn_7
-        .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_12
-        .byte >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
+        .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_b1, >tn_b2, >tn_b3, >tn_b4
+        .byte >tn_12, >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
 t_need: .byte 0, 0, 0, 0, 0
         .byte N_WRITE, N_PRG, N_PRG, N_WRITE, N_SEQ, N_WRITE, N_USR
+        .byte N_SEQ, N_SEQ, N_SEQ, N_WRITE
         .byte N_PRG, N_SEQ, N_SEQ, N_SEQ, N_SEQ, 0, 0, 0
         .assert * - t_need = NTESTS, error, "t_need"
 t_acts: .word t_dfull-1, t_dnone-1, t_done-1, t_ofirst-1, t_olast-1
         .word t_save-1, t_load-1, t_rprg-1, t_wseq-1, t_rseq-1
-        .word t_wusr-1, t_rusr-1, t_repl-1
+        .word t_wusr-1, t_rusr-1
+        .word t_rseqt-1, t_rseqb-1, t_rseqx-1, t_wseqx-1, t_repl-1
         .word t_fdir-1, t_fopen-1, t_patch-1, t_rewr-1
         .word t_reuf-1, t_reus-1, t_cpu-1
 
@@ -4571,23 +4625,6 @@ scroll_to:
 @in:    clc
         rts
 
-; draw_more: "MORE TESTS BELOW" (or above, or both) under the list
-draw_more:
-        jsr ln_clr
-        lda #<txt_mbelow
-        ldy #>txt_mbelow
-        ldx top
-        beq :+
-        lda #<txt_mboth
-        ldy #>txt_mboth
-        cpx #NTESTS-VIS
-        bcc :+
-        lda #<txt_mabove
-        ldy #>txt_mabove
-:       jsr ln_str
-        ldx #MORE_ROW
-        jmp ln_row
-
         .segment "RODATA"
 txt_u1:      .byte "U1:5 0 "
 txt_u1_len = * - txt_u1
@@ -4606,9 +4643,8 @@ txt_lsame:   .byte "  SAME", 0
 txt_ldiff:   .byte "  DIFF", 0
 txt_l8:      .byte "  8 BYTES", 0
 txt_lok2:    .byte "  OK", 0
-txt_mbelow:  .byte "MORE TESTS BELOW: CRSR DOWN", 0
-txt_mabove:  .byte "MORE TESTS ABOVE: CRSR UP", 0
-txt_mboth:   .byte "MORE TESTS ABOVE AND BELOW", 0
+txt_name:    .byte "NAME", 0
+txt_lname:   .byte "  BY NAME", 0
 txt_allknown: fcode "ALL KNOWN HERE"
              .byte 0
 ; the drives' kinds (K_...: 1 on), by what they say they are
@@ -4637,6 +4673,623 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "feedback.inc"
         .segment "CODE"
 .endif
+
+; ---------------------------------------------------------------------------
+        .segment "HICODE"
+; t_ofirst: "*" opened, a byte read. A DOS that answers 62 to "*" while
+; the directory has files (the Ultimate's own: its first entry a folder,
+; 2026-12-12) gets the first file opened by its name instead (0.14),
+; noted BY NAME (t_x 1)
+t_ofirst:
+        lda errlen
+        sta of_el
+        lda #<nm_first
+        ldy #>nm_first
+        ldx #nm_first_len
+        jsr open_test
+        lda t_st
+        cmp #RS_ERR
+        bne @r
+        lda t_x
+        cmp #62
+        bne @r
+        jsr need_last
+        lda have_first
+        cmp #1
+        bne @r
+        lda of_el               ; (the 62 not the run's error)
+        sta errlen
+        lda #RS_OK
+        sta t_st
+        lda #'0'
+        sta cmdbuf
+        lda #':'
+        sta cmdbuf+1
+        ldx #2
+        ldy #0
+:       cpy first_len
+        beq :+
+        lda first_nm,y
+        sta cmdbuf,x
+        inx
+        iny
+        bne :-
+:       lda #','
+        sta cmdbuf,x
+        inx
+        lda first_ty
+        sta cmdbuf,x
+        inx
+        lda #LF_FILE
+        sta os_sa
+        lda #<cmdbuf
+        ldy #>cmdbuf
+        jsr open_t2
+        lda t_st
+        cmp #RS_OK
+        bne @r
+        lda #1
+        sta t_x
+@r:     rts
+
+; dt_ofn, ln_ofn: OPEN FIRST's note: NAME (opened by its name), on the
+; screen and in the results
+dt_ofn: cpx #T_OFIRST
+        bne @r
+        lda res_xl,x
+        beq @r
+        lda #<txt_name
+        ldy #>txt_name
+        jmp dt_txt
+@r:     rts
+ln_ofn: cpx #T_OFIRST
+        bne @r
+        lda res_xl,x
+        beq @r
+        lda #<txt_lname
+        ldy #>txt_lname
+        jmp ln_str
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; BARE (0.14): READ SEQ (and WRITE SEQ) again with less around them, to
+; find out why byte-by-byte transfers with JiffyDOS are so slow
+; (docs/SPEED.md, JiffyDOS and bytes): timed by CIA 1's TOD clock, CIA 2's
+; timers not running (BM_TOD); also the sprites off and the screen blank
+; (BM_BLANK: no badlines, no sprite DMA); also no IRQ at all (BM_NOIRQ:
+; CIA 1's timer IRQ off, so the KERNAL's IRQ does not run; RUN/STOP is
+; not seen then). The TOD is calibrated against CIA 2's cycles first
+; (not timed): its tenths become cycles as every test's are.
+CIA1_TOD10 = $DC08
+CIA1_TODS  = $DC09
+CIA1_TODM  = $DC0A
+CIA1_TODH  = $DC0B
+CIA1_CRB   = $DC0F              ; (bit 7 clear: the clock written, not the alarm)
+BM_TOD   = 1
+BM_BLANK = 2
+BM_NOIRQ = 4
+
+t_rseqt: lda #BM_TOD
+        .byte $2C
+t_rseqb: lda #BM_TOD | BM_BLANK
+        .byte $2C
+t_rseqx: lda #BM_TOD | BM_BLANK | BM_NOIRQ
+        sta bm_want
+        lda #N_SEQ
+        jsr need_file
+        bcs @r
+        jsr bare_on
+        bcs @r
+        lda #<nm_rseq
+        ldy #>nm_rseq
+        ldx #nm_rseq_len
+        jsr read_test
+        jmp bare_off
+@r:     rts
+
+t_wseqx: lda #BM_TOD | BM_BLANK | BM_NOIRQ
+        sta bm_want
+        jsr bare_on
+        bcs @r
+        lda #<nm_wsqx
+        ldy #>nm_wsqx
+        ldx #nm_wsqx_len
+        jsr write_test
+        jmp bare_off
+@r:     rts
+
+; bare_on: the TOD calibrated, then bm_want's conditions; carry set: no
+; TOD (N/A)
+bare_on:
+        jsr tod_cal
+        bcc :+
+        lda #RS_NA
+        sta t_st
+        rts
+:       lda bm_want
+        and #BM_BLANK
+        beq :+
+        lda VIC_SPREN
+        sta bm_spr
+        lda #0
+        sta VIC_SPREN
+        lda VIC_CTRL1           ; (the raster IRQ is off during a run)
+        and #$6F
+        sta VIC_CTRL1
+:       lda bm_want
+        and #BM_NOIRQ
+        beq :+
+        lda #$7F
+        sta CIA1_ICR
+        lda CIA1_ICR
+:       lda bm_want
+        sta bmode
+        clc
+        rts
+
+; bare_off: everything as before bare_on (t_st and the figures kept)
+bare_off:
+        lda #0
+        sta bmode
+        lda bm_want
+        and #BM_NOIRQ
+        beq :+
+        lda #$81
+        sta CIA1_ICR
+:       lda bm_want
+        and #BM_BLANK
+        beq :+
+        lda bm_spr
+        sta VIC_SPREN
+        lda VIC_CTRL1
+        and #$7F
+        ora #$10
+        sta VIC_CTRL1
+:       rts
+
+; tod_cal: bm_cps = CIA 2's cycles in ten of the TOD's tenths; the TOD
+; started when it does not run; carry set: it does not
+tod_cal:
+        jsr tod_tick
+        bcc @go
+        lda CIA1_CRB            ; not running: set (and so started)
+        and #$7F
+        sta CIA1_CRB
+        lda #$01
+        sta CIA1_TODH
+        lda #0
+        sta CIA1_TODM
+        sta CIA1_TODS
+        sta CIA1_TOD10
+        jsr tod_tick
+        bcs @r
+@go:    jsr t_start
+        lda #10
+        sta bm_i
+:       jsr tod_tick
+        bcs @no
+        dec bm_i
+        bne :-
+        jsr t_stop
+        ldx #3
+:       lda cyc,x
+        sta bm_cps,x
+        dex
+        bpl :-
+        clc
+@r:     rts
+@no:    jsr t_stop
+        sec
+        rts
+
+; tod_tick: wait for the TOD's tenths to change (about a second at most);
+; carry set: they did not
+tod_tick:
+        lda CIA1_TOD10
+        sta bm_x
+        ldx #0
+        ldy #0
+:       lda CIA1_TOD10
+        cmp bm_x
+        bne @y
+        dex
+        bne :-
+        dey
+        bne :-
+        sec
+        rts
+@y:     clc
+        rts
+
+; tod_start: (t_start in BARE) from the next tenth: bm_t0 the time then
+; (A, X, Y kept)
+tod_start:
+        sta bm_a
+        stx bm_sx
+        sty bm_y
+        jsr tod_tick
+        jsr tod_now
+        lda bm_t
+        sta bm_t0
+        lda bm_t+1
+        sta bm_t0+1
+        lda bm_a
+        ldx bm_sx
+        ldy bm_y
+        rts
+
+; tod_stop: (t_stop in BARE) the tenths since tod_start as cycles in cyc:
+; (tenths x 2 + 1) x bm_cps / 20 (the start on a tenth's edge, the end
+; anywhere in one: half a tenth more)
+tod_stop:
+        jsr tod_now
+        lda bm_t
+        sec
+        sbc bm_t0
+        sta m_b
+        lda bm_t+1
+        sbc bm_t0+1
+        sta m_b+1
+        bcs :+
+        lda m_b                 ; (past the hour: + 36000)
+        adc #<36000
+        sta m_b
+        lda m_b+1
+        adc #>36000
+        sta m_b+1
+:       lda #0
+        sta m_b+2
+        sec
+        rol m_b
+        rol m_b+1
+        rol m_b+2
+        ldx #3
+:       lda bm_cps,x
+        sta m_a,x
+        lda #0
+        sta d_d,x
+        dex
+        bpl :-
+        lda #20
+        sta d_d
+        jsr mul
+        jsr div
+        ldx #3
+:       lda d_n,x
+        sta cyc,x
+        dex
+        bpl :-
+        rts
+
+; tod_now: the TOD's minutes, seconds and tenths as tenths in bm_t
+; (reading the hours holds the others until the tenths are read)
+tod_now:
+        lda CIA1_TODH
+        lda CIA1_TODM
+        jsr bcd_bin
+        sta bm_x
+        lda CIA1_TODS
+        jsr bcd_bin
+        sta bm_xx
+        lda CIA1_TOD10
+        and #$0F
+        sta bm_t
+        lda #0
+        sta bm_t+1
+        ldx bm_x                ; + minutes x 600
+        beq @s
+:       lda bm_t
+        clc
+        adc #<600
+        sta bm_t
+        lda bm_t+1
+        adc #>600
+        sta bm_t+1
+        dex
+        bne :-
+@s:     ldx bm_xx               ; + seconds x 10
+        beq @r
+:       lda bm_t
+        clc
+        adc #10
+        sta bm_t
+        bcc :+
+        inc bm_t+1
+:       dex
+        bne :--
+@r:     rts
+
+; bcd_bin: A (BCD, 0-59) as binary
+bcd_bin:
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        tax
+        pla
+        and #$0F
+        clc
+:       dex
+        bmi :+
+        adc #10
+        bne :-
+:       rts
+
+; ---------------------------------------------------------------------------
+; The scroll bar (column 39, rows 5-20, as CHECKLIST's, KLANG's and
+; Minibench's: docs/GUI.md, 0.14): the arrows scroll a line, the track a
+; page, both repeating while held; the thumb is dragged. Scrolling does not
+; move the cursor (the keys bring it back into view).
+
+; sb_geom: sb_max (the highest top), sb_size, sb_room, sb_pos
+sb_geom:
+        lda #NTESTS-VIS
+        sta sb_max
+        lda #<(SB_TRACK*VIS)    ; the size: the track x the screen's
+        sta dv                  ;  share of the list (at least 1)
+        lda #>(SB_TRACK*VIS)
+        sta dv+1
+        lda #NTESTS
+        jsr sb_div
+        bne :+
+        lda #1
+:       sta sb_size
+        lda #SB_TRACK
+        sec
+        sbc sb_size
+        sta sb_room
+        lda #0                  ; the place: room x top / max
+        sta dv
+        sta dv+1
+        ldx sb_room
+        beq @div
+:       lda dv
+        clc
+        adc top
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_max
+        jsr sb_div
+        cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_pos
+        rts
+
+; sb_div: A = dv / A (the answer under 256)
+sb_div: sta dvd2
+        ldx #0
+:       lda dv
+        sec
+        sbc dvd2
+        tay
+        lda dv+1
+        sbc #0
+        bcc :+
+        sta dv+1
+        sty dv
+        inx
+        bne :-
+:       txa
+        rts
+
+; sb_draw: the bar
+sb_draw:
+        jsr sb_geom
+        ldx #0                  ; X: the row in the list
+@row:   stx sb_li
+        txa
+        clc
+        adc #T_ROW
+        tax
+        ldy #SB_COL
+        jsr at
+        ldx sb_li
+        lda #CH_UP
+        cpx #0
+        beq @put
+        lda #CH_DOWN
+        cpx #VIS-1
+        beq @put
+        txa                     ; the track: the thumb where it is
+        sec
+        sbc #1
+        sec
+        sbc sb_pos
+        cmp sb_size
+        lda #CH_SB_TRACK
+        bcs @put
+        lda #CH_SB_THUMB
+@put:   ldy #0
+        sta (dp),y
+        lda #COL_BTN
+        sta (ep),y
+        ldx sb_li
+        inx
+        cpx #VIS
+        bne @row
+        rts
+
+; sb_click: (click) the button down on the bar's row A
+sb_click:
+        sec
+        sbc #T_ROW
+        tay
+; sb_press: the button down on the bar, Y its row in the list
+sb_press:
+        lda #SB_DELAY
+        sta sb_r
+        tya
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #VIS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below it,
+        tya                     ;  on it
+        sec
+        sbc sb_pos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp sb_size
+        bcc :+
+        lda #4
+        bne @go
+:       sta sb_grab             ; the thumb: where it was taken
+        lda #5
+        sta sb_m
+        rts
+@go:    sta sb_m
+        jmp sb_step
+
+; sb_held: (tick) the button not newly pressed: held on the bar, it
+; scrolls; let go, it stops. Carry clear
+sb_held:
+        lda sb_m
+        beq @no
+        lda mb_prev
+        and #MB_LEFT
+        bne :+
+        sta sb_m                ; let go
+        beq @no
+:       jsr mouse_cell
+        jsr sb_hold
+@no:    clc
+        rts
+
+; sb_hold: each frame while the button is held after sb_press
+sb_hold:
+        lda sb_m
+        cmp #5
+        bne :+
+        jmp sb_drag
+:       dec sb_r
+        bne @r
+        lda #SB_REP
+        sta sb_r
+        lda sb_m                ; the track: until the thumb is there
+        cmp #3
+        bcc sb_step
+        jsr sb_ptr
+        bcc @r
+        sec
+        sbc sb_pos
+        ldx sb_m
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc sb_step
+:       bcc @r                  ; (4: below it)
+        cmp sb_size
+        bcs sb_step
+@r:     rts
+
+; sb_step: a step of sb_m: 1 a line up, 2 down, 3 a page up, 4 down
+sb_step:
+        lda top
+        ldx sb_m
+        cpx #3
+        bcs @page
+        cpx #1
+        bne @dn
+        cmp #0
+        beq @r
+        sec
+        sbc #1
+        jmp sb_set
+@dn:    cmp sb_max
+        bcs @r
+        clc
+        adc #1
+        jmp sb_set
+@page:  bne @pdn
+        sec
+        sbc #VIS-1
+        bcs sb_set
+        lda #0
+        beq sb_set
+@pdn:   clc
+        adc #VIS-1
+        bcs :+
+        cmp sb_max
+        bcc sb_set
+:       lda sb_max
+        jmp sb_set
+@r:     rts
+
+; sb_set: the list's top = A (drawn again when it moved)
+sb_set: cmp top
+        beq :+
+        sta top
+        jmp draw_tests
+:       rts
+
+; sb_ptr: A = the pointer's cell in the track (carry set), or carry
+; clear when it is not on it
+sb_ptr: lda mc_row
+        sec
+        sbc #T_ROW+1
+        bcc @no
+        cmp #SB_TRACK
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; sb_drag: the thumb follows the pointer (as far as it goes), the list
+; with it
+sb_drag:
+        lda mc_row              ; the thumb's first cell: the pointer's
+        sec                     ;  row less where it was taken
+        sbc #T_ROW+1
+        bcs :+
+        lda #0
+:       sec
+        sbc sb_grab
+        bcs :+
+        lda #0
+:       cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_tt               ; top: the cell x max / room, the nearest
+        lda #0
+        sta dv
+        sta dv+1
+        ldx sb_tt
+        beq @div
+:       lda dv
+        clc
+        adc sb_max
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_room
+        beq :+
+        lsr a
+        clc
+        adc dv
+        sta dv
+        bcc :+
+        inc dv+1
+:       lda sb_room
+        beq :+
+        jsr sb_div
+        cmp sb_max
+        bcc :++
+:       lda sb_max
+:       jmp sb_set
+
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $2000 (ishowspeed.cfg), where the VIC sees RAM
@@ -4669,6 +5322,7 @@ stopped:   .res 1               ; 1: RUN/STOP, or no drive
 ti:        .res 1               ; the test running
 ti3:       .res 1
 nf_f:      .res 1
+nf_bad:    .res 1               ; N_ bits: the test files that failed (run)
 ; a test's result while it runs
 t_st:      .res 1
 t_cyc:     .res 4
@@ -4726,9 +5380,17 @@ ds_txt:    .res 120
 hdr_txt:   .res 40
 hdr_len:   .res 1
 last_nm:   .res NAME_MAX
-last_len:  .res 1
+last_len:  .res 1               ; (kl_line: last_nm, last_len together)
 last_ty:   .res 1               ; its type: P, S, U
 have_last: .res 1
+first_nm:  .res NAME_MAX        ; the first file (OPEN FIRST by its name)
+first_len: .res 1
+first_ty:  .res 1
+have_first: .res 1
+kl_nm:     .res NAME_MAX        ; (kl_try: kl_nm, kl_len, kl_ty together)
+kl_len:    .res 1
+kl_ty:     .res 1
+ds_keep:   .res 1               ; 1: dir_read looks at each line (kl_line)
 kl_e:      .res 1
 ; numbers
 m_a:       .res 4
@@ -4807,6 +5469,30 @@ rs_fos:    .res 1
 nd_v:      .res 1
 nd_f:      .res 1
 tn_s:      .res 1
+of_el:     .res 1               ; (t_ofirst: errlen before)
+bmode:     .res 1               ; BM_ bits: t_start, t_stop by the TOD
+bm_want:   .res 1               ; the BARE test's conditions
+bm_spr:    .res 1               ; the sprites as they were
+bm_cps:    .res 4               ; CIA 2's cycles in ten TOD tenths
+bm_t0:     .res 2               ; the TOD at the start, tenths
+bm_t:      .res 2
+bm_i:      .res 1
+bm_x:      .res 1
+bm_xx:     .res 1
+bm_a:      .res 1               ; (tod_start: A, X, Y kept)
+bm_sx:     .res 1
+bm_y:      .res 1
+sb_max:    .res 1               ; the scroll bar: the highest top
+sb_size:   .res 1               ;  the thumb's cells
+sb_room:   .res 1               ;  the cells it can move
+sb_pos:    .res 1               ;  its first cell in the track
+sb_m:      .res 1               ;  held: 1-4 a step, 5 the thumb
+sb_r:      .res 1               ;  frames to the next step
+sb_grab:   .res 1
+sb_tt:     .res 1
+sb_li:     .res 1
+dv:        .res 2
+dvd2:      .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"
