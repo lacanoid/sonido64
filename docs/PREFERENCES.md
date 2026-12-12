@@ -26,7 +26,19 @@ They are very small on purpose, so they can be kept in small places. Proposed, t
 - **Keep the layout** (bytes 17-20 as run64 has them), so a run64 disk and ours agree; new settings go into **free bits of the control byte** first, then into a second control byte after the name's zero if more are needed.
 - **One new bit (the user's first example): whether the shell loads the core (xdos64) by itself** at start when it is not there. Off by default (as now: xdos64 is run by hand).
 - Others to think about: the theme (light or dark) as a bit, or taken from the colours; the sounds on or off; turbo's default.
-- **Where programs read them**: read from the boot sector once, at the shell's start (one block from the drive the shell came from, `U1` and `B-P`, a fraction of a second); kept while the machine runs in a place that **survives a reset**: in the REU with xdos64 (a named block, as `MB64.STATE`), else the nucleus's page ($CFxx, beside the capabilities: survives a reset while the core is there). Without either, the shell reads the sector again after a reset.
+- **Where programs read them**: read from the boot sector once, at the shell's start (one block from the drive the shell came from, `U1` and `B-P`, a fraction of a second); kept while the machine runs with the capabilities ([below](#kept-together-with-the-capabilities-in-memory)).
 - **PREFERENCES writes them back** to the boot sector with `U2` (only those bytes changed, the rest of the sector as read), on the drive the system booted from; a write-protected disk, or a disk without the sector (`CBM` and `RUN64` not found): it says so and keeps them for this session only.
+
+## Kept together with the capabilities, in memory
+
+The user: "preferences go nicely together with machine capabilities, those are worth remembering too as it takes a long time and lots of code to figure them out. but maybe not permanently remembering, such as on a disk." So:
+
+| | The system's preferences | The capabilities ([SYS.md](SYS.md#capabilities)) |
+| --- | --- | --- |
+| what | chosen by the user | found by testing the machine: PAL or NTSC, the machine type, JiffyDOS, the REU and its size, the SIDs, the drives, FAST |
+| on disk | **yes**: the boot sector, so they last a power-off | **no**: a machine, its cartridges and its drives change between sessions; tested again after a power-off |
+| in memory | yes | yes |
+
+**One block in memory for both**, kept where a reset does not wipe it: the nucleus's page (the capabilities are already there, $CFDF-$CFFA, [XDOS.md](XDOS.md#the-nucleus-cf00)), the preferences beside them, and the same block in the REU with xdos64 (survives a reset even when a program has written over $CF00). A mark and a sum on the block say it is whole. At a start a shell (or xdos64) looks for the block first: found and whole, it uses it and **skips the tests** (the slow part: the drives, the SIDs, the REU's size); not found, it tests, reads the preferences from the boot sector, and writes the block. After a power-off the REU and memory are empty, so everything is tested again, as it should be. A program or the user can ask for the tests again (SYSINFO's R, a key in PREFERENCES), for after a drive or a cartridge is changed with the power on.
 
 Open: which settings are the system's and which each app's (the theme is the first to decide); whether drives without a boot sector (sd2iec's folders, drive U) keep them in a file at the root instead (sd2iec boots from a `bootsect.128` file there).
