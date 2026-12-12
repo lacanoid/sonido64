@@ -16,7 +16,7 @@ CHECKLIST is on the .d81 only (the .d64 is full); Minibench's apps table is the 
 
 ## The file
 
-A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools/asc2pet.py` makes it from ASCII, CR at each line's end), USR (or SEQ). The source of `RELEASE.CHK` is `data/examples/totest.chk.txt`. Lines are at most 38 characters (40 are read); at most 250 lines (about 10 KB); a longer file, or a longer line, is refused with a message (`TOO BIG: OVER 250 LINES`, `NOT A LIST: A LINE OVER 40`).
+A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools/asc2pet.py` makes it from ASCII, CR at each line's end), USR (or SEQ). The source of `RELEASE.CHK` is `data/examples/totest.chk.txt`. Lines are at most 38 characters (40 are read); at most 250 lines (about 10 KB), your notes and items included. A **longer list** is not refused: its first entries up to 230 lines are read (cut before the entry that would cross it, so no entry is cut in half), leaving 20 lines of room for notes and items of your own, and the status line says so instead of the counts for as long as the list is open: `TOO LONG: ONLY THE FIRST 228 LINES` (messages still show for a few seconds, then the warning comes back). Those lines are marked, answered, saved (their answers in `NAME.ANS`) and sent as usual; the rest is not shown, not sent, and its answers are not touched (none are written for it). Split such a list in two (a run line `^CHECKLIST OTHER.CHK` opens the second). A line over 40 characters means it is not a list: refused (`NOT A LIST: A LINE OVER 40`).
 
 | A line | Is |
 | --- | --- |
