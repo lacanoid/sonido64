@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.13"
+.define CHECKLIST_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -120,7 +120,8 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6500                ; the lines' slots, up to POOL_END (MAXL x SLOT fit)
+POOL     = $6600                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+                                ;  $6500 before the line editor, 2026-12-12)
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
@@ -669,14 +670,34 @@ ed_back:
         rts
 
 ; edit: line ed_line typed in ed_txt (ed_len), from ed_a (fixed before),
-; the cursor at ed_e (what is after it moves along). Keys: DEL, RETURN
-; ends (carry clear), RUN/STOP or a click cancels (carry set)
-edit:   lda #1
+; to ed_e (what is after it moves along), with common/lineed.inc (CRSR
+; left/right, C= + CRSR right, HOME, DEL, typing inserts); RETURN ends
+; (carry clear), RUN/STOP or a click cancels (carry set); ed_e, ed_len
+; then as typed
+edit:   lda ed_e
+        sta le_len
+        lda #<ed_txt
+        ldy #>ed_txt
+        jsr le_init             ; (the cursor at ed_e)
+        lda ed_a
+        sta le_min
+        lda ed_len
+        sec
+        sbc ed_e
+        sta le_tail
+        lda #ED_MAX
+        sta le_max
+        lda #1
         sta editing
         lda ed_line
         jsr show_line
         jsr draw_list
-@draw:  lda ed_line
+@draw:  jsr le_end              ; ed_e, ed_len as typed
+        lda le_e
+        sta ed_len
+        lda le_len
+        sta ed_e
+        lda ed_line
         sec
         sbc l_top
         tax
@@ -689,39 +710,14 @@ edit:   lda #1
         beq @ok
         cmp #KEY_STOP
         beq @cancel
-        cmp #KEY_DEL
-        beq @del
+        jsr le_key              ; CRSR, HOME, DEL
+        bcc @draw
         cmp #$A0                ; SHIFT + SPACE: a space
         bne :+
         lda #' '
 :       jsr ed_ok
         bcc @w
-        ldx ed_len
-        cpx #ED_MAX
-        bcs @w                  ; full
-        sta ed_c
-@ins:   cpx ed_e                ; what is after the cursor moves on
-        beq :+
-        lda ed_txt-1,x
-        sta ed_txt,x
-        dex
-        jmp @ins
-:       lda ed_c
-        sta ed_txt,x
-        inc ed_e
-        inc ed_len
-        jmp @draw
-@del:   ldx ed_e
-        cpx ed_a
-        beq @w
-@dl:    cpx ed_len              ; the character before the cursor out
-        bcs :+
-        lda ed_txt,x
-        sta ed_txt-1,x
-        inx
-        bne @dl
-:       dec ed_e
-        dec ed_len
+        jsr le_type
         jmp @draw
 @ok:    clc
         bcc :+
@@ -2695,10 +2691,11 @@ draw_row:
         sta (ep),y
         iny
         bne :-
-:       cpy #TX_W
+:       ldy le_pos              ; the cursor (lineed.inc)
+        cpy #TX_W
         bcs @done
-        lda #COL_KEY
-        sta (ep),y
+        lda #COL_PAPER          ;  (a white cell: the line is yellow
+        sta (ep),y              ;  and cyan)
 @done:  rts
 
 ; is_rule: carry set when the line at lp (dr_n) is all '-' (A = CH_HLINE)
@@ -3977,6 +3974,8 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font
         .segment "HICODE"
+LE_FIXED = 1                    ; (a fixed start, the rest of the line)
+        .include "lineed.inc"   ; typing a line (answers, notes)
 CH_STAY = 1                     ; the drive left in the list's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
 ; the feedback line (common/feedback.inc)
@@ -4047,9 +4046,8 @@ editing:   .res 1               ; 1: ed_line is being typed
 ed_line:   .res 1
 ed_new:    .res 1               ; 1: the note's line is new
 ed_a:      .res 1               ; the part typed: from
-ed_e:      .res 1               ;  to the cursor
+ed_e:      .res 1               ;  to (lineed.inc: le_len)
 ed_len:    .res 1
-ed_c:      .res 1
 ed_txt:    .res LINE_MAX+2
 bd_name:   .res 16              ; the disk's name (the build)
 bd_len:    .res 1

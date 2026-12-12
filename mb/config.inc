@@ -35,6 +35,14 @@ MB_ULT_BUILTIN = 0
 .endif
 ULT_XDOS = !MB_ULT_BUILTIN
 
+; MB64.CFG (mb/persist.inc: the place, kept for after a power-off): 0
+; (the default) the place's block as it is, a PRG (about 0.1 KB of code);
+; 1 as WORD VALUE lines (DRIVE 8, PATH /GAMES, FILE NAME, ...), readable
+; and editable (about 1.1 KB more, 4 blocks in the file).
+.ifndef MB_CFG_TEXT
+MB_CFG_TEXT = 0
+.endif
+
 ; Two clicks on a file within this many frames (50 a second) run it.
 DCLICK = 25
 

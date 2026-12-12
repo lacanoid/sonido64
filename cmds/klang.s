@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.14"
+.define KLANG_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,8 +62,9 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $6500                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (14.75 KB; 15.5 before the feedback line)
+LIB      = $6700                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (14.25 KB; 14.75 before the line editor,
+                                ;  15.5 before the feedback line)
 DRUM_CH  = $FF                  ; (instr.inc: no channel is drums here)
 BI_N     = 17                   ; the built-in sounds (bi_ins)
 

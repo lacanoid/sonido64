@@ -79,6 +79,9 @@ TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tap
 
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
+ERRPTRS = $A328                 ; (our name) the error messages' addresses,
+                                ; a word each from error 1; each message's
+                                ; last letter with bit 7 set
 READY   = $A474                 ; print READY. and go to the main loop
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
@@ -103,6 +106,9 @@ TXTTAB  = $2B                   ; the start of the BASIC program
 VARTAB  = $2D                   ; its end: the variables start
 ARYTAB  = $2F                   ; the arrays
 STREND  = $31                   ; the end of the arrays
+FRETOP  = $33                   ; the bottom of the strings
+MEMSIZ  = $37                   ; the top of BASIC's memory
+TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
 STATUS  = $90                   ; the I/O status (READST): $80 no device
 MSGFLG  = $9D                   ; the KERNAL's messages: $80 shown (direct mode), 0 not
 STKEY   = $91                   ; $7F while RUN/STOP is held

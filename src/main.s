@@ -160,10 +160,12 @@ main_loop:
 @sh:    jsr pointer_shape
 :       jsr GETIN
 .ifdef FEEDBACK
-        jsr fb_key              ; C= + B, a click on the @: feedback
+        ldx pmode               ; (not while a name is typed: it has the
+        bne :+                  ;  line editor; then no key is a 0 for
+        jsr fb_key              ;  prompt_key, which takes it for none)
 .endif
         beq main_loop
-        jsr do_key
+:       jsr do_key
         jmp main_loop
 
 ; ---------------------------------------------------------------------------
@@ -1208,9 +1210,10 @@ CH_STAY = 1                     ; the drive left in the file's directory
         .include "chooser.inc"
         .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
 
+        .segment "CHCODE"       ; (in HIGH: MAIN is full)
+        .include "lineed.inc"   ; typing a name (disk.inc), the feedback line
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "SONIDO64 V", VERSION
-        .segment "CHCODE"       ; (in HIGH: MAIN is full)
         .include "feedback.inc"
 .endif
 
@@ -1357,7 +1360,7 @@ hex_neg:  .res 1
 hex_d:    .res 4
 pmode:    .res 1                ; typing a file name: 1 load, 2 save, 3 export
 pname:    .res NAME_MAX         ; the name typed (PETSCII)
-plen:     .res 1
+plen = le_len                   ; its length (lineed.inc)
 arg_n:    .res 1                ; take_args: the drive's number
 ext_add:  .res 1                ; 1: add_ext added the extension
 fname:    .res NAME_MAX         ; the table's name

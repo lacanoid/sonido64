@@ -905,7 +905,7 @@ prompt_start:
         bpl :-
 @x:     lda pmode
         cmp #3                  ; export: name + ".S"
-        bne draw_prompt
+        bne prompt_go
         ldx #0                  ; (the name up to its extension)
 :       cpx plen
         beq :+
@@ -928,7 +928,17 @@ prompt_start:
         inx
         inx
         stx plen
-; draw_prompt: "LOAD NAME_          RETURN, STOP"
+; prompt_go: the name typed in pname (plen: lineed.inc's le_len), the
+; cursor after it; drawn
+prompt_go:
+        ldx pmode
+        lda pmax-1,x
+        sta le_max
+        lda #<pname
+        ldy #>pname
+        jsr le_init
+; draw_prompt: "LOAD NAME           RETURN, STOP", the cursor a cell in
+; COL_SEL (lineed.inc)
 draw_prompt:
         lda #COL_EDIT
         sta pcolor
@@ -948,15 +958,23 @@ draw_prompt:
         pla
         jsr print_txt
         ldx #0
-:       cpx plen
-        beq :+
+@c:     lda #COL_EDIT
+        cpx le_pos
+        bne :+
+        lda #COL_SEL
+:       sta pcolor
+        lda #' '                ; (at the end: the cursor's space)
+        cpx plen
+        bcs :+
         lda pname,x
-        jsr ascii_to_font
+:       jsr ascii_to_font
         jsr put_char
         inx
-        bne :-
-:       lda #CH_UNDER
-        jsr put_char
+        cpx plen
+        bcc @c
+        beq @c
+        lda #COL_EDIT
+        sta pcolor
         lda #29
         jsr at_col
         lda #<txt_retstop
@@ -1010,11 +1028,8 @@ prompt_key:
 @n1:    cmp #KEY_STOP
         bne @n2
         jmp prompt_cancel
-@n2:    cmp #KEY_DEL
-        bne @n3
-        lda plen
-        beq @r
-        dec plen
+@n2:    jsr le_key              ; CRSR, HOME, DEL (lineed.inc)
+        bcs @n3
         jmp draw_prompt
 @n3:    ldx pmode               ; copy: digits only
         cpx #P_COPY
@@ -1032,16 +1047,10 @@ prompt_key:
         beq @r
         dex
         bpl :-
-        ldx pmode
-        ldy pmax-1,x
-        sty pc_t
-        ldx plen
-        cpx pc_t
-        bcs @r
-        sta pname,x
-        inc plen
+        jsr le_type
         jmp draw_prompt
 @r:     rts
+
 
 ; ---------------------------------------------------------------------------
 ; Rename (M) and copy to another number (P)
@@ -1073,7 +1082,7 @@ name_start:
         sta pname,y
         dey
         bpl :-
-:       jmp draw_prompt
+:       jmp prompt_go
 
 ; copy_start: the prompt starts with the first free number (a new effect)
 copy_start:
@@ -1111,7 +1120,7 @@ copy_start:
         sta pname,y
         iny
         sty plen
-        jmp draw_prompt
+        jmp prompt_go
 
 ; name_ptr: A = effect -> ptr3 = its name
 name_ptr:

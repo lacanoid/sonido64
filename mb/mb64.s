@@ -122,9 +122,7 @@ start:
         lda #$FF                ; (reported)
         sta k_err
 @first:
-.if !MB_ROMFONT
-        jsr copy_parts          ; the font
-.endif
+        jsr copy_parts          ; HICODE, the font
         jsr sys_init
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
@@ -151,7 +149,7 @@ start:
         jsr mouse_init
         jsr draw_all
         jsr ap_load             ; the apps table (-APPS), if there is one
-        jsr read_dir
+        jsr ps_start            ; the place kept (persist.inc), read
         lda back
         beq main_loop
         lda last_err            ; how the program ended
@@ -174,6 +172,7 @@ main_loop:
         bne :-
         jsr read_ports
         jsr msg_tick
+        jsr ps_tick             ; the place kept, once it is still
         jsr joy_poll
         jsr GETIN
 .ifdef FEEDBACK
@@ -193,10 +192,33 @@ main_loop:
 ; ---------------------------------------------------------------------------
 ; Start-up and the way out
 
-; copy_parts: the font to $3800 (the launcher: sh_start), from its end
-; down: in the file it may reach past $3800 (MAIN ends at $4000)
-.if !MB_ROMFONT
+; copy_parts: HICODE to $7400 first (in the file it is after the font,
+; maybe where the font goes), then the font to $3800 (the launcher:
+; sh_start), from its end down: in the file it may reach past $3800
+; (MAIN ends at $4C00)
 copy_parts:
+        lda #<__HICODE_LOAD__
+        sta ptr
+        lda #>__HICODE_LOAD__
+        sta ptr+1
+        lda #<__HICODE_RUN__
+        sta ptr3
+        lda #>__HICODE_RUN__
+        sta ptr3+1
+        ldx #>__HICODE_SIZE__+1 ; (whole pages: a little more is copied)
+        ldy #0
+:       lda (ptr),y
+        sta (ptr3),y
+        iny
+        bne :-
+        inc ptr+1
+        inc ptr3+1
+        dex
+        bne :-
+        .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__
+.if MB_ROMFONT
+        rts
+.else
         lda #<(__FONT_LOAD__+$700)
         sta ptr
         lda #>(__FONT_LOAD__+$700)
@@ -259,6 +281,7 @@ quit_hook:
 ; k_quit: Q, C=+Q, the close box: to BASIC (READY.)
 k_quit: lda #SFX_CLOSE
         jsr snd_play
+        jsr ps_quit             ; the place: the REU, MB64.CFG
         jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
         jsr SETMSG
@@ -1503,6 +1526,7 @@ fd_up:  lda #0
 ; keep_place: the list's place, for coming back from a program (KEEP's
 ; two bytes: from a fake folder, the folder's place at the top)
 keep_place:
+        jsr ps_run              ; the whole place: the REU, MB64.CFG
         lda fd_ff
         beq :+
         jsr fd_up
@@ -2940,8 +2964,11 @@ ult_find:
 
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "MINIBENCH V", MB_VERSION
+        .segment "HICODE"       ; ($7400, copied at start: copy_parts)
         .include "feedback.inc"
+        .segment "CODE"
 .endif
+        .include "persist.inc"  ; the place kept (HICODE)
 
         .segment "RODATA"
 
@@ -3089,7 +3116,7 @@ txt_loading: .byte "LOADING ", 0
                                 ; (the launcher's image, after the code, may:
                                 ;  sh_start copies it to the tape buffer
                                 ;  before the pointer is drawn, and the
-                                ;  font's after it, before $4000: MAIN)
+                                ;  font's after it, HICODE's after that, before $4C00: MAIN)
 
 ; ---------------------------------------------------------------------------
 

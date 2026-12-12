@@ -304,6 +304,14 @@ Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under
 
 - **The RAM under the ROMs and I/O**: $A000-$BFFF (under BASIC), $D000-$DFFF (under the I/O chips and the character ROM), $E000-$FFFF (under the KERNAL), 20 KB. Reached by switching the ROMs out (R6510, $01) with interrupts off or handled, and back before calling the ROM. It survives BASIC running a program.
 - **An REU** (RAM Expansion Unit, 128 KB to 16 MB; also on the Ultimate): copied to and from by DMA through its registers at $DF00. Found by writing and reading back its registers; much room for undo, a clipboard, several texts.
+  **What is kept there now**, each a named block in xdos64's `XDOS` partition (its first pages and the EBR at the REU's last page: [XDOS.md](XDOS.md#the-reu)); a program asks xdos64 for a block by name (`rx_put`, `rx_get`) and never picks REU addresses itself (the one exception, the slides' 16 pages for 400 ms, `common/fx.inc`, borrows them after XDOS's next free page):
+
+  | Block | Pages | C64 address | What |
+  | --- | --- | --- | --- |
+  | `//:MB64`, `//:MB64U`, `//:MB64M` | about 60 each | $0801 up (as loaded) | the shell, brought back when a program ends ([MINIBENCH.md](MINIBENCH.md)) |
+  | `MB64.STATE` | 1 | $9F00-$9FFF (fixed: a block comes back to where it was kept) | Minibench's place: the drive, the path, the fake folder, the chosen file by name, the scroll, the view, TURBO, the disk's name and ID; a mark (`MBS`, version 1) and a sum ([MINIBENCH.md](MINIBENCH.md#coming-back-to-the-same-place), `mb/persist.inc`). Its REU address is given by xdos64 the first time (the next free page of `XDOS`) and stays the same after; the EBR's block table says where |
+
+  The REU keeps its contents through a reset (not a power-off), and so does the EBR's table: what is kept is found again after a reset. Minibench's $9D00-$9FFF (the block, and `MB64.CFG`'s text with `MB_CFG_TEXT`) is free RAM only while Minibench runs.
 - **On disk**: data that should last, such as the editor's clipboard, saved as a file on the current drive, so it is still there next time.
 
 ## Starting and quitting

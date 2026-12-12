@@ -12,20 +12,33 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.55, MIDIPLAY 0.17,
-KLANG 0.14 (was INSTED), Sonido64
-0.43, CHOOSE 0.17, txed64 0.28,
-CLOCK 0.23, amon 0.10, imon 0.11,
-UILAB 0.13, CHECKLIST 0.13,
-ISHOWSPEED 0.08
+Minibench 0.57, MIDIPLAY 0.18,
+KLANG 0.15 (was INSTED), Sonido64
+0.44, CHOOSE 0.17, txed64 0.29,
+CLOCK 0.24, amon 0.10, imon 0.11,
+UILAB 0.14, CHECKLIST 0.14,
+ISHOWSPEED 0.09
 
 New: have a look first
 ----------------------
+[ ] typing a name or a note: CRSR
+    left/right, typing inserts, DEL,
+    HOME (N a note here, Sonido64 S,
+    txed64 C= + S, feedback C= + B)
+[ ] txed64: C= + R runs the BASIC
+    program, back after it (an error:
+    at its line); C= + CRSR right:
+    the end of the line
 [ ] Minibench: ----MUSIC---- etc.
     are folders now (.d81 bottom):
     RETURN opens, <- back
 [ ] in a folder: run a demo; back in
     Minibench the folder is chosen
+    (with XDOS64 and a REU: in it)
+[ ] Minibench + XDOS64 + REU: go in
+    a folder or dir, pick a file,
+    reset, LOAD"MB64U",8 + RUN: the
+    same place; other disk: its top
 [ ] a chooser (MIDIPLAY O, CHOOSE):
     the same folders, opens a file
     in one

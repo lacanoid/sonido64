@@ -105,7 +105,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 - **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. Sonido64's `cmd_open`, `read_status`, `status_msg` (src/disk.inc).
 - **Saving over a file**: scratch it, then write (`S0:NAME`), and say so if the scratch fails.
 - **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title` ("DRIVE" ending at column 35; in chars14_mac a long run of spaces in it shows the title bar's stripes), the skin (`GLYPHS_FONT`, from glyphs.inc or font.inc included before: it draws in your font, no switch) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. Sonido64's `choose_load` and txed64's `choose` are the two ways of calling it.
-- **Typing a name**: on the status line ([GUI.md](GUI.md#typing-a-name); Sonido64's `prompt_start`).
+- **Typing a name**: on the status line ([GUI.md](GUI.md#typing-a-name); Sonido64's `prompt_start`), edited (CRSR, typing inserts, DEL, HOME) by `common/lineed.inc` ([GUI.md](GUI.md#typing-text): `le_init`, `le_key`, `le_type`; the program draws).
 
 ## 9. Sounds
 

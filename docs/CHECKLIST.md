@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.12) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.14) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the release list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -58,7 +58,7 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | R | run the entry's program (its run line); CHECKLIST comes back when it quits |
 | Q, RUN/STOP, C= + Q | quit (saved first when changed) |
 
-Typing an answer or a note: the line itself is edited in place (yellow, the cursor in the key colour, COL_KEY); letters, digits and signs are added at the cursor, DEL removes the one before it; RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
+Typing an answer or a note: the line itself is edited in place (yellow, the cursor a white cell; it was in COL_KEY before 0.14, yellow like the line now): CRSR left/right move the cursor, letters, digits and signs are inserted at it, DEL removes the one before it, HOME goes to the start of the answer (or after `> `) ([GUI.md](GUI.md#typing-text), `common/lineed.inc`, 0.14); RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
@@ -149,7 +149,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4E00-$64FF (with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6500 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4F00-$65FF (were $4E00-$64FF before the line editor, 0.14; with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6600 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
 - The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; the answers file then applied; only the changed lines saved.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
 - Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).

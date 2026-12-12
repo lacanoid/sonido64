@@ -22,8 +22,8 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 | --- | --- |
 | $0801-$3FBF | the program |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
-| $4000-$4DFF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite), most of the conversion's (0.10) and the track list's (to $4AE8); in a FEEDBACK build the feedback line's (to $4CE8, [FEEDBACK.md](FEEDBACK.md)) |
-| $4E00-$54FF | the variables (1324 bytes, to $532B; 1447 with FEEDBACK; at $4C00 before the feedback line, and since the track list: before, they were at $C000 and the file chooser's at $4800-$54FF) |
+| $4000-$4EFF | the tables (to $4DFF before 0.18, the line editor): the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite), most of the conversion's (0.10) and the track list's (to $4AE8); in a FEEDBACK build the feedback line's (to $4CE8, [FEEDBACK.md](FEEDBACK.md)) |
+| $4F00-$54FF | the variables (from $4E00 before 0.18; 1324 bytes, to $532B; 1447 with FEEDBACK; at $4C00 before the feedback line, and since the track list: before, they were at $C000 and the file chooser's at $4800-$54FF) |
 | $5500-$A9FF | the compact events of all tracks (MBUF, 21760 bytes; 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
 | $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5539) |
 | $C000-$CB99 | the file chooser's variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 2970 bytes: 128 files listed at most, 144 before; since the track list) |
@@ -115,7 +115,7 @@ So files written with a status byte on every event fit up to about 44 KB, those 
 
 ## Examples on the disk
 
-On the .d81 after the separator `----music----`, on the .d64 too.
+On the .d81 after the separator `----music----`; on the .d64 only TOUR, NOCTURNE and PRELUDE (GROOVE and INVENT4 on the .d81 only, since 2026-12-12: the .d64 is full).
 
 **Showcase pieces**, composed for run64 to show `GM.IN64`'s instruments (`tools/showcase_midi.py`): type 1, 96 ticks a quarter, a track a channel; TOUR, GROOVE and NOCTURNE never have more than three notes at once (the drums one at a time), so one SID plays them whole; FAT is for two SIDs; CHAIN plays on one:
 

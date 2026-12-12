@@ -5,8 +5,9 @@
 ; FEEDBACK; without it a program includes nothing of this.
 ;
 ; C= + B, or a click on the @ in the title bar's top right corner, opens a
-; line on the status line:  @THE LINE TYPED_  (up to FB_MAX characters,
-; DEL, RETURN sends, RUN/STOP cancels); the rest of the screen is not
+; line on the status line:  @THE LINE TYPED  (up to FB_MAX characters,
+; edited with CRSR, HOME, DEL, typing over: common/lineed.inc; RETURN sends, RUN/STOP
+; cancels); the rest of the screen is not
 ; touched, and the status line comes back as it was. RETURN loads FBLINE
 ; (cmds/fbline.s, one copy on the disk for all programs) from the drive the
 ; program came from, at $C480-$CBFF: what is there (EDITOR's top) is kept
@@ -26,7 +27,9 @@
 ;   fb_icon   after it draws its title bar: the @ in its corner
 ; and defines before the include:
 ;   FB_ID     (.define) its name and version: "MIDIPLAY V", MIDIPLAY_VERSION
-;   SCREEN    the screen; COL_EDIT, COL_KEY (theme.inc)
+;   SCREEN    the screen; COL_EDIT, COL_SEL (the cursor), COL_KEY (theme.inc); the
+;             line editor (lineed.inc) is included here when the program
+;             has not
 ;   FB_COL    the corner's column (default 39)
 ; and includes glyphs.inc before it: the corner is CH_FEEDBACK (docs/GLYPHS.md;
 ; chars14_mac's @ $C0, the ROM font's reversed @ $80)
@@ -50,7 +53,11 @@ FB_ROW   = SCREEN + 24*40       ; the status line
 FB_CROW  = $D800 + 24*40        ;  its colours
 FB_LF    = 13
 FB_SPACE = $A0                  ; a space, as fb_code gives it
-FB_CUR   = $9F                  ; "_"
+
+.ifndef le_key                  ; the line editor (in the program's segment
+LE_BUF = fb_line                ;  unless it has its own already; then
+        .include "lineed.inc"   ;  the only field, at a fixed place)
+.endif
 
 fb_icon:
         lda #FB_AT
@@ -95,30 +102,38 @@ fb_open:
         sta fb_srow,x
         lda FB_CROW,x
         sta fb_scol,x
-        lda #COL_EDIT
-        sta FB_CROW,x
         dex
         bpl :-
         lda #0
-        sta fb_len
         sta NDX
-@draw:  ldx #39                 ; @, the line, the cursor
-        lda #FB_SPACE
-:       sta FB_ROW,x
+        sta le_len
+        lda #FB_MAX
+        sta le_max
+.ifndef LE_BUF
+        lda #<fb_line
+        ldy #>fb_line
+.endif
+        jsr le_init
+@draw:  ldx #39                 ; @, the line, the cursor (lineed.inc)
+:       lda #FB_SPACE
+        sta FB_ROW,x
+        lda #COL_EDIT
+        sta FB_CROW,x
         dex
         bpl :-
         lda #FB_AT
         sta FB_ROW
 :       inx
-        cpx fb_len
+        cpx le_len
         beq :+
         lda fb_line,x
         jsr fb_code
         sta FB_ROW+1,x
         bne :-
-:       lda #FB_CUR
-        sta FB_ROW+1,x
-        txa
+:       ldx le_pos
+        lda #COL_SEL
+        sta FB_CROW+1,x
+        lda le_len
         bne @key
         ldx #fb_t_hint-fb_txt   ; empty: what to do
         ldy #3
@@ -130,25 +145,19 @@ fb_open:
         cmp #3                  ; RUN/STOP
         bne :+
         jmp @back
-:       cmp #$14                ; DEL
-        bne :+
-        lda fb_len
-        beq @key
-        dec fb_len
-        jmp @draw
-:       cmp #$20                ; (PETSCII $20-$5F: what the drive and
+:       jsr le_key              ; CRSR, HOME, CLR, DEL, INST
+        bcc @draw
+        cmp #$20                ; (PETSCII $20-$5F: what the drive and
         bcc @key                ;  the reader know)
         cmp #$60
         bcs @key
-        ldx fb_len
-        cpx #FB_MAX
-        bcs @key
-        sta fb_line,x
-        inc fb_len
+        jsr le_type
         jmp @draw
-@send:  ldx fb_len              ; (the line stays while it is sent)
-        lda #FB_SPACE
-        sta FB_ROW+1,x
+@send:  ldx le_pos              ; (the line stays while it is sent)
+        lda #COL_EDIT
+        sta FB_CROW+1,x
+        lda le_len
+        sta fb_len
         lda #<fb_t_id
         sta fb_par
         lda #>fb_t_id

@@ -91,6 +91,9 @@ TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tap
 ; BASIC
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
+ERRPTRS = $A328                 ; (our name) the error messages' addresses,
+                                ; a word each from error 1; each message's
+                                ; last letter with bit 7 set
 READY   = $A474                 ; print READY. and go to the main loop
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
@@ -124,6 +127,8 @@ ARYTAB  = $2F                   ; the arrays
 STREND  = $31                   ; the end of the arrays
 FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
+CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
+TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)

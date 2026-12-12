@@ -189,6 +189,7 @@ A menu opened by a key is open to click in whatever the rule. In `popup.inc`: `P
 | CRSR keys | move; left/right also change a value |
 | RETURN | open, run, play with the chain |
 | HOME | the first item |
+| C= + CRSR → | in an editor (txed64): the end of the line, as a PC's END (the C64 has none; the KERNAL gives plain CRSR right, the program reads C= held) |
 | F3 / F5 | a page up / down (F1, F7 for the program's own uses) |
 | DEL | back up, or delete what is chosen (as fits the program) |
 | RUN/STOP | cancel; held while a program ends: stay in BASIC |
@@ -209,10 +210,11 @@ The C= key is the modifier for commands that work the same in every program, as 
 | C= + C | copy |
 | C= + V | paste |
 | C= + Z | undo |
+| C= + R | run: what is edited, and back (txed64: the BASIC program, back at the same place or at an error's line) |
 | C= + B | feedback (development builds, FEEDBACK=1): a line typed on the status line, sent with the screen ([FEEDBACK.md](FEEDBACK.md)); also a click on the `@` in the title bar's corner |
 | C= + F | find, where there is something to search (a text, a list); else full screen: the program's own view alone, without the title bar, header, button bar and status line, and C= + F again (or RUN/STOP) brings them back (CLOCK) |
 
-A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
+A program uses those that fit it and gives nothing else these keys. Built so far: C= + Q (Sonido64, txed64; Minibench when MB_QUIT is set), C= + O, C= + S (Sonido64, txed64; also C= + N and C= + R in txed64; Sonido64 as its labelled keys L and S, which stay: a key named on screen is preferred). (With C= held, GETIN gives the key's graphic character: C= + Q is $AB.)
 
 ## Input devices
 
@@ -227,16 +229,37 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 
 The shared code for all three is in `common/ports.inc`.
 
-## Typing a name
+## Typing text
+
+**A text field can be changed without typing it all again** (the user, 2026-12-12: "text input fields should support cursor movement"), with one small shared line editor, `common/lineed.inc`: a name on the status line (Sonido64, txed64), an answer or a note in CHECKLIST, the feedback line in every app. Kept small on purpose ("it doesn't have to be super complete, just fix the annoyance of retyping"): about 120 bytes a program.
+
+| Key | In a text field |
+| --- | --- |
+| CRSR right / left | the cursor along the text (not past its end, nor into a fixed part before it: CHECKLIST's `    > `) |
+| a character | **inserted** at the cursor, the rest moved right; refused when the field is full |
+| DEL | the character left of the cursor out, the rest closing up |
+| HOME | the cursor to the field's start |
+| RETURN | accepts (each field as before) |
+| RUN/STOP | cancels (each field as before) |
+
+- **Why typing inserts**, unlike the C64's screen editor (which types over and opens room with SHIFT+INST): our fields have no INST, so any fix is CRSR to the place, DEL, type (the user: "in that case, autoinsert").
+- **The cursor** is the cell under it in another paper colour: `COL_SEL` on the status line (the line itself in `COL_EDIT`), white (`COL_PAPER`) in CHECKLIST's line (yellow and cyan already); in the ROM font (txed64) a reversed cell, as the KERNAL's. It does not blink.
+- **Left out** (bytes): an end key, clearing the field (SHIFT+CLR; DEL does it), INST, a click to place the cursor (a click cancels, as before), scrolling (the fields fit their line). **C= + CRSR right** goes to the end of the line in txed64's own text (an editor's END, which the C64 lacks: a candidate for any editor-like program), not in the short fields.
+- **The length and the characters allowed** are each field's own, as before (below).
+- Not a text field: Sonido64's hex digits (pitch, slide: DEL takes one back) and imon's and amon's command line (the KERNAL's own screen editor already).
+
+**For a program**: `le_init` (A/Y the buffer; set `le_len`, the text's length, and `le_max` first), then for each key after its own RETURN and RUN/STOP: `jsr le_key` (carry clear: an editing key, draw again; carry set: not one, A unchanged), then its own filter of the characters and `jsr le_type`. `le_pos` is the cursor; the program draws the field from the buffer as before, the cursor's cell its own way. The buffer's address is kept in the code (no zero page; the code must be in RAM); a program with only one field defines `LE_BUF` (the feedback line does when it brings the editor itself), a little smaller. `LE_FIXED` (CHECKLIST) adds `le_min`, a fixed start, and `le_tail`, text after the field that moves along (an answer in the middle of a line).
+
+### Typing a name
 
 A file name (or another short name) is typed on the status line, as Sonido64 does it:
 
 ```
-LOAD SONIDO64_                 RETURN, STOP
+LOAD SONIDO64                  RETURN, STOP
 ```
 
 - What it is for, then the name, starting from the current one (the file loaded, the effect's name) with the cursor after it; the keys to finish at the right.
-- Typed characters are added at the end, DEL removes the last one; at most 16 characters (or fewer where the thing named is shorter); characters the drive would misread (`" * , : = ? @`) are refused.
+- Edited as above (Typing text: CRSR, typing inserts, DEL, HOME); at most 16 characters (or fewer where the thing named is shorter); characters the drive would misread (`" * , : = ? @`) are refused.
 - RETURN does it; RUN/STOP, or a click anywhere, cancels.
 
 ## Choosing a file

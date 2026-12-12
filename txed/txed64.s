@@ -6,8 +6,8 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $7800 at the start (STARTUP) and runs there, so
-; the text has $0801-$83FF. The line with the cursor is edited in lbuf,
+; editor copies itself to $7600 at the start (STARTUP) and runs there, so
+; the text has $0801-$75FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
 ; The first version: the cursor anywhere, typing (inserts), DEL, RETURN
@@ -63,6 +63,7 @@ CBM_S     = $AE                 ; C= + a letter, as GETIN gives them
 CBM_O     = $B9
 CBM_Q     = $AB
 CBM_N     = $AA
+CBM_R     = $B2
 
 TOK_REM   = $8F
 TOK_DATA  = $83
@@ -90,7 +91,7 @@ top:    .res 2                  ; the first line on the screen
         prog_info "+PNCEIDAFKLH #TE"
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $7800, then main
+; The start: the editor to $7600, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -160,24 +161,24 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         sta old_border              ; border, black ink on each cell's
         lda VIC_BG0                 ; paper (the text reversed)
         sta old_bg
-        lda #COL_FRAME
-        sta VIC_BORDER
-        lda #COL_INK
-        sta VIC_BG0
-        jsr CLSR                ; ("LOADING ..." and the rest gone)
-        jsr mouse_init          ; the mouse from where it is now
+        lda MEMSIZ              ; BASIC's top lowered to the editor (the
+        sta old_mem             ;  strings of a program run with C= + R
+        lda MEMSIZ+1            ;  below it), put back on quitting
+        sta old_mem+1
+        lda #<TEXT_END
+        sta MEMSIZ
+        sta FRETOP
+        lda #>TEXT_END
+        sta MEMSIZ+1
+        sta FRETOP+1
+        jsr ed_screen
         jsr kw_init
         lda FA                  ; the drive it came from
         cmp #8
         bcs :+
         lda #8
 :       sta dev
-        lda #1                  ; no KERNAL cursor
-        sta BLNSW
-        lda #KEY_LOWER          ; the lower and upper case set (SHIFT + C=
-        jsr CHROUT              ; switches it)
         lda #0
-        sta MODE
         sta flen
         sta ftype
         sta mode
@@ -219,6 +220,146 @@ loop:   jsr draw                ; the screen
         tax
         beq loop                ; (a click, done)
         jsr dispatch
+        jmp loop
+
+; ed_screen: the editor's screen: its colours, cleared, the mouse, no
+; KERNAL cursor, the lower and upper case set (at the start, and back
+; from a program run with C= + R)
+ed_screen:
+        lda #COL_FRAME
+        sta VIC_BORDER
+        lda #COL_INK
+        sta VIC_BG0
+        jsr CLSR                ; ("LOADING ..." and the rest gone)
+        jsr mouse_init          ; the mouse from where it is now
+        lda #1                  ; no KERNAL cursor
+        sta BLNSW
+        lda #KEY_LOWER          ; the lower and upper case set (SHIFT + C=
+        jsr CHROUT              ; switches it)
+        lda #0
+        sta MODE
+        rts
+
+; k_run: C= + R: the BASIC program run; when it ends the editor comes
+; back (rn_hook): at the same place, or at the line of an error
+k_run:  lda mode
+        cmp #1
+        beq :+
+        lda #M_NOTB
+        sta msg
+        rts
+:       jsr commit
+        bcs @r
+        ldx #1
+:       lda cur,x               ; (cur, top: BASIC's number work area)
+        sta rn_cur,x
+        lda top,x
+        sta rn_top,x
+        lda IERROR,x
+        sta rn_old,x
+        dex
+        bpl :-
+        lda #<rn_hook           ; READY and errors come to the editor
+        sta IERROR
+        lda #>rn_hook
+        sta IERROR+1
+        jsr to_basic
+        jsr RUNC
+        jsr STXTPT
+        jmp NEWSTT
+@r:     rts
+
+; rn_hook: the program ended: X $80 READY (RUN/STOP + RESTORE too), else
+; the error's number
+rn_hook:
+        stx rn_err
+        ldx #$FF
+        txs
+        jsr CLRCHN              ; (an error in the middle of I/O)
+        lda rn_old
+        sta IERROR
+        lda rn_old+1
+        sta IERROR+1
+        jsr ed_screen
+        ldx #1
+:       lda rn_cur,x
+        sta cur,x
+        lda rn_top,x
+        sta top,x
+        dex
+        bpl :-
+        ldx rn_err
+        bpl :+
+        jmp @back
+:       lda TXTTAB              ; an error: the line BASIC was reading (the
+        sta cur                 ;  last one starting before TXTPTR)
+        lda TXTTAB+1
+        sta cur+1
+        lda #0
+        sta idx
+        sta idx+1
+        sta cpos
+@find:  ldy #1
+        lda (cur),y             ; the next line's address
+        tax
+        dey
+        lda (cur),y
+        cmp TXTPTR
+        txa
+        sbc TXTPTR+1
+        bcs @at                 ; past TXTPTR: this one
+        lda (cur),y
+        stx cur+1
+        sta cur
+        jsr inc_idx
+        jmp @find
+@at:    lda cur
+        sta top
+        lda cur+1
+        sta top+1
+        ldy #0                  ; the message: BASIC's words, the line
+        lda rn_err
+        asl a
+        tax
+        lda ERRPTRS-2,x
+        sta w
+        lda ERRPTRS-1,x
+        sta w+1
+:       lda (w),y
+        and #$7F
+        sta sbuf,y
+        lda (w),y
+        iny
+        asl a
+        bcc :-
+        ldx #0
+:       lda txt_errin,x
+        sta sbuf,y
+        iny
+        inx
+        cpx #txt_errin_len
+        bcc :-
+        sty rn_err
+        ldy #2
+        lda (cur),y
+        pha
+        iny
+        lda (cur),y
+        tax
+        pla
+        jsr numtxt
+        ldy rn_err
+        ldx #0
+:       lda dig,x
+        sta sbuf,y
+        beq :+
+        iny
+        inx
+        bne :-
+:       lda #M_DOS
+        sta msg
+@back:  jsr load_line
+        jsr full
         jmp loop
 
 ; getkey: A = a key; c_held set when C= was held (or tcbm, for tests).
@@ -299,6 +440,9 @@ dispatch:
 :       cmp #CBM_Q
         bne :+
         jmp k_quit
+:       cmp #CBM_R
+        bne :+
+        jmp k_run
 :       cmp #CBM_N
         bne @keys
         jmp k_new
@@ -333,7 +477,12 @@ k_none: rts
 ; Keys: moving
 
 k_right:
-        lda cpos
+        lda c_held              ; C= + CRSR right: the line's end (END)
+        beq :+
+        lda llen
+        sta cpos
+        rts
+:       lda cpos
         cmp llen
         bcs :+
         inc cpos
@@ -873,6 +1022,18 @@ k_stop: jsr commit
 k_quit: jsr ask_save
         bcs k_full
 k_exit: jsr commit
+        lda old_mem             ; BASIC's top as it was
+        sta MEMSIZ
+        sta FRETOP
+        lda old_mem+1
+        sta MEMSIZ+1
+        sta FRETOP+1
+        jsr to_basic
+        ldx #$80                ; READY (through the shell's hook)
+        jmp (IERROR)
+; to_basic: the screen as BASIC's: the pointer off, no variables, the
+; KERNAL's cursor and colours, upper case, cleared
+to_basic:
         lda #0                  ; the pointer off
         sta VIC_SPREN
         lda VARTAB              ; no variables
@@ -894,9 +1055,7 @@ k_exit: jsr commit
         lda #KEY_UPPER
         jsr CHROUT
         lda #KEY_CLR
-        jsr CHROUT
-        ldx #$80                ; READY (through the shell's hook)
-        jmp (IERROR)
+        jmp CHROUT
 k_full: jmp full
 
 ; ask_save: unsaved changes: save them? Y saves (carry clear when saved),
@@ -3273,31 +3432,26 @@ pad_rev:
 ; Names and files
 
 ; ask_name: the name on the status line after the prompt A/X, the current
-; one there to change; RETURN takes it (carry clear), RUN/STOP cancels
+; one there to change, as on the C64's screen (common/lineed.inc: CRSR
+; left/right, HOME, SHIFT+CLR, DEL, INST, typing over; the cursor a
+; reversed cell); RETURN takes it (carry clear), RUN/STOP cancels
 ask_name:
         sta q
         stx q+1
-        ldx #0                  ; the name, with its type, to edit
-:       cpx flen
-        bcs :+
-        lda fname,x
-        sta nbuf,x
-        inx
-        bne :-
-:       lda ftype
-        beq :+
-        lda #','
-        sta nbuf,x
-        inx
-        lda ftype
-        sta nbuf,x
-        inx
-:       stx nlen
+        lda #0                  ; the name, with its type, to edit
+        jsr open_name
+        lda #NAME_MAX
+        sta le_max
+        lda #<nbuf
+        ldy #>nbuf
+        jsr le_init
 @show:  ldx #SROW
         jsr row_at
         lda q
         ldx q+1
         jsr sput
+        lda scol                ; (where the name starts)
+        pha
         ldx #0
 :       cpx nlen
         bcs :+
@@ -3305,35 +3459,30 @@ ask_name:
         jsr cput
         inx
         bne :-
-:       ldy scol                ; the cursor
-        lda #$20
+:       jsr pad_rev
+        pla                     ; the cursor: its cell reversed back
+        clc
+        adc le_pos
+        tay
         cpy #40
         bcs :+
+        lda (scr),y
+        eor #$80
         sta (scr),y
-        inc scol
-:       jsr pad_rev
-        jsr getkey
+:       jsr getkey
         cmp #KEY_RET
         beq @ok
         cmp #KEY_STOP
         beq @no
-        cmp #KEY_DEL
-        bne :+
-        lda nlen
-        beq @show
-        dec nlen
-        jmp @show
-:       cmp #$20
+        jsr le_key              ; CRSR, HOME, CLR, DEL, INST
+        bcc @show
+        cmp #$20
         bcc @show
         cmp #$80
         bcc :+
         cmp #$A0
         bcc @show
-:       ldx nlen
-        cpx #NAME_MAX
-        bcs @show
-        sta nbuf,x
-        inc nlen
+:       jsr le_type
         jmp @show
 @ok:    lda nlen
         beq @no
@@ -4505,8 +4654,9 @@ M_DOS   = 5
 M_NODEV = 6
 M_CUT   = 7
 M_STOP  = 8
+M_NOTB  = 9
 msgs:   .word txt_mem, txt_long, txt_code, txt_saved, sbuf, txt_nodev
-        .word txt_cut, txt_stop
+        .word txt_cut, txt_stop, txt_notb
 txt_mem:   .byte "OUT OF MEMORY", 0
 txt_long:  .byte "THE LINE IS FULL", 0
 txt_code:  .byte "CODE: THE NEXT KEY GOES IN AS IT IS", 0
@@ -4514,7 +4664,14 @@ txt_saved: .byte "SAVED", 0
 txt_nodev: .byte "NO DRIVE", 0
 txt_cut:   .byte "LONG LINES CUT AT 250", 0
 txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
+txt_notb:  .byte "C= + R RUNS BASIC: F1, THE MODE", 0
+txt_errin: .byte " ERROR IN "
+txt_errin_len = * - txt_errin
 
+        .pushseg
+        .segment "CODE"
+        .include "lineed.inc"   ; typing a name (ask_name)
+        .popseg
         .include "ports.inc"
 
 ; choose: the file chooser (common/chooser.inc), under BASIC's ROM (out
@@ -4593,6 +4750,11 @@ dev:     .res 1
 rcol:    .res 1                 ; color_row's colour
 old_border: .res 1
 old_bg:  .res 1
+old_mem: .res 2                 ; MEMSIZ as it was
+rn_cur:  .res 2                 ; C= + R: the place, IERROR as it was,
+rn_top:  .res 2                 ;  how the program ended
+rn_old:  .res 2
+rn_err:  .res 1
 mode:    .res 1                 ; 0 TEXT, 1 BASIC (tokenized, numbers), 2 LINES (numbers, as typed)
 numd:    .res 1                 ; TEXT: its lines have numbers of their own
 hexn:    .res 1                 ; line numbers in hex
@@ -4682,7 +4844,7 @@ lk:      .res 1
 nmode:   .res 1
 flen:    .res 1
 ftype:   .res 1
-nlen:    .res 1
+nlen = le_len                   ; (lineed.inc)
 nbuf:    .res NAME_MAX+8
 
 ; At $C000 (EDITOR, docs/SYS.md: free RAM BASIC does not use). Not in the

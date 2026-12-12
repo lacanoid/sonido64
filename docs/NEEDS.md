@@ -15,7 +15,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc` | every program with a pointer; each has its own `mouse_poll` |
 | Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYS: five more formats |
 | A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser (arrows) |
-| Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | no ([GUI.md](GUI.md#typing-a-name) describes it) | Minibench, txed64 (`ask_name`) |
+| Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | the editing keys: `lineed.inc` (2026-12-12, [GUI.md](GUI.md#typing-text)); the prompt itself no ([GUI.md](GUI.md#typing-a-name) describes it) | txed64 (`ask_name`), CHECKLIST, the feedback line: the same keys |
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc` | txed64, CHOOSE |
 | Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, CLOCK, INFO, each its own |
 | The arguments (`SONIDO64 "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
@@ -46,7 +46,7 @@ Each of these happened while building Sonido64 or the programs after it.
 5. **The mouse button is a key.** The 1351's button pulls a joystick line in port 1, which the KERNAL's keyboard scan reads as a key. Minibench 0.39 took that key as "chosen by the keyboard" and every double click became two single ones (fixed in 0.40). Each program has its own guard: txed64 drops keys for a few frames, Minibench ignores what does not change the choice, KEYS masks the port's lines out of the matrix.
    *Need:* **should** one input routine, used by every app and dialog: keys (with C= and SHIFT as GUI.md defines them), the mouse (moves, clicks, double clicks, a button held: for scroll bars and dragging) and the joystick, as one stream of events, with the port-1 ghost keys filtered once.
 
-6. **Typing a name, three times.** Sonido64, Minibench and txed64 each have their own prompt; GUI.md describes Sonido64's as the model, but nothing shares it. Saving still means typing the name, even where opening has a chooser.
+6. **Typing a name, three times.** Sonido64 and txed64 each have their own prompt; GUI.md describes Sonido64's as the model. Since 2026-12-12 they (and CHECKLIST's lines, the feedback line) share the editing, `common/lineed.inc` (CRSR, typing inserts, DEL, HOME); the drawing and the prompt are still each its own. Saving still means typing the name, even where opening has a chooser.
    *Need:* **should** one line-input routine (the status-line prompt: a label, a starting text, the characters refused, RETURN and RUN/STOP), and **should** a save dialog: the chooser with a name line, so a file is saved where it was opened from (Sonido64 and txed64 now leave the drive in that directory, `CH_STAY`, as a first step).
 
 7. **Files of one kind.** Sonido64 opens `.SN64` tables; the chooser shows every file, and a wrong one is found only when it is loaded (the header check, "SFX").

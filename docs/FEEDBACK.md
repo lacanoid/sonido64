@@ -5,7 +5,7 @@ A development aid (2026-12-12; the user: "build feedback/bug reporting into the 
 ## Using it
 
 - **C= + B**, or **a click on the `@`** in the title bar's top right corner (column 39, in the key colour; `CH_FEEDBACK`, [GLYPHS.md](GLYPHS.md)): the status line (row 24) becomes `@` and a line to type, `FEEDBACK: RETURN SENDS` while it is empty.
-- Up to 37 characters (space to `_`, PETSCII $20-$5F); DEL takes one back; **RETURN sends**; **RUN/STOP** cancels.
+- Up to 37 characters (space to `_`, PETSCII $20-$5F), edited with CRSR left/right, typing inserts, DEL, HOME ([GUI.md](GUI.md#typing-text), `common/lineed.inc`, 2026-12-12); the cursor a cell in COL_SEL; **RETURN sends**; **RUN/STOP** cancels.
 - Then `SENT` (to the Ultimate), `SAVED` (on the drive), `NOT SAVED:` and the drive's words, or `NO FBLINE` (FBLINE not on the drive); shown for 2 seconds or until a key, then the status line is back as it was (its characters and colours).
 - The app's interrupt goes on meanwhile (music in Sonido64, MIDIPLAY, KLANG: its IRQ calls SCNKEY, the line reads GETIN); the app itself waits.
 
@@ -51,5 +51,7 @@ Each app 509-530 bytes more (2 blocks; CLOCK 3, its file ending near a block's e
 | ISHOWSPEED | 12515 | 13029 | HICODE |
 | UILAB | 14337 | 14846 | HICODE at $4000, after the font (MAIN filled to $3FFF: 226 bytes of fill in both builds), the variables from $4400 |
 | CLOCK | 5325 | 5851 | CODE |
+
+**The line editor** (2026-12-12, `common/lineed.inc`) added 119 bytes to each, shared with the program's own fields where it has them (Sonido64, CHECKLIST). Room: MIDIPLAY's tables to $4EFF (variables from $4F00), KLANG's to $55FF (variables $5600-$66FF, the library from $6700: 14.25 KB), CHECKLIST's texts to $4EFF (variables $4F00-$65FF, the lines from $6600), Minibench's feedback line in a HICODE segment copied up at start (mb/mb64.cfg). The table below is from before it.
 
 The first version (2026-12-12, the whole send in each app: usave.inc, uci.inc, the record) cost 5-6 blocks an app; split in two, the app keeps only the line.

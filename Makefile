@@ -328,6 +328,10 @@ $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 # long ones
 DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u")
+# the .d64 (full) has fewer: TOUR, NOCTURNE, PRELUDE (GROOVE and
+# INVENT4 on the .d81 only, 2026-12-12)
+MID_D64 = tour nocturne prelude
+DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")
 
 # instrument libraries (docs/SOUND.md): data/instruments/NAME.s -> NAME.IN64
 $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
@@ -388,7 +392,7 @@ $(BUILD)/empty: | $(BUILD)
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) \
-	    -write $(BUILD)/empty "----music----,s" $(DISK_MID) >/dev/null
+	    -write $(BUILD)/empty "----music----,s" $(DISK_MID_D64) >/dev/null
 	python3 tools/dirsep.py $@ ----music----
 
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
