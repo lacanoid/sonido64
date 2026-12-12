@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.15"
+.define MIDIPLAY_VERSION "0.16"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3427,7 +3427,7 @@ kb_col_top:                     ; each column's top: a black key, or none
         .byte CH_HALF_INK_R
         .endif
         .endrep
-v_lit_col: .byte COL_SEL, COL_ON, COL_KEY  ; the voices' colours (the
+v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
         .byte COL_POINTER, COL_BTN, COL_TRACE ;  second SID's: 4-6)
 
 ; at: dp = the screen at row X, column Y

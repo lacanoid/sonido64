@@ -42,7 +42,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BALLS_VERSION "0.05"
+.define BALLS_VERSION "0.06"
 
 
 SCREEN  = $0400

@@ -139,12 +139,7 @@ start:
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
         jsr ult_find            ; an Ultimate's command interface?
-        lda #0                  ; the U64's speed as it is (a program run
-        ldx mk                  ;  keeps it): measured, as $D031 does not
-        cpx #MK_U64             ;  read back
-        bne :+
-        jsr turbo_now
-:       sta turbo
+        jsr tb_start            ; TURBO (a U64): as the user left it
         jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
         lda frame
@@ -468,7 +463,8 @@ run_len:
         sta BUF,y
         dey
         bpl :-
-run_go: jsr sys_back            ; the screen as BASIC knows it
+run_go: jsr tb_run              ; the speed for it (TURBO AUTO: its H)
+        jsr sys_back            ; the screen as BASIC knows it
         ldx #0                  ; "LOADING NAME"
 :       lda txt_loading,x
         beq :+
@@ -1917,13 +1913,23 @@ draw_buttons:
         sta ptr
         lda btn_txt_hi,x
         sta ptr+1
-        ldy #0
+        cpx #BTN_TURBO          ; (TURBO AUTO: its own text)
+        bne :+
+        lda turbo
+        cmp #1
+        bne :+
+        lda #<b_auto
+        sta ptr
+        lda #>b_auto
+        sta ptr+1
+:       ldy #0
 @c:     ldx bi                  ; the current drive's button: lit
         lda #COL_BTN
         cpx #BTN_TURBO          ; (TURBO: lit when on)
         bne :+
-        lda turbo               ; (on: COL_ON, the colour of a button
-        beq @k0                 ;  that is on)
+        lda turbo               ; (ON: COL_ON, the colour of a button
+        cmp #2                  ;  that is on)
+        bne @k0
         lda #COL_ON
         bne @k
 :       cpx #BTN_D8
@@ -2177,26 +2183,126 @@ k_home: lda #SFX_TICK
 NDRV = 12                       ; d_sel, d_top: drives 0-11
 
 ; D: the next drive (8-11)
-; k_turbo: T, the TURBO button (a U64): 1 MHz or full speed ($D031,
-; the U64's turbo register: 0 or 15; on in its menu, Turbo Control);
-; programs run from here keep it
+; k_turbo: T, the TURBO button (a U64): OFF -> AUTO -> ON -> OFF. The
+; U64's turbo register ($D031: 0 1 MHz, 15 full; on in its menu, Turbo
+; Control). OFF: everything at 1 MHz; ON: everything at full speed; AUTO
+; (the default): Minibench at 1 MHz, a program whose letters have H (runs
+; right in turbo, docs/SYS.md) at full speed, any other at 1 MHz. Kept in
+; KEEP's last byte while a program runs, so Minibench puts it back
 k_turbo:
         lda mk
         cmp #MK_U64
-        bne @r
-        lda turbo
-        beq :+
+        bne tb_r
+        ldx turbo
+        inx
+        cpx #3
+        bcc :+
+        ldx #0
+:       stx turbo
+        lda #SFX_ON
+        cpx #0
+        bne :+
         lda #SFX_OFF
-        jsr snd_play
-        lda #0
-        beq :++
-:       lda #SFX_ON
-        jsr snd_play
-        lda #15
-:       sta turbo
-        sta U64_TURBO
+:       jsr snd_play
+        jsr tb_apply
         jmp draw_buttons
-@r:     rts
+
+; tb_run: the speed for the program about to run (BUF, k_len characters,
+; on drive k_dev): with TURBO AUTO full when it has H, else 1 MHz
+tb_run: lda mk
+        cmp #MK_U64
+        bne tb_r
+        lda turbo
+        cmp #1
+        bne tb_r                ; (OFF, ON: as it is)
+        jsr pi_turbo
+        jmp tb_c
+
+; tb_start: TURBO on a U64: back from a program, as the user left it;
+; else ON when the CPU runs fast now (measured: $D031 does not read
+; back), else AUTO; then Minibench's own speed
+tb_start:
+        lda mk
+        cmp #MK_U64
+        bne tb_r
+        lda back
+        beq :+
+        lda turbo
+        cmp #3
+        bcc tb_set
+:       jsr turbo_now           ; 0 or 15
+        cmp #1                  ; -> 1 AUTO or 2 ON
+        lda #1
+        adc #0
+tb_set: sta turbo
+; tb_apply: Minibench's own speed: full when ON, else 1 MHz
+tb_apply:
+        lda turbo
+        cmp #2
+tb_c:   lda #0                  ; (carry set: full)
+        bcc :+
+        lda #15
+:       sta U64_TURBO
+tb_r:   rts
+
+; pi_turbo: carry set when the program BUF names (k_len characters, on
+; drive k_dev) has H in its letters ("PI+..." after BASIC's end, or
+; "REM+..." on line 20 of a NAME.R64), looked for in its first 256 bytes
+pi_turbo:
+        lda drive
+        pha
+        lda k_dev
+        sta drive
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        jsr SETNAM
+        jsr CLALL
+        lda #2
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        bcs @no
+        ldx #2
+        jsr CHKIN
+        bcs @no
+        lda #0
+        sta pi_n
+        sta pi_in
+@b:     jsr getb
+        ldx d_st
+        bne @no
+        ldx pi_in               ; in the letters?
+        bne @in
+        cmp #'+'
+        bne @nx
+        ldx pi_p                ; after "PI" or REM
+        cpx #'I'
+        beq @on
+        cpx #TOK_REM
+        bne @nx
+@on:    inc pi_in
+        bne @nx
+@in:    cmp #'H'
+        beq @yes
+        cmp #'A'                ; (a space, the 0: the word's end)
+        bcc @no
+@nx:    sta pi_p
+        dec pi_n
+        bne @b
+@no:    clc
+        .byte $24               ; (skips the sec)
+@yes:   sec
+        php
+        jsr CLRCHN
+        lda #2
+        jsr CLOSE
+        jsr st_quiet
+        plp
+        pla
+        sta drive
+        rts
 
 ; turbo_now: A = 15 when the CPU runs faster than 1 MHz, else 0: the
 ; loops one raster line takes (at 1 MHz about 5, 11 cycles each, of 63)
@@ -2676,6 +2782,8 @@ sb_drag:
         .include "launcher.inc"
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
+turbo  = K_END                  ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP's last byte: kept while a program runs)
+        .assert K_END <= MEM_KEEP_END, error, "KEEP: no byte for TURBO"
         .if !ULT_XDOS
         .include "ult.inc"
         .endif
@@ -2786,6 +2894,7 @@ b_d10:   stext " 10 "
 b_d11:   stext " 11 "
 b_apps:  stext " SCAN "
 b_turbo: stext " TURBO "
+b_auto:  stext " T:AUTO"            ; (TURBO AUTO; as wide)
         .if MB_QUIT
 b_quit:  stext " QUIT "
         .endif
@@ -2908,7 +3017,9 @@ d_ok:     .res 1
 d_buf:    .res 80
 ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
-turbo:    .res 1                ; the U64's speed: 0 1 MHz, 15 full
+pi_n:     .res 1                ; pi_turbo: the bytes left to look at,
+pi_in:    .res 1                ;  in the letters, the byte before
+pi_p:     .res 1
 mk:       .res 1                ; the machine (MK_...): uci_kind, kept
 ulib:     .res 1                ; the Ultimate library is there (xdos64's)
 pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)

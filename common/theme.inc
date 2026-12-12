@@ -51,7 +51,8 @@ COL_FRAME   = 12                ; grey: the border ($D020)
 COL_PAPER   = 1                 ; white: plain text
 COL_SEL     = 3                 ; cyan: the chosen item (effect, field, file)
 COL_BTN     = 15                ; light grey: buttons
-COL_KEY     = 14                ; light blue: a letter that is a key
+COL_KEY     = 7                 ; yellow: a letter that is a key (light blue until 2026-12-12, the user)
+COL_VOICE3  = 14                ; light blue: the third voice's colour (KLANG, MIDIPLAY; was COL_KEY)
 COL_EDIT    = 7                 ; yellow: a value being typed, messages
 COL_ON      = 7                 ; yellow: a button that is on (a toggle, armed)
 COL_POINTER = 2                 ; red: the mouse pointer (arrow)
@@ -66,6 +67,7 @@ COL_PAPER   = 0                 ; black: plain text
 COL_SEL     = 6                 ; blue: the chosen item
 COL_BTN     = 12                ; grey: buttons
 COL_KEY     = 4                 ; purple: a letter that is a key
+COL_VOICE3  = 4                 ; purple: the third voice's colour
 COL_EDIT    = 9                 ; brown: a value being typed, messages
 COL_ON      = 8                 ; orange: a button that is on (brown was
                                 ;  hardly told from the grey buttons; on

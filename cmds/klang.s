@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.12"
+.define KLANG_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -204,12 +204,10 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         lda #0
         sta VIC_SPREN
         jsr detect_system
-        jsr sid_second          ; a second SID? (for the test; sidfind.inc)
-        sta sid2
+        jsr sid_second          ; a second SID? (sidfind.inc: $D420, $D500,
+        sta sid2                ;  $DE00, as MIDIPLAY)
         sty sid2+1
-        lda #0                  ; the engine: one SID, 3 voices
-        tay
-        jsr voices_setup
+        jsr voices_setup        ; the engine: 3 voices, or 6 on two SIDs
         jsr sid_init
         jsr lib_builtin         ; (until the library is read)
         jsr voices_reset
@@ -1170,16 +1168,13 @@ cur_ip: lda cur
 ; second SID's when there is one), each higher, the status line saying
 ; which; then a filter sweep on each SID; then what was found. A key or a
 ; click stops it; everything silent after. The engine rests meanwhile
-; (testing: the IRQ leaves the SIDs alone), set up for both SIDs, then for
-; one again.
+; (testing: the IRQ leaves the SIDs alone); its voices are already those
+; of every SID found (0.13).
 voice_test:
         jsr halt
         jsr keys_up             ; (the key that started it let go)
         lda #1
         sta testing
-        lda sid2
-        ldy sid2+1
-        jsr voices_setup        ; the voices of both SIDs
         lda #$0F
         jsr sids_clear
         lda #0
@@ -1309,11 +1304,8 @@ voice_test:
 @stop:  lda #<txt_t_stop
         ldy #>txt_t_stop
 @m:     jsr msg
-        lda #0                  ; every SID silent, the engine on one again
+        lda #0                  ; every SID silent
         jsr sids_clear
-        lda #0
-        tay
-        jsr voices_setup
         jsr sid_init
         jsr voices_reset
         lda #0
@@ -2274,13 +2266,32 @@ d_num:  ldx #0                  ; X: digits so far (a zero once one is)
 @none:  pla
         rts
 
-; draw_voices: the three voices on V_ROW: the number in its colour (after
-; it CH_LAYERS: a layer; CH_CHAIN: a chain gone on), its note while held
-; (C-4), else ---
+; draw_voices: the voices on V_ROW: the number in its colour (after it
+; CH_LAYERS: a layer; CH_CHAIN: a chain gone on), its note while held
+; (C-4), else ---. Six (two SIDs, 0.13): closer, from column 11, the mark
+; in the number's place (no room for both)
 draw_voices:
         ldx #0
 @v:     stx vi
-        lda v_col,x
+        lda #CH_BLOCK           ; (a stack: a layer of a note; an arrow:
+        ldy v_state,x           ;  a chain gone on)
+        cpy #1
+        bne @mk
+        ldy v_lay,x
+        bne @lay
+        ldy v_cs,x
+        beq @mk
+        lda #CH_CHAIN
+        .byte $2C
+@lay:   lda #CH_LAYERS
+@mk:    sta vmk
+        txa
+        ldy nchips              ; two SIDs: the second half of v_col
+        cpy #2
+        bcc :+
+        adc #2                  ; (carry set: + 3)
+:       tay
+        lda v_col,y
         tay
         ldx #V_ROW
         jsr at
@@ -2289,24 +2300,24 @@ draw_voices:
         clc
         adc #'1'
         jsr scr_rev
-        ldy #0
+        ldy nchips
+        cpy #2
+        bcc :+
+        ldy vmk                 ; six: the mark, if any, for the number
+        cpy #CH_BLOCK
+        beq :+
+        tya
+:       ldy #0
         sta (dp),y
         lda v_lit_col,x
         sta (ep),y
         inc dp
-        lda #CH_BLOCK           ; (a stack: a layer of a note; an arrow:
-        ldy v_state,x           ;  a chain gone on)
-        cpy #1
-        bne :+
-        ldy v_lay,x
-        bne @lay
-        ldy v_cs,x
-        beq :+
-        lda #CH_CHAIN
-        .byte $2C
-@lay:   lda #CH_LAYERS
-:       jsr putc
-        ldx vi
+        lda nchips
+        cmp #2
+        bcs :+
+        lda vmk
+        jsr putc
+:       ldx vi
         lda v_state,x
         cmp #1
         beq @note
@@ -2339,11 +2350,10 @@ draw_voices:
         jsr putc
 @nx:    ldx vi
         inx
-        cpx #3
+        cpx nvoices
         bcs :+
         jmp @v
 :       rts
-v_col:  .byte 16, 23, 30        ; the voices' columns
 
 ; ---------------------------------------------------------------------------
 ; The scroll bar (column 39, rows 3-17, as the chooser's and Minibench's:
@@ -2641,7 +2651,7 @@ sb_drag:
 
 ; kb_draw: the keyboard, nothing lit
 kb_draw:
-        ldx #2
+        ldx vlast
         lda #$FF
 :       sta kb_lit,x
         dex
@@ -2654,10 +2664,11 @@ kb_draw:
         bpl :-
         rts
 
+        .segment "HICODE"       ; (0.13: room in CODE for six voices)
 ; kb_update: each voice's lit key as its held note now (only what
 ; changed drawn again)
 kb_update:
-        ldx #2
+        ldx vlast
 @v:     stx kb_v
         lda #$FF                ; held: its key (in the range)
         ldy v_state,x
@@ -2682,6 +2693,8 @@ kb_update:
         dex
         bpl @v
         rts
+
+        .segment "CODE"
 
 ; kb_key: the column of the key A ($FF: none) drawn again
 kb_key: cmp #$FF
@@ -2721,7 +2734,7 @@ kb_column:
         sta kb_wc
         lda #0
         sta kb_bc
-        ldy #2
+        ldy vlast
 @v:     lda kb_lit,y
         cmp #$FF
         beq @n
@@ -2820,7 +2833,8 @@ kb_col_top:                     ; each column's top: a black key, or none
         .byte CH_HALF_INK_R
         .endif
         .endrep
-v_lit_col: .byte COL_SEL, COL_ON, COL_KEY  ; the voices' colours
+v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
+        .byte COL_SEL, COL_ON, COL_VOICE3  ;  second SID's as the first's)
 
 ; ---------------------------------------------------------------------------
 ; The mouse
@@ -3275,6 +3289,8 @@ BI_K  = BI_B+130                ;  its kit,
 BI_NM = BI_K+257                ;  its names
 
         .segment "RODATA"       ; (the tables: past the sprite)
+v_col:  .byte 16, 23, 30        ; the voices' columns: one SID, then
+        .byte 11, 16, 21, 26, 31, 36 ;  two (draw_voices)
 ; the built-in sounds: AD, SR, waveform, wave table, pulse width (low,
 ; high), pulse sweep, vibrato, its delay, glide, transpose, detune,
 ; filter, cutoff, its sweep, restart (docs/SOUND.md)
@@ -4051,6 +4067,7 @@ pc_y:      .res 1
 pc_y2:     .res 1
 pc_t2:     .res 1
 vi:        .res 1
+vmk:       .res 1               ; (draw_voices: the voice's mark)
 voct:      .res 1
 li:        .res 1
 lk:        .res 1
@@ -4079,7 +4096,7 @@ sb_r:      .res 1
 sb_grab:   .res 1
 sb_tt:     .res 1
 dvd2:      .res 1
-kb_lit:    .res 3               ; each voice's key lit ($FF: none)
+kb_lit:    .res 6               ; each voice's key lit ($FF: none)
 kb_v:      .res 1
 kb_c:      .res 1
 kb_y:      .res 1

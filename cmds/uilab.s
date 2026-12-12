@@ -15,7 +15,8 @@
 ;               options (common/options.inc); three frames (frame.inc)
 ;   4 MENUS     a menu bar with pull-down menus
 ;   5 FX        transitions (common/fx.inc): an effect, its duration,
-;               OPEN, CLOSE
+;               OPEN, CLOSE; BITMAP: what shows above the screen when it
+;               is dragged down (the title bar, or D: cmds/uidrag.inc)
 ;
 ; Keys: 1-5 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
 ; the list), CRSR left/right the slider (in a menu: the next menu);
@@ -39,7 +40,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.12"
+.define UILAB_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800

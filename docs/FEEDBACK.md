@@ -46,7 +46,7 @@ Each app 509-530 bytes more (2 blocks; CLOCK 3, its file ending near a block's e
 | Sonido64 | 20901 | 21414 | CHCODE (HIGH: MAIN is full) |
 | Minibench mb64 / mb64u / mb64m | 12460 / 13045 / 10384 | 12990 / 13575 / 10914 | MAIN |
 | MIDIPLAY | 17130 | 17642 | HICODE: the tables to $4DFF, the variables from $4E00 (were $4C00) |
-| KLANG | 18766 | 19275 | HICODE: the tables to $535F, the variables from $5360, the library from $6500 (14.75 KB, was 15.5) |
+| KLANG | 18766 | 19275 | HICODE: the tables to $535F, the variables from $5360 (KLANG 0.13: $539F, $53A0), the library from $6500 (14.75 KB, was 15.5) |
 | CHECKLIST | 17007 | 17520 | HICODE: the texts to $4CFF, the variables from $4D00; the launcher now loaded in MAIN |
 | ISHOWSPEED | 12515 | 13029 | HICODE |
 | UILAB | 14337 | 14846 | HICODE at $4000, after the font (MAIN filled to $3FFF: 226 bytes of fill in both builds), the variables from $4400 |

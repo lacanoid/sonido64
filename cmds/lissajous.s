@@ -34,7 +34,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define LISSAJOUS_VERSION "0.03"
+.define LISSAJOUS_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800

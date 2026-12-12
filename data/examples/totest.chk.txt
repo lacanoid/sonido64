@@ -29,12 +29,12 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.52, MIDIPLAY 0.15,
-KLANG 0.12 (was INSTED), Sonido64
-0.41, CHOOSE 0.15, txed64 0.26,
-CLOCK 0.21, amon 0.10, imon 0.11,
-UILAB 0.12, CHECKLIST 0.09,
-ISHOWSPEED 0.06
+Minibench 0.53, MIDIPLAY 0.16,
+KLANG 0.13 (was INSTED), Sonido64
+0.42, CHOOSE 0.16, txed64 0.27,
+CLOCK 0.22, amon 0.10, imon 0.11,
+UILAB 0.13, CHECKLIST 0.10,
+ISHOWSPEED 0.07
 
 New: have a look first
 ----------------------
@@ -61,6 +61,14 @@ New: have a look first
     answers, TO TEST.ANS)
 [ ] ISHOWSPEED: names your drives
     ^ISHOWSPEED
+[ ] KLANG: chords on all SIDs (two
+    SIDs: six voices, fat chords)
+    ^KLANG
+[ ] UILAB: drag the title bar down
+    (or D): memory shows above; 0-7
+    another bitmap; HOME: back
+    ^UILAB
+[ ] the key letters are yellow now
 
 Fixed: check again
 ------------------
@@ -225,6 +233,12 @@ KLANG (the instrument editor)
 -----------------------------
 [ ] the new look (light and dark)
     ^KLANG
+[ ] a chord of 3 keys: all sound
+    (e.g. Z C B: C E G)
+[ ] two SIDs: 6 voices, fat chords
+    (a FAT sound, 3 keys; the
+    voices row shows all six)
+[ ] chords that don't sound: ____
 [ ] the piano: two rows of keys,
     +/- instrument, F1/F7 octave
 [ ] F2 voice test: hear all voices,
@@ -259,6 +273,22 @@ ISHOWSPEED (how fast is the disk?)
 
 UILAB
 -----
+[ ] drag the title bar down (or D,
+    then CRSR down): it follows,
+    stays where you let go
+    ^UILAB
+[ ] above it: memory as a picture;
+    BITMAP (FX tab) or 0-7 while
+    down: 8 places; $0000 and $8000
+    show the ROM font lower down
+[ ] the pointer over both parts; no
+    flicker or torn line at the
+    split, nor while it moves
+[ ] borders: black above; below,
+    white as far as the screen went
+    down, then grey (PAL and NTSC)
+[ ] back up (drag, or HOME): the
+    screen as before, UILAB works
 [ ] menus: press, drag, let go;
     slide along the bar; a click
     leaves it open
