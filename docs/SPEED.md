@@ -46,7 +46,7 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 
 ## Disks: the serial bus
 
-![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 (VICE) and a 1581 with JiffyDOS (the U64)](img/speeds.svg)
+![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE) and a 1581 with JiffyDOS (the U64)](img/speeds.svg)
 
 With JiffyDOS, LOAD is about 11 times faster than reading the same file a byte at a time (6418 against 582 bytes a second, the U64's 1581, ISHOWSPEED 2026-12-12): the byte-by-byte reads gain little.
 
@@ -60,6 +60,7 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | 1571 (in a C64) | about the same as the 1541 | the same speedup | known |
 | 1581 | about the same as the 1541 on a C64 (its burst mode needs a C128): **494 bytes a second**, a quarter faster (16 KB in 33 s) | the same speedup | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12); JiffyDOS believed |
 | sd2iec | about the same as the 1541 (the bus limits it) | the same speedup; also its own fast loaders | believed |
+| VICE's host-folder drive (a folder of the host as drive 8, IEC-level: `-fs8 DIR -device8 1 -iecdevice8`) | **LOAD 725, CHRIN 741, SAVE 871, CHROUT 905 bytes a second**: faster than a true drive, still the bus's speed (the KERNAL's serial routines); pattern directories (`$:NAME`) answer 62 | | measured (VICE 3.8, ISHOWSPEED 0.11, stock ROMs, 2026-12-12) |
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
 | the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | to measure | to measure |
 | the Ultimate's DMA load (from its menu, or its command interface) | the whole file at once: instant | | known |

@@ -1,55 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 490" font-family="Helvetica,Arial,sans-serif" font-size="12">
-<rect width="760" height="490" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 535" font-family="Helvetica,Arial,sans-serif" font-size="12">
+<rect width="760" height="535" fill="white"/>
 <text x="10" y="24" font-size="16" font-weight="bold">Drive speeds measured so far (bytes a second, 16 KB file)</text>
-<line x1="130.0" x2="130.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="130.0" y="442" text-anchor="middle" fill="#666">0</text>
-<line x1="242.0" x2="242.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="242.0" y="442" text-anchor="middle" fill="#666">200</text>
-<line x1="354.0" x2="354.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="354.0" y="442" text-anchor="middle" fill="#666">400</text>
-<line x1="466.0" x2="466.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="466.0" y="442" text-anchor="middle" fill="#666">600</text>
-<line x1="578.0" x2="578.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="578.0" y="442" text-anchor="middle" fill="#666">800</text>
-<line x1="690.0" x2="690.0" y1="44" y2="426" stroke="#e5e5e5"/>
-<text x="690.0" y="442" text-anchor="middle" fill="#666">1000</text>
-<text x="120" y="82.0" text-anchor="end" font-weight="bold">LOAD</text>
-<rect x="130" y="50" width="217.3" height="16" fill="#9aa5b1"/>
-<text x="352.3" y="62" font-size="11">388</text>
-<rect x="130" y="70" width="276.6" height="16" fill="#4a7fb5"/>
-<text x="411.6" y="82" font-size="11">494</text>
-<rect x="130" y="90" width="560.0" height="16" fill="#d9822b"/>
-<path d="M656.0 108 L664.0 88 M664.0 108 L672.0 88" stroke="white" stroke-width="3"/>
-<text x="696.0" y="102" font-weight="bold" fill="#d9822b">6418</text>
-<text x="120" y="160.0" text-anchor="end" font-weight="bold">READ PRG (CHRIN)</text>
-<rect x="130" y="128" width="213.4" height="16" fill="#9aa5b1"/>
-<text x="348.4" y="140" font-size="11">381</text>
-<rect x="130" y="148" width="275.0" height="16" fill="#4a7fb5"/>
-<text x="410.0" y="160" font-size="11">491</text>
-<rect x="130" y="168" width="325.9" height="16" fill="#d9822b"/>
-<text x="460.9" y="180" font-size="11">582</text>
-<text x="120" y="238.0" text-anchor="end" font-weight="bold">READ SEQ</text>
-<rect x="130" y="206" width="212.8" height="16" fill="#9aa5b1"/>
-<text x="347.8" y="218" font-size="11">380</text>
-<rect x="130" y="226" width="275.0" height="16" fill="#4a7fb5"/>
-<text x="410.0" y="238" font-size="11">491</text>
-<rect x="130" y="246" width="327.0" height="16" fill="#d9822b"/>
-<text x="462.0" y="258" font-size="11">584</text>
-<text x="120" y="316.0" text-anchor="end" font-weight="bold">SAVE</text>
-<rect x="130" y="284" width="195.4" height="16" fill="#9aa5b1"/>
-<text x="330.4" y="296" font-size="11">349</text>
-<rect x="130" y="304" width="367.4" height="16" fill="#4a7fb5"/>
-<text x="502.4" y="316" font-size="11">656</text>
-<rect x="130" y="324" width="286.2" height="16" fill="#d9822b"/>
-<text x="421.2" y="336" font-size="11">511</text>
-<text x="120" y="394.0" text-anchor="end" font-weight="bold">WRITE SEQ</text>
-<rect x="130" y="362" width="182.0" height="16" fill="#9aa5b1"/>
-<text x="317.0" y="374" font-size="11">325</text>
-<rect x="130" y="382" width="380.8" height="16" fill="#4a7fb5"/>
-<text x="515.8" y="394" font-size="11">680</text>
-<rect x="130" y="402" width="290.6" height="16" fill="#d9822b"/>
-<text x="425.6" y="414" font-size="11">519</text>
-<rect x="130" y="468" width="12" height="12" fill="#9aa5b1"/><text x="148" y="478">1541 stock (VICE)</text>
-<rect x="320" y="468" width="12" height="12" fill="#4a7fb5"/><text x="338" y="478">1581 stock (VICE)</text>
-<rect x="510" y="468" width="12" height="12" fill="#d9822b"/><text x="528" y="478">1581 JiffyDOS (U64)</text>
+<line x1="130.0" x2="130.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="130.0" y="487" text-anchor="middle" fill="#666">0</text>
+<line x1="242.0" x2="242.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="242.0" y="487" text-anchor="middle" fill="#666">200</text>
+<line x1="354.0" x2="354.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="354.0" y="487" text-anchor="middle" fill="#666">400</text>
+<line x1="466.0" x2="466.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="466.0" y="487" text-anchor="middle" fill="#666">600</text>
+<line x1="578.0" x2="578.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="578.0" y="487" text-anchor="middle" fill="#666">800</text>
+<line x1="690.0" x2="690.0" y1="44" y2="471" stroke="#e5e5e5"/>
+<text x="690.0" y="487" text-anchor="middle" fill="#666">1000</text>
+<text x="120" y="86.0" text-anchor="end" font-weight="bold">LOAD</text>
+<rect x="130" y="50" width="217.3" height="14" fill="#9aa5b1"/>
+<text x="352.3" y="61" font-size="11">388</text>
+<rect x="130" y="67" width="276.6" height="14" fill="#4a7fb5"/>
+<text x="411.6" y="78" font-size="11">494</text>
+<rect x="130" y="84" width="406.0" height="14" fill="#5aa469"/>
+<text x="541.0" y="95" font-size="11">725</text>
+<rect x="130" y="101" width="560.0" height="14" fill="#d9822b"/>
+<path d="M656.0 117 L664.0 99 M664.0 117 L672.0 99" stroke="white" stroke-width="3"/>
+<text x="696.0" y="112" font-weight="bold" fill="#d9822b">6418</text>
+<text x="120" y="173.0" text-anchor="end" font-weight="bold">READ PRG (CHRIN)</text>
+<rect x="130" y="137" width="213.4" height="14" fill="#9aa5b1"/>
+<text x="348.4" y="148" font-size="11">381</text>
+<rect x="130" y="154" width="275.0" height="14" fill="#4a7fb5"/>
+<text x="410.0" y="165" font-size="11">491</text>
+<rect x="130" y="171" width="415.0" height="14" fill="#5aa469"/>
+<text x="550.0" y="182" font-size="11">741</text>
+<rect x="130" y="188" width="325.9" height="14" fill="#d9822b"/>
+<text x="460.9" y="199" font-size="11">582</text>
+<text x="120" y="260.0" text-anchor="end" font-weight="bold">READ SEQ</text>
+<rect x="130" y="224" width="212.8" height="14" fill="#9aa5b1"/>
+<text x="347.8" y="235" font-size="11">380</text>
+<rect x="130" y="241" width="275.0" height="14" fill="#4a7fb5"/>
+<text x="410.0" y="252" font-size="11">491</text>
+<rect x="130" y="258" width="415.5" height="14" fill="#5aa469"/>
+<text x="550.5" y="269" font-size="11">742</text>
+<rect x="130" y="275" width="327.0" height="14" fill="#d9822b"/>
+<text x="462.0" y="286" font-size="11">584</text>
+<text x="120" y="347.0" text-anchor="end" font-weight="bold">SAVE</text>
+<rect x="130" y="311" width="195.4" height="14" fill="#9aa5b1"/>
+<text x="330.4" y="322" font-size="11">349</text>
+<rect x="130" y="328" width="367.4" height="14" fill="#4a7fb5"/>
+<text x="502.4" y="339" font-size="11">656</text>
+<rect x="130" y="345" width="487.8" height="14" fill="#5aa469"/>
+<text x="622.8" y="356" font-size="11">871</text>
+<rect x="130" y="362" width="286.2" height="14" fill="#d9822b"/>
+<text x="421.2" y="373" font-size="11">511</text>
+<text x="120" y="434.0" text-anchor="end" font-weight="bold">WRITE SEQ</text>
+<rect x="130" y="398" width="182.0" height="14" fill="#9aa5b1"/>
+<text x="317.0" y="409" font-size="11">325</text>
+<rect x="130" y="415" width="380.8" height="14" fill="#4a7fb5"/>
+<text x="515.8" y="426" font-size="11">680</text>
+<rect x="130" y="432" width="506.8" height="14" fill="#5aa469"/>
+<text x="641.8" y="443" font-size="11">905</text>
+<rect x="130" y="449" width="290.6" height="14" fill="#d9822b"/>
+<text x="425.6" y="460" font-size="11">519</text>
+<rect x="10" y="513" width="12" height="12" fill="#9aa5b1"/><text x="28" y="523">1541 stock (VICE)</text>
+<rect x="195" y="513" width="12" height="12" fill="#4a7fb5"/><text x="213" y="523">1581 stock (VICE)</text>
+<rect x="380" y="513" width="12" height="12" fill="#5aa469"/><text x="398" y="523">host folder (VICE)</text>
+<rect x="565" y="513" width="12" height="12" fill="#d9822b"/><text x="583" y="523">1581 JiffyDOS (U64)</text>
 </svg>
