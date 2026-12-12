@@ -528,9 +528,11 @@ xd_put: lda XSIG
         jmp XD_RUN
 @r:     rts
 
-; rx_keep: amon, as loaded (TXTTAB-VARTAB), kept in the REU under its
+; rx_keep: amon, as loaded (MEM_TPA-VARTAB), kept in the REU under its
 ; SHELL_FILE, when xdos64 has an REU (as Minibench does): the launcher
-; then brings it back from there instead of loading it
+; then brings it back from there instead of loading it. At the first
+; start, and again before each program: the previous line (prev, for
+; "!") is in the file, so it comes back with amon
 rx_keep:
         lda XSIG                ; (no xdos64: no REU, nothing put)
         cmp #'X'
@@ -545,13 +547,15 @@ rx_keep:
         sta rx_name,x
         dex
         bpl :-
-        ldx #1
-:       lda TXTTAB,x
-        sta rx_start,x
-        lda VARTAB,x
+        ldx #1                  ; (MEM_TPA, not TXTTAB: a program may
+:       lda VARTAB,x            ;  have moved it; amon is loaded there)
         sta rx_end,x
         dex
         bpl :-
+        lda #<MEM_TPA
+        sta rx_start
+        lda #>MEM_TPA
+        sta rx_start+1
         xcall "rx_put"          ; (no REU: carry set, nothing kept)
 @r:     rts
 

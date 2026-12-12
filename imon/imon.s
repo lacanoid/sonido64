@@ -148,6 +148,11 @@ loop:   ldx drive               ; "8> "
         jsr skip_sp
         lda line,y
         beq loop
+.ifdef HIST
+        jsr again               ; "!": the previous line, else this one
+        bcs loop                ;  kept as the previous (none: told)
+        lda line,y
+.endif
 .ifdef AMON
         jsr define              ; a defined command: the line it runs
         bcc :+
@@ -204,6 +209,50 @@ cmd_exit:
         txs
         rts
 
+.ifdef HIST
+; again: "!" alone (spaces around it allowed): the previous line, prev,
+; becomes the line, shown first as a shell does, and Y = 0; carry set
+; when there is none (told). Any other line is kept in prev, from Y
+; (past the prompt and the spaces); Y and A as they were.
+again:  sty num
+        cmp #'!'
+        bne @keep
+        iny
+        jsr skip_sp
+        lda line,y
+        bne @keep               ; "!" and more: a line as any other
+        lda prev
+        bne :+
+        lda #<txt_noprev
+        ldy #>txt_noprev
+        jsr puts
+        sec
+        rts
+:       ldx #$FF                ; prev to the line
+:       inx
+        lda prev,x
+        sta line,x
+        bne :-
+        lda #<prev
+        ldy #>prev
+        jsr puts
+        lda #KEY_RETURN
+        jsr CHROUT
+        ldy #0                  ; (prev starts past the spaces)
+        clc
+        rts
+@keep:  ldy num                 ; the line to prev
+        ldx #0
+:       lda line,y
+        sta prev,x
+        beq :+
+        iny
+        inx
+        bne :-
+:       ldy num
+        clc
+        rts
+.endif
 ; skip_prompt: Y = where the command starts: after "8> " if the line
 ; starts with one (digits, then ">"), else 0
 skip_prompt:
@@ -277,7 +326,8 @@ cmd_run:
         iny
         bne :-
 .ifdef AMON
-:       lda drive               ; kept for when amon is back
+:       jsr rx_keep             ; amon kept again: prev with it
+        lda drive               ; kept for when amon is back
         sta k_state
         lda ldev
 .else
@@ -549,7 +599,7 @@ txt_hello:
 .endif
 txt_help:
 .ifdef AMON
-        .byte "HELP: COMMAND OR $ @ # T X ?", KEY_RETURN, 0
+        .byte "HELP: COMMAND OR $ @ # T ! X ?", KEY_RETURN, 0
 .else
         .byte "HELP: COMMAND OR $ @ # X ?", KEY_RETURN, 0
 .endif
@@ -561,6 +611,9 @@ txt_e5:     .byte "DEVICE NOT PRESENT", KEY_RETURN, 0
 txt_long:   .byte "?NAME TOO LONG", KEY_RETURN, 0
 txt_unit:   .byte "?DRIVE 8-30", KEY_RETURN, 0
 txt_nodrv:  .byte "?NO DRIVE", KEY_RETURN, 0
+.ifdef HIST
+txt_noprev: .byte "?NO PREVIOUS COMMAND", KEY_RETURN, 0
+.endif
 
         .include "launcher.inc"
 
@@ -574,4 +627,8 @@ line:     .res LINE_MAX+1
 .ifdef AMON
 exp:      .res LINE_MAX+1       ; the line a defined command makes
 tmpl:     .res LINE_MAX+1       ; its definition
+.endif
+.ifdef HIST                     ; the previous line, for "!": amon's is in
+        .segment "DATA"         ;  its file, so kept with it in the REU
+prev:     .res LINE_MAX+1       ;  (rx_keep before each program)
 .endif

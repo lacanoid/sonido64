@@ -63,7 +63,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | --- | --- | --- | --- |
 | [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.57 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.11 | [SHELL.md](SHELL.md#imon) |
-| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start | 0.10 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.11 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
 ### Commands: run from a shell's command line
 

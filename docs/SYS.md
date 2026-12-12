@@ -47,6 +47,8 @@ The areas have names, so the docs, the code and the capability bits can say whic
 
 **The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
 
+**What a shell keeps across a program** (2026-12-12): KEEP is full (the launcher's data, the shell's state, the names to go back to), and it belongs to the launcher, not to whichever shell runs, so no shell puts more there; LAUNCH is the launcher's code. A shell kept in the REU (Minibench, amon) can keep more **in its own file**: the REU copy is brought back as it was, so a variable in the file's image (not in BSS) outlives the program if the shell keeps itself again before it runs one. amon does that for the previous command line (`!`, [SHELL.md](SHELL.md#amon)): 89 bytes in its file, amon kept again (`rx_keep`, MEM_TPA-VARTAB) before each program. Without an REU the shell is loaded from the disk again and that is lost. Page 1 above KEEP is the stack's; kmon64's $0160-$01B8 is not used.
+
 ### Resident and transient
 
 A program is **transient** or **resident**:

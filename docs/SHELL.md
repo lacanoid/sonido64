@@ -73,7 +73,7 @@ A BASIC program can read them too: `A=PEEK(11)` first, then the characters from 
 ![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
 
 
-Still to settle: how a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line.
+Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): amon keeps it for `!` (below), in its own file, so in the REU with amon; imon does not.
 
 ## imon
 
@@ -90,6 +90,8 @@ A small command-line shell (`imon/`; on the disk, `build/sonido64.d81`, with the
 | `#N` | the current drive is N (8-30) |
 | `X` | back to BASIC |
 | `?` | a short help, one line: `HELP: COMMAND OR $ @ # X ?` (also shown at the start) |
+
+imon has no `!` (amon's, below): it would cost about 110 bytes, and without xdos64 nothing outlasts a program but KEEP (full) and LAUNCH, so the line would be lost at every program. The screen editor's way (the cursor up to an old line, RETURN) is imon's.
 
 When the program ends, imon comes back and says how: `-- END`, `-- ERROR 17` (a BASIC error number), `-- NOT LOADED: FILE NOT FOUND`. The output of the program stays on the screen above.
 
@@ -115,6 +117,9 @@ At each start amon loads **`AMON.APP`**, its program file ([RESOURCES.md](RESOUR
 | `$PATTERN` | the directory, only the names that match (`$A*`, sent to the drive as `$:A*`; a pattern with `:` as it is) |
 | `*:NAME`, `8:NAME` | a program from the drive amon came from, or from drive 8, without changing the current drive |
 | `?` | the help line, then the defined commands' names |
+| `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
+
+**Where the previous line is kept**: in amon's file itself (`prev`, 89 bytes in its `DATA` segment), so it is in RAM while amon runs and, as amon keeps itself in the REU again before each program (`rx_keep`), it comes back with amon from the REU. Without an REU amon is loaded again from the disk after a program, as it was: `!` then works only until the next program (`?NO PREVIOUS COMMAND` after it). KEEP is full, and the tape buffer is the launcher's. `!` is no command name in `AMON.APP` (its commands start with a letter; `!` there begins a resource line, skipped) nor a file spec; a program named `!` runs as `"!"`, and `!X` is a name as any other.
 
 A word that is the start of more than one name (`C`: COPY, CD, CLOCK) says `?WHICH ONE`. The current drive is kept while a program runs (in KEEP's shell state), so `#9` then `CLOCK` comes back to `9>`.
 

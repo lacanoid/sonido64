@@ -56,7 +56,9 @@ Small choices made along the way, easy to change:
 
 ## Shells and commands
 
-- How a program returns a result beyond how it ended (an exit code), and whether the shell keeps the last command line. ([SHELL.md](SHELL.md#arguments))
+- **Built-in commands as letters** (the user, 2026-12-12, a guideline): one or two letters from tables, after kmon64's (Supermon's) letters; the names in the defined commands. To agree: the letters and groups, and which of ours change ([COMMANDS.md](COMMANDS.md#built-in-commands-letters-a-guideline)).
+
+- How a program returns a result beyond how it ended (an exit code). ([SHELL.md](SHELL.md#arguments)) Settled 2026-12-12: the last command line is amon's, for `!`, kept in its file and so in the REU with it; without an REU only until the next program; imon keeps none.
 - How a command set is chosen: copied into `AMON.APP` (now), or named by a setting; and whether `AMON.APP` is kept in the core instead of read at each start.
 - Program files (`.APP`): the kinds of line beyond amon's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))

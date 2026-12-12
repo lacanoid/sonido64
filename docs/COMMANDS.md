@@ -22,6 +22,35 @@ The drive's own commands do most of what a DOS does: delete, rename, copy on one
 
 Candidates for more internal commands, kept only if they stay small: `TYPE` (print a text file), `ASSIGN` (set an assign in the core).
 
+### Built-in commands: letters, a guideline
+
+**Proposed 2026-12-12 (the user); a guideline, not a strict rule.** The built-in commands are a small, terse instruction set; the friendly names are the defined commands (`AMON.APP`, below), which are lines turning a name into built-ins. So the shell stores no names for its built-ins, only a letter and an address each, and many functions fit in a few bytes; the defined commands build the "nice" commands on them.
+
+- **One letter, or two.** A table of letters, each a command or the start of a group whose second letter picks the function (a table of tables: `U` the Ultimate, then `UM` mount, `UC` change folder). About 3 bytes a function.
+- **The letter reflects the function**, and is preferably the long command's initial: `Q` QUIT (as `X`, which stays), `T` TYPE, `D` DIR.
+- **kmon64's letters are the model** (the first run64's shell, from Supermon64, which C64 users know), kept where they do not clash with ours:
+
+| kmon64 | Does | Ours now |
+| --- | --- | --- |
+| `D` | directory | `$` (kmon: `$` is hex numbers) |
+| `C` | change directory | `@CD:` |
+| `E` | list a file | `T` (amon) |
+| `@` | drive status, a command | `@` |
+| `R`, `^` | run | a program's name |
+| `X` | exit | `X` |
+| `.` | a batch file | designed (below) |
+| `K`, `'` | typeahead | designed ([SHELL.md](SHELL.md#typeahead-an-idea-from-kmon64)) |
+| `N`, `O` | NEW, OLD | – |
+| `B` | boot | – |
+| `M`, `I`, `H`, `>`, `G`, `J` | memory: dump, ASCII, hunt, alter, go, JSR (Supermon) | – |
+| `L`, `S`, `V` | load, save, verify (Supermon) | – |
+| `$ + & %` | numbers: hex, decimal, octal, binary | – |
+| `#` | trigrams | `#N`: change to drive N |
+
+- **Ours stay where people use them** (`$`, `#N`); `D` can come beside `$`, and `$` with a number later converts it, as kmon's (FROM-RUN64.md).
+- **A letter is a built-in, before a program of that name**: a program with a one- or two-letter name is run as `*:Q` or `Q.R64`.
+- **Where**: most in amon (the bigger build, in the REU anyway); imon keeps only the letters that cost a few bytes.
+
 ## Defined commands
 
 In a program file, `AMON.APP` (built: amon), a line a command, each starting with its name (a line starting with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set amon ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
@@ -122,7 +151,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ## A bigger shell, amon
 
-Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](SHELL.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core.
+Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](SHELL.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: amon 0.11's `!` runs the previous command line again ([SHELL.md](SHELL.md#amon)); more lines, kept in the REU, could follow.
 
 ## Batch files
 

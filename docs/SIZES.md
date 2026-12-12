@@ -13,7 +13,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | MB64M | 12755 | 51 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 21824 | 86 | the effect editor |
 | IMON | 1586 | 7 | the command-line shell |
-| AMON | 5664 | 23 | imon with defined commands, and xdos64's REU part |
+| AMON | 5872 | 24 | imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4377 | 18 | the file chooser command |
 | INFO | 3446 | 14 | the system report |
 | CLOCK | 5971 | 24 | a clock, a stopwatch and a timer |
@@ -64,14 +64,14 @@ By file (bytes in the program file):
 | LAUNCH (the launcher, copied away) | 188 | 188 | 188 | 188 | 188 | 205 |
 | the font | 2048 | 2048 |  |  |  |  |
 | xdosemb.bin |  |  |  | 2645 |  |  |
-| imon/amon.inc |  |  |  | 1055 |  |  |
-| imon/imon.s |  |  |  | 1045 | 969 |  |
+| imon/imon.s |  |  |  | 1248 | 969 |  |
+| imon/amon.inc |  |  |  | 1060 |  |  |
 | build/amon_info.inc |  |  |  | 302 |  |  |
 | xdos/xdos64.s |  |  |  |  |  | 2615 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 216 |
-| **in the file** | 15410 | 14825 | 12753 | 5662 | 1584 | 4788 |
+| **in the file** | 15410 | 14825 | 12753 | 5870 | 1584 | 4788 |
 | BSS | 9072 | 8646 | 8646 | 296 | 101 | 6 |
 
 ## Minibench's build options

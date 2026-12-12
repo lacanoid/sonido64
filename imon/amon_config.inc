@@ -15,3 +15,7 @@ SHELL_ID = 'A'
 ; Without it, the built-in set.
 .define INFO_FILE "AMON.APP"
 INFO_BUF = $2800
+
+; "!" runs the previous command line again (docs/SHELL.md); the line is
+; kept in amon's file, so in the REU with amon (rx_keep).
+HIST = 1
