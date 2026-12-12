@@ -124,6 +124,7 @@ All colours are in one file, [common/theme.inc](https://github.com/lacanoid/soni
 
 - **A program says which modes it supports**, and which is its own, before it includes `theme.inc`: `THEME_MODES = 3` (light and dark; the default is light only), `THEME_DEFAULT = 2` (dark; the default is light when it can). The author decides: one mode, or both. `THEME_IS_DARK` then says which the build got, for the program's own colours (CLOCK's hands: dark grey on white, light grey on black).
 - **`make THEME=dark`** (or `light`) builds every program that supports the mode in it; the others keep their own, with a warning. Unset, each is built in its own.
+- **The theme is chosen per system** (planned, [PREFERENCES.md](PREFERENCES.md)): the system's preferences say light or dark; an app shows the most appropriate of the themes it was built with (both: the one asked for; one: that one). Which themes an app has stays a build-time choice.
 - Now: Minibench (all three builds), txed64, CHOOSE, BOXES, UILAB support both, light their own; **CLOCK both, dark its own** (as a phone's clock); Sonido64 light only, for now (its screen has more to check: the scope, the fields).
 
 ## Fonts
