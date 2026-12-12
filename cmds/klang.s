@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.10"
+.define KLANG_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -150,6 +150,7 @@ sid_at_z = sidp                 ;  sidfind.inc and the test too)
         .segment "LOADADDR"
         .word $0801
 
+        .include "klang.r64.inc"      ; (its resource lines: an app, KLANG.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDAGKJ #T"
 
@@ -3923,11 +3924,11 @@ txt_new_len = * - txt_new
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
         .endrep
-row_hi: .repeat 25, i
-        .byte >(SCREEN + i*40)
-        .endrep
 
         .segment "RODATA"       ; (the note table: past the sprite)
+row_hi: .repeat 25, i           ; (0.11: here, CODE was full with
+        .byte >(SCREEN + i*40)  ;  KLANG.R64's resource lines)
+        .endrep
         .include "notes_tab.inc"
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN

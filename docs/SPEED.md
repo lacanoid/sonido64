@@ -139,7 +139,7 @@ VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better 
 ## Tricks: the fast ways (collected)
 
 - **Load, don't read**: whole files by LOAD to the address wanted ([RESOURCES.md](RESOURCES.md)).
-- **One consolidated file instead of many**: Minibench's `-APPS` (all `.APP` files in one, loaded at once) rather than opening every `.APP`; read the many only on request (F7).
+- **One consolidated file instead of many**: Minibench's `-APPS` (all the apps' lines in one, loaded at once) rather than opening every `.R64`; read the many only on request (F7).
 - **Keep in the REU what is used again**: the shell, libraries, tables, songs; a page at a time.
 - **Ask the drive for less**: a directory pattern (free space with a pattern matching nothing; one type with `=T`); `$:NAME` to test whether a file exists.
 - **Free space without the listing** (the user): `$:` + a name nothing matches: two lines.

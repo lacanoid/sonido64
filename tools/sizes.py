@@ -115,8 +115,9 @@ w(f'| the shells\' launcher (`common/launcher.inc`) | {x["LAUNCH"][1]} | $0334 (
 Q = labels(os.path.join(B, 'clock.lbl')), labels(os.path.join(B, 'sonido64.lbl'))
 w(f'| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | {Q[0]["quit_end"] - Q[0]["sys_init"]} (16 in BSS); {Q[1]["quit_end"] - Q[1]["sys_init"]} with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYS |')
 U = labels(os.path.join(B, 'uilab.lbl'))
-fxe = ', '.join(f'{e} {U["fx_" + e.replace(" ", "") + "_end"] - U["fx_" + e.replace(" ", "")]}' for e in ('zoom', 'fade', 'blinds', 'dissolve', 'tvoff'))
-w(f'| transitions (`common/fx.inc`): the frame loop and the rectangle fill; each effect | {U["fx_core_end"] - U["fx_run"]}; {fxe} ({U["fx_w"] + 1 - U["fx_dir"]} in BSS) | in the program | UILAB |')
+fxe = ', '.join(f'{e} {U["fx_" + e + "_end"] - U["fx_" + e]}' for e in ('zoom', 'fade', 'blinds', 'dissolve', 'tv'))
+fxe += f', the two slides {U["fx_smove"] - U["fx_slide"]}, their REU part {U["fx_slide_end"] - U["fx_smove"]} and its pages found {U["fx_reu_end"] - U["fx_reu"]}'
+w(f'| transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | {U["fx_core_end"] - U["fx_run"]}; {fxe} ({U["fx_bss_end"] - U["fx_dir"]} in BSS, all built) | in the program | UILAB |')
 w(f'| pop-up menus, pull-downs, select controls (`common/popup.inc`) | {U["pu_end"] - U["popup_ptr"]} ({U["pu_buf"] - U["pu_m"] + 256} in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |')
 w(f'| the nucleus\'s head (signature, jumps) | {x["NUCHEAD"][1]} | $CF00 | xdos64 |')
 w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |')

@@ -6,6 +6,7 @@ The words these docs use for the system's parts, each with where it is explained
 | --- | --- | --- |
 | **amon** | the bigger command-line shell: imon built with AMON, its commands from its program file AMON.APP; carries xdos64's REU part | [SHELL.md](SHELL.md#amon) |
 | **.APP** | a program file: a resource saying how a program is run, what it needs and opens, and its own lines (amon's commands) | [RESOURCES.md](RESOURCES.md#program-files-app) |
+| **.R64** | an app made for run64, to be clicked: the program with its resource lines inside (title, what it opens), as `REM` lines after its `SYS` line; found by its name alone (`MIDIPLAY` runs `MIDIPLAY.R64`) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **assign** | a name standing for a drive and directory (`SYS:`), as on AmigaDOS | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | **back button** | the navigation bar's button at the left: `←` and the level above | [GUI.md](GUI.md#the-navigation-bar-row-1-levels-and-the-way-back) |
 | **base32** | how a resource writes bytes as text: `A`-`Z`, `2`-`7` | [RESOURCES.md](RESOURCES.md#binary-data-as-text-base32) |

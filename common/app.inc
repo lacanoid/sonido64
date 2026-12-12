@@ -61,6 +61,8 @@
 ;   QUIT_DATA = 1     the variables in DATA, not BSS (a program that clears
 ;                     its BSS after sys_init)
 ;   APP_DETECT, APP_SID2, APP_NOCHECK: above
+; With FEEDBACK (make FEEDBACK=1, development builds) also app_drv, the
+; drive the program came from (FA, 8 if lower), for common/feedback.inc.
 ; Its code goes where it is included (below $A000 or from $C000: the
 ; variables too, read after R6510 is back); its variables, 16 bytes and
 ; QUIT_ZP_N (2 more with APP_SID2), in BSS (or DATA). Needs sys.inc,
@@ -111,6 +113,9 @@ qu_t:     .res 1                ; (the keys: port 1 alone; the needs)
 app_caps: .res 1                ; the machine, as CAP_MACH (caps.inc)
 app_known: .res 1               ; its bits that were tested
 app_xd:   .res 1                ; 1: xdos64's nucleus is there
+.ifdef FEEDBACK
+app_drv:  .res 1                ; the drive it came from (feedback.inc)
+.endif
 .ifdef APP_SID2
 app_sid2: .res 2                ; the second SID's address (CM_SID2)
 .endif
@@ -160,6 +165,13 @@ sys_init:
         sta qu_cinv+1
         lda R6510
         sta qu_r6510
+.ifdef FEEDBACK
+        lda FA                  ; the drive it came from (8 if lower)
+        cmp #8
+        bcs :+
+        lda #8
+:       sta app_drv
+.endif
         ldx #0                  ; the capabilities: xdos64's when its
         lda MEM_NUCLEUS         ;  nucleus is there ("XD") and has
         cmp #'X'                ;  tested the machine

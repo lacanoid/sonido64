@@ -9,6 +9,18 @@
 ;       .segment "EXEHDR"
 ;       prog_info "+PNCEIDGK #T"
 ;
+;
+; An app (NAME.R64, docs/RESOURCES.md, Apps as NAME.R64) includes its
+; resource lines first, made by the build (tools/lines.py --rem from
+; data/apps/NAME.r64.txt): R64_LEN and the macro r64_lines. prog_info then
+; puts, after the SYS line, the letters as line 20 (REM+... #...) and
+; those lines (REM?TITLE, REM.EXT ...), all before BASIC's end, so the
+; SYS address moves past them; LIST shows them, RUN goes to the SYS:
+;
+;       .include "midiplay.r64.inc"
+;       .segment "EXEHDR"
+;       prog_info "+PNCEIDGK #T"
+;
 ; PI_START is where the code starts (what SYS names). PI_NEED_MACH: the
 ; `!` letters that are bits of CAP_MACH (R S V F C U, common/caps.inc's
 ; layout), PI_NEED_CORE: 1 with `!X`; read from the same text when it is
@@ -16,17 +28,31 @@
 ; ===========================================================================
 
 .macro prog_info letters
-        .local next
-.ifdef C128
-PI_START = $1C01 + 15 + .strlen(letters) ; (the 128's BASIC starts there)
+        .local next, l20, l20e
+.ifdef R64_LEN
+PI_R64 = 6 + .strlen(letters) + R64_LEN ; (line 20 and the app's lines)
 .else
-PI_START = $0801 + 15 + .strlen(letters)
+PI_R64 = 0
 .endif
+.ifdef C128
+PI_START = $1C01 + 15 + .strlen(letters) + PI_R64 ; (the 128's BASIC starts there)
+.else
+PI_START = $0801 + 15 + .strlen(letters) + PI_R64
+.endif
+.ifdef R64_LEN
+        .word l20
+.else
         .word next
+.endif
         .word 10
         .byte $9E
         .byte .sprintf("%d", PI_START)
         .byte 0
+.ifdef R64_LEN
+l20:    .word l20e, 20          ; 20 REM+... #...: the letters
+        .byte $8F, letters, 0
+l20e:   r64_lines               ; then the app's lines
+.endif
 next:   .word 0                 ; (BASIC's program ends here)
         .byte "PI", letters, 0
 PI_NEED_MACH .set 0

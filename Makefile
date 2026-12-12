@@ -16,7 +16,7 @@
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
 
-AS      = ca65 $(THEME_DEF)
+AS      = ca65 $(THEME_DEF) $(FB_DEF)
 LD      = ld65
 C1541   ?= $(firstword $(wildcard $(VICEBIN)/c1541) c1541)
 VICEBIN ?= $(firstword $(wildcard /Applications/vice-*/bin) /usr/local/bin)
@@ -50,14 +50,14 @@ UM_INCS = $(wildcard imon/*.inc common/*.inc)
 AM_PRG  = $(BUILD)/amon.prg
 AM_INFO = $(BUILD)/amon.app.prg
 
-# program files of the document apps (data/apps/NAME.app.txt -> NAME.APP,
-# resource files as AMON.APP), and Minibench's apps table made from them,
-# -APPS (tools/apps.py, docs/RESOURCES.md): a fresh disk needs no reading
-APPS    = midiplay sonido64 klang txed64
-# CHECKLIST's on the .d81 only (the .d64 is full), with the list it opens;
-# the apps table, the same on both disks, names it too
-APPS_D81 = checklist
-APP_PRGS = $(APPS:%=$(BUILD)/%.app.prg) $(APPS_D81:%=$(BUILD)/%.app.prg)
+# the apps made for run64, NAME.R64 (docs/RESOURCES.md, Apps as NAME.R64):
+# each the program with its resource lines (data/apps/NAME.r64.txt: the
+# title, the documents it opens) as BASIC REM lines after its SYS line
+# (tools/lines.py --rem -> build/NAME.r64.inc, put there by prog_info),
+# and Minibench's apps table made from them, -APPS (tools/apps.py): a
+# fresh disk needs no reading
+R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab
+R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
@@ -127,7 +127,7 @@ $(BUILD):
 	mkdir -p $@
 
 $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
-	$(AS) -I src -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I src -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the built-in table, rows and names, from data/tables/game.s: the
 # effects without the ones with a digit in the name (except chain targets)
@@ -175,6 +175,15 @@ THEME_INC := $(shell python3 tools/setdef.py $(BUILD)/theme.inc THEME "$(THEME)"
 THEME_DEF = $(if $(THEME),-D THEME_WANT=$(if $(filter dark,$(THEME)),2,1))
 $(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(THEME_INC) common/theme.inc
 
+# FEEDBACK: 1 (the default for now: development builds) gives the apps
+# the feedback line (C= + B, or the @ in the title bar's corner: a line
+# typed and the screen, to the Ultimate's /SD/RUN64/RESULTS or the file
+# FEEDBACK; common/feedback.inc, docs/FEEDBACK.md); 0 leaves no code of it
+FEEDBACK ?= 1
+FB_INC := $(shell python3 tools/setdef.py $(BUILD)/fbset.inc FEEDBACK "$(FEEDBACK)")
+FB_DEF = $(if $(filter 1,$(FEEDBACK)),-D FEEDBACK=1)
+$(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(FB_INC)
+
 # mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
 	$(AS) -I mb -I common -D MB_ROMFONT=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64m.lst $<
@@ -208,11 +217,14 @@ $(BUILD)/amon_info.inc: data/amon/amon.app.txt tools/lines.py | $(BUILD)
 $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py $< $@
 
-$(APP_PRGS): $(BUILD)/%.app.prg: data/apps/%.app.txt tools/lines.py | $(BUILD)
-	python3 tools/lines.py $< $@
+$(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
+	python3 tools/lines.py --rem $< $@
+$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
+$(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
+$(foreach a,midiplay klang checklist ishowspeed uilab,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
-$(APPS_PRG): $(APPS:%=data/apps/%.app.txt) $(APPS_D81:%=data/apps/%.app.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/apps.txt $(APPS:%=data/apps/%.app.txt) $(APPS_D81:%=data/apps/%.app.txt) data/amon/amon.app.txt
+$(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/apps.txt $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/apps.txt $@
 
 $(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc $(BUILD)/xdosemb.bin | $(BUILD)
@@ -223,7 +235,7 @@ $(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
 
 # txed64: the editor (copies itself to $8400; the text is BASIC's program)
 $(BUILD)/txed64.o: txed/txed64.s txed/version.inc $(wildcard common/*.inc) | $(BUILD)
-	$(AS) -I txed -I common $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
+	$(AS) -I txed -I common -I $(BUILD) $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
 
 $(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
 	$(LD) -C txed/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<
@@ -250,7 +262,7 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I cmds -I common -I src --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/checklist.o: $(FONTS)
 $(BUILD)/ishowspeed.o: $(FONTS)
@@ -325,22 +337,21 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APP_PRGS) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(MB_PRG_U) mb64u
-DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
+DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(MB_PRG) mb64 \
-	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
+	    -write $(PRG) sonido64.r64 -write $(UM_PRG) imon \
 	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/balls.prg balls \
-	    -write $(BUILD)/midiplay.prg midiplay \
-	    -write $(BUILD)/klang.prg klang \
-	    $(foreach a,$(APPS),-write $(BUILD)/$(a).app.prg $(a).app) \
+	    -write $(BUILD)/midiplay.prg midiplay.r64 \
+	    -write $(BUILD)/klang.prg klang.r64 \
 	    -write $(APPS_PRG) -apps \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" \
 	    -write $(XD_PRG) xdos64 \
-	    -write $(TX_PRG) txed64 \
+	    -write $(TX_PRG) txed64.r64 \
 	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 # the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
@@ -349,11 +360,10 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
 # file, tools/dirsep.py)
 SEPS = ----music---- ----demos---- ----tests----
 DISK_D81 = -write $(MB_PRG_M) mb64m \
-	    -write $(BUILD)/checklist.prg checklist \
-	    $(foreach a,$(APPS_D81),-write $(BUILD)/$(a).app.prg $(a).app) \
+	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
-	    -write $(BUILD)/ishowspeed.prg ishowspeed \
+	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/empty "----music----,s" \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
@@ -362,7 +372,7 @@ DISK_D81 = -write $(MB_PRG_M) mb64m \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
-	    -write $(BUILD)/uilab.prg uilab \
+	    -write $(BUILD)/uilab.prg uilab.r64 \
 	    -write $(BUILD)/planets.prg planets \
 	    -write $(BUILD)/lissajous.prg lissajous \
 	    -write $(BUILD)/empty "----tests----,s" \

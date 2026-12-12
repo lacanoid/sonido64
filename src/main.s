@@ -86,6 +86,7 @@ ptr3:   .res 2                  ; names, texts
         .segment "LOADADDR"
         .word $0801
 
+        .include "sonido64.r64.inc"      ; (its resource lines: an app, SONIDO64.R64)
         .segment "EXEHDR"
         prog_info "+PNCEIDAJGK #TB"
 
@@ -158,6 +159,9 @@ main_loop:
         lda #1
 @sh:    jsr pointer_shape
 :       jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq main_loop
         jsr do_key
         jmp main_loop
@@ -880,6 +884,9 @@ detect_sid:
 draw_all:
         jsr clear_screen
         jsr draw_static
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         jsr draw_buttons
         jsr draw_effect
         jmp draw_status
@@ -1200,6 +1207,14 @@ CH_VARS = filebuf
 CH_STAY = 1                     ; the drive left in the file's directory
         .include "chooser.inc"
         .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
+
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "SONIDO64 V", VERSION
+FB_VARS = filebuf               ; (idle while the line is open)
+        .segment "CHCODE"       ; (in HIGH: MAIN is full)
+        .include "feedback.inc"
+        .assert FB_VARS_SIZE <= FILE_MAX, error, "feedback's variables: in filebuf"
+.endif
 
 ; ---------------------------------------------------------------------------
 

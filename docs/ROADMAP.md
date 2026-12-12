@@ -11,7 +11,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Program | Now | Status | Next |
 | --- | --- | --- | --- |
 | **xdos64**, the core | 0.12 | done: nucleus and launcher, the Ultimate library, the sound driver (small build, the abstract sounds), capabilities, the REU (EBR, partitions, named blocks) | slimming the nucleus; typeahead (SHELL.md) |
-| **Minibench**, the shell with a file list | 0.45 | done: list, drives 8-11 and U (hidden), the apps table (`.APP`, `-APPS`), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
+| **Minibench**, the shell with a file list | 0.45 | done: list, drives 8-11 and U (hidden), the apps table (`-APPS`, from the apps' lines, `NAME.R64` since 0.51), the short list (0.51), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
 | **imon**, the small command-line shell | 0.09 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
 | **amon**, a bigger build of imon | 0.08 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
 | **Sonido64**, the sound effect editor | 0.31 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
@@ -74,7 +74,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Defined commands (in `AMON.APP`, a program file) | done in amon | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
 | Small command programs for the sets: TYPE, COPY, ASSIGN | idea | |
-| Minibench's apps table: which program opens which documents | done (0.45: `.APP` files, `-APPS`); a fuller one in the core later | [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
+| Minibench's apps table: which program opens which documents | done (0.45: `.APP` files, `-APPS`; 0.51: the lines inside the apps, `NAME.R64`); a fuller one in the core later | [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | Assigns (`SYS:` = `8://SYS/`), names of 1 to 4 letters, a small table in the core | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds-planned) |
 | Resources and resource files: numbered text lines (commands, assigns, apps); icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |

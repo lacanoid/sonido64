@@ -196,7 +196,11 @@ l_keys: ldx #0
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
         .endif
 
+.ifdef SH_HICODE                ; (the shell's part: HICODE if the shell says)
+        .segment "HICODE"
+.else
         .segment "CODE"
+.endif
 
 ; ---------------------------------------------------------------------------
 ; For the shell (it defines SHELL_ID, one character, and SHELL_FILE)
@@ -315,9 +319,80 @@ sh_leave:
 @r:     rts
 
 ; sh_run: run the program: hook READY (keeping the vector it had, unless
-; a launcher's hook is in it already), then the launcher
-sh_run: jsr sh_arm
+; a launcher's hook is in it already), then the launcher. A NAME not on
+; the drive is run as NAME.R64 (sh_r64)
+sh_run:
+.ifndef IN_NUCLEUS
+        jsr sh_r64
+.endif
+        jsr sh_arm
         jmp (sh_lrun)
+
+.ifndef IN_NUCLEUS              ; (xdos64 runs no programs by name)
+
+; sh_r64: an app made for run64 is NAME.R64 (docs/RESOURCES.md, Apps as
+; NAME.R64): the name in BUF (k_len) without a "." that an OPEN on drive
+; k_dev reads nothing from becomes NAME.R64, the arguments moved on 4
+; (COUNT too) when the line has room; else BUF is left as it is
+SH_LF = 14                      ; (a file number no shell keeps open)
+sh_r64: ldx k_len
+        beq @r
+:       lda BUF-1,x             ; a "." in the name: taken as it is
+        cmp #'.'
+        beq @r
+        dex
+        bne :-
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        jsr SETNAM
+        lda #SH_LF
+        ldx k_dev
+        ldy #0
+        jsr SETLFS
+        sty sh_t                ; (Y 0: not 0 when it is not there)
+        dec sh_t
+        jsr OPEN                ; (no device: carry set, so not looked at)
+        bcs @cl
+        ldx #SH_LF
+        jsr CHKIN
+        bcs @cl
+        jsr CHRIN               ; its first byte: read, or a timeout
+        jsr READST
+        sta sh_t
+@cl:    jsr CLRCHN
+        lda #SH_LF
+        jsr CLOSE
+        lda sh_t
+        beq @r                  ; NAME is there
+        ldx #0                  ; the line's end
+:       lda BUF,x
+        beq :+
+        inx
+        bne :-
+:       cpx #88-4+1             ; (room for 4 more)
+        bcs @r
+:       lda BUF,x               ; the rest moved on 4, from its end
+        sta BUF+4,x
+        cpx k_len
+        beq :+
+        dex
+        bne :-
+:       ldy #0                  ; ".R64" after the name
+:       lda sh_ext,y
+        sta BUF,x
+        inx
+        iny
+        cpy #4
+        bne :-
+        stx k_len
+        lda COUNT
+        clc
+        adc #4
+        sta COUNT
+@r:     rts
+sh_ext: .byte $2E, $52, $36, $34    ; ".R64"
+.endif
 
 sh_arm: jsr sh_hooked
         beq @hook
@@ -352,6 +427,11 @@ sh_file: .byte SHELL_FILE
 
         .segment "BSS"
 sh_how: .res 1
+sh_t:   .res 1                  ; (sh_r64)
 sh_lrun:  .res 2                ; the launcher's l_run and l_hook: the tape
 sh_lhook: .res 2                ; buffer's, or the nucleus's
+.ifdef SH_HICODE
+        .segment "HICODE"
+.else
         .segment "CODE"
+.endif

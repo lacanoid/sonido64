@@ -32,6 +32,11 @@ INFO      what your machine has
 CHOOSE    pick a file, print its name
 XDOS64    keeps the system resident
 
+The apps are named NAME.R64
+(SONIDO64.R64, TXED64.R64,
+MIDIPLAY.R64): type them without
+the .R64, it is found.
+
 Documents
 ---------
 *.SN64    a Sonido64 sound table

@@ -65,7 +65,8 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 - LOAD and RUN do not touch either, so they are there when the program starts. The program reads them at once, before anything that uses BUF (INPUT, the BASIC line editor).
 - **Run from BASIC** (`RUN` typed): BUF holds the line as BASIC tokenized it, starting with the RUN token ($8A, bit 7 set). A program that finds bit 7 set in BUF's first byte was not started by a shell and has no arguments.
 - Reading them, as kmon64 and pip do: from BUF + COUNT, skipping spaces; a name may be quoted (`"MY FILE"`); the arguments end at $00 (kmon64 also stops at `:`); options as `/A` (pip).
-- Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64` with the file's name and type as the argument (`TXED64 "NAME",S /D9`), and RETURN on a `.SN64` table runs `//:SONIDO64` the same way.
+- Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64.R64` with the file's name and type as the argument (`TXED64.R64 "NAME",S /D9`), and RETURN on a `.SN64` table runs `//:SONIDO64.R64` the same way.
+- **An app by its name alone** (2026-12-12): apps are `NAME.R64` ([RESOURCES.md](RESOURCES.md#program-files-app)). `sh_run` (every shell's: Minibench, imon, amon, CHECKLIST) looks for a name without a `.` on the drive first (an OPEN and its first byte); when it is not there, `.R64` goes after the name in BUF, the arguments 4 on and COUNT with them (`MIDIPLAY CHASE.MID` runs `MIDIPLAY.R64 CHASE.MID`); a line with no room for 4 more is left as it is. It costs one directory search per program run by a name without a `.`, and 130 bytes in each shell; xdos64's nucleus has none of it (it runs no program by name).
 
 A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 

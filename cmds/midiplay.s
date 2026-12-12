@@ -73,7 +73,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.12"
+.define MIDIPLAY_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -89,6 +89,7 @@ CIA1_PRA   = $DC00              ; (ports.inc)
 CIA1_ICR   = $DC0D
 SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
+CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
 MBUF     = $5500                ; the compact events, up to MBUF_END
@@ -110,6 +111,8 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9                 ; C= + O
 KEY_STOP  = $03                 ; RUN/STOP
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_UP    = $91                 ; CRSR up, down
+KEY_DOWN  = $11
 BAR_ROW  = 1
 STA_ROW  = 24
 R_FILE   = 3                    ; the rows of the information
@@ -129,9 +132,15 @@ KB_ROW   = 19                   ; the keyboard: rows 19-21
 KB_COL   = 1                    ;  38 white keys from column 1
 KB_LOW   = 36                   ;  C2 (MIDI 36) to E7 (100)
 KB_HIGH  = 100
+TAB_ROW  = 23                   ; the tab bar: VOICES, TRACKS
+TL_HEAD  = 3                    ; the track list (the TRACKS tab): its head,
+TL_ROW   = 4                    ;  a row a channel in use (rows 4-19),
+TL_HELP  = 21                   ;  the keys
+NM_LEN   = 10                   ; a track's name: its first 10 letters
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B1                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B2                  ;  then MBUF's 85); the head's first byte
+                                ;  ($B2: the track list's names in it)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -164,6 +173,7 @@ sid_at_z = sidp                 ;  sidfind.inc before)
         .segment "LOADADDR"
         .word $0801
 
+        .include "midiplay.r64.inc"      ; (its resource lines: an app, MIDIPLAY.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDAGKJ #TEBR"
 
@@ -269,13 +279,22 @@ loop:   lda frame
         bcs @key
         jsr GETIN
         beq loop
-@key:   ldx #NKEYS-1
+@key:   cmp #'0'                ; 1-9, 0: channel 1-9, 10 muted or not
+        bcc :+                  ;  (the track list)
+        cmp #'9'+1
+        bcs :+
+        jmp k_digit
+:       ldx #NKEYS-1
 :       cmp keys,x
         beq @do
         dex
         bpl :-
-        jmp loop                ; not ours (the 1351's button may read as
-@do:    txa                     ;  a key): nothing
+@no:    jmp loop                ; not ours (the 1351's button may read as
+@do:    cpx #NK_ALL             ;  a key): nothing. The track list's keys:
+        bcc :+                  ;  in its tab only
+        ldy view
+        beq @no
+:       txa
         asl a
         tax
         lda key_acts+1,x
@@ -285,11 +304,16 @@ loop:   lda frame
         rts                     ; (the action returns to the loop)
 
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
-        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE
+        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T'
+NK_ALL = * - keys
+        .byte KEY_UP, KEY_DOWN, 'M', 'X', '+', '-', 'F'
 NKEYS = * - keys
 key_acts:
         .word k_open-1, k_open-1, k_play-1, k_stop-1, k_toggle-1
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
+        .word k_voices-1, k_tracks-1
+        .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_plus-1, k_minus-1
+        .word k_file-1
 
 k_open: jsr choose
         bcs k_none
@@ -322,7 +346,10 @@ k_play: jsr play
 k_stop: jsr stop
         jmp loop
 k_toggle:
-        lda playing
+        lda view                ; (the track list: mute)
+        beq :+
+        jmp k_mute
+:       lda playing
         bne k_stop
         beq k_play
 
@@ -806,8 +833,13 @@ es_off: ldx vlast               ; all notes off: the channel's held voices
 ; map, or the program map), then the voices (instr.inc's note_play: the
 ; note's, its layers')
 note_on:
-        lda chan
-        cmp #DRUM_CH
+        ldx chan
+        lda ch_mute,x           ; muted (the track list): not started
+        beq :+
+        rts
+:       lda #6                  ; (the track list: lit 6 frames)
+        sta ch_act,x
+        cpx #DRUM_CH
         bne @prog
         lda p_dins              ; the drums: an instrument and a note a key
         sta zt
@@ -927,6 +959,10 @@ chan_resolve:
         cmp lib_n               ; ($FF, or none such: instrument 0)
         bcc :+
         lda #0
+:       ldy ch_ovr,x            ; one chosen in the track list instead
+        beq :+
+        dey
+        tya
 :       sta ch_ins,x
         rts
 
@@ -943,6 +979,12 @@ sid_init:
 ; built-in sounds
 load_lib:
         jsr halt
+        lda #0                  ; (the track list's choices: of the old one)
+        ldx #15
+:       sta ch_ovr,x
+        dex
+        bpl :-
+        inc tl_dirty
         ldx llen
 :       lda lname-1,x
         sta nbuf-1,x
@@ -1196,7 +1238,9 @@ BI_NM = BI_K+257                ;  its names
 
 ; the built-in sounds: AD, SR, waveform, wave table, pulse width (low,
 ; high), pulse sweep, vibrato, its delay, glide, transpose, detune,
-; filter, cutoff, its sweep, restart (docs/SOUND.md)
+; filter, cutoff, its sweep, restart (docs/SOUND.md); with the tables
+; (0.13: CODE was full, with MIDIPLAY.R64's resource lines)
+        .segment "RODATA"
 bi_ins: .byte $09,$48,$40,0, $00,$04, 0,0,0,0, 0,0, 0,0,0, $81 ; piano
         .byte $0A,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; chromatic perc.
         .byte $00,$F3,$40,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; organ
@@ -1333,6 +1377,14 @@ load_file:
         sta ended
         sta fmt_shown
         sta ntracks
+        sta solo                ; the track list anew: no names, no mutes,
+        sta tl_sel              ;  the file's instruments
+        sta tl_n
+        ldx #TL_CLR
+:       sta ch_used-1,x
+        dex
+        bne :-
+        inc tl_dirty
         jsr draw_info
         lda #<txt_loading
         ldy #>txt_loading
@@ -1356,6 +1408,7 @@ load_file:
         jsr close_file
         bcs @st
         jsr rc_keep             ; (the REU: kept for the next time)
+        jsr tl_build
         jsr draw_info
         lda frame_us            ; FRAME_US x TPQ
         sta m1
@@ -1920,6 +1973,7 @@ cv_track:
         sta cur_ch
         lda #0
         sta running
+        sta tn_len              ; (no name yet)
         ldx #3
 :       sta wait,x
         sta tick,x
@@ -1991,6 +2045,66 @@ cv_track:
 :       jmp skip_chunk          ; (the rest of a broken track)
 @r:     rts
 
+; cv_name: a track's name (meta $03, vq bytes): in a type 1 file the
+; first one of a track, its first NM_LEN letters kept (tname), the rest
+; read past. Lower case made upper, what is not a letter a space
+cv_name:
+        lda tn_len
+        bne @sk
+        lda fmt                 ; (type 0: the song's name, not a part's)
+        beq @sk
+        lda vq+1
+        ora vq+2
+        ora vq+3
+        bne @sk
+@c:     lda vq
+        beq @sk
+        ldx tn_len
+        cpx #NM_LEN
+        bcs @sk
+        jsr cgetb
+        dec vq
+        cmp #$20
+        bcc @sp
+        cmp #$80
+        bcs @sp
+        cmp #$60
+        bcc :+
+        and #$DF
+        .byte $2C               ; (skips the space)
+@sp:    lda #' '
+:       ldx tn_len
+        sta tname,x
+        inc tn_len
+        bne @c
+@sk:    jmp cskip
+
+; tn_give: the track's name (tname), if it has one not given yet, to its
+; channel cur_ch, if that has none yet
+tn_give:
+        lda tn_len
+        beq @r
+        bmi @r
+        lda cur_ch
+        asl a                   ; x NM_LEN (10)
+        sta tl_d
+        asl a
+        asl a
+        adc tl_d
+        tax
+        lda ch_name,x
+        bne @done
+        ldy #0
+:       lda tname,y
+        sta ch_name,x
+        inx
+        iny
+        cpy tn_len
+        bcc :-
+@done:  lda #$FF
+        sta tn_len
+@r:     rts
+
         .segment "CODE"         ; (the events and their writing: in the
                                 ;  program, as much as fits below the sprite)
 
@@ -2053,7 +2167,10 @@ cv_event:
         lda d2
         cmp #$2F                ; the end of the track
         beq @bad
-        cmp #$51
+        cmp #$03                ; the track's name (the track list)
+        bne :+
+        jmp cv_name
+:       cmp #$51
         bne @skip
         lda vq                  ; the tempo: 3 bytes, high first
         cmp #3
@@ -2136,6 +2253,7 @@ put_chan:
         cmp cur_ch
         beq @r
         sta cur_ch
+        jsr tn_give             ; (the track's name: to its first channel)
         lda #$FF
         jsr put
         lda cur_ch
@@ -2147,7 +2265,10 @@ put_chan:
 ; left in MBUF: the two bytes written at once
 put_note:
         sta nbyte
-        lda chan
+        ldx chan                ; (the track list: a channel with notes)
+        lda #1
+        sta ch_used,x
+        txa
         cmp cur_ch
         beq :+
         jsr put_chan
@@ -2597,7 +2718,13 @@ draw_screen:
 :       sta COLRAM+STA_ROW*40,x
         dex
         bpl :-
-        ldx #NLABELS-1          ; the labels
+        jsr draw_bar
+        jsr draw_tabs
+        lda view                ; the tab: the track list, or the voices
+        beq :+
+        jsr tl_screen
+        jmp @msg
+:       ldx #NLABELS-1          ; the labels
 @lab:   stx lab_i
         lda lab_lo,x
         sta lab_p
@@ -2625,11 +2752,10 @@ draw_screen:
         sta COLRAM+(R_VOICE+i)*40+1
         .endrep
 :       jsr draw_sids
-        jsr draw_bar
         jsr draw_info
         jsr draw_lib
         jsr kb_draw
-        inc tempo_new
+@msg:   inc tempo_new
         lda msg_len             ; the message again
         beq :+
         jsr msg_draw
@@ -2746,6 +2872,8 @@ clear_val:
 
 ; draw_info: the file's name, format, tracks, TPQ (as far as known)
 draw_info:
+        lda view                ; (the voices' tab only)
+        bne @r
         ldx #R_FILE
         jsr clear_val
         ldy #0
@@ -2784,6 +2912,8 @@ draw_info:
 
 ; draw_lib: the library's name (none: built in)
 draw_lib:
+        lda view                ; (the voices' tab only)
+        bne dl_r
         ldx #R_LIB
         jsr clear_val
         lda llen
@@ -2799,12 +2929,16 @@ draw_lib:
         sta (dp),y
         iny
         bne :-
+dl_r:
 :       rts
 
 ; draw_play: what changes while playing: the tempo, the time, the bar,
 ; the voices, the keyboard
 draw_play:
-        lda tempo_new           ; the tempo: 60000000 / tempo, rounded
+        lda view                ; the track list's tab
+        beq :+
+        jmp draw_tracks
+:       lda tempo_new           ; the tempo: 60000000 / tempo, rounded
         beq @time
         lda #0
         sta tempo_new
@@ -3062,29 +3196,8 @@ draw_voices:
         ldy #>txt_blank12
         jsr puts
         jmp @nx
-:       lda v_ins,x             ; p_names + 12 x it
-        sta m1
-        lda #0
-        sta m1+1
-        sta m2+1
-        lda #12
-        sta m2
-        jsr mul16
-        lda prod
-        clc
-        adc p_names
-        sta ip
-        lda prod+1
-        adc p_names+1
-        sta ip+1
-        ldy #0
-:       lda (ip),y
-        sty pc_y2
-        jsr putc
-        ldy pc_y2
-        iny
-        cpy #12
-        bcc :-
+:       lda v_ins,x
+        jsr put_iname
 @nx:    lda #CH_BLOCK           ; a layer: LAYER n, n the note's voice
         jsr putc
         ldx vi
@@ -3124,6 +3237,32 @@ draw_voices:
         bcs :+
         jmp @v
 :       rts
+
+; put_iname: the name of instrument A (12 letters: p_names + 12 x A)
+put_iname:
+        sta m1
+        lda #0
+        sta m1+1
+        sta m2+1
+        lda #12
+        sta m2
+        jsr mul16
+        lda prod
+        clc
+        adc p_names
+        sta ip
+        lda prod+1
+        adc p_names+1
+        sta ip+1
+        ldy #0
+:       lda (ip),y
+        sty pc_y2
+        jsr putc
+        ldy pc_y2
+        iny
+        cpy #12
+        bcc :-
+        rts
 
 ; puts4: 4 characters at A/Y
 puts4:  sta cp
@@ -3454,8 +3593,9 @@ mouse:  lda in_potx
         sec
         rts
 :       cmp #BAR_ROW
-        bne @no
-        ldx mc_col
+        beq :+
+        jmp tl_click            ; (the tabs, the track list's rows)
+:       ldx mc_col
         lda bar_key,x           ; the button there (0: none)
         beq @no
         sec
@@ -3488,6 +3628,393 @@ detect_system:
         bmi @w3
         inc ntsc
 @pal:   rts
+
+        .segment "HICODE"
+; ---------------------------------------------------------------------------
+; The tabs, and the track list (the TRACKS tab): a row a MIDI channel with
+; notes in the file (a channel, not an SMF track: muting acts on what is
+; played), lit while a note sounds on it: its number, its track's name,
+; its instrument (* one chosen here, + and -; F the file's again), MUTE or
+; SOLO. The IRQ's part: note_on starts no note on a channel in ch_mute;
+; chan_resolve takes ch_ovr's instrument
+
+; draw_tabs: the tab bar, VOICES and TRACKS (the one shown cyan)
+draw_tabs:
+        ldx #1
+@t:     stx tl_i
+        lda #COL_BTN
+        cpx view
+        bne :+
+        lda #COL_SEL
+:       ldy tab_col,x
+        ldx #12
+:       sta COLRAM+TAB_ROW*40,y
+        iny
+        dex
+        bne :-
+        lda #COL_KEY            ; the key's letter
+        sta COLRAM+TAB_ROW*40-9,y
+        ldx tl_i
+        ldy tab_col,x
+        ldx #TAB_ROW
+        jsr at
+        ldx tl_i
+        lda tab_lo,x
+        ldy tab_hi,x
+        jsr puts
+        ldx tl_i
+        dex
+        bpl @t
+        rts
+tab_col: .byte 7, 20            ; 12 cells each, one between
+tab_lo:  .byte <txt_tab_v, <txt_tab_t
+tab_hi:  .byte >txt_tab_v, >txt_tab_t
+
+; tl_screen: the track list's head and keys (draw_screen's part)
+tl_screen:
+        ldx #TL_HEAD
+        ldy #2
+        jsr at
+        lda #<txt_tl_head
+        ldy #>txt_tl_head
+        jsr puts
+        ldx #TL_HELP
+        ldy #1
+        jsr at
+        lda #<txt_tl_help
+        ldy #>txt_tl_help
+        jsr puts
+        inc tl_dirty
+        rts
+
+; draw_tracks: once a frame in the TRACKS tab (draw_play's place): the
+; marks of the channels sounding; the rows all again after a change, and
+; every 8 frames (the file's program changes)
+draw_tracks:
+        ldx #15                 ; lit: a note on in the last 6 frames, or
+:       lda ch_act,x            ;  a note held
+        beq :+
+        dec ch_act,x
+:       dex
+        bpl :--
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne :+
+        ldy v_ch,x
+        sta ch_act,y
+:       dex
+        bpl @v
+        lda tl_dirty
+        bne :+
+        lda frame
+        and #7
+        bne @lit
+:       lda #0
+        sta tl_dirty
+        jsr tl_rows
+@lit:   ldx tl_n
+@l:     dex
+        bmi @r
+        stx tl_i
+        txa
+        clc
+        adc #TL_ROW
+        tax
+        ldy #1
+        jsr at
+        ldx tl_i
+        ldy tl_ch,x
+        lda #CH_BLOCK           ; lit: a cell of the ink
+        ldx ch_act,y
+        beq :+
+        lda #CH_LIT
+:       ldy #0
+        sta (dp),y
+        ldx tl_i
+        bpl @l
+@r:     rts
+
+; tl_rows: the list's 16 rows (those past tl_n blank): the row chosen
+; cyan, a muted one grey
+tl_rows:
+        ldx #15
+@r:     stx tl_i
+        txa
+        clc
+        adc #TL_ROW
+        tax
+        ldy #0
+        jsr at
+        lda dp                  ; lp: the row's colours
+        sta lp
+        lda dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta lp+1
+        ldx tl_i
+        lda #COL_PAPER
+        cpx tl_n
+        bcs @col
+        ldy tl_ch,x
+        sty tl_c
+        lda ch_mute,y
+        beq :+
+        lda #COL_BTN
+        .byte $2C
+:       lda #COL_PAPER
+        cpx tl_sel
+        bne @col
+        lda #COL_SEL
+@col:   ldy #38
+:       sta (lp),y
+        dey
+        bne :-
+        lda #CH_BLOCK
+        ldy #38
+:       sta (dp),y
+        dey
+        bne :-
+        cpx tl_n
+        bcc :+
+        jmp @nx
+:       txa                     ; the channel, 01-16
+        clc
+        adc #TL_ROW
+        tax
+        ldy #2
+        jsr at
+        lda tl_c
+        clc
+        adc #1
+        jsr put2
+        lda #CH_BLOCK
+        jsr putc
+        lda tl_c                ; its name: ch_name + 10 x it
+        asl a
+        sta tl_d
+        asl a
+        asl a
+        adc tl_d
+        tax
+        ldy #NM_LEN
+@nm:    lda ch_name,x
+        bne :+
+        lda #CH_BLOCK
+:       jsr putc
+        inx
+        dey
+        bne @nm
+        lda #CH_BLOCK
+        jsr putc
+        ldx tl_c                ; its instrument (the drums: their kit's)
+        cpx #DRUM_CH
+        bne :+
+        lda #<txt_drums
+        ldy #>txt_drums
+        jsr puts
+        jmp @fl
+:       lda ch_ins,x
+        jsr put_iname
+        lda #CH_BLOCK
+        jsr putc
+        ldx tl_c                ; chosen here: *
+        lda ch_ovr,x
+        beq @fl
+        lda #'*'
+        jsr putc
+@fl:    lda tl_i                ; MUTE, SOLO
+        clc
+        adc #TL_ROW
+        tax
+        ldy #31
+        jsr at
+        ldx tl_c
+        inx
+        cpx solo
+        bne :+
+        lda #<txt_solo
+        ldy #>txt_solo
+        jsr puts
+        jmp @nx
+:       lda ch_mute-1,x
+        beq @nx
+        lda #<txt_mute
+        ldy #>txt_mute
+        jsr puts
+@nx:    ldx tl_i
+        dex
+        bmi :+
+        jmp @r
+:       rts
+
+; tl_click: a click on the row A (not the button bar): the tabs; a row of
+; the list (chosen, and muted or not: as SPACE). Carry set: A the key
+tl_click:
+        cmp #TAB_ROW
+        bne @l
+        lda mc_col
+        sec
+        sbc #7
+        cmp #12
+        lda #'V'
+        bcc @k
+        lda mc_col
+        sec
+        sbc #20
+        cmp #12
+        lda #'T'
+        bcc @k
+@no:    clc
+        rts
+@k:     sec
+        rts
+@l:     ldx view
+        beq @no
+        sec
+        sbc #TL_ROW
+        bcc @no
+        cmp tl_n
+        bcs @no
+        sta tl_sel
+        lda #' '
+        bne @k
+
+; tl_build: the list's rows: the channels with notes (after a load)
+tl_build:
+        ldx #0
+        ldy #0
+@c:     lda ch_used,x
+        beq :+
+        txa
+        sta tl_ch,y
+        iny
+:       inx
+        cpx #16
+        bcc @c
+        sty tl_n
+        rts
+
+; tl_cur: X = the channel of the row chosen; carry set: none
+tl_cur: ldx tl_sel
+        cpx tl_n
+        bcs :+
+        lda tl_ch,x
+        tax
+        clc
+:       rts
+
+; mute_apply: ch_mute from the mutes and the solo (one alone: the others
+; muted); a channel muted lets go of its held notes at once
+mute_apply:
+        ldx #15
+@c:     lda ch_m,x
+        ldy solo
+        beq @s                  ; no solo: the mutes
+        inx
+        cpx solo
+        php
+        dex
+        lda #0
+        plp
+        beq @s                  ; the one played alone
+        lda #1
+@s:     sei
+        sta ch_mute,x
+        tay
+        beq @n
+        stx chan                ; (es_off: the channel's held voices off)
+        stx tl_c
+        jsr es_off
+        ldx tl_c
+@n:     cli
+        dex
+        bpl @c
+        rts
+
+; The keys of the tabs and the track list (from the main loop's table)
+k_voices:
+        lda #0
+        .byte $2C
+k_tracks:
+        lda #1
+        sta view
+        jsr draw_screen
+        jmp loop
+k_up:   lda tl_sel
+        beq k_back
+        dec tl_sel
+        jmp k_dirty
+k_down: ldx tl_sel
+        inx
+        cpx tl_n
+        bcs k_back
+        stx tl_sel
+        bcc k_dirty
+k_digit:                        ; 1-9: channel 1-9, 0: 10
+        sec
+        sbc #'1'
+        bcs :+
+        lda #DRUM_CH
+:       tax
+        bpl km_x
+k_mute: jsr tl_cur
+        bcs k_back
+km_x:   lda ch_m,x
+        eor #1
+        sta ch_m,x
+        jmp k_apply
+k_solo: jsr tl_cur              ; alone, or no more
+        bcs k_back
+        inx
+        cpx solo
+        bne :+
+        ldx #0
+:       stx solo
+k_apply:
+        jsr mute_apply
+k_dirty:
+        inc tl_dirty
+k_back: jmp loop
+k_minus:
+        lda #$FF
+        .byte $2C
+k_plus: lda #1
+        sta tl_d
+        jsr tl_cur
+        bcs k_back
+        cpx #DRUM_CH            ; (the drums: their kit's, not chosen here)
+        beq k_back
+        lda ch_ins,x            ; the next instrument of the library
+        clc
+        adc tl_d
+        cmp #$FF                ; before the first: the last
+        bne :+
+        lda lib_n
+        sbc #1
+:       cmp lib_n               ; past the last: the first
+        bcc :+
+        lda #0
+:       clc
+        adc #1
+k_ovr:  sta ch_ovr,x
+        sei
+        jsr chan_resolve
+        cli
+        jmp k_dirty
+k_file: jsr tl_cur              ; the file's own instrument again
+        bcs k_back
+        lda #0
+        beq k_ovr
+
+txt_tab_v:  .byte "   VOICES   ", 0
+txt_tab_t:  .byte "   TRACKS   ", 0
+txt_tl_head: .byte "CH TRACK      SOUND", 0
+txt_tl_help: .byte "SPACE MUTE  X SOLO  + - SOUND  F FILE", 0
+txt_drums:  .byte "DRUMS", 0
+txt_mute:   .byte "MUTE", 0
+txt_solo:   .byte "SOLO", 0
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; Texts
@@ -3554,7 +4081,9 @@ row_hi: .repeat 25, i
         .include "notes_tab.inc"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
-CH_SEGS = 1                     ; (its variables in CHBSS, $4800: 0.10)
+CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
+CH_MAX  = 128                   ;  since the track list; 144 entries before,
+                                ;  at $4800: they fit EDITOR no more)
         .include "chooser.inc"
 SID_SECOND = 1                  ; (sid_second too)
         .include "sidfind.inc"
@@ -3564,8 +4093,8 @@ QUIT_ZP_N  = 4
         .include "app.inc"
 
         .import __CHBSS_RUN__, __CHBSS_SIZE__
-        .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MBUF, lderror, "the chooser's variables run into MBUF"
-        .assert __BSS_RUN__ + __BSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the variables run past EDITOR"
+        .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the chooser's variables run past EDITOR"
+        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= MBUF, lderror, "the variables (as start clears them) run into MBUF"
         .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"
@@ -3587,7 +4116,14 @@ t_beg_lo:  .res MAX_TRK
 t_beg_hi:  .res MAX_TRK
 slen:      .res 4               ; the song's length in ticks
 rc_lp:     .res 2               ; MBUF's end
+ch_used:   .res 16              ; the track list: 1 a channel with notes,
+ch_name:   .res 16*NM_LEN       ;  the name of its track (0s: none)
 RC_LEN = * - rc_key
+        .assert RC_LEN < 256, error, "the REU's head: a page"
+ch_m:      .res 16              ; the channels muted (by the user)
+ch_mute:   .res 16              ;  muted now (the mutes and the solo)
+ch_ovr:    .res 16              ;  1 + the instrument chosen (0: the file's)
+TL_CLR = * - ch_used            ; (cleared at a load)
 rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
 rc_hit:    .res 1               ; 1: the file came from the REU
 rc_slot:   .res 1               ; the slot with the key ($FF: none)
@@ -3721,5 +4257,17 @@ kb_wc:     .res 1
 kb_bc:     .res 1
 kb_t:      .res 1
 kb_tc:     .res 1
+tname:     .res NM_LEN          ; the track's name (converting)
+tn_len:    .res 1               ;  its length ($FF: given to its channel)
+ch_act:    .res 16              ; the track list: frames a channel shows lit
+tl_ch:     .res 16              ;  its rows' channels
+tl_n:      .res 1               ;  rows
+tl_sel:    .res 1               ;  the row chosen
+tl_dirty:  .res 1               ;  not 0: all drawn again
+tl_i:      .res 1
+tl_c:      .res 1
+tl_d:      .res 1
+solo:      .res 1               ; 1 + the channel played alone (0: none)
+view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1

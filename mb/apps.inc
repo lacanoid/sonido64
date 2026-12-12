@@ -3,14 +3,15 @@
 ; (docs/RESOURCES.md, Program files; docs/MINIBENCH.md, Opening documents)
 ;
 ; The table, in memory while Minibench runs: up to NAPPS programs, each its
-; drive and its file name ("//:MIDIPLAY", from the .APP's ^ line, * the
-; drive the .APP was found on, a name without a path in the root), and up
+; drive and its file name ("//:MIDIPLAY.R64", the .R64 itself or -APPS's ^ line, * the
+; drive the file was found on, a name without a path in the root), and up
 ; to NDOCS document kinds, each an extension (".MID") or a CBM type (",U")
 ; and the program that claims it. Filled from -APPS, a resource file in
-; Minibench's home (//:-APPS on its drive), at the start; from the NAME.APP
-; files of a directory read whose programs it lacks (then -APPS written
-; again); or all over again from the folder's .APP files (F7, the SCAN
-; button). Without any of it the built-in rules of k_run hold.
+; Minibench's home (//:-APPS on its drive), at the start; from the apps
+; (NAME.R64: the program with its resource lines as REM lines after its
+; SYS line) of a directory read that it lacks (then -APPS written again);
+; or all over again from the folder's .R64 files (F7, the SCAN button).
+; Without any of it the built-in rules of k_run hold.
 ;
 ; -APPS is a resource file as a .APP is (tools/lines.py): numbered lines,
 ; linked as BASIC keeps a program, at $A000. App n (from 0) is lines
@@ -25,9 +26,10 @@ NAPPS    = 32                   ; programs
 SPEC_LEN = 24                   ; a program's name ("//:NAME", 0) at most
 NDOCS    = 64                   ; document kinds
 DOC_LEN  = 8                    ; one: "." or "," and up to 6, then 0
-KEY_LEN  = 20                   ; a .APP's name without .APP, at most
+KEY_LEN  = 20                   ; a program's file name (the key), at most
 RES_AT   = $A000                ; a resource file's address (lines.py)
 TOK_SYS  = $9E                  ; BASIC's SYS token (a program's first line)
+TOK_REM  = $8F                  ; BASIC's REM token (a NAME.R64's lines)
 
 ; ap_load: -APPS from Minibench's home, if it is there
 ap_load:
@@ -73,11 +75,16 @@ ap_read:
         ldx #0                  ; the text, to its 0
 @ch:    jsr getb
         beq @eol
-        cpx #79
+        cmp #TOK_REM            ; (a REM first, in a NAME.R64: passed
+        bne :+                  ;  over, the line is what follows)
+        cpx #0
+        beq @nx
+:       cpx #79
         bcs :+
         sta d_buf,x
         inx
-:       lda d_st
+:
+@nx:    lda d_st
         beq @ch
 @eol:   stx d_n
         inc ap_lines
@@ -103,7 +110,9 @@ st_quiet:
 
 ; ap_line: a line of a resource file (d_buf, d_n): ^ a program, . , its
 ; documents; the other kinds passed over. A SYS line (a program, not a
-; resource file): ap_sys set, the reading stopped
+; resource file): ap_sys set; a NAME.R64 being scanned (ap_self, ap_i the
+; file): it is the program, its REM lines after the SYS line read on (to
+; BASIC's end); else the reading stopped
 ap_line:
         lda d_n
         beq ap_r
@@ -111,6 +120,8 @@ ap_line:
         cmp #TOK_SYS
         bne :+
         sta ap_sys
+        lda ap_self
+        jne ap_me
         lda #$40                ; (as the file's end)
         sta d_st
         rts
@@ -276,10 +287,33 @@ ap_spec:
         bcs @r
         ldx napps
         lda ap_d
-        sta app_drv,x
+        sta apt_drv,x
         stx ap_cur
         inc napps
 @r:     rts
+
+; ap_me: the NAME.R64 read (ap_i) is the program: as the line "^*:NAME.R64"
+ap_me:  lda ap_i
+        jsr name_addr
+        ldx ap_i
+        ldy f_len,x
+        sty ap_t
+        ldy #0
+:       lda (ptr3),y
+        sta d_buf+3,y
+        iny
+        cpy ap_t
+        bne :-
+        iny
+        iny
+        iny
+        sty d_n
+        ldy #2
+:       lda ap_star,y
+        sta d_buf,y
+        dey
+        bpl :-
+        jmp ap_spec
 
 ; app_addr: A = an app -> ptr = its name (app_spec + A x 24); X = 0
 app_addr:
@@ -510,9 +544,9 @@ ap_rd0: jsr SETNAM
         jmp ap_read
 
 ; ---------------------------------------------------------------------------
-; The .APP files of a directory
+; The apps (.R64 files) of a directory
 
-; k_apps: F7, the SCAN button: the table made again from every .APP file
+; k_apps: F7, the SCAN button: the table made again from every .R64 file
 ; in the folder shown, and saved
 k_apps:
         .if MB_DRIVE_U
@@ -530,7 +564,7 @@ k_apps:
         dec ap_force
 @r:     rts
 
-; ap_scan: the list's .APP files whose programs the table lacks, read
+; ap_scan: the list's .R64 files the table lacks, read
 ; (the status line says how many); something added, -APPS written
 ap_scan:
         lda #0
@@ -540,7 +574,7 @@ ap_scan:
         ora ap_force
         bne :+
         rts
-:       jsr msg_row             ; READING n .APP FILES...
+:       jsr msg_row             ; READING n .R64 FILES...
         lda #<txt_rdapp
         ldx #>txt_rdapp
         jsr print_txt
@@ -577,8 +611,9 @@ ap_scan:
         ldx #>txt_nosave
         jmp msg
 
-; print_n2: A (0-99), in one or two digits
+; print_n2, print_n3: A (0-255), in as many digits as it needs
 print_n2:
+print_n3:
         sta num
         ldx #0
         stx num+1
@@ -586,10 +621,13 @@ print_n2:
         cmp #10
         bcc :+
         inx
+        cmp #100
+        bcc :+
+        inx
 :       jmp print_u16w
 
-; ap_each: A = 0: ap_n counts the .APP files (PRG) whose programs (by the
-; file's name) the table lacks; 1: they are read
+; ap_each: A = 0: ap_n counts the NAME.R64 files (PRG) the table lacks
+; (by the file's name, the key); 1: they are read, each the program
 ap_each:
         sta ap_pass
         ldx #0
@@ -599,16 +637,13 @@ ap_each:
         lda f_type,x
         cmp #'P'
         bne @nx
-        lda f_len,x             ; NAME.APP: NAME, the key
-        cmp #5
-        bcc @nx
-        sbc #4
+        lda f_len,x             ; NAME.R64: the key
         cmp #KEY_LEN+1
         bcs @nx
         sta ap_klen
         txa
-        ldx #<ext_app
-        ldy #>ext_app
+        ldx #<ext_r64
+        ldy #>ext_r64
         jsr file_ends
         bcc @nx
         ldy #0
@@ -632,7 +667,9 @@ ap_each:
         jsr SETNAM
         lda drive
         sta ap_drv
+        inc ap_self
         jsr ap_read
+        dec ap_self
 @nx:    ldx ap_i
         inx
         bne @f
@@ -690,7 +727,7 @@ ap_save:
         lda #'^'                ; ^*://:NAME (* the drive -APPS is on), or
         sta d_buf               ;  ^9://:NAME
         ldy #1
-        lda app_drv,x
+        lda apt_drv,x
         cmp mb_drive
         bne :+
         lda #'*'
@@ -802,8 +839,10 @@ ta_slen = * - txt_scr
           .byte ",P,W"
 ta_wlen = * - txt_apps
 ext_app:  .byte ".APP", 0
+ext_r64:  .byte ".R64", 0
+ap_star:  .byte "^*:"
 txt_rdapp: stext "READING "
-txt_appf:  stext " .APP FILES..."
+txt_appf:  stext " .R64 FILES..."
 txt_saved: stext " APPS, SAVED"
 txt_nosave: stext "-APPS NOT SAVED"
 txt_noprog: stext " NAMES NO PROGRAM"
@@ -811,7 +850,7 @@ txt_noprog: stext " NAMES NO PROGRAM"
         .segment "BSS"
 napps:    .res 1                ; the programs in the table
 ndocs:    .res 1                ; the document kinds
-app_drv:  .res NAPPS            ; each program's drive
+apt_drv:  .res NAPPS            ; each program's drive
 app_spec: .res NAPPS*SPEC_LEN   ;  and its name ("//:NAME", 0)
 doc_app:  .res NDOCS            ; each document kind's program
 doc_txt:  .res NDOCS*DOC_LEN    ;  and the kind (".MID", ",U"; 0)
@@ -827,12 +866,13 @@ ap_t2:    .res 1
 ap_j:     .res 1
 ap_i:     .res 1
 ap_y:     .res 1
-ap_n:     .res 1                ; .APP files to read
+ap_n:     .res 1                ; .R64 files to read
 ap_old:   .res 1
 ap_pass:  .res 1
 ap_force: .res 1                ; 1: F7 (all again, saved even if none)
 ap_lines: .res 1                ; ap_read: the lines read
 ap_sys:   .res 1                ;  not 0: the file is a program (SYS)
+ap_self:  .res 1                ;  not 0: a NAME.R64 scanned (ap_each)
 ap_hit:   .res 1                ;  the place its ^ line's program went
 cs_quiet: .res 1                ; 1: cmd_status shows nothing
 op_drv:   .res 1                ; k_open_d: the program's drive

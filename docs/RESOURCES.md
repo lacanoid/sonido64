@@ -23,9 +23,10 @@ So the line number is an identifier in a resource file, a BASIC line's number in
 
 | Resource | What | Where it is described |
 | --- | --- | --- |
+| `NAME.R64` | an app made for run64: the program with its resource lines inside, as `REM` lines (title, what it opens, needs) | below |
 | `NAME.APP` | a program file: what a program is, where, what it opens and needs; amon's holds its commands (built: `AMON.APP`) | below |
 | `ASSIGNS` | device names and paths (`SYS:`, `C:`) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
-| `-APPS` | which program opens which documents: Minibench's apps table, made from the `.APP` files | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
+| `-APPS` | which program opens which documents: Minibench's apps table, made from the apps' (`.R64`) lines | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | icons | Minibench's file icons, a program's own icon | below |
 | sprites | mouse pointers, a game's figures | below |
 | characters | custom characters, a whole font | below |
@@ -58,25 +59,26 @@ Every kind but the program's own is read the same way by every reader: Minibench
 
 **Why a file of its own, beside the program.** A program we did not write (a game, a tool on the USB stick) cannot carry its letters in its first block ([SYS.md](SYS.md#the-letters)): its `.APP` can, and says where it is, so a folder of `.APP` files is a menu of programs kept anywhere. A program brings its own `.APP`; no shared list is edited. What it costs on a 1541: a directory entry and a block each, and a file read for each, so a listing reads only the `.APP` files whose programs (Minibench's table, below: the fast index, made from the `.APP` files) does not have yet.
 
-**Resources in the program file itself (proposed 2026-12-12, the user).** A machine-code program starts with BASIC lines anyway (line 10, `SYS`); more lines after it, each starting with `REM`, can hold resource lines, so the program and its resources are one file:
+**Resources in the program file itself (proposed 2026-12-12, the user; built the same day for the apps, `NAME.R64`).** A machine-code program starts with BASIC lines anyway (line 10, `SYS`); more lines after it, each starting with `REM`, hold resource lines, so the program and its resources are one file. MIDIPLAY.R64, as `LIST` shows it:
 
 ```
-10 SYS2061
-20 REM?MIDIPLAY, THE MIDI FILE PLAYER
-30 REM.MID
-40 REM+PNCES !S #TB
-100 REMLIB GM.IN64
+10 SYS2151
+20 REM+PNCEIDAGKJ #TEBR
+100 REM?MIDIPLAY, THE MIDI FILE PLAYER
+120 REM.MID
 ```
 
-- **The same lines as a `.APP`**: after the `REM` token ($8F) comes what a `.APP` line holds, its first character its kind (`?` `^` `.` `,` `+` `!` `#`, a letter for the program's own). A reader of `.APP` files reads these too, skipping one byte; a shell reading the first block or two (as it reads the letters now, `prog_info`) gets the title, the extensions it opens, the needs and the defaults without a separate file. Minibench could then learn what a program opens from the program alone.
+**How it is built** (the simplest layout: the code follows BASIC's end, as before, and the assembler moves the `SYS` address past the lines). The lines are written in `data/apps/NAME.r64.txt` (numbered from 21; `;` notes and `^` lines are left out: the program is the file itself); `tools/lines.py --rem` makes them `build/NAME.r64.inc` (`R64_LEN`, their bytes, and the macro `r64_lines`); the program includes it before its BASIC stub, and `prog_info` (`common/proginfo.inc`) puts line 20, the letters it is given (`REM+... !... #...`), and then those lines between line 10 and BASIC's end (`$00 $00`); `PI` and the letters follow as before, then the code. The program skips them: `SYS` jumps past. Each line costs 6 bytes besides its text (link, number, `REM`, the 0): MIDIPLAY.R64's are 70 bytes.
+
+- **The same lines as a `.APP`**: after the `REM` token ($8F) comes what a `.APP` line holds, its first character its kind (`?` `^` `.` `,` `+` `!` `#`, a letter for the program's own). A reader of `.APP` files reads these too, skipping one byte; a shell reading the first block or two gets the title, the extensions it opens, the needs and the defaults without a separate file. Minibench learns what an app opens from the app alone (`ap_read` passes over a `REM` first; at the `SYS` line of a `.R64` being scanned the file itself becomes the program; the reading stops at BASIC's end, a block or so).
 - **Harmless to BASIC**: `RUN` goes to line 10's `SYS`; when the program returns, BASIC goes on through REM lines and ends. `LIST` shows them as they are: a readable description of the program. The program's code starts after BASIC's end ($00 $00), as now.
 - **The program reads its own**: they are in memory from $0801 (TXTTAB), the line links and numbers as in any resource, so `find a line by number` (above) works on them without loading anything; a program's messages, help, icons, defaults ready to use.
 - **Limits**: no $00 byte inside a line (it ends it), and LIST expands any byte $80 or above into a keyword even after REM, so binary data goes in as base32 (below) and text stays PETSCII below $80. Every line costs 5 bytes (link, number, REM) and stays in memory under the program. The letters now sit after BASIC's end (`prog_info`'s `PI` block); they could become a `REM+... !... #...` line, so LIST shows them and one parser reads all.
 - **Precedence**: a `NAME.APP` next to the program (the user's own settings, written back) comes after the program's built-in lines and overrides them; the program's lines are the defaults.
 
-**Apps as `NAME.R64`, settings in `NAME.CFG` (proposed 2026-12-12, the user; replaces the proposal below).** The extension `.R64` (run64's, used by nothing else we know of; `.APP` was dropped: macOS takes `.app` for its own applications when files are copied off a card; `.RUN` is generic) marks **an app made for run64, to be clicked**: Minibench's short list is built on it (below). An app is one file, `NAME.R64`: the program, with its fixed resource lines inside it as `REM` lines (above): the title, the extensions it opens, its needs, its **default** settings. It is written once, by the build, and never by the program (rewriting a 50-block program to change one setting is slow, risky if it fails half way, impossible on a write-protected disk). What changes, the user's settings and other small data the program keeps, goes in a separate file, **`NAME.CFG`**, beside it: the same lines (`WORD VALUE`, a letter first), small, written when something changes (scratched, then written, or `@0:` where the drive allows it, [SYS.md](SYS.md)). At start the program reads its own defaults (its `REM` lines, already in memory), then `NAME.CFG` if there is one: its lines override the defaults. No `.CFG`, or one that cannot be written: the defaults, without a fuss. Commands (INFO, CLOCK, ...) and the shells keep plain names (typed in amon, not clicked); amon and imon try `NAME.R64` when `NAME` is not found. Old disks (a separate resource `.APP` beside the program) are no concern for now.
+**Apps as `NAME.R64`, settings in `NAME.CFG` (decided 2026-12-12, the user; replaces the proposal below; built the same day, `NAME.CFG` later).** The extension `.R64` (run64's, used by nothing else we know of; `.APP` was dropped: macOS takes `.app` for its own applications when files are copied off a card; `.RUN` is generic) marks **an app made for run64, to be clicked**: Minibench's short list is built on it (below). An app is one file, `NAME.R64`: the program, with its fixed resource lines inside it as `REM` lines (above): the title, the extensions it opens, its needs, its **default** settings. It is written once, by the build, and never by the program (rewriting a 50-block program to change one setting is slow, risky if it fails half way, impossible on a write-protected disk). What changes, the user's settings and other small data the program keeps, goes in a separate file, **`NAME.CFG`**, beside it: the same lines (`WORD VALUE`, a letter first), small, written when something changes (scratched, then written, or `@0:` where the drive allows it, [SYS.md](SYS.md)). At start the program reads its own defaults (its `REM` lines, already in memory), then `NAME.CFG` if there is one: its lines override the defaults. No `.CFG`, or one that cannot be written: the defaults, without a fuss. Commands (INFO, CLOCK, ...) and the shells (Minibench, amon, imon, xdos64) keep plain names (typed in amon, not clicked). **Run by name, an app is found without its extension**: every shell's `sh_run` (`common/launcher.inc`: Minibench, imon, amon, CHECKLIST's run lines) looks for a name without a `.` on the drive first (an OPEN, its first byte read: one directory search), and when it is not there runs `NAME.R64` instead, the arguments moved on (`MIDIPLAY CHASE.MID` typed in amon runs `MIDIPLAY.R64 CHASE.MID`, COUNT at the arguments). The apps on the disks: MIDIPLAY, SONIDO64, KLANG, TXED64, and on the .d81 CHECKLIST, ISHOWSPEED, UILAB; Minibench's own names for them (EDIT's `//:TXED64.R64`, `.MID`, `.SN64`) and `-APPS` give the full name, so nothing is looked for twice. CHECKLIST, a shell for its run lines, comes back as `//:CHECKLIST.R64` (16 characters: the most KEEP holds). Old disks (a separate resource `.APP` beside the program) are no concern for now.
 
-**Minibench's short list** (which view a directory opens in, decided once when it is read, the user: **the full list when it fits on one screen**, where a short list hides more than it helps; **the short list when it is longer**, on any disk, with or without a `.R64`, as the first file is always in it; either one key away from the other, and a directory the user switched stays as they left it): **the first file on the disk** (the one `LOAD"*",8,1` loads, whatever it is), **apps** (`.R64`, with their icon and title), **documents an app opens** (their extensions, from `-APPS`), **directories and disk images**. Hidden: plain PRGs (most of any old disk: "just about any file on any C64 disk is a PRG with no name", the user), `.CFG`, hidden files, the rest.
+**Minibench's short list** (built in Minibench 0.51, A switches, [MINIBENCH.md](MINIBENCH.md#the-short-list); which view a directory opens in, decided once when it is read, the user: **the full list when it fits on one screen**, where a short list hides more than it helps; **the short list when it is longer**, on any disk, with or without a `.R64`, as the first file is always in it; either one key away from the other, and a directory the user switched stays as they left it): **the first file on the disk** (the one `LOAD"*",8,1` loads, whatever it is), **apps** (`.R64`, with their icon and title), **documents an app opens** (their extensions, from `-APPS`), **directories and disk images**. Hidden: plain PRGs (most of any old disk: "just about any file on any C64 disk is a PRG with no name", the user), `.CFG`, hidden files, the rest.
 
 **A program's settings in its `.APP` (proposed 2026-12-11; replaced by `.CFG` above).** The program's own lines (a letter first) can hold its settings and preferences, small things it should remember between runs: KLANG's octave and the library it had open, MIDIPLAY's library, the last folder. Written as words and values, one a line (`OCTAVE 3`, `LIB GM.IN64`, `DRIVE 10`), so they can be read and changed in the editor as well. The program reads them at start (the shared init could do it: the `.APP` is found where the program was loaded from) and writes the file back when one changes (scratched, then written, the drive's answer read: a write-protected disk keeps the old settings without a fuss). Other readers pass over these lines, and Minibench's `-APPS` keeps only the `^ . ,` lines, so settings never reach the table. **Not here**: the machine's and the user's settings that every program shares (the theme, the joystick's port, a left-handed mouse: `CAP_PREFS`, [SYS.md](SYS.md#capabilities)), which belong to one file the core reads. Open: whether a program on someone else's disk (a read-only one, the USB stick) keeps its settings elsewhere, e.g. in a `.APP` of the same name on the home drive.
 
@@ -90,15 +92,15 @@ amon reads `AMON.APP` (now: its commands, the letter lines). **Minibench reads t
 
 A `NAME.R64` is a program and runs as itself. The other kinds the other kinds (the requirement check before a run, amon's requirement checks) are still planned.
 
-The disks carry `.APP` files for the document apps (`data/apps/`, made with `tools/lines.py` as `AMON.APP` is): `MIDIPLAY.APP` (`.MID`), `SONIDO64.APP` (`.SN64 .SON64`), `KLANG.APP` (`.IN64`), `CHECKLIST.APP` (`.CHK`, on the .d81 only) and `TXED64.APP` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name).
+The disks carried `.APP` files for the document apps until 2026-12-12; now their lines are inside the apps (`data/apps/NAME.r64.txt`, above): `MIDIPLAY.R64` (`.MID`), `SONIDO64.R64` (`.SN64 .SON64`), `KLANG.R64` (`.IN64`), `CHECKLIST.R64` (`.CHK`, on the .d81 only) and `TXED64.R64` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name); `ISHOWSPEED.R64` and `UILAB.R64` (.d81) have a title only. `AMON.APP` stays: amon's commands.
 
 ### Minibench's apps table: -APPS
 
 Minibench keeps **a small table of apps in memory**: for each program (up to 32) its drive and file name, and the document kinds they claim (up to 64 in all: an extension from a `.` line, a CBM type from a `,` line). It is filled:
 
 - **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-MB64*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, and the table fills on the go.
-- **On the go**: when Minibench reads a directory with `NAME.APP` files whose programs the table does not have (by name: `MIDIPLAY.APP` is the program MIDIPLAY), it reads those (a block each, `READING n .APP FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
-- **All over again** with F7 or the SCAN button: the table emptied, every `.APP` of the folder shown read, `-APPS` written (`READING 7 .APP FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
+- **On the go**: when Minibench reads a directory with apps (`NAME.R64`) the table does not have (by the file's name), it reads those (their first block, to BASIC's end, `READING n .R64 FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
+- **All over again** with F7 or the SCAN button: the table emptied, every `.R64` of the folder shown read, `-APPS` written (`READING 7 .R64 FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
 
 What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `+ ! #`, `&` lines and the program's own are passed over: the table keeps only what opening a document needs.
 
@@ -107,21 +109,22 @@ What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was foun
 **`-APPS` is a resource file**, the same format as a `.APP` (numbered lines, linked as BASIC keeps a program, at $A000), so `TYPE`, txed64's lines mode and Minibench's one reader take both. Program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then a line for each document kind it claims:
 
 ```
-100 ^*://:MIDIPLAY
+100 ^*://:MIDIPLAY.R64
 101 .MID
-200 ^*://:SONIDO64
+200 ^*://:SONIDO64.R64
 201 .SN64
 202 .SON64
-300 ^*://:KLANG
+300 ^*://:KLANG.R64
 301 .IN64
-400 ^*://:TXED64
+400 ^*://:TXED64.R64
 401 .TXT
 402 ,S
 403 ,U
-500 ^*://:AMON
+...
+800 ^*://:AMON
 ```
 
-`*` there is the drive `-APPS` is on (Minibench writes `*` for its own drive, a number for another), so a disk works in any drive. The disks carry it ready (`tools/apps.py`, from the `.APP` files at build time), so a fresh disk needs no reading.
+`*` there is the drive `-APPS` is on (Minibench writes `*` for its own drive, a number for another), so a disk works in any drive. The disks carry it ready (`tools/apps.py`, from `data/apps/NAME.r64.txt` and amon's `.APP` at build time), so a fresh disk needs no reading.
 
 **Later, in the core.** Minibench's table is small on purpose and needs nothing but Minibench (no xdos64, no REU). The core is to keep a fuller one: file types and apps with titles and letters, kept in the REU, so it stays up to date even across a reset (the REU keeps its contents) and neither Minibench nor any program has to read `-APPS` again after one. The core would also collect and manage the **assigns** (the `=` lines of the `.APP` files, and amon's), kept in the REU across resets, with amon their main user; Minibench does not need them. For assigns to work in unaware programs (ordinary C64 programs, [SYS.md](SYS.md#three-kinds-of-programs)), the names those give OPEN, LOAD and SAVE have to be rewritten by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), so assigns have to live in resident code: the core, xdos64 (which hooks none of them yet).
 

@@ -2,10 +2,10 @@
 ; fx.inc - transitions: a short effect from one screen to the next, when
 ; a program opens (from Minibench) or closes (docs/GUI.md, Transitions)
 ;
-; Every one lasts the standard 400 ms: 20 frames on PAL, 24 on NTSC
-; (app_caps, common/app.inc), timed by the raster (the bottom border),
-; and leaves the screen in one state: every cell a blank (FX_BLANK) in
-; the colour fx_paper. The program then draws its own screen.
+; Each lasts fx_dur frames of 20 ms (PAL's; 0: the standard 400 ms, 20
+; frames), on NTSC a fifth more (24), timed by the raster (the bottom
+; border), and leaves the screen in one state: every cell a blank
+; (FX_BLANK) in the colour fx_paper. The program then draws its own screen.
 ;
 ; Which are built: the program defines the ones it uses before including
 ; (it pays only for those):
@@ -16,18 +16,30 @@
 ;                (open) or black (close), half the screen a frame
 ;   FX_BLINDS    vertical blinds: four bands of ten columns closing
 ;   FX_DISSOLVE  the cells in a random order (a 10-bit LFSR), ~50 a frame
-;   FX_TVOFF     a TV switched off: the picture shut from the top and the
-;                bottom to the middle row, a bright line shrinking to a dot
-; Entry points: fx_zoom, fx_fade, fx_blinds, fx_dissolve, fx_tvoff. Before
-; a call: fx_dir (0 open, 1 close), fx_paper (the colour it ends in), and
-; for the zoom fx_row, fx_col. They return after the 400 ms; fx_n holds
-; the frames.
+;   FX_TV        a TV: switched on (open: a dot on the dark screen grows to
+;                a line, the line opens out to the picture) or off (close:
+;                the picture shut from the top and the bottom to the middle
+;                row, a bright line shrinking to a dot)
+;   FX_SLIDE     slides, from the right (fx_sright) or the bottom
+;                (fx_sbottom): open, the new screen slides in over the old,
+;                its edge lit; close, the old slides away (right, down),
+;                revealing the new under it: with FX_REU and a REU free
+;                (fx_ru) the old screen moves, by DMA; else it stays and
+;                the new one slides over it from the other side
+;   FX_REU       (with FX_SLIDE) fx_reu: A = the REU's last bank; finds 16
+;                pages it may use for 400 ms (docs/GUI.md, Transitions):
+;                fx_ru 1, fx_rb, fx_rp (bank, page); else fx_ru 0
+; Entry points: fx_zoom, fx_fade, fx_blinds, fx_dissolve, fx_tv, fx_sright,
+; fx_sbottom. Before a call: fx_dir (0 open, 1 close), fx_paper (the
+; colour it ends in), fx_dur (2-128; 0 the standard), and for the zoom
+; fx_row, fx_col. They return after it; fx_n holds the frames.
 ;
 ; The skin: only names, a blank cell (FX_BLANK: CH_BLOCK if the program
 ; has it, else $A0, the same in every skin) and theme colours (COL_SEL
-; the zoom's edge, FX_EDGE; the TV's dark and bright, from COL_INK and
-; COL_PAPER as the theme is light or dark). The fade's two 16-byte tables
-; are the C64's palette in brightness order, not skin colours.
+; the zoom's and the slides' edge, FX_EDGE; the TV's dark and bright, from
+; COL_INK and COL_PAPER as the theme is light or dark). The fade's two
+; 16-byte tables are the C64's palette in brightness order, not skin
+; colours.
 ; Needs: SCREEN (on a page), COLRAM, app_caps (app.inc), theme.inc; zero
 ; page: 4 bytes (FX_ZP: the program's own, not kept across a call; else
 ; in the ZEROPAGE segment).
@@ -50,8 +62,7 @@ FX_DARK   = COL_PAPER
 FX_BRIGHT = COL_PAPER
 FX_DARK   = COL_INK
 .endif
-FX_N_PAL  = 20                  ; 400 ms
-FX_N_NTSC = 24
+FX_N_PAL  = 20                  ; 400 ms (NTSC: 24)
 FX_CTRL1  = $D011               ; the VIC-II: bit 7, raster line bit 8
 FX_LFSR   = $0240               ; x^10 + x^7 + 1: all of 1-1023
 
@@ -91,7 +102,19 @@ fx_p:     .res 1
 fx_v:     .res 2                ; the dissolve's LFSR
 fx_bx:    .res 4                ; the zoom's box (t b l r)
 fx_pb:    .res 4                ;  what was cleared
-fx_w:     .res 1                ; the blinds', the TV's: what was cleared
+fx_w:     .res 1                ; the blinds', the TV's, the slides': done
+fx_dur:   .res 1                ; the frames asked for (0: 20, 400 ms)
+.ifdef FX_SLIDE
+fx_ax:    .res 1                ; the slide's axis: 0 columns, 1 rows
+fx_ln:    .res 2                ; a DMA's length
+.endif
+.ifdef FX_REU
+fx_ru:    .res 1                ; 1: the REU's pages fx_rb:fx_rp used
+fx_rb:    .res 1
+fx_rp:    .res 1
+fx_eb:    .res 16               ; a piece of the EBR
+.endif
+fx_bss_end:
 
         .segment "CODE"
 
@@ -99,17 +122,39 @@ fx_w:     .res 1                ; the blinds', the TV's: what was cleared
 ; (0-255), the last frame the screen cleared
 fx_run: stx @cb+1
         sty @cb+2
-        ldx #1
-        bit app_caps            ; (CM_PAL: bit 7)
-        bmi :+
-        dex
-:       lda fx_nt,x
-        sta fx_n
-        lda fx_sl,x
+        lda fx_dur              ; the frames: PAL's, on NTSC a fifth more
+        bne :+
+        lda #FX_N_PAL
+:       bit app_caps            ; (CM_PAL: bit 7)
+        bmi @pal
+        sta fx_m
+        ldx #$FF
+        sec
+:       inx
+        sbc #5
+        bcs :-
+        txa
+        clc
+        adc fx_m
+@pal:   sta fx_n
+        lda #$FF                ; the step: $FFFF / n + 1
         sta fx_stp
-        lda fx_sh,x
         sta fx_stp+1
         lda #0
+        ldx #16
+@d:     asl fx_stp
+        rol fx_stp+1
+        rol a
+        cmp fx_n
+        bcc :+
+        sbc fx_n
+        inc fx_stp
+:       dex
+        bne @d
+        inc fx_stp
+        bne :+
+        inc fx_stp+1
+:       lda #0
         sta fx_k
         sta fx_acc
         sta fx_acc+1
@@ -129,13 +174,28 @@ fx_run: stx @cb+1
         jmp @f
 @end:   lda fx_paper            ; the whole screen
         sta fx_cc
-        lda #0
-        sta fx_t
-        sta fx_l
-        lda #25
-        sta fx_b
-        lda #40
-        sta fx_r
+        lda #FX_BLANK
+; fx_fill: the whole screen A, in fx_cc: the colours first, then the
+; cells, each a page at a time (ahead of the raster: no tearing)
+fx_fill:
+        sta fx_code
+        lda fx_cc
+        ldx #0
+:       sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2E8,x
+        inx
+        bne :-
+        lda fx_code
+:       sta SCREEN,x
+        sta SCREEN+$100,x
+        sta SCREEN+$200,x
+        sta SCREEN+$2E8,x
+        inx
+        bne :-
+        rts
+
 fx_rect0:
         lda #FX_BLANK
 ; fx_rect: rows [fx_t, fx_b), columns [fx_l, fx_r) all A, in fx_cc
@@ -199,11 +259,7 @@ fx_wait:
         bpl :-
         rts
 
-fx_nt:  .byte FX_N_NTSC, FX_N_PAL
-fx_sl:  .byte <((65536 + FX_N_NTSC - 1) / FX_N_NTSC), <((65536 + FX_N_PAL - 1) / FX_N_PAL)
-fx_sh:  .byte >((65536 + FX_N_NTSC - 1) / FX_N_NTSC), >((65536 + FX_N_PAL - 1) / FX_N_PAL)
-
-.if .defined(FX_ZOOM) .or .defined(FX_BLINDS) .or .defined(FX_TVOFF)
+.if .defined(FX_ZOOM) .or .defined(FX_BLINDS) .or .defined(FX_TV) .or .defined(FX_SLIDE)
 ; fx_scale: A = A * Y / 256
 fx_scale:
         sty fx_m
@@ -446,12 +502,15 @@ fx_dissolve:
         ldx #<@cb
         ldy #>@cb
         jmp fx_run
-@cb:    ldx #(1023 + FX_N_PAL - 2) / (FX_N_PAL - 1) ; cells a frame
-        lda fx_n
-        cmp #FX_N_PAL
-        beq :+
-        ldx #(1023 + FX_N_NTSC - 2) / (FX_N_NTSC - 1)
-:       stx fx_i
+@cb:    lda fx_stp              ; cells a frame: 1024 / n, and 3
+        sta fx_i
+        lda fx_stp+1
+        asl fx_i
+        rol a
+        asl fx_i
+        rol a
+        adc #3                  ; (carry clear)
+        sta fx_i
 @c:     lsr fx_v+1              ; the next number, 1-1023
         ror fx_v
         bcc :+
@@ -488,10 +547,12 @@ fx_dissolve_end:
 .endif
 
 ; ---------------------------------------------------------------------------
-.ifdef FX_TVOFF
-fx_tvoff:
-        lda #0
-        sta fx_w
+.ifdef FX_TV
+fx_tv:  lda #0                  ; rows done: off, none shut; on, the
+        ldx fx_dir              ;  middle row (12) open
+        bne :+
+        lda #12
+:       sta fx_w
         ldx #<@cb
         ldy #>@cb
         jmp fx_run
@@ -500,7 +561,74 @@ fx_tvoff:
         sta fx_l
         lda #40
         sta fx_r
+        lda fx_dir
+        beq :+
+        jmp @off
+:       lda fx_k                ; on: the first frame, the screen dark
+        cmp #1
+        bne :+
         lda #FX_DARK
+        sta fx_cc
+        lda #FX_BLANK
+        jsr fx_fill
+:       lda fx_p
+        cmp #96
+        bcs @open
+        ldy #52                 ; a dot growing to a line: [20-i, 21+i)
+        jsr fx_scale
+        sta fx_i
+        lda #20
+        sec
+        sbc fx_i
+        sta fx_l
+        lda fx_i
+        clc
+        adc #21
+        sta fx_r
+        lda #12
+        sta fx_t
+        lda #13
+        sta fx_b
+        jmp @lit
+@open:  eor #$FF                ; the line opening: rows k to 24-k, the
+        ldy #26                 ;  edges bright
+        jsr fx_scale
+        cmp #12
+        bcc :+
+        lda #12
+:       sta fx_i
+        lda fx_paper
+        sta fx_cc
+        ldx fx_i                ; (k, w] and [24-w, 24-k) the picture
+        inx
+        stx fx_t
+        ldx fx_w
+        inx
+        stx fx_b
+        jsr fx_rect0
+        lda #24
+        sec
+        sbc fx_w
+        sta fx_t
+        lda #24
+        sec
+        sbc fx_i
+        sta fx_b
+        jsr fx_rect0
+        lda #FX_BRIGHT          ; rows k and 24-k bright
+        sta fx_cc
+        lda fx_i
+        sta fx_w
+        jsr @row
+        lda #24
+        sec
+        sbc fx_i
+@row:   sta fx_t
+        tax
+        inx
+        stx fx_b
+        jmp fx_rect0
+@off:   lda #FX_DARK            ; off
         sta fx_cc
         lda fx_p
         cmp #160
@@ -548,8 +676,386 @@ fx_tvoff:
         clc
         adc fx_i
         sta fx_r
-        lda #FX_BRIGHT
+@lit:   lda #FX_BRIGHT
         sta fx_cc
         jmp fx_rect0
-fx_tvoff_end:
+fx_tv_end:
+.endif
+
+; ---------------------------------------------------------------------------
+.ifdef FX_REU
+  .ifndef FX_SLIDE
+    .error "fx.inc: FX_REU is for FX_SLIDE"
+  .endif
+FX_R_CMD  = $DF01               ; the REU: command, C64 address, REU
+FX_R_C64  = $DF02               ;  address and bank, length, address
+FX_R_ADDR = $DF04               ;  control
+FX_R_BANK = $DF06
+FX_R_LEN  = $DF07
+FX_R_ACR  = $DF0A
+FX_STASH  = $90                 ; (now: no $FF00 trigger)
+FX_FETCH  = $91
+.endif
+
+.ifdef FX_SLIDE
+fx_sright:
+fx_slide:
+        lda #0                  ; from the right: columns
+        .byte $2C               ; (BIT: the next LDA skipped)
+fx_sbottom:
+        lda #1                  ; from the bottom: rows
+        sta fx_ax
+        lda #0
+        sta fx_w
+  .ifdef FX_REU
+        lda fx_dir              ; close by the REU: the two screens kept
+        and fx_ru               ;  there
+        beq :+
+        jsr fx_skeep
+:
+  .endif
+        ldx #<@cb
+        ldy #>@cb
+        jmp fx_run
+@cb:    ldx fx_ax               ; d = p * N / 256
+        ldy @n,x
+        sty fx_e
+        jsr fx_scale
+        cmp fx_w
+        beq @r                  ; (nothing new)
+        sta fx_i
+  .ifdef FX_REU
+        lda fx_dir
+        and fx_ru
+        beq :+
+        jsr fx_smove
+        jmp @w
+:
+  .endif
+        lda fx_dir
+        bne @cl
+        lda fx_e                ; open: the new from the far end, over the
+        sec                     ;  old: [N-d+1, N-w+1) paper (N at most),
+        sbc fx_i                ;  N-d its edge
+        sta fx_p
+        tax
+        inx
+        lda fx_e
+        ldy fx_w
+        beq :+
+        sec
+        sbc fx_w
+        adc #0                  ; (carry set: + 1)
+:       jsr @paper
+        ldx fx_p
+        bpl @edge
+@cl:    ldx fx_w                ; close: the new from the near end over
+        beq :+                  ;  the old: [w-1, d-1) paper (0 at least),
+        dex                     ;  d-1 its edge
+:       lda fx_i
+        sec
+        sbc #1
+        sta fx_p
+        jsr @paper
+        ldx fx_p
+@edge:  txa
+        clc
+        adc #1
+        ldy #FX_EDGE
+        sty fx_cc
+        jsr @band
+@w:     lda fx_i
+        sta fx_w
+@r:     rts
+@paper: ldy fx_paper
+        sty fx_cc
+; the columns (rows) [X, A) in fx_cc
+@band:  ldy fx_ax
+        bne :+
+        stx fx_l
+        sta fx_r
+        lda #0
+        sta fx_t
+        lda #25
+        sta fx_b
+        jmp fx_rect0
+:       stx fx_t
+        sta fx_b
+        lda #0
+        sta fx_l
+        lda #40
+        sta fx_r
+        jmp fx_rect0
+@n:     .byte 40, 25
+  .ifdef FX_REU
+; In the REU, for each of the screen (fx_rp) and the colour RAM (fx_rp +
+; 8): the new screen, its edge and the old one side by side, so a frame
+; is a window on them. Columns: 25 rows of 80, [new 39, edge, old 40], a
+; window of 40 at 40-d; rows: 50 rows of 40, [new 24, edge, old 25], a
+; window of 1000 at 40 * (25-d). The units: 25 rows of 40, or one.
+fx_cmd = fx_t                   ; (the rectangles' bytes: not used here)
+fx_sst = fx_b
+fx_un  = fx_l
+fx_cnt = fx_r
+
+; fx_skeep: the REU's two planes made: new, edge, old
+fx_skeep:
+        ldx fx_ax
+        lda fx_sun,x
+        sta fx_un
+        ldx #1
+@pl:    lda #$80                ; the new: all one byte (the C64's address
+        sta FX_R_ACR            ;  fixed)
+        lda fx_sfill,x
+        sta fx_s
+        lda fx_sfillh,x
+        sta fx_s+1
+        lda #0
+        sta fx_v
+        sta fx_v+1
+        lda #<2000
+        sta fx_ln
+        lda #>2000
+        sta fx_ln+1
+        lda #FX_STASH
+        jsr fx_rx
+        txa                     ; the edge: the colour RAM's only
+        beq :+
+        lda #<fx_sedge
+        sta fx_s
+        lda #>fx_sedge
+        sta fx_s+1
+        ldy fx_ax
+        lda fx_sev,y
+        sta fx_v
+        lda fx_sevh,y
+        sta fx_v+1
+        lda fx_sel,y
+        sta fx_ln
+        lda #0
+        sta fx_ln+1
+        tay
+        lda #FX_STASH
+        jsr fx_units
+:       lda #0                  ; the old
+        sta FX_R_ACR
+        jsr fx_sbase
+        lda fx_sov,y
+        sta fx_v
+        lda fx_sovh,y
+        sta fx_v+1
+        lda #FX_STASH
+        jsr fx_sold
+        dex
+        bpl @pl
+        rts
+
+; fx_smove: frame d: the window on each plane, from the top (ahead of the
+; raster)
+fx_smove:
+        ldx #0
+@pl:    jsr fx_sbase
+        tya
+        bne @v
+        lda #40                 ; columns: at 40-d of each row
+        sec
+        sbc fx_i
+        sta fx_v
+        lda #0
+        sta fx_v+1
+        beq @go
+@v:     txa                     ; rows: at 40 * (25-d)
+        pha
+        lda #25
+        sec
+        sbc fx_i
+        tax
+        jsr fx_line
+        pla
+        tax
+        lda fx_s+1
+        sec
+        sbc #>SCREEN
+        sta fx_v+1
+        lda fx_s
+        sta fx_v
+        jsr fx_sbase            ; (fx_s again)
+@go:    lda #FX_FETCH
+        jsr fx_sold
+        inx
+        cpx #2
+        bcc @pl
+        rts
+
+; fx_sbase: fx_s the plane X's first byte, fx_ln a unit's length; Y the
+; axis
+fx_sbase:
+        lda #0
+        sta fx_s
+        lda fx_sc64,x
+        sta fx_s+1
+        ldy fx_ax
+        lda fx_sln,y
+        sta fx_ln
+        lda fx_slnh,y
+        sta fx_ln+1
+        rts
+; fx_sold: command A on the units, a row apart (Y the axis)
+fx_sold:
+        pha
+        lda fx_ssst,y
+        tay
+        pla
+; fx_units: command A, fx_un times: the C64's fx_s (+ Y each), the REU's
+; fx_v (+ 80 each) in plane X, fx_ln bytes
+fx_units:
+        sta fx_cmd
+        sty fx_sst
+        lda fx_un
+        sta fx_cnt
+@u:     lda fx_cmd
+        jsr fx_rx
+        dec fx_cnt
+        beq @r
+        lda fx_v
+        clc
+        adc #80
+        sta fx_v
+        bcc :+
+        inc fx_v+1
+:       lda fx_s
+        clc
+        adc fx_sst
+        sta fx_s
+        bcc @u
+        inc fx_s+1
+        bne @u
+@r:     rts
+
+; fx_rx: one DMA, command A: the C64's fx_s, the REU's fx_v in plane X
+; (fx_rp, + 8 pages for the colour RAM), fx_ln bytes
+fx_rx:  pha
+        lda fx_s
+        sta FX_R_C64
+        lda fx_s+1
+        sta FX_R_C64+1
+        lda fx_v
+        sta FX_R_ADDR
+        txa                     ; (0 or 8 pages)
+        asl a
+        asl a
+        asl a
+        adc fx_v+1
+        adc fx_rp
+        sta FX_R_ADDR+1
+        lda fx_rb
+        sta FX_R_BANK
+        lda fx_ln
+        sta FX_R_LEN
+        lda fx_ln+1
+        sta FX_R_LEN+1
+        pla
+        sta FX_R_CMD
+        rts
+fx_sc64:   .byte >SCREEN, >COLRAM
+fx_sfill:  .byte <fx_sblank, <fx_paper
+fx_sfillh: .byte >fx_sblank, >fx_paper
+fx_sun:    .byte 25, 1          ; units
+fx_sev:    .byte <39, <960      ; the edge
+fx_sevh:   .byte >39, >960
+fx_sel:    .byte 1, 40
+fx_sov:    .byte <40, <1000     ; the old
+fx_sovh:   .byte >40, >1000
+fx_sln:    .byte <40, <1000     ; a unit
+fx_slnh:   .byte >40, >1000
+fx_ssst:   .byte 40, 0          ;  and the next's place
+fx_sblank: .byte FX_BLANK
+fx_sedge:  .byte FX_EDGE
+  .else
+fx_smove:
+  .endif
+fx_slide_end:
+
+  .ifdef FX_REU
+; fx_reu: A = the REU's last bank. The 16 pages the slides may use while
+; they run (docs/GUI.md, Transitions): with an EBR (docs/XDOS.md), the
+; pages after the next free one of XDOS's partition (nothing is kept
+; there yet), in its bank and off its last page; without one (no
+; partitions: the REU is no one's), its first 16. fx_ru 1 and fx_rb:fx_rp
+; (bank, page); else fx_ru 0 (an EBR without an XDOS partition with room)
+fx_reu: sta fx_rb
+        lda #0
+        sta fx_ru
+        sta FX_R_ACR
+        jsr @get                ; the EBR's first 16 bytes
+        ldx #3
+:       lda fx_eb,x
+        cmp @sig,x
+        bne @none
+        dex
+        bpl :-
+        lda fx_eb+4             ; its version: 3
+        cmp #3
+        bne @r
+        lda fx_eb+5             ; the next free page of XDOS's
+        sta fx_rp
+        lda fx_eb+6
+        sta fx_e
+        lda #16                 ; the partitions: XDOS's last page
+@p:     sta fx_i
+        jsr @get
+        ldx #4
+:       lda fx_eb,x
+        cmp @xd,x
+        bne @n
+        dex
+        bpl :-
+        lda fx_rp               ; 16 pages in the bank, off its last
+        cmp #$F0
+        bcs @r
+        lda fx_e
+        cmp fx_eb+15
+        bcc @ok                 ;  (a bank before the partition's last)
+        bne @r
+        lda fx_rp               ;  (its last bank: up to its last page)
+        adc #15-1               ; (carry set)
+        cmp fx_eb+14
+        beq @ok
+        bcs @r
+@ok:    lda fx_e
+        sta fx_rb
+        inc fx_ru
+@r:     rts
+@n:     lda fx_i
+        clc
+        adc #16
+        cmp #80
+        bcc @p
+        rts
+@none:  lda #0                  ; no EBR: the first 16 pages
+        sta fx_rp
+        sta fx_rb
+        inc fx_ru
+        rts
+; @get: 16 bytes at A in the REU's last page to fx_eb
+@get:   sta FX_R_ADDR
+        lda #$FF
+        sta FX_R_ADDR+1
+        lda fx_rb
+        sta FX_R_BANK
+        lda #<fx_eb
+        sta FX_R_C64
+        lda #>fx_eb
+        sta FX_R_C64+1
+        lda #16
+        sta FX_R_LEN
+        lda #0
+        sta FX_R_LEN+1
+        lda #FX_FETCH
+        sta FX_R_CMD
+        rts
+@sig:   .byte $58, $45, $42, $52        ; "XEBR"
+@xd:    .byte $58, $44, $4F, $53, 0     ; "XDOS", then 0
+fx_reu_end:
+  .endif
 .endif

@@ -10,7 +10,7 @@ KLANG "NAME",U /D10    the same, on drive 10 (KLANG 0.02)
 KLANG                  GM.IN64, from the drive KLANG was loaded from
 ```
 
-`/Dn` gives the library's drive, as MIDIPLAY takes it ([SHELL.md](SHELL.md), Arguments): Minibench gives it when a `.IN64` on another drive than its own is opened (RETURN on it: `KLANG.APP` claims `.IN64`), so a library on drive 10 opens though KLANG was loaded from 8. Without it, the drive KLANG came from.
+`/Dn` gives the library's drive, as MIDIPLAY takes it ([SHELL.md](SHELL.md), Arguments): Minibench gives it when a `.IN64` on another drive than its own is opened (RETURN on it: KLANG.R64 claims `.IN64`), so a library on drive 10 opens though KLANG was loaded from 8. Without it, the drive KLANG came from.
 
 Without the library (or with a file that is not one) the drive's answer is shown and a small set built in is used (MIDIPLAY's: one sound for each General MIDI family, and the drums).
 

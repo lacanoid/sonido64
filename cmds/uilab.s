@@ -13,7 +13,8 @@
 ;   2 BARS      a progress bar, level meters, a list with a scroll bar
 ;   3 DIALOGS   buttons that open dialogs: an alert, a question, about
 ;   4 MENUS     a menu bar with pull-down menus
-;   5 FX        transitions (common/fx.inc): an effect, OPEN, CLOSE
+;   5 FX        transitions (common/fx.inc): an effect, its duration,
+;               OPEN, CLOSE
 ;
 ; Keys: 1-5 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
 ; the list), CRSR left/right the slider (in a menu: the next menu);
@@ -37,7 +38,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.09"
+.define UILAB_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -119,7 +120,10 @@ T_SELECT = 5                    ; I_ACT: which (sel_lo); its value: the choice
 SL_W = 16                       ; a slider's track
 SEL_W = 9                       ; a select control's button (its menu's W)
 
+APP_DETECT = 1                  ; a REU without xdos64 too (app.inc)
+
         .segment "ZEROPAGE"
+det_p:  .res 2                  ; (detect.inc)
 sp:     .res 2                  ; the output's place on the screen
 cp:     .res 2                  ;  and in colour RAM
 sptr:   .res 2                  ; a string
@@ -127,12 +131,32 @@ sptr:   .res 2                  ; a string
         .segment "LOADADDR"
         .word $0801
 
+        .include "uilab.r64.inc"      ; (its resource lines: an app, UILAB.R64)
         .segment "EXEHDR"
         prog_info "+PNCEIDGK #T"
 
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
+        lda #<(font_c14 + $700) ; chars14_mac: 8 pages to FONT_RAM, from
+        sta sptr                ;  the last down (it is loaded up to
+        lda #>(font_c14 + $700) ;  there, under the pointer's sprite,
+        sta sptr+1              ;  uilab.cfg), once
+        lda #<(FONT_RAM + $700)
+        sta sp
+        lda #>(FONT_RAM + $700)
+        sta sp+1
+        ldx #8
+        ldy #0
+:       dey
+        lda (sptr),y
+        sta (sp),y
+        tya
+        bne :-
+        dec sptr+1
+        dec sp+1
+        dex
+        bne :-
         ldx #0                  ; the gui64 skin (chars14_mac)
         jsr skin_set
         lda #COL_INK
@@ -169,7 +193,21 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         dex
         bpl :-
         jsr mouse_init
-        jsr draw_all
+        lda #0                  ; a REU: the slides' pages in it (fx.inc)
+        sta fx_ru
+        lda app_caps
+        and #CM_REU
+        beq @nreu
+        ldx det_rlast           ; its last bank: xdos64's when it tested
+        lda app_xd              ;  (app.inc), else our own test's
+        beq :+
+        lda CAP_KNOWN
+        and #CK_MACH
+        beq :+
+        ldx CAP_REU
+:       txa
+        jsr fx_reu
+@nreu:  jsr draw_all
         lda #<txt_hello
         ldx #>txt_hello
         jsr status
@@ -614,7 +652,11 @@ fx_play:
         sec
         sbc #4
         sta fx_dir
-        tax
+        lda val+DUR_ITEM        ; the frames: 10 + 2 * v (PAL's)
+        asl a
+        adc #10
+        sta fx_dur
+        ldx fx_dir
         lda fx_end,x            ; open: to paper; close: to black
         sta fx_paper
         lda mc_row              ; the cell clicked
@@ -677,6 +719,50 @@ fx_jmp: jsr fx_zoom             ; (the effect chosen)
         jmp puts
 
 fx_end: .byte COL_PAPER, FX_DARK
+
+; fx_info: FX's line: the slides by the REU (where) or by the CPU
+fx_info:
+        ldx #18
+        ldy #1
+        jsr at
+        lda #COL_PAPER
+        sta pcol
+        lda fx_ru
+        beq @cpu
+        lda #<txt_rdma
+        ldx #>txt_rdma
+        jsr puts
+        lda fx_rb               ; BBPP00, as Supermon
+        jsr hex2
+        lda fx_rp
+        jsr hex2
+        lda #0
+        jmp hex2
+@cpu:   lda app_caps
+        and #CM_REU
+        beq :+
+        lda #<txt_rful
+        ldx #>txt_rful
+        jmp puts
+:       lda #<txt_rcpu
+        ldx #>txt_rcpu
+        jmp puts
+
+; hex2: A as two hex digits
+hex2:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @d
+        pla
+        and #$0F
+@d:     cmp #10
+        bcc :+
+        adc #6                  ; (carry set: + 7)
+:       adc #'0'
+        jsr conv
+        jmp putc
 sl_lo_fx = sel_lo + 4
 sl_hi_fx = sel_hi + 4
 
@@ -694,12 +780,14 @@ colon_item:
         ldy tmp5
         jmp puts
 
-; slider_set: item X's value shown; the volume (SID) set from it
+; slider_set: item X's value shown; VOLUME's sets the SID's
 slider_set:
         jsr draw_item
+        cpx #VOL_ITEM
+        bne :+
         lda val,x
         sta SID_VOL
-        rts
+:       rts
 
 ; set_tab: X, the tab
 set_tab:
@@ -734,27 +822,7 @@ skin_set:
         sta skin,y
         dey
         bpl :-
-        txa
-        bne @vic
-        lda #<font_c14          ; chars14_mac: 8 pages to FONT_RAM
-        sta sptr
-        lda #>font_c14
-        sta sptr+1
-        lda #<FONT_RAM
-        sta sp
-        lda #>FONT_RAM
-        sta sp+1
-        ldx #8
-        ldy #0
-:       lda (sptr),y
-        sta (sp),y
-        iny
-        bne :-
-        inc sptr+1
-        inc sp+1
-        dex
-        bne :-
-@vic:   lda VIC_MEMSETUP
+        lda VIC_MEMSETUP
         and #$F1
         ora skin+SK_VIC
         sta VIC_MEMSETUP
@@ -937,7 +1005,10 @@ draw_all:
         jsr draw_item
         inc tmp5
         bne :-
-:
+:       lda tab
+        cmp #4
+        bne @txt
+        jsr fx_info
 @txt:   ldx tab                 ; and the tab's own text
         lda tab_text_lo,x
         sta sptr
@@ -1026,8 +1097,9 @@ draw_item:
         ldx tmp8
         rts
 @sl:    cmp #T_SELECT
-        beq @select
-        cmp #T_MENU
+        bne :+
+        jmp @select
+:       cmp #T_MENU
         bne @slider
         lda #COL_BTN            ; a menu's title
         ldx tmp8
@@ -1068,7 +1140,18 @@ draw_item:
         jsr putc
         ldx tmp8
         lda val,x
+        cpx #DUR_ITEM
+        beq @ms
         jsr num2
+        ldx tmp8
+        rts
+@ms:    asl a                   ; DURATION: 200 + 40 * v ms
+        asl a
+        adc #20
+        jsr num2
+        lda #<txt_ms
+        ldx #>txt_ms
+        jsr puts
         ldx tmp8
         rts
 @lbl:   ldx tmp9
@@ -1926,7 +2009,7 @@ tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
 tab_first: .byte 0, 13, 13, 16, 20 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 16, 20, 23
+tab_end:   .byte 13, 13, 16, 20, 24
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
@@ -1956,6 +2039,7 @@ items:
         item 0, 11, 3, T_RADIO,  1, 0, 1, "SLOW"
         item 0, 12, 3, T_RADIO,  1, 1, 2, "NORMAL"
         item 0, 13, 3, T_RADIO,  1, 0, 4, "FAST"
+VOL_ITEM = (* - items) / 10
         item 0, 17, 3, T_SLIDER, 0, 15, 0, "VOLUME"
         item 0, 20, 3, T_BUTTON, 0, 0, 0, "OK"
         item 0, 20, 9, T_BUTTON, 0, 0, 0, "CANCEL"
@@ -1973,9 +2057,11 @@ MODE_ITEM = (* - items) / 10
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
         item 3,  3, 22, T_MENU,  0, 0, 3, "HELP"
 FX_ITEM = (* - items) / 10
-        item 4,  7, 3, T_SELECT, 0, 0, 4, "EFFECT"
-        item 4,  9, 3, T_BUTTON, 0, 0, 4, "OPEN"
-        item 4,  9, 11, T_BUTTON, 0, 0, 5, "CLOSE"
+        item 4,  6, 3, T_SELECT, 0, 0, 4, "EFFECT"
+DUR_ITEM = (* - items) / 10
+        item 4,  8, 3, T_SLIDER, 0, 5, 0, "DURATION"
+        item 4, 10, 3, T_BUTTON, 0, 0, 4, "OPEN"
+        item 4, 10, 11, T_BUTTON, 0, 0, 5, "CLOSE"
 NITEMS = (* - items) / 10
 
 
@@ -2001,7 +2087,7 @@ tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
         .byte 13, 1, "AND LET GO; ALONG THE BAR: THE OTHERS", 0
         .byte $FF
 tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
-        .byte 4, 1, "400 MS: 20 FRAMES PAL, 24 NTSC", 0
+        .byte 4, 1, "200-800 MS, 400 THE STANDARD", 0
         .byte 12, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
         .byte 13, 1, "WHERE IT IS CLICKED: LIKE MINIBENCH", 0
         .byte 14, 1, "RUNNING THE FILE UNDER THE POINTER.", 0
@@ -2056,17 +2142,23 @@ mn_help: .byte 4, MN_W
         scr "ABOUT"
 sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode, <sl_fx ; the select
 sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode, >sl_fx ;  controls' choices
-sl_fx:  .byte 5, SEL_W          ; the transitions (fx.inc), as fx_lo
+sl_fx:  .byte 7, SEL_W          ; the transitions (fx.inc), as fx_lo
         scr "ZOOM"
         scr "FADE"
         scr "BLINDS"
         scr "DISSOLVE"
-        scr "TV OFF"
-fx_lo:  .byte <fx_zoom, <fx_fade, <fx_blinds, <fx_dissolve, <fx_tvoff
-fx_hi:  .byte >fx_zoom, >fx_fade, >fx_blinds, >fx_dissolve, >fx_tvoff
+        scr "TV"
+        scr "SLIDE RT"
+        scr "SLIDE UP"
+fx_lo:  .byte <fx_zoom, <fx_fade, <fx_blinds, <fx_dissolve, <fx_tv, <fx_sright, <fx_sbottom
+fx_hi:  .byte >fx_zoom, >fx_fade, >fx_blinds, >fx_dissolve, >fx_tv, >fx_sright, >fx_sbottom
 txt_fxs: .byte ": OPEN ", 0, ": CLOSE ", 0
 txt_frm: .byte " FRAMES ", 0
 txt_jif: .byte " JIFFIES", 0
+txt_ms:  .byte "0 MS", 0
+txt_rdma: .byte "SLIDES: REU DMA, AT ", 0
+txt_rcpu: .byte "SLIDES: CPU (NO REU)", 0
+txt_rful: .byte "SLIDES: CPU (NO REU PAGES FREE)", 0
 sl_skin: .byte 2, SEL_W
         scr "GUI64"
         scr "ROM"
@@ -2092,8 +2184,6 @@ skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte k14::CH_ROUND_BR, k14::CH_EDGE_T, k14::CH_EDGE_B
         .byte k14::CH_EDGE_L, k14::CH_EDGE_R
         .assert * - skin_c14 = SK_N, error, "the skin table"
-font_c14:
-        .incbin "chars14_mac.bin"
 
 sl_wave: .byte 4, SEL_W
         scr "TRI"
@@ -2156,11 +2246,13 @@ PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
 PU_ZP = sp                      ; (sp, cp, sptr: not kept across a menu)
         .include "popup.inc"
 FX_ZP = sp                      ; (sp, cp: not kept across a transition)
-FX_ZOOM = 1                     ; all five, to try them
+FX_ZOOM = 1                     ; all of them, to try them
 FX_FADE = 1
 FX_BLINDS = 1
 FX_DISSOLVE = 1
-FX_TVOFF = 1
+FX_TV = 1
+FX_SLIDE = 1
+FX_REU = 1                      ; (the slides by DMA)
         .include "fx.inc"
 
         .segment "BSS"
@@ -2205,3 +2297,10 @@ fx_t0:   .res 1                 ; the jiffy clock when a transition began
 tmpi:    .res 1
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
+
+; the font last, copied to FONT_RAM at the start: what is loaded from
+; SPR_DATA on is only the font (uilab.cfg)
+        .segment "FONT"
+font_c14:
+        .incbin "chars14_mac.bin"
+        .assert font_c14 <= SPR_DATA, lderror, "uilab: more than the font loaded over the sprite"

@@ -13,6 +13,14 @@ program, not tokenized.
                                       ONLY, only the lines whose first
                                       character is in it, as "A-Z": a
                                       program file's commands)
+    lines.py --rem IN.txt OUT.inc     an app's resource lines as BASIC
+                                      REM lines, for its NAME.R64 (docs/
+                                      RESOURCES.md, Apps as NAME.R64):
+                                      R64_LEN, their bytes, and the macro
+                                      r64_lines that proginfo.inc's
+                                      prog_info puts after the SYS line;
+                                      notes (;) and ^ lines are left out
+                                      (the program is the file itself)
 
 Lines are upper case ASCII (PETSCII is the same for them); blank lines
 are skipped; a line without a number is an error.
@@ -55,7 +63,29 @@ def inc(lines, label):
     s.append('        .word 0')
     return '\n'.join(s) + '\n'
 
+REM = 0x8F                      # BASIC's REM token
+
+def rem_inc(lines):
+    lines = [l for l in lines if l[1][:1] not in (b';', b'^')]
+    for num, _ in lines:
+        if num <= 20:
+            sys.exit('--rem: line numbers from 21 (10 is the SYS, 20 the letters)')
+    size = sum(4 + 1 + len(t) + 1 for _, t in lines)
+    s = ['; made by tools/lines.py --rem from the app\'s resource lines: do not edit',
+         f'R64_LEN = {size}', '.macro r64_lines']
+    for i, (num, text) in enumerate(lines):
+        s.append(f'        .word r64_l{i + 1}, {num}')
+        s.append('        .byte ' + ', '.join(f'${b:02X}' for b in bytes([REM]) + text + b'\0'))
+        s.append(f'r64_l{i + 1}:')
+    s.append('.endmacro')
+    return '\n'.join(s) + '\n'
+
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--rem':
+        if len(sys.argv) != 4:
+            sys.exit(__doc__)
+        open(sys.argv[3], 'w').write(rem_inc(read(sys.argv[2])))
+        sys.exit()
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     lines = read(sys.argv[1])

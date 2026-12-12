@@ -139,10 +139,18 @@ us_send:
         lda #$02
         jsr us_cmd
         bcs @try                ; (there already: the next number)
-        jsr us_rewind           ; the bytes, in chunks
+.ifdef us_rw                    ; (feedback.inc: its own while it sends)
+        jsr us_rw               ; the bytes, in chunks
+.else
+        jsr us_rewind
+.endif
 @chunk: ldy #4
 :       sty us_y
+.ifdef us_by
+        jsr us_by
+.else
         jsr us_byte
+.endif
         ldy us_y
         bcs @last
         sta us_cbuf,y

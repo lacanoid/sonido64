@@ -112,7 +112,11 @@ start:
         lda l_last
         sta sel
         lda l_top
+        and #$7F
         sta top
+        lda l_top               ; the view the user chose, kept
+        and #$80
+        sta vflip
         lda k_err
         sta last_err
         lda #$FF                ; (reported)
@@ -448,6 +452,7 @@ run_len:
         lda sel
         sta l_last
         lda top
+        ora vflip               ; (bit 7: the other view, chosen)
         sta l_top
         lda mb_drive            ; the program comes back to Minibench
         jsr sh_self
@@ -521,6 +526,7 @@ k_open_d:
         lda sel
         sta l_last
         lda top
+        ora vflip               ; (bit 7: the other view, chosen)
         sta l_top
         lda op_drv              ; the program from its drive
         sta k_dev
@@ -595,7 +601,7 @@ k_open_d:
 
 ; k_app: the chosen file opened in app A of the table (docs/RESOURCES.md)
 k_app:  tax
-        lda app_drv,x
+        lda apt_drv,x
         sta op_drv
         txa
         jsr app_addr
@@ -627,11 +633,13 @@ is_mid_a:
 ; is_sn64: carry set when the chosen file's name ends in .SN64 or .SON64
 is_sn64:
         lda sel
+; is_sn64_a: the same for file A
+is_sn64_a:
         ldx #<ext_sn64
         ldy #>ext_sn64
         jsr file_ends
         bcs :+
-        lda sel
+        lda de_f                ; (file_ends keeps the file there)
         ldx #<ext_son64
         ldy #>ext_son64
         jmp file_ends
@@ -966,7 +974,7 @@ cd_send:
         sta (ptr3),y
 @z:     lda #0
         sta sel
-        jmp read_dir
+        jmp rd_new
 @out:   lda nav_d,x             ; out: that line again
         beq @z
         dec nav_d,x
@@ -977,7 +985,7 @@ cd_send:
         jsr nav_at
         lda nav_s,y
         sta sel
-        jmp read_dir
+        jmp rd_new
 
 ; nav_root: the disk's name, as the top's, for the back button below it
 ; (VICE's host-folder drive names each folder: the name seen there); X =
@@ -1117,15 +1125,31 @@ read_dir:
         lda #2
         jsr CLOSE
         jsr read_status
-        jsr rd_done
-        lda d_ok                ; read: its .APP files not in the table yet
-        bne :+
-        rts
-:       jmp ap_scan
+        lda d_ok                ; read: its .R64 files not in the table yet
+        beq rd_done             ;  (before the view: the documents they
+        jsr ap_scan             ;  open are in the short list)
+        jmp rd_done
 @nodev: jsr CLRCHN
         jsr no_drive
+; rd_done: the list read: its view (the short list when the whole one
+; does not fit on a screen, unless the user chose the other: vflip), then
+; shown
 rd_done:
-        lda sel                 ; the selection within the list
+        lda nfiles
+        sta nall
+        lda #0
+        sta vshort
+        lda #LIST_ROWS
+        cmp nfiles              ; (carry clear: more than a screen)
+        lda #0
+        bcs :+
+        lda #$80
+:       eor vflip
+        beq :+
+        lda #$FF                ; (no selection to follow)
+        sta v_sel
+        jsr v_short
+:       lda sel                 ; the selection within the list
         cmp nfiles
         bcc :+
         lda #0
@@ -1138,6 +1162,132 @@ rd_done:
         beq :+
         jsr msg_clear
 :       rts
+
+; rd_new: another directory: read, in the view that fits it
+rd_new: lda #0
+        sta vflip
+        jmp read_dir
+
+; ---------------------------------------------------------------------------
+; The short list (docs/MINIBENCH.md, The short list): the first file, the
+; apps (NAME.R64), the documents an app opens (an extension in the apps
+; table, .MID, .SN64, .SON64), directories and disk images; plain
+; programs, the rest hidden. Made from the list read, in place (the full
+; one is read again when asked for)
+
+; k_view: A, the other view: the short list made in place, or the whole
+; directory read again
+k_view: lda nall
+        beq @r
+        lda #SFX_SELECT
+        jsr snd_play
+        lda vflip
+        eor #$80
+        sta vflip
+        lda #0
+        ldx vshort
+        beq @short
+        sta sel                 ; the whole list: read again
+        sta top
+        jmp read_dir
+@short: sta top
+        sta v_seln
+        lda sel                 ; the chosen file, kept if it is shown
+        sta v_sel
+        jsr v_short
+        lda v_seln
+        sta sel
+        jsr fix_top
+        jsr draw_list
+        jmp draw_status
+@r:     rts
+
+; v_short: the list (nfiles) made the short list, in place; v_seln the
+; new place of file v_sel
+v_short:
+        lda #1                  ; (the first file: always)
+        sta v_n
+        sta vshort
+@l:     cmp nfiles
+        bcs @end
+        sta v_i
+        jsr v_keep
+        bcc @nx
+        lda v_i
+        cmp v_sel
+        bne :+
+        lda v_n
+        sta v_seln
+:       jsr v_move
+        inc v_n
+@nx:    lda v_i
+        clc
+        adc #1
+        bne @l
+@end:   lda v_n
+        cmp nfiles
+        bcc :+
+        lda nfiles              ; (no files at all)
+:       sta nfiles
+        rts
+
+; v_keep: carry set when file v_i (A) is in the short list
+v_keep: tax
+        lda f_type,x            ; a directory
+        cmp #'D'
+        bne :+
+        lda f_type1,x
+        cmp #'I'
+        beq @yes
+:       txa                     ; a disk image (ii: the file)
+        jsr is_img
+        bcs @yes
+        lda ii                  ; a document an app opens
+        jsr doc_ext
+        bcs @yes
+        lda v_i
+        jsr is_mid_a
+        bcs @yes
+        lda v_i
+        jsr is_sn64_a
+        bcs @yes
+        lda v_i                 ; an app
+        ldx #<ext_r64
+        ldy #>ext_r64
+        jmp file_ends
+@yes:   rts
+
+; v_move: file v_i to the place v_n (not after it)
+v_move: ldx v_i
+        ldy v_n
+        lda f_blk_lo,x
+        sta f_blk_lo,y
+        lda f_blk_hi,x
+        sta f_blk_hi,y
+        lda f_len,x
+        sta f_len,y
+        lda f_type,x
+        sta f_type,y
+        lda f_type1,x
+        sta f_type1,y
+        lda f_type2,x
+        sta f_type2,y
+        lda f_flag,x
+        sta f_flag,y
+        tya
+        jsr name_addr
+        lda ptr3
+        sta ptr
+        lda ptr3+1
+        sta ptr+1
+        lda v_i
+        jsr name_addr
+        ldy #NAME_LEN-1
+:       lda (ptr3),y
+        sta (ptr),y
+        dey
+        bpl :-
+        rts
 
 ; getb: A = the next byte of channel 2 (Z set when 0); d_st = its status
 getb:   jsr CHRIN
@@ -1841,15 +1991,31 @@ draw_status:
         lda #<txt_free
         ldx #>txt_free
         jsr print_txt
-@nf:    lda nfiles
+@nf:    lda vshort
+        beq @all
+        lda nfiles              ; the short list: "12 OF 59 FILES"
+        jsr print_n3
+        lda #<txt_of
+        ldx #>txt_of
+        jsr print_txt
+        lda nall
+        jsr print_n3
+        lda scr                 ; (FILES unless it would reach XDOS)
+        cmp #<(SCREEN+24*40+27)
+        bcc @fl
+        jsr xd_here
+        beq @xd
+        bne @fl
+@all:   lda nfiles
         sta num
         lda #0
         sta num+1
         ldx #3
         jsr print_u16w
-        lda #<txt_files
+@fl:    lda #<txt_files
         ldx #>txt_files
         jsr print_txt
+@xd:
         jsr xd_here             ; xdos64 loaded: XDOS, before the machine
         bne :+
         ldx #24
@@ -2062,11 +2228,15 @@ set_drive:
         jsr snd_play
         ldy drive               ; this drive's place kept (d_sel, d_top)
         cpy #NDRV
-        bcs :+
+        bcs @nd
         lda sel
         sta d_sel,y
         lda top
         sta d_top,y
+@nd:    cpx drive               ; another drive: the view as it fits
+        beq :+
+        lda #0
+        sta vflip
 :       stx drive
         lda #0                  ; that drive's place again (read_dir
         sta sel                 ; checks it against the list)
@@ -2534,7 +2704,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7
+        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -2546,7 +2716,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .word k_du-1
         .endif
         .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
-        .word k_apps-1
+        .word k_apps-1, k_view-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -2562,7 +2732,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
 BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; (no U button: drive U, for Ultimate firmware before 3.15, is hidden; the
 ; U key still goes there.) SCAN (F7: the apps table made again from
-; the .APP files: "scan" said nicer than "rebuild", the user); TURBO (T)
+; the .R64 files: "scan" said nicer than "rebuild", the user); TURBO (T)
 ; after it, on a U64 only.
 BTN_TURBO = 6
 NBTN = 7 + MB_QUIT
@@ -2636,13 +2806,14 @@ txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
 txt_free:    stext " BLOCKS FREE  "
 txt_kind:    fcode "C64U64U2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
+txt_of:      stext " OF "
 txt_reading: stext "READING THE DIRECTORY"
 txt_nodev:   stext "NO DRIVE "
 txt_noprg:   stext "NOT A PROGRAM (PRG)"
 txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
-txt_txed:    .byte "//:TXED64", 0
-txt_son:     .byte "//:SONIDO64", 0
-txt_mid:     .byte "//:MIDIPLAY", 0
+txt_txed:    .byte "//:TXED64.R64", 0
+txt_son:     .byte "//:SONIDO64.R64", 0
+txt_mid:     .byte "//:MIDIPLAY.R64", 0
 ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
@@ -2685,6 +2856,14 @@ top:      .res 1                ; the first on the list
 d_sel:    .res NDRV             ; each drive's sel and top, kept while
 d_top:    .res NDRV             ; another is shown (U = 1, 8-11)
 nfiles:   .res 1
+nall:     .res 1                ; the files read (nfiles: those shown)
+vshort:   .res 1                ; 1: the short list shown
+vflip:    .res 1                ; $80: the other view than the one that
+                                ; fits, chosen in this directory (A)
+v_i:      .res 1
+v_n:      .res 1
+v_sel:    .res 1
+v_seln:   .res 1
 free:     .res 2
 li:       .res 1
 fi:       .res 1
