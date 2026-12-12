@@ -46,11 +46,11 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 
 ## Disks: the serial bus
 
-![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE) and a 1581 with JiffyDOS (the U64)](img/speeds.svg)
+![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581 and an sd2iec with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg)
 
 ![The same, relative: times a stock 1541](img/speeds_rel.svg)
 
-With JiffyDOS, LOAD is about 11 times faster than reading the same file a byte at a time (6418 against 582 bytes a second, the U64's 1581, ISHOWSPEED 2026-12-12): the byte-by-byte reads gain little.
+With JiffyDOS, LOAD is about 11 times faster than reading the same file a byte at a time (6418 against 582 bytes a second, the U64's 1581, ISHOWSPEED 2026-12-12; 3013 against 526 on its 1541, 8241 against 603 on an sd2iec): the byte-by-byte reads gain little.
 
 Every disk drive on the IEC serial bus is limited by how bytes cross the bus. The C64's KERNAL sends a byte at a time with a slow handshake; **JiffyDOS** (in the user's C64 and drives) and fast loaders change the protocol. On the Ultimate, the emulated drives behave like the real ones on the bus.
 
