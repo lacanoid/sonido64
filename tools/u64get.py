@@ -2,13 +2,17 @@
 """u64get.py [-H HOST] [-P PASSWORD] [--dir DIR] [--out OUT] [--watch [SECONDS]]
 The results sent from the C64 (CHECKLIST's SEND, ISHOWSPEED's results:
 common/usave.inc writes them into the Ultimate's /SD/RUN64/RESULTS as
-NAME-nnn.EXT), fetched by FTP into build/results/ and read:
+NAME-BUILD-nnn.EXT, BUILD the disk's stamp, RELEASE-2612120708-007.CHK;
+from a disk without one NAME-nnn.EXT), fetched by FTP into build/results/
+and read:
   .CHK  tools/checkread.py (a checklist: what to act on)
   .RES  tools/speedread.py (ISHOWSPEED's measurements), when it is there
   .FBK  tools/fbread.py (a feedback line and its screen, docs/FEEDBACK.md)
   else  only fetched
 Each report is printed and kept next to its file (build/results/NAME.EXT.txt).
-A file is new when build/results/ has none of its name and size.
+A file is new when build/results/ has none of its name and size (the
+build in the name: the numbers starting at 001 again, after old files are
+deleted from the card, do not make a new file look like an old one).
 
 Once (make u64get): the new files, or none new: the newest again.
 --watch [SECONDS] (make u64watch): stays running, every SECONDS (10)
@@ -39,8 +43,9 @@ def connect(host, timeout):
 
 
 def listing(host, password, folder):
-    """[(name, size)] of the files in FOLDER, oldest first (by the number
-    in NAME-nnn, then the name); None when the folder is not there yet."""
+    """[(name, size)] of the files in FOLDER, oldest first (by the build
+    and the number in NAME-BUILD-nnn, none before any, then the name);
+    None when the folder is not there yet."""
     with connect(host, 20) as f:
         f.login('user', password or '')
         try:
@@ -67,8 +72,12 @@ def listing(host, password, folder):
 
 
 def order(entry):
-    m = re.search(r'-(\d{3})(\.[^.]*)?$', entry[0])
-    return (int(m.group(1)) if m else 0, entry[0])
+    """NAME-BUILD-nnn.EXT (BUILD 10 digits) or NAME-nnn.EXT: (BUILD or '',
+    nnn, the name)."""
+    m = re.search(r'(?:-(\d{10}))?-(\d{3})(\.[^.]*)?$', entry[0])
+    if not m:
+        return ('', 0, entry[0])
+    return (m.group(1) or '', int(m.group(2)), entry[0])
 
 
 def fetch(host, password, folder, name, out):

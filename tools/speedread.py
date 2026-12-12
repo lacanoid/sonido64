@@ -4,7 +4,7 @@ table, ready to paste into docs/SPEED.md.
 
     speedread.py DISK.d81|DISK.d64      SPEED.RES on the disk image (c1541)
     speedread.py FILE                   the file itself (SPEED.RES as
-                                        PETSCII, or SPEED-007.RES as
+                                        PETSCII, or SPEED-BUILD-007.RES as
                                         tools/u64get.py fetches it; ASCII
                                         text too)
     options: --setup TEXT   a first column saying where it was measured

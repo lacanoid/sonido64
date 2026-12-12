@@ -11,7 +11,7 @@ A development aid (2026-12-12; the user: "build feedback/bug reporting into the 
 
 ## Where it goes
 
-- **On an Ultimate** (the command interface on): `/SD/RUN64/RESULTS/FEEDBACK-nnn.FBK` (`common/usave.inc`, as CHECKLIST's SEND; nnn the next free number). `make u64get` / `make u64watch` fetch and read it (`tools/u64get.py`: `.FBK` read by `tools/fbread.py`).
+- **On an Ultimate** (the command interface on): `/SD/RUN64/RESULTS/FEEDBACK-BUILD-nnn.FBK` (`common/usave.inc`, as CHECKLIST's SEND; BUILD the stamp in the disk's name, which the record carries anyway, e.g. `FEEDBACK-2612120708-001.FBK`; nnn the next free number; a disk without the stamp: `FEEDBACK-nnn.FBK`). `make u64get` / `make u64watch` fetch and read it (`tools/u64get.py`: `.FBK` read by `tools/fbread.py`).
 - **Else** (or when that fails), added at the end of the SEQ file **`FEEDBACK`** on the drive the app came from (made when not there; `,S,A`, `,S,W` after error 62). `tools/fbread.py build/x.d64` (or `.d81`, or the file itself) reads every record in it.
 
 ## The record

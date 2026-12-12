@@ -21,15 +21,17 @@
 ;                              the program came from (VOLNAME), the drive
 ;   THE LINE TYPED CR
 ;   1000 bytes                 the screen, its status line as it was
-; Sent: /SD/RUN64/RESULTS/FEEDBACK-nnn.FBK (common/usave.inc, the
-; command interface built in); else, or when that fails, added at the end
-; of the SEQ file FEEDBACK on the drive (made when not there).
+; Sent: /SD/RUN64/RESULTS/FEEDBACK-BUILD-nnn.FBK (common/usave.inc, the
+; command interface built in; BUILD the disk name's stamp, 2612120708;
+; a disk without one: FEEDBACK-nnn.FBK); else, or when that fails, added
+; at the end of the SEQ file FEEDBACK on the drive (made when not there).
 ; ===========================================================================
 
         .include "sys.inc"
 
 FB_MOD   = $C480
 FB_MAX   = 37                   ; (common/feedback.inc)
+FB_IDN   = 24                   ; the program's name and version: at most
 FB_PN    = 5 + FB_MAX + 40      ; the parameters' bytes
 SCREEN   = $0400
 FB_ROW   = SCREEN + 24*40
@@ -75,7 +77,7 @@ fb_send:
         beq :+
         jsr fb_tput
         inx
-        cpx #39
+        cpx #FB_IDN
         bcc @id
 :       lda #13
         jsr fb_tput
@@ -119,7 +121,11 @@ fb_send:
         jsr fb_tput
         dec fb_i
         bne @nm
-@nob:   jsr fb_fclose
+@nob:   lda #<fb_tb             ; the build, for the file's name
+        ldx #>fb_tb             ;  (FEEDBACK-BUILD-nnn.FBK): the record
+        ldy fb_tn               ;  so far ends with the disk's name, and
+        jsr us_build            ;  a CR before it (us_build: the last word)
+        jsr fb_fclose
         lda #' '
         jsr fb_tput
         lda #'D'
@@ -146,7 +152,7 @@ fb_send:
 :       lda #13
         jsr fb_tput
         lda #<fb_t_fbk          ; the Ultimate: /SD/RUN64/RESULTS/
-        ldx #>fb_t_fbk          ;  FEEDBACK-nnn.FBK
+        ldx #>fb_t_fbk          ;  FEEDBACK-BUILD-nnn.FBK
         ldy #12
         jsr us_send
         ldx #fb_t_sent-fb_txt   ; "SENT"
@@ -365,10 +371,12 @@ fb_len:   .res 1
 fb_line:  .res FB_MAX
 fb_srow:  .res 40
           .assert * - fb_par = FB_PN, error, "fb_par"
-fb_tb:    .res 16 + 40 + 16 + 4 + FB_MAX + 2   ; the record's text
+fb_tb:    .res 17 + FB_IDN+1 + 16+5 + FB_MAX+1 ; the record's text (its
+                                ;  four lines)
 fb_tn:    .res 1
 fb_i:     .res 1
 fb_ph:    .res 1
-fb_es:    .res 32               ; the drive's status
+fb_es     = us_fn               ; the drive's status (32 bytes; after
+                                ;  us_send, or before it builds us_fn)
 fb_esn:   .res 1
           .assert * <= $CC00, error, "FBLINE: past $CBFF (CORE)"

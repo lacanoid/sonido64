@@ -4,7 +4,7 @@ The feedback sent or saved from the C64 (common/feedback.inc, docs/FEEDBACK.md),
 read: for each record the program and its version, the build (the disk's
 name and drive), the line typed, then the screen as it was, 25 lines.
 
-FILE: a record sent to the Ultimate (FEEDBACK-nnn.FBK, as tools/u64get.py
+FILE: a record sent to the Ultimate (FEEDBACK-BUILD-nnn.FBK, as tools/u64get.py
 fetches it), the file FEEDBACK copied off a disk (records one after
 another), or a disk image (.d64, .d81): its file FEEDBACK is found and read,
 even when it was left open (a "*SEQ": VICE's image as it was at the quit).

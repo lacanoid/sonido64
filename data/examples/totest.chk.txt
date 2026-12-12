@@ -16,8 +16,8 @@ Minibench 0.58, MIDIPLAY 0.18,
 KLANG 0.15 (was INSTED), Sonido64
 0.44, CHOOSE 0.17, txed64 0.29,
 CLOCK 0.24, amon 0.12, imon 0.11,
-UILAB 0.14, CHECKLIST 0.14,
-ISHOWSPEED 0.09, INFO 0.10, XDOS64
+UILAB 0.14, CHECKLIST 0.15,
+ISHOWSPEED 0.10, INFO 0.10, XDOS64
 0.13
 
 New: have a look first
@@ -30,6 +30,10 @@ New: have a look first
     a click chooses, two run
 [ ] Minibench: RETURN on RELEASE.CHK
     opens it in CHECKLIST (0.57 hung)
+[ ] CHECKLIST E: SENT: RELEASE-
+    2612...-001.CHK (the number in
+    the disk's name); feedback too:
+    FEEDBACK-2612...-001.FBK
 [ ] amon: $, then ! runs $ again
     (shown first); INFO, then !
     (with XDOS64/REU: INFO again;

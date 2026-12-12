@@ -22,8 +22,8 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | PLANETS | 11453 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4999 | 20 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14152 | 56 | the text and BASIC editor |
-| CHECKLIST | 18052 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
-| ISHOWSPEED | 13148 | 52 | the disk speed measurer (font at $2000 included) |
+| CHECKLIST | 18044 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
+| ISHOWSPEED | 13226 | 53 | the disk speed measurer (font at $2000 included) |
 
 ## What the shells and the core are made of
 
