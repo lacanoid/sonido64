@@ -17,7 +17,10 @@
 ; pop-up) adds or edits the item's note, a line "    > ..." under it.
 ; CRSR up/down move between items, HOME the first, F1/F7 a page. S or
 ; C= + S save (the file scratched and written again); Q, RUN/STOP, C= + Q
-; or the close box quit (asking to save first when changed); F3 or C= + O
+; or the close box quit (asking to save first when changed); E SEND:
+; saved first if changed, then written into the Ultimate's file system
+; (common/usave.inc: /SD/RUN64/RESULTS/NAME-nnn.CHK), for
+; tools/u64get.py to fetch by FTP; F3 or C= + O
 ; open another list (the file chooser). The status line counts the
 ; states. On opening, the cursor is on the first item still open.
 ;
@@ -33,7 +36,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define CHECKLIST_VERSION "0.01"
+.define CHECKLIST_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -220,13 +223,13 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O
+        .byte KEY_F3, KEY_CBM_O, 'E'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_open-1, k_open-1
+        .word k_open-1, k_open-1, k_send-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -418,7 +421,10 @@ menu_do:
         cmp #4
         bcc set_state
         beq :+
-        jmp k_return            ; ANSWER
+        cmp #5
+        bne @ans
+        jmp k_send              ; SEND
+@ans:   jmp k_return            ; ANSWER
 :       jmp k_note              ; NOTE
 @r:     rts
 
@@ -1098,6 +1104,136 @@ k_save: lda n
         ldy #>txt_empty
         jmp msg_e
 :       jmp save_list
+
+        .pushseg
+        .segment "HICODE"
+; k_send: E, SEND: the list saved first when changed, then sent to the
+; Ultimate's file system (common/usave.inc); the status line says where
+; it went, or why not
+k_send: lda n
+        bne :+
+        lda #<txt_empty
+        ldy #>txt_empty
+        jmp msg_e
+:       lda dirty
+        beq :+
+        jsr save_list
+        bcc :+
+        rts                     ; (not saved: the drive's answer shown)
+:       lda #<txt_sending
+        ldy #>txt_sending
+        jsr prompt
+        lda #<fname
+        ldx #>fname
+        ldy flen
+        jsr us_send
+        bcc @sent
+        cmp #US_E_NOULT
+        bne :+
+        lda #<txt_noult
+        ldy #>txt_noult
+        jmp msg_e
+:       tax                     ; "NOT SENT: FOLDER 82,..."
+        lda #<txt_notsent
+        ldy #>txt_notsent
+        jsr mt_start
+        lda us_why_lo,x
+        ldy us_why_hi,x
+        jsr mt_fc
+        ldx #0
+:       cpx uci_sn
+        bcs :+
+        lda uci_st,x
+        jsr mt_asc
+        inx
+        bne :-
+:       lda #COL_EDIT
+        ldx #MSG_LONG
+        jmp mt_show
+@sent:  lda #<txt_sent          ; "SENT: /SD/RUN64/RESULTS/TO TEST-007.CHK"
+        ldy #>txt_sent
+        jsr mt_start
+        ldx #0
+:       lda us_dir,x
+        beq :+
+        jsr mt_asc
+        inx
+        bne :-
+:       lda #'/'
+        jsr mt_asc
+        ldx #0
+:       cpx us_fnl
+        bcs :+
+        lda us_fn,x
+        jsr mt_asc
+        inx
+        bne :-
+:       lda #COL_BTN
+        ldx #MSG_LONG
+        jmp mt_show
+
+; us_rewind, us_byte: the list's bytes for us_send, line by line, a
+; RETURN after each
+us_rewind:
+        lda #0
+        sta ub_l
+        sta ub_p
+        rts
+us_byte:
+        ldx ub_l
+        cpx n
+        bcs @end
+        jsr line
+        ldy ub_p
+        cpy kl
+        bcs @cr
+        lda (lp),y
+        inc ub_p
+        clc
+        rts
+@cr:    lda #0
+        sta ub_p
+        inc ub_l
+        lda #$0D
+        clc
+        rts
+@end:   sec
+        rts
+
+; mt_start: msg_txt = the text at A/Y (fcode); mt_fc adds one, mt_asc a
+; character (ASCII, the upper case set; X kept); mt_show: shown in colour
+; A for X frames
+mt_start:
+        pha
+        lda #0
+        sta mt_i
+        pla
+mt_fc:  sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        jsr mt_put
+        iny
+        bne :-
+:       rts
+mt_asc: jsr scr_rev
+mt_put: sty mt_y
+        ldy mt_i
+        cpy #38
+        bcs :+
+        sta msg_txt,y
+        inc mt_i
+:       ldy mt_i
+        lda #0
+        sta msg_txt,y
+        ldy mt_y
+        rts
+mt_show:
+        sta msg_col
+        stx msg_t
+        jmp msg_draw
+        .popseg
 
 ; k_quit: asking first when changed: Y saves (and quits when it could),
 ; N quits, RUN/STOP stays
@@ -2657,7 +2793,7 @@ txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
              .byte 0
 ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST   DRIVE", 0
         .assert .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 14 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
-bar:         .byte " ~", KEY_F3, "OPEN  {SSAVE  {NNOTE  {QQUIT", 0
+bar:         .byte " ~", KEY_F3, "OPEN  {SSAVE  ~ES{EEND  {QQUIT", 0
 txt_reading: fcode "READING"
              .byte 0
 txt_saving:  fcode "SAVING"
@@ -2676,6 +2812,22 @@ big_lo:      .byte <txt_many, <txt_wide
 big_hi:      .byte >txt_many, >txt_wide
 txt_empty:   fcode "NOTHING TO SAVE"
              .byte 0
+txt_sending: fcode "SENDING TO THE ULTIMATE"
+             .byte 0
+txt_sent:    fcode "SENT: "
+             .byte 0
+txt_notsent: fcode "NOT SENT: "
+             .byte 0
+txt_noult:   fcode "NO ULTIMATE: SAVE AND COPY THE DISK"
+             .byte 0
+txt_w_dir:   fcode "FOLDER "
+             .byte 0
+txt_w_full:  fcode "NO NEW FILE "
+             .byte 0
+txt_w_write: fcode "WRITING "
+             .byte 0
+us_why_lo:   .byte 0, <txt_w_dir, <txt_w_full, <txt_w_write
+us_why_hi:   .byte 0, >txt_w_dir, >txt_w_full, >txt_w_write
 txt_long:    fcode "NAME TOO LONG"
              .byte 0
 txt_noroom:  fcode "NO ROOM FOR A NOTE"
@@ -2710,10 +2862,12 @@ MN_W = 14
         .byte 0
         fcode "NOTE"
         .byte 0
+        fcode "SEND"
+        .byte 0
 .endmacro
-mn_st:  .byte 5, MN_W
+mn_st:  .byte 6, MN_W
         mn_states
-mn_ans: .byte 6, MN_W           ; (an entry with a blank)
+mn_ans: .byte 7, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
@@ -2734,6 +2888,9 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .segment "HICODE"
 CH_STAY = 1                     ; the drive left in the list's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
+; SEND: a file into the Ultimate's file system (the library built in)
+uci_ptr = cp
+        .include "usave.inc"
 
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $2000 (checklist.cfg), where the VIC-II sees RAM
@@ -2793,6 +2950,10 @@ ed_e:      .res 1               ;  to the cursor
 ed_len:    .res 1
 ed_c:      .res 1
 ed_txt:    .res LINE_MAX+2
+ub_l:      .res 1               ; (us_byte: the line, the place in it)
+ub_p:      .res 1
+mt_i:      .res 1               ; (mt_put)
+mt_y:      .res 1
 sv_x:      .res 1               ; (save_list)
 sv_y:      .res 1
 sv_n:      .res 1

@@ -2544,12 +2544,13 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
 ; directory again.)
 BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; (no U button: drive U, for Ultimate firmware before 3.15, is hidden; the
-; U key still goes there.) APPS (F7: the apps table made again); TURBO (T)
+; U key still goes there.) SCAN (F7: the apps table made again from
+; the .APP files: "scan" said nicer than "rebuild", the user); TURBO (T)
 ; after it, on a U64 only.
 BTN_TURBO = 6
 NBTN = 7 + MB_QUIT
 btn_col: .byte 0, 7, 10, 13, 17
-        .byte 21                ; APPS
+        .byte 21                ; SCAN
         .byte 27                ; TURBO
         .if MB_QUIT
         .byte 34, 40
@@ -2557,7 +2558,7 @@ btn_col: .byte 0, 7, 10, 13, 17
         .byte 34
         .endif
 btn_key: .byte 1, 1, 1, 2, 2
-        .byte $FF               ; (APPS: its key F7, no letter)
+        .byte $FF               ; (SCAN: its key F7, no letter)
         .byte 1
         .if MB_QUIT
         .byte 1
@@ -2585,7 +2586,7 @@ b_d8:    stext " 8 "
 b_d9:    stext " 9 "
 b_d10:   stext " 10 "
 b_d11:   stext " 11 "
-b_apps:  stext " APPS "
+b_apps:  stext " SCAN "
 b_turbo: stext " TURBO "
         .if MB_QUIT
 b_quit:  stext " QUIT "

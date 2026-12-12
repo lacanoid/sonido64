@@ -1,6 +1,6 @@
 # KLANG, the instrument editor (a first sketch; INSTED up to 0.03)
 
-**KLANG** (called INSTED up to 0.03: "insted" read as "instead"; *Klang* is the German word for sound and tone colour, with its tradition in electronic music) **0.01** (2026-12-11): browse the instruments of an instrument library ([SOUND.md](SOUND.md#instrument-libraries), `.IN64`), play them from the C64's keyboard, and change their bytes a little; **0.03** (2026-12-11): the list at the left, the main keys a two-octave piano, a voice test (F2); **0.04** (2026-12-11): the layers page (F6), the piano plays the layers, SAVE writes `.IN64` version 3; **0.05** (2026-12-12): the gui64 look, as Sonido64 and Minibench: the chars14_mac font ([FONT.md](FONT.md)) with its window pieces (the title bar's stripes and close box, the scroll bar's arrows and track, the list's edge), black ink and a paper colour per cell, light and dark ([GUI.md](GUI.md#light-and-dark)); the file chooser stays in the ROM font; **0.06** (2026-12-12): the file chooser in KLANG's own skin (chars14_mac, no font switch; [GUI.md](GUI.md#choosing-a-file), Skins). It plays through the instrument engine MIDIPLAY uses (`common/instr.inc`), so an instrument sounds here as it will in MIDIPLAY. Source: `cmds/klang.s` (its own linker config, `cmds/klang.cfg`), on both disks.
+**KLANG** (called INSTED up to 0.03: "insted" read as "instead"; *Klang* is the German word for sound and tone colour, with its tradition in electronic music) **0.01** (2026-12-11): browse the instruments of an instrument library ([SOUND.md](SOUND.md#instrument-libraries), `.IN64`), play them from the C64's keyboard, and change their bytes a little; **0.03** (2026-12-11): the list at the left, the main keys a two-octave piano, a voice test (F2); **0.04** (2026-12-11): the layers page (F6), the piano plays the layers, SAVE writes `.IN64` version 3; **0.05** (2026-12-12): the gui64 look, as Sonido64 and Minibench: the chars14_mac font ([FONT.md](FONT.md)) with its window pieces (the title bar's stripes and close box, the scroll bar's arrows and track, the list's edge), black ink and a paper colour per cell, light and dark ([GUI.md](GUI.md#light-and-dark)); the file chooser stays in the ROM font; **0.06** (2026-12-12): the file chooser in KLANG's own skin (chars14_mac, no font switch; [GUI.md](GUI.md#choosing-a-file), Skins); **0.07** (2026-12-12): the chains page (F6 from the layers page), the piano plays chains, SAVE writes `.IN64` version 4. It plays through the instrument engine MIDIPLAY uses (`common/instr.inc`), so an instrument sounds here as it will in MIDIPLAY. Source: `cmds/klang.s` (its own linker config, `cmds/klang.cfg`), on both disks.
 
 What each field does to the sound, in synth terms, with recipes (which field to change for what): [SYNTHESIS.md](SYNTHESIS.md#4-an-instrument-as-a-synth-patch).
 
@@ -17,7 +17,7 @@ Without the library (or with a file that is not one) the drive's answer is shown
 ## The screen
 
 ```
-o KLANG  V0.05 =========================      the title bar, the close box
+o KLANG  V0.07 =========================      the title bar, the close box
  OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7        the button bar (F3 F5 F2 F8)
  GM.IN64         *  000 ACOUSTIC GRA          the library (* changed); the instrument
  000 ACOUSTIC GRA ^ AD      09                the list (left), its scroll bar
@@ -50,10 +50,10 @@ The fields are the 16 bytes of the instrument ([SOUND.md](SOUND.md#an-instrument
 
 ## The layers page (F6)
 
-F6 shows, in place of the 16 bytes, the chosen instrument's **layers** ([SOUND.md](SOUND.md#layers-as-built-2026-12-11)): up to two more instruments played with it, each on a voice of its own; F6 again goes back (each page keeps its chosen field). The fields:
+F6 shows, in place of the 16 bytes, the chosen instrument's **layers** ([SOUND.md](SOUND.md#layers-as-built-2026-12-11)): up to two more instruments played with it, each on a voice of its own; F6 again shows its chains (0.07; below), and F6 a third time the 16 bytes (each page keeps its chosen field). The fields:
 
 ```
-o KLANG  V0.05 =========================
+o KLANG  V0.07 =========================
  OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7
  GM.IN64            150 FAT STRINGS
  ...                LAYER 1 30  48             the layer's sound (OFF: none),
@@ -69,13 +69,40 @@ o KLANG  V0.05 =========================
                     DELAY   0A  10
 
                     PLAYED WITH IT, EACH
-                    ON A VOICE: F6 BACK
+                    ON ITS OWN VOICE
  -  +  <  >     1 ---  2 ---  3 ---            (+ after a voice's number: a layer)
+ (the piano keyboard)
+ +- SOUND CRSR FIELD (C=: BIG) F6 CHAINS
+```
+
+CRSR up / down choose a field, CRSR right / left change it as on the first page: a layer's sound by 1 (C= 16) from OFF through 0 to the last instrument and round to OFF; detune by 1 (C= 16), transpose by 1 (C= an octave), delay by 1 (C= 16). The first change to an instrument without layers gives it an entry in the library (at its end); setting both sounds OFF leaves it, harmless. The piano plays the layers at once (a change is heard at the next note), on KLANG's three voices: a note of a sound with two layers takes all three, so one note at a time (a second note drops the layers it has no voice for; the note's own voice as before). The voices row shows a `+` after the number of a voice playing a layer. SAVE writes version 4 (0.07; a library of version 2 or 3 opened gets the sections it lacks, empty).
+
+## The chains page (F6 twice)
+
+The chosen instrument's **chain** ([SOUND.md](SOUND.md#chains-as-built-2026-12-12), 0.07): up to two more instruments it goes on as, on the same voice, one after the other (an attack, a body, a tail); F6 again goes back to the 16 bytes. The fields:
+
+```
+o KLANG  V0.07 =========================
+ OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7
+ GM.IN64            161 CHN PIANO
+ ...                CHAIN 1 A2  162            the next sound (OFF: none),
+                      CHN PNO BODY             its name
+                    AFTER   06  6              frames (0: WT END, when the
+                    MORPH   00  ENV             wave table stops); how
+
+                    CHAIN 2 A3  163            the one after it
+                      CHN PNO TAIL
+                    AFTER   14  20             frames after the first step
+                    MORPH   00  ENV
+
+                    IT GOES ON AS THESE,
+                    ON THE SAME VOICE
+ -  +  <  >     1 ---  2 ---  3 ---            (> after a voice's number: a chain gone on)
  (the piano keyboard)
  +- SOUND CRSR FIELD (C=: BIG) F6 FIELDS
 ```
 
-CRSR up / down choose a field, CRSR right / left change it as on the first page: a layer's sound by 1 (C= 16) from OFF through 0 to the last instrument and round to OFF; detune by 1 (C= 16), transpose by 1 (C= an octave), delay by 1 (C= 16). The first change to an instrument without layers gives it an entry in the library (at its end); setting both sounds OFF leaves it, harmless. The piano plays the layers at once (a change is heard at the next note), on KLANG's three voices: a note of a sound with two layers takes all three, so one note at a time (a second note drops the layers it has no voice for; the note's own voice as before). The voices row shows a `+` after the number of a voice playing a layer. SAVE writes version 3 (a version 2 library opened gets an empty layers section).
+MORPH is the step's how byte, decoded: `ENV` the envelope goes on (the next sound's rates and sustain from the level reached) or `ATK` a new attack (bit 7: the gate off a frame, then the next sound's attack from that level); then `P` (bit 6: the pitch kept) or `G` and the frames of a glide to the next sound's note (bits 0-3). CRSR right / left: a chain's sound as a layer's (OFF, 0 to the last); AFTER by 1 (C= 16); MORPH by 1, the glide's frames (C= $40: through `P`, `ATK`, both). The first change to an instrument without a chain gives it an entry at the library's end; a new layer entry (the layers page) moves the chains up to make room. The piano plays the chains at once (at the next note); the voices row shows `>` after the number of a voice whose chain has gone on.
 
 ## Keys and the mouse
 
@@ -87,7 +114,7 @@ CRSR up / down choose a field, CRSR right / left change it as on the first page:
 | `+` `-` (SHIFT: a page), HOME | the instrument: the next, the one before, the first |
 | CRSR down / up | the field |
 | CRSR right / left (with C= held: a bigger step) | change the field: a step of 1, with C= 16 (the high nibble); the waveform by $10 (C=: 2, the sync, ring and test bits), the pulse width by $10 (C= $100), transpose by 1 (C= an octave), restart by 1 (C= $40: legato, the test bit). (SHIFT cannot be the bigger step: SHIFT + CRSR right is CRSR left; with C= held the KERNAL gives CRSR left for both, so KLANG reads SHIFT from the keyboard matrix: C= + SHIFT + CRSR is the bigger step left) |
-| F6 | the layers page, and back (0.04) |
+| F6 | the layers page (0.04), the chains page (0.07), and back to the 16 bytes |
 | F2 (F4), TEST | the voice test (below) |
 | F3, C= + O, OPEN | another library, with the file chooser |
 | F5, C= + S, SAVE | the library written back where it came from (the built-in set as `NEW.IN64`) |

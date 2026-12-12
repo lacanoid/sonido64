@@ -1,6 +1,6 @@
 # MIDIPLAY, a MIDI player
 
-More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)). Below, what it does now; then the plan it came from, kept for what is next.
+More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)); **0.09** (2026-12-12) plays chained instruments (a sound that goes on as another on the same voice, as Roland's D-50 joins an attack to a body: [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) and reads `.IN64` version 4. Below, what it does now; then the plan it came from, kept for what is next.
 
 ## What it does
 
@@ -11,7 +11,7 @@ More sound apps beside Sonido64; the first, a player for MIDI files that plays t
 - **SIDs**: at the start MIDIPLAY looks for a second SID at $D420, $D500 and $DE00 (the first that is not a mirror of $D400 and answers as a 6581 or 8580: `common/sidfind.inc`, INFO's test); found, it plays on 6 voices, voices 1-3 on the SID at $D400 and 4-6 on the second, each SID with its own filter. The SIDS line says what was found (`1 $D400`, `2 $D400 $D420`). On a U64 the second SID (an UltiSID or a chip in a socket) has to be placed at one of these addresses in the Ultimate's menu; elsewhere it is not looked for. Since 0.06. A channel's pan (CC 10) does not choose the SID (yet).
 - **Voices**: a note on takes the voice already playing its channel and key, else the free voice let go longest ago, else a held layer's (the layer dropped), else the oldest held note's ([SOUND.md](SOUND.md)). An instrument with layers (0.08) then gives each layer a voice of its own, only one free or let go: a layer never cuts a held note, and is dropped when there is none. A note off lets go of all its voices. A note off clears the gate only, so the release sounds. Hard restart of one frame: the note on writes the pitch, the pulse width, AD `$0F` SR `$00` and the test bit with the gate off; the next frame the instrument's AD, SR and waveform with the gate. Channel 10's notes off are not waited for (a drum ends with its decay).
 - **Sounds**: from an instrument library ([SOUND.md](SOUND.md#instrument-libraries)): `GM.IN64`, the General MIDI set on the disk (`data/instruments/gm.s`, made by `tools/instruments.py`), is read at the start; LIB reads another. A program change chooses an instrument through the library's banks (bank select, controllers 0 and 32, taken at the next program change; a bank the library lacks plays as bank 0); channel 10 plays the instrument of its kit (chosen by the program on channel 10, else kit 0) at its note. Since 0.02. Since 0.03 every byte of an instrument plays: the wave table, vibrato, the pulse sweep, glide and legato, the filter (one a SID, shared by its voices) and its sweep, the hard restart ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)). Without a library ("NO GM.IN64: BUILT-IN SOUNDS") a small set built in plays: a sound for each General MIDI family (the program / 8) and noise drums.
-- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the SIDs found, the voices (three rows, six with a second SID: the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name, and `LAYER n` for a voice that plays a layer of the note on voice n), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`; the second SID's `COL_POINTER`, `COL_BTN`, `COL_TRACE`). Drawn by the main loop; the IRQ only plays.
+- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the SIDs found, the voices (three rows, six with a second SID: the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name, the one it has now in a chain, and `LAYER n` for a voice that plays a layer of the note on voice n; then `>1` or `>2` when the voice's chain has gone on to its first or second step, since 0.09), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`; the second SID's `COL_POINTER`, `COL_BTN`, `COL_TRACE`). Drawn by the main loop; the IRQ only plays.
 
 ## Memory (since 0.05)
 
@@ -21,10 +21,10 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 | --- | --- |
 | $0801-$3FBF | the program |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
-| $4000-$42BF | the tables: the built-in sounds, the texts of the included parts (0.08) |
-| $42C0-$537F | the variables (the file chooser's too) |
-| $5380-$A9FF | the compact events of all tracks (MBUF, 22144 bytes; 23616 in 0.06-0.07, 24448 in 0.05) |
-| $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5256) |
+| $4000-$43FF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite) |
+| $4400-$54FF | the variables (the file chooser's too) |
+| $5500-$A9FF | the compact events of all tracks (MBUF, 21760 bytes; 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
+| $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5539) |
 | $57-$58, $FB-$FE | zero page beside the main loop's $22-$29: the engine's `sidp` (BASIC's, its ROM out), the track's place and the instrument |
 
 **The compact form.** The file is not kept: as it is read, each track becomes a stream of items, each a wait and an event, keeping only what MIDIPLAY plays. Velocities (but velocity 0, a note off), other controllers, pitch bend, aftertouch, sysex and the other meta events are left out, and their waits added to the next item's.
@@ -39,7 +39,7 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 
 A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 becomes `60 3C`. A channel escape comes only when a track's channel changes: once in most type 1 tracks, often in a type 0 file with several channels. Each track ends with `$FF $15`, after the waits left, so a track's length (the bar of how far) is the same as before.
 
-**What fits**: 22144 bytes of events (0.08; 23616 before), about 5500 notes (on and off: 4 bytes a note in type 1 files, 4.5 to 5.5 in type 0 files with several channels). Measured (the file → the compact form):
+**What fits**: 21760 bytes of events (0.09; 22144 in 0.08, 23616 before), about 5400 notes (on and off: 4 bytes a note in type 1 files, 4.5 to 5.5 in type 0 files with several channels). Measured (the file → the compact form):
 
 | File | Raw | Compact |
 | --- | --- | --- |
@@ -49,9 +49,9 @@ A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 b
 | BWV 810, the prelude (type 1, a sequencer's file) | 26695 | 13286 (50%) |
 | a test file of notes with running status (type 1) | 36909 | 23243 (63%) |
 
-So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 22 KB, ABOUT 5500 NOTES" (MIDIPLAY stops reading there and plays nothing). Reading is as fast as the drive gives bytes (CHRIN), as before: about 2 KB a second on a 1541 without a fast loader.
+So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 21 KB, ABOUT 5400 NOTES" (MIDIPLAY stops reading there and plays nothing). Reading is as fast as the drive gives bytes (CHRIN), as before: about 2 KB a second on a 1541 without a fast loader.
 
-**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08).
+**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08), chained instruments (0.09).
 
 ## The plan (the first sketch, 2026-12-11)
 
@@ -65,7 +65,7 @@ So files written with a status byte on every event fit up to about 44 KB, those 
 
 On the .d81 after the separator `----music----`, on the .d64 too.
 
-**Showcase pieces**, composed for run64 to show `GM.IN64`'s instruments (`tools/showcase_midi.py`): type 1, 96 ticks a quarter, a track a channel; TOUR, GROOVE and NOCTURNE never have more than three notes at once (the drums one at a time), so one SID plays them whole; FAT is for two SIDs:
+**Showcase pieces**, composed for run64 to show `GM.IN64`'s instruments (`tools/showcase_midi.py`): type 1, 96 ticks a quarter, a track a channel; TOUR, GROOVE and NOCTURNE never have more than three notes at once (the drums one at a time), so one SID plays them whole; FAT is for two SIDs; CHAIN plays on one:
 
 | File | What it shows | Length | Size |
 | --- | --- | --- | --- |
@@ -73,6 +73,7 @@ On the .d81 after the separator `----music----`, on the .d64 too.
 | `GROOVE.MID` | A minor, 104 BPM: synth bass 1 (its filter sweeps), the standard kit with tom fills (falling in pitch), a sawtooth lead; then bank 8's synth bass 3, the TR-808 kit (program 25 on channel 10) and the square lead (its pulse sweeps) | 0:57 | 4.4 KB |
 | `NOCTURNE.MID` | E minor, 3/4, slow: flute (vibrato) over harp and contrabass, then bank 8's slow strings, celesta and cello | 1:05 | 2.0 KB |
 | `FAT.MID` | (on the .d81 only) bank 8's layered sounds (0.08): the TOUR theme three times, a fat lead (saw, square, brass) over a held fat sound (pad, strings, organ: 3 voices a note) and synth bass 1; at the end the fat choir. **Needs two SIDs** (6 voices): on one, layers are dropped | 1:02 | 2.3 KB |
+| `CHAIN.MID` | (on the .d81 only) bank 8's chained sounds (0.09): D minor 7, G7, C major 7, A minor four times, each a sound that goes on as another: the piano (hammer, string, a darker tail) alone over a fingered bass; the flute (a breathy chiff) and the brass (a blat a semitone low, gliding up into the trumpet) over the new age pad (a pluck, then a pad swelling out of it); the bells (a strike, then a shimmer; two voices a note, a layer); the voice rows show `>1` `>2` as the sounds go on. **One SID** | 0:51 | 0.9 KB |
 | `CHASE.MID` | a test piece in the style of C64 game music (`tools/chase_midi.py`, composed for run64): E minor, 152 BPM, a pumping octave bass, chords as 32nd-note arpeggios on one channel, a sawtooth lead, the drums; a slower breakdown (120), then faster (160) with all four parts: one SID runs **OUT OF VOICES** there, two play it whole. Three tempo changes, 2212 notes. On the .d81 only (the .d64 is full) | 1:16 | 17.5 KB |
 
 **CHASE.SID, to compare** (`build/chase.sid`, `tools/chase_sid.py`, the player `data/sid/chase.s`): the same score arranged by hand as a classic SID tune, the way SID music is made: the chords as a one-voice arpeggio at 50 Hz (MIDIPLAY plays them as 32nd notes), drums from a frame of noise and falling triangle frames, the kick and snare taking turns with the bass in the last section (four parts on three voices, so one SID plays it whole), a filter closing on each bass note, sweeping pulse widths, vibrato on the lead, a hard restart before every note; a swing tempo (5 and 4 frames a row) at the end. 2.6 KB, PAL, 6581; it loops. The Ultimate's menu and SID players play it; listening to both shows what MIDIPLAY's instruments and engine still miss.

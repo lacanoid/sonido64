@@ -88,7 +88,7 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 
 - **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-MB64*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, and the table fills on the go.
 - **On the go**: when Minibench reads a directory with `NAME.APP` files whose programs the table does not have (by name: `MIDIPLAY.APP` is the program MIDIPLAY), it reads those (a block each, `READING n .APP FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
-- **All over again** with F7 or the APPS button: the table emptied, every `.APP` of the folder shown read, `-APPS` written (`READING 7 .APP FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
+- **All over again** with F7 or the SCAN button: the table emptied, every `.APP` of the folder shown read, `-APPS` written (`READING 7 .APP FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
 
 What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `+ ! #`, `&` lines and the program's own are passed over: the table keeps only what opening a document needs.
 

@@ -16,7 +16,10 @@
 ; three notes at once, through the instrument engine (common/instr.inc,
 ; MIDIPLAY's). The piano keyboard on the screen is lit by the notes and
 ; can be clicked. Tweak: CRSR up/down choose a field, CRSR left/right
-; change it (with C= held: a bigger step), heard at the next note.
+; change it (with C= held: a bigger step), heard at the next note. F6:
+; the next page of fields: the 16 bytes, the layers (more instruments on
+; voices of their own), the chains (the next instruments on the same
+; voice, 0.07).
 ;
 ; The keys (none of them in the piano's rows): + - the instrument (SHIFT:
 ; a page), HOME the first; F1/F7 the octave; F2 (F4) TEST: a tone on each
@@ -38,7 +41,7 @@ CH_HALF_INK_R = $E0             ; the piano's black keys: drawn into the
 CH_HALF_INK_L = $E1             ;  font's spare codes (the FONT segment)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.06"
+.define KLANG_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -98,6 +101,7 @@ FD_COL   = 32                   ;  decoded (8 characters)
 F_W      = 20                   ; the fields' width (columns 20-39)
 NFIELDS  = 15                   ; the fields of the 16 bytes (page 0),
 NLFIELDS = 8                    ;  of the layers (page 1: after them)
+NCFIELDS = 6                    ;  of the chains (page 2: after those)
 F_PULSE  = 4                    ; (the one of 12 bits)
 LN_COL   = F_COL+2              ; (a layer's sound's name, the row below)
 V_ROW    = 18                   ; - and +, the voices
@@ -178,9 +182,11 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         sta NDX
         lda #3                  ; the octave: Z is C-3
         sta octave
-        lda #NFIELDS            ; the fields: page 0's, then 1's first
-        sta fend
-        sta fsel2
+        lda #NFIELDS            ; the fields: page 0's, then 1's and
+        sta fend                ;  2's first
+        sta fsels+1
+        lda #NFIELDS+NLFIELDS
+        sta fsels+2
         ldx #NPK-1              ; no key held
         lda #$FF
 :       sta pk_note,x
@@ -395,15 +401,18 @@ k_open: jsr ask_discard
 k_save: jsr save_lib
         jmp loop
 
-; k_page: F6: the fields of the 16 bytes, or of the layers (each page
-; keeps its chosen field)
-k_page: lda fsel
-        ldx fsel2
-        stx fsel
-        sta fsel2
-        lda page
-        eor #1
-        sta page
+; k_page: F6: the next page: the 16 bytes, the layers, the chains (each
+; page keeps its chosen field)
+k_page: ldx page
+        lda fsel
+        sta fsels,x
+        inx
+        cpx #3
+        bcc :+
+        ldx #0
+:       stx page
+        lda fsels,x
+        sta fsel
         jsr set_page
         jsr draw_page
         jmp loop
@@ -704,7 +713,7 @@ irq:    lda #1
 
 ; change: the field fsel up (fdir 0) or down (1) by its step (fbig: the
 ; bigger one); the library changed, heard at the next note. A layer's
-; field: the instrument's entry made when it has none
+; or a chain's field: the instrument's entry made when it has none
 change: jsr fld_ipw
         bcc :+
         rts                     ; (no room for an entry)
@@ -798,26 +807,34 @@ change: jsr fld_ipw
         jmp draw_fields
 
 ; the fields: the byte, the steps (+ -, SHIFT + -), how it is shown
-; (page 0, the 16 bytes; then page 1, the layers: an entry's bytes 1-8)
+; (page 0, the 16 bytes; page 1, the layers: an entry's bytes 1-8; page
+; 2, the chains: an entry's bytes 1-6)
 f_off:   .byte I_AD, I_SR, I_WAVE, I_WT, I_PWL, I_PSW, I_VIB, I_VDEL
          .byte I_GLIDE, I_TRANS, I_DETUNE, I_FILT, I_CUT, I_CSW, I_RS
          .byte 0, 1, 2, 3, 4, 5, 6, 7
+         .byte 0, 1, 2, 3, 4, 5
 f_small: .byte 1, 1, $10, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
          .byte 1, 1, 1, 1, 1, 1, 1, 1
+         .byte 1, 1, 1, 1, 1, 1
 f_big:   .byte $10, $10, 2, $10, 0, $10, $10, $10, $10, 12, $10, $10, $10, $10, $40
          .byte $10, $10, 12, $10, $10, $10, 12, $10
+         .byte $10, $10, $40, $10, $10, $40
 f_dec:   .byte D_NONE, D_NONE, D_WAVE, D_OFF, D_PCT, D_SIGNED, D_VIB, D_DEC
          .byte D_OFFDEC, D_SIGNED, D_SIGNED, D_FILT, D_NONE, D_SIGNED, D_RS
          .byte D_LAY, D_SIGNED, D_SIGNED, D_DEC, D_LAY, D_SIGNED, D_SIGNED, D_DEC
+         .byte D_LAY, D_AFTER, D_HOW, D_LAY, D_AFTER, D_HOW
 f_row:   .repeat NFIELDS, i     ; its row
          .byte L_ROW+i
          .endrep
          .byte L_ROW, L_ROW+2, L_ROW+3, L_ROW+4  ; (a sound's name the row
          .byte L_ROW+6, L_ROW+8, L_ROW+9, L_ROW+10 ;  below it)
+         .byte L_ROW, L_ROW+2, L_ROW+3
+         .byte L_ROW+5, L_ROW+7, L_ROW+8
 f_name:  .byte "AD     SR     WAVE   W.TABLEPULSE  P.SWEEPVIBRATO"
          .byte "V.DELAYGLIDE  TRANSP.DETUNE FILTER CUTOFF C.SWEEPRESTART"
          .byte "LAYER 1DETUNE TRANSP.DELAY  LAYER 2DETUNE TRANSP.DELAY  "
-         .assert * - f_name = (NFIELDS+NLFIELDS)*7, error, "f_name: 7 each"
+         .byte "CHAIN 1AFTER  MORPH  CHAIN 2AFTER  MORPH  "
+         .assert * - f_name = (NFIELDS+NLFIELDS+NCFIELDS)*7, error, "f_name: 7 each"
 D_NONE   = 0
 D_WAVE   = 1
 D_OFF    = 2
@@ -829,36 +846,40 @@ D_OFFDEC = 7
 D_FILT   = 8
 D_RS     = 9
 D_LAY    = 10
+D_AFTER  = 11
+D_HOW    = 12
 dec_lo: .byte <(dc_none-1), <(dc_wave-1), <(dc_off-1), <(dc_pct-1)
         .byte <(dc_signed-1), <(dc_vib-1), <(dc_dec-1), <(dc_offdec-1)
-        .byte <(dc_filt-1), <(dc_rs-1), <(dc_lay-1)
+        .byte <(dc_filt-1), <(dc_rs-1), <(dc_lay-1), <(dc_after-1)
+        .byte <(dc_how-1)
 dec_hi: .byte >(dc_none-1), >(dc_wave-1), >(dc_off-1), >(dc_pct-1)
         .byte >(dc_signed-1), >(dc_vib-1), >(dc_dec-1), >(dc_offdec-1)
-        .byte >(dc_filt-1), >(dc_rs-1), >(dc_lay-1)
+        .byte >(dc_filt-1), >(dc_rs-1), >(dc_lay-1), >(dc_after-1)
+        .byte >(dc_how-1)
 
-; set_page: the fields of the page: fbase, fend; the help row
+; set_page: the fields of the page: fbase, fend; the help row (F6: the
+; next page's name)
 set_page:
-        ldx #0
-        ldy #NFIELDS
-        lda page
-        beq :+
-        ldx #NFIELDS
-        ldy #NFIELDS+NLFIELDS
-:       stx fbase
-        sty fend
+        ldx page
+        lda pg_first,x
+        sta fbase
+        lda pg_first+1,x
+        sta fend
         ldx #HELP_ROW
         ldy #1
         jsr at
         lda #<txt_help1
         ldy #>txt_help1
         jsr puts
-        lda #<txt_hlay
-        ldy #>txt_hlay
         ldx page
-        beq :+
-        lda #<txt_hfld
-        ldy #>txt_hfld
-:       jmp puts
+        lda pg_next_lo,x
+        ldy pg_next_hi,x
+        jmp puts
+pg_first:   .byte 0, NFIELDS, NFIELDS+NLFIELDS, NFIELDS+NLFIELDS+NCFIELDS
+pg_next_lo: .byte <txt_hlay, <txt_hchn, <txt_hfld
+pg_next_hi: .byte >txt_hlay, >txt_hchn, >txt_hfld
+pg_txt_lo:  .byte <txt_lay1, <txt_lay2, <txt_chn1, <txt_chn2
+pg_txt_hi:  .byte >txt_lay1, >txt_lay2, >txt_chn1, >txt_chn2
 
 ; draw_page: the fields' side (columns F_COL-39, rows L_ROW to +14)
 ; cleared, the page's fields drawn
@@ -878,93 +899,142 @@ draw_page:
         inx
         cpx #L_ROW+L_ROWS
         bcc @r
-        lda page
-        beq :+
-        ldx #L_ROW+L_ROWS-2     ; what the layers are
-        ldy #F_COL
+        lda page                ; what the layers, the chains are: two
+        beq @f                  ;  rows at the bottom
+        asl a
+        sta fi
+        ldx #L_ROW+L_ROWS-2
+@t:     ldy #F_COL
         jsr at
-        lda #<txt_lay1
-        ldy #>txt_lay1
+        ldx fi
+        lda pg_txt_lo-2,x
+        ldy pg_txt_hi-2,x
         jsr puts
+        inc fi
         ldx #L_ROW+L_ROWS-1
-        ldy #F_COL
-        jsr at
-        lda #<txt_lay2
-        ldy #>txt_lay2
-        jsr puts
-:       jmp draw_fields
+        lda fi
+        lsr a
+        bcs @t
+@f:     jmp draw_fields
 
 ; fld_ip: ip = the bytes the page's fields show: the chosen instrument's
-; 16 (page 0), or its layers' 8 (page 1: its entry's, lay_none when it
-; has none). fld_ipw: the same, an entry made when it has none (carry
-; set: no room)
+; 16 (page 0), its layers' 8 (page 1: its entry's, lay_none when it has
+; none) or its chain's 6 (page 2: ch_none when none). fld_ipw: the same,
+; an entry made when it has none (carry set: no room)
 fld_ip: lda page
         bne :+
         jmp cur_ip
-:
+:       lsr a
+        bcc @ch
         jsr lay_ent
-        bcc lay_ip1
+        bcc ent_ip1
         lda #<lay_none
-        sta ip
-        lda #>lay_none
-        sta ip+1
+        ldy #>lay_none
+        bne @none
+@ch:    jsr ch_ent
+        bcc ent_ip1
+        lda #<ch_none
+        ldy #>ch_none
+@none:  sta ip
+        sty ip+1
         rts
+ent_ip1:
+        inc ip                  ; (its bytes after the instrument)
+        bne :+
+        inc ip+1
+:       clc
+fld_no: rts
 fld_ipw:
         lda page
         bne :+
         jsr cur_ip
         clc
         rts
-:       jsr lay_ent
-        bcc lay_ip1
-        lda lib_l               ; a new entry at the library's end
+:       lsr a
+        bcc @ch
+        jsr lay_ent             ; a layer entry: at the layers' end, the
+        bcc ent_ip1             ;  chains moved up to make room
+        lda lib_l
         cmp #255
         bcs fld_no
-        lda lib_endp
+        lda p_chn               ; (the chains' count: the layers' end)
+        sec
+        sbc #1
         sta ip
+        lda p_chn+1
+        sbc #0
+        sta ip+1
+        jsr ins_gap             ; (gsz: 9, lay_ent's)
+        bcs fld_no
+        lda p_chn
         clc
         adc #9
-        tax
-        lda lib_endp+1
-        sta ip+1
-        adc #0
-        cmp #>LIB_END
-        bcs fld_no
-        sta lib_endp+1
-        stx lib_endp
-        ldy #8
+        sta p_chn
+        bcc :+
+        inc p_chn+1
+:       ldy #8
 :       lda lay_none-1,y
         sta (ip),y
         dey
         bne :-
-        lda cur
-        sta (ip),y
         inc lib_l
-        lda p_lay               ; (the count before the entries)
-        sec
+        ldx lib_l
+        lda p_lay
+        ldy p_lay+1
+        jmp @new
+@ch:    jsr ch_ent              ; a chain entry: at the library's end
+        bcc ent_ip1
+        lda lib_c
+        cmp #255
+        bcs fld_no
+        lda lib_endp
+        sta ip
+        lda lib_endp+1
+        sta ip+1
+        jsr ins_gap             ; (gsz: 7, ch_ent's)
+        bcs fld_no
+        ldy #6
+:       lda ch_none-1,y
+        sta (ip),y
+        dey
+        bne :-
+        inc lib_c
+        ldx lib_c
+        lda p_chn
+        ldy p_chn+1
+@new:   sec                     ; the count before the entries: X
         sbc #1
         sta cp
-        lda p_lay+1
+        tya
         sbc #0
         sta cp+1
-        lda lib_l
+        ldy #0
+        txa
         sta (cp),y
-lay_ip1:
-        inc ip                  ; (its 8 bytes)
-        bne :+
-        inc ip+1
-:       clc
-fld_no: rts
+        lda cur                 ; the entry's instrument
+        sta (ip),y
+        jmp ent_ip1
 lay_none: .byte $FF, 0, 0, 0, $FF, 0, 0, 0
+ch_none:  .byte $FF, 0, 0, $FF, 0, 0
 
-; lay_ent: ip = the chosen instrument's layer entry, carry clear; carry
-; set: none
+; lay_ent, ch_ent: ip = the chosen instrument's layer (chain) entry, carry
+; clear; carry set: none (gsz its entries' size)
 lay_ent:
-        lda p_lay
-        sta ip
-        lda p_lay+1
-        sta ip+1
+        lda #9
         ldx lib_l
+        ldy p_lay
+        sty ip
+        ldy p_lay+1
+        jmp ent_find
+ch_ent: lda #7
+        ldx lib_c
+        ldy p_chn
+        sty ip
+        ldy p_chn+1
+ent_find:
+        sta gsz
+        sty ip+1
+        cpx #0
         beq @no
 @e:     ldy #0
         lda (ip),y
@@ -972,7 +1042,7 @@ lay_ent:
         beq @yes
         lda ip
         clc
-        adc #9
+        adc gsz
         sta ip
         bcc :+
         inc ip+1
@@ -982,6 +1052,43 @@ lay_ent:
         rts
 @yes:   clc
         rts
+
+; ins_gap: gsz bytes made at ip: the library from there to its end moved
+; up, its end (lib_endp) with it; carry set: no room (nothing moved)
+ins_gap:
+        lda lib_endp
+        clc
+        adc gsz
+        tax
+        lda lib_endp+1
+        adc #0
+        cmp #>LIB_END
+        bcs @r
+        pha
+        lda lib_endp            ; cp: the byte moved, from the end down
+        sta cp
+        lda lib_endp+1
+        sta cp+1
+        stx lib_endp
+        pla
+        sta lib_endp+1
+@mv:    lda cp
+        cmp ip
+        bne :+
+        lda cp+1
+        cmp ip+1
+        beq @done
+:       lda cp
+        bne :+
+        dec cp+1
+:       dec cp
+        ldy #0
+        lda (cp),y
+        ldy gsz
+        sta (cp),y
+        jmp @mv
+@done:  clc
+@r:     rts
 
 ; cur_ip: ip = the chosen instrument (p_ins + 16 x cur)
 cur_ip: lda cur
@@ -1906,6 +2013,40 @@ dc_rs:  lda #'H'
         jsr d_chr
 :       jmp dc_done
 
+; a chain's frames: WT END (0: when the wave table stops), else frames
+dc_after:
+        cmp #0
+        bne :+
+        lda #<txt_wtend
+        ldy #>txt_wtend
+        jmp d_end
+:       jmp dc_dec
+
+; a chain's how: ATK (bit 7: a new attack) or ENV (the envelope goes on);
+; then P (bit 6: the pitch kept), or G and the glide's frames (bits 0-3)
+dc_how: asl a
+        lda #<txt_env
+        ldy #>txt_env
+        bcc :+
+        lda #<txt_atk
+        ldy #>txt_atk
+:       jsr d_str
+        bit dv
+        bvc :+
+        lda #<txt_kp
+        ldy #>txt_kp
+        jmp d_end
+:       lda dv
+        and #$0F
+        beq :+
+        pha
+        lda #<txt_gl
+        ldy #>txt_gl
+        jsr d_str
+        pla
+        jmp dc_dec
+:       jmp dc_done
+
 ; d_chr: A into dbuf (8 at most)
 d_chr:  ldy dbi
         cpy #8
@@ -1974,13 +2115,17 @@ draw_voices:
         lda v_lit_col,x
         sta (ep),y
         inc dp
-        lda #CH_BLOCK           ; (+: a layer of a note)
-        ldy v_state,x
+        lda #CH_BLOCK           ; (+: a layer of a note; >: a chain gone
+        ldy v_state,x           ;  on, 0.07)
         cpy #1
         bne :+
         ldy v_lay,x
+        bne @lay
+        ldy v_cs,x
         beq :+
-        lda #'+'
+        lda #'>'
+        .byte $2C
+@lay:   lda #'+'
 :       jsr putc
         ldx vi
         lda v_state,x
@@ -2695,8 +2840,8 @@ load_lib:
 ; lib_check: LIB holds a library (as far as lp): the pointers set, its
 ; end (lib_endp), carry clear; else carry set
 lib_check:
-        ldx #3                  ; "IN64", version 2 or 3 (layers)
-:       lda LIB,x
+        ldx #3                  ; "IN64", version 2, 3 (layers) or 4
+:       lda LIB,x               ;  (chains)
         cmp txt_in64,x
         bne @bad0
         dex
@@ -2704,7 +2849,7 @@ lib_check:
         lda LIB+4
         cmp #2
         bcc @bad0
-        cmp #4
+        cmp #5
         bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
@@ -2798,24 +2943,23 @@ lib_check:
         sta ip+1
         jsr @inside2
         bcs @bad
-        lda LIB+4               ; the layers (version 3)
+        lda LIB+4               ; the layers (version 3), the chains (4)
         jsr lib_layers
         bcs @bad
-        lda LIB+4               ; version 2: none, an empty section added
-        cmp #3                  ;  (saved as version 3)
-        bcs @end
-        lda #3
-        sta LIB+4
-        ldy #0
-        tya
-        sta (ip),y
-        inc ip
-        bne :+
-        inc ip+1
-:       lda ip
+        lda LIB+4               ; version 2: no layers, 3: no chains: an
+        cmp #3                  ;  empty section added for each (saved as
+        bcs :+                  ;  version 4)
+        jsr @empty
         sta p_lay
-        lda ip+1
-        sta p_lay+1
+        sty p_lay+1
+:       lda LIB+4
+        cmp #4
+        bcs @end
+        jsr @empty
+        sta p_chn
+        sty p_chn+1
+        lda #4
+        sta LIB+4
 @end:   lda ip                  ; the end (SAVE)
         sta lib_endp
         lda ip+1
@@ -2832,6 +2976,16 @@ lib_check:
         inc ip+1
 :       lda ip+1
         cmp #>LIB_END
+        rts
+@empty:                         ; a count of 0 at ip, ip past it; A/Y:
+        ldy #0                  ;  where its entries would be
+        tya
+        sta (ip),y
+        inc ip
+        bne :+
+        inc ip+1
+:       lda ip
+        ldy ip+1
         rts
 @inside:                        ; carry clear: ip < lp (a byte there)
         lda ip
@@ -3529,8 +3683,16 @@ txt_oct:    .byte "OCTAVE ", 0
 txt_help1:  .byte "+- SOUND CRSR FIELD (C=: BIG) F6 ", 0
 txt_hlay:   .byte "LAYERS", 0
 txt_hfld:   .byte "FIELDS", 0
+txt_hchn:   .byte "CHAINS", 0
 txt_lay1:   .byte "PLAYED WITH IT, EACH", 0
-txt_lay2:   .byte "ON A VOICE: F6 BACK", 0
+txt_lay2:   .byte "ON ITS OWN VOICE", 0
+txt_chn1:   .byte "IT GOES ON AS THESE,", 0
+txt_chn2:   .byte "ON THE SAME VOICE", 0
+txt_wtend:  .byte "WT END", 0
+txt_env:    .byte "ENV", 0
+txt_atk:    .byte "ATK", 0
+txt_kp:     .byte " P", 0
+txt_gl:     .byte " G", 0
 txt_help:   .byte "F3 OPEN  F5 SAVE  F2 TEST  F1 F7 OCTAVE", 0
 txt_l_sids: .byte "PLAY Z../ Q..P   SIDS ", 0
 txt_t_sid:  .byte "SID ", 0
@@ -3645,8 +3807,9 @@ l_top:     .res 1               ; the list's first row
 follow:    .res 1               ; 1: the list follows the choice
 redraw:    .res 1               ; 1: the mouse changed what is shown
 fsel:      .res 1               ; the chosen field
-fsel2:     .res 1               ;  the other page's
-page:      .res 1               ; 0 the 16 bytes, 1 the layers
+fsels:     .res 3               ;  each page's, while not shown
+page:      .res 1               ; 0 the 16 bytes, 1 the layers, 2 the chains
+gsz:       .res 1               ; (ent_find, ins_gap: an entry's size)
 fbase:     .res 1               ;  its fields: the first, past the last
 fend:      .res 1
 fdir:      .res 1               ; (change: 0 up, 1 down; the bigger step)

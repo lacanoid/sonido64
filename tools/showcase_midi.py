@@ -10,12 +10,16 @@ composed for run64 (not from other files):
     showcase_midi.py fat OUT.mid       bank 8's layered "fat" sounds (pad,
                                        strings, organ, leads, brass, choir)
                                        for two SIDs
+    showcase_midi.py chain OUT.mid     bank 8's chained sounds (piano,
+                                       new age pad, flute, brass, bells)
+                                       on one SID
 
 Type 1, 96 ticks a quarter note, one track per channel. TOUR, GROOVE and
 NOCTURNE never have more than three notes at once (drums one at a time),
 so one SID plays them whole. FAT has three parts at once, each note of a
 fat sound taking 2 or 3 voices: 6 in all, so it needs two SIDs (on one,
-MIDIPLAY drops the layers it has no voice for).
+MIDIPLAY drops the layers it has no voice for). CHAIN plays on one SID:
+three parts, the bells' notes two voices each (a layer) over the bass.
 """
 import struct, sys
 
@@ -262,7 +266,48 @@ def fat():
     return s
 
 
-PIECES = {'tour': tour, 'groove': groove, 'nocturne': nocturne, 'fat': fat}
+# --- CHAIN: bank 8's chained sounds (MIDIPLAY 0.09), one SID --------------
+# D minor 7, G7, C major 7, A minor, four times: the piano alone over the
+# bass; the flute over the new age pad; the brass; the bells (2 voices a
+# note: a layer). Each sound starts as one and goes on as another.
+CHAIN_BASS = ['D2 - - - A2 - - -', 'G1 - - - D2 - - -',
+              'C2 - - - G2 - - -', 'A1 - - - E2 - - -']
+CHAIN_PAD = ['F4', 'B3', 'E4', 'C4']        # a note a bar, held
+CHAIN_LEADS = [                             # bank 8 program, the melody
+    (1, ['F4 - A4 - C5 - - -', 'B4 - - - D5 - G4 -',
+         'E5 - - - - - G4 -', 'C5 - B4 - A4 - - -']),
+    (73, ['A4 - - - C5 - D5 -', 'F5 - - - E5 D5 B4 -',
+          'C5 - - - - - E5 -', 'D5 - C5 - A4 - - -']),
+    (61, ['D4 . F4 A4 D5 - - -', 'D5 . C5 B4 G4 - - -',
+          'G4 . C5 E5 G5 - - -', 'E5 - D5 - C5 - - -']),
+    (14, ['A5 - - - F5 - - -', 'D5 - - - B4 - - -',
+          'E5 - - - G5 - - -', 'E5 - - - - - - -']),
+]
+
+
+def chain():
+    s = Song('CHAINED SOUNDS', 84)
+    bar = 8 * E8
+    t = 0
+    s.program(2, 0, 33)                     # fingered bass (bank 0)
+    s.program(1, 0, 88, bank=8)             # the new age pad: chained
+    for part, (prog, mel) in enumerate(CHAIN_LEADS):
+        s.program(0, t, prog, bank=8)
+        for b in range(4):
+            s.steps(0, t, mel[b], E8, gap=6 if prog != 61 else 10)
+            s.steps(2, t, CHAIN_BASS[b], E8, gap=8, v=90)
+            if part in (1, 2):              # the pad under flute and brass
+                s.note(1, t, bar - 12, key(CHAIN_PAD[b]), 80)
+            t += bar
+    s.program(0, t, 1, bank=8)              # the end: piano, pad, bass on D
+    s.note(0, t, 2 * bar, key('D5'))
+    s.note(1, t, 2 * bar, key('F4'), 80)
+    s.note(2, t, 2 * bar, key('D2'), 90)
+    return s
+
+
+PIECES = {'tour': tour, 'groove': groove, 'nocturne': nocturne, 'fat': fat,
+          'chain': chain}
 
 if __name__ == '__main__':
     if len(sys.argv) != 3 or sys.argv[1] not in PIECES:

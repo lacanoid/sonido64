@@ -782,8 +782,89 @@ def fig_voices():
     return f.save('voices')
 
 
+def chain_run(steps, hold, total):
+    """a note of a chained instrument, a frame at a time, as ch_tick and
+    ch_go have it: steps [(instrument, frames, how)], the head first (its
+    frames: when the next comes); the gate on at frame 0 (after the hard
+    restart), off at `hold`. The level (every 200 cycles) and, a frame
+    each, the waveform"""
+    fr = 312 * 63
+    e = Env()
+    pts, waves = [(0, 0)], []
+    k, left = 0, steps[0][1]
+    ins = INS[steps[0][0]]
+    e.ad, e.sr = ins[0], ins[1]
+    e.set_gate(True)
+    gap = False
+    t = 0
+    for n in range(total):
+        if n == hold:
+            e.set_gate(False)
+        if gap:                                     # a new attack's second frame
+            e.ad, e.sr = ins[0], ins[1]
+            if n < hold:
+                e.set_gate(True)
+            gap = False
+        if n and k + 1 < len(steps) and left is not None:
+            left -= 1
+            if left == 0:                           # the next sound
+                k += 1
+                ins = INS[steps[k][0]]
+                how = steps[k - 1][2]
+                left = steps[k][1]
+                if how & 0x80 and n < hold:         # a new attack: the gate off a frame
+                    e.set_gate(False)
+                    gap = True
+                else:                               # the envelope goes on
+                    e.ad, e.sr = ins[0], ins[1]
+        w = ins[2] & 0xF0
+        if ins[3] and n - sum(s[1] for s in steps[:k]) < 1:
+            w = 0x80                                # (the wave table's noise frame)
+        waves.append(w)
+        t = e.run(fr, pts, t, step=400)
+    return pts, waves
+
+
+def fig_chains():
+    f = Fig(780, 470, 'Chains: one voice, one note, two or three sounds (GM.IN64\'s bank 8)')
+    fms = 312 * 63 * 1000 / PAL
+    lanes = [
+        ('161 CHN PIANO: the envelope goes on', [(161, 6, 0), (162, 20, 0), (163, None, 0)], 60, 100,
+         ['hammer, string: 25 % pulse', 'body: 50 % pulse', 'tail: triangle']),
+        ('156 CHN NEW AGE: a new attack', [(156, 12, 0x80), (89, None, 0)], 70, 100,
+         ['pluck: 19 % pulse', 'the gate off a frame, then 89 WARM PAD (saw) swelling', '']),
+    ]
+    for li, (title, steps, hold, total, names) in enumerate(lanes):
+        y = 50 + li * 200
+        a = Axes(f, 70, y + 20, 680, 120, (0, total), (0, 255), 'frames from the gate (PAL, 20 ms)' if li else '',
+                 'level', xticks=range(0, total + 1, 10), yticks=(0, 128, 255))
+        f.text(70, y + 10, title, size=12, bold=True)
+        pts, waves = chain_run(steps, hold, total)
+        x0 = 0
+        for i in range(1, total + 1):               # the waveform, a band a sound
+            if i == total or waves[i] != waves[x0]:
+                f.rect(a.X(x0), y + 20, a.X(i) - a.X(x0), 120, fill=WAVE_COL.get(waves[x0], GRID),
+                       stroke=None, opacity=0.12)
+                x0 = i
+        a.plot([(ms_ / fms, lv) for ms_, lv in pts], color=INK, width=2)
+        at = 0
+        for k, (ins, n, how) in enumerate(steps):
+            if names[k]:
+                f.text(a.X(at) + 4, y + 34 + 13 * k, names[k], size=10, color=TXT)
+            if n:
+                at += n
+                f.line(a.X(at), y + 20, a.X(at), y + 140, SOFT, dash='3 3')
+        f.line(a.X(hold), y + 20, a.X(hold), y + 140, GREY, dash='5 3')
+        f.text(a.X(hold) + 3, y + 136, 'note off', size=10, color=GREY)
+    f.text(70, 446, 'computed with the chip\'s envelope rules and the engine\'s steps; dashed blue: the switches;',
+           size=11, color=TXT, italic=True)
+    f.text(70, 462, 'the bands: the waveform (grey noise, orange pulse, teal triangle, blue saw)',
+           size=11, color=TXT, italic=True)
+    return f.save('chains')
+
+
 FIGS = [fig_waveforms, fig_adsr, fig_hard_restart, fig_pulse_sweep, fig_vibrato, fig_wavetable,
-        fig_glide, fig_filter, fig_filter_sweep, fig_sfx, fig_voices]
+        fig_glide, fig_filter, fig_filter_sweep, fig_sfx, fig_voices, fig_chains]
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

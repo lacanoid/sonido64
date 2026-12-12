@@ -25,7 +25,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image; on drive 8 after mounting an image (below), back to the drive it came from |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
 | U | drive U: the Ultimate's own file system (hidden: no button; below) |
-| F7 | the apps table made again from every `.APP` file in the folder shown, and saved (the APPS button; slow: a file each) |
+| F7 | the apps table made again from every `.APP` file in the folder shown, and saved (the SCAN button; slow: a file each) |
 | Q, C= + Q | quit to BASIC (`RUN` starts Minibench again): only with `MB_QUIT = 1` |
 
 ![What RETURN does with each kind of file](img/diagrams/minibench_open.svg)

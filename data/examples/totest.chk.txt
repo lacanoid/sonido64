@@ -7,21 +7,23 @@ Opens in CHECKLIST: SPACE or a click
 marks an item: works, broken, not
 sure; RETURN types an answer in a
 blank (a line's underscores); N adds
-a note; S saves. Then send us the
-disk (or this file): checkread.py
-reads it. (It is text: txed64 opens
-it too.)
+a note; S saves; E sends it to the
+U64 (SEND), then tell us "sent".
+Else send us the disk (or this
+file): checkread.py reads it. (It
+is text: txed64 opens it too.)
 
 The disk's name is the build: run64
 and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.46, MIDIPLAY 0.08,
-KLANG 0.06 (was INSTED), Sonido64
+Minibench 0.47, MIDIPLAY 0.09,
+KLANG 0.07 (was INSTED), Sonido64
 0.36, CHOOSE 0.12, txed64 0.22,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.06, CHECKLIST 0.01
+UILAB 0.07, CHECKLIST 0.02,
+ISHOWSPEED 0.01
 
 CHECKLIST (this list)
 ---------------------
@@ -40,9 +42,16 @@ CHECKLIST (this list)
 [ ] Q with changes asks Y/N
 [ ] F3: the chooser opens another
 [ ] light and dark (make THEME=dark)
+[ ] E (SEND) reaches the U64: the
+    status line shows SENT: and
+    /SD/RUN64/RESULTS/TO TEST-001.CHK
+    (then tell us "sent")
+[ ] E again: TO TEST-002.CHK
 
 MIDIPLAY
 --------
+[ ] Minibench: the SCAN button (was
+    APPS) reads every .APP again
 [ ] Minibench opens a .MID (also one
     copied as PRG) in MIDIPLAY
 [ ] a .MID on drive 10 plays
@@ -58,6 +67,17 @@ MIDIPLAY
 [ ] the new kick and the two-frame
     hard restart: how do they sound?
 [ ] quit: the cursor is not white
+[ ] CHAIN.MID (one SID): each sound
+    goes on as another, no click
+[ ] the piano darkens as it fades;
+    the flute's chiff; the brass
+    scoops up; the bells shimmer;
+    the new age pad swells
+[ ] which chain sounds best? ____
+[ ] which needs work? ____
+[ ] voice rows: >1 >2 as they go on
+[ ] TOUR, GROOVE, NOCTURNE, FAT sound
+    as before
 
 KLANG (the instrument editor)
 -----------------------------
@@ -68,6 +88,11 @@ KLANG (the instrument editor)
     your second SID too
 [ ] F6 layers page; a fat sound on
     the piano
+[ ] F6 again: the chains page;
+    CHN PIANO (161) on the piano
+[ ] give a sound a chain (CHAIN 1,
+    AFTER, MORPH: ENV, ATK, G, P),
+    hear it; SAVE, open it again
 [ ] OPEN: the chooser in KLANG's own
     look (no font switch), light and
     dark; back: the screen as before
@@ -101,7 +126,27 @@ UILAB
 [ ] select controls: WAVE, DRIVE
 [ ] mouse buttons type no keys
     (no tab change, no SPACE)
-[ ] SKIN: ROM / CHARS14 at run time
+[ ] SKIN: GUI64 (the start) / ROM
+[ ] MENUS (CONTROLS): try HYBRID,
+    HOLD (Mac), CLICK (Windows) on
+    the menu bar, a right-button
+    pop-up, WAVE
+    Menu mode I prefer: ____
+
+ISHOWSPEED (how fast is the disk?)
+----------------------------------
+[ ] runs; the machine line right
+    (PAL, JIFFYDOS YES, REU)
+[ ] the drive line: drives 8, 9, 10
+    each say what they are: ____
+[ ] A on drive 8, Y to write: all
+    tests give times; S saves
+[ ] the same on drive 9 and 10 (8 9
+    0 keys), S after each
+[ ] @0: test (SPACE on it) on each
+    drive: SAFE or BAD? ____
+[ ] SEND (E): to the Ultimate, or
+    give back SPEED.RES on the disk
 
 Compare by ear
 --------------

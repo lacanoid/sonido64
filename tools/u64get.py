@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""u64get.py [-H HOST] [-P PASSWORD] [--dir DIR] [--out OUT] [--watch [SECONDS]]
+The results sent from the C64 (CHECKLIST's SEND, ISHOWSPEED's results:
+common/usave.inc writes them into the Ultimate's /SD/RUN64/RESULTS as
+NAME-nnn.EXT), fetched by FTP into build/results/ and read:
+  .CHK  tools/checkread.py (a checklist: what to act on)
+  .RES  tools/speedread.py (ISHOWSPEED's measurements), when it is there
+  else  only fetched
+Each report is printed and kept next to its file (build/results/NAME.EXT.txt).
+A file is new when build/results/ has none of its name and size.
+
+Once (make u64get): the new files, or none new: the newest again.
+--watch [SECONDS] (make u64watch): stays running, every SECONDS (10)
+lists the folder (one connection a poll, closed after) and fetches and
+reads each new file, with the time; Ctrl-C stops it. When the Ultimate
+does not answer it says so once and keeps trying, less often (up to a
+minute apart), and says when it answers again.
+
+HOST: -H, else the environment variable U64_HOST (an IP address or a
+name): only that host is asked, the network is never scanned.
+PASSWORD: -P, else U64_PASSWORD, when the Ultimate has a network password.
+DIR: --dir, else U64_RESULTS_DIR, else /SD/RUN64/RESULTS.
+"""
+import argparse, ftplib, os, re, socket, subprocess, sys, time
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+READERS = {'.chk': 'checkread.py', '.res': 'speedread.py'}
+
+
+def connect(host, timeout):
+    """An FTP connection to HOST (HOST:PORT: another port, for tests)."""
+    port = 21
+    if host.count(':') == 1:
+        host, port = host.split(':')
+    f = ftplib.FTP(timeout=timeout)
+    f.connect(host, int(port))
+    return f
+
+
+def listing(host, password, folder):
+    """[(name, size)] of the files in FOLDER, oldest first (by the number
+    in NAME-nnn, then the name); None when the folder is not there yet."""
+    with connect(host, 20) as f:
+        f.login('user', password or '')
+        try:
+            f.cwd(folder)
+        except ftplib.error_perm:
+            return None
+        lines = []
+        f.retrlines('LIST', lines.append)
+    files = []
+    for ln in lines:
+        parts = ln.split(None, 8)
+        if len(parts) == 9 and parts[0][:1] in '-d':      # Unix style
+            if parts[0][0] == 'd':
+                continue
+            name, size = parts[8], int(parts[4])
+        else:
+            m = re.match(r'\S+\s+\S+\s+(<DIR>|\d+)\s+(.+)$', ln)   # DOS style
+            if not m or m.group(1) == '<DIR>':
+                continue
+            name, size = m.group(2), int(m.group(1))
+        if name not in ('.', '..'):
+            files.append((name, size))
+    return sorted(files, key=order)
+
+
+def order(entry):
+    m = re.search(r'-(\d{3})(\.[^.]*)?$', entry[0])
+    return (int(m.group(1)) if m else 0, entry[0])
+
+
+def fetch(host, password, folder, name, out):
+    path = os.path.join(out, name)
+    with connect(host, 30) as f:
+        f.login('user', password or '')
+        f.cwd(folder)
+        with open(path + '.part', 'wb') as fh:
+            f.retrbinary(f'RETR {name}', fh.write)
+    os.replace(path + '.part', path)
+    return path
+
+
+def have(out, name, size):
+    p = os.path.join(out, name)
+    return os.path.isfile(p) and os.path.getsize(p) == size
+
+
+def read(path):
+    """The report on a fetched file, by its extension: printed with the
+    time and kept as PATH.txt."""
+    ext = os.path.splitext(path)[1].lower()
+    tool = READERS.get(ext)
+    head = f'== {time.strftime("%Y-%m-%d %H:%M:%S")}  {os.path.basename(path)}'
+    if not tool:
+        text = f'{head}\n(no reader for {ext or "files without an extension"}: only fetched)\n'
+    elif not os.path.isfile(os.path.join(TOOLS, tool)):
+        text = f'{head}\n(tools/{tool} is not there yet: only fetched)\n'
+    else:
+        r = subprocess.run([sys.executable, os.path.join(TOOLS, tool), path],
+                           capture_output=True, text=True)
+        text = f'{head}\n{r.stdout}{r.stderr}'
+        if r.returncode:
+            text += f'(tools/{tool} ended with {r.returncode})\n'
+    with open(path + '.txt', 'w') as fh:
+        fh.write(text)
+    print(text, flush=True)
+
+
+def once(a):
+    files = listing(a.host, a.password, a.dir)
+    if files is None:
+        sys.exit(f'{a.host}: no {a.dir} yet: nothing has been sent')
+    if not files:
+        sys.exit(f'{a.host}: {a.dir} is empty: nothing has been sent')
+    new = [e for e in files if not have(a.out, *e)]
+    if not new:
+        name = files[-1][0]
+        print(f'{a.host}: nothing new in {a.dir}; the newest, {name}:')
+        read(os.path.join(a.out, name))
+        return
+    for name, size in new:
+        print(f'{a.host}: {a.dir}/{name} ({size} bytes)')
+        read(fetch(a.host, a.password, a.dir, name, a.out))
+
+
+def watch(a):
+    print(f'watching {a.host}:{a.dir} every {a.watch:g} s, into {a.out} '
+          f'(Ctrl-C stops)', flush=True)
+    wait, down = a.watch, False
+    while True:
+        try:
+            files = listing(a.host, a.password, a.dir) or []
+            if down:
+                print(f'{time.strftime("%H:%M:%S")} {a.host} answers again', flush=True)
+            down, wait = False, a.watch
+            for name, size in files:
+                if not have(a.out, name, size):
+                    read(fetch(a.host, a.password, a.dir, name, a.out))
+        except (ftplib.Error, OSError, EOFError) as e:
+            if not down:
+                print(f'{time.strftime("%H:%M:%S")} {a.host}: no answer ({e}); '
+                      f'trying again, up to a minute apart', flush=True)
+            down = True
+            wait = min(wait * 2, 60)
+        time.sleep(wait)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[1],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('-H', '--host', default=os.environ.get('U64_HOST'))
+    ap.add_argument('-P', '--password', default=os.environ.get('U64_PASSWORD'))
+    ap.add_argument('--dir', default=os.environ.get('U64_RESULTS_DIR', '/SD/RUN64/RESULTS'))
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(TOOLS), 'build', 'results'))
+    ap.add_argument('--watch', nargs='?', type=float, const=10.0, metavar='SECONDS')
+    a = ap.parse_args()
+    if not a.host:
+        sys.exit('u64get.py: no host: set U64_HOST to the Ultimate\'s address '
+                 '(U64_HOST=192.168.x.y make u64watch) or give -H HOST')
+    os.makedirs(a.out, exist_ok=True)
+    try:
+        if a.watch:
+            watch(a)
+        else:
+            once(a)
+    except KeyboardInterrupt:
+        print('\nstopped')
+    except (ftplib.Error, OSError, EOFError) as e:
+        sys.exit(f'{a.host}: {e}')
+
+
+if __name__ == '__main__':
+    main()

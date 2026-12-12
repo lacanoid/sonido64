@@ -1,0 +1,62 @@
+# ISHOWSPEED: how fast is this disk?
+
+ISHOWSPEED (`cmds/ishowspeed.s`, version 0.01; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
+
+<img src="img/screens/ishowspeed.png" alt="ISHOWSPEED: a run on a stock 1541 in VICE" width="640">
+
+## The screen
+
+The gui64 skin (chars14_mac, the title bar with the close box, buttons on row 1, the status line), light and dark.
+
+- **Row 1**: RUN, ALL, SAVE, SEND, QUIT, and the drives **8 9 10 11** (the one tested lit; keys 8 9 0 1).
+- **Row 2, the machine**: PAL or NTSC, JiffyDOS (in the C64's KERNAL) yes or no, a REU, a C128: `app_caps` from `sys_init` with `APP_DETECT` ([SYS.md](SYS.md#capabilities)).
+- **Row 3, the drive**: what it says it is. Cheap, no reset, no drive code: the command channel's first answer when it is the power-on message (`73,CBM DOS V2.6 1541,00,00`), else the ROM's own text read with `M-R` where CBM DOS keeps it ($E5B7 in a 1541 or 1571, $A6DB in a 1581), else `?` (sd2iec, the Ultimate's software drive, VICE's virtual drives may answer neither).
+- **Rows 5-20, the tests**, each with a check box (SPACE or a click), its time in seconds, bytes a second, and a note (files in a directory, `SAFE`/`BAD` for `@0:`, `E62` a drive's error, `SKIP`, `STOP`, `-` no REU).
+- **Row 22, the build**: the name of the disk the program was loaded from (`run64 YYMMDDHHMM`: the time the disk was made); row 23 where the results go.
+
+Keys: CRSR up and down, SPACE checks, **RETURN** (or R) runs the cursor's test alone, **A** runs the checked ones, **S** saves the results, **E** sends them to the Ultimate, Q / RUN/STOP / C= + Q / the close box quit (asking when the results are not saved). RUN/STOP during a run stops it.
+
+## The tests
+
+In this order; each makes the files it needs and a run scratches them before and after (`S0:SPEEDTEST.*`: nothing of the user's is touched). Before the first write on a drive the status line asks `WRITE SPEEDTEST.* ON DRIVE n? Y/N` (once a session); N, or a write-protected disk (`26,WRITE PROTECT ON`), skips the tests that write.
+
+| Test | What is timed |
+| --- | --- |
+| DIR FULL `$` | the directory read as a file (secondary address 0, the BASIC listing the drive makes) by CHRIN, to its end; its files counted |
+| DIR NONE `$:Q#Q` | the same with a pattern no file has: the header and BLOCKS FREE |
+| DIR ONE `$:NAME` | one name: the directory's last file |
+| OPEN FIRST `*` | opening `*` and reading its first byte |
+| OPEN LAST | opening the directory's last file and reading its first byte |
+| SAVE PRG | KERNAL SAVE of 16 KB (16386 bytes with the address) |
+| LOAD PRG | KERNAL LOAD of it to the buffer (secondary 0), then compared |
+| READ PRG CHRIN | the same file read byte by byte (OPEN, CHKIN, CHRIN to the end) |
+| WRITE SEQ, READ SEQ | 16 KB written byte by byte (CHROUT) as SEQ, then read back |
+| WRITE USR, READ USR | the same as USR |
+| SAVE @0: PRG | (not checked at the start) `@0:` save with replace over our own file; then checked: the drive's answer, the file loaded back and compared, one `SPEEDTEST.PRG` in the directory, the blocks free as before: **SAFE** or **BAD**, the drive's `@0:` capability ([SYS.md](SYS.md#capabilities)) |
+| REU FETCH / STASH 64K | four 16 KB DMA transfers each way, bank 0; a stash puts back what was fetched just before, so the REU's contents (xdos64's) stay |
+| CPU COPY 16K | `lda abs,x / sta abs,x / inx / bne`, 16 KB |
+
+**Timing**: CIA 2's timers A (counting cycles) and B (counting A's underflows) chained into a 32-bit cycle counter (CIA 2's timers are free unless RS-232 is in use; their NMIs are turned off and their control registers given back on quitting). Cycles become seconds with PAL's 985248 Hz or NTSC's 1022727 Hz. During a test the KERNAL's own IRQ runs (CIA 1's timer: the keyboard, the clock), with the screen on, as in normal use; byte tests are timed from OPEN to CLOSE. Not tested: drive U (the Ultimate's file system through `mb/ufs.inc`) is left for later.
+
+## The results: SPEED.RES
+
+**S** appends the table to `SPEED.RES`, a SEQ text file (PETSCII, capitals, as the TO TEST list) on the drive the program was loaded from (written new when it is not there): one block a run, so several drives and machines collect in one file.
+
+```
+ISHOWSPEED V0.01  BUILD RUN64 2612121530
+MACHINE PAL  JIFFYDOS NO  REU YES
+DRIVE 8  CBM DOS V2.6 1541
+DIR FULL $      1314 B  3.355 S  391 B/S  3305776 CYC  40 FILES
+LOAD PRG        16386 B  41.179 S  397 B/S  40572493 CYC
+SAVE @0: PRG    16386 B  53.199 S  308 B/S  52414646 CYC  @0: SAFE
+OPEN FIRST *    ERROR 62
+END
+```
+
+**E (SEND)** writes the same text into the Ultimate's own file system, `/SD/RUN64/RESULTS/SPEED-nnn.RES` (`common/usave.inc`, as CHECKLIST's SEND), for `tools/u64get.py` to fetch; without an Ultimate the status line says so.
+
+`tools/speedread.py DISK.d81` (or `.d64`, or the file itself, as u64get.py calls it) prints a markdown table, one row per drive and test, the figure in the Stock or the JiffyDOS column as the machine said; `--setup TEXT` adds a first column (where it was measured), `--raw` prints the file as text.
+
+## Measured
+
+The figures are in [SPEED.md](SPEED.md) (VICE 3.8 first; the user's machines when the file comes back).

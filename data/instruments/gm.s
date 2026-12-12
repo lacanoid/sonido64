@@ -1,8 +1,9 @@
 ; GM: a General MIDI set for MIDIPLAY (docs/SOUND.md, Instrument libraries):
 ; an instrument for each of GM's 128 programs (bank 0), the drums of
 ; channel 10 (kit 0, the standard kit), and as examples of banks a few
-; variations in bank 8 (as Roland's GS numbers them) and a TR-808 kit
-; (program 25 on channel 10, as GS). tools/instruments.py makes
+; variations in bank 8 (as Roland's GS numbers them: among them the
+; layered "fat" sounds and the chained ones) and a TR-808 kit (program 25
+; on channel 10, as GS). tools/instruments.py makes
 ; build/gm.in64 from it (GM.IN64 on the disk).
 ;
 ; An instrument, 16 bytes: AD, SR, waveform (the SID's control bits
@@ -178,6 +179,18 @@ instruments:
 .byte $88, $D9, $10, $00, $00, $00, $00, $3D, $14, $00, $00, $00, $00, $00, $00, $82   ; 153 FAT CHOIR
 .byte $B9, $DB, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 154 FAT PAD
 .byte $55, $B9, $20, $00, $00, $00, $00, $00, $00, $00, $00, $04, $00, $00, $00, $82   ; 155 FAT POLYSYN
+; 156-163: bank 8, chained sounds (below: chains): a note starts as one
+; (an attack: noisy, bright, short) and goes on, on the same voice, as
+; another (the body), as Roland's D-50 joins a sampled attack to a
+; synthesized sustain; 160, 162 and 163 are only reached by a chain
+.byte $07, $68, $40, $00, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 156 CHN NEW AGE
+.byte $23, $C6, $10, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 157 CHN FLUTE
+.byte $14, $E6, $40, $00, $00, $01, $20, $00, $00, $00, $FF, $00, $00, $00, $00, $82   ; 158 CHN BRASS
+.byte $06, $06, $40, $00, $00, $02, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 159 CHN BELLS
+.byte $0B, $0B, $10, $00, $00, $00, $00, $1F, $00, $00, $0C, $00, $00, $00, $00, $82   ; 160 CHN SHIMMER
+.byte $09, $04, $40, $14, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 161 CHN PIANO
+.byte $0B, $04, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 162 CHN PNO BODY
+.byte $0C, $05, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 163 CHN PNO TAIL
 
 ; the wave table (rows of 2 bytes: a waveform or 0, with bit 0 set the note
 ; absolute, else an offset from the note (signed); $FF n
@@ -200,6 +213,13 @@ waves:
 .byte $00, $06   ; 13
 .byte $00, $00   ; 14
 .byte $FF, $00   ; 15 stop
+.byte $80, $24   ; 16 a flute's chiff: noise three octaves up,
+.byte $80, $18   ; 17  two octaves up,
+.byte $10, $00   ; 18  then the triangle at the note
+.byte $FF, $00   ; 19  stop (CHN FLUTE goes on as FLUTE)
+.byte $80, $30   ; 20 a piano's hammer: a frame of noise four octaves up
+.byte $40, $00   ; 21  then the pulse at the note
+.byte $FF, $00   ; 22  stop
 
 ; bank 0, the program map: GM program -> instrument
 programs:
@@ -228,6 +248,11 @@ bank_8_0:
 .byte 81, 148    ; saw lead: fat (2 voices: a second saw detuned)
 .byte 89, 154    ; warm pad: fat (3 voices)
 .byte 90, 155    ; polysynth: fat (2 voices)
+.byte 1, 161     ; bright acoustic piano: chained (hammer, string, a soft tail)
+.byte 14, 159    ; tubular bells: chained (a strike, then a shimmer; a layer)
+.byte 61, 158    ; brass section: chained (a blat gliding up into a trumpet)
+.byte 73, 157    ; flute: chained (a breathy chiff, then the flute)
+.byte 88, 156    ; new age pad: chained (a pluck, then a pad swelling)
 
 ; kit 0, the drum map, channel 10: key, instrument, the note it sounds at (keys
 ; not here, e.g. the whistles 71 and 72: silent)
@@ -304,3 +329,17 @@ layers:
 .byte 153, 53, 12, 0, 4                         ; FAT CHOIR: voice oohs detuned, 4 frames late
 .byte 154, 89, 16, 0, 0, 94, -8, 12, 15         ; FAT PAD: detuned, halo pad an octave up, 15 frames late
 .byte 155, 90, -14, 0, 0                        ; FAT POLYSYN: detuned
+.byte 159, 159, 16, 0, 0                        ; CHN BELLS: itself detuned (each voice its chain)
+
+; chains (docs/SOUND.md, Chains): an instrument, then one or two steps:
+; the next instrument, after how many frames (from the gate, then from
+; the step before; 0: when the wave table stops), how (bit 7, $80: a new
+; attack, the gate off a frame; else the envelope goes on, the next one's
+; rates and sustain from there; bit 6, $40: the pitch kept; bits 0-3:
+; frames to glide to the next one's note)
+chains:
+.byte 156, 89, 12, $80                          ; CHN NEW AGE: a pluck, then WARM PAD swelling from it (a new attack)
+.byte 157, 73, 0, $00                           ; CHN FLUTE: the chiff (its wave table), then FLUTE
+.byte 158, 56, 8, $06                           ; CHN BRASS: a blat a semitone low, then TRUMPET, gliding up in 6 frames
+.byte 159, 160, 4, $00                          ; CHN BELLS: a strike, then a shimmer ringing on
+.byte 161, 162, 6, $00, 163, 20, $00            ; CHN PIANO: hammer and string, a rounder body, a soft tail

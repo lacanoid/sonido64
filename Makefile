@@ -7,6 +7,7 @@
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
 #   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
+#   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
@@ -60,7 +61,7 @@ APP_PRGS = $(APPS:%=$(BUILD)/%.app.prg) $(APPS_D81:%=$(BUILD)/%.app.prg)
 APPS_PRG = $(BUILD)/apps.prg
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/clock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keys.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/ishowspeed.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -68,7 +69,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: c128 docindex all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams
+.PHONY: c128 docindex all d64 d81 u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
 all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
@@ -90,6 +91,19 @@ u64-d81: $(D81)
 
 u64-run: $(D64)
 	python3 tools/u64run.py $(D64)
+
+# the results sent from the C64 (CHECKLIST's SEND, common/usave.inc) to the
+# Ultimate's /SD/RUN64/RESULTS: make u64get fetches the new ones by FTP
+# into build/results/ and reads them (tools/u64get.py); make u64watch
+# stays running and does so whenever one arrives (Ctrl-C stops it)
+U64_NEEDS_HOST = @test -n "$$U64_HOST" || { echo "set U64_HOST to the Ultimate's address: U64_HOST=192.168.x.y make $@"; exit 1; }
+u64get:
+	$(U64_NEEDS_HOST)
+	python3 tools/u64get.py
+
+u64watch:
+	$(U64_NEEDS_HOST)
+	python3 tools/u64get.py --watch
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
 diagrams:
@@ -239,6 +253,7 @@ $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_I
 	$(AS) -I cmds -I common -I src --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/checklist.o: $(FONTS)
+$(BUILD)/ishowspeed.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s
@@ -279,7 +294,7 @@ MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
 # pieces composed for run64 that show GM.IN64's instruments, by
 # tools/showcase_midi.py
 SHOWCASE = tour groove nocturne
-SHOWCASE_2 = fat	# for two SIDs (the U64): on the .d81 only
+SHOWCASE_2 = fat chain	# on the .d81 only (FAT for two SIDs, CHAIN on one)
 MID_OUT = $(MIDIS:%=$(BUILD)/%.mid) $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid)
 $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
 	python3 tools/showcase_midi.py $* $@
@@ -338,6 +353,7 @@ DISK_D81 = -write $(BUILD)/checklist.prg checklist \
 	    $(foreach a,$(APPS_D81),-write $(BUILD)/$(a).app.prg $(a).app) \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \
+	    -write $(BUILD)/ishowspeed.prg ishowspeed \
 	    -write $(BUILD)/empty "----music----,s" \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \

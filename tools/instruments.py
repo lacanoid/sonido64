@@ -26,16 +26,26 @@ opened by a label on a line of its own:
                    its detune (signed frequency steps), transpose (signed
                    semitones) and delay (frames before it starts); a line
                    an instrument, once each
+    chains:        instruments that go on as others on the same voice
+                   (docs/SOUND.md, Chains): .byte INSTRUMENT, then one or
+                   two steps of 3 values each: the next instrument, after
+                   how many frames (1-255 from the gate, or from the step
+                   before; 0: when the wave table stops) and how (bit 7: a
+                   new attack, else the envelope goes on; bit 6: the pitch
+                   kept, else the next one's note; bits 0-3: frames to
+                   glide to it); a line an instrument, once each
 
 Numbers: decimal, $hex, or negative decimal (a byte, two's complement).
 The names are cut to 12 characters, upper case, padded with spaces.
-The file, version 3: "IN64", 3, n (1-255 instruments), b (banks, 1 and
+The file, version 4: "IN64", 4, n (1-255 instruments), b (banks, 1 and
 more), k (kits, 1 and more); the instruments; w and the wave table's rows;
 the banks, each MSB, LSB and 128 instruments ($FF: none); the kits, each
 its program, 128 instruments ($FF: silent) and 128 notes; the names; the
 layers: m (0-255), then m entries of 9 bytes: the instrument, then two
-layers, each its instrument ($FF: none), detune, transpose, delay.
-Version 2 is the same without the layers. Bank 0 and kit 0 come first. On
+layers, each its instrument ($FF: none), detune, transpose, delay; the
+chains: c (0-255), then c entries of 7 bytes: the instrument, then two
+steps, each its instrument ($FF: none), frames, how. Version 3 is the
+same without the chains, version 2 without the layers too. Bank 0 and kit 0 come first. On
 the disk as a USR file (GM.IN64).
 """
 import re
@@ -52,7 +62,7 @@ def num(t):
 
 def parse(path):
     sec = None
-    ins, names, waves, progs, layers = [], [], [], [], []
+    ins, names, waves, progs, layers, chains = [], [], [], [], [], []
     banks, kits = {}, {0: []}      # (msb, lsb) -> [(prog, ins)]; prog -> [(key, ins, note)]
     for ln, line in enumerate(open(path), 1):
         code, _, comment = line.partition(';')
@@ -103,6 +113,12 @@ def parse(path):
             if len(vals) not in (5, 9):
                 sys.exit(f'{where}: INSTRUMENT and one or two layers of 4 values expected')
             layers.append((vals + [0xFF, 0, 0, 0])[:9])
+        elif sec == 'chains':
+            if len(vals) not in (4, 7):
+                sys.exit(f'{where}: INSTRUMENT and one or two steps of 3 values expected')
+            if vals[3] & 0x30 or (len(vals) == 7 and vals[6] & 0x30):
+                sys.exit(f'{where}: how: bits 4 and 5 are not used (0)')
+            chains.append((vals + [0xFF, 0, 0])[:7])
         elif isinstance(sec, tuple) and sec[0] == 'kit':
             if len(vals) != 3 or vals[0] > 127:
                 sys.exit(f'{where}: KEY, INSTRUMENT, NOTE expected')
@@ -154,7 +170,20 @@ def parse(path):
         for i in (1, 5):
             if e[i] != 0xFF:
                 check(e[i], f'the layers of {e[0]}')
-    out = bytearray(b'IN64') + bytes([3, n, len(bank_maps), len(kit_maps)])
+    if len(chains) > 255:
+        sys.exit(f'{path}: 255 chain entries at most')
+    seen = set()
+    for e in chains:
+        if e[0] in seen:
+            sys.exit(f'{path}: instrument {e[0]} has a chain twice')
+        seen.add(e[0])
+        if e[0] == 0xFF:
+            sys.exit(f'{path}: the chains: an instrument, not $FF')
+        check(e[0], 'the chains')
+        for i in (1, 4):
+            if e[i] != 0xFF:
+                check(e[i], f'the chain of {e[0]}')
+    out = bytearray(b'IN64') + bytes([4, n, len(bank_maps), len(kit_maps)])
     for v in ins:
         out += bytes(v)
     out += bytes([len(waves)])
@@ -168,6 +197,9 @@ def parse(path):
         out += s.encode('ascii')
     out += bytes([len(layers)])
     for e in layers:
+        out += bytes(e)
+    out += bytes([len(chains)])
+    for e in chains:
         out += bytes(e)
     return out
 

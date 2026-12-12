@@ -9,7 +9,7 @@
 ; and the program that claims it. Filled from -APPS, a resource file in
 ; Minibench's home (//:-APPS on its drive), at the start; from the NAME.APP
 ; files of a directory read whose programs it lacks (then -APPS written
-; again); or all over again from the folder's .APP files (F7, the APPS
+; again); or all over again from the folder's .APP files (F7, the SCAN
 ; button). Without any of it the built-in rules of k_run hold.
 ;
 ; -APPS is a resource file as a .APP is (tools/lines.py): numbered lines,
@@ -408,7 +408,7 @@ doc_type:
 ; ---------------------------------------------------------------------------
 ; The .APP files of a directory
 
-; k_apps: F7, the APPS button: the table made again from every .APP file
+; k_apps: F7, the SCAN button: the table made again from every .APP file
 ; in the folder shown, and saved
 k_apps:
         .if MB_DRIVE_U

@@ -36,7 +36,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.06"
+.define UILAB_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -91,6 +91,7 @@ SK_EL        = 22
 SK_ER        = 23
 SK_N         = 24
 PU_SKIN = skin                  ; (popup.inc reads its three)
+PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
 
 ROW_TABS   = 1
 ROW_STATUS = 24
@@ -130,7 +131,7 @@ sptr:   .res 2                  ; a string
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        ldx #0                  ; the ROM's skin
+        ldx #0                  ; the gui64 skin (chars14_mac)
         jsr skin_set
         lda #COL_INK
         sta VIC_BG0
@@ -159,6 +160,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta act_btn
         sta p1_last
         sta pu_hook+1           ; (popup.inc: no hook)
+        sta pu_mode             ; HYBRID (popup.inc)
         ldx #3
 :       lda #4
         sta level,x
@@ -579,7 +581,10 @@ activate:
         ldx sl_i                ; chosen: "WAVE: SAW"
         sta val,x
         pha
-        cpx #SKIN_ITEM          ; SKIN: UILAB drawn again in it
+        cpx #MODE_ITEM          ; MENUS: the click rule
+        bne :+
+        sta pu_mode
+:       cpx #SKIN_ITEM          ; SKIN: UILAB drawn again in it
         bne :+
         tax
         jsr skin_set
@@ -639,7 +644,7 @@ set_focus:
         jmp draw_item
 :       rts
 
-; skin_set: X = the skin (0 the ROM's, 1 chars14_mac's): its table, its
+; skin_set: X = the skin (0 gui64: chars14_mac's, 1 the ROM's): its table, its
 ; font (chars14_mac copied to FONT_RAM). The program then draws again.
 skin_set:
         lda skin_lo,x
@@ -652,7 +657,7 @@ skin_set:
         dey
         bpl :-
         txa
-        beq @vic
+        bne @vic
         lda #<font_c14          ; chars14_mac: 8 pages to FONT_RAM
         sta sptr
         lda #>font_c14
@@ -1840,8 +1845,8 @@ tl0:    .byte " 1 CONTROLS ", 0
 tl1:    .byte " 2 BARS ", 0
 tl2:    .byte " 3 DIALOGS ", 0
 tl3:    .byte " 4 MENUS ", 0
-tab_first: .byte 0, 12, 12, 15  ; the tabs' items: first, and past the last
-tab_end:   .byte 12, 12, 15, 19
+tab_first: .byte 0, 13, 13, 16  ; the tabs' items: first, and past the last
+tab_end:   .byte 13, 13, 16, 20
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3
 
@@ -1878,6 +1883,8 @@ items:
         item 0,  7, 24, T_SELECT, 0, 0, 1, "DRIVE"
 SKIN_ITEM = (* - items) / 10
         item 0,  9, 25, T_SELECT, 0, 0, 2, "SKIN"
+MODE_ITEM = (* - items) / 10
+        item 0, 11, 24, T_SELECT, 0, 0, 3, "MENUS"
         item 2,  6, 3, T_BUTTON, 0, 0, 1, "ALERT..."
         item 2,  9, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
         item 2, 12, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
@@ -1955,13 +1962,17 @@ mn_help: .byte 4, MN_W
         scr "MOUSE"
         scr "GLOSSARY"
         scr "ABOUT"
-sel_lo: .byte <sl_wave, <sl_drive, <sl_skin ; the select controls' choices
-sel_hi: .byte >sl_wave, >sl_drive, >sl_skin
+sel_lo: .byte <sl_wave, <sl_drive, <sl_skin, <sl_mode ; the select controls'
+sel_hi: .byte >sl_wave, >sl_drive, >sl_skin, >sl_mode ;  choices
 sl_skin: .byte 2, SEL_W
+        scr "GUI64"
         scr "ROM"
-        scr "CHARS14"
-skin_lo: .byte <skin_rom, <skin_c14
-skin_hi: .byte >skin_rom, >skin_c14
+sl_mode: .byte 3, SEL_W         ; popup.inc's click rules (PU_HYBRID ...)
+        scr "HYBRID"
+        scr "HOLD"
+        scr "CLICK"
+skin_lo: .byte <skin_c14, <skin_rom
+skin_hi: .byte >skin_c14, >skin_rom
 skin_rom:                       ; the ROM's upper case and graphics set
         .byte CH_BLOCK, COL_BTN, COL_SEL, $04, COL_TITLE_ROM, COL_CLOSE
         .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
@@ -2079,6 +2090,7 @@ tmp8:    .res 1
 tmp9:    .res 1
 tmpy:    .res 1
 skin:    .res SK_N              ; the skin drawn with (skin_set)
+pu_mode: .res 1                 ; the menus' click rule (PU_MODE_VAR)
 tmpi:    .res 1
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

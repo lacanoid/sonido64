@@ -30,6 +30,8 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 | fill the screen (1000 bytes) and its colours (1000) | about a frame | known |
 | KERNAL's `CHROUT` to the screen | hundreds of cycles a character; scrolling the screen thousands | known |
 | redraw only what changed | the difference between smooth and not | (our rule: GUI.md) |
+| the instrument engine (`common/instr.inc`), a chain waiting (2026-12-12) | a load and a branch a sounding voice a frame (about 7 cycles); the step's frames are counted on the voice, nothing looked up | known (the code) |
+| a chain's switch | the voice set up again from the next instrument: a few hundred cycles, up to about 1300 with a glide and a vibrato to work out (two 16-bit divisions); as much as a note on, on the frame it is due only | believed (counted from the code) |
 
 ## The REU
 

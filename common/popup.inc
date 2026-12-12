@@ -44,6 +44,17 @@
 ; been over an item: it stays open, to click in (a press on an item, let
 ; go on it: chosen; a press outside: PU_OUT). While it is open the item
 ; under the pointer is lit when the pointer moves.
+; That is the HYBRID click rule, the default (PU_MODE). The others:
+;   PU_HOLD   (the classic Mac's) it is open while the button is held:
+;             let go on an item: chosen, anywhere else: closed (a quick
+;             click opens and closes it)
+;   PU_CLICK  (Windows') the press opens it and it stays open, letting go
+;             does nothing; the next click on an item chooses, outside
+;             closes
+; PU_MODE = one of them fixes the rule when built (only its code is
+; assembled); PU_MODE_VAR = the address of a byte holding it chooses at
+; run time (UILAB's MENUS select control). A menu opened by a key is
+; open to click in, whatever the rule.
 ; Keys: CRSR up/down the item lit, RETURN or SPACE chooses it, RUN/STOP
 ; closes.
 ; pu_hook: while dragging with the pointer outside the menu it is called
@@ -93,6 +104,13 @@ PU_MAX = 128
 .endif
 PU_QUICK = 20                   ; frames: a release sooner is a click
 
+PU_HYBRID = 0                   ; the click rule (PU_MODE, PU_MODE_VAR)
+PU_HOLD   = 1
+PU_CLICK  = 2
+.ifndef PU_MODE
+PU_MODE = PU_HYBRID
+.endif
+
 PU_CANCEL = 0                   ; pu_why
 PU_OUT    = 1
 PU_KEY    = 2
@@ -133,6 +151,7 @@ pu_lc:    .res 1
 pu_moved: .res 1                ; the pointer has left pu_sr, pu_sc
 pu_in:    .res 1                ;  has been over an item
 pu_frm:   .res 1                ; frames since the press
+pu_2nd:   .res 1                ; CLICK: a press after the one that opened it
 pu_prev:  .res 1                ; the buttons last frame
 pu_hit_i: .res 1                ; the item under the pointer ($FF none)
 pu_i:     .res 1
@@ -199,6 +218,9 @@ pu_fit: lda pu_c                ; inside the screen
         beq :+
         jsr mouse_cell
 :       jsr pu_start
+.if .defined(PU_MODE_VAR) .or PU_MODE = PU_CLICK
+        sta pu_2nd              ; (pu_start leaves A = 0)
+.endif
         jsr pu_buttons
         sta pu_prev
 
@@ -279,15 +301,34 @@ pu_fit: lda pu_c                ; inside the screen
         jsr pu_callhook
         bcc :+
         ldx #PU_HOOK
-        bne @close
+        jmp @close
 :       jsr pu_buttons
         and pu_btn
         beq :+
         jmp @loop               ; (still held)
 :
-        jsr pu_buttons          ; let go
+        jsr pu_buttons          ; let go: as the click rule says
         sta pu_prev
-        lda pu_moved
+.ifdef PU_MODE_VAR
+        lda PU_MODE_VAR
+        beq @hy
+        cmp #PU_HOLD
+        beq @hold
+.endif
+.if .defined(PU_MODE_VAR) .or PU_MODE = PU_CLICK
+        lda pu_2nd              ; CLICK: the press that opened it: open;
+        beq @open               ;  a later one let go on an item: chosen
+        lda pu_hit_i
+        bmi @open
+        jmp @choose
+.endif
+.if .defined(PU_MODE_VAR) .or PU_MODE = PU_HOLD
+@hold:  lda pu_hit_i            ; HOLD: on an item chosen, else closed
+        bmi @cancel
+        jmp @choose
+.endif
+.if .defined(PU_MODE_VAR) .or PU_MODE = PU_HYBRID
+@hy:    lda pu_moved            ; HYBRID
         beq @open               ; where it was pressed: a click
         lda pu_hit_i
         bpl @choose
@@ -296,6 +337,7 @@ pu_fit: lda pu_c                ; inside the screen
         lda pu_frm
         cmp #PU_QUICK
         bcs @cancel
+.endif
 @open:  lda #0                  ; open, to click in
         sta pu_btn
         jmp @loop
@@ -317,6 +359,9 @@ pu_fit: lda pu_c                ; inside the screen
         jsr pu_light
         jsr pu_start
         inc pu_moved
+.if .defined(PU_MODE_VAR) .or PU_MODE = PU_CLICK
+        inc pu_2nd
+.endif
 @l2:    jmp @loop
 @out:   ldx #PU_OUT
         bne @close

@@ -71,7 +71,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.08"
+.define MIDIPLAY_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -89,8 +89,8 @@ SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5380                ; the compact events, up to MBUF_END
-MBUF_END = $AA00                ;  (21.6 KB; $A000- under BASIC's ROM)
+MBUF     = $5500                ; the compact events, up to MBUF_END
+MBUF_END = $AA00                ;  (21.25 KB; $A000- under BASIC's ROM)
 LIB      = MBUF_END             ; the instrument library, up to LIB_END
 LIB_END  = MEM_UNDERBASIC_END+1 ;  (5.5 KB)
 P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
@@ -963,11 +963,12 @@ load_lib:
         ldy #>txt_nolib
         jmp msg_e
 
+        .segment "HICODE"       ; (past the tables: the library's code)
 ; lib_check: LIB holds a library (as far as lp): the pointers set, carry
 ; clear; else carry set
 lib_check:
-        ldx #3                  ; "IN64", version 2 or 3 (layers)
-:       lda LIB,x
+        ldx #3                  ; "IN64", version 2, 3 (layers) or 4
+:       lda LIB,x               ;  (chains)
         cmp txt_in64,x
         bne @bad0
         dex
@@ -975,7 +976,7 @@ lib_check:
         lda LIB+4
         cmp #2
         bcc @bad0
-        cmp #4
+        cmp #5
         bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
@@ -1079,7 +1080,7 @@ lib_check:
         sta ip+1
         jsr @inside2
         bcs @bad
-        lda LIB+4               ; the layers (version 3)
+        lda LIB+4               ; the layers (version 3), the chains (4)
         jsr lib_layers
         bcs @bad
         jsr chans_resolve       ; the channels' instruments in it
@@ -1175,6 +1176,8 @@ lib_builtin:
         lda #0
         sta llen
         jmp draw_lib
+
+        .segment "CODE"
 
 BI_W  = LIB+8+BI_N*16           ; the built-in library: its wave table,
 BI_B  = BI_W+1                  ;  its bank,
@@ -2737,7 +2740,22 @@ draw_voices:
 :       lda #<(txt_blank12+5)
         ldy #>(txt_blank12+5)
         jsr puts
-@nv:    ldx vi
+@nv:    ldx vi                  ; a chain's step reached: >1, >2 (0.09)
+        lda v_state,x
+        beq @nc
+        lda v_cs,x
+        beq @nc
+        lda #'>'
+        jsr putc
+        ldx vi
+        lda v_cs,x
+        ora #'0'
+        jsr putc
+        jmp @nn
+@nc:    lda #CH_BLOCK
+        jsr putc
+        jsr putc
+@nn:    ldx vi
         inx
         cpx nvoices
         bcs :+
@@ -3142,7 +3160,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 22 KB, ABOUT 5500 NOTES", 0
+txt_long:   .byte "TOO LONG: 21 KB, ABOUT 5400 NOTES", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0

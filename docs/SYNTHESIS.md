@@ -138,7 +138,7 @@ flowchart LR
     E --> S[("SID registers")]
 ```
 
-A note on finds its instrument (the channel's program through the library's bank, or on channel 10 the kit's instrument for the key, at the kit's note), takes a voice (section 5) and sets it up (`voice_take`); an instrument with **layers** takes a voice more for each (`note_play`, section 5). From then on, `voices_frame` moves the voice once a frame:
+A note on finds its instrument (the channel's program through the library's bank, or on channel 10 the kit's instrument for the key, at the kit's note), takes a voice (section 5) and sets it up (`voice_take`); an instrument with **layers** takes a voice more for each (`note_play`, section 5); an instrument with a **chain** goes on as other instruments on the same voice (section 5). From then on, `voices_frame` moves the voice once a frame:
 
 ```mermaid
 flowchart TB
@@ -147,7 +147,10 @@ flowchart TB
     P -- "the last" --> G["the note's first frame: AD, SR"]
     P -- "none" --> R["a frame of the note"]
     G --> ES["the instrument's step"]
-    R --> ES
+    R --> CH{"a chain's next sound due?"}
+    CH -- "no" --> ES
+    CH -- "yes: the envelope goes on" --> SW["the voice set up as the next instrument, AD and SR written"] --> ES
+    CH -- "yes: a new attack" --> GO["the gate off this frame; next frame as a first frame"]
     ES --> WT["wave table row"] --> PW["pulse sweep"] --> GL["glide"] --> VB["vibrato"] --> OUT["frequency and pulse width written"]
     OUT --> GA["gate: on while held or a drum, else off"]
     GA --> FS["then, once for the chip: the cutoff sweep"]
@@ -258,6 +261,20 @@ An instrument with a glide or the legato bit first looks for the voice its chann
 2. then each layer takes only a voice **not held** (free, or let go); without one it is **dropped**: a layer never cuts a held note.
 
 So on one SID a three-voice sound is one note at a time and a second note thins the first to make room; on two SIDs two fat notes, or a fat pad under a fat lead and a bass (`FAT.MID`). A note off lets go of all of the note's voices; legato notes take their layers along (the same glide). MIDIPLAY counts dropped layers apart from cut notes.
+
+**Chains: one voice, several sounds** (MIDIPLAY 0.09, KLANG 0.07). Roland's D-50 (1987) made its sounds by "linear arithmetic": a short sampled attack, the part of a sound the ear recognizes it by (a hammer, a breath, a pick, the scrape of a bow), joined to a synthesized body that sustains. The SID has no samples, but the same idea works with two SID sounds on one voice: an instrument may name a **chain** of one or two more instruments it goes on as, after some frames or when its wave table stops ([SOUND.md](SOUND.md#chains-as-built-2026-12-12)). At the switch the voice takes the next instrument's waveform or wave table, pulse, vibrato and filter, and its envelope in one of two ways: **the envelope goes on** (its AD and SR written with the gate on: the level stays where the attack left it and the next sound's decay and sustain take over, so no click, and nothing to hear but the timbre changing), or **a new attack** (the gate off for one frame, then on: the next sound's attack rises from the level the first one left, as a pad swells out of a pluck). The pitch can glide to the next sound's note (a brass scoop) or stay. A chain costs no voice; layers and chains combine (each layer's voice runs its own chain).
+
+![Two chains: the piano's three sounds with the envelope going on, and the new age pad's pluck and swell](img/synth/chains.svg)
+
+Recipes from GM.IN64's bank 8 (`CHAIN.MID` plays them on one SID):
+
+- **an attack transient, then the body**: CHN FLUTE's wave table puts two frames of noise three and two octaves up before the triangle (the chiff of air on the lip), and when the table stops the voice goes on as FLUTE, with its vibrato from there;
+- **a timbre that darkens as it fades**: CHN PIANO starts with a frame of noise (the hammer) on a 25 % pulse, goes on as a 50 % pulse after 6 frames and as a triangle after 20 more, each with a slower decay: a real piano's double decay, its upper partials dying first (what a filter envelope would do on a big synth);
+- **a scoop into a sustain**: CHN BRASS is a thin, sweeping pulse a semitone low (the blat), and after 8 frames goes on as TRUMPET, gliding up in 6 frames, its level falling to the trumpet's sustain;
+- **a strike into a ring**: CHN BELLS, a bright pulse an octave up for 4 frames, then a triangle with a fast vibrato decaying over seconds; with itself as a layer, detuned, the two voices beat (a shimmer);
+- **a pluck into a pad**: CHN NEW AGE plucks a narrow pulse and after 12 frames takes WARM PAD with **a new attack**: the saw swells out of the pluck's decay.
+
+The traps: the SID's envelope only moves down to a sustain level, so with the envelope going on, a next sound whose sustain is above the level reached decays at its decay rate to nothing (give it a slow decay to hold the level, or use a new attack); and a new attack, like any gate without a hard restart, may start up to 33 ms late (the ADSR bug, section 2).
 
 **Drums take voices too.** A note on channel 10 is let go at once (its note off is not waited for): the gate stays on and the drum ends with its own decay, but for the allocation the voice is free at once, the first to be taken. A kick under a held chord takes one of the chord's voices only if no voice is free or let go.
 
