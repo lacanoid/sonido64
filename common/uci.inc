@@ -138,9 +138,14 @@ uci_answer:
 ; uci_next: the next part of a long answer
 uci_next = uci_answer
 
-; uci_wait: until the state is no longer "busy" (at most about a second);
-; carry set if it stays busy
+; uci_wait: until the state is no longer "busy" (at most about a second,
+; UCI_LONG seconds when the program sets it: the DOS target's commands on
+; an SD card can take longer, common/usave.inc); carry set if it stays busy
 uci_wait:
+.ifdef UCI_LONG
+        lda #UCI_LONG
+        sta uci_tmo
+.endif
         ldx #0
         ldy #0
 :       lda UCI_STATUS
@@ -151,13 +156,21 @@ uci_wait:
         bne :-
         dey
         bne :-
+.ifdef UCI_LONG
+        dec uci_tmo
+        bne :-
+.endif
         sec
         rts
 @ok:    clc
         rts
 
-; uci_wait_idle: until the state is idle (at most about a second)
+; uci_wait_idle: until the state is idle (as long as uci_wait)
 uci_wait_idle:
+.ifdef UCI_LONG
+        lda #UCI_LONG
+        sta uci_tmo
+.endif
         ldx #0
         ldy #0
 :       lda UCI_STATUS
@@ -167,6 +180,10 @@ uci_wait_idle:
         bne :-
         dey
         bne :-
+.ifdef UCI_LONG
+        dec uci_tmo
+        bne :-
+.endif
         sec
         rts
 @ok:    clc
@@ -184,5 +201,11 @@ uci_more: .res 1
 uci_sn:   .res 1
 uci_st:   .res UCI_ST
 uci_buf:  .res UCI_BUF
+        .popseg
+.endif
+.ifdef UCI_LONG
+        .pushseg
+        .segment "BSS"
+uci_tmo:  .res 1                ; (uci_wait: the seconds left)
         .popseg
 .endif

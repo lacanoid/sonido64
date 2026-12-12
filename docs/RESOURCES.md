@@ -92,7 +92,7 @@ amon reads `AMON.APP` (now: its commands, the letter lines). **Minibench reads t
 
 A `NAME.R64` is a program and runs as itself. The other kinds the other kinds (the requirement check before a run, amon's requirement checks) are still planned.
 
-The disks carried `.APP` files for the document apps until 2026-12-12; now their lines are inside the apps (`data/apps/NAME.r64.txt`, above): `MIDIPLAY.R64` (`.MID`), `SONIDO64.R64` (`.SN64 .SON64`), `KLANG.R64` (`.IN64`), `CHECKLIST.R64` (`.CHK`, on the .d81 only) and `TXED64.R64` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name); `ISHOWSPEED.R64`, `UILAB.R64` and `SYSINFO.R64` (.d81) have a title only. `AMON.APP` stays: amon's commands.
+The disks carried `.APP` files for the document apps until 2026-12-12; now their lines are inside the apps (`data/apps/NAME.r64.txt`, above): `MIDIPLAY.R64` (`.MID`), `SONIDO64.R64` (`.SN64 .SON64`), `KLANG.R64` (`.IN64`), `CHECKLIST.R64` (`.CHK`, on the .d81 only) and `TXED64.R64` (`.TXT ,S ,U`: the general editor, for SEQ and USR files of any name); `ISHOWSPEED.R64`, `UILAB.R64`, `SYSINFO.R64`, `CLOCK.R64` and `KEYS.R64` (.d81; CLOCK and KEYS apps since 2026-12-12, the user: "clock and keys are apps, they should have .r64") have a title only. `AMON.APP` stays: amon's commands.
 
 ### Minibench's apps table: -APPS
 

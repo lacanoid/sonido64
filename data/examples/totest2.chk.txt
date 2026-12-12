@@ -7,6 +7,9 @@ and SEND as there.
 
 MIDIPLAY
 --------
+[ ] a load ends in NO FILE (header
+    shown): what did the status
+    line say before? ____
 [ ] Minibench: the SCAN button (was
     APPS) reads every .R64 again
 [ ] ORFF.MID: TIME at the end ____
@@ -122,6 +125,10 @@ KLANG (the instrument editor)
 
 ISHOWSPEED (how fast is the disk?)
 ----------------------------------
+[ ] OPEN LAST without JiffyDOS
+    (1541, sd2iec): a time, not
+    error 64 / 62
+    ^ISHOWSPEED
 [ ] A on drive 8, Y to write: all
     tests give times; S saves
 [ ] the same on drive 9 and 10 (8 9

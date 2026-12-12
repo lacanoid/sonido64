@@ -37,7 +37,7 @@ While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$
 
 | Area | Ours now |
 | --- | --- |
-| $0801-$9FFF, the TPA | every program; txed64 moves its editor to $7600-$9FFF (`txed/txed64.cfg`, HI) |
+| $0801-$9FFF, the TPA | every program; txed64 moves its editor to $7400-$9FFF (`txed/txed64.cfg`, HI) |
 | $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $AA00 |
 | $C000-$CBFF, EDITOR | txed64's variables, MIDIPLAY's |
 | $CC00-$CFFF, CORE and NUCLEUS | xdos64: the exchange area, the stub ($CDFE-$CE7C), the nucleus and launcher ($CF00) |

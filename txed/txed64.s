@@ -6,8 +6,8 @@
 ; The text is the BASIC program at TXTTAB ($0801), in BASIC's own format:
 ; a PRG is a BASIC program, tokenized, with its line numbers shown; a SEQ
 ; or USR file is text, one line per program line, numbers hidden. The
-; editor copies itself to $7600 at the start (STARTUP) and runs there, so
-; the text has $0801-$75FF. The line with the cursor is edited in lbuf,
+; editor copies itself to $7400 at the start (STARTUP) and runs there, so
+; the text has $0801-$73FF. The line with the cursor is edited in lbuf,
 ; spelled out, and put back (tokenized for BASIC) when the cursor leaves it.
 ;
 ; The first version: the cursor anywhere, typing (inserts), DEL, RETURN
@@ -91,7 +91,7 @@ top:    .res 2                  ; the first line on the screen
         prog_info "+PNCEIDAFKLH #TE"
 
 ; ---------------------------------------------------------------------------
-; The start: the editor to $7600, then main
+; The start: the editor to $7400, then main
 
         .import __CODE_LOAD__, __CODE_RUN__, __CODE_SIZE__
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
@@ -178,6 +178,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         bcs :+
         lda #8
 :       sta dev
+        sta app_drv             ; (feedback.inc: FBLINE from there)
         lda #0
         sta flen
         sta ftype
@@ -270,12 +271,31 @@ k_run:  lda mode
 @r:     rts
 
 ; rn_hook: the program ended: X $80 READY (RUN/STOP + RESTORE too), else
-; the error's number
+; the error's number. Its screen stays until a key (PRESS A KEY under
+; what it printed), then the editor
 rn_hook:
         stx rn_err
         ldx #$FF
         txs
         jsr CLRCHN              ; (an error in the middle of I/O)
+        lda #0                  ; PRESS A KEY on a line of its own, in
+        sta QTSW                ;  reverse, the program's screen as it
+        sta INSRT               ;  left it
+        lda PNTR
+        beq :+
+        lda #13
+        jsr CHROUT
+:       ldx #0
+:       lda txt_pak,x
+        beq :+
+        jsr CHROUT
+        inx
+        bne :-
+:       cli
+        lda #0                  ; (the keys typed before dropped)
+        sta NDX
+:       jsr GETIN
+        beq :-
         lda rn_old
         sta IERROR
         lda rn_old+1
@@ -399,6 +419,9 @@ gk_once:
         sta NDX
         rts                     ; (Z set: none)
 :       jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, C= + @: feedback
+.endif
         beq @r
         pha
         lda SHFLAG
@@ -2137,7 +2160,14 @@ t_click:
         cmp #2
         bcs @r0
         jmp k_quit
-@r0:    rts
+@r0:
+.ifdef FEEDBACK
+        cmp #FB_COL             ; the @: feedback (common/feedback.inc)
+        bne :+
+        jmp fb_open
+:
+.endif
+        rts
 @text:  cmp #BROW
         bne @t2
         ldx mc_col              ; a button: its action, as its key
@@ -3288,7 +3318,11 @@ draw_title:
         sta COLRAM
         lda #$A0
         sta SCREEN+1
+.ifdef FEEDBACK
+        jmp fb_icon             ; the @ in the title bar's corner
+.else
         rts
+.endif
 
 ; draw_status: row 24, reversed: the message, or the line, the column,
 ; BASIC or TEXT, the bytes free
@@ -4665,6 +4699,7 @@ txt_nodev: .byte "NO DRIVE", 0
 txt_cut:   .byte "LONG LINES CUT AT 250", 0
 txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
 txt_notb:  .byte "C= + R RUNS BASIC: F1, THE MODE", 0
+txt_pak:   .byte $12, "PRESS A KEY", $92, 0     ; (PETSCII: back from C= + R)
 txt_errin: .byte " ERROR IN "
 txt_errin_len = * - txt_errin
 
@@ -4732,6 +4767,13 @@ ch_types: .byte "SUP"
 
 GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
         .include "glyphs.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc):
+        .pushseg                ;  FBLINE loaded from the drive txed64
+        .segment "CODE"         ;  came from (app_drv)
+.define FB_ID "TXED64 V", TXED_VERSION
+        .include "feedback.inc"
+        .popseg
+.endif
 CH_SEGS = 1                     ; its code and variables under BASIC's ROM
 CH_STAY = 1                     ; the drive left in the file's directory
 CH_DCLICK = 25
@@ -4751,6 +4793,7 @@ rcol:    .res 1                 ; color_row's colour
 old_border: .res 1
 old_bg:  .res 1
 old_mem: .res 2                 ; MEMSIZ as it was
+app_drv: .res 1                 ; the drive it came from (feedback.inc)
 rn_cur:  .res 2                 ; C= + R: the place, IERROR as it was,
 rn_top:  .res 2                 ;  how the program ended
 rn_old:  .res 2

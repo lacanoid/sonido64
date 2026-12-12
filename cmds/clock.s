@@ -43,7 +43,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.25"
+.define CLOCK_VERSION "0.26"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -120,7 +120,8 @@ cp:     .res 2
         .segment "LOADADDR"
         .word $0801
 
-        .segment "EXEHDR"               ; 10 SYS 2061
+        .include "clock.r64.inc"        ; (its resource lines: an app, CLOCK.R64)
+        .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"

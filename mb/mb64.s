@@ -59,6 +59,8 @@ KEY_CBM_Q = $AB
 LIST_TOP = 2                    ; the file list: rows 2-21
 LIST_ROWS = 20
 BTN_ROW = 23
+BTN_DC = 8                      ; the drives' strip on it (8 9 10 11):
+BTN_DW = 9                      ;  its column and width
 MAX_FILES = 144                 ; a 1541 directory holds 144
 NAME_LEN = 26                   ; a name in the list (sd2iec, the
                                 ; Ultimate's IEC drive and U give longer
@@ -550,8 +552,8 @@ k_open_d:
         ldx #>txt_noedit
         jmp msg_bad
 :       sta ii                  ; (the type's letter)
-        stx op_sel              ; (keep_place: in a fake folder sel is
-        jsr keep_place          ;  the place above it then)
+        stx op_sel              ; (the document: before 0.61 keep_place
+        jsr keep_place          ;  moved sel out of a fake folder)
         lda op_drv              ; the program from its drive
         sta k_dev
         jsr sh_self
@@ -936,8 +938,7 @@ k_parent:
         jsr snd_play
         lda fd_ff               ; in a fake folder: back to the list,
         beq :+                  ;  the folder chosen
-        jsr fd_up               ;  (from the list kept)
-        jmp rd_view
+        jmp fd_upv              ;  (from the list kept; persist.inc)
 :       lda mount_from          ; on the drive an image was mounted on:
         beq @cd                 ; back to the drive it came from
         ldx drive
@@ -961,7 +962,11 @@ k_parent:
         sta cmdbuf+1
         lda #$5F                ; the left arrow (CMD: "CD_")
         sta cmdbuf+2
-        lda #$FF                ; (the navigation bar: a level up)
+        ldx drive               ; at the top: nothing above it (no back
+        lda nav_d,x             ;  button either: nav_w0)
+        bne :+
+        rts
+:       lda #$FF                ; (the navigation bar: a level up)
         sta nav_dir
         lda #3
 cd_send:
@@ -1105,7 +1110,12 @@ read_dir:
         jmp read_udir
 :
         .endif
-        jsr CLALL
+        ldx drive               ; the top, the first time this session:
+        lda nav_d,x             ;  the drive's root really (CD//: a drive
+        ora nav_rt,x            ;  left in a directory before, by a
+        bne :+                  ;  program, shows what the header says;
+        jsr ps_root             ;  persist.inc)
+:       jsr CLALL
         lda #1
         ldx #<dollar
         ldy #>dollar
@@ -1632,7 +1642,7 @@ fd_up:  lda #0
         rts
 
 ; keep_place: the list's place, for coming back from a program (KEEP's
-; two bytes: from a fake folder, the folder's place at the top)
+; two bytes, and the fake folder in the two after Minibench's own name)
 ; ptr3 (the program's name in k_open, the file's in run_len) and ptr are
 ; kept: ps_run's ps_fill and ps_xfer use them (0.57 launched the document
 ; itself in place of its program: RETURN on a .CHK hung, 2026-12-12)
@@ -1649,10 +1659,11 @@ keep_place:
         inx
         cpx #4
         bne :-
-        lda fd_ff
-        beq :+
-        jsr fd_up
-:       lda sel
+        lda fd_ff               ; the fake folder, in KEEP too (0.61:
+        sta K_FD                ;  back into it without the REU; its
+        eor #$FF                ;  complement to check it; l_last, l_top
+        sta K_FD+1              ;  the place in it)
+        lda sel
         sta l_last
         lda top
         ora vflip               ; (bit 7: the other view, chosen)
@@ -1841,7 +1852,6 @@ draw_header:
         sta pcolor
         lda nb_k
         cmp #2
-        beq @sp                 ; 2: the arrow alone (where we started)
         bcc @nm
         .if MB_DRIVE_U
         lda mount_from          ; 3: the drive an image came from
@@ -1908,8 +1918,8 @@ draw_header:
         bcc :-
         rts
 
-; nav_where: what the navigation bar shows: nb_k the back button (0 none,
-; 1 the name at ptr3, 2 the arrow alone, 3 mount_from's drive), nt_lo/hi
+; nav_where: what the navigation bar shows: nb_k the back button (0 none:
+; the top; 1 the name at ptr3, 3 mount_from's drive), nt_lo/hi
 ; the level shown
 nav_where:
         jsr nav_w0
@@ -1953,9 +1963,9 @@ nav_w0: lda #1
         sta nt_lo
         lda #>dname
         sta nt_hi
-        lda #2                  ; above it: not known, or the drive an
-        ldy mount_from          ;  image came from
-        beq :+
+        lda #0                  ; above it: nothing (the root: read_dir
+        ldy mount_from          ;  makes sure), or the drive an image
+        beq :+                  ;  came from
         cpx ult_drv
         bne :+
         lda #3
@@ -2197,6 +2207,11 @@ draw_buttons:
         jsr set_pos
         lda #40
         jsr put_spaces
+        ldx #BTN_DW-1           ; the drives' strip "8 9 10 11": grey,
+        lda #COL_BTN            ;  the spaces between them too (one
+:       sta COLRAM+BTN_ROW*40+BTN_DC,x ; control, docs/GUI.md)
+        dex
+        bpl :-
         ldx #0
 @b:     cpx #NBTN
         beq @rr
@@ -2246,7 +2261,7 @@ draw_buttons:
         cmp nall
         beq @k0
         lda #COL_ON
-        bne @k
+        bne @kl
 :       cpx #BTN_D8
         bcc @k
         cpx #BTN_D8+4
@@ -2256,15 +2271,15 @@ draw_buttons:
         adc #8-BTN_D8
         cmp drive
         bne @k0
-        lda #COL_SEL
-        bne @k
+        lda #COL_SEL            ; (a small button lit: all its characters,
+        bne @kl                 ;  the key's too, in the lit colour)
 @k0:    lda #COL_BTN
 @k:     sta pcolor
         tya                     ; the key's character
         cmp btn_key,x
         bne :+
         lda #COL_KEY
-        sta pcolor
+@kl:    sta pcolor
 :
         lda (ptr),y
         cmp #$FF
@@ -3101,6 +3116,8 @@ PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
         .include "launcher.inc"
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
+K_FD   = k_shname+K_NAME-2      ; the fake folder then, and its complement
+        .assert .strlen(SHELL_FILE) <= K_NAME-2, error, "KEEP: no room for the folder after SHELL_FILE"
 turbo  = K_END                  ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP's last byte: kept while a program runs)
         .assert K_END <= MEM_KEEP_END, error, "KEEP: no byte for TURBO"
         .if !ULT_XDOS
@@ -3162,9 +3179,13 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .endif
 
 ; buttons (row 23): the column (each up to the next one's, and the last
-; one's end), the key's character in the text; a paper cell between any two
+; one's end), the key's character in the text; paper between any two
 ; (docs/GUI.md: buttons in a row do not touch; a click there does nothing),
-; but the drives 8 9 10 11 side by side: one control.
+; three cells of it here. Small buttons (one or two characters: the
+; drives, ".") have no padding (docs/GUI.md, the user 2026-12-12): the
+; drives 8 9 10 11 one space apart on one grey strip (one control; a
+; drive's click area is its characters and the space after them), "."
+; alone at the right end (column 39, where the pointer stops).
 ; Back up is the navigation bar's back button (row 1); QUIT with MB_QUIT
 ; (also the close box, Q, C= + Q).
 ; (No LIST button: the current drive's button, or its key, reads the
@@ -3178,20 +3199,20 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 BTN_TURBO = 6
 BTN_SHORT = 7
 NBTN = 8 + MB_QUIT
-btn_col: .byte 0, 7, 10, 13, 17
-        .byte 22                ; SCAN
+btn_col: .byte 0, BTN_DC, BTN_DC+2, BTN_DC+4, BTN_DC+7
+        .byte 20                ; SCAN
         .byte 29                ; TURBO
-        .byte 37                ; "."
+        .byte 39                ; "."
         .if MB_QUIT
         .byte 40, 46
         .error "no room for QUIT on row 23 (it would end at 45)"
         .else
         .byte 40
         .endif
-btn_key: .byte 1, 1, 1, 2, 2
+btn_key: .byte 1, 0, 0, 1, 1
         .byte $FF               ; (SCAN: its key F7, no letter)
         .byte 1
-        .byte 1                 ; "."
+        .byte 0                 ; "."
         .if MB_QUIT
         .byte 1
         .endif
@@ -3217,14 +3238,14 @@ btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
         .byte >b_quit
         .endif
 b_run:   stext " RUN "
-b_d8:    stext " 8 "
-b_d9:    stext " 9 "
-b_d10:   stext " 10 "
-b_d11:   stext " 11 "
+b_d8:    stext "8"
+b_d9:    stext "9"
+b_d10:   stext "10"
+b_d11:   stext "11"
 b_apps:  stext " SCAN "
 b_turbo: stext " TURBO "
 b_auto:  stext " T:AUTO"            ; (TURBO AUTO; as wide)
-b_short: stext " . "
+b_short: stext "."
         .if MB_QUIT
 b_quit:  stext " QUIT "
         .endif
@@ -3368,6 +3389,7 @@ NLEV = 8                        ; the navigation bar: levels kept a drive
 NAMEW = 16                      ;  and a name's characters
 BACK_LEN = 12                   ;  (on the back button)
 nav_d:    .res NDRV             ; each drive's levels gone down
+nav_rt:   .res NDRV             ; its root made sure of (ps_root)
 nav_s:    .res NDRV*NLEV        ; the line chosen at each
 nav_r:    .res NDRV*NAMEW       ; the top's name, when gone down from it
 nav_n:    .res NDRV*NLEV*NAMEW  ; each one's name

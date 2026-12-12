@@ -128,10 +128,13 @@ ps_start:
         bcs @top                ; (deeper than is kept)
         cmp #0
         beq @read
-        lda back                ; after a reset or a LOAD: down the path
-        bne @read               ;  again (back: the drive is still there)
-        cpx #UDRV               ; (U keeps its own folder)
-        beq @read
+        cpx #UDRV               ; down the path again, from the root:
+        beq @read               ;  after a program too (0.61: the drive
+                                ;  may have been left elsewhere, as the
+                                ;  Ultimate's IEC drive was: the header
+                                ;  said MUSIC over its root's list, a
+                                ;  71,DIRECTORY ERROR after); U keeps its
+                                ;  own folder
         jsr ps_cd
         bcs @top
 @read:  jsr read_dir
@@ -154,8 +157,6 @@ ps_start:
         jsr ps_clr
         pla
         beq @rd
-        lda back
-        bne @rd
         cpx #UDRV
         beq @rd
         jsr ps_root
@@ -164,11 +165,51 @@ ps_start:
 @bad:   lda mb_drive            ; no drive: Minibench's own, its top
         sta drive
         jsr ps_clr
-@plain: jsr read_dir
+        jmp @rd
+@plain: lda back                ; back from a program, without the REU:
+        beq @rd                 ;  into the fake folder it was run from
+        lda K_FD                ;  (KEEP, keep_place; 0.61)
+        tax
+        eor #$FF
+        cmp K_FD+1
+        bne @rd
+        stx fd_ff
+        lda #$FF                ; (its line at the top: found on the way
+        sta fd_sel              ;  out, fd_upv)
+        jmp @rd
 ps_done:
         jsr ps_sg
         sta ps_last
         rts
+
+; fd_upv: out of the fake folder, the list from the one kept; the
+; folder's line chosen at the top when not known (fd_sel $FF: come back
+; into the folder from a program, without the REU)
+fd_upv: lda fd_ff
+        pha
+        jsr fd_up
+        jsr rd_view
+        pla
+        ldy fd_sel
+        iny
+        bne @r
+        sta ps_i                ; the how-manyth folder
+        ldx #0
+@l:     cpx nfiles
+        bcs @r
+        lda f_flag,x
+        cmp #FD_FLAG
+        bne @n
+        iny                     ; (Y from 0)
+        cpy ps_i
+        beq @hit
+@n:     inx
+        bne @l
+@hit:   stx sel
+        stx fd_sel
+        jsr fix_top
+        jmp draw_list
+@r:     rts
 
 ; ps_clr: the drive's top (sel, top, the view, no fake folder, no levels)
 ps_clr: lda #0
@@ -180,9 +221,13 @@ ps_clr: lda #0
         sta nav_d,x
         rts
 
-; ps_root: "CD//", quietly: the root directory (sd2iec, CMD)
+; ps_root: "CD//", quietly: the root directory (sd2iec, CMD); the
+; drive's root made sure of (nav_rt; a drive without directories refuses
+; it, harmlessly: it is at its root)
 ps_root:
+        ldx drive
         lda #1
+        sta nav_rt,x
         sta cs_quiet
         lda #4
         ldx #<ps_cdr

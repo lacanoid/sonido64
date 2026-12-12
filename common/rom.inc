@@ -69,6 +69,10 @@ KSCREEN = $FFED                 ; SCREEN: columns and rows
 PLOT    = $FFF0                 ; read or set the cursor
 IOBASE  = $FFF3                 ; the address of the I/O block
 
+; 6510 vectors
+RESETV  = $FFFC                 ; (our name) the reset vector: the KERNAL's
+                                ; start (a reset in software: JMP (RESETV))
+
 ; RAM vectors
 IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
 IMAIN   = $0302                 ; BASIC: the main loop (a typed line)
@@ -109,6 +113,11 @@ LINPRT  = $BDCD                 ; print the number X (low) A (high)
 
 ; KERNAL
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
+INITCZ  = $E3BF                 ; BASIC's RAM to start: CHRGET, the pointers
+                                ; (initcz in the 1994 map)
+INITMS  = $E422                 ; the power-on message and BYTES FREE, then
+                                ; NEW (initms)
+INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
 CLSR    = $E544                 ; clear the screen, cursor home
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
 KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 each:
@@ -117,6 +126,8 @@ KBD_CBM = $EC03                 ;  (KERNAL 3; our names)
 KBD_CTRL = $EC78
 IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
+NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
+                                ; test: RUN/STOP + RESTORE
 
 ; ---------------------------------------------------------------------------
 ; 3. System variables
@@ -145,6 +156,7 @@ BLNSW   = $CC                   ; cursor blink off when not 0
 BLNON   = $CF                   ; the blinking cursor shown now when not 0
 R6510   = $01                   ; the CPU port: ROMs in or out
 RVS     = $C7                   ; reverse on when not 0
+PNTR    = $D3                   ; the cursor's column in its (logical) line
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
 KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
@@ -181,3 +193,11 @@ MEM_NUCLEUS     = $CF00         ; the nucleus: the core's last page
 MEM_NUCLEUS_END = $CFFF
 MEM_UNDERKERNAL = $E000         ; the RAM under the KERNAL
 MEM_UNDERKERNAL_END = $FFFF
+
+; The cartridge header the KERNAL's reset and NMI look for (our names): at
+; a reset, "CBM80" at $8004 makes it jump through $8000 before anything
+; else; RAM there is kept through a reset, so a fake one starts a program
+; on a fresh machine (Minibench's boot, docs/MINIBENCH.md)
+CART_COLD       = $8000         ; the cold start (reset) address
+CART_WARM       = $8002         ; the warm start (NMI, RESTORE) address
+CART_SIG        = $8004         ; "CBM80" ($C3 $C2 $CD $38 $30)

@@ -61,7 +61,7 @@ AM_INFO = $(BUILD)/amon.app.prg
 # (tools/lines.py --rem -> build/NAME.r64.inc, put there by prog_info),
 # and Minibench's apps table made from them, -APPS (tools/apps.py): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab sysinfo
+R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab sysinfo clock keys
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 
@@ -226,7 +226,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang checklist ishowspeed uilab sysinfo,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang checklist ishowspeed uilab sysinfo clock keys,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/apps.txt $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt
@@ -356,44 +356,60 @@ BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/totest.pet $(BUILD)/totest2.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(MB_PRG_U) mb64u
+# the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
+# "found gm.in64. put it into music", the commands and shells "should go
+# to bin folder", CLOCK and KEYS "are apps" and "can go into tools
+# folder"): at the top Minibench, the lists, README and the apps
+# (NAME.R64), Minibench's -APPS; then the groups, each after a separator
+# (an empty DEL file, tools/dirsep.py): TEXTS, MUSIC (GM.IN64 and the
+# MIDI files), SOUNDS (Sonido64's .SN64 tables), BIN (the shells and
+# commands, xdos64), TOOLS (small utility apps), DEMOS and TESTS (.d81
+# only). The last group ends with an empty separator (--------): files
+# written later, at the directory's end, show at the top (the user,
+# 2026-12-12). Display only: everything is loaded by its name as before.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
+	    -write $(PRG) sonido64.r64 \
+	    -write $(BUILD)/midiplay.prg midiplay.r64 \
+	    -write $(BUILD)/klang.prg klang.r64 \
+	    -write $(TX_PRG) txed64.r64 \
+	    -write $(APPS_PRG) -apps
+# the manual's texts: in TEXTS (the user: "make folder for text files",
+# 2026-12-12; README.TXT and the .CHK lists stay at the top)
+DISK_TEXTS = -write $(BUILD)/empty "----texts----,s" \
+	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
+DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
+	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
+DISK_BIN = -write $(BUILD)/empty "----bin----,s" \
 	    -write $(MB_PRG) mb64 \
-	    -write $(PRG) sonido64.r64 -write $(UM_PRG) imon \
+	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64m) \
+	    -write $(XD_PRG) xdos64 \
+	    -write $(UM_PRG) imon \
 	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
-	    -write $(BUILD)/midiplay.prg midiplay.r64 \
-	    -write $(BUILD)/klang.prg klang.r64 \
-	    -write $(APPS_PRG) -apps \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" \
-	    -write $(XD_PRG) xdos64 \
-	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
-	    -write $(TX_PRG) txed64.r64 \
-	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
-# the manual's texts: at the top on the .d64, in TEXTS on the .d81 (the
-# user: "make folder for text files", 2026-12-12; README.TXT and the .CHK
-# lists stay at the top)
-DISK_TEXTS = $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
-# the rest, on the .d81 only (2026-12-11: the .d64 keeps the sound apps and
-# the system): the MIDI files (the long ones too), CLOCK and KEYS, then the
-# demos (BALLS with them since 2026-12-12) and the test programs, each group after a separator (an empty DEL
-# file, tools/dirsep.py); the texts first. The last group ends with an
-# empty separator (--------): files written later, at the directory's end,
-# show at the top (the user, 2026-12-12)
-SEPS = ----texts---- ----music---- ----demos---- ----tests---- --------
-DISK_D81 = -write $(MB_PRG_M) mb64m \
-	    -write $(BUILD)/checklist.prg checklist.r64 \
-	    -write $(BUILD)/clock.prg clock \
-	    -write $(BUILD)/keys.prg keys \
+	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
+DISK_MUSIC = -write $(BUILD)/empty "----music----,s" \
+	    -write $(BUILD)/gm.in64 "gm.in64,u"
+# the .d64 (full) keeps the sound apps and the system (2026-12-11); the
+# rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64M, all the
+# MIDI files (the long ones too), CLOCK and KEYS, the demos (BALLS with
+# them since 2026-12-12) and the test programs
+SEPS_D64 = ----texts---- ----music---- ----sounds---- ----bin---- --------
+SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- --------
+DISK_D81_ROOT = -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
-	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
-	    -write $(BUILD)/empty "----texts----,s" \
-	    $(DISK_TEXTS) \
-	    -write $(BUILD)/empty "----music----,s" \
+	    -write $(BUILD)/sysinfo.prg sysinfo.r64
+DISK_D81 = $(DISK_TEXTS) \
+	    $(DISK_MUSIC) \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
+	    $(DISK_SOUNDS) \
+	    $(DISK_BIN) \
+	    -write $(BUILD)/empty "----tools----,s" \
+	    -write $(BUILD)/clock.prg clock.r64 \
+	    -write $(BUILD)/keys.prg keys.r64 \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -412,13 +428,14 @@ $(BUILD)/empty: | $(BUILD)
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
-	    -write $(BUILD)/empty "----music----,s" $(DISK_MID_D64) \
+	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) $(DISK_BIN) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----music---- --------
+	python3 tools/dirsep.py $@ $(SEPS_D64)
 
+$(D81): DISK_D81_BIN = 1          # (MB64M in BIN: the .d81 only)
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" -write $(BUILD)/totest2.pet "release2.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" -write $(BUILD)/totest2.pet "release2.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 prebuilt: $(PRG)

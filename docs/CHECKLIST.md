@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.15) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.18) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the release list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -22,6 +22,7 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | --- | --- |
 | `[ ] text` | an item, open; its continuation lines are indented 4 spaces |
 | `[x] text` | works |
+| `[/] text` | **needs more work**: works partly (0.18, the user: "ADD 'NEEDS MORE WORK' OPTION"; yellow; `/` as PETSCII has no `~`) |
 | `[!] text` | broken |
 | `[?] text` | not sure (the result: does it work?) |
 | `[*] text` | **I don't understand the question**: the developers rewrite it |
@@ -29,7 +30,7 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | `#BUILD RUN64 2612121530 D8 V0.04` | the build the list was tested on: written (or brought up to date) as the first line whenever CHECKLIST saves or sends the list; the name of the disk CHECKLIST was loaded from (the build's stamp, `VOLNAME` in the Makefile), that drive, CHECKLIST's version. The disk's name is read once at the start, from the header of a listing that matches no file (`$:Q#Q`, [SPEED.md](SPEED.md)) |
 | `... ____ ...` | a **blank**: 4 or more underscores (`_`, PETSCII $A4) on an item's line, or on a line of its own: a question |
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
-| `    > text` | the **note** of the item above (one per item) |
+| `    > text` | the **note** of the item above; a note typed longer than a line goes on over more `    > ` lines (0.18), joined again by checkread.py |
 | `    ^NAME ARGS` | a **run line**: the program the entry is about, with its arguments (`^` as in `.APP` files: the executable); shown as a run sign (a small triangle) and the command in the key colour |
 | `[ ] + text` | an item **of your own** (A, NEW ITEM in the pop-up): kept in the answers file, not in the list; DEL removes it (asked first: `DELETE YOUR ITEM? Y/N`); the list's own items cannot be deleted (`ONLY YOUR OWN ITEMS (+) CAN GO`) |
 | `Heading` then `-----` or `=====` | a heading (the rule drawn as a line) |
@@ -44,25 +45,26 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | CRSR up / down | the previous / next entry (text is skipped) |
 | HOME | the first entry |
 | F1 / F7 | a page up / down |
-| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[*]` → `[-]` → `[ ]` |
+| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[/]` → `[!]` → `[?]` → `[*]` → `[-]` → `[ ]` |
+| / | the cursor's item to `[/]`, needs more work |
 | ? | the cursor's item to `[*]`, I don't understand the question |
 | - | the cursor's item to `[-]`, doesn't matter |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
 | A | a new item of your own after the cursor's entry: `[ ] + ` and the text typed in place (as a note; up to 38 columns; RUN/STOP or an empty one: gone again); then marked, answered and noted like any |
 | DEL | delete the cursor's item, if it is your own (`[ ] + ...`), after a question on the status line (Y) |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `NEW ITEM`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[/] NEEDS MORE WORK`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `NEW ITEM`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
 | R | run the entry's program (its run line); CHECKLIST comes back when it quits |
 | Q, RUN/STOP, C= + Q | quit (saved first when changed) |
 
-Typing an answer or a note: the line itself is edited in place (yellow, the cursor a white cell; it was in COL_KEY before 0.14, yellow like the line now): CRSR left/right move the cursor, letters, digits and signs are inserted at it, DEL removes the one before it, HOME goes to the start of the answer (or after `> `) ([GUI.md](GUI.md#typing-text), `common/lineed.inc`, 0.14); RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
+Typing an answer or a note: the line itself is edited in place (yellow, the cursor a white cell; it was in COL_KEY before 0.14, yellow like the line now): CRSR left/right move the cursor, letters, digits and signs are inserted at it, DEL removes the one before it, HOME goes to the start of the answer (or after `> `) ([GUI.md](GUI.md#typing-text), `common/lineed.inc`, 0.14); RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters; a **note** wraps (0.18, the user: "no wrapping when entering notes"): a character typed at the end of a full note line goes on a new `    > ` line under it, with the word it was in (as a screen editor wraps), and the typing goes on there; once it has wrapped, RUN/STOP keeps what was typed (as RETURN), so the moved word is not lost. An empty answer puts the blank back; an empty note removes the line.
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
-The status line counts the items: `[x]12 [!]2 [?]1 [*]1 [-]3 [ ]30` (six counts, no space after the box, to fit); a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
+The status line counts the items: `[x]12[/]1[!]2[?]1[*]1[-]3[ ]30` (seven counts since 0.18, no spaces, the brackets between them, to fit); a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
 
 ## Saving and quitting
 
@@ -107,7 +109,7 @@ python3 tools/u64get.py --watch 30   # another interval; -H HOST, --dir, --out
 
 The round trip: **SEND on the C64 → the watcher fetches → build/results/**, where each file is kept with its report beside it (`build/results/RELEASE-003.CHK.txt`). `tools/u64get.py` reads `.CHK` files with checkread.py and `.RES` files (ISHOWSPEED's) with `tools/speedread.py`; others are only fetched. A file is new when build/results/ has none of the same name and size. When the Ultimate does not answer, the watcher says so once and keeps trying, up to a minute apart.
 
-**common/usave.inc**, for other programs (ISHOWSPEED): `us_send` with A/X the name, Y its length, and two routines of the program, `us_rewind` (the start) and `us_byte` (the next byte, carry set at the end), writes the bytes as `/SD/RUN64/RESULTS/NAME-REL-nnn.EXT` (REL run64's release, `RUN64_RELEASE` from `build/release.inc`, which the Makefile makes from the file `RELEASE`; an empty release: `NAME-nnn.EXT`) through the command interface's DOS target 2 (target 1 is Minibench's drive U, left where it is): CHANGE_DIR and CREATE_DIR down the path, OPEN_FILE (write, create new: a number taken tries the next), WRITE_DATA in 124-byte pieces, CLOSE_FILE, each command's status read. Carry clear: sent, `us_fn` the name (`us_fnl` long), `us_num` the number, `us_dir` the folder; carry set: A is `US_E_NOULT`, `US_E_DIR`, `US_E_FULL` or `US_E_WRITE`, and `uci_st` (`uci_sn` bytes) the Ultimate's status. The command interface library (`common/uci.inc`, about 300 bytes) is built in, not xdos64's: smaller for one program than the stub's calls, and it works without the core. `US_DIR` (a `.define`) sends elsewhere. The header of the include has the details.
+**common/usave.inc**, for other programs (ISHOWSPEED): `us_send` with A/X the name, Y its length, and two routines of the program, `us_rewind` (the start) and `us_byte` (the next byte, carry set at the end), writes the bytes as `/SD/RUN64/RESULTS/NAME-REL-nnn.EXT` (REL run64's release, `RUN64_RELEASE` from `build/release.inc`, which the Makefile makes from the file `RELEASE`; an empty release: `NAME-nnn.EXT`) through the command interface's DOS target 2 (target 1 is Minibench's drive U, left where it is): CHANGE_DIR and CREATE_DIR down the path, FILE_STAT for the first free number (it makes nothing: until 0.63 an OPEN tried each number, and a lost or slow answer made an empty file for each, up to 250: RELEASE-0.60-002 ... -248.CHK, CHECKLIST 0.17), then one OPEN_FILE (write, create new; any failure stops the send, the file deleted again if it was made), WRITE_DATA in 124-byte pieces, CLOSE_FILE, each command's status read. Carry clear: sent, `us_fn` the name (`us_fnl` long), `us_num` the number, `us_dir` the folder; carry set: A is `US_E_NOULT`, `US_E_DIR`, `US_E_FULL` or `US_E_WRITE`, and `uci_st` (`uci_sn` bytes) the Ultimate's status. The command interface library (`common/uci.inc`, about 300 bytes) is built in, not xdos64's: smaller for one program than the stub's calls, and it works without the core. `US_DIR` (a `.define`) sends elsewhere. The header of the include has the details.
 
 **Untested on a real Ultimate** as of 0.02 (VICE has no command interface): the commands follow the 1541ultimate firmware's DOS target as `common/ult.inc` uses it; the include was run on a 6502 emulator against a model of the command interface (the folders made, the numbering, the pieces, the errors), and CHECKLIST's no-Ultimate path in VICE.
 

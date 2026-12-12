@@ -8,9 +8,10 @@
 ;
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
-; '-' or '='. An item's box cycles [ ] -> [x] works -> [!] broken -> [?]
-; not sure -> [*] I don't understand the question -> [-] doesn't matter
-; -> [ ] (? sets [*] at once, - sets [-]; SPACE on the cursor's item, a click on its box or
+; '-' or '='. An item's box cycles [ ] -> [x] works -> [/] needs more
+; work (works partly) -> [!] broken -> [?] not sure -> [*] I don't
+; understand the question -> [-] doesn't matter -> [ ] (/ sets [/] at
+; once, ? [*], - [-]; SPACE on the cursor's item, a click on its box or
 ; line); the right button (SHIFT + RETURN on the cursor's item) pops the
 ; states up (common/popup.inc). A run of 4 or more underscores is a blank
 ; to fill: RETURN or a click on it types the answer in place, kept as
@@ -49,7 +50,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.17"
+.define CHECKLIST_VERSION "0.18"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -73,12 +74,14 @@ COL_BAD  = 2                    ; red: broken
 COL_UNS  = 9                    ; brown: not sure (orange: an answer)
 COL_HUH  = 4                    ; purple: I don't understand the question
 COL_NVM  = 11                   ; dark grey: doesn't matter (quiet)
+COL_MORE = 7                    ; yellow: needs more work
 .else
 COL_X    = 13                   ; light green
 COL_BAD  = 10                   ; light red
 COL_UNS  = 8                    ; orange
 COL_HUH  = 14                   ; light blue
 COL_NVM  = 12                   ; grey: doesn't matter (quiet)
+COL_MORE = 7                    ; yellow: needs more work
 .endif
 COL_NOTE = COL_BTN              ; a note's text
 COL_ANS  = COL_ON               ; an answer
@@ -266,13 +269,14 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL, '/'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
         .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1, k_add-1, k_del-1
+        .word k_more-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -387,13 +391,16 @@ k_cycle:
 @r:     rts
 
 ; k_huh: ?: the cursor's item to [*], "I don't understand the question"
-; (k_nvm: -: to [-], "doesn't matter")
-k_huh:  lda #4
+; (k_nvm: -: to [-], "doesn't matter"; k_more: /: to [/], "needs more
+; work")
+k_huh:  lda #5
         .byte $2C
-k_nvm:  lda #5
+k_nvm:  lda #6
+        .byte $2C
+k_more: lda #2
 
-; set_state: the cursor's item to state A (0 open, 1 works, 2 broken, 3
-; not sure, 4 not understood, 5 doesn't matter)
+; set_state: the cursor's item to state A (0 open, 1 works, 2 needs more
+; work, 3 broken, 4 not sure, 5 not understood, 6 doesn't matter)
 set_state:
         pha
         ldx cur
@@ -417,28 +424,16 @@ changed:
         jsr draw_list
         jmp status_back
 
-; st_num: A, a box's character: its state 0-5, carry set; carry clear
+; st_num: A, a box's character: its state 0-6, carry set; carry clear
 ; when it is none (Y used)
-st_num: ldy #0
-        cmp #' '
+st_num: cmp #PET_X
+        bne :+
+        lda #PET_x
+:       ldy #NSTATES-1
+:       cmp st_chr,y
         beq @y
-        iny
-        cmp #PET_x
-        beq @y
-        cmp #PET_X
-        beq @y
-        iny
-        cmp #'!'
-        beq @y
-        iny
-        cmp #'?'
-        beq @y
-        iny
-        cmp #'*'
-        beq @y
-        iny
-        cmp #'-'
-        beq @y
+        dey
+        bpl :-
         clc
         rts
 @y:     tya
@@ -641,7 +636,7 @@ note_ed:
         lda ed_pl
         ldy ed_ph
         jsr prompt
-        jsr edit
+        jsr note_edit           ; (a note wraps onto lines of its own)
         bcs @cancel
         lda ed_len
         cmp #NOTE_LEN+1
@@ -717,6 +712,8 @@ edit:   lda ed_e
         lda #' '
 :       jsr ed_ok
         bcc @w
+        jsr ed_full             ; (a note full: on, the next line)
+        bcs @ok
         jsr le_type
         jmp @draw
 @ok:    clc
@@ -741,6 +738,27 @@ ed_ok:  cmp #$20
         bcs @no
 @y:     sec
         rts
+@no:    clc
+        rts
+
+; ed_full: A a character to type (kept): carry set when it is to wrap
+; (note_edit: ed_ch = A): a note's line full, the cursor at its end
+ed_full:
+        ldx ed_wrap
+        beq @no
+        pha
+        jsr le_end
+        lda le_e
+        cmp le_max
+        bcc @no1
+        lda le_pos
+        cmp le_len
+        bne @no1
+        pla
+        sta ed_ch
+        sec
+        rts
+@no1:   pla
 @no:    clc
         rts
 
@@ -773,6 +791,86 @@ store_ed:
 
         .pushseg
         .segment "HICODE"
+; note_edit: edit, for a note (the prompt txt_note): a character typed
+; at the end of a full line goes on a new note line under it, with the
+; word it ends (as a screen editor wraps), the line before stored; the
+; notes' lines are joined again when read (tools/checkread.py). Once a
+; note has wrapped, RUN/STOP ends it as RETURN does (the word moved on
+; is not lost)
+note_edit:
+        lda ed_pl
+        cmp #<txt_note
+        bne :+
+        lda ed_ph
+        cmp #>txt_note
+        bne :+
+        lda #1
+        .byte $2C
+:       lda #0
+        sta ed_wrap
+        lda #0
+        sta ed_cut              ; (0: not wrapped yet)
+@again: lda #0
+        sta ed_ch
+        jsr edit
+        bcc :+
+        lda ed_cut              ; cancelled: kept when it wrapped
+        bne @end
+        sec
+        rts
+:       lda ed_ch
+        beq @r                  ; RETURN (carry clear)
+        ldy ed_len              ; the last space: the word after it moves
+@sp:    dey
+        cpy #NOTE_LEN
+        bcc @nosp
+        lda ed_txt,y
+        cmp #' '
+        bne @sp
+        sty ed_cut              ; the line ends before the space
+        bcs :+
+@nosp:  lda ed_len              ; no space: the line as it is
+        sta ed_cut
+:       lda ed_line
+        clc
+        adc #1
+        jsr insert_line
+        bcs @end                ; (no room: the line ends there, as
+        lda ed_len              ;  with RETURN)
+        pha
+        lda ed_cut
+        sta ed_len
+        jsr store_ed            ; the line so far
+        pla
+        sta ed_e
+        lda #1
+        sta dirty
+        sta ed_new
+        lda ins_at
+        sta ed_line
+        ldx #NOTE_LEN           ; the new line: "    > " (as ed_txt
+        ldy ed_cut              ;  starts), the word, the character
+        cpy ed_e
+        beq @ch
+        iny                     ; (past the space)
+@mv:    cpy ed_e
+        bcs @ch
+        lda ed_txt,y
+        sta ed_txt,x
+        inx
+        iny
+        bne @mv
+@ch:    lda ed_ch
+        sta ed_txt,x
+        inx
+        stx ed_len
+        stx ed_e
+        lda #NOTE_LEN
+        sta ed_a
+        jmp @again
+@end:   clc
+@r:     rts
+
 ; insert_line: a line "    > " at A (the lines from A on move down):
 ; carry clear, ins_at; carry set: no room
 insert_line:
@@ -2772,7 +2870,7 @@ pet2f:  cmp #$20
 status_back:
         lda #0
         sta msg_t
-; draw_summary: [x] n  [!] n  [?] n  [ ] n
+; draw_summary: [x]n[/]n[!]n[?]n[*]n[-]n[ ]n
 draw_summary:
         jsr count_t             ; (a list cut: the warning instead)
         ldx #39
@@ -2800,13 +2898,11 @@ draw_summary:
         jsr putc
         lda #fbyte(']')
         jsr putc
-        lda #COL_BTN            ; (no space: six counts in 38)
-        sta pcol
+        lda #COL_BTN            ; (no space: seven counts in 38, the
+        sta pcol                ;  brackets between them)
         ldx sm_s
         lda c_st,x
         jsr put_dec
-        lda #CH_BLOCK
-        jsr putc
         inc sm_i
         lda sm_i
         cmp #NSTATES
@@ -3906,11 +4002,11 @@ txt_deflt:   .byte "RELEASE.CHK"
 txt_deflt_len = * - txt_deflt
 txt_notep:   .byte "    > "            ; a note's start
 
-NSTATES = 6
-st_chr:  .byte ' ', PET_x, '!', '?', '*', '-'   ; the states in the file
-st_f:    fcode " x!?*-"                         ;  on the screen
-st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS, COL_HUH, COL_NVM
-sm_ord:  .byte 1, 2, 3, 4, 5, 0                 ; the counts' order
+NSTATES = 7
+st_chr:  .byte ' ', PET_x, '/', '!', '?', '*', '-'   ; the states in the file
+st_f:    fcode " x/!?*-"                         ;  on the screen
+st_col:  .byte COL_PAPER, COL_X, COL_MORE, COL_BAD, COL_UNS, COL_HUH, COL_NVM
+sm_ord:  .byte 1, 2, 3, 4, 5, 6, 0              ; the counts' order
 
 ; the pop-up menus (popup.inc): N, W, then N strings in the font's codes
 MN_W = 21
@@ -3918,6 +4014,8 @@ MN_W = 21
         fcode "[ ] OPEN"
         .byte 0
         fcode "[x] WORKS"
+        .byte 0
+        fcode "[/] NEEDS MORE WORK"
         .byte 0
         fcode "[!] BROKEN"
         .byte 0
@@ -3934,17 +4032,17 @@ MN_W = 21
         fcode "SEND"
         .byte 0
 .endmacro
-mn_st:  .byte 9, MN_W
+mn_st:  .byte 10, MN_W
         mn_states
-mn_ans: .byte 10, MN_W           ; (an entry with a blank)
+mn_ans: .byte 11, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
-mn_run: .byte 10, MN_W           ; (with a program to run)
+mn_run: .byte 11, MN_W           ; (with a program to run)
         mn_states
         fcode "RUN"
         .byte 0
-mn_ar:  .byte 11, MN_W           ; (both)
+mn_ar:  .byte 12, MN_W           ; (both)
         mn_states
         fcode "ANSWER"
         .byte 0
@@ -4083,6 +4181,9 @@ r_oi:      .res 1
 hx_v:      .res 1
 hx_bad:    .res 1
 ed_pl:     .res 1               ; (note_ed: the prompt)
+ed_wrap:   .res 1               ; (note_edit: 1 a note, it wraps;
+ed_ch:     .res 1               ;  the character that wrapped it;
+ed_cut:    .res 1               ;  where the line was cut)
 ed_ph:     .res 1
 ed_cur:    .res 1               ;  the cursor before
 dl_n:      .res 1               ; (k_del)

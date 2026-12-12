@@ -8,22 +8,22 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 15626 | 62 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 15041 | 60 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 12969 | 52 | Minibench in the ROM font, the library from xdos64 |
+| MB64U | 15726 | 62 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 15141 | 60 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 13069 | 52 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 21684 | 86 | the effect editor |
 | IMON | 1586 | 7 | the command-line shell |
 | AMON | 5872 | 24 | imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4409 | 18 | the file chooser command |
 | INFO | 3807 | 15 | the system report |
-| CLOCK | 5681 | 23 | a clock, a stopwatch and a timer |
+| CLOCK | 5744 | 23 | a clock, a stopwatch and a timer |
 | BOXES | 2637 | 11 | a demo: boxes as fast as possible |
 | UILAB | 16336 | 65 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11452 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4999 | 20 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 14184 | 56 | the text and BASIC editor |
-| CHECKLIST | 17894 | 71 | a checklist: the RELEASE lists (font at $2000 included) |
-| ISHOWSPEED | 12861 | 51 | the disk speed measurer (font at $2000 included) |
+| TXED64 | 14591 | 58 | the text and BASIC editor |
+| CHECKLIST | 18144 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
+| ISHOWSPEED | 12979 | 52 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 12509 | 50 | what is this machine: INFO as an app (font at $2000 included) |
 
 ## What the shells and the core are made of
@@ -48,9 +48,9 @@ By file (bytes in the program file):
 
 | File | MB64U | MB64 | MB64M | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 11269 | 11288 | 11263 |  |  |  |
+| mb/mb64.s | 11350 | 11369 | 11344 |  |  |  |
 | mb/apps.inc | 1754 | 1774 | 1774 |  |  |  |
-| mb/persist.inc | 1098 | 1098 | 1098 |  |  |  |
+| mb/persist.inc | 1177 | 1177 | 1177 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/ports.inc | 674 | 674 | 674 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
@@ -59,7 +59,7 @@ By file (bytes in the program file):
 | common/feedback.inc | 343 | 343 | 343 |  |  |  |
 | common/uci.inc | 270 |  |  |  |  | 270 |
 | common/app.inc | 267 | 267 | 267 |  |  |  |
-| common/font.inc | 191 | 171 | 171 |  |  |  |
+| common/font.inc | 131 | 111 | 111 |  |  |  |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
 | LAUNCH (the launcher, copied away) | 188 | 188 | 188 | 188 | 188 | 205 |
 | the font | 2048 | 2048 |  |  |  |  |
@@ -72,8 +72,8 @@ By file (bytes in the program file):
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 216 |
 | common/machine.inc |  |  |  |  |  | 185 |
-| **in the file** | 20376 | 19791 | 17719 | 5870 | 1584 | 4997 |
-| BSS | 8958 | 8532 | 8532 | 296 | 101 | 6 |
+| **in the file** | 20476 | 19891 | 17819 | 5870 | 1584 | 4997 |
+| BSS | 8970 | 8544 | 8544 | 296 | 101 | 6 |
 
 ## Minibench's build options
 
@@ -81,13 +81,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 15266 | 61 | 11930 | 2048 | 8956 |
-| MB64 | 0 | 1 | 0 | 14681 | 58 | 11345 | 2048 | 8530 |
-| MB64M | 1 | 1 | 0 | 12609 | 50 | 11321 | 0 | 8530 |
-| — | 0 | 0 | 1 | 14059 | 56 | 10728 | 2048 | 8956 |
-| — | 0 | 0 | 0 | 13362 | 53 | 10031 | 2048 | 8530 |
-| — | 1 | 0 | 0 | 11290 | 45 | 10007 | 0 | 8530 |
-| — | 1 | 1 | 1 | 13193 | 52 | 11905 | 0 | 8956 |
+| MB64U | 0 | 1 | 1 | 15366 | 61 | 11951 | 2048 | 8968 |
+| MB64 | 0 | 1 | 0 | 14781 | 59 | 11366 | 2048 | 8542 |
+| MB64M | 1 | 1 | 0 | 12709 | 51 | 11342 | 0 | 8542 |
+| — | 0 | 0 | 1 | 14159 | 56 | 10749 | 2048 | 8968 |
+| — | 0 | 0 | 0 | 13462 | 53 | 10052 | 2048 | 8542 |
+| — | 1 | 0 | 0 | 11390 | 45 | 10028 | 0 | 8542 |
+| — | 1 | 1 | 1 | 13293 | 53 | 11926 | 0 | 8968 |
 
 What each option costs in the file, from the table:
 

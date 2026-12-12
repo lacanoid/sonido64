@@ -26,7 +26,7 @@ In this order; each makes the files it needs and a run scratches them before and
 | DIR NONE `$:Q#Q` | the same with a pattern no file has: the header and BLOCKS FREE |
 | DIR ONE `$:NAME` | one name: the directory's last file |
 | OPEN FIRST `*` | opening `*` and reading its first byte |
-| OPEN LAST | opening the directory's last file and reading its first byte |
+| OPEN LAST | opening the directory's last file and reading its first byte: the last PRG, SEQ or USR (our disks end with a DEL separator: the file before it), opened with its own type (`0:NAME,S`) and secondary address 2 (0.12; before, `0:NAME` with secondary address 0, a LOAD: 64 FILE TYPE MISMATCH or 62 on the stock KERNAL; JiffyDOS let it through) |
 | SAVE PRG | KERNAL SAVE of 16 KB (16386 bytes with the address) |
 | LOAD PRG | KERNAL LOAD of it to the buffer (secondary 0), then compared |
 | READ PRG CHRIN | the same file read byte by byte (OPEN, CHKIN, CHRIN to the end) |

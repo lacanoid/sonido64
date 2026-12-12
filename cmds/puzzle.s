@@ -50,7 +50,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PUZZLE_VERSION "0.03"
+.define PUZZLE_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -529,6 +529,9 @@ poll:   lda STKEY               ; RUN/STOP: quit
         ora s_cnt
         bne @none
         jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, C= + @, a click on the @: feedback
+.endif
         bne @key
 @none:  clc
         rts
@@ -903,6 +906,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         ldx #W_PIC+1            ; the tray: its top and bottom edges
         lda #COL_FRAME
 :       sta COLRAM+(BY-1)*40+BX-1,x
@@ -1220,6 +1226,10 @@ sfx_tab:
         .include "puzzle_tab.inc"
 PORTS_JOY = 1                   ; (joy_keys)
         .include "ports.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "PUZZLE V", PUZZLE_VERSION
+        .include "feedback.inc"
+.endif
 
         .segment "BSS"
 board:   .res 16                ; the piece at each place (HOLE: the hole)

@@ -33,7 +33,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYS_VERSION "0.03"
+.define KEYS_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -73,7 +73,8 @@ ep:     .res 2                  ; the colour RAM
         .segment "LOADADDR"
         .word $0801
 
-        .segment "EXEHDR"               ; 10 SYS 2061
+        .include "keys.r64.inc"        ; (its resource lines: an app, KEYS.R64)
+        .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"

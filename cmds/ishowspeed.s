@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.11"
+.define IS_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1035,9 +1035,17 @@ t_olast:
         sta cmdbuf+1
         ldx #2
         jsr add_last
+        lda #','                ; with its own type (",S": a SEQ file
+        sta cmdbuf,x            ;  opened without it as a PRG, with the
+        inx                     ;  stock KERNAL's secondary address 0, is
+        lda last_ty             ;  64 FILE TYPE MISMATCH)
+        sta cmdbuf,x
+        inx
+        lda #LF_FILE            ; (not 0: 0 is a LOAD, PRG only)
+        sta os_sa
         lda #<cmdbuf
         ldy #>cmdbuf
-        jmp open_test
+        jmp open_t2
 
 ; t_save: SAVE 16 KB as SPEEDTEST.PRG
 t_save: lda #0
@@ -1309,8 +1317,11 @@ add_last:
         bne :-
 @r:     rts
 
-; keep_last: the last directory entry's name (between its quotes) from
-; the directory read: last_nm, last_len; have_last 1 (2: none)
+; keep_last: the last file of the directory, from the directory read:
+; the line before BLOCKS FREE, or the one before it when that is not a
+; file to open (our disks end with a DEL separator, "--------"; a REL
+; file, a folder): last_nm, last_len, last_ty its type (P, S, U); have_last
+; 1 (2: none)
 keep_last:
         lda #2
         sta have_last
@@ -1321,7 +1332,20 @@ keep_last:
         bcc @r
 :       ldx ds_slot             ; the line before the last
         lda slot_nx,x
-        tax
+        jsr kl_try
+        bcc @r
+        lda ds_lines+1          ; four lines: the one before it
+        bne :+
+        lda ds_lines
+        cmp #4
+        bcc @r
+:       lda ds_slot
+        jsr kl_try
+@r:     rts
+
+; kl_try: slot A's line: its name (between the quotes) and type; carry
+; clear: a file to open (PRG, SEQ, USR), have_last 1
+kl_try: tax
         lda ds_tlen,x
         sta kl_e
         lda slot_base,x
@@ -1330,29 +1354,47 @@ keep_last:
         adc kl_e
         sta kl_e
 :       cpy kl_e                ; the first quote
-        bcs @r
+        bcs @no
         lda ds_txt,y
         iny
         cmp #'"'
         bne :-
         ldx #0
 :       cpy kl_e
-        bcs @got
+        bcs @no
         lda ds_txt,y
         iny
         cmp #'"'
-        beq @got
+        beq @q
         cpx #NAME_MAX
         bcs :-
         sta last_nm,x
         inx
         bne :-
-@got:   stx last_len
+@q:     stx last_len
         txa
-        beq @r
+        beq @no
+:       cpy kl_e                ; the type: past the spaces (and a "*":
+        bcs @no                 ;  not closed)
+        lda ds_txt,y
+        iny
+        cmp #' '
+        beq :-
+        cmp #'*'
+        beq :-
+        cmp #'P'
+        beq @ok
+        cmp #'S'
+        beq @ok
+        cmp #'U'
+        bne @no
+@ok:    sta last_ty
         lda #1
         sta have_last
-@r:     rts
+        clc
+        rts
+@no:    sec
+        rts
 
 ; need_prg, need_file: the test file (A: N_PRG, N_SEQ, N_USR) there,
 ; written now (not timed) if this run has not; carry set: it could not be
@@ -1700,6 +1742,7 @@ open_test:
         lda #0
         sta os_sa
         pla
+open_t2:                        ; (os_sa set)
         jsr t_start
         jsr open_r
         bcs @kerr
@@ -3746,6 +3789,7 @@ hdr_txt:   .res 40
 hdr_len:   .res 1
 last_nm:   .res NAME_MAX
 last_len:  .res 1
+last_ty:   .res 1               ; its type: P, S, U
 have_last: .res 1
 kl_e:      .res 1
 ; numbers
