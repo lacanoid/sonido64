@@ -1,6 +1,6 @@
 # MIDIPLAY, a MIDI player
 
-More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)); **0.09** (2026-12-12) plays chained instruments (a sound that goes on as another on the same voice, as Roland's D-50 joins an attack to a body: [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) and reads `.IN64` version 4. Below, what it does now; then the plan it came from, kept for what is next.
+More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)); **0.09** (2026-12-12) plays chained instruments (a sound that goes on as another on the same voice, as Roland's D-50 joins an attack to a body: [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) and reads `.IN64` version 4; **0.10** (2026-12-12) loads faster (the conversion twice as fast), shows the KB read while it loads, and keeps the files it converted in the REU, so the next time they come back at once (below: [Loading](#loading-and-the-cache-010)). Below, what it does now; then the plan it came from, kept for what is next.
 
 ## What it does
 
@@ -15,16 +15,17 @@ More sound apps beside Sonido64; the first, a player for MIDI files that plays t
 
 ## Memory (since 0.05)
 
-MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERNAL and the I/O stay in: MIDIPLAY, its file chooser and the instrument engine never call BASIC), so $A000-$BFFF is plain RAM; QUIT switches it back ($01 as it was). RUN/STOP + RESTORE needs nothing: the KERNAL's NMI calls IOINIT, which puts $01 back, before it goes to BASIC. So it writes the RAM under BASIC: its letters are `+PNCEIDAGKJ #TB` ([SYS.md](SYS.md#the-letters), B = UNDERBASIC).
+MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERNAL and the I/O stay in: MIDIPLAY, its file chooser and the instrument engine never call BASIC), so $A000-$BFFF is plain RAM; QUIT switches it back ($01 as it was). RUN/STOP + RESTORE needs nothing: the KERNAL's NMI calls IOINIT, which puts $01 back, before it goes to BASIC. So it writes the RAM under BASIC: its letters are `+PNCEIDAGKJ #TEBR` ([SYS.md](SYS.md#the-letters), B = UNDERBASIC; since 0.10 E, its variables at $C000, and R, the REU's cache).
 
 | Where | What |
 | --- | --- |
 | $0801-$3FBF | the program |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
-| $4000-$43FF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite) |
-| $4400-$54FF | the variables (the file chooser's too) |
+| $4000-$47FF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite) and most of the conversion's (0.10) |
+| $4800-$54FF | the file chooser's variables (3290 bytes; $4400-$54FF held all the variables before 0.10) |
 | $5500-$A9FF | the compact events of all tracks (MBUF, 21760 bytes; 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
 | $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5539) |
+| $C000-$C401 | the variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 0.10) |
 | $57-$58, $FB-$FE | zero page beside the main loop's $22-$29: the engine's `sidp` (BASIC's, its ROM out), the track's place and the instrument |
 
 **The compact form.** The file is not kept: as it is read, each track becomes a stream of items, each a wait and an event, keeping only what MIDIPLAY plays. Velocities (but velocity 0, a note off), other controllers, pitch bend, aftertouch, sysex and the other meta events are left out, and their waits added to the next item's.
@@ -49,9 +50,36 @@ A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 b
 | BWV 810, the prelude (type 1, a sequencer's file) | 26695 | 13286 (50%) |
 | a test file of notes with running status (type 1) | 36909 | 23243 (63%) |
 
-So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 21 KB, ABOUT 5400 NOTES" (MIDIPLAY stops reading there and plays nothing). Reading is as fast as the drive gives bytes (CHRIN), as before: about 2 KB a second on a 1541 without a fast loader.
+So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 21 KB, ABOUT 5400 NOTES" (MIDIPLAY stops reading there and plays nothing). How long reading takes: below.
 
 **Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08), chained instruments (0.09).
+
+## Loading, and the cache (0.10)
+
+"ORFF.MID plays, but takes a lot of time to load" (the user, 2026-12-12: a 35,827-byte file, on the U64 with JiffyDOS). MIDIPLAY reads a file byte by byte (CHRIN) and converts it as it comes, so a load is the bus's time plus the conversion's. Measured in VICE (x64sc 3.8, PAL, stock ROMs, 2026-12-12) with a stand-in of the same size and shape (35,909 bytes, type 1, 11 tracks: KUNST13R's tracks three times and one of KUNST13I's; 7866 events, a status byte on each; 17,369 bytes converted), from the load's start to the music playing:
+
+| | 0.09 | 0.10 | |
+| --- | --- | --- | --- |
+| VICE's virtual drive (traps: no bus, nearly the conversion alone) | 13.5 s | 6.7 s | the conversion 2× as fast |
+| a 1581, true drive emulation | 84.8 s | 73.1 s | now the bus's time alone (35.9 KB at 491 bytes a second, as ISHOWSPEED reads it) |
+| a 1541, true drive emulation | 96.9 s | 91.6 s | the 1541's bus is slower: most of the conversion was hidden in its waits |
+| the second time, the file kept in the REU (0.10, a 1581) | | **0.5 s** | the file opened (0.37 s), its first 22 bytes read, 17 KB from the REU (a few milliseconds); with xdos64, a REU of 512 KB |
+
+**Where the time went** (VICE's profiler over the conversion, the virtual drive; cycles a byte of the file): 0.09 spent about **348 cycles a byte**: 66 in the KERNAL (CHRIN 40, READST 26, with VICE's traps answering the bus), **86 in reading the delta times** (a 32-bit number shifted left a bit at a time, 7 times for each byte of it, even for the one-byte deltas that most are), 52 in counting a chunk's bytes (a 32-bit count, decremented and tested for 0 in a loop, every byte), 38 in the byte's own routine, 44 adding the delta to two 32-bit sums (a loop each), 44 in parsing the event. 0.10 spends about **173 cycles a byte**: one byte in a delta is taken as it is (no shifts) and added with its carry; longer ones a byte moved up and a bit down; the chunk's count is a DEC of its low byte (the rest only when that is 0); the status read from `STATUS` instead of a call to READST (what READST does for a drive); a note written as its two bytes at once. What is left: CHRIN (40 in VICE), the byte's way to the parser (about 42), the parsing and the writing (about 90).
+
+**Not taken**: ACPTR called instead of CHRIN (after CHKIN the drive is already talking; CHRIN's channel dispatch skipped) saves about 27 cycles a byte (6.7 s to 5.7 s on the virtual drive), but CHRIN goes through its vector and keeps working with whatever hooks it (a cartridge's fast loader); JiffyDOS speeds both. Reading a page ahead into a buffer and parsing from it would save about 25 cycles a byte, but needs a page that is free while loading.
+
+**On the user's machine** (to measure: TO TEST): with JiffyDOS the bus is several times as fast as stock, so the conversion's CPU time counts: 0.09's 308 cycles a byte (the KERNAL's own part aside) alone limited it to about 3 KB a second, whatever the drive. If JiffyDOS reads about 3 KB a second byte by byte (believed, [SPEED.md](SPEED.md); to measure with ISHOWSPEED), ORFF.MID took about 12 s of bus and 11 s of conversion (about 23 s), and takes about 12 s + 5 s (about 17 s) with 0.10. A second time, from the REU: under a second.
+
+**While it loads** the status line counts the KB read (`LOADING 12 KB`, each KB), so a long load is seen to go on.
+
+**The cache.** A file converted is kept in the REU, so playing it again (after another file, or after MIDIPLAY was quit and run again) takes the time to open it and read its first 22 bytes, then 17 KB from the REU in a few milliseconds. The REU is an extra: without one, or without xdos64, MIDIPLAY loads as before.
+
+- **Where**: only with xdos64 (its capabilities say there is a REU, and its EBR has the REU's partitions, [XDOS.md](XDOS.md#the-reu)): a partition named `MIDIPLAY` if there is one (from a bank's start, with room for the two slots: 172 pages), else the REU's first bank, when no partition starts in it and the REU has 128 KB or more. With xdos64's default table (XDOS the top bank) that is bank 0. A REU of 64 KB, or one whose bank 0 a partition has (a RAM disk at `00`), keeps nothing unless a `MIDIPLAY` partition is made.
+- **Two slots** of 86 pages each in the bank: a head (the key, a stamp, the tracks' starts, the song's length, the end of the events: 68 bytes in a page), then the events (up to 85 pages, MBUF). A new file goes in its own slot, else an empty one, else the one used longer ago (the stamp; playing a kept file stamps it anew).
+- **The key**: the drive, the name, the header (format, tracks, division) and the first track's length, read before anything is converted; a slot with the same key is the same file. A file changed under the same name with the same header and first track would come back as it was: hold **SHIFT** (or SHIFT LOCK) as it starts loading to read it from the disk; the copy is then kept anew.
+- **Not checked**: what is in the events' pages. A program that writes the REU's bank 0 without knowing the partitions (outside run64) can spoil a copy; its head is then usually spoiled too, and the file is read from the disk again.
+- **Proposed, not built**: a copy on the disk (`NAME.M64` beside the file: the converted events, loaded whole with LOAD, far faster than converting with or without JiffyDOS), for a machine without a REU; only if the user turns it on, as MIDIPLAY does not write to the user's disks unasked.
 
 ## The plan (the first sketch, 2026-12-11)
 

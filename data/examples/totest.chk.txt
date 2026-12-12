@@ -21,7 +21,7 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.47, MIDIPLAY 0.09,
+Minibench 0.48, MIDIPLAY 0.10,
 KLANG 0.08 (was INSTED), Sonido64
 0.37, CHOOSE 0.13, txed64 0.23,
 CLOCK 0.20, amon 0.09, imon 0.10,
@@ -65,6 +65,17 @@ MIDIPLAY
 [ ] a .MID on drive 10 plays
 [ ] ORFF.MID plays (was too big)
 [ ] ORFF.MID: TIME at the end ____
+[ ] ORFF.MID load time: ____ s
+    (RETURN to PLAYING; was it
+    shorter than with 0.09?)
+[ ] while loading: LOADING 1 KB,
+    2 KB ... on the status line
+[ ] ORFF.MID a second time (another
+    file between, or quit and run
+    MIDIPLAY again; a REU on):
+    ____ s
+[ ] SHIFT LOCK on as it loads: read
+    from the disk again (slow)
 [ ] CHASE.MID: on one SID, OUT OF
     VOICES shows near the end
     ^MIDIPLAY CHASE.MID
@@ -127,6 +138,13 @@ The file chooser
     bar's arrows, track and thumb
 [ ] CHOOSE, MIDIPLAY, txed64: the
     chooser in the ROM font as before
+
+Minibench
+---------
+[ ] RETURN on KLANG.APP starts
+    KLANG; quit it: back on KLANG.APP
+[ ] RETURN on MIDIPLAY.APP starts
+    MIDIPLAY
 
 Quitting (all programs)
 -----------------------

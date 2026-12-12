@@ -26,7 +26,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
 | the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
 | **KLANG**, the instrument editor (INSTED up to 0.03) | 0.07 | done: browse, play from the keys, edit, save; the voice test; layers; the gui64 look (0.05); chains (0.07, [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) ([KLANG.md](KLANG.md)) | settings in its `.APP`; the wave table edited |
-| **MIDIPLAY**, the MIDI player | 0.09 | done: type 0 and 1, the instrument engine, banks and kits, files to about 5400 notes, a second SID, OUT OF VOICES, layers, chains ([MIDI.md](MIDI.md)) | a tracks page; longer files from the REU when there is one (without: as now) |
+| **MIDIPLAY**, the MIDI player | 0.10 | done: type 0 and 1, the instrument engine, banks and kits, files to about 5400 notes, a second SID, OUT OF VOICES, layers, chains, faster loading and the REU cache ([MIDI.md](MIDI.md)) | a tracks page; longer files from the REU when there is one (without: as now) |
 | **a MIDI editor** (planned 2026-12-11) | – | idea: a full editor/sequencer for MIDI files, the user's next big sound app | its basic version works without an REU (what fits in memory); with one, its data in the REU (a song outgrows the C64's memory): needs the core's REU services ([NEEDS.md](NEEDS.md#not-yet-met-but-sonido64-will-need)); built on MIDIPLAY's reader and player and the instrument engine |
 | a partition tool, a RAM disk | – | idea | |
 

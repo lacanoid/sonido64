@@ -27,6 +27,7 @@ NDOCS    = 64                   ; document kinds
 DOC_LEN  = 8                    ; one: "." or "," and up to 6, then 0
 KEY_LEN  = 20                   ; a .APP's name without .APP, at most
 RES_AT   = $A000                ; a resource file's address (lines.py)
+TOK_SYS  = $9E                  ; BASIC's SYS token (a program's first line)
 
 ; ap_load: -APPS from Minibench's home, if it is there
 ap_load:
@@ -37,7 +38,8 @@ ap_load:
         lda mb_drive
         sta ap_drv
 ; ap_read: the resource file named (SETNAM) read from drive ap_drv, each
-; line given to ap_line; then the drive's answer, quietly
+; line given to ap_line (counted in ap_lines); then the drive's answer,
+; quietly. Secondary address 0, so a directory ("$:NAME") reads too
 ap_read:
         lda drive
         pha
@@ -48,7 +50,7 @@ ap_read:
         jsr CLALL
         lda #2
         ldx drive
-        ldy #2
+        ldy #0
         jsr SETLFS
         jsr OPEN
         bcs @close
@@ -78,6 +80,7 @@ ap_read:
 :       lda d_st
         beq @ch
 @eol:   stx d_n
+        inc ap_lines
         jsr ap_line
         lda d_st
         beq @line
@@ -99,12 +102,19 @@ st_quiet:
         rts
 
 ; ap_line: a line of a resource file (d_buf, d_n): ^ a program, . , its
-; documents; the other kinds passed over
+; documents; the other kinds passed over. A SYS line (a program, not a
+; resource file): ap_sys set, the reading stopped
 ap_line:
         lda d_n
         beq ap_r
         lda d_buf
-        cmp #'^'
+        cmp #TOK_SYS
+        bne :+
+        sta ap_sys
+        lda #$40                ; (as the file's end)
+        sta d_st
+        rts
+:       cmp #'^'
         beq ap_spec
         cmp #'.'
         beq ap_docs
@@ -226,6 +236,7 @@ ap_spec:
         cpy ap_s
         jeq ap_r                ; (no name)
         lda napps               ; into the next place
+        sta ap_hit              ; (k_appf: the program of a NAME.APP)
         jsr app_addr
         ldy #0
         lda ap_t
@@ -404,6 +415,99 @@ doc_type:
         sta de_k
         ldx #0
         beq de_lp
+
+; k_appf: RETURN on a NAME.APP (PRG): the program it is about, with no
+; arguments (docs/RESOURCES.md, Program files): 1. the file itself when its
+; first line is a SYS; 2. its ^ line's program; 3. NAME on the same drive
+; (a "$:NAME" listing finds it); else NAME.APP NAMES NO PROGRAM
+k_appf: lda sel
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        ldx ptr3
+        ldy ptr3+1
+        jsr ap_rd0              ; (ap_hit $FF, ap_sys 0)
+        lda ap_sys              ; 1. a program itself
+        jne run_prg
+        lda ap_hit              ; 2. the ^ line's (* the .APP's drive)
+        bmi @name
+        jsr app_addr
+        lda ptr
+        sta ptr3
+        lda ptr+1
+        sta ptr3+1
+        ldy #0
+:       lda (ptr3),y
+        beq :+
+        iny
+        bne :-
+:       sty k_len
+        lda ap_d
+        jmp run_len
+@name:  ldx sel                 ; 3. NAME, if it is there
+        lda f_len,x
+        sec
+        sbc #4
+        beq @none
+        sta k_len
+        lda #'$'                ; "$:NAME"
+        sta d_buf
+        lda #':'
+        sta d_buf+1
+        lda sel
+        jsr name_addr
+        ldy #0
+:       lda (ptr3),y
+        sta d_buf+2,y
+        iny
+        cpy k_len
+        bne :-
+        iny
+        iny
+        tya
+        ldx #<d_buf
+        ldy #>d_buf
+        jsr ap_rd0
+        lda ap_lines            ; the header, NAME, the blocks free
+        cmp #3
+        bcc @none
+        lda sel
+        jsr name_addr
+        lda drive
+        jmp run_len
+@none:  lda #SFX_ERROR          ; NAME.APP NAMES NO PROGRAM
+        jsr snd_play
+        jsr msg_row
+        lda sel
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        sta ap_t
+        ldy #0
+:       lda (ptr3),y
+        jsr ascii_to_font
+        sty ap_y
+        jsr put_char
+        ldy ap_y
+        iny
+        cpy ap_t
+        bne :-
+        lda #<txt_noprog
+        ldx #>txt_noprog
+        jsr print_txt
+        jmp msg_end
+
+; ap_rd0: the file A/X/Y names (SETNAM's) read with ap_read from the
+; drive shown, its lines counted, a SYS or ^ line noted
+ap_rd0: jsr SETNAM
+        lda drive
+        sta ap_drv
+        lda #$FF
+        sta ap_hit
+        lda #0
+        sta ap_sys
+        sta ap_lines
+        jmp ap_read
 
 ; ---------------------------------------------------------------------------
 ; The .APP files of a directory
@@ -702,6 +806,7 @@ txt_rdapp: stext "READING "
 txt_appf:  stext " .APP FILES..."
 txt_saved: stext " APPS, SAVED"
 txt_nosave: stext "-APPS NOT SAVED"
+txt_noprog: stext " NAMES NO PROGRAM"
 
         .segment "BSS"
 napps:    .res 1                ; the programs in the table
@@ -726,6 +831,9 @@ ap_n:     .res 1                ; .APP files to read
 ap_old:   .res 1
 ap_pass:  .res 1
 ap_force: .res 1                ; 1: F7 (all again, saved even if none)
+ap_lines: .res 1                ; ap_read: the lines read
+ap_sys:   .res 1                ;  not 0: the file is a program (SYS)
+ap_hit:   .res 1                ;  the place its ^ line's program went
 cs_quiet: .res 1                ; 1: cmd_status shows nothing
 op_drv:   .res 1                ; k_open_d: the program's drive
 de_f:     .res 1

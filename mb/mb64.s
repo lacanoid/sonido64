@@ -426,24 +426,34 @@ k_run:  lda nfiles
 @son:   lda #<txt_son
         ldx #>txt_son
         jmp k_open
-@prg:   lda #SFX_ACTIVATE       ; a program: run
+@prg:   lda sel                 ; NAME.APP: the program it is about
+        ldx #<ext_app
+        ldy #>ext_app
+        jsr file_ends
+        jcs k_appf
+; run_prg: the chosen file run, as a program
+run_prg:
+        lda sel
+        jsr name_addr
+        ldx sel
+        lda f_len,x
+        sta k_len
+        lda drive
+; run_len: the program ptr3 names (k_len characters) run from drive A,
+; with no arguments; it comes back to Minibench
+run_len:
+        sta k_dev
+        lda #SFX_ACTIVATE
         jsr snd_play
         lda sel
         sta l_last
         lda top
         sta l_top
-        lda drive
-        sta k_dev
         lda mb_drive            ; the program comes back to Minibench
         jsr sh_self
-        lda sel                 ; the command line: the name alone
-        jsr name_addr           ; (docs/SHELL.md)
-        ldx sel
-        lda f_len,x
-        sta k_len
-        sta COUNT               ; no arguments: COUNT at the $00
-        tay
-        lda #0
+        ldy k_len               ; the command line: the name alone
+        sty COUNT               ; (docs/SHELL.md); no arguments: COUNT
+        lda #0                  ;  at the $00
         sta BUF,y
         dey
         bmi run_go

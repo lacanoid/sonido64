@@ -8,9 +8,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| MB64U | 12171 | 48 | Minibench, the Ultimate library built in (the first file on the disk) |
-| MB64 | 11586 | 46 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 9510 | 38 | Minibench in the ROM font, the library from xdos64 |
+| MB64U | 12438 | 49 | Minibench, the Ultimate library built in (the first file on the disk) |
+| MB64 | 11853 | 47 | Minibench, the Ultimate library from xdos64 |
+| MB64M | 9777 | 39 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 20894 | 83 | the effect editor |
 | IMON | 1450 | 6 | the command-line shell |
 | AMON | 5524 | 22 | imon with defined commands, and xdos64's REU part |
@@ -31,13 +31,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 12171 | 48 | 9933 | 2048 | 8882 |
-| MB64 | 0 | 1 | 0 | 11586 | 46 | 9348 | 2048 | 8456 |
-| MB64M | 1 | 1 | 0 | 9510 | 38 | 9320 | 0 | 8456 |
-| — | 0 | 0 | 1 | 10972 | 44 | 8734 | 2048 | 8882 |
-| — | 0 | 0 | 0 | 10275 | 41 | 8037 | 2048 | 8456 |
-| — | 1 | 0 | 0 | 8199 | 33 | 8009 | 0 | 8456 |
-| — | 1 | 1 | 1 | 10094 | 40 | 9904 | 0 | 8882 |
+| MB64U | 0 | 1 | 1 | 12438 | 49 | 10200 | 2048 | 8885 |
+| MB64 | 0 | 1 | 0 | 11853 | 47 | 9615 | 2048 | 8459 |
+| MB64M | 1 | 1 | 0 | 9777 | 39 | 9587 | 0 | 8459 |
+| — | 0 | 0 | 1 | 11239 | 45 | 9001 | 2048 | 8885 |
+| — | 0 | 0 | 0 | 10542 | 42 | 8304 | 2048 | 8459 |
+| — | 1 | 0 | 0 | 8466 | 34 | 8276 | 0 | 8459 |
+| — | 1 | 1 | 1 | 10361 | 41 | 10171 | 0 | 8885 |
 
 What each option costs in the file, from the table:
 
