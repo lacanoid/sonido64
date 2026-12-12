@@ -117,7 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
-- docs/COMMANDS.md: a guideline for the shells' built-in commands: one or two letters from tables, kmon64's (Supermon's) letters as the model, the names in the defined commands.
+- docs/COMMANDS.md: a guideline for the shells' built-in commands: mostly symbols (no disk search, never a program's name), letters with care, one or two characters from tables, kmon64's (Supermon's) as the model, the names in the defined commands.
 
 - **amon 0.11: `!` runs the previous command line again** (the user: "\"!\" in command line shell (CLI) could rerun previous command."; [docs/SHELL.md](docs/SHELL.md#amon)). `!` alone (spaces allowed) shows the previous line, as typed, and runs it; any other line becomes the previous one; nothing kept: `?NO PREVIOUS COMMAND`. The line (89 bytes) is in amon's file, and amon keeps itself in the REU again before each program, so the line comes back with it; without an REU only until the next program (amon is loaded from disk again). amon's REU copy now starts at MEM_TPA, not TXTTAB (a program may move TXTTAB). imon has no `!` (about 110 bytes, and nothing would keep the line). Settles "whether the shell keeps the last command line" (docs/UNSETTLED.md); docs/SYS.md says what a shell may keep across a program. amon 5872 bytes (+208; the help line says `!` too). Tested in VICE (x64sc 3.8, PAL, 1581 true drive): `!` at the start (none), `$` then `!`, `#9` then `!`, a defined command (`I`, INFO) then `!` with a 512 KB REU (INFO again), and without one (`?NO PREVIOUS COMMAND`).
 

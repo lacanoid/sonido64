@@ -26,7 +26,8 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 
 **Proposed 2026-12-12 (the user); a guideline, not a strict rule.** The built-in commands are a small, terse instruction set; the friendly names are the defined commands (`AMON.APP`, below), which are lines turning a name into built-ins. So the shell stores no names for its built-ins, only a letter and an address each, and many functions fit in a few bytes; the defined commands build the "nice" commands on them.
 
-- **One letter, or two.** A table of letters, each a command or the start of a group whose second letter picks the function (a table of tables: `U` the Ultimate, then `UM` mount, `UC` change folder). About 3 bytes a function.
+- **Symbols first, letters with care** (the user, 2026-12-12). A built-in command needs no look on the disk, which is much faster than a program, and a symbol (`$ @ # ! ? . ^ > ' + & %`) can never be a program's name, so it never hides one and is never looked for. So the built-ins are mostly symbols. Letters are a nice extra, used carefully: only where the letter is long known for the function (`X` exit, as kmon64 and Supermon), since a letter takes that name from every program.
+- **One character, or two.** A table of characters, each a command or the start of a group whose second letter picks the function (a table of tables: `U` the Ultimate, then `UM` mount, `UC` change folder). About 3 bytes a function.
 - **The letter reflects the function**, and is preferably the long command's initial: `Q` QUIT (as `X`, which stays), `T` TYPE, `D` DIR.
 - **kmon64's letters are the model** (the first run64's shell, from Supermon64, which C64 users know), kept where they do not clash with ours:
 
@@ -48,7 +49,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 | `#` | trigrams | `#N`: change to drive N |
 
 - **Ours stay where people use them** (`$`, `#N`); `D` can come beside `$`, and `$` with a number later converts it, as kmon's (FROM-RUN64.md).
-- **A letter is a built-in, before a program of that name**: a program with a one- or two-letter name is run as `*:Q` or `Q.R64`.
+- **A letter, where there is one, is a built-in before a program of that name**: a program with that name is run as `*:Q` or `Q.R64`. A symbol never needs this.
 - **Where**: most in amon (the bigger build, in the REU anyway); imon keeps only the letters that cost a few bytes.
 
 ## Defined commands
