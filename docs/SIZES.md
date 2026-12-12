@@ -18,7 +18,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | INFO | 3807 | 15 | the system report |
 | CLOCK | 5744 | 23 | a clock, a stopwatch and a timer |
 | BOXES | 2637 | 11 | a demo: boxes as fast as possible |
-| UILAB | 16336 | 65 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 16425 | 65 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11452 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4999 | 20 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14591 | 58 | the text and BASIC editor |

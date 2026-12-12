@@ -19,10 +19,17 @@
 ; BASIC and the KERNAL (xdos64's library at $E000), $C000 the EDITOR's
 ; area, the core ($CC00) and the RAM under the I/O.
 ;
-; Three raster IRQs a frame (CINV, the CIA's timer IRQ off meanwhile): at
-; the bottom (251) the bitmap's registers ($D011 $3B, $D018, $DD00's bank)
-; and the KERNAL's IRQ after it (the keys, the clock: a jiffy a frame); at
-; line 14 (vertical blank on PAL and NTSC) the border above; 3 lines
+; Raster IRQs a frame (CINV, the CIA's timer IRQ off meanwhile), all
+; short but the top's: at the bottom (249-251) the borders opened, the
+; band below's paper; where the dragged screen's bottom edge would be, its
+; border colour; on PAL at 300 (the end of the visible bottom border,
+; vertical blank) the border above black, so the next frame's first lines
+; are black on a monitor that shows more than a CRT (the U64's HDMI); at
+; line 14 (vertical blank on PAL and NTSC) 25 rows and black again (on
+; NTSC the only one, its picture starts after 40; on PAL a failsafe), then
+; with interrupts on the long work: the REU's step and the KERNAL's IRQ
+; (the keys, the clock: a jiffy a frame); at 46 the bitmap's registers
+; ($D011 $3B, $D018, $DD00's bank); 3 lines
 ; above the row the screen starts on, the text's $D011, $D018, $DD00 and
 ; border, timed to the border at the end of the last bitmap line.
 ;
@@ -31,8 +38,8 @@
 ; and rows d-24 of the screen are rows 0-(24-d) of it, copied there; the
 ; rows above d hold $1B in the screen (bank 0's bitmap takes its colours
 ; from $0400, so they cannot keep the rows that went off at the bottom;
-; colour RAM is not shown above). With a REU: two DMA fetches in the
-; bottom IRQ, done before the top (tear-free, PAL and NTSC); else the CPU
+; colour RAM is not shown above). With a REU: two DMA fetches a row in
+; the top IRQ, ahead of the raster (tear-free, PAL and NTSC); else the CPU
 ; copies from the top down, behind the raster, from just below the old
 ; and new split, so the frame shows the old screen whole and the next the
 ; new one whole (two frames a row). Back at row 0 all 25 rows are copied
@@ -50,6 +57,7 @@ DG_ICR1   = $DC0D               ; CIA 1's interrupt control
 DG_BANK   = $DD00               ; CIA 2's port A: the VIC's bank (bits 0-1)
 DG_LBOT   = 251                 ; the bottom border
 DG_LTOP   = 14                  ; vertical blank: PAL 300-15, NTSC 13-40
+DG_LLOW   = 300                 ; PAL: the border above, from here (bit 8)
 DG_PAD    = 47                  ; the split's timing: cycles (odd)
 DG_LPRE   = 46                  ; the bitmap's registers, in the open border
 DG_IDLE   = $3FFF               ; bank 0's last byte: the open border's
@@ -63,12 +71,14 @@ KEY_HOME  = $13
 dg_d:    .res 1                 ; rows down now (0: not dragged)
 dg_t:    .res 1                 ;  wanted
 dg_hold: .res 1                 ; the title bar held by the mouse
-dg_q:    .res 1                 ; 1: the bottom IRQ moves to dg_nx (REU)
+dg_q:    .res 1                 ; 1: the top IRQ moves to dg_nx (REU)
 dg_nx:    .res 1
-dg_ph:   .res 1                 ; the next IRQ: 0 bottom, 1 top, 2 split
-dg_lsp:  .res 1
+dg_ph:   .res 1                 ; the next IRQ: 0 bottom, 1 top, 2 pre,
+                                ;  3 split, 4 the band's end, 5 PAL's low
+dg_lsp:  .res 1                 ; the split: the last bitmap line
 dg_el:   .res 1                 ; the band below's end: its line (low)
-dg_ra:   .res 2                 ; the REU's offset (dg_reu)                 ; the split: the last bitmap line
+dg_nl:   .res 1                 ; the bottom IRQ's next line (low)
+dg_ra:   .res 2                 ; the REU's offset (dg_reu)
 dg_tx:   .res 5                 ; the text's $D011 $D018 $DD00 $D020 $D021
 dg_idl:  .res 1                 ; what was at DG_IDLE
 dg_bm:   .res 2                 ; the bitmap's $D018 $DD00
@@ -189,7 +199,7 @@ dg_move:
         sta dg_nx
         lda fx_ru
         beq @cpu
-        lda #1                  ; the REU: in the bottom IRQ
+        lda #1                  ; the REU: in the top IRQ
         sta dg_q
 :       lda dg_q
         bne :-
@@ -272,12 +282,12 @@ dg_fill:
         bne @r
 @x:     rts
 
-; dg_reu: (the bottom IRQ) rows [n, 25) fetched from the REU: rows 0-(24-n)
+; dg_reu: (the top IRQ, line 14, dg_d already the new rows down) rows
+; [d, 25) fetched from the REU: rows 0-(24-d), from the top down, about
+; 270 cycles a row: ahead of the raster (row d is shown from 51 + 8d)
 ; (interrupts on: a DMA a row and plane, 40 cycles, so the IRQs that
 ; come meanwhile are late by a line at most: they wait for their line)
-dg_reu: jsr dg_fill
-        ldx dg_nx
-        stx dg_d
+dg_reu: ldx dg_d
         lda #0
         sta dg_ra
         sta dg_ra+1
@@ -295,7 +305,6 @@ dg_reu: jsr dg_fill
 :       inx
         cpx #25
         bcc @r
-        sei
         lda #0
         sta dg_q
         rts
@@ -530,7 +539,7 @@ dg_mx:  .byte $10, $E0, $20, $60        ; $D018: the matrix $0400 $7800 $8800 $D
 dg_bk:  .byte 3, 2, 1, 0                ; $DD00: banks 0-3
 dg_mp:  .byte 0, $78, $88, $D8          ; the matrix's page (0: the screen)
 
-; dg_irq: four raster IRQs a frame (CINV: A, X, Y on the stack)
+; dg_irq: five or six raster IRQs a frame (CINV: A, X, Y on the stack)
 dg_irq: lda DG_IRR
         sta DG_IRR
         ldx dg_ph
@@ -565,7 +574,21 @@ dgi_oth:
         bne :+
         jmp dgi_top
 :       dex
-        bne dgi_end
+        beq dgi_pre
+        cpx #3
+        beq dgi_low
+        jmp dgi_end
+dgi_low:                        ; PAL, 300: the band above black from here
+        lda #DG_BORD            ;  (the next frame's first lines); 14 again
+        sta VIC_BORDER
+        sta VIC_BG0
+        lda #$13                ; (bit 8 clear)
+        sta DG_CTRL1
+        lda #DG_LTOP
+        sta DG_RASTER
+        lda #1
+        sta dg_ph
+        jmp dgi_rti
 dgi_pre:   lda #DG_BMM             ; above the screen, in the open border
         sta DG_CTRL1            ;  (black in either mode): the bitmap
         lda dg_bm
@@ -584,75 +607,100 @@ dgi_pre:   lda #DG_BMM             ; above the screen, in the open border
         sta dg_ph
         jmp dgi_rti
 dgi_bot:
-        lda #DG_LTOP            ; next: the top (bit 8 clear)
-        ldy #1
         ldx dg_d
-        beq dgi_b1
-        dex                     ; the band below ends 8d lines below 251
+        bne :+
+        lda #DG_LTOP            ; not dragged: the top ($D011: dg_tx, bit 8
+        ldy #1                  ;  clear)
+        bne dgi_b1
+:       dex                     ; the band below ends 8d lines below 251
         bit app_caps            ;  (the dragged screen's bottom edge) if
         bpl :+                  ;  that is seen: PAL to 299 (d 1-6), NTSC
         cpx #6                  ;  to 12, after 262 (d 1-3)
-        bcs dgi_b0
-        bcc :++
+        bcs @low
+        bcc @band
 :       cpx #3
-        bcs dgi_b0
+        bcs @top
         txa
         adc #6
         tax
-:
-        lda dg_eel,x
+@band:  lda dg_eel,x
         sta dg_el
+        lda dg_ebl,x
+        sta dg_nl
         lda dg_ebh,x            ; its line - 2, bit 8 in $D011's bit 7
         ldy #4
         ora #$13                ; (24 rows)
-        .byte $2C               ; (BIT: the next LDA skipped)
-dgi_b0: lda #$13                ; 24 rows: the bottom border, due at 251
-        sta DG_CTRL1            ;  for 25, not started: it stays open
-        lda #DG_LBOT            ;  to the top of the screen
-:       cmp DG_RASTER
+        bne @set
+@low:   lda #<DG_LLOW           ; PAL, not seen: the band to 299, then black
+        sta dg_nl
+        ldy #5
+        lda #$93                ; (24 rows, bit 8)
+        bne @set
+@top:   lda #DG_LTOP            ; NTSC, not seen: to the top
+        sta dg_nl
+        ldy #1
+        lda #$13
+@set:   sta DG_CTRL1            ; 24 rows: the bottom border, due at 251
+        lda #DG_LBOT            ;  for 25, not started: it stays open
+:       cmp DG_RASTER           ;  to the top of the screen
         bne :-
         lda #COL_PAPER          ; the band below: the front screen's paper
         sta VIC_BG0             ;  (the idle graphics: $3FFF, 0)
-        lda #DG_LTOP
-        cpy #4
-        bne dgi_b1
-        lda dg_ebl,x
-dgi_b1: sta DG_RASTER
-        sty dg_ph
-        lda dg_q                ; a step by the REU
-        beq :+
-        jsr dg_reu
-:       jmp (dg_cinv)           ; the KERNAL's: the keys, the clock
+        lda dg_nl
+dgi_b1: sta DG_RASTER            ; (short: the KERNAL's IRQ and the REU's
+        sty dg_ph               ;  step are the top's, in vertical blank)
+        jmp dgi_rti
 dgi_end:                        ; the band below ends: the border's colour
         lda dg_el
 :       cmp DG_RASTER
         bne :-
         lda dg_tx+3
         sta VIC_BG0
-        lda #$13                ; (bit 8 clear)
+        bit app_caps
+        bpl :+
+        lda #$93                ; PAL: then black at 300 (bit 8)
+        sta DG_CTRL1
+        lda #<DG_LLOW
+        ldy #5
+        bne :++
+:       lda #$13                ; NTSC: the top (bit 8 clear)
         sta DG_CTRL1
         lda #DG_LTOP
-        sta DG_RASTER
-        lda #1
-        sta dg_ph
+        ldy #1
+:       sta DG_RASTER
+        sty dg_ph
         bne dgi_rti
 dgi_top:   lda dg_tx               ; 25 rows again (the border stays open
         sta DG_CTRL1            ;  until 251)
-        lda dg_d
+        lda dg_q                ; a step by the REU: this frame's split
+        beq :+
+        jsr dg_fill             ;  (going down: the rows hidden, $1B)
+        lda dg_nx
+        sta dg_d
+:       lda dg_d
         beq dgi_t0
         lda #DG_BORD            ; the band above: the background's border
-        sta VIC_BORDER
+        sta VIC_BORDER          ;  (again: PAL's 300 may have come late)
         sta VIC_BG0
         lda #DG_LPRE
         sta DG_RASTER
         lda #2
         sta dg_ph
-        bne dgi_rti
+        bne dgi_work
 dgi_t0:    lda dg_tx+3             ; not dragged (now): the text's colours
         sta VIC_BORDER
         lda dg_tx+4
         sta VIC_BG0
         lda #0
+        sta dg_ph
+        lda #DG_LBOT-2
+        sta DG_RASTER
+dgi_work:                       ; the long work, in vertical blank, with
+        lda dg_q                ;  interrupts on (the next IRQs, at 46
+        beq :+                  ;  and the split, come on time): the
+        jsr dg_reu              ;  REU's rows, top down, ahead of the
+:       cli                     ;  raster; then the KERNAL's: the keys,
+        jmp (dg_cinv)           ;  the clock
 dgi_next:  sta dg_ph
         lda #DG_LBOT-2
         sta DG_RASTER
