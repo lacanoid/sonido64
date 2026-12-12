@@ -31,7 +31,7 @@ Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when 
 
 | Block | Bytes | Labels | Free when | Who of ours uses it |
 | --- | ---: | --- | --- | --- |
-| $03-$8F | 141 | BASIC's: ADRAY1 ... RNDX (the full map below) | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, Sonido64 $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
+| $03-$8F | 141 | BASIC's: ADRAY1 ... RNDX (the full map below) | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | COUNT $0B: the shells leave the arguments' place in BUF there for the program they run ([SHELL.md](SHELL.md#arguments)), so a program reads it before using the byte; the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, Sonido64 $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
 | $A5-$AB | 7 | CNTDN, BUFPT, INBIT, BITCI, RINONE, RIDATA, RIPRTY | no tape and no RS-232 in use (tape sync and buffer pointer, RS-232 input bits) | – |
 | $B0-$B6 | 7 | CMP0 (2), TAPE1 (2), BITTS, NXTBIT, RODATA | no tape and no RS-232 (tape timing, the tape buffer's address, RS-232 output bits) | – |
 | $FB-$FE | 4 | FREKZP | always: free for programs (the KERNAL and BASIC never touch it) | txed64, CHECKLIST, KLANG, MIDIPLAY (`ZP2`) and others: taken by whichever program runs |
@@ -63,7 +63,7 @@ So with the KERNAL in use and BASIC's page lent, a program has the 141 bytes of 
 | $08 | ENDCHR | the end character (quotes) | B |
 | $09 | TRMPOS | the cursor's column before TAB/SPC | B |
 | $0A | VERCK | LOAD 0 / VERIFY 1 (BASIC's) | B |
-| $0B | COUNT | an index into the input buffer | B |
+| $0B | COUNT | an index into the input buffer; ours: where a program's arguments start in BUF, set by the shell that runs it (read it first) | B |
 | $0C | DIMFLG | DIM's flag | B |
 | $0D | VALTYP | the type: string $FF, number 0 | B |
 | $0E | INTFLG | integer $80, float 0 | B |
