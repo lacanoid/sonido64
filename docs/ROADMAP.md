@@ -48,7 +48,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | The COMMANDS and APPS lists kept under BASIC's ROM | designed | [XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom) |
 | Routines for lines anywhere in memory (for the lists) | idea | [INTERNALS.md](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | Bringing the core back after a program destroyed it | open | from disk or the REU, when a shell finds the signatures gone |
-| A list of the residents below MEMSIZ (Supermon, BASIC extensions) | idea | [SYS.md](SYS.md#memory-models-where-a-program-runs) |
+| A list of the residents below MEMSIZ (Supermon, BASIC extensions) | idea | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |
 
 ## The REU
 
@@ -81,7 +81,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
 | Booting from a reset with KEEP | idea | [SHELL.md](SHELL.md#the-launcher) |
 | Minibench's builds: mb64u, mb64, mb64m now; one build that uses xdos64 when it is there | open | depends on where the library lives |
-| Memory models (LOW, LOW8, HIGH, EDITOR, CORE) | done (described) | [SYS.md](SYS.md#memory-models-where-a-program-runs) |
+| Memory models (LOW, LOW8, HIGH, EDITOR, CORE) | done (described) | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |
 
 ## The interface
 

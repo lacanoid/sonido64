@@ -13,7 +13,8 @@
 ;                     is the drive's last answer
 ; The options go before the name, in any order (/F /D NAME).
 ;
-; The machine (C64 or C128, the KERNAL), the video (PAL or NTSC, by
+; The machine (C64, C128, SX-64, Ultimate 64 or II, MEGA65, Turbo
+; Chameleon: common/machine.inc; the KERNAL), the video (PAL or NTSC, by
 ; counting the raster lines), the SIDs (the model at $D400; $D420, $D500
 ; and $DE00 for a second one), an REU (its size, by writing a byte to some
 ; of its banks), an Ultimate's command interface (its answers, raw), and
@@ -25,7 +26,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define INFO_VERSION "0.09"
+.define INFO_VERSION "0.10"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -229,15 +230,39 @@ machine:
         lda #<t_machine
         ldy #>t_machine
         jsr puts
-        lda C128_CLK
-        cmp #$FF
-        beq :+
-        lda #<t_c128
-        ldy #>t_c128
-        bne :++
-:       lda #<t_c64
+        jsr uci_detect          ; (an Ultimate 64 says so)
+        ldx uci_kind
+        jsr det_type            ; (machine.inc: A the CT_ bits, Y CM_C128)
+        sta num
+        tya
+        ora num
+        sta num
+        ldx #0
+        stx ci                  ; (names so far)
+        and #(CT_MACHS | CM_C128)
+        bne :+                  ; (none: "C64" first)
+        lda #<t_c64
         ldy #>t_c64
-:       jsr puts
+        jsr puts
+        inc ci
+:       ldx #NMT-1              ; the names of the bits set, ", " between
+@bit:   lda mt_bit,x
+        and num
+        beq @nb
+        stx ai
+        lda ci
+        beq :+
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+:       inc ci
+        ldx ai
+        lda mt_lo,x
+        ldy mt_hi,x
+        jsr puts
+        ldx ai
+@nb:    dex
+        bpl @bit
         lda #<t_kernal          ; the KERNAL: its byte at $FF80
         ldy #>t_kernal
         jsr puts
@@ -550,6 +575,7 @@ reu:    lda #<t_reu
 @r:     rts
 
         .include "detect.inc"
+        .include "machine.inc"
 
 ; ---------------------------------------------------------------------------
 ; xdos64: the nucleus ("XD" at $CF00), its version and launcher's; the
@@ -1038,9 +1064,21 @@ hex2:   pha
         .segment "RODATA"
 t_title:   .byte "INFO V", INFO_VERSION, 13, 0
 t_machine: .byte "MACHINE  ", 0
+; CAP_TYPE's bits and CM_C128, printed from the last to the first
+mt_bit:    .byte CT_FAST, CT_TC64, CT_ULTC, CT_SX64, CM_C128, CT_U64, CT_C65
+NMT = * - mt_bit
+mt_lo:     .byte <t_fast, <t_tc64, <t_ult2, <t_sx64, <t_c128, <t_u64, <t_m65
+mt_hi:     .byte >t_fast, >t_tc64, >t_ult2, >t_sx64, >t_c128, >t_u64, >t_m65
 t_c64:     .byte "C64", 0
-t_c128:    .byte "C128 (C64 MODE)", 0
-t_kernal:  .byte ", KERNAL ", 0
+t_comma:   .byte ", ", 0
+t_c128:    .byte "C128 IN C64 MODE", 0
+t_sx64:    .byte "SX-64", 0
+t_u64:     .byte "ULTIMATE 64", 0
+t_ult2:    .byte "ULTIMATE II", 0
+t_m65:     .byte "MEGA65 OR C65", 0
+t_tc64:    .byte "TURBO CHAMELEON", 0
+t_fast:    .byte "FAST", 0
+t_kernal:  .byte 13, "KERNAL   ", 0
 krev_b:    .byte $AA, $00, $03, $43, $64
 NKREV = 5
 krev_lo:   .byte <t_r1, <t_r2, <t_r3, <t_sx, <t_4064

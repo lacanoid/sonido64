@@ -29,7 +29,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.12"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.13"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -572,12 +572,29 @@ caps:   jsr det_mach
         lda CAP_MACH
         ora #CM_ULT
         sta CAP_MACH
-:       lda #CK_MACH
+:
+        .if XDOS_EMBED
+        lda #CK_MACH
+        .else
+        ldx uci_kind            ; what the machine is (machine.inc)
+        jsr det_type
+        sta CAP_TYPE
+        lda CAP_MACH            ; CM_C128 from det_type: $D030 is not $FF
+        and #<~CM_C128          ; on a U64 with the TurboEnable bit or a
+        sta CAP_MACH            ; MEGA65 either
+        tya
+        ora CAP_MACH
+        sta CAP_MACH
+        lda #CK_MACH | CK_TYPE
+        .endif
         sta CAP_KNOWN
         rts
 
 det_p = dst                     ; (detect.inc: the copying is done)
         .include "detect.inc"
+        .if !XDOS_EMBED
+        .include "machine.inc"
+        .endif
 
 ; copy: cnt bytes from A/X to dst
 copy:   sta ptr

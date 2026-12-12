@@ -45,7 +45,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 | **The boot loader** | bring `boot/` for the C128 (C64 programs from the 128's boot, burst loading), next to our boot block (`data/boot`) | Minibench already boots on a 128 from our disk; the 128's autostart and burst mode make it faster |
 | **setup** | redo as a GUI program with the system's settings (colours, the theme, the drive, the startup program, turbo), kept in a file the core reads | run64's setup is BASIC and knows only the boot loader; ours would set what [SYS.md](SYS.md) defines |
 | **uname** | already in INFO and the capabilities; add the $FFFE byte to name other machines | – |
-| **vdc64** | bring for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([SYS.md](SYS.md#memory)) |
+| **vdc64** | bring for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
 | **sjload** | bring as a choice for machines without JiffyDOS; it would need a place outside $CB00 (ours: the CORE) | a plain 1541 is very slow; but it is drive code (`D` in the letters) |
 | **patch64**, **mtop** | leave for now; a mode of the core later, if wanted | patched ROMs in RAM take the RAM under the KERNAL, where xdos64 keeps its library |
 | **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for amon's disassembler | a shared library of macros is what NEEDS.md asks for |

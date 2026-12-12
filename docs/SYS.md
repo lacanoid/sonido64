@@ -10,195 +10,12 @@ How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal wit
 - No bare ROM or system address in the code. Hardware registers (VIC-II, SID, CIA) are named in each program.
 - Prefer the documented KERNAL calls; undocumented routines only where the KERNAL has nothing (relinking BASIC, running a program, the keyword table).
 
-## Memory
+## Memory and devices
 
-| Where | Who |
-| --- | --- |
-| $02-$8F | BASIC's zero page: a program may use it, but saves it at start and gives it back on quitting |
-| $0100-$010F | BASIC's number output (and the bottom of the 6502 stack) |
-| $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)); leave alone |
-| $013F-$01FF | the stack (BASIC never lets it below $013F) |
-| $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
-| $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
-| TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned) |
-| $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the Ultimate library's exchange area ($CC00-$CDD4) and stub ($CDFE-$CE7C) there |
-| $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
+- **[MEMORY.md](MEMORY.md)**: the memory map, the free zero page and the zero page we use, the named areas, resident and transient programs, three kinds of programs, memory models, more memory (the RAM under the ROMs, the REU and what is kept there).
+- **[DEVICES.md](DEVICES.md)**: interrupts and timing, the machine (PAL or NTSC, the SID, an Ultimate), files and drives (the error channel, names, types and extensions, loading, saving, text files, directories, the listing), the keyboard.
 
-### Free zero page
-
-Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when each is free. The labels are Commodore's own, from the BASIC and KERNAL sources (the names the ROM listings and *Mapping the Commodore 64* use; the ones we use in the code are in `common/rom.inc` and `sys.inc`). The KERNAL's and BASIC's use is from the standard C64 memory maps; JiffyDOS and the Ultimate's firmware are not checked for their own use of the tape and RS-232 bytes.
-
-| Block | Bytes | Labels | Free when | Who of ours uses it |
-| --- | ---: | --- | --- | --- |
-| $03-$8F | 141 | BASIC's: ADRAY1 ... RNDX (the full map below) | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | COUNT $0B: the shells leave the arguments' place in BUF there for the program they run ([SHELL.md](SHELL.md#arguments)), so a program reads it before using the byte; the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, Sonido64 $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
-| $A5-$AB | 7 | CNTDN, BUFPT, INBIT, BITCI, RINONE, RIDATA, RIPRTY | no tape and no RS-232 in use (tape sync and buffer pointer, RS-232 input bits) | – |
-| $B0-$B6 | 7 | CMP0 (2), TAPE1 (2), BITTS, NXTBIT, RODATA | no tape and no RS-232 (tape timing, the tape buffer's address, RS-232 output bits) | – |
-| $FB-$FE | 4 | FREKZP | always: free for programs (the KERNAL and BASIC never touch it) | txed64, CHECKLIST, KLANG, MIDIPLAY (`ZP2`) and others: taken by whichever program runs |
-| $F7-$FA | 4 | RIBUF (2), ROBUF (2) | no RS-232 channel open (its two buffers' addresses, set by OPEN) | – |
-| $BD-$BF | 3 | ROPRTY, FSBLK, MYCH | no tape and no RS-232 (parity, block count, tape scratch) | – |
-| $9B-$9C | 2 | PRTY, DPSW | no tape (parity, the byte-received flag) | – |
-| $9E-$9F | 2 | PTR1, PTR2 | no tape (the pass's error log) | – |
-| $02 | 1 | – | always: unused by the ROMs | – |
-| $92 | 1 | SVXT | no tape (timing) | – |
-| $96 | 1 | SYNO | no tape (sync) | – |
-| $FF | 1 | BASZPT | BASIC is not turning a number into text | – |
-
-**Not free**, though often taken to be: $C0 CAS1 (the tape motor's flag, read by the KERNAL's interrupt every jiffy), $A3-$A4 R2D2, BSOUR1 (the serial bus's bit count and EOI: every disk access), $97 XSAV (the keyboard and CHRIN's scratch).
-
-So with the KERNAL in use and BASIC's page lent, a program has the 141 bytes of $03-$8F, $02 and $FB-$FE: 146; without tape and RS-232, 28 more.
-
-#### The zero page we deal with
-
-Only the bytes our programs use or may use: the free ones (**A** always, **B** when BASIC is lent, **T** without tape and RS-232) and the system's bytes our code reads or writes (by its name in `common/rom.inc` and `sys.inc`).
-
-| Address | Label | What | Free | Ours |
-| --- | --- | --- | :---: | --- |
-| $01 | R6510 | the processor port: the ROMs in or out | | banking: the RAM under BASIC and the KERNAL (xdos64, txed64, the chooser under BASIC) |
-| $02 | – | unused by the ROMs | A | – |
-| $03-$0A | ADRAY1 ... VERCK | BASIC's | B | – |
-| $0B | COUNT | an index into the input buffer | B | where a program's arguments start in BUF, set by the shell that runs it (read it first) |
-| $0C-$1D | DIMFLG ... TEMPST | BASIC's | B | – |
-| $1E-$1F | TEMPST | BASIC's temporary strings | B | the sound driver (`sfx_x`), from its interrupt |
-| $20-$21 | TEMPST | BASIC's temporary strings | B | – |
-| $22-$29 | INDEX, RESHO | BASIC's temporary pointers | B | the chooser's four pointers (lent by each app), most programs' `ZP`; Sonido64 $22-$31 |
-| $2A | RESHO | BASIC's | B | (Sonido64) |
-| $2B-$2C | TXTTAB | the start of the BASIC program | B | the launcher, txed64 (the text), the shells (the TPA's start) |
-| $2D-$2E | VARTAB | the start of the variables | B | the launcher, txed64 (the text's end) |
-| $2F-$30 | ARYTAB | the start of the arrays | B | set with VARTAB (txed64, the launcher) |
-| $31-$32 | STREND | the end of the arrays | B | as ARYTAB |
-| $33-$34 | FRETOP | the bottom of the strings | B | txed64's C= + R (lowered with MEMSIZ) |
-| $35-$36 | FRESPC | BASIC's newest string | B | – |
-| $37-$38 | MEMSIZ | the top of BASIC's memory | B | txed64's C= + R: the editor's start while it runs |
-| $39-$56 | CURLIN ... JMPER | BASIC's | B | – |
-| $57-$60 | TEMPF1, TEMPF2 | BASIC's floating point scratch | B | the pop-up menu $57-$5C (`ZPX`), txed64 $57-$5A |
-| $61-$72 | FAC1 ... FBUFPT | BASIC's floating point | B | – |
-| $73-$8A | CHRGET (TXTPTR $7A-$7B) | the routine that reads BASIC's next character | B | TXTPTR: txed64's C= + R (where an error was) |
-| $8B-$8F | RNDX | RND's seed | B | – |
-| $90 | STATUS | the I/O status (ST) | | every disk routine (READST) |
-| $91 | STKEY | RUN/STOP | | RUN/STOP tests |
-| $92 | SVXT | tape timing | T | – |
-| $96 | SYNO | tape sync | T | – |
-| $9A | DFLTO | the output device | | (the shells) |
-| $9B-$9C | PRTY, DPSW | tape | T | – |
-| $9D | MSGFLG | the KERNAL's messages | | the shells (LOAD's messages off) |
-| $9E-$9F | PTR1, PTR2 | tape | T | – |
-| $A0-$A2 | TIME | the jiffy clock | | CLOCK, timeouts, ISHOWSPEED |
-| $A5-$AB | CNTDN ... RIPRTY | tape, RS-232 in | T | – |
-| $B0-$B1 | CMP0 | tape timing | T | – |
-| $B2-$B3 | TAPE1 | the tape buffer's address | T | (the launcher's place, the tape buffer) |
-| $B4-$B6 | BITTS, NXTBIT, RODATA | RS-232 out | T | – |
-| $BA | FA | the device last used | | the drive a program was loaded from: every program |
-| $BD-$BF | ROPRTY, FSBLK, MYCH | tape, RS-232 | T | – |
-| $C6 | NDX | keys in the buffer | | the keyboard buffer: typeahead, the launcher, every key loop |
-| $C7 | RVS | reverse on | | (printing) |
-| $CC | BLNSW | the cursor's blink off | | the cursor off in every full-screen program |
-| $CF | BLNON | the cursor shown now | | as BLNSW |
-| $D4 | QTSW | in quotes | | (printing control codes) |
-| $D8 | INSRT | inserts pending | | (printing control codes) |
-| $F7-$FA | RIBUF, ROBUF | RS-232 buffers' addresses | T | – |
-| $FB-$FE | FREKZP | free for programs | A | `ZP2` in txed64, CHECKLIST, KLANG, MIDIPLAY and others |
-| $FF | BASZPT | BASIC: a number turned into text | B | – |
-
-### Named areas
-
-The areas have names, so the docs, the code and the capability bits can say which one they mean. In the source the names are constants in `common/sys.inc` (start and end, `MEM_` before the name: `MEM_EDITOR`, `MEM_EDITOR_END`), and each area is a bit in `PR_MEM` and `RES_MEM` (`RM_EDITOR` …).
-
-| Name | Where | Size | What |
-| --- | --- | --- | --- |
-| **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
-| **EDITOR** | $C000-$CBFF | 3 KB | a resident program: the editor's resident build (planned) |
-| **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: xdos64's exchange area and the Ultimate library's stub |
-| **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
-| **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset |
-| **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
-| **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); $FB00-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
-
-![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
-
-
-"The core" in the text below means CORE and NUCLEUS together, $CC00-$CFFF, the DOS wedge's place; CORE alone is its first three pages.
-
-**The TPA** (transient program area, as CP/M calls it): the main RAM from TXTTAB to MEMSIZ, normally $0801-$9FFF, 38 KB. A program is loaded at its start and runs there; BASIC keeps its program text from TXTTAB to VARTAB and its variables and strings above. It belongs to whatever runs now, and is lost when the next program is loaded (Minibench reloads itself into it). A program that must survive in memory (the editor) lives outside it, at $C000; data it keeps in the TPA (the editor's text, undo log, clipboard) lasts only until the TPA is used for something else.
-
-**What a shell keeps across a program** (2026-12-12): KEEP is full (the launcher's data, the shell's state, the names to go back to), and it belongs to the launcher, not to whichever shell runs, so no shell puts more there; LAUNCH is the launcher's code. A shell kept in the REU (Minibench, amon) can keep more **in its own file**: the REU copy is brought back as it was, so a variable in the file's image (not in BSS) outlives the program if the shell keeps itself again before it runs one. amon does that for the previous command line (`!`, [SHELL.md](SHELL.md#amon)): 89 bytes in its file, amon kept again (`rx_keep`, MEM_TPA-VARTAB) before each program. Without an REU the shell is loaded from the disk again and that is lost. Page 1 above KEEP is the stack's; kmon64's $0160-$01B8 is not used.
-
-### Resident and transient
-
-A program is **transient** or **resident**:
-
-- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. Sonido64, Minibench, imon, CHOOSE, the editor's TPA build. Most programs are.
-- **Resident**: lives outside the TPA and stays in memory while BASIC programs run and the TPA changes hands. It is entered by a `SYS`, a hook (a vector such as IERROR or ICRNCH) or a key. The editor's resident build is one (planned, at $C000).
-
-The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's test/demo disk), which lives at $CC00-$CFFF and gives BASIC the `@` and `/` commands. A JiffyDOS KERNAL has these built in, so with JiffyDOS the wedge is not needed and its place is free.
-
-**The core**. Our own small resident part, in the wedge's place, $CC00-$CFFF, 4 pages: what must survive BASIC programs running and the TPA being reused. It and the DOS wedge cannot both be there (use JiffyDOS, or no wedge).
-
-- **The nucleus**, $CF00-$CFFF, the core's last page: the very smallest resident part. It manages the rest and brings in other parts when they are needed (from disk, later from an REU or the RAM under the ROMs).
-- The other three pages, $CC00-$CEFF: the parts the nucleus keeps resident.
-- **The loader can live here** when the tape buffer, where the shells' launcher is now ($0334, [SHELL.md](SHELL.md)), is overwritten, for example by a program that uses the tape buffer for its own data or a fast loader.
-
-A program that does not know about the core may still overwrite $CC00-$CFFF (many use $C000-$CFFF freely); the core has to find out (a signature, as KEEP has) and be brought back from disk. **xdos64** is the core for a start: its nucleus, the Ultimate library it keeps for programs, and what is planned for it are in [XDOS.md](XDOS.md). Also for the core: **output redirection** (`NAME ARGS >FILE` in a shell), which has to outlive the shell: a CHROUT hook (IBSOUT) that keeps what the program prints, or writes it to a file opened before the program runs, and closes it when the program returns. A program that resets drives or calls CLRCHN would get in the way; INFO resets drives only with `/D` for this reason.
-
-### Three kinds of programs
-
-**Proposed 2026-12-11.** By how much a program depends on the system:
-
-| Kind | The core (xdos64) | Its letters | Examples |
-| --- | --- | --- | --- |
-| **native** | needed: it uses the core's services and does not carry its own | `!X` | (none yet) |
-| **aware** | used when it is there, else the program does without, or carries a copy of its own | `+X` | Minibench (the REU copy, the sounds), amon, INFO |
-| **unaware** | not known: any C64 program | none | BASIC programs, games, the first run64's programs, most software |
-
-- **Unaware** programs are why the shells exist: run them, get the machine back when they end ([RUNNING.md](RUNNING.md)). They may overwrite anything outside KEEP and LAUNCH, the core too; the core finds that out by its signatures and is brought back (from the REU or the disk, [XDOS.md](XDOS.md#to-settle)).
-- **Aware** programs are the rule for now: they run on a plain C64 with nothing loaded, and are smaller or better with the core.
-- **Native** programs are small because the system carries the rest. A shell refuses to run one without the core, or loads the core first.
-
-**What the core is for** (2026-12-11): above all, **managing the REU**, so that programs share it: who has which blocks, named blocks, services kept there and brought into a window when called, programs kept there and started fast. Without an REU the core is little more than a **resident loader high in memory**, which the shells need (coming back after a program, LAUNCH, KEEP); the services stay in the programs.
-
-**What the system can give programs** (each written once, as a module): what is resident and shared, so it is in memory once instead of in every program:
-
-| Service | Now | Where it would live |
-| --- | --- | --- |
-| the shells' launcher, coming back | the launcher in LAUNCH, the nucleus | as now |
-| the Ultimate's library, the REU's blocks | xdos64 (under the KERNAL, through the stub at $CE00) | as now |
-| the sound driver and the interface's sounds | xdos64 (`SND_SMALL`); Sonido64, BALLS, PUZZLE carry their own | the core, the whole driver with instruments ([SOUND.md](SOUND.md)) |
-| instrument libraries, note tables | – (MIDIPLAY loads `GM.IN64` itself) | the core keeps the library loaded, in the REU or under the KERNAL, for every sound app |
-| the file chooser, a save dialog, a question | `chooser.inc` built into each program (2.6 KB of code, 3.3 KB of data) | first: two sizes ([GUI.md](GUI.md#choosing-a-file)): the small one (a name typed) in the program, the big one (the list) in the REU, brought in fast when called |
-| the frame IRQ, input (keys, mouse, joystick) | each program its own | an include first, then the core ([NEEDS.md](NEEDS.md), 3 and 5) |
-| the mouse pointer | `ports.inc` in each program | with the frame |
-| the disk layer (commands, the error channel) | each program its own | an include, then the core ([NEEDS.md](NEEDS.md), 8) |
-| settings: the theme, the drive, the turbo | build options | a settings file the core reads |
-| the clipboard | – | the core, in the REU ([GUI.md](GUI.md#selections-and-the-clipboard)) |
-| file types and apps: which program opens which document | Minibench's own small table, from `-APPS` and the apps' resource lines (`NAME.R64`) ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) | the core, a fuller table kept in the REU: up to date across resets (the REU keeps its contents), so no program reads `-APPS` again after one |
-| assigns (`SYS:`, `=` lines of the `.APP` files) | – | the core only: for unaware programs the names they give OPEN, LOAD and SAVE have to be changed by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), which needs resident code; xdos64 hooks none of them yet (only READY's) |
-
-**One source, two builds**: a service is written once and built either into the core (for native and aware programs) or into a program (an aware program's copy, used without the core), as the sound driver already is (`SND_IN_CODE` in BALLS, the core's in Minibench) and as MB64U carries the Ultimate library. A program calls it the same way in both (through `xcall`, [XDOS.md](XDOS.md)), so which copy answers is decided at the first call.
-
-**The cost** is the core's memory: the nucleus and the CORE pages are small and shared; services go under the KERNAL ($E000-$FFFF, 8 KB, called through the stub) or into the REU (brought into a window when called). Without an REU, what does not fit stays in the programs: that is what aware programs are for.
-
-### Memory models: where a program runs
-
-Where a program sits while it runs is its **memory model**. Five are common on the C64, and each tells what the program leaves free and whether it stays:
-
-| Model | Where | Starts with | Stays? | Examples |
-| --- | --- | --- | --- | --- |
-| **LOW** | the bottom of the TPA, at TXTTAB, wherever that is | RUN | no | BASIC programs; machine code that finds itself (relocatable: the `R` capability) |
-| **LOW8** | the bottom of the TPA, fixed at $0801 (loaded at $0801, its SYS line pointing at a fixed address) | RUN | no | most machine code with a SYS line: Sonido64, Minibench, imon |
-| **HIGH** | the top of the TPA, right below MEMSIZ | SYS | it can: by lowering MEMSIZ | Supermon, BASIC extensions, many cartridges' BASIC parts |
-| **EDITOR** | $C000-$CBFF, outside the TPA | SYS 49152 | yes | the classic "$C000 program"; the editor's resident build (planned) |
-| **CORE** | $CC00-$CFFF (and under the KERNAL) | the nucleus | yes | xdos64; the DOS wedge (in the same place) |
-
-![The memory models: where a program runs](img/diagrams/sys_models.svg)
-
-**Making itself resident by lowering MEMSIZ.** A HIGH program can stay: it moves MEMSIZ (and FRETOP, as BASIC's `NEW`/`CLR` does) down to its own start, so BASIC and everything after it see a smaller TPA and leave it alone. Supermon does this, and so do many BASIC extensions and cartridges. The rules that follow for us:
-
-- **Nobody puts MEMSIZ back up** behind such a program's back: shells and the launcher take MEMSIZ as it is, and the TPA is always TXTTAB to MEMSIZ (`MEM_TPA_END` in sys.inc is only its usual end).
-- **A program asks how much it has**, MEMSIZ - TXTTAB, instead of assuming 38 KB; one that needs more says so (a requirement), and the shell can refuse to run it (`NEEDS ... KB`).
-- **The core could keep a list** of the residents below MEMSIZ (where each starts, its name), so INFO can show them and a shell can tell the user what took the memory. Not yet.
-
-### Capabilities
+## Capabilities
 
 A **capability** is something about the machine a program may use or must work around: a REU, a second SID, JiffyDOS, an Ultimate and its firmware's commands, what each drive can do. Each one is a yes or a no, so it is **one bit**, and a byte holds eight. A group of related capabilities is one byte: the whole picture fits in a few dozen bytes.
 
@@ -212,6 +29,7 @@ The groups, as proposed (one byte each):
 | --- | --- |
 | `CAP_KNOWN` | which of the groups below have been tested |
 | `CAP_MACH`, the machine | PAL, NTSC (one of the two: the video standard), C128 (in C64 mode), REU, second SID, VDC, JiffyDOS KERNAL, an Ultimate (command interface) |
+| `CAP_TYPE`, the machine type | a MEGA65 or C65, an Ultimate 64, an SX-64, an Ultimate cartridge, a Turbo Chameleon 64, fast (the CPU faster than a C64's when tested); none: a plain C64; a C128 is `CM_C128` above (below, The machine type) |
 | `CAP_ULT`, the Ultimate's firmware | a U64 (not a cartridge), the DOS target, the software IEC drive on, GET_FATNAME (firmware 3.15 and later), the IEC drive's own `CD` into folders and images (the newest firmware, as sd2iec), emulated drive A on, drive B on, the turbo registers on (`$D031`, *Turbo Control* in its menu: the speed can be set), network |
 | `CAP_INPUT`, input and display | a 1351 mouse (port 1, proportional), a joystick in port 2, one in port 1, paddles, a light pen, 80 columns (the VDC, on a C128), the C128's extra keys, a keyboard that is there (not a game console setup) |
 | `CAP_PREFS`, the user's settings | the joystick's port: 1 or 2 (a bit: port 1, swapped), the mouse's port, keys only (joystick and mouse ignored), left-handed mouse (buttons swapped) |
@@ -219,7 +37,21 @@ The groups, as proposed (one byte each):
 
 **How a drive or device handles things** is capabilities too, so programs need not know drive models: which commands it takes and how it answers. For a drive: `CD:NAME` and `CD←` (or only `CD:←`, or `CD:_`), `//` for the root, an absolute path, partitions (`CP`), long names, how it lists names (the Ultimate's IEC drive shows `NAME.PRG` as `NAME`), images as folders, `UI` and `UJ` resets without hanging, `M-R`/`M-W` and drive code (a real 1541 does; sd2iec and the Ultimate's IEC drive do not), JiffyDOS and burst transfers, a NUL in a name, **save with replace (`@0:`) safe** (the user, 2026-12-12: it is a drive's capability, not a rule for all; early 1541 DOS can damage a disk with it, later 1541 ROMs, the 1571/1581, sd2iec and the Ultimate are believed safe; ISHOWSPEED tests it on its own file, [SPEED.md](SPEED.md)): a program saving over a file uses `@0:` where the bit is set and scratch-then-write elsewhere. For other devices the same way: a printer's character set, a modem's speeds. These take a second byte per drive (`CAP_DRV2`), filled by the same tests INFO runs (the `UI` answer names the drive; a command it refuses tells the rest).
 
-So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFD6; xdos64's version is at $CFDB-$CFDE (4 characters), and the bytes are at $CFDF-$CFF9 (`CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives). **Now (xdos64 0.03):** xdos64 runs the machine's quick tests at its start (`common/detect.inc`, shared with INFO, in the part of xdos64 that is not kept) and fills `CAP_MACH`: PAL or NTSC, C128, REU, JiffyDOS, an Ultimate's command interface (a second SID and the VDC are not tested there yet, so their bits stay 0); `CAP_REU` ($CFDF) holds the REU's last 64 KB bank, so its size is (`CAP_REU` + 1) × 64 KB; `CAP_KNOWN` says `CK_MACH`. The names are in `common/caps.inc`. Still to settle: saving them in a file so a cold start can load them instead of testing again. **Without the core**, a program gets the same bits from `sys_init` (`common/app.inc`): `app_caps` in `CAP_MACH`'s layout, xdos64's when its nucleus is there and has tested the machine (`CAP_KNOWN` has `CK_MACH`), else its own quick tests: PAL or NTSC always, the C128, JiffyDOS and a REU with `APP_DETECT` (`common/detect.inc`), a second SID with `APP_SID2` (`common/sidfind.inc`); `app_known` the bits tested. So a program tests `app_caps` and need not care where the bits came from. `sys_init` also checks the program's `!` letters against them (below, The letters): a need that is tested and missing stops the program before it starts, with `NEEDS A REU`.
+So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFD6; xdos64's version is at $CFDB-$CFDE (4 characters), and the bytes are at $CFDF-$CFFA (`CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives, `CAP_TYPE`). **Now (xdos64 0.03):** xdos64 runs the machine's quick tests at its start (`common/detect.inc`, shared with INFO, in the part of xdos64 that is not kept) and fills `CAP_MACH`: PAL or NTSC, C128, REU, JiffyDOS, an Ultimate's command interface (a second SID and the VDC are not tested there yet, so their bits stay 0); `CAP_REU` ($CFDF) holds the REU's last 64 KB bank, so its size is (`CAP_REU` + 1) × 64 KB; `CAP_KNOWN` says `CK_MACH`. The names are in `common/caps.inc`. Still to settle: saving them in a file so a cold start can load them instead of testing again. **Without the core**, a program gets the same bits from `sys_init` (`common/app.inc`): `app_caps` in `CAP_MACH`'s layout, xdos64's when its nucleus is there and has tested the machine (`CAP_KNOWN` has `CK_MACH`), else its own quick tests: PAL or NTSC always, the C128, JiffyDOS and a REU with `APP_DETECT` (`common/detect.inc`), a second SID with `APP_SID2` (`common/sidfind.inc`); `app_known` the bits tested. So a program tests `app_caps` and need not care where the bits came from. `sys_init` also checks the program's `!` letters against them (below, The letters): a need that is tested and missing stops the program before it starts, with `NEEDS A REU`.
+
+**The machine type** (the user, 2026-12-12: "machine type: c64, c128, u64, vice, c65, etc..."; "there aren't very many of those"; then: as bits, so a program tests one bit for what matters, and a bit for a fast CPU). What the machine is, as bits in `CAP_TYPE` ($CFFA, with `CK_TYPE` in `CAP_KNOWN`; xdos64 0.13 fills it, amon's REU part does not), named `CT_...` in `common/caps.inc` and tested by `det_type` in `common/machine.inc` (about 185 bytes with the speed test, shared by INFO and xdos64's start, not kept). No bit set: a plain C64. Several may be: a C128 with an Ultimate II cartridge, an Ultimate 64 in turbo (`CT_U64`, `CT_FAST`). **A C128 is `CM_C128` in `CAP_MACH`**, not a second bit here: it was there already, programs need it as a requirement (`PR_MACH`), and `CAP_TYPE` keeps its bit ($20) clear so the two OR into one byte (INFO does). `det_type` now decides it, and xdos64 puts its answer into `CAP_MACH`: $D030 alone also answers on a U64 with the TurboEnable bit and on a MEGA65. `lda CAP_TYPE` / `and #CT_U64` / `bne @u64`. The tests are harmless on every machine, in this order:
+
+| Bit | Machine | Told by |
+| --- | --- | --- |
+| `CT_C65` $01 | a MEGA65 or a C65, in C64 mode | a CPU that is not a 6510: `$1A` is a NOP on the 6510 and 8502, `INC A` on the 65C02, 65CE02, 45GS02 and 65816 (as cc65's `detect_c65` does); only then the VIC-III is knocked (`$A5`, `$96` to its KEY register $D02F) and $D040 is a register of its own instead of a mirror of $D000; locked again with 0. Then only the speed is tested. A SuperCPU (a 65816 with a VIC-II) goes on to the tests below |
+| `CT_U64` $02 | an Ultimate 64 (the machine) | its command interface says so (`GET_HWINFO`, `common/uci.inc`) |
+| `CT_ULTC` $08 | an Ultimate cartridge (II, II+, II+L) | the command interface, not a U64 (or an Ultimate that did not say which) |
+| (`CM_C128`) | a C128 in C64 mode | the VIC-IIe's clock register $D030 is not $FF, and not a U64 (a U64 with *Turbo Control: TurboEnable Bit* has a $D030 too) |
+| `CT_TC64` $10 | a Turbo Chameleon 64 | `$2A` written to $D0FE reads back as other than $FF (its programming manual; the old value put back); elsewhere $D0FE is a mirror of the VIC-II's unused $D03E |
+| `CT_SX64` $04 | an SX-64 | its KERNAL: $FF80 is $43 (a C64 with an SX-64 KERNAL looks the same) |
+| `CT_FAST` $40 | the CPU faster than a C64's, now | loops of 102 cycles counted through one frame (line 0 to line 0, by the raster's bit 8 in $D011, so a loop longer than a line cannot miss it), interrupts off: 179 on a PAL C64 in VICE, 154 on NTSC, 363 on a C128 at 2 MHz, 2331 on a SuperCPU; 256 or more is fast (1.3 times a PAL C64, 1.5 times an NTSC one). The VIC is read once a loop, as the CPU's own work is what counts (a U64 in turbo reads the machine's chips at 1 MHz). The speed when tested: a U64's can be switched later (Minibench's TURBO measures its own, one raster line) |
+
+`CT_MACHS` is the machines' bits (C65, U64, SX-64), against the cartridges'. Not told apart: **VICE**: VICE 3.8 has no identification a program can read (its manual and `x64sc -help` have none; the debug cartridge, `-debugcart`, only takes writes to $D7FF, which end the emulator, so it is no test), so in VICE the type is the machine it emulates: a C64 in x64sc, a C128 in x128's C64 mode, an SX-64 with `-model sx64pal`, fast in xscpu64; THEC64 (no known signature); an Ultimate 64 with its command interface off (a C64, or with the TurboEnable bit a C128).
 
 **Capabilities and requirements.** Two kinds of bits, written the same way:
 
@@ -255,7 +87,7 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 **Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written (below).
 
-#### The letters
+### The letters
 
 Each letter is one bit, as each of pip's options is one letter: the letters' table gives the byte and the bit, so reading `+PNEAJKG` is a loop that ORs a bit in for each letter, and writing it back (INFO, a program's info in Minibench) prints the letters of the bits set. The same letters describe the machine in INFO's report (`HAS: P R S F U`), so what a program needs and what the machine has read alike. A missing word means the defaults for programs that say nothing (SYS.md, Capabilities and requirements): `#` all memory, `!` nothing, `+PNJ`.
 
@@ -338,7 +170,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it reads the letters from the program's first block just before running it. imon, amon and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at.
 
-#### Turbo (H): which programs
+### Turbo (H): which programs
 
 Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as turbo compatible"); not yet tried one by one on the U64. **How the U64's turbo works** (its documentation, *Turbo mode settings*): the CPU runs at up to 48 MHz and its accesses to the machine's own chips, the VIC, the SID and the CIAs, are not slowed down (only the cartridge port's bus, and SIDs in the sockets, go at 1 MHz); the CIAs' timers and the TOD clock still count at 1 MHz and 50/60 Hz, the VIC still draws 50 or 60 frames a second. So a loop that waits for a raster line, a frame, a timer or the jiffy clock lasts as long, and a loop that counts instructions is 48 times shorter. **The IEC bus at 48 MHz** (the KERNAL's serial routines, JiffyDOS, real drives) is not described there: uncertain. The user has run programs with TURBO on since Minibench 0.33, and the one fault seen was a directory read through OPEN and CHRIN in imon (fixed 2026-12-10 by reading the bus with ACPTR); the drives' I/O at full speed is still to be tried on purpose (TO TEST).
 
@@ -375,104 +207,9 @@ To make a **no** a yes: time the SID tests by raster lines or a CIA timer instea
 
 **Relocatable programs** let a shell move BASIC's start: with TXTTAB raised (to $1001, say), $0801-$0FFF is free for something resident (a small part of the core, a buffer, the editor's text kept while a program runs), and a relocatable program loaded at the new TXTTAB runs as before. A program that is not relocatable is loaded at $0801 as now, and what was below its end is lost, or saved first (`PR_MEM`). So old programs and games still run, but they never overwrite the core without a warning.
 
-### More memory (later)
-
-Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under the KERNAL and the REU ([XDOS.md](XDOS.md)); $C000-$CBFF is planned for the editor's resident build. What each place is good for:
-
-- **The RAM under the ROMs and I/O**: $A000-$BFFF (under BASIC), $D000-$DFFF (under the I/O chips and the character ROM), $E000-$FFFF (under the KERNAL), 20 KB. Reached by switching the ROMs out (R6510, $01) with interrupts off or handled, and back before calling the ROM. It survives BASIC running a program.
-- **An REU** (RAM Expansion Unit, 128 KB to 16 MB; also on the Ultimate): copied to and from by DMA through its registers at $DF00. Found by writing and reading back its registers; much room for undo, a clipboard, several texts.
-  **What is kept there now**, each a named block in xdos64's `XDOS` partition (its first pages and the EBR at the REU's last page: [XDOS.md](XDOS.md#the-reu)); a program asks xdos64 for a block by name (`rx_put`, `rx_get`) and never picks REU addresses itself (the one exception, the slides' 16 pages for 400 ms, `common/fx.inc`, borrows them after XDOS's next free page):
-
-  | Block | Pages | C64 address | What |
-  | --- | --- | --- | --- |
-  | `//:MB64`, `//:MB64U`, `//:MB64M` | about 60 each | $0801 up (as loaded) | the shell, brought back when a program ends ([MINIBENCH.md](MINIBENCH.md)) |
-  | `MB64.STATE` | 1 | $9F00-$9FFF (fixed: a block comes back to where it was kept) | Minibench's place: the drive, the path, the fake folder, the chosen file by name, the scroll, the view, TURBO, the disk's name and ID; a mark (`MBS`, version 1) and a sum ([MINIBENCH.md](MINIBENCH.md#coming-back-to-the-same-place), `mb/persist.inc`). Its REU address is given by xdos64 the first time (the next free page of `XDOS`) and stays the same after; the EBR's block table says where |
-
-  The REU keeps its contents through a reset (not a power-off), and so does the EBR's table: what is kept is found again after a reset. Minibench's $9D00-$9FFF (the block, and `MB64.CFG`'s text with `MB_CFG_TEXT`) is free RAM only while Minibench runs.
-- **On disk**: data that should last, such as the editor's clipboard, saved as a file on the current drive, so it is still there next time.
-
 ## Starting and quitting
 
 How programs are started by a shell, come back to it, and what they must keep and give back: [SHELL.md](SHELL.md) (and [RUNNING.md](RUNNING.md) for Minibench's launcher in detail). The keeping and giving back is shared code, `common/app.inc` (`sys_init`, `sys_quit`, `sys_back`): [SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc).
-
-## Interrupts and timing
-
-- One raster IRQ per frame, below the text (line 250), which does the program's per-frame work and then goes on to the KERNAL's IRQ (`KEY`, $EA31: the clock, the keyboard, the cursor).
-- Work that must run 50 times a second (Sonido64's sound driver) skips every sixth frame on NTSC (60 Hz).
-- PAL or NTSC is found at start (the highest raster line) and shown where it matters.
-
-## The machine
-
-- PAL or NTSC (above); the SID model where it matters (Sonido64: 6581 or 8580).
-- An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product. `common/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
-
-## Files and drives
-
-**The drive.** The one the program was loaded from (FA, $BA; 8 if lower), and the user can change it (Minibench's buttons 8-11).
-
-**The error channel.** After every command, open, load and save, read channel 15. Anything but `00` is shown on the status line as the drive gives it (`62,FILE NOT FOUND,00,00`). After a failed load too: it stops the drive's LED flashing. Call CLALL before reading it (a CLOSE to a missing drive leaves its file open in the KERNAL's table). No drive: `NO DRIVE 9`.
-
-**File names.** At most 16 characters; `" * , : = ? @` are refused (they mean something to the drive). Typed as in [GUI.md](GUI.md).
-
-**File types and extensions.**
-
-| Type | What | Extension |
-| --- | --- | --- |
-| PRG | binaries: programs, commands, applications, as usual | `.c64` preferred for C64 binaries (so a C128 one can be `.c128`); none for programs that must keep a plain name |
-| SEQ | data files: text, exports, lists | as the format asks (`.txt`, `.s`, ...) |
-| USR | user files: what the user makes and saves (a document, a table of effects) | by the program; **the default type for files a user saves** |
-
-**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: Sonido64's tables are `.SN64` (`.SON64` before V0.26; `GAME` is saved and loaded as `GAME.SN64`, a name with a dot is taken as typed, and a load that finds no `.SN64` file tries the bare name, so tables saved before still load; an old `NAME.SON64` loads by its whole name). Sonido64's export suggests `.S` (the file is assembler source).
-
-**Extensions decide the type, and the type the application.** Ultimately a file's extension (with its CBM type) says what kind of file it is, and so which programs can open it: a shell asked to open a file looks its extension up and runs that program with the file's name as the argument (SHELL.md, Arguments). The table, to grow:
-
-| Extension | CBM type | What | Opened with |
-| --- | --- | --- | --- |
-| `.C64`, none | PRG | a program | itself (run) |
-| `.SN64` (`.SON64` before) | USR | a Sonido64 table | SONIDO64 (Minibench's RETURN: `SONIDO64 "NAME",U`) |
-| `.S` | SEQ | assembler source (Sonido64's export) | TXED64 |
-| `.TXT`, none | USR, SEQ | text (the manual on the disk: `MANUAL.TXT` …) | TXED64 |
-| `.D64`, `.D71`, `.D81`, `.DNP` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
-
-Where it lives (a file on the boot disk, or built into the shells) and how a program gets the name it was asked to open (its first argument) are to settle; Minibench's RETURN on a non-program would then open it.
-
-A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
-
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`MB64`, `SONIDO64`).
-
-**Loading.**
-
-- A program or data file (PRG): LOAD to the address the program chooses (secondary 0), or to the address in the file.
-- A text file (SEQ, USR): read through a channel, byte by byte, a line per carriage return ($0D).
-
-**Saving.**
-
-- A file that exists is replaced: scratch it first (`S:NAME`), check the error channel, and stop on an error (a write-protected disk answers there); then save. Not `@:`, which is unreliable on some drives.
-- PRG: as SAVE does: the load address and the bytes.
-- Text: each line's bytes and a carriage return.
-
-**Text files.**
-
-- PETSCII, lines ending in a carriage return ($0D).
-- A $00 byte cannot be kept (BASIC lines end in one): it is dropped, and the user is told how many were.
-- A line longer than the program can keep is cut at the limit, and the user is told.
-- **ASCII conversion** (an option when loading and saving): letters swapped between ASCII and PETSCII cases (ASCII $41-$5A and $61-$7A against PETSCII $C1-$DA and $41-$5A), LF or CR LF line ends read as one line end and written as LF, other control characters kept as they are.
-
-**Directories and disk images** (sd2iec, CMD HD / FD / RAMLink, the Ultimate's software IEC drive, VICE's host-folder drive):
-
-- Into a directory: `CD:NAME`; back: `CD←` (CD and the left arrow); the root: `CD//`.
-- Into a disk image on sd2iec: `CD:NAME.D64`, as a directory.
-- On an Ultimate with the command interface, an image on its software IEC drive is mounted on drive 8 instead (GET_FATNAME, CHANGE_DIR, MOUNT_DISK): see [MINIBENCH.md](MINIBENCH.md).
-- **Results to the developers**: `common/usave.inc` writes a file into the Ultimate's own file system, `/SD/RUN64/RESULTS/NAME-nnn.EXT` (a new number each time, the folders made), through the command interface's DOS target 2; `tools/u64get.py` (`make u64get`, `make u64watch`) fetches it by FTP into build/results/. CHECKLIST's SEND uses it ([CHECKLIST.md](CHECKLIST.md#send-the-results-to-the-developers-without-copying-the-disk)).
-- A file name with a path, `//:NAME`, loads from the root without changing the current directory (sd2iec, CMD; a 1541 ignores the path).
-
-**The directory listing.** Read through a channel opened on `$` and parsed: a header (disk name, ID), one entry per file (blocks, name, type, flags), the blocks free. Minibench keeps up to 144 entries. It costs memory (23 bytes per entry, 3.3 KB for 144, and the code), so in other programs it is a build-time option: see the file chooser in [GUI.md](GUI.md).
-
-## The keyboard
-
-- Keys through GETIN (the KERNAL's buffer and repeat).
-- With C= held, GETIN gives the key's PETSCII graphic (C= + Q is $AB): the C= commands of [GUI.md](GUI.md) are recognised by those codes.
-- Before going back to BASIC or another program: wait for the keys to be let go and empty the buffer.
 
 ## Versions and builds
 

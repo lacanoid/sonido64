@@ -18,7 +18,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **close box** | the title bar's `*` at the left: a click quits | [GUI.md](GUI.md#the-title-bar-row-0) |
 | **command interface** (UCI) | the Ultimate's interface for programs: its DOS, its drives, its clock | [XDOS.md](XDOS.md#the-ultimate-library) |
 | **core** | what stays resident between programs: xdos64 | [XDOS.md](XDOS.md) |
-| **CORE, NUCLEUS, UNDERKERNAL** | named memory areas the core uses | [SYS.md](SYS.md#named-areas) |
+| **CORE, NUCLEUS, UNDERKERNAL** | named memory areas the core uses | [MEMORY.md](MEMORY.md#named-areas) |
 | **defined command** | a command of amon's made from a line of AMON.APP | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | **drive U** | the Ultimate's own file system (SD card, USB), in Minibench | [MINIBENCH.md](MINIBENCH.md#directories) |
 | **EBR** | the expansion boot record: the REU's last page, its partitions and blocks | [XDOS.md](XDOS.md#the-ebr) |
@@ -30,7 +30,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **sound driver** | `src/sound.s`, which plays every effect; a small build (`SND_SMALL`) in xdos64 | [SPEC.md](SPEC.md#2-the-sound-driver) |
 | **KEEP** | the memory where a shell keeps its state while a program runs | [RUNNING.md](RUNNING.md#memory-the-shell-keeps) |
 | **launcher** | the small code that runs a program and brings the shell back | [SHELL.md](SHELL.md#the-launcher) |
-| **memory model** | where a program runs and what it may use | [SYS.md](SYS.md#memory-models-where-a-program-runs) |
+| **memory model** | where a program runs and what it may use | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |
 | **Minibench** | the desktop: the files on a drive, as a list | [MINIBENCH.md](MINIBENCH.md) |
 | **navigation bar** | the header of a program with levels: the back button, the level shown | [GUI.md](GUI.md#the-navigation-bar-row-1-levels-and-the-way-back) |
 | **nucleus** | the core's resident page at $CF00: a signature, the launcher | [XDOS.md](XDOS.md#the-nucleus-cf00) |

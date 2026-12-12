@@ -174,7 +174,8 @@ main_loop:
         jsr msg_tick
         jsr ps_tick             ; the place kept, once it is still
         jsr joy_poll
-        jsr GETIN
+        jsr mouse_poll          ; (lost in 0.51-0.57: no pointer, clicks
+        jsr GETIN               ;  read as port 1's joystick)
 .ifdef FEEDBACK
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
@@ -1525,8 +1526,22 @@ fd_up:  lda #0
 
 ; keep_place: the list's place, for coming back from a program (KEEP's
 ; two bytes: from a fake folder, the folder's place at the top)
+; ptr3 (the program's name in k_open, the file's in run_len) and ptr are
+; kept: ps_run's ps_fill and ps_xfer use them (0.57 launched the document
+; itself in place of its program: RETURN on a .CHK hung, 2026-12-12)
 keep_place:
+        ldx #3
+:       lda ptr,x               ; (ptr, ptr+1 and ptr3, ptr3+1 kept)
+        pha
+        dex
+        bpl :-
         jsr ps_run              ; the whole place: the REU, MB64.CFG
+        ldx #0
+:       pla
+        sta ptr,x
+        inx
+        cpx #4
+        bne :-
         lda fd_ff
         beq :+
         jsr fd_up

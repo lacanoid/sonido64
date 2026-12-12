@@ -33,7 +33,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 
 ## The memory map
 
-While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$9FFF (ROML) and $A000-$BFFF (ROMH, in BASIC's place). We use that RAM ([SYS.md](SYS.md#named-areas)):
+While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$9FFF (ROML) and $A000-$BFFF (ROMH, in BASIC's place). We use that RAM ([MEMORY.md](MEMORY.md#named-areas)):
 
 | Area | Ours now |
 | --- | --- |

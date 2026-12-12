@@ -12,15 +12,24 @@ The disk's name is the build.
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.57, MIDIPLAY 0.18,
+Minibench 0.58, MIDIPLAY 0.18,
 KLANG 0.15 (was INSTED), Sonido64
 0.44, CHOOSE 0.17, txed64 0.29,
-CLOCK 0.24, amon 0.11, imon 0.11,
+CLOCK 0.24, amon 0.12, imon 0.11,
 UILAB 0.14, CHECKLIST 0.14,
-ISHOWSPEED 0.09
+ISHOWSPEED 0.09, INFO 0.10, XDOS64
+0.13
 
 New: have a look first
 ----------------------
+[ ] INFO: MACHINE ULTIMATE 64 (the
+    command interface on; off: C64),
+    with turbo on: ULTIMATE 64, FAST
+[ ] Minibench 0.58: the pointer
+    comes on when the mouse moves;
+    a click chooses, two run
+[ ] Minibench: RETURN on RELEASE.CHK
+    opens it in CHECKLIST (0.57 hung)
 [ ] amon: $, then ! runs $ again
     (shown first); INFO, then !
     (with XDOS64/REU: INFO again;

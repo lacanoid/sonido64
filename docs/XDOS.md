@@ -11,7 +11,7 @@ The core is our version of what the DOS wedge was: a few pages that BASIC progra
 
 ## Memory
 
-The named areas ([SYS.md](SYS.md#named-areas)) xdos64 uses:
+The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 
 | Area | Where | What xdos64 puts there |
 | --- | --- | --- |
@@ -37,6 +37,7 @@ The smallest resident part, one page. For now it holds a copy of the shells' lau
 | $CF09-$CFD6 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
 | $CFDB-$CFDE | xdos64's version, 4 characters as it shows it ("0.12"; before 0.12 two BCD bytes at $CFDD), for INFO and other programs |
 | $CFDF-$CFF9 | the capability bytes: `CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, one per drive ([SYS.md](SYS.md), Capabilities; `common/caps.inc`) |
+| $CFFA | `CAP_TYPE`, what the machine is: bits (`CT_C65`, `CT_U64`, `CT_SX64`, `CT_ULTC`, `CT_TC64`, `CT_FAST`; 0 a plain C64; since 0.13, with `CK_TYPE`; [SYS.md](SYS.md#capabilities), `common/machine.inc`) |
 
 A shell that finds `XD` and its own launcher's version uses the nucleus: READY is hooked to $CF06 and programs are run through $CF03.
 

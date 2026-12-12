@@ -41,7 +41,7 @@ Each of these happened while building Sonido64 or the programs after it.
    *Need:* **should** one frame for everyone: a raster IRQ the system owns (in the nucleus, or a shared include) that counts frames, skips every sixth on NTSC for the 50 Hz work, reads the ports and calls the app's frame routine through a vector. A dialog then uses the same frame and leaves the app's routine in place.
 
 4. **Zero page.** The chooser needs four pointers; each app has to lend it four of its own (txed64 aliases `r`, `s`, `scr`, `w`; Sonido64 `scr`, `colp`, `ptr`, `ptr2`) and save them around the call. The sound driver uses $1E/$1F wherever it is built in.
-   *Need:* **should** a zero-page map in SYS.md: the bytes the system's code (dialogs, the driver, the frame) uses, the bytes an app owns, and which are saved by whom. The free blocks are listed (2026-12-12): [SYS.md](SYS.md#free-zero-page); who owns which bytes, still to do.
+   *Need:* **should** a zero-page map in SYS.md: the bytes the system's code (dialogs, the driver, the frame) uses, the bytes an app owns, and which are saved by whom. The free blocks are listed (2026-12-12): [MEMORY.md](MEMORY.md#free-zero-page); who owns which bytes, still to do.
 
 5. **The mouse button is a key.** The 1351's button pulls a joystick line in port 1, which the KERNAL's keyboard scan reads as a key. Minibench 0.39 took that key as "chosen by the keyboard" and every double click became two single ones (fixed in 0.40). Each program has its own guard: txed64 drops keys for a few frames, Minibench ignores what does not change the choice, KEYS masks the port's lines out of the matrix.
    *Need:* **should** one input routine, used by every app and dialog: keys (with C= and SHIFT as GUI.md defines them), the mouse (moves, clicks, double clicks, a button held: for scroll bars and dragging) and the joystick, as one stream of events, with the port-1 ghost keys filtered once.
@@ -86,7 +86,7 @@ The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUN
 
 ## Who carries it
 
-The services below are what the core can give to the programs that know it ([SYS.md](SYS.md#three-kinds-of-programs): native, aware and unaware programs). Each is written once and built either into the core or into an aware program that must run without it.
+The services below are what the core can give to the programs that know it ([MEMORY.md](MEMORY.md#three-kinds-of-programs): native, aware and unaware programs). Each is written once and built either into the core or into an aware program that must run without it.
 
 ## In order
 

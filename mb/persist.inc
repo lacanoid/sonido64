@@ -24,7 +24,7 @@
 ; that is not there, a path that is gone, another disk (its name and ID):
 ; the top of the drive, or Minibench's own drive, without a message.
 ;
-; In HICODE (mb64.cfg: copied to $6800 at the start, copy_parts). The
+; In HICODE (mb64.cfg: copied to $7400 at the start, copy_parts). The
 ; block's buffer and the file's text are in free RAM: PS_TXT, PS_BUF.
 ; ===========================================================================
 

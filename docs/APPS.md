@@ -44,7 +44,7 @@ GLYPHS_FONT = 1                         ; the ROM's upper case set
 
 ## 3. Memory
 
-The program has the TPA, $0801 to $9FFF ([SYS.md](SYS.md#memory)); BASIC's ROM may be switched out for the RAM under it, $A000-$BFFF (say `B` in the letters). It must leave alone: **KEEP** ($0110-$013E), **LAUNCH** ($0334-$03FB: the shells' launcher), **CORE** and **NUCLEUS** ($CC00-$CFFF: xdos64). $C000-$CBFF (EDITOR) is free when no resident editor is there (say `E`).
+The program has the TPA, $0801 to $9FFF ([MEMORY.md](MEMORY.md)); BASIC's ROM may be switched out for the RAM under it, $A000-$BFFF (say `B` in the letters). It must leave alone: **KEEP** ($0110-$013E), **LAUNCH** ($0334-$03FB: the shells' launcher), **CORE** and **NUCLEUS** ($CC00-$CFFF: xdos64). $C000-$CBFF (EDITOR) is free when no resident editor is there (say `E`).
 
 - **Zero page**: $02-$8F is BASIC's; a program may use it. The sound driver, where it is built in, uses $1E-$1F. cmds.cfg gives a command $22-$29.
 - **The VIC sees** $0000-$3FFF (bank 0): the screen at $0400, a font at $3800 (Sonido64, Minibench), sprites in a free 64-byte block (the pointer: `SPR_DATA`). $1000-$1FFF shows the ROM font to the VIC, not RAM.
@@ -90,7 +90,7 @@ Everything that moves runs once a frame: the pointer, sounds, animation, the key
 - **Poll the raster** in the main loop (the demos): wait for a line below the text (`FRAME_LINE = 251`), do the frame's work, look at the keys and the mouse.
 - **A raster IRQ** (Sonido64, Minibench): the frame's work in the interrupt, then on to the KERNAL's (`KEY`). Put the KERNAL's IRQ back on quitting.
 
-Work that must run 50 times a second (the sound driver) skips every sixth frame on NTSC ([SYS.md](SYS.md#interrupts-and-timing)).
+Work that must run 50 times a second (the sound driver) skips every sixth frame on NTSC ([DEVICES.md](DEVICES.md#interrupts-and-timing)).
 
 ## 7. Keys, the mouse, the joystick
 
@@ -101,7 +101,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 
 ## 8. Files
 
-- **Names and types**: a document has an extension and a file type that say what it is (Sonido64: `.SN64`, USR; [SYS.md](SYS.md#files-and-drives), [FILES.md](FILES.md) for Sonido64's format, with a header that is checked on loading).
+- **Names and types**: a document has an extension and a file type that say what it is (Sonido64: `.SN64`, USR; [DEVICES.md](DEVICES.md#files-and-drives), [FILES.md](FILES.md) for Sonido64's format, with a header that is checked on loading).
 - **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. Sonido64's `cmd_open`, `read_status`, `status_msg` (src/disk.inc).
 - **Saving over a file**: scratch it, then write (`S0:NAME`), and say so if the scratch fails.
 - **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title` ("DRIVE" ending at column 35; in chars14_mac a long run of spaces in it shows the title bar's stripes), the skin (`GLYPHS_FONT`, from glyphs.inc or font.inc included before: it draws in your font, no switch) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. Sonido64's `choose_load` and txed64's `choose` are the two ways of calling it.

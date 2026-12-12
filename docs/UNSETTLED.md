@@ -45,8 +45,8 @@ Small choices made along the way, easy to change:
 
 - The file chooser's mask (a program's types and extensions) and hidden files, before Minibench's views. ([GUI.md](GUI.md#choosing-a-file))
 - Minibench's simple and full views (decided, to be built later; USR files always shown). ([MINIBENCH.md](MINIBENCH.md#the-short-list))
-- The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([SYS.md](SYS.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))
-- Three kinds of programs (native, aware, unaware) and which services the core gives: proposed; which come first, and whether the sound apps become native. ([SYS.md](SYS.md#three-kinds-of-programs))
+- The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([MEMORY.md](MEMORY.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))
+- Three kinds of programs (native, aware, unaware) and which services the core gives: proposed; which come first, and whether the sound apps become native. ([MEMORY.md](MEMORY.md#three-kinds-of-programs))
 - Where the core keeps more than one page of parts, and how a program asks the nucleus for one. ([XDOS.md](XDOS.md#to-settle))
 - Bringing the core back after a program destroyed it: from disk or the REU, by itself, when a shell finds the signatures gone. ([XDOS.md](XDOS.md#to-settle))
 - Keeping the capabilities in a file, so a cold start need not test again. ([ROADMAP.md](ROADMAP.md#the-core-xdos64))
@@ -71,7 +71,7 @@ Small choices made along the way, easy to change:
 - What the system gives apps: dialogs from the core or carried by each app; a frame IRQ owned by the system or an include; dialogs in the app's font or the ROM's. ([NEEDS.md](NEEDS.md#questions))
 - Whether an app names its icon on its `APPS` line. ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table))
 - Whose bits win when a program carries its own and the `APPS` line gives others: the list's (it is the user's), or the stricter of the two. ([SYS.md](SYS.md#capabilities))
-- Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([SYS.md](SYS.md#files-and-drives))
+- Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([DEVICES.md](DEVICES.md#files-and-drives))
 
 ## Resources
 
