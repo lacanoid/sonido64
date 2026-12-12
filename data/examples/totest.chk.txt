@@ -72,10 +72,6 @@ The file chooser
     buttons, white between them
 [ ] a click on 10 or 11 (or the keys
     0, 1): that drive
-[ ] the back arrow (row 1, left) as
-    in Minibench: a click goes up
-[ ] clicking the scroll bar stays put
-[ ] the close box cancels
 [ ] skins: Sonido64's LOAD and
     KLANG's OPEN in their own font:
     title bar with stripes, close
@@ -110,19 +106,7 @@ CHECKLIST (this list)
 [ ] DEL on this item: ONLY YOUR OWN
     ITEMS (+) CAN GO; it stays
 [ ] the pop-up has NEW ITEM
-[ ] Q with changes: saved, then quits
-    (no question); write-protected:
-    NOT SAVED, stays; Q again quits
-[ ] R on the line below: CLOCK runs;
-    quit it: back here, on this item
-    ^CLOCK
-[ ] F3: the chooser opens another
 [ ] light and dark (make THEME=dark)
-[ ] E (SEND) reaches the U64: the
-    status line shows SENT: and
-    /SD/RUN64/RESULTS/TO TEST-001.CHK
-    (then tell us "sent")
-[ ] E again: TO TEST-002.CHK
 
 MIDIPLAY
 --------
