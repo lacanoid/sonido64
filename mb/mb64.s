@@ -2703,9 +2703,6 @@ ult_find:
 
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "MINIBENCH V", MB_VERSION
-.ifdef MB_ULT_BUILTIN
-FB_NOULT = 1                    ; (MB64U: no room for usave.inc; the disk)
-.endif
         .include "feedback.inc"
 .endif
 

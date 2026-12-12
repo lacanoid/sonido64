@@ -1210,10 +1210,8 @@ CH_STAY = 1                     ; the drive left in the file's directory
 
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "SONIDO64 V", VERSION
-FB_VARS = filebuf               ; (idle while the line is open)
         .segment "CHCODE"       ; (in HIGH: MAIN is full)
         .include "feedback.inc"
-        .assert FB_VARS_SIZE <= FILE_MAX, error, "feedback's variables: in filebuf"
 .endif
 
 ; ---------------------------------------------------------------------------

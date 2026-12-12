@@ -228,6 +228,9 @@ loop:   lda TIME+2              ; a frame
         sta last_h
         jsr draw_hm
 @key:   jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         bne :+
         jsr mouse               ; a click: as its key
         bcc @l
@@ -872,6 +875,9 @@ draw_all:
         lda #<txt_title
         ldx #>txt_title
         jsr put_txt
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         ldx #HDR_ROW            ; the header: the tab's buttons
         jsr row_at
         jsr hdr_of
@@ -1625,6 +1631,10 @@ spr_nbit: .byte $FE, $FD, $FB
 
         .segment "CODE"
         .include "ports.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "CLOCK V", CLOCK_VERSION
+        .include "feedback.inc"
+.endif
 
         .segment "BSS"
 ptr_en:  .res 1                 ; the pointer's sprite bit, when shown

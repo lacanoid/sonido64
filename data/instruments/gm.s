@@ -156,9 +156,10 @@ instruments:
 .byte $08, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 133 OPEN HAT
 .byte $0A, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 134 CRASH
 .byte $09, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 135 RIDE
-; 136-141: bank 8 (variations); 142-147: kit 25 (TR-808)
-.byte $09, $48, $40, $00, $00, $04, $00, $00, $00, $00, $00, $0C, $00, $00, $00, $82   ; 136 DETUNED PNO
-.byte $0A, $5A, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 137 EP SQUARE
+; 136-141: bank 8 (variations; 136 and 137 fat since 2026-12-12, below:
+; layers); 142-147: kit 25 (TR-808)
+.byte $09, $48, $40, $00, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 136 FAT PIANO
+.byte $0A, $5A, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 137 FAT EP 2PW
 .byte $00, $F3, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 138 ORGAN SAW
 .byte $06, $06, $40, $00, $00, $06, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 139 UKULELE
 .byte $02, $A4, $40, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 140 SYNTH BASS 3
@@ -191,6 +192,10 @@ instruments:
 .byte $09, $04, $40, $14, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 161 CHN PIANO
 .byte $0B, $04, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 162 CHN PNO BODY
 .byte $0C, $05, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 163 CHN PNO TAIL
+; 164-165: bank 8, more fat sounds (2026-12-12; with 136 and 137: below,
+; layers). GM.IN64 has to fit MIDIPLAY's 5632 bytes for the library: 5631
+.byte $04, $96, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 164 FAT SUB BASS
+.byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 165 FAT SAW 5TH
 
 ; the wave table (rows of 2 bytes: a waveform or 0, with bit 0 set the note
 ; absolute, else an offset from the note (signed); $FF n
@@ -234,8 +239,10 @@ programs:
 
 ; bank 8 (MSB 8, LSB 0), variations: the programs not here as in bank 0
 bank_8_0:
-.byte 0, 136     ; acoustic grand: detuned
-.byte 4, 137     ; electric piano 1: square
+.byte 0, 136     ; acoustic grand: fat (2 voices: a second piano detuned)
+.byte 4, 137     ; electric piano 1: fat (2 voices: two pulse widths)
+.byte 39, 164    ; synth bass 2: fat (2 voices: a triangle an octave down)
+.byte 86, 165    ; fifths lead: fat (3 voices: a saw detuned, a square a fifth up)
 .byte 16, 138    ; drawbar organ: sawtooth
 .byte 24, 139    ; nylon guitar: ukulele
 .byte 38, 140    ; synth bass 1: synth bass 3
@@ -329,6 +336,10 @@ layers:
 .byte 153, 53, 12, 0, 4                         ; FAT CHOIR: voice oohs detuned, 4 frames late
 .byte 154, 89, 16, 0, 0, 94, -8, 12, 15         ; FAT PAD: detuned, halo pad an octave up, 15 frames late
 .byte 155, 90, -14, 0, 0                        ; FAT POLYSYN: detuned
+.byte 136, 0, 12, 0, 0                          ; FAT PIANO: the piano detuned (a chorus, as honky-tonk)
+.byte 137, 5, -10, 0, 0                         ; FAT EP 2PW: EP 2's narrow pulse (12%) under the square (50%), detuned
+.byte 164, 32, 0, -12, 0                        ; FAT SUB BASS: a saw, the triangle bass an octave under it
+.byte 165, 81, 14, 0, 0, 80, -6, 7, 0           ; FAT SAW 5TH: a saw detuned, the square lead a fifth up
 .byte 159, 159, 16, 0, 0                        ; CHN BELLS: itself detuned (each voice its chain)
 
 ; chains (docs/SOUND.md, Chains): an instrument, then one or two steps:

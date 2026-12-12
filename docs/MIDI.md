@@ -11,7 +11,8 @@ More sound apps beside Sonido64; the first, a player for MIDI files that plays t
 - **SIDs**: at the start MIDIPLAY looks for a second SID at $D420, $D500 and $DE00 (the first that is not a mirror of $D400 and answers as a 6581 or 8580: `common/sidfind.inc`, INFO's test); found, it plays on 6 voices, voices 1-3 on the SID at $D400 and 4-6 on the second, each SID with its own filter. The SIDS line says what was found (`1 $D400`, `2 $D400 $D420`). On a U64 the second SID (an UltiSID or a chip in a socket) has to be placed at one of these addresses in the Ultimate's menu; elsewhere it is not looked for. Since 0.06. A channel's pan (CC 10) does not choose the SID (yet).
 - **Voices**: a note on takes the voice already playing its channel and key, else the free voice let go longest ago, else a held layer's (the layer dropped), else the oldest held note's ([SOUND.md](SOUND.md)). An instrument with layers (0.08) then gives each layer a voice of its own, only one free or let go: a layer never cuts a held note, and is dropped when there is none. A note off lets go of all its voices. A note off clears the gate only, so the release sounds. Hard restart of one frame: the note on writes the pitch, the pulse width, AD `$0F` SR `$00` and the test bit with the gate off; the next frame the instrument's AD, SR and waveform with the gate. Channel 10's notes off are not waited for (a drum ends with its decay).
 - **Sounds**: from an instrument library ([SOUND.md](SOUND.md#instrument-libraries)): `GM.IN64`, the General MIDI set on the disk (`data/instruments/gm.s`, made by `tools/instruments.py`), is read at the start; LIB reads another. A program change chooses an instrument through the library's banks (bank select, controllers 0 and 32, taken at the next program change; a bank the library lacks plays as bank 0); channel 10 plays the instrument of its kit (chosen by the program on channel 10, else kit 0) at its note. Since 0.02. Since 0.03 every byte of an instrument plays: the wave table, vibrato, the pulse sweep, glide and legato, the filter (one a SID, shared by its voices) and its sweep, the hard restart ([SOUND.md](SOUND.md#an-instrument-the-second-proposal-16-bytes)). Without a library ("NO GM.IN64: BUILT-IN SOUNDS") a small set built in plays: a sound for each General MIDI family (the program / 8) and noise drums.
-- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the SIDs found, the voices (three rows, six with a second SID: the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name, the one it has now in a chain, and `LAYER n` for a voice that plays a layer of the note on voice n; then `>1` or `>2` when the voice's chain has gone on to its first or second step, since 0.09), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`; the second SID's `COL_POINTER`, `COL_BTN`, `COL_TRACE`). Drawn by the main loop; the IRQ only plays.
+- **The screen** (ROM font, as LISSAJOUS): the file, its type, tracks and TPQ, the tempo in bpm, the time played, the library, a bar of how far (the ticks played of the longest track's), the SIDs found, the voices (three rows, six with a second SID: the note, `C-4` or `F#3`, the channel, HELD or OFF, the instrument's name, the one it has now in a chain, and `LAYER n` for a voice that plays a layer of the note on voice n; then `>1` or `>2` when the voice's chain has gone on to its first or second step, since 0.09), and a piano keyboard of 38 white keys (C2-E7) with the held notes lit, each voice in its colour (`COL_SEL`, `COL_ON`, `COL_KEY`; the second SID's `COL_POINTER`, `COL_BTN`, `COL_TRACE`). Drawn by the main loop; the IRQ only plays. This is the **VOICES** tab; the tab bar at the bottom (row 23, [GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views)) has a second, **TRACKS**: the track list (below). V and T choose them, or a click.
+- **The track list** (the TRACKS tab): below, [The track list](#the-track-list-mute-solo-another-sound).
 
 ## Memory (since 0.05)
 
@@ -21,11 +22,11 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 | --- | --- |
 | $0801-$3FBF | the program |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program, since 0.08) |
-| $4000-$47FF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite) and most of the conversion's (0.10) |
-| $4800-$54FF | the file chooser's variables (3290 bytes; $4400-$54FF held all the variables before 0.10) |
+| $4000-$4BFF | the tables: the built-in sounds, the texts of the included parts (0.08); the code that reads a library (0.09: the chains' code did not fit below the sprite), most of the conversion's (0.10) and the track list's (to $4AE8) |
+| $4C00-$54FF | the variables (1324 bytes, to $512B; since the track list: before, they were at $C000 and the file chooser's at $4800-$54FF) |
 | $5500-$A9FF | the compact events of all tracks (MBUF, 21760 bytes; 22144 in 0.08, 23616 in 0.06-0.07, 24448 in 0.05) |
 | $AA00-$BFFF | the instrument library (LIB, 5632 bytes: `GM.IN64` is 5539) |
-| $C000-$C401 | the variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 0.10) |
+| $C000-$CB99 | the file chooser's variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 2970 bytes: 128 files listed at most, 144 before; since the track list) |
 | $57-$58, $FB-$FE | zero page beside the main loop's $22-$29: the engine's `sidp` (BASIC's, its ROM out), the track's place and the instrument |
 
 **The compact form.** The file is not kept: as it is read, each track becomes a stream of items, each a wait and an event, keeping only what MIDIPLAY plays. Velocities (but velocity 0, a note off), other controllers, pitch bend, aftertouch, sysex and the other meta events are left out, and their waits added to the next item's.
@@ -52,7 +53,30 @@ A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 b
 
 So files written with a status byte on every event fit up to about 44 KB, those with running status up to about 35 KB. A longer one: "TOO LONG: 21 KB, ABOUT 5400 NOTES" (MIDIPLAY stops reading there and plays nothing). How long reading takes: below.
 
-**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, channels turned off and on, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08), chained instruments (0.09).
+**Next**: more SIDs on the U64 (up to 8: 24 voices), a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), a position to start from, files longer than the buffer (the REU, or the RAM under the KERNAL). Done since the first sketch: the instruments' wave tables, vibrato, sweeps and filter (0.03), the instrument editor (KLANG), files up to about 47 KB (0.05), a second SID (0.06), layered instruments (0.08), chained instruments (0.09), channels muted and soloed, another instrument for a channel (the track list).
+
+## The track list: mute, solo, another sound
+
+"Tracklist in MIDIPLAY with the possibility to mute channels!", "and possibly a way to change instrument on a track" (the user, 2026-12-12). The **TRACKS** tab (T, or a click on it in the tab bar; V or VOICES goes back):
+
+```
+  CH TRACK      SOUND
+ #01 ONE        ACOUSTIC GRA
+  02 TWO        FRETLESS BAS * MUTE
+  10            DRUMS          SOLO
+ SPACE MUTE  X SOLO  + - SOUND  F FILE
+          VOICES       TRACKS
+```
+
+- **A row a MIDI channel** that has notes in the file (1-16, in order; channel 10 the drums), up to 16 rows: at the left a mark lit while a note sounds on it (a note on in the last 6 frames, or a note held), the channel, **the name of its track** (meta event `FF 03`, its first 10 letters, upper case: the first name of a track of a type 1 file, given to the first channel that track plays on; a type 0 file's one name is the song's, not shown), the instrument it plays now (its name in the library; the drums' DRUMS), `*` when chosen here, and `MUTE` or `SOLO`. The row chosen is cyan, a muted one grey.
+- **Per channel, not per SMF track**: muting acts on what is played, and what is played is a channel (a type 0 file has one track and up to 16 channels; in a type 1 file a track is usually one channel, and its name shows on that channel's row). Tracks would be better only for files whose tracks share a channel (two parts on one channel, e.g. left and right hand): they could not be muted apart. Rare; and a channel row covers both.
+- **Keys** (in this tab): CRSR up/down choose a row; **SPACE**, **RETURN** or **M** mutes it or not (fire on a joystick in port 2 too); a click on a row chooses it and does the same; **X** plays it alone (**SOLO**: every other channel muted; X on it again: the mutes as before); **+** and **-** step its instrument through the library's (wrapping), at once, **F** gives it the file's own again. **1-9** and **0** mute channel 1-9 and 10, or not, in both tabs. P plays, S stops, RUN/STOP stops (SPACE mutes here). O and L work as in VOICES and come back to TRACKS.
+- **Mute**: a muted channel's notes are not started (the IRQ's `note_on` looks at `ch_mute`, one byte a channel); muted while it plays, its held notes are let go at once (as an all-notes-off on it: their release sounds). Nothing else changes: unmuted, the same notes as before.
+- **Another instrument**: chosen here, it is the channel's from then on (`ch_ovr`, taken by `chan_resolve`): the file's later program changes on that channel are ignored while it is chosen, F gives the file's back. The notes sounding keep theirs; the next ones play the new one. Not for channel 10 (the drums play their kit's). LIB (another library) gives every channel the file's again.
+- **Reset** at each file loaded: no mutes, no solo, the file's instruments, the first row chosen.
+- **Kept in the REU** with the file (the cache, below): the channels with notes and the names are in the slot's head (176 bytes more: 244 of its 256), so a file from the REU has its list at once. The head's mark is `$B2` (was `$B1`), so a copy kept by an earlier MIDIPLAY is read from the disk once more.
+- **Playing as before**: nothing muted and nothing chosen, the SID's registers are the same as before every frame (VICE, TOUR and CHASE, 400 frames each, byte-identical to the build before).
+- **Memory**: about 1100 bytes of code and texts (164 in the program, 942 past the tables), 276 of variables. The events buffer is unchanged (21760 bytes). To make room the file chooser's variables moved to $C000 (EDITOR) and the others to $4C00 (Memory, above); in EDITOR the chooser keeps **128 files** (144 before), as it fits there no more.
 
 ## Loading, and the cache (0.10)
 

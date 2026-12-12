@@ -84,7 +84,7 @@ A program with a few views of the same thing, each a screen of its own, shows th
 - Full screen (C= + F) hides the tab bar with the rest.
 - What goes on in a tab not shown goes on: CLOCK's stopwatch and timer keep counting.
 
-Built: CLOCK, PLANETS (its own simpler drawing, names only), KLANG 0.08 (its pages SOUND, LAYERS, CHAIN; its own drawing, the buttons staying on the button bar, and F6 the key of all three in turn, as their letters are the piano's; the SIDs found at the right). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
+Built: CLOCK, PLANETS (its own simpler drawing, names only), KLANG 0.08 (its pages SOUND, LAYERS, CHAIN; its own drawing, the buttons staying on the button bar, and F6 the key of all three in turn, as their letters are the piano's; the SIDs found at the right). MIDIPLAY (VOICES and TRACKS, V and T; its buttons stay in the header, row 1). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/clock.s`, to move to `common/` when a second program has tabs.
 
 ### The status line (row 24): status, messages, questions
 

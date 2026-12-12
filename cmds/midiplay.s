@@ -48,7 +48,8 @@
 ; The screen (docs/GUI.md): the title bar, the buttons on row 1, the file,
 ; its format, the tempo, the time, the library, a bar of how far, the
 ; three voices, a piano keyboard lit by the held notes (a colour a voice),
-; the status line. Drawn by the main loop once a frame; the IRQ only plays.
+; the tab bar (VOICES, TRACKS: the track list, below), the status line.
+; Drawn by the main loop once a frame; the IRQ only plays.
 ;
 ; The compact events (docs/MIDI.md), a stream a track: items, each a wait
 ; and an event, on the track's channel (set by an escape):
@@ -73,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.13"
+.define MIDIPLAY_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -4080,8 +4081,8 @@ row_hi: .repeat 25, i
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
-CH_MAX  = 128                   ;  since the track list; 144 entries before,
-                                ;  at $4800: they fit EDITOR no more)
+CH_MAX  = 128                   ;  since the track list; 128 entries fit
+                                ;  there, 144 did not)
         .include "chooser.inc"
 SID_SECOND = 1                  ; (sid_second too)
         .include "sidfind.inc"

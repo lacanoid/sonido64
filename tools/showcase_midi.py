@@ -7,9 +7,9 @@ composed for run64 (not from other files):
                                        the TR-808 kit (program 25, channel 10)
     showcase_midi.py nocturne OUT.mid  flute, harp and bass, then the slow
                                        strings of bank 8, celesta and cello
-    showcase_midi.py fat OUT.mid       bank 8's layered "fat" sounds (pad,
-                                       strings, organ, leads, brass, choir)
-                                       for two SIDs
+    showcase_midi.py fat OUT.mid       bank 8's layered "fat" sounds (piano,
+                                       EP, sub bass, leads, pads, strings,
+                                       organ, brass, choir) for two SIDs
     showcase_midi.py chain OUT.mid     bank 8's chained sounds (piano,
                                        new age pad, flute, brass, bells)
                                        on one SID
@@ -17,7 +17,7 @@ composed for run64 (not from other files):
 Type 1, 96 ticks a quarter note, one track per channel. TOUR, GROOVE and
 NOCTURNE never have more than three notes at once (drums one at a time),
 so one SID plays them whole. FAT has three parts at once, each note of a
-fat sound taking 2 or 3 voices: 6 in all, so it needs two SIDs (on one,
+fat sound taking 2 or 3 voices: never more than 6, so it needs two SIDs (on one,
 MIDIPLAY drops the layers it has no voice for). CHAIN plays on one SID:
 three parts, the bells' notes two voices each (a layer) over the bass.
 """
@@ -240,27 +240,53 @@ def nocturne():
 
 
 # --- FAT: bank 8's layered sounds, for two SIDs (6 voices) -----------------
-# The TOUR theme (C, A minor, F, G) three times: a fat sound held under it
-# (3 voices), a fat lead on the theme (2), synth bass 1 (1).
+# The TOUR theme (C, A minor, F, G) and an answer to it (F, G, E minor,
+# A minor), five sections, each a fat lead, a fat sound under it and a
+# bass, never more than 6 voices at once: the voices a note in ().
 FAT_ROOTS = ['C4', 'A3', 'F3', 'G3']
+FAT_B_THEME = [
+    'A4 - C5 - F5 - E5 C5',
+    'D5 - B4 - G4 - D5 -',
+    'E5 - - B4 G4 - E5 D5',
+    'C5 - - - A4 - - -',
+]
+FAT_B_BASS = ['F1 - F2 C2 F1 - C2 -', 'G1 - G2 D2 G1 - D2 -',
+              'E1 - E2 B1 E1 - B1 -', 'A1 - A2 E2 A1 - E2 -']
+FAT_B_ROOTS = ['F3', 'G3', 'E3', 'A3']
+FAT_STABS = ['. G3 . C4 . G3 . C4', '. A3 . C4 . A3 . E4',
+             '. A3 . C4 . A3 . F4', '. G3 . B3 . D4 . B3']
+FAT_SECTIONS = [    # lead, under it (held, or stabs), bass; bank 8 programs
+    # (bank 0 for 38, synth bass 1: one voice); phrases; the lead's octave
+    (0, (4, 'stabs'), (39, 8), 'A', 0),     # piano (2), EP 2PW (2), sub bass (2)
+    (86, (90, 'held'), (38, 0), 'AB', -12), # saw 5th (3), polysynth (2), bass (1)
+    (81, (89, 'held'), (38, 0), 'AB', 0),   # saw lead (2), pad (3), bass (1)
+    (80, (49, 'held'), (38, 0), 'B', 0),    # square lead (2), strings (3), bass (1)
+    (62, (18, 'held'), (38, 0), 'AB', -12), # brass (2), organ (3), bass (1)
+]
 
 
 def fat():
     s = Song('FAT SOUNDS', 100)
     bar = 8 * E8
     t = 0
-    s.program(2, 0, 38)                     # synth bass 1 (bank 0: one voice)
-    for under, lead in [(89, 81), (49, 80), (18, 62)]:  # pad / saw lead,
-        s.program(0, t, under, bank=8)      #  strings / square lead,
-        s.program(1, t, lead, bank=8)       #  organ / brass
-        for rep in range(2):
+    for lead, (under, how), (bass, bass_bank), phrases, octv in FAT_SECTIONS:
+        s.program(1, t, lead, bank=8)
+        s.program(0, t, under, bank=8)
+        s.program(2, t, bass, bank=bass_bank)
+        for ph in phrases:
+            theme, basses, roots = ((TOUR_THEME, TOUR_BASS, FAT_ROOTS) if ph == 'A'
+                                    else (FAT_B_THEME, FAT_B_BASS, FAT_B_ROOTS))
             for b in range(4):
-                s.note(0, t, bar - 12, key(FAT_ROOTS[b]), 80)
-                s.steps(1, t, TOUR_THEME[b], E8, 0 if lead != 62 else -12, gap=6)
-                s.steps(2, t, TOUR_BASS[b], E8, 12, gap=8, v=90)
+                if how == 'held':
+                    s.note(0, t, bar - 12, key(roots[b]), 80)
+                else:
+                    s.steps(0, t, FAT_STABS[b], E8, gap=12, v=80)
+                s.steps(1, t, theme[b], E8, octv, gap=6)
+                s.steps(2, t, basses[b], E8, 12, gap=8, v=90)
                 t += bar
     s.program(0, t, 52, bank=8)             # the end: the fat choir, two
-    s.note(0, t, 2 * bar, key('E4'), 80)    #  notes (4 voices), over C
+    s.program(2, t, 39, bank=8)             #  notes (4 voices), over the
+    s.note(0, t, 2 * bar, key('E4'), 80)    #  fat sub bass on C (2)
     s.note(0, t, 2 * bar, key('C5'), 80)
     s.note(2, t, 2 * bar, key('C3'), 90)
     return s

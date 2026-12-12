@@ -29,7 +29,7 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.51, MIDIPLAY 0.13,
+Minibench 0.51, MIDIPLAY 0.14,
 KLANG 0.11 (was INSTED), Sonido64
 0.40, CHOOSE 0.15, txed64 0.26,
 CLOCK 0.20, amon 0.10, imon 0.11,
@@ -161,6 +161,29 @@ MIDIPLAY
 [ ] voice rows: >1 >2 as they go on
 [ ] TOUR, GROOVE, NOCTURNE, FAT sound
     as before
+[ ] T: the TRACKS tab, a row a
+    channel; INVENT4.MID shows the
+    track names ONE, TWO
+    ^MIDIPLAY INVENT4.MID
+[ ] a row's mark (left) lights
+    while its notes sound
+[ ] SPACE (or a click) on a row,
+    playing: MUTE, its notes stop
+    at once; again: back
+[ ] 1-9, 0: channel 1-9, 10 muted
+    or back (in both tabs)
+[ ] X on a row: SOLO, the others
+    silent; X again: all back
+[ ] + and - on a row: another
+    sound (a * shows), heard at
+    once; F: the file's own again
+[ ] another file: no MUTE, no *
+[ ] the file again (from the REU):
+    the names are still there
+[ ] V: the voices again; OPEN from
+    TRACKS comes back to TRACKS
+[ ] OPEN: 128 files listed at most
+    (was 144): enough? ____
 
 KLANG (the instrument editor)
 -----------------------------

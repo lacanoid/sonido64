@@ -223,6 +223,9 @@ loop:   jsr tick
         jmp loop
 :       jsr msg_tick
         jsr GETIN
+.ifdef FEEDBACK
+        jsr fb_key              ; C= + B, a click on the @: feedback
+.endif
         beq loop
         jsr do_key
         jmp loop
@@ -2824,6 +2827,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         jsr draw_bar_drv
         jsr draw_mach
         jsr draw_drive
@@ -3648,6 +3654,12 @@ uci_ptr = wp_
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "ISHOWSPEED V", IS_VERSION
+        .segment "HICODE"
+        .include "feedback.inc"
+        .segment "CODE"
+.endif
 
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $2000 (ishowspeed.cfg), where the VIC sees RAM
