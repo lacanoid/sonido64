@@ -85,14 +85,8 @@ The file chooser
     buttons, white between them
 [ ] a click on 10 or 11 (or the keys
     0, 1): that drive
-[ ] skins: Sonido64's LOAD and
-    KLANG's OPEN in their own font:
-    title bar with stripes, close
-    box, scroll bar, the back arrow
 [ ] a long directory: the scroll
     bar's arrows, track and thumb
-[ ] CHOOSE, MIDIPLAY, txed64: the
-    chooser in the ROM font as before
 
 CHECKLIST (this list)
 ---------------------
@@ -147,6 +141,13 @@ MIDIPLAY
 [ ] SIDS line shows: ____
 [ ] FAT.MID on two SIDs: fat sounds
     (detune, layers), LAYER rows
+[ ] FAT.MID on two SIDs: more fat
+    sounds: five sections (piano,
+    EP, sub bass; saw 5th; pad;
+    strings; organ, brass), no OUT
+    OF VOICES, no LAYERS DROPPED
+    ^MIDIPLAY FAT.MID
+[ ] fat sound I like most: ____
 [ ] the new kick and the two-frame
     hard restart: how do they sound?
 [ ] quit: the cursor is not white
@@ -159,8 +160,8 @@ MIDIPLAY
 [ ] which chain sounds best? ____
 [ ] which needs work? ____
 [ ] voice rows: >1 >2 as they go on
-[ ] TOUR, GROOVE, NOCTURNE, FAT sound
-    as before
+[ ] TOUR, GROOVE, NOCTURNE sound as
+    before
 [ ] T: the TRACKS tab, a row a
     channel; INVENT4.MID shows the
     track names ONE, TWO
