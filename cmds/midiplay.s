@@ -10,7 +10,9 @@
 ; refused with a message.
 ; The file is read from the drive byte by byte and each track converted as
 ; it comes into a compact form (MBUF, below), keeping only what is played;
-; then played from a raster IRQ once a frame. BASIC's ROM is switched out
+; then played from a raster IRQ once a frame. With xdos64 and a REU the
+; events are kept there too (0.10: the cache, below), and the same file
+; comes back from it the next time. BASIC's ROM is switched out
 ; for the whole run (R6510's LORAM bit: BASIC is never called, the KERNAL
 ; and I/O stay in): MBUF and the library run on into $A000-$BFFF, and QUIT
 ; switches it back. (RUN/STOP + RESTORE: the KERNAL's IOINIT puts $01 back
@@ -128,6 +130,14 @@ KB_COL   = 1                    ;  38 white keys from column 1
 KB_LOW   = 36                   ;  C2 (MIDI 36) to E7 (100)
 KB_HIGH  = 100
 
+RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
+RC_SIG   = $B1                  ;  then MBUF's 85); the head's first byte
+REU_CMD  = $DF01                ; the REU: command, C64 address, REU
+REU_C64  = $DF02                ;  address and bank, length, the address
+REU_ADDR = $DF04                ;  control
+REU_BANK = $DF06
+REU_LEN  = $DF07
+REU_ACR  = $DF0A
 LF_FILE  = 2                    ; logical file and secondary address
 LF_CMD   = 15
 NAME_MAX = 16
@@ -155,7 +165,7 @@ sid_at_z = sidp                 ;  sidfind.inc before)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #TEB"
+        prog_info "+PNCEIDAGKJ #TEBR"
 
         .segment "CODE"
 
@@ -1327,6 +1337,11 @@ load_file:
         lda #<txt_loading
         ldy #>txt_loading
         jsr msg
+        ldx #NAME_MAX           ; (0s after the name: the REU's key)
+        lda #0
+:       sta nbuf-1,x
+        dex
+        bne :-
         ldx flen
         stx nlen
 :       lda fname-1,x
@@ -1340,6 +1355,7 @@ load_file:
         bcs @err
         jsr close_file
         bcs @st
+        jsr rc_keep             ; (the REU: kept for the next time)
         jsr draw_info
         lda frame_us            ; FRAME_US x TPQ
         sta m1
@@ -1589,6 +1605,7 @@ cv_nomidi:
         rts
 convert:
         lda #0
+        sta fpos
         sta fend
         sta ferr
         sta toolong
@@ -1681,6 +1698,12 @@ cv_chunk:
         dey
         bpl :-
         lda ntracks             ; a track
+        bne :+
+        jsr rc_look             ; the first: in the REU already?
+        bcc :+
+        clc                     ; yes: all there (rc_look)
+        rts
+:       lda ntracks
         cmp #MAX_TRK
         bcs cv_many
         jsr cv_track
@@ -1782,6 +1805,7 @@ cgetb:  lda crem
         dec crem+3
 @b2:    dec crem+2
 @b1:    dec crem+1
+        jsr cv_page             ; (256 bytes more of the chunk)
         jmp @dec
 @st:    jsr fg_st               ; (the end, or an error)
         bcs @end
@@ -1791,6 +1815,31 @@ cgetb:  lda crem
         sta teof
         lda #0
         rts
+
+; cv_page: 256 bytes of a chunk read (fpos: their count, the bytes before
+; a chunk's first 256 not counted); each 4 shown on the status line, as
+; the KB read, after LOADING (0.10). A kept
+cv_page:
+        inc fpos
+        lda fpos
+        and #3
+        bne @r
+        ldx #STA_ROW
+        ldy #9                  ; (after " LOADING ")
+        jsr at
+        lda fpos
+        lsr a
+        lsr a
+        cmp #10                 ; (put2: two digits; under 10 one)
+        bcs :+
+        ora #'0'
+        jsr putc
+        jmp @kb
+:       jsr put2
+@kb:    lda #<txt_kb
+        ldy #>txt_kb
+        jmp puts
+@r:     rts
 
 ; cvlq: vq = a variable length number (up to 4 bytes) from the chunk;
 ; more: teof (a broken track). Carry clear: one byte (vq+1-3 0), the
@@ -1942,6 +1991,9 @@ cv_track:
 :       jmp skip_chunk          ; (the rest of a broken track)
 @r:     rts
 
+        .segment "CODE"         ; (the events and their writing: in the
+                                ;  program, as much as fits below the sprite)
+
 ; cv_event: one event converted. Running status for the channel
 ; messages; sysex and meta events cancel it. The track's end (or a broken
 ; track): teof
@@ -2078,8 +2130,6 @@ cv_ctrl:
         jmp put
 @r:     rts
 
-        .segment "CODE"         ; (the writing: in the program)
-
 ; put_chan: the channel escape when chan is not the track's channel now
 put_chan:
         lda chan
@@ -2210,6 +2260,232 @@ put:    ldy lp+1
 :       rts
 @full:  sty toolong
         rts
+
+; ---------------------------------------------------------------------------
+; The cache (0.10, docs/MIDI.md): a file converted is kept in the REU, so
+; the next time it comes back in a moment. Only with xdos64 (its
+; capabilities, its EBR: the partitions): a partition named MIDIPLAY, else
+; the REU's first bank when no partition has it (an REU of 128 KB or
+; more). Two slots of RC_SLOT pages in the bank: a head (rc_key ...
+; RC_LEN) and MBUF's bytes. A file's key: the drive, the name, the
+; header (format, tracks, division) and the first track's length. SHIFT
+; (or SHIFT LOCK) held: read from the disk, and kept anew
+
+; rc_look: the first track's head read (crem). Carry set: the file was in
+; the REU, and ntracks, t_beg, slen, MBUF and lp are as converted then
+rc_look:
+        lda #0
+        sta rc_on
+        sta rc_hit
+        sta rc_taken
+        lda app_xd              ; the core's: a REU, the EBR in its last
+        beq @no               ;  bank's last page
+        lda app_caps
+        and #CM_REU
+        beq @no
+        lda CAP_REU
+        beq @no               ; (64 KB: no bank for us)
+        sta rq_bank
+        lda #$FF
+        sta rq_page
+        lda #0                  ; (a page)
+        sta rq_len
+        lda #1
+        sta rq_len+1
+        jsr rq_mbuf
+        ldx #3                  ; "XEBR"
+:       lda MBUF,x
+        cmp txt_xebr,x
+        bne @no
+        dex
+        bpl :-
+        lda #<(MBUF+16)         ; the partitions: 4 of 16 bytes at 16
+        sta cp
+        lda #>(MBUF+16)
+        sta cp+1
+        lda #0
+        sta rq_bank             ; (bank 0, unless taken)
+        lda #4
+        sta rc_n
+@p:     ldy #0
+        lda (cp),y
+        beq @nx                 ; (none)
+        ldy #13                 ; its first bank 0: bank 0 taken
+        lda (cp),y
+        bne :+
+        inc rc_taken
+:       ldy #8                  ; "MIDIPLAY", 0: ours
+@c:     lda (cp),y
+        cmp txt_rcpart,y
+        bne @nx
+        dey
+        bpl @c
+        ldy #12                 ; from a bank's start, with room for the
+        lda (cp),y              ;  slots in that bank
+        bne @no
+        iny
+        lda (cp),y
+        sta rq_bank
+        ldy #15
+        cmp (cp),y
+        bcc @on                 ; (it goes on into the next bank)
+        dey
+        lda (cp),y
+        cmp #2*RC_SLOT-1
+        bcs @on
+@no:    clc
+        rts
+@nx:    lda cp
+        clc
+        adc #16
+        sta cp
+        dec rc_n
+        bne @p
+        lda rc_taken
+        bne @no
+@on:    inc rc_on
+        lda #RC_SIG             ; the key
+        sta rc_sig
+        ldx #3
+:       lda crem,x
+        sta rc_crem,x
+        dex
+        bpl :-
+        lda #$FF
+        sta rc_slot
+        sta rc_empty
+        lda #<RC_LEN
+        sta rq_len
+        lda #0
+        sta rq_len+1
+        sta rc_s
+@s:     ldx rc_s                ; each slot's head
+        lda rc_pg,x
+        sta rq_page
+        jsr rq_mbuf
+        ldx rc_s
+        lda MBUF+rc_stamp-rc_key
+        sta rc_stamps,x
+        lda MBUF
+        cmp #RC_SIG
+        beq :+
+        stx rc_empty
+:       ldy #RC_KEYLEN-1
+@k:     lda MBUF,y
+        cmp rc_key,y
+        bne @nk
+        dey
+        bpl @k
+        stx rc_slot             ; this file
+@nk:    inc rc_s
+        lda rc_s
+        cmp #2
+        bcc @s
+        ldx rc_slot
+        bmi @no               ; not kept
+        lda SHFLAG              ; SHIFT: read again
+        lsr a
+        bcs @no
+        lda rc_pg,x             ; the head: ntracks ... rc_lp
+        sta rq_page
+        inc rq_page
+        lda #$91
+        ldx #<rc_key
+        ldy #>rc_key
+        jsr rq_head
+        jsr rq_size             ; MBUF's bytes
+        lda #$91
+        jsr rq_data
+        lda rc_lp
+        sta lp
+        lda rc_lp+1
+        sta lp+1
+        inc rc_hit
+        sec
+        rts
+
+; rc_keep: the file just converted kept in the REU (a slot: its own, an
+; empty one, else the one used longer ago); one that came from there gets
+; only its head again, with a new stamp (the slot used last kept longest)
+rc_keep:
+        lda rc_on
+        beq @r
+        ldx rc_slot             ; its own
+        bpl @k
+        ldx rc_empty            ; an empty one
+        bpl @k
+        ldx #0                  ; the older (stamps: one byte, wrapping)
+        lda rc_stamps
+        sec
+        sbc rc_stamps+1
+        bmi @k
+        inx
+@k:     txa                     ; the stamp: the other's + 1
+        eor #1
+        tay
+        lda rc_stamps,y
+        clc
+        adc #1
+        sta rc_stamp
+        lda rc_pg,x
+        sta rq_page
+        lda rc_hit
+        bne @hd
+        lda lp
+        sta rc_lp
+        lda lp+1
+        sta rc_lp+1
+        jsr rq_size
+        lda #$90
+        jsr rq_data
+        dec rq_page
+@hd:    lda #<RC_LEN
+        sta rq_len
+        lda #0
+        sta rq_len+1
+        lda #$90
+        ldx #<rc_key
+        ldy #>rc_key
+        jmp rq_dma
+@r:     rts
+
+; rq_size: rq_len = rc_lp - MBUF; rq_page + 1 (the data after the head)
+rq_size:
+        lda rc_lp
+        sta rq_len
+        lda rc_lp+1
+        sec
+        sbc #>MBUF
+        sta rq_len+1
+        inc rq_page
+        rts
+
+; rq_mbuf: rq_len bytes from the REU (rq_bank, rq_page) to MBUF
+rq_mbuf:
+        lda #$91
+rq_data:
+        ldx #<MBUF
+        ldy #>MBUF
+; rq_dma: the REU's command A ($90 C64 -> REU, $91 REU -> C64), the C64's
+; X/Y, the REU's rq_bank and rq_page, rq_len bytes (rq_head: rq_page - 1)
+rq_dma: stx REU_C64
+        sty REU_C64+1
+        ldx #0
+        stx REU_ADDR
+        stx REU_ACR
+        ldx rq_page
+        stx REU_ADDR+1
+        ldx rq_bank
+        stx REU_BANK
+        ldx rq_len
+        stx REU_LEN
+        ldx rq_len+1
+        stx REU_LEN+1
+        sta REU_CMD
+        rts
+rq_head:
+        dec rq_page
+        jmp rq_dma
 
 ; ---------------------------------------------------------------------------
 ; Arithmetic (the main loop's)
@@ -3242,6 +3518,10 @@ txt_blank12: .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 0
 txt_states: .byte "FREEHELDOFF "
 txt_notes:  .byte "C-C#D-D#E-F-F#G-G#A-A#B-"
 txt_loading: .byte "LOADING", 0
+txt_kb:     .byte " KB", 0
+txt_xebr:   .byte "XEBR"
+txt_rcpart: .byte "MIDIPLAY", 0
+rc_pg:      .byte 0, RC_SLOT     ; the slots' first pages
 txt_playing: .byte "PLAYING", 0
 txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
@@ -3289,11 +3569,41 @@ QUIT_ZP_N  = 4
         .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"
+; the REU's copy of a file converted (0.10, docs/MIDI.md: The cache): a
+; slot's head is these bytes, its key first
+rc_key:
+rc_sig:    .res 1               ; RC_SIG
+drive:     .res 1
+nlen:      .res 1
+nbuf:      .res NAME_MAX        ; (read_file's name; 0s after it)
+fmt:       .res 1
+ntrk:      .res 2
+tpq:       .res 2
+rc_crem:   .res 4               ; the first track's length
+RC_KEYLEN = * - rc_key
+rc_stamp:  .res 1               ; the order kept in (the older replaced)
+ntracks:   .res 1
+t_beg_lo:  .res MAX_TRK
+t_beg_hi:  .res MAX_TRK
+slen:      .res 4               ; the song's length in ticks
+rc_lp:     .res 2               ; MBUF's end
+RC_LEN = * - rc_key
+rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
+rc_hit:    .res 1               ; 1: the file came from the REU
+rc_slot:   .res 1               ; the slot with the key ($FF: none)
+rc_empty:  .res 1               ; a slot never written ($FF: none)
+rc_s:      .res 1
+rc_n:      .res 1
+rc_taken:  .res 1
+rc_stamps: .res 2
+rq_bank:   .res 1               ; (rdma)
+rq_page:   .res 1
+rq_len:    .res 2
+fpos:      .res 1               ; 256 bytes read (the progress shown)
 sid2:      .res 2               ; the second SID (high 0: none)
 sid_at:    .res 2               ; (sidfind.inc)
 sm_v:      .res 1
 si_n:      .res 1
-drive:     .res 1
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
 frame_us:  .res 2               ; a frame in microseconds
@@ -3302,20 +3612,14 @@ flen:      .res 1
 fname_ok:  .res 1
 lname:     .res NAME_MAX        ; the library (llen 0: built in)
 llen:      .res 1
-nbuf:      .res NAME_MAX        ; (read_file's name)
-nlen:      .res 1
 lim:       .res 1
 cmdbuf:    .res NAME_MAX+4
 try_usr:   .res 1
 stbuf:     .res 40
 stlen:     .res 1
 st_y:      .res 1
-fmt:       .res 1
 fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
-ntrk:      .res 2
-tpq:       .res 2
 loaded:    .res 1               ; 1: tracks ready
-slen:      .res 4               ; the song's length in ticks
 ; the conversion
 hbuf:      .res 8               ; a chunk's head; the header
 crem:      .res 4               ; the chunk's bytes left
@@ -3347,11 +3651,8 @@ p_dins:    .res 2
 p_dnote:   .res 2
 p_names:   .res 2
 ; the tracks
-ntracks:   .res 1
 ndone:     .res 1               ; tracks ended
 trk:       .res 1               ; the track being read
-t_beg_lo:  .res MAX_TRK
-t_beg_hi:  .res MAX_TRK
 t_ptr_lo:  .res MAX_TRK         ; (at the next item's event)
 t_ptr_hi:  .res MAX_TRK
 t_kind:    .res MAX_TRK         ; the next item's kind (EK_)
