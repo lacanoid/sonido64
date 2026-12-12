@@ -23,7 +23,7 @@ Versions: check the title bars
 ------------------------------
 Minibench 0.47, MIDIPLAY 0.09,
 KLANG 0.07 (was INSTED), Sonido64
-0.36, CHOOSE 0.12, txed64 0.22,
+0.37, CHOOSE 0.13, txed64 0.23,
 CLOCK 0.20, amon 0.09, imon 0.10,
 UILAB 0.08, CHECKLIST 0.03,
 ISHOWSPEED 0.01
@@ -109,12 +109,14 @@ KLANG (the instrument editor)
 
 The file chooser
 ----------------
+[ ] the back arrow (row 1, left) as
+    in Minibench: a click goes up
 [ ] clicking the scroll bar stays put
 [ ] the close box cancels
 [ ] skins: Sonido64's LOAD and
     KLANG's OPEN in their own font:
     title bar with stripes, close
-    box, scroll bar, "< UP" key
+    box, scroll bar, the back arrow
 [ ] a long directory: the scroll
     bar's arrows, track and thumb
 [ ] CHOOSE, MIDIPLAY, txed64: the

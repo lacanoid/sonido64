@@ -71,7 +71,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.09"
+.define MIDIPLAY_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -155,7 +155,7 @@ sid_at_z = sidp                 ;  sidfind.inc before)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #TB"
+        prog_info "+PNCEIDAGKJ #TEB"
 
         .segment "CODE"
 
@@ -1572,6 +1572,8 @@ status_msg:
         ldy #>stbuf
         jmp msg_e
 
+        .segment "HICODE"       ; (0.10: past the tables, as the library's)
+
 ; ---------------------------------------------------------------------------
 ; Converting: the file read from the drive byte by byte (CHRIN), each MTrk
 ; chunk converted into compact events as it comes (the format at the top)
@@ -1733,39 +1735,55 @@ skip_chunk:
         rts
 
 ; fgetb: A = the file's next byte, carry clear; carry set: none (the
-; file's end was read, or an error: ferr). X, Y lost
+; file's end was read, or an error: ferr). X, Y lost. The status is read
+; from STATUS, as READST does for a drive (0.10: READST's call cost more
+; than the rest of the byte's way)
 fgetb:  lda fend
-        bne @none
+        bne fg_none
         jsr CHRIN
-        sta fbyte
-        jsr READST
-        beq @ok
-        inc fend                ; the end (this byte the last), or an
-        and #$BF                ;  error
-        beq @ok
-        inc ferr
-@none:  lda #0
-        sec
-        rts
-@ok:    lda fbyte
+        ldx STATUS
+        bne fg_st
         clc
+        rts
+fg_st:  sta fbyte               ; the end (this byte the last), or an
+        inc fend                ;  error
+        txa
+        and #$BF
+        bne fg_err
+        lda fbyte
+        clc
+        rts
+fg_err: inc ferr
+fg_none:
+        lda #0
+        sec
         rts
 
 ; cgetb: A = the chunk's next byte (the flags its); past its end (crem
-; bytes) or the file's: 0, and teof set. X, Y lost
+; bytes) or the file's: 0, and teof set. X, Y lost. The way of most
+; bytes (0.10): crem's low byte not 0, one DEC; CHRIN, STATUS 0
 cgetb:  lda crem
-        ora crem+1
-        ora crem+2
-        ora crem+3
-        beq @end
-        ldx #0                  ; crem - 1
-:       lda crem,x
-        dec crem,x
+        beq @borrow
+@dec:   dec crem
+        lda fend
+        bne @end
+        jsr CHRIN
+        ldx STATUS
+        bne @st
         tay
-        bne :+
-        inx
-        bne :-
-:       jsr fgetb
+        rts
+@borrow:
+        lda crem+1              ; crem - 1 over the high bytes; 0: the end
+        bne @b1
+        lda crem+2
+        bne @b2
+        lda crem+3
+        beq @end
+        dec crem+3
+@b2:    dec crem+2
+@b1:    dec crem+1
+        jmp @dec
+@st:    jsr fg_st               ; (the end, or an error)
         bcs @end
         tay
         rts
@@ -1775,23 +1793,39 @@ cgetb:  lda crem
         rts
 
 ; cvlq: vq = a variable length number (up to 4 bytes) from the chunk;
-; more: teof (a broken track)
-cvlq:   lda #0
+; more: teof (a broken track). Carry clear: one byte (vq+1-3 0), the
+; most deltas; set: longer
+cvlq:   jsr cgetb
+        bmi @long
         sta vq
+        lda #0
         sta vq+1
         sta vq+2
         sta vq+3
-        lda #4
+        clc
+        rts
+@long:  and #$7F
+        sta vq
+        lda #0
+        sta vq+1
+        sta vq+2
+        sta vq+3
+        lda #3
         sta vcnt
 @more:  jsr cgetb
         sta fbyte
-        ldx #7                  ; the 7 bits so far, then 7 more
-:       asl vq
-        rol vq+1
-        rol vq+2
-        rol vq+3
-        dex
-        bne :-
+        lda vq+2                ; vq x 128: a byte up, then a bit down
+        sta vq+3
+        lda vq+1
+        sta vq+2
+        lda vq
+        sta vq+1
+        lda #0
+        sta vq
+        lsr vq+3
+        ror vq+2
+        ror vq+1
+        ror vq
         lda fbyte
         and #$7F
         ora vq
@@ -1802,7 +1836,8 @@ cvlq:   lda #0
         bne @more
         lda #1                  ; a fifth byte: broken
         sta teof
-@r:     rts
+@r:     sec
+        rts
 
 ; cskip: vq bytes of the chunk read past
 cskip:
@@ -1842,10 +1877,31 @@ cv_track:
         dex
         bpl :-
 @ev:    jsr cvlq                ; the delta
-        lda teof
+        ldx teof
         bne @end
-        ldx #0                  ; wait and tick += it
-        ldy #4
+        bcs @long
+        lda vq                  ; one byte: 0 (a chord's), or added
+        beq @add0               ;  with the carry carried on
+        adc wait                ; (carry clear)
+        sta wait
+        bcc :+
+        inc wait+1
+        bne :+
+        inc wait+2
+        bne :+
+        inc wait+3
+:       lda vq
+        clc
+        adc tick
+        sta tick
+        bcc @add0
+        inc tick+1
+        bne @add0
+        inc tick+2
+        bne @add0
+        inc tick+3
+        jmp @add0
+@long:  ldy #4                  ; wait and tick += it, 32 bits (X 0)
         clc
 :       lda wait,x
         adc vq,x
@@ -1862,7 +1918,7 @@ cv_track:
         inx
         dey
         bne :-
-        jsr cv_event
+@add0:  jsr cv_event
         lda toolong
         bne @r
         lda teof
@@ -2022,6 +2078,8 @@ cv_ctrl:
         jmp put
 @r:     rts
 
+        .segment "CODE"         ; (the writing: in the program)
+
 ; put_chan: the channel escape when chan is not the track's channel now
 put_chan:
         lda chan
@@ -2034,10 +2092,39 @@ put_chan:
         jmp put
 @r:     rts
 
-; put_note: the note byte A, after the wait (and on chan)
+; put_note: the note byte A, after the wait (and on chan). The most
+; notes (0.10): the channel as it was, a wait under $F0, a page or more
+; left in MBUF: the two bytes written at once
 put_note:
         sta nbyte
+        lda chan
+        cmp cur_ch
+        beq :+
         jsr put_chan
+:       lda wait+1
+        ora wait+2
+        ora wait+3
+        bne @l
+        lda wait
+        cmp #$F0
+        bcs @l
+        ldx lp+1
+        cpx #>MBUF_END-1
+        bcs @l
+        ldy #0
+        sta (lp),y
+        iny
+        lda nbyte
+        sta (lp),y
+        lda lp
+        clc
+        adc #2
+        sta lp
+        bcc :+
+        inc lp+1
+:       lda #0
+        sta wait
+        rts
 @l:     lda wait+2
         ora wait+3
         bne @fe
@@ -3187,6 +3274,7 @@ row_hi: .repeat 25, i
         .include "notes_tab.inc"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
+CH_SEGS = 1                     ; (its variables in CHBSS, $4800: 0.10)
         .include "chooser.inc"
 SID_SECOND = 1                  ; (sid_second too)
         .include "sidfind.inc"
@@ -3195,7 +3283,9 @@ QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
 QUIT_ZP_N  = 4
         .include "app.inc"
 
-        .assert __BSS_RUN__ + __BSS_SIZE__ <= MBUF, lderror, "the variables run into MBUF"
+        .import __CHBSS_RUN__, __CHBSS_SIZE__
+        .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MBUF, lderror, "the chooser's variables run into MBUF"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the variables run past EDITOR"
         .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"

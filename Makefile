@@ -329,7 +329,6 @@ DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) 
 DISK_FIRST = -write $(MB_PRG_U) mb64u
 DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
 	    -write $(MB_PRG) mb64 \
-	    -write $(MB_PRG_M) mb64m \
 	    -write $(PRG) sonido64 -write $(UM_PRG) imon \
 	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
 	    -write $(BUILD)/choose.prg choose \
@@ -349,7 +348,8 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme,u" \
 # demos and the test programs, each group after a separator (an empty DEL
 # file, tools/dirsep.py)
 SEPS = ----music---- ----demos---- ----tests----
-DISK_D81 = -write $(BUILD)/checklist.prg checklist \
+DISK_D81 = -write $(MB_PRG_M) mb64m \
+	    -write $(BUILD)/checklist.prg checklist \
 	    $(foreach a,$(APPS_D81),-write $(BUILD)/$(a).app.prg $(a).app) \
 	    -write $(BUILD)/clock.prg clock \
 	    -write $(BUILD)/keys.prg keys \

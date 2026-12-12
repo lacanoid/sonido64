@@ -74,12 +74,6 @@ CH_VIC_BG = $D021
 .endif
 CH_SKIN14 = (GLYPHS_FONT = 0)   ; the skin: chars14_mac's, else the ROM's
 CH_SP     = $A0                 ; a space: paper (reversed in the ROM fonts)
-.if CH_SKIN14                   ; the character in the keys' text that
-CH_T_LEFT = '<'                 ;  ch_scr makes CH_LEFT ("<- UP": the
-.else                           ;  ROM's left arrow, chars14_mac's
-CH_T_LEFT = $5F                 ;  stand-in)
-.endif
-.assert ($80 | (CH_T_LEFT & ($3F | (CH_T_LEFT < $40) * $40))) = CH_LEFT, error, "chooser.inc: CH_T_LEFT is not CH_LEFT"
 
 chooser:
         lda #0
@@ -387,6 +381,13 @@ ch_mouse:
         bcs @n2
         lda #$03
         rts
+:       cmp #1                  ; row 1: the back button (columns 0-2,
+        bne :+                  ;  the edge too): the parent, as the
+        lda mc_col              ;  left arrow key
+        cmp #3
+        bcs @n2
+        lda #$5F
+        rts
 :       cmp #24
         beq @keys
         sec
@@ -452,7 +453,7 @@ ch_mouse:
         rts
 
 ; the bottom line's keys: first column, column after the last, key
-ch_mkeys: .byte 1, 10, $0D,  12, 16, $5F,  18, 19, '8',  20, 21, '9'
+ch_mkeys: .byte 1, 10, $0D,  18, 19, '8',  20, 21, '9'
         .byte 22, 23, '0',  24, 25, '1',  34, 40, $03,  0
 
 ; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
@@ -1248,11 +1249,21 @@ ch_draw:
         bne @head
 :       ora #$B0
         sta CH_SCREEN+37
-@head:  lda #COL_BTN             ; row 1: the header, in quotes
-        sta ch_col
-        ldx #1
-        jsr ch_row
+@head:  lda #COL_BTN             ; row 1: the navigation bar, as
+        sta ch_col              ;  Minibench's (GUI.md): the back
+        ldx #1                  ;  button at column 1 (the arrow, as a
+        jsr ch_row              ;  key), then the header in quotes
         jsr ch_clear
+        lda #COL_PAPER
+        sta (ch_c),y            ; (column 0 and 3: paper)
+        ldy #3
+        sta (ch_c),y
+        ldy #1
+        lda #CH_LEFT
+        sta (ch_q),y
+        lda #COL_KEY
+        sta (ch_c),y
+        ldy #4
         lda #$A2
         sta (ch_q),y
         ldx #0
@@ -1532,7 +1543,8 @@ ch_hi:  .repeat 25, i
         .endrepeat
 
 ch_dollar:  .byte "$"
-ch_t_keys:  .byte "RETURN OK  ", CH_T_LEFT, " UP  8 9 0 1 DRIVE   CANCEL", 0
+ch_t_keys:  .byte "RETURN OK        8 9 0 1 DRIVE   CANCEL", 0  ; (up: the back
+                                ;  button on row 1, as in Minibench)
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0

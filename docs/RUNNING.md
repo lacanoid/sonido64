@@ -1,6 +1,6 @@
 # Running programs from a shell, and coming back
 
-The shells in general, and arguments: [SHELL.md](SHELL.md). This file: how Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. Sonido64 is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
+The shells in general, and arguments: [SHELL.md](SHELL.md). CHECKLIST runs programs the same way ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)), keeping its place in KEEP and the list's name past the command line in BUF. This file: how Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. Sonido64 is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
 
 ## The idea
 

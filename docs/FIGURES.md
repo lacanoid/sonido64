@@ -67,12 +67,12 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 16 | How BASIC stores text | Bytes, What | 4 | [EDITOR](EDITOR.md#how-basic-stores-text) |
 | 17 | Keys | Key, What | 19 | [EDITOR](EDITOR.md#keys) |
 | 18 | Memory | Where, What | 3 | [EDITOR](EDITOR.md#memory) |
-| 19 | The file | A line, Is | 9 | [CHECKLIST](CHECKLIST.md#the-file) |
-| 20 | Keys and the mouse | Key, Does | 11 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
+| 19 | The file | A line, Is | 10 | [CHECKLIST](CHECKLIST.md#the-file) |
+| 20 | Keys and the mouse | Key, Does | 12 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 21 | Use | Key, What it does | 10 | [MINIBENCH](MINIBENCH.md#use) |
 | 22 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 23 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
-| 24 | Our shells | Shell, What, Status | 3 | [SHELL](SHELL.md#our-shells) |
+| 24 | Our shells | Shell, What, Status | 4 | [SHELL](SHELL.md#our-shells) |
 | 25 | The launcher | Bytes, What | 7 | [SHELL](SHELL.md#the-launcher) |
 | 26 | imon | Command, What | 7 | [SHELL](SHELL.md#imon) |
 | 27 | amon | amon's own, more than imon's, What | 4 | [SHELL](SHELL.md#amon) |

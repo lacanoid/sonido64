@@ -39,9 +39,11 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 CH_HALF_INK_R = $E0             ; the piano's black keys: drawn into the
 CH_HALF_INK_L = $E1             ;  font's spare codes (the FONT segment)
+CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
+CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.07"
+.define KLANG_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -112,7 +114,8 @@ KB_W     = 38
 KB_LOW   = 36                   ;  C2 (MIDI 36) to E7 (100)
 KB_HIGH  = 100
 HELP_ROW = 22                   ; a row of keys
-SIDS_ROW = 23                   ; the SIDs found
+SIDS_ROW = 23                   ; the tab bar, the SIDs found (from
+SIDS_COL = 28                   ;  column 28)
 STA_ROW  = 24
 NPK      = 34                   ; the piano's keys on the C64's keyboard
 KM_CBM   = 61                   ; C= in the matrix (held: no notes)
@@ -402,20 +405,23 @@ k_save: jsr save_lib
         jmp loop
 
 ; k_page: F6: the next page: the 16 bytes, the layers, the chains (each
-; page keeps its chosen field)
+; page keeps its chosen field); go_page: page X (a tab clicked)
 k_page: ldx page
-        lda fsel
-        sta fsels,x
         inx
         cpx #3
         bcc :+
         ldx #0
-:       stx page
+:       jsr go_page
+        jmp loop
+go_page:
+        lda fsel
+        ldy page
+        sta fsels,y
+        stx page
         lda fsels,x
         sta fsel
         jsr set_page
-        jsr draw_page
-        jmp loop
+        jmp draw_page
 
 k_quit: lda dirty
         beq :+
@@ -803,7 +809,13 @@ change: jsr fld_ipw
 @lput:  sta (ip),y
 @done:  lda #1
         sta dirty
+        lda page                ; the layers, the chains: the marks too
+        beq :+
+        jsr mk_flags
+        jsr draw_list
         jsr draw_head
+        jmp draw_page
+:       jsr draw_head
         jmp draw_fields
 
 ; the fields: the byte, the steps (+ -, SHIFT + -), how it is shown
@@ -826,10 +838,10 @@ f_dec:   .byte D_NONE, D_NONE, D_WAVE, D_OFF, D_PCT, D_SIGNED, D_VIB, D_DEC
 f_row:   .repeat NFIELDS, i     ; its row
          .byte L_ROW+i
          .endrep
-         .byte L_ROW, L_ROW+2, L_ROW+3, L_ROW+4  ; (a sound's name the row
-         .byte L_ROW+6, L_ROW+8, L_ROW+9, L_ROW+10 ;  below it)
-         .byte L_ROW, L_ROW+2, L_ROW+3
-         .byte L_ROW+5, L_ROW+7, L_ROW+8
+         .byte L_ROW+1, L_ROW+3, L_ROW+4, L_ROW+5  ; (the title above; a
+         .byte L_ROW+7, L_ROW+9, L_ROW+10, L_ROW+11 ;  sound's name the row
+         .byte L_ROW+1, L_ROW+3, L_ROW+4          ;  below it)
+         .byte L_ROW+6, L_ROW+8, L_ROW+9
 f_name:  .byte "AD     SR     WAVE   W.TABLEPULSE  P.SWEEPVIBRATO"
          .byte "V.DELAYGLIDE  TRANSP.DETUNE FILTER CUTOFF C.SWEEPRESTART"
          .byte "LAYER 1DETUNE TRANSP.DELAY  LAYER 2DETUNE TRANSP.DELAY  "
@@ -857,8 +869,8 @@ dec_hi: .byte >(dc_none-1), >(dc_wave-1), >(dc_off-1), >(dc_pct-1)
         .byte >(dc_filt-1), >(dc_rs-1), >(dc_lay-1), >(dc_after-1)
         .byte >(dc_how-1)
 
-; set_page: the fields of the page: fbase, fend; the help row (F6: the
-; next page's name)
+; set_page: the fields of the page: fbase, fend; the help row, the tab
+; bar
 set_page:
         ldx page
         lda pg_first,x
@@ -871,18 +883,45 @@ set_page:
         lda #<txt_help1
         ldy #>txt_help1
         jsr puts
-        ldx page
-        lda pg_next_lo,x
-        ldy pg_next_hi,x
-        jmp puts
+        jmp draw_tabs
+        .segment "HICODE"
+; draw_tabs: the tab bar (row 23, docs/GUI.md): SOUND, LAYERS, CHAIN, the
+; page shown lit (a click on a tab: go_page)
+draw_tabs:
+        ldx #SIDS_ROW
+        ldy #1
+        jsr at
+        lda #<txt_tabs
+        ldy #>txt_tabs
+        jsr puts
+        ldx #2
+@t:     lda tab_s,x
+        sta mt
+        lda #COL_BTN
+        cpx page
+        bne :+
+        lda #COL_SEL
+:       ldy tab_e,x
+:       sta (ep),y
+        cpy mt
+        beq :+
+        dey
+        bpl :-
+:       dex
+        bpl @t
+        rts
+tab_s:      .byte 0, 8, 18      ; the tabs' first and last columns (from
+tab_e:      .byte 6, 16, 25     ;  column 1)
+        .segment "CODE"
 pg_first:   .byte 0, NFIELDS, NFIELDS+NLFIELDS, NFIELDS+NLFIELDS+NCFIELDS
-pg_next_lo: .byte <txt_hlay, <txt_hchn, <txt_hfld
-pg_next_hi: .byte >txt_hlay, >txt_hchn, >txt_hfld
 pg_txt_lo:  .byte <txt_lay1, <txt_lay2, <txt_chn1, <txt_chn2
 pg_txt_hi:  .byte >txt_lay1, >txt_lay2, >txt_chn1, >txt_chn2
+pg_tt_lo:   .byte <txt_tlay, <txt_tchn, <txt_nolay, <txt_nochn
+pg_tt_hi:   .byte >txt_tlay, >txt_tchn, >txt_nolay, >txt_nochn
 
 ; draw_page: the fields' side (columns F_COL-39, rows L_ROW to +14)
-; cleared, the page's fields drawn
+; cleared, the page's fields drawn; the layers' and the chain's: a title
+; (whose they are) and what they are, at the bottom
 draw_page:
         ldx #L_ROW
 @r:     stx fi
@@ -900,7 +939,17 @@ draw_page:
         cpx #L_ROW+L_ROWS
         bcc @r
         lda page                ; what the layers, the chains are: two
-        beq @f                  ;  rows at the bottom
+        beq @f                  ;  rows at the bottom; the title
+        ldx #L_ROW
+        ldy #F_COL
+        jsr at
+        ldx page
+        lda pg_tt_lo-1,x
+        ldy pg_tt_hi-1,x
+        jsr puts
+        lda cur
+        jsr put3
+        lda page
         asl a
         sta fi
         ldx #L_ROW+L_ROWS-2
@@ -1314,7 +1363,8 @@ t_msg:  lda #<tbuf
 
 ; tbuf, a text built: tb_clr empties it, tb_c adds the character A, tb_str
 ; the text at A/Y, tb_sid "SID n $xxxx" (SID A: 0 the first, 1 the
-; second), tb_chip " $xxxx" (SID X), tb_sids "1 $D400" or "2 $D400 $D420"
+; second), tb_chip " $xxxx" (SID X), tb_sids "1 $D400" or "2 $D420" (the
+; second's)
 tb_clr: lda #0
         sta tbi
         sta tbuf
@@ -1376,20 +1426,16 @@ tb_hex: pha
 :       adc #'0'
         jmp tb_c
 tb_sids:
+        ldx #0
         lda #'1'
-        ldx sid2+1
+        ldy sid2+1
         beq :+
+        inx
         lda #'2'
 :       jsr tb_c
-        ldx #0
-        jsr tb_chip
-        lda sid2+1
-        beq :+
-        ldx #1
-        jsr tb_chip
-:       rts
+        jmp tb_chip
 
-; draw_sids: the SIDs found, under the help
+; draw_sids: the SIDs found, right of the tab bar
 draw_sids:
         jsr tb_clr
         lda #<txt_l_sids
@@ -1397,7 +1443,7 @@ draw_sids:
         jsr tb_str
         jsr tb_sids
         ldx #SIDS_ROW
-        ldy #1
+        ldy #SIDS_COL
         jsr at
         lda #<tbuf
         ldy #>tbuf
@@ -1570,18 +1616,16 @@ draw_ins:
         jsr draw_list
         jmp draw_page
 
-; draw_head: the chosen instrument's number and name; the library's name
-; (and * when changed)
+; draw_head: the chosen instrument's number and name (and its marks:
+; layers, a chain); the library's name (and * when changed)
 draw_head:
         ldx #HEAD_ROW
         ldy #F_COL
         jsr at
         lda cur
         jsr put3
-        lda #CH_BLOCK
-        jsr putc
         lda cur
-        jsr put_name
+        jsr put_nm
         ldx #HEAD_ROW
         ldy #L_COL
         jsr at
@@ -1608,6 +1652,107 @@ draw_head:
         lda #'*' | $80
         sta SCREEN+HEAD_ROW*40+SB_COL-1
 :       rts
+
+; put_nm: instrument A's name between its marks: CH_LAYERS before it when
+; it has layers, CH_CHAIN after it when it has a chain (else spaces)
+put_nm: sta lk2
+        jsr put_lm
+        lda lk2
+        jsr put_name
+        lda lk2
+        jmp put_cm
+
+; put_lm, put_cm: instrument A's mark at dp: CH_LAYERS (put_lm) when it
+; has layers, CH_CHAIN (put_cm) a chain; else a space. mark: the same,
+; in A (X: 0 layers, 32 the chain); mseen counted up when it has one
+put_lm: ldx #0
+        .byte $2C
+put_cm: ldx #32
+        jsr mark
+        jmp putc
+mark:   stx mt
+        jsr fl_at
+        lda lflags,x
+        and bits,y
+        beq @no
+        inc mseen
+        lda #CH_LAYERS
+        ldx mt
+        beq :+
+        lda #CH_CHAIN
+:       rts
+@no:    lda #CH_BLOCK
+        rts
+; fl_at: instrument A's bit in lflags (mt: 0, or 32 the chains'): X its
+; byte, Y its bit (in bits)
+fl_at:  pha
+        and #7
+        tay
+        pla
+        lsr a
+        lsr a
+        lsr a
+        ora mt
+        tax
+        rts
+
+        .segment "HICODE"
+; mk_flags: lflags, which instruments have layers (a bit each; from
+; lflags+32: a chain): an entry with a sound in it. After the library
+; is read, and a layer or a chain changed
+mk_flags:
+        ldx #63
+        lda #0
+:       sta lflags,x
+        dex
+        bpl :-
+        sta mt
+        lda #9                  ; the layers: 9 bytes, the sounds at 1, 5
+        ldx #5
+        ldy p_lay
+        sty cp
+        ldy p_lay+1
+        sty cp+1
+        ldy lib_l
+        jsr @walk
+        lda #32
+        sta mt
+        lda #7                  ; the chains: 7 bytes, the next at 1, 4
+        ldx #4
+        ldy p_chn
+        sty cp
+        ldy p_chn+1
+        sty cp+1
+        ldy lib_c
+@walk:  sta gsz
+        stx mo2
+        sty mn
+        tya
+        beq @r
+@e:     ldy #1
+        lda (cp),y
+        cmp #$FF
+        bne @set
+        ldy mo2
+        lda (cp),y
+        cmp #$FF
+        beq @nx
+@set:   ldy #0
+        lda (cp),y
+        jsr fl_at
+        lda lflags,x
+        ora bits,y
+        sta lflags,x
+@nx:    lda cp
+        clc
+        adc gsz
+        sta cp
+        bcc :+
+        inc cp+1
+:       dec mn
+        bne @e
+@r:     rts
+        .segment "CODE"
 
 ; put_name: the name of instrument A (12 characters) at dp
 put_name:
@@ -1679,12 +1824,8 @@ draw_list:
         cmp lib_n
         bcs @blank
         jsr put3
-        lda #CH_BLOCK
-        jsr putc
         lda lk
-        jsr put_name
-        lda #CH_BLOCK
-        jsr putc
+        jsr put_nm
         jmp @next
 @blank: ldy #SB_COL-L_COL-1
         lda #CH_BLOCK
@@ -1700,6 +1841,8 @@ draw_list:
 ; draw_fields: the chosen instrument's fields (of the page), the chosen
 ; field lit
 draw_fields:
+        lda #0
+        sta mseen
         lda fbase
         sta fi
 df_row: jsr fld_ip              ; (put_name moves ip)
@@ -1793,7 +1936,7 @@ dc_none:
         iny
         tya
         tax
-        ldy #LN_COL
+        ldy #LN_COL-1
         jsr at
         jsr fld_ip
         ldx fi
@@ -1801,9 +1944,9 @@ dc_none:
         lda (ip),y
         cmp lib_n
         bcs @none
-        jsr put_name
+        jsr put_nm              ; (its marks: not followed, mseen)
         jmp @nx
-@none:  ldy #11
+@none:  ldy #13
         lda #CH_BLOCK
 :       sta (dp),y
         dey
@@ -1813,7 +1956,35 @@ dc_none:
         cmp fend
         bcs :+
         jmp df_row
-:       rts
+:       lda page                ; the layers, the chain: none (how to add
+        beq @r                  ;  them), or the sounds' own marks shown:
+        ldx #L_ROW+12           ;  ignored
+        ldy #F_COL
+        jsr at
+        ldy #F_W-1
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+        lda mseen
+        bne @ign
+        ldx #0
+        lda page
+        lsr a
+        bcs :+
+        ldx #32
+:       lda cur
+        jsr mark
+        cmp #CH_BLOCK
+        bne @r
+        ldx page
+        lda pg_tt_lo+1,x
+        ldy pg_tt_hi+1,x
+        jmp puts
+@ign:   lda #<txt_ign
+        ldy #>txt_ign
+        jmp puts
+@r:     rts
 
 ; the decoders: A (and dv) the byte (dv+1 the next), into dbuf
 
@@ -2096,8 +2267,9 @@ d_num:  ldx #0                  ; X: digits so far (a zero once one is)
 @none:  pla
         rts
 
-; draw_voices: the three voices on V_ROW: the number in its colour (+
-; after it: a layer), its note while held (C-4), else ---
+; draw_voices: the three voices on V_ROW: the number in its colour (after
+; it CH_LAYERS: a layer; CH_CHAIN: a chain gone on), its note while held
+; (C-4), else ---
 draw_voices:
         ldx #0
 @v:     stx vi
@@ -2115,17 +2287,17 @@ draw_voices:
         lda v_lit_col,x
         sta (ep),y
         inc dp
-        lda #CH_BLOCK           ; (+: a layer of a note; >: a chain gone
-        ldy v_state,x           ;  on, 0.07)
+        lda #CH_BLOCK           ; (a stack: a layer of a note; an arrow:
+        ldy v_state,x           ;  a chain gone on)
         cpy #1
         bne :+
         ldy v_lay,x
         bne @lay
         ldy v_cs,x
         beq :+
-        lda #'>'
+        lda #CH_CHAIN
         .byte $2C
-@lay:   lda #'+'
+@lay:   lda #CH_LAYERS
 :       jsr putc
         ldx vi
         lda v_state,x
@@ -2726,25 +2898,42 @@ mouse:  lda in_potx
         beq @no
         sec
         rts
+:       cmp #SIDS_ROW
+        bne :+
+        txa                     ; a tab: its page
+        sec
+        sbc #1
+        ldx #2
+@tab:   cmp tab_s,x
+        bcc @tn
+        cmp tab_e,x
+        beq @tgo
+        bcc @tgo
+@tn:    dex
+        bpl @tab
+        bmi @nok
+@tgo:   jsr go_page
+@nok:   clc
+        rts
 :       cmp #KB_ROW
         bcc @list
         cmp #KB_ROW+3
-        bcs @no
+        bcs @nok
         jsr kb_hit              ; the piano
-        bcs @no
+        bcs @nok
         sta mnote
         jsr note_down
         clc
         rts
 @list:  sec
         sbc #L_ROW
-        bcc @no
+        bcc @nok
         tay                     ; Y: the row in the list, the field
         cpx #SB_COL
         bne :+
         lda lib_n
         cmp #L_ROWS+1
-        bcc @no
+        bcc @nok
         jsr sb_press
         clc
         rts
@@ -2809,6 +2998,7 @@ load_lib:
         bcs @none
         jsr lib_check
         bcs @bad
+        jsr mk_flags
         inc follow
         jsr draw_ins
         lda #<txt_libok
@@ -3068,6 +3258,7 @@ lib_builtin:
         sta cur
         sta l_top
         sta dirty
+        jsr mk_flags
         inc follow
         jmp draw_ins
 
@@ -3680,10 +3871,13 @@ bar:        .byte " ~", KEY_F3, "OPEN  ~", KEY_F5, "SAVE  ~", KEY_F2, "TEST  ~",
             .byte "          {", KEY_F7, "F7", 0
 bar2:       .byte " ^-  ^+  ~", KEY_LEFT, "<  ~", KEY_RIGHT, "> ", 0
 txt_oct:    .byte "OCTAVE ", 0
-txt_help1:  .byte "+- SOUND CRSR FIELD (C=: BIG) F6 ", 0
-txt_hlay:   .byte "LAYERS", 0
-txt_hfld:   .byte "FIELDS", 0
-txt_hchn:   .byte "CHAINS", 0
+txt_help1:  .byte "+- SOUND  CRSR FIELD (C=: BIG)  F6 PAGE", 0
+txt_tabs:   .byte " SOUND   ", CH_LAYERS, "LAYERS   ", CH_CHAIN, "CHAIN ", 0
+txt_tlay:   .byte CH_LAYERS, " LAYERS OF ", 0
+txt_tchn:   .byte CH_CHAIN, " CHAIN OF ", 0
+txt_nolay:  .byte "NO LAYERS: > TO ADD", 0
+txt_nochn:  .byte "NO CHAIN: > TO ADD", 0
+txt_ign:    .byte "THEIR OWN ", CH_LAYERS, CH_CHAIN, " IGNORED", 0
 txt_lay1:   .byte "PLAYED WITH IT, EACH", 0
 txt_lay2:   .byte "ON ITS OWN VOICE", 0
 txt_chn1:   .byte "IT GOES ON AS THESE,", 0
@@ -3694,7 +3888,7 @@ txt_atk:    .byte "ATK", 0
 txt_kp:     .byte " P", 0
 txt_gl:     .byte " G", 0
 txt_help:   .byte "F3 OPEN  F5 SAVE  F2 TEST  F1 F7 OCTAVE", 0
-txt_l_sids: .byte "PLAY Z../ Q..P   SIDS ", 0
+txt_l_sids: .byte "SIDS ", 0
 txt_t_sid:  .byte "SID ", 0
 txt_t_voice: .byte " VOICE ", 0
 txt_t_filt: .byte " FILTER", 0
@@ -3745,7 +3939,8 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 CH_STAY = 1                     ; the drive left in the library's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
         .segment "CODE"
-        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= LIB, lderror, "the variables (cleared by the page) run into LIB"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
+        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= LIB+256, lderror, "the variables (cleared by the page) clear more than LIB's first page (read after)"
 
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $3800 (klang.cfg), where the VIC-II sees RAM;
@@ -3754,6 +3949,8 @@ CH_STAY = 1                     ; the drive left in the library's directory:
 font:   .incbin "chars14_mac.bin", 0, $E0*8
         .res 8, $F0             ; $E0 CH_HALF_INK_R: the left half paper
         .res 8, $0F             ; $E1 CH_HALF_INK_L: the right half paper
+        .byte $C1, $DD, $05, $75, $71, $77, $07, $FF  ; $E2 CH_LAYERS: two
+        .byte $FF, $F7, $F3, $01, $F3, $F7, $FF, $FF  ;  sheets; $E3 CH_CHAIN
         .assert font = $3800, error, "the font must be at $3800"
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"
@@ -3843,6 +4040,12 @@ vi:        .res 1
 voct:      .res 1
 li:        .res 1
 lk:        .res 1
+lk2:       .res 1               ; (put_nm)
+mt:        .res 1               ; (the marks: 0 layers, 32 the chains)
+mn:        .res 1
+mo2:       .res 1
+mseen:     .res 1               ; (draw_fields: marks shown)
+lflags:    .res 64              ; who has layers (a bit each), a chain
 bi:        .res 1
 bcol:      .res 1
 bko:       .res 1

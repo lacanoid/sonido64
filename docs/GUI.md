@@ -66,7 +66,7 @@ So "back" has a place of its own and leaves the button bar, which in Minibench i
 
 The navigation bar and the tab bar go together, as on an iPhone: the tabs at the bottom choose a view, the navigation bar at the top goes down and back within it, and its right end holds the view's buttons (CLOCK's header is a navigation bar with buttons only, as it has no levels).
 
-Built: Minibench 0.30 (`draw_header`, `nav_where` in `mb/mb64.s`). Where it does not know the level above (just started in a directory), the button is the arrow alone.
+Built: Minibench 0.30 (`draw_header`, `nav_where` in `mb/mb64.s`). The file chooser has the same back button in the same place (2026-12-12, the user: "minibench and file chooser have back/parent button in different places"): row 1, the arrow at column 1 as a key, the header after it; a click on it (columns 0-2) goes up as ← does; the keys line no longer names it. Where it does not know the level above (just started in a directory), the button is the arrow alone.
 
 ### The tab bar (row 23): a program's views
 

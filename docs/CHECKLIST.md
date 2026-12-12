@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.01) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure; fill in the blanks of a question; add a note to an item; and save it. It was made for the round trip of testing a build on the real machine: the list of what to test, `TO TEST.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.03) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `TO TEST.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the TO TEST list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -10,6 +10,7 @@ CHECKLIST (`cmds/checklist.s`, version 0.01) shows a checklist, a text file with
 - From **Minibench**: RETURN on a `.CHK` file (`CHECKLIST.APP` claims the extension). E still opens it in txed64: it is plain text.
 - From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `TO TEST.CHK` from the drive it was loaded from.
 - On opening, the cursor is on the first item still open, a few lines from the top: where the user left off.
+- Back from a program it ran (below): the same list, the cursor on the same entry, the list scrolled as it was.
 
 CHECKLIST is on the .d81 only (the .d64 is full); Minibench's apps table is the same on both disks.
 
@@ -26,6 +27,7 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | `... ____ ...` | a **blank**: 4 or more underscores (`_`, PETSCII $A4) on an item's line, or on a line of its own: a question |
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
 | `    > text` | the **note** of the item above (one per item) |
+| `    ^NAME ARGS` | a **run line**: the program the entry is about, with its arguments (`^` as in `.APP` files: the executable); shown as a run sign (a small triangle) and the command in the key colour |
 | `Heading` then `-----` or `=====` | a heading (the rule drawn as a line) |
 | anything else | text, shown as it is |
 
@@ -41,15 +43,16 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[ ]` |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `NOTE`, `SEND` (and `ANSWER` when it has a blank) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
-| Q, RUN/STOP, C= + Q | quit |
+| R | run the entry's program (its run line); CHECKLIST comes back when it quits |
+| Q, RUN/STOP, C= + Q | quit (saved first when changed) |
 
 Typing an answer or a note: the line itself is edited in place (yellow, the cursor light blue); letters, digits and signs are added at the cursor, DEL removes the one before it; RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
 
-Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
+Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
 The status line counts the items: `[x] 12  [!] 2  [?] 1  [ ] 30`; a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
 
@@ -57,7 +60,15 @@ The status line counts the items: `[x] 12  [!] 2  [?] 1  [ ] 30`; a message (SAV
 
 **Save** writes the whole list back: the file scratched (`S0:NAME`), then written again as its type (USR unless it was opened as SEQ), the drive's answer read after each step. When it cannot, the status line says so with the drive's words: `NOT SAVED: 26, WRITE PROTECT ON,40,03`.
 
-**Quitting** or **opening** another list with changes not saved asks on the status line: `SAVE CHANGES? Y/N  (STOP: STAY)`. Y saves first (and stays if it could not), N goes on without, RUN/STOP stays.
+**No question**: quitting, opening another list, running a program and SEND save the list first by themselves when it has changes. When the save fails (a write-protected disk, a disk error) the status line says so with the drive's words and CHECKLIST stays, so nothing is lost; doing it again (Q again, R again) goes on without saving.
+
+## Running programs: CHECKLIST as a shell
+
+An entry names the program it is about with a run line, `    ^NAME ARGS` under its item (`    ^CLOCK`, `    ^MIDIPLAY CHASE.MID`); R, RUN in the pop-up or a click on the run line saves the list when changed and runs it, the way Minibench runs a program ([RUNNING.md](RUNNING.md), [SHELL.md](SHELL.md#the-launcher)): the command line in BUF (the name, then the arguments; COUNT at them), the launcher (`common/launcher.inc`, in the tape buffer, or xdos64's nucleus) loads NAME from the drive CHECKLIST came from and RUNs it, with CHECKLIST (`//:CHECKLIST`, `SHELL_ID` `C`) as the shell to return to. When the program quits, CHECKLIST comes back: from the REU when xdos64 has one (CHECKLIST keeps a copy of itself there at its start, as Minibench and amon do: the launcher's `rx_shell` finds it by name), else loaded from disk. It reads the list again (as saved) and puts the cursor and the scroll back. A program that could not be loaded, or ended with a BASIC error, is reported on the status line (`NOT LOADED: NAME`, `IT ENDED WITH AN ERROR: nn`).
+
+What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens `TO TEST.CHK` and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
+
+Quitting CHECKLIST goes back to the shell that started it (Minibench, amon), as one shell started from another does (`sh_leave`); Minibench then starts afresh at the top of its list.
 
 ## SEND: the results to the developers, without copying the disk
 
@@ -116,7 +127,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar); variables $4000-$57FF; the lines in 40-byte slots from $5800 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4400-$5BFF; the lines in 40-byte slots from $5C00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
 - The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; saved line by line.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
-- Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`).
+- Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).

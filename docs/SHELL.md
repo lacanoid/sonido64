@@ -13,6 +13,7 @@ The shell itself lives in the TPA like any program and is loaded again after eac
 | Shell | What | Status |
 | --- | --- | --- |
 | Minibench (`mb64`) | a GUI shell: the directory as a list with icons, drive buttons, directories and disk images, the Ultimate's mounting ([MINIBENCH.md](MINIBENCH.md)) | built |
+| CHECKLIST | a checklist that runs the program an item is about (`    ^NAME ARGS` lines) and comes back to the same item ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)) | built |
 | imon | a very small command-line shell in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; for testing running programs with arguments (below) | built |
 | Minibench, small and large | Minibench may split into a smaller version (the list and running) and a larger one (more file handling, the editor's EDIT, ...) | an idea |
 
@@ -39,7 +40,7 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 2 | READY's vector as it was before the hook |
 | 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
 | 1 | how it ended ($FF: nothing to report) |
-| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` amon, `C` CHECKLIST) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 16 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name |
 | 1 + 1 + 16 | the shell that started this one, if one did |
 
