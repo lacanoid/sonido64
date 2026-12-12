@@ -40,9 +40,15 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 | --- | --- | --- |
 | a DMA transfer, either way | 1 byte a cycle: about 1 MB a second; 64 KB in about 3-4 frames, a page (256 bytes) in 256 cycles. With the screen on, 64 KB (four 16 KB transfers) took **70,400-70,800 cycles** each way: 1.075 cycles a byte (the VIC's badlines stop the DMA as they stop the CPU), about 913 KB a second on PAL | known; measured (VICE 3.8, REU 512 KB, 2026-12-12) |
 | setting up a transfer | a few register writes: tens of cycles | known |
+| a SWAP (command type 2: the C64's bytes and the REU's exchanged in one transfer) | 2 cycles a byte: a zero page in about 510 cycles plus the set-up | known (REC docs); to measure |
 | the CPU stops during the transfer | interrupts wait (a long transfer can delay the music's frame: keep a transfer under a few KB inside the music's frame, or do it between) | known |
 
 **So**: the REU is the fastest storage there is, about a thousand times the speed of a stock drive. Anything read twice is worth keeping in the REU: Minibench itself (it comes back from the REU, [XDOS.md](XDOS.md#the-reu)), the instrument library, the apps table, a song (the MIDI editor, [NEEDS.md](NEEDS.md)). Page-sized transfers (XDOS.md, "a transfer in 4 bytes") cost nothing to set up.
+
+**Short transfers too** (the user, 2026-12-12: "short transfers from REU (strings) could be useful for fast zero page swaps"). The set-up is fixed (the C64 and REU addresses, the length, the command: about 10 register writes, 40-50 cycles), then a byte a cycle, so a transfer beats the CPU's copy (`LDA abs,X` / `STA abs,X` / `INX` / `BNE`: about 13 cycles a byte) from about **4-5 bytes** on. Uses:
+- **Zero page swaps**: a program, the shell or the core keeps its zero page in the REU and swaps it with the one in use, in one SWAP (2 cycles a byte: $02-$FF in about 550 cycles all told, against about 6,600 by the CPU both ways). So a program can use all of the zero page and give BASIC's back on leaving, the core can have its own while it runs (a call into the core: swap in, work, swap out), a shell switching tasks swaps theirs. **Not $00-$01**: the DMA writes the RAM under the CPU's port, not the port itself; start at $02. The same for the stack page ($0100), with the stack pointer kept by the CPU.
+- **Strings and small records**: a name, a line, a table entry fetched straight to where it is used (a directory entry, an -APPS line, a message), rather than through a buffer: a REU address per string, a length, done.
+- Keep the REU's registers set between calls where they repeat (the REU keeps them; with autoload, a register set kept for the next transfer: `REC_ADDR` reloads its address and length after each one), so a short transfer is 2-3 writes.
 
 ## Disks: the serial bus
 
