@@ -9,8 +9,8 @@
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
 ; '-' or '='. An item's box cycles [ ] -> [x] works -> [!] broken -> [?]
-; not sure -> [*] I don't understand the question -> [ ] (? sets [*]
-; at once; SPACE on the cursor's item, a click on its box or
+; not sure -> [*] I don't understand the question -> [-] doesn't matter
+; -> [ ] (? sets [*] at once, - sets [-]; SPACE on the cursor's item, a click on its box or
 ; line); the right button (SHIFT + RETURN on the cursor's item) pops the
 ; states up (common/popup.inc). A run of 4 or more underscores is a blank
 ; to fill: RETURN or a click on it types the answer in place, kept as
@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.04"
+.define CHECKLIST_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -72,11 +72,13 @@ COL_X    = 5                    ; green: works
 COL_BAD  = 2                    ; red: broken
 COL_UNS  = 9                    ; brown: not sure (orange: an answer)
 COL_HUH  = 4                    ; purple: I don't understand the question
+COL_NVM  = 11                   ; dark grey: doesn't matter (quiet)
 .else
 COL_X    = 13                   ; light green
 COL_BAD  = 10                   ; light red
 COL_UNS  = 8                    ; orange
 COL_HUH  = 14                   ; light blue
+COL_NVM  = 12                   ; grey: doesn't matter (quiet)
 .endif
 COL_NOTE = COL_BTN              ; a note's text
 COL_ANS  = COL_ON               ; an answer
@@ -257,13 +259,13 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?'
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1
+        .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -378,10 +380,13 @@ k_cycle:
 @r:     rts
 
 ; k_huh: ?: the cursor's item to [*], "I don't understand the question"
+; (k_nvm: -: to [-], "doesn't matter")
 k_huh:  lda #4
+        .byte $2C
+k_nvm:  lda #5
 
 ; set_state: the cursor's item to state A (0 open, 1 works, 2 broken, 3
-; not sure, 4 not understood)
+; not sure, 4 not understood, 5 doesn't matter)
 set_state:
         pha
         ldx cur
@@ -405,7 +410,7 @@ changed:
         jsr draw_list
         jmp status_back
 
-; st_num: A, a box's character: its state 0-4, carry set; carry clear
+; st_num: A, a box's character: its state 0-5, carry set; carry clear
 ; when it is none (Y used)
 st_num: ldy #0
         cmp #' '
@@ -423,6 +428,9 @@ st_num: ldy #0
         beq @y
         iny
         cmp #'*'
+        beq @y
+        iny
+        cmp #'-'
         beq @y
         clc
         rts
@@ -2334,14 +2342,12 @@ draw_summary:
         jsr putc
         lda #fbyte(']')
         jsr putc
-        lda #COL_BTN
+        lda #COL_BTN            ; (no space: six counts in 38)
         sta pcol
-        lda #CH_BLOCK
-        jsr putc
         ldx sm_s
         lda c_st,x
         jsr put_dec
-        lda #CH_BLOCK           ; (one space: five counts in 38)
+        lda #CH_BLOCK
         jsr putc
         inc sm_i
         lda sm_i
@@ -2785,6 +2791,8 @@ load_list:
         lda (lp),y
         cmp #' '
         beq @open1
+        cmp #'-'                ; (doesn't matter: not to do)
+        beq @nx
 @bl:    jsr find_blank
         bcc @nx
         lda bl_k
@@ -3339,11 +3347,11 @@ txt_deflt:   .byte "TO TEST.CHK"
 txt_deflt_len = * - txt_deflt
 txt_notep:   .byte "    > "            ; a note's start
 
-NSTATES = 5
-st_chr:  .byte ' ', PET_x, '!', '?', '*'        ; the states in the file
-st_f:    fcode " x!?*"                          ;  on the screen
-st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS, COL_HUH
-sm_ord:  .byte 1, 2, 3, 4, 0                    ; the counts' order
+NSTATES = 6
+st_chr:  .byte ' ', PET_x, '!', '?', '*', '-'   ; the states in the file
+st_f:    fcode " x!?*-"                         ;  on the screen
+st_col:  .byte COL_PAPER, COL_X, COL_BAD, COL_UNS, COL_HUH, COL_NVM
+sm_ord:  .byte 1, 2, 3, 4, 5, 0                 ; the counts' order
 
 ; the pop-up menus (popup.inc): N, W, then N strings in the font's codes
 MN_W = 21
@@ -3358,22 +3366,24 @@ MN_W = 21
         .byte 0
         fcode "[*] DON'T UNDERSTAND"
         .byte 0
+        fcode "[-] DOESN'T MATTER"
+        .byte 0
         fcode "NOTE"
         .byte 0
         fcode "SEND"
         .byte 0
 .endmacro
-mn_st:  .byte 7, MN_W
+mn_st:  .byte 8, MN_W
         mn_states
-mn_ans: .byte 8, MN_W           ; (an entry with a blank)
+mn_ans: .byte 9, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
-mn_run: .byte 8, MN_W           ; (with a program to run)
+mn_run: .byte 9, MN_W           ; (with a program to run)
         mn_states
         fcode "RUN"
         .byte 0
-mn_ar:  .byte 9, MN_W           ; (both)
+mn_ar:  .byte 10, MN_W           ; (both)
         mn_states
         fcode "ANSWER"
         .byte 0

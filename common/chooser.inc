@@ -434,27 +434,26 @@ ch_mouse:
         sta ch_cok
         lda #$FF
         rts
-@keys:  ldx #0                  ; the bottom line: the keys named there
-:       lda ch_mkeys,x
-        beq @none
-        lda mc_col
+@keys:  ldx #CH_NKEYS*3-3         ; the bottom line: the keys named there
+:       lda mc_col
         cmp ch_mkeys,x
         bcc :+
         cmp ch_mkeys+1,x
         bcs :+
         lda ch_mkeys+2,x
         rts
-:       inx
-        inx
-        inx
-        bne :--
+:       dex
+        dex
+        dex
+        bpl :--
 @none:  lda #0
 @r:     ora #0                  ; (the flags as A: the caller tests it)
         rts
 
 ; the bottom line's keys: first column, column after the last, key
 ch_mkeys: .byte 1, 10, $0D,  18, 19, '8',  20, 21, '9'
-        .byte 22, 23, '0',  24, 25, '1',  34, 40, $03,  0
+        .byte 22, 23, '0',  24, 25, '1',  34, 40, $03
+CH_NKEYS = (* - ch_mkeys) / 3
 
 ; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
 ; then the IRQ there was; off: that IRQ, the CIA's timer, no pointer
@@ -1347,20 +1346,24 @@ ch_draw:
         cmp #CH_ROWS
         bcc @row
         jsr ch_sbdraw           ; longer than the screen: the scroll bar
-@keys:  ldx #24                 ; row 24: the keys
-        lda #<ch_t_keys
-        ldy #>ch_t_keys
+@keys:  ldx #24                 ; row 24: the keys, as buttons on the
+        lda #<ch_t_keys         ;  paper, a paper cell between any two
+        ldy #>ch_t_keys         ;  (docs/GUI.md: buttons do not touch)
         jsr ch_text_rev
-        ldx #0                  ; each one's first letter: light blue
-:       ldy ch_mkeys,x
-        beq :+
+        ldx #CH_NKEYS*3-3       ; each one grey, its first letter light
+@kb:    ldy ch_mkeys,x          ;  blue
         lda #COL_KEY
-        sta (ch_c),y
-        inx
-        inx
-        inx
-        bne :-
-:       rts
+@kc:    sta (ch_c),y
+        iny
+        tya
+        cmp ch_mkeys+1,x
+        lda #COL_BTN
+        bcc @kc
+        dex
+        dex
+        dex
+        bpl @kb
+        rts
 
 ; ch_row: X = row: ch_q = its address on the screen; its colour RAM to
 ; ch_col
@@ -1389,7 +1392,7 @@ ch_clear:
         iny
         rts
 
-; ch_text_rev: X = row, A/Y = text ($00 at the end): the row reversed,
+; ch_text_rev: X = row, A/Y = text ($00 at the end): the row reversed, on the paper,
 ; the text from column 1
 ch_title_rev:                   ; (the title bar, X = 0): the close box
         sta ch_t                ; at column 0, the title from column 2,
@@ -1461,10 +1464,10 @@ ch_title_rev:                   ; (the title bar, X = 0): the close box
         sta CH_COLRAM
 .endif
         rts
-ch_text_rev:
+ch_text_rev:                    ; (the row on the paper: the keys' line)
         sta ch_t
         sty ch_t+1
-        lda #COL_BTN
+        lda #COL_PAPER
 ch_trc: sta ch_col
         jsr ch_row
         ldy #39

@@ -25,6 +25,7 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | `[!] text` | broken |
 | `[?] text` | not sure (the result: does it work?) |
 | `[*] text` | **I don't understand the question**: the developers rewrite it |
+| `[-] text` | **doesn't matter**: the item does not apply or is not worth testing; counts as done (shown in a quiet grey; opening a list does not stop on it, nor on its blank) |
 | `#BUILD RUN64 2612121530 D8 V0.04` | the build the list was tested on: written (or brought up to date) as the first line whenever CHECKLIST saves or sends the list; the name of the disk CHECKLIST was loaded from (the build's stamp, `VOLNAME` in the Makefile), that drive, CHECKLIST's version. The disk's name is read once at the start, from the header of a listing that matches no file (`$:Q#Q`, [SPEED.md](SPEED.md)) |
 | `... ____ ...` | a **blank**: 4 or more underscores (`_`, PETSCII $A4) on an item's line, or on a line of its own: a question |
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
@@ -42,11 +43,12 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | CRSR up / down | the previous / next entry (text is skipped) |
 | HOME | the first entry |
 | F1 / F7 | a page up / down |
-| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[*]` → `[ ]` |
+| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[!]` → `[?]` → `[*]` → `[-]` → `[ ]` |
 | ? | the cursor's item to `[*]`, I don't understand the question |
+| - | the cursor's item to `[-]`, doesn't matter |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
@@ -57,7 +59,7 @@ Typing an answer or a note: the line itself is edited in place (yellow, the curs
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
-The status line counts the items: `[x] 12 [!] 2 [?] 1 [*] 1 [ ] 30`; a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
+The status line counts the items: `[x]12 [!]2 [?]1 [*]1 [-]3 [ ]30` (six counts, no space after the box, to fit); a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
 
 ## Saving and quitting
 

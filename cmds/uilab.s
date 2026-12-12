@@ -37,7 +37,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.08"
+.define UILAB_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800

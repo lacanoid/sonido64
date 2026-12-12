@@ -2192,6 +2192,11 @@ mouse_click:
 @r1:    rts
 @nh:    cmp #BTN_ROW
         bne @nb
+        ldx mc_col              ; the paper between buttons: nothing
+        lda COLRAM+BTN_ROW*40,x
+        and #$0F
+        cmp #COL_PAPER
+        beq @r1
         ldx #0                  ; a button
 :       cpx #NBTN
         beq @r1
@@ -2547,7 +2552,8 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .endif
 
 ; buttons (row 23): the column (each up to the next one's, and the last
-; one's end), the key's character in the text; the drives side by side.
+; one's end), the key's character in the text; a paper cell between any two
+; (docs/GUI.md: buttons in a row do not touch; a click there does nothing).
 ; Back up is the navigation bar's back button (row 1); QUIT with MB_QUIT
 ; (also the close box, Q, C= + Q).
 ; (No LIST button: the current drive's button, or its key, reads the
@@ -2559,13 +2565,13 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; after it, on a U64 only.
 BTN_TURBO = 6
 NBTN = 7 + MB_QUIT
-btn_col: .byte 0, 7, 10, 13, 17
-        .byte 21                ; SCAN
-        .byte 27                ; TURBO
+btn_col: .byte 0, 7, 11, 15, 20
+        .byte 25                ; SCAN
+        .byte 32                ; TURBO
         .if MB_QUIT
-        .byte 34, 40
+        .error "no room for QUIT on row 23 (TURBO ends at 38)"
         .else
-        .byte 34
+        .byte 39
         .endif
 btn_key: .byte 1, 1, 1, 2, 2
         .byte $FF               ; (SCAN: its key F7, no letter)

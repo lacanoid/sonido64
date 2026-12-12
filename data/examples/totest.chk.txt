@@ -15,7 +15,9 @@ quitting it comes back here.
 Box [*] = I don't understand the
 question: press ? (or DON'T
 UNDERSTAND in the pop-up), and we
-will write it again.
+will write it again. Box [-] =
+doesn't matter (does not apply, or
+not worth testing): press -.
 Without SEND: send us the disk (or
 this file): checkread.py reads it.
 (It is text: txed64 opens it too.)
@@ -25,12 +27,12 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.48, MIDIPLAY 0.10,
-KLANG 0.08 (was INSTED), Sonido64
-0.37, CHOOSE 0.13, txed64 0.23,
+Minibench 0.49, MIDIPLAY 0.11,
+KLANG 0.09 (was INSTED), Sonido64
+0.38, CHOOSE 0.14, txed64 0.24,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.08, CHECKLIST 0.04,
-ISHOWSPEED 0.01
+UILAB 0.09, CHECKLIST 0.05,
+ISHOWSPEED 0.02
 
 CHECKLIST (this list)
 ---------------------
@@ -137,6 +139,9 @@ KLANG (the instrument editor)
 
 The file chooser
 ----------------
+[ ] the bottom line: RETURN OK,
+    8 9 0 1, CANCEL as buttons, white
+    between; a click there: nothing
 [ ] the back arrow (row 1, left) as
     in Minibench: a click goes up
 [ ] clicking the scroll bar stays put
@@ -152,6 +157,13 @@ The file chooser
 
 Minibench
 ---------
+[ ] the buttons RUN 8 9 10 11 SCAN
+    TURBO do not touch (white
+    between); a click between them:
+    nothing; TURBO and drives work
+[ ] scroll bars: a line on the
+    right, no lines across (also in
+    Sonido64, KLANG, CHECKLIST)
 [ ] RETURN on KLANG.APP starts
     KLANG; quit it: back on KLANG.APP
 [ ] RETURN on MIDIPLAY.APP starts
