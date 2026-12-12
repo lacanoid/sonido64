@@ -68,8 +68,9 @@ Only the bytes our programs use or may use: the free ones (**A** always, **B** w
 | $2F-$30 | ARYTAB | the start of the arrays | B | set with VARTAB (txed64, the launcher) |
 | $31-$32 | STREND | the end of the arrays | B | as ARYTAB |
 | $33-$34 | FRETOP | the bottom of the strings | B | txed64's C= + R (lowered with MEMSIZ) |
+| $35-$36 | FRESPC | BASIC's newest string | B | – |
 | $37-$38 | MEMSIZ | the top of BASIC's memory | B | txed64's C= + R: the editor's start while it runs |
-| $35-$56 | FRESPC ... JMPER | BASIC's | B | – |
+| $39-$56 | CURLIN ... JMPER | BASIC's | B | – |
 | $57-$60 | TEMPF1, TEMPF2 | BASIC's floating point scratch | B | the pop-up menu $57-$5C (`ZPX`), txed64 $57-$5A |
 | $61-$72 | FAC1 ... FBUFPT | BASIC's floating point | B | – |
 | $73-$8A | CHRGET (TXTPTR $7A-$7B) | the routine that reads BASIC's next character | B | TXTPTR: txed64's C= + R (where an error was) |
