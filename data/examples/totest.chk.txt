@@ -36,18 +36,11 @@ ISHOWSPEED 0.02
 
 CHECKLIST (this list)
 ---------------------
-[ ] Minibench opens TO TEST.CHK in
-    CHECKLIST; E: in txed64
-[ ] SPACE, a click on a box or a line:
-    open, works, broken, not sure,
-    don't understand [*]
 [ ] ? marks [*]; the pop-up has
     [*] DON'T UNDERSTAND
-[ ] right button, SHIFT+RETURN: the
-    states and NOTE as a pop-up
-[ ] a blank: type in it, DEL, RETURN;
-    this one's answer: ____
-[ ] N: a note under an item
+[ ] RETURN on a ____ blank: type a
+    word, DEL to fix, RETURN keeps
+    it. Type OK here: ____
 [ ] S saves; quit and open again:
     the marks kept, the cursor on
     the first item still open (or
@@ -73,10 +66,6 @@ MIDIPLAY
 --------
 [ ] Minibench: the SCAN button (was
     APPS) reads every .APP again
-[ ] Minibench opens a .MID (also one
-    copied as PRG) in MIDIPLAY
-[ ] a .MID on drive 10 plays
-[ ] ORFF.MID plays (was too big)
 [ ] ORFF.MID: TIME at the end ____
 [ ] ORFF.MID load time: ____ s
     (RETURN to PLAYING; was it
@@ -201,11 +190,10 @@ UILAB
 
 ISHOWSPEED (how fast is the disk?)
 ----------------------------------
-[ ] runs; the machine line right
-    (PAL, JIFFYDOS YES, REU)
-    ^ISHOWSPEED
 [ ] the drive line: drives 8, 9, 10
-    each say what they are: ____
+    each say what they are (was
+    "drive 8 ?" on the U64): ____
+    ^ISHOWSPEED
 [ ] A on drive 8, Y to write: all
     tests give times; S saves
 [ ] the same on drive 9 and 10 (8 9
