@@ -3,33 +3,33 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="236" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">Minibench, mb64u: the Ultimate library built in</text>
-<text x="20" y="36" fill="#444444">By source file: 20476 bytes in the file, 8970 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="331.5" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="185.7" y="61.0" text-anchor="middle" fill="#111111">mb64.s 11350</text>
-<rect x="351.5" y="44" width="51.2" height="26" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<text x="377.1" y="61.0" text-anchor="middle" fill="#111111">1754</text>
-<rect x="402.7" y="44" width="34.4" height="26" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<text x="419.9" y="61.0" text-anchor="middle" fill="#111111">1177</text>
-<rect x="437.1" y="44" width="26.1" height="26" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<text x="450.1" y="61.0" text-anchor="middle" fill="#111111">894</text>
-<rect x="463.2" y="44" width="19.7" height="26" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="482.9" y="44" width="13.0" height="26" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="495.9" y="44" width="12.5" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="508.4" y="44" width="11.3" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="519.7" y="44" width="10.0" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="529.7" y="44" width="7.9" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="537.6" y="44" width="7.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="545.4" y="44" width="3.8" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="549.2" y="44" width="3.5" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="552.7" y="44" width="5.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="558.2" y="44" width="59.8" height="26" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
-<text x="588.1" y="61.0" text-anchor="middle" fill="#111111">the font</text>
-<rect x="618.0" y="44" width="262.0" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="749.0" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8970</text>
+<text x="20" y="36" fill="#444444">By source file: 21163 bytes in the file, 9742 in BSS (hatched); to the scale of the overview</text>
+<rect x="20.0" y="44" width="312.1" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="176.1" y="61.0" text-anchor="middle" fill="#111111">mb64.s 11217</text>
+<rect x="332.1" y="44" width="52.8" height="26" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<text x="358.5" y="61.0" text-anchor="middle" fill="#111111">1896</text>
+<rect x="384.9" y="44" width="32.8" height="26" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<text x="401.3" y="61.0" text-anchor="middle" fill="#111111">1177</text>
+<rect x="417.7" y="44" width="24.9" height="26" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="442.5" y="44" width="18.8" height="26" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="461.3" y="44" width="17.8" height="26" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="479.1" y="44" width="12.4" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="491.4" y="44" width="11.9" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="503.4" y="44" width="10.8" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="514.2" y="44" width="9.5" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="523.7" y="44" width="7.5" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="531.2" y="44" width="7.4" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="538.6" y="44" width="4.7" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="543.4" y="44" width="3.3" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="546.7" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="551.9" y="44" width="57.0" height="26" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
+<text x="580.4" y="61.0" text-anchor="middle" fill="#111111">2048</text>
+<rect x="608.9" y="44" width="271.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="744.5" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 9742</text>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="92" fill="#222222">mb64.s 11350</text>
+<text x="36.0" y="92" fill="#222222">mb64.s 11217</text>
 <rect x="129.2" y="82" width="12" height="12" fill="#f28e2b" stroke="#777777" stroke-width="0.5"/>
-<text x="145.2" y="92" fill="#222222">apps.inc 1754</text>
+<text x="145.2" y="92" fill="#222222">apps.inc 1896</text>
 <rect x="245.0" y="82" width="12" height="12" fill="#e15759" stroke="#777777" stroke-width="0.5"/>
 <text x="261.0" y="92" fill="#222222">persist.inc 1177</text>
 <rect x="380.6" y="82" width="12" height="12" fill="#76b7b2" stroke="#777777" stroke-width="0.5"/>
@@ -37,63 +37,64 @@
 <rect x="483.2" y="82" width="12" height="12" fill="#59a14f" stroke="#777777" stroke-width="0.5"/>
 <text x="499.2" y="92" fill="#222222">ports.inc 674</text>
 <rect x="599.0" y="82" width="12" height="12" fill="#d37295" stroke="#777777" stroke-width="0.5"/>
-<text x="615.0" y="92" fill="#222222">ult.inc 445</text>
-<rect x="701.6" y="82" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
-<text x="717.6" y="92" fill="#222222">launcher.inc 428</text>
+<text x="615.0" y="92" fill="#222222">boot.inc 639</text>
+<rect x="708.2" y="82" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
+<text x="724.2" y="92" fill="#222222">ult.inc 445</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#ff9da7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="110" fill="#222222">text.inc 388</text>
-<rect x="129.2" y="100" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
-<text x="145.2" y="110" fill="#222222">feedback.inc 343</text>
+<text x="36.0" y="110" fill="#222222">launcher.inc 428</text>
+<rect x="155.6" y="100" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
+<text x="171.6" y="110" fill="#222222">text.inc 388</text>
 <rect x="264.8" y="100" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
-<text x="280.8" y="110" fill="#222222">uci.inc 270</text>
-<rect x="367.4" y="100" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
-<text x="383.4" y="110" fill="#222222">app.inc 267</text>
-<rect x="470.0" y="100" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
-<text x="486.0" y="110" fill="#222222">font.inc 131</text>
-<rect x="579.2" y="100" width="12" height="12" fill="#9c755f" stroke="#777777" stroke-width="0.5"/>
-<text x="595.2" y="110" fill="#222222">fakedir.inc 119</text>
+<text x="280.8" y="110" fill="#222222">feedback.inc 343</text>
+<rect x="400.4" y="100" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
+<text x="416.4" y="110" fill="#222222">uci.inc 270</text>
+<rect x="503.0" y="100" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
+<text x="519.0" y="110" fill="#222222">app.inc 267</text>
+<rect x="605.6" y="100" width="12" height="12" fill="#9c755f" stroke="#777777" stroke-width="0.5"/>
+<text x="621.6" y="110" fill="#222222">font.inc 170</text>
+<rect x="714.8" y="100" width="12" height="12" fill="#8cd17d" stroke="#777777" stroke-width="0.5"/>
+<text x="730.8" y="110" fill="#222222">fakedir.inc 119</text>
 <rect x="20.0" y="118" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="128" fill="#222222">LAUNCH (the launcher, copied away) 188</text>
 <rect x="300.8" y="118" width="12" height="12" fill="#79706e" stroke="#777777" stroke-width="0.5"/>
 <text x="316.8" y="128" fill="#222222">the font 2048</text>
 <rect x="416.6" y="118" width="12" height="12" fill="url(#hatch)" stroke="#777777" stroke-width="0.5"/>
-<text x="432.6" y="128" fill="#222222">BSS 8970 (not in the file)</text>
+<text x="432.6" y="128" fill="#222222">BSS 9742 (not in the file)</text>
 <text x="20" y="154" fill="#444444">In memory, $0800-$9FFF (the launcher also runs at $0334, the tape buffer)</text>
 <rect x="20" y="162" width="860" height="26" fill="#f7f7f7" stroke="#9a9a9a"/>
-<rect x="20.0" y="162" width="264.5" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="152.3" y="179.0" text-anchor="middle" fill="#ffffff">code and data 11968</text>
-<rect x="284.5" y="162" width="1.4" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
+<rect x="20.0" y="162" width="263.4" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<text x="151.7" y="179.0" text-anchor="middle" fill="#ffffff">code and data 11918</text>
+<rect x="283.4" y="162" width="2.5" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
 <rect x="285.9" y="162" width="5.7" height="26" fill="#f1ce63" stroke="#666666" stroke-width="0.5"/>
 <rect x="291.6" y="162" width="45.3" height="26" fill="#79706e" stroke="#666666" stroke-width="0.5"/>
 <text x="314.2" y="179.0" text-anchor="middle" fill="#ffffff">font</text>
 <rect x="336.8" y="162" width="67.9" height="26" fill="#e0e0e0" stroke="#666666" stroke-width="0.5"/>
 <text x="370.8" y="179.0" text-anchor="middle" fill="#111111">loaded,</text>
-<rect x="404.7" y="162" width="198.2" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
-<text x="503.9" y="179.0" text-anchor="middle" fill="#111111">BSS 8970</text>
-<rect x="603.0" y="162" width="28.1" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
-<text x="617.0" y="179.0" text-anchor="middle" fill="#111111">BSS</text>
-<rect x="631.1" y="162" width="33.6" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="647.8" y="179.0" text-anchor="middle" fill="#ffffff">high</text>
-<rect x="664.6" y="162" width="105.0" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
-<text x="717.2" y="179.0" text-anchor="middle" fill="#111111">listing 4752</text>
-<rect x="769.7" y="162" width="93.4" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
-<text x="816.3" y="179.0" text-anchor="middle" fill="#111111">free 4224</text>
+<rect x="404.7" y="162" width="215.3" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
+<text x="512.4" y="179.0" text-anchor="middle" fill="#111111">BSS 9742</text>
+<rect x="620.0" y="162" width="11.0" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
+<rect x="631.1" y="162" width="49.9" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<text x="656.0" y="179.0" text-anchor="middle" fill="#ffffff">high</text>
+<rect x="680.9" y="162" width="105.0" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
+<text x="733.4" y="179.0" text-anchor="middle" fill="#111111">listing 4752</text>
+<rect x="786.0" y="162" width="77.1" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
+<text x="824.5" y="179.0" text-anchor="middle" fill="#111111">free 3487</text>
 <rect x="863.0" y="162" width="17.0" height="26" fill="#f1ce63" stroke="#666666" stroke-width="0.5"/>
 <line x1="20.0" y1="188" x2="20.0" y2="192" stroke="#666666"/>
 <text x="20.0" y="203" text-anchor="start" font-size="10" fill="#444444">$0800</text>
-<line x1="284.5" y1="188" x2="284.5" y2="192" stroke="#666666"/>
-<text x="284.5" y="203" text-anchor="middle" font-size="10" fill="#444444">$36C1</text>
+<line x1="283.4" y1="188" x2="283.4" y2="192" stroke="#666666"/>
+<text x="283.4" y="203" text-anchor="middle" font-size="10" fill="#444444">$368F</text>
 <line x1="336.8" y1="188" x2="336.8" y2="192" stroke="#666666"/>
 <text x="336.8" y="203" text-anchor="middle" font-size="10" fill="#444444">$4000</text>
 <line x1="404.7" y1="188" x2="404.7" y2="192" stroke="#666666"/>
 <text x="404.7" y="203" text-anchor="middle" font-size="10" fill="#444444">$4C00</text>
-<line x1="603.0" y1="188" x2="603.0" y2="192" stroke="#666666"/>
-<text x="603.0" y="203" text-anchor="middle" font-size="10" fill="#444444">$6F0A</text>
-<line x1="664.6" y1="188" x2="664.6" y2="192" stroke="#666666"/>
-<text x="664.6" y="203" text-anchor="middle" font-size="10" fill="#444444">$79F0</text>
-<line x1="769.7" y1="188" x2="769.7" y2="192" stroke="#666666"/>
-<text x="769.7" y="203" text-anchor="middle" font-size="10" fill="#444444">$8C80</text>
+<line x1="620.0" y1="188" x2="620.0" y2="192" stroke="#666666"/>
+<text x="620.0" y="203" text-anchor="middle" font-size="10" fill="#444444">$720E</text>
+<line x1="680.9" y1="188" x2="680.9" y2="192" stroke="#666666"/>
+<text x="680.9" y="203" text-anchor="middle" font-size="10" fill="#444444">$7CD1</text>
+<line x1="786.0" y1="188" x2="786.0" y2="192" stroke="#666666"/>
+<text x="786.0" y="203" text-anchor="middle" font-size="10" fill="#444444">$8F61</text>
 <line x1="863.0" y1="188" x2="863.0" y2="192" stroke="#666666"/>
 <text x="863.0" y="203" text-anchor="middle" font-size="10" fill="#444444">$9D00</text>
-<text x="20" y="216" fill="#222222">Free: 63 at $36C1-$36FF, 1270 at $6F0A-$73FF, 4224 at $8C80-$9CFF</text>
+<text x="20" y="216" fill="#222222">Free: 113 at $368F-$36FF, 498 at $720E-$73FF, 3487 at $8F61-$9CFF</text>
 </svg>

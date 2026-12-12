@@ -1,30 +1,59 @@
 #!/usr/bin/env python3
 """apps.py - Minibench's apps table, -APPS, made from the apps' resource
 lines (docs/RESOURCES.md, Apps as NAME.R64): what Minibench writes itself
-after reading the .R64 files, so a fresh disk needs no reading.
+after reading the .R64 files (F7, SCAN), so a fresh disk needs no reading.
 
-    apps.py OUT.txt NAME.r64.txt ... [NAME.app.txt ...]
+    apps.py OUT.txt NAME.r64.txt:NAME.prg ... [NAME.app.txt ...]
 
 OUT.txt: numbered lines for tools/lines.py (the resource file at $A000).
 App n (from 0) is lines 100 x (n + 1) on: its ^ line, resolved as
 Minibench does (a name without a path in the root: ^*:NAME is
-^*://:NAME; * stays: the drive -APPS is on), then a line for each
-document kind it claims (. an extension, , a CBM type). A NAME.r64.txt
-(the lines the build puts in NAME.R64) has no ^ line: the program is the
-file itself, ^*://:NAME.R64; a NAME.app.txt (amon's) names its program in
-its ^ line. The other kinds (? + ! # = ;) are not kept: Minibench's table
-has no room for them.
+^*://:NAME; * stays: the drive -APPS is on), then its letters, one line
+(+... !... #..., docs/SYS.md, The letters; none: no line), then a line
+for each document kind it claims (. an extension, , a CBM type).
+
+A NAME.r64.txt (the lines the build puts in NAME.R64) has no ^ line: the
+program is the file itself, ^*://:NAME.R64; its letters are prog_info's
+(the program's source), read from the built program NAME.prg after the
+colon: its line 20, REM+... #..., as Minibench's SCAN reads it. A
+NAME.app.txt (amon's) names its program in its ^ line and has its letters
+in its own + ! # lines. The other kinds (? = ;) are not kept: Minibench's
+table has no room for them.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lines
 
+LET_LEN = 23                    # Minibench keeps this many characters
+
+def prg_lines(path):
+    """The BASIC lines of a program: (number, text), a REM first left out."""
+    b = open(path, 'rb').read()
+    load = b[0] | b[1] << 8
+    out, i = [], 2
+    while i + 4 <= len(b):
+        link = b[i] | b[i + 1] << 8
+        if link == 0:
+            break
+        num = b[i + 2] | b[i + 3] << 8
+        j = b.index(0, i + 4)
+        text = b[i + 4:j]
+        if text[:1] == b'\x8f':
+            text = text[1:]
+        out.append((num, text))
+        i = link - load + 2
+    return out
+
 def app(path):
-    spec, docs = None, []
+    path, _, prg = path.partition(':')
+    spec, docs, lets = None, [], []
     base = os.path.basename(path)
     if base.endswith('.r64.txt'):
         spec = '^*://:' + base[:-len('.r64.txt')].upper() + '.R64'
-    for _, text in lines.read(path):
+    src = lines.read(path)
+    if prg:
+        src = [l for l in prg_lines(prg) if l[1][:1] in b'+!#'] + src
+    for _, text in src:
         t = text.decode('ascii')
         if t.startswith('^') and spec is None:
             dev, _, name = t[1:].partition(':')
@@ -33,16 +62,24 @@ def app(path):
             spec = '^' + dev + ':' + name
         elif t[:1] in '.,' and t:
             docs += [w for w in t.split() if w[:1] in '.,' and len(w) > 1]
+        elif t[:1] in '+!#' and t:
+            lets += t.split()
     if spec is None:
         sys.exit(f'{path}: no ^ line')
-    return spec, docs
+    let = ' '.join(lets)
+    if len(let) > LET_LEN:
+        sys.exit(f'{path}: letters "{let}" longer than {LET_LEN}')
+    return spec, let, docs
 
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     out = []
     for n, path in enumerate(sys.argv[2:]):
-        spec, docs = app(path)
-        out.append(f'{100 * (n + 1)} {spec}')
-        out += [f'{100 * (n + 1) + 1 + i} {d}' for i, d in enumerate(docs)]
+        spec, let, docs = app(path)
+        k = 100 * (n + 1)
+        out.append(f'{k} {spec}')
+        if let:
+            out.append(f'{k + 1} {let}')
+        out += [f'{k + 1 + bool(let) + i} {d}' for i, d in enumerate(docs)]
     open(sys.argv[1], 'w').write('\n'.join(out) + '\n')

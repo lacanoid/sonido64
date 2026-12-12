@@ -59,15 +59,15 @@ What each program is, its page, its version and state; the plans are in the [roa
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.46 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.32 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.18 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.19 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 
 ### Shells: where programs are started
 
 | Shell | What | Version | Read |
 | --- | --- | --- | --- |
-| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.61 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
-| [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.11 | [SHELL.md](SHELL.md#imon) |
-| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.12 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
+| [**Minibench**](MINIBENCH.md) (mb64u, mb64, mb64m) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.62 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**imon**](SHELL.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.12 | [SHELL.md](SHELL.md#imon) |
+| **amon** | a bigger build of imon: defined commands (in `AMON.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.13 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-amon) |
 
 ### Commands: run from a shell's command line
 

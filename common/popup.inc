@@ -67,7 +67,12 @@
 ; theme.inc (COL_BTN, COL_SEL); GETIN (sys.inc); and pu_tick: wait for
 ; the next frame, read the ports, move the pointer (the program's own
 ; once-a-frame routine). Options: PU_MAX, the cells saved (default 128:
-; 256 bytes of BSS); PU_BLANK, the code of a blank paper cell (default
+; 256 bytes of BSS; every menu's N * W must fit, PU_MAX at most 255: a
+; bigger menu wrote its cells over its colours and past the buffer, the
+; colours left wrong when it closed, CHECKLIST's 12 x 21, 2026-12-12);
+; PU_REDRAW, the program's routine that draws its whole screen again:
+; then nothing is saved (no buffer, no limit) and it is called when the
+; menu closes; PU_BLANK, the code of a blank paper cell (default
 ; CH_BLOCK if the program has it, else $A0: the space in chars14_mac, a
 ; reversed space in the ROM fonts: the same in every skin).
 ;
@@ -159,7 +164,10 @@ pu_k:     .res 1
 pu_y:     .res 1
 pu_col:   .res 1
 pu_t:     .res 2
+.ifndef PU_REDRAW
+.assert PU_MAX <= 255, error, "popup.inc: PU_MAX is at most 255"
 pu_buf:   .res PU_MAX * 2       ; the cells under it, then their colours
+.endif
 
         .segment "CODE"
 
@@ -212,7 +220,10 @@ pu_fit: lda pu_c                ; inside the screen
         lda #25
         sbc pu_n
         sta pu_r
-:       jsr pu_save
+:
+.ifndef PU_REDRAW
+        jsr pu_save
+.endif
         jsr pu_draw
         lda mouse_on            ; where the pointer is now
         beq :+
@@ -375,7 +386,11 @@ pu_fit: lda pu_c                ; inside the screen
         sec
 @end:   pha                     ; the screen as it was
         php
+.ifdef PU_REDRAW
+        jsr PU_REDRAW
+.else
         jsr pu_restore
+.endif
         lda #0
         sta pu_hook+1
         plp
@@ -518,6 +533,7 @@ pu_next:
 :       rts
 
 ; pu_save, pu_restore: the cells under the menu
+.ifndef PU_REDRAW
 pu_save:
         jsr pu_home
 @r:     ldy #0
@@ -551,6 +567,7 @@ pu_restore:
         dec pu_i
         bne @r
         rts
+.endif
 
 ; pu_draw: the menu, pu_sel lit
 pu_draw:

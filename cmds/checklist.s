@@ -8,10 +8,11 @@
 ;
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
-; '-' or '='. An item's box cycles [ ] -> [x] works -> [/] needs more
-; work (works partly) -> [!] broken -> [?] not sure -> [*] I don't
-; understand the question -> [-] doesn't matter -> [ ] (/ sets [/] at
-; once, ? [*], - [-]; SPACE on the cursor's item, a click on its box or
+; '-' or '='. An item's box cycles [ ] -> [x] works -> [<-] needs more
+; work (works partly; the back arrow, PETSCII $5F: it comes back to us)
+; -> [!] broken -> [?] not sure -> [*] I don't understand the question ->
+; [-] doesn't matter -> [ ] (<- or / sets [<-] at once, ? [*], - [-]; an
+; old [/] (0.18) is read as [<-]; SPACE on the cursor's item, a click on its box or
 ; line); the right button (SHIFT + RETURN on the cursor's item) pops the
 ; states up (common/popup.inc). A run of 4 or more underscores is a blank
 ; to fill: RETURN or a click on it types the answer in place, kept as
@@ -50,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.18"
+.define CHECKLIST_VERSION "0.19"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -100,10 +101,16 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9                 ; C= + O
 KEY_CBM_S = $AE                 ; C= + S
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_LARR  = $5F                 ; the back arrow (as chooser.inc's)
 
 PET_x     = $58                 ; x in the lower and upper case set
 PET_X     = $D8                 ; X
 PET_UNDER = $A4                 ; the underscore (C= + @; ASCII "_")
+PET_LARR  = $5F                 ; the back arrow: [<-] needs more work
+CH_LARR   = $9F                 ; its code (pet2f: $5F + $40), the ROM's
+                                ;  arrow drawn there in the FONT segment
+CH_BLANK  = $E5                 ; chars14_mac's "_" (its $9F), moved to a
+                                ;  spare code: a blank's underscore
 
 BAR_ROW  = 1                    ; the buttons, the file's name
 L_ROW    = 2                    ; the list: rows 2-23
@@ -266,17 +273,13 @@ do_key: ldx #NKEYS-1
         pha
         rts
 
-keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
-        .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
-        .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL, '/'
-NKEYS = * - keys
+; (keys: in RODATA, past the font)
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
         .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1, k_add-1, k_del-1
-        .word k_more-1
+        .word k_more-1, k_more-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -391,8 +394,8 @@ k_cycle:
 @r:     rts
 
 ; k_huh: ?: the cursor's item to [*], "I don't understand the question"
-; (k_nvm: -: to [-], "doesn't matter"; k_more: /: to [/], "needs more
-; work")
+; (k_nvm: -: to [-], "doesn't matter"; k_more: <- or /: to [<-], "needs
+; more work")
 k_huh:  lda #5
         .byte $2C
 k_nvm:  lda #6
@@ -980,7 +983,11 @@ kind:   jsr line
         bne @ni
         dey
         lda (lp),y
-        jsr st_num
+        cmp #'/'                ; 0.18's [/]: read as [<-] (written so
+        bne :+                  ;  when saved)
+        lda #PET_LARR
+        sta (lp),y
+:       jsr st_num
         bcc @ni
         lda #K_ITEM
         rts
@@ -2858,7 +2865,7 @@ pet2f:  cmp #$20
         bcs @q
         ora #$80
         rts
-@und:   lda #CH_UNDER
+@und:   lda #CH_BLANK
         rts
 @q:     lda #CH_QUEST
         rts
@@ -3923,6 +3930,12 @@ scr_rev:
 ; Texts (fcode: the font's codes; 0 at the end)
 
         .segment "RODATA"
+keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
+        .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
+        .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL
+        .byte KEY_LARR, '/'     ; (/: as in 0.18)
+NKEYS = * - keys
 
 txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
              .byte 0
@@ -4003,27 +4016,31 @@ txt_deflt_len = * - txt_deflt
 txt_notep:   .byte "    > "            ; a note's start
 
 NSTATES = 7
-st_chr:  .byte ' ', PET_x, '/', '!', '?', '*', '-'   ; the states in the file
-st_f:    fcode " x/!?*-"                         ;  on the screen
+st_chr:  .byte ' ', PET_x, PET_LARR, '!', '?', '*', '-'   ; the states in the file
+st_f:    fcode " x"                              ;  on the screen
+         .byte CH_LARR
+         fcode "!?*-"
 st_col:  .byte COL_PAPER, COL_X, COL_MORE, COL_BAD, COL_UNS, COL_HUH, COL_NVM
 sm_ord:  .byte 1, 2, 3, 4, 5, 6, 0              ; the counts' order
 
 ; the pop-up menus (popup.inc): N, W, then N strings in the font's codes
-MN_W = 21
+MN_W = 20
 .macro mn_states
         fcode "[ ] OPEN"
         .byte 0
         fcode "[x] WORKS"
         .byte 0
-        fcode "[/] NEEDS MORE WORK"
+        fcode "["
+        .byte CH_LARR
+        fcode "] NEEDS MORE WORK"
         .byte 0
         fcode "[!] BROKEN"
         .byte 0
         fcode "[?] NOT SURE"
         .byte 0
-        fcode "[*] DON'T UNDERSTAND"
+        fcode "[*] SAY WHAT?"
         .byte 0
-        fcode "[-] DOESN'T MATTER"
+        fcode "[-] NEVER MIND"
         .byte 0
         fcode "NOTE"
         .byte 0
@@ -4061,6 +4078,8 @@ row_hi: .repeat 25, i
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
+PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
+                                ;  than popup.inc's buffer; nothing saved)
         .include "popup.inc"
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font
@@ -4084,9 +4103,13 @@ uci_ptr = cp
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $2000 (checklist.cfg), where the VIC-II sees RAM
         .segment "FONT"
-font:   .incbin "chars14_mac.bin", 0, CH_RUNS*8
+font:   .incbin "chars14_mac.bin", 0, CH_LARR*8
+        .byte $FF, $EF, $CF, $80, $80, $CF, $EF, $FF   ; the back arrow:
+        .incbin "chars14_mac.bin", CH_LARR*8+8, CH_RUNS*8-CH_LARR*8-8   ; the ROM's, reversed
         .byte $FF, $BF, $9F, $8F, $87, $8F, $9F, $BF   ; the run sign: a
-        .incbin "chars14_mac.bin", CH_RUNS*8+8, $7C0-CH_RUNS*8-8   ; triangle
+        .incbin "chars14_mac.bin", CH_LARR*8, 8        ; triangle; the "_"
+        .incbin "chars14_mac.bin", CH_BLANK*8+8, $7C0-CH_BLANK*8-8
+        .assert CH_BLANK = CH_RUNS+1, error, "the font's pieces in order"
         .assert font = $2000, error, "the font must be at $2000"
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"

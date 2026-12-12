@@ -26,6 +26,8 @@ The launcher is the same in every shell; KEEP holds the program's drive and name
 4. **The launcher** (`common/launcher.inc`, shared with imon) waits until RETURN or fire is let go, points $0300 at its hook (keeping the old value), and loads the file by its name (taken from the command line in BUF) from the program's drive, with secondary address 0: like `LOAD"NAME",8`, to the start of BASIC ($0801; a file saved for another address is moved there). The KERNAL leaves the drive's number in $BA (FA), so the program finds "the current drive" where it was loaded from, and its own files beside it in the same directory.
 5. **RUN.** As BASIC's `RUN` would: LNKPRG ($A533) relinks the lines, VARTAB is set to the program's end, RUNC ($A659) clears the variables, STXTPT ($A68E) points at the first line, NEWSTT ($A7AE) runs it. A machine-language program with a `SYS` line starts that way like any BASIC program.
 
+**Booting instead** (Minibench 0.62): a program whose letters have `!B`, or one chosen with B or SHIFT + RETURN, is not started this way but booted: a reset with a fake cartridge at $8000 that, on the empty machine, loads it the same way (`LOAD"NAME",8`, to $0801) and RUNs it; nothing is hooked, so it does not come back ([MINIBENCH.md](MINIBENCH.md#booting-a-program)).
+
 A file that is not at $0801 with a BASIC line (code meant for `LOAD"NAME",8,1` and a `SYS` typed by hand) cannot be started like this: it is loaded to $0801 and runs as nonsense.
 
 ## Coming back

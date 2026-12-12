@@ -96,35 +96,42 @@ The disks carried `.APP` files for the document apps until 2026-12-12; now their
 
 ### Minibench's apps table: -APPS
 
-Minibench keeps **a small table of apps in memory**: for each program (up to 32) its drive and file name, and the document kinds they claim (up to 64 in all: an extension from a `.` line, a CBM type from a `,` line). It is filled:
+Minibench keeps **a small table of apps in memory**: for each program (up to 32) its drive and file name, its letters (since 0.62: `+... !... #...`, up to 23 characters, [SYS.md](SYS.md#the-letters)), and the document kinds they claim (up to 64 in all: an extension from a `.` line, a CBM type from a `,` line). It is filled:
 
 - **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-MB64*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, and the table fills on the go.
 - **On the go**: when Minibench reads a directory with apps (`NAME.R64`) the table does not have (by the file's name), it reads those (their first block, to BASIC's end, `READING n .R64 FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
 - **All over again** with F7 or the SCAN button: the table emptied, every `.R64` of the folder shown read, `-APPS` written (`READING 7 .R64 FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
 
-What a line becomes: `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `+ ! #`, `&` lines and the program's own are passed over: the table keeps only what opening a document needs.
+What a line becomes: `+`, `!` and `#` lines are the letters of the program of the last `^` line (several are joined, a space between; in a `NAME.R64` its line 20, `REM+PNCEIDAGKJ #TEBR`, which `prog_info` writes); `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `&` lines and the program's own are passed over: the table keeps only what opening a document and running a program need.
+
+**What the letters are for** (Minibench 0.62; the user: "the program should store app's capabilities in -APPS. that way they can all be loaded once", "and look only if there is no -APPS. scan can figure this out"): when there is an `-APPS`, RUN goes by the table's letters alone (`!B` boots the program, `+H` lets it run fast with TURBO AUTO) and reads no program's first block; a program not in the table has no letters. Only with no `-APPS` at all does Minibench look in the program's first block (as 0.61 did). SCAN (F7) is what finds the letters: it reads every `.R64`'s line 20 and writes them to `-APPS` ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)).
 
 **Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (SONIDO64, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in KLANG, `X.MID` (USR) in MIDIPLAY, though TXED64 claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon.
 
-**`-APPS` is a resource file**, the same format as a `.APP` (numbered lines, linked as BASIC keeps a program, at $A000), so `TYPE`, txed64's lines mode and Minibench's one reader take both. Program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then a line for each document kind it claims:
+**`-APPS` is a resource file**, the same format as a `.APP` (numbered lines, linked as BASIC keeps a program, at $A000), so `TYPE`, txed64's lines mode and Minibench's one reader take both. Program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then **its letters** (since 0.62: one line, the `+`, `!` and `#` words as the program writes them; no line when it has none), then a line for each document kind it claims:
 
 ```
 100 ^*://:MIDIPLAY.R64
-101 .MID
+101 +PNCEIDAGKJ #TEBR
+102 .MID
 200 ^*://:SONIDO64.R64
-201 .SN64
-202 .SON64
+201 +PNCEIDAJGK #TB
+202 .SN64
+203 .SON64
 300 ^*://:KLANG.R64
-301 .IN64
+301 +PNCEIDAGKJ #T
+302 .IN64
 400 ^*://:TXED64.R64
-401 .TXT
-402 ,S
-403 ,U
+401 +PNCEIDAFKLH #TE
+402 .TXT
 ...
-800 ^*://:AMON
+1100 ^*://:AMON
+1101 +PNCEIODAXTKLH #TKLCNHR
 ```
 
-`*` there is the drive `-APPS` is on (Minibench writes `*` for its own drive, a number for another), so a disk works in any drive. The disks carry it ready (`tools/apps.py`, from `data/apps/NAME.r64.txt` and amon's `.APP` at build time), so a fresh disk needs no reading.
+A reader that does not know the letters line (Minibench before 0.62) passes over it, so an old Minibench reads a new `-APPS`; a new one reading an old `-APPS` (no letters) finds no letters until SCAN writes them.
+
+`*` there is the drive `-APPS` is on (Minibench writes `*` for its own drive, a number for another), so a disk works in any drive. The disks carry it ready (`tools/apps.py`, from `data/apps/NAME.r64.txt` and amon's `.APP` at build time; an app's letters from its built program, line 20, so they are written once, in the program's `prog_info`), so a fresh disk needs no reading.
 
 **Later, in the core.** Minibench's table is small on purpose and needs nothing but Minibench (no xdos64, no REU). The core is to keep a fuller one: file types and apps with titles and letters, kept in the REU, so it stays up to date even across a reset (the REU keeps its contents) and neither Minibench nor any program has to read `-APPS` again after one. The core would also collect and manage the **assigns** (the `=` lines of the `.APP` files, and amon's), kept in the REU across resets, with amon their main user; Minibench does not need them. For assigns to work in unaware programs (ordinary C64 programs, [MEMORY.md](MEMORY.md#three-kinds-of-programs)), the names those give OPEN, LOAD and SAVE have to be rewritten by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), so assigns have to live in resident code: the core, xdos64 (which hooks none of them yet).
 

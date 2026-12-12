@@ -125,6 +125,10 @@ A word that is the start of more than one name (`C`: COPY, CD, CLOCK) says `?WHI
 
 Reading `AMON.APP` each time amon comes back costs a moment on a 1541 (4 blocks); keeping it in the core or the REU instead is still to settle.
 
+## Pausing the output
+
+**SPACE pauses** a long output and the next key goes on; RUN/STOP stops it, paused or not (the user, 2026-12-12: "pip kind of does this for console - you can pause and continue with spacebar, which is super useful"). Built in imon 0.12 and amon 0.13 (`$`, TYPE) with `common/more.inc`: one call, `more`, where a text loop called the KERNAL's STOP (Z set: stop). A rule for every program that prints text to the console (a command, a BASIC program's listing through ours later): call `more` after each line. For reading a whole text at leisure, a reader with pages and scrolling is the GUI's way (READ, planned).
+
 ## Typeahead (an idea, from kmon64)
 
 Keys typed for a program before it runs: a text streamed into the keyboard buffer as the program takes it. For the old BASIC programs that ask with INPUT (a name, a number, "PLAY AGAIN?"), or to try a program the same way again. `make u64` does the same from the Mac (`tools/u64run.py`: a line longer than the buffer's 10 keys in pieces, each when the C64 has taken the one before).

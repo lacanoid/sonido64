@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.18) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.19) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST: the release list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
@@ -22,11 +22,11 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | --- | --- |
 | `[ ] text` | an item, open; its continuation lines are indented 4 spaces |
 | `[x] text` | works |
-| `[/] text` | **needs more work**: works partly (0.18, the user: "ADD 'NEEDS MORE WORK' OPTION"; yellow; `/` as PETSCII has no `~`) |
+| `[←] text` | **needs more work**: works partly (0.18, the user: "ADD 'NEEDS MORE WORK' OPTION"; yellow). The box holds the **back arrow** ← (PETSCII $5F) since 0.19, the user: "as returning to you and we need to work on it a bit more"; 0.18 wrote `[/]`, which is still read as `[←]` (shown and saved as `[←]` from then on). On the screen it is the ROM's ←, reversed, drawn into chars14_mac's $9F (which was its `_`; a blank's underscore moved to the spare $E5). In the ASCII source (`data/examples/*.chk.txt`, UTF-8) it is written `←`, which `tools/asc2pet.py` makes $5F |
 | `[!] text` | broken |
 | `[?] text` | not sure (the result: does it work?) |
-| `[*] text` | **I don't understand the question**: the developers rewrite it |
-| `[-] text` | **doesn't matter**: the item does not apply or is not worth testing; counts as done (shown in a quiet grey; opening a list does not stop on it, nor on its blank) |
+| `[*] text` | **say what?** (0.19; was "don't understand"): I don't understand the question; the developers rewrite it |
+| `[-] text` | **never mind** (0.19; was "doesn't matter"): the item does not apply or is not worth testing; counts as done (shown in a quiet grey; opening a list does not stop on it, nor on its blank) |
 | `#BUILD RUN64 2612121530 D8 V0.04` | the build the list was tested on: written (or brought up to date) as the first line whenever CHECKLIST saves or sends the list; the name of the disk CHECKLIST was loaded from (the build's stamp, `VOLNAME` in the Makefile), that drive, CHECKLIST's version. The disk's name is read once at the start, from the header of a listing that matches no file (`$:Q#Q`, [SPEED.md](SPEED.md)) |
 | `... ____ ...` | a **blank**: 4 or more underscores (`_`, PETSCII $A4) on an item's line, or on a line of its own: a question |
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
@@ -45,15 +45,15 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | CRSR up / down | the previous / next entry (text is skipped) |
 | HOME | the first entry |
 | F1 / F7 | a page up / down |
-| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[/]` → `[!]` → `[?]` → `[*]` → `[-]` → `[ ]` |
-| / | the cursor's item to `[/]`, needs more work |
+| SPACE | the cursor's item to its next state: `[ ]` → `[x]` → `[←]` → `[!]` → `[?]` → `[*]` → `[-]` → `[ ]` |
+| ←, / | the cursor's item to `[←]`, needs more work (`/` as in 0.18) |
 | ? | the cursor's item to `[*]`, I don't understand the question |
 | - | the cursor's item to `[-]`, doesn't matter |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
 | A | a new item of your own after the cursor's entry: `[ ] + ` and the text typed in place (as a note; up to 38 columns; RUN/STOP or an empty one: gone again); then marked, answered and noted like any |
 | DEL | delete the cursor's item, if it is your own (`[ ] + ...`), after a question on the status line (Y) |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[/] NEEDS MORE WORK`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `NEW ITEM`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[←] NEEDS MORE WORK`, `[!] BROKEN`, `[?] NOT SURE`, `[*] SAY WHAT?`, `[-] NEVER MIND`, `NOTE`, `NEW ITEM`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
@@ -64,7 +64,7 @@ Typing an answer or a note: the line itself is edited in place (yellow, the curs
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
-The status line counts the items: `[x]12[/]1[!]2[?]1[*]1[-]3[ ]30` (seven counts since 0.18, no spaces, the brackets between them, to fit); a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
+The status line counts the items: `[x]12[←]1[!]2[?]1[*]1[-]3[ ]30` (seven counts since 0.18, no spaces, the brackets between them, to fit); a message (SAVED, a drive's error) shows for a few seconds instead. The file's name is at the right of row 1, with `*` when there are changes.
 
 ## Saving and quitting
 
@@ -125,7 +125,7 @@ python3 tools/checkread.py LIST.CHK LIST.ANS       # a list and its answers
     --all     the items that work too
 ```
 
-From a disk image it reads `NAME.ANS` too, and applies it as CHECKLIST does (SEND sends the merged list: its answers already in). Items of your own are listed in their own group, `NEW FROM YOU`. It prints the build (`build: RUN64 2612121530 D8 V0.04`, from the `#BUILD` line), the counts, then what to act on: the items **not understood** (`NOT UNDERSTOOD [*]`: questions to rewrite), the items **broken**, those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
+From a disk image it reads `NAME.ANS` too, and applies it as CHECKLIST does (SEND sends the merged list: its answers already in). Items of your own are listed in their own group, `NEW FROM YOU`. It prints the build (`build: RUN64 2612121530 D8 V0.04`, from the `#BUILD` line), the counts, then what to act on: the items **not understood** (`NOT UNDERSTOOD [*]`: questions to rewrite), the items **broken**, those that **need more work** (`NEEDS MORE WORK [←]`: PETSCII $5F printed as `←`; an old `[/]` counts as one), those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
 
 ```
 build: RUN64 2612101935 D8 V0.01   (0.04 and later: before, "no #BUILD line")
@@ -151,7 +151,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4F00-$65FF (were $4E00-$64FF before the line editor, 0.14; with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6600 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4; since 0.19 the ROM's ← at $9F, where PETSCII $5F lands, and chars14_mac's `_` moved from there to $E5 for the blanks), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4F00-$65FF (were $4E00-$64FF before the line editor, 0.14; with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6600 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
 - The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; the answers file then applied; only the changed lines saved.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
 - Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).

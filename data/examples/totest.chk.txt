@@ -1,33 +1,15 @@
-Release @RELEASE@: to test on the U64
-================================
-
-The most important first. SPACE or a
-click: works [x], more work [/],
-broken [!], not sure [?], don't
-understand [*], doesn't matter [-].
-RETURN types in a ____ blank; N a
-note; A your own item; R runs a
-line's program; E sends it to us
-(then say "sent").
-The disk's name is the build.
-
-Versions: check the title bars
-------------------------------
-Minibench 0.61, MIDIPLAY 0.20,
-KLANG 0.17 (was INSTED), Sonido64
-0.46, CHOOSE 0.19, txed64 0.32,
-CLOCK 0.26, amon 0.12, imon 0.11,
-UILAB 0.15, CHECKLIST 0.18,
-ISHOWSPEED 0.12, INFO 0.10, XDOS64
-0.13, PUZZLE 0.04
+Release @RELEASE@, @DATE@
+=========================
 
 New: have a look first
 ----------------------
+[ ] imon/amon: $ or TYPE; SPACE
+    pauses, SPACE goes on, STOP ends
 [ ] CHECKLIST E twice: SENT -001,
     then -002; no empty .CHK files
     on the SD card. Files: ____
-[ ] / marks [/] NEEDS MORE WORK
-    (yellow); in the pop-up too
+[ ] ← (or /) marks [←] NEEDS MORE
+    WORK, a real arrow; pop-up too
 [ ] N, a long note: at the line's
     end it goes on on the next line
 [ ] a chooser (CHOOSE, MIDIPLAY O,
@@ -41,6 +23,15 @@ New: have a look first
     TEXTS holds the .TXT; a file
     saved later shows at the top.
     Into DEMOS, seconds: ____
+[ ] Minibench B (or SHIFT+RETURN)
+    on BALLS in DEMOS: a reset, the
+    C64 banner, BALLS loads and runs;
+    quit it: plain BASIC, no
+    Minibench. A game that failed?
+[ ] Minibench TURBO AUTO (T): CLOCK
+    (TOOLS) runs fast, SYSINFO at
+    1 MHz; the drive starts only for
+    the LOAD (letters from -APPS)
 [ ] Minibench buttons: 8 9 10 11 and
     . unpadded; clicks hit them OK
 [ ] drive 10: a .D64 shows the disk
@@ -162,7 +153,6 @@ Minibench
     with all its files
 [ ] RETURN on MIDIPLAY (APP, no
     .R64) starts it; quit: back on it
-[ ] RETURN on CHASE.MID plays it
 [ ] amon: type MIDIPLAY CHASE.MID:
     it plays (the file is
     MIDIPLAY.R64); X: back here
@@ -171,10 +161,6 @@ Minibench
     group), SCAN, TURBO: white
     between; a click there: nothing;
     10, 11 and TURBO work
-[ ] scroll bars: a line on the
-    right, no lines across (also in
-    Sonido64, KLANG, CHECKLIST)
-[ ] RETURN on GM.IN64 opens KLANG
 
 Quitting (all programs)
 -----------------------
@@ -197,7 +183,7 @@ CHECKLIST (this list)
 [ ] R on a run line (^AMON above):
     quit it, back in CHECKLIST
 [ ] ? marks [*]; the pop-up has
-    [*] DON'T UNDERSTAND
+    [*] SAY WHAT?, [-] NEVER MIND
 [ ] RETURN on a ____ blank: type a
     word, DEL to fix, RETURN keeps
     it. Type OK here: ____
@@ -231,3 +217,13 @@ CHASE.SID (sent apart: copy it to the
 U64 and play it from its menu) and
 CHASE.MID in MIDIPLAY: the same
 piece, by hand and by our engine.
+
+Versions: check the title bars
+------------------------------
+Minibench 0.62, MIDIPLAY 0.20,
+KLANG 0.17 (was INSTED), Sonido64
+0.46, CHOOSE 0.19, txed64 0.32,
+CLOCK 0.26, amon 0.13, imon 0.12,
+UILAB 0.15, CHECKLIST 0.19,
+ISHOWSPEED 0.12, INFO 0.10, XDOS64
+0.13, PUZZLE 0.04

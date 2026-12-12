@@ -16,10 +16,13 @@
 ; -APPS is a resource file as a .APP is (tools/lines.py): numbered lines,
 ; linked as BASIC keeps a program, at $A000. App n (from 0) is lines
 ; 100*(n+1) on: its ^ line ("^*://:NAME", * the drive -APPS is on, or
-; "^10://:NAME"), then a line for each document kind (".MID", ",U").
-; Extensions are compared with their letters in any PETSCII case (fold).
-; Kept small on purpose: no titles, letters or assigns (the core is to
-; keep a fuller table later, docs/RESOURCES.md).
+; "^10://:NAME"), then its letters, one line ("+PNCEIDAGKJ !B #TEBR",
+; docs/SYS.md, The letters; 0.62), then a line for each document kind
+; (".MID", ",U"). Extensions are compared with their letters in any
+; PETSCII case (fold). The letters are what RUN goes by when there is an
+; -APPS (`!B` booted, `+H` for TURBO AUTO; mb/boot.inc, pi_get): no
+; program's first block is read then. Kept small on purpose: no titles or
+; assigns (the core is to keep a fuller table later, docs/RESOURCES.md).
 ; ===========================================================================
 
 NAPPS    = 32                   ; programs
@@ -27,6 +30,7 @@ SPEC_LEN = 24                   ; a program's name ("//:NAME", 0) at most
 NDOCS    = 64                   ; document kinds
 DOC_LEN  = 8                    ; one: "." or "," and up to 6, then 0
 KEY_LEN  = 20                   ; a program's file name (the key), at most
+LET_LEN  = 24                   ; its letters ("+... !... #...", 0) at most
 RES_AT   = $A000                ; a resource file's address (lines.py)
 TOK_SYS  = $9E                  ; BASIC's SYS token (a program's first line)
 TOK_REM  = $8F                  ; BASIC's REM token (a NAME.R64's lines)
@@ -39,6 +43,10 @@ ap_load:
         jsr SETNAM
         lda mb_drive
         sta ap_drv
+        jsr ap_read
+        lda d_ok                ; (read: RUN goes by the table's letters)
+        sta ap_file
+        rts
 ; ap_read: the resource file named (SETNAM) read from drive ap_drv, each
 ; line given to ap_line (counted in ap_lines); then the drive's answer,
 ; quietly. Secondary address 0, so a directory ("$:NAME") reads too
@@ -108,8 +116,8 @@ st_quiet:
         sta cs_quiet
         rts
 
-; ap_line: a line of a resource file (d_buf, d_n): ^ a program, . , its
-; documents; the other kinds passed over. A SYS line (a program, not a
+; ap_line: a line of a resource file (d_buf, d_n): ^ a program, + ! # its
+; letters, . , its documents; the other kinds passed over. A SYS line (a program, not a
 ; resource file): ap_sys set; a NAME.R64 being scanned (ap_self, ap_i the
 ; file): it is the program, its REM lines after the SYS line read on (to
 ; BASIC's end); else the reading stopped
@@ -126,11 +134,18 @@ ap_line:
         sta d_st
         rts
 :       cmp #'^'
-        beq ap_spec
+        jeq ap_spec
         cmp #'.'
         beq ap_docs
         cmp #','
         beq ap_docs
+        cmp #'+'
+        beq :+
+        cmp #'!'
+        beq :+
+        cmp #'#'
+        bne ap_r
+:       jmp ap_lets             ; (HICODE)
 ap_r:   rts
 
 ; ap_docs: the document kinds on the line ("." an extension, "," a CBM
@@ -289,6 +304,11 @@ ap_spec:
         lda ap_d
         sta apt_drv,x
         stx ap_cur
+        txa                     ; no letters yet
+        jsr let_addr
+        lda #0
+        tay
+        sta (ptr),y
         inc napps
 @r:     rts
 
@@ -760,6 +780,7 @@ ap_save:
         bne :-
 :       stx d_n
         jsr wr_line
+        jsr ap_wlet             ; its letters (HICODE)
         ldx #0                  ; its documents, a line each
 @d:     cpx ndocs
         bcs @na
@@ -796,6 +817,9 @@ ap_save:
         jsr st_quiet
         pla
         sta drive
+        lda d_ok                ; (saved: there is an -APPS)
+        ora ap_file
+        sta ap_file
         lda d_ok                ; carry set: not saved
         eor #1
         lsr a
@@ -856,6 +880,8 @@ apt_drv:  .res NAPPS            ; each program's drive
 app_spec: .res NAPPS*SPEC_LEN   ;  and its name ("//:NAME", 0)
 doc_app:  .res NDOCS            ; each document kind's program
 doc_txt:  .res NDOCS*DOC_LEN    ;  and the kind (".MID", ",U"; 0)
+apt_let:  .res NAPPS*LET_LEN    ; each program's letters ("+... #...", 0)
+ap_file:  .res 1                ; not 0: there is an -APPS (read or saved)
 ap_key:   .res KEY_LEN          ; a program's key: its name
 ap_klen:  .res 1
 ap_cur:   .res 1                ; the program of the last ^ line ($FF none)
@@ -890,5 +916,68 @@ de_k:     .res 1                ; the kind looked for: . or ,
 wr_a:     .res 2                ; ap_save: the next line's address
 ln_num:   .res 2                ;  this line's number
 ln_base:  .res 2                ;  this app's first
+
+        .segment "HICODE"
+
+; let_addr: A = an app -> ptr = its letters (apt_let + A x 24); X = 0
+let_addr:
+        jsr app_addr
+        lda ptr
+        clc
+        adc #<(apt_let - app_spec)
+        sta ptr
+        lda ptr+1
+        adc #>(apt_let - app_spec)
+        sta ptr+1
+        rts
+        .assert LET_LEN = SPEC_LEN, error, "let_addr: x 24, as app_addr"
+
+; ap_lets: a + ! # line (d_buf, d_n): the letters of the program of the
+; last ^ line (in a NAME.R64, line 20: REM+... #...), after those it has
+; (a space between), cut at LET_LEN - 1
+ap_lets:
+        lda ap_cur
+        bmi @r
+        jsr let_addr
+        ldy #$FF                ; (to the end of what it has)
+:       iny
+        lda (ptr),y
+        bne :-
+        tya
+        beq @cp
+        lda #' '
+        bne @put
+@cp:    cpx d_n
+        bcs @e
+        lda d_buf,x
+        inx
+@put:   cpy #LET_LEN-1
+        bcs @e
+        sta (ptr),y
+        iny
+        bne @cp
+@e:     lda #0
+        sta (ptr),y
+@r:     rts
+
+; ap_wlet: ap_save: the letters of app ap_j as the next line, if it has
+; any
+ap_wlet:
+        lda ap_j
+        jsr let_addr
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        sta d_buf,y
+        iny
+        bne :-
+:       tya
+        beq @r
+        sty d_n
+        inc ln_num
+        bne :+
+        inc ln_num+1
+:       jmp wr_line
+@r:     rts
 
         .segment "CODE"

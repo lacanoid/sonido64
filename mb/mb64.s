@@ -44,6 +44,7 @@ CIA1_ICR = $DC0D
 IRQ_LINE = 251
 
 KEY_RETURN = $0D
+KEY_SRETURN = $8D               ; SHIFT + RETURN
 KEY_DOWN = $11
 KEY_UP  = $91
 KEY_RIGHT = $1D
@@ -487,12 +488,17 @@ run_len:
         sty COUNT               ; (docs/SHELL.md); no arguments: COUNT
         lda #0                  ;  at the $00
         sta BUF,y
+        sta pi_ok               ; (its letters not looked at yet)
         dey
         bmi run_go
 :       lda (ptr3),y
         sta BUF,y
         dey
         bpl :-
+        jsr pi_get              ; its letters: `!B` booted (mb/boot.inc)
+        bit pi_b
+        bpl run_go
+        jmp boot_go
 run_go: jsr busy_on
         jsr tb_run              ; the speed for it (TURBO AUTO: its H)
         jsr sys_back            ; the screen as BASIC knows it
@@ -2547,7 +2553,9 @@ tb_run: lda mk
         lda turbo
         cmp #1
         bne tb_r                ; (OFF, ON: as it is)
-        jsr pi_turbo
+        jsr pi_get              ; its letters (mb/boot.inc), once
+        lda pi_h                ; (bit 7: H)
+        asl a
         jmp tb_c
 
 ; tb_start: TURBO on a U64: back from a program, as the user left it;
@@ -2576,65 +2584,6 @@ tb_c:   lda #0                  ; (carry set: full)
         lda #15
 :       sta U64_TURBO
 tb_r:   rts
-
-; pi_turbo: carry set when the program BUF names (k_len characters, on
-; drive k_dev) has H in its letters ("PI+..." after BASIC's end, or
-; "REM+..." on line 20 of a NAME.R64), looked for in its first 256 bytes
-pi_turbo:
-        lda drive
-        pha
-        lda k_dev
-        sta drive
-        lda k_len
-        ldx #<BUF
-        ldy #>BUF
-        jsr SETNAM
-        jsr CLALL
-        lda #2
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
-        bcs @no
-        ldx #2
-        jsr CHKIN
-        bcs @no
-        lda #0
-        sta pi_n
-        sta pi_in
-@b:     jsr getb
-        ldx d_st
-        bne @no
-        ldx pi_in               ; in the letters?
-        bne @in
-        cmp #'+'
-        bne @nx
-        ldx pi_p                ; after "PI" or REM
-        cpx #'I'
-        beq @on
-        cpx #TOK_REM
-        bne @nx
-@on:    inc pi_in
-        bne @nx
-@in:    cmp #'H'
-        beq @yes
-        cmp #'A'                ; (a space, the 0: the word's end)
-        bcc @no
-@nx:    sta pi_p
-        dec pi_n
-        bne @b
-@no:    clc
-        .byte $24               ; (skips the sec)
-@yes:   sec
-        php
-        jsr CLRCHN
-        lda #2
-        jsr CLOSE
-        jsr st_quiet
-        plp
-        pla
-        sta drive
-        rts
 
 ; turbo_now: A = 15 when the CPU runs faster than 1 MHz, else 0: the
 ; loops one raster line takes (at 1 MHz about 5, 11 cycles each, of 63)
@@ -3152,6 +3101,7 @@ ult_find:
         .segment "CODE"
 .endif
         .include "persist.inc"  ; the place kept (HICODE)
+        .include "boot.inc"     ; B: a program booted (HICODE)
 
         .segment "RODATA"
 
@@ -3162,6 +3112,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte 'U'
         .endif
         .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A', '.'
+        .byte 'B', KEY_SRETURN
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -3174,6 +3125,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .endif
         .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
         .word k_apps-1, k_view-1, k_view-1
+        .word k_boot-1, k_boot-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -3373,7 +3325,10 @@ d_ok:     .res 1
 d_buf:    .res 80
 ii:       .res 2
 mount_from: .res 1              ; the drive an image on 8 was mounted from
-pi_n:     .res 1                ; pi_turbo: the bytes left to look at,
+pi_ok:    .res 1                ; pi_scan: not 0 when it has looked,
+pi_h:     .res 1                ;  bit 7: +H, bit 7: !B
+pi_b:     .res 1
+pi_n:     .res 1                ; pi_scan: the bytes left to look at,
 pi_in:    .res 1                ;  in the letters, the byte before
 pi_p:     .res 1
 dl_n:     .res 1                ; draw_list: the name's letters shown

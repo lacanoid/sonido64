@@ -17,7 +17,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import checkread, fbread                                    # noqa: E402
 
-STATE = {' ': '[ ]', 'x': '[x]', '!': '[!]', '?': '[?]', '*': '[*]', '-': '[-]', '/': '[/]', '~': '[~]'}
+STATE = {' ': '[ ]', 'x': '[x]', '!': '[!]', '?': '[?]', '*': '[*]', '-': '[-]', '\u2190': '[\u2190]', '/': '[\u2190]', '~': '[~]'}   # ('/': 0.18's)
 
 
 def chk_entries(path):
@@ -31,7 +31,7 @@ def chk_entries(path):
     if b'\r' in data or any(0xC1 <= c <= 0xDA for c in data):
         text = checkread.pet2asc(data)
     else:
-        text = data.decode('latin-1')
+        text = checkread.text_of(data)
     lines = text.split('\n')
     build = next((l[6:].strip() for l in lines if l.upper().startswith('#BUILD')), '')
     out = {}
@@ -54,7 +54,7 @@ def digest_chk(path, prev, prev_build):
     items = [v for v in cur.values() if v[0] is not None]
     n = {s: sum(v[0] == s for v in items) for s in STATE}
     head = (f'CHK {os.path.basename(path)} ({build or "no build"}): {len(items)} items, '
-            + ', '.join(f'{n[s]} {STATE[s]}' for s in 'x/!?*-~' if n[s]) + f', {n[" "]} open')
+            + ', '.join(f'{n[s]} {STATE[s]}' for s in 'x\u2190!?*-~' if n[s]) + f', {n[" "]} open')
     w = [head]
     for key, (st, text, note, ans) in cur.items():
         p = prev.get(key)

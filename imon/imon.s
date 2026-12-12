@@ -557,7 +557,7 @@ cmd_dir:
         jmp @text
 @eol:   lda #KEY_RETURN
         jsr CHROUT
-        jsr STOP
+        jsr more               ; (SPACE pauses, more.inc)
         bne @line
 @done:  jsr UNTLK               ; the channel closed
         lda drive
@@ -615,6 +615,8 @@ txt_nodrv:  .byte "?NO DRIVE", KEY_RETURN, 0
 txt_noprev: .byte "?NO PREVIOUS COMMAND", KEY_RETURN, 0
 .endif
 
+        .segment "CODE"
+        .include "more.inc"
         .include "launcher.inc"
 
         .segment "BSS"

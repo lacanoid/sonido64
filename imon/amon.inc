@@ -436,7 +436,7 @@ cmd_type:
         bne @st
         pla
         jsr CHROUT
-        jsr STOP
+        jsr more               ; (SPACE pauses, more.inc)
         bne @c
         beq @done
 @st:    and #$BF                ; the end: its last character

@@ -59,7 +59,8 @@ AM_INFO = $(BUILD)/amon.app.prg
 # each the program with its resource lines (data/apps/NAME.r64.txt: the
 # title, the documents it opens) as BASIC REM lines after its SYS line
 # (tools/lines.py --rem -> build/NAME.r64.inc, put there by prog_info),
-# and Minibench's apps table made from them, -APPS (tools/apps.py): a
+# and Minibench's apps table made from them, -APPS (tools/apps.py, the
+# letters from the built programs): a
 # fresh disk needs no reading
 R64S    = midiplay sonido64 klang txed64 checklist ishowspeed uilab sysinfo clock keys
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
@@ -228,8 +229,9 @@ $(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
 $(foreach a,midiplay klang checklist ishowspeed uilab sysinfo clock keys,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
-$(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/apps.txt $(R64S:%=data/apps/%.r64.txt) data/amon/amon.app.txt
+# (each app's letters read from its built program: prog_info's line 20)
+$(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/apps.txt $(foreach a,$(R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/apps.txt $@
 
 $(BUILD)/amon.o: imon/imon.s $(UM_INCS) $(BUILD)/amon_info.inc $(BUILD)/xdosemb.bin | $(BUILD)
@@ -292,9 +294,9 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # what to test on the real machine in this build (the .d81: the .d64 is
 # full), second on the disk, RELEASE.CHK: a checklist, opened in CHECKLIST
 # (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current
-# (@RELEASE@ in it: the release)
+# (@RELEASE@ in it: the release; @DATE@: the day it is built)
 $(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py RELEASE | $(BUILD)
-	sed 's/@RELEASE@/$(RELEASE)/g' $< > $(BUILD)/totest.txt
+	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $(BUILD)/totest.txt
 	python3 tools/asc2pet.py $(BUILD)/totest.txt $@
 $(BUILD)/totest2.pet: data/examples/totest2.chk.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@

@@ -17,8 +17,9 @@ The answers file); they are applied to the list as CHECKLIST applies them.
 Prints the build first (the "#BUILD NAME Dn Vv" line CHECKLIST 0.04 writes
 when it saves or sends: the disk's name, the drive it ran from, its
 version), then the counts, then the items not understood [*] (the user did not
-understand the question: rewrite it), broken [!], needing more work [/]
-(works partly, CHECKLIST 0.18), those that don't matter
+understand the question: rewrite it), broken [!], needing more work [←]
+(works partly, CHECKLIST 0.19: the back arrow, PETSCII $5F; [/] as 0.18
+wrote it is read the same), those that don't matter
 [-] (done, briefly), those not sure [?], the
 answers to the questions (a blank: four or more underscores, filled in as
 _ANSWER_, shown as [ANSWER]), the notes ("    > " lines, joined: a note
@@ -29,8 +30,8 @@ import glob, os, re, subprocess, sys, tempfile
 
 def pet2asc(data):
     """PETSCII text (the lower and upper case set) -> ASCII: the inverse of
-    tools/asc2pet.py ($41-$5A a-z, $C1-$DA and $61-$7A A-Z, $A4 _, CR a
-    line end)."""
+    tools/asc2pet.py ($41-$5A a-z, $C1-$DA and $61-$7A A-Z, $A4 _, $5F
+    ←, CR a line end)."""
     out = []
     for c in data:
         if c == 0x0D:
@@ -45,6 +46,8 @@ def pet2asc(data):
             out.append(chr(c - 0x20))
         elif c == 0xA4:
             out.append('_')
+        elif c == 0x5F:
+            out.append('\u2190')        # the back arrow: [←] needs more work
         elif c == 0xA0:
             out.append(' ')
         elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D, 0x5E):   # ($5E: the up arrow, ^)
@@ -52,6 +55,15 @@ def pet2asc(data):
         else:
             out.append('?')
     return ''.join(out)
+
+LARR = '\u2190'     # the back arrow, PETSCII $5F: [←] needs more work
+
+def text_of(data):
+    """an ASCII (or UTF-8: the source's ←) list as text"""
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError:
+        return data.decode('latin-1')
 
 def c1541():
     for p in sorted(glob.glob('/Applications/vice-*/bin/c1541')) + ['c1541']:
@@ -134,7 +146,7 @@ def apply_ans(chk, ans):
     return b'\r'.join(lines) + b'\r', dropped
 
 def is_item(l):
-    return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX/!?*-'
+    return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX\u2190/!?*-'
 
 def is_note(l):
     return l.startswith('    >')
@@ -168,7 +180,8 @@ def parse(lines):
             cur = None
             continue
         if is_item(l) or (not l.startswith('    ') and blank(l)):
-            cur = dict(state=l[1].lower() if is_item(l) else None,
+            cur = dict(state=('\u2190' if l[1] == '/' else l[1].lower())    # ([/]: 0.18's)
+                       if is_item(l) else None,
                        lines=[l[4:] if is_item(l) else l], note=None,
                        heading=heading, blanks=[])
             entries.append(cur)
@@ -223,7 +236,7 @@ def main():
     if b'\r' in data or any(0xC1 <= c <= 0xDA for c in data):
         text = pet2asc(data)
     else:
-        text = data.decode('latin-1')
+        text = text_of(data)
     if '--ascii' in sys.argv:
         sys.stdout.write(text)
         return
@@ -234,8 +247,8 @@ def main():
     print('build: ' + (builds[0] if builds else '(no #BUILD line: saved by CHECKLIST before 0.04)'))
     entries = parse(lines)
     items = [e for e in entries if e['state'] is not None]
-    n = {s: sum(e['state'] == s for e in items) for s in ' x/!?*-'}
-    print(f'{title}: {len(items)} items: {n["x"]} work [x], {n["/"]} need more work [/], '
+    n = {s: sum(e['state'] == s for e in items) for s in ' x\u2190!?*-'}
+    print(f'{title}: {len(items)} items: {n["x"]} work [x], {n[LARR]} need more work [{LARR}], '
           f'{n["!"]} broken [!], '
           f'{n["?"]} not sure [?], {n["*"]} not understood [*], '
           f'{n["-"]} doesn\'t matter [-] (done), {n[" "]} open [ ]')
@@ -251,7 +264,7 @@ def main():
     group('NEW FROM YOU (items the user added: "+ ")',
           lambda e: e['state'] is not None and e['text'].startswith('+ '))
     group('BROKEN [!]', lambda e: e['state'] == '!')
-    group('NEEDS MORE WORK [/] (works partly)', lambda e: e['state'] == '/')
+    group('NEEDS MORE WORK [\u2190] (works partly)', lambda e: e['state'] == '\u2190')
     group('NOT SURE [?]', lambda e: e['state'] == '?')
     qs = [(e, k, l) for e in entries if e['state'] != '-' for k, l in e['blanks']]
     if qs:
@@ -263,8 +276,8 @@ def main():
                 q = re.sub(r'(?<!_)_([^_]+)_(?!_)', r'[\1]', q)
             print(f'  {h}{q}' + ('' if k == 'a' else '   (not answered)'))
     group('NOTES (on the other items)',
-          lambda e: e['note'] and e['state'] not in ('!', '/', '?', '*'))
-    group("DOESN'T MATTER [-] (done: not worth testing)",
+          lambda e: e['note'] and e['state'] not in ('!', '\u2190', '?', '*'))
+    group("NEVER MIND [-] (done: not worth testing)",
           lambda e: e['state'] == '-', False)
     if '--all' in sys.argv:
         group('WORKS [x]', lambda e: e['state'] == 'x', False)
