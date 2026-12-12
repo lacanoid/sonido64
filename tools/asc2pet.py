@@ -2,7 +2,7 @@
 """asc2pet.py IN OUT: an ASCII text file as PETSCII text (the lower and
 upper case set): letters swapped as PETSCII has them, LF -> CR, "_" ->
 $A4 (PETSCII's underscore, as petcat has it: a blank in a checklist,
-docs/CHECKLIST.md); for the example text files on the disks (docs/SYS.md,
+docs/CHECKLIST.md), "^" as it is (the up arrow: a run line); for the example text files on the disks (docs/SYS.md,
 ASCII and PETSCII). tools/checkread.py reads them back."""
 import sys
 out = bytearray()
@@ -15,8 +15,8 @@ for c in open(sys.argv[1], 'rb').read():
         out.append(c + 0x80)
     elif c == 0x5F:              # _ -> $A4
         out.append(0xA4)
-    elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D):
-        out.append(c)
+    elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D, 0x5E):   # (^: PETSCII's up
+        out.append(c)                                     #  arrow, the same byte)
     else:
         sys.exit(f'{sys.argv[1]}: no PETSCII for byte {c:#04x}')
 open(sys.argv[2], 'wb').write(out)

@@ -36,7 +36,7 @@ def pet2asc(data):
             out.append('_')
         elif c == 0xA0:
             out.append(' ')
-        elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D):
+        elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D, 0x5E):   # ($5E: the up arrow, ^)
             out.append(chr(c))
         else:
             out.append('?')
@@ -62,6 +62,10 @@ def is_item(l):
 
 def is_note(l):
     return l.startswith('    >')
+
+def is_run(l):
+    """'    ^NAME ARGS': the program the entry is about (CHECKLIST runs it)"""
+    return l.startswith('    ^')
 
 def blank(l):
     """'q': a question not answered (a blank: 4 or more underscores), 'a':
@@ -96,6 +100,8 @@ def parse(lines):
                 cur['blanks'].append((blank(l), l))
         elif cur and is_note(l):
             cur['note'] = l[5:].strip()
+        elif cur and is_run(l):
+            cur['run'] = l[5:].strip()      # (not part of the text)
         elif cur and l.startswith('    ') and l.strip():
             cur['lines'].append(l.strip())
             if blank(l):

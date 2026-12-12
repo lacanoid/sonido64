@@ -45,7 +45,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 37 | [Two chains: the piano's three sounds with the envelope going on, and the new age pad's pluck and swell](img/synth/chains.svg) | [SYNTHESIS](SYNTHESIS.md#5-voices-and-polyphony), 5. Voices and polyphony |
 | 38 | [GROOVE.MID's bars 5 and 6: lead, bass and drums sharing three voices](img/synth/voices.svg) | [SYNTHESIS](SYNTHESIS.md#5-voices-and-polyphony), 5. Voices and polyphony |
 
-## Tables (119)
+## Tables (120)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -109,62 +109,63 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 58 | The REU | Operation, Cost | 3 | [SPEED](SPEED.md#the-reu) |
 | 59 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 8 | [SPEED](SPEED.md#loading-a-whole-file-load) |
 | 60 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 3 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
-| 61 | Saving and writing | Operation | 4 | [SPEED](SPEED.md#saving-and-writing) |
+| 61 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
 | 62 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
-| 63 | Finding a place in a file (seeking) | Drive | 4 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
-| 64 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
-| 65 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
-| 66 | Colours | Name, Light, Dark, Meaning | 12 | [GUI](GUI.md#colours) |
-| 67 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
-| 68 | Keys used everywhere | Key, Meaning | 7 | [GUI](GUI.md#keys-used-everywhere) |
-| 69 | C= + key: the program-wide commands | Keys, Command | 10 | [GUI](GUI.md#c--key-the-program-wide-commands) |
-| 70 | Choosing a file | Byte, What, ROM skin, chars14_mac skin | 9 | [GUI](GUI.md#choosing-a-file) |
-| 71 | Abstract sounds | Sound, Row, It means, Minibench plays it | 15 | [GUI](GUI.md#abstract-sounds) |
-| 72 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 5 | [GUI](GUI.md#transitions-2026-12-12) |
-| 73 | Memory | Where, Who | 10 | [SYS](SYS.md#memory) |
-| 74 | Named areas | Name, Where, Size, What | 8 | [SYS](SYS.md#named-areas) |
-| 75 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [SYS](SYS.md#three-kinds-of-programs) |
-| 76 | Three kinds of programs | Service, Now, Where it would live | 12 | [SYS](SYS.md#three-kinds-of-programs) |
-| 77 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [SYS](SYS.md#memory-models-where-a-program-runs) |
-| 78 | Capabilities | Byte, Bits | 6 | [SYS](SYS.md#capabilities) |
-| 79 | Capabilities | Byte, Kind, Bits | 6 | [SYS](SYS.md#capabilities) |
-| 80 | The letters | Letter, Bit | 18 | [SYS](SYS.md#the-letters) |
-| 81 | The letters | Letter, Needs | 11 | [SYS](SYS.md#the-letters) |
-| 82 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
-| 83 | The letters | Program, +` capabilities, !` needs, #` writes | 12 | [SYS](SYS.md#the-letters) |
-| 84 | Files and drives | Type, What, Extension | 3 | [SYS](SYS.md#files-and-drives) |
-| 85 | Files and drives | Extension, CBM type, What, Opened with | 5 | [SYS](SYS.md#files-and-drives) |
-| 86 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
-| 87 | Interface pieces ($00-$3F) | Code, Name, Piece | 11 | [FONT](FONT.md#interface-pieces-00-3f) |
-| 88 | Characters in common | Characters, PETSCII graphics, PETSCII text, chars14_mac (gui64) | 14 | [GLYPHS](GLYPHS.md#characters-in-common) |
-| 89 | What is available everywhere | Name, Function, PETSCII, gui64 | 16 | [GLYPHS](GLYPHS.md#what-is-available-everywhere) |
-| 90 | Arrows and keys | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 10 | [GLYPHS](GLYPHS.md#arrows-and-keys) |
-| 91 | Controls | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 11 | [GLYPHS](GLYPHS.md#controls) |
-| 92 | Scroll bars | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#scroll-bars) |
-| 93 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 11 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
-| 94 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
-| 95 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 14 | [GLYPHS](GLYPHS.md#objects-and-text) |
-| 96 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
-| 97 | The programs | Program, Bytes, Blocks, What | 15 | [SIZES](SIZES.md#the-programs) |
-| 98 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 99 | Modules | Module, Bytes, Where it runs, In | 9 | [SIZES](SIZES.md#modules) |
-| 100 | Modules | Routine, Bytes, For | 62 | [SIZES](SIZES.md#modules) |
-| 101 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 102 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 103 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
-| 104 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
-| 105 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
-| 106 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
-| 107 | What is kept as resources | Resource, What, Where it is described | 6 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
-| 108 | Program files (.APP) | First character, The line, Example | 8 | [RESOURCES](RESOURCES.md#program-files-app) |
-| 109 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
-| 110 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
-| 111 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 112 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 113 | 1. Start from an example | You are writing, Start from, Why | 9 | [APPS](APPS.md#1-start-from-an-example) |
-| 114 | 1. The SID, for synth people | Bit, Waveform, Sound | 4 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
-| 115 | 1. The SID, for synth people | Value, Attack, Decay, release, Value, Attack, Decay, release | 8 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
-| 116 | 4. An instrument as a synth patch | Byte, KLANG, Synth term, What it does | 14 | [SYNTHESIS](SYNTHESIS.md#4-an-instrument-as-a-synth-patch) |
-| 117 | 6. Pitch | Note, MIDI, PAL, NTSC, Hz | 6 | [SYNTHESIS](SYNTHESIS.md#6-pitch) |
-| 118 | What the first run64 has | Part, Where, What it is | 17 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 119 | What to bring, and how | Part, Proposal, Why | 14 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 63 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
+| 64 | Finding a place in a file (seeking) | Drive | 4 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
+| 65 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
+| 66 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
+| 67 | Colours | Name, Light, Dark, Meaning | 12 | [GUI](GUI.md#colours) |
+| 68 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
+| 69 | Keys used everywhere | Key, Meaning | 7 | [GUI](GUI.md#keys-used-everywhere) |
+| 70 | C= + key: the program-wide commands | Keys, Command | 10 | [GUI](GUI.md#c--key-the-program-wide-commands) |
+| 71 | Choosing a file | Byte, What, ROM skin, chars14_mac skin | 9 | [GUI](GUI.md#choosing-a-file) |
+| 72 | Abstract sounds | Sound, Row, It means, Minibench plays it | 15 | [GUI](GUI.md#abstract-sounds) |
+| 73 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 5 | [GUI](GUI.md#transitions-2026-12-12) |
+| 74 | Memory | Where, Who | 10 | [SYS](SYS.md#memory) |
+| 75 | Named areas | Name, Where, Size, What | 8 | [SYS](SYS.md#named-areas) |
+| 76 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [SYS](SYS.md#three-kinds-of-programs) |
+| 77 | Three kinds of programs | Service, Now, Where it would live | 12 | [SYS](SYS.md#three-kinds-of-programs) |
+| 78 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [SYS](SYS.md#memory-models-where-a-program-runs) |
+| 79 | Capabilities | Byte, Bits | 6 | [SYS](SYS.md#capabilities) |
+| 80 | Capabilities | Byte, Kind, Bits | 6 | [SYS](SYS.md#capabilities) |
+| 81 | The letters | Letter, Bit | 18 | [SYS](SYS.md#the-letters) |
+| 82 | The letters | Letter, Needs | 11 | [SYS](SYS.md#the-letters) |
+| 83 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
+| 84 | The letters | Program, +` capabilities, !` needs, #` writes | 12 | [SYS](SYS.md#the-letters) |
+| 85 | Files and drives | Type, What, Extension | 3 | [SYS](SYS.md#files-and-drives) |
+| 86 | Files and drives | Extension, CBM type, What, Opened with | 5 | [SYS](SYS.md#files-and-drives) |
+| 87 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
+| 88 | Interface pieces ($00-$3F) | Code, Name, Piece | 11 | [FONT](FONT.md#interface-pieces-00-3f) |
+| 89 | Characters in common | Characters, PETSCII graphics, PETSCII text, chars14_mac (gui64) | 14 | [GLYPHS](GLYPHS.md#characters-in-common) |
+| 90 | What is available everywhere | Name, Function, PETSCII, gui64 | 16 | [GLYPHS](GLYPHS.md#what-is-available-everywhere) |
+| 91 | Arrows and keys | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 10 | [GLYPHS](GLYPHS.md#arrows-and-keys) |
+| 92 | Controls | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 11 | [GLYPHS](GLYPHS.md#controls) |
+| 93 | Scroll bars | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#scroll-bars) |
+| 94 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 11 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
+| 95 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
+| 96 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 14 | [GLYPHS](GLYPHS.md#objects-and-text) |
+| 97 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
+| 98 | The programs | Program, Bytes, Blocks, What | 16 | [SIZES](SIZES.md#the-programs) |
+| 99 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 100 | Modules | Module, Bytes, Where it runs, In | 9 | [SIZES](SIZES.md#modules) |
+| 101 | Modules | Routine, Bytes, For | 62 | [SIZES](SIZES.md#modules) |
+| 102 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 103 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 104 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
+| 105 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
+| 106 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
+| 107 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
+| 108 | What is kept as resources | Resource, What, Where it is described | 6 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
+| 109 | Program files (.APP) | First character, The line, Example | 8 | [RESOURCES](RESOURCES.md#program-files-app) |
+| 110 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
+| 111 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
+| 112 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 113 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 114 | 1. Start from an example | You are writing, Start from, Why | 9 | [APPS](APPS.md#1-start-from-an-example) |
+| 115 | 1. The SID, for synth people | Bit, Waveform, Sound | 4 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
+| 116 | 1. The SID, for synth people | Value, Attack, Decay, release, Value, Attack, Decay, release | 8 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
+| 117 | 4. An instrument as a synth patch | Byte, KLANG, Synth term, What it does | 14 | [SYNTHESIS](SYNTHESIS.md#4-an-instrument-as-a-synth-patch) |
+| 118 | 6. Pitch | Note, MIDI, PAL, NTSC, Hz | 6 | [SYNTHESIS](SYNTHESIS.md#6-pitch) |
+| 119 | What the first run64 has | Part, Where, What it is | 17 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 120 | What to bring, and how | Part, Proposal, Why | 14 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |

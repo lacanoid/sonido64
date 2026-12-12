@@ -17,12 +17,21 @@
 ; pop-up) adds or edits the item's note, a line "    > ..." under it.
 ; CRSR up/down move between items, HOME the first, F1/F7 a page. S or
 ; C= + S save (the file scratched and written again); Q, RUN/STOP, C= + Q
-; or the close box quit (asking to save first when changed); E SEND:
+; or the close box quit (saved first when changed: a save that fails
+; stays, the second Q quits without); E SEND:
 ; saved first if changed, then written into the Ultimate's file system
 ; (common/usave.inc: /SD/RUN64/RESULTS/NAME-nnn.CHK), for
 ; tools/u64get.py to fetch by FTP; F3 or C= + O
 ; open another list (the file chooser). The status line counts the
 ; states. On opening, the cursor is on the first item still open.
+;
+; A shell (docs/SHELL.md, docs/RUNNING.md): an entry's line "    ^NAME
+; ARGS" names a program (shown with a run sign); R, RUN in the pop-up or a
+; click on that line saves the list when changed and runs it through the
+; launcher (common/launcher.inc), CHECKLIST to return to: it comes back
+; on the same entry (k_state: the cursor and the first row; the list's
+; name, drive and type at BUF+BK_AT, checked by a sum), from the REU
+; when xdos64 has one (rx_keep), else from disk (SHELL_FILE).
 ;
 ; The text is kept as lines (up to MAXL, each up to LINE_MAX characters,
 ; in slots of SLOT bytes from POOL), the file's bytes as they are.
@@ -35,8 +44,10 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
+ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
+        .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.02"
+.define CHECKLIST_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -101,7 +112,7 @@ MAXL     = 250                  ; lines at most
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $5800                ; the lines' slots, up to POOL_END
+POOL     = $5C00                ; the lines' slots, up to POOL_END
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
@@ -110,6 +121,15 @@ K_TEXT   = 0                    ; the kinds of lines (kind)
 K_ITEM   = 1
 K_CONT   = 2
 K_NOTE   = 3
+K_RUN    = 4                    ; "    ^NAME ARGS": a program to run
+                                ; (K_CONT and up: indented, in an entry)
+
+SHELL_ID = 'C'                  ; the launcher (docs/SHELL.md)
+.define SHELL_FILE "//:CHECKLIST"
+BK_AT    = $40                  ; at BUF+BK_AT while a program runs: "CK",
+BK_LEN   = 2+3+NAME_MAX+1       ;  drive, type, length, the name, a sum
+CH_RUNS  = $E4                  ; the run sign (a spare code of the font,
+                                ;  drawn in the FONT segment)
 NOTE_LEN = 6                    ; "    > "
 
 LF_FILE  = 2                    ; logical file and secondary address
@@ -159,9 +179,15 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         bcs :+
         lda #8
 :       sta drive
+        sta mydrv
         lda adrive              ; /Dn given: the list's drive
         beq :+
         sta drive
+:       jsr rx_keep             ; a copy in the REU, as loaded (xdos64)
+        jsr sh_start            ; the launcher; back from a program?
+        cmp #1
+        bne :+
+        jsr back_in
 :       lda #$80                ; SHIFT + C= does not switch the font
         sta MODE
         lda #0
@@ -189,6 +215,9 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         bne :-
 :       jsr draw_screen
         jsr load_list
+        lda back
+        beq loop
+        jsr back_at             ; back from a program: where it was
 
 ; the main loop, once a frame: the mouse, the keys, the screen
 loop:   jsr tick
@@ -223,13 +252,13 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E'
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_open-1, k_open-1, k_send-1
+        .word k_open-1, k_open-1, k_send-1, k_run-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -358,6 +387,8 @@ set_st: tax
         sta (lp),y
 ; changed: the list changed: so marked, drawn
 changed:
+        lda #0
+        sta sv_fail             ; (a failed save: tried again)
         lda #1
         sta dirty
         jsr draw_name
@@ -419,12 +450,18 @@ menu_ptr:
 menu_do:
         bcs @r                  ; nothing chosen
         cmp #4
-        bcc set_state
-        beq :+
+        bcs @n4
+        jmp set_state
+@n4:    beq :+
         cmp #5
         bne @ans
         jmp k_send              ; SEND
-@ans:   jmp k_return            ; ANSWER
+@ans:   cmp #7                  ; 6: ANSWER (when there), else RUN
+        beq @run
+        ldx mn_a
+        beq @run
+        jmp k_return            ; ANSWER
+@run:   jmp k_run
 :       jmp k_note              ; NOTE
 @r:     rts
 
@@ -433,14 +470,23 @@ menu_do:
 menu_which:
         sty mw_y
         ldx cur
-        jsr blank_of
+        jsr blank_of            ; mn_a: 1 with ANSWER, then 2 with RUN
+        lda #0
+        rol a
+        sta mn_a
+        jsr run_of
+        lda #0
+        rol a
+        asl a
+        ora mn_a
+        tax
+        lda mn_lo,x
+        pha
+        lda mn_hi,x
+        tax
+        pla
         ldy mw_y
-        lda #<mn_ans
-        ldx #>mn_ans
-        bcs :+
-        lda #<mn_st
-        ldx #>mn_st
-:       rts
+        rts
 
 ; pu_tick: a frame while the menu is open (popup.inc)
 pu_tick:
@@ -798,8 +844,12 @@ kind:   jsr line
         ldy #4
         lda (lp),y
         cmp #'>'
-        bne @cont
+        bne :+
         lda #K_NOTE
+        rts
+:       cmp #'^'
+        bne @cont
+        lda #K_RUN
         rts
 @cont:  lda #K_CONT
         rts
@@ -873,11 +923,9 @@ is_head:
 owner:  jsr is_head
         bcs @r
         jsr kind
-        cmp #K_CONT
-        beq :+
-        cmp #K_NOTE
-        bne @no
-:       txa
+        cmp #K_CONT             ; (indented: K_CONT, K_NOTE, K_RUN)
+        bcc @no
+        txa
         beq @no
         dex
         jmp owner
@@ -893,22 +941,25 @@ entry_end:
         bcs :+
         jsr kind
         cmp #K_CONT
-        beq :-
-        cmp #K_NOTE
-        beq :-
+        bcs :-
 :       txa
         ldx ee_h
         rts
 
-; note_of: X a head (kept) -> carry set, A its note's line
+; note_of: X a head (kept) -> carry set, A its note's line (run_of: its
+; run line)
+run_of: lda #K_RUN
+        .byte $2C
 note_of:
+        lda #K_NOTE
+        sta ee_k
         jsr entry_end
         sta ee_e
 :       inx
         cpx ee_e
         bcs @no
         jsr kind
-        cmp #K_NOTE
+        cmp ee_k
         bne :-
         txa
         ldx ee_h
@@ -924,8 +975,8 @@ blank_of:
         jsr entry_end
         sta ee_e
 @l:     jsr kind
-        cmp #K_NOTE
-        beq :+
+        cmp #K_NOTE             ; (not in notes, run lines)
+        bcs :+
         jsr find_blank
         bcs @y
 :       inx
@@ -1036,15 +1087,16 @@ click:  lda mc_row
 :       lda #KEY_CLOSE
         jmp do_key
 @rows:  cmp #BAR_ROW
-        bne :+
+        bne @list
         lda mc_btn
         cmp #MB_LEFT
-        bne @r
+        bne @rr
         ldx mc_col
         lda bar_key,x           ; a button (0: none)
-        beq @r
+        beq @rr
         jmp do_key
-:       cmp #L_ROW
+@rr:    rts
+@list:  cmp #L_ROW
         bcc @r
         cmp #L_ROW+L_ROWS
         bcs @r
@@ -1089,6 +1141,9 @@ click:  lda mc_row
         cmp #K_NOTE
         bne :+
         jmp k_note
+:       cmp #K_RUN              ; its run line: run it
+        bne :+
+        jmp k_run
 :       jsr find_blank          ; a blank, an answer
         bcc :+
         jmp edit_blank
@@ -1235,14 +1290,16 @@ mt_show:
         jmp msg_draw
         .popseg
 
-; k_quit: asking first when changed: Y saves (and quits when it could),
-; N quits, RUN/STOP stays
+        .pushseg
+        .segment "HICODE"
+; k_quit: saved first when changed (could not: stays, the drive's answer
+; shown; Q again quits without)
 k_quit: jsr ask_save
         bcs :+
         rts
 :       jmp quit
 
-; k_open: another list from the chooser (asking first when changed)
+; k_open: another list from the chooser (saved first when changed)
 k_open: jsr ask_save
         bcs :+
         rts
@@ -1273,46 +1330,23 @@ k_open: jsr ask_save
         jmp msg_e
 @r:     rts
 
-; ask_save: carry set when the list may go (no changes; saved; or the
-; user says N); carry clear: stay
+; ask_save: before the list goes (quit, another list, a program run):
+; saved when changed. Carry set: it may go; clear: the save failed (the
+; drive's answer shown), stay; the next try goes without saving (unless
+; it changed again)
 ask_save:
         lda dirty
         beq @go
-        lda #<txt_saveq
-        ldy #>txt_saveq
-        jsr ask
-        cmp #'N'
-        beq @go
-        cmp #'Y'
-        bne @stay
+        lda sv_fail
+        bne @go
         jsr save_list
         bcc @go
-        clc                     ; (could not: the drive's answer shown)
-        rts
-@stay:  jsr status_back
+        inc sv_fail
         clc
         rts
-@go:    sec
-        rts
-
-; ask: the question at A/Y on the status line: A = Y, N or RUN/STOP; a
-; click is RUN/STOP; the keys let go before going on
-ask:    jsr prompt
-        lda #0
-        sta NDX                 ; (keys typed before are not answers)
-@w:     jsr tick
-        bcs @stop
-        jsr GETIN
-        cmp #'Y'
-        beq @a
-        cmp #'N'
-        beq @a
-        cmp #KEY_STOP
-        bne @w
-@stop:  lda #KEY_STOP
-@a:     pha
-        jsr keys_up
-        pla
+@go:    lda #0
+        sta sv_fail
+        sec
         rts
 
 ; keys_up: wait until no key is held (at most about a second), the keys
@@ -1354,6 +1388,8 @@ choose: jsr irq_off
         jsr draw_screen
         plp
         rts
+
+        .popseg
 
 ; ---------------------------------------------------------------------------
 ; The IRQ: once a frame, at IRQ_LINE: the clock, the keys
@@ -1413,10 +1449,247 @@ irq:    lda #1
         pla
         rti
 
+        .pushseg
+        .segment "HICODE"
+; ---------------------------------------------------------------------------
+; Running a program (CHECKLIST as a shell: docs/SHELL.md, docs/RUNNING.md)
+
+; k_run: R, RUN in the pop-up, a click on a run line: the program the
+; cursor's entry names ("    ^NAME ARGS"), run through the launcher with
+; CHECKLIST to come back to; the list saved first when changed
+k_run:  ldx cur
+        cpx #$FF
+        beq @none
+        jsr run_of
+        bcs :+
+@none:  lda #<txt_norun
+        ldy #>txt_norun
+        jmp msg_e
+:       sta ru_l
+        jsr ask_save            ; (not saved: stays; R again runs)
+        bcs :+
+        rts
+:       ldx ru_l                ; the command line: after "^", spaces
+        jsr line                ;  skipped, into BUF (capitals as file
+        ldy #5                  ;  names have them)
+:       cpy kl
+        bcs @none
+        lda (lp),y
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       ldx #0
+@cp:    cpy kl
+        bcs @end
+        lda (lp),y
+        cmp #$C1                ; (shifted letters: A-Z)
+        bcc :+
+        cmp #$DB
+        bcs :+
+        and #$7F
+:       sta BUF,x
+        inx
+        iny
+        cpx #BK_AT-1
+        bcc @cp
+@end:   lda #0
+        sta BUF,x
+        ldx #0                  ; the name: up to a space (COUNT there)
+:       lda BUF,x
+        beq :+
+        cmp #' '
+        beq :+
+        inx
+        bne :-
+:       txa
+        beq @none
+        stx COUNT
+        stx ru_n
+        lda #'C'                ; where to come back to: the list's drive,
+        sta BUF+BK_AT           ;  type and name past the command line
+        lda #'K'
+        sta BUF+BK_AT+1
+        lda drive
+        sta BUF+BK_AT+2
+        lda ftype
+        sta BUF+BK_AT+3
+        lda flen
+        sta BUF+BK_AT+4
+        ldx #NAME_MAX-1
+:       lda fname,x
+        sta BUF+BK_AT+5,x
+        dex
+        bpl :-
+        jsr bk_sum
+        sta BUF+BK_AT+BK_LEN-1
+        lda mydrv               ; the program comes back to CHECKLIST
+        jsr sh_self             ;  (from its drive)
+        lda ru_n
+        sta k_len
+        lda mydrv               ; the program from that drive too
+        sta k_dev
+        lda cur                 ; the place in the list
+        sta k_state
+        lda l_top
+        sta k_state+1
+        jsr sys_back            ; the machine as BASIC knows it
+        ldx #0                  ; "RUNNING NAME"
+:       lda txt_runp,x
+        beq :+
+        jsr CHROUT
+        inx
+        bne :-
+:       ldy #0
+:       cpy ru_n
+        beq :+
+        lda BUF,y
+        jsr CHROUT
+        iny
+        bne :-
+:       lda #KEY_RETURN
+        jsr CHROUT
+        ldx #$FA                ; a fresh stack for BASIC
+        txs
+        jmp sh_run
+
+; bk_sum: A = the sum over BUF+BK_AT's record (but its last byte)
+bk_sum: lda #$A5
+        ldx #BK_LEN-2
+        clc
+:       adc BUF+BK_AT,x
+        dex
+        bpl :-
+        rts
+
+; back_in: at the start, back from a program: the list's name, drive and
+; type from BUF+BK_AT (back 1); not there (the program used BUF): the
+; default list (back 2)
+back_in:
+        lda k_err               ; how it ended (the launcher's)
+        sta bk_err
+        lda #$FF
+        sta k_err
+        lda #'U'
+        sta ftype
+        lda mydrv
+        sta drive
+        lda #0
+        sta flen
+        lda #2
+        sta back
+        lda BUF+BK_AT
+        cmp #'C'
+        bne @r
+        lda BUF+BK_AT+1
+        cmp #'K'
+        bne @r
+        jsr bk_sum
+        cmp BUF+BK_AT+BK_LEN-1
+        bne @r
+        lda BUF+BK_AT+4
+        beq @r
+        cmp #NAME_MAX+1
+        bcs @r
+        sta flen
+        ldx #NAME_MAX-1
+:       lda BUF+BK_AT+5,x
+        sta fname,x
+        dex
+        bpl :-
+        lda BUF+BK_AT+2
+        sta drive
+        lda BUF+BK_AT+3
+        sta ftype
+        dec back
+@r:     rts
+
+; back_at: after the list is read again: the cursor and the first row as
+; they were; how the program ended, when not well
+back_at:
+        lda back
+        cmp #2
+        bne :+
+        lda #<txt_lost
+        ldy #>txt_lost
+        jmp msg_e
+:       lda k_state
+        cmp n
+        bcs :+
+        sta cur
+        lda k_state+1
+        sta l_top
+        jsr draw_list
+:       lda bk_err
+        cmp #$80                ; READY: well
+        beq @r
+        cmp #$F0
+        bcc @err
+        lda #<txt_notld         ; "NOT LOADED: NAME"
+        ldy #>txt_notld
+        jsr mt_start
+        ldx #0
+:       cpx k_len
+        bcs :+
+        lda BUF,x
+        jsr mt_asc
+        inx
+        bne :-
+:       jmp @show
+@err:   lda #<txt_ended         ; "IT ENDED WITH AN ERROR: nn"
+        ldy #>txt_ended
+        jsr mt_start
+        lda bk_err
+        ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #'0'+10
+        pha
+        txa
+        jsr mt_asc
+        pla
+        jsr mt_asc
+@show:  lda #COL_EDIT
+        ldx #MSG_LONG
+        jmp mt_show
+@r:     rts
+
+; rx_keep: CHECKLIST, as loaded (TXTTAB-VARTAB), kept in the REU under its
+; SHELL_FILE when xdos64 has an REU (as Minibench and amon do): the
+; launcher then brings it back from there instead of loading it
+rx_keep:
+        lda XSIG                ; (no xdos64: no REU, nothing put)
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        ldx #.strlen(SHELL_FILE)
+        stx rx_nlen
+        dex
+:       lda sh_file,x
+        sta rx_name,x
+        dex
+        bpl :-
+        ldx #1
+:       lda TXTTAB,x
+        sta rx_start,x
+        lda VARTAB,x
+        sta rx_end,x
+        dex
+        bpl :-
+        xcall "rx_put"          ; (no REU: carry set, nothing kept)
+@r:     rts
+        .popseg
+
 ; quit: the machine as it was; back to BASIC (and the shell)
-quit:   jmp sys_quit
+quit:   jsr sh_leave            ; (to the shell that started this one)
+        jmp sys_quit
 
         .include "app.inc"
+        .include "launcher.inc" ; (the shell's part: sh_start, sh_run ...)
 
 ; ---------------------------------------------------------------------------
 ; The screen
@@ -1703,14 +1976,26 @@ draw_row:
         dey
         bpl :-
         bmi @ans
-@note:  cmp #K_NOTE             ; a note: its text
-        bne @ans
+@note:  cmp #K_RUN              ; a run line: the sign, the command
+        bne :+
         ldy #4
+        lda dr_ed
+        bne @rc
+        lda #CH_RUNS
+        sta (dp),y
+@rc:    lda #COL_KEY
+        sta dr_nc
+        bne @nc
+:       cmp #K_NOTE             ; a note: its text
+        bne @ans
+        lda #COL_NOTE
+        sta dr_nc
+@nc:    ldy #4
 :       cpy dr_n
         bcs @ed
         cpy #TX_W
         bcs @ed
-        lda #COL_NOTE
+        lda dr_nc
         sta (ep),y
         iny
         bne :-
@@ -2836,7 +3121,14 @@ txt_ans:     fcode "ANSWER: RETURN ENDS, STOP CANCELS"
              .byte 0
 txt_note:    fcode "NOTE: RETURN ENDS, STOP CANCELS"
              .byte 0
-txt_saveq:   fcode "SAVE CHANGES? Y/N  (STOP: STAY)"
+txt_norun:   fcode "NOTHING TO RUN HERE"
+             .byte 0
+txt_runp:    .byte "RUNNING ", 0    ; (PETSCII, on BASIC's screen)
+txt_notld:   fcode "NOT LOADED: "
+             .byte 0
+txt_ended:   fcode "IT ENDED WITH AN ERROR: "
+             .byte 0
+txt_lost:    fcode "BACK; THE LIST'S NAME WAS LOST"
              .byte 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
@@ -2871,6 +3163,18 @@ mn_ans: .byte 7, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
+mn_run: .byte 7, MN_W           ; (with a program to run)
+        mn_states
+        fcode "RUN"
+        .byte 0
+mn_ar:  .byte 8, MN_W           ; (both)
+        mn_states
+        fcode "ANSWER"
+        .byte 0
+        fcode "RUN"
+        .byte 0
+mn_lo:  .byte <mn_st, <mn_ans, <mn_run, <mn_ar
+mn_hi:  .byte >mn_st, >mn_ans, >mn_run, >mn_ar
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -2895,7 +3199,9 @@ uci_ptr = cp
 ; ---------------------------------------------------------------------------
 ; The font: chars14_mac at $2000 (checklist.cfg), where the VIC-II sees RAM
         .segment "FONT"
-font:   .incbin "chars14_mac.bin", 0, $7C0
+font:   .incbin "chars14_mac.bin", 0, CH_RUNS*8
+        .byte $FF, $BF, $9F, $8F, $87, $8F, $9F, $BF   ; the run sign: a
+        .incbin "chars14_mac.bin", CH_RUNS*8+8, $7C0-CH_RUNS*8-8   ; triangle
         .assert font = $2000, error, "the font must be at $2000"
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"
@@ -2950,6 +3256,15 @@ ed_e:      .res 1               ;  to the cursor
 ed_len:    .res 1
 ed_c:      .res 1
 ed_txt:    .res LINE_MAX+2
+mydrv:     .res 1               ; the drive CHECKLIST came from
+back:      .res 1               ; 1 back from a program, 2 (its list lost)
+bk_err:    .res 1               ;  how it ended (k_err)
+sv_fail:   .res 1               ; 1: the last save before going failed
+ee_k:      .res 1               ; (note_of, run_of: the kind)
+dr_nc:     .res 1               ; (draw_row: a note's or a run line's colour)
+mn_a:      .res 1               ; (menu_which: 1 the menu has ANSWER)
+ru_l:      .res 1               ; (k_run: the line, the name's length)
+ru_n:      .res 1
 ub_l:      .res 1               ; (us_byte: the line, the place in it)
 ub_p:      .res 1
 mt_i:      .res 1               ; (mt_put)

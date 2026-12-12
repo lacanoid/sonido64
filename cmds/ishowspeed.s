@@ -943,7 +943,10 @@ test_err:
         lda #RS_ERR
         sta t_st
         lda t_x
-        cmp #99                 ; no drive: the run ends
+        cmp #26                 ; write protected: no more writing
+        bne :+
+        sta wprot
+:       cmp #99                 ; no drive: the run ends
         bne keep_err
         lda #1
         sta stopped
@@ -2100,21 +2103,18 @@ calc_ms:
 ; carry set: none (no cycles)
 calc_rate:
         stx cr_x
-        jsr cyc_of              ; m_a: the cycles
-        ldx #3
-        lda #0
-:       ora m_a,x
-        sta d_d,x               ; (the divisor: the cycles)
-        dex
-        bpl :-
+        jsr cyc_of              ; m_a: the cycles, the divisor
         ldx #3
 :       lda m_a,x
         sta d_d,x
         dex
         bpl :-
-        tax                     ; (A: all the cycles' bytes ORed)
+        lda m_a
+        ora m_a+1
+        ora m_a+2
+        ora m_a+3
         bne :+
-        sec
+        sec                     ; (none)
         rts
 :       lda cr_x                ; m_a: the bytes
         sta ti3
@@ -3399,8 +3399,8 @@ txt_hdr:     .byte "ISHOWSPEED V", IS_VERSION, "  BUILD ", 0
 txt_mach:    .byte "MACHINE ", 0
 txt_drive:   .byte "DRIVE ", 0
 txt_build:   .byte "BUILD ", 0
-txt_resrow:  .byte "S: RESULTS TO SPEED.RES, DRIVE ", 0
-txt_unsaved: .byte " (NOT SAVED)", 0
+txt_resrow:  .byte "RESULTS: SPEED.RES ON DRIVE ", 0
+txt_unsaved: .byte " UNSAVED", 0
 txt_end:     .byte "END", 0
 txt_sent:    .byte "SENT: ", 0
 txt_notsent: .byte "NOT SENT: ", 0

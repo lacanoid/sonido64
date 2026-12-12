@@ -9,6 +9,9 @@ sure; RETURN types an answer in a
 blank (a line's underscores); N adds
 a note; S saves; E sends it to the
 U64 (SEND), then tell us "sent".
+A line with a run sign: R (or a
+click on it) runs that program, and
+quitting it comes back here.
 Else send us the disk (or this
 file): checkread.py reads it. (It
 is text: txed64 opens it too.)
@@ -22,7 +25,7 @@ Minibench 0.47, MIDIPLAY 0.09,
 KLANG 0.07 (was INSTED), Sonido64
 0.36, CHOOSE 0.12, txed64 0.22,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.08, CHECKLIST 0.02,
+UILAB 0.08, CHECKLIST 0.03,
 ISHOWSPEED 0.01
 
 CHECKLIST (this list)
@@ -39,7 +42,12 @@ CHECKLIST (this list)
 [ ] S saves; quit and open again:
     the marks kept, the cursor on
     the first item still open
-[ ] Q with changes asks Y/N
+[ ] Q with changes: saved, then quits
+    (no question); write-protected:
+    NOT SAVED, stays; Q again quits
+[ ] R on the line below: CLOCK runs;
+    quit it: back here, on this item
+    ^CLOCK
 [ ] F3: the chooser opens another
 [ ] light and dark (make THEME=dark)
 [ ] E (SEND) reaches the U64: the
@@ -59,6 +67,7 @@ MIDIPLAY
 [ ] ORFF.MID: TIME at the end ____
 [ ] CHASE.MID: on one SID, OUT OF
     VOICES shows near the end
+    ^MIDIPLAY CHASE.MID
 [ ] two SIDs: the SIDS line finds
     the second; CHASE plays whole
 [ ] SIDS line shows: ____
@@ -82,6 +91,7 @@ MIDIPLAY
 KLANG (the instrument editor)
 -----------------------------
 [ ] the new look (light and dark)
+    ^KLANG
 [ ] the piano: two rows of keys,
     +/- instrument, F1/F7 octave
 [ ] F2 voice test: hear all voices,
@@ -121,6 +131,7 @@ UILAB
 [ ] menus: press, drag, let go;
     slide along the bar; a click
     leaves it open
+    ^UILAB
 [ ] right button: a pop-up menu;
     near the edges; SHIFT+RETURN
 [ ] select controls: WAVE, DRIVE
@@ -141,6 +152,7 @@ ISHOWSPEED (how fast is the disk?)
 ----------------------------------
 [ ] runs; the machine line right
     (PAL, JIFFYDOS YES, REU)
+    ^ISHOWSPEED
 [ ] the drive line: drives 8, 9, 10
     each say what they are: ____
 [ ] A on drive 8, Y to write: all

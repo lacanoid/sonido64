@@ -6,7 +6,8 @@ What things cost on our machines, so that designs prefer the fast ways and avoid
 
 - **known**: well established, approximate (an order of magnitude is what matters);
 - **believed**: likely, from experience or reasoning, not checked by us;
-- **to measure**: a question; the answer goes here when measured (in VICE with true drive emulation, and on the user's U64), with the date and how.
+- **to measure**: a question; the answer goes here when measured (in VICE with true drive emulation, and on the user's U64), with the date and how;
+- **measured**: timed by [ISHOWSPEED](ISHOWSPEED.md) (CPU cycles, CIA 2's timers chained; the KERNAL's IRQ on and the screen on, as in normal use), with where, when and how.
 
 ## The budget: a frame
 
@@ -25,7 +26,7 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 
 | Operation | Cost | |
 | --- | --- | --- |
-| copy a byte, a simple loop (`lda abs,x` / `sta abs,x` / `inx` / `bne`) | about 14 cycles: 1 KB in about 14000 cycles, most of a frame | known |
+| copy a byte, a simple loop (`lda abs,x` / `sta abs,x` / `inx` / `bne`) | about 14 cycles: 1 KB in about 14000 cycles, most of a frame. 16 KB in 247,000 cycles (0.25 s, 65 KB a second): **15.1 cycles a byte** with the KERNAL's IRQ and the screen's badlines taking their share | known; measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | the same, unrolled | about 9-10 cycles a byte | known |
 | fill the screen (1000 bytes) and its colours (1000) | about a frame | known |
 | KERNAL's `CHROUT` to the screen | hundreds of cycles a character; scrolling the screen thousands | known |
@@ -37,7 +38,7 @@ So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIP
 
 | Operation | Cost | |
 | --- | --- | --- |
-| a DMA transfer, either way | 1 byte a cycle: about 1 MB a second; 64 KB in about 3-4 frames, a page (256 bytes) in 256 cycles | known |
+| a DMA transfer, either way | 1 byte a cycle: about 1 MB a second; 64 KB in about 3-4 frames, a page (256 bytes) in 256 cycles. With the screen on, 64 KB (four 16 KB transfers) took **70,400-70,800 cycles** each way: 1.075 cycles a byte (the VIC's badlines stop the DMA as they stop the CPU), about 913 KB a second on PAL | known; measured (VICE 3.8, REU 512 KB, 2026-12-12) |
 | setting up a transfer | a few register writes: tens of cycles | known |
 | the CPU stops during the transfer | interrupts wait (a long transfer can delay the music's frame: keep a transfer under a few KB inside the music's frame, or do it between) | known |
 
@@ -51,9 +52,9 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 | Drive | Stock KERNAL | JiffyDOS | |
 | --- | --- | --- | --- |
-| 1541 | about 400 bytes a second (a 40-block program: about 25 s) | 5-10 times faster | known |
+| 1541 | about 400 bytes a second (a 40-block program: about 25 s). **388-399 bytes a second**: 16 KB (65 blocks) in 41-42 s | 5-10 times faster | known; measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | 1571 (in a C64) | about the same as the 1541 | the same speedup | known |
-| 1581 | about the same as the 1541 on a C64 (its burst mode needs a C128) | the same speedup | believed |
+| 1581 | about the same as the 1541 on a C64 (its burst mode needs a C128): **494 bytes a second**, a quarter faster (16 KB in 33 s) | the same speedup | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12); JiffyDOS believed |
 | sd2iec | about the same as the 1541 (the bus limits it) | the same speedup; also its own fast loaders | believed |
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
 | the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | to measure | to measure |
@@ -64,9 +65,9 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 | Question | | |
 | --- | --- | --- |
-| on a stock C64, is CHRIN much slower than LOAD? | LOAD uses the same byte routine; the difference is the call overhead per byte (tens of cycles), small next to the bus | believed |
+| on a stock C64, is CHRIN much slower than LOAD? | **no**: the same 16 KB file read byte by byte (OPEN, CHKIN, CHRIN to the end, OPEN to CLOSE timed) took 2% longer than LOADing it: 381 against 388 bytes a second on a 1541, 491 against 494 on a 1581. The bus is the cost, not the call | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | with JiffyDOS, is CHRIN as fast as LOAD? | the user suspects SEQ reading stays slow even with JiffyDOS. JiffyDOS speeds up the byte protocol for both, but LOAD may get more of the speedup than reading byte by byte | to measure |
-| does the file's type (SEQ, USR, PRG) matter? | the drive reads all the same way; only the type in the directory differs | believed |
+| does the file's type (SEQ, USR, PRG) matter? | **no**: PRG, SEQ and USR read at 378-383 bytes a second on a 1541, 487-495 on a 1581 | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 
 **So, for now**: when a program needs a whole file, LOAD it (to an address it chooses: the secondary address 0 and `LOAD`'s X/Y). Resources, `-APPS`, `.APP` files, `.IN64` libraries are loaded whole for that reason. A catch for text files (SEQ, USR): LOAD takes a file's first two bytes as its load address, so a text file loaded whole loses them (or they must be dummy bytes our own formats put there; CHECKLIST and txed64 read text byte by byte for now). Byte-by-byte reading is for what has to be streamed or is too big (MIDIPLAY reads a MIDI file as it converts it).
 
@@ -74,21 +75,45 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 | Operation | | |
 | --- | --- | --- |
-| SAVE / writing a file on a 1541, stock | slower than reading (the drive verifies as it writes) | believed |
+| SAVE / writing a file on a 1541, stock | slower than reading: SAVE **349 bytes a second** (16 KB in 47 s, LOAD 42 s); written byte by byte (CHROUT) 318-331 | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
+| SAVE / writing on a 1581, stock | **faster** than reading: SAVE 656 bytes a second (25 s, LOAD 33 s), byte by byte 658-702 (the 1581 takes a track into its buffer and writes it whole) | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | scratching then writing (`S0:NAME`, then the file) | scratching a file is quick; the write is the cost | believed |
-| `@0:` (save with replace) | one command instead of two. Its bug (a damaged disk) is reported on early 1541 DOS, and said to be fine on later 1541 ROMs and the 1571/1581 (the user; sd2iec and the Ultimate are believed fine). Which of the user's drives are safe is open, so we scratch then write, which works on every drive and costs little more | believed, to check |
+| `@0:` (save with replace) | one command instead of two. Its bug (a damaged disk) is reported on early 1541 DOS, and said to be fine on later 1541 ROMs and the 1571/1581 (the user; sd2iec and the Ultimate are believed fine). It is a **drive's capability**, `@0:` safe ([SYS.md](SYS.md#capabilities), per-drive capabilities): a program uses `@0:` where the drive has it, scratch then write elsewhere. ISHOWSPEED's `SAVE @0:` test checks it on its own file (the drive's answer, the file read back, one entry, the blocks free unchanged): **`@0:` SAFE** on VICE's 1541 (CBM DOS V2.6) and 1581 (V10). Not faster: 57 s on the 1541 against 47 s for a plain SAVE (it writes the new file, then frees the old), 26 s against 25 s on the 1581. The user's drives: to check (their SPEED.RES) | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12); the user's drives to check |
 | VALIDATE | reads the whole disk: minutes; and it frees our C128 boot block (2 blocks). Never in our builds | known |
 
 ### Directories
 
 | Operation | | |
 | --- | --- | --- |
-| a full directory (`$`), a 1541 | all 144 entries possible: seconds, at the bus's speed (about 32 bytes a file) | known |
-| **free space only**: `$:` with a pattern that matches nothing (e.g. `$:Q#Q`, a name no file has) | the header and the BLOCKS FREE line only: two lines, at once. The drive still scans its directory, but on its side, without sending it | known (the user) |
-| one file's entry: `$:NAME` | the header, the file, the blocks free: three lines | known |
+| a full directory (`$`), a 1541 | all 144 entries possible: seconds, at the bus's speed (about 32 bytes a file): 40 files, 1344 bytes, **3.6 s**; a 1581 with 59 files, 1952 bytes, 3.9 s | known; measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
+| **free space only**: `$:` with a pattern that matches nothing (e.g. `$:Q#Q`, a name no file has) | the header and the BLOCKS FREE line only: two lines (64 bytes); on a 1541 with 40 files **1.3 s** against 3.6 s for the whole listing (the drive's own scan is most of it), on a 1581 with 59 files **0.2 s** against 3.9 s (measured (VICE 3.8, true drive, stock ROMs, 2026-12-12)). The drive still scans its directory, but on its side, without sending it | known (the user) |
+| one file's entry: `$:NAME` | the header, the file, the blocks free: three lines: 1.4 s on the 1541 (40 files), 0.27 s on the 1581 | known; measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | one type only: `$:*=U` | only those files are sent | known |
 | reading the directory as a file (`OPEN 2,8,2,"$"`): the raw blocks | faster than the BASIC listing; no line formatting | believed |
 | a big directory on sd2iec / the Ultimate | as many files as the folder has: listing a folder of thousands is slow; use a pattern | believed |
+
+### VICE
+
+VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better than a plain 64") runs the same programs in three ways for disks, each its own speed. ISHOWSPEED in VICE 3.8, stock ROMs, PAL, REU 512 KB (2026-12-12; run in warp to save time, after checking that warp gives the same cycles as a run without it, below; a 1541 with a 40-file .d64, a 1581 with the build's .d81, a host folder with 40 small files):
+
+| Test (16 KB) | (a) true drive emulation, 1541 | (a) the same, 1581 | (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64 | (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) |
+| --- | --- | --- | --- | --- |
+| LOAD | 388 B/s (42.2 s) | 494 B/s (33.1 s) | 9653 B/s (1.7 s) | 723 B/s (22.7 s) |
+| read byte by byte (CHRIN), PRG / SEQ / USR | 378-383 B/s | 487-495 B/s | **13,660 B/s (1.2 s)**: faster than LOAD | 740 B/s |
+| SAVE | 349 B/s (46.8 s) | 656 B/s (24.9 s) | 6955 B/s (2.4 s) | 868 B/s (18.9 s) |
+| write byte by byte (CHROUT), SEQ / USR | 318-331 B/s | 658-702 B/s | 10,067 B/s | 902 B/s |
+| `$` (whole listing) | 40 files 3.6 s | 59 files 3.9 s | 0.21 s | 44 entries 2.1 s (691 B/s) |
+| `$:Q#Q`, `$:NAME` | 1.3 s, 1.4 s | 0.20 s, 0.27 s | 0.012 s, 0.017 s | not taken: `62,FILE NOT FOUND` |
+| open `*` / the last file | 0.48 s / 1.58 s | 1.14 s / 0.82 s | 1 ms / 2 ms | `*` refused / 0.03 s |
+| `@0:` save with replace | SAFE (56.8 s) | SAFE (26.0 s) | SAFE (2.4 s) | not taken (`62`) |
+| what the drive says it is (ISHOWSPEED's row 3) | CBM DOS V2.6 1541 | CBM DOS V10 1581 | `?` | `?` |
+
+- **(a) True drive emulation** is the real machine: the figures above for the 1541 and 1581 are the stock ones (VICE has no JiffyDOS ROMs here). Cycle-exact: in **warp** (a user's choice in VICE's menu) the same test gave the same cycles to the millisecond (LOAD 42.108 s, 42.109 s in warp): warp changes only the wall-clock time, so timings counted in cycles hold either way.
+- **(b) Virtual device traps** (true drive off): VICE catches the KERNAL's serial routines and answers from the image itself. Not instant: LOAD runs at about 9.7 KB a second (still the KERNAL's byte loop), byte-by-byte reading at 13.7 KB a second, more than LOAD; directories and opening are near instant. Programs with their own fast loaders or drive code do not work this way.
+- **(c) The filesystem device** (a host folder as drive 8, on the emulated serial bus): bus speed, about 700-900 bytes a second, writing faster than reading. It lists the folder (`65535 BLOCKS FREE`), goes into subfolders (`CD:SUB` answers `00, OK`), but **cannot open a disk image from the C64 side**: `CD:TEST.D64` answers `62,FILE NOT FOUND`. It takes no directory patterns (`$:Q#Q` `62`), no `*`, no `@0:`, and `S0:SPEEDTEST.*` left the files there (a pattern in a scratch: not taken either).
+- **Images are attached only from VICE's side**: its menu, its command line (`-8 IMAGE`) or its monitor (the remote monitor too), not by a command from the C64 as sd2iec's or the Ultimate's `CD:IMAGE.D64`.
+- **Can a program tell it runs in VICE?** Not cheaply and surely; ISHOWSPEED does not try: the user notes the setup, and its file records what it can see (PAL or NTSC, JiffyDOS, the REU, the drive's answer: `?` for (b) and (c)).
+- A VICE trap of its own when testing: VICE writes a changed track of an image back to the file when the head leaves the track; quitting VICE through the binary monitor right after a write (the BAM last) left the image's BAM unwritten (the blocks of a scratched file still used). Moving the head first (a `U1` of a sector on another track) writes it. Not a fault of the drive or the program.
 
 ### Finding a place in a file (seeking)
 
@@ -106,7 +131,7 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | | | |
 | --- | --- | --- |
 | a file early in the directory | found quickly | believed |
-| a file at the end of a long directory, a 1541 | the drive reads the directory's blocks first (track 18), then moves the head to the file: noticeable | believed |
+| a file at the end of a long directory, a 1541 | the drive reads the directory's blocks first (track 18), then moves the head to the file: noticeable. Opening and reading the first byte: the 40th file **1.6 s**, `*` 0.5 s. On a 1581 (59 files) the last 0.8 s, `*` 1.1 s (its first file, `MB64U`, lies further away: the head's travel counts more than the directory's length) | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | `*` (the first file) | the fastest name to open | known |
 | reading the error channel after each command | a few bytes: cheap; always do it (it also stops the LED flashing) | (our rule: CLAUDE.md) |
 
@@ -122,13 +147,15 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 ## Traps: the slow ways (collected)
 
-- Reading a SEQ file byte by byte where a LOAD would do (to measure how much this costs with JiffyDOS).
+- Reading a SEQ file byte by byte where a LOAD would do: on a stock C64 it costs nothing more (2%, measured); with JiffyDOS still to measure.
 - Seeking in the middle of a file on a CBM drive (there is none: it means reading).
 - Listing a whole directory to find one file or the free space.
 - `CHROUT` for screen drawing in a hurry.
 - VALIDATE; `@0:` on a drive not known to be safe (scratch, then write).
 - A long REU transfer inside the music's frame.
 
-## To measure
+## To measure: ISHOWSPEED
 
-A small measuring program would answer the questions above on the real machines: time with the CIA's clock (to a thousandth of a second) a LOAD and a byte-by-byte read of the same file (16 KB, as PRG and as SEQ), a write, a full directory and a pattern one, on each drive (8, 9, 10, U), with and without JiffyDOS (VICE can run without it; the user's machine has it), and print a table to paste here. In VICE with true drive emulation it gives the stock and JiffyDOS figures for the 1541 and 1581; on the U64, the real ones for its drives.
+The measuring program planned here is built: **[ISHOWSPEED](ISHOWSPEED.md)** (on the .d81). It times, on drive 8, 9, 10 or 11, a full directory, a pattern that matches nothing, one name, opening the first and the last file, SAVE, LOAD and a byte-by-byte read of a 16 KB program, writing and reading 16 KB byte by byte as SEQ and as USR, `@0:` (checked afterwards), and for comparison the REU (64 KB each way) and a CPU copy of 16 KB, in CPU cycles; it appends the figures to `SPEED.RES` (or SENDs them to the Ultimate), and `tools/speedread.py` makes the table to paste here.
+
+Measured so far: VICE 3.8 with stock ROMs (above, marked). Still to measure, from the user's file: the U64 with JiffyDOS on drives 8, 9 and 10 (the Ultimate's emulated 1541s and its software IEC drive), the JiffyDOS speedup for LOAD against CHRIN (the user's question: is SEQ slow even with JiffyDOS?), and which drives have `@0:` safe. Not measured yet: drive U (the Ultimate's file system through `mb/ufs.inc`), NTSC, sd2iec.

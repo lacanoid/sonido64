@@ -98,7 +98,10 @@ def runs(text):
                     cell = f"{int(m['rate'])} B/s ({cell})"
                 note = m['note'].strip()
                 if note:
-                    cell += ', ' + note.lower().replace('@0: ', '@0: ')
+                    note = note.lower()
+                    if note == '1 files':
+                        note = '1 file'
+                    cell += ', ' + note
                 run['results'].append((m['name'].strip(), cell))
                 continue
             m = WORD.match(line)

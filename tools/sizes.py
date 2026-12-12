@@ -69,7 +69,8 @@ progs = [('mb64u', 'Minibench, the Ultimate library built in (the first file on 
          ('planets', 'a demo: the planets, the moon, the earth now'),
          ('xdos64', 'the core: the nucleus, the Ultimate library and its stub'),
          ('txed64', 'the text and BASIC editor'),
-         ('checklist', 'a checklist: the TO TEST list (font at $2000 included)')]
+         ('checklist', 'a checklist: the TO TEST list (font at $2000 included)'),
+         ('ishowspeed', 'the disk speed measurer (font at $2000 included)')]
 for p, what in progs:
     n = os.path.getsize(os.path.join(B, p + '.prg'))
     w(f'| {p.upper()} | {n} | {blocks(n)} | {what} |')
