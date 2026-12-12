@@ -178,7 +178,7 @@ So with the KERNAL in use and BASIC's page lent, a program has the 141 bytes of 
 | $F7-$F8 | RIBUF | RS-232: the input buffer's address | T |
 | $F9-$FA | ROBUF | RS-232: the output buffer's address | T |
 | $FB-$FE | FREKZP | free for programs | A |
-| $FF | BASZPT | BASIC: a number turned into text | |
+| $FF | BASZPT | BASIC: a number turned into text | B |
 
 ### Named areas
 
