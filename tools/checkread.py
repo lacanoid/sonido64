@@ -4,8 +4,13 @@ marked it in CHECKLIST on the C64: what to act on.
 
     checkread.py DISK.d81|DISK.d64 [NAME]   the list NAME (TO TEST.CHK) on
                                             the disk image, read with c1541
-    checkread.py FILE                       the list itself (PETSCII, as
-                                            CHECKLIST saves it), or ASCII text
+    checkread.py FILE [ANSWERS]             the list itself (PETSCII, or
+                                            ASCII text; as SEND sends it), and
+                                            its answers file (NAME.ANS, beside
+                                            it: taken without being named)
+On a disk image, NAME.ANS is read too when it is there: CHECKLIST 0.07
+saves only the answers, in a small file beside the list (docs/CHECKLIST.md,
+The answers file); they are applied to the list as CHECKLIST applies them.
     options: --ascii  print the whole list as ASCII text instead
              --all    list the items that work too
 
@@ -51,7 +56,7 @@ def c1541():
         if p == 'c1541' or os.path.exists(p):
             return p
 
-def from_image(path, name):
+def from_image(path, name, must=True):
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, 'list')
         for t in ',u', ',s', ',p':      # (c1541 wants the type)
@@ -59,7 +64,72 @@ def from_image(path, name):
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if os.path.exists(out):
                 return open(out, 'rb').read()
-        sys.exit(f'{path}: no file "{name}" on it')
+        if must:
+            sys.exit(f'{path}: no file "{name}" on it')
+        return None
+
+def ck(line):
+    """A line's id: the sum CHECKLIST makes of its bytes (ck_line): 16 bits
+    rotated left, each byte EORed in; never 0."""
+    c = 0
+    for b in line:
+        c = ((c << 1) & 0xFFFF) | (c >> 15)
+        c ^= b
+    return c or 1
+
+def ans_name(name):
+    """NAME.CHK -> NAME.ANS (as CHECKLIST's ans_name)"""
+    i = name.rfind('.')
+    if i >= 0 and i >= len(name) - 4:
+        return name[:i] + '.ANS'
+    return name[:12] + '.ANS'
+
+def apply_ans(chk, ans):
+    """The list's bytes with the answers applied (CHECKLIST's load_ans,
+    ans_rec, find_rec); and how many were dropped (their lines gone)."""
+    lines = chk.split(b'\r')
+    if lines and lines[-1] == b'':
+        lines.pop()
+    ids = [ck(l) for l in lines]
+    dropped = 0
+
+    def find(c, oi):
+        own = [i for i, x in enumerate(ids) if x]
+        if oi < len(own) and ids[own[oi]] == c:
+            return own[oi]
+        return next((i for i, x in enumerate(ids) if x == c), None)
+
+    for rec in ans.split(b'\r'):
+        if not rec:
+            continue
+        try:
+            assert len(rec) >= 8 and rec[7:8] == b' ' and rec[:1] in (b'=', b'+')
+            h = bytes(c & 0x7F for c in rec[1:7]).decode()
+            c, oi = int(h[:4], 16), int(h[4:], 16)
+        except (AssertionError, ValueError):
+            dropped += 1
+            continue
+        text = rec[8:48]
+        if rec[:1] == b'=':
+            i = find(c, oi)
+            if i is None:
+                dropped += 1
+            else:
+                lines[i] = text
+            continue
+        if c == 0:
+            i = 0
+        else:
+            a = find(c, oi)
+            if a is None:
+                dropped += 1
+                continue
+            i = a + 1
+        while i < len(ids) and ids[i] == 0:
+            i += 1
+        lines.insert(i, text)
+        ids.insert(i, 0)
+    return b'\r'.join(lines) + b'\r', dropped
 
 def is_item(l):
     return len(l) >= 3 and l[0] == '[' and l[2] == ']' and l[1] in ' xX!?*-'
@@ -130,12 +200,23 @@ def main():
         sys.exit(__doc__)
     path = args[0]
     name = args[1] if len(args) > 1 else 'TO TEST.CHK'
+    ans = None
     if path.lower().endswith(('.d64', '.d81', '.d71')):
         data = from_image(path, name)
         title = f'{path}: {name}'
+        ans = from_image(path, ans_name(name), must=False)
+        aname = ans_name(name)
     else:
         data = open(path, 'rb').read()
         title = path
+        aname = args[1] if len(args) > 1 else os.path.splitext(path)[0] + '.ANS'
+        for a in (aname, os.path.splitext(path)[0] + '.ans'):
+            if os.path.exists(a):
+                ans, aname = open(a, 'rb').read(), a
+                break
+    if ans is not None:
+        data, dropped = apply_ans(data, ans)
+        title += f' + {aname}' + (f' ({dropped} old answers dropped)' if dropped else '')
     if b'\r' in data or any(0xC1 <= c <= 0xDA for c in data):
         text = pet2asc(data)
     else:
@@ -163,6 +244,8 @@ def main():
                 print(show(e, with_note))
 
     group('NOT UNDERSTOOD [*] (the question: rewrite it)', lambda e: e['state'] == '*')
+    group('NEW FROM YOU (items the user added: "+ ")',
+          lambda e: e['state'] is not None and e['text'].startswith('+ '))
     group('BROKEN [!]', lambda e: e['state'] == '!')
     group('NOT SURE [?]', lambda e: e['state'] == '?')
     qs = [(e, k, l) for e in entries if e['state'] != '-' for k, l in e['blanks']]

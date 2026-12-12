@@ -14,7 +14,7 @@ What each program is, its page, and its state; the plans are in the [roadmap](RO
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.39 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**txed64**](EDITOR.md), the text and BASIC editor | SEQ and USR files, BASIC programs, resource files (E) | 0.25 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's TO TEST list | `.CHK` lists (text) | 0.06 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's TO TEST list | `.CHK` lists (text), `.ANS` answers | 0.07 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 
 ### Shells: where programs are started
 

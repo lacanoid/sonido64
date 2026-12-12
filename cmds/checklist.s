@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.06"
+.define CHECKLIST_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -118,7 +118,7 @@ MAXL     = 250                  ; lines at most
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $5C00                ; the lines' slots, up to POOL_END
+POOL     = $6400                ; the lines' slots, up to POOL_END
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
@@ -259,13 +259,13 @@ do_key: ldx #NKEYS-1
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte ' ', KEY_RETURN, KEY_SRETURN, 'N'
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-'
+        .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_pgup-1, k_pgdn-1
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1
+        .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1, k_add-1, k_del-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -475,9 +475,12 @@ menu_do:
         jmp set_state
 @n4:    beq :+                  ; NSTATES: NOTE
         cmp #NSTATES+1
+        bne @n5
+        jmp k_add               ; NEW ITEM
+@n5:    cmp #NSTATES+2
         bne @ans
         jmp k_send              ; SEND
-@ans:   cmp #NSTATES+3          ; then ANSWER (when there), else RUN
+@ans:   cmp #NSTATES+4          ; then ANSWER (when there), else RUN
         beq @run
         ldx mn_a
         beq @run
@@ -592,7 +595,8 @@ k_note: ldx cur
         cpx #$FF
         bne :+
         rts
-:       lda #0
+:       stx ed_cur
+        lda #0
         sta ed_new
         jsr note_of
         bcs @have
@@ -605,6 +609,13 @@ k_note: ldx cur
 :       inc ed_new
         lda ins_at
 @have:  tax
+        lda #<txt_note
+        ldy #>txt_note
+; note_ed: line X typed from NOTE_LEN on (a note, a new item), the
+; prompt A/Y; ed_new 1: the line is new (gone again when left empty)
+note_ed:
+        sta ed_pl
+        sty ed_ph
         stx ed_line
         jsr line_to_ed
         lda ed_len              ; at least "    > "
@@ -620,8 +631,8 @@ k_note: ldx cur
         sta ed_a
         lda ed_len
         sta ed_e
-        lda #<txt_note
-        ldy #>txt_note
+        lda ed_pl
+        ldy ed_ph
         jsr prompt
         jsr edit
         bcs @cancel
@@ -632,6 +643,7 @@ k_note: ldx cur
         jmp changed
 @empty: ldx ed_line             ; nothing in it: the line gone
         jsr delete_line
+        jsr ed_back
         lda ed_new
         bne @drawn
         jmp changed
@@ -640,8 +652,15 @@ k_note: ldx cur
         beq @drawn
         ldx ed_line
         jsr delete_line
+        jsr ed_back
 @drawn: jsr draw_list
         jmp status_back
+
+; ed_back: a new item left empty: the cursor where it was
+ed_back:
+        lda ed_cur
+        sta cur
+        rts
 
 ; edit: line ed_line typed in ed_txt (ed_len), from ed_a (fixed before),
 ; the cursor at ed_e (what is after it moves along). Keys: DEL, RETURN
@@ -750,6 +769,8 @@ store_ed:
         jmp :-
 :       rts
 
+        .pushseg
+        .segment "HICODE"
 ; insert_line: a line "    > " at A (the lines from A on move down):
 ; carry clear, ins_at; carry set: no room
 insert_line:
@@ -771,9 +792,16 @@ insert_line:
         sta l_hi,x
         lda l_len-1,x
         sta l_len,x
+        lda l_cl-1,x
+        sta l_cl,x
+        lda l_ch-1,x
+        sta l_ch,x
         dex
         jmp @sh
-@put:   lda pool_p
+@put:   lda #0                  ; a new line: no id
+        sta l_cl,x
+        sta l_ch,x
+        lda pool_p
         sta l_lo,x
         sta lp
         lda pool_p+1
@@ -805,9 +833,15 @@ delete_line:
         sta l_hi-1,x
         lda l_len,x
         sta l_len-1,x
+        lda l_cl,x
+        sta l_cl-1,x
+        lda l_ch,x
+        sta l_ch-1,x
         jmp :-
 :       dec n
         rts
+
+        .popseg
 
 ; pool_next: the next slot
 pool_next:
@@ -1747,6 +1781,391 @@ put_build:
 :       ldx #0
         jsr line
         jmp @put
+
+; ---------------------------------------------------------------------------
+; The answers file (NAME.ANS) and the user's own items
+
+; ck_line: X a line (kept) -> ck_lo/ck_hi, the sum of its text (rotated
+; left, each byte EORed in; never 0); lp, kl set
+ck_line:
+        jsr line
+        lda #0
+        sta ck_lo
+        sta ck_hi
+        tay
+@l:     cpy kl
+        bcs @e
+        asl ck_lo
+        rol ck_hi
+        lda ck_lo
+        adc #0
+        eor (lp),y
+        sta ck_lo
+        iny
+        bne @l
+@e:     lda ck_lo
+        ora ck_hi
+        bne :+
+        inc ck_lo
+:       rts
+
+; hex_out: A as two hex digits (CHROUT)
+hex_out:
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @d
+        pla
+        and #$0F
+@d:     cmp #10
+        bcc :+
+        adc #6
+:       adc #'0'
+        jmp CHROUT
+
+; hex_in: two hex digits at rb,X -> A, X past them; hx_bad set if not
+hex_in: jsr @d
+        asl a
+        asl a
+        asl a
+        asl a
+        sta hx_v
+        jsr @d
+        ora hx_v
+        rts
+@d:     lda rb,x
+        inx
+        and #$7F                ; ($C1-$C6: A-F too)
+        sec
+        sbc #'0'
+        cmp #10
+        bcc @ok
+        sbc #7
+        cmp #10
+        bcc @no
+        cmp #16
+        bcc @ok
+@no:    inc hx_bad
+        lda #0
+@ok:    rts
+
+; ans_name: nbuf (nlen) = the answers file's name: the list's with the
+; extension ANS (TO TEST.CHK: TO TEST.ANS; none: .ANS added, the name cut
+; to fit 16)
+ans_name:
+        jsr name_cp
+        ldx nlen                ; a "." in the last four
+        ldy #4
+:       dex
+        bmi @app
+        lda nbuf,x
+        cmp #'.'
+        beq @ext
+        dey
+        bne :-
+@app:   ldx nlen
+        cpx #NAME_MAX-3
+        bcc :+
+        ldx #NAME_MAX-4
+:       lda #'.'
+        sta nbuf,x
+@ext:   ldy #0
+:       inx
+        lda txt_ansx,y
+        sta nbuf,x
+        iny
+        cpy #3
+        bne :-
+        inx
+        stx nlen
+        rts
+
+; load_ans: the answers file read, its lines applied to the list just
+; read (ans_rec); none there: nothing
+load_ans:
+        jsr ans_name
+        lda #0
+        jsr SETNAM
+        jsr cmd_open
+        bcs @r
+        lda #1                  ; "0:NAME.ANS,U"
+        sta try_usr
+        lda #0
+        sta wmode
+        jsr set_name
+        lda #LF_FILE
+        ldx drive
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcs @cl
+        jsr read_status         ; (62: none)
+        bcs @cl
+        ldx #LF_FILE
+        jsr CHKIN
+        bcs @cl
+        lda #0
+        sta rb_n
+@rd:    jsr CHRIN
+        cmp #$0D
+        bne :+
+        jsr ans_rec
+        lda #0
+        sta rb_n
+        beq @st
+:       ldx rb_n
+        cpx #RB_MAX
+        bcs @st
+        sta rb,x
+        inc rb_n
+@st:    jsr READST
+        beq @rd
+        jsr ans_rec             ; (a last line without a RETURN)
+@cl:    jsr close_file
+@r:     rts
+
+; ans_rec: a line of the answers file (rb, rb_n) applied: "=IIIIOO TEXT"
+; the list's line IIII (at OO among them, else the first with that id)
+; becomes TEXT; "+IIIIOO TEXT" a line of the user's own after that line
+; (and the user's lines already after it; 000000: at the top). A line
+; that is not found: counted in ans_drop
+ans_rec:
+        lda rb_n
+        bne :+
+        rts
+:       cmp #8
+        bcc @bad
+        lda rb+7
+        cmp #' '
+        bne @bad
+        lda #0
+        sta hx_bad
+        ldx #1
+        jsr hex_in
+        sta r_ch
+        jsr hex_in
+        sta r_cl
+        jsr hex_in
+        sta r_oi
+        lda hx_bad
+        bne @bad
+        lda rb
+        cmp #'='
+        beq @eq
+        cmp #'+'
+        bne @bad
+        ldx #0
+        lda r_cl
+        ora r_ch
+        beq @skip
+        jsr find_rec
+        bcc @bad
+        inx
+@skip:  cpx n
+        bcs @ins
+        lda l_cl,x
+        ora l_ch,x
+        bne @ins
+        inx
+        bne @skip
+@ins:   txa
+        jsr insert_line
+        bcs @bad
+        ldx ins_at
+        bcc @put
+@eq:    jsr find_rec
+        bcc @bad
+@put:   jsr line
+        lda rb_n
+        sec
+        sbc #8
+        cmp #LINE_MAX+1
+        bcc :+
+        lda #LINE_MAX
+:       sta l_len,x
+        tay
+:       dey
+        bmi :+
+        lda rb+8,y
+        sta (lp),y
+        jmp :-
+:       rts
+@bad:   inc ans_drop
+        rts
+
+; find_rec: X = the list's line with the id r_cl/r_ch: the one at place
+; r_oi among the list's own lines if it has it, else the first; carry
+; clear: none
+find_rec:
+        ldx #0
+        ldy #0
+@a:     cpx n
+        bcs @any
+        lda l_cl,x
+        ora l_ch,x
+        beq @nx                 ; (the user's own: not counted)
+        cpy r_oi
+        bne @c
+        lda l_cl,x
+        cmp r_cl
+        bne @any
+        lda l_ch,x
+        cmp r_ch
+        bne @any
+        sec
+        rts
+@c:     iny
+@nx:    inx
+        bne @a
+@any:   ldx #0
+@b:     cpx n
+        bcs @no
+        lda l_cl,x
+        cmp r_cl
+        bne :+
+        lda l_ch,x
+        cmp r_ch
+        beq @y
+:       inx
+        bne @b
+@no:    clc
+        rts
+@y:     sec
+        rts
+
+; ans_msg: answers dropped (their lines gone from the list): said once
+ans_msg:
+        lda ans_drop
+        beq @r
+        lda #<txt_drop
+        ldy #>txt_drop
+        jsr mt_start
+        lda ans_drop
+        jsr mt_dec
+        lda #COL_EDIT
+        ldx #MSG_LONG
+        jmp mt_show
+@r:     rts
+
+; mt_dec: A (0-255) in decimal added to the message (mt_asc)
+mt_dec: sta md_v
+        lda #0
+        sta md_f
+        ldy #2
+@d:     ldx #'0'-1
+        lda md_v
+        sec
+:       inx
+        sbc md_p,y
+        bcs :-
+        adc md_p,y
+        sta md_v
+        txa
+        cpy #0
+        beq @o
+        cmp #'0'
+        bne @o
+        ldx md_f
+        beq @s
+@o:     jsr mt_asc
+        inc md_f
+@s:     dey
+        bpl @d
+        rts
+
+; k_add: A, NEW ITEM in the pop-up: an item of the user's own after the
+; cursor's entry, "[ ] + " and the text typed (as a note is)
+k_add:  lda cur
+        sta ed_cur
+        cmp #$FF
+        bne :+
+        lda n                   ; (no entry: at the end)
+        jmp @at
+:       tax
+        jsr entry_end
+@at:    jsr insert_line
+        bcc :+
+        lda #<txt_noroom
+        ldy #>txt_noroom
+        jmp msg_e
+:       ldy #NOTE_LEN-1
+:       lda txt_newp,y
+        sta (lp),y
+        dey
+        bpl :-
+        lda ins_at
+        sta cur
+        tax
+        lda #1
+        sta ed_new
+        lda #<txt_newi
+        ldy #>txt_newi
+        jmp note_ed
+
+; k_del: DEL: the cursor's entry gone, if it is an item of the user's own
+; (asked first); the list's own items stay
+k_del:  ldx cur
+        cpx #$FF
+        beq @r
+        lda l_cl,x
+        ora l_ch,x
+        bne @no
+        jsr kind
+        cmp #K_ITEM
+        bne @no
+        lda #<txt_delq
+        ldy #>txt_delq
+        jsr ask
+        cmp #'Y'
+        bne @st
+        ldx cur                 ; the entry: its lines
+        jsr entry_end
+        sec
+        sbc cur
+        sta dl_n
+:       ldx cur
+        jsr delete_line
+        dec dl_n
+        bne :-
+        lda cur                 ; the cursor: the next entry, else the
+        jsr head_from           ;  one before, else none
+        bcs @set
+        lda n
+        beq @none
+        sec
+        sbc #1
+        jsr head_back
+        bcs @set
+@none:  lda #$FF
+@set:   sta cur
+        jmp changed
+@no:    lda #<txt_nodel
+        ldy #>txt_nodel
+        jmp msg_e
+@st:    jmp status_back
+@r:     rts
+
+; ask: the question at A/Y on the status line: A = Y, N or RUN/STOP (a
+; click: RUN/STOP); the keys let go before going on
+ask:    jsr prompt
+        lda #0
+        sta NDX
+@w:     jsr tick
+        bcs @stop
+        jsr GETIN
+        cmp #'Y'
+        beq @a
+        cmp #'N'
+        beq @a
+        cmp #KEY_STOP
+        bne @w
+@stop:  lda #KEY_STOP
+@a:     pha
+        jsr keys_up
+        pla
+        rts
 
 ; bk_sum: A = the sum over BUF+BK_AT's record (but its last byte)
 bk_sum: lda #$A5
@@ -2711,6 +3130,7 @@ sb_drag:
 ; the first item still open
 load_list:
         lda #0
+        sta ans_drop
         sta n
         sta dirty
         sta l_top
@@ -2775,6 +3195,7 @@ load_list:
         bcs @big
 :       jsr close_file
         bcs @drv
+        jsr load_ans            ; the answers (NAME.ANS), if there
         lda #0                  ; the first item still open, else the
         jsr head_from           ;  first entry (the top)
         bcc @shown
@@ -2811,7 +3232,8 @@ load_list:
         lda #0
 :       sta l_top
 @shown: jsr draw_list
-        jmp status_back
+        jsr status_back
+        jmp ans_msg             ; (answers dropped: said once)
 @big:   pha                     ; too many lines, or one too long
         jsr close_file
         lda #0
@@ -2862,6 +3284,11 @@ end_line:
         sta l_hi,x
         lda rl
         sta l_len,x
+        jsr ck_line             ; its id: its text's sum, as in the file
+        lda ck_lo
+        sta l_cl,x
+        lda ck_hi
+        sta l_ch,x
         inc n
         jsr pool_next
         lda pool_p
@@ -2876,9 +3303,13 @@ end_line:
         sec
         rts
 
-; save_list: the list written over its file: scratched ("S0:NAME"),
-; then written as its type (USR, or SEQ); carry clear: saved, else the
-; drive's answer on the status line
+; save_list: the answers written: NAME.ANS (ans_name; the list itself,
+; NAME.CHK, is the build's and is not written), scratched, then written
+; as a USR file: a line for each line of the list changed ("=IIIIOO TEXT":
+; its id, a sum of its text as read, and its place among the list's own
+; lines) and each line of the user's own (a note, an item: "+IIIIOO
+; TEXT", after the list's line IIIIOO; 000000: at the top). Carry clear:
+; saved, else the drive's answer on the status line
 save_list:
         jsr put_build           ; the "#BUILD ..." line, current
         bcc :+
@@ -2886,7 +3317,7 @@ save_list:
 :       lda #<txt_saving
         ldy #>txt_saving
         jsr prompt
-        jsr name_cp
+        jsr ans_name
         lda #'S'                ; "S0:NAME": scratched (62: not there)
         sta cmdbuf
         ldx #1
@@ -2906,22 +3337,74 @@ save_list:
 @open:  lda #1                  ; "0:NAME,U,W"
         sta try_usr
         sta wmode
+        lda ftype
+        pha
+        lda #'U'
+        sta ftype
         jsr set_name
+        pla
+        sta ftype
         lda #LF_FILE
         ldx drive
         ldy #LF_FILE
         jsr SETLFS
         jsr OPEN
-        bcs @kerr
+        bcc @f3348
+        jmp @kerr
+@f3348:
         jsr read_status
-        bcs @bad
+        bcc @f3350
+        jmp @bad
+@f3350:
         ldx #LF_FILE
         jsr CHKOUT
-        bcs @kerr
-        ldx #0
+        bcc @f3353
+        jmp @kerr
+@f3353:
+        lda #0                  ; the anchor: the top
+        sta sv_al
+        sta sv_ah
+        sta sv_ai
+        sta sv_oi
+        tax
 @wl:    cpx n
-        bcs @end
+        bcc @f3361
+        jmp @end
+@f3361:
         stx sv_x
+        lda l_cl,x
+        ora l_ch,x
+        bne @orig
+        lda #'+'                ; the user's own: after the anchor
+        jsr CHROUT
+        lda sv_ah
+        jsr hex_out
+        lda sv_al
+        jsr hex_out
+        lda sv_ai
+        jsr hex_out
+        jmp @text
+@orig:  jsr ck_line             ; the list's own: changed?
+        ldx sv_x
+        lda ck_lo
+        cmp l_cl,x
+        bne :+
+        lda ck_hi
+        cmp l_ch,x
+        beq @anc
+:       lda #'='
+        jsr CHROUT
+        ldx sv_x
+        lda l_ch,x
+        jsr hex_out
+        ldx sv_x
+        lda l_cl,x
+        jsr hex_out
+        lda sv_oi
+        jsr hex_out
+@text:  lda #' '
+        jsr CHROUT
+        ldx sv_x
         jsr line
         sta sv_n
         ldy #0
@@ -2936,8 +3419,22 @@ save_list:
 :       lda #$0D
         jsr CHROUT
         ldx sv_x
+        lda l_cl,x
+        ora l_ch,x
+        beq @nx
+@anc:   ldx sv_x                ; a line of the list's: the next anchor
+        lda l_cl,x
+        sta sv_al
+        lda l_ch,x
+        sta sv_ah
+        lda sv_oi
+        sta sv_ai
+        inc sv_oi
+@nx:    ldx sv_x
         inx
-        bne @wl
+        beq @f3423
+        jmp @wl
+@f3423:
 @end:   jsr close_file
         bcs @err
         lda #0
@@ -3323,12 +3820,23 @@ us_why_lo:   .byte 0, <txt_w_dir, <txt_w_full, <txt_w_write
 us_why_hi:   .byte 0, >txt_w_dir, >txt_w_full, >txt_w_write
 txt_long:    fcode "NAME TOO LONG"
              .byte 0
-txt_noroom:  fcode "NO ROOM FOR A NOTE"
+txt_noroom:  fcode "NO ROOM FOR MORE LINES"
              .byte 0
 txt_ans:     fcode "ANSWER: RETURN ENDS, STOP CANCELS"
              .byte 0
 txt_note:    fcode "NOTE: RETURN ENDS, STOP CANCELS"
              .byte 0
+txt_newi:    fcode "NEW ITEM: RETURN ENDS, STOP CANCELS"
+             .byte 0
+txt_delq:    fcode "DELETE YOUR ITEM? Y/N"
+             .byte 0
+txt_nodel:   fcode "ONLY YOUR OWN ITEMS (+) CAN GO"
+             .byte 0
+txt_drop:    fcode "OLD ANSWERS DROPPED: "
+             .byte 0
+txt_newp:    .byte "[ ] + "            ; a new item's start (the user's own)
+txt_ansx:    .byte "ANS"
+md_p:        .byte 1, 10, 100
 txt_norun:   fcode "NOTHING TO RUN HERE"
              .byte 0
 bd_dir:      .byte "$:Q#Q"          ; (no file has this name)
@@ -3370,20 +3878,22 @@ MN_W = 21
         .byte 0
         fcode "NOTE"
         .byte 0
+        fcode "NEW ITEM"
+        .byte 0
         fcode "SEND"
         .byte 0
 .endmacro
-mn_st:  .byte 8, MN_W
+mn_st:  .byte 9, MN_W
         mn_states
-mn_ans: .byte 9, MN_W           ; (an entry with a blank)
+mn_ans: .byte 10, MN_W           ; (an entry with a blank)
         mn_states
         fcode "ANSWER"
         .byte 0
-mn_run: .byte 9, MN_W           ; (with a program to run)
+mn_run: .byte 10, MN_W           ; (with a program to run)
         mn_states
         fcode "RUN"
         .byte 0
-mn_ar:  .byte 10, MN_W           ; (both)
+mn_ar:  .byte 11, MN_W           ; (both)
         mn_states
         fcode "ANSWER"
         .byte 0
@@ -3494,6 +4004,29 @@ mt_y:      .res 1
 sv_x:      .res 1               ; (save_list)
 sv_y:      .res 1
 sv_n:      .res 1
+sv_al:     .res 1               ; (save_list: the anchor's id and place,
+sv_ah:     .res 1               ;  the place of the list's lines)
+sv_ai:     .res 1
+sv_oi:     .res 1
+l_cl:      .res MAXL            ; each line's id (0: the user's own)
+l_ch:      .res MAXL
+ck_lo:     .res 1               ; (ck_line)
+ck_hi:     .res 1
+ans_drop:  .res 1               ; answers whose line is gone
+RB_MAX = 48
+rb:        .res RB_MAX          ; (load_ans: a line read)
+rb_n:      .res 1
+r_cl:      .res 1               ;  its id and place
+r_ch:      .res 1
+r_oi:      .res 1
+hx_v:      .res 1
+hx_bad:    .res 1
+ed_pl:     .res 1               ; (note_ed: the prompt)
+ed_ph:     .res 1
+ed_cur:    .res 1               ;  the cursor before
+dl_n:      .res 1               ; (k_del)
+md_v:      .res 1               ; (mt_dec)
+md_f:      .res 1
 ; the screen
 cx:        .res 1               ; (putc: the column from dp)
 pcol:      .res 1               ;  the colour

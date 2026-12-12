@@ -83,13 +83,24 @@ CHECKLIST (this list)
 [ ] RETURN on a ____ blank: type a
     word, DEL to fix, RETURN keeps
     it. Type OK here: ____
-[ ] S saves; quit and open again:
-    the marks kept, the cursor on
-    the first item still open (or
-    with a blank still empty)
-[ ] saving puts a #BUILD line at
-    the top: this disk's name, D8,
-    CHECKLIST's version
+[ ] S saves quickly: SAVED within
+    a second or so? ____
+[ ] quit and open again: the marks,
+    answers, notes kept; the cursor
+    on the first item still open
+[ ] the disk now has TO TEST.ANS,
+    1 or 2 blocks; TO TEST.CHK's
+    size unchanged
+[ ] A adds an item of your own
+    below: type it, RETURN; it
+    shows as [ ] + YOUR TEXT
+[ ] your item is kept after S, quit
+    and open again; mark it too
+[ ] DEL on your item asks DELETE
+    YOUR ITEM? Y/N; Y removes it
+[ ] DEL on this item: ONLY YOUR OWN
+    ITEMS (+) CAN GO; it stays
+[ ] the pop-up has NEW ITEM
 [ ] Q with changes: saved, then quits
     (no question); write-protected:
     NOT SAVED, stays; Q again quits

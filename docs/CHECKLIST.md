@@ -31,6 +31,7 @@ A `.CHK` file is a text file in PETSCII (the lower and upper case set: as `tools
 | `... _answer_ ...` | a blank filled in: the answer between two single underscores (shown on the screen with paper round it, the underscores hidden) |
 | `    > text` | the **note** of the item above (one per item) |
 | `    ^NAME ARGS` | a **run line**: the program the entry is about, with its arguments (`^` as in `.APP` files: the executable); shown as a run sign (a small triangle) and the command in the key colour |
+| `[ ] + text` | an item **of your own** (A, NEW ITEM in the pop-up): kept in the answers file, not in the list; DEL removes it (asked first: `DELETE YOUR ITEM? Y/N`); the list's own items cannot be deleted (`ONLY YOUR OWN ITEMS (+) CAN GO`) |
 | `Heading` then `-----` or `=====` | a heading (the rule drawn as a line) |
 | anything else | text, shown as it is |
 
@@ -48,7 +49,9 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | - | the cursor's item to `[-]`, doesn't matter |
 | RETURN | type the answer of the entry's blank (or change it); with no blank, its note |
 | N | add or change the entry's note |
-| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
+| A | a new item of your own after the cursor's entry: `[ ] + ` and the text typed in place (as a note; up to 38 columns; RUN/STOP or an empty one: gone again); then marked, answered and noted like any |
+| DEL | delete the cursor's item, if it is your own (`[ ] + ...`), after a question on the status line (Y) |
+| SHIFT + RETURN | the pop-up menu: `[ ] OPEN`, `[x] WORKS`, `[!] BROKEN`, `[?] NOT SURE`, `[*] DON'T UNDERSTAND`, `[-] DOESN'T MATTER`, `NOTE`, `NEW ITEM`, `SEND` (and `ANSWER` when it has a blank, `RUN` when it has a run line) |
 | S, C= + S | save |
 | E | SEND: save (when changed), then send the list to the Ultimate (below) |
 | F3, C= + O | open another list (the file chooser, in CHECKLIST's skin) |
@@ -63,7 +66,18 @@ The status line counts the items: `[x]12 [!]2 [?]1 [*]1 [-]3 [ ]30` (six counts,
 
 ## Saving and quitting
 
-**Save** writes the whole list back: the file scratched (`S0:NAME`), then written again as its type (USR unless it was opened as SEQ), the drive's answer read after each step. When it cannot, the status line says so with the drive's words: `NOT SAVED: 26, WRITE PROTECT ON,40,03`.
+**Save** writes only **the answers file**, `NAME.ANS` beside the list (`TO TEST.CHK` → `TO TEST.ANS`: the extension replaced; a name without one gets `.ANS`, cut to fit 16), a USR file: scratched (`S0:NAME.ANS`), then written, the drive's answer read after each step. The list itself (`NAME.CHK`) is the build's and is never written by CHECKLIST. The answers file holds only what changed: typically a block or two (TO TEST with a few dozen marks: about 1-2 KB at most, against the 25 blocks or so of the list that 0.06 wrote back each time; with JiffyDOS on a 1541 a block or two is well under a second, [SPEED.md](SPEED.md)). Scratch, then write, rather than `@0:`: the file is small, and `@0:` is not safe on every drive.
+
+### The answers file
+
+One line per line of the list that changed, and per line of your own:
+
+| Line | Is |
+| --- | --- |
+| `=IIIIOO TEXT` | the list's line with id `IIII` (four hex digits: a sum of the line's text as it is in the list) at place `OO` (hex) among the list's lines, now reads `TEXT` (`[x] ...`, the line with its answer) |
+| `+IIIIOO TEXT` | a line of your own (a note, an item `[ ] + ...`, the `#BUILD` line) after the list's line `IIIIOO` (and after your lines already there); `+000000`: at the top |
+
+Opening a list reads `NAME.CHK`, then applies `NAME.ANS` if it is there. A line is found by its id, at its place if it is still there, else the first line with that id: so the answers survive when the list is edited between builds (lines added, items pruned). A line whose list line is gone (its text was changed in the list, or it was removed) is dropped, counted once on the status line: `OLD ANSWERS DROPPED: 3`. Lists saved by 0.06 and before (the answers inside the .CHK) open as they are. When it cannot, the status line says so with the drive's words: `NOT SAVED: 26, WRITE PROTECT ON,40,03`.
 
 **No question**: quitting, opening another list, running a program and SEND save the list first by themselves when it has changes. When the save fails (a write-protected disk, a disk error) the status line says so with the drive's words and CHECKLIST stays, so nothing is lost; doing it again (Q again, R again) goes on without saving.
 
@@ -102,12 +116,14 @@ The round trip: **SEND on the C64 → the watcher fetches → build/results/**, 
 ```
 python3 tools/checkread.py build/sonido64.d81      # TO TEST.CHK from the disk (c1541)
 python3 tools/checkread.py DISK.d81 "OTHER.CHK"    # another list on it
-python3 tools/checkread.py "TO TEST.CHK"           # the file itself
+python3 tools/checkread.py "TO TEST.CHK"           # the file itself (and TO TEST.ANS
+                                                   #  beside it, if there)
+python3 tools/checkread.py LIST.CHK LIST.ANS       # a list and its answers
     --ascii   the whole list as ASCII text (PETSCII converted back)
     --all     the items that work too
 ```
 
-It prints the build (`build: RUN64 2612121530 D8 V0.04`, from the `#BUILD` line), the counts, then what to act on: the items **not understood** (`NOT UNDERSTOOD [*]`: questions to rewrite), the items **broken**, those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
+From a disk image it reads `NAME.ANS` too, and applies it as CHECKLIST does (SEND sends the merged list: its answers already in). Items of your own are listed in their own group, `NEW FROM YOU`. It prints the build (`build: RUN64 2612121530 D8 V0.04`, from the `#BUILD` line), the counts, then what to act on: the items **not understood** (`NOT UNDERSTOOD [*]`: questions to rewrite), the items **broken**, those **not sure**, the **answers** (and the questions not answered), the **notes** on the other items, and the items still **open**, each with its heading. From a test in VICE (three items marked, an answer, a note):
 
 ```
 build: RUN64 2612101935 D8 V0.01   (0.04 and later: before, "no #BUILD line")
@@ -133,7 +149,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4800-$5BFF; the lines in 40-byte slots from $5C00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
-- The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; saved line by line.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign drawn into its spare code $E4), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $4C00-$63FF (with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6400 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; the answers file then applied; only the changed lines saved.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
 - Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).
