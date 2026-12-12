@@ -16,12 +16,12 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes BOOT64, small, instead 
 
    On anything but a C64, BOOT64 says so (`RUN64 NEEDS A C64`) and stops instead of crashing: our disk may well be loaded on a VIC-20 or a Plus/4. So its BASIC line and first instructions must run on all of them. The DTV could get a `CT_` bit of its own (`$20` is free in `CAP_TYPE`). (uname also finds a VIC-20's Mega-Cart and its sjload, with its own names for each.)
 2. **Loads the preferences**: the system's few bytes (the boot sector, or a small file), with what no test can find out (VICE).
-3. **Installs a fast loader when there is none** (no JiffyDOS in the C64) and the preferences allow it, from **its own file** (FASTLOAD, loaded only when needed, so BOOT64 stays a few blocks).
-4. **Loads and runs the shell** (Bench, or the program the preferences name), now fast.
+3. **Uses a fast loader when there is none** (no JiffyDOS in the C64) and the preferences allow it, from **its own file** (FASTLOAD, loaded only when needed, so BOOT64 stays a few blocks).
+4. **Loads the shell** (Bench, or the program the preferences name; with it the core when the preferences say so), fast, **and hands control to it**. BOOT64 and its loader are used **once** (the user: "loader loads only once and then handles control to shell"): nothing of them stays in memory, every place is the shell's and the programs' again.
 
 ## The fast loader
 
-It replaces the KERNAL's LOAD (the `ILOAD` vector), so every program that loads with the KERNAL gets it; reading a byte at a time stays the KERNAL's. What it can do depends on the drive, told by the drive's answer (`docs/ISHOWSPEED.md`, row 3), never guessed:
+It loads the few big files of the start (the shell, the core) faster than the KERNAL can; it is not a resident fast loader. What it can do depends on the drive, told by the drive's answer (`docs/ISHOWSPEED.md`, row 3), never guessed:
 
 | Drive | What works | Expected (16 KB, from [SPEED.md](SPEED.md)) |
 | --- | --- | --- |
@@ -30,12 +30,11 @@ It replaces the KERNAL's LOAD (the `ILOAD` vector), so every program that loads 
 | **1581** | its own drive code (to study) | |
 | the Ultimate's software IEC drive (10), VICE's host folder, anything else | nothing: the KERNAL's LOAD | as now |
 
-**Where it lives**: the C64 part must stay in memory while programs run. With xdos64, in the core (under the KERNAL, as the library); without it, a small place that programs leave alone (to choose: the first run64 put sjload at $CB00, where BASIC programs' machine code often is). Programs that say `D` (leaves the drives alone) or `!B` (a clean boot) are run without it.
+**Where it lives**: nowhere, after the start: it runs from memory the shell loads over (or clears) and leaves no vector changed; the drive code ends with the drive reset to its own ROM (`UI` or the drive's reset), so the drive is as before. A resident fast loader for every program is a later question (in the core, if ever).
 
 **Size**: BOOT64 itself a few blocks (the tests are already written); FASTLOAD about 1 KB (C64 part and drive code). Nothing is added to the nucleus.
 
 ## To settle
 
-- Where the fast loader stays without xdos64.
 - The 1581's drive code; whether the Ultimate's turbo (U64) changes what drive code may do (timing loops: run the loader at 1 MHz).
 - On a C128, the boot sector (run64's `bootsect.128`) already starts things; BOOT64 is for the C64.
