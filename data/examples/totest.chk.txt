@@ -3,6 +3,8 @@ To test on the U64
 
 What changed since the last build you
 tested, to try on the real machine.
+The most important first: Minibench,
+the system, anything that stops you.
 Opens in CHECKLIST: SPACE or a click
 marks an item: works, broken, not
 sure; RETURN types an answer in a
@@ -33,6 +35,46 @@ KLANG 0.10 (was INSTED), Sonido64
 CLOCK 0.20, amon 0.09, imon 0.10,
 UILAB 0.09, CHECKLIST 0.06,
 ISHOWSPEED 0.02
+
+Minibench
+---------
+[ ] RUN, the drives 8 9 10 11 (one
+    group), SCAN, TURBO: white
+    between; a click there: nothing;
+    10, 11 and TURBO work
+[ ] scroll bars: a line on the
+    right, no lines across (also in
+    Sonido64, KLANG, CHECKLIST)
+[ ] RETURN on KLANG.APP starts
+    KLANG; quit it: back on KLANG.APP
+[ ] RETURN on MIDIPLAY.APP starts
+    MIDIPLAY
+
+Quitting (all programs)
+-----------------------
+[ ] CLOCK, BALLS, KEYS ...: back at
+    the prompt, the cursor in its
+    colour, typing works
+
+The file chooser
+----------------
+[ ] the bottom line: RETURN OK,
+    8 9 10 11 (together), CANCEL as
+    buttons, white between them
+[ ] a click on 10 or 11 (or the keys
+    0, 1): that drive
+[ ] the back arrow (row 1, left) as
+    in Minibench: a click goes up
+[ ] clicking the scroll bar stays put
+[ ] the close box cancels
+[ ] skins: Sonido64's LOAD and
+    KLANG's OPEN in their own font:
+    title bar with stripes, close
+    box, scroll bar, the back arrow
+[ ] a long directory: the scroll
+    bar's arrows, track and thumb
+[ ] CHOOSE, MIDIPLAY, txed64: the
+    chooser in the ROM font as before
 
 CHECKLIST (this list)
 ---------------------
@@ -126,45 +168,20 @@ KLANG (the instrument editor)
     look (no font switch), light and
     dark; back: the screen as before
 
-The file chooser
-----------------
-[ ] the bottom line: RETURN OK,
-    8 9 10 11 (together), CANCEL as
-    buttons, white between them
-[ ] a click on 10 or 11 (or the keys
-    0, 1): that drive
-[ ] the back arrow (row 1, left) as
-    in Minibench: a click goes up
-[ ] clicking the scroll bar stays put
-[ ] the close box cancels
-[ ] skins: Sonido64's LOAD and
-    KLANG's OPEN in their own font:
-    title bar with stripes, close
-    box, scroll bar, the back arrow
-[ ] a long directory: the scroll
-    bar's arrows, track and thumb
-[ ] CHOOSE, MIDIPLAY, txed64: the
-    chooser in the ROM font as before
-
-Minibench
----------
-[ ] RUN, the drives 8 9 10 11 (one
-    group), SCAN, TURBO: white
-    between; a click there: nothing;
-    10, 11 and TURBO work
-[ ] scroll bars: a line on the
-    right, no lines across (also in
-    Sonido64, KLANG, CHECKLIST)
-[ ] RETURN on KLANG.APP starts
-    KLANG; quit it: back on KLANG.APP
-[ ] RETURN on MIDIPLAY.APP starts
-    MIDIPLAY
-
-Quitting (all programs)
------------------------
-[ ] CLOCK, BALLS, KEYS ...: back at
-    the prompt, the cursor in its
-    colour, typing works
+ISHOWSPEED (how fast is the disk?)
+----------------------------------
+[ ] the drive line: drives 8, 9, 10
+    each say what they are (was
+    "drive 8 ?" on the U64): ____
+    ^ISHOWSPEED
+[ ] A on drive 8, Y to write: all
+    tests give times; S saves
+[ ] the same on drive 9 and 10 (8 9
+    0 keys), S after each
+[ ] @0: test (SPACE on it) on each
+    drive: SAFE or BAD? ____
+[ ] SEND (E): to the Ultimate, or
+    give back SPEED.RES on the disk
 
 UILAB
 -----
@@ -187,21 +204,6 @@ UILAB
     OPEN and CLOSE (400 ms)
     Open effect I like: ____
     Close effect I like: ____
-
-ISHOWSPEED (how fast is the disk?)
-----------------------------------
-[ ] the drive line: drives 8, 9, 10
-    each say what they are (was
-    "drive 8 ?" on the U64): ____
-    ^ISHOWSPEED
-[ ] A on drive 8, Y to write: all
-    tests give times; S saves
-[ ] the same on drive 9 and 10 (8 9
-    0 keys), S after each
-[ ] @0: test (SPACE on it) on each
-    drive: SAFE or BAD? ____
-[ ] SEND (E): to the Ultimate, or
-    give back SPEED.RES on the disk
 
 Compare by ear
 --------------
