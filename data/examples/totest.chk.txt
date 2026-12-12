@@ -27,11 +27,11 @@ and the time it was made (YYMMDDHHMM).
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.49, MIDIPLAY 0.11,
-KLANG 0.09 (was INSTED), Sonido64
-0.38, CHOOSE 0.14, txed64 0.24,
+Minibench 0.50, MIDIPLAY 0.12,
+KLANG 0.10 (was INSTED), Sonido64
+0.39, CHOOSE 0.15, txed64 0.25,
 CLOCK 0.20, amon 0.09, imon 0.10,
-UILAB 0.09, CHECKLIST 0.05,
+UILAB 0.09, CHECKLIST 0.06,
 ISHOWSPEED 0.02
 
 CHECKLIST (this list)
@@ -140,8 +140,10 @@ KLANG (the instrument editor)
 The file chooser
 ----------------
 [ ] the bottom line: RETURN OK,
-    8 9 0 1, CANCEL as buttons, white
-    between; a click there: nothing
+    8 9 10 11 (together), CANCEL as
+    buttons, white between them
+[ ] a click on 10 or 11 (or the keys
+    0, 1): that drive
 [ ] the back arrow (row 1, left) as
     in Minibench: a click goes up
 [ ] clicking the scroll bar stays put
@@ -157,10 +159,10 @@ The file chooser
 
 Minibench
 ---------
-[ ] the buttons RUN 8 9 10 11 SCAN
-    TURBO do not touch (white
-    between); a click between them:
-    nothing; TURBO and drives work
+[ ] RUN, the drives 8 9 10 11 (one
+    group), SCAN, TURBO: white
+    between; a click there: nothing;
+    10, 11 and TURBO work
 [ ] scroll bars: a line on the
     right, no lines across (also in
     Sonido64, KLANG, CHECKLIST)

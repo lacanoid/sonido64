@@ -451,8 +451,11 @@ ch_mouse:
         rts
 
 ; the bottom line's keys: first column, column after the last, key
-ch_mkeys: .byte 1, 10, $0D,  18, 19, '8',  20, 21, '9'
-        .byte 22, 23, '0',  24, 25, '1',  34, 40, $03
+; (the drives one control, side by side: "10" and "11" twice each, so
+; both their digits are light blue)
+ch_mkeys: .byte 1, 10, $0D,  18, 20, '8',  20, 22, '9'
+        .byte 22, 23, '0',  23, 25, '0',  25, 26, '1',  26, 27, '1'
+        .byte 34, 40, $03
 CH_NKEYS = (* - ch_mkeys) / 3
 
 ; ch_irq_on / ch_irq_off: a raster IRQ once a frame (ch_frame counts),
@@ -1347,8 +1350,8 @@ ch_draw:
         bcc @row
         jsr ch_sbdraw           ; longer than the screen: the scroll bar
 @keys:  ldx #24                 ; row 24: the keys, as buttons on the
-        lda #<ch_t_keys         ;  paper, a paper cell between any two
-        ldy #>ch_t_keys         ;  (docs/GUI.md: buttons do not touch)
+        lda #<ch_t_keys         ;  paper, a paper cell between any two,
+        ldy #>ch_t_keys         ;  the drives one control (docs/GUI.md)
         jsr ch_text_rev
         ldx #CH_NKEYS*3-3       ; each one grey, its first letter light
 @kb:    ldy ch_mkeys,x          ;  blue
@@ -1546,7 +1549,7 @@ ch_hi:  .repeat 25, i
         .endrepeat
 
 ch_dollar:  .byte "$"
-ch_t_keys:  .byte "RETURN OK        8 9 0 1 DRIVE   CANCEL", 0  ; (up: the back
+ch_t_keys:  .byte "RETURN OK        8 9 10 11 DRIVE CANCEL", 0  ; (up: the back
                                 ;  button on row 1, as in Minibench)
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0

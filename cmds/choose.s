@@ -19,7 +19,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.14"
+.define CHOOSE_VERSION "0.15"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
