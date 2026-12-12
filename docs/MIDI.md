@@ -163,6 +163,8 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 
 346 blocks of music, 213 blocks free. The three groups are fake folders (separators, `tools/dirsep.py`): OPEN shows MIDIPLAY, GM.IN64, CREDITS.TXT and three folders. Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No shell on it (Minibench's MB64U would fit, 68 blocks); the main disks have one.
 
+Checked in VICE (2026-12-12, x64sc PAL, one SID, the drive emulated exactly): `LOAD"*",8,1` and RUN start MIDIPLAY, GM.IN64 is read; a C128 (x128) boots it into MIDIPLAY too. All 16 files load from the chooser's folders and play (the voices move, the time runs, no message). On one SID, in the first 15 seconds of each, OUT OF VOICES came for MENUET (2), the folk tunes with chords (SOLDIERSJOY, HALLING, SWEDANCE, ROMANIAN, MOUNTAIN's band) and RPGTITLE (five parts and drums); the other Bach pieces, the hornpipe, RED APPLE RAG, EMPACOTATRON and QUANTUM2 had none. Two SIDs (6 voices) play more of them whole.
+
 ## On a plain C64: one SID
 
 - **Voices** (from the comparison in [SOUND.md](SOUND.md#how-other-sid-players-do-it)): a new note takes the free voice that was let go longest ago (its release the most faded), else the oldest held note's; on a U64 first a voice on the SID that already plays this channel, so the filter and the stereo place follow the channel. A file player looks ahead and gives a stolen voice its hard restart 2 frames early. A note off is found by channel and key, velocity 0 counts as one, and only the gate goes off. While the sustain pedal (CC 64) is down, notes off wait. Notes that found no voice may wait in a reserve and come in when one is free (as Cynthcart does).
