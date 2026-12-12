@@ -129,6 +129,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | P | paddles |
 | N | a network (the Ultimate's) |
 | X | the core, xdos64 (a native program, below: Three kinds of programs) |
+| B | a clean boot (planned, the user 2026-12-12): the program runs right only on a machine as empty as after power-on (a "nasty" program: it expects the KERNAL's defaults, free memory everywhere, nothing resident). The shell does not LOAD and RUN it but **boots** it, as kmon64's `B` command does: a reset, with a fake cartridge (a `CBM80` header at $8000, as run64's `autostart64`) that, on the fresh machine, loads the program and runs it; nothing of ours stays (no core, no shell to come back to: the program ends in a reset) |
 
 `#` memory written (SYS.md, Named areas; `PR_MEM`):
 
