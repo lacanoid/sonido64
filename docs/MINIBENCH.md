@@ -6,7 +6,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 
 ## Starting
 
-`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): Minibench (mb64u, with the Ultimate library built in) is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in); **README** is the second, the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file, switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has Sonido64.
+`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): Minibench (mb64u, with the Ultimate library built in) is its first file, so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in); **README.TXT** is the second, the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file, switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has Sonido64.
 
 ## Use
 

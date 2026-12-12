@@ -58,7 +58,7 @@ A program that goes **down into levels** (Minibench: a drive, a directory, a dis
  ^ back: the level above   ^ here       ^ buttons, or what this is
 ```
 
-- **The back button**, at the left: `←` (the C64's own key, top left, which is the way back everywhere) and **the name of the level above**, cut to fit (`←GAMES`, `←SONIDO64` for a disk's root); a grey button with the arrow in light blue, as a key. At the top level there is none.
+- **The back button**, at the left: `←` (the C64's own key, top left, which is the way back everywhere) and **the name of the level above**, cut to fit (`←GAMES`, `←SONIDO64` for a disk's root); a grey button with the arrow in the key colour (yellow), as a key. At the top level there is none.
 - **The title**: the level shown (a directory's name, the item being edited), in black on white, after the back button or in the middle.
 - **At the right**, optional: one or two buttons for this level (`EDIT`, `NEW`), or what it is (the drive, the disk's ID).
 - **The keys**: ← goes back (DEL too, where DEL deletes nothing); a click on the back button the same. Going in is the list's own RETURN or a double click.

@@ -25,7 +25,7 @@ So there is no reverse video (all 256 codes are used); a highlight is a cell wit
 | $C0-$DF | ASCII $60-$7F: @ a-z, then rounded corners ($DB-$DD, $DF) and an ellipsis ($DE) |
 | $E0-$FF | spare: repeated A ($E0-$E7, $EC-$EF), small digits ($F0-$F7), repeated R ($F8-$FF); $E8-$EB thin rounded corners (2026-12-12: `CH_ROUND_*`, a dialog's ROUND frame). Programs draw their own into $E0-$E4 (Sonido64's waves, Minibench's icons, KLANG's, CHECKLIST's run sign) |
 
-Text in the source is ASCII; `fbyte` and `fcode` in `src/font.inc` give the codes: ASCII $20-$3F + $80, $40-$5F + $40, $60-$7F + $60. The block $40-$7F (letters with a line on top) is for text under a rule, as in a menu bar; Sonido64 uses $80-$DF.
+Text in the source is ASCII; `fbyte` and `fcode` in `common/font.inc` give the codes: ASCII $20-$3F + $80, $40-$5F + $40, $60-$7F + $60. The block $40-$7F (letters with a line on top) is for text under a rule, as in a menu bar; Sonido64 uses $80-$DF.
 
 ## Interface pieces ($00-$3F)
 

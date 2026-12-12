@@ -22,7 +22,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | PLANETS | 11453 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 4790 | 19 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 13397 | 53 | the text and BASIC editor |
-| CHECKLIST | 17520 | 69 | a checklist: the TO TEST list (font at $2000 included) |
+| CHECKLIST | 17613 | 70 | a checklist: the RELEASE lists (font at $2000 included) |
 | ISHOWSPEED | 13029 | 52 | the disk speed measurer (font at $2000 included) |
 
 ## Minibench's build options

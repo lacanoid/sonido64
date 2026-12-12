@@ -1,8 +1,8 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.04) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.12) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
-<img src="img/screens/checklist.png" alt="CHECKLIST: the TO TEST list, with marks, an answer and a note" width="640">
+<img src="img/screens/checklist.png" alt="CHECKLIST: the release list, with marks, an answer and a note" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
 
 ## Starting it
@@ -58,7 +58,7 @@ An **entry** is an item (or a line with a blank) with its indented lines and its
 | R | run the entry's program (its run line); CHECKLIST comes back when it quits |
 | Q, RUN/STOP, C= + Q | quit (saved first when changed) |
 
-Typing an answer or a note: the line itself is edited in place (yellow, the cursor light blue); letters, digits and signs are added at the cursor, DEL removes the one before it; RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
+Typing an answer or a note: the line itself is edited in place (yellow, the cursor in the key colour, COL_KEY); letters, digits and signs are added at the cursor, DEL removes the one before it; RETURN keeps it, RUN/STOP or a click cancels. The line may grow to 38 characters. An empty answer puts the blank back; an empty note removes the line.
 
 Mouse: a click on an item's box or line cycles its state (and moves the cursor there); on a blank or an answer, types it; on a note, edits it; on a run line, runs it. The right button pops up the menu at the pointer ([GUI.md](GUI.md#controls), `common/popup.inc`). The scroll bar, the buttons on row 1 (OPEN, SAVE, SEND, QUIT; NOTE is N and in the pop-up) and the close box work as everywhere. A joystick in port 2 gives the cursor keys and RETURN.
 
@@ -66,7 +66,7 @@ The status line counts the items: `[x]12 [!]2 [?]1 [*]1 [-]3 [ ]30` (six counts,
 
 ## Saving and quitting
 
-**Save** writes only **the answers file**, `NAME.ANS` beside the list (`RELEASE.CHK` → `RELEASE.ANS`: the extension replaced; a name without one gets `.ANS`, cut to fit 16), a USR file: scratched (`S0:NAME.ANS`), then written, the drive's answer read after each step. The list itself (`NAME.CHK`) is the build's and is never written by CHECKLIST. The answers file holds only what changed: typically a block or two (TO TEST with a few dozen marks: about 1-2 KB at most, against the 25 blocks or so of the list that 0.06 wrote back each time; with JiffyDOS on a 1541 a block or two is well under a second, [SPEED.md](SPEED.md)). Scratch, then write, rather than `@0:`: the file is small, and `@0:` is not safe on every drive.
+**Save** writes only **the answers file**, `NAME.ANS` beside the list (`RELEASE.CHK` → `RELEASE.ANS`: the extension replaced; a name without one gets `.ANS`, cut to fit 16), a USR file: scratched (`S0:NAME.ANS`), then written, the drive's answer read after each step. The list itself (`NAME.CHK`) is the build's and is never written by CHECKLIST. The answers file holds only what changed: typically a block or two (RELEASE.CHK with a few dozen marks: about 1-2 KB at most, against the 25 blocks or so of the list that 0.06 wrote back each time; with JiffyDOS on a 1541 a block or two is well under a second, [SPEED.md](SPEED.md)). Scratch, then write, rather than `@0:`: the file is small, and `@0:` is not safe on every drive.
 
 ### The answers file
 

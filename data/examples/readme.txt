@@ -8,7 +8,7 @@ try them with:
 MB64      Minibench, the shell
 MB64M     Minibench in the ROM font
 SONIDO64  the SID sound effect editor
-IMON    a small command-line shell
+IMON      a small command-line shell
 CHOOSE    choose a file, print its path
 HELLO     prints its arguments (BASIC)
 OOPS      ends with an error (BASIC)
@@ -24,7 +24,7 @@ KUNST13R.MID   Art of Fugue: Contra-
 KUNST13I.MID   ... and inversus
                (both on the 1581 disk
                only)
-README         this text: a user file
+README.TXT     this text: a user file
                (USR) for the editor
 
 Sonido64 loads GAME with L: it adds

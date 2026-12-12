@@ -37,7 +37,7 @@ line says 12 OF 59 FILES. A short
 one shows all its files.
 
 The keys of a button are shown in
-light blue.
+yellow.
 
 Mouse
 -----

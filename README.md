@@ -91,7 +91,7 @@ On the ideas page the list shows ideas instead of effects, and the fields show a
 
 Joystick in port 2 (or in port 1 while no mouse has been seen): up/down choose the field, left/right change the value, fire plays. With fire held, up/down choose the effect. On the ideas page fire plays the idea, and fire + up/down chooses the idea. A held direction repeats.
 
-Letters on light blue are keys: V for VARY, O for COMPARE, and so on (the whole word for STOP and DEL).
+Letters on yellow are keys: V for VARY, O for COMPARE, and so on (the whole word for STOP and DEL).
 
 Scope: a small oscilloscope of voice 3, right of the voices: the waveform, sampled 24 times each frame (about two periods of the pitch, fewer for low notes), scaled by the envelope. Beside it the envelope over time: a graph that moves one pixel left each frame (about half a second across). Only voice 3 can be read on a C64; effects on voice 3 show there, and a click on either plays the chosen effect on voice 3. (VICE shows it only with sound emulation on.) The mouse pointer passes behind it.
 

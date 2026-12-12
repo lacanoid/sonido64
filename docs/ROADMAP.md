@@ -11,22 +11,22 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Program | Now | Status | Next |
 | --- | --- | --- | --- |
 | **xdos64**, the core | 0.12 | done: nucleus and launcher, the Ultimate library, the sound driver (small build, the abstract sounds), capabilities, the REU (EBR, partitions, named blocks) | slimming the nucleus; typeahead (SHELL.md) |
-| **Minibench**, the shell with a file list | 0.45 | done: list, drives 8-11 and U (hidden), the apps table (`-APPS`, from the apps' lines, `NAME.R64` since 0.51), the short list (0.51), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
-| **imon**, the small command-line shell | 0.09 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
-| **amon**, a bigger build of imon | 0.08 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
-| **Sonido64**, the sound effect editor | 0.31 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
-| **txed64**, the text and BASIC editor | 0.19 | partly: TEXT, LINES and BASIC modes, load and save, mouse, fast paging, file chooser, scroll bar | selections, cut and paste, undo, find, RENUMBER; the resident build ([EDITOR.md](EDITOR.md)) |
+| **Minibench**, the shell with a file list | 0.54 | done: list, drives 8-11 and U (hidden), the apps table (`-APPS`, from the apps' lines, `NAME.R64` since 0.51), the short list (0.51), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
+| **imon**, the small command-line shell | 0.11 | done | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
+| **amon**, a bigger build of imon | 0.10 | built: defined commands from `AMON.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
+| **Sonido64**, the sound effect editor | 0.42 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
+| **txed64**, the text and BASIC editor | 0.27 | partly: TEXT, LINES and BASIC modes, load and save, mouse, fast paging, file chooser, scroll bar | selections, cut and paste, undo, find, RENUMBER; the resident build ([EDITOR.md](EDITOR.md)) |
 | **INFO**, the system report | 0.09 | done | – |
-| **CHOOSE**, the file chooser command | 0.09 | done | – |
-| **CLOCK** | 0.19 | done: clock, stopwatch, timer; digital and analog; mouse | – |
-| **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.08, 0.06, 0.06, 0.02, 0.04, 0.01 | done | UILAB: the GUI workbench (the user, 2026-12-12): shared GUI code (menus, pop-ups, select controls, skins) is built and tried in UILAB first, then moved into `common/` and the apps; working on UILAB improves the skin and GUI code every app gets |
-| **KEYS**, the keyboard viewer | 0.01 | done | – |
-| **CHECKLIST**, a checklist (the TO TEST list) | 0.04 | done: states (and "I don't understand the question"), the build written in the list, blanks answered, notes, the pop-up, save (by itself, no question), run an item's program and come back (a shell), SEND to the Ultimate (`common/usave.inc`); `tools/checkread.py`, `tools/u64get.py` ([CHECKLIST.md](CHECKLIST.md)) | SEND tried on the real Ultimate |
-| **ISHOWSPEED**, the disk speed measurer | 0.01 | done: 16 tests timed in cycles (CIA 2's timers), the drive's own name, SPEED.RES and SEND, `tools/speedread.py` ([ISHOWSPEED.md](ISHOWSPEED.md)); measured in VICE (stock ROMs) | the user's figures (U64, JiffyDOS, drives 8 9 10) into [SPEED.md](SPEED.md); drive U |
+| **CHOOSE**, the file chooser command | 0.16 | done | – |
+| **CLOCK** | 0.22 | done: clock, stopwatch, timer; digital and analog; mouse | – |
+| **BOXES**, **UILAB**, **PLANETS**, **LISSAJOUS**, **BALLS**, **PUZZLE** (demos) | 0.09, 0.13, 0.08, 0.04, 0.06, 0.03 | done | UILAB: the GUI workbench (the user, 2026-12-12): shared GUI code (menus, pop-ups, select controls, skins) is built and tried in UILAB first, then moved into `common/` and the apps; working on UILAB improves the skin and GUI code every app gets |
+| **KEYS**, the keyboard viewer | 0.02 | done | – |
+| **CHECKLIST**, a checklist (the release list, `RELEASE.CHK`) | 0.12 | done: states (and "I don't understand the question"), the build written in the list, blanks answered, notes, the pop-up, save (by itself, no question), run an item's program and come back (a shell), SEND to the Ultimate (`common/usave.inc`); `tools/checkread.py`, `tools/u64get.py` ([CHECKLIST.md](CHECKLIST.md)) | SEND tried on the real Ultimate |
+| **ISHOWSPEED**, the disk speed measurer | 0.07 | done: 16 tests timed in cycles (CIA 2's timers), the drive's own name, SPEED.RES and SEND, `tools/speedread.py` ([ISHOWSPEED.md](ISHOWSPEED.md)); measured in VICE (stock ROMs) | the user's figures (U64, JiffyDOS, drives 8 9 10) into [SPEED.md](SPEED.md); drive U |
 | **XDOS64N**, the core for new firmware | – | designed ([XDOS.md](XDOS.md#builds-planned)) | needs firmware 3.15 or later to test |
 | the C128 (VDC, 80 columns) | – | ideas ([C128.md](C128.md)) | |
-| **KLANG**, the instrument editor (INSTED up to 0.03) | 0.07 | done: browse, play from the keys, edit, save; the voice test; layers; the gui64 look (0.05); chains (0.07, [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) ([KLANG.md](KLANG.md)) | settings in its `.APP`; the wave table edited |
-| **MIDIPLAY**, the MIDI player | 0.10 | done: type 0 and 1, the instrument engine, banks and kits, files to about 5400 notes, a second SID, OUT OF VOICES, layers, chains, faster loading and the REU cache ([MIDI.md](MIDI.md)) | a tracks page; longer files from the REU when there is one (without: as now) |
+| **KLANG**, the instrument editor (INSTED up to 0.03) | 0.13 | done: browse, play from the keys, edit, save; the voice test; layers; the gui64 look (0.05); chains (0.07, [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) ([KLANG.md](KLANG.md)) | settings in its resource lines (`KLANG.R64`); the wave table edited |
+| **MIDIPLAY**, the MIDI player | 0.16 | done: type 0 and 1, the instrument engine, banks and kits, files to about 5400 notes, a second SID, OUT OF VOICES, layers, chains, faster loading and the REU cache ([MIDI.md](MIDI.md)) | a tracks page; longer files from the REU when there is one (without: as now) |
 | **a MIDI editor** (planned 2026-12-11) | – | idea: a full editor/sequencer for MIDI files, the user's next big sound app | its basic version works without an REU (what fits in memory); with one, its data in the REU (a song outgrows the C64's memory): needs the core's REU services ([NEEDS.md](NEEDS.md#not-yet-met-but-sonido64-will-need)); built on MIDIPLAY's reader and player and the instrument engine |
 | a partition tool, a RAM disk | – | idea | |
 

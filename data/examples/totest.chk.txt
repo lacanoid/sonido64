@@ -16,7 +16,7 @@ Minibench 0.54, MIDIPLAY 0.16,
 KLANG 0.13 (was INSTED), Sonido64
 0.42, CHOOSE 0.16, txed64 0.27,
 CLOCK 0.22, amon 0.10, imon 0.11,
-UILAB 0.13, CHECKLIST 0.11,
+UILAB 0.13, CHECKLIST 0.12,
 ISHOWSPEED 0.07
 
 New: have a look first

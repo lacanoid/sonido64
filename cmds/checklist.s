@@ -49,7 +49,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.11"
+.define CHECKLIST_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -115,6 +115,8 @@ STA_ROW  = 24
 NAME_COL = 24                   ; the file's name: columns 24-38
 
 MAXL     = 250                  ; lines at most
+MAXR     = 230                  ; a list too long: the lines kept (room for
+                                ;  notes and items of your own)
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
@@ -2039,6 +2041,44 @@ find_rec:
 @y:     sec
         rts
 
+; cut_list: a list too long: the lines from the last entry that starts by
+; MAXR on dropped; lcut = the lines kept, the warning on the status line
+; for as long as the list is open (count_t)
+cut_list:
+        ldx #MAXR
+@b:     dex
+        beq @at
+        jsr kind
+        cmp #K_CONT             ; (an indented line: its entry's)
+        bcs @b
+@at:    txa
+        bne :+
+        lda #MAXR               ; (no entry start: cut at MAXR)
+:       sta n
+        sta lcut
+        rts
+
+; count_t: count; a list cut (lcut): the warning on the status line instead
+; of the counts, until another list is opened (returns past draw_summary)
+count_t:
+        jsr count
+        lda lcut
+        bne :+
+        rts
+:       pla
+        pla
+        lda #<txt_cut
+        ldy #>txt_cut
+        jsr mt_start
+        lda lcut
+        jsr mt_dec
+        lda #<txt_cut2
+        ldy #>txt_cut2
+        jsr mt_fc
+        lda #COL_EDIT
+        ldx #0                  ; (no time: it stays)
+        jmp mt_show
+
 ; ans_msg: answers dropped (their lines gone from the list): said once
 ans_msg:
         lda ans_drop
@@ -2744,7 +2784,7 @@ status_back:
         sta msg_t
 ; draw_summary: [x] n  [!] n  [?] n  [ ] n
 draw_summary:
-        jsr count
+        jsr count_t             ; (a list cut: the warning instead)
         ldx #39
 :       lda #CH_BLOCK
         sta SCREEN+STA_ROW*40,x
@@ -3139,6 +3179,7 @@ sb_drag:
 ; the first item still open
 load_list:
         lda #0
+        sta lcut
         sta ans_drop
         sta n
         sta dirty
@@ -3197,14 +3238,18 @@ load_list:
         jsr READST
         beq @rd
         and #$BF                ; anything but the end: an error
-        bne @kerr
+        beq @f3241
+        jmp @kerr
+@f3241:
         lda rl                  ; the last line, without a RETURN
         beq :+
         jsr end_line
         bcs @big
 :       jsr close_file
-        bcs @drv
-        jsr load_ans            ; the answers (NAME.ANS), if there
+        bcc @f3247
+        jmp @drv
+@f3247:
+@cut:   jsr load_ans            ; the answers (NAME.ANS), if there
         lda #0                  ; the first item still open, else the
         jsr head_from           ;  first entry (the top)
         bcc @shown
@@ -3243,7 +3288,12 @@ load_list:
 @shown: jsr draw_list
         jsr status_back
         jmp ans_msg             ; (answers dropped: said once)
-@big:   pha                     ; too many lines, or one too long
+@big:   cmp #0                  ; too many lines: the first ones kept
+        bne @wd
+        jsr close_file
+        jsr cut_list
+        jmp @cut
+@wd:    pha                     ; a line too long: not a list
         jsr close_file
         lda #0
         sta n
@@ -3803,12 +3853,14 @@ txt_notsaved: fcode "NOT SAVED: "
              .byte 0
 txt_none:    fcode "NO LIST: "
              .byte 0
-txt_many:    fcode "TOO BIG: OVER 250 LINES"
+txt_cut:     fcode "TOO LONG: ONLY THE FIRST "
+             .byte 0
+txt_cut2:    fcode " LINES"
              .byte 0
 txt_wide:    fcode "NOT A LIST: A LINE OVER 40"
              .byte 0
-big_lo:      .byte <txt_many, <txt_wide
-big_hi:      .byte >txt_many, >txt_wide
+big_lo:      .byte 0, <txt_wide
+big_hi:      .byte 0, >txt_wide
 txt_empty:   fcode "NOTHING TO SAVE"
              .byte 0
 txt_sending: fcode "SENDING TO THE ULTIMATE"
@@ -4029,7 +4081,8 @@ l_cl:      .res MAXL            ; each line's id (0: the user's own)
 l_ch:      .res MAXL
 ck_lo:     .res 1               ; (ck_line)
 ck_hi:     .res 1
-ans_drop:  .res 1               ; answers whose line is gone
+ans_drop:  .res 1
+lcut:      .res 1               ; a list cut: the lines kept (0: all)               ; answers whose line is gone
 RB_MAX = 48
 rb:        .res RB_MAX          ; (load_ans: a line read)
 rb_n:      .res 1

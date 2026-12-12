@@ -1,6 +1,6 @@
 # ISHOWSPEED: how fast is this disk?
 
-ISHOWSPEED (`cmds/ishowspeed.s`, version 0.04; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
+ISHOWSPEED (`cmds/ishowspeed.s`, version 0.07; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
 
 <img src="img/screens/ishowspeed.png" alt="ISHOWSPEED: a run on a stock 1541 in VICE" width="640">
 
@@ -40,7 +40,7 @@ In this order; each makes the files it needs and a run scratches them before and
 
 ## The results: SPEED.RES
 
-**S** appends the table to `SPEED.RES`, a SEQ text file (PETSCII, capitals, as the TO TEST list) on the drive the program was loaded from (written new when it is not there): one block a run, so several drives and machines collect in one file.
+**S** appends the table to `SPEED.RES`, a SEQ text file (PETSCII, capitals, as the release list, RELEASE.CHK) on the drive the program was loaded from (written new when it is not there): one block a run, so several drives and machines collect in one file.
 
 ```
 ISHOWSPEED V0.04  BUILD RUN64 2612121530
