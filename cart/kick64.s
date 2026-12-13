@@ -2146,7 +2146,7 @@ t_boot:  .byte "BOOT", 0
 t_c64:   .byte "C64", 0
 .ifdef C128
 t_c128:  .byte "C128", 0
-t_80col: .byte ", 80 COLUMNS (THIS SCREEN: 40)", 0
+t_80col: .byte ", 80 COLUMNS", 0
 .else
 t_c128:  .byte "C128 IN C64 MODE", 0
 .endif
@@ -2159,11 +2159,11 @@ t_fast:  .byte ", FAST", 0
 t_ultc:  .byte ", U2", 0
 t_jiffy: .byte "JIFFYDOS", 0
 t_none:  .byte "NONE", 0
-t_noult: .byte "NO COMMAND INTERFACE", 0
+t_noult: .byte "NO COMMANDS", 0
 t_ebr:   .byte "EBR", 0
-t_noebr: .byte "NONE (NOTHING KEPT)", 0
-t_noxdos: .byte "NO XDOS PARTITION, ", 0
-t_xuses: .byte "XDOS USES ", 0
+t_noebr = t_none
+t_noxdos: .byte "NO XDOS, ", 0
+t_xuses: .byte "XDOS ", 0
 t_free:  .byte " FREE", 0
 t_kinds: .byte "U64", 0, "U2", 0, 0, "ULT", 0
 t_fwold: .byte " <3.15", 0
@@ -2171,19 +2171,19 @@ t_fwnew: .byte " 3.15+", 0
 t_iec:   .byte ", IEC DRIVE ", 0
 t_6581:  .byte "6581", 0
 t_8580:  .byte "8580", 0
-t_sidq:  .byte "NONE", 0
+t_sidq   = t_none
 t_d400:  .byte " AT $D400", 0
 t_at:    .byte " AT $", 0
 t_comma: .byte ", ", 0
 t_drive: .byte " DRIVE ", 0
 t_dash:  .byte "-", 0
-t_nodev: .byte " IS NOT THERE", 0
+t_nodev: .byte " NOT THERE", 0
 t_shell: .byte ": ", 0
 t_xdos:  .byte ", XDOS64 FIRST", 0
-t_waitd: .byte "WAITING FOR DRIVE ", 0
+t_waitd: .byte "WAITING: DRIVE ", 0
 t_cd:    .byte "BOOTING IN ", 0
 t_press: .byte "PRESS ", 1, "RETURN", 2, " TO BOOT", 0
-t_dir:   .byte "PROGRAMS ON DRIVE ", 0
+t_dir:   .byte "ON DRIVE ", 0
 t_dollar: .byte "$"
 t_dkeys: .byte 4, 1, "RETURN", 2, " RUN", 5, " ", 4, 1, "RUN/STOP", 2, " BACK", 5, 0
 .ifdef C128
@@ -2191,19 +2191,19 @@ t_keys1: .byte 4, 1, "RETURN", 2, " BOOT", 5, " ", 4, 1, "D", 2, "IR", 5, " ", 4
 t_keys2: .byte 4, 1, "C", 2, "64 MODE", 5, " ", 4, 1, "B", 2, "ASIC 7", 5, 0
 plan_t:  .word t_dash, t_p1, t_p2
 t_p1:    .byte "C128 MODE", 0
-t_p2:    .byte "THE DISK'S C128 BOOT", 0
+t_p2:    .byte "DISK'S C128 BOOT", 0
 .else
 t_keys1: .byte 4, 1, "RETURN", 2, " BOOT", 5, " ", 4, 1, "D", 2, "IR", 5, " ", 4, 1, "I", 2, "NFO", 5, 0
 t_keys2: .byte 4, 1, "B", 2, "ASIC", 5, 0
 t_stay:  .byte 6, 1, "S", 2, "TAY", 5, 0
-t_ston:  .byte " ON: BACK AT EVERY RESET", 0
-t_stoff: .byte " OFF: ONCE, THEN GONE", 0
+t_ston:  .byte " ON: EVERY RESET", 0
+t_stoff: .byte " OFF: ONCE", 0
 plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4
 t_p1:    .byte "RUN64 DISK", 0
 t_p2:    .byte "C128 BOOT: ", 0
 .endif
 t_p3:    .byte "RUN64", 0
-t_p4:    .byte "THE FIRST FILE", 0
+t_p4:    .byte "FIRST FILE", 0
 
 krev_b:  .byte $AA, $00, $03, $43, $64
 NKREV = 5
