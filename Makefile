@@ -385,8 +385,9 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # READ's help, a small Markdown text (docs/READ.md), on the .d81
 $(BUILD)/help.pet: data/examples/help.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
-# CALC's example programs (docs/CALC.md, Programs), NAME.CAL beside
-# CALC.R64 on the .d81: made from their listings (data/calc) with the
+# CALC's example programs (docs/CALC.md, Programs), NAME.CAL in the
+# .d81's MATH folder (2026-12-13, the user: "put calculator example files
+# in math directory"; a fake folder, the same directory): made from their listings (data/calc) with the
 # action numbers of calc_tab.inc and the state's layout of calc.lbl
 CAL_PRGS = fact quad bits
 $(BUILD)/%.cal: data/calc/%.cal.txt tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.prg
@@ -520,13 +521,12 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
-SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
+SEPS = ----texts---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
-	    -write $(BUILD)/calc.prg calc.r64 \
-	    $(foreach c,$(CAL_PRGS),-write $(BUILD)/$(c).cal $(c).cal)
+	    -write $(BUILD)/calc.prg calc.r64
 DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/help.pet "help.md,s" \
 	    -write $(BUILD)/calc.pet "calc.md,s" \
@@ -535,6 +535,8 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(DISK_SOUNDS) \
+	    -write $(BUILD)/empty "----math----,s" \
+	    $(foreach c,$(CAL_PRGS),-write $(BUILD)/$(c).cal $(c).cal) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \

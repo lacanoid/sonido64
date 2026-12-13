@@ -178,7 +178,7 @@ Not done (yet): the 11C's USER mode (A-E as GSB A-E on the top row: on this keyp
 
 ### The example programs
 
-On the .d81 beside `CALC.R64`, made from these listings (`data/calc`): load one with C= L (or open it from Minibench), then run it as said. The listings are as `tools/calprg.py` takes them: one step a line, the action's name as `calc_tab.inc` calls it (`MUL` is ×, `SQ` x², `RDN` R↓, `XEQ0` x=0, `FQ` F?), its argument after it; `#` lines are the modes the file sets.
+On the .d81 in the MATH folder (a fake folder: the same directory as `CALC.R64`; the user: "put calculator example files in math directory"), made from these listings (`data/calc`): load one with C= L (or open it from Minibench), then run it as said. The listings are as `tools/calprg.py` takes them: one step a line, the action's name as `calc_tab.inc` calls it (`MUL` is ×, `SQ` x², `RDN` R↓, `XEQ0` x=0, `FQ` F?), its argument after it; `#` lines are the modes the file sets.
 
 **FACT.CAL**: n! (n 1 or more), a DSE loop. `5`, GSB A (U A): 120.
 
