@@ -66,10 +66,11 @@ AM_INFO = $(BUILD)/amon.app.prg
 R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
-# the .d64's (READ is on the .d81 only: its texts open in TXED64 there,
-# Minibench's built-in rule for SEQ and USR files)
+# the .d64's: the apps on it only (READ is on the .d81 only: its texts
+# open in TXED64 there, Minibench's built-in rule for SEQ and USR files;
+# no PREFS, so Bench's F7 runs UPDATEDB there, mb/apps.inc)
 APPS64_PRG = $(BUILD)/apps64.prg
-R64S_D64 = $(filter-out read calc,$(R64S))
+R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
 CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/dlist.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg

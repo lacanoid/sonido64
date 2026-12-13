@@ -648,52 +648,65 @@ ap_scan:
         ldx #>txt_nosave
         jmp msg
 
-        .elseif MB_UPDATEDB
-; k_apps: F7, the SCAN button, in a Bench without its own SCAN (mb64m):
-; the command UPDATEDB (cmds/updatedb.s) run from Bench's drive, with the
-; drive shown, "//:UPDATEDB /D9"; it writes //:-APPS there; Bench comes
-; back and reads its own -APPS (ap_load) as at any start
+        .elseif MB_PREFSCAN | MB_UPDATEDB
+; k_apps: F7, the SCAN button, in a Bench without its own SCAN (every
+; build now): PREFS /SCAN (cmds/prefs.s, its APPS page) from Bench's
+; drive when the apps table has PREFS.R64, else (or without MB_PREFSCAN)
+; the command UPDATEDB (cmds/updatedb.s; the .d64 has no PREFS); either
+; scans Bench's drive and writes //:-APPS there, and Bench, back, reads
+; it as at any start (ap_load; from the REU too: it starts again)
 k_apps:
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        beq @r
-        .endif
         lda #SFX_ACTIVATE
         jsr snd_play
         jsr busy_on
         jsr keep_place
-        lda mb_drive            ; UPDATEDB from Bench's drive
+        lda mb_drive            ; from Bench's drive
         sta k_dev
         jsr sh_self
-        ldy #0
-:       lda txt_updb,y          ; the command line: "//:UPDATEDB /D"
+        .if MB_PREFSCAN
+        ldx #TP_KEY-1           ; PREFS.R64 in the table?
+        stx ap_klen
+:       lda txt_prefs+3,x
+        sta ap_key,x
+        dex
+        bpl :-
+        inc ap_klen
+        jsr app_find
+        ldx #0
+          .if MB_UPDATEDB
+        bcs :+
+        ldx #txt_updb-txt_prefs
+:
+          .endif
+        .else
+        ldx #0
+        .endif
+        ldy #0                  ; the command line: the name (k_len,
+@nm:    lda txt_prefs,x         ;  COUNT), then its argument
+        beq @e
+        cmp #' '
+        beq @e
         sta BUF,y
+        inx
         iny
-        cpy #TU_LEN
-        bne :-
-        lda #TU_NAME            ; (the name: COUNT at its end)
-        sta k_len
-        sta COUNT
-        lda drive
-        jsr dec_split
-        pha
-        cpx #'0'
+        bne @nm
+@e:     sty k_len
+        sty COUNT
+:       lda txt_prefs,x
+        sta BUF,y
         beq :+
-        txa
-        sta BUF,y
+        inx
         iny
-:       pla
-        sta BUF,y
-        iny
-        lda #0
-        sta BUF,y
-        jmp run_go
-@r:     rts
-txt_updb: .byte "//:UPDATEDB"
-TU_NAME = * - txt_updb
-          .byte " /D"
-TU_LEN = * - txt_updb
+        bne :-
+:       jmp run_go
+txt_prefs:
+        .if MB_PREFSCAN
+          .byte "//:PREFS.R64 /SCAN", 0
+TP_KEY = 9                      ; ("PREFS.R64")
+        .endif
+        .if MB_UPDATEDB
+txt_updb: .byte "//:UPDATEDB", 0
+        .endif
         .endif
 ; print_n2, print_n3: A (0-255), in as many digits as it needs
 print_n2:
