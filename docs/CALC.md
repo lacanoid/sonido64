@@ -2,7 +2,7 @@
 
 CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
-It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)).
+It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key.
 
     CALC [NAME.CAL] [/Dn]     a program file named: loaded (from drive n)
 
@@ -13,7 +13,7 @@ Minibench opens `.CAL` files in CALC (its `-APPS` line `.CAL`).
 ## The screen
 
 ```
-o CALC  V0.05 ==========================@   the title bar
+o CALC  V0.06 ==========================@   the title bar
  DEG  FIX 4                  f              the header: the modes, f or g
  LAST X                        3.0000       LAST X
  T                             0.0000       the stack: T Z Y
@@ -31,6 +31,7 @@ o CALC  V0.05 ==========================@   the title bar
 ```
 
 - **The keypad**: four rows of ten keys. Each key: its face (light grey), f's function above it (green), g's below (cyan). Its C64 key is shown in yellow: a letter of the face's name lit (SIN: S, LOG: G), or, for a short name, in its third cell (`√xQ`, `x⁻¹I`); no key shown where the C64 key is the face itself (digits, `+ - * / . %`), for f and g (F1, F3), RETURN and the back arrow. A click on a key presses it; a click on its f or g label presses f or g and the key.
+- **Tooltips** (0.06; the user: "add tooltips which display at the bottom and explain the keys"): the pointer resting on a key (about 0.4 s; from key to key at once) shows it on the bottom three rows, a row a layer as on the keypad: `f  eˣ   E TO THE POWER X`, `L  LN   NATURAL LOG OF X`, `g  HMS  HOURS TO H.MMSS` (the C64 key, the name in the keypad's colour, what it does, the stack in mind: Y and X). With f or g pending, `>` marks the row the next key does (and without the pointer the status line says `f: THE NEXT KEY'S FUNCTION ABOVE IT`). The pointer leaving the keys, or a key typed or clicked, takes it away (the keys' line and the status line come back; after a key, not again until the pointer moves). Every action has its tip (up to 31 characters), the fifth argument of its line in `calc_tab.inc`. No keyboard cursor on the keys, so the pointer only.
 - **The stack**: T, Z, Y on a row each, X large, LAST X above them. In PRGM mode the program is shown there instead ([Programs](#programs)); while a program runs, X says RUNNING.
 - **The status line**: what is being typed after STO or RCL (`STO+ ._`), messages (TRUE, FALSE).
 - **Light and dark**: CALC starts in the system's theme (dark when the tiny preferences in KEEP say so: `KEEP_PREFS`'s `KP_DARK`, [PREFERENCES.md](PREFERENCES.md)); **C= D** swaps light and dark for the session. Dark: white ink on black, keys grey, f's labels orange, g's blue, the C64 keys purple (theme.inc's dark colours).
@@ -51,6 +52,7 @@ o CALC  V0.05 ==========================@   the title bar
 | J | GTO n | DSE | ISG |
 | S C T | SIN COS TAN | SIN⁻¹ COS⁻¹ TAN⁻¹ | SF n, CF n, F? n |
 | E | EEX | π | RAN# |
+| π (SHIFT ↑) | π (0.06; INTEGER: nothing) | | |
 | 4 5 6 | digits | INT, FRAC, Cy,x | RND, x⇄I, Py,x |
 | * | × | x>y | x>0 |
 | P | R/S | PSE | P/R (PRGM mode; F5 too) |
@@ -300,7 +302,7 @@ Two numbers are put on the stack and the operation is pressed: `2 ENTER 3 +` giv
 - Γ: Stirling's series (to the z⁻⁹ term) at z ≥ 5, shifted down by a product.
 - INTEGER: 64-bit numbers in the stack's 8-byte slots (a float is 5 bytes of a slot), worked on in 8- and 16-byte buffers: shift-and-add products (128 bits), shift-and-subtract division (128 / 64 for DBL÷), the integer root bit by bit.
 - Every key is an **action** (`cmds/calc_tab.inc`: its name, its routine, its flags: its argument, typing, recorded or not), the keypad a table of actions per layer and mode, so a program step is an action and its argument (2 bytes). The actions' numbers are part of the `.CAL` format: new ones go at the end of the table.
-- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $6224 in 0.05; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read and the variables at $8000-$8B61 (up to $9FFF). 23 KB, 91 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
+- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $6E5B in 0.06, the tooltips' texts $6271-$6E5B, 3051 bytes; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read and the variables at $8000-$8B61 (up to $9FFF). 26 KB, 104 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
 - Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (programs, the files); `tools/calprg.py` makes the example `.CAL` files from their listings (`data/calc/NAME.cal.txt`) at build time.
 
 

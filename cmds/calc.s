@@ -30,7 +30,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.05"
+.define CALC_VERSION "0.06"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
                                 ; 4 programs, NAME.CAL (0.05)
@@ -67,6 +67,9 @@ KEY_CBM_L = $B6                 ; C= + L
 KEY_CBM_N = $AA                 ; C= + N
 KEY_CBM_D = $AC                 ; C= + D
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_PI    = $DE                 ; SHIFT + up arrow (the pi key)
+KEY_PI2   = $FF                 ; (pi as CHR$(255) gives it)
+TIP_WAIT  = 20                  ; frames the pointer rests before a tip
 ERR_OVERFLOW = 15               ; BASIC's error number for OVERFLOW
 
 ; the screen
@@ -212,7 +215,8 @@ loop:   lda running
         jsr click
         jsr show
         jmp loop
-:       jsr GETIN
+:       jsr hover
+        jsr GETIN
 .ifdef FEEDBACK
         jsr fb_key
 .endif
@@ -258,6 +262,7 @@ calc_err:
 ; key_char: the key A (PETSCII, as GETIN gives it, or a key clicked)
 key_char:
         sta kc
+        jsr tip_off             ; (a tooltip goes away)
         lda err_on              ; ERROR shown: a key clears it
         beq :+
         lda #0
@@ -266,6 +271,12 @@ key_char:
 :       lda nmode               ; a file's name being typed
         beq :+
         jmp name_key
+:       lda kc                  ; the pi key: pi
+        cmp #KEY_PI
+        beq :+
+        cmp #KEY_PI2
+        bne :++
+:       jmp pi_key
 :       lda kc
         cmp #KEY_CBM_Q
         bne :+
@@ -355,6 +366,16 @@ key_char:
         lda #0                  ; again: off
 :       sta shift
 @r:     rts
+
+; pi_key: the C64's pi key pushes pi, as the keypad's (f E); in INTEGER
+; mode, or while an argument is typed, nothing
+pi_key: lda pend
+        ora imode
+        bne :+
+        sta shift
+        lda #A_PI
+        jmp act_key
+:       rts
 
 alias_from: .byte 'N', 'M'
 alias_to:   .byte 'H', 'O'
@@ -661,31 +682,8 @@ click:  lda mc_row
         lda mc_col
         bne @r
         jmp quit
-:       sec
-        sbc #ROW_KP
-        bcc @r
-        ldx #0                  ; the key's row, the layer (0 f, 1 face, 2 g)
-:       cmp #3
-        bcc :+
-        sbc #3
-        inx
-        bne :-
-:       cpx #4
+:       jsr cell_key
         bcs @r
-        sta tt                  ; the layer
-        txa
-        asl a
-        asl a
-        stx tt+1                ; row * 10 + col / 4
-        adc tt+1
-        asl a
-        sta tt+1
-        lda mc_col
-        lsr a
-        lsr a
-        clc
-        adc tt+1
-        tax
         lda kp_ch,x
         pha
         lda err_on
@@ -703,6 +701,211 @@ click:  lda mc_row
 @k:     pla
         jmp key_char
 @r:     rts
+
+; cell_key: the key of the keypad at mc_row, mc_col: X its number, tt
+; the layer (0 f, 1 face, 2 g), carry clear; carry set: none there
+cell_key:
+        lda mc_row
+        sec
+        sbc #ROW_KP
+        bcc @no
+        ldx #0                  ; the key's row, the layer
+:       cmp #3
+        bcc :+
+        sbc #3
+        inx
+        bne :-
+:       cpx #4
+        bcs @no
+        sta tt                  ; the layer
+        txa
+        asl a
+        asl a
+        stx tt+1                ; row * 10 + col / 4
+        adc tt+1
+        asl a
+        sta tt+1
+        lda mc_col
+        lsr a
+        lsr a
+        clc
+        adc tt+1
+        tax
+        clc
+        rts
+@no:    sec
+        rts
+
+; ---------------------------------------------------------------------------
+; Tooltips: the pointer resting on a key (TIP_WAIT frames; from one key to
+; the next at once) shows the key at the bottom, a row a layer as on the
+; keypad: f's function (row 22), the face's with its C64 key (23), g's
+; (24), each its name and its tip (calc_tab.inc). A key typed or clicked
+; takes it away (not back until the pointer moves), as the pointer leaving
+; the keys does: the keys' line and the status line come back.
+
+; hover: once a frame, while idle
+hover:  lda mouse_on
+        beq @r
+        lda mdx                 ; moved: tips again
+        ora mdy
+        beq :+
+        lda #0
+        sta tip_blk
+:       lda tip_blk
+        ora nmode               ; (a name typed on the status line: none)
+        bne @r
+        jsr mouse_cell
+        jsr cell_key
+        bcs @none
+        inx
+        cpx tip_on
+        beq @r                  ; (shown)
+        lda tip_on
+        bne @show               ; a tip shown: the next one at once
+        cpx tip_cand
+        beq :+
+        stx tip_cand
+        lda #TIP_WAIT
+        sta tip_t
+        rts
+:       dec tip_t
+        bne @r
+@show:  stx tip_on
+        jmp draw_tip
+@none:  lda #0
+        sta tip_cand
+        lda tip_on
+        beq @r
+        jmp tip_clear
+@r:     rts
+
+; tip_off: a key: the tip away (the caller's show draws the status line)
+tip_off:
+        lda #1
+        sta tip_blk
+        lda #0
+        sta tip_cand
+        lda tip_on
+        beq :+
+        lda #0
+        sta tip_on
+        jmp draw_help
+:       rts
+
+; tip_clear: the pointer left the keys: the keys' line, the status line
+tip_clear:
+        lda #0
+        sta tip_on
+        jsr draw_help
+        jmp draw_status
+
+; draw_tip: the tip of the key tip_on - 1; with f or g pending a > marks
+; the layer the next key does
+draw_tip:
+        ldx tip_on
+        dex
+        stx kk
+        lda kp_ch,x
+        sta kchr
+        lda #0
+        sta tl
+@l:     ldx tl
+        lda tip_row,x
+        tax
+        jsr clear_row
+        ldx tl
+        lda tip_row,x
+        tax
+        ldy #0
+        jsr at
+        ldx tl                  ; the layer's action
+        lda tip_lay,x
+        clc
+        adc kk
+        tay
+        lda kp_face,y
+        bne :+
+        jmp @next               ; none: the row empty
+:       sta tact
+        lda c_paper
+        sta pcol
+        ldx shift               ; the marker
+        beq :+
+        lda sh_lay-1,x
+        cmp tl
+        bne :+
+        lda #'>'
+        jsr putch
+:       lda #1                  ; f, the C64 key, g
+        sta cx
+        ldx tl
+        ldy tip_pap,x
+        lda c_ink,y
+        sta pcol
+        lda tip_tag,x
+        beq @key
+        jsr putch
+        jmp @name
+@key:   lda kchr
+        cmp #KEY_F1
+        beq :+
+        cmp #KEY_F3
+        bne @kg
+:       lda #'F'
+        jsr putch
+        lda #'1'
+        ldx kchr
+        cpx #KEY_F1
+        beq :+
+        lda #'3'
+:       jsr putch
+        jmp @name
+@kg:    jsr key_glyph
+        jsr putc
+@name:  lda #4                  ; the name, in the keypad's colour
+        sta cx
+        ldx tl
+        ldy tip_npap,x
+        ldx c_ink,y
+        lda tact
+        jsr klabel
+        lda #9                  ; the tip
+        sta cx
+        lda c_paper
+        sta pcol
+        lda #<act_tip
+        sta zq
+        lda #>act_tip
+        sta zq+1
+        ldx tact
+        ldy #0
+@f:     dex                     ; past tact tips
+        bmi @p
+:       lda (zq),y
+        inc zq
+        bne :+
+        inc zq+1
+:       cmp #0                  ; (the 0 at its end)
+        bne :--
+        beq @f
+@p:     lda (zq),y
+        beq @next
+        jsr putc
+        iny
+        bne @p
+@next:  inc tl
+        lda tl
+        cmp #3
+        beq :+
+        jmp @l
+:       rts
+tip_row:  .byte ROW_HELP, ROW_HELP+1, STA_ROW
+tip_lay:  .byte NKEYS, 0, 2*NKEYS       ; kp_f, kp_face, kp_g (from kp_face)
+tip_pap:  .byte c_on-c_ink, c_key-c_ink, c_sel-c_ink
+tip_npap: .byte c_on-c_ink, c_btn-c_ink, c_sel-c_ink
+tip_tag:  .byte 'f', 0, 'g'
+sh_lay:   .byte 0, 2                    ; f, g pending: the f row, the g row
 
 ; ---------------------------------------------------------------------------
 ; The IRQ: once a frame (as SYSINFO's)
@@ -916,6 +1119,17 @@ draw_screen:
 .ifdef FEEDBACK
         jsr fb_icon
 .endif
+        lda #0                  ; (no tooltip)
+        sta tip_on
+        jsr draw_help
+        jmp draw_keypad
+
+; draw_help: the keys' line (rows 22, 23)
+draw_help:
+        ldx #ROW_HELP
+        jsr clear_row
+        ldx #ROW_HELP+1
+        jsr clear_row
         ldx #ROW_HELP
         ldy #0
         jsr at
@@ -927,8 +1141,7 @@ draw_screen:
         jsr at
         lda #<txt_help2
         ldy #>txt_help2
-        jsr pr_keys
-        jmp draw_keypad
+        jmp pr_keys
 
 ; pr_keys: a help line: {K the key K in COL_KEY, the rest COL_PAPER
 pr_keys:
@@ -1183,7 +1396,10 @@ show:   lda shift           ; f and g lit
         jsr draw_prog
         jmp @st
 :       jsr draw_stack
-@st:    jmp draw_status
+@st:    lda tip_on              ; (a tooltip there)
+        bne :+
+        jmp draw_status
+:       rts
 
 ; draw_mode: the header: the modes, the shift, PRGM
 draw_mode:
@@ -1585,7 +1801,12 @@ draw_status:
         rts
 @none:  lda c_paper
         sta pcol
-        lda hyp
+        ldx shift               ; f or g pending: what it does
+        beq :+
+        lda sh_msg_lo-1,x
+        ldy sh_msg_hi-1,x
+        jmp pr
+:       lda hyp
         beq :+
         lda #<txt_hypmsg
         ldy #>txt_hypmsg
@@ -1734,6 +1955,10 @@ txt_prgm:    .byte "PRGM", 0
 txt_error:   .byte "ERROR "
 txt_running: .byte "RUNNING"
 txt_hypmsg:  .byte "HYPERBOLIC: SIN COS TAN", 0
+txt_fmsg:    .byte "f: THE NEXT KEY'S FUNCTION ABOVE IT", 0
+txt_gmsg:    .byte "g: THE NEXT KEY'S FUNCTION BELOW IT", 0
+sh_msg_lo:   .byte <txt_fmsg, <txt_gmsg
+sh_msg_hi:   .byte >txt_fmsg, >txt_gmsg
 ang_lo: .byte <txt_deg, <txt_rad, <txt_grd
 ang_hi: .byte >txt_deg, >txt_rad, >txt_grd
 txt_deg: .byte "DEG", 0
@@ -1861,6 +2086,12 @@ kp_f:      .res NKEYS           ;  f's, g's
 kp_g:      .res NKEYS
 kp_ch:     .res NKEYS           ;  the C64 keys
 kp_shift:  .res 1               ; the shift the keypad was drawn with
+tip_on:    .res 1               ; the key whose tooltip is shown, + 1
+tip_cand:  .res 1               ; the key the pointer rests on, + 1
+tip_t:     .res 1               ;  its frames to go
+tip_blk:   .res 1               ; 1: a key typed, no tips until it moves
+tl:        .res 1               ; draw_tip: the layer
+tact:      .res 1               ;  its action
 krow:      .res 1
 kcol:      .res 1
 si:        .res 1
