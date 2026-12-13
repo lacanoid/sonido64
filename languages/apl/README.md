@@ -35,11 +35,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$6245, with the font at $3800-$3FFF
+  - code $0801-$62F1, with the font at $3800-$3FFF
   - the names $6300
-  - the workspace (global values) $6800-$7400
-  - the arena (values made while a line runs) $7400-$9100
-  - tables $9100-$9E82
+  - the workspace (global values) $6800-$8400
+  - the arena (values made while a line runs) $8400-$B200
+  - tables $B200-$BF84 (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
@@ -53,7 +53,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - )MAKE saves $0801 up to the workspace's top with a program header. The made program starts at `autorun`, runs `⎕LX`, and gives the ROM font back.
 - **run64**:
   - The header and letters come from `prog_info`, with resource lines `?RUN64 APL…` and `.APL`.
-  - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $A000-$CFFF alone.
+  - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $C000-$CFFF alone.
   - Arguments come as `NAME`, `"NAME",T /Dn`.
   - The drive's own error text is shown, and a file is scratched before it is saved.
 

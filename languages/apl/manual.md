@@ -21,7 +21,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and 
 - With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 
-The screen changes to APL's own letters. Under APL's name is the room for your names' values, `3071 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)OFF` goes back to the shell (or BASIC), and the C64's own letters come back.
+The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)OFF` goes back to the shell (or BASIC), and the C64's own letters come back.
 
 ## The keys
 

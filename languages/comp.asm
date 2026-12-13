@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 FORTRAN - resident editor + one-pass compiler (runs at $5000)
+; RUN64 FORTRAN - resident editor + one-pass compiler (runs at $6000)
 ; ===================================================================
 ; zero page used by the compiler (BASIC's area; BASIC is not running)
 TP   = $02
@@ -52,7 +52,8 @@ C_WHILE = 3
 ; ===================================================================
 ; editor
 ; ===================================================================
-cold:   LDA #<warm
+cold:   JSR basout
+        LDA #<warm
         STA entry+1
         LDA #>warm
         STA entry+2
@@ -80,6 +81,7 @@ co1:    STA DEV
         JSR argload
         JMP mready
 warm:   JSR sys_init
+        JSR basout
 mready: JSR rt_prs
         .byte 13,"READY.",13,0
 mloop:  JSR getline
@@ -489,6 +491,14 @@ c_new:  LDA #0
         STA SRC
         JSR pfree
         JMP cmdok
+
+; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
+; here calls BASIC). sys_quit puts R6510 back; so does RUN/STOP + RESTORE
+; (the KERNAL's NMI calls IOINIT before it goes to BASIC).
+basout: LDA R6510
+        AND #$FE
+        STA R6510
+        RTS
 
 ; the bytes free, as BASIC shows them: FREETOP-1 less the source's end
 pfree:  JSR rt_prs
@@ -4042,7 +4052,7 @@ LFIX:   .res 256
 CTLS:   .res 256
         .align 256
 SRC:
-SRCTOP = $A000
+SRCTOP = $C000
 FREETOP = SRCTOP
 CODEFREE = DATATOP-OBJ
 

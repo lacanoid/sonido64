@@ -9,7 +9,7 @@ def check(name, cond, info=''):
     fails += not cond
     print('%-58s %s %s' % (name, 'ok' if cond else 'FAIL', '' if cond else info))
 
-PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xA000, 0xBFFF), (0xC000, 0xCFFF)]
+PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xC000, 0xCFFF)]  # $A000-$BFFF is ours since 0.12
 def fill(c):
     random.seed(1)
     pat = {}
@@ -44,7 +44,7 @@ while True:
     lines.append((num, prg[p+4:end]))
     p = nxt - 0x0801 + 2
 check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
-check('line 20 is REMX +letters #T', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #T', lines[1][1])
+check('line 20 is REMX +letters #TB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1][1])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 check('SYS points just past the PI letters', sys_address(prg) == 0x0801 + prg.index(b'\0', p + 4) + 1 - 2)
 
@@ -54,7 +54,7 @@ t, c, pat = run(['BYE'], args='HELLO /R', disk=d)
 check('args: FORTRAN HELLO /R loads HELLO.FOR (USR) and runs it', 'HELLO FROM A FILE\n 42' in t, t[-300:])
 check('BYE: back to whoever ran it (RTS from the SYS)', c.halt == 'returned', c.halt)
 check('BYE: the stack pointer as at the SYS', c.sp_end == 0xF7, hex(c.sp_end))
-check('KEEP, $0300, LAUNCH, $A000-$CFFF, zero page $02-$2A untouched/given back', not untouched(c, pat), untouched(c, pat)[:8])
+check('KEEP, $0300, LAUNCH, $C000-$CFFF, zero page $02-$2A untouched/given back', not untouched(c, pat), untouched(c, pat)[:8])
 # --- Minibench's form: "NAME",U /D8 ; a SEQ text from txed64
 d = Disk({b'GUESS TXT': ('S', b'PRINT *, "SEQ OK"\rEND\r')})
 t, c, pat = run(['LIST', 'RUN', 'BYE'], args='"GUESS TXT",S /D8', disk=d)
