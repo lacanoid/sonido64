@@ -1,0 +1,57 @@
+# The glyphs our programs draw into their fonts: where tools/glyphs.py
+# finds them for the pictures docs/GLYPHS.md shows (Our own glyphs).
+#
+#   SET-XX  FILE  ANCHOR  [SKIP]  [ink]
+#     the 8 bytes of the .byte (and .res N, V) lines in FILE from the first
+#     line ANCHOR (a Python regular expression) is found in, that line
+#     included, after SKIP bytes;
+#     "ink": a set bit is ink (else chars14_mac's way: a set bit is paper)
+#   SET-XX+  big  FILE  ANCHOR  top|bottom
+#     CALC's large characters (make_glyphs): the string in ANCHOR's line,
+#     each character chars14_mac's own with every row twice, its top or
+#     bottom half; one picture for each, SET-XX, SET-XX+1 ...
+#
+# SET names the program (sn64 Sonido64, mb Minibench, klang, ckl CHECKLIST,
+# read READ, calc CALC, uilab UILAB); XX the code (hex) in its font.
+
+sn64-E0   src/main.s           "\$E0: triangle"
+sn64-E1   src/main.s           "\$E1: sawtooth"
+sn64-E2   src/main.s           "\$E2: pulse"
+sn64-E3   src/main.s           "\$E3: noise"
+
+mb-E0     mb/mb64.s            "the icons: a document, a disk"  0
+mb-E1     mb/mb64.s            "the icons: a document, a disk"  8
+mb-E2     mb/mb64.s            "the icons: a document, a disk"  16
+mb-E3     mb/mb64.s            "the icons: a document, a disk"  24
+
+klang-E0  cmds/klang.s         "\$E0 CH_HALF_INK_R"  0
+klang-E1  cmds/klang.s         "\$E0 CH_HALF_INK_R"  8
+klang-E2  cmds/klang.s         "\$E2 CH_LAYERS"      0
+klang-E3  cmds/klang.s         "\$E2 CH_LAYERS"      8
+
+ckl-9F    cmds/checklist.s     "; the back arrow:$"
+ckl-E4    cmds/checklist.s     "; the run sign: a"
+
+read-9F   cmds/read.s          "; the back arrow:$"
+read-E4   cmds/read.s          "; a bullet$"
+
+calc-E0   cmds/calc.s          "sym_bits:"  0    ink
+calc-E1   cmds/calc.s          "sym_bits:"  8    ink
+calc-E2   cmds/calc.s          "sym_bits:"  16   ink
+calc-E3   cmds/calc.s          "sym_bits:"  24   ink
+calc-E4   cmds/calc.s          "sym_bits:"  32   ink
+calc-E5   cmds/calc.s          "sym_bits:"  40   ink
+calc-E6   cmds/calc.s          "sym_bits:"  48   ink
+calc-E7   cmds/calc.s          "sym_bits:"  56   ink
+calc-EC   cmds/calc.s          "sym_bits:"  64   ink
+calc-ED   cmds/calc.s          "sym_bits:"  72   ink
+calc-EE   cmds/calc.s          "sym_bits:"  80   ink
+calc-EF   cmds/calc.s          "sym_bits:"  88   ink
+calc-E8   cmds/calc.s          "sym_bits:"  96   ink
+calc-E9   cmds/calc.s          "sym_bits:"  104  ink
+calc-EA   cmds/calc.s          "sym_bits:"  112  ink
+calc-40+  big  cmds/calc.s     "big_set:"   top
+calc-60+  big  cmds/calc.s     "big_set:"   bottom
+
+uilab-E0  cmds/uilab_x.inc     "lk_glyphs:"  0
+uilab-E1  cmds/uilab_x.inc     "lk_glyphs:"  8

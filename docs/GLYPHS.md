@@ -7,7 +7,7 @@ The eight sets:
 - **ASCII**: printable characters $20-$7E only.
 - **PETSCII graphics**: the C64's upper case and graphics set (the ROM's first set). Screen codes, not PETSCII codes. Our programs show them reversed ($80 + code), because chars14_mac's colours work that way (Fonts, above).
 - **PETSCII text**: the C64's lower and upper case set (the second set). Screen codes $41-$5A become the upper-case letters there, so the graphics at those codes (●, ○, ♦, the card suits, the rounded corners) are lost; $5E, $5F, $69 and $7A differ.
-- **chars14_mac**: our font ([FONT.md](FONT.md)); its pieces $00-$3F, $DB-$DF, $E8-$EB (thin rounded corners), and $E0-$FF where the program draws its own.
+- **chars14_mac**: our font ([FONT.md](FONT.md)); its pieces $00-$3F, $DB-$DF, $E8-$EB (thin rounded corners), and $E0-$FF where the program draws its own (which program draws what: Our own glyphs, below).
 - **MouseText**: the Apple IIc's and enhanced IIe's 32 interface characters, at $40-$5F of the alternate character set (in place of the inverse upper-case letters; [Wikipedia](https://en.wikipedia.org/wiki/MouseText)). The names here are those of the Unicode characters they map to (Unicode 13, Symbols for Legacy Computing); the page itself names few of them.
 
 - **IBM PC (CP437)**: the IBM PC's character set, in its text modes and in MS-DOS ([Wikipedia](https://en.wikipedia.org/wiki/Code_page_437)). Its symbols at $01-$1F, $7F and $B0-$DF (frames, shades, blocks) are what text-mode interfaces on the PC (Turbo Vision, Norton Commander) were drawn with.
@@ -155,6 +155,68 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_RUNNER` | a running man (IIc only, dropped) | — | — | — | — | $46 + $47 | — | — (J. R. "Bob" Dobbs's face $1C-$1F, four cells) | — |
 | — | lower-case letters | yes | — | yes | yes ($C1-$DA) | (the Apple's own) | yes | yes | yes |
 | — | reverse video | — | $80-$FF | $80-$FF | — (paper colour instead) | inverse text | — (the text mode's colour attribute) | — (drawn reversed by the VDI) | — (the console draws it) |
+
+## Our own glyphs
+
+The characters our programs draw into their fonts themselves, for reference: what each one puts where, and what was there before. Only chars14_mac is ever changed: every program in the ROM font (Minibench's mb64m, imon, amon, txed64, CHOOSE, INFO, ALARMCLOCK, KEYCAPS, PREFS, MIDIPLAY, BOXES, PUZZLE, PLANETS, LISSAJOUS, BALLS, DLIST) shows the character ROM as it is, and draws its pictures (ALARMCLOCK's face and large digits, PUZZLE's tiles, BOXES' boxes, the balls and planets) from the ROM's own characters, reversed, and sprites. Of the programs in chars14_mac, SYSINFO and ISHOWSPEED (its scroll bar too: `CH_SB_*`) draw nothing of their own; UILAB's ROM skin uses the ROM's heart and cross ($D3, $D6) and its feedback corner (`common/feedback.inc`, `FB_AT_VAR`) is the font's own @ in either skin.
+
+Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own characters in the FONT segment (`.incbin` around `.byte` rows), except CALC and UILAB, which draw theirs at the start (CALC's `make_glyphs`, UILAB's `lab_init`, into the copy at FONT_RAM). The pictures are drawn from those bytes in the sources by `tools/glyphs.py` (`make glyphs`; where each is: `tools/glyphs_ours.txt`, and `tools/glyphs.py -l` lists them with their lines), and were checked against each program's font in VICE's memory (2026-12-13); CALC's large characters, computed when it starts, are drawn by the same rule from chars14_mac. "Spare" is chars14_mac's spare codes $E0-$FF (FONT.md): a repeated A at $E0-$E7 and $EC-$EF.
+
+| Program | Code | Name | What it is | Replaces | Picture | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonido64 | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1268 |
+| Sonido64 | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1269 |
+| Sonido64 | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1270 |
+| Sonido64 | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1271 |
+| Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:3371 |
+| Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:3372 |
+| Minibench | $E2, $E3 | — | blank paper (kept free) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
+| KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3987 |
+| KLANG | $E1 | `CH_HALF_INK_L` | the left half ink | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3988 |
+| KLANG | $E2 | `CH_LAYERS` | a sound with layers: two sheets | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E2.png) | cmds/klang.s:3989 |
+| KLANG | $E3 | `CH_CHAIN` | a sound with a chain: an arrow on | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E3.png) | cmds/klang.s:3990 |
+| CHECKLIST | $9F | `CH_LARR` | ← the ROM's back arrow (PETSCII $5F), reversed | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/ckl-9F.png) | cmds/checklist.s:4107 |
+| CHECKLIST | $E4 | `CH_RUNS` | the run sign: a triangle | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/ckl-E4.png) | cmds/checklist.s:4109 |
+| CHECKLIST | $E5 | `CH_BLANK` | chars14_mac's `_` (its $9F), moved here: a blank's underscore | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/checklist.s:4110 |
+| READ | $9F | `CH_LARR` | ← the ROM's back arrow, reversed (as CHECKLIST's) | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/read-9F.png) | cmds/read.s:3198 |
+| READ | $E4 | `CH_BULLETG` | a bullet (Markdown lists) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/read-E4.png) | cmds/read.s:3200 |
+| READ | $E5 | `CH_BLANK` | chars14_mac's `_`, moved here (as CHECKLIST's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/read.s:3201 |
+| CALC | $E0 | `G_BACK` | ← the back arrow (the DEL key) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E0.png) | cmds/calc.s:1750 |
+| CALC | $E1 | `G_SQRT` | √ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E1.png) | cmds/calc.s:1751 |
+| CALC | $E2 | `G_SIGMA` | Σ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E2.png) | cmds/calc.s:1752 |
+| CALC | $E3 | `G_PI` | π | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E3.png) | cmds/calc.s:1753 |
+| CALC | $E4 | `G_SQ` | superscript 2 (x²) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E4.png) | cmds/calc.s:1754 |
+| CALC | $E5 | `G_SWAP` | ⇄ the exchange arrows (x⇄y) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E5.png) | cmds/calc.s:1755 |
+| CALC | $E6 | `G_SUPX` | superscript x (yˣ) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E6.png) | cmds/calc.s:1756 |
+| CALC | $E7 | `G_DELTA` | Δ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E7.png) | cmds/calc.s:1757 |
+| CALC | $E8 | `G_RET` | ↵ RETURN | the thin rounded corner ╭ ![](img/glyphs/c14-E8.png) (`CH_ROUND_TL`) | ![](img/glyphs/calc-E8.png) | cmds/calc.s:1762 |
+| CALC | $E9 | `G_DOWN` | ↓ arrow down | ╮ ![](img/glyphs/c14-E9.png) (`CH_ROUND_TR`) | ![](img/glyphs/calc-E9.png) | cmds/calc.s:1763 |
+| CALC | $EA | `G_UP` | ↑ arrow up | ╰ ![](img/glyphs/c14-EA.png) (`CH_ROUND_BL`) | ![](img/glyphs/calc-EA.png) | cmds/calc.s:1764 |
+| CALC | $EC | `G_INV` | superscript −1 (x⁻¹) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EC.png) | cmds/calc.s:1758 |
+| CALC | $ED | `G_LE` | ≤ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-ED.png) | cmds/calc.s:1759 |
+| CALC | $EE | `G_NE` | ≠ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EE.png) | cmds/calc.s:1760 |
+| CALC | $EF | `G_XBAR` | x̄ (x bar, the mean) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EF.png) | cmds/calc.s:1761 |
+| CALC | $40-$56 (top), $60-$76 (bottom) | (put_big) | X's large characters, two rows high: `0123456789ABCDEF-ROUNIG` | the letters and digits with a line along the top ($40-$7F, not used in CALC) | ![](img/glyphs/calc-40.png) ![](img/glyphs/calc-41.png) ![](img/glyphs/calc-42.png) ![](img/glyphs/calc-43.png) ![](img/glyphs/calc-44.png) ![](img/glyphs/calc-45.png) ![](img/glyphs/calc-46.png) ![](img/glyphs/calc-47.png) ![](img/glyphs/calc-48.png) ![](img/glyphs/calc-49.png) ![](img/glyphs/calc-4A.png) ![](img/glyphs/calc-4B.png) ![](img/glyphs/calc-4C.png) ![](img/glyphs/calc-4D.png) ![](img/glyphs/calc-4E.png) ![](img/glyphs/calc-4F.png) ![](img/glyphs/calc-50.png) ![](img/glyphs/calc-51.png) ![](img/glyphs/calc-52.png) ![](img/glyphs/calc-53.png) ![](img/glyphs/calc-54.png) ![](img/glyphs/calc-55.png) ![](img/glyphs/calc-56.png)<br>![](img/glyphs/calc-60.png) ![](img/glyphs/calc-61.png) ![](img/glyphs/calc-62.png) ![](img/glyphs/calc-63.png) ![](img/glyphs/calc-64.png) ![](img/glyphs/calc-65.png) ![](img/glyphs/calc-66.png) ![](img/glyphs/calc-67.png) ![](img/glyphs/calc-68.png) ![](img/glyphs/calc-69.png) ![](img/glyphs/calc-6A.png) ![](img/glyphs/calc-6B.png) ![](img/glyphs/calc-6C.png) ![](img/glyphs/calc-6D.png) ![](img/glyphs/calc-6E.png) ![](img/glyphs/calc-6F.png) ![](img/glyphs/calc-70.png) ![](img/glyphs/calc-71.png) ![](img/glyphs/calc-72.png) ![](img/glyphs/calc-73.png) ![](img/glyphs/calc-74.png) ![](img/glyphs/calc-75.png) ![](img/glyphs/calc-76.png) | cmds/calc.s:774 (make_glyphs), 1742 (big_set) |
+| UILAB | $E0 | `LK_HEART` | a heart (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E0.png) | cmds/uilab_x.inc:493 |
+| UILAB | $E1 | `LK_NOPE` | a cross (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E1.png) | cmds/uilab_x.inc:494 |
+
+81 codes in all: 35 from the sources' bytes (two of them chars14_mac's `_` moved, two Minibench's blanks), and CALC's 46 halves of its 23 large characters, computed.
+
+Shared through `common/`: no glyph bitmap is. The names are: `CH_WAVES` ($E0, Sonido64's) is in `common/font.inc`; `CH_DOC`, `CH_DISK`, `CH_LAYERS`, `CH_CHAIN` and `CH_HALF_INK_R`/`_L` are in `common/glyphs.inc` with stand-ins from the font (a window, a box, windows, `>`, solid ink), and the program that draws its own defines the name first (Minibench, KLANG). CHECKLIST and READ draw the same back arrow and move the `_` the same way, each in its own source. CALC draws over the thin rounded corners $E8-$EA (`CH_ROUND_*`), which only dialogs' ROUND frames use (`common/frame.inc`: UILAB); CALC's F1 and F3 keys use the font's small digits $F1, $F3 and its ellipsis $DE as they are.
+
+Where more can go (chars14_mac's spare codes, by program; $E8-$EB are the rounded corners, $F0-$F7 the small digits, $F8-$FF a repeated R):
+
+| Program | Its font | Free |
+| --- | --- | --- |
+| Sonido64 | $3800, all 256 | $E4-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
+| Minibench | $3800, all 256 | $E2-$E7 ($E2-$E3 blank now), $EC-$EF, $F8-$FF (and $F0-$F7) |
+| KLANG | $3800, codes $00-$E3 only | $F3-$F7, while FONT2 stays as it is: $E4-$F2 hold code there (FONT2, fakedir.inc: $3F20-$3F96, 119 bytes, 2026-12-13), $F8-$FF the pointer's sprite ($3FC0) |
+| CHECKLIST, READ | $2000, $00-$F7 | $E6-$E7, $EC-$EF (and $F0-$F7); $F8-$FF are the pointer's sprite ($27C0) |
+| CALC | $2000, $00-$F7 | $EB (the corner left), $F0, $F2, $F4-$F7; $57-$5F, $77-$7F (the large characters' rows); $F8-$FF the sprite |
+| SYSINFO, ISHOWSPEED | $2000, $00-$F7 | $E0-$E7, $EC-$EF (and $F0-$F7); $F8-$FF the sprite |
+| UILAB | $3800 (FONT_RAM), all 256 | $E2-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
+
+The ROM-font programs have no font in RAM to draw into; one that needs its own characters copies the ROM's set to RAM first (none does yet).
 
 ## The sets' layouts
 
