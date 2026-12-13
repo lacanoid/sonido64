@@ -191,6 +191,18 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it takes the letters just before running it: since 0.62 from its apps table when there is an `-APPS` (the letters of every app, written there by SCAN and the build), else from the program's first block ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)). imon, CLI and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at. A program that switches the turbo itself (UILAB 0.17's TURBO, to compare its experiments) uses `common/turbo.inc`: `tb_find` (an Ultimate's command interface there, and 15 written to `$D031` measured fast), `turbo_now` (Minibench's raster measure); it puts back the speed it found when it quits.
 
+### The background screen (planned)
+
+The user, 2026-12-13: "app could contain a settings byte describing the background screen. if it was on, GUI could provide background screen functionality automatically for applications that need it." One byte in the program's `PI` block (beside its letters), read by the GUI before it runs the program:
+
+| Bits | Says |
+| --- | --- |
+| 0-1 | what is behind: 0 none (as now), 1 the shell's screen (Bench's, kept in the REU), 2 a bitmap the program names, 3 the program's own second screen (two screens of its own) |
+| 2 | its screen may be dragged down (the title bar, as UILAB's experiment) |
+| 3 | it draws in the background itself (a hook called with the split line); else the GUI keeps it as it was |
+
+With it set the GUI does the rest: the RASTER driver's two lists ([RASTER.md](RASTER.md), the top screen's and the program's, the split line the drag), the dragging, the pointer's hand, putting the screen back on quit. Not in the letters, since it is not one bit; `+G` programs that leave it 0 keep their own raster code, as now.
+
 ### Turbo (H): which programs
 
 Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as turbo compatible"); not yet tried one by one on the U64. **How the U64's turbo works** (its documentation, *Turbo mode settings*): the CPU runs at up to 48 MHz and its accesses to the machine's own chips, the VIC, the SID and the CIAs, are not slowed down (only the cartridge port's bus, and SIDs in the sockets, go at 1 MHz); the CIAs' timers and the TOD clock still count at 1 MHz and 50/60 Hz, the VIC still draws 50 or 60 frames a second. So a loop that waits for a raster line, a frame, a timer or the jiffy clock lasts as long, and a loop that counts instructions is 48 times shorter. **The IEC bus at 48 MHz** (the KERNAL's serial routines, JiffyDOS, real drives) is not described there: uncertain. The user has run programs with TURBO on since Minibench 0.33, and the one fault seen was a directory read through OPEN and CHRIN in imon (fixed 2026-12-10 by reading the bus with ACPTR); the drives' I/O at full speed is still to be tried on purpose (TO TEST).
