@@ -18,10 +18,20 @@ Each key on the screen shows its C64 key in yellow (a letter of its name, or aft
 - RUN/STOP: lets go of f, g, STO ...
 - C= N: all new; C= D: light or dark; C= Q: quit
 
+## Programs
+
+- F5 (or g P): PRGM mode on and off; the keys pressed are recorded as steps (400), the program shown with its step numbers and key codes
+- the cursor down: SST (a step on); the cursor up: BST (a step back); the back arrow in PRGM mode: the step out
+- f cursor down: LBL 0-9, A-F; J: GTO; U: GSB; f U: RTN; P: R/S (runs, stops); f P: PSE
+- the tests (f and g on the / * - + column; INTEGER g 4 5 6 1 2 3 0 .): the next step is done only when true
+- I: DSE ISG (FLOAT f J, g J), DSZ ISZ (INTEGER); g S C T: SF CF F? (INTEGER g H K T); STO I, RCL (i): the ( key
+- GTO . and 3 digits: to a step; g U: CLEAR PRGM (in PRGM mode the program cleared)
+- C= S: save, C= L: load NAME.CAL (the name asked for; RETURN). On the disk: FACT.CAL (5 GSB A), QUAD.CAL (1 ENTER 3 CHS ENTER 2 GSB B), BITS.CAL (FF GSB C)
+
 ## The stack
 
 X Y Z T and LAST X. ENTER and CLx turn the stack lift off: the next number replaces X. Every other key turns it on: the next number pushes X into Y.
 
-ERROR 0: an impossible result (a division by 0, too large); 1: a register's arithmetic; 2: statistics (FLOAT), a bit number (INTEGER); 3: no such register. Any key clears it.
+ERROR 0: an impossible result (a division by 0, too large); 1: a register's arithmetic; 2: statistics (FLOAT), a bit number (INTEGER); 3: no such register; 4: no such label or step, the program full; 5: subroutines too deep. Any key clears it.
 
 More: the manual page CALC.md in the docs.

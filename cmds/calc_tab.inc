@@ -4,11 +4,14 @@
 ; An action is what a key does (a number 1-255): its name (4 characters,
 ; on the keypad and in a program's listing), the routine that does it, its
 ; flags. A program step is an action and its argument (STO 3, LBL A).
+; The actions' numbers are in the programs of NAME.CAL files (and
+; tools/calprg.py reads them from here): a new action goes at the end,
+; none is taken out or moved.
 ; ===========================================================================
 
 AF_ARG   = $07                  ; the argument it asks for:
 AK_REG   = 1                    ;  a register (STO, RCL: + - * / first, . I (i))
-AK_LBL   = 2                    ;  a label 0-9, A-E
+AK_LBL   = 2                    ;  a label 0-9, A-F (GTO, GSB: I too, 16)
 AK_DIG   = 3                    ;  a digit 0-9 (FIX, SF ...)
 AK_GTO   = 4                    ;  a label, or . and a step (GTO)
 AF_NOREC = $08                  ; done at once, in PRGM mode too
@@ -81,7 +84,7 @@ act_fl:
         action A_G,     "g", a_nop, AF_NOREC
         action A_PR,    "P/R", a_pr, AF_NOREC
         action A_MODE,  "MODE", a_mode, AF_NOREC
-        action A_SST,   "SST", a_sst, AF_NOREC
+        action A_SST,   "SST", a_sst, AF_NOREC | AF_ENTRY
         action A_BST,   "BST", a_bst, AF_NOREC
         action A_CLP,   "CLP", a_clp, AF_NOREC
         action A_HYP,   "HYP", a_hyp, AF_NOREC

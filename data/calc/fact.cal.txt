@@ -1,0 +1,13 @@
+; FACT.CAL: n! by a loop (n 1 or more in X, then GSB A); I counts down
+; with DSE (I = n: n.00000, down by 1, the end at 0)
+#FLOAT
+#FIX 0
+LBL A
+STO I           ; the counter
+1               ; the product
+LBL 0
+RCL I
+MUL
+DSE             ; I - 1; 0 or less: the next step left out
+GTO 0
+RTN

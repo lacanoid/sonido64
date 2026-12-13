@@ -30,9 +30,10 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.04"
-CALC_STEP = 3                   ; what is built: 1 the RPN core (0.01), 2 the
-                                ; functions (0.02), 3 INTEGER mode (0.03)
+.define CALC_VERSION "0.05"
+CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
+                                ; functions (0.02), 3 INTEGER mode (0.03),
+                                ; 4 programs, NAME.CAL (0.05)
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,6 +63,7 @@ KEY_BACK  = $5F                 ; the back arrow
 KEY_CBM_Q = $AB                 ; C= + Q
 KEY_CBM_S = $AE                 ; C= + S
 KEY_CBM_O = $B9                 ; C= + O
+KEY_CBM_L = $B6                 ; C= + L
 KEY_CBM_N = $AA                 ; C= + N
 KEY_CBM_D = $AC                 ; C= + D
 KEY_CLOSE = $FF                 ; (the close box clicked)
@@ -142,6 +144,9 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         cmp #8
         bcs :+
         lda #8
+:       ldx adrive              ; (/Dn named)
+        beq :+
+        txa
 :       sta drive
         lda R6510               ; BASIC's ROM in (its floating point)
         ora #$03
@@ -236,6 +241,7 @@ calc_err:
         lda #0
         sta in_sto
         sta running
+        sta pse_t
         sta pend
         sta shift
         sta hyp
@@ -257,6 +263,9 @@ key_char:
         lda #0
         sta err_on
         rts
+:       lda nmode               ; a file's name being typed
+        beq :+
+        jmp name_key
 :       lda kc
         cmp #KEY_CBM_Q
         bne :+
@@ -294,8 +303,10 @@ key_char:
         bne :+
         jmp k_save
 :       cmp #KEY_CBM_O
-        bne :+
-        jmp k_load
+        beq :+
+        cmp #KEY_CBM_L
+        bne :++
+:       jmp k_load
 :       cmp #KEY_CBM_N
         bne :+
         jmp k_new
@@ -435,10 +446,15 @@ arg_key:
         lda #0
         sta pend
         rts
-@lbl:   lda kc                  ; 0-9, A-E
-        jsr dig_of
-        bcs @r
-        cmp #15
+@lbl:   lda kc                  ; 0-9, A-F; I (GTO I, GSB I: I's value)
+        cmp #'I'
+        bne :+
+        lda pend
+        cmp #A_LBL
+        beq @r
+        lda #16
+        bne @done
+:       jsr dig_of
         bcs @r
         bcc @done
 @dig:   lda kc                  ; 0-9
@@ -1154,7 +1170,7 @@ glyph_of:
 :       jmp scr_asc
 kg_key:   .byte KEY_F1, KEY_F3, KEY_RETURN, KEY_BACK, KEY_DOWN, '/', '*'
 kg_glyph: .byte G_F1, G_F3, G_RET, G_BACK, G_DOWN, '/', '*'
-NKG = * - kg_key
+NKG = kg_glyph - kg_key
 
 ; show: the header, the stack (or the program), the status line
 show:   lda shift           ; f and g lit
@@ -1343,8 +1359,10 @@ draw_stack:
         beq :+
         jsr fmt_err
         jmp @big
-:       lda running
+:       lda running             ; (a PSE: X shown)
         beq :+
+        lda pse_t
+        bne :+
         jsr fmt_run
         jmp @big
 :       lda ent
@@ -1529,7 +1547,10 @@ draw_status:
         jsr at
         lda c_edit
         sta pcol
-        lda pend
+        lda nmode
+        beq :+
+        jmp name_status
+:       lda pend
         beq @msg
         jsr aname_ptr           ; "STO+.3": the name, what is typed
         ldy #0
@@ -1571,9 +1592,7 @@ draw_status:
         jmp pr
 :       lda prgm
         beq :+
-        lda #<txt_prgmmsg
-        ldy #>txt_prgmmsg
-        jmp pr
+        jmp prg_status
 :       rts
 
 ; msg: the text at A/Y on the status line (until the next key)
@@ -1706,8 +1725,8 @@ PORTS_JOY = 1
 
         .segment "RODATA"
 txt_title:   .byte "CALC  V", CALC_VERSION, 0
-txt_help1:   .byte " {F{1 f {F{3 g {F{7 FLOAT/INT {R{E{T{U{R{N ENTER", 0
-txt_help2:   .byte " C={N NEW C={D DARK C={Q QUIT {S{T{O{P CANCELS", 0
+txt_help1:   .byte " {F{1 f {F{3 g {F{5 PRGM {F{7 FLT/INT C={D DARK", 0
+txt_help2:   .byte " C={N NEW C={S SAVE C={L LOAD C={Q QUIT", 0
 txt_lastx:   .byte "LAST X", 0
 txt_bits:    .byte "-BIT", 0
 txt_hyp:     .byte "HYP", 0
@@ -1715,7 +1734,6 @@ txt_prgm:    .byte "PRGM", 0
 txt_error:   .byte "ERROR "
 txt_running: .byte "RUNNING"
 txt_hypmsg:  .byte "HYPERBOLIC: SIN COS TAN", 0
-txt_prgmmsg: .byte "PRGM: KEYS ARE RECORDED; F5 ENDS", 0
 ang_lo: .byte <txt_deg, <txt_rad, <txt_grd
 ang_hi: .byte >txt_deg, >txt_rad, >txt_grd
 txt_deg: .byte "DEG", 0
@@ -1801,6 +1819,9 @@ pc:        .res 2               ; the step shown, done next
 prog:      .res MAXSTEP*2       ; the steps: action, argument
 st_end:
 ST_LEN = st_end - st_begin
+        .assert ST_LEN >= $300 && ST_LEN <= $4FE, error, "the state: 4-5 pages (calc_reset, do_load)"
+LB_LEN = ST_LEN + 2
+lbuf:      .res LB_LEN          ; a .CAL file read (calc_prg.inc)
 
 frame:     .res 1
 main_sp:   .res 1

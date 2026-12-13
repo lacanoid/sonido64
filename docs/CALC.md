@@ -2,14 +2,18 @@
 
 CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
-It is built in four steps: **CALC 0.03 has steps 1-3**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03). Step 4, programs, is at the end.
+It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)).
+
+    CALC [NAME.CAL] [/Dn]     a program file named: loaded (from drive n)
+
+Minibench opens `.CAL` files in CALC (its `-APPS` line `.CAL`).
 
 <img src="img/screens/calc.png" alt="CALC 0.04: 4 ENTER 3, g →P: 5 and 53.1301 degrees; the keypad with f's and g's functions" width="640">
 
 ## The screen
 
 ```
-o CALC  V0.03 ==========================@   the title bar
+o CALC  V0.05 ==========================@   the title bar
  DEG  FIX 4                  f              the header: the modes, f or g
  LAST X                        3.0000       LAST X
  T                             0.0000       the stack: T Z Y
@@ -21,13 +25,13 @@ o CALC  V0.03 ==========================@   the title bar
  √xQ LN  LOG yˣ↑ x⁻¹I CHS 7  8   9   /      the keys: the face, its C64 key
  >H  HMS >RD >DG >P  >R  DEG RAD GRD        g's functions below
  ...
- F1 f F3 g F7 FLOAT/INT RETURN ENTER        the keys' lines
- C=N NEW C=D DARK C=Q QUIT STOP CANCELS
+ F1 f F3 g F5 PRGM F7 FLT/INT C=D DARK      the keys' lines
+ C=N NEW C=S SAVE C=L LOAD C=Q QUIT
  STO _                                      the status line: what is asked
 ```
 
 - **The keypad**: four rows of ten keys. Each key: its face (light grey), f's function above it (green), g's below (cyan). Its C64 key is shown in yellow: a letter of the face's name lit (SIN: S, LOG: G), or, for a short name, in its third cell (`√xQ`, `x⁻¹I`); no key shown where the C64 key is the face itself (digits, `+ - * / . %`), for f and g (F1, F3), RETURN and the back arrow. A click on a key presses it; a click on its f or g label presses f or g and the key.
-- **The stack**: T, Z, Y on a row each, X large, LAST X above them.
+- **The stack**: T, Z, Y on a row each, X large, LAST X above them. In PRGM mode the program is shown there instead ([Programs](#programs)); while a program runs, X says RUNNING.
 - **The status line**: what is being typed after STO or RCL (`STO+ ._`), messages (TRUE, FALSE).
 - **Light and dark**: CALC starts in the system's theme (dark when the tiny preferences in KEEP say so: `KEEP_PREFS`'s `KP_DARK`, [PREFERENCES.md](PREFERENCES.md)); **C= D** swaps light and dark for the session. Dark: white ink on black, keys grey, f's labels orange, g's blue, the C64 keys purple (theme.inc's dark colours).
 
@@ -42,29 +46,40 @@ o CALC  V0.03 ==========================@   the title bar
 | I | 1/x | x! (Γ(x+1) for other numbers) | →P |
 | H (N too) | CHS | ABS | →R |
 | 7 8 9 | digits | FIX n, SCI n, ENG n | DEG, RAD, GRAD |
-| S C T | SIN COS TAN | SIN⁻¹ COS⁻¹ TAN⁻¹ | |
+| / | ÷ | x≤y | x<0 |
+| ↓ (cursor down) | SST | LBL n | BST |
+| J | GTO n | DSE | ISG |
+| S C T | SIN COS TAN | SIN⁻¹ COS⁻¹ TAN⁻¹ | SF n, CF n, F? n |
 | E | EEX | π | RAN# |
-| 4 5 6 | digits | INT, FRAC, Cy,x | RND, , Py,x |
+| 4 5 6 | digits | INT, FRAC, Cy,x | RND, x⇄I, Py,x |
+| * | × | x>y | x>0 |
+| P | R/S | PSE | P/R (PRGM mode; F5 too) |
+| U | GSB n | RTN | CLEAR PRGM |
 | V | R↓ | R↑ | CLRG (the registers cleared) |
 | X | x⇄y | | |
-| ← (back arrow), DEL | while typing: the last character out; else CLx | CLx | |
+| ← (back arrow), DEL | while typing: the last character out; else CLx (PRGM mode: the step out) | CLx | |
 | RETURN | ENTER | LAST X | |
 | 1 2 3 | digits | x̄, s, L.R. | ŷ,r |
+| - | − | x≠y | x≠0 |
 | O (M too) | STO n | | |
 | R | RCL n | | |
 | A | Σ+ | Σ- | CLΣ |
 | % | % | | |
-| Y | HYP (then SIN COS TAN) | HYP⁻¹ | |
-| `+ - * /` `0` `.` | as on their keys | | |
+| Y | HYP (then SIN COS TAN) | HYP⁻¹ | INTEGER |
+| + | + | x=y | x=0 |
+| `0` `.` | as on their keys | | |
 | F1, F3 | f, g (again: off) | | |
+| F5 | P/R: PRGM mode on, off | | |
+| ↑ (cursor up) | BST | | |
 | F7 | FLOAT and INTEGER in turn | | |
 | RUN/STOP | lets go of f, g, HYP, an argument half typed | | |
-| C= N | everything new (the stack, the registers, the modes) | | |
+| C= S, C= L (C= O too) | save, load a program: `NAME.CAL` ([.CAL files](#cal-files)) | | |
+| C= N | everything new (the stack, the registers, the modes, the program) | | |
 | C= D | light and dark | | |
 | C= Q, the close box | quit | | |
 | C= B, C= @, the @ | the feedback line (development builds) | | |
 
-(0.01's N for CHS and M for STO still work.) After STO or RCL: a digit (R0-R9), `.` and a digit (R.0-R.9), `I` (the index register I), or first `+ - * /` for register arithmetic: `STO + 1` adds X to R1, `STO - 1` takes X from it (R1 - X), `STO * .3`, `STO / 2`; `RCL + 1` is X + R1 (X - R1 ...), LAST X set. The 21 registers: R0-R9, R.0-R.9, I.
+(0.01's N for CHS and M for STO still work.) After STO or RCL: a digit (R0-R9), `.` and a digit (R.0-R.9), `I` (the index register I), `(` (SHIFT 8: (i), the register whose number is in I, 0-20), or first `+ - * /` for register arithmetic: `STO + 1` adds X to R1, `STO - 1` takes X from it (R1 - X), `STO * .3`, `STO / 2`; `RCL + 1` is X + R1 (X - R1 ...), LAST X set. The 21 registers: R0-R9, R.0-R.9, I.
 
 ### The functions
 
@@ -82,6 +97,8 @@ o CALC  V0.03 ==========================@   the title bar
 | ERROR 1 | a register's arithmetic out of range (STO + ... too large) |
 | ERROR 2 | statistics with too few points (n 0; s with n 1) |
 | ERROR 3 | no such register (RCL (i) with I out of 0-20) |
+| ERROR 4 | no such label (GTO, GSB; GTO I with I over 15), no such step (GTO . nnn), the program memory full |
+| ERROR 5 | subroutines nested more than 4 deep |
 
 The stack is left as it was; the next key clears the message (and is not done).
 
@@ -91,24 +108,30 @@ F7 (or FLT, the face's L, to go back) switches. The keypad changes:
 
 | C64 key | face | f | g |
 | --- | --- | --- | --- |
-| A B C D E F | the digits A-F | SL SR RL RR RLn RRn | LJ ASR RLC RRC |
-| 7 8 9 | digits | MASKL MASKR RMD | #B, ABS |
+| A B C D | the digits A-D | SL SR RL RR | LJ ASR RLC RRC |
+| E F | the digits E, F | RLn RRn | RLCn RRCn |
+| 7 8 9 | digits | MASKL MASKR RMD | #B, , DBLR |
 | / | ÷ | XOR | DBL÷ |
-| H | HX (HEX) | 2's | RLCn |
-| K | DC (DEC) | 1's | |
-| T | OC (OCT) | UNSIGNED | RRCn |
-| I | BN (BIN) | WSIZE | |
-| 4 5 6 | digits | SB CB B? | |
+| ↓ (cursor down) | SST | LBL n | BST |
+| J | GTO n | DSZ | ISZ |
+| H | HX (HEX) | 2's | SF n |
+| K | DC (DEC) | 1's | CF n |
+| T | OC (OCT) | UNSIGNED | F? n |
+| I | BN (BIN) | WSIZE | x⇄I |
+| 4 5 6 | digits | SB CB B? | x≤y x<0 x>y |
 | * | × | AND | DBL× |
+| P | R/S | PSE | P/R |
+| U | GSB n | RTN | CLEAR PRGM |
 | V X ← RETURN | R↓ x⇄y ← ENTER | R↑, , CLx, LAST X | CLRG |
-| 1 2 3 | digits | OR NOT | |
-| - | − | | DBLR |
+| 1 2 3 | digits | OR NOT | x>0 x≠y x≠0 |
+| - | − | | |
 | O R | STO RCL | | |
 | Q | √x (the integer root) | | |
-| S | CHS | | |
+| S | CHS | ABS | |
+| 0 . | 0, . (nothing) | | x=y, x=0 |
 | L | FLOAT | | |
 
-(MASKL and MASKR are MKL and MKR on the keypad.) The bases are 2 letters on the keypad (the header still says HEX DEC OCT BIN). A key not in its face's name shows in the face's empty third cell, in the key colour: DC K, OC T, BN I (DEC's own letters are hex digits; as DECK, the K in the gap, it read as a word).
+(MASKL and MASKR are MKL and MKR on the keypad; 0.04's g keys for RLCn RRCn #B ABS DBL× DBLR moved in 0.05 to make room for the program keys.) The tests in INTEGER mode compare as the complement mode reads the numbers (UNSIGNED: FFFF is not under 0). The bases are 2 letters on the keypad (the header still says HEX DEC OCT BIN). A key not in its face's name shows in the face's empty third cell, in the key colour: DC K, OC T, BN I (DEC's own letters are hex digits; as DECK, the K in the gap, it read as a word).
 
 - **The word**: 1-64 bits (WSIZE: X bits, 0 is 64; the stack drops), 16 at first; numbers are kept within it. **2's** complement (at first), **1's** complement (`0 CHS` is `-0` in DEC), **UNSIGNED**. The header: `HEX  16-BIT  2'S  C G`, C and G lit when set.
 - **Typing**: a digit of the base shifts in from the right (HEX: 0-9 and A-F); a digit that would not fit the word is left out. ← takes the last one out.
@@ -119,6 +142,138 @@ F7 (or FLT, the face's L, to go back) switches. The keypad changes:
 - **Double**: DBL× (Y × X: the 2-word product, its low word in Y, its high in X); DBL÷ (Y and Z a 2-word number, Y the high word, divided by X: the quotient; the stack drops twice); DBLR (the same: the remainder).
 - **FLOAT ⇄ INTEGER**: the stack's numbers (X Y Z T, LAST X) are converted: to integers towards 0, within the word; to floating point as the mode reads them. The registers are left as they are.
 - **Errors**: ERROR 0: ÷ by 0, √ of a negative, DBL÷'s quotient over the word; ERROR 2: a bit number, a count or a word size out of range.
+
+## Programs
+
+As the models: a program is the keys pressed, recorded as steps, then run. Up to **400 steps** (each one key with its argument: `STO + .3` is one step, as `LBL A`; a number is a step a digit); the status line in PRGM mode says how many are free.
+
+- **P/R** (F5, or g P) turns PRGM mode on and off: `PRGM` in the header, the program where the stack was: six steps, the current one lit.
+
+```
+ DEG  FIX 4                       PRGM
+ 001-  41 21      LBL A
+ 002-     43      STO I
+ 003-      1      1                         the current step, lit
+ 004-  41 21      LBL 0
+ 005-     44      RCL I
+ 006-     20      *
+ PRGM: 391 STEPS FREE, F5 ENDS
+```
+
+  Each line: the step's number, its **key code** (as the models: the key's row 1-4 and column 1-9, 0 on this keypad; f's functions after 41, g's after 42, f and g being keys 41 and 42; a digit as itself; none when the step's key is on the other mode's keypad), then its name as the keypad shows it, with its argument (`STO +.3`, `GTO I`, `RCL (i)`, `F? 4`).
+- **In PRGM mode** every key that is a step goes in after the current one, which moves on to it. Not recorded, done at once: P/R, SST and BST, ← (the current step taken out, the one before it current), GTO `.` nnn (to step nnn: GTO, `.`, three digits), CLEAR PRGM (the program cleared), F7 (the other keypad: a program can switch modes with the recorded INTEGER (g Y) and FLOAT (L in INTEGER)).
+- **Step 000** is the top: it does nothing; running past the last step is an RTN.
+- **Labels**: LBL 0-9, A-F. **GTO n** jumps to the label (looked for from the current step on, round from the top; from the keys: there, nothing run), **GSB n** calls it as a subroutine (from the keys: runs it), **RTN** returns after the GSB, or, with none, stops at step 000. **4 levels** of subroutines (as both models; a fifth GSB: ERROR 5). `GTO I`, `GSB I`: the label in I (0-15).
+- **R/S** (P) runs the program from the current step; in a program it stops (R/S again goes on). Any key stops a program that runs. **PSE** (f P) shows X for about a second and goes on.
+- **SST** (↓): in PRGM mode the next step shown; else the current step done and the next one current (a GSB goes into the subroutine, a step at a time). **BST** (g ↓, or ↑): the step before, in both modes, nothing done.
+- **The tests** do the next step only when they are true (else it is left out): `x≤y x<0 x>y x>0 x≠y x≠0 x=y x=0` (f and g on the column `/ * - +`; INTEGER: g 4 5 6, 1 2 3, 0 .), **F? n** (flag n set), **B?** (INTEGER: bit X of Y set). From the keys they say TRUE or FALSE on the status line. The stack is left as it is.
+- **The flags**: SF n, CF n, F? n for flags 0-9 (g S C T; INTEGER g H K T); 4 is the carry C and 5 out of range G of INTEGER mode (in the header). The others are the program's.
+- **Loops on I**: **DSZ**, **ISZ** (INTEGER, f J and g J; FLOAT programs can have them too, from a `.CAL`): I - 1, I + 1, and the next step left out when I is then 0. **DSE**, **ISG** (FLOAT, f J and g J, as the 11C): I is a counter `nnnnn.xxxyy`: DSE takes yy (1 when 00) from nnnnn and leaves the next step out when nnnnn is then xxx or less; ISG adds yy and leaves it out when nnnnn is then over xxx. `5` in I counts 5, 4 ... 1 with DSE; `0.01001` counts up 1 ... 10 with ISG.
+- **x⇄I** (g 5; INTEGER g I), STO I, RCL I, STO (i), RCL (i) (the register numbered by I: 0-9, 10-19 for .0-.9, 20 I), as the registers.
+- **Numbers in a program** are their digits, a step each: a number right after another needs ENTER between them, as on the models. A number typed and an operation work as from the keys (the stack lift as there).
+- **Programs work in both modes**: a step is done in the mode the calculator is in when it runs (a FLOAT function in INTEGER mode: ERROR 0, as from the keys).
+- The program, the registers and the modes stay until C= N or CLEAR PRGM (in PRGM mode); C= S keeps them in a file.
+
+Not done (yet): the 11C's USER mode (A-E as GSB A-E on the top row: on this keypad A-F are INTEGER's digits), labels .0-.9, GTO I to a step number (I negative), flag 3 (the 16C's leading zeros), the program's step shown while SST is held.
+
+### The example programs
+
+On the .d81 beside `CALC.R64`, made from these listings (`data/calc`): load one with C= L (or open it from Minibench), then run it as said. The listings are as `tools/calprg.py` takes them: one step a line, the action's name as `calc_tab.inc` calls it (`MUL` is ×, `SQ` x², `RDN` R↓, `XEQ0` x=0, `FQ` F?), its argument after it; `#` lines are the modes the file sets.
+
+**FACT.CAL**: n! (n 1 or more), a DSE loop. `5`, GSB A (U A): 120.
+
+```
+#FLOAT
+#FIX 0
+LBL A
+STO I           ; the counter
+1               ; the product
+LBL 0
+RCL I
+MUL
+DSE             ; I - 1; 0 or less: the next step left out
+GTO 0
+RTN
+```
+
+**QUAD.CAL**: the roots of a x² + b x + c = 0, with a subroutine. a ENTER b ENTER c, GSB B: X and Y the roots (`1 ENTER 3 CHS ENTER 2`: 1 and 2). D = b² - 4ac under 0: ERROR 0 (no real roots).
+
+```
+#FLOAT
+LBL B
+STO 2           ; c
+RDN
+STO 1           ; b
+RDN
+STO 0           ; a
+RCL 1
+SQ              ; b^2
+4
+RCL * 0
+RCL * 2         ; 4ac
+SUB
+SQRT
+STO 3           ; sqrt(D)
+GSB 1           ; -b + sqrt(D), / 2a
+RCL 3
+CHS
+STO 3           ; - sqrt(D)
+RDN             ; (X the first root again)
+GSB 1           ; -b - sqrt(D), / 2a
+RTN
+LBL 1           ; X = (-b + R3) / 2a
+RCL 1
+CHS
+RCL + 3
+RCL / 0
+2
+DIV
+RTN
+```
+
+**BITS.CAL** (INTEGER, HEX, 16 bits): the bits set in X (as #B does), by shifting X right until it is 0 and counting the carries in I. `FF`, GSB C: 8.
+
+```
+#INTEGER
+#HEX
+#WSIZE 16
+LBL C
+STO 0           ; the number
+0
+STO I           ; the count
+LBL 1
+RCL 0
+XEQ0            ; nothing left: done
+GTO 2
+SR              ; the low bit into C
+STO 0
+F? 4            ; C set: counted
+ISZ
+GTO 1
+LBL 2
+RCL I
+RTN
+```
+
+## .CAL files
+
+**C= S** saves, **C= L** (or C= O) loads: the status line asks for the name (`SAVE AS: FACT.CAL_`), offering the last one used (a key typed replaces it, DEL edits it; RETURN, STOP cancels). A name without a point gets `.CAL`. The file is on CALC's drive (the one it was loaded from, or `/Dn` on the command line); scratched first when it is there. The status line says `SAVED FACT.CAL`, `LOADED FACT.CAL`, the drive's answer when it is an error (`62,FILE NOT FOUND,00,00`), or `NOT A .CAL FILE`. `CALC NAME.CAL` loads one at the start, and Minibench opens `.CAL` files in CALC (`-APPS`).
+
+**The format** (version `CAL1`): a PRG file, small (1 block for a program of up to 13 steps, 5 for 400 steps): CALC's state as it is in memory, so it is written and read in one piece.
+
+| bytes | |
+| --- | --- |
+| 2 | the load address (where the state is in CALC: not used when reading) |
+| 4 | `CAL1` |
+| 1 each | the mode (0 FLOAT, 1 INTEGER), the angles (0 DEG, 1 RAD, 2 GRAD), the display (0 FIX, 1 SCI, 2 ENG), its digits (0-9), the base (0 HEX, 1 DEC, 2 OCT, 3 BIN), the word size (1-64), the complement (0 2's, 1 1's, 2 UNSIGNED) |
+| 2 | the flags 0-9, a bit each (flag 0 the low bit of the first byte) |
+| 1 | the stack lift (1 on) |
+| 40 | X Y Z T and LAST X, 8 bytes each: a float in its first 5 (BASIC's packed form), an integer in all 8 (low byte first) |
+| 168 | the registers R0-R9, R.0-R.9 and I, 8 bytes each, the same |
+| 2, 2 | the program's length in steps (0-400), the current step |
+| 2 a step | the steps: the action (its number in `cmds/calc_tab.inc`, in the order of the table) and its argument (a register: its number 0-20, 21 for (i), the operation × 32 (1 + 2 - 3 × 4 ÷); a label 0-15, 16 for I; a digit 0-9) |
+
+CALC checks the mark, the modes' ranges and that all the steps are there; a longer file is read up to the 400 steps.
 
 ## How it works: RPN
 
@@ -144,13 +299,14 @@ Two numbers are put on the stack and the operation is pressed: `2 ENTER 3 +` giv
 - Floating point is BASIC's, in its ROM, which stays in all the time: `FADD`, `FSUB`, `FMULT`, `FDIV`, `MOVFM`, `MOVMF`, `FIN` (a typed number), `LOG` `EXP` `SQR` `FPWRT` `SIN` `COS` `TAN` `ATN` `INT` `RND`, named in `common/rom.inc` (c64ref's names). The digits shown are CALC's own (an exact fixed-point conversion of the mantissa, `bn_digits`). BASIC's errors come to CALC through `IERROR` ($0300), kept and given back on quitting; the stack pointer goes back to the main loop and the message is ERROR 0 (ERROR 1 in register arithmetic).
 - Γ: Stirling's series (to the z⁻⁹ term) at z ≥ 5, shifted down by a product.
 - INTEGER: 64-bit numbers in the stack's 8-byte slots (a float is 5 bytes of a slot), worked on in 8- and 16-byte buffers: shift-and-add products (128 bits), shift-and-subtract division (128 / 64 for DBL÷), the integer root bit by bit.
-- Every key is an **action** (`cmds/calc_tab.inc`: its name, its routine, its flags: its argument, typing, recorded or not), the keypad a table of actions per layer and mode, so a program step (step 4) is an action and its argument.
-- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $5562 in 0.03; up to $7FFF), the state (what SAVE will write: the modes, the stack, the registers, 400 program steps) and the variables at $8000-$86F1 (up to $9FFF). Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
-- Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (step 4: empty in 0.03).
+- Every key is an **action** (`cmds/calc_tab.inc`: its name, its routine, its flags: its argument, typing, recorded or not), the keypad a table of actions per layer and mode, so a program step is an action and its argument (2 bytes). The actions' numbers are part of the `.CAL` format: new ones go at the end of the table.
+- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $6224 in 0.05; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read and the variables at $8000-$8B61 (up to $9FFF). 23 KB, 91 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
+- Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (programs, the files); `tools/calprg.py` makes the example `.CAL` files from their listings (`data/calc/NAME.cal.txt`) at build time.
 
-## What comes next
+
+## The steps it was built in
 
 1. **The RPN core**: done in 0.01.
 2. **The scientific functions and statistics**: done in 0.02.
 3. **INTEGER mode**: done in 0.03.
-4. **Programs**: PRGM mode, 400 steps, labels, GTO GSB RTN, tests (x≤y ... and B?), flags, DSE ISG DSZ ISZ and I, R/S, SST BST, PSE, editing, the listing with key codes; SAVE and LOAD of `NAME.CAL` (opened from Minibench). The keypad's empty faces (↓ J P U: SST GTO R/S GSB) are theirs.
+4. **Programs**: PRGM mode, 400 steps, labels, GTO GSB RTN, R/S, SST BST, PSE, the tests, flags, DSZ ISZ DSE ISG, I and (i), the listing with key codes; SAVE and LOAD of `NAME.CAL`, opened from Minibench: done in 0.05.

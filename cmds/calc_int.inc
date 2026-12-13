@@ -1108,17 +1108,12 @@ a_cb:   jsr bit_yx
         and ia,x
         sta ia,x
         jmp iset2
-a_bq:   jsr bit_yx
+a_bq:   jsr bit_yx                ; (a test: cond, calc_prg.inc)
         and ia,x
         php
         jsr iset2
-        lda #<txt_true
-        ldy #>txt_true
         plp
-        bne :+
-        lda #<txt_false
-        ldy #>txt_false
-:       jmp msg
+        jmp cond
 ; bit_yx: ia = Y; X the byte, A the mask of bit X (0 - wsize-1)
 bit_yx: jsr chk_int
         lda wsize

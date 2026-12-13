@@ -1,0 +1,34 @@
+; QUAD.CAL: the roots of a x^2 + b x + c = 0: a ENTER b ENTER c, GSB B:
+; X one root, Y the other ((-b + sqrt(D)) / 2a and (-b - sqrt(D)) / 2a,
+; D = b^2 - 4ac; D under 0: ERROR 0)
+#FLOAT
+#FIX 4
+LBL B
+STO 2           ; c
+RDN
+STO 1           ; b
+RDN
+STO 0           ; a
+RCL 1
+SQ              ; b^2
+4
+RCL * 0
+RCL * 2         ; 4ac
+SUB
+SQRT
+STO 3           ; sqrt(D)
+GSB 1           ; -b + sqrt(D), / 2a
+RCL 3
+CHS
+STO 3           ; - sqrt(D)
+RDN             ; (X the first root again)
+GSB 1           ; -b - sqrt(D), / 2a
+RTN
+LBL 1           ; X = (-b + R3) / 2a
+RCL 1
+CHS
+RCL + 3
+RCL / 0
+2
+DIV
+RTN
