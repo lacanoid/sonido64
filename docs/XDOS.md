@@ -237,6 +237,8 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 | `DRV_BUSY` | $CC04 | slot n in use: a call into it now, a file open through it, an IRQ hook of its, pinned by a program; 0 may be swapped out. Bits 5-7 always set; bit 4 the core sets around each call into the built-in |
 | `DRV_SWAP` (planned) | $CC05 | slot n's driver swapped out to the REU (its page free for another; a call brings it back first); further bytes of the same kind as needed, a bit a slot each (the user: "for drivers, one can keep them as bits in a byte ... and swapped and such.") |
 
+**Matching bytes (planned)** (the user: "a byte in driver header and a driver byte in nucleus. then one can perform logical operations on them to quickly check for stuff. it might help if bits are positioned right."): a flags byte in each driver's header (what it can do: has the disk-change function, a fast load, an IRQ part, may be swapped) and a byte in the nucleus with its bits in the same places (what the system wants or allows now: e.g. a fast load wanted, swapping allowed); `LDA` the header's, `AND` the nucleus's, and one branch answers "does this driver give what is wanted"; and the same bit in the same place across the slot bytes (`DRV_MAP`, `DRV_BUSY`, `DRV_SWAP`) so `DRV_MAP AND NOT DRV_BUSY` is the slots that may be swapped out, in two instructions.
+
 One bit a slot rather than an in-use byte in each header: one byte tells the core what it may swap, and the header has no byte to spare; why a driver is held is its holder's business (a driver with files open keeps its own count). With the map a page needs no signature.
 
 **The header**, at the slot's start, 2 bytes and one a function (the built-in's: 3):

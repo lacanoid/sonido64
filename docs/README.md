@@ -1,10 +1,10 @@
 # Documentation
 
-**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, RASTER; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG; the boot cartridges KICK64 and KICK128; C128 mode's CLI128 and PREFS128; and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, RASTER; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 **Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (Sonido64, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
 
-**Latest release: 0.71** (2026-12-13): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
+**Latest release: 0.72** (2026-12-13): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
 
 **What comes next:** the [ROADMAP](ROADMAP.md): what is queued, in order, and what is planned.
 
