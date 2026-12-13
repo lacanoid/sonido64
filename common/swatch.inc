@@ -11,12 +11,11 @@
 ; The chooser, popped up under the field (over it when there is no room):
 ; 2 rows of 8 swatches, 2 cells each, side by side, on a grey (dithered)
 ; ground, so every colour shows against it; the lit swatch grows a cell
-; up and down into the ground. It opens with the field's colour lit.
+; into the ground: up in the top row, down in the bottom one. It opens
+; with the field's colour lit.
 ;
-;   ::::::::::::::::::      (the lit one: GREEN, 5)
-;   :####......##....:
+;   ::::::::::##::::::      (the lit one: GREEN, 5)
 ;   :################:
-;   :..........##....:
 ;   :################:
 ;   ::::::::::::::::::
 ;
@@ -53,7 +52,7 @@
 
 SW_FW = 12                      ; the field's cells
 SW_PW = 18                      ; the chooser's
-SW_PH = 5
+SW_PH = 4                       ; the ground, 2 rows of swatches, the ground
 SW_PN = SW_PW * SW_PH
 
 .ifndef SW_BLANK
@@ -297,7 +296,7 @@ sw_hit: lda mc_row
         sbc sw_r
         cmp #SW_PH
         bcs @out
-        tax                     ; rows 0-1 the first 8, 3-4 the last, 2 none
+        tax                     ; rows 0-1 the first 8, 2-3 the last
         lda mc_col
         sec
         sbc sw_col
@@ -308,7 +307,6 @@ sw_hit: lda mc_row
         bcs @none
         lsr a
         cpx #2
-        beq @none
         bcc :+
         ora #8
 :       sec
@@ -341,15 +339,16 @@ sw_show:
         bcs @n
         lsr a
         sta sw_x
-        lda sw_f                ; the lit one's row (1, 3), column
+        lda sw_f                ; the lit one's row (1, 2), column
         and #8
         lsr a
         lsr a
-        ora #1
+        lsr a
+        adc #1                  ; (carry clear)
         ldx sw_i
         cpx #1                  ; a row of swatches
         beq @sw
-        cpx #3
+        cpx #2
         beq @sw8
         sec                     ; the ground above or below the lit one?
         sbc sw_i
