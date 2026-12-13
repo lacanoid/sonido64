@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.25"
+.define MIDIPLAY_VERSION "0.26"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -93,7 +93,7 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5700                ; the compact events, up to MBUF_END
+MBUF     = $5800                ; the compact events, up to MBUF_END (0.26: $5800, room for the TV off)
 MBUF_END = $A600                ;  (19.75 KB; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
@@ -154,7 +154,7 @@ PK_N     = 3*PK_H
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B4                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B5                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers)
@@ -4595,6 +4595,7 @@ SID_SECOND = 1                  ; (sid_second too)
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
 QUIT_ZP_N  = 4
+APP_INIT_HI = 1                 ; (0.26: sys_init in HICODE, CODE was full)
 APP_QUITFX = $8000              ; the TV off on quitting: 6 pages lent (the song, dead by then)
         .include "app.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
