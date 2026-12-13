@@ -53,6 +53,20 @@ busy_f:   .res 1                ; busy_tick: the first byte drawn
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
 
+; srow: a sprite's row of 24 pixels drawn in the source, '#' a pixel set
+; (the busy cloud below; UILAB's pan hands, cmds/uidrag.inc)
+.macro srow s
+        .assert .strlen(s) = 24, error, "srow: 24 pixels"
+        .local v
+        v .set 0
+        .repeat 24, i
+          .if .strat(s, i) = $23          ; '#'
+            v .set v | (1 << (23 - i))
+          .endif
+        .endrep
+        .byte ^v, >v, <v
+.endmacro
+
         .segment "RODATA"
 arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
         .byte $FE,0,0, $FF,0,0, $F8,0,0, $D8,0,0, $8C,0,0, $0C,0,0
@@ -68,17 +82,6 @@ hand:   .byte $06,$00,0, $0F,$00,0, $0F,$00,0, $0F,$00,0, $0F,$F0,0, $0F,$7C,0
 ; the busy pointer (busy_on): a sleeping cloud, "z Z" rising from it. One
 ; row a line, '#' a pixel set: edit the picture, srow makes the bytes.
 ; Rows 0-9 are only the z's (busy_tick draws them one by one).
-.macro srow s
-        .assert .strlen(s) = 24, error, "srow: 24 pixels"
-        .local v
-        v .set 0
-        .repeat 24, i
-          .if .strat(s, i) = $23          ; '#'
-            v .set v | (1 << (23 - i))
-          .endif
-        .endrep
-        .byte ^v, >v, <v
-.endmacro
 busy:   srow "..................######"   ;  0  the big Z
         srow "......................#."
         srow ".....................#.."

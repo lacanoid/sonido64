@@ -4,8 +4,14 @@
 ;
 ; Press on the title bar and drag down (or D: a row down); let go and it
 ; stays; back up to row 0 and it is UILAB again. While it is down, UILAB
-; is frozen and the keys are the drag's: CRSR down/up a row, 0-7 the
-; bitmap, + and - the next, HOME, RUN/STOP, <- or D back up.
+; is suspended (its screen moved: no screen input or output) and the keys
+; are the drag's: CRSR down/up a row, 0-7 the bitmap, + and - the next,
+; HOME, CANCEL (RUN/STOP, <-) or D back up. Below its title bar the
+; pointer is a hand (open; closed while held): a press there drags it as
+; the title bar does. A click above it, on the screen behind, brings that
+; one to the front (the bitmap whole, 25 rows, the border black); a click
+; or a key (but 0-7, + and -: the bitmap) brings UILAB back to the front,
+; where it was.
 ;
 ; Above the screen: a hires bitmap, one of the 8 places the VIC-II can
 ; show one ($0000, $2000 ... $E000: 4 banks x 2 halves; BITMAP, a select
@@ -66,11 +72,17 @@ DG_COLS   = $1B                 ; the bitmap: white on dark grey
 DG_BORD   = 0                   ; the border above: black
 DG_BMM    = $3B                 ; $D011: bitmap, the screen on, 25 rows
 KEY_HOME  = $13
+DG_PAN    = 2                   ; ptr_shape: our hands (0, 1: ports.inc's)
+DG_GRAB   = 3
+DG_HOTX   = 8                   ; their hot spot: the palm
+DG_HOTY   = 10
 
         .segment "BSS"
 dg_d:    .res 1                 ; rows down now (0: not dragged)
 dg_t:    .res 1                 ;  wanted
-dg_hold: .res 1                 ; the title bar held by the mouse
+dg_hold: .res 1                 ; the screen held by the mouse
+dg_gr:   .res 1                 ;  by its row: 0 the title bar, n below
+dg_fr:   .res 1                 ; 1: the screen behind in front
 dg_q:    .res 1                 ; 1: the top IRQ moves to dg_nx (REU)
 dg_nx:    .res 1
 dg_ph:   .res 1                 ; the next IRQ: 0 bottom, 1 top, 2 pre,
@@ -108,32 +120,56 @@ drag:
         sta dg_t
         lda #1
 dg_go:  sta dg_hold
+        lda #0
+        sta dg_gr
+        sta dg_fr
         jsr dg_on
 @loop:  lda #1                  ; a frame (the bars still)
         sta still
         jsr tick
         lda #0                  ; (carry kept: a click)
         sta still
+        php
+        jsr mouse_cell          ; the pointer's shape for where it is
+        jsr dg_ptr
+        plp
+        lda dg_fr
+        bne @front
         lda dg_hold
         beq @press
-        lda in_p1               ; held: the title bar where the pointer is
+        lda in_p1               ; held: the row held where the pointer is
         and #MB_LEFT
         bne @held
         sta dg_hold             ; let go: it stays
         beq @keys
-@held:  jsr mouse_cell
-        lda mc_row
-        sta dg_t
+@held:  lda mc_row
+        sec
+        sbc dg_gr
+        bcs :+
+        lda #0
+:       sta dg_t
         jmp @keys
-@press: bcc @keys               ; pressed on the title bar: held
+@press: bcc @keys               ; pressed on the title bar or below: held
         lda mc_btn
         cmp #MB_LEFT
         bne @keys
         lda mc_row
-        cmp dg_d
-        bne @keys
+        sec
+        sbc dg_d
+        bcc @behind
+        sta dg_gr
         lda #1
         sta dg_hold
+        bne @keys
+@behind: jsr dg_front           ; above: the screen behind to the front
+        jmp @loop
+@front: bcs @rear               ; in front: a click, or a key but the
+        jsr GETIN               ;  bitmap's, brings UILAB back
+        beq @loop
+        jsr dg_bmkey
+        bcc @loop
+@rear:  jsr dg_rear
+        jmp @loop
 @keys:  jsr GETIN
         beq @step
         jsr dg_key
@@ -147,8 +183,129 @@ dg_go:  sta dg_hold
 @mv:    jsr dg_move
         jmp @loop
 @at:    ora dg_hold             ; at the top and let go: the end
-        bne @loop
-        jmp dg_off
+        beq :+
+        jmp @loop
+:       jmp dg_off
+
+; dg_front: the screen behind (the bitmap) in front, whole: rows d-24 of
+; bank 0's matrix hidden too ($1B); the IRQ shows the bitmap from the top
+dg_front:
+        lda #1
+        sta dg_fr
+        lda #25
+        sta dg_nx
+        jmp dg_fill
+
+; dg_rear: UILAB back in front, where it was: rows d-24 again (dg_move to
+; where it is: from the REU in the top IRQ, or by the CPU)
+dg_rear:
+        lda #0
+        sta dg_fr
+        lda dg_d
+        jmp dg_move
+
+; dg_ptr: (each frame) the arrow, but below the title bar: the open hand,
+; the closed one while held there; its hot spot the palm
+dg_ptr: lda #0
+        ldx dg_fr
+        bne @set
+        ldx dg_hold
+        beq @free
+        ldx dg_gr
+        beq @set                ; (held by the title bar)
+        lda #DG_GRAB
+        bne @set
+@free:  ldx dg_d
+        cpx mc_row
+        bcs @set                ; above, the title bar
+        lda #DG_PAN
+@set:   jsr dg_shp
+        lda ptr_shape
+        cmp #DG_PAN
+        bcc @r
+        lda py                  ; (pointer_pos has the arrow's: y + 50)
+        clc
+        adc #50-DG_HOTY
+        sta VIC_SPRY
+@r:     rts
+
+; dg_shp: the pointer's shape A: 0 the arrow (ports.inc), DG_PAN or
+; DG_GRAB, in the arrow's colour (the theme's, or KEEP's); then into the
+; bitmap's bank too
+dg_shp: cmp ptr_shape
+        beq @r
+        cmp #DG_PAN
+        bcs :+
+        jsr pointer_shape
+        jmp dg_spr
+:       sta ptr_shape
+        ldy #62
+        cmp #DG_GRAB
+        bne :+
+        ldy #62+64
+:       ldx #62
+:       lda dg_pan,y
+        sta SPR_DATA,x
+        dey
+        dex
+        bpl :-
+        ldx #0
+        lda #COL_POINTER
+        jsr prefs_ptr
+        sta VIC_SPRCOL
+        lda #DG_HOTX
+        sta ptr_hot
+        jsr pointer_pos
+        jmp dg_spr
+@r:     rts
+
+; the pan hands (MacPaint's grabber): open over the screen below its
+; title bar, closed while dragging it. 63 bytes each, 64 apart
+dg_pan: srow "......##................"   ;  0
+        srow "...##.##.##............."
+        srow "...##.##.##............."
+        srow "...##.##.##.##.........."
+        srow "...##.##.##.##.........."
+        srow "...##.##.##.##.........."   ;  5
+        srow "...##.##.##.##.........."
+        srow "##.##.##.##.##.........."
+        srow "##.###########.........."
+        srow "##.###########.........."
+        srow ".#.###########.........."   ; 10  (the hot spot: 8, 10)
+        srow ".#############.........."
+        srow "..############.........."
+        srow "..###########..........."
+        srow "...##########..........."
+        srow "....########............"   ; 15
+        srow "....########............"
+        srow "........................"
+        srow "........................"
+        srow "........................"
+        srow "........................"   ; 20
+        .byte 0
+dg_grab: srow "........................"  ;  0
+        srow "........................"
+        srow "........................"
+        srow "........................"
+        srow "........................"
+        srow "...##.##.##.##.........."   ;  5
+        srow "...##.##.##.##.........."
+        srow "...###########.........."
+        srow "..############.........."
+        srow ".#############.........."
+        srow ".#############.........."   ; 10
+        srow "..############.........."
+        srow "..############.........."
+        srow "..###########..........."
+        srow "...##########..........."
+        srow "....########............"   ; 15
+        srow "....########............"
+        srow "........................"
+        srow "........................"
+        srow "........................"
+        srow "........................"   ; 20
+        .byte 0
+        .assert dg_grab = dg_pan + 64, error, "dg_shp: the hands 64 bytes apart"
 
 ; dg_key: a key while dragged
 dg_key: cmp #KEY_DOWN
@@ -164,26 +321,9 @@ dg_key: cmp #KEY_DOWN
         beq @r
         dec dg_t
         rts
-:       cmp #'0'                ; 0-7: the bitmap
-        bcc @pm
-        cmp #'8'
-        bcs @pm
-        sbc #'0'-1              ; (carry clear: - '0')
-        jmp dg_bank_set
-@pm:    ldx val+BMP_ITEM
-        cmp #'+'
-        bne :+
-        inx
-        txa
-        and #7
-        jmp dg_bank_set
-:       cmp #'-'
-        bne :+
-        dex
-        txa
-        and #7
-        jmp dg_bank_set
-:       ldx #3                  ; back up
+:       jsr dg_bmkey
+        bcc @r
+        ldx #3                  ; back up
 :       cmp dg_back,x
         beq @top
         dex
@@ -192,7 +332,33 @@ dg_key: cmp #KEY_DOWN
 @top:   lda #0
         sta dg_t
         rts
-dg_back: .byte KEY_HOME, KEY_STOP, KEY_BACK, 'D'
+dg_back: .byte KEY_HOME, KEY_STOP, KEY_BACK, 'D' ; (CANCEL: RUN/STOP, <-)
+
+; dg_bmkey: A a key: 0-7 the bitmap, + and - the next (carry clear), else
+; carry set, A kept
+dg_bmkey:
+        cmp #'0'
+        bcc @pm
+        cmp #'8'
+        bcs @pm
+        sbc #'0'-1              ; (carry clear: - '0')
+        bcs @set
+@pm:    ldx val+BMP_ITEM
+        cmp #'+'
+        bne :+
+        inx
+        txa
+        bcs @set                ; (carry set by cmp)
+:       cmp #'-'
+        bne @no
+        dex
+        txa
+@set:   and #7
+        jsr dg_bank_set
+        clc
+        rts
+@no:    sec
+        rts
 
 ; dg_move: A = the rows down next (a row from dg_d)
 dg_move:
@@ -467,6 +633,8 @@ dg_off: sei
         lda dg_idl
         sta DG_IDLE
         cli
+        lda #0                  ; the arrow again
+        jsr pointer_shape
         lda tab
         cmp #4
         bne :+
@@ -516,13 +684,8 @@ dg_bank_set:
         inc sp+1
         dex
         bne :-
-        ldy #63                 ; the sprite, after it
-:       lda SPR_DATA,y
-        sta (sp),y
-        dey
-        bpl :-
-        lda sp+1                ; its block: (page & $3F) * 4
-        and #$3F
+        lda sp+1                ; the sprite after it: its block,
+        and #$3F                ;  (page & $3F) * 4
         asl a
         asl a
         dec sp+1                ; the pointers: the matrix + $3F8
@@ -531,6 +694,36 @@ dg_bank_set:
         dey
         cpy #$F7
         bne :-
+        lda dg_i
+        sta R6510
+        cli
+        jmp dg_spr
+@r:     rts
+
+; dg_spr: the pointer's sprite (SPR_DATA) copied into the bitmap's bank
+; (1-3: after its matrix; bank 0's is SPR_DATA itself)
+dg_spr: lda val+BMP_ITEM
+        lsr a
+        tay
+        lda dg_mp,y
+        beq @r
+        clc
+        adc #4
+        sta sp+1
+        lda #0
+        sta sp
+        lda R6510
+        sta dg_i
+        sei
+        cpy #3
+        bne :+
+        lda #$34                ; bank 3: under the I/O
+        sta R6510
+:       ldy #63
+:       lda SPR_DATA,y
+        sta (sp),y
+        dey
+        bpl :-
         lda dg_i
         sta R6510
         cli
@@ -670,7 +863,21 @@ dgi_end:                        ; the band below ends: the border's colour
 :       sta DG_RASTER
         sty dg_ph
         bne dgi_rti
-dgi_top:   lda dg_tx               ; 25 rows again (the border stays open
+dgi_top:   lda dg_fr               ; the screen behind in front: the
+        beq :+                  ;  bitmap from the top, the border
+        lda #DG_BMM             ;  black; the next IRQ here again
+        sta DG_CTRL1
+        lda dg_bm
+        sta VIC_MEMSETUP
+        lda dg_bm+1
+        sta DG_BANK
+        lda #DG_BORD
+        sta VIC_BORDER
+        sta VIC_BG0
+        lda #DG_LTOP
+        sta DG_RASTER
+        bne dgi_work
+:       lda dg_tx               ; 25 rows again (the border stays open
         sta DG_CTRL1            ;  until 251)
         lda dg_q                ; a step by the REU: this frame's split
         beq :+

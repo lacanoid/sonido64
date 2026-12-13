@@ -41,7 +41,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.18"
+.define UILAB_VERSION "0.19"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2283,6 +2283,7 @@ tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte 16, 1, "CLOSE: BACK INTO IT, TO BLACK.", 0
         .byte 10, 32, "(MOUSE)", 0
         .byte 18, 1, "DRAG THE TITLE BAR DOWN (OR D):", 0
+        .byte 19, 19, "CLICK ON IT: FRONT", 0
         .byte 20, 1, "IN TURBO ITS SPLIT JUMPS: CYCLE-TIMED", 0
         .byte 22, 1, "THE STATUS LINE: FRAMES, JIFFIES", 0
         .byte $FF
