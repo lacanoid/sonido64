@@ -12,9 +12,11 @@ New: have a look first
 By release, the newest first.
 
 0.70:
-[ ] BENCH M 0.65: small. List, run,
-    back; F7 scans, back with the
-    apps
+[ ] RUN64 0.70, 2026-12-13 at the
+    top, then UBENCH 0.66
+[ ] MINIBENCH (MB64): small. List,
+    run, back; F7 scans, back with
+    the apps
 [ ] BENCH F7: PREFS opens on APPS,
     scans, back in BENCH
 [ ] PREFS: RETURN on BORDER: the
@@ -27,6 +29,10 @@ By release, the newest first.
     ^UILAB
 [ ] LANGUAGES.D81: boots BENCH;
     RETURN on GUESS.FOR: FORTRAN
+[ ] PREFS T: RETURN picks the app;
+    SAVE; BENCH opens it in that app
+[ ] FORTRAN, COBOL, APL: bytes free
+    at start, after NEW, )CLEAR
 
 0.69:
 [ ] MIDI.D81 (one disk now): boots
@@ -117,12 +123,13 @@ Only on the U64
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.64, MIDIPLAY 0.21, KLANG
+Bench 0.66, MIDIPLAY 0.21, KLANG
 0.18, Sonido64 0.47, CHOOSE 0.20,
 txed64 0.34, ALARM CLOCK 0.27, amon
-0.15, imon 0.13, UILAB 0.19, CHECKLIST
+0.15, imon 0.13, UILAB 0.20, CHECKLIST
 0.20, ISHOWSPEED 0.14, INFO 0.11,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
 DLIST 0.01, KEYCAPS 0.05,
-PREFS 0.02, SYSINFO 0.02, CALC 0.05,
-UPDATEDB 0.01
+PREFS 0.03, SYSINFO 0.02, CALC 0.05,
+UPDATEDB 0.03, FORTRAN, COBOL and
+APL 0.12

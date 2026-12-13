@@ -8,10 +8,10 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| RUN64 | 1233 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 17562 | 70 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 16975 | 67 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 14905 | 59 | Minibench in the ROM font, the library from xdos64 |
+| RUN64 | 1245 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
+| UBENCH | 16891 | 67 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 16305 | 65 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 12757 | 51 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22026 | 87 | the effect editor |
 | IMON | 1761 | 7 | the command-line shell |
 | AMON | 6122 | 25 | imon with defined commands, and xdos64's REU part |
@@ -19,7 +19,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | INFO | 3807 | 15 | the system report |
 | ALARMCLOCK | 7780 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 2691 | 11 | a demo: boxes as fast as possible |
-| UILAB | 18185 | 72 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 19460 | 77 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11506 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 5029 | 20 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14762 | 59 | the text and BASIC editor |
@@ -51,21 +51,21 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 11853 | 11872 | 11847 |  |  |  |
-| mb/apps.inc | 1982 | 1964 | 1964 |  |  |  |
-| mb/persist.inc | 1190 | 1190 | 1190 |  |  |  |
+| mb/mb64.s | 12003 | 12022 | 11953 |  |  |  |
+| mb/apps.inc | 1324 | 1341 | 1341 |  |  |  |
+| mb/persist.inc | 1190 | 1190 | 130 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/ports.inc | 677 | 677 | 677 |  |  |  |
-| mb/boot.inc | 643 | 622 | 622 |  |  |  |
-| common/launcher.inc | 499 | 498 | 499 | 498 | 498 | 288 |
+| mb/boot.inc | 643 | 622 | 269 |  |  |  |
+| common/launcher.inc | 500 | 499 | 498 | 498 | 498 | 288 |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 343 | 343 | 343 |  |  |  |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
 | common/uci.inc | 270 |  |  |  |  | 270 |
-| common/font.inc | 255 | 292 | 294 |  |  |  |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
+| common/font.inc | 91 | 94 | 77 |  |  |  |
 | LAUNCH (the launcher, copied away) | 191 | 191 | 191 | 191 | 191 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | xdosemb.bin |  |  |  | 2651 |  |  |
@@ -78,7 +78,7 @@ By file (bytes in the program file):
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
-| **in the file** | 22456 | 21869 | 19799 | 6120 | 1759 | 5027 |
+| **in the file** | 21785 | 21199 | 17651 | 6120 | 1759 | 5027 |
 | BSS | 9794 | 9368 | 9368 | 297 | 102 | 7 |
 
 ## Minibench's build options
@@ -87,18 +87,18 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 1 | 1 | 17202 | 68 | 11934 | 2048 | 9792 |
-| BENCH | 0 | 1 | 0 | 16615 | 66 | 11348 | 2048 | 9366 |
-| MB64 | 1 | 1 | 0 | 14545 | 58 | 11325 | 0 | 9366 |
-| — | 0 | 0 | 1 | 15988 | 63 | 10732 | 2048 | 9792 |
-| — | 0 | 0 | 0 | 15289 | 61 | 10034 | 2048 | 9366 |
-| — | 1 | 0 | 0 | 13219 | 53 | 10011 | 0 | 9366 |
-| — | 1 | 1 | 1 | 15129 | 60 | 11909 | 0 | 9792 |
+| UBENCH | 0 | 1 | 1 | 16531 | 66 | 11374 | 2048 | 9792 |
+| BENCH | 0 | 1 | 0 | 15945 | 63 | 10789 | 2048 | 9366 |
+| MB64 | 1 | 1 | 0 | 13875 | 55 | 10768 | 0 | 9366 |
+| — | 0 | 0 | 1 | 15323 | 61 | 10178 | 2048 | 9792 |
+| — | 0 | 0 | 0 | 14625 | 58 | 9481 | 2048 | 9366 |
+| — | 1 | 0 | 0 | 12555 | 50 | 9460 | 0 | 9366 |
+| — | 1 | 1 | 1 | 14456 | 57 | 11349 | 0 | 9792 |
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 587 bytes (ubench against bench).
-- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1326 bytes with the library from xdos64, 1214 with it built in.
+- The Ultimate library built in: 586 bytes (ubench against bench).
+- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1320 bytes with the library from xdos64, 1208 with it built in.
 - chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
 ## Modules

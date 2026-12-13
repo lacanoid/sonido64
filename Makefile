@@ -388,12 +388,14 @@ $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
 # the MIDI files on the disks: on the .d81 after a separator, with the
 # long ones
-DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u") \
-	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u")
-# the .d64 (full) has fewer: TOUR, PRELUDE (GROOVE and INVENT4 on the
-# .d81 only, 2026-12-12; NOCTURNE too since 2026-12-13, for txed64 0.34's
-# block; every file is on midi.d81)
-MID_D64 = tour prelude
+DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u")
+# the .d64 (full) has fewer: TOUR (GROOVE and INVENT4 on the .d81 only,
+# 2026-12-12; NOCTURNE too since 2026-12-13, for txed64 0.34's block).
+# The Bach from data/midi (INVENT4, KUNST13R, KUNST13I) and PRELUDE are on
+# midi.d81 instead (the user, 2026-12-13: "drop few more music files")
+MID_D64 = tour
+MIDI_MORE = $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
+	    -write $(BUILD)/prelude.mid "prelude.mid,u"
 DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")
 
 # instrument libraries (docs/SOUND.md): data/instruments/NAME.s -> NAME.IN64
@@ -472,7 +474,6 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(DISK_MUSIC) \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
-	    $(foreach m,$(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(DISK_SOUNDS) \
 	    $(DISK_BIN) \
@@ -554,14 +555,14 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(BUILD)/prelude.mid
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
 	    -write $(MIDI_APPS_PRG) -apps \
-	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
+	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) $(MIDI_MORE) \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
