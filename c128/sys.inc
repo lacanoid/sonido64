@@ -6,7 +6,7 @@
 ; does not change. The KERNAL's jump table is the C64's (copied from
 ; common/sys.inc); the BASIC routines and the zero page are the 128's
 ; (from run64's defs128.inc, kmon128's, and the C128 ROM map). Only what
-; imon, CLI128, PREFS128, KICK128 and the languages' C128
+; imon, CLI128, PREFS128, VI128, KICK128 and the languages' C128
 ; builds (languages/: their build reads this file) use: a name missing here fails the build,
 ; not a wrong address. Not in rom.inc yet, so syscheck.py does not see it.
 ; ===========================================================================
@@ -102,6 +102,11 @@ VM1     = $0A2C                 ; (128) the VIC's text screen and charset
 RPTFLG  = $0A22                 ; (128) key repeat: $80 all, $40 none
 BUF     = $0200
 KEYD    = $034A                 ; the keyboard buffer
+KEYCHK  = $033C                 ; (128) the vector the keyboard scan goes
+                                ;  through with a key (A) before it is put
+                                ;  in the buffer; the function keys and
+                                ;  HELP become their texts after it
+XMAX    = $0A20                 ; (128) the keyboard buffer's size
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)

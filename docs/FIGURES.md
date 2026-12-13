@@ -246,4 +246,4 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 185 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 186 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 187 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 188 | Keys | Keys, What | 24 | [VI128](VI128.md#keys) |
+| 188 | Keys | Keys, What | 27 | [VI128](VI128.md#keys) |
