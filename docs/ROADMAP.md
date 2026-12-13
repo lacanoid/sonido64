@@ -34,6 +34,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **CALC**, an RPN calculator (asked 2026-12-12: "HP 11C to HP 16C alike, RPN, with full functionality", `CALC.R64`) | 0.05 | all 4 steps built: the RPN core (0.01); the scientific functions and statistics, error numbers, the keypad cleaned up (0.02); INTEGER mode: bases, words of 1-64 bits, the complements, C and G, the bit and double operations; light and dark (0.03); keystroke programs (400 steps, labels, GTO GSB RTN, R/S SST BST PSE, tests, flags, DSZ ISZ DSE ISG), `NAME.CAL` files, opened from Minibench (0.05) ([CALC.md](CALC.md)) | the 11C's USER mode, labels .0-.9 |
 | **READ**, the text reader (asked 2026-12-12: CHECKLIST's reading parts, `READ.R64`) | 0.01 | built (2026-12-12): pages, rows, HOME and CLR, find and next, a small Markdown (headings, setext, bullets, bold, code, links between files, back with ←, 4 kept), word wrap at 40 or 38, the scroll bar and the mouse, the file chooser, EDIT runs txed64 on the text; texts to 31 KB (longer: the first part); on the .d81 ([READ.md](READ.md)) | seen on the U64; txed64 taking a line number (`/Ln`), so EDIT opens at the row read; texts longer than memory (read again from the disk) |
 | a partition tool, a RAM disk | – | idea | |
+| the console driver: dragging, raster lists, the mouse, an optional bitmap mode (CHROUT to a bitmap under the KERNAL) | – | design: [CONSOLE.md](CONSOLE.md) | |
 
 ## The core (xdos64)
 

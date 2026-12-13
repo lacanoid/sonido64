@@ -32,6 +32,7 @@
 - **To write an app for run64:** [APPS.md](APPS.md), the way in: which example to start from, then the file's head, memory, the screen, input, files, sounds, quitting and testing.
 - **Conventions for every program**, so that someone who knows one program knows them all:
   - [GUI.md](GUI.md): the user interface: the screen, colours, fonts, controls, keys used everywhere, input devices, typing text, choosing a file, selections and the clipboard.
+  - [CONSOLE.md](CONSOLE.md): the console driver, a design: dragging, raster lists, the mouse, an optional bitmap mode.
   - [SYS.md](SYS.md): the system: ROM names, capabilities and the letters, turbo, starting and quitting, versions and builds; with
     - [MEMORY.md](MEMORY.md): the memory map, the zero page (free and used), KEEP, the core, kinds of programs and memory models, the REU;
     - [ROM.md](ROM.md): the undocumented BASIC and KERNAL routines each program uses and the zero page they touch (made by `make docindex`, from `common/rom.inc`);
