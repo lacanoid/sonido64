@@ -2,7 +2,7 @@
 
 ISHOWSPEED (`cmds/ishowspeed.s`, version 0.14; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte, finding and patching a block in place) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. On the .d81 only (the .d64 is full).
 
-<img src="img/screens/ishowspeed.png" alt="ISHOWSPEED: a run on a stock 1541 in VICE" width="640">
+<img src="img/screens/ishowspeed.png" alt="ISHOWSPEED 0.14: a run in VICE with disk traps, the list scrolled down to FIND DIR, the scroll bar at the right" width="640">
 
 ## The screen
 

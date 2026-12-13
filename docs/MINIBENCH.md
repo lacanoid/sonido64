@@ -2,7 +2,7 @@
 
 A small shell for the C64 in the style of Sonido64: it lists the files on the current drive and runs the one chosen. When the program ends, Minibench comes back by itself.
 
-<img src="img/screens/minibench.png" alt="Minibench: the files on the .d81, the drive buttons, the blocks free" width="640">
+<img src="img/screens/minibench.png" alt="Bench U 0.63: the top of the .d81, its apps and fake folders, the drive buttons, the blocks free" width="640">
 
 ## Starting
 

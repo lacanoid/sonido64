@@ -2,8 +2,8 @@
 
 READ (`cmds/read.s`, `READ.R64`, version 0.01) shows a text file a screen at a time, as `more` and `less` do on Unix, More on the Amiga and Preview on the Mac: for reading, not changing. It is CHECKLIST's reading part without the checklist (the user, 2026-12-12: "checklist is very nice text reader. perhaps we should make a simpler version, for text reading only"), with a small part of Markdown and a button to go on to the editor.
 
-<img src="img/screens/read.png" alt="READ: README.TXT, a word found" width="640">
-<img src="img/screens/read_md.png" alt="READ: HELP.MD, its headings, bullets, code and links, a link chosen" width="640">
+<img src="img/screens/read.png" alt="READ 0.01: README.TXT, the word BACH found" width="640">
+<img src="img/screens/read_md.png" alt="READ 0.01: HELP.MD, its headings, bullets, bold, code and links, the last link chosen" width="640">
 
 ## Starting it
 

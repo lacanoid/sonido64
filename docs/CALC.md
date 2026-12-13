@@ -4,6 +4,8 @@ CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN poc
 
 It is built in four steps: **CALC 0.03 has steps 1-3**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03). Step 4, programs, is at the end.
 
+<img src="img/screens/calc.png" alt="CALC 0.04: 4 ENTER 3, g →P: 5 and 53.1301 degrees; the keypad with f's and g's functions" width="640">
+
 ## The screen
 
 ```
