@@ -279,7 +279,7 @@ isfunc: JSR tkat
         BNE if2
         LDY #3
         LDA (Z3),Y
-        CMP #3                  ; CLS, KEY and TI take no argument
+        CMP #11                 ; CLS, KEY, TI ... COLORS take no argument
         BCS if1
         CLC
         RTS
@@ -1074,7 +1074,10 @@ dy4:    CMP #K_DFN
 dy5:    CMP #K_COMP
         BNE dy6
         JMP f_comp
-dy6:    JMP synerr
+dy6:    CMP #K_SYS
+        BNE dy7
+        JMP sysdy
+dy7:    JMP synerr
 dyatab: .word f_indexof,f_reshape,f_cat,f_rotate,domerr,f_take,f_drop,f_member
         .word domerr,domerr,domerr,domerr
 

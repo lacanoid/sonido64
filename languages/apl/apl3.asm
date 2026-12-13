@@ -1450,6 +1450,8 @@ cd1:    LDA CURDFN
         STA XL
         JSR tokenize
         JSR runbody
+        LDA #0                  ; (a shy system function inside: not the call's)
+        STA MSHY
         LDA LOCBASE
         STA SYMN
         DEC DEPTH
@@ -1978,19 +1980,20 @@ stmtend: LDA TI                 ; the whole statement used?
 se9:    RTS
 
 ; ---------------- the C64: system functions ----------------
-; QUAD-CLS QUAD-KEY QUAD-TI (no argument)
-sysnil: CMP #0
-        BNE sn1
-        JSR rt_cls
-        JSR emptynum
-        LDA #1
-        STA MSHY
-        RTS
-sn1:    CMP #1
-        BNE sn2
-        JSR rt_key
+; QUAD-CLS QUAD-KEY QUAD-TI ... QUAD-COLORS (no argument; A the id)
+sysnil: ASL
+        TAX
+        LDA niltab,X
+        STA JV
+        LDA niltab+1,X
+        STA JV+1
+        JMP (JV)
+niltab: .word n_cls,n_key,n_ti,n_st,n_ds,n_dm,n_ts,n_wa,n_pos,n_getk,n_cols
+n_cls:  JSR rt_cls
+        JMP sym6
+n_key:  JSR rt_key
         JMP sysret
-sn2:    JSR rt_ti               ; QUAD-TI: jiffies since APL started, as TI
+n_ti:   JSR rt_ti               ; QUAD-TI: jiffies since APL started, as TI
         STA RA
         STX RA+1
         STY RA+2
@@ -1998,14 +2001,20 @@ sn2:    JSR rt_ti               ; QUAD-TI: jiffies since APL started, as TI
         STA RA+3
         STA RA+4
         JMP scalara
+n_st:   LDA FST
+        JMP sysb
+n_ds:   LDA FERR
+sysb:   LDX #0
 sysret: JSR ldint
-        JSR scalara
-        RTS
+        JMP scalara
 ; QUAD-SOUND 440 30 and the others: the numbers of the argument
 sysmon: LDY #1
         LDA (FP),Y
         STA SYID
-        JSR cntar
+        CMP #27
+        BCC sym0
+        JMP systxt
+sym0:   JSR cntar
         LDA #0
         STA SYI
         JSR datar
@@ -2039,7 +2048,7 @@ sym2:   LDA (E2),Y
         JMP sym1
 sym3:   LDA SYID
         SEC
-        SBC #3
+        SBC #11
         TAX
         LDA syscnt,X
         CMP SYI
@@ -2060,17 +2069,315 @@ sym5:   LDA CARG,X
         LDA IA
         LDX IA+1
         JSR sysjmp
-        LDY SYID
-        CPY #10
+        LDY SYID                ; PEEK and JOY give a number (SYS, SCREEN: a list)
+        CPY #23
         BCC sym6
-        JMP sysret              ; PEEK and JOY give a number
+        CPY #25
+        BCS lb_29
+        JMP sysret
+lb_29:
+        RTS
 sym6:   JSR emptynum
         LDA #1
         STA MSHY
         RTS
 sysjmp: JMP (JV)
-syscnt: .byte 2,2,1,2,4,1,2,1,1
-sysadr: .word rt_sound,rt_color,rt_ink,rt_locate,rt_plot,rt_wait,rt_poke,rt_peek,rt_joy
+syscnt: .byte 2,2,1,2,4,1,2,3,1,1,1,1,1,1,4,2
+sysadr: .word rt_sound,rt_color,rt_ink,rt_locate,rt_plot,rt_wait,rt_poke
+        .word m_clock,m_vol,m_wave,m_voice,m_rvs,rt_peek,rt_joy,m_sys,m_scr
+
+; ---------------- the system functions of 0.15 ----------------
+; files whole (QUAD-FREAD, QUAD-FWRITE: file 3, sequential), the drive
+; (QUAD-DOS, QUAD-DS, QUAD-DM; rt.asm's rt_fopen, rt_dos), the clock, SYS,
+; the screen read back, the sound's voice. A list of bytes: bytvec.
+n_dm:   LDY #0                  ; QUAD-DM: the drive's last message, text
+dm1:    LDA DOSMSG,Y
+        BEQ dm2
+        INY
+        BNE dm1
+dm2:    STY NCNT
+        LDA #0
+        STA NCNT+1
+        LDA #1
+        STA NT
+        JSR newvec
+        JSR datav
+        LDY #0
+dm3:    CPY NCNT
+        BEQ dm9
+        LDA DOSMSG,Y
+        STA (EP),Y
+        INY
+        BNE dm3
+dm9:    RTS
+n_ts:   JSR rt_clk              ; QUAD-TS: hours, minutes, seconds
+        LDA #3
+        LDX #<CLKH
+        LDY #>CLKH
+        JMP bytvec
+n_wa:   JSR wafree
+        JMP sysret
+n_pos:  SEC                     ; QUAD-POS: the cursor's row and column
+        JSR PLOT
+        STX OUTB
+        STY OUTB+1
+        LDA #2
+        BEQ lb_27
+        JMP bvout
+lb_27:
+n_getk: JSR rt_brk              ; QUAD-GETKEY: a key, waited for
+        JSR GETIN
+        BEQ n_getk
+        JMP sysb
+n_cols: LDA PF_BORDER           ; QUAD-COLORS: the border, the screen, the ink
+        AND #15
+        STA OUTB
+        LDA PF_BG
+        AND #15
+        STA OUTB+1
+        LDA COLOR
+        AND #15
+        STA OUTB+2
+        LDA #3
+bvout:  LDX #<OUTB
+        LDY #>OUTB
+; a list of A numbers, the bytes at X/Y -> AV
+bytvec: STX Z0
+        STY Z0+1
+        STA NCNT
+        LDA #0
+        STA NCNT+1
+        STA NT
+        STA BVI
+        JSR newvec
+        JSR datav
+bv1:    LDY BVI
+        CPY NCNT
+        BEQ dm9
+        LDA (Z0),Y
+        LDX #0
+        JSR ldint
+        JSR stev
+        JSR nextep
+        INC BVI
+        BNE bv1
+m_clock: LDA IA                 ; QUAD-CLOCK H M S
+        STA CLKH
+        LDA IA+2
+        STA CLKM
+        LDA IA+4
+        STA CLKS
+        JMP rt_clkset
+m_vol:  AND #15                 ; QUAD-VOLUME 0-15 (A: the argument)
+        STA SVOL
+        STA SID+24
+        RTS
+m_wave: AND #$F0                ; QUAD-WAVE 16 32 64 128
+        STA SWAV
+        LDA #8                  ; (the pulse: half)
+        LDX SVOF
+        STA SID+3,X
+        RTS
+m_voice: TAX                    ; QUAD-VOICE 1-3
+        DEX
+        CPX #3
+        BCS m_bad
+        LDA m_vof,X
+        STA SVOF
+        RTS
+m_vof:  .byte 0,7,14
+m_rvs:  STA RVS                 ; QUAD-RVS 1: reversed to the end of the line
+        RTS
+m_sys:  STA SYSAD               ; QUAD-SYS ADDRESS A X Y -> A X Y P
+        STX SYSAD+1
+        LDA IA+2
+        STA SYSR
+        LDA IA+4
+        STA SYSR+1
+        LDA IA+6
+        STA SYSR+2
+        JSR rt_sys
+        LDA #4
+        LDX #<SYSR
+        LDY #>SYSR
+        JMP bytvec
+m_scr:  LDA IA+1                ; QUAD-SCREEN X Y -> the screen code, its colour
+        ORA IA+3
+        BEQ lb_25
+        JMP m_bad
+lb_25:
+        LDA IA+2
+        LDY IA
+        JSR rt_scrad
+        BCS m_bad
+        LDA (PTR),Y
+        STA OUTB
+        JSR rt_coladr
+        LDA (PTR),Y
+        AND #15
+        STA OUTB+1
+        LDA #2
+        BEQ lb_28
+        JMP bvout
+lb_28:
+m_bad:  JMP domerr
+; the text functions (A the id): QUAD-FREAD 'NAME', QUAD-DOS 'S0:NAME'
+systxt: CMP #28
+        BCC f_fread
+        BEQ f_dos
+        JMP synerr
+sysdy:  LDY #1                  ; 'NAME' QUAD-FWRITE VALUE
+        LDA (FP),Y
+        CMP #29
+        BEQ f_fwrite
+        JMP synerr
+f_dos:  LDX #0                  ; the command, its answer's number
+        JSR argtxt
+        LDY #3
+        JSR cps
+        JSR fpre
+        JSR rt_dos
+fdone:  STA FERR
+        JSR fpost
+        LDA FERR
+        JMP sysb
+f_fwrite: LDA #1                ; (its answer, the drive's number, not shown)
+        STA MSHY
+        LDA AR                  ; the value, as it would be shown, to "@0:NAME,S,W"
+        STA AV
+        LDA AR+1
+        STA AV+1
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        LDX #0
+        LDY #0
+        JSR cps
+        JSR argtxt
+        LDY #9
+        JSR cps
+        JSR fpre
+        LDA #3
+        JSR rt_fopen
+        BNE fdone
+        LDA #3
+        JSR rt_fout
+        JSR pvalue
+        JSR READST
+        STA FST
+        JSR CLRCHN
+        LDA #3
+        JSR CLOSE
+        JSR rt_dst
+        JMP fdone
+f_fread: LDX #0                 ; the text of "NAME,S,R" (no last RETURN);
+        JSR argtxt              ;  empty when it cannot be read (QUAD-DS)
+        LDY #4
+        JSR cps
+        JSR fpre
+        LDA #3
+        JSR rt_fopen
+        STA FERR
+        LDA #0
+        STA NCNT
+        STA NCNT+1
+        STA FCNT
+        STA FCNT+1
+        LDA #1
+        STA NT
+        JSR newvec
+        LDA FERR
+        BNE fr8
+        LDA #3
+        JSR rt_fin
+fr1:    JSR CHRIN
+        PHA
+        JSR READST
+        STA FST
+        AND #$BF
+        BEQ fr2
+        PLA
+        JMP fr8
+fr2:    LDA #1
+        LDX #0
+        JSR talloc
+        PLA
+        LDY #0
+        STA (AP),Y
+        INC FCNT
+        BNE fr3
+        INC FCNT+1
+fr3:    BIT FST
+        BVC fr1
+        CMP #13
+        BNE fr8
+        LDA FCNT
+        BNE fr4
+        DEC FCNT+1
+fr4:    DEC FCNT
+fr8:    LDY #2
+        JSR putc
+        LDY #6
+        JSR putc
+; fpost: file 3 closed, and the command channel when APL had not opened it
+fpost:  LDA C15
+        BNE fp1
+        JMP rt_fclall
+fp1:    JSR CLRCHN
+        LDA #3
+        JMP CLOSE
+putc:   LDA FCNT
+        STA (AV),Y
+        INY
+        LDA FCNT+1
+        STA (AV),Y
+        RTS
+; fpre: rt.asm's drive APL's, its command channel open when APL's is
+fpre:   LDA DEV
+        STA FA
+        LDA C15
+        LSR
+        ROR
+        STA D15
+        RTS
+; argtxt: the text AR (up to 34 characters) to STBUF from X
+argtxt: STX ATX
+        LDY #0
+        LDA (AR),Y
+        CMP #1
+        BEQ lb_26
+        JMP m_bad
+lb_26:
+        JSR cntar
+        CPX #0
+        BNE at8
+        CMP #35
+        BCS at8
+        JSR datar
+        LDX ATX
+        LDY #0
+at1:    CPY SCNT
+        BEQ at9
+        LDA (E2),Y
+        STA STBUF,X
+        INX
+        INY
+        BNE at1
+at8:    JMP lenerr
+; cps: the text at sfx+Y to STBUF from X (X stays at its 0); PTR = STBUF
+cps:    LDA sfx,Y
+        STA STBUF,X
+        BEQ cps9
+        INX
+        INY
+        BNE cps
+cps9:   LDA #<STBUF
+        STA PTR
+        LDA #>STBUF
+        STA PTR+1
+at9:    RTS
+sfx:    .byte "@0:",0,",S,R",0,",S,W",0
 
 ; QUAD: a line typed, evaluated
 quadin: JSR rt_prs
