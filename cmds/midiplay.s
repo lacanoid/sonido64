@@ -94,10 +94,12 @@ CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
 MBUF     = $5600                ; the compact events, up to MBUF_END
-MBUF_END = $AA00                ;  (21 KB; $A000- under BASIC's ROM; from
-                                ;  $5500 until the tiny preferences)
+MBUF_END = $A600                ;  (20 KB; $A000- under BASIC's ROM; from
+                                ;  $5500 until the tiny preferences; to
+                                ;  $AA00 until 2026-12-13: a KB more for
+                                ;  the library, the new sounds)
 LIB      = MBUF_END             ; the instrument library, up to LIB_END
-LIB_END  = MEM_UNDERBASIC_END+1 ;  (5.5 KB)
+LIB_END  = MEM_UNDERBASIC_END+1 ;  (6.5 KB)
 P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
                                 ;  the KERNAL's; out: RAM at $A000-$BFFF)
 
@@ -4405,7 +4407,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 21 KB, ABOUT 5400 NOTES", 0
+txt_long:   .byte "TOO LONG: 20 KB, ABOUT 5100 NOTES", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0

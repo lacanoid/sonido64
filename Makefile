@@ -526,15 +526,19 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 # and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
 # everything there", "also add bench and view to the disk and start in
 # bench"): MIDI files found on the web, data/midi/test (its README.md: the
-# credits), the small ones and the large ones (up to the 21 KB of events
+# credits), the small ones and the large ones (up to the 20 KB of events
 # MIDIPLAY holds). It starts as the main disks do: RUN64 first (LOAD"*",8,1
 # and RUN, or the C128 boot block), which starts Bench (UBENCH); then the
 # texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
 # (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
 # (tools/dirsep.py); UBENCH, GM.IN64 and FBLINE in SYSTEM
 MIDI_D81 = $(BUILD)/midi.d81
-MID_TEST_BACH = menuet invent1 invent8 sinfonia1 prelude2 fugue2 prelude6 fugue1 gavotte bourree chorale goldberg cellosuite1 cellobourree air gigue toccata brandenburg2 concerto1043 preludio
-MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
+# (2026-12-13, the user: "for bach pieces, try a selection of slightly
+# less notorious pieces. a good mix of speedy and lively and more slow and
+# sonically rich pieces. improve folk music selection as well": in BWV
+# order, then data/midi's invent4 and the Art of Fugue's mirror fugue)
+MID_TEST_BACH = cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
+MID_TEST_FOLK = soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
 MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
 MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
@@ -555,14 +559,15 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(BUILD)/prelude.mid
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
 	    -write $(MIDI_APPS_PRG) -apps \
-	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) $(MIDI_MORE) \
+	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
+	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \

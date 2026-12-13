@@ -8,40 +8,46 @@ Blocks: blocks of 254 bytes (the same on a 1541 and a 1581). Notes: notes on. "A
 
 ## J. S. Bach (folder BACH)
 
-| File | Piece | From | Licence | Blocks | Notes | Length | At once |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `menuet.mid` | Menuet in G major, BWV Anh. 114 (the Notebook for Anna Magdalena Bach, 1725; now thought to be by Christian Petzold) | [Mutopia 75](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75), typeset by Allen Garvin from the Bach-Gesellschaft edition | public domain | 8 | 204 | 0:41 | 4 |
-| `invent1.mid` | Invention 1 in C major, BWV 772 | [Mutopia 40](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=40), Jeff Covey, Bach-Gesellschaft | CC BY-SA 3.0 | 16 | 458 | 1:06 | 5 |
-| `invent8.mid` | Invention 8 in F major, BWV 779 | [Mutopia 61](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=61), Allen Garvin, Bach-Gesellschaft | public domain | 21 | 598 | 1:06 | 4 |
-| `sinfonia1.mid` | Sinfonia 1 in C major, BWV 787 (three-part invention) | [Mutopia 142](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=142), Olivier Vermersch | public domain | 19 | 557 | 1:11 | 3 |
-| `prelude2.mid` | The Well-Tempered Clavier I, Prelude 2 in C minor, BWV 847 | [Mutopia 550](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=550), Davide Castellone, from Breitkopf & Härtel, 1866 | public domain | 36 | 1090 | 1:19 | 5 |
-| `fugue2.mid` | The Well-Tempered Clavier I, Fugue 2 in C minor, BWV 847 (three voices) | [Mutopia 1941](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1941), Urs Metzger, from Edition Peters | CC BY-SA 4.0 | 26 | 751 | 1:37 | 6 |
-| `prelude6.mid` | The Well-Tempered Clavier I, Prelude 6 in D minor, BWV 851 | [Mutopia 538](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=538), Davide Castellone, from Breitkopf & Härtel, 1866 | public domain | 27 | 784 | 1:34 | 9 |
-| `fugue1.mid` | The Well-Tempered Clavier I, Fugue 1 in C major, BWV 846 (four voices) | [Mutopia 4](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=4), Andreas Scherer | public domain | 25 | 728 | 1:38 | 5 |
-| `gavotte.mid` | French Suite 5 in G major, BWV 816: Gavotte | [Mutopia 99](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=99), Joel Mayes (`french-suite-5-gavotte.mid` of its MIDI zip) | public domain | 12 | 326 | 1:36 | 4 |
-| `bourree.mid` | English Suite 2 in A minor, BWV 807: Bourrée I | [Mutopia 82](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=82), Allen Garvin, Bach-Gesellschaft | public domain | 26 | 714 | 1:14 | 3 |
-| `chorale.mid` | Chorale "Ich dank dir, lieber Herre", BWV 347 (four voices) | [Mutopia 379](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=379), Laurent Ducos, from Kirnberger and C. P. E. Bach's edition | public domain | 9 | 225 | 0:43 | 4 |
-| `goldberg.mid` | Goldberg Variations, BWV 988: the Aria | [Mutopia 979](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=979), JD Erickson, Bach-Gesellschaft | CC BY-SA 3.0 | 15 | 418 | 1:36 | 6 |
-| `cellosuite1.mid` | Cello Suite 1 in G major, BWV 1007: Prelude | [Mutopia 517](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=517), Andreas Scherer, from Schirmer, 1916 (`bwv1007-1.mid` of its MIDI zip) | public domain | 16 | 474 | 1:49 | 3 |
-| `cellobourree.mid` | Cello Suite 3 in C major, BWV 1009: Bourrée I and II | [Mutopia 890](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=890), Stelios Samelis, Bach-Gesellschaft (`cellosuite3-4.mid` of its MIDI zip) | public domain | 14 | 349 | 1:23 | 3 |
-| `air.mid` | Orchestral Suite 3 in D major, BWV 1068: Air (two violins, viola, continuo) | [Mutopia 242](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=242), Jeff Covey, Bach-Gesellschaft (`bach-air-score.mid` of its MIDI zip) | CC BY-SA 3.0 | 19 | 516 | 2:32 | 4 |
-| `gigue.mid` | Partita 3 in E major for solo violin, BWV 1006: Gigue | [Mutopia 1475](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1475), Hajo Dezelski, from the Bach-Gesellschaft, 1879 | CC BY-SA 3.0 | 12 | 333 | 1:36 | 1 |
-| `toccata.mid` | Toccata and Fugue in D minor, BWV 565 (organ) | [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780), Anonymous, from the Bach-Gesellschaft, 1867 | public domain | 120 | 3651 | 9:32 | 9 |
-| `brandenburg2.mid` | Brandenburg Concerto 2 in F major, BWV 1047: the third movement, Allegro assai (trumpet, recorder, oboe, violin, strings) | [Mutopia 1680](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1680), Andy Vaught, from the Bach-Gesellschaft, 1871 (`score-2.mid` of its MIDI zip) | public domain | 119 | 3479 | 4:37 | 9 |
-| `concerto1043.mid` | Concerto for two violins in D minor, BWV 1043: the third movement, Allegro | [Mutopia 3](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=3), David Chan, from the Bach-Gesellschaft, 1874 (`score-2.mid` of its MIDI zip) | public domain | 169 | 4999 | 4:11 | 9 |
-| `preludio.mid` | Partita 3 in E major for solo violin, BWV 1006: Preludio | [Mutopia 1469](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1469), Hajo Dezelski, from the Bach-Gesellschaft, 1879 | CC BY-SA 3.0 | 53 | 1635 | 6:53 | 4 |
+Chosen again on 2026-12-13 (the user: "for bach pieces, try a selection of slightly less notorious pieces. a good mix of speedy and lively and more slow and sonically rich pieces. improve folk music selection as well"): less played pieces, fast ones and slow ones rich in voices (organ, the Musical Offering, the Art of Fugue). Pace: fast or slow. After these, in the folder: `invent4.mid`, `kunst13r.mid` and `kunst13i.mid` (data/midi, [its README](../README.md)).
+
+| File | Piece | From | Licence | Pace | Blocks | Notes | Length | At once |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cantata16.mid` | Cantata "Wir Christen", BWV 16: the tenor aria "Geliebter Jesu" (oboe da caccia, tenor, continuo) | [Mutopia 1695](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1695), Ben Stewart, Bach-Gesellschaft (`score.mid` of its MIDI zip) | CC BY 3.0 | slow | 62 | 1571 | 4:48 | 3 |
+| `chorale.mid` | Chorale "Ich dank dir, lieber Herre", BWV 347 (four voices) | [Mutopia 379](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=379), Laurent Ducos, from Kirnberger and C. P. E. Bach's edition | public domain | slow | 9 | 225 | 0:43 | 4 |
+| `trio528.mid` | Organ Trio Sonata 4 in E minor, BWV 528: Andante (three voices) | [Mutopia 780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=780), Felix Braun, from the Neue Bach-Ausgabe (`SonataIV-1.mid` of its MIDI zip) | public domain | slow | 47 | 1356 | 4:36 | 4 |
+| `trio529.mid` | Organ Trio Sonata 5 in C major, BWV 529: the last movement, Allegro (three voices) | [Mutopia 703](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=703), Urs Metzger, from Edition Peters (`bwv529-a4-2.mid` of its MIDI zip) | public domain | fast | 70 | 2058 | 3:58 | 4 |
+| `omensch.mid` | Orgelbüchlein: "O Mensch, bewein dein Sünde groß", BWV 622 (organ, four voices) | [Mutopia 1000](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1000), Pierre Pouillon | public domain | slow | 31 | 877 | 4:48 | 5 |
+| `ichruf.mid` | Orgelbüchlein: "Ich ruf zu dir, Herr Jesu Christ", BWV 639 (organ trio; recorders and pan flutes) | [Mutopia 756](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=756), Gérard Gréco, Bach-Gesellschaft | CC BY-SA 3.0 | slow | 34 | 967 | 1:59 | 5 |
+| `schmucke.mid` | "Schmücke dich, o liebe Seele", BWV 654 (Leipzig chorale prelude; oboe, flutes) | [Mutopia 753](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=753), Urs Metzger, from Edition Peters | public domain | slow | 70 | 1958 | 6:54 | 6 |
+| `bourree.mid` | English Suite 2 in A minor, BWV 807: Bourrée I | [Mutopia 82](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=82), Allen Garvin, Bach-Gesellschaft | public domain | fast | 26 | 714 | 1:14 | 3 |
+| `partgigue.mid` | Keyboard Partita 1 in B-flat major, BWV 825: Gigue (hands crossing) | [Mutopia 474](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=474), Carl Bolstad, Bach-Gesellschaft (`16title-hub.mid` of its MIDI zip) | public domain | fast | 13 | 324 | 1:47 | 3 |
+| `fugue4.mid` | The Well-Tempered Clavier I, Fugue 4 in C-sharp minor, BWV 849 (five voices) | [Mutopia 596](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=596), Davide Castellone, from Breitkopf & Härtel, 1866 | public domain | slow | 47 | 1290 | 4:06 | 5 |
+| `prelude6.mid` | The Well-Tempered Clavier I, Prelude 6 in D minor, BWV 851 | [Mutopia 538](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=538), Davide Castellone, from Breitkopf & Härtel, 1866 | public domain | fast | 27 | 784 | 1:34 | 9 |
+| `fugue11.mid` | The Well-Tempered Clavier I, Fugue 11 in F major, BWV 856 (three voices, a jig) | [Mutopia 964](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=964), Stelios Samelis, Bach-Gesellschaft | public domain | fast | 23 | 668 | 1:10 | 3 |
+| `prelude15.mid` | The Well-Tempered Clavier I, Prelude 15 in G major, BWV 860 | [Mutopia 604](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=604), Stelios Samelis, from Augener (Czerny) | public domain | fast | 22 | 608 | 1:09 | 4 |
+| `presto.mid` | Italian Concerto, BWV 971: the third movement, Presto | [Mutopia 1826](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1826), Boris Dušek and Jay Anderson, from Breitkopf & Härtel, 1853 (`piano-2.mid` of its MIDI zip) | CC BY-SA 3.0 | fast | 97 | 2723 | 3:30 | 5 |
+| `sarabande.mid` | Lute Suite in C minor, BWV 997: Sarabande (nylon guitar) | [Mutopia 52](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=52), David Megginson | public domain | slow | 17 | 483 | 2:15 | 4 |
+| `gigue.mid` | Partita 3 in E major for solo violin, BWV 1006: Gigue | [Mutopia 1475](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1475), Hajo Dezelski, from the Bach-Gesellschaft, 1879 | CC BY-SA 3.0 | fast | 12 | 333 | 1:36 | 1 |
+| `concerto1042.mid` | Violin Concerto in E major, BWV 1042: the third movement, Allegro assai (solo violin, strings, continuo) | [Mutopia 29](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=29), David Chan, Bach-Gesellschaft, 1874 (`score-2.mid` of its MIDI zip) | public domain | fast | 84 | 2414 | 2:10 | 6 |
+| `ricercar6.mid` | The Musical Offering, BWV 1079: Ricercar a 6 (six voices) | [Mutopia 702](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=702), Arnaud Gossart, from Breitkopf & Härtel, 1885 | public domain | slow | 98 | 2693 | 6:52 | 6 |
+| `contra9.mid` | The Art of Fugue, BWV 1080: Contrapunctus 9, alla duodecima (four voices) | [Mutopia 740](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=740), Arnaud Gossart, from Breitkopf & Härtel, 1885 | public domain | fast | 62 | 1691 | 4:43 | 4 |
 
 ## Folk tunes (folder FOLK)
 
-| File | Tune | From | Licence | Blocks | Notes | Length | At once |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `soldiersjoy.mid` | Soldier's Joy, a reel (traditional; fiddle and guitar) | [Mutopia 510](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=510), transcribed by ear by Taj Morton | public domain | 13 | 335 | 0:36 | 5 |
-| `redapplerag.mid` | Red Apple Rag, a fiddle tune (traditional) | [Mutopia 529](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=529), transcribed by ear by Taj Morton | public domain | 10 | 241 | 1:04 | 1 |
-| `hornpipe.mid` | College Hornpipe (the Sailor's Hornpipe, printed 1797; traditional) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:College_Hornpipe.mid), by Kildwyke | CC BY-SA 3.0 | 21 | 282 | 0:43 | 3 |
-| `halling.mid` | Halling, a Norwegian folk dance, arranged for violin and piano by Johan Halvorsen (No. 1, 1895) | [Mutopia 1889](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1889), Helge Hafting, from Carl Warmuths Musikforlag | CC BY-SA 3.0 | 22 | 632 | 1:11 | 6 |
-| `swedance.mid` | Swedish folk dance: Traditioner af Swenska Folk-Dansar, part 1, No. 1 (1814) | [Mutopia 815](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=815), Erik Sjölund | CC BY 2.5 | 17 | 426 | 0:43 | 6 |
-| `romanian.mid` | Béla Bartók, Romanian Folk Dances, No. 2: Peasant Costume (Brâul), 1918 | [Mutopia 2162](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2162), John Mamoun, from Universal Edition, 1918 | public domain | 5 | 106 | 0:12 | 4 |
-| `mountain.mid` | She'll Be Coming 'Round the Mountain (American folk song: banjo, harmonica, bass, piano) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:She%27ll_Be_Coming_%27Round_the_Mountain.mid), by Simon Horn | CC0 | 21 | 478 | 0:33 | 5 |
+| File | Piece | From | Licence | Pace | Blocks | Notes | Length | At once |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `soldiersjoy.mid` | Soldier's Joy, a reel (traditional; fiddle and guitar) | [Mutopia 510](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=510), transcribed by ear by Taj Morton | public domain | fast | 13 | 335 | 0:36 | 5 |
+| `redapplerag.mid` | Red Apple Rag, a fiddle tune (traditional) | [Mutopia 529](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=529), transcribed by ear by Taj Morton | public domain | fast | 10 | 241 | 1:04 | 1 |
+| `hornpipe.mid` | College Hornpipe (the Sailor's Hornpipe, printed 1797; traditional) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:College_Hornpipe.mid), by Kildwyke | CC BY-SA 3.0 | fast | 21 | 282 | 0:43 | 3 |
+| `johnnycock.mid` | "Johnny Cock thy Beaver", a Scotch tune to a ground, with divisions (Playford's The Division Violin, 1685, No. 23; solo violin) | [Mutopia 93](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=93), Allen Garvin, from the facsimile (`division-violin-23.mid` of its MIDI zip) | public domain | fast | 20 | 539 | 1:21 | 1 |
+| `oldsimon.mid` | "Old Simon the King", an English tune with divisions (The Division Violin, 1685, No. 4; solo violin) | [Mutopia 1632](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1632), Allen Garvin, from the facsimile (`division-violin-04.mid` of its MIDI zip) | public domain | fast | 21 | 560 | 3:36 | 1 |
+| `lastrose.mid` | "The Last Rose of Summer", an Irish air (Thomas Moore's words; voice and piano) | [Mutopia 434](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=434), Stan Sanderson | public domain | slow | 20 | 379 | 1:10 | 6 |
+| `halling.mid` | Halling, a Norwegian folk dance, arranged for violin and piano by Johan Halvorsen (No. 1, 1895) | [Mutopia 1889](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1889), Helge Hafting, from Carl Warmuths Musikforlag | CC BY-SA 3.0 | fast | 22 | 632 | 1:11 | 6 |
+| `bruralaat.mid` | Bruralaat (a Norwegian bridal march), arranged for violin and piano by Johan Halvorsen (No. 2, 1895) | [Mutopia 1890](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1890), Helge Hafting, from Carl Warmuths Musikforlag | CC BY-SA 3.0 | slow | 20 | 566 | 0:59 | 9 |
+| `swedance.mid` | Swedish folk dance: Traditioner af Swenska Folk-Dansar, part 1, No. 1 (1814) | [Mutopia 815](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=815), Erik Sjölund | CC BY 2.5 | fast | 17 | 426 | 0:43 | 6 |
+| `krakowiak.mid` | Krakowiak, a Polish dance (Polish Air No. 40, set for guitar by Felix Horetzky) | [Mutopia 1130](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1130), Stan Sanderson, Boije collection 268 | public domain | fast | 8 | 194 | 0:39 | 3 |
+| `monferrina.mid` | Monferrina No. 1, a north Italian folk dance in 6/8 (Twelve Monferrine, set for guitar by F. Knjze) | [Mutopia 1064](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1064), Stan Sanderson, Boije collection 279 | public domain | fast | 11 | 300 | 0:48 | 4 |
+| `kappore.mid` | Kappore, a Japanese folk dance song (shakuhachi; from "A Collection of Japanese Popular Music", 1895) | [Mutopia 1968](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1968), Patrick Stanistreet | public domain | slow | 7 | 166 | 1:29 | 1 |
 
 ## Folk tunes and dances, set by Romantic composers (folder ROMANTIC)
 
@@ -65,30 +71,31 @@ Blocks: blocks of 254 bytes (the same on a 1541 and a 1581). Notes: notes on. "A
 | `spacetune.mid` | Spacetune, old school style (synth, drums; played in live) | [OpenGameArt](https://opengameart.org/node/40721), by Tozan (`spacetune1.mid`) | CC0 | 73 | 2003 | 4:31 | 7 |
 | `airport.mid` | Airport Attack ("groovy": organ, piano, electric guitar, drums; retro, electronic) | [OpenGameArt](https://opengameart.org/node/124018), by Ivan Stanton (northivanastan) (`airport_attack_0.mid`) | CC0 | 81 | 2973 | 1:30 | 13 |
 
-All are type 1 files. Together 1816 blocks (the first 16: 346; 10 Bach pieces, 182, added later on 2026-12-13: "add more bach pieces to midi disk"). Length: at the file's own tempo (some Mutopia files are slower than a concert: PRELUDIO's quarter is 60).
+All are type 1 files. Together 1986 blocks (BACH 851 and data/midi's 101, FOLK 190, ROMANTIC 536, ELECTRO 409). Length: at the file's own tempo (some Mutopia files are slower than a concert: TRIO528's quarter is 39).
 
 ## How large: what MIDIPLAY holds
 
-MIDIPLAY converts a file as it reads it into compact events (2 bytes a note on or off, [docs/MIDI.md](../../../docs/MIDI.md#memory-since-005)) and keeps only those, 21504 bytes at most; a file that needs more is refused ("TOO LONG"). The events each large file needs, by the converter's rules (counted on the PC; the files the docs measured agree to the byte):
+MIDIPLAY converts a file as it reads it into compact events (2 bytes a note on or off, [docs/MIDI.md](../../../docs/MIDI.md#memory-since-005)) and keeps only those, 20480 bytes at most (21504 until 2026-12-13, when a KB went to the instrument library); a file that needs more is refused ("TOO LONG"). The events the large files need, by the converter's rules (counted on the PC; the files the docs measured agree to the byte):
 
 | File | Bytes | Events | Of MBUF |
 | --- | --- | --- | --- |
-| `american.mid` | 49439 | 19298 | 90% |
-| `concerto1043.mid` | 42866 | 20686 | 96% |
-| `troldhaugen.mid` | 34809 | 15911 | 74% |
-| `toccata.mid` | 30267 | 14940 | 69% |
-| `brandenburg2.mid` | 30171 | 14225 | 66% |
-| `airport.mid` | 20467 | 12439 | 58% |
-| `troldtog.mid` | 19385 | 8884 | 41% |
+| `american.mid` | 49439 | 19298 | 94% |
+| `troldhaugen.mid` | 34809 | 15911 | 78% |
+| `ricercar6.mid` | 24876 | 12661 | 62% |
+| `airport.mid` | 20467 | 12439 | 61% |
+| `presto.mid` | 24474 | 11568 | 56% |
+| `concerto1042.mid` | 21114 | 9921 | 48% |
 
 None needs a REU: the REU (with xdos64, not on this disk) only keeps a converted file so it comes back at once; a file always plays from MIDIPLAY's own buffer.
 
 ## Looked at, left out
 
-- Mutopia, for the first disk (half a 1541's): the Brandenburg 2's Andante (36 blocks), the double concerto's other movements (Vivace 119, Largo 80), the Partita 3's Gavotte (28), the Presto of BWV 1001 (27), Inventions 1 and 13; Halvorsen's Bruralaat (20) and other Swedish dances: more of the same kind. (The Toccata, the Brandenburg 2's Allegro, the Preludio and the Mountain King came in 2026-12-13.)
-- Too long for MIDIPLAY (more than 21 KB of events): Brandenburg 1's first movement (`score.mid`, 64,731 bytes, about 31 KB of events), Brandenburg 2 whole in one file (77,560), Brandenburg 5's last movement (54,566, about 25 KB).
+- Mutopia, for the first disk (half a 1541's): the Brandenburg 2's Andante (36 blocks), the double concerto's other movements (Vivace 119, Largo 80), the Partita 3's Gavotte (28), the Presto of BWV 1001 (27), Inventions 1 and 13; other Swedish dances: more of the same kind (Halvorsen's Bruralaat came in later). (The Toccata, the Brandenburg 2's Allegro, the Preludio and the Mountain King came in 2026-12-13.)
+- Too long for MIDIPLAY (more than 20 KB of events): Brandenburg 1's first movement (`score.mid`, 64,731 bytes, about 31 KB of events), Brandenburg 2 whole in one file (77,560), Brandenburg 5's last movement (54,566, about 25 KB).
 - OpenGameArt: Maximum Overdrive (synthwave, CC BY 3.0: all its tracks on MIDI channel 1, drums too), Deliberate Concealment (downtempo), Neon Flames (50 blocks, smaller than the large ones), The Journey Continues.
 - OpenGameArt: Gods of Trance (its beat copied from Kraftwerk's Numbers, its author says: left out), Neon Flames (50), Punch Your Way Through (45), the Melodic RPG pack's other tracks.
 - Wikimedia Commons: Hava Nagila (marked public domain, but the file came from another MIDI site: its sequencer unknown), Tarantelle (Fred Werner, 1909, 36 blocks), Koseder (128 blocks, 29 notes at once).
 - For more Bach (2026-12-13): the Badinerie (BWV 1067) is not on Mutopia nor, as a licensed MIDI file, on Wikimedia Commons; Invention 13, WTC II Prelude and Fugue 2, the French Suite 5's Gigue, Wachet auf (BWV 645) and "Brich an" (BWV 248) were looked at and left for another time (all fit: 4-21% of MBUF).
-- No Klezmer or Balkan tunes with a clear licence were found (the MIDI files on the web for them are on sites with no stated terms); Bartók's Romanian dance stands in. thesession.org offers ABC, not licensed MIDI files.
+- No Klezmer or Balkan tunes with a clear licence were found (the MIDI files on the web for them are on sites with no stated terms). thesession.org offers ABC, not licensed MIDI files.
+- Dropped on 2026-12-13 (the user: "slightly less notorious pieces"), the most played: the Toccata and Fugue BWV 565, the Air BWV 1068, the Menuet BWV Anh. 114, the Goldberg Aria, the Brandenburg 2's Allegro, the double concerto's Allegro (BWV 1043: 101% of the smaller MBUF), Invention 1, WTC I Prelude and Fugue 1 and the C minor pair (BWV 847), the Cello Suite 1's Prelude; also for room and variety Invention 8, Sinfonia 1, the French Suite 5's Gavotte, the Cello Suite 3's Bourrée, the Partita 3's Preludio (the Gigue stays), and the generated `PRELUDE.MID` (BWV 846; still on the main disks). Folk: `romanian.mid` (12 seconds) and `mountain.mid` (a children's song).
+- Folk, looked at for 2026-12-13: the Nottingham Music Database (ABC; no licence stated, so not used); Wikimedia Commons' "MIDI files of traditional music" (Kjerringa med staven, The Girl I Left Behind Me: one-line loops of a few hundred bytes); Halvorsen's Nöring, more Swedish dances, Horetzky's Scotch airs. Still no klezmer, Balkan or Hungarian tune with a clear licence.
