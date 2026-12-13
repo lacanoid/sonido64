@@ -592,8 +592,8 @@ LANG_COBOL_PRGS = $(filter-out $(addprefix $(LANG_DIR)/cobol/,$(notdir $(call LA
 languages: $(LANG_D81)
 # (no BIN folder: its programs are in SYSTEM; the user, 2026-12-13: "on
 # languages disks, you can put bin stuff in system")
-# make u64 uploads them too (the .d64s when languages/make_disks.py has made them)
-U64_DISKS += $(LANG_D81) $(wildcard languages/run64-fortran.d64 languages/cobol/run64-cobol.d64 languages/apl/run64-apl.d64)
+# make u64 uploads it too
+U64_DISKS += $(LANG_D81)
 
 # (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
 u64: $(U64_DISKS)

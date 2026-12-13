@@ -67,7 +67,7 @@ MAKE saves $0801 up to the end of the source, with a program's own head. The pro
 
 | File | What |
 | --- | --- |
-| `run64-cobol.d64` | the disk: `IMON` first (run64's shell, from the run64 disk), `COBOL.R64`, `MANUAL.MD`, 10 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/languages.d81` (`make languages` in the repo): 10 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |

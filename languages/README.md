@@ -25,7 +25,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 
 | File | What |
 | --- | --- |
-| `run64-fortran.d64` | the disk: `IMON` first (run64's shell, from the run64 disk), `FORTRAN.R64`, `MANUAL.MD`, the examples as `.FOR` texts and as ready programs |
+| the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64` | the compiler alone (44 blocks) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |

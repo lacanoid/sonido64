@@ -17,7 +17,7 @@ python3 abuild.py         # apl.r64 (fixbr.py also fixes long branches, then bui
 python3 tests.py          # the language: 115 cases
 python3 tests_run64.py    # run64 conventions and the ) commands
 python3 run_examples.py   # loads and runs examples/*.apl, makes SKY, writes /tmp/adisk.pkl
-python3 ../make_disks.py --pkl /tmp  # disk/ and the .d64s; the .d81: make languages
+python3 ../make_disks.py --pkl /tmp  # disk/; the .d81: make languages
 ```
 
 The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Checked in VICE (0.11, true 1541 and 1581); not yet on a real C64.
