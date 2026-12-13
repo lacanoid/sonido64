@@ -283,7 +283,7 @@ open(os.path.join(IMG, 'overview.svg'), 'w').write(svg(W, y + 4, body, 'the shel
 def regions(p, sg):
     """the memory map's parts, and its range"""
     end = lambda k: sg[k][0] + sg[k][1]
-    if p.startswith('mb'):
+    if p in ('ubench', 'bench', 'mb64'):
         ce = sg['LAUNCH'] and max(end(k) for k in ('CODE', 'RODATA', 'DATA', 'EXEHDR') if k in sg)
         r = [(0x0801, ce, f'code and data {ce - 0x0801}', 'used'),
              (ce, 0x3700, f'free {0x3700 - ce}', 'free'),
