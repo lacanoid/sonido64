@@ -6,7 +6,8 @@ Where our programs live in the C64's memory, and what they may use: the map, the
 | Where | Who |
 | --- | --- |
 | $02-$8F | BASIC's zero page: a program may use it, but saves it at start and gives it back on quitting |
-| $0100-$010F | BASIC's number output (and the bottom of the 6502 stack) |
+| $0100-$010B | BASIC's number output (and the bottom of the 6502 stack) |
+| $010C-$010F | `ARG_MASK`: the switches CLI leaves for the program it runs ([SHELL.md](SHELL.md#arguments)) |
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |

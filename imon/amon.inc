@@ -475,6 +475,112 @@ cmd_type:
         ldy #>txt_nodrv
         jmp puts
 
+; tq_b: a byte of the file (Z set when 0); at its end, or an error,
+; from tmpl_q's depth to tq_none, or the drive's status
+tq_b:   jsr CHRIN
+        ldy STATUS
+        bne :+
+        cmp #0
+        rts
+:       ldx sv
+        txs
+        tya
+        and #$BF
+        beq tq_none
+        jsr tq_end              ; not there, or the drive failed: its
+        lda #0                  ;  status
+        jsr SETNAM
+        jmp open15
+tq_none:
+        jsr tq_end
+        lda #<txt_notmpl
+        ldy #>txt_notmpl
+        jmp puts
+tq_end: jsr CLRCHN
+        lda #2
+        jmp CLOSE
+tq_nodrv:
+        jsr tq_end
+        lda #<txt_nodrv
+        ldy #>txt_nodrv
+        jmp puts
+
+; tmpl_q: "NAME ?", the ? alone (quoted, "?" is an argument as any
+; other): the program's template, its line REMX ??TEMPLATE (line 11,
+; prog_info: docs/RESOURCES.md), printed from the file's first lines
+; instead of running it (NO TEMPLATE when there is none: the lines after
+; the SYS line that are not REMX end the search); back to the loop. A
+; file not there: the drive's status. Else back as it was
+tmpl_q: ldy COUNT
+        jsr ag_sp
+        cmp #'?'
+        bne @r
+        iny
+        jsr ag_sp
+        bne @r
+        pla                     ; (not run: back to the loop)
+        pla
+        jsr tq_show
+        jmp loop
+@r:     rts
+tq_show:
+        lda ldev                ; NAME, or NAME.R64 when NAME is not there
+        sta k_dev
+        jsr sh_r64
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        jsr SETNAM
+        lda ldev
+        jsr there_a
+        bcs tq_nodrv
+        lda #2
+        ldx ldev
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        bcs tq_nodrv
+        ldx #2
+        jsr CHKIN
+        bcs tq_nodrv
+        tsx
+        stx sv
+        jsr tq_b                ; the load address
+        jsr tq_b
+@line:  jsr tq_b                ; the link (its high byte 0: the end)
+        jsr tq_b
+        beq tq_none
+        jsr tq_b                ; the number
+        jsr tq_b
+        ldx #0
+@c:     jsr tq_b
+        beq @line               ; (a line shorter than the mark)
+        cmp tq_mark,x
+        bne @mis
+        inx
+        cpx #5
+        bne @c
+@pr:    jsr tq_b                ; the template
+        beq @done
+        jsr CHROUT
+        jmp @pr
+@done:  jsr tq_end
+        lda #KEY_RETURN
+        jmp CHROUT
+@mis:   cpx #2                  ; REMX of another kind, or the SYS line:
+        bcs @sk                 ;  the next line; any other: the end
+        cmp #$9E
+        bne @none
+@sk:    jsr tq_b
+        bne @sk
+        beq @line
+@none:  jmp tq_none
+
+tq_mark: .byte TOK_REM, "X ??"  ; a template line's first 5 bytes
+
+ARGS_MASK_AT = ARG_MASK         ; the switches, left for the program
+        .include "args.inc"
+
         .include "amon_info.inc" ; the built-in set (data/amon/amon.app.txt)
 
 own:    .byte "$@#?"            ; CLI's own commands: never looked up
@@ -483,6 +589,7 @@ ownlen = * - own
 info_name: .byte INFO_FILE
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
 txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
+txt_notmpl:  .byte "NO TEMPLATE", KEY_RETURN, 0
 
         .segment "BSS"
 cmds:   .res 2                  ; the defined commands
