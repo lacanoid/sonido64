@@ -61,7 +61,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 4 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 7 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 25 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 26 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 14 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -103,7 +103,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 42 | Memory | Where, What | 7 | [READ](READ.md#memory) |
 | 43 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
 | 44 | The screen | Tab (key), Shows | 4 | [SYSINFO](SYSINFO.md#the-screen) |
-| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 39 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
+| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 40 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
 | 46 | Error numbers (FLOAT) |  | 6 | [CALC](CALC.md#error-numbers-float) |
 | 47 | Keys: INTEGER (the programmer's calculator) | C64 key, face, f, g | 22 | [CALC](CALC.md#keys-integer-the-programmers-calculator) |
 | 48 | .CAL files | bytes | 9 | [CALC](CALC.md#cal-files) |
@@ -230,7 +230,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 169 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 170 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
 | 171 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 172 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 173 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 174 | pip, the file tool | Typed, Does | 10 | [PIP](PIP.md#pip-the-file-tool) |
+| 172 | pip, the file tool | Typed, Does | 10 | [PIP](PIP.md#pip-the-file-tool) |
+| 173 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 174 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
 | 175 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
