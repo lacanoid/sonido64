@@ -59,7 +59,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$77CE (the font's hole at $3800-$3FFF kept), the names $7800, the workspace $7D00-$9000 (4863 bytes free; the C64's 6911), the arena $9000-$B200 (8.7 KB; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$77CE (the font's hole at $3800-$3FFF kept), the names $7800, the workspace $7D00-$8C00 (3839 bytes free; the C64's 6911), the arena $8C00-$B200 (9.5 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Not there
 

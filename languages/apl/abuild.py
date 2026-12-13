@@ -20,7 +20,8 @@ VEND = 0x8400
 ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC's ROM
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
-C128_VEND = 0x9000
+# (the arena kept big enough for a 30 by 30 outer product and one more)
+C128_VEND = 0x8C00
 C128 = False
 
 def asm():

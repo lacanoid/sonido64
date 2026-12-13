@@ -33,8 +33,8 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | --- | --- | --- |
 | the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$634F | $1C01-$77CE |
 | the names | $6400 | $7800 |
-| the workspace | $6900-$8400 (6911 free) | $7D00-$9000 (4863) |
-| the arena (a line's values) | $8400-$B200 (11.8 KB) | $9000-$B200 (8.7 KB) |
+| the workspace | $6900-$8400 (6911 free) | $7D00-$8C00 (3839) |
+| the arena (a line's values) | $8400-$B200 (11.8 KB) | $8C00-$B200 (9.5 KB) |
 | the tables | $B200-$BF84 | $B200-$BF8A |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
@@ -136,4 +136,20 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 
-RESULTS
+Jiffies (1/60 s; fewer is faster), measured 2026-12-13 in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+
+| C64 | FORTRAN | COBOL | APL | BASIC V2 |
+| --- | ---: | ---: | ---: | ---: |
+| LOOP | 175 | 3906 | 22256 | 2501 |
+| SIEVE | 23 | 665 | 4400 | 345 |
+| MULT | 109 | 1592 | 1032 | 868 |
+| FILL | 101 | 1857 | 11299 | 2438 |
+
+| C128 mode | FORTRAN128 | COBOL128 | APL128 | BASIC 7 |
+| --- | ---: | ---: | ---: | ---: |
+| LOOP | 182 | 4073 | 23215 | 3227 |
+| SIEVE | 25 | 702 | 4588 | 457 |
+| MULT | 114 | 1662 | 1077 | 1104 |
+| FILL | 106 | 1935 | 11786 | 2887 |
+
+FORTRAN's compiled code is 8 to 25 times BASIC's speed; COBOL's interpreter is about BASIC's to half of it; APL is slow at loops (each call tokenizes the function's text again) and close to BASIC where whole arrays do the work (MULT). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
