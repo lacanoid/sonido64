@@ -22,11 +22,11 @@ The user (2026-12-13): a small boot program on a cartridge that gives a C64 an a
 | RUN/STOP or C= held at power-on | plain BASIC at once |
 | any other | the countdown stops |
 
-**What it boots**, from the drive chosen (the one last booted from, KEEP's `k_shdev`, kept through a reset, not a power-off; else 8). Its boot sector (track 1 sector 0, `U1`, `bb_read`): **run64's** (`CBM`, `RUN64`): RUN64's work done here (`common/runboot.inc`, shared with `cmds/run64.s`): KEEP's tiny preferences (KEEP's, the boot sector's), KEEP's launcher part, the colours, then XDOS64 or the shell (UBENCH, IMON, AMON) by the launcher. The machine is then as after RUN64: in VICE KEEP ($0110-$013E), the vectors, $CF00 and Bench's screen were the same bytes (one unused byte of `k_upname` aside). **A C128 boot sector** with a program name: that program (`,0`); none: as without one. **Else** `RUN64` if the disk has it, else the first file (`LOAD"*",dev,1` and RUN), so any disk boots. A drive's error (no disk: `74,DRIVE NOT READY`) is shown and the menu stays. The boot sector has all KICK64 needs; a countdown length or "boot at once" could later go into our bytes after the mark.
+**What it boots**, from the drive chosen (the one last booted from, KEEP's `k_shdev`, kept through a reset, not a power-off; else 8). Its boot sector (track 1 sector 0, `U1`, `bb_read`): **run64's** (`CBM`, `RUN64`): RUN64's work done here (`common/runboot.inc`, shared with `cmds/run64.s`): KEEP's tiny preferences (KEEP's, the boot sector's), KEEP's launcher part, the colours, then XDOS64 or the shell (UBENCH, IMON, CLI) by the launcher. The machine is then as after RUN64: in VICE KEEP ($0110-$013E), the vectors, $CF00 and Bench's screen were the same bytes (one unused byte of `k_upname` aside). **A C128 boot sector** with a program name: that program (`,0`); none: as without one. **Else** `RUN64` if the disk has it, else the first file (`LOAD"*",dev,1` and RUN), so any disk boots. A drive's error (no disk: `74,DRIVE NOT READY`) is shown and the menu stays. The boot sector has all KICK64 needs; a countdown length or "boot at once" could later go into our bytes after the mark.
 
-**Turning itself off.** The ROM is off from its first instructions. Before the program starts, a 25-byte wipe in BASIC's input buffer ($0230) clears $8000-$9FFF (`CBM80` gone: RESTORE and `SYS 64738` do not come back to it), then goes to the launcher (tape buffer, as RUN64), a 72-byte loader (tape buffer: LOAD, then RUN as typed) or, for plain BASIC, the KERNAL's own reset (its banner, JiffyDOS's as usual). A hardware reset starts it again. Memory while it runs: $8000-$9743 (its copy and variables), $F7-$FE, $0230-$0248, the tape buffer, $C000-$C8FF for the directory (left as it is, free RAM); KEEP only on the run64 path. **A SID test at $DE00 would switch it on again** (any write there without bit 7): `common/sidfind.inc` now writes $80 to $DE00 after a test there (INFO 0.12, SYSINFO 0.03, MIDIPLAY 0.22, KLANG 0.19). A program of others writing $DE00 can still do it.
+**Turning itself off.** The ROM is off from its first instructions. Before the program starts, a 25-byte wipe in BASIC's input buffer ($0230) clears $8000-$9FFF (`CBM80` gone: RESTORE and `SYS 64738` do not come back to it), then goes to the launcher (tape buffer, as RUN64), a 72-byte loader (tape buffer: LOAD, then RUN as typed) or, for plain BASIC, the KERNAL's own reset (its banner, JiffyDOS's as usual). A hardware reset starts it again. Memory while it runs: $8000-$9742 (its copy and variables), $F7-$FE, $0230-$0248, the tape buffer, $C000-$C8FF for the directory (left as it is, free RAM); KEEP only on the run64 path. **A SID test at $DE00 would switch it on again** (any write there without bit 7): `common/sidfind.inc` now writes $80 to $DE00 after a test there (INFO 0.12, SYSINFO 0.03, MIDIPLAY 0.22, KLANG 0.19). A program of others writing $DE00 can still do it.
 
-**Size**: 5523 bytes of 8192 (the screen and its texts about 1.9 KB, the directory 0.5 KB, the tests 0.9 KB, runboot, prefs and the launcher 0.85 KB); RUN64 grew 11 bytes (1251, still 5 blocks).
+**Size**: 5522 bytes of 8192 (the screen and its texts about 1.9 KB, the directory 0.5 KB, the tests 0.9 KB, runboot, prefs and the launcher 0.85 KB); RUN64 grew 11 bytes (1250, still 5 blocks).
 
 **On the U64**: `U64_HOST=... make u64` copies `kick64.crt` by FTP to `/flash/carts` (`U64_CRT_DIR`); then F2, *C64 and Cartridge Settings*, *Cartridge*: `kick64.crt`, and a reset. Once: the REST API `POST /v1/runners:run_crt` (above) runs it until the next reboot. Untried on the hardware (pre-3.15 firmware, its JiffyDOS KERNAL's INITV and INITCZ): TO TEST.
 
@@ -44,7 +44,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 | EasyFlash (32) | 64 banks of 16 KB (ROML + ROMH), 1 MB flash; bank $DE00, mode $DE02; 256 bytes RAM at $DF00 | yes (see Saving) | yes | **the choice** |
 | GMod2 (60) | 512 KB flash, 8 KB banks; a 2 KB serial EEPROM | EEPROM | U2+ and U64 only | the EEPROM looks made for settings, but the Ultimate does not keep it unless the .crt already holds it |
 
-**EasyFlash and our I/O.** EasyFlash uses $DE00-$DFFF, as do the REU ($DF00) and the Ultimate's command interface ($DF1C-$DF1F). The Ultimate (firmware 3.10 and later) turns off what conflicts with the chosen cartridge: with a plain EasyFlash, the **REU, the command interface and the sampler are off**. That would take away Minibench's REU copy, MIDIPLAY's cache, amon's REU part, drive U, CLOCK's time and SEND. The documentation names a sub-type for this (the .crt header's byte $1A = 1): **an REU-aware EasyFlash** that leaves $DF00-$DF1F free. Whether the REU and the command interface both stay on with it, on the user's firmware (before 3.15), must be tried first.
+**EasyFlash and our I/O.** EasyFlash uses $DE00-$DFFF, as do the REU ($DF00) and the Ultimate's command interface ($DF1C-$DF1F). The Ultimate (firmware 3.10 and later) turns off what conflicts with the chosen cartridge: with a plain EasyFlash, the **REU, the command interface and the sampler are off**. That would take away Minibench's REU copy, MIDIPLAY's cache, CLI's REU part, drive U, CLOCK's time and SEND. The documentation names a sub-type for this (the .crt header's byte $1A = 1): **an REU-aware EasyFlash** that leaves $DF00-$DF1F free. Whether the REU and the command interface both stay on with it, on the user's firmware (before 3.15), must be tried first.
 
 **The second SID at $DE00.** `common/sidfind.inc` (MIDIPLAY, KLANG, INFO) looks for a second SID at $D420, $D500 and then $DE00. Writing $DE00-$DE1F there with an EasyFlash in the port switches its bank ($DE00) and mode ($DE02). A write to $DE02 can switch the ROM on again over $8000-$BFFF while a program runs from there. So with a cartridge, the test at $DE00 must be skipped (a capability bit: "a cartridge is there"), and the U64's second SID must not be set to $DE00.
 
@@ -66,7 +66,7 @@ While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$
 | Area | Ours now |
 | --- | --- |
 | $0801-$9FFF, the TPA | every program; txed64 moves its editor to $7400-$9FFF (`txed/txed64.cfg`, HI) |
-| $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $AA00 |
+| $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $A600 (at $AA00 until 2026-12-13) |
 | $C000-$CBFF, EDITOR | txed64's variables, MIDIPLAY's |
 | $CC00-$CFFF, CORE and NUCLEUS | xdos64: the exchange area, the stub ($CDFE-$CE7C), the nucleus and launcher ($CF00) |
 | $E000-$E6AF, UNDERKERNAL | xdos64's library and sound driver |
@@ -99,13 +99,13 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | the boot code, the directory, the stub's copy | about 1 KB |
 | XDOS64, the core | 4790 |
 | UBENCH, Minibench (or BENCH, MB64) | 14152 (13567, 11491) |
-| IMON, AMON | 1586, 5664 |
+| IMON, CLI | 1586, 5664 |
 | SONIDO64 | 21681 |
 | MIDIPLAY | 17852 |
 | KLANG | 19465 |
 | TXED64 | 13664 |
 | CHOOSE, INFO, CLOCK | 4377, 3446, 5852 |
-| GM.IN64, the instruments | 5631 |
+| GM.IN64, the instruments | 6280 |
 | the `.SN64` tables, the `.APP` and `.R64` files | under 10 KB |
 | the demos, CHECKLIST, ISHOWSPEED, the MIDI pieces | about 120 KB |
 | **all 46 files in `build/`** | **about 266 KB** |

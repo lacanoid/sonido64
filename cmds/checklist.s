@@ -2409,7 +2409,7 @@ back_at:
 @r:     rts
 
 ; rx_keep: CHECKLIST, as loaded (TXTTAB-VARTAB), kept in the REU under its
-; SHELL_FILE when xdos64 has an REU (as Minibench and amon do): the
+; SHELL_FILE when xdos64 has an REU (as Minibench and CLI do): the
 ; launcher then brings it back from there instead of loading it
 rx_keep:
         lda XSIG                ; (no xdos64: no REU, nothing put)

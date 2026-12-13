@@ -17,7 +17,7 @@ You type an expression, press RETURN, and the C64 shows the answer.
 
 The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and press RETURN, or a .APL file to open it in APL. The manuals open in READ. For the command line, open SYSTEM and choose IMON, then type `APL`.
 
-- In imon or amon: `APL`
+- In imon or CLI: `APL`
 - With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 

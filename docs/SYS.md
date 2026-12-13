@@ -40,7 +40,22 @@ The groups, as proposed (one byte each):
 
 So the old and the new Ultimate firmware are told apart by two bits, and Minibench's choice between drive U and browsing the IEC drive like sd2iec becomes `lda CAP_ULT` / `and #CU_IECDIRS`. In the nucleus's page the launcher ends at $CFD6; xdos64's version is at $CFDB-$CFDE (4 characters), and the bytes are at $CFDF-$CFFA (`CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, 23 drives, `CAP_TYPE`). **Now (xdos64 0.03):** xdos64 runs the machine's quick tests at its start (`common/detect.inc`, shared with INFO, in the part of xdos64 that is not kept) and fills `CAP_MACH`: PAL or NTSC, C128, REU, JiffyDOS, an Ultimate's command interface (a second SID and the VDC are not tested there yet, so their bits stay 0); `CAP_REU` ($CFDF) holds the REU's last 64 KB bank, so its size is (`CAP_REU` + 1) × 64 KB; `CAP_KNOWN` says `CK_MACH`. The names are in `common/caps.inc`. Still to settle: saving them in a file so a cold start can load them instead of testing again. **Without the core**, a program gets the same bits from `sys_init` (`common/app.inc`): `app_caps` in `CAP_MACH`'s layout, xdos64's when its nucleus is there and has tested the machine (`CAP_KNOWN` has `CK_MACH`), else its own quick tests: PAL or NTSC always, the C128, JiffyDOS and a REU with `APP_DETECT` (`common/detect.inc`), a second SID with `APP_SID2` (`common/sidfind.inc`); `app_known` the bits tested. So a program tests `app_caps` and need not care where the bits came from. `sys_init` also checks the program's `!` letters against them (below, The letters): a need that is tested and missing stops the program before it starts, with `NEEDS A REU`.
 
-**The machine type** (the user, 2026-12-12: "machine type: c64, c128, u64, vice, c65, etc..."; "there aren't very many of those"; then: as bits, so a program tests one bit for what matters, and a bit for a fast CPU). What the machine is, as bits in `CAP_TYPE` ($CFFA, with `CK_TYPE` in `CAP_KNOWN`; xdos64 0.13 fills it, amon's REU part does not), named `CT_...` in `common/caps.inc` and tested by `det_type` in `common/machine.inc` (about 185 bytes with the speed test, shared by INFO and xdos64's start, not kept). No bit set: a plain C64. Several may be: a C128 with an Ultimate II cartridge, an Ultimate 64 in turbo (`CT_U64`, `CT_FAST`). **A C128 is `CM_C128` in `CAP_MACH`**, not a second bit here: it was there already, programs need it as a requirement (`PR_MACH`), and `CAP_TYPE` keeps its bit ($20) clear so the two OR into one byte (INFO does). `det_type` now decides it, and xdos64 puts its answer into `CAP_MACH`: $D030 alone also answers on a U64 with the TurboEnable bit and on a MEGA65. `lda CAP_TYPE` / `and #CT_U64` / `bne @u64`. The tests are harmless on every machine, in this order:
+**The drives' configuration** (proposed 2026-12-13, the user: "drive configuration bits (capabilites, etc) for four drives 8-11 can be stored in 4 bytes. ... programs which scan the hardware in complicated ways would store their findings here. other programs and os would use it to query for drive capabilities quick."). One byte a drive, for **drives 8-11 only**: `CAP_DRV`'s 23 bytes for 8-30 (zeroed by xdos64 and filled by nothing so far) become 4, and the nucleus gets 19 bytes back. Each byte:
+
+| Bits | Says |
+| --- | --- |
+| 0-2, the kind | 0 not known, 1 a 1541, 2 a 1571, 3 a 1581, 4 sd2iec, 5 a CMD drive, 6 the Ultimate's IEC drive, 7 another (the RAM disk): which driver it takes ([XDOS.md](XDOS.md#planned), Device drivers) |
+| 3 | JiffyDOS in the drive |
+| 4 | drive code works (`M-W`, `M-E`: a speed loader can be uploaded; a real 1541, not sd2iec) |
+| 5 | folders (`CD`) |
+| 6 | there (it answered) |
+| 7 | tested (clear: not known yet, not "no") |
+
+- **Who fills them**: whoever tests the drives the long way (INFO, SYSINFO, KICK64 at power-on, a driver when it is chosen) writes what it found; everyone else reads a byte and masks it, as for the other capabilities.
+- **Kept**: in the nucleus while xdos64 runs; in the REU's EBR (it outlives a reset, and xdos64 copies them back at its start); across power-off in the disk's boot sector or a small file in SYSTEM (to settle). KEEP has no room: its 3 spare bytes of KEEP_TINY are for the preferences.
+- **Trusted, then checked cheaply**: kept bytes are believed, the "there" bit tried again at boot (one OPEN of the error channel each); a drive that no longer answers, or answers with another DOS string, is tested again.
+
+**The machine type** (the user, 2026-12-12: "machine type: c64, c128, u64, vice, c65, etc..."; "there aren't very many of those"; then: as bits, so a program tests one bit for what matters, and a bit for a fast CPU). What the machine is, as bits in `CAP_TYPE` ($CFFA, with `CK_TYPE` in `CAP_KNOWN`; xdos64 0.13 fills it, CLI's REU part does not), named `CT_...` in `common/caps.inc` and tested by `det_type` in `common/machine.inc` (about 185 bytes with the speed test, shared by INFO and xdos64's start, not kept). No bit set: a plain C64. Several may be: a C128 with an Ultimate II cartridge, an Ultimate 64 in turbo (`CT_U64`, `CT_FAST`). **A C128 is `CM_C128` in `CAP_MACH`**, not a second bit here: it was there already, programs need it as a requirement (`PR_MACH`), and `CAP_TYPE` keeps its bit ($20) clear so the two OR into one byte (INFO does). `det_type` now decides it, and xdos64 puts its answer into `CAP_MACH`: $D030 alone also answers on a U64 with the TurboEnable bit and on a MEGA65. `lda CAP_TYPE` / `and #CT_U64` / `bne @u64`. The tests are harmless on every machine, in this order:
 
 | Bit | Machine | Told by |
 | --- | --- | --- |
@@ -160,7 +175,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | Minibench (all builds) | `PNCEIDXJGKS`: knows the core, joystick alone too (up, down, fire) | | `TKLR`: KEEP and LAUNCH (a shell), the REU (itself kept there, through the core) |
 | txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its variables, buffers and tables at $C000-$C613 |
 | imon | `PNCEIODATKL`: text only (CHROUT and GETIN), its output redirectable | | `TKL` |
-| amon | `PNCEIODAXTKL` | | `TKLCNHR`: with an REU, the REU part of xdos64 it carries (CORE, NUCLEUS, UNDERKERNAL, the REU) |
+| CLI | `PNCEIODAXTKL` | | `TKLCNHR`: with an REU, the REU part of xdos64 it carries (CORE, NUCLEUS, UNDERKERNAL, the REU) |
 | CHOOSE | `PNCEIDAFK` | | `T` |
 | INFO | `PNCEIOAXTK`: not D, `/D` resets the drives | | `T` |
 | ALARM CLOCK | `PNCEIDGK`: sprites (the analog face, the mouse's pointer) | | `T` |
@@ -172,7 +187,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 **Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).
 
-What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it takes the letters just before running it: since 0.62 from its apps table when there is an `-APPS` (the letters of every app, written there by SCAN and the build), else from the program's first block ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)). imon, amon and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at. A program that switches the turbo itself (UILAB 0.17's TURBO, to compare its experiments) uses `common/turbo.inc`: `tb_find` (an Ultimate's command interface there, and 15 written to `$D031` measured fast), `turbo_now` (Minibench's raster measure); it puts back the speed it found when it quits.
+What the shell does with it: on a machine with a turbo (`CAP_ULT`: the U64's turbo registers on), a program without `H` is run at 1 MHz and the speed put back when it comes back to the shell; with `H` it may run fast. A program with no letters (most old ones) has no `H`, so it gets 1 MHz: the safe side. **Minibench does this since 0.54** with its TURBO set to AUTO, the default ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64): OFF and ON are the user's own and win); it takes the letters just before running it: since 0.62 from its apps table when there is an `-APPS` (the letters of every app, written there by SCAN and the build), else from the program's first block ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)). imon, CLI and CHECKLIST's run lines do not choose yet: they run a program at the speed they are at. A program that switches the turbo itself (UILAB 0.17's TURBO, to compare its experiments) uses `common/turbo.inc`: `tb_find` (an Ultimate's command interface there, and 15 written to `$D031` measured fast), `turbo_now` (Minibench's raster measure); it puts back the speed it found when it quits.
 
 ### Turbo (H): which programs
 
@@ -182,7 +197,7 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | --- | --- | --- |
 | Minibench | yes | waits by the raster and the frame; its TURBO itself measured by the raster |
 | txed64 | yes | text; the frame IRQ (the cursor, the scroll bars' repeat) |
-| imon, amon | yes | text; the directory read with ACPTR (above) |
+| imon, CLI | yes | text; the directory read with ACPTR (above) |
 | CHOOSE | yes | the mouse's POT lines waited for by raster lines (2026-12-11), not a counted loop |
 | ALARM CLOCK | yes | the CIA's TOD clock, the Ultimate's time; ALARMS.SN64 from its drive |
 | BOXES | yes | only faster (more boxes a second) |
@@ -220,7 +235,7 @@ How programs are started by a shell, come back to it, and what they must keep an
 
 The user, 2026-12-13: "devise a way program can use to know if they were started from CLI or GUI." The launcher already says who ran a program: KEEP's `k_id` is the running shell's `SHELL_ID` (`common/launcher.inc`), and READY's hook (IERROR, `sh_hooked`) is in place while a shell waits for it. So, with no new byte in KEEP (it is full to `KEEP_TINY`):
 
-- **Bit 7 of `SHELL_ID` set: a GUI shell.** Minibench becomes `'M' | $80`; imon `'U'` and amon `'A'` stay as they are (CLI). A new shell picks its letter and its bit.
+- **Bit 7 of `SHELL_ID` set: a GUI shell.** Minibench becomes `'M' | $80`; imon `'U'` and CLI `'A'` stay as they are (CLI). A new shell picks its letter and its bit.
 - **`sys_how`** in `common/app.inc` (about 15 bytes) gives A = 0 not from a shell (RUN from BASIC, RUN64, a reset: no hook, or `k_sig` not `"SH"`, or `k_id` 0), 1 a CLI, 2 a GUI; N set for a GUI.
 - **What a program does with it:** from a GUI, it may open its own screen at once, show errors in a box and wait for a key or click before going back; from a CLI, print and return (no screen of its own unless it is a full-screen program), and errors as one line, so the shell's screen stays readable. From BASIC: as from a CLI.
 

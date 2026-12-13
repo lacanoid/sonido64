@@ -27,7 +27,7 @@
 ;    0), so a shell starting next takes KEEP as it is (sh_start: no fill).
 ; 3. the colours set, the screen cleared, one line (RUN64 and its
 ;    version).
-; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 AMON; 3 UBENCH for now)
+; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 CLI; 3 UBENCH for now)
 ;    loaded and RUN by the launcher (common/launcher.inc, LAUNCH_ONLY, as
 ;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
 ;    RUN would. With KP_CORE: XDOS64 first, READY hooked to the launcher,

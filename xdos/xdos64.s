@@ -38,7 +38,7 @@
         .include "xdosreu.inc"          ; (made by make: XDOS_REU)
 
 ; XDOS_EMBED = 1: the REU's part alone (the nucleus, the stub, the REU's
-; code), as a binary run at $4000 that returns: amon carries it and puts
+; code), as a binary run at $4000 that returns: CLI carries it and puts
 ; it when xdos64 is not there (make: build/xdosemb.bin, xdos/xdosemb.cfg).
 ; No Ultimate library, no sound driver: their calls answer carry set.
 .ifndef XDOS_EMBED
@@ -65,7 +65,7 @@ SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
 
 start:
         .if XDOS_EMBED
-        jsr det_reu             ; amon's: only for an REU; without one
+        jsr det_reu             ; CLI's: only for an REU; without one
         bcc :+                  ;  nothing is put (the shells' launcher
         rts                     ;  runs from the tape buffer)
 :
@@ -179,7 +179,7 @@ reu:    lda CAP_MACH
         rts
 :       lda #0
         sta force
-        .if !XDOS_EMBED         ; (amon's: no command line, no REU:)
+        .if !XDOS_EMBED         ; (CLI's: no command line, no REU:)
         lda BUF                 ; typed RUN: no command line
         bmi @def
         ldx COUNT               ; (at the space before the arguments)
@@ -631,7 +631,7 @@ copy:   sta ptr
 @r:     rts
 
         .if XDOS_EMBED
-txt_put:   .byte "XDOS64 V", XDOS_VERSION, " (AMON'S): THE NUCLEUS", $0D
+txt_put:   .byte "XDOS64 V", XDOS_VERSION, " (CLI'S): THE NUCLEUS", $0D
            .byte "AT $CF00, THE REU'S PART ONLY", $0D, 0
         .else
 txt_put:   .byte "XDOS64 V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
@@ -912,7 +912,7 @@ xs_frame:
 
         .segment "RXLIB"
         .word rx_no, rx_put, rx_get, rx_shell, rx_part ; (rx_mount: not here, below)
-        .if XDOS_EMBED          ; (amon's: no program cache, so the
+        .if XDOS_EMBED          ; (CLI's: no program cache, so the
         .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD)
         .else
         .word xc_get, xc_put, xc_stamp
@@ -964,7 +964,7 @@ E_PAGES = 23
 ; The caller's rx_name and rx_nlen are kept: rx_xdos finds the partition
 ; XDOS through rx_name, and before 2026-12-10 that left "XDOS" there, so
 ; every block was kept as XDOS (each shell kept replaced the last, and the
-; shell asked for back was always the last one kept: amon came back to
+; shell asked for back was always the last one kept: CLI came back to
 ; itself) and rx_part always found XDOS.
 rx_open:
         ldx #E_NLEN             ; rx_name and rx_nlen (after it) kept

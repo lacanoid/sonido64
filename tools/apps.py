@@ -16,7 +16,7 @@ A NAME.r64.txt (the lines the build puts in NAME.R64) has no ^ line: the
 program is the file itself, ^*://:NAME.R64; its letters are prog_info's
 (the program's source), read from the built program NAME.prg after the
 colon: its line 20, REMX +... #..., as Minibench's SCAN reads it. A
-NAME.app.txt (amon's) names its program in its ^ line and has its letters
+NAME.app.txt (CLI's) names its program in its ^ line and has its letters
 in its own + ! # lines. A NAME.r64 alone (a built app, no .txt; the
 languages', languages/): everything from its REMX lines, as UPDATEDB
 reads them. The other kinds (? = ;) are not kept: Minibench's

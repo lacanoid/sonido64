@@ -19,21 +19,29 @@ GM.IN64 holds the sounds.
 
 The folders:
 
-BACH      J. S. Bach: the Menuet
-          to the Toccata and Fugue
-FOLK      reels, a hornpipe,
-          Nordic and Romanian
-          dances
+BACH      J. S. Bach: organ trios
+          and chorales, gigues,
+          fugues, a concerto
+FOLK      reels, a hornpipe, Scotch
+          and English divisions,
+          an Irish air, Nordic,
+          Polish, Italian and
+          Japanese dances
 ROMANTIC  folk tunes and dances
           by Grieg and Dvorak
 ELECTRO   techno, chiptune, synth
 
 The small files load in seconds;
-the large ones (TOCCATA,
-BRANDENBURG2, CONCERTO1043,
-TROLDHAUGEN, AMERICAN: 120 to 195
+the large ones (PRESTO, RICERCAR6,
+TROLDHAUGEN, AMERICAN: 97 to 195
 blocks) take a minute or more.
-MIDIPLAY holds 21 KB of notes, so
-files up to about 45 KB play:
-CONCERTO1043 is near that. No REU
+MIDIPLAY holds 20 KB of notes, so
+files up to about 42 KB play:
+AMERICAN is near that. No REU
 is needed.
+
+New sounds (I in TRACKS lists
+them): HARPSI, PIPE ORGAN, BOWED,
+FIDDLE, ACCORD, RECORDER, each
+also FAT (two voices) and most
+CHAIN (an attack, then the sound).

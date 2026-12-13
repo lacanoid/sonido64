@@ -155,11 +155,11 @@ rb_shell:
         tax
         rts
 
-; the shells by K2_SHELL: 0 Bench, 1 imon, 2 amon, 3 another (UBENCH for
+; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 another (UBENCH for
 ; now: the name is not kept yet)
 sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_mb-sh_names
 sh_names:
 sh_mb:  .byte "UBENCH", 0
 sh_im:  .byte "IMON", 0
-sh_am:  .byte "AMON", 0
+sh_am:  .byte "CLI", 0
 t_core: .byte "XDOS64"

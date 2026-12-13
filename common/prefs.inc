@@ -65,7 +65,7 @@ KP_DARK  = $20                  ; the dark theme
 KP_80COL = $40                  ; 80 columns (a C128's VDC)
 KP_PORT2 = $80                  ; the mouse in port 2
 ; KEEP_PREFS2: four fields of 2 bits
-K2_SHELL = $03                  ; the shell to start: 0 Bench, 1 imon, 2 amon, 3 another
+K2_SHELL = $03                  ; the shell to start: 0 Bench, 1 imon, 2 CLI, 3 another
 K2_MSPD  = $0C                  ; the mouse's speed: 0 normal, 1 fast, 2 faster, 3 slow
 K2_DCLK  = $30                  ; double-click time: 0 normal, 1 long, 2 longer, 3 short
 K2_REP   = $C0                  ; key repeat: 0 the cursors and space (the

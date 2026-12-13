@@ -55,10 +55,10 @@ MB_INCS = $(wildcard mb/*.inc common/*.inc)
 UM_PRG  = $(BUILD)/imon.prg
 UM_CFG  = imon/imon.cfg
 UM_INCS = $(wildcard imon/*.inc common/*.inc)
-# amon: imon built with AMON; its program file AMON.APP (a resource file
+# CLI: imon built with CLI; its program file CLI.APP (a resource file
 # made from data/amon/amon.app.txt) holds its commands, also built in
-AM_PRG  = $(BUILD)/amon.prg
-AM_INFO = $(BUILD)/amon.app.prg
+AM_PRG  = $(BUILD)/cli.prg
+AM_INFO = $(BUILD)/cli.app.prg
 
 # the apps made for run64, NAME.R64 (docs/RESOURCES.md, Apps as NAME.R64):
 # each the program with its resource lines (data/apps/NAME.r64.txt: the
@@ -299,7 +299,7 @@ $(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/table
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
 	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
-# xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; amon
+# xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there
 $(BUILD)/xdosemb.o: xdos/xdos64.s $(wildcard common/*.inc) $(XDOS_REU_INC) | $(BUILD)
 	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -D XDOS_EMBED=1 -g -o $@ -l $(BUILD)/xdosemb.lst $<
@@ -439,7 +439,7 @@ BOOT_PRG = $(BUILD)/run64.prg
 # SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
 # containing system stuff, so it doesn't clutter. separate "bin" folder for
 # shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), xdos64,
-# FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
+# FBLINE, CLI.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
 # the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(PRG) sonido64.r64 \
@@ -455,7 +455,7 @@ DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
 	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
 DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
 DISK_BIN_FILES = -write $(UM_PRG) imon \
-	    -write $(AM_PRG) amon \
+	    -write $(AM_PRG) cli \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/updatedb.prg updatedb
@@ -464,7 +464,7 @@ DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
 	    -write $(MB_PRG) bench \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
 	    -write $(XD_PRG) xdos64 \
-	    -write $(AM_INFO) amon.app \
+	    -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" \
 	    -write $(BUILD)/ui.sn64 "ui.sn64,u"
@@ -535,19 +535,56 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
+# the CLI disk (2026-12-13, the user: "make another .d81 for primary use
+# with CLI, but include GUI essentials and ubench"): RUN64 first, its boot
+# sector's preferences saying CLI (tools/bootprefs.py; PREFS can change
+# them), then READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own,
+# the texts, BIN (the shells and commands), TESTS, and SYSTEM as on the
+# main disks (UBENCH and BENCH, xdos64, CLI.APP, FBLINE, UI.SN64): no
+# sound apps, music, demos or games
+CLI_D81 = $(BUILD)/cli.d81
+CLI_R64S = read prefs checklist sysinfo
+$(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 2
+$(BUILD)/appscli.prg: $(CLI_R64S:%=data/apps/%.r64.txt) $(CLI_R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
+	python3 tools/lines.py $(BUILD)/appscli.txt $@
+$(CLI_D81): DISK_D81_BIN =
+cli: $(CLI_D81)
+$(CLI_D81): $(DISK_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empty tools/dirsep.py
+	rm -f $@
+	$(C1541) -format "run64 cli,c1" d81 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
+	    -bwrite $(BUILD)/bootcli.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
+	    $(DISK_FIRST) -write $(BUILD)/readme.pet "readme.txt,u" \
+	    -write $(BUILD)/totest.pet "release.chk,u" \
+	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
+	    -write $(BUILD)/appscli.prg -apps \
+	    $(DISK_TEXTS) -write $(BUILD)/help.pet "help.md,s" \
+	    $(DISK_BIN) \
+	    -write $(BUILD)/empty "----tests----,s" \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/tbuf.prg tbuf \
+	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----texts---- ----bin---- ----tests---- ----system---- --------
+U64_DISKS += $(CLI_D81)
+
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
 # and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
 # everything there", "also add bench and view to the disk and start in
 # bench"): MIDI files found on the web, data/midi/test (its README.md: the
-# credits), the small ones and the large ones (up to the 21 KB of events
+# credits), the small ones and the large ones (up to the 20 KB of events
 # MIDIPLAY holds). It starts as the main disks do: RUN64 first (LOAD"*",8,1
 # and RUN, or the C128 boot block), which starts Bench (UBENCH); then the
 # texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
 # (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
 # (tools/dirsep.py); UBENCH, GM.IN64 and FBLINE in SYSTEM
 MIDI_D81 = $(BUILD)/midi.d81
-MID_TEST_BACH = menuet invent1 invent8 sinfonia1 prelude2 fugue2 prelude6 fugue1 gavotte bourree chorale goldberg cellosuite1 cellobourree air gigue toccata brandenburg2 concerto1043 preludio
-MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
+# (2026-12-13, the user: "for bach pieces, try a selection of slightly
+# less notorious pieces. a good mix of speedy and lively and more slow and
+# sonically rich pieces. improve folk music selection as well": in BWV
+# order, then data/midi's invent4 and the Art of Fugue's mirror fugue)
+MID_TEST_BACH = cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
+MID_TEST_FOLK = soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
 MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
 MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
@@ -568,14 +605,15 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(BUILD)/prelude.mid
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
 	    -write $(MIDI_APPS_PRG) -apps \
-	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) $(MIDI_MORE) \
+	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
+	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
@@ -630,7 +668,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
 	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
-	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
+	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----system---- --------

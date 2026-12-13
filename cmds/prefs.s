@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.03"
+.define PREFS_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1026,7 +1026,7 @@ vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "ON     ", 0, "OFF    ", 0                   ; T_ONOFF
         .byte "LIGHT  ", 0, "DARK   ", 0                   ; T_THEME
         .byte "PORT 1 ", 0, "PORT 2 ", 0                   ; T_PORT
-        .byte "BENCH  ", 0, "IMON   ", 0, "AMON   ", 0, "OTHER  ", 0
+        .byte "BENCH  ", 0, "IMON   ", 0, "CLI    ", 0, "OTHER  ", 0
         .byte "NORMAL ", 0, "FAST   ", 0, "FASTER ", 0, "SLOW   ", 0
         .byte "NORMAL ", 0, "LONG   ", 0, "LONGER ", 0, "SHORT  ", 0
         .byte "CURSORS", 0, "ALL    ", 0, "NONE   ", 0     ; T_REP

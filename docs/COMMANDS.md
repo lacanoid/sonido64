@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **amon** ([SHELL.md](CLI.md#amon)) has the defined commands: they are the command lines of its program file `AMON.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#CLI)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -24,7 +24,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 
 ### Built-in commands: letters, a guideline
 
-**Proposed 2026-12-12 (the user); a guideline, not a strict rule.** The built-in commands are a small, terse instruction set; the friendly names are the defined commands (`AMON.APP`, below), which are lines turning a name into built-ins. So the shell stores no names for its built-ins, only a letter and an address each, and many functions fit in a few bytes; the defined commands build the "nice" commands on them.
+**Proposed 2026-12-12 (the user); a guideline, not a strict rule.** The built-in commands are a small, terse instruction set; the friendly names are the defined commands (`CLI.APP`, below), which are lines turning a name into built-ins. So the shell stores no names for its built-ins, only a letter and an address each, and many functions fit in a few bytes; the defined commands build the "nice" commands on them.
 
 - **Symbols first, letters with care** (the user, 2026-12-12). A built-in command needs no look on the disk (a word that is not one is searched for on the drive first), which matters most in **batch files**, where every line would otherwise cost a directory search; and a symbol (`$ @ # ! ? . ^ > ' + & %`) can never be a program's name, so it never hides one and is never looked for. So the built-ins are mostly symbols. Letters are a nice extra, used carefully: only where the letter is long known for the function (`X` exit, as kmon64 and Supermon), since a letter takes that name from every program.
 - **One character, or two.** A table of characters, each a command or the start of a group whose second letter picks the function (a table of tables: `U` the Ultimate, then `UM` mount, `UC` change folder). About 3 bytes a function.
@@ -35,7 +35,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 | --- | --- | --- |
 | `D` | directory | `$` (kmon: `$` is hex numbers) |
 | `C` | change directory | `@CD:` |
-| `E` | list a file | `T` (amon) |
+| `E` | list a file | `T` (CLI) |
 | `@` | drive status, a command | `@` |
 | `R`, `^` | run | a program's name |
 | `X` | exit | `X` |
@@ -50,11 +50,11 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 
 - **Ours stay where people use them** (`$`, `#N`); `D` can come beside `$`, and `$` with a number later converts it, as kmon's (FROM-RUN64.md).
 - **A letter, where there is one, is a built-in before a program of that name**: a program with that name is run as `*:Q` or `Q.R64`. A symbol never needs this.
-- **Where**: most in amon (the bigger build, in the REU anyway); imon keeps only the letters that cost a few bytes.
+- **Where**: most in CLI (the bigger build, in the REU anyway); imon keeps only the letters that cost a few bytes.
 
 ## Defined commands
 
-In a program file, `AMON.APP` (built: amon), a line a command, each starting with its name (a REMX line whose text starts with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set amon ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
+In a program file, `CLI.APP` (built: CLI), a line a command, each starting with its name (a REMX line whose text starts with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set CLI ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
 
 ```
 10 ; AMIGADOS COMMANDS FOR IMON
@@ -75,7 +75,7 @@ In a program file, `AMON.APP` (built: amon), a line a command, each starting wit
 - What follows is either an **internal command** (it starts with `$ @ # X ?`) or a **program**, by its file spec (below), with arguments.
 - `%` is everything typed after the name; `%1`, `%2` the first and second word of it. Without a `%` what was typed goes at the end. So `RENAME OLD NEW` becomes `@R:NEW=OLD`, the drive's order.
 - `;` starts a comment.
-- **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name amon's users type. `AMON.APP` has `COPY @C:%2=%1` (the drive's copy, one drive only) until the new pip is on the disk, then `COPY *:PIP %`.
+- **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name CLI's users type. `CLI.APP` has `COPY @C:%2=%1` (the drive's copy, one drive only) until the new pip is on the disk, then `COPY *:PIP %`.
 
 **Arguments by type** (planned, 2026-12-13; the user: "specifying arguments by type. that would make is possible to parse args differently. strings: quoted and unquoted. numeric: stuff that conversion handles, so you could for example specify values as decimal or hex with $"). A letter after a `%N` says what the word must be and how it is put in; without one, the word goes in as typed (as now). The nearest model is AmigaDOS's argument templates (`ReadArgs`: `FROM/A,TO/A,QUIET/S`, `/N` numeric), but as letters on `%`, which fits our one-line definitions:
 
@@ -88,7 +88,7 @@ In a program file, `AMON.APP` (built: amon), a line a command, each starting wit
 | `%1H` | the same | in hex, `$` and 4 digits (`$007B`), for SYS-like programs and the monitor |
 
 A word that does not fit (a letter for `N`) stops the command with `?TYPE  %1` and runs nothing, so a program is never given a bad number. `%` (everything) stays as typed. The number reading is the base conversion's own code, so the two come together (both queued, 2026-12-13).
- there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"AMON.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
+ there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"CLI.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 
@@ -162,26 +162,26 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 4. An assign at the start of a spec is replaced by what it stands for.
 5. The program gets the rest of the line as its arguments (BUF and COUNT, [SHELL.md](SHELL.md#arguments)); the launcher loads it, runs it, and comes back.
 
-## A bigger shell, amon
+## A bigger shell, CLI
 
-Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: amon 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#amon)); more lines, kept in the REU, could follow.
+Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#CLI)). imon stays small. What does not fit it may go into CLI, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: CLI 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#CLI)); more lines, kept in the REU, could follow.
 
 ## Batch files
 
-**Designed (2026-12-11), for review; amon only.** A batch file is a list of command lines that amon runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`.
+**Designed (2026-12-11), for review; CLI only.** A batch file is a list of command lines that CLI runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`.
 
-**The file.** Numbered lines, as a BASIC program's but not tokenized: the same format as `AMON.APP` and the assigns (Settled, below), so amon reads it with the line reader it already has, and it is written in txed64's LINES mode. A line is a command line as typed (`CLOCK`, `TYPE README`, `#9`, `SONIDO64 GAME`); a line starting with `;` is a comment. Its name ends in `.BAT`.
+**The file.** Numbered lines, as a BASIC program's but not tokenized: the same format as `CLI.APP` and the assigns (Settled, below), so CLI reads it with the line reader it already has, and it is written in txed64's LINES mode. A line is a command line as typed (`CLOCK`, `TYPE README`, `#9`, `SONIDO64 GAME`); a line starting with `;` is a comment. Its name ends in `.BAT`.
 
 ```
-10 ; STARTUP: run when amon first starts
+10 ; STARTUP: run when CLI first starts
 20 #8
 30 INFO
 40 SONIDO64 GAME
 ```
 
-**Running one.** `EXECUTE NAME ARGS` (AmigaDOS's word), or `. NAME ARGS` (kmon's). A word that is no command and no program but has a `NAME.BAT` runs as a batch file too, so `STARTUP` alone runs `STARTUP.BAT`. On its first start (not on coming back from a program) amon runs `STARTUP.BAT` from its own drive, if it is there.
+**Running one.** `EXECUTE NAME ARGS` (AmigaDOS's word), or `. NAME ARGS` (kmon's). A word that is no command and no program but has a `NAME.BAT` runs as a batch file too, so `STARTUP` alone runs `STARTUP.BAT`. On its first start (not on coming back from a program) CLI runs `STARTUP.BAT` from its own drive, if it is there.
 
-**Coming back, the hard part.** A program run from a batch line takes the TPA and amon with it; when it ends, amon is loaded again (from the REU or the disk) and must go on with the next line. kmon could not do this (its TODO: batch files "interrupted by running programs"). So amon keeps, outside its own memory, only:
+**Coming back, the hard part.** A program run from a batch line takes the TPA and CLI with it; when it ends, CLI is loaded again (from the REU or the disk) and must go on with the next line. kmon could not do this (its TODO: batch files "interrupted by running programs"). So CLI keeps, outside its own memory, only:
 
 | Bytes | What |
 | --- | --- |
@@ -191,19 +191,19 @@ Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `
 | 1 | flags: echo, stop on errors |
 | 9 × 2 | where the arguments are (below), or the arguments copied, 32 bytes |
 
-and on coming back opens the file again and goes on from the first line with a higher number. **The line numbers are the bookmark**: nothing about the file's bytes is kept, so a line added in the editor while a batch waits does not confuse it. With xdos64 and an REU the file is kept as a named block (`rx_put`, [XDOS.md](XDOS.md#the-reu)) when the batch starts, so going on needs no disk at all. KEEP is full (SHELL.md, The launcher), so these bytes go in the core: where, to settle with the core's other parts ([XDOS.md](XDOS.md#to-settle)). Without xdos64 there is no batch file across a program: amon says so and runs the lines up to the first program.
+and on coming back opens the file again and goes on from the first line with a higher number. **The line numbers are the bookmark**: nothing about the file's bytes is kept, so a line added in the editor while a batch waits does not confuse it. With xdos64 and an REU the file is kept as a named block (`rx_put`, [XDOS.md](XDOS.md#the-reu)) when the batch starts, so going on needs no disk at all. KEEP is full (SHELL.md, The launcher), so these bytes go in the core: where, to settle with the core's other parts ([XDOS.md](XDOS.md#to-settle)). Without xdos64 there is no batch file across a program: CLI says so and runs the lines up to the first program.
 
-**Arguments.** `%1` to `%9` in a line are the words after the batch's name, `%0` its name (MS-DOS's form: `$` is amon's directory command and hex). Kept with the batch, as above.
+**Arguments.** `%1` to `%9` in a line are the words after the batch's name, `%0` its name (MS-DOS's form: `$` is CLI's directory command and hex). Kept with the batch, as above.
 
-**Endings.** After each line amon looks at how it ended (the launcher's ending, [SHELL.md](SHELL.md#the-launcher)): READY goes on; a BASIC error, a program that could not be loaded, or a command's error stops the batch, with the line's number in the message (`-- ERROR IN STARTUP.BAT 30`). A line starting with `-` goes on whatever happens (as make does). RUN/STOP held when a program ends, or pressed between lines, stops the batch.
+**Endings.** After each line CLI looks at how it ended (the launcher's ending, [SHELL.md](SHELL.md#the-launcher)): READY goes on; a BASIC error, a program that could not be loaded, or a command's error stops the batch, with the line's number in the message (`-- ERROR IN STARTUP.BAT 30`). A line starting with `-` goes on whatever happens (as make does). RUN/STOP held when a program ends, or pressed between lines, stops the batch.
 
-**Echo.** Each line is shown before it runs, as if typed (amon's prompt, then the line), so the screen reads as a session; `ECHO OFF` and `ECHO ON` in a batch (later, not in the first build).
+**Echo.** Each line is shown before it runs, as if typed (CLI's prompt, then the line), so the screen reads as a session; `ECHO OFF` and `ECHO ON` in a batch (later, not in the first build).
 
 **Nesting.** A batch line that runs another batch replaces it (CP/M and MS-DOS without CALL): one batch at a time, so the state above stays fixed in size.
 
 **Typeahead** ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) is the other half: a batch line runs a program; typeahead gives that program its keys. Both use the same place in the core.
 
-**Size, roughly**: 300-400 bytes in amon (opening and reading the file again, finding the line, `%n`, the endings), and the 40-60 bytes of state in the core.
+**Size, roughly**: 300-400 bytes in CLI (opening and reading the file again, finding the line, `%n`, the endings), and the 40-60 bytes of state in the core.
 
 ## Settled
 

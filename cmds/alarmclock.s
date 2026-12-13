@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; alarmclock - ALARM CLOCK, a clock with an alarm (docs/SHELL.md, Commands;
-; CLOCK until 0.26: amon's CLOCK runs it)
+; CLOCK until 0.26: CLI's CLOCK runs it)
 ;
 ;   ALARMCLOCK        the time, large, until Q or RUN/STOP
 ;

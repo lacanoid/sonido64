@@ -30,7 +30,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 ## What we have of it already
 
 - **The argument convention** (`NAME ARGS` in BASIC's input buffer, quoted names, `/A` options): ours, from kmon64 and pip ([SHELL.md](SHELL.md#arguments)). pip runs from our shells.
-- **imon and amon** are kmon64's successors: smaller, with the launcher and coming back that kmon's `loader.s` started ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). imon has `$ @ # T X` (its `#N` changes the drive; kmon's `#` converted trigrams).
+- **imon and CLI** are kmon64's successors: smaller, with the launcher and coming back that kmon's `loader.s` started ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). imon has `$ @ # T X` (its `#N` changes the drive; kmon's `#` converted trigrams).
 - **The C128**: kmon128 is studied in [C128.md](C128.md), with a first test (imon128).
 - **Typeahead** is designed from kmon's `K` ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)).
 - **The command sets** (CP/M, RT-11, AmigaDOS ...) that kmon took after are compared in [CMDSETS.md](CMDSETS.md).
@@ -40,8 +40,8 @@ Everything stays in this one repository for now: the system, its shells and comm
 
 | Part | Proposal | Why |
 | --- | --- | --- |
-| **pip** | kept as pip, done again: the old one is broken and cannot copy files. A new pip on the disk layer of [NEEDS.md](NEEDS.md) (8), taking from the old one its name, its argument handling and `/A` (ASCII conversion, as txed64 does it). amon's **COPY** is a defined command that runs it (`COPY *:PIP %`, [COMMANDS.md](COMMANDS.md#defined-commands)); until then COPY is the drive's own copy (`@C:`), one drive only | copying files is what the shells lack most |
-| **Batch files and a startup file** | in amon (decided 2026-12-11), designed in [COMMANDS.md](COMMANDS.md#batch-files): a text file of command lines (`.` in kmon), run from the core's lines ([RESOURCES.md](RESOURCES.md)); `STARTUP` run when the shell first starts | kmon's TODO lists the bugs (stuck in 64 mode, stopped by `@` and by running a program): with the launcher coming back to the shell, a batch can go on after a program, which kmon could not |
+| **pip** | kept as pip, done again: the old one is broken and cannot copy files. A new pip on the disk layer of [NEEDS.md](NEEDS.md) (8), taking from the old one its name, its argument handling and `/A` (ASCII conversion, as txed64 does it). CLI's **COPY** is a defined command that runs it (`COPY *:PIP %`, [COMMANDS.md](COMMANDS.md#defined-commands)); until then COPY is the drive's own copy (`@C:`), one drive only | copying files is what the shells lack most |
+| **Batch files and a startup file** | in CLI (decided 2026-12-11), designed in [COMMANDS.md](COMMANDS.md#batch-files): a text file of command lines (`.` in kmon), run from the core's lines ([RESOURCES.md](RESOURCES.md)); `STARTUP` run when the shell first starts | kmon's TODO lists the bugs (stuck in 64 mode, stopped by `@` and by running a program): with the launcher coming back to the shell, a batch can go on after a program, which kmon could not |
 | **Base conversion** (`$ + & %`) | bring into imon (it is small and kmon64 users know it); not `#` for trigrams, which is imon's "change drive" (`#9`) | a monitor-shell is used for numbers |
 | **Trigrams** (kmon's `#`) | not now; kept in mind for assigns and devices | an experiment (the user, 2026-12-13: "they define byte to 3 letters mapping. so it saves one byte. this was thought that it might be useful in implementing assigns and device and drive stuff. for things before : in filenames. not sure how much it helps and/or saves, actually."): a byte names three letters. DEC's RADIX-50 (the PDP-11, RT-11's file names) is the nearest known relative but packs differently: three characters of a 40-character set (A-Z, 0-9, space, `$`, `.`, one more) in a 16-bit word (40 × 40 × 40 = 64000), any three; one byte has only 256 values, so a byte trigram is a list of 256 chosen ones (or a small alphabet: 6 × 6 × 6 = 216); a name before `:` (`SYS:`, `MUS:`) kept in 1 byte instead of 3. It pays where many such names sit in scarce memory (KEEP, the nucleus) and they can live with 256 of them; the table to turn them back into letters costs more than it saves for a handful of assigns |
 | **OLD and NEW** | redo as commands (`OLD` is BASIC's LNKPRG after the first link is put back; [INTERNALS.md](INTERNALS.md) has our LNKPRG) | brings a program back after a reset or a NEW; txed64 and the shells already do half of it |
@@ -52,7 +52,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 | **vdc64** | bring for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
 | **sjload** | bring as a choice for machines without JiffyDOS; it would need a place outside $CB00 (ours: the CORE) | a plain 1541 is very slow; but it is drive code (`D` in the letters) |
 | **patch64**, **mtop** | leave for now; a mode of the core later, if wanted | patched ROMs in RAM take the RAM under the KERNAL, where xdos64 keeps its library |
-| **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for amon's disassembler | a shared library of macros is what NEEDS.md asks for |
+| **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for CLI's disassembler | a shared library of macros is what NEEDS.md asks for |
 | **fifth** | leave in the first run64 | a language of its own; not the system's |
 | **Third-party programs** | none on our disk (decided 2026-12-11), except perhaps Supermon64 (Jim Butterfield's, which kmon began from) | our disk is for our programs |
 | **Three disk formats** | add a 1571 image (`.d71`) beside the .d81 and .d64 when the C128 work starts | – |
@@ -62,4 +62,4 @@ Everything stays in this one repository for now: the system, its shells and comm
 - Supermon64 on the disk, or not.
 - The boot loader is MIT-licensed by Richard Halkyard (128boot64): keep its licence file beside it.
 
-Decided (2026-12-11): pip is done again and keeps its name, with COPY in amon a defined command that runs it (the old pip cannot copy files); batch files in amon only; no third-party programs.
+Decided (2026-12-11): pip is done again and keeps its name, with COPY in CLI a defined command that runs it (the old pip cannot copy files); batch files in CLI only; no third-party programs.

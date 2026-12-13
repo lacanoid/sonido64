@@ -1,5 +1,5 @@
 ; ===========================================================================
-; amon.inc - what amon has more than imon (imon.s built with AMON):
+; amon.inc - what CLI has more than imon (imon.s built with CLI):
 ; the defined commands (docs/COMMANDS.md), TYPE, a directory pattern,
 ; a drive before a program's name
 ; ===========================================================================
@@ -15,7 +15,7 @@
 
 TOK_REM = $8F                   ; BASIC's REM token (REMX)
 
-; load_info: AMON.APP from amon's drive, or the built-in set; info 1
+; load_info: CLI.APP from CLI's drive, or the built-in set; info 1
 ; when the file was read
 load_info:
         lda #<amon_set
@@ -132,7 +132,7 @@ at:     ldy #1
 ; Back: Y, A the command to do (Y = 0 when the line was changed); carry
 ; set when the word was the start of more than one (told)
 define: sty wst
-        cmp #'"'                ; a quoted name, or one of amon's own
+        cmp #'"'                ; a quoted name, or one of CLI's own
         beq @no
         ldx #ownlen-1
 :       cmp own,x
@@ -329,7 +329,7 @@ list_names:
 
 ; ---------------------------------------------------------------------------
 
-; spec: a drive before a program's name: "*:" amon's own, "8:" drive 8;
+; spec: a drive before a program's name: "*:" CLI's own, "8:" drive 8;
 ; ldev the drive to load from (else the current one), Y past it
 spec:   lda drive
         sta ldev
@@ -477,7 +477,7 @@ cmd_type:
 
         .include "amon_info.inc" ; the built-in set (data/amon/amon.app.txt)
 
-own:    .byte "$@#?"            ; amon's own commands: never looked up
+own:    .byte "$@#?"            ; CLI's own commands: never looked up
 ownlen = * - own
 
 info_name: .byte INFO_FILE
@@ -486,7 +486,7 @@ txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
 
         .segment "BSS"
 cmds:   .res 2                  ; the defined commands
-info:   .res 1                  ; 1: from AMON.APP
+info:   .res 1                  ; 1: from CLI.APP
 wst:    .res 1                  ; the typed word: its start, its end
 wend:   .res 1
 ast:    .res 1                  ; what follows it
@@ -505,7 +505,7 @@ nlen:   .res 1
 
 ; ---------------------------------------------------------------------------
 ; xdos64's REU part, carried (docs/XDOS.md, Builds): the nucleus, the stub
-; and the REU's code, put when xdos64 is not there, so amon is kept in the
+; and the REU's code, put when xdos64 is not there, so CLI is kept in the
 ; REU from its first start and comes back from there after a program
 
 XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
@@ -541,11 +541,11 @@ xd_put: lda XSIG
         jmp XD_RUN
 @r:     rts
 
-; rx_keep: amon, as loaded (MEM_TPA-VARTAB), kept in the REU under its
+; rx_keep: CLI, as loaded (MEM_TPA-VARTAB), kept in the REU under its
 ; SHELL_FILE, when xdos64 has an REU (as Minibench does): the launcher
 ; then brings it back from there instead of loading it. At the first
 ; start, and again before each program: the previous line (prev, for
-; "!") is in the file, so it comes back with amon
+; "!") is in the file, so it comes back with CLI
 rx_keep:
         lda XSIG                ; (no xdos64: no REU, nothing put)
         cmp #'X'
@@ -561,7 +561,7 @@ rx_keep:
         dex
         bpl :-
         ldx #1                  ; (MEM_TPA, not TXTTAB: a program may
-:       lda VARTAB,x            ;  have moved it; amon is loaded there)
+:       lda VARTAB,x            ;  have moved it; CLI is loaded there)
         sta rx_end,x
         dex
         bpl :-

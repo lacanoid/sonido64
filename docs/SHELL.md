@@ -8,7 +8,7 @@ A C64 has no operating system to return to: a program that ends goes back to BAS
 
 The shell itself lives in the TPA like any program and is loaded again after each one; only the launcher stays.
 
-This page is what every shell shares; imon and amon, the command-line shells, are in [CLI.md](CLI.md).
+This page is what every shell shares; imon and CLI, the command-line shells, are in [CLI.md](CLI.md).
 
 ## Our shells
 
@@ -16,14 +16,14 @@ This page is what every shell shares; imon and amon, the command-line shells, ar
 | --- | --- | --- |
 | Minibench (`bench`) | a GUI shell: the directory as a list with icons, drive buttons, directories and disk images, the Ultimate's mounting ([MINIBENCH.md](MINIBENCH.md)) | built |
 | CHECKLIST | a checklist that runs the program an item is about (`    ^NAME ARGS` lines) and comes back to the same item ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)) | built |
-| imon, amon | command-line shells in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; amon with defined commands ([CLI.md](CLI.md)) | built |
+| imon, CLI | command-line shells in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; CLI with defined commands ([CLI.md](CLI.md)) | built |
 | Minibench, small and large | Minibench may split into a smaller version (the list and running) and a larger one (more file handling, the editor's EDIT, ...) | an idea |
 
 All of them use the same launcher and the same rules, so a program written for one runs from any of them, and from run64's loader.
 
 The resident editor's C= + R ([EDITOR.md](EDITOR.md)) is a tiny shell of the same kind: its own hook on $0300 brings the editor back after the program runs.
 
-![Shells: Minibench, imon, amon, all through BUF and the launcher](img/diagrams/shell_kinds.svg)
+![Shells: Minibench, imon, CLI, all through BUF and the launcher](img/diagrams/shell_kinds.svg)
 
 ## The launcher
 
@@ -43,14 +43,14 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 2 | READY's vector as it was before the hook |
 | 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
 | 1 | how it ended ($FF: nothing to report) |
-| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` amon, `C` CHECKLIST) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 12 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name without `//:` ($011A-$0127; Minibench keeps its fake folder in the name's last 2 bytes) |
 | 1 + 1 + 12 | the shell that started this one, if one did ($0128-$0135) |
 | 9 | **the tiny preferences**, `KEEP_TINY` ($0136-$013E): a mark, the default drive, a byte of 2-bit fields, the colours (border, background, text, pointer: nybbles), the preference byte (turbo, activity, the core, sounds, dark, 80 columns, port 2); 3 bytes kept for more. The map: [PREFERENCES.md](PREFERENCES.md#the-map) |
 
 A shell's name longer than 12 is refused when it is built (an `.assert` on `SHELL_FILE`); CHECKLIST, the one longer than that (`CHECKLIST.R64`, 13), is kept as `CHECKLIST.R*`. At its start (`sh_start`) a shell fills the tiny preferences when KEEP has none (`prefs_fill`: the colours as it finds them), and sets the key repeat from them.
 
-Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from, without `//:`: Minibench `BENCH` (`UBENCH`, `MB64` by the build), imon `IMON`, amon `AMON`, CHECKLIST `CHECKLIST.R*`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
+Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from, without `//:`: Minibench `BENCH` (`UBENCH`, `MB64` by the build), imon `IMON`, CLI `CLI`, CHECKLIST `CHECKLIST.R*`) in its config.inc, and uses these routines: `sh_start` (copy the launcher; fresh, back from its program, or started by another shell?), `sh_self` (the program about to run comes back to me), `sh_run`, and `sh_leave` when it is left.
 
 **One shell started from another** (imon from Minibench): imon finds Minibench's hook still in READY, so it notes Minibench as the shell that started it. Its own programs come back to imon; leaving imon (X) goes back to Minibench rather than to BASIC. One level deep: a third shell started from imon would take over the note.
 
@@ -72,14 +72,14 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 - **Run from BASIC** (`RUN` typed): BUF holds the line as BASIC tokenized it, starting with the RUN token ($8A, bit 7 set). A program that finds bit 7 set in BUF's first byte was not started by a shell and has no arguments.
 - Reading them, as kmon64 and pip do: from BUF + COUNT, skipping spaces; a name may be quoted (`"MY FILE"`); the arguments end at $00 (kmon64 also stops at `:`); options as `/A` (pip).
 - Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64.R64` with the file's name and type as the argument (`TXED64.R64 "NAME",S /D9`), and RETURN on a `.SN64` table runs `//:SONIDO64.R64` the same way.
-- **An app by its name alone** (2026-12-12): apps are `NAME.R64` ([RESOURCES.md](RESOURCES.md#program-files-app)). `sh_run` (every shell's: Minibench, imon, amon, CHECKLIST) looks for a name without a `.` on the drive first (an OPEN and its first byte); when it is not there, `.R64` goes after the name in BUF, the arguments 4 on and COUNT with them (`MIDIPLAY CHASE.MID` runs `MIDIPLAY.R64 CHASE.MID`); a line with no room for 4 more is left as it is. It costs one directory search per program run by a name without a `.`, and 130 bytes in each shell; xdos64's nucleus has none of it (it runs no program by name).
+- **An app by its name alone** (2026-12-12): apps are `NAME.R64` ([RESOURCES.md](RESOURCES.md#program-files-app)). `sh_run` (every shell's: Minibench, imon, CLI, CHECKLIST) looks for a name without a `.` on the drive first (an OPEN and its first byte); when it is not there, `.R64` goes after the name in BUF, the arguments 4 on and COUNT with them (`MIDIPLAY CHASE.MID` runs `MIDIPLAY.R64 CHASE.MID`); a line with no room for 4 more is left as it is. It costs one directory search per program run by a name without a `.`, and 130 bytes in each shell; xdos64's nucleus has none of it (it runs no program by name).
 
 A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 
 ![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
 
 
-Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): amon keeps it for `!` ([CLI.md](CLI.md#amon)), in its own file, so in the REU with amon; imon does not.
+Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): CLI keeps it for `!` ([CLI.md](CLI.md#CLI)), in its own file, so in the REU with CLI; imon does not.
 
 ## What a program does to fit in
 
@@ -104,6 +104,6 @@ The list above as shared code: a program that takes the screen calls `jsr sys_in
 
 Defined before the include, all optional: `QUIT_HOOK = 1` (the program's `quit_hook` is called first, the IRQ still running: its own sound driver silent, the NMI vector, sprite registers it changed, BASIC's pointers), `QUIT_ZP_AT`/`QUIT_ZP_N`, `QUIT_SID2` (a fixed address; a SID found at run time is silenced in `quit_hook`), `QUIT_DATA = 1` (its variables in DATA, for a program that clears its BSS after `sys_init`). Its variables are 16 bytes and the zero page kept; they and the code must be outside $A000-$BFFF ($01 is put back before the last of them is read). The size: [SIZES.md](SIZES.md#modules).
 
-**The cursor.** The KERNAL blinks the cursor from its IRQ whenever `BLNSW` is 0, also while a program runs (its own IRQ goes on to the KERNAL's) and while BASIC prints READY. A blink "on" keeps the colour of the cell under it in `GDCOL` and sets `BLNON`; the next blink puts that colour back, at wherever the cursor is then. So a program that leaves the blink running, or turns it on before it clears the screen (MIDIPLAY up to 0.07 and CHOOSE up to 0.11 turned it on before clearing the screen), leaves a colour of its own screen as the cursor's: a white cursor at the shell's prompt. `sys_back` ends with `BLNON` 0, `GDCOL` = `COLOR` and `BLNSW` 1: the cursor stays off until BASIC's or the shell's input turns it on (the KERNAL's input loop sets `BLNSW` from `NDX` itself). txed64 does the same on its own way out (it ends through READY, keeping its text as the BASIC program); imon and amon (0.10, 0.09) also reset `BLNON`, `GDCOL` and `BLNSW` when a program comes back, so a program that does not use app.inc is mended too.
+**The cursor.** The KERNAL blinks the cursor from its IRQ whenever `BLNSW` is 0, also while a program runs (its own IRQ goes on to the KERNAL's) and while BASIC prints READY. A blink "on" keeps the colour of the cell under it in `GDCOL` and sets `BLNON`; the next blink puts that colour back, at wherever the cursor is then. So a program that leaves the blink running, or turns it on before it clears the screen (MIDIPLAY up to 0.07 and CHOOSE up to 0.11 turned it on before clearing the screen), leaves a colour of its own screen as the cursor's: a white cursor at the shell's prompt. `sys_back` ends with `BLNON` 0, `GDCOL` = `COLOR` and `BLNSW` 1: the cursor stays off until BASIC's or the shell's input turns it on (the KERNAL's input loop sets `BLNSW` from `NDX` itself). txed64 does the same on its own way out (it ends through READY, keeping its text as the BASIC program); imon and CLI (0.10, 0.09) also reset `BLNON`, `GDCOL` and `BLNSW` when a program comes back, so a program that does not use app.inc is mended too.
 
 Used by Sonido64 (`QUIT_ZP_AT` = $02, 142 bytes; its driver silenced in `quit_hook`), Minibench (`sys_back` also before it runs a program; `quit_hook` lets the last sound finish), CLOCK, CHOOSE, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE and KEYCAPS (`quit_hook`: the NMI vector back), MIDIPLAY and KLANG (0.08, 0.04: the engine's 4 bytes of zero page; `quit_hook`: both SIDs silent).
