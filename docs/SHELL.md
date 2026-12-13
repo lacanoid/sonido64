@@ -72,6 +72,12 @@ The convention of run64's kmon64, so programs work with its shells and ours (pip
 - Minibench gives the name alone (COUNT at the $00) when it runs a program; its EDIT runs `//:TXED64.R64` with the file's name and type as the argument (`TXED64.R64 "NAME",S /D9`), and RETURN on a `.SN64` table runs `//:SONIDO64.R64` the same way.
 - **An app by its name alone** (2026-12-12): apps are `NAME.R64` ([RESOURCES.md](RESOURCES.md#program-files-app)). `sh_run` (every shell's: Minibench, imon, amon, CHECKLIST) looks for a name without a `.` on the drive first (an OPEN and its first byte); when it is not there, `.R64` goes after the name in BUF, the arguments 4 on and COUNT with them (`MIDIPLAY CHASE.MID` runs `MIDIPLAY.R64 CHASE.MID`); a line with no room for 4 more is left as it is. It costs one directory search per program run by a name without a `.`, and 130 bytes in each shell; xdos64's nucleus has none of it (it runs no program by name).
 
+**Switches as a bit mask** (planned, 2026-12-13; the user: "also, parsing switches and calculating those 3 bytes that store them (see pip)"). pip's GETOPT (run64's `tools/pip.s`) reads `/A /B ...` before and after the names and keeps them as bits: the letter's code AND $1F is the bit number n, set in byte n / 8 of `CLIOPT` (A = bit 1 of byte 0, $02; H = bit 0 of byte 1; Z = bit 2 of byte 3). pip has 4 bytes for it, because Z is bit 26; 3 bytes hold A-W (bits 1-23), or A-X when A is bit 0 (code - 1). The plan: the shell (amon) does this once for every program, so programs need no GETOPT of their own:
+- the switches are taken out of the command line (BUF keeps the names, COUNT as before) and their mask is left in a fixed place for the program (3 or 4 bytes: where, KEEP or the exchange area, is to decide with [MEMORY.md](MEMORY.md));
+- a program that wants them as text still finds them (a letter in the letters, [SYS.md](SYS.md#the-letters), could ask for the line untouched);
+- defined commands ([COMMANDS.md](COMMANDS.md#defined-commands)) can test or pass them: `%/` is the switches as typed (`/A/Q`), and a typed argument can be a switch (`/A`), with its arguments by type.
+A switch with a value (`/D9`, the drive) stays a word of its own, as now.
+
 A BASIC program can read them too: `A=PEEK(11)` first, then the characters from `PEEK(512+A)` up to a 0 (imon's test program HELLO does that).
 
 ![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
