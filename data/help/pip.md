@@ -11,6 +11,7 @@ The file tool, on its own drive unless a name says `9:`.
 - `PIP $` the directory, by folders
 - `PIP $ 9:A*`, `PIP $ TEXTS/` a part
 - `/L` with `$`: load addresses, `/B` sizes
+- `/F` a copy onto a file of that name replaces it
 - `PIP` alone: `PIP>`, a command a line
 
 RETURN alone ends `PIP>`. SPACE pauses, RUN/STOP stops (a half copy is scratched). CLI's `COPY` is pip, `DIR /B` its listing. The disk itself: [DUP](DUP.MD).
