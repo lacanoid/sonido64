@@ -4,10 +4,10 @@ and its disk commands (from ../comp.asm), and the interpreter (cob.asm)."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler
+from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.12'
+VERSION = '0.13'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -35,8 +35,12 @@ def section(text, start, end):
 def editor():
     c = open(os.path.join(D, '..', 'comp.asm')).read()
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
+    if fbuild.C128:
+        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 COBOL128 V%s ****' % VERSION)
+    else:
+        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
     ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
+    ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C128",13', '" A TOY COBOL FOR THE C128",13')
     old = '''        .byte " SOURCE, ",0     ; FORTRAN: the compiled program's room too
         LDA #<CODEFREE
         LDX #>CODEFREE
@@ -91,7 +95,7 @@ cm6:    LDA #MS
         .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM",13
         .byte " GO TO STOP RUN CALL",13
         .byte "CALL: CLS COLOR INK LOCATE PLOT WAIT",13
-        .byte " SOUND POKE RANDOM KEY JOY PEEK",13,0
+        .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13,0
 ''' + ed[b:]
     ed = ed.replace('''        .byte "RENUM",0
         .word c_renum
@@ -258,11 +262,14 @@ def basback(rt):
     back at its end, as sys_quit does"""
     old = 'rm1:    LDX qu_sp\n        TXS\n'
     assert old in rt
+    if fbuild.C128:                     # (C128: rt_main puts the MMU back)
+        return rt
     return rt.replace(old, old + '        LDA qu_r6510\n        STA R6510\n')
 
 def source():
     fh, ph, entry = headers()
-    head = '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
+    head = 'PRGSTART = $%04X\n' % fbuild.BASE
+    head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
@@ -280,16 +287,22 @@ boot:   JSR sys_init
     tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
-def build(outdir=D):
+def build(outdir=D, c128=False):
+    """the C64's COBOL.R64, or with c128 the C128 mode's cobol128.prg (at
+    $1C01, the guard line; rt.asm's C128 parts: one MMU configuration)"""
+    fbuild.setup(c128)
+    base = fbuild.BASE
     src, entry = source()
-    open(os.path.join(D, 'build.asm'), 'w').write(src)
-    code, syms = Assembler(0x0801).assemble(src)
-    prg = bytes([0x01, 0x08]) + code[:syms['SRC'] - 0x0801]
-    open(os.path.join(outdir, 'cobol.r64'), 'wb').write(prg)
+    open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
+    asm = Assembler(base, defines={'C128'}, names=c128names()) if c128 else Assembler(base)
+    code, syms = asm.assemble(src)
+    prg = bytes([base & 255, base >> 8]) + code[:syms['SRC'] - base]
+    open(os.path.join(outdir, 'cobol128.prg' if c128 else 'cobol.r64'), 'wb').write(prg)
     return prg, syms
 
 if __name__ == '__main__':
-    prg, s = build()
-    print('COBOL.R64: %d bytes (%d blocks); code $0801-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
-        len(prg), (len(prg) + 253) // 254, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
+    c128 = 'c128' in sys.argv[1:]
+    prg, s = build(c128=c128)
+    print('%s: %d bytes (%d blocks); code $%04X-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
+        'COBOL128' if c128 else 'COBOL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
     assert s['BSSEND'] <= 0xC000

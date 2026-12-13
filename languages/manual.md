@@ -150,6 +150,7 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `RND(6)`: a random number from 1 to 6
 - `KEY()`: the key pressed, 0 if none
 - `JOY(2)`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire (added together)
+- `ITIME()`: the time since RUN, in sixtieths of a second (as BASIC's `TI`): `T = ITIME()`, then later `PRINT *, ITIME() - T`
 - `PEEK(A)` and `CALL POKE(A, V)`: read and write memory
 
 ```

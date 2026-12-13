@@ -27,7 +27,8 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | --- | --- |
 | the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64` | the compiler alone (44 blocks) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (46 blocks), and its C128-mode build (46 blocks) |
+| `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
@@ -37,6 +38,15 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
 For the disks: `make` in the repo, then `python3 run_examples.py` here and in `cobol/`, `apl/`, then `python3 make_disks.py --pkl /tmp` (or without `--pkl`: the files in `disk/` as they are), then `make languages` in the repo.
+
+## C128 mode: FORTRAN128, COBOL128, APL128
+
+The user (2026-12-13): "start working on c128 versions of languages. no banking, just straight ports of c64 versions". Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On `build/languages.d81` they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
+
+- **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
+- **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. No RAM bank 1, nothing switched while it runs; $C000-$FFFF are the 128's ROMs, so the tops are the C64's; everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
+- **What differs**: 40 columns (started on the 80-column screen, it swaps to the VIC and back at the end); the IRQ is the 128's own (the VIC's raster: `sys_quit` leaves the CIA alone); the screen is cleared with CHR$(147), the editor keeping its own cursor; no R6510 switching. APL's font is at $3800 as on the C64, set through VM1 ($0A2C, which the editor's IRQ copies to $D018), the character ROM read through the MMU's bit 0.
+- **MAKE** writes C128-mode programs (the runtime's C128 build, at $1C01 with line 9).
 
 ## The editor
 
@@ -109,7 +119,7 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 | `KEY()`: the key pressed (0 for none) | `LOCATE(ROW, COL)`: the cursor |
 | `JOY(P)`: joystick port P: 1 up, 2 down, 4 left, 8 right, 16 fire | `PLOT(X, Y, CHAR, COLOUR)`: a screen code at column X, row Y |
 | `PEEK(ADDR)` | `POKE(ADDR, V)` |
-| | `WAIT(T)`: T sixtieths of a second (the jiffy clock) |
+| `ITIME()`: sixtieths of a second since RUN (BASIC's `TI`) | `WAIT(T)`: T sixtieths of a second (the jiffy clock) |
 | | `SOUND(HZ, T)`: a note, e.g. `SOUND(440, 30)` |
 
 RUN/STOP breaks a running program (it's checked in every loop).
@@ -140,9 +150,9 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0F6A,
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0F9F,
   compiled programs (code and data) go up to $6000, the compiler is at
-  $6000-$84CA, its tables after that, and the source is up to $BFFF.
+  $6000-$84F0, its tables after that, and the source is up to $BFFF.
   KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.
 - **Disk**: it uses the drive it came from (FA, 8 if lower) and reads the error

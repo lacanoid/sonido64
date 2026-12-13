@@ -2,7 +2,9 @@
 ; RUN64 FORTRAN and RUN64 COBOL runtime library, shared by the editor/compiler and by
 ; every compiled program (it is saved with programs made by MAKE).
 ; Calling convention: 16-bit value in A (low) / X (high); 2nd operand in ARG.
-; System names as in run64's common/sys.inc.
+; System names as in run64's common/sys.inc; built with C128 (the C128
+; mode's build: .ifdef C128), the names c128/sys.inc has take its values
+; (asm6502's names), and MMU_CR, SETBNK, SWAPPER, MODE80 come from there.
 ; ===================================================================
 CHROUT = $FFD2
 CHRIN  = $FFCF
@@ -61,6 +63,7 @@ QUIT_ZP_AT = $02      ; zero page kept and given back: $02-$2A
 QUIT_ZP_N  = 41
 IBUF   = BUF
 DATATOP = $5000       ; compiled programs' code and data end here
+CR_RAM0 = $0E         ; (C128) MMU: RAM 0 up to $BFFF, the I/O, the KERNAL's ROMs
 
 ; ---------------- arithmetic ----------------
 rt_add: CLC
@@ -499,7 +502,7 @@ zi2:    LDA TIME+2
         LDA #0
         STA IBLEN
         STA IBPOS
-        RTS
+        JMP rt_tset
 rt_stop: LDX SAVESP
         TXS
         LDA #0
@@ -565,6 +568,33 @@ rt_rnd: STA ARG
         BCC rn1
         INX
 rn1:    RTS
+; the timer, as BASIC's TI: jiffies (1/60 s, the KERNAL's clock TIME)
+; since the program started (rt_tset: sys_init, RUN); A/X/Y low to high
+rt_tset: PHP
+        SEI
+        LDA TIME+2
+        STA TI0
+        LDA TIME+1
+        STA TI0+1
+        LDA TIME
+        STA TI0+2
+        PLP
+        RTS
+rt_ti:  PHP
+        SEI
+        SEC
+        LDA TIME+2
+        SBC TI0
+        STA M0
+        LDA TIME+1
+        SBC TI0+1
+        TAX
+        LDA TIME
+        SBC TI0+2
+        TAY
+        PLP
+        LDA M0
+        RTS
 rt_key: JSR GETIN
         LDX #0
         RTS
@@ -726,8 +756,29 @@ si2:    LDY qu_regs,X
         STA qu_cinv
         LDA CINV+1
         STA qu_cinv+1
+        JSR rt_tset             ; the timer from here (RUN starts it again)
+.ifdef C128
+        LDA MMU_CR              ; one configuration while we run: bank 0's
+        STA qu_r6510            ; RAM to $BFFF (BASIC 7's ROMs out), the
+        LDA #CR_RAM0            ; I/O and the KERNAL in; BASIC is not called
+        STA MMU_CR
+        LDA VM1                 ; the VIC's screen and charset (APL's font)
+        STA qu_vm1
+        LDA #0                  ; LOAD, SAVE and the names: bank 0
+        TAX
+        JSR SETBNK
+        LDA #0                  ; 40 columns, the VIC (back at the end)
+        STA qu_80
+        BIT MODE80
+        BPL sin40
+        JSR SWAPPER
+        LDA #$80
+        STA qu_80
+sin40:
+.else
         LDA R6510
         STA qu_r6510
+.endif
         RTS
 ; sys_quit: the keys let go, then everything given back; RTS to the SYS.
 sys_quit: LDX #0
@@ -764,8 +815,10 @@ sys_back: SEI
         STA CINV
         LDA qu_cinv+1
         STA CINV+1
-        LDA #$81
-        STA CIA1_ICR
+.ifndef C128
+        LDA #$81                ; (C128: its IRQ is the VIC's raster, $D01A
+        STA CIA1_ICR            ;  put back below)
+.endif
         JSR zpback
         LDX #5
 sb3:    LDY qu_regs,X
@@ -778,6 +831,25 @@ sb3:    LDY qu_regs,X
         JSR prefs_colours
         LDA qu_mode
         STA MODE
+.ifdef C128
+        LDA #0
+        STA NDX
+        STA QTSW
+        STA INSRT
+        STA RVS
+        CLI
+        JSR CLRCHN
+        LDA #147                ; (the 128's editor: its own cursor)
+        JSR CHROUT
+        BIT qu_80
+        BPL sb80
+        JSR SWAPPER
+sb80:   LDA qu_vm1
+        STA VM1
+        LDA qu_r6510            ; the 128's configuration back
+        STA MMU_CR
+        RTS
+.else
         LDA qu_r6510
         STA R6510
         LDA #0
@@ -795,6 +867,7 @@ sb3:    LDY qu_regs,X
         STA BLNSW
         CLI
         RTS
+.endif
 zpback: LDX #0
 zb1:    LDA qu_zp,X
         STA QUIT_ZP_AT,X
@@ -839,6 +912,15 @@ rm1:    LDX qu_sp
         JSR zpback
         LDA #0
         STA SID+4
+.ifdef C128
+        BIT qu_80
+        BPL rm2
+        JSR SWAPPER
+rm2:    LDA qu_vm1
+        STA VM1
+        LDA qu_r6510
+        STA MMU_CR
+.endif
         RTS
 
 ; ---------------- variables (kept in the TPA) ----------------
@@ -846,6 +928,7 @@ rm1:    LDX qu_sp
 ARGV:   .res 16               ; 8 argument addresses for user procedures
 SAVESP: .res 1
 SEED:   .res 2
+TI0:    .res 3                ; the timer's start (rt_tset)
 IBLEN:  .res 1
 IBPOS:  .res 1
 M0:     .res 1
@@ -865,7 +948,9 @@ qu_vic: .res 6
 qu_color: .res 1
 qu_mode: .res 1
 qu_cinv: .res 2
-qu_r6510: .res 1
+qu_r6510: .res 1             ; (C128: MMU_CR)
+qu_80:  .res 1                ; (C128: $80 started on 80 columns)
+qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
 qu_zp:  .res QUIT_ZP_N
 rt_end:

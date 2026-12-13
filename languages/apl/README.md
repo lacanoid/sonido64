@@ -35,9 +35,9 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$62F1, with the font at $3800-$3FFF
-  - the names $6300
-  - the workspace (global values) $6800-$8400
+  - code $0801-$634F, with the font at $3800-$3FFF
+  - the names $6400
+  - the workspace (global values) $6900-$8400
   - the arena (values made while a line runs) $8400-$B200
   - tables $B200-$BF84 (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
@@ -56,6 +56,10 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $C000-$CFFF alone.
   - Arguments come as `NAME`, `"NAME",T /Dn`.
   - The drive's own error text is shown, and a file is scratched before it is saved.
+
+## C128 mode
+
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$77CE (the font's hole at $3800-$3FFF kept), the names $7800, the workspace $7D00-$8C00 (3839 bytes free; the C64's 6911), the arena $8C00-$B200 (9.5 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Not there
 

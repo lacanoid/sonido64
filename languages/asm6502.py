@@ -11,6 +11,7 @@ Syntax (one statement per line):
     .word e, e              little-endian words
     .res n                  n zero bytes
     .bss                    from here on, reserve space only (nothing emitted)
+    .ifdef NAME / .ifndef NAME / .else / .endif   (NAME given in defines)
 Expressions: [<|>] term {(+|-) term}; term = $hex | %bin | decimal | symbol
 Comments start with ';'.
 """
@@ -77,9 +78,53 @@ def _split_operands(s):
     return out
 
 
+def sysnames(path):
+    """NAME = $hex lines of an include (c128/sys.inc): {NAME: value}."""
+    out = {}
+    for ln in open(path):
+        m = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\$([0-9A-Fa-f]+)', ln)
+        if m:
+            out[m.group(1)] = int(m.group(2), 16)
+    return out
+
+
+def c128names():
+    """The C128 mode's names, the repo's c128/sys.inc (docs/C128.md)."""
+    import os
+    return sysnames(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'c128', 'sys.inc'))
+
+
 class Assembler:
-    def __init__(self, origin):
+    def __init__(self, origin, defines=(), names=None):
+        """defines: the names .ifdef sees (e.g. {'C128'}); names: values
+        that replace a NAME = ... line's (the C128 build's system names)."""
         self.origin = origin
+        self.defines = set(defines)
+        self.names = names or {}
+
+    def _cond(self, lines):
+        """.ifdef/.ifndef/.else/.endif: skipped lines become empty."""
+        out, stack = [], []
+        for ln in lines:
+            w = ln.split(';', 1)[0].split()
+            d = w[0].lower() if w else ''
+            if d in ('.ifdef', '.ifndef'):
+                on = (w[1] in self.defines) == (d == '.ifdef')
+                stack.append([on, all(s[0] for s in stack)])
+                out.append('')
+                continue
+            if d == '.else':
+                stack[-1][0] = not stack[-1][0]
+                out.append('')
+                continue
+            if d == '.endif':
+                stack.pop()
+                out.append('')
+                continue
+            out.append(ln if all(s[0] for s in stack) else '')
+        if stack:
+            raise AsmError(".ifdef without .endif")
+        return out
 
     def _eval(self, expr, symbols, final):
         """Evaluate expression. Returns (value, known_now)."""
@@ -175,14 +220,18 @@ class Assembler:
         return 'zp', o
 
     def assemble(self, source):
-        lines = source.split('\n')
+        lines = self._cond(source.split('\n'))
         parsed = []
         for n, ln in enumerate(lines, 1):
             try:
-                parsed.append(self._parse(ln))
+                p = self._parse(ln)
+                if p[1] == 'equ' and p[2][0] in self.names:
+                    p = (p[0], 'equ', (p[2][0], '$%04X' % self.names[p[2][0]]))
+                parsed.append(p)
             except Exception as ex:
                 raise AsmError("line %d: %s" % (n, ex))
-        symbols = {}
+        symbols = dict(self.names)      # (C128: its names, for code under .ifdef)
+        own = set()                     # the labels the source defined
         decisions = {}
         self.branch_errors = []
         # Pass 1: addresses and addressing-mode decisions
@@ -193,8 +242,11 @@ class Assembler:
             for idx, (label, kind, data) in enumerate(parsed):
                 try:
                     if label:
-                        if pas == 1 and label in symbols:
+                        if pas == 1 and label in own:
                             raise AsmError("duplicate label %s" % label)
+                        if pas == 1 and label in self.names:
+                            raise AsmError("label %s is a system name (c128/sys.inc)" % label)
+                        own.add(label)
                         symbols[label] = pc
                     if kind is None:
                         continue

@@ -74,7 +74,11 @@ co1:    STA DEV
         .byte 13,"     **** RUN64 FORTRAN V0.10 ****",13,13,0
         JSR pfree
         JSR rt_prs
+.ifdef C128
+        .byte " A TOY FORMULA TRANSLATOR FOR THE C128",13
+.else
         .byte " A TOY FORMULA TRANSLATOR FOR THE C64",13
+.endif
         .byte " TYPE HELP FOR HELP",13,0
         LDA FNLEN
         BEQ mready
@@ -495,9 +499,12 @@ c_new:  LDA #0
 ; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
 ; here calls BASIC). sys_quit puts R6510 back; so does RUN/STOP + RESTORE
 ; (the KERNAL's NMI calls IOINIT before it goes to BASIC).
-basout: LDA R6510
+basout:
+.ifndef C128                    ; (C128: sys_init chose the MMU's configuration)
+        LDA R6510
         AND #$FE
         STA R6510
+.endif
         RTS
 
 ; the bytes free, as BASIC shows them: FREETOP-1 less the source's end
@@ -1066,7 +1073,7 @@ sv6:    JSR CLRCHN
         JMP derr
 sv7:    JMP cmdok
 
-; MAKE "NAME": compile, then save $0801 up to the code's end as a program
+; MAKE "NAME": compile, then save PRGSTART ($0801, C128 $1C01) up to the code's end as a program
 ; that runs by itself (its own header, entry rt_main)
 c_make: JSR takename
         LDA CSP
@@ -1095,9 +1102,9 @@ cm4:    JSR hswap
         LDX DEV
         LDY #0
         JSR SETLFS
-        LDA #$01
+        LDA #<PRGSTART
         STA MS
-        LDA #$08
+        LDA #>PRGSTART
         STA MS+1
         LDA #MS
         LDX CP
@@ -1114,11 +1121,11 @@ cm4:    JSR hswap
         JMP derr
 cm5:    JMP cmdok
 hswap:  LDX #0
-hs1:    LDA $0801,X
+hs1:    LDA PRGSTART,X
         LDY proghdr,X
         STA proghdr,X
         TYA
-        STA $0801,X
+        STA PRGSTART,X
         INX
         CPX #HDRLEN
         BNE hs1
@@ -1192,6 +1199,7 @@ c_help: JSR rt_prs
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      DRIVE N",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
+        .byte "  ITIME() (1/60 S SINCE RUN)",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
         .byte "  SOUND(HZ,T)",13,0
@@ -3902,6 +3910,8 @@ ifuntab: .byte "ABS",0,1
         .word rt_key
         .byte "JOY",0,1
         .word rt_joy
+        .byte "ITIME",0,0
+        .word rt_ti
         .byte 0
 
 isubtab: .byte "POKE",0,2

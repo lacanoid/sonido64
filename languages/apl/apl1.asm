@@ -1243,15 +1243,16 @@ msx9:   RTS
 ; system functions: name, id, -, -
 systab: .byte "CLS",0,0,0,0
         .byte "KEY",0,1,0,0
-        .byte "SOUND",0,2,0,0
-        .byte "COLOR",0,3,0,0
-        .byte "INK",0,4,0,0
-        .byte "LOCATE",0,5,0,0
-        .byte "PLOT",0,6,0,0
-        .byte "WAIT",0,7,0,0
-        .byte "POKE",0,8,0,0
-        .byte "PEEK",0,9,0,0
-        .byte "JOY",0,10,0,0
+        .byte "TI",0,2,0,0
+        .byte "SOUND",0,3,0,0
+        .byte "COLOR",0,4,0,0
+        .byte "INK",0,5,0,0
+        .byte "LOCATE",0,6,0,0
+        .byte "PLOT",0,7,0,0
+        .byte "WAIT",0,8,0,0
+        .byte "POKE",0,9,0,0
+        .byte "PEEK",0,10,0,0
+        .byte "JOY",0,11,0,0
         .byte 0
 
 ; the token TI: A its type (TT_END past the end); Z3 points at it

@@ -36,7 +36,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
   - GO TO, STOP RUN, EXIT [PROGRAM], CONTINUE
   - CALL "name" USING ...
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
-- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, which give their answer in the last item.
+- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item.
 - **Not there**: groups and REDEFINES, files, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
 
 ## run64
@@ -55,13 +55,17 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$3F78 |
+| the code | $0801-$3FD7 |
 | the source | from $4000 (up to $A900) |
 | the tokens | above the source |
 | the items | down from $B100 |
 | the tables | $B100-$BFB9 (under BASIC's ROM) |
 
 MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 58 blocks, because the interpreter comes along.
+
+## C128 mode
+
+`python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $5500 (23551 bytes free, the C64's 28927), the tables at $B100 as on the C64. Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Files
 

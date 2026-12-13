@@ -37,10 +37,17 @@ FONT = $3800
 fontinit: JSR mksymix
         PHP
         SEI
+.ifdef C128
+        LDA MMU_CR              ; (C128: the MMU's bit 0, the character
+        PHA                     ;  ROM at $D000 instead of the I/O)
+        ORA #1
+        STA MMU_CR
+.else
         LDA $01
         PHA
         AND #$FB                ; the character ROM in at $D000
         STA $01
+.endif
         LDA #<$D000
         STA MS
         LDA #>$D000
@@ -60,7 +67,11 @@ fo1:    LDA (MS),Y
         DEX
         BNE fo1
         PLA
+.ifdef C128
+        STA MMU_CR
+.else
         STA $01
+.endif
         PLP
         LDA #<glyphs            ; the symbols: a code, 8 rows; $FF ends
         STA MS
@@ -112,7 +123,14 @@ fo5:    LDA FONT,Y
         STA FONT+$700,Y
         INY
         BNE fo5
+.ifdef C128
+        LDA VM1                 ; (C128: the editor's IRQ sets $D018 from VM1)
+        AND #$F1
+        ORA #$0E
+        STA VM1
+.else
         LDA $D018
+.endif
         AND #$F1
         ORA #$0E                ; characters from $3800
         STA $D018
@@ -122,12 +140,20 @@ fo5:    LDA FONT,Y
 ; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
 ; here calls BASIC). sys_quit and a made program's end put R6510 back; so
 ; does RUN/STOP + RESTORE (the KERNAL's NMI calls IOINIT).
-basout: LDA R6510
+basout:
+.ifndef C128                    ; (C128: sys_init chose the MMU's configuration)
+        LDA R6510
         AND #$FE
         STA R6510
+.endif
         RTS
 ; the ROM's font back (the screen's text stays)
-fontoff: LDA qu_vic+2
+fontoff:
+.ifdef C128
+        LDA qu_vm1
+        STA VM1
+.endif
+        LDA qu_vic+2
         STA $D018
         LDA qu_mode
         STA MODE
@@ -155,10 +181,18 @@ co1:    STA DEV
         LDA #147
         JSR CHROUT
         JSR rt_prs
-        .byte 13,"        **** RUN64 APL V0.12 ****",13,13,0
+.ifdef C128
+        .byte 13,"      **** RUN64 APL128 V0.13 ****",13,13,0
+.else
+        .byte 13,"        **** RUN64 APL V0.13 ****",13,13,0
+.endif
         JSR wsfree
         JSR rt_prs
+.ifdef C128
+        .byte "  A TOY APL FOR THE C128",13
+.else
         .byte "  A TOY APL FOR THE C64",13
+.endif
         .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
         LDA FNLEN
         BEQ mready
@@ -222,6 +256,7 @@ gl2:
         RTS
 wsclear: LDA #0
         STA SYMN
+        STA ESP                 ; (a file loaded at the start: before mready)
         STA DEPTH
         STA LOCBASE
         LDA #<VBASE
@@ -919,9 +954,9 @@ mk_2:   LDA SYMN
         LDX DEV
         LDY #0
         JSR SETLFS
-        LDA #$01
+        LDA #<PRGSTART
         STA MS
-        LDA #$08
+        LDA #>PRGSTART
         STA MS+1
         LDA #MS
         LDX VTOP
@@ -974,7 +1009,7 @@ c_help: JSR rt_prs
         .byte " )DIR )DRIVE N )KEYS )OFF",13
         .byte "C64: ",C_QUAD,"CLS ",C_QUAD,"KEY ",C_QUAD,"SOUND ",C_QUAD,"COLOR",13
         .byte " ",C_QUAD,"INK ",C_QUAD,"LOCATE ",C_QUAD,"PLOT ",C_QUAD,"WAIT",13
-        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY",13,0
+        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI",13,0
         RTS
 C_TIMES = $D8
 C_IOTA = $C9

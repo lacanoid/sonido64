@@ -60,7 +60,25 @@ def refresh(tag, pkl, ext):
     if tag == 'APL' and os.path.exists(os.path.join(D, 'apl', 'sky.prg')):
         open(os.path.join(d, 'sky.prg'), 'wb').write(open(os.path.join(D, 'apl', 'sky.prg'), 'rb').read())
 
+def benchmarks():
+    """disk/benchmarks/: the benchmarks' sources (benchmarks/*.for .cbl .apl)
+    as the languages load them (the BASIC ones are tokenized by make)"""
+    sym = dict(zip('⍺⋄⍝⌊∊⍕∇⍉⍳∘⍞⎕|¯○⌽≠⍴⌈~↓÷⍵×↑⍬', range(0xC1, 0xDB)))   # (apl/atest.py's)
+    sym.update({'∧': 0xB0, '∨': 0xB2, '≤': 0xB6, '≥': 0xA5, '⍋': 0xB8, '⍒': 0xAC, '{': 0xBF,
+                '}': 0xAA, '⍎': 0xB1, '←': 0x5F, '\\': 0x5C})
+    enc = lambda l: ''.join(chr(sym[ch]) if ch in sym else ch for ch in l)
+    d = os.path.join(DISK, 'benchmarks')
+    os.makedirs(d, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, 'benchmarks', '*.*'))):
+        ext = f.rsplit('.', 1)[1]
+        if ext not in ('for', 'cbl', 'apl'):
+            continue
+        lines = open(f, encoding='utf-8').read().strip('\n').split('\n')
+        text = ''.join((enc(l) if ext == 'apl' else l) + '\r' for l in lines)
+        open(os.path.join(d, os.path.basename(f)), 'wb').write(text.encode('latin-1'))
+
 os.makedirs(DISK, exist_ok=True)
+benchmarks()
 for tag, app, manual, pkl, ext in LANGS:
     conv = aplpet if tag == 'APL' else asc2pet.convert
     man = conv(open(os.path.join(D, manual), encoding='utf-8').read())

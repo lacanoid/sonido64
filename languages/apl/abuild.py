@@ -5,12 +5,12 @@ the FORTRAN editor (../comp.asm) and of COBOL's decimal arithmetic
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler
+from asm6502 import Assembler, c128names
 import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.12'
+VERSION = '0.13'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -18,6 +18,16 @@ PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
 VEND = 0x8400
 ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC's ROM
+# the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
+# 5 KB higher, so the workspace and the arena share what is left to $B200
+# (the arena kept big enough for a 30 by 30 outer product and one more)
+C128_VEND = 0x8C00
+C128 = False
+
+def asm():
+    """the assembler for this build (C128: its names and .ifdef C128)"""
+    base = fbuild.BASE
+    return Assembler(base, defines={'C128'}, names=c128names()) if C128 else Assembler(base)
 BSSORG = 0xB200
 SPILLN = 1024
 
@@ -99,7 +109,8 @@ SBC SEC SED SEI STA STX STY TAX TAY TSX TXA TXS TYA'''.split())
 
 def source():
     fh, ph, entry = headers()
-    head = '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
+    head = 'PRGSTART = $%04X\n' % fbuild.BASE
+    head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
@@ -130,7 +141,7 @@ OBJ = autorun
     body = ''.join(chunks)
     defined = labels(body + eq) | labels(rt) | {'VCOMPACT'}
     used = ident_uses(body)
-    need = sorted(u for u in used - defined if u not in MNEM)
+    need = sorted(u for u in used - defined if u not in MNEM and u not in c128names())
     low = [u for u in need if u != u.upper()]
     if low:
         raise SystemExit('undefined routines: ' + ' '.join(low))
@@ -153,7 +164,7 @@ def assemble_with_hole(chunks, eq, bss):
     tail = chunks[-1]
     # each piece's size: assembled once, a marker before each
     marked = ''.join(fixed) + ''.join('zzmark%d:\n' % i + c for i, c in enumerate(movable)) + 'zzmark%d:\n' % len(movable) + tail
-    _, s0 = Assembler(0x0801).assemble(marked + eq + 'VCOMPACT = $7000\n' + bss)
+    _, s0 = asm().assemble(marked + eq + 'VCOMPACT = $7000\n' + bss)
     size = [s0['zzmark%d' % (i + 1)] - s0['zzmark%d' % i] for i in range(len(movable))]
     pc = s0['zzmark0']
     before, after = [], []
@@ -166,26 +177,37 @@ def assemble_with_hole(chunks, eq, bss):
     before.sort(); after.sort()
     src = ''.join(fixed) + ''.join(movable[i] for i in before) + '        .padto $3800\n        .padto $4000\n' \
         + ''.join(movable[i] for i in after) + tail
-    code, syms = Assembler(0x0801).assemble(src + eq + 'VCOMPACT = $7000\n' + bss)
+    code, syms = asm().assemble(src + eq + 'VCOMPACT = $7000\n' + bss)
     vb = syms['VBASE']
     vc = vb + (VEND - vb) * 3 // 4
     src2 = src + eq + 'VCOMPACT = $%04X\n' % vc + bss
-    code, syms = Assembler(0x0801).assemble(src2)
+    code, syms = asm().assemble(src2)
     return src2, code, syms
 
-def build(outdir=D):
+def setup(c128):
+    global C128, VEND, ARENA
+    fbuild.setup(c128)
+    C128 = c128
+    VEND = ARENA = C128_VEND if c128 else 0x8400
+
+def build(outdir=D, c128=False):
+    setup(c128)
     chunks, eq, bss, entry, need = source()
     src, code, syms = assemble_with_hole(chunks, eq, bss)
-    open(os.path.join(D, 'build.asm'), 'w').write(src)
-    prg = bytes([0x01, 0x08]) + code[:syms['VBASE'] - 0x0801]
-    open(os.path.join(outdir, 'apl.r64'), 'wb').write(prg)
+    if not c128:
+        open(os.path.join(D, 'build.asm'), 'w').write(src)
+    base = fbuild.BASE
+    prg = bytes([base & 255, base >> 8]) + code[:syms['VBASE'] - base]
+    open(os.path.join(outdir, 'apl128.prg' if c128 else 'apl.r64'), 'wb').write(prg)
     return prg, syms
 
 if __name__ == '__main__':
+    c128 = 'c128' in sys.argv[1:]
+    setup(c128)
     chunks, eq, bss, entry, need = source()
     if '-v' in sys.argv:
         print(' '.join(need))
-    prg, s = build()
-    print('APL.R64: %d bytes (%d blocks); code $0801-$%04X; symbols $%04X; variables $%04X-$%04X; arena $%04X-$%04X; tables $%04X-$%04X' % (
-        len(prg), (len(prg) + 253) // 254, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
+    prg, s = build(c128=c128)
+    print('%s: %d bytes (%d blocks); code $%04X-$%04X; symbols $%04X; variables $%04X-$%04X; arena $%04X-$%04X; tables $%04X-$%04X' % (
+        'APL128' if c128 else 'APL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
     assert s['BSSEND'] <= 0xC000
