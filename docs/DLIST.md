@@ -96,3 +96,12 @@ dg_edge: DL_WAIT 299                    ; the dragged screen's bottom edge
 ```
 
 With the screen one row down the split's WAIT is 2 lines after 46: late (above, Timing), so the bitmap's registers would go into the same entry there. The drag changes two WAITs (the split, the edge) in a second copy and swaps with `dl_set`. The split's exact timing (stores at cycles 55-69, between the last bitmap fetch and the bad line) stays a CALL of its own; KERNAL at 14 keeps the long work (the REU's step) where it is now.
+
+## Later: a screen driver
+
+Planned (the user, 2026-12-13: "raster splits, screen dragging and display list interpreter it uses we plan to later use together to make a better screen driver, that could also do some mouse functions"). One driver, in the core, owns the raster IRQ and runs one display list a frame, built from what programs ask for instead of each program's own IRQ code:
+
+- **Splits**: bands of rows, each with its character set, mode and colours (`$D018`, `$D011`, `$D016`, `$D021`), as PUZZLE's PETSCII board between chars14_mac rows (`common/split.inc`) and UILAB's SPLITS page.
+- **Screens dragged**: a screen pulled down over another, the split line following the mouse, as UILAB's slides do (Amiga-like screens).
+- **The mouse**: the pointer read and drawn in the same IRQ (the 1351 in port 1, `common/ports.inc`), kept above every split; what lies under the pointer (which band, which cell) found by the driver; a drag of a split line handled there.
+- **Its cost**: what the programs carry today moves into one place; the list itself is data. To design: where it lives (the nucleus is small; the library under the KERNAL or the REU, run as a part brought in), and how a program hands it its bands.
