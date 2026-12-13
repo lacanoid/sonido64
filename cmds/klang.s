@@ -19,7 +19,8 @@
 ; change it (with C= held: a bigger step), heard at the next note. F6:
 ; the next page of fields: the 16 bytes, the layers (more instruments on
 ; voices of their own), the chains (the next instruments on the same
-; voice, 0.07).
+; voice, 0.07). Below the list, a scope for each voice (0.20,
+; klang_scope.inc: Sonido64's trace, from the engine's state).
 ;
 ; The keys (none of them in the piano's rows): + - the instrument (SHIFT:
 ; a page), HOME the first; F1/F7 the octave; F2 (F4) TEST: a tone on each
@@ -43,7 +44,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.19"
+.define KLANG_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,9 +63,10 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $6700                ; the instrument library, up to LIB_END
-LIB_END  = $A000                ;  (14.25 KB; 14.75 before the line editor,
-                                ;  15.5 before the feedback line)
+LIB      = $6A00                ; the instrument library, up to LIB_END
+LIB_END  = $A000                ;  (13.5 KB; 14.25 before the scopes, 14.75
+                                ;  before the line editor, 15.5 before the
+                                ;  feedback line)
 DRUM_CH  = $FF                  ; (instr.inc: no channel is drums here)
 BI_N     = 17                   ; the built-in sounds (bi_ins)
 
@@ -91,11 +93,12 @@ KEY_SMINUS = $DD
 
 BAR_ROW  = 1                    ; the button bar
 HEAD_ROW = 2                    ; the header: the instrument, the library
-L_ROW    = 3                    ; the fields and the list: rows 3-17
-L_ROWS   = 15
+L_ROW    = 3                    ; the fields (rows 3-17) and the list
+L_ROWS   = 12                   ;  (rows 3-14; the scopes below it, 0.20)
+F_ROWS   = 15
 L_COL    = 1                    ; the list's text (number, name)
 SB_COL   = 18                   ; the scroll bar
-SB_TRACK = L_ROWS-2             ;  its track (rows 4-16)
+SB_TRACK = L_ROWS-2             ;  its track (rows 4-13)
 SB_DELAY = 20                   ; frames before a held arrow repeats
 SB_REP   = 3                    ;  then a step every 3 frames
 F_COL    = 20                   ; a field: its name,
@@ -244,6 +247,7 @@ loop:   lda frame
         jsr piano               ;  the notes from it
         jsr draw_voices
         jsr kb_update
+        jsr sc_tick             ; the scopes (0.20)
         jsr mouse               ; a click: as its key
         bcs @key
         lda redraw              ; (the mouse chose: drawn again)
@@ -653,6 +657,7 @@ SID_SECOND = 1
         .pushseg                ; (HICODE: CODE is full; it runs once, at
         .segment "HICODE"       ;  the start, and below $8000 as it must)
         .include "sidfind.inc"
+        .include "klang_scope.inc"      ; the scopes (0.20)
         .popseg
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
@@ -946,7 +951,7 @@ draw_page:
         bpl :-
         ldx fi
         inx
-        cpx #L_ROW+L_ROWS
+        cpx #L_ROW+F_ROWS
         bcc @r
         lda page                ; what the layers, the chains are: two
         beq @f                  ;  rows at the bottom; the title
@@ -962,7 +967,7 @@ draw_page:
         lda page
         asl a
         sta fi
-        ldx #L_ROW+L_ROWS-2
+        ldx #L_ROW+F_ROWS-2
 @t:     ldy #F_COL
         jsr at
         ldx fi
@@ -970,7 +975,7 @@ draw_page:
         ldy pg_txt_hi-2,x
         jsr puts
         inc fi
-        ldx #L_ROW+L_ROWS-1
+        ldx #L_ROW+F_ROWS-1
         lda fi
         lsr a
         bcs @t
@@ -1509,6 +1514,7 @@ draw_screen:
         jsr draw_sids
         jsr draw_oct
         jsr kb_draw
+        jsr scope_on
         inc follow
         jsr draw_ins
         lda msg_len             ; the message again
@@ -2364,7 +2370,7 @@ draw_voices:
 :       rts
 
 ; ---------------------------------------------------------------------------
-; The scroll bar (column 39, rows 3-17, as the chooser's and Minibench's:
+; The scroll bar (column 18, rows 3-14, as the chooser's and Minibench's:
 ; docs/GUI.md): the arrows scroll a line, the track a page, both repeating
 ; while held; the thumb is dragged. Scrolling does not change the chosen
 ; instrument.
@@ -2960,6 +2966,8 @@ mouse:  lda in_potx
         tay                     ; Y: the row in the list, the field
         cpx #SB_COL
         bne :+
+        cpy #L_ROWS             ; (below it: the scopes)
+        bcs @nok
         lda lib_n
         cmp #L_ROWS+1
         bcc @nok
@@ -2972,6 +2980,8 @@ mouse:  lda in_potx
         bcs @no2
         cpx #L_COL
         bcc @no2
+        cpy #L_ROWS
+        bcs @no2
         tya                     ; an instrument
         clc
         adc l_top
@@ -3491,6 +3501,7 @@ take_args:
 ; choose: the file chooser (the notes let go: it has its own IRQ); carry
 ; set: cancelled. The screen drawn again
 choose: jsr halt
+        jsr scope_off
         jsr irq_off
         lda drive
         sta ch_drive

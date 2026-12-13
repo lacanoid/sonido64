@@ -6,7 +6,8 @@
 ; in a burst, spaced by the pitch so about two periods fit (at most ~4000
 ; cycles); each is scaled by the envelope and drawn as a trace in sprite 6
 ; (24 x 21, not stretched) beside the voices. A click on it plays the
-; chosen effect on voice 3 ("scope play").
+; chosen effect on voice 3 ("scope play"). The trace is drawn by
+; common/scopedraw.inc (shared with KLANG's scopes, 2026-12-13).
 ; ===========================================================================
 
 SCOPE_SPR = 6
@@ -59,6 +60,28 @@ scope_init:
         sta VIC_SPREN
         rts
 
+        .segment "RODATA"
+
+; the gap: a delay loop of 5 cycles a step; two periods of pitch hi*256
+; take 2*65536/hi cycles over 23 gaps, less ~14 cycles of sampling
+scope_gap:
+        .repeat 256, h
+        .if h = 0
+        .byte 30
+        .else
+        .byte .max(0, .min(30, (131072 / (23 * h) - 14) / 5))
+        .endif
+        .endrepeat
+
+; line 0-20 (0 at the top) for envelope level e (0-15) and sample s/8
+scope_y:
+        .repeat 16, e
+        .repeat 32, s
+        .byte 10 - ((s * 8 + 4 - 128) * (e * 16 + 8) * 10) / (256 * 128)
+        .endrepeat
+        .endrepeat
+        .segment "CODE"
+
 ; scope: sample voice 3 and draw (once a frame)
 scope:  jsr env_draw
         ldx sv_fhi+2                ; the gap between samples, by pitch
@@ -107,40 +130,8 @@ scope:  jsr env_draw
         sta sbuf,x
         dex
         bpl :-
-        lda #0                      ; clear the sprite
-        ldx #62
-:       sta SCOPE_DATA,x
-        dex
-        bpl :-
-        ldx #0                      ; each column: a line from the last
-        lda sbuf
-        sta sc_prev                 ; sample's height to this one's
-@c:     lda sbuf,x
-        cmp sc_prev
-        bcs :+
-        ldy sc_prev                 ; going up: from this one to the last
-        sta sc_prev
-        tya
-:       sta sc_to                   ; from sc_prev (top) to sc_to
-        ldy sc_prev
-@p:     lda scope_row3,y
-        clc
-        adc scope_xbyte,x
-        sty sc_y
-        tay
-        lda SCOPE_DATA,y
-        ora scope_xmask,x
-        sta SCOPE_DATA,y
-        ldy sc_y
-        cpy sc_to
-        iny
-        bcc @p
-        lda sbuf,x
-        sta sc_prev
-        inx
-        cpx #24
-        bne @c
-        rts
+        .include "scopedraw.inc"    ; (common/: the trace drawn, its
+                                    ;  tables; KLANG's scopes too)
 
 ; scope_play: the chosen effect (or idea, on the ideas page) on voice 3,
 ; to see it; an effect with its chain as set
@@ -164,40 +155,6 @@ scope_play:
         lda chain
         sta pl_chain
         jmp play_scratch
-
-        .segment "RODATA"
-
-; the gap: a delay loop of 5 cycles a step; two periods of pitch hi*256
-; take 2*65536/hi cycles over 23 gaps, less ~14 cycles of sampling
-scope_gap:
-        .repeat 256, h
-        .if h = 0
-        .byte 30
-        .else
-        .byte .max(0, .min(30, (131072 / (23 * h) - 14) / 5))
-        .endif
-        .endrepeat
-
-; line 0-20 (0 at the top) for envelope level e (0-15) and sample s/8
-scope_y:
-        .repeat 16, e
-        .repeat 32, s
-        .byte 10 - ((s * 8 + 4 - 128) * (e * 16 + 8) * 10) / (256 * 128)
-        .endrepeat
-        .endrepeat
-
-scope_row3:
-        .repeat 21, i
-        .byte i * 3
-        .endrepeat
-scope_xbyte:
-        .repeat 24, i
-        .byte i / 8
-        .endrepeat
-scope_xmask:
-        .repeat 24, i
-        .byte $80 >> (i .mod 8)
-        .endrepeat
 
         .segment "CODE"
 
