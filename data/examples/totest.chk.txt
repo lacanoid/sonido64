@@ -9,6 +9,26 @@ in VICE.
 
 New: have a look first
 ----------------------
+By release, the newest first.
+
+0.70:
+[ ] BENCH M 0.65: small. List, run,
+    back; F7 scans, back with the
+    apps
+[ ] BENCH F7: PREFS opens on APPS,
+    scans, back in BENCH
+[ ] PREFS: RETURN on BORDER: the
+    swatches; CRSR, RETURN chooses
+[ ] PREFS: change one, then R: SAVE
+    CHANGES? Y saves and reboots
+[ ] UILAB: CONTROLS, COLOURS: click
+    BORDER: the swatches; move,
+    click one; RUN/STOP puts back
+    ^UILAB
+[ ] LANGUAGES.D81: boots BENCH;
+    RETURN on GUESS.FOR: FORTRAN
+
+0.69:
 [ ] MIDI.D81 (one disk now): boots
     into BENCH; RETURN on a .MID
     plays it, README.TXT in READ
