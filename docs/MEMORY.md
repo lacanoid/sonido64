@@ -99,7 +99,8 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | Name | Where | Size | What |
 | --- | --- | --- | --- |
 | **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
-| **EDITOR** | $C000-$CBFF | 3 KB | a resident program: the editor's resident build (planned) |
+| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned); $C000-$CBFF until drivers are loaded |
+| **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each (planned, [XDOS.md](XDOS.md#planned)) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
