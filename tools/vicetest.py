@@ -15,6 +15,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
                   (POT X), $02AA (POT Y) instead: tests set those bytes
     screen        print the text screen
     regs          print the CPU's registers
+    reset N       VICE's reset: 0 soft (the reset line), 1 hard (a power cycle)
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
@@ -185,6 +186,8 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         a = labels['read_ports']
         cmd(0x02, struct.pack('<BHHBH', 0, 0x2A7, 0x2AA, 0, 0) + bytes([0, 0, 0xFF, 0xFF]))
         cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(code) - 1, 0, 0) + code)
+    elif op == 'reset':       # reset 0: soft (the CPU's reset line), 1: hard (power cycle)
+        cmd(0xCC, bytes([int(arg or 0)]))
     elif op == 'screen':
         s = mem(0x0400, 1000)
         print('\n'.join(''.join(scr2asc(c) for c in s[r*40:r*40+40]).rstrip() for r in range(25)))

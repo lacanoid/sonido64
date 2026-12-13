@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.05"
+.define PREFS_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -69,7 +69,7 @@ LBL_COL  = 2
 SW_COL   = 22                   ; a colour's swatch (2 cells)
 VAL_COL  = 25                   ; the value (a button, VAL_W)
 VAL_W    = 9
-HINT_ROW = 19
+HINT_ROW = 20
 BTN_ROW  = 22
 TAB_ROW  = 23                   ; the tab bar: PREFS, APPS, TYPES
 STA_ROW  = 24
@@ -986,22 +986,22 @@ T_DRV   = 26
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
-it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3
+it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3
 NIT = * - it_byte
-it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0
-it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16
+it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5
+it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16, 2
 it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_OFFON
          .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
-         .byte T_SPEED, T_DCLK, T_REP, T_DRV
-it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15
+         .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF
+it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15, 1
 it_lbl_lo:
         .byte <l_border, <l_bg, <l_text, <l_ptr, <l_turbo, <l_act, <l_core
         .byte <l_snd, <l_fx, <l_theme, <l_80, <l_port, <l_shell, <l_speed
-        .byte <l_dclk, <l_rep, <l_drive
+        .byte <l_dclk, <l_rep, <l_drive, <l_stay
 it_lbl_hi:
         .byte >l_border, >l_bg, >l_text, >l_ptr, >l_turbo, >l_act, >l_core
         .byte >l_snd, >l_fx, >l_theme, >l_80, >l_port, >l_shell, >l_speed
-        .byte >l_dclk, >l_rep, >l_drive
+        .byte >l_dclk, >l_rep, >l_drive, >l_stay
         .assert it_sh - it_byte = NIT .and it_n - it_sh = NIT .and it_lbl_hi - it_lbl_lo = NIT, error, "the settings' tables"
 
 l_border: .byte "BORDER", 0
@@ -1021,6 +1021,7 @@ l_speed:  .byte "MOUSE SPEED", 0
 l_dclk:   .byte "DOUBLE-CLICK", 0
 l_rep:    .byte "KEY REPEAT", 0
 l_drive:  .byte "DEFAULT DRIVE", 0
+l_stay:   .byte "KICK64 AT RESETS", 0   ; (KD_NOSTAY: its STAY)
 
 vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "OFF    ", 0, "ON     ", 0                   ; T_OFFON

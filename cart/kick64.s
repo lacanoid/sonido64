@@ -23,14 +23,19 @@
 ;    first file (LOAD"*",dev,1 and RUN).
 ; Keys: RETURN or SPACE boot now; 8 9 0 1 (F1 F3 F5 F7) the drive; D the
 ; directory (cursor keys, RETURN runs one); I INFO from the drive; B or
-; RUN/STOP plain BASIC; any other key stops the countdown.
+; RUN/STOP plain BASIC; S STAY; any other key (or the mouse moved) stops
+; the countdown.
 ; Before any of it starts, the copy at $8000-$9FFF is cleared (the wipe,
 ; from BASIC's input buffer), so nothing of KICK64 is left: "CBM80" gone,
 ; no vector changed. Plain BASIC is the KERNAL's own reset after the wipe.
+; STAY (S; KEEP_DRIVE's KD_NOSTAY clear, the default): the header's first
+; STUB_N bytes are kept at $8000 (the stub: "CBM80", s_cold switching the
+; ROM in), so a reset that leaves the ROM off comes back here; a program
+; writing $8000-$8029 takes it away. Not from RAM (KICK128's C64 MODE).
+; The EBR (rows 17-21): xdos64's REU blocks, read only.
 ; The mouse (a 1351 in port 1, common/ports.inc): a pointer once it moves;
-; a click on a drive's row chooses it, on the boot or the message row
-; boots, on a key's name (the key colour) is that key; in the directory a
-; click on a name runs it. A joystick in port 1 moves nothing, so its
+; a click on a drive's row chooses it, on a button (COL_BTN, its key in
+; COL_KEY) is its key; in the directory a click on a name runs it. A joystick in port 1 moves nothing, so its
 ; fire is no click.
 ;
 ; Built with C128 (cart/kick128.s, make kick128) it is KICK128's screen in
@@ -60,9 +65,11 @@ SCREEN   = $0400
 COLRAM   = $D800
 .ifdef C128
 DIRBUF   = $2000                ; the directory's names, 16 bytes each
+dtext    = $2A00                ; the drives' status lines (32 bytes each)
 SPR_DATA = SPR7_IMAGE           ; the pointer (ports.inc): sprite 7's shape
 .else
 DIRBUF   = MEM_EDITOR           ; the directory's names, 16 bytes each
+dtext    = MEM_EDITOR+$A00      ; the drives' status lines (32 bytes each)
 SPR_DATA = $3FC0                ; the pointer (ports.inc): the VIC's bank 0
 .endif
 DIR_MAX  = 144                  ;  (2304 bytes, $C000-$C8FF; C128 $2000)
@@ -75,7 +82,9 @@ R_TITLE = 0
 R_MACH  = 2
 R_DRV   = 8                     ; 8-11
 R_PLAN  = 13
-R_MSG   = 15                    ; (16-21 free: room for a list of drivers)
+R_MSG   = 15
+R_EBR   = 17                    ; the REU's EBR: its use, then its blocks
+                                ;  (18-21, two a row)
 R_KEYS  = 22
 R_DLIST = R_MACH+2              ; the directory's first name (20 rows)
 
@@ -93,8 +102,34 @@ zp_s    = ptr
 
 .ifndef C128
         .segment "HEADER"
-        .word cold, cold        ; cold and warm (RESTORE): the start
+s_hdr:  .word s_cold            ; cold: the start (s_hdr: CART_COLD)
+        .word NMI_STOP          ; warm (RESTORE): as without a cartridge
         .byte $C3, $C2, $CD, $38, $30   ; "CBM80"
+; The stub (STAY, docs/CARTRIDGE.md): these first STUB_N bytes are left in
+; the RAM at $8000 when KICK64 stays, the ROM off, so a reset that leaves
+; the ROM off (SYS 64738, a program's reset, the U64's) still finds
+; "CBM80". The RAM's s_cold switches the ROM in, and the next instruction
+; is then the ROM's: the same bytes, JMP cold. Only the stub's JMP differs:
+; s_none, reached when no ROM came in (no cartridge now): the mark taken
+; away, the KERNAL's own reset.
+s_cold: lda #0                  ; the ROM in (bank 0)
+        sta MD_BANK
+s_jmp:  jmp cold                ; (the stub's: s_none)
+s_none: lda #0
+        sta CART_SIG
+        jmp (RESETV)
+; s_basic: plain BASIC while staying: the KERNAL's reset after its
+; cartridge test (its jump table: JiffyDOS's too), BASIC's cold start
+s_basic:
+        sei                     ; (RAMTAS clears the vectors)
+        jsr IOINIT
+        jsr RAMTAS              ; (its RAM test keeps what it tests)
+        jsr RESTOR
+        jsr CINT
+        cli
+        jmp (BCOLDV)
+STUB_N = * - s_hdr
+        .assert s_hdr = CART_COLD, lderror, "the header at $8000"
 .endif
 
         .segment "CODE"
@@ -144,8 +179,24 @@ cold:   sei
         inc zp_c+1
         dex
         bne :-
+        ldx #0                  ; a cartridge? (KICK128's C64 MODE: RAM)
+        lda #$4C                ; the ROM's s_jmp (JMP): a write goes to
+        dec s_jmp               ;  the RAM under it, the ROM reads the same
+        cmp s_jmp
+        sta s_jmp               ; (the RAM's byte back)
+        bne :+
+        inx
+:       stx k_cart
         lda #MD_OFF             ; the ROM off: the same code goes on in RAM
         sta MD_BANK
+        jsr keep_ok             ; STAY: KEEP's (KD_NOSTAY clear), else on
+        stx k_kv
+        lda #1
+        bcc :+
+        lda KEEP_DRIVE
+        and #KD_NOSTAY
+        eor #KD_NOSTAY          ; (KD_NOSTAY = $20: not 0 when staying)
+:       sta k_stay
         jsr IOINIT
         lda #$7F                ; RUN/STOP (bit 7) or C= (bit 5) held:
         sta CIA1_PRA            ;  plain BASIC
@@ -310,9 +361,9 @@ keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'B', $03, 'C
 NKEYS = * - keys
 .define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, basic-1, basic-1, k_c64-1, k_c128-1
 .else
-keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03
+keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03, 'S'
 NKEYS = * - keys
-.define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, k_info-1, basic-1, basic-1
+.define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, k_info-1, basic-1, basic-1, k_stay_t-1
 .endif
 key_lo: .lobytes KEY_ADDR
 key_hi: .hibytes KEY_ADDR
@@ -331,6 +382,21 @@ k_d11:  lda #3
         jsr draw_plan
         jsr probe_sel
         jmp cd_stop
+
+.ifndef C128
+; k_stay_t: S, the STAY button: on or off (only from a cartridge)
+k_stay_t:
+        lda k_cart
+        beq :+
+        lda #1
+        sta k_tog
+        lda k_stay
+        eor #1
+        and #1
+        sta k_stay
+        jsr draw_keys
+:       jmp cd_stop
+.endif
 
 ; k_boot: RETURN: boot now; after an error, try again
 k_boot: lda plan
@@ -454,13 +520,20 @@ basic:  jsr leave
         lda SYSTEM_VECTOR
         ldx SYSTEM_VECTOR+1
 .else
-; basic: plain BASIC: the wipe, then the KERNAL's reset (no "CBM80" now)
-basic:  lda RESETV
+; basic: plain BASIC: the wipe, then the KERNAL's reset (no "CBM80" now);
+; staying, the stub's s_basic (the KERNAL's reset would find it)
+basic:  jsr stays
+        lda RESETV
         ldx RESETV+1
+        bcc :+
+        lda #<s_basic
+        ldx #>s_basic
+:
 .endif
         ; (falls into wipe)
 
-; wipe: A/X where to go after $8000-$9FFF are cleared (from BUF+48)
+; wipe: A/X where to go after $8000-$9FFF are cleared (from BUF+48);
+; staying (STAY), the stub kept, its JMP to s_none
 wipe:   pha
         txa
         pha
@@ -469,6 +542,27 @@ wipe:   pha
         sta __WIPE_RUN__,x
         dex
         bpl :-
+.ifndef C128
+        lda k_cart              ; STAY into KEEP (when it is valid)
+        beq @w
+        jsr keep_ok
+        bcc :+
+        lda KEEP_DRIVE
+        ora #KD_NOSTAY
+        ldx k_stay
+        beq @k
+        eor #KD_NOSTAY
+@k:     sta KEEP_DRIVE
+:       jsr stays
+        bcc @w
+        lda #<s_none
+        sta s_jmp+1
+        lda #>s_none
+        sta s_jmp+2
+        lda #STUB_N
+        sta wp_y
+@w:
+.endif
         pla
         sta wp_to+1
         pla
@@ -495,6 +589,35 @@ leave:  jsr ptr_off
         sta COLOR
 .endif
         rts
+
+.ifndef C128
+; stays: carry set when KICK64 stays (a cartridge, STAY on)
+stays:  clc
+        lda k_cart
+        beq :+
+        lda k_stay
+        beq :+
+        sec
+:       rts
+
+; keep_ok: carry set, X = 1 when KEEP has its "SH" and the tiny
+; preferences' mark; else carry clear, X = 0
+keep_ok:
+        ldx #0
+        lda k_sig
+        cmp #'S'
+        bne @no
+        lda k_sig+1
+        cmp #'H'
+        bne @no
+        lda KEEP_MARK
+        cmp #BB_P
+        bne @no
+        inx                     ; (carry set by the CMP)
+        rts
+@no:    clc
+        rts
+.endif
 
 RB_RUN = kk_lrun
 .ifdef C128
@@ -652,7 +775,17 @@ mkplan: jsr seldrv
         bcs :+
         lda #1                  ; run64's
         sta plan
-        rts
+        lda k_kv                ; STAY: the sector's, when KEEP had none
+        ora k_tog               ;  and it was not changed here
+        bne @r
+        lda a:sector+BB_MARK
+        cmp #BB_P
+        bne @r
+        lda a:sector+BB_MARK+KEEP_DRIVE-KEEP_MARK
+        and #KD_NOSTAY
+        eor #KD_NOSTAY
+        sta k_stay
+@r:     rts
 :       ldx #2                  ; a C128 boot sector: "CBM"
 :       lda sector,x
         cmp bb_cbm,x
@@ -1185,18 +1318,188 @@ draw:   lda #COL_FRAME
 .endif
 @drv:   jsr draw_drives
         jsr draw_plan
+.ifndef C128
+        jsr draw_reu
+.endif
+        jmp draw_keys
+
+.ifndef C128
+; draw_reu: the REU's EBR (xdos64's, read only: reulist.inc, reufree.inc):
+; XDOS's partition and the free space, then the blocks kept, two a row
+draw_reu:
+        lda mach
+        and #CM_REU
+        bne :+
+        rts
+:       ldx #R_EBR
+        ldy #1
+        jsr at
+        lda #<t_ebr
+        ldy #>t_ebr
+        jsr pstr
+        lda #10
+        sta col
+        lda det_rlast
+        jsr rl_read
+        bcc :+
+        lda #<t_noebr           ; none: a fresh REU, nothing recorded
+        ldy #>t_noebr
+        jmp pstr
+:       lda det_rlast
+        jsr reu_free
+        lda #<t_noxdos
+        ldy #>t_noxdos
+        ldx rf_xp
+        beq :+
+        lda #<t_xuses
+        ldy #>t_xuses
+        jsr pstr
+        lda rf_xused
+        ldx rf_xused+1
+        sec                     ; (rounded up)
+        jsr pkb
+        lda #<t_comma
+        ldy #>t_comma
+:       jsr pstr
+        lda rf_free
+        ldx rf_free+1
+        clc
+        jsr pkb
+        lda #<t_free
+        ldy #>t_free
+        jsr pstr
+        lda #0
+        sta rb_n
+        sta rb_y
+@b:     ldx rb_n                ; the blocks
+        cpx #7
+        bcs @r
+        inc rb_n
+        jsr rl_block
+        bcs @b
+        cmp #9                  ; its name, cut to 9
+        bcc :+
+        lda #9
+:       sta rb_l
+        lda rb_y
+        lsr a
+        ldy #10
+        bcc :+
+        ldy #25
+:       clc
+        adc #R_EBR+1
+        tax
+        jsr at
+        inc rb_y
+        ldx rl_e
+:       lda RL_EBR,x
+        stx rb_x
+        jsr pchr
+        ldx rb_x
+        inx
+        dec rb_l
+        bne :-
+        lda #' '
+        jsr pchr
+        lda rl_pages
+        ldx #0
+        sec
+        jsr pkb
+        jmp @b
+@r:     rts
+
+; pkb: A/X pages as KB, "439K" (carry set: rounded up)
+pkb:    sta pw
+        stx pw+1
+        lda #0
+        bcc :+
+        lda #3
+:       adc pw                  ; (carry clear here)
+        sta pw
+        bcc :+
+        inc pw+1
+:       ldx #2
+:       lsr pw+1
+        ror pw
+        dex
+        bne :-
+        jsr pdw
+        lda #'K'
+        jmp pchr
+
+; pdw: pw (16 bits) in decimal, no leading zeros
+pdw:    lda #0
+        sta pw_z
+        ldx #4
+@d:     ldy #0
+@s:     lda pw
+        sec
+        sbc pw_lo,x
+        sta pw_t
+        lda pw+1
+        sbc pw_hi,x
+        bcc @o
+        sta pw+1
+        lda pw_t
+        sta pw
+        iny
+        bne @s
+@o:     stx pw_x
+        tya
+        ora pw_z
+        cpx #0
+        bne :+
+        ora #1                  ; (the last digit always)
+:       tax
+        beq @n
+        sta pw_z
+        tya
+        ora #'0'
+        jsr pchr
+@n:     ldx pw_x
+        dex
+        bpl @d
+        rts
+pw_lo:  .byte <1, <10, <100, <1000, <10000
+pw_hi:  .byte >1, >10, >100, >1000, >10000
+.endif
+
+; draw_keys: the button bar (rows R_KEYS, R_KEYS+1); STAY from a cartridge
+draw_keys:
         ldx #R_KEYS
+        lda #COL_PAPER
+        jsr row
         ldy #1
         jsr at
         lda #<t_keys1
         ldy #>t_keys1
         jsr pstr
         ldx #R_KEYS+1
+        lda #COL_PAPER
+        jsr row
         ldy #1
         jsr at
         lda #<t_keys2
         ldy #>t_keys2
+.ifdef C128
         jmp pstr
+.else
+        jsr pstr
+        lda k_cart
+        beq @r
+        inc col
+        lda #<t_stay
+        ldy #>t_stay
+        jsr pstr
+        lda #<t_ston
+        ldy #>t_ston
+        ldx k_stay
+        bne :+
+        lda #<t_stoff
+        ldy #>t_stoff
+:       jmp pstr
+@r:     rts
+.endif
 
 ; clear: the screen: the title bar, the rest the paper
 clear:  ldx #24
@@ -1378,21 +1681,32 @@ draw_drive:
         adc #R_DRV
         tax
         lda #COL_PAPER
+        jsr row
+        lda #COL_BTN            ; the drive's button, lit when chosen
         ldy dx
         cpy sel
         bne :+
         lda #COL_SEL
-:       jsr row
+:       sta colb
+        sta colr
         ldy #1
         sty col
-        lda #<t_drive
+        lda #<t_drive           ; " DRIVE ", 1 of 10 and 11, the key digit
         ldy #>t_drive
         jsr pstr
-        lda dx
-        clc
-        adc #8
-        jsr pdec
-        ldy #10
+        ldx dx
+        cpx #2
+        bcc :+
+        lda #'1'
+        jsr pchr
+        ldx dx
+:       lda #COL_KEY
+        sta colr
+        lda m_drv,x
+        jsr pchr
+        lda #5                  ; (pctl: the button's end)
+        jsr pctl
+        ldy #12
         sty col
         ldx dx
         lda dpres,x
@@ -1651,19 +1965,50 @@ pstr:   sta zp_s
 @l:     lda (zp_s),y
         beq @r
         sty dy
-        cmp #3
+        cmp #7
         bcs @c
-        lsr a                   ; (1: carry set, the key's colour)
-        lda colb
-        bcc :+
-        lda #COL_KEY
-:       sta colr
+        jsr pctl
         jmp @n
 @c:     jsr pchr
 @n:     ldy dy
         iny
         bne @l
 @r:     rts
+
+; pctl: pstr's codes: 1 the key's colour, 2 the button's (or the row's)
+; again; 4 a button starts (its space, COL_BTN), 6 the STAY button starts
+; (COL_ON when on), 5 a button ends (its space, then the paper)
+pctl:   cmp #4
+        bcs @b
+        lsr a                   ; (1: carry set, the key's colour)
+        lda colb
+        bcc :+
+        lda #COL_KEY
+:       sta colr
+        rts
+@b:     cmp #5
+        beq @e
+        ldx #COL_BTN
+.ifndef C128
+        cmp #6
+        bne :+
+        lda k_stay
+        beq :+
+        ldx #COL_ON
+:
+.endif
+        stx colb
+        stx colr
+        lda #' '
+        jmp pchr
+@e:     lda colb
+        sta colr
+        lda #' '
+        jsr pchr
+        lda #COL_PAPER
+        sta colb
+        sta colr
+        rts
 
 ; pchr: the PETSCII character A, reversed, at col, in colr
 pchr:   jsr p2s
@@ -1787,6 +2132,11 @@ t_ultc:  .byte ", U2", 0
 t_jiffy: .byte "JIFFYDOS", 0
 t_none:  .byte "NONE", 0
 t_noult: .byte "NO COMMAND INTERFACE", 0
+t_ebr:   .byte "EBR", 0
+t_noebr: .byte "NONE (NOTHING KEPT)", 0
+t_noxdos: .byte "NO XDOS PARTITION, ", 0
+t_xuses: .byte "XDOS USES ", 0
+t_free:  .byte " FREE", 0
 t_kinds: .byte "U64", 0, "U2", 0, 0, "ULT", 0
 t_fwold: .byte " <3.15", 0
 t_fwnew: .byte " 3.15+", 0
@@ -1797,7 +2147,7 @@ t_sidq:  .byte "NONE", 0
 t_d400:  .byte " AT $D400", 0
 t_at:    .byte " AT $", 0
 t_comma: .byte ", ", 0
-t_drive: .byte "DRIVE ", 0
+t_drive: .byte " DRIVE ", 0
 t_dash:  .byte "-", 0
 t_nodev: .byte " IS NOT THERE", 0
 t_shell: .byte ": ", 0
@@ -1807,15 +2157,19 @@ t_cd:    .byte "BOOTING IN ", 0
 t_press: .byte "PRESS ", 1, "RETURN", 2, " TO BOOT", 0
 t_dir:   .byte "PROGRAMS ON DRIVE ", 0
 t_dollar: .byte "$"
-t_dkeys: .byte 1, "RETURN", 2, " RUN  ", 1, "RUN/STOP", 2, " BACK", 0
-t_keys1: .byte 1, "RETURN", 2, " BOOT  ", 1, "8 9 0 1", 2, " DRIVE  ", 1, "D", 2, "IR", 0
+t_dkeys: .byte 4, 1, "RETURN", 2, " RUN", 5, " ", 4, 1, "RUN/STOP", 2, " BACK", 5, 0
 .ifdef C128
-t_keys2: .byte 1, "C", 2, "64 MODE  ", 1, "B", 2, "ASIC 7  ", 1, "K", 2, ": C128 BOOT", 0
+t_keys1: .byte 4, 1, "RETURN", 2, " BOOT", 5, " ", 4, 1, "D", 2, "IR", 5, " ", 4, 1, "K", 2, " C128 BOOT", 5, 0
+t_keys2: .byte 4, 1, "C", 2, "64 MODE", 5, " ", 4, 1, "B", 2, "ASIC 7", 5, 0
 plan_t:  .word t_dash, t_p1, t_p2
 t_p1:    .byte "C128 MODE", 0
 t_p2:    .byte "THE DISK'S C128 BOOT", 0
 .else
-t_keys2: .byte 1, "I", 2, "NFO  ", 1, "B", 2, "ASIC (OR ", 1, "RUN/STOP", 2, ")", 0
+t_keys1: .byte 4, 1, "RETURN", 2, " BOOT", 5, " ", 4, 1, "D", 2, "IR", 5, " ", 4, 1, "I", 2, "NFO", 5, 0
+t_keys2: .byte 4, 1, "B", 2, "ASIC", 5, 0
+t_stay:  .byte 6, 1, "S", 2, "TAY", 5, 0
+t_ston:  .byte " ON: BACK AT EVERY RESET", 0
+t_stoff: .byte " OFF: ONCE, THEN GONE", 0
 plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4
 t_p1:    .byte "RUN64 DISK", 0
 t_p2:    .byte "C128 BOOT: ", 0
@@ -1850,6 +2204,10 @@ uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
         .include "machine.inc"
         .include "sidfind.inc"
         .include "uci.inc"
+RL_EBR = MEM_EDITOR+$900        ; the EBR's copy (after DIRBUF)
+RF_EBR = RL_EBR
+        .include "reulist.inc"
+        .include "reufree.inc"
 .endif
         .include "runboot.inc"  ; (RUN64's work: prefs.inc, launcher.inc)
         .include "ports.inc"    ; (the mouse; after runboot.inc: prefs.inc)
@@ -1899,6 +2257,9 @@ mpoll:  lda TIME+2
         bne :+
         inc mouse_on
         jsr pointer_on
+:       lda cd_on               ; moved: the countdown stops (as a key)
+        beq :+
+        jsr cd_stop
 :       lda mdx
         ldx #0
         jsr move_axis
@@ -1922,9 +2283,9 @@ mpoll:  lda TIME+2
         rts
 
 ; mhit: the click at mc_col, mc_row: carry set, A its key. In the
-; directory a name (dcur, RETURN); else a drive's row (its number), the
-; boot or the message row (RETURN); anywhere a key's name (the key
-; colour: the key it names; a word after it: the same)
+; directory a name (dcur, RETURN); else a drive's row (its number); in the
+; button bar a button (its key: the cell in the key colour), lit while
+; pressed. Text does nothing
 mhit:   lda mc_row
         ldx dmode
         beq @menu
@@ -1936,66 +2297,44 @@ mhit:   lda mc_row
         cmp dn
         bcs @none
         sta dcur
-        bcc @ret
+        lda #13
+        sec
+        rts
 @menu:  sec
         sbc #R_DRV
         cmp #4
-        bcs :+
+        bcs @hint
         tax
         lda m_drv,x
         sec
         rts
-:       lda mc_row
-        cmp #R_PLAN
-        beq @ret
-        cmp #R_MSG
-        bne @hint
-@ret:   lda #13
-        sec
-        rts
-@none:  clc
-        rts
-@hint:  ldx mc_row
+@hint:  lda mc_row
+        cmp #R_KEYS
+        bcc @none
+        tax
         ldy mc_col
         jsr at                  ; (zp_c the row, zp_d its colours)
         ldy mc_col
-        jsr m_key
-        beq @on
-@l:     lda (zp_c),y            ; to the left: a key's name, not past two
-        cmp #$A0                ;  spaces
-        bne :+
-        dey
-        bmi @none
-        lda (zp_c),y
-        cmp #$A0
-        beq @none
-        iny
-:       dey
-        bmi @none
-        jsr m_key
-        bne @l
-        lda (zp_c),y            ; (a digit, reached from a word: none)
-        jsr m_dig
-        bcc @none
-        bcs @start
-@on:    lda (zp_c),y
-        cmp #$A0
-        beq @none
-        jsr m_dig
-        bcs @start
-        sty m_y                 ; a digit: itself (lit alone)
-        and #$0F
-        ora #'0'
-        ldx #1
-        bne m_lite
-@start: dey                     ; the name's start
+        jsr m_btn
+        bne @none
+:       dey                     ; the button's first cell
         bmi :+
-        jsr m_key
-        beq @start
+        jsr m_btn
+        beq :-
 :       iny
         sty m_y
-        ldx #40                 ; (lit to its end)
-        lda (zp_c),y
+:       lda (zp_d),y            ; its key's cell
+        and #$0F
+        cmp #COL_KEY
+        beq @k
+        iny
+        cpy #40
+        bcs @none
+        jsr m_btn
+        beq :-
+@none:  clc
+        rts
+@k:     lda (zp_c),y
         cmp #$92                ; R: RETURN, or RUN/STOP
         bne :+
         iny
@@ -2009,60 +2348,46 @@ mhit:   lda mc_row
         ora #$40
         ; (falls into m_lite)
 
-; m_lite: the key's name lit (COL_ON, a button pressed) for 5 jiffies:
-; up to X cells from m_y while in the key colour; then carry set, A the key
+; m_lite: the button from m_y lit (COL_ON, pressed) for 5 jiffies; then
+; carry set, A the key
 m_lite: sta m_k
-        stx m_x
-        lda #COL_KEY
-        sta m_o
+        ldy m_y
+:       jsr m_btn
+        bne :+
+        sta m_save,y
         lda #COL_ON
-        jsr m_paint
+        sta (zp_d),y
+        iny
+        cpy #40
+        bcc :-
+:       sty m_x
         lda TIME+2
         clc
         adc #5
 :       cmp TIME+2
         bne :-
-        ldx m_x
-        lda #COL_ON
-        sta m_o
-        lda #COL_KEY
-        jsr m_paint
+        ldy m_y
+:       lda m_save,y
+        sta (zp_d),y
+        iny
+        cpy m_x
+        bcc :-
         lda m_k
         sec
         rts
 
-; m_paint: A the colour of up to X cells from m_y, while in colour m_o
-m_paint:
-        sta m_c
-        stx m_n
-        ldy m_y
-:       lda m_c
-        sta (zp_d),y
-        iny
-        dec m_n
+; m_btn: Z set when cell Y of the row is a button's (A its colour)
+m_btn:  lda (zp_d),y
+        and #$0F
+        cmp #COL_BTN
         beq :+
-        cpy #40
-        bcs :+
+        cmp #COL_KEY
+        beq :+
+        cmp #COL_ON
+:       php
         lda (zp_d),y
         and #$0F
-        cmp m_o
-        beq :-
-:       rts
-
-; m_key: Z set when cell Y of the row is in the key colour
-m_key:  lda (zp_d),y
-        and #$0F
-        cmp #COL_KEY
-        rts
-
-; m_dig: carry clear when A (a reversed screen code) is a digit
-m_dig:  cmp #$B0
-        bcc :+
-        cmp #$BA
-        bcs :+
-        clc
-        rts
-:       sec
+        plp
         rts
 
 m_drv:  .byte "8901"
@@ -2150,7 +2475,8 @@ wp_go:  lda #0                  ; (C128 mode: nothing to clear; bank 15,
         cli
 .else
 wp_go:  lda #0
-        tay
+        ldy #0                  ; (STAY: the stub's length)
+wp_y = * - 1
         ldx #>CART_COLD
 @p:     stx @s+2
 @s:     sta CART_COLD,y
@@ -2171,7 +2497,6 @@ plan:   .res 1                  ; what it boots (mkplan)
 pname:  .res 16                 ; a C128 boot sector's program
 pnlen:  .res 1
 dpres:  .res 4                  ; each drive there
-dtext:  .res 128                ; their status lines (32 bytes each)
 stbuf:  .res 40                 ; the drive's answer, a directory line
 stn:    .res 1
 st_d:   .res 2
@@ -2206,15 +2531,25 @@ shx:    .res 1                  ; (sh_pick)
 shcore: .res 1
 dmode:  .res 1                  ; 1: the directory is shown (mhit)
 m_t:    .res 1                  ; (mpoll: the jiffy last seen)
-m_y:    .res 1                  ; (m_lite: the name's first cell, its
-m_n:    .res 1                  ;  cells, the key)
+m_y:    .res 1                  ; (m_lite: the button's first cell, its
+m_x:    .res 1                  ;  end, the key, its colours)
 m_k:    .res 1
-m_x:    .res 1
-m_o:    .res 1
-m_c:    .res 1
+m_save = stbuf                  ;  (40: m_lite, the drives not probed)
 mb_prev: .res 1                 ; the left button, as last seen
 pc_t:   .res 1                  ; (ports.inc)
 pc_w:   .res 1
+k_cart: .res 1                  ; 1: run from a cartridge (STAY can be)
+k_stay: .res 1                  ; not 0: STAY (back at every reset)
+k_kv:   .res 1                  ; 1: KEEP was valid at the start
+k_tog:  .res 1                  ; 1: STAY changed on the screen
+pw:     .res 2                  ; (pdw: the number)
+pw_t:   .res 1
+pw_z:   .res 1
+pw_x:   .res 1
+rb_n:   .res 1                  ; (draw_reu: the block, those shown, the
+rb_y:   .res 1                  ;  name's length, where in it)
+rb_l:   .res 1
+rb_x:   .res 1
 .ifdef C128
 k_sp:   .res 1                  ; the stack at PHOENIX's call
 k_cols: .res 3                  ; the border, background, text colours then

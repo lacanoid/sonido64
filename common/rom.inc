@@ -78,6 +78,8 @@ IOBASE  = $FFF3                 ; the address of the I/O block
 ; 6510 vectors
 RESETV  = $FFFC                 ; (our name) the reset vector: the KERNAL's
                                 ; start (a reset in software: JMP (RESETV))
+BCOLDV  = $A000                 ; (our name) BASIC's cold start vector (BASIC
+                                ; ROM): JMP (BCOLDV) as the KERNAL's reset ends
 
 ; RAM vectors
 IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80

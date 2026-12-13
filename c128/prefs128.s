@@ -20,7 +20,7 @@
 PREFS_SECTOR = sector           ; (prefs.inc: bb_read, bb_write)
 PREFS_WRITE = 1                 ; (prefs.inc: included after the code)
 
-.define P128_VERSION "0.02"
+.define P128_VERSION "0.03"
 
 KEY_RETURN = $0D
 KEY_DOWN   = $11
@@ -374,16 +374,16 @@ t_keys:  .byte KEY_RETURN, "CRSR: CHOOSE AND CHANGE", KEY_RETURN
 
 ; the rows: label, kind, where in pv (0 the mark, 3 KEEP_DRIVE, 4
 ; KEEP_PREFS2, 5-6 KEEP_COLS, 7 KEEP_PREFS), shift, mask, values
-NF = 15
-f_lab_lo: .lobytes l_bor, l_bg, l_txt, l_ptr, l_shell, l_drv, l_rep, l_dark, l_80, l_busy, l_snd, l_fx, l_port, l_mspd, l_dclk
-f_lab_hi: .hibytes l_bor, l_bg, l_txt, l_ptr, l_shell, l_drv, l_rep, l_dark, l_80, l_busy, l_snd, l_fx, l_port, l_mspd, l_dclk
-f_kind:  .byte FK_COL, FK_COL, FK_COL, FK_COL, FK_NAMES, FK_DRIVE, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES
-f_off:   .byte 5, 5, 6, 6, 4, 3, 4, 7, 7, 7, 7, 3, 7, 4, 4
-f_shift: .byte 4, 0, 4, 0, 0, 0, 6, 5, 6, 2, 4, 4, 7, 2, 4
-f_mask:  .byte 15, 15, 15, 15, 3, 15, 3, 1, 1, 1, 1, 1, 1, 3, 3
-f_n:     .byte 16, 16, 16, 16, 4, 16, 3, 2, 2, 2, 2, 2, 2, 4, 4
-f_val_lo: .lobytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk
-f_val_hi: .hibytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk
+NF = 16
+f_lab_lo: .lobytes l_bor, l_bg, l_txt, l_ptr, l_shell, l_drv, l_rep, l_dark, l_80, l_busy, l_snd, l_fx, l_port, l_mspd, l_dclk, l_stay
+f_lab_hi: .hibytes l_bor, l_bg, l_txt, l_ptr, l_shell, l_drv, l_rep, l_dark, l_80, l_busy, l_snd, l_fx, l_port, l_mspd, l_dclk, l_stay
+f_kind:  .byte FK_COL, FK_COL, FK_COL, FK_COL, FK_NAMES, FK_DRIVE, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES, FK_NAMES
+f_off:   .byte 5, 5, 6, 6, 4, 3, 4, 7, 7, 7, 7, 3, 7, 4, 4, 3
+f_shift: .byte 4, 0, 4, 0, 0, 0, 6, 5, 6, 2, 4, 4, 7, 2, 4, 5
+f_mask:  .byte 15, 15, 15, 15, 3, 15, 3, 1, 1, 1, 1, 1, 1, 3, 3, 1
+f_n:     .byte 16, 16, 16, 16, 4, 16, 3, 2, 2, 2, 2, 2, 2, 4, 4, 2
+f_val_lo: .lobytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk, v_on
+f_val_hi: .hibytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk, v_on
 
 l_bor:   .byte "BORDER          ", 0
 l_bg:    .byte "BACKGROUND      ", 0
@@ -400,6 +400,7 @@ l_fx:    .byte "EFFECTS         ", 0
 l_port:  .byte "MOUSE IN        ", 0
 l_mspd:  .byte "MOUSE SPEED     ", 0
 l_dclk:  .byte "DOUBLE-CLICK    ", 0
+l_stay:  .byte "KICK64 AT RESETS", 0
 v_shell: .byte "BENCH (C128: CLI128)", 0, "IMON (C128: IMON128)", 0, "CLI (C128: CLI128)", 0, "OTHER (C128: CLI128)", 0
 v_rep:   .byte "CURSORS", 0, "ALL", 0, "NONE", 0
 v_dark:  .byte "LIGHT", 0, "DARK", 0

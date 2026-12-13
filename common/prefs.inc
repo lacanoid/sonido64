@@ -13,7 +13,7 @@
 ;                caps.inc, KICK64's finding); set: the slot of its driver,
 ;                resident (DRIVERn, while DRV_MAP has its bit); 0 not known
 ;   KEEP_DRIVE   $013A: the default drive, 8 + the low nybble (8-23);
-;                bit 4 KD_NOFX; bits 5-7 kept for more
+;                bit 4 KD_NOFX; bit 5 KD_NOSTAY; bits 6-7 kept for more
 ;   KEEP_PREFS2  $013B: K2_ fields below
 ;   KEEP_COLS    $013C: border (high nybble), background (low);
 ;                $013D: text colour (high nybble), the mouse pointer (low)
@@ -69,6 +69,7 @@ KP_80COL = $40                  ; 80 columns (a C128's VDC)
 KP_PORT2 = $80                  ; the mouse in port 2
 ; KEEP_DRIVE's high nybble
 KD_NOFX  = $10                  ; the effects off (Bench's grow and TV)
+KD_NOSTAY = $20                 ; KICK64 not back at every reset (its STAY off)
 ; KEEP_PREFS2: four fields of 2 bits
 K2_SHELL = $03                  ; the shell to start: 0 Bench, 1 imon, 2 CLI, 3 another
 K2_MSPD  = $0C                  ; the mouse's speed: 0 normal, 1 fast, 2 faster, 3 slow
