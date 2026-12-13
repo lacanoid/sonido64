@@ -19,9 +19,11 @@ The verbs: agreed (the user, 2026-12-13: "verb names for dup are ok").
 | `DUP CHECK` | follows the directory's chain and counts the entries: no loops, no entry twice, the BAM marks the directory's blocks used | no |
 | `DUP BLOCK T S` | a block in hex and characters, 8 bytes a line, as pip's hex mode shows a file's bytes | no |
 
-Wildcards (`*`, `?`) choose several entries, as the DOS's do. Bench runs `DUP MOVE` when a file is put into a folder, the way it runs PREFS, and reads the directory again when DUP returns.
+Its verbs and switches are read through the typed arguments (queued before pip: "pip and dup might use them"). Wildcards (`*`, `?`) choose several entries, as the DOS's do. Bench runs `DUP MOVE` when a file is put into a folder, the way it runs PREFS, and reads the directory again when DUP returns.
 
 ## The list (DUP with no arguments)
+
+Text and keys only, as imon (the user, 2026-12-13: "dup list like imon, keys only"): the ROM font, no mouse, no buttons.
 
 The directory one entry a line, the fake folders as headings with their files under them, as Bench shows them. CRSR up and down choose, **SPACE** marks, **+**/**−** move the marked entries up or down, **F** puts them into a folder (a list of the folders), **S** sorts, **N** a new folder, **T** the type, **L** lock, **W** writes, **←** leaves (asking SAVE CHANGES? if anything changed, as PREFS does). Nothing reaches the disk before W.
 
@@ -45,5 +47,4 @@ About 3 KB of code plus the directory (4.5-9.3 KB), in the TPA; a command in BIN
 
 ## Open questions
 
-- Should the list look like Bench (the GUI: mouse, buttons) or like imon (text, keys only)? Keys only is smaller; Bench's look needs the GUI's code (about 2 KB more).
 - Formatting a disk (`N`) and copying a whole disk: DUP's or not yet.
