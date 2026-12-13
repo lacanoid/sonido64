@@ -32,7 +32,7 @@ PS_TXT  = $9D00                 ; MB64.CFG's text, read (2 pages)
 PS_TXTN = $200
 PS_BUF  = $9F00                 ; the block (a page): fixed, as xdos64
                                 ; brings it back to where it was kept
-PS_VER  = 1
+PS_VER  = 2                     ; (2: the open fake folders, 0.64)
 PS_WAIT = 50                    ; frames the place is still: kept (REU)
 PS_DMIN = 140                   ; MB64.CFG again after 140 x 256 jiffies
                                 ; (10 minutes)
@@ -57,7 +57,8 @@ PB_NAME  = PB_DNAME+DNAME_LEN   ; the name (NAME_LEN)
 PB_NAVR  = PB_NAME+NAME_LEN     ; nav_r, nav_s, nav_n (the drive's)
 PB_NAVS  = PB_NAVR+NAMEW
 PB_NAVN  = PB_NAVS+NLEV
-PB_LEN   = PB_NAVN+NLEV*NAMEW
+PB_FOPN  = PB_NAVN+NLEV*NAMEW   ; the drive's open fake folders (fd_opn)
+PB_LEN   = PB_FOPN+2
         .assert PB_LEN <= 256, error, "persist.inc: the block is a page"
 
         .segment "HICODE"
@@ -170,6 +171,13 @@ ps_start:
         cmp K_FD+1
         bne @rd
         stx fd_ff
+        lda drive               ; the drive's open fake folders (0.64)
+        asl a
+        tax
+        lda K_OPN
+        sta fd_opn,x
+        lda K_OPN+1
+        sta fd_opn+1,x
         lda #$FF                ; (its line at the top: found on the way
         sta fd_sel              ;  out, fd_upv)
         jmp @rd
@@ -544,6 +552,7 @@ ps_tab: ps_e sel,    PB_SEL,   1, $FF
         ps_e nav_r,  PB_NAVR,  NAMEW, 4
         ps_e nav_s,  PB_NAVS,  NLEV, 3
         ps_e nav_n,  PB_NAVN,  NLEV*NAMEW, 7
+        ps_e fd_opn, PB_FOPN,  2, 1
 PS_TABN = (* - ps_tab) / 5
         .assert NAMEW = 16 && NLEV = 8, error, "ps_tab: the shifts"
 

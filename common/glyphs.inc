@@ -56,6 +56,10 @@ glyph CH_CLOSE,     $34, $AA, $AA   ; close box (ROM: "*", the same in both sets
 glyph CH_ZOOM,      $0E, $D7, $8F   ; zoom box (gfx: a circle; text: "O")
 glyph CH_GROW,      $2B, $EC, $EC   ; grow box (ROM: a lower right quarter block)
 glyph CH_MOVE,      $AB, $DB, $DB   ; move (chars14: for it, "+"; ROM: a cross line)
+glyph CH_DISCLOSE,  $BE, $AB, $AB   ; a disclosure triangle, closed (a folder's items hidden;
+                                    ;  chars14: for it, ">"; ROM: "+"; Minibench draws its own)
+glyph CH_DISCLOSE_ON, $06, $AD, $AD ; open (the items shown below; chars14: for it, the
+                                    ;  arrow down; ROM: "-", the tree views' + and -)
 
 ; --- Scroll bars -------------------------------------------------
 glyph CH_SB_TRACK,  $1B, $E6, $E6   ; the track: paper, a line on its right edge as the thumb and arrows have (ROM: grey, a checker)

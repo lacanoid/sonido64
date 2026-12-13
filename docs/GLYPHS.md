@@ -93,6 +93,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_RADIO` | radio button, off | `( )` | ○ ![](img/glyphs/pg-57.png) $57 | — | ![](img/glyphs/c14-38.png) $38 | — | ○ $09 | — | ° $B0 |
 | `CH_RADIO_ON` | radio button, on | `(*)` | ● ![](img/glyphs/pg-51.png) $51 | — | ![](img/glyphs/c14-39.png) $39 | ◆ $5B | ◙ $0A, • $07 | — | · $B7 |
 | `CH_CLOSE` | close box | `*` | ╳ ![](img/glyphs/pg-56.png) $56 (mb64m) | — | ![](img/glyphs/c14-34.png) $34 | — | — | 🮽 $05, the close box | × $D7 |
+| `CH_DISCLOSE`, `CH_DISCLOSE_ON` | disclosure triangle, closed ▸ / open ▾ (a group's items hidden / shown below it: Minibench's fake folders, 0.64) | `>` `v` | — (`+` `-`, as tree views) | — (`+` `-`) | — (Minibench draws them into $E2, $E3; for them, `>` $BE and `CH_DOWN` $06) | — | ► $10, ▼ $1F | — | — |
 | `CH_ZOOM` | zoom box (a window in a box) | — | — | — | ![](img/glyphs/c14-0E.png) $0E | — | — | 🮾 $06, 🮿 $07: GEM's other window pieces (size, full) | — |
 | `CH_GROW` | grow box (bottom right) | — | — | — | ![](img/glyphs/c14-2B.png) $2B | — | — | — | — |
 | `CH_MOVE` | move (a cross of arrows) | — | ┼ ![](img/glyphs/pg-5B.png) $5B | ┼ ![](img/glyphs/pt-5B.png) $5B | — | $5D | ↔ $1D, ┼ $C5 | — | ± $B1 (as a stand-in) |
