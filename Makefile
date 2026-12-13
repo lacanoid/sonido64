@@ -522,6 +522,39 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
+# the CLI disk (2026-12-13, the user: "make another .d81 for primary use
+# with CLI, but include GUI essentials and ubench"): RUN64 first, its boot
+# sector's preferences saying amon (tools/bootprefs.py; PREFS can change
+# them), then READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own,
+# the texts, BIN (the shells and commands), TESTS, and SYSTEM as on the
+# main disks (UBENCH and BENCH, xdos64, AMON.APP, FBLINE, UI.SN64): no
+# sound apps, music, demos or games
+CLI_D81 = $(BUILD)/cli.d81
+CLI_R64S = read prefs checklist sysinfo
+$(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 2
+$(BUILD)/appscli.prg: $(CLI_R64S:%=data/apps/%.r64.txt) $(CLI_R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
+	python3 tools/lines.py $(BUILD)/appscli.txt $@
+$(CLI_D81): DISK_D81_BIN =
+cli: $(CLI_D81)
+$(CLI_D81): $(DISK_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empty tools/dirsep.py
+	rm -f $@
+	$(C1541) -format "run64 cli,c1" d81 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
+	    -bwrite $(BUILD)/bootcli.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
+	    $(DISK_FIRST) -write $(BUILD)/readme.pet "readme.txt,u" \
+	    -write $(BUILD)/totest.pet "release.chk,u" \
+	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
+	    -write $(BUILD)/appscli.prg -apps \
+	    $(DISK_TEXTS) -write $(BUILD)/help.pet "help.md,s" \
+	    $(DISK_BIN) \
+	    -write $(BUILD)/empty "----tests----,s" \
+	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/tbuf.prg tbuf \
+	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----texts---- ----bin---- ----tests---- ----system---- --------
+U64_DISKS += $(CLI_D81)
+
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
 # and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
 # everything there", "also add bench and view to the disk and start in
