@@ -55,7 +55,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 47 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 48 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (187)
+## Tables (188)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 14 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
-| 7 | The programs | Program, Now, Status, Next | 25 | [ROADMAP](ROADMAP.md#the-programs) |
+| 7 | The programs | Program, Now, Status, Next | 26 | [ROADMAP](ROADMAP.md#the-programs) |
 | 8 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 9 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
 | 10 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
@@ -246,3 +246,4 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 185 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 186 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 187 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 188 | Keys | Keys, What | 24 | [VI128](VI128.md#keys) |

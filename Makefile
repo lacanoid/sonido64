@@ -90,7 +90,7 @@ TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -275,6 +275,12 @@ $(BUILD)/prefs128.o: c128/prefs128.s c128/sys.inc common/prefs.inc common/progin
 	$(AS) -I c128 -I common -D C128=1 -g -o $@ -l $(BUILD)/prefs128.lst $<
 $(PREFS128_PRG): $(BUILD)/prefs128.o c128/prefs128.cfg
 	$(LD) -C c128/prefs128.cfg -m $(BUILD)/prefs128.map -Ln $(BUILD)/prefs128.lbl -o $@ $<
+# VI128: a small vi for C128 mode, 80 columns (docs/VI128.md)
+VI128_PRG = $(BUILD)/vi128.prg
+$(BUILD)/vi128.o: vi128/vi128.s vi128/version.inc c128/sys.inc common/proginfo.inc | $(BUILD)
+	$(AS) -I c128 -I vi128 -I common -D C128=1 -g -o $@ -l $(BUILD)/vi128.lst $<
+$(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
+	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
 CLI128_PRG = $(BUILD)/cli128.prg
 $(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc $(BUILD)/amon_info.inc | $(BUILD)
@@ -385,7 +391,7 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
 # the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
 # no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read
+HELPS    = help cli commands imon pip dup info choose updatedb read vi128
 HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -506,8 +512,8 @@ DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
 DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
 # the C128 mode's (the .d81s only: KICK128 boots CLI128, or IMON128)
 DISK_C128 = -write $(CLI128_PRG) cli128 -write $(PREFS128_PRG) prefs128 \
-	    -write $(BUILD)/imon128.prg imon128
-DISK_C128_DEPS = $(CLI128_PRG) $(PREFS128_PRG) $(BUILD)/imon128.prg
+	    -write $(BUILD)/imon128.prg imon128 -write $(VI128_PRG) vi128
+DISK_C128_DEPS = $(CLI128_PRG) $(PREFS128_PRG) $(BUILD)/imon128.prg $(VI128_PRG)
 DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(AM_PRG) cli \
 	    -write $(BUILD)/choose.prg choose \

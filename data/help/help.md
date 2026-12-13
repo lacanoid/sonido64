@@ -11,5 +11,6 @@
 - [CHOOSE](CHOOSE.MD): a file, chosen
 - [UPDATEDB](UPDATEDB.MD): Bench's apps
 - [READ](READ.MD): this reader
+- [VI128](VI128.MD): vi in C128 mode
 
 A page is NAME.MD in HELP on the disk: add one for a program of yours.
