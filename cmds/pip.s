@@ -1,0 +1,1577 @@
+; ===========================================================================
+; pip - the file tool (docs/PIP.md): copies, prints, lists, dumps files.
+; run64's pip done again (docs/FROM-RUN64.md), its name, its arguments
+; and /A kept.
+;
+;   PIP NAME            the file printed (control codes shown reversed)
+;   PIP NAME /A         ... an ASCII file: ASCII <-> PETSCII, lower case
+;   PIP NAME /H         its bytes, 8 a line, as Supermon's M: the address
+;                       (a PRG: from its load address; else the offset),
+;                       the hex, the characters
+;   PIP DEST=SRC        a copy (run64's order), or PIP SRC DEST (COPY's,
+;   PIP SRC [TO] DEST    AmigaDOS's); N: before a name, drive N (9:NAME);
+;                       DEST a drive alone (9:): the same name; SRC with
+;                       * or ? copies each file it matches; /A converts
+;   PIP $ [N:][PATTERN] the directory, the fake folders (separators,
+;   PIP $ [N:]FOLDER/    common/fakedir.inc) as Bench shows them: the
+;                       files in no folder, then each folder's line, its
+;                       files under it; FOLDER/: that folder's files alone.
+;                       /L: each PRG's load address and machine
+;                       (common/loadaddr.inc); /B: each file read through,
+;                       its size in bytes (and /L's)
+;   PIP                 a loop at PIP>, a command a line, RETURN alone
+;                       ends it (docs/DUP.md, Its prompt)
+;
+; The drive pip was loaded from (8 if lower), unless a name says N:.
+; RUN/STOP breaks every long operation, SPACE pauses the output
+; (common/more.inc). The error channel is read after every open and
+; command: an answer of 20 or more is shown and the command ends (a copy's
+; half-written file scratched). The directory is read once into memory
+; (TAB, 400 entries), a copy goes through CBUF (15.5 KB) a piece at a time.
+; ===========================================================================
+
+        .include "sys.inc"
+        .include "proginfo.inc"
+
+.define PIP_VERSION "0.01"
+
+TAB      = $3000                ; the directory read: 32 bytes an entry
+TAB_END  = $6200                ;  (400)
+CBUF     = $6200                ; a copy's piece
+CBUF_END = $A000                ; (a page's start)
+
+E_BLK  = 0                      ; an entry: its blocks (2 bytes),
+E_TYP  = 2                      ;  its type (3 letters),
+E_FL   = 5                      ;  1 splat (*), $80 a separator,
+E_LEN  = 6                      ;  its name's length (a separator: its
+E_NAME = 7                      ;  label's, 0 none), the name (16)
+
+LF_IN  = 2                      ; the file read (its secondary too)
+LF_OUT = 3                      ; the file written
+LF_C1  = 15                     ; the command channel: the source's drive
+LF_C2  = 14                     ;  the destination's, another drive
+NM     = 17                     ; a name's place in nm (2 of them)
+COLS   = 39                     ; a line's last column + 1 (no wrap)
+
+        .segment "ZEROPAGE"
+ep:     .res 2                  ; an entry in TAB
+np:     .res 2                  ; a name (fakedir.inc's FD_P); a text
+bp:     .res 2                  ; in CBUF: the end of what was read
+wp:     .res 2                  ; in CBUF: what is written
+FD_P = np
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .segment "EXEHDR"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/H,/L"
+
+        .segment "CODE"
+
+start:  tsx
+        stx sp_save
+        lda FA                  ; the drive pip came from (8 if lower)
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        lda BUF                 ; a token: run from BASIC, the loop
+        bmi repl
+        jsr do_line
+        bne quit                ; (Z set: no arguments)
+repl:   ldx #t_title-t_msg      ; PIP V0.01
+        jsr msg
+@l:     ldx #t_prompt-t_msg     ; PIP>
+        jsr msg
+        lda #' '                ; (BUF+1 on: args_word's word never at 0)
+        sta BUF
+        ldy #1
+@r:     jsr CHRIN               ; the line, with the screen editor
+        cmp #$0D
+        beq @e
+        cpy #88
+        bcs @r
+        sta BUF,y
+        iny
+        bne @r
+@e:     lda #0
+        sta BUF,y
+        lda #$0D
+        jsr out
+        ldy #1                  ; typed again over an old prompt: past it
+        ldx #3
+:       lda BUF+1,x
+        cmp t_prompt,x
+        bne :+
+        dex
+        bpl :-
+        ldy #5
+:       sty COUNT
+        jsr ag_sp
+        beq quit                ; an empty line ends it
+        jsr do_line
+        jmp @l
+quit:   ldx sp_save
+        txs
+        rts
+
+        .include "args.inc"     ; args_mask, args_word, arg_test
+
+; ---------------------------------------------------------------------------
+; do_line: the command in BUF from COUNT. Z set when it has no words.
+; abort comes back from it (from any depth), the files closed
+
+do_line:
+        tsx
+        stx cmd_sp
+        lda #0
+        sta nw
+        sta dst_open
+        sta col
+        lda #LF_C1
+        sta dcl
+        jsr args_mask           ; the switches
+        ldy COUNT
+@w:     jsr args_word           ; the words, 3 at most; "TO" left out
+        beq @wd
+        ldx nw
+        cpx #3
+        bcs @w
+        lda ag_we
+        sec
+        sbc ag_w
+        cmp #2
+        bne @k
+        ldx ag_w
+        lda BUF,x
+        cmp #'T'
+        bne @k
+        lda BUF+1,x
+        cmp #'O'
+        beq @w
+@k:     ldx nw
+        lda ag_w
+        sta w_at,x
+        lda ag_we
+        sta w_end,x
+        inc nw
+        bne @w
+@wd:    lda nw
+        bne :+
+        rts                     ; (Z set)
+:       ldx w_at
+        lda BUF,x
+        cmp #'$'
+        bne :+
+        jsr do_dir
+        jmp done
+:       arg_test 'H'
+        beq :+
+        jsr do_hex
+        jmp done
+:       lda #0                  ; SRC DEST
+        sta w_src
+        lda #1
+        sta w_dst
+        lda nw
+        cmp #2
+        bcs @cp
+        ldx w_at                ; DEST=SRC
+:       lda BUF,x
+        cmp #'='
+        beq @eq
+        inx
+        cpx w_end
+        bcc :-
+        jsr do_print            ; neither: printed
+        jmp done
+@eq:    lda w_end               ; DEST the word up to "=", SRC after it
+        sta w_end+1
+        stx w_end
+        inx
+        stx w_at+1
+        lda #1
+        sta w_src
+        lda #0
+        sta w_dst
+@cp:    jsr do_copy
+done:   jsr close_all
+        lda #1                  ; (Z clear)
+        rts
+
+; abort: back from do_line, everything closed (a half-written file
+; scratched)
+abort:  ldx cmd_sp
+        txs
+        jmp done
+
+; stopped: RUN/STOP: STOPPED, then abort
+stopped:
+        jsr CLRCHN
+        lda #$0D
+        jsr out
+        ldx #t_stop-t_msg
+        jsr msg
+        jmp abort
+
+; close_all: the files, a half-written one scratched, the command channels
+close_all:
+        jsr CLRCHN
+        lda #0
+        sta QTSW
+        lda #LF_IN
+        jsr CLOSE
+        lda #LF_OUT
+        jsr CLOSE
+        lda dst_open
+        beq :+
+        lda #0
+        sta dst_open
+        ldx dcl                 ; S:NAME, the drive's answer read
+        jsr CHKOUT
+        bcs :+
+        lda #'S'
+        jsr CHROUT
+        lda #':'
+        jsr CHROUT
+        ldx #0
+@s:     lda xnm,x
+        jsr CHROUT
+        inx
+        cpx xln
+        bcc @s
+        jsr CLRCHN
+        ldx dcl
+        jsr st_get
+:       lda #LF_C2
+        jsr CLOSE
+        lda #LF_C1
+        jmp CLOSE
+
+; ---------------------------------------------------------------------------
+; Names and drives
+
+; spec: the word BUF[X..Y) as [N:]NAME into name tgt (0, 1): its drive
+; drv,tgt (N 8-30, else defdrv), the name at nm + tgt * NM, ln,tgt its
+; length (16 at most)
+spec:   sty wend
+        stx wst
+        ldy tgt
+        lda defdrv
+        sta drv,y
+        lda #0
+        sta num
+@d:     cpx wend
+        bcs @nod
+        lda BUF,x
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @col
+        sta tmp
+        lda num
+        asl a
+        asl a
+        adc num
+        asl a
+        adc tmp
+        sta num
+        inx
+        bne @d
+@col:   cpx wst                 ; digits, then ":", a drive 8-30
+        beq @nod
+        lda BUF,x
+        cmp #':'
+        bne @nod
+        lda num
+        cmp #8
+        bcc @nod
+        cmp #31
+        bcs @nod
+        sta drv,y
+        inx
+        stx wst
+@nod:   ldx wst
+        lda #0
+        cpy #0
+        beq :+
+        lda #NM
+:       sta tmp                 ; where it starts in nm
+        tay
+@c:     cpx wend
+        bcs @e
+        tya
+        sec
+        sbc tmp
+        cmp #16
+        bcs @e
+        lda BUF,x
+        sta nm,y
+        inx
+        iny
+        bne @c
+@e:     tya
+        sec
+        sbc tmp
+        ldx tgt
+        sta ln,x
+        rts
+
+; ob_nm: obuf = name 0 (X 0) or 1 (X 1); ob_ep: obuf = the entry's name;
+; ob_ch: A after it
+ob_nm:  lda ln,x
+        sta tmp
+        lda #0
+        cpx #0
+        beq :+
+        lda #NM
+:       tax
+        ldy #0
+:       cpy tmp
+        bcs @e
+        lda nm,x
+        sta obuf,y
+        inx
+        iny
+        bne :-
+@e:     sty obl
+        rts
+ob_ep:  ldy #E_LEN
+        lda (ep),y
+        sta obl
+        ldx #0
+        ldy #E_NAME
+:       cpx obl
+        bcs @r
+        lda (ep),y
+        sta obuf,x
+        inx
+        iny
+        bne :-
+@r:     rts
+ob_ch:  ldx obl
+        sta obuf,x
+        inc obl
+        rts
+
+; f_open: the file obuf (obl) opened as A (its secondary the same) on
+; drive X; its drive's answer (st_get, channel dcl or LF_C1 in Y)
+f_open: sta tmp
+        stx tmp2
+        sty tmp3
+        lda obl
+        ldx #<obuf
+        ldy #>obuf
+        jsr SETNAM
+        lda tmp
+        ldx tmp2
+        tay
+        jsr SETLFS
+        jsr OPEN
+        ldx tmp3
+        ; (falls into st_get)
+
+; st_get: the drive's answer from command channel X into sbuf (slen);
+; carry set when it is an error (20 or more)
+st_get: lda #'0'
+        sta sbuf
+        jsr CHKIN
+        ldy #0
+        bcs @e
+@r:     jsr CHRIN
+        cmp #$0D
+        beq @e
+        sta sbuf,y
+        iny
+        cpy #39
+        bcs @e
+        lda STATUS
+        beq @r
+@e:     sty slen
+        jsr CLRCHN
+        lda sbuf
+        cmp #'2'
+        rts
+
+; st_chk: st_get on channel X; an error shown, then abort
+st_chk: jsr st_get
+        bcc :+
+        jsr pr_st
+        jmp abort
+:       rts
+
+; pr_st: the drive's answer (sbuf), a line
+pr_st:  ldx #0
+:       cpx slen
+        bcs crlf
+        lda sbuf,x
+        jsr out
+        inx
+        bne :-
+crlf:   lda #$0D
+        jmp out
+
+; copen: the command channel Y (LF_C1, LF_C2) to drive A; ?NO DRIVE and
+; abort when it does not answer (talked to, it would hang)
+copen:  sta tmp
+        sty tmp2
+        lda #0
+        sta STATUS
+        lda tmp
+        jsr LISTEN
+        lda #$6F
+        jsr SECOND
+        jsr UNLSN
+        bit STATUS
+        bpl :+
+        ldx #t_nodrv-t_msg
+        jsr msg
+        jmp abort
+:       lda #0
+        jsr SETNAM
+        lda tmp2
+        ldx tmp
+        ldy #15
+        jsr SETLFS
+        jmp OPEN
+
+; ---------------------------------------------------------------------------
+; The directory: read into TAB
+
+; dir_set: the directory's name, "$:" and name 0 (the pattern), or "$"
+dir_set:
+        lda #'$'
+        sta dnm
+        lda #':'
+        sta dnm+1
+        ldx #0
+:       cpx ln
+        beq :+
+        lda nm,x
+        sta dnm+2,x
+        inx
+        bne :-
+:       inx
+        inx
+        cpx #2
+        bne :+
+        ldx #1
+:       stx dnl
+        rts
+
+; dir_read: drive ddrv's directory (dnm) into TAB (eend: after the last
+; entry), the header (hdr) and the blocks free line (ftxt, fblk) kept;
+; the drive's answer read after it. Talked to on the bus (TALK, ACPTR)
+; as CLI's $ is (imon/imon.s, cmd_dir: right on a U64 in turbo mode)
+dir_read:
+        lda #<TAB
+        sta ep
+        lda #>TAB
+        sta ep+1
+        lda #0
+        sta hdrl
+        sta ftl
+        sta nln
+        sta d_brk
+        sta STATUS
+        lda ddrv
+        jsr LISTEN
+        lda #$F0
+        jsr SECOND
+        ldx #0
+:       lda dnm,x
+        jsr CIOUT
+        inx
+        cpx dnl
+        bcc :-
+        jsr UNLSN
+        lda ddrv
+        jsr TALK
+        lda #$60
+        jsr TKSA
+        jsr ACPTR               ; the load address
+        jsr ACPTR
+@line:  jsr ACPTR               ; the link: the end when the file is
+        ldx STATUS
+        bne @done
+        jsr ACPTR
+        ldx STATUS
+        bne @done
+        jsr ACPTR               ; the line number: the blocks
+        sta lnum
+        jsr ACPTR
+        sta lnum+1
+        ldx STATUS
+        bne @done
+        ldy #0
+@t:     jsr ACPTR               ; the text, to its 0
+        cmp #0
+        beq @eol
+        ldx STATUS
+        bne @done
+        cpy #40
+        bcs @t
+        sta lbuf,y
+        iny
+        bne @t
+@eol:   sty llen
+        jsr d_parse
+        jsr STOP
+        bne @line
+        inc d_brk
+@done:  lda ep
+        sta eend
+        lda ep+1
+        sta eend+1
+        jsr UNTLK               ; the channel closed
+        lda ddrv
+        jsr LISTEN
+        lda #$E0
+        jsr SECOND
+        jsr UNLSN
+        lda d_brk
+        beq :+
+        jmp stopped
+:       ldx #LF_C1
+        jmp st_chk
+
+; d_parse: a line of the listing (lbuf, llen; lnum): the first the header,
+; one without a name the blocks free, any other an entry in TAB
+d_parse:
+        ldx nln
+        inc nln
+        cpx #0
+        bne @q
+        ldx llen                ; the header
+        stx hdrl
+:       lda lbuf,x
+        sta hdr,x
+        dex
+        bpl :-
+        rts
+@q:     ldx #0                  ; to the name's quote
+:       cpx llen
+        bcc :+
+        jmp @free
+:       lda lbuf,x
+        inx
+        cmp #'"'
+        bne :--
+        lda ep+1                ; TAB full: no more
+        cmp #>TAB_END
+        bcc :+
+        rts
+:
+        ldy #E_NAME
+@n:     cpx llen
+        bcs @ne
+        lda lbuf,x
+        inx
+        cmp #'"'
+        beq @ne
+        cpy #E_NAME+16
+        bcs @n
+        sta (ep),y
+        iny
+        bne @n
+@ne:    tya
+        sec
+        sbc #E_NAME
+        sta tmp                 ; its length
+        ldy #E_BLK
+        lda lnum
+        sta (ep),y
+        iny
+        lda lnum+1
+        sta (ep),y
+        lda #0
+        sta fl
+:       lda lbuf,x              ; the type, after the spaces
+        inx
+        cmp #' '
+        beq :-
+        cmp #'*'
+        bne :+
+        inc fl                  ; (not closed)
+        lda lbuf,x
+        inx
+:       ldy #E_TYP
+        sta (ep),y
+        iny
+        lda lbuf,x
+        sta (ep),y
+        iny
+        lda lbuf+1,x
+        sta (ep),y
+        lda ep                  ; a separator? (its label moved to the
+        clc                     ;  name's start)
+        adc #E_NAME
+        sta np
+        lda ep+1
+        adc #0
+        sta np+1
+        lda tmp
+        jsr fd_sep
+        ldy #E_LEN
+        sta (ep),y
+        bcc :+
+        lda fl
+        ora #$80
+        sta fl
+:       ldy #E_FL
+        lda fl
+        sta (ep),y
+        lda ep                  ; the next
+        clc
+        adc #32
+        sta ep
+        bcc @r
+        inc ep+1
+@r:     rts
+@free:  lda lnum                ; BLOCKS FREE.
+        sta fblk
+        lda lnum+1
+        sta fblk+1
+        ldx llen
+        stx ftl
+:       lda lbuf,x
+        sta ftxt,x
+        dex
+        bpl :-
+        rts
+
+; next_ep: ep to the next entry; Z set at eend
+next_ep:
+        lda ep
+        clc
+        adc #32
+        sta ep
+        bcc ep_end
+        inc ep+1
+ep_end: lda ep
+        cmp eend
+        bne :+
+        lda ep+1
+        cmp eend+1
+:       rts
+first_ep:
+        lda #<TAB
+        sta ep
+        lda #>TAB
+        sta ep+1
+        jmp ep_end
+
+; is_file: carry set when the entry is a file to read (PRG, SEQ, USR, not
+; a separator); A its type's letter
+is_file:
+        ldy #E_FL
+        lda (ep),y
+        bmi @no
+        ldy #E_TYP
+        lda (ep),y
+        cmp #'P'
+        beq @y
+        cmp #'S'
+        beq @y
+        cmp #'U'
+        beq @y
+@no:    clc
+        rts
+@y:     sec
+        rts
+
+; ---------------------------------------------------------------------------
+; $: the directory, with its fake folders
+
+do_dir: lda drive
+        sta defdrv
+        sta ddrv
+        lda #1
+        sta dnl                 ; "$"
+        lda #0
+        sta fln
+        lda #'$'
+        sta dnm
+        ldx w_at                ; the first word, past its "$"
+        inx
+        ldy w_end
+        jsr d_arg
+        lda #1
+        sta wi
+:       ldx wi                  ; the other words
+        cpx nw
+        bcs :+
+        lda w_end,x
+        tay
+        lda w_at,x
+        tax
+        jsr d_arg
+        inc wi
+        bne :-
+:       lda ddrv
+        ldy #LF_C1
+        jsr copen
+        jsr dir_read
+        ldx hdrl                ; the header as the drive gives it
+        beq :+
+        jsr pr_lbuf_hdr
+:       lda fln                 ; the files in no folder (not with
+        bne :+                  ;  FOLDER/)
+        lda #1
+        jsr walk
+:       lda #2                  ; the folders and their files
+        jsr walk
+        lda fblk                ; 664 BLOCKS FREE.
+        sta n24
+        lda fblk+1
+        sta n24+1
+        lda #0
+        sta n24+2
+        jsr pr24
+        lda #' '
+        jsr out
+        ldx #0
+:       cpx ftl
+        bcs :+
+        lda ftxt,x
+        jsr out
+        inx
+        bne :-
+:       jmp crlf
+
+pr_lbuf_hdr:
+        ldx #0
+:       lda hdr,x
+        jsr out
+        inx
+        cpx hdrl
+        bcc :-
+        jmp crlf
+
+; d_arg: a word after $: [N:] the drive, then a pattern or FOLDER/
+d_arg:  stx tmp
+        cpy tmp
+        beq @r
+        lda ddrv
+        sta defdrv
+        lda #0
+        sta tgt
+        jsr spec
+        lda drv
+        sta ddrv
+        ldx ln
+        beq @r
+        lda nm-1,x
+        cmp #'/'
+        beq @fold
+        jmp dir_set
+@fold:  dex
+        stx fln
+@r:     rts
+
+; walk: the entries, pass A: 1 the files in no folder, 2 each folder's
+; line and its files (with FOLDER/: that folder's files alone)
+walk:   sta pass
+        lda #0
+        sta infold
+        sta match
+        jsr first_ep
+@e:     bne :+
+        rts
+:       ldy #E_FL
+        lda (ep),y
+        bpl @file
+        ldy #E_LEN              ; a separator: a folder (no label: back
+        lda (ep),y              ;  at the top)
+        sta infold
+        lda #0
+        sta match
+        lda infold
+        beq @nx
+        lda pass
+        cmp #2
+        bne @nx
+        lda fln
+        beq @line
+        cmp infold              ; FOLDER/: this one?
+        bne @nx
+        ldy #E_NAME
+        ldx #0
+:       lda (ep),y
+        cmp nm,x
+        bne @nx
+        iny
+        inx
+        cpx fln
+        bcc :-
+        inc match
+        bne @nx
+@line:  jsr pr_name             ; TEXTS            DIR
+        lda #17
+        jsr tab
+        ldx #t_dir-t_msg
+        jsr msg
+        jsr more
+        bne @nx
+        jmp abort
+@file:  lda pass
+        cmp #2
+        beq :+
+        lda infold              ; pass 1: the files in no folder
+        bne @nx
+        lda #0
+        beq @pf
+:       lda infold              ; pass 2: a folder's
+        beq @nx
+        lda fln
+        beq @in
+        lda match
+        beq @nx
+        lda #0
+        beq @pf
+@in:    lda #2                  ; (under its folder's line)
+@pf:    sta ind
+        jsr e_read
+        jsr pr_file
+@nx:    jsr next_ep
+        jmp @e
+
+; pr_name: the entry's name (or label)
+pr_name:
+        ldy #E_LEN
+        lda (ep),y
+        clc
+        adc #E_NAME
+        sta tmp
+        ldy #E_NAME
+:       cpy tmp
+        bcs :+
+        lda (ep),y
+        jsr out
+        iny
+        bne :-
+:       rts
+
+; tab: spaces up to column A
+tab:    cmp col
+        beq :+
+        bcc :+
+        pha
+        lda #' '
+        jsr out
+        pla
+        bne tab
+:       rts
+
+; e_read: with /L (a PRG) or /B (any file): the file opened and read: its
+; load address (la, la_ok), with /B its bytes (n24, sz_ok); a failed open:
+; e_err, the drive's answer in sbuf
+e_read: lda #0
+        sta la_ok
+        sta sz_ok
+        sta e_err
+        jsr is_file
+        bcc @r0
+        sta ftype
+        arg_test 'B'
+        bne @go
+        arg_test 'L'
+        beq @r0
+        lda ftype
+        cmp #'P'
+        beq @go
+@r0:    rts
+@go:    jsr ob_ep
+        lda #LF_IN
+        ldx ddrv
+        ldy #LF_C1
+        jsr f_open
+        bcc :+
+        inc e_err
+        lda #LF_IN
+        jmp CLOSE
+:       ldx #LF_IN
+        jsr CHKIN
+        lda #0
+        sta n24
+        sta n24+1
+        sta n24+2
+@b:     jsr CHRIN
+        ldx n24+1               ; the first two bytes: the load address
+        bne :+
+        ldx n24+2
+        bne :+
+        ldx n24
+        cpx #2
+        bcs :+
+        sta la,x
+:       inc n24
+        bne :+
+        inc n24+1
+        bne :+
+        inc n24+2
+:       lda STATUS
+        bne @end
+        jsr STOP
+        bne :+
+        jmp stopped
+:       arg_test 'B'
+        bne @b
+        lda n24                 ; /L alone: two bytes
+        cmp #2
+        bcc @b
+@end:   jsr CLRCHN
+        lda #LF_IN
+        jsr CLOSE
+        arg_test 'B'
+        beq :+
+        inc sz_ok
+:       lda ftype
+        cmp #'P'
+        bne @r
+        lda n24+2
+        ora n24+1
+        bne :+
+        lda n24
+        cmp #2
+        bcc @r
+:       inc la_ok
+@r:     rts
+
+; pr_file: the entry's line at indent ind:
+;   NAME             PRG   12 $0801 C64
+pr_file:
+        lda ind
+        jsr tab
+        jsr pr_name
+        lda ind
+        clc
+        adc #16
+        jsr tab
+        ldy #E_FL               ; "*" not closed
+        lda (ep),y
+        lsr a
+        lda #' '
+        bcc :+
+        lda #'*'
+:       jsr out
+        ldy #E_TYP
+:       lda (ep),y
+        jsr out
+        iny
+        cpy #E_TYP+3
+        bcc :-
+        lda sz_ok
+        beq :+
+        lda #6                  ; bytes
+        bne @w
+:       ldy #E_BLK              ; blocks
+        lda (ep),y
+        sta n24
+        iny
+        lda (ep),y
+        sta n24+1
+        lda #0
+        sta n24+2
+        lda #5
+@w:     jsr pr24w
+        lda la_ok
+        beq @cr
+        lda #' '                ; $0801 C64
+        jsr out
+        lda #'$'
+        jsr out
+        lda la+1
+        jsr hex2
+        lda la
+        jsr hex2
+        lda #' '
+        jsr out
+        lda la
+        ldx la+1
+        jsr la_name
+        sta np
+        stx np+1
+        ldy #0
+:       lda (np),y
+        beq @cr
+        ldx col                 ; cut at the line's end
+        cpx #COLS
+        bcs @cr
+        jsr out
+        iny
+        bne :-
+@cr:    jsr crlf
+        lda e_err
+        beq :+
+        jsr pr_st               ; why it could not be read
+:       jsr more
+        bne :+
+        jmp abort
+:       rts
+
+; ---------------------------------------------------------------------------
+; Printing a file; its bytes in hex
+
+; open1: name 0 (the word w_at) opened to read on its drive (LF_IN), its
+; command channel open (LF_C1); the drive's error shown and abort
+open1:  lda drive
+        sta defdrv
+        lda #0
+        sta tgt
+        ldx w_at
+        ldy w_end
+        jsr spec
+        lda drv
+        sta ddrv
+        ldy #LF_C1
+        jsr copen
+        ldx #0
+        jsr ob_nm
+o1_open:
+        lda #LF_IN
+        ldx ddrv
+        ldy #LF_C1
+        jsr f_open
+        jsr st_chk1
+        ldx #LF_IN
+        jmp CHKIN
+st_chk1:
+        bcc :+
+        jsr pr_st
+        jmp abort
+:       rts
+
+do_print:
+        jsr open1
+        arg_test 'A'
+        beq :+
+        lda #14                 ; ASCII: the lower case set
+        jsr CHROUT
+        ldx #LF_IN
+        jsr CHKIN
+:
+@c:     jsr CHRIN
+        tax
+        lda STATUS
+        sta fst
+        txa
+        jsr conv_a
+        sta lastc
+        ldx #$FF                ; control codes shown, reversed (run64's
+        cmp #9                  ;  pip; a TAB as it is)
+        bne :+
+        inx
+:       stx QTSW
+        jsr CHROUT
+        jsr STOP
+        bne :+
+        jmp stopped
+:       lda lastc
+        cmp #$0D
+        bne @nx
+        jsr CLRCHN              ; a line: SPACE pauses (GETIN reads the
+        lda #0                  ;  keyboard)
+        sta col
+        jsr more
+        bne :+
+        jmp abort
+:       ldx #LF_IN
+        jsr CHKIN
+@nx:    lda fst
+        beq @c
+        jsr CLRCHN
+        lda #0
+        sta QTSW
+        lda lastc
+        cmp #$0D
+        beq :+
+        jsr crlf
+:       ldx #LF_C1              ; a read error?
+        jmp st_chk
+
+; conv_a: with /A, A converted ASCII <-> PETSCII (as run64's pip, both
+; ways): the cases swapped, LF and CR, \ _ { | } and their PETSCII
+conv_a: tax
+        arg_test 'A'
+        bne :+
+        txa
+        rts
+:       txa
+conv:   ldx #4
+:       cmp cv_a,x
+        beq @p
+        cmp cv_p,x
+        beq @a
+        dex
+        bpl :-
+        cmp #$0A
+        beq @cr
+        cmp #$0D
+        beq @lf
+        cmp #$C1                ; PETSCII's capitals: A-Z
+        bcc :+
+        cmp #$DB
+        bcs @r
+        and #$7F
+        rts
+:       cmp #'A'
+        bcc @r
+        cmp #'Z'+1
+        bcc @sw
+        cmp #'a'
+        bcc @r
+        cmp #'z'+1
+        bcs @r
+@sw:    eor #$20
+        rts
+@p:     lda cv_p,x
+        rts
+@a:     lda cv_a,x
+        rts
+@cr:    lda #$0D
+        rts
+@lf:    lda #$0A
+@r:     rts
+
+; do_hex: the file's bytes, 8 a line: .:0801 0B 08 0A 00 9E 32 30 36 ..
+do_hex: lda drive
+        sta defdrv
+        lda #0
+        sta tgt
+        ldx w_at
+        ldy w_end
+        jsr spec
+        lda drv
+        sta ddrv
+        ldy #LF_C1
+        jsr copen
+        jsr dir_set             ; its type, from the directory
+        jsr dir_read
+        lda #0
+        sta addr
+        sta addr+1
+        sta fst
+        jsr first_ep
+        beq :+
+        ldy #E_TYP
+        lda (ep),y
+:       sta tmp4                ; ('P' a PRG)
+        ldx #0
+        jsr ob_nm
+        jsr o1_open
+        lda tmp4
+        cmp #'P'
+        bne @line
+        jsr CHRIN               ; a PRG: its load address
+        sta addr
+        jsr CHRIN
+        sta addr+1
+        lda STATUS
+        sta fst
+@line:  ldx #0
+        lda fst
+        bne @show
+:       stx tmp
+        jsr CHRIN
+        ldx tmp
+        sta hb,x
+        inx
+        lda STATUS
+        sta fst
+        bne @show
+        cpx #8
+        bcc :-
+@show:  stx hn
+        jsr CLRCHN
+        lda hn
+        beq @end
+        lda #'.'
+        jsr out
+        lda #':'
+        jsr out
+        lda addr+1
+        jsr hex2
+        lda addr
+        jsr hex2
+        ldx #0
+:       lda #' '
+        jsr out
+        cpx hn
+        bcs @sp
+        lda hb,x
+        jsr hex2
+        jmp @nb
+@sp:    jsr out
+        jsr out
+@nb:    inx
+        cpx #8
+        bcc :-
+        lda #' '
+        jsr out
+        ldx #0
+:       lda hb,x                ; the characters: a control code as "."
+        tay
+        and #$7F
+        cmp #$20
+        tya
+        bcs :+
+        lda #'.'
+:       jsr out
+        lda #0
+        sta QTSW
+        inx
+        cpx hn
+        bcc :--
+        jsr crlf
+        lda addr
+        clc
+        adc #8
+        sta addr
+        bcc :+
+        inc addr+1
+:       jsr more
+        bne :+
+        jmp abort
+:       lda fst
+        bne @end
+        ldx #LF_IN
+        jsr CHKIN
+        jmp @line
+@end:   ldx #LF_C1
+        jmp st_chk
+
+; ---------------------------------------------------------------------------
+; Copying
+
+do_copy:
+        lda drive
+        sta defdrv
+        lda #0                  ; SRC: name 0
+        sta tgt
+        ldx w_src
+        lda w_end,x
+        tay
+        lda w_at,x
+        tax
+        jsr spec
+        inc tgt                 ; DEST: name 1
+        ldx w_dst
+        lda w_end,x
+        tay
+        lda w_at,x
+        tax
+        jsr spec
+        ldx ln                  ; wildcards: to a drive only
+        beq @nw
+:       lda nm-1,x
+        cmp #'*'
+        beq :+
+        cmp #'?'
+        beq :+
+        dex
+        bne :-
+        beq @nw
+:       lda ln+1
+        beq @nw
+        ldx #t_todrv-t_msg
+        jsr msg
+        jmp abort
+@nw:    lda drv                 ; the command channels: one for each drive
+        sta ddrv
+        ldy #LF_C1
+        jsr copen
+        lda drv+1
+        cmp drv
+        beq :+
+        ldy #LF_C2
+        sty dcl
+        jsr copen
+:       jsr dir_set             ; the files SRC names
+        jsr dir_read
+        jsr first_ep
+        bne @f
+        ldx #t_nofile-t_msg
+        jsr msg
+        jmp abort
+@f:     jsr is_file
+        bcc :+
+        jsr c_one
+:       jsr next_ep
+        bne @f
+        rts
+
+; c_one: the entry copied to drive drv+1 (its name, or name 1)
+c_one:  sta ftype
+        jsr ob_ep               ; NAME,P read
+        lda #','
+        jsr ob_ch
+        lda ftype
+        jsr ob_ch
+        lda #LF_IN
+        ldx drv
+        ldy #LF_C1
+        jsr f_open
+        jsr st_chk1
+        jsr pr_name             ; NAME
+        lda #' '
+        jsr out
+        ldx #1                  ; DEST,P,W
+        lda ln+1
+        bne :+
+        jsr ob_ep
+        jmp :++
+:       jsr ob_nm
+:       ldx obl                 ; (kept for scratching it)
+        stx xln
+        dex
+:       lda obuf,x
+        sta xnm,x
+        dex
+        bpl :-
+        lda #','
+        jsr ob_ch
+        lda ftype
+        jsr ob_ch
+        lda #','
+        jsr ob_ch
+        lda #'W'
+        jsr ob_ch
+        lda #LF_OUT
+        ldx drv+1
+        ldy dcl
+        jsr f_open
+        jsr st_chk1
+        inc dst_open
+        lda #0
+        sta n24
+        sta n24+1
+        sta n24+2
+        sta fst
+@piece: ldx #LF_IN              ; a piece read into CBUF
+        jsr CHKIN
+        lda #<CBUF
+        sta bp
+        lda #>CBUF
+        sta bp+1
+@rd:    jsr CHRIN
+        jsr conv_a
+        ldy #0
+        sta (bp),y
+        inc bp
+        bne :+
+        inc bp+1
+:       inc n24
+        bne :+
+        inc n24+1
+        bne :+
+        inc n24+2
+:       lda STATUS
+        sta fst
+        bne :+
+        jsr STOP
+        bne @more
+        jmp stopped
+@more:  lda bp+1
+        cmp #>CBUF_END
+        bcc @rd
+:       jsr CLRCHN              ; then written
+        ldx #LF_OUT
+        jsr CHKOUT
+        lda #<CBUF
+        sta wp
+        lda #>CBUF
+        sta wp+1
+@wr:    lda wp
+        cmp bp
+        bne :+
+        lda wp+1
+        cmp bp+1
+        beq @wd
+:       ldy #0
+        lda (wp),y
+        jsr CHROUT
+        inc wp
+        bne :+
+        inc wp+1
+:       jsr STOP
+        bne @wr
+        jmp stopped
+@wd:    jsr CLRCHN
+        lda fst
+        beq @piece
+        lda #LF_OUT             ; the end: closed, both drives' answers
+        jsr CLOSE
+        ldx dcl
+        jsr st_chk
+        lda #0
+        sta dst_open
+        lda #LF_IN
+        jsr CLOSE
+        ldx #LF_C1
+        jsr st_chk
+        jsr pr24                ; 1234 BYTES
+        ldx #t_bytes-t_msg
+        jmp msg
+
+; ---------------------------------------------------------------------------
+; Output
+
+; out: A printed (CHROUT), the column counted (col); X, Y kept
+out:    pha
+        cmp #$0D
+        bne :+
+        lda #$FF
+        sta col
+:       inc col
+        pla
+        jmp CHROUT
+
+; msg: the text at t_msg + X ($00 at its end)
+msg:    lda t_msg,x
+        beq :+
+        jsr out
+        inx
+        bne msg
+:       rts
+
+; hex2: A as two hex digits
+hex2:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr :+
+        pla
+        and #$0F
+:       cmp #10
+        bcc :+
+        adc #6
+:       adc #'0'
+        jmp out
+
+; pr24: n24 (3 bytes) in decimal; pr24w: right-aligned in A columns.
+; 24 bits, for a file's bytes (a 1581's reach 800 KB; decimal.inc's dec16
+; is 16): n24 divided by 10 until it is 0, the digits on the stack
+pr24:   lda #0
+pr24w:  sta tmp
+        lda #0
+        sta tmp2                ; the digits
+@d:     lda #0
+        ldx #24
+:       asl n24
+        rol n24+1
+        rol n24+2
+        rol a
+        cmp #10
+        bcc :+
+        sbc #10
+        inc n24
+:       dex
+        bne :--
+        pha
+        inc tmp2
+        lda n24
+        ora n24+1
+        ora n24+2
+        bne @d
+        lda tmp                 ; the spaces before
+        sec
+        sbc tmp2
+        bcc :++
+        tax
+        beq :++
+:       lda #' '
+        jsr out
+        dex
+        bne :-
+:       pla
+        ora #'0'
+        jsr out
+        dec tmp2
+        bne :-
+        rts
+
+        .include "more.inc"     ; SPACE pauses
+        .include "fakedir.inc"  ; fd_sep: a separator, its label
+        .include "loadaddr.inc" ; la_name: the machine of a load address
+
+        .segment "RODATA"
+t_msg:
+t_title:  .byte "PIP V", PIP_VERSION, $0D, 0
+t_prompt: .byte "PIP>", 0
+t_nodrv:  .byte "?NO DRIVE", $0D, 0
+t_nofile: .byte "?NO FILE", $0D, 0
+t_todrv:  .byte "?TO A DRIVE (9:)", $0D, 0
+t_stop:   .byte "STOPPED", $0D, 0
+t_bytes:  .byte " BYTES", $0D, 0
+t_dir:    .byte "DIR", $0D, 0
+        .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
+cv_a:   .byte $5C, $5F, $7B, $7C, $7D   ; \ _ { | } in ASCII
+cv_p:   .byte $BF, $A4, $B3, $DD, $AB   ;  and in PETSCII (run64's pip)
+
+        .segment "BSS"
+sp_save: .res 1
+cmd_sp:  .res 1
+drive:   .res 1                 ; pip's drive (it came from)
+defdrv:  .res 1                 ; a name's drive when it gives none
+ddrv:    .res 1                 ; the drive read (the directory, a file)
+dcl:     .res 1                 ; the destination's command channel
+dst_open: .res 1                ; a file being written (scratched if broken)
+nw:      .res 1                 ; the words: how many, where in BUF
+w_at:    .res 3
+w_end:   .res 3
+w_src:   .res 1
+w_dst:   .res 1
+wi:      .res 1
+wst:     .res 1
+wend:    .res 1
+tgt:     .res 1
+num:     .res 1
+tmp:     .res 1
+tmp2:    .res 1
+tmp3:    .res 1
+tmp4:    .res 1
+drv:     .res 2                 ; names 0 and 1: drive, length, text
+ln:      .res 2
+nm:      .res 2 * NM
+obuf:    .res 24                ; a name as opened (NAME,P,W)
+obl:     .res 1
+xnm:     .res 17                ; the file written
+xln:     .res 1
+dnm:     .res 20                ; the directory's name ($:PATTERN)
+dnl:     .res 1
+fln:     .res 1                 ; FOLDER/: its length (name 0)
+sbuf:    .res 40                ; the drive's answer
+slen:    .res 1
+lbuf:    .res 42                ; a line of the listing
+llen:    .res 1
+lnum:    .res 2
+nln:     .res 1
+d_brk:     .res 1
+hdr:     .res 42
+hdrl:    .res 1
+ftxt:    .res 42
+ftl:     .res 1
+fblk:    .res 2
+eend:    .res 2
+fl:      .res 1
+pass:    .res 1
+infold:  .res 1
+match:   .res 1
+ind:     .res 1
+col:     .res 1
+la:      .res 2
+la_ok:   .res 1
+sz_ok:   .res 1
+e_err:   .res 1
+n24:     .res 3
+fst:     .res 1
+lastc:   .res 1
+ftype:   .res 1
+addr:    .res 2
+hb:      .res 8
+hn:      .res 1
+fd_a:    .res 1                 ; (fakedir.inc)
+fd_b:    .res 1
+fd_c:    .res 1

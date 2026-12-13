@@ -169,6 +169,12 @@ loop:   ldx drive               ; "8> "
 .endif
         cmp #'$'
         bne :+
+.ifdef AMON
+        jsr dir_pip             ; with a switch: pip's listing
+        bcc @dsw
+        jmp cmd_run
+@dsw:
+.endif
         jsr cmd_dir
         jmp loop
 :       cmp #'@'

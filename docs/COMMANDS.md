@@ -75,7 +75,7 @@ In a program file, `CLI.APP` (built: CLI), a line a command, each starting with 
 - What follows is either an **internal command** (it starts with `$ @ # X ?`) or a **program**, by its file spec (below), with arguments.
 - `%` is everything typed after the name; `%1`, `%2` the first and second word of it. Without a `%` what was typed goes at the end. So `RENAME OLD NEW` becomes `@R:NEW=OLD`, the drive's order.
 - `;` starts a comment.
-- **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name CLI's users type. `CLI.APP` has `COPY @C:%2=%1` (the drive's copy, one drive only) until the new pip is on the disk, then `COPY *:PIP %`.
+- **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name CLI's users type. Since CLI 0.18 `CLI.APP` has `COPY *:PIP %` (was `@C:%2=%1`, the drive's copy, one drive only): [PIP.md](PIP.md).
 
 **Arguments by type** (planned, 2026-12-13; the user: "specifying arguments by type. that would make is possible to parse args differently. strings: quoted and unquoted. numeric: stuff that conversion handles, so you could for example specify values as decimal or hex with $"). A letter after a `%N` says what the word must be and how it is put in; without one, the word goes in as typed (as now). The nearest model is AmigaDOS's argument templates (`ReadArgs`: `FROM/A,TO/A,QUIET/S`, `/N` numeric), but as letters on `%`, which fits our one-line definitions:
 
@@ -104,7 +104,7 @@ The full comparison, with more commands and notes on each system: [CMDSETS.md](C
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | list a directory | `$` | DIR, LIST | DIR | DIR | ls | DIRECTORY | DIR |
 | show a text file | TYPE (program) | TYPE | TYPE | TYPE | cat | TYPE | TYPE |
-| copy a file | PIP (program; COPY runs it); on one drive `@C:NEW=OLD` | COPY | PIP | COPY | cp | COPY | COPY |
+| copy a file | PIP (program, [PIP.md](PIP.md); COPY runs it); on one drive also `@C:NEW=OLD` | COPY | PIP | COPY | cp | COPY | COPY |
 | delete a file | `@S:NAME` | DELETE | ERA | DEL | rm | DELETE | DELETE |
 | rename a file | `@R:NEW=OLD` | RENAME | REN | REN | mv | RENAME | RENAME |
 | change directory | `@CD:DIR` | CD | | CD | cd | SET DEFAULT | |

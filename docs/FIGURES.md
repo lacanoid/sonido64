@@ -55,7 +55,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 47 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 48 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (173)
+## Tables (174)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 17 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
 | 18 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
 | 19 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
-| 20 | CLI | CLI's own, more than imon's, What | 6 | [CLI](CLI.md#cli) |
+| 20 | CLI | CLI's own, more than imon's, What | 7 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 22 | Commands | Command, What | 16 | [CLI](CLI.md#commands) |
 | 23 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
@@ -231,4 +231,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 170 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
 | 171 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 172 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 173 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 173 | pip, the file tool | Typed, Does | 10 | [PIP](PIP.md#pip-the-file-tool) |
+| 174 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |

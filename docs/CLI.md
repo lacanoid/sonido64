@@ -44,6 +44,7 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | --- | --- |
 | `T NAME` | the file shown as it is (TYPE): PETSCII text, RUN/STOP stops it; the drive's status when it is not there |
 | `$PATTERN` | the directory, only the names that match (`$A*`, sent to the drive as `$:A*`; a pattern with `:` as it is) |
+| `$` with a switch | `DIR /B`, `$TEXTS/ /L`: pip's listing instead, `*:PIP $8: ...` with the current drive (CLI 0.18, [PIP.md](PIP.md)) |
 | `*:NAME`, `8:NAME` | a program from the drive CLI came from, or from drive 8, without changing the current drive |
 | `?` | the help line, then the defined commands' names |
 | `NAME ?` | NAME's template, not run (Switches, below) |

@@ -378,6 +378,75 @@ spec:   lda drive
 @back:  ldy sv
         rts
 
+; dir_pip: Y at "$": with a switch after it (/B, /L: "/", a letter, then
+; no letter; not //DIR/) the line becomes "*:PIP $8: ...", pip's
+; listing from CLI's drive of the current one (docs/PIP.md; the user: "let
+; the built in stay for dir, use it if give a switch"): carry set, Y = 0.
+; Else carry clear, Y kept
+dir_pip:
+        sty sv
+@f:     lda line,y
+        beq @no
+        iny
+        cmp #'/'
+        bne @f
+        lda line,y              ; a letter
+        sec
+        sbc #'A'
+        cmp #26
+        bcs @f
+        lda line+1,y            ; then none
+        sec
+        sbc #'A'
+        cmp #26
+        bcc @f
+        ldx #dp_n-1             ; "*:PIP $"
+:       lda dp_txt,x
+        sta exp,x
+        dex
+        bpl :-
+        ldx #dp_n
+        lda drive               ; the current drive, 8-30
+        ldy #'0'-1
+        sec
+:       iny
+        sbc #10
+        bcs :-
+        adc #'0'+10
+        pha
+        tya
+        cmp #'0'
+        beq :+
+        jsr put
+:       pla
+        jsr put
+        lda #':'
+        jsr put
+        lda #' '
+        jsr put
+        ldy sv                  ; then what followed the "$"
+        iny
+:       lda line,y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       sta exp,x
+        tax                     ; (0) the line it makes is the line
+:       lda exp,x
+        sta line,x
+        beq :+
+        inx
+        bne :-
+:       ldy #0
+        sec
+        rts
+@no:    ldy sv
+        clc
+        rts
+dp_txt: .byte "*:PIP $"
+dp_n = * - dp_txt
+
 ; dir_name: Y at "$": the directory's name in exp ("$", "$:PATTERN", or
 ; "$" and the rest when it has a ":", as "$//DIR/:*"), nlen its length
 dir_name:
