@@ -20,7 +20,7 @@
 PREFS_SECTOR = sector           ; (prefs.inc: bb_read, bb_write)
 PREFS_WRITE = 1                 ; (prefs.inc: included after the code)
 
-.define P128_VERSION "0.01"
+.define P128_VERSION "0.02"
 
 KEY_RETURN = $0D
 KEY_DOWN   = $11
