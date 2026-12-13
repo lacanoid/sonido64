@@ -371,7 +371,12 @@ ch_mouse:
         ldx #2
         jsr move_axis
         jsr pointer_pos
-@still: lda mouse_on
+@still:
+.ifdef PORTS_WHEEL
+        jsr ch_wheel            ; the wheel scrolls the list
+        bne @moved
+.endif
+        lda mouse_on
         beq @n2
         lda in_p1
         and #MB_LEFT
@@ -1018,6 +1023,32 @@ ch_parse:
 ; the header when it is this folder's; one with no label the end of a
 ; folder (not kept); a file: kept when it is in the folder shown (none
 ; at the top: in no folder)
+.ifdef PORTS_WHEEL
+.ifdef PORTS_WHEEL_HI
+        .pushseg
+        .segment "HICODE"
+.endif
+; ch_wheel: the wheel (ports.inc) scrolls the list when it is longer than
+; the screen (ch_sbmax set); Z clear when it moved (ch_chg)
+ch_wheel:
+        jsr wheel_poll
+        lda ch_n
+        cmp #CH_ROWS+1
+        bcc @no
+        lda ch_top
+        ldx ch_sbmax
+        jsr wheel_top
+        beq @r
+        jsr ch_sbset
+        lda ch_chg
+        rts
+@no:    lda #0
+@r:     rts
+.ifdef PORTS_WHEEL_HI
+        .popseg
+.endif
+.endif
+
 .ifdef CH_FAKEHI                 ; (its code in HICODE: MIDIPLAY)
         .pushseg
         .segment "HICODE"

@@ -3081,7 +3081,14 @@ joy_poll:
 
 mouse_poll:
         jsr mouse_move
-        jmp mp_btn
+        jsr wheel_poll          ; the wheel scrolls the list (3 lines)
+        lda top
+        ldx sb_max
+        jsr wheel_top
+        beq :+
+        sta top
+        jsr draw_list
+:       jmp mp_btn
 ; mouse_move: the pointer follows the mouse (once a frame, the ports read)
 mouse_move:
         lda in_potx
@@ -3528,6 +3535,7 @@ sb_drag:
 
         .include "text.inc"
 PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
+PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top)
         .include "ports.inc"
 SH_HICODE = 1                   ; (the shell's part in HICODE: MAIN is full;
         .include "launcher.inc" ;  copy_parts before sh_start)

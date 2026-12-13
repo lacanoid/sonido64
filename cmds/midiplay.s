@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.23"
+.define MIDIPLAY_VERSION "0.24"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -93,9 +93,10 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5600                ; the compact events, up to MBUF_END
-MBUF_END = $A600                ;  (20 KB; $A000- under BASIC's ROM; from
-                                ;  $5500 until the tiny preferences; to
+MBUF     = $5700                ; the compact events, up to MBUF_END
+MBUF_END = $A600                ;  (19.75 KB; $A000- under BASIC's ROM;
+                                ;  from $5600 until 0.24's wheel, $5500
+                                ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
                                 ;  the library, the new sounds)
 LIB      = MBUF_END             ; the instrument library, up to LIB_END
@@ -153,9 +154,10 @@ PK_N     = 3*PK_H
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B3                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B4                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
-                                ;  0.23: ch_used the track's number)
+                                ;  0.23: ch_used the track's number; $B4,
+                                ;  0.24: MBUF from $5700, its pointers)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -3613,7 +3615,16 @@ mouse:  lda in_potx
         ldx #2
         jsr move_axis
         jsr pointer_pos
-@still: lda in_p1               ; the left button pressed now (not before)
+@still: jsr wheel_poll           ; the wheel: as CRSR up/down (the lists
+        lda wheel               ;  fit the screen: it moves the choice,
+        beq :+                  ;  a row a notch)
+        lda #KEY_DOWN
+        bit wheel
+        bpl @wk
+        lda #KEY_UP
+@wk:    sec
+        rts
+:       lda in_p1               ; the left button pressed now (not before)
         and #MB_LEFT
         tax
         eor mb_prev
@@ -4437,6 +4448,8 @@ txt_kb:     .byte " KB", 0
 txt_xebr:   .byte "XEBR"
 txt_rcpart: .byte "MIDIPLAY", 0
 rc_pg:      .byte 0, RC_SLOT     ; the slots' first pages
+        .pushseg                ; (past the tables: CODE is full; from
+        .segment "HICODE"       ;  here since 0.24)
 txt_playing: .byte "PLAYING", 0
 txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
@@ -4449,8 +4462,6 @@ txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0
 txt_type2:  .byte "TYPE 2: NOT PLAYED", 0
 txt_smpte:  .byte "SMPTE TIME: NOT YET", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
-        .pushseg                ; (past the tables: CODE is full)
-        .segment "HICODE"
 txt_trackn: .byte "TRACK ", 0
 txt_nolib:  .byte "NO GM.IN64: BUILT-IN SOUNDS", 0
 txt_libbad: .byte "NOT AN IN64 LIBRARY: BUILT-IN SOUNDS", 0
@@ -4476,6 +4487,7 @@ row_hi: .repeat 25, i
         .include "prefs.inc"    ;  past the tables
         .popseg
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_WHEEL = 1                 ; the wheel
         .include "ports.inc"
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
 CH_MAX  = 128                   ;  since the track list; 128 entries fit
