@@ -169,10 +169,10 @@ def run_rest(host, image, password, mount_only, drive=None):
     print('RUN, when the load is done')
 
 
-def ftp_put(host, image, password, folder):
+def ftp_put(host, image, password, folder, name=None):
     """The image to FOLDER on the Ultimate (its FTP server), replacing one
     of the same name. The folder's case need not match (/sd finds /SD)."""
-    name = os.path.basename(image)
+    name = name or os.path.basename(image)
     with ftplib.FTP(host, timeout=30) as f:
         f.login('user', password or '')
         try:
@@ -220,6 +220,7 @@ def main():
     ap.add_argument('--mount-only', action='store_true', help='mount, do not run')
     ap.add_argument('--ftp-dir', default=os.environ.get('U64_FTP_DIR', '/SD'),
                     help='where the image is copied to stay (default /SD)')
+    ap.add_argument('--ftp-name', help='the name on the Ultimate (else the file\'s own)')
     ap.add_argument('--no-ftp', action='store_true', help='do not copy the image by FTP')
     ap.add_argument('--ftp-only', action='store_true',
                     help='only copy the image by FTP; the C64 is not touched')
@@ -228,13 +229,13 @@ def main():
         sys.exit('no host: -H HOST or U64_HOST=...')
     if a.ftp_only:
         try:
-            ftp_put(a.host, a.image, a.password, a.ftp_dir)
+            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name)
         except (ftplib.Error, OSError) as e:
             sys.exit(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e})')
         return
     if not a.no_ftp:
         try:
-            ftp_put(a.host, a.image, a.password, a.ftp_dir)
+            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name)
         except (ftplib.Error, OSError) as e:
             print(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e}); running it anyway')
     try:
