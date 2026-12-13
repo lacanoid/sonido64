@@ -101,6 +101,7 @@ The full comparison, with more commands and notes on each system: [CMDSETS.md](C
 | change drive | `#N` | CD DF1: | B: | B: | | SET DEFAULT | |
 | name a device | ASSIGN | ASSIGN | | SUBST | ln -s | DEFINE | ASSIGN |
 | the system | INFO | INFO, VERSION | STAT | VER, MEM | uname | SHOW SYSTEM | SHOW |
+| the apps table again | UPDATEDB (program; Bench's F7) | | | | updatedb (locate's) | | |
 | edit a text | TXED64 | ED | ED | EDIT | vi | EDIT | EDIT |
 | leave | `X` | ENDCLI | | EXIT | exit | LOGOUT | |
 | help | `?` | | | HELP | man | HELP | HELP |
