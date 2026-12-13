@@ -118,9 +118,12 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         lda IERROR+1
         sta k_old+1
 .ifndef C128                    ; (KICK128 in C128 mode: no core)
-        lda KEEP_PREFS          ; the core first?
-        and #KP_CORE
-        beq @shell
+        lda KEEP_PREFS          ; the core first? (unless KP_NOCORE)
+        and #KP_NOCORE
+        bne @shell
+        lda KEEP_TINY           ; (tried: Bench does not run it again)
+        ora #KT_XTRIED
+        sta KEEP_TINY
         ldx #5                  ; XDOS64, READY hooked: then the shell
 :       lda t_core,x
         sta BUF,x

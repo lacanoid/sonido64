@@ -206,6 +206,9 @@ MEM_KEEP        = $0110         ; the shells' data, kept through a reset
 MEM_KEEP_END    = $013E
 KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E
                                 ; (common/prefs.inc, docs/PREFERENCES.md)
+KT_XTRIED       = $01           ; (KEEP_TINY bit 0, ours) XDOS64 run at a
+                                ; start (Bench, RUN64) and its nucleus not
+                                ; found since: not tried again (not saved)
 KEEP_MARK       = $0137         ; "P": the tiny preferences are there
 KEEP_DRIVES     = $0138         ; drives 8-11, a nybble each (8 $0138's
                                 ; low): bit 3 clear, the drive's kind
@@ -218,7 +221,7 @@ KD_KICK         = $40           ; (KEEP_DRIVE bit 6, ours) KICK64 there and
 KEEP_PREFS2     = $013B         ; the shell, mouse speed, double-click, repeat
 KEEP_COLS       = $013C         ; border (high nybble), background (low);
                                 ; +1: text colour (high), the pointer (low)
-KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, the core,
+KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, no xdos64,
                                 ; sounds off, dark, 80 columns, port 2
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03FB

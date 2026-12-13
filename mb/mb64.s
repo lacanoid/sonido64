@@ -138,7 +138,8 @@ start:
         bcs :+
         lsr sh_new              ; (TURBO from there: tb_start)
         jsr prefs_repeat
-:       jsr sys_init
+:       jsr xd_auto             ; XDOS64 first, once (KP_NOCORE clear)
+        jsr sys_init
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
         lda #1
@@ -380,6 +381,62 @@ irq:    lda #1
         pla
         sta XFN
 @k:     jmp KEY
+
+; xd_auto: at a fresh start (from BASIC, not from a shell nor back from a
+; program), with KP_NOCORE clear (docs/PREFERENCES.md) and no nucleus:
+; XDOS64 from Minibench's drive (its current directory, as RUN64 has
+; it), run as RUN64 runs it, k_id 0: when it ends the
+; launcher loads Minibench again, which starts as from BASIC, finds the
+; nucleus and goes on. KT_XTRIED (KEEP_TINY) is set first and cleared by a
+; start that finds the nucleus, so a missing XDOS64 (one OPEN, then on as
+; before) or one that put nothing is not tried again this session
+xd_auto:
+        lda sh_lrun+1           ; the nucleus there (sh_start found it)
+        cmp #>N_RUN
+        bne :+
+        lda KEEP_TINY
+        and #<~KT_XTRIED
+        sta KEEP_TINY
+@r:     rts
+:       lda KEEP_TINY
+        and #KT_XTRIED          ; (tried)
+        ora sh_how              ; (0: from BASIC)
+        bne @r
+        lda KEEP_PREFS
+        and #KP_NOCORE
+        bne @r
+        lda KEEP_TINY
+        ora #KT_XTRIED
+        sta KEEP_TINY
+        ldx #xd_n
+        stx k_len
+        stx COUNT
+        lda #0
+        sta BUF,x
+        sta k_state             ; (no place: it starts as from BASIC)
+        sta k_state+1
+:       lda xd_name-1,x
+        sta BUF-1,x
+        dex
+        bne :-
+        lda mb_drive
+        sta k_dev
+        cli
+        jsr sh_r64              ; there? (one OPEN and a byte)
+        lda sh_t
+        beq :+
+        sei
+        rts
+:       lda mb_drive            ; it comes back to Minibench, as a start
+        jsr sh_self
+        lda #0
+        sta k_id
+        ldx #$FA                ; a fresh stack for BASIC
+        txs
+        jsr sh_arm
+        jmp (sh_lrun)
+xd_name: .byte "XDOS64"
+xd_n = * - xd_name
 
 ; xd_here: Z set when xdos64 is loaded (its signature)
 xd_here:
