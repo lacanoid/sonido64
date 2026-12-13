@@ -19,6 +19,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     screen        print the text screen
     vdc           print the C128's 80-column screen (x128: the VDC's RAM at
                   $0000, read as the lower case set: 1-26 a-z, $41-$5A A-Z)
+    vdcpeek ADDR N  print N bytes of the VDC's RAM (x128; $0800 on: the
+                  attributes)
     regs          print the CPU's registers
     reset N       VICE's reset: 0 soft (the reset line), 1 hard (a power cycle)
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
@@ -223,6 +225,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'vdc':
         v = mem(0, 2000, vdc_bank())
         print('\n'.join(''.join(vdc2asc(c) for c in v[r*80:r*80+80]).rstrip() for r in range(25)))
+    elif op == 'vdcpeek':
+        a, n = arg.split()
+        print('vdc', a, mem(int(a, 16), int(n), vdc_bank()).hex(' '))
     elif op == 'sprite':
         d = mem(int(arg, 16), 63)
         for r in range(21):
