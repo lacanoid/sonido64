@@ -217,7 +217,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 156 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 157 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 158 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
-| 159 | What it does | Verb, Does, Writes | 10 | [DUP](DUP.md#what-it-does) |
+| 159 | What it does | Verb, Does, Writes | 11 | [DUP](DUP.md#what-it-does) |
 | 160 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 161 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
 | 162 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
