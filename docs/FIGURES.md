@@ -223,14 +223,14 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 162 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 163 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 164 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 165 | What it does | Verb, Does, Writes | 11 | [DUP](DUP.md#what-it-does) |
+| 165 | What it does | Typed, Does, Writes | 17 | [DUP](DUP.md#what-it-does) |
 | 166 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 167 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
 | 168 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
 | 169 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 170 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
 | 171 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 172 | pip, the file tool | Typed, Does | 10 | [PIP](PIP.md#pip-the-file-tool) |
+| 172 | pip, the file tool | Typed, Does | 11 | [PIP](PIP.md#pip-the-file-tool) |
 | 173 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 174 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
 | 175 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 3 | [LANGUAGES](LANGUAGES.md#languages) |

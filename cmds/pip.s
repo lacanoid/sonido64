@@ -11,7 +11,9 @@
 ;   PIP DEST=SRC        a copy (run64's order), or PIP SRC DEST (COPY's,
 ;   PIP SRC [TO] DEST    AmigaDOS's); N: before a name, drive N (9:NAME);
 ;                       DEST a drive alone (9:): the same name; SRC with
-;                       * or ? copies each file it matches; /A converts
+;                       * or ? copies each file it matches; /A converts;
+;                       /F (force): a file of DEST's name scratched first
+;                       (without it the drive's 63, FILE EXISTS, as before)
 ;   PIP $ [N:][PATTERN] the directory, the fake folders (separators,
 ;   PIP $ [N:]FOLDER/    common/fakedir.inc) as Bench shows them: the
 ;                       files in no folder, then each folder's line, its
@@ -33,7 +35,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.01"
+.define PIP_VERSION "0.02"
 
 TAB      = $3000                ; the directory read: 32 bytes an entry
 TAB_END  = $6200                ;  (400)
@@ -64,7 +66,7 @@ FD_P = np
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/H,/L"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L"
 
         .segment "CODE"
 
@@ -79,41 +81,7 @@ start:  tsx
         bmi repl
         jsr do_line
         bne quit                ; (Z set: no arguments)
-repl:   ldx #t_title-t_msg      ; PIP V0.01
-        jsr msg
-@l:     ldx #t_prompt-t_msg     ; PIP>
-        jsr msg
-        lda #' '                ; (BUF+1 on: args_word's word never at 0)
-        sta BUF
-        ldy #1
-@r:     jsr CHRIN               ; the line, with the screen editor
-        cmp #$0D
-        beq @e
-        cpy #88
-        bcs @r
-        sta BUF,y
-        iny
-        bne @r
-@e:     lda #0
-        sta BUF,y
-        lda #$0D
-        jsr out
-        ldy #1                  ; typed again over an old prompt: past it
-        ldx #3
-:       lda BUF+1,x
-        cmp t_prompt,x
-        bne :+
-        dex
-        bpl :-
-        ldy #5
-:       sty COUNT
-        jsr ag_sp
-        beq quit                ; an empty line ends it
-        jsr do_line
-        jmp @l
-quit:   ldx sp_save
-        txs
-        rts
+        .include "repl.inc"     ; repl: PIP>, a line, do_line; quit
 
         .include "args.inc"     ; args_mask, args_word, arg_test
 
@@ -227,9 +195,17 @@ close_all:
         beq :+
         lda #0
         sta dst_open
-        ldx dcl                 ; S:NAME, the drive's answer read
+        jsr scr_x
+:       lda #LF_C2
+        jsr CLOSE
+        lda #LF_C1
+        jmp CLOSE
+
+; scr_x: S:NAME (xnm) on the destination's command channel, the drive's
+; answer read
+scr_x:  ldx dcl
         jsr CHKOUT
-        bcs :+
+        bcs @r
         lda #'S'
         jsr CHROUT
         lda #':'
@@ -242,11 +218,8 @@ close_all:
         bcc @s
         jsr CLRCHN
         ldx dcl
-        jsr st_get
-:       lda #LF_C2
-        jsr CLOSE
-        lda #LF_C1
-        jmp CLOSE
+        jmp st_get
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; Names and drives
@@ -354,86 +327,7 @@ ob_ch:  ldx obl
         inc obl
         rts
 
-; f_open: the file obuf (obl) opened as A (its secondary the same) on
-; drive X; its drive's answer (st_get, channel dcl or LF_C1 in Y)
-f_open: sta tmp
-        stx tmp2
-        sty tmp3
-        lda obl
-        ldx #<obuf
-        ldy #>obuf
-        jsr SETNAM
-        lda tmp
-        ldx tmp2
-        tay
-        jsr SETLFS
-        jsr OPEN
-        ldx tmp3
-        ; (falls into st_get)
-
-; st_get: the drive's answer from command channel X into sbuf (slen);
-; carry set when it is an error (20 or more)
-st_get: lda #'0'
-        sta sbuf
-        jsr CHKIN
-        ldy #0
-        bcs @e
-@r:     jsr CHRIN
-        cmp #$0D
-        beq @e
-        sta sbuf,y
-        iny
-        cpy #39
-        bcs @e
-        lda STATUS
-        beq @r
-@e:     sty slen
-        jsr CLRCHN
-        lda sbuf
-        cmp #'2'
-        rts
-
-; st_chk: st_get on channel X; an error shown, then abort
-st_chk: jsr st_get
-        bcc :+
-        jsr pr_st
-        jmp abort
-:       rts
-
-; pr_st: the drive's answer (sbuf), a line
-pr_st:  ldx #0
-:       cpx slen
-        bcs crlf
-        lda sbuf,x
-        jsr out
-        inx
-        bne :-
-crlf:   lda #$0D
-        jmp out
-
-; copen: the command channel Y (LF_C1, LF_C2) to drive A; ?NO DRIVE and
-; abort when it does not answer (talked to, it would hang)
-copen:  sta tmp
-        sty tmp2
-        lda #0
-        sta STATUS
-        lda tmp
-        jsr LISTEN
-        lda #$6F
-        jsr SECOND
-        jsr UNLSN
-        bit STATUS
-        bpl :+
-        ldx #t_nodrv-t_msg
-        jsr msg
-        jmp abort
-:       lda #0
-        jsr SETNAM
-        lda tmp2
-        ldx tmp
-        ldy #15
-        jsr SETLFS
-        jmp OPEN
+        .include "dosch.inc"    ; f_open, st_get, st_chk, pr_st, copen
 
 ; ---------------------------------------------------------------------------
 ; The directory: read into TAB
@@ -1329,7 +1223,10 @@ c_one:  sta ftype
         sta xnm,x
         dex
         bpl :-
-        lda #','
+        arg_test 'F'            ; /F: one of that name scratched first
+        beq :+
+        jsr scr_x
+:       lda #','
         jsr ob_ch
         lda ftype
         jsr ob_ch
@@ -1417,80 +1314,7 @@ c_one:  sta ftype
 ; ---------------------------------------------------------------------------
 ; Output
 
-; out: A printed (CHROUT), the column counted (col); X, Y kept
-out:    pha
-        cmp #$0D
-        bne :+
-        lda #$FF
-        sta col
-:       inc col
-        pla
-        jmp CHROUT
-
-; msg: the text at t_msg + X ($00 at its end)
-msg:    lda t_msg,x
-        beq :+
-        jsr out
-        inx
-        bne msg
-:       rts
-
-; hex2: A as two hex digits
-hex2:   pha
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr :+
-        pla
-        and #$0F
-:       cmp #10
-        bcc :+
-        adc #6
-:       adc #'0'
-        jmp out
-
-; pr24: n24 (3 bytes) in decimal; pr24w: right-aligned in A columns.
-; 24 bits, for a file's bytes (a 1581's reach 800 KB; decimal.inc's dec16
-; is 16): n24 divided by 10 until it is 0, the digits on the stack
-pr24:   lda #0
-pr24w:  sta tmp
-        lda #0
-        sta tmp2                ; the digits
-@d:     lda #0
-        ldx #24
-:       asl n24
-        rol n24+1
-        rol n24+2
-        rol a
-        cmp #10
-        bcc :+
-        sbc #10
-        inc n24
-:       dex
-        bne :--
-        pha
-        inc tmp2
-        lda n24
-        ora n24+1
-        ora n24+2
-        bne @d
-        lda tmp                 ; the spaces before
-        sec
-        sbc tmp2
-        bcc :++
-        tax
-        beq :++
-:       lda #' '
-        jsr out
-        dex
-        bne :-
-:       pla
-        ora #'0'
-        jsr out
-        dec tmp2
-        bne :-
-        rts
+        .include "textout.inc"  ; out, msg, hex2, pr24
 
         .include "more.inc"     ; SPACE pauses
         .include "fakedir.inc"  ; fd_sep: a separator, its label
