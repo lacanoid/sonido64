@@ -168,7 +168,8 @@ def main():
              'so a program knows what to save and what it need not swap in and out '
              '(the user, 2026-12-13: "it\'s not really well documented anywhere"). '
              'The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, '
-             'section 2; "(our reading)" there marks what we took from the disassembly ourselves. '
+             'section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref\'s c64disasm. '
+             'Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. '
              'Later, our own implementation of a routine can come in behind a build define '
              '(say `ROM_OWN_FOUT`), for a machine without BASIC\'s ROM.\n')
     o.append(f'{len(used)} of the {len(und)} undocumented routines and tables are used, '
