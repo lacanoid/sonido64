@@ -27,7 +27,7 @@ The resident editor's C= + R ([EDITOR.md](EDITOR.md)) is a tiny shell of the sam
 
 ## The launcher
 
-One launcher for all shells (`common/launcher.inc`), the same bytes in each, so it does not matter which shell put it there or if one copies it over another's. Its code lives at $0334-$03F2 (191 bytes since LAUNCH_VERSION 4; the 8 unused bytes before the tape buffer, and the tape buffer); what changes lives in **KEEP**.
+One launcher for all shells (`common/launcher.inc`), the same bytes in each, so it does not matter which shell put it there or if one copies it over another's. Its code lives at $0334-$03ED (186 bytes since LAUNCH_VERSION 5, whose nucleus copy loads through xdos64's program cache; the 8 unused bytes before the tape buffer, and the tape buffer); what changes lives in **KEEP**.
 
 - The shell runs a program by filling in the command line (BUF, COUNT) and KEEP, hooking READY ($0300) and jumping into the launcher (`sh_run`).
 - **A program that is not a shell can run another** (READ's EDIT, 2026-12-12): it includes the launcher with `LAUNCH_ONLY = 1` (only the resident part, `l_run` and the rest, 191 bytes; the shells' bytes unchanged), fills in BUF, COUNT, `k_len` and `k_dev`, gives the machine back (`sys_back`) and jumps into the launcher, the nucleus's when READY is hooked to it (`N_RUN`), else its own copy at $0334 (then with `k_shlen` 0: no shell to come back to). KEEP still names the shell that started it, so the program run comes back to that shell, not to the one that ran it.

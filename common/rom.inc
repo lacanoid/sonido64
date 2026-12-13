@@ -198,6 +198,9 @@ TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second
 DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
+EAL     = $AE                   ; the end of a LOAD (2 bytes: the byte after it)
+FNLEN   = $B7                   ; the file name's length (SETNAM)
+FNADR   = $BB                   ; the file name's address (2 bytes, SETNAM)
 TAPE1   = $B2                   ; the tape buffer's address (2 bytes; tape only)
 NDX     = $C6                   ; keys in the buffer
 BLNSW   = $CC                   ; cursor blink off when not 0

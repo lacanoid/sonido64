@@ -25,11 +25,16 @@
 ; the same launcher at $CF00, where programs that use the tape buffer do
 ; not overwrite it. A shell that finds it there (the signature and this
 ; LAUNCH_VERSION) hooks READY to it and runs programs through it.
+; There l_load goes through xdos64's xl_load (the core, $CDDA): the program
+; from the REU when its cache has it (docs/XDOS.md, Programs loaded from
+; the REU), else LOADed and kept there.
 ; ===========================================================================
 
-LAUNCH_VERSION = 4              ; up with every change to the launcher or KEEP
+LAUNCH_VERSION = 5              ; up with every change to the launcher or KEEP
                                 ; (4: names without "//:", 12; the tiny
-                                ; preferences at KEEP_TINY, 2026-12-12)
+                                ; preferences at KEEP_TINY, 2026-12-12;
+                                ; 5: the nucleus's loads through xdos64's
+                                ; program cache, 2026-12-13)
 
 NUC      = $CF00                ; the nucleus:
 N_SIG    = NUC                  ;  "XD"
@@ -91,9 +96,7 @@ l_hook: stx k_err
         lda XSIG                ; xdos64: the shell from the REU, if it
         cmp #'X'                ; is kept there (docs/XDOS.md, The REU)
         bne @disk
-        lda #uf_rx_shell
-        sta XFN
-        jsr XSTUB               ; (X/Y its end)
+        jsr xl_shell            ; (X/Y its end)
         bcc l_start
 @disk:
 .endif
@@ -102,9 +105,7 @@ l_hook: stx k_err
         lda #2                  ; no name: ":*", the first file
         ldx #<l_star
         ldy #>l_star
-        jsr l_shload
-        bcc l_start
-        bcs @basic
+        bne @last
 :       lda k_shname-1,x        ; "//:NAME" (from the root: sd2iec, CMD),
         sta BUF+2,x             ;  in BUF (the program's line is done)
         dex
@@ -124,7 +125,7 @@ l_hook: stx k_err
         lda k_shlen             ; did not load (or the path is not
         ldx #<k_shname          ;  understood): NAME in the current
         ldy #>k_shname          ;  directory
-        jsr l_shload
+@last:  jsr l_shload
         bcc l_start
 @basic: ldx #$80                ; READY.
         jmp (IERROR)
@@ -157,6 +158,13 @@ l_load: tax
         lda #0                  ; the program into bank 0, its name from
         tax                     ;  bank 0 (BUF and KEEP: common RAM)
         jsr SETBNK
+.endif
+.ifdef IN_NUCLEUS
+        ldx XSIG                ; xdos64's core: its LOAD, which keeps
+        cpx #'X'                ;  the programs in the REU (xl_load)
+        bne :+
+        jmp xl_load
+:
 .endif
         lda #0
 .ifdef C128
