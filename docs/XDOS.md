@@ -235,6 +235,7 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 | --- | --- | --- |
 | `DRV_MAP` | $CC03 | slot n holds a driver (bits 4-7 always set) |
 | `DRV_BUSY` | $CC04 | slot n in use: a call into it now, a file open through it, an IRQ hook of its, pinned by a program; 0 may be swapped out. Bits 5-7 always set; bit 4 the core sets around each call into the built-in |
+| `DRV_SWAP` (planned) | $CC05 | slot n's driver swapped out to the REU (its page free for another; a call brings it back first); further bytes of the same kind as needed, a bit a slot each (the user: "for drivers, one can keep them as bits in a byte ... and swapped and such.") |
 
 One bit a slot rather than an in-use byte in each header: one byte tells the core what it may swap, and the header has no byte to spare; why a driver is held is its holder's business (a driver with files open keeps its own count). With the map a page needs no signature.
 
