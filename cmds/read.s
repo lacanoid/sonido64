@@ -17,8 +17,11 @@
 ; down/up a row; HOME the top; CLR (SHIFT + HOME) the end; / or C= + F
 ; find (typed on the status line, RETURN: case does not matter), N the
 ; next match; O, F3, C= + O another file (the chooser); E EDIT: txed64 on
-; the same file (through the launcher; it goes back to the shell READ was
-; started from); Q, RUN/STOP, C= + Q or the close box: back to the shell.
+; the same file: with xdos64 and an REU READ waits there meanwhile (+W,
+; docs/XDOS.md, Swapping a program out to the REU) and comes back to the
+; same place, the file read again; else through the launcher, going back
+; to the shell READ was started from; Q, RUN/STOP, C= + Q or the close
+; box: back to the shell.
 ;
 ; A small subset of Markdown, in a file whose name ends in .MD: "# " and
 ; "## " headings (the text, then a rule as CHECKLIST draws a heading's),
@@ -41,12 +44,14 @@
         .import __BSS_RUN__, __BSS_SIZE__
         .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
         .include "proginfo.inc"
+ULT_XDOS = 1                    ; (xdos64's stub: sw_run, for EDIT)
+        .include "ultapi.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.01"
+.define READ_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -160,7 +165,7 @@ qp:     .res 2                  ; (is_link, search)
 
         .include "read.r64.inc"           ; (its resource lines: an app, READ.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJH #TBE"
+        prog_info "+PNCEIDAGKJHW #TBE"
 
         .segment "CODE"
 
@@ -1187,7 +1192,10 @@ k_edit: lda flen
         lda mydrv               ; txed64 from READ's drive
         sta k_dev
         jsr sys_back            ; the machine as BASIC knows it
-        ldx #0                  ; "RUNNING TXED64.R64"
+        jsr sw_edit             ; READ kept in the REU meanwhile: back
+        bcs :+                  ;  here, as it was
+        rts
+:       ldx #0                  ; "RUNNING TXED64.R64"
 :       lda txt_runp,x
         beq :+
         jsr CHROUT
@@ -1234,6 +1242,83 @@ exec:   lda IERROR+1
 
 ; quit: the machine as it was; back to BASIC (and the shell)
 quit:   jmp sys_quit
+
+        .pushseg
+        .segment "HICODE"
+; sw_edit: EDIT's line in BUF run while READ waits in the REU (xdos64's
+; sw_run, +W): its code and variables kept ($0800 to the rows' tables:
+; the rows and the text are made again, the file read again, as txed64
+; may have changed it). Carry clear: back, READ set up again as at its
+; start, the screen drawn, at the same row; carry set: not done (no
+; xdos64 0.18, no REU, no room), the machine as sys_back left it
+sw_edit:
+        lda XSIG                ; the core's stub there?
+        cmp #'X'
+        bne @no
+        lda XSIG+1
+        cmp #'U'
+        bne @no
+        lda mydrv               ; (A: the drive, Y: the end page)
+        ldy #>R_BASE
+        xcall "sw_run"
+        bcs @r
+        lda #RAM_IO             ; as at the start
+        sta R6510
+        lda #$80
+        sta MODE
+        lda #0
+        sta NDX
+        lda #FONT_MEM
+        sta VIC_MEMSETUP
+        lda #COL_INK
+        sta VIC_BG0
+        lda #0
+        sta VIC_SPREN
+        jsr irq_on
+        lda frame
+:       cmp frame
+        beq :-
+        jsr mouse_init
+        lda top                 ; the row shown, for doc_read
+        sta sw_top
+        lda top+1
+        sta sw_top+1
+        lda #0                  ; the screen, no text yet (its rows were
+        sta nr                  ;  not kept; sys_back had cleared the
+        sta nr+1                ;  screen kept)
+        sta maxtop
+        sta maxtop+1
+        sta top
+        sta top+1
+        jsr draw_screen
+        inc sw_keep
+        jsr doc_open            ; (gone: no text, the drive's answer)
+        bcs :+
+        jsr doc_read
+:       lda #0
+        sta sw_keep
+        clc
+@r:     rts
+@no:    sec
+        rts
+
+; sw_top_set: doc_read's top: the row kept by sw_edit (not past the end)
+sw_top_set:
+        lda sw_keep
+        beq @r
+        ldx sw_top
+        lda sw_top+1
+        cmp maxtop+1
+        bcc @ok
+        bne @max
+        cpx maxtop
+        bcc @ok
+@max:   ldx maxtop
+        lda maxtop+1
+@ok:    stx top
+        sta top+1
+@r:     rts
+        .popseg
 
         .pushseg                ; the tiny preferences (common/prefs.inc:
         .segment "HICODE"       ;  sys_back's colours, the pointer's): CODE
@@ -2843,7 +2928,8 @@ doc_read:
         lda #1
         sta x0
         jsr build
-:       jsr draw_title
+:       jsr sw_top_set          ; (back from EDIT: the row it was at)
+        jsr draw_title
         jsr draw_text
         lda tcut
         ora rcut
@@ -3230,6 +3316,8 @@ rcut:      .res 1               ; 1: the rows' table full
 nr:        .res 2               ; the rows
 top:       .res 2               ; the first row shown
 maxtop:    .res 2               ;  the highest
+sw_top:    .res 2               ; (sw_edit: the row to come back to,
+sw_keep:   .res 1               ;  and 1 when doc_read is to take it)
 redraw:    .res 1               ; 1: the scroll bar moved the text
 rw:        .res 2               ; (row_get: a row; its start, its flags)
 rpt:       .res 2
@@ -3318,4 +3406,6 @@ dvs:       .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"
-        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= R_BASE, lderror, "the variables (cleared by the page) run into the rows"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= R_BASE, lderror, "the variables run into the rows"
+        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= R_BASE + MAXR, lderror, "the variables (cleared by the page) run past the rows' first table"
+                                ; (cleared at the start: made after reading)

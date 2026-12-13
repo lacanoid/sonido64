@@ -39,12 +39,12 @@
 <rect x="450.0" y="238.0" width="140.0" height="26.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
 <text x="520.0" y="254.8" font-size="11" text-anchor="middle" fill="#352879" font-weight="bold">$0801-$2B2C</text>
 <rect x="590.0" y="238.0" width="150.0" height="26.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
-<text x="665.0" y="254.8" font-size="11" text-anchor="middle" fill="#352879" font-weight="bold">at 060D, 36 pages</text>
+<text x="665.0" y="254.8" font-size="11" text-anchor="middle" fill="#352879" font-weight="bold">at 0611, 36 pages</text>
 <polyline points="695.0,110.0 695.0,160.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <text x="20.0" y="172.0" font-size="12" text-anchor="start" fill="#352879">partitions: a name, first and last page</text>
 <text x="20.0" y="190.0" font-size="12" text-anchor="start" fill="#352879">(written as Supermon writes addresses)</text>
 <text x="20.0" y="222.0" font-size="12" text-anchor="start" fill="#352879">blocks in XDOS&#x27;s partition: Minibench</text>
 <text x="20.0" y="240.0" font-size="12" text-anchor="start" fill="#352879">keeps itself there; the launcher brings</text>
 <text x="20.0" y="258.0" font-size="12" text-anchor="start" fill="#352879">it back when a program ends</text>
-<text x="20.0" y="282.0" font-size="11" text-anchor="start" fill="#555">Everything moves in whole pages. XDOS&#x27;s first 13 pages: the REU&#x27;s code and the program cache&#x27;s list (run at $F800), and room for the window.</text>
+<text x="20.0" y="282.0" font-size="11" text-anchor="start" fill="#555">Everything moves in whole pages. XDOS&#x27;s first 17 pages: the REU&#x27;s code and the program cache&#x27;s list (run at $F600), and room for the window.</text>
 </svg>

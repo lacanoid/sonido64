@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.17"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.18"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -917,6 +917,7 @@ xstub:  php
         ldx xs_x
         ldy xs_y
         jmp @back
+xs_rx = @rx                     ; (the library's xs_swrun: sw_run there)
 
 ; xs_dma: A = the command ($90 C64 -> REU, $91 back), the window's pages
 ; (RX_WIN) at RXW and the REU's page rxc_pg + X; xs_dma2: Y pages
@@ -998,10 +999,109 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
                                 ; the REU: RXLIB below)
         .word xd_dec, xd_hex, xs_busy
         .word dv_find, dv_chg
+        .word xs_swrun
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
         sec
+        rts
+
+; xs_swrun: sw_run (API 8) is the REU's code's (RXLIB), but the stub sends
+; only uf_rx_mount ... uf_fx_get there, and its page is full: so it comes
+; here and goes on to the stub's REU part, as XFN uf_rx_mount, whose place
+; in RXLIB's table sw_run has (rx_mount is never called through the stub).
+; Y kept for it in xs_y; the stub's JSR here dropped (SP as for the others)
+; Before it goes on: the caller's letters (+W), the name in BUF, the end
+; page (Y; 0: MEMSIZ's, rounded up; $09-$CC), KEEP as a shell sets it to
+; run a program (docs/SHELL.md): k_len, COUNT (at the space), k_dev (A),
+; k_err $FF. Carry set: SWE_W, SWE_LINE, SWE_ROOM (the stub's: SWE_REU)
+xs_swrun:
+        sta k_dev
+        tya
+        bne :+
+        lda MEMSIZ
+        cmp #1
+        lda MEMSIZ+1
+        adc #0
+:       cmp #(>MEM_TPA)+1       ; at least the screen and $0800
+        bcs :+
+        lda #(>MEM_TPA)+1
+:       sta xs_y
+        cmp #(>XCHG)+1          ; at most to the core
+        lda #SWE_ROOM
+        bcs @no
+        jsr sw_w                ; +W?
+        lda #SWE_W
+        bcs @no
+        ldx #0                  ; the name: to a space or the end
+:       lda BUF,x
+        beq :+
+        cmp #' '
+        beq :+
+        inx
+        bne :-
+:       stx k_len
+        stx COUNT
+        lda #SWE_LINE
+        cpx #1
+        bcc @no
+        lda #$FF                ; (a program run: the cache may keep it)
+        sta k_err
+        pla                     ; on to the stub's REU part
+        pla
+        lda #uf_rx_mount
+        sta XFN
+        jmp xs_rx
+@no:    sec
+        rts
+
+; sw_w: carry clear when the caller's letters (the PI after its BASIC
+; lines, common/proginfo.inc) have W among the + ones
+sw_w:   lda TXTTAB
+        sta uci_ptr
+        lda TXTTAB+1
+        sta uci_ptr+1
+        ldx #8                  ; lines at most (the SYS, 11, 20, an app's)
+@ln:    ldy #1
+        lda (uci_ptr),y
+        beq @end                ; (the link 0: BASIC's end)
+        pha
+        dey
+        lda (uci_ptr),y
+        sta uci_ptr
+        pla
+        sta uci_ptr+1
+        dex
+        bne @ln
+@no:    sec
+        rts
+@end:   iny
+        lda (uci_ptr),y
+        cmp #'P'
+        bne @no
+        iny
+        lda (uci_ptr),y
+        cmp #'I'
+        bne @no
+        ldx #0                  ; X: in the + word
+@l:     iny
+        beq @no
+        lda (uci_ptr),y
+        beq @no
+        cmp #'+'
+        bne :+
+        ldx #1
+:       cmp #'A'
+        bcs :+
+        cmp #'+'
+        beq @l
+        ldx #0                  ; (a space, ! or #: another word)
+        beq @l
+:       cmp #'W'
+        bne @l
+        txa
+        beq @l
+        clc
         rts
         .include "ult.inc"
 
@@ -1350,7 +1450,12 @@ dv_id:  .res 16                 ; the disks' stamps, 2 bytes a drive (8-15;
 ; order of the functions' numbers (uf_rx_mount ...)
 
         .segment "RXLIB"
-        .word rx_no, rx_put, rx_get, rx_shell, rx_part ; (rx_mount: not here, below)
+        .if XDOS_EMBED          ; (rx_mount: not here, below; its place
+        .word rx_no             ;  is sw_run's, through the library's
+        .else                   ;  xs_swrun)
+        .word sw_run
+        .endif
+        .word rx_put, rx_get, rx_shell, rx_part
         .if XDOS_EMBED          ; (CLI's: no program cache, so the
         .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD;
         .word rx_no             ;  no effects)
@@ -1363,8 +1468,9 @@ dv_id:  .res 16                 ; the disks' stamps, 2 bytes a drive (8-15;
 ;
 ;    0  "XEBR", its version
 ;    5  the next free page of XDOS's partition (2 bytes: page, bank)
-;    7  RX_RES when the blocks were kept (xdos64 0.15: 11; before, 0 and 7
-;       pages): another value, and the blocks start empty
+;    7  RX_RES when the blocks were kept (xdos64 0.15: 13, 0.18: 17;
+;       before, 0 and 7 pages): another value, and the blocks start empty
+;    8  the swap's frames: how many, the lowest's first page (page, bank)
 ;   16  4 partitions of 16 bytes: a name (12, 0 after it), its first and
 ;       its last page (2 bytes each: page, bank); the name 0: none
 ;   80  7 blocks of 24 bytes: a name (16) and its length, where it goes in
@@ -1397,6 +1503,8 @@ E_START = 17
 E_END   = 19
 E_PAGE  = 21
 E_PAGES = 23
+SW_CNT  = 8                     ; the swap's frames (sw_run, below): how
+SW_BOT  = 9                     ;  many, the lowest's first page (page, bank)
         .assert rx_nlen = rx_name+E_NLEN && rx_start = rx_name+E_START && rx_end = rx_name+E_END, error, "rx_name ... rx_end: not in a block entry's order"
 
 ; rx_open: the EBR read into RX_EBR, XDOS's partition found: rx_ok 1
@@ -1434,6 +1542,17 @@ rx_open:
         jsr rx_xdos
         bcs @r
         inc rx_ok
+        .if !XDOS_EMBED
+        lda RX_EBR+SW_CNT       ; frames (the swap, below): the blocks end
+        beq @r                  ;  before the lowest
+        lda RX_EBR+SW_BOT
+        sec
+        sbc #1
+        sta rx_p1
+        lda RX_EBR+SW_BOT+1
+        sbc #0
+        sta rx_p1+1
+        .endif
 @r:     rts
 
 rx_nsave: .res E_NLEN+1        ; rx_open: the caller's rx_name, rx_nlen
@@ -1573,8 +1692,18 @@ rx_put: jsr rx_open
         clc
         rts
 
-; rx_shell: rx_get for the shell in KEEP (the launcher, when a program ends)
+; rx_shell: rx_get for the shell in KEEP (the launcher, when a program
+; ends); but a program waiting in a frame (sw_run) comes back first
 rx_shell:
+        .if !XDOS_EMBED
+        jsr rx_open
+        lda rx_ok
+        beq :+
+        lda RX_EBR+SW_CNT
+        beq :+
+        jmp sw_back
+:
+        .endif
         ldx k_shlen
         beq rx_no
         cpx #17
@@ -2051,7 +2180,219 @@ fx_get: ldx #1
         clc
         rts
 fx_bname: .byte "FX"
-        .endif                  ; (!XDOS_EMBED: the program cache, FX)
+
+; ---------------------------------------------------------------------------
+; The swap (docs/XDOS.md, Swapping a program out to the REU; API 8): a
+; program with +W in its letters calls sw_run with a command line in BUF;
+; it is kept in a frame at the top of XDOS's partition and the other is
+; run through the nucleus's launcher; when that one ends (l_hook, then
+; rx_shell) the frame comes back and sw_run returns to its caller, carry
+; clear. The library's xs_swrun checks the caller and the line first.
+; Frames stack downwards from the partition's last page (the blocks then
+; end below the lowest: rx_open); EBR byte 8 their number, 9-10 the
+; lowest's first page. A frame, end the end page kept, is end + 4 pages
+; from its first page F, in one bank:
+;
+;   F+0      the zero page ($02-$FF)
+;   F+1..4   the colour RAM
+;   F+5      the header (sw_hdr, at its start), then $0140-$01FF: the
+;            stack (not KEEP, $0110-$013E: the launcher's, kept as it is)
+;   F+6..    $0200 to end*256-1: BASIC's pages, the screen, the program
+;
+; The stack is kept as it is inside this call, and so is the stub's state
+; (xs_01, xs_i, xs_zp, in the header): coming back, the stack pointer is
+; put back and sw_run "returns" through the stub as from this call. The
+; VIC: what makes the screen look as it did (sw_regs); the rest of the
+; VIC, the SID and the CIAs are as the caller left them for the other
+; program (as on quitting), and it sets its own again.
+SWH_SP  = 0                     ; the header: the stack pointer here
+SWH_01  = 1                     ;  the stub's xs_01, xs_i, xs_zp (2)
+SWH_PRV = 5                     ;  SW_BOT before it (page, bank)
+SWH_END = 7                     ;  the end page
+SWH_VIC = 8                     ;  the VIC's sw_regs
+SWH_N   = SWH_VIC + 5
+SW_VIC  = $D000
+SW_GAP  = 16                    ; pages kept free above the blocks (UILAB's
+                                ;  slides borrow 16 at the next free page)
+
+sw_full:
+        lda #SWE_ROOM
+sw_no:  sec                     ; A: why
+        rts
+sw_run: tsx
+        stx sw_hdr+SWH_SP
+        jsr rx_open
+        lda #SWE_REU
+        ldx rx_ok
+        beq sw_no
+        lda xs_y                ; the end page (xs_swrun)
+        sta sw_hdr+SWH_END
+        jsr sw_len
+        clc                     ; its pages, below the top (the lowest
+        adc #4+2                ;  frame, else the partition's end:
+        sta rx_n                ;  rx_p1 + 1)
+        ldx rx_p1+1
+        ldy rx_p1
+        iny
+        bne :+
+        inx
+:       cpy rx_n                ; in one bank: from the start of the
+        bcs :+                  ;  top's bank down when it would cross
+        ldy #0
+:       tya
+        sec
+        sbc rx_n
+        sta sw_f
+        txa
+        sbc #0
+        sta sw_f+1
+        bcc sw_full             ; (below bank 0)
+        lda RX_EBR+5            ; not below the next free page + SW_GAP
+        clc
+        adc #SW_GAP
+        tay
+        lda RX_EBR+6
+        adc #0
+        cmp sw_f+1
+        bcc :+
+        bne sw_full
+        cpy sw_f
+        beq :+
+        bcs sw_full
+:       ldx #3                  ; the header: the stub's bytes, the
+:       lda xs_01,x             ;  lowest frame before this one, the
+        sta sw_hdr+SWH_01,x     ;  screen's registers
+        dex
+        bpl :-
+        lda RX_EBR+SW_BOT
+        sta sw_hdr+SWH_PRV
+        lda RX_EBR+SW_BOT+1
+        sta sw_hdr+SWH_PRV+1
+        ldx #4
+:       ldy sw_regs,x
+        lda SW_VIC,y
+        sta sw_hdr+SWH_VIC,x
+        dex
+        bpl :-
+        ldx #0                  ; all of it to the REU
+:       lda #$90
+        jsr sw_reg
+        cpx #4*7
+        bne :-
+        inc RX_EBR+SW_CNT       ; the frame: the lowest now
+        lda sw_f
+        sta RX_EBR+SW_BOT
+        lda sw_f+1
+        sta RX_EBR+SW_BOT+1
+        jsr rx_save
+        lda IERROR+1            ; READY hooked to the nucleus, keeping
+        ldx IERROR              ;  the vector it had unless it is so
+        cmp #>N_HOOK
+        bne :+
+        cpx #<N_HOOK
+        beq :++
+:       stx k_old
+        sta k_old+1
+        lda #<N_HOOK
+        sta IERROR
+        lda #>N_HOOK
+        sta IERROR+1
+:       lda #$37                ; the stub returns to the launcher (as
+        sta xs_01               ;  a shell runs a program, xs_swrun set
+        lda #0                  ;  KEEP): BASIC and the KERNAL in, the
+        sta xs_i                ;  interrupts on
+        ldx sw_hdr+SWH_SP       ; (the caller's JSR, after the stub's)
+        lda #<(l_run-1)
+        sta $0103,x
+        lda #>(l_run-1)
+        sta $0104,x
+        clc
+        rts
+
+; sw_back: the lowest frame back (rx_shell, the EBR read), then back into
+; the stub as sw_run's return there: carry clear, A = k_err
+sw_back:
+        dec RX_EBR+SW_CNT
+        lda RX_EBR+SW_BOT
+        sta sw_f
+        lda RX_EBR+SW_BOT+1
+        sta sw_f+1
+        ldx #0                  ; the header
+        lda #$91
+        jsr sw_reg
+        lda sw_hdr+SWH_PRV
+        sta RX_EBR+SW_BOT
+        lda sw_hdr+SWH_PRV+1
+        sta RX_EBR+SW_BOT+1
+        jsr rx_save
+        jsr sw_len              ; (the main part's length)
+        ldx #7                  ; the colour RAM, the zero page (no zero
+        lda #$91                ;  page used after it)
+        jsr sw_reg
+        lda #$91
+        jsr sw_reg
+        ldx #4                  ; the screen's registers
+:       ldy sw_regs,x
+        lda sw_hdr+SWH_VIC,x
+        sta SW_VIC,y
+        dex
+        bpl :-
+        ldx #3                  ; the stub's bytes, as in sw_run
+:       lda sw_hdr+SWH_01,x
+        sta xs_01,x
+        dex
+        bpl :-
+        lda #0                  ; last the stack and the rest: no JSR
+        ldx #3*7                ;  after it
+        jsr sw_reg
+        lda #$91
+        sta REU_CMD
+        ldx sw_hdr+SWH_SP
+        txs
+        lda k_err
+        clc
+        rts
+
+; sw_len: the main part's length from the end page: end * 256 - $0140
+; (A: its high byte)
+sw_len: lda sw_hdr+SWH_END
+        sec
+        sbc #2
+        sta sw_tab+3*7+6
+        rts
+
+; sw_reg: part X/7 of the frame (sw_tab) to the REU's registers, X on
+; to the next; A the command ($90 C64 -> REU, $91 back; 0: not yet)
+sw_reg: pha
+        ldy #0
+:       lda sw_tab,x
+        cpy #3
+        bne :+
+        clc
+        adc sw_f
+:       cpy #4
+        bne :+
+        lda sw_f+1
+:       sta REU_C64,y
+        inx
+        iny
+        cpy #7
+        bne :---
+        pla
+        beq :+
+        sta REU_CMD
+:       rts
+
+; the parts: the C64's address, the REU's byte and page in the frame, the
+; bank (sw_f's), the length (REU_C64 ... REU_LEN's order)
+sw_tab: .byte <sw_hdr, >sw_hdr, 0, 5, 0, SWH_N, 0
+        .byte $00, $D8, 0, 1, 0, $00, 4         ; the colour RAM
+        .byte $02, $00, 2, 0, 0, $FE, 0         ; the zero page
+        .byte $40, $01, $40, 5, 0, $C0, 0       ; $0140 to the end (sw_len)
+sw_regs: .byte $11, $16, $18, $20, $21          ; the VIC's (the screen)
+sw_hdr: .res SWH_N
+sw_f:   .res 2                  ; the frame's first page (page, bank)
+        .endif                  ; (!XDOS_EMBED: the program cache, FX, the swap)
 
 rx_sig:   .byte "XEBR", RX_VER
 rx_xname: .byte "XDOS"
@@ -2140,6 +2481,8 @@ rx_mount:
         inx
         bne :-
 @go:    sta rx_kept
+        lda #0                  ; no frames (a fresh core: none to go
+        sta RX_EBR+SW_CNT       ;  back to)
         lda #RX_RES
         sta RX_EBR+7
         jsr rx_xdos

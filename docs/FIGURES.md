@@ -61,7 +61,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 4 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 7 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 24 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 25 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 14 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -169,9 +169,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 108 | The nucleus ($CF00) | Address, What | 8 | [XDOS](XDOS.md#the-nucleus-cf00) |
 | 109 | The Ultimate library | Address, What | 3 | [XDOS](XDOS.md#the-ultimate-library) |
 | 110 | The sound driver | Function, Does | 5 | [XDOS](XDOS.md#the-sound-driver) |
-| 111 | The EBR | Offset, What | 5 | [XDOS](XDOS.md#the-ebr) |
+| 111 | The EBR | Offset, What | 6 | [XDOS](XDOS.md#the-ebr) |
 | 112 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
-| 113 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 10 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 113 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 11 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 114 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 115 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
 | 116 | Device drivers | Byte, Where, Bit n | 3 | [XDOS](XDOS.md#device-drivers) |
@@ -212,7 +212,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 151 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 31 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 152 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 153 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 154 | Modules | Routine, Bytes, For, What it does | 20 | [SIZES](SIZES.md#modules) |
+| 154 | Modules | Routine, Bytes, For, What it does | 22 | [SIZES](SIZES.md#modules) |
 | 155 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
 | 156 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 157 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
