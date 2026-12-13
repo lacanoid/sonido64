@@ -10,9 +10,9 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.13'
+VERSION = '0.14'
 LETTERS = '+PNCEIODAJKLTH #TB'
-LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL')]
+LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
@@ -121,6 +121,8 @@ boot:   JSR sys_init
         JMP cold
 ''' % len(fh)
     apl = [open(os.path.join(D, 'apl%d.asm' % i)).read() for i in (1, 2, 3, 4)]
+    if C128:
+        apl[3] = apl[3].replace('shname: .byte "APL.R64"', 'shname: .byte "APL128"')
     ed, m = borrowed()
     taken = labels(head + rt + boot + ''.join(apl))
     ed = rename(ed, taken, 'e_')

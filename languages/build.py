@@ -12,7 +12,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names
 
-VERSION = '0.13'
+VERSION = '0.14'
 COMPBASE = 0x6000
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
@@ -22,7 +22,7 @@ C128 = False
 BASE = 0x0801
 
 FORT_LETTERS = '+PNCEIODAJKLTH #TB'
-FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR')]
+FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTRAN'
 REM = 0x8F
@@ -103,6 +103,8 @@ payload:
     comp = open(os.path.join(d, 'comp.asm')).read()
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
     rt = open(os.path.join(d, 'rt.asm')).read().replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
+    if C128:
+        comp = comp.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "FORTRAN128"')
     comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' if C128 else 'RUN64 FORTRAN V') + VERSION)
     return head + rt + boot + comp, entry
 

@@ -147,10 +147,6 @@ mn_make:
         sta MN_P
         lda #>(MN_BUF+2)
         sta MN_P+1
-        lda #MN_OPEN
-        ldx #<t_open
-        ldy #>t_open
-        jsr mn_item
         lda #$FF                ; the app OPEN uses (none: $FF)
         sta mn_def
         lda sel
@@ -162,8 +158,21 @@ mn_make:
         beq @nd
         jsr doc_type
         bcc @nd
-@d:     sta mn_def
-@nd:    lda sel                 ; every kind that fits the file: its app,
+@d:     sta mn_def              ; (X: de_i)
+        lda doc_opt,x           ; a kind with a run switch (.FOR/R): RUN,
+        beq @nd                 ;  then OPEN (0.73)
+        lda #MN_OPEN
+        ldx #<t_run
+        ldy #>t_run
+        jsr mn_item
+        lda mn_def              ; (OPEN: as OPEN WITH its own app)
+        ora #$80
+        bne @op
+@nd:    lda #MN_OPEN
+@op:    ldx #<t_open
+        ldy #>t_open
+        jsr mn_item
+        lda sel                 ; every kind that fits the file: its app,
         jsr name_addr           ;  when not OPEN's and not in yet
         ldx sel
         lda f_len,x
@@ -326,6 +335,8 @@ pu_tick:
 
 t_open:  fcode "OPEN"
          .byte 0
+t_run:   fcode "RUN"
+         .byte 0
 t_with:  fcode "OPEN WITH "
          .byte 0
          .if MB_EDIT
@@ -341,7 +352,7 @@ t_info:  fcode "GET INFO..."
 txt_ginfo: .byte "//:GETINFO", 0
 
         .segment "HIBSS"
-mn_act:  .res 1+MN_WITH+3       ; each item: what it does
+mn_act:  .res 2+MN_WITH+3       ; each item: what it does
 mn_n:    .res 1
 mn_w:    .res 1
 mn_l:    .res 1

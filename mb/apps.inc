@@ -161,6 +161,29 @@ ap_line:
         .endif
 ap_r:   rts
 
+; ap_ovr: an override line, "=.MID *://:KLANG.R64" (PREFS's TYPES page,
+; before the apps' lines): the kind's default app, the program after the
+; space, put in the table now (its own ^ line later finds it) and the
+; kind claimed for it first, so doc_ext finds it before any other claim.
+; Not "=." or "=,": an assign (a .APP's), passed over
+ap_ovr: lda d_buf+1
+        cmp #'.'
+        beq :+
+        cmp #','
+        bne ao_r
+:       ldy #1                  ; past the kind, to its space
+:       iny
+        cpy d_n
+        bcs ao_r
+        lda d_buf,y
+        cmp #' '
+        bne :-
+        iny
+        jsr ap_spy              ; the program, as a ^ line's
+        ldy #1
+        bne ap_dy               ; the kind, for it (Y 1)
+ao_r:   rts
+
 ; ap_docs: the document kinds on the line ("." an extension, "," a CBM
 ; type; several, between spaces), for the program of the last ^ line
 ap_docs:
@@ -190,6 +213,10 @@ ap_dy:  lda ap_cur
         bcs ap_r
         lda ap_cur
         sta doc_app,x
+        .if MB_SCAN             ; (a table made again in the session;
+        lda #0                  ;  else BSS starts cleared): no run
+        sta doc_opt,x           ;  switch yet
+        .endif
         sty ap_s
         txa
         jsr doc_addr
@@ -200,41 +227,28 @@ ap_dy:  lda ap_cur
         lda d_buf,x
         cmp #' '
         beq @e
+        cmp #'/'                ; ".FOR/R": RETURN runs it with /R (0.73)
+        beq @op
         cpy #DOC_LEN-1
         bcs @sk
         sta (ptr),y
         iny
 @sk:    inx
         bne :-
+@op:    lda d_buf+1,x           ; the switch's letter
+        stx ap_s
+        ldx ndocs
+        sta doc_opt,x
+        ldx ap_s
+        inx
+        bne @sk
 @e:     lda #0
         sta (ptr),y
         inc ndocs
         txa
         tay
         jmp @tok
-
-; ap_ovr: an override line, "=.MID *://:KLANG.R64" (PREFS's TYPES page,
-; before the apps' lines): the kind's default app, the program after the
-; space, put in the table now (its own ^ line later finds it) and the
-; kind claimed for it first, so doc_ext finds it before any other claim.
-; Not "=." or "=,": an assign (a .APP's), passed over
-ap_ovr: lda d_buf+1
-        cmp #'.'
-        beq :+
-        cmp #','
-        bne ao_r
-:       ldy #1                  ; past the kind, to its space
-:       iny
-        cpy d_n
-        bcs ao_r
-        lda d_buf,y
-        cmp #' '
-        bne :-
-        iny
-        jsr ap_spy              ; the program, as a ^ line's
-        ldy #1
-        jmp ap_dy               ; the kind, for it
-ao_r:   rts
+as_r:   rts
 
 ; ap_spec: a ^ line: the program, "*:NAME" (the drive the file was read
 ; from) or "8:NAME"; a NAME without a path ":" is in the root ("//:NAME").
@@ -247,7 +261,7 @@ ap_spy: lda #$FF
         sta ap_cur
         lda napps
         cmp #NAPPS
-        bcs ao_r
+        bcs as_r
         lda d_buf,y
         cmp #'*'
         bne @num
@@ -979,6 +993,8 @@ ndocs:    .res 1                ; the document kinds
 apt_drv:  .res NAPPS            ; each program's drive
 app_spec: .res NAPPS*SPEC_LEN   ;  and its name ("//:NAME", 0)
 doc_app:  .res NDOCS            ; each document kind's program
+doc_opt:  .res NDOCS            ;  the switch RETURN runs it with (R: /R; 0 none)
+op_opt:   .res 1                ; k_open_d: that switch, for the document opened
 doc_txt:  .res NDOCS*DOC_LEN    ;  and the kind (".MID", ",U"; 0)
 apt_let:  .res NAPPS*LET_LEN    ; each program's letters ("+... #...", 0)
 ap_file:  .res 1                ; not 0: there is an -APPS (read or saved)

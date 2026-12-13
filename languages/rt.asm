@@ -27,6 +27,7 @@ R6510  = $01
 COUNT  = $0B
 FA     = $BA
 NDX    = $C6
+KEYD   = $0277
 RVS    = $C7
 BLNSW  = $CC
 BLNON  = $CF
@@ -40,6 +41,39 @@ GDCOL  = $0287
 MODE   = $0291
 KEEP_MARK = $0137
 KEEP_COLS = $013C
+; the shells' KEEP and launcher (docs/SHELL.md, common/launcher.inc,
+; LAUNCH_VERSION 5): the languages are shells (0.14)
+KEEP   = $0110        ; (C128 mode: $0BC8, c128/sys.inc)
+K_SIG  = KEEP         ; "SH"
+K_OLD  = KEEP+2       ; READY's vector before the hook
+K_DEV  = KEEP+4       ; the program's drive
+K_LEN  = KEEP+5       ; its name's length (at BUF)
+K_ERR  = KEEP+6       ; how it ended ($FF: nothing)
+K_ID   = KEEP+7       ; the shell that ran it
+K_STATE = KEEP+8      ; that shell's own (2 bytes)
+K_SHDEV = KEEP+10     ; the shell to return to: drive, length, name
+K_SHLEN = KEEP+11
+K_SHNAME = KEEP+12
+K_UPDEV = KEEP+24     ; the shell that started this one (0 length: none)
+K_UPLEN = KEEP+25
+K_NAME = 12
+IERROR = $0300        ; BASIC's READY (the launcher's hook)
+.ifdef C128
+L_RUN  = $0B00        ; (ours) the launcher's l_run and l_hook in the tape
+L_HOOK = $0B18        ;  buffer (asserted in common/launcher.inc)
+.else
+L_RUN  = $0334
+L_HOOK = $034C
+MEM_NUCLEUS = $CF00   ; xdos64's nucleus: "XD", its LAUNCH_VERSION, JMP l_run, JMP l_hook
+.endif
+LAUNCH_V = 5
+.ifdef C128
+KYNDX  = $D1          ; (128) a function key's text: its bytes left
+KEYIDX = $D2          ; (128) and where it is in PKYBUF
+PKYBUF = $1000        ; (128) the function keys' lengths, then their texts
+.endif
+SHKEEP = $C000-16        ; (ours) 16 bytes the languages leave alone: a running
+                      ;  program's sum and the shell above's state (comp.asm)
 BB_P   = 'P'
 ; hardware registers
 VIC    = $D000
@@ -952,5 +986,12 @@ qu_r6510: .res 1             ; (C128: MMU_CR)
 qu_80:  .res 1                ; (C128: $80 started on 80 columns)
 qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
+SHHOW:  .res 1                ; (the shell) 1 back from a program, 2 started by a shell
+SHLRUN: .res 2                ; the launcher's l_run - 1, its l_hook
+SHLHOOK: .res 2
+SHSELF: .res 1                ; the drive we were loaded from
+SHUP:   .res 1                ; $80: SHKEEP has the shell above's k_id, k_state
+SHS1:   .res 1                ; the sum (shadd)
+SHS2:   .res 1
 qu_zp:  .res QUIT_ZP_N
 rt_end:

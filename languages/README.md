@@ -75,7 +75,9 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `DIR` | the directory (SPACE pauses) |
 | `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
 | `HELP` | a short help |
-| `BYE` | back to the shell (or BASIC) |
+| `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |
+| `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
+| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `SAVE"`, `HELP` |
 
 ## The language
 
@@ -150,9 +152,10 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0F9F,
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0FB8,
   compiled programs (code and data) go up to $6000, the compiler is at
-  $6000-$84F0, its tables after that, and the source is up to $BFFF.
+  $6000-$8873, its tables after that, and the source is up to $BF00;
+  $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.
   KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.
 - **Disk**: it uses the drive it came from (FA, 8 if lower) and reads the error

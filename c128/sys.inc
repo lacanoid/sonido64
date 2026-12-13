@@ -102,6 +102,11 @@ VM1     = $0A2C                 ; (128) the VIC's text screen and charset
 RPTFLG  = $0A22                 ; (128) key repeat: $80 all, $40 none
 BUF     = $0200
 KEYD    = $034A                 ; the keyboard buffer
+BLNSW   = $0A27                 ; (128) the cursor blinks when 0 (40 columns)
+KYNDX   = $D1                   ; (128) a function key's text: its bytes left
+KEYIDX  = $D2                   ; (128) where the next of them is in PKYBUF
+PKYBUF  = $1000                 ; (128) the function keys' lengths (10), then
+                                ;  their texts (BASIC 7's KEY)
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)

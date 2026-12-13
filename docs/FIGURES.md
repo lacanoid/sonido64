@@ -74,7 +74,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 13 | Use | Key, What it does | 14 | [MINIBENCH](MINIBENCH.md#use) |
 | 14 | The disks' folders | Where, .d81, .d64 | 10 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 15 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
-| 16 | Our shells | Shell, What, Status | 4 | [SHELL](SHELL.md#our-shells) |
+| 16 | Our shells | Shell, What, Status | 5 | [SHELL](SHELL.md#our-shells) |
 | 17 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
 | 18 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
 | 19 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
@@ -237,7 +237,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 176 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 177 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 178 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 179 | Our own extras | Extra, FORTRAN, COBOL, APL | 12 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 179 | Our own extras | Extra, FORTRAN, COBOL, APL | 15 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 180 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 181 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 182 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |

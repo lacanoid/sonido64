@@ -22,7 +22,7 @@ Under its name it shows the room for your program, as BASIC does: `12799 SOURCE,
 RUN
 ```
 
-The C64 answers HELLO, I AM A C64! and SIX TIMES SEVEN IS 42. BYE goes back to the shell (or BASIC).
+The C64 answers HELLO, I AM A C64! and SIX TIMES SEVEN IS 42. EXIT goes back to the shell (or BASIC).
 
 ## The editor
 
@@ -44,7 +44,10 @@ Commands:
 - `MAKE "NAME"`: save a program that runs without run64 FORTRAN
 - `DIR`: the files on the disk
 - `DRIVE 9`: use drive 9 (it starts with the drive it came from)
-- `HELP`: a short help; `BYE`: leave
+- `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
+- `RUN "NAME"`: run the program NAME, then come back
+
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `SAVE"`, F2 `DIR`, F6 `MAKE"`, F8 `HELP` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
 
 ## Numbers and formulas
 

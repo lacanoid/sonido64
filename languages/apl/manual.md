@@ -21,7 +21,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and 
 - With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 
-The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)OFF` goes back to the shell (or BASIC), and the C64's own letters come back.
+The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
 
 ## The keys
 
@@ -228,8 +228,12 @@ Your names and functions are your workspace.
 - `)CLEAR`: forget everything
 - `)VARS` and `)FNS`: list your names and your functions
 - `)DIR`: the files on the disk; `)DRIVE 9`: use drive 9
+- `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
+- `)EXIT` (or `)QUIT`, `)OFF`): leave
 
-If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end. So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
+**Keys**: F1 `)RUN`, F3 `)FNS`, F5 `)LOAD `, F7 `)SAVE `, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)HELP` (the line under the banner shows the first five).
+
+If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end (but not when Bench's OPEN loads it: RUN, or RETURN, does). So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
 
 `)MAKE GAME` saves a program that runs by itself, without run64 APL: it runs `⎕LX` and ends. It is a normal program: run it from the shell, Minibench, or `LOAD"GAME",8` and `RUN`.
 

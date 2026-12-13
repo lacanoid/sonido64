@@ -7,9 +7,9 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.13'
+VERSION = '0.14'
 LETTERS = '+PNCEIODAJKLTH #TB'
-LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
+LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 COBOL'
 
@@ -61,8 +61,10 @@ def editor():
 edl0:   LDA TOKV''')
     ed = ed.replace("CMP #'-'", 'CMP #TK_MINUS')
     ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".CBL"')
-    a = ed.index('c_run:  LDA CSP'); b = ed.index('c_drive:')
-    ed = ed[:a] + '''c_run:  JSR prep
+    ed = ed.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "%s"' % ('COBOL128' if fbuild.C128 else 'COBOL.R64'))
+    ed = "SH_ID = 'O'             ; the shell's letter (KEEP's k_id)\n" + ed
+    a = ed.index('crs:    LDA CSP'); b = ed.index('c_drive:')
+    ed = ed[:a] + '''crs:    JSR prep
         JSR cobrun
         JSR CLRCHN
         JMP cmdok
@@ -87,15 +89,17 @@ cm6:    LDA #MS
     ed = ed[:a] + '''c_help: JSR rt_prs
         .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
-        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR BYE",13
+        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR",13
         .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .CBL)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
-        .byte "      DRIVE N",13
+        .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
+        .byte "      DRIVE N  EXIT (QUIT, BYE)",13
         .byte "VERBS: DISPLAY ACCEPT MOVE ADD SUBTRACT",13
         .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM",13
         .byte " GO TO STOP RUN CALL",13
         .byte "CALL: CLS COLOR INK LOCATE PLOT WAIT",13
         .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13,0
+        JSR keyhelp
 ''' + ed[b:]
     ed = ed.replace('''        .byte "RENUM",0
         .word c_renum
