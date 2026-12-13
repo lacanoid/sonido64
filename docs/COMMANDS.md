@@ -77,7 +77,18 @@ In a program file, `AMON.APP` (built: amon), a line a command, each starting wit
 - `;` starts a comment.
 - **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name amon's users type. `AMON.APP` has `COPY @C:%2=%1` (the drive's copy, one drive only) until the new pip is on the disk, then `COPY *:PIP %`.
 
-The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"AMON.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
+**Arguments by type** (planned, 2026-12-13; the user: "specifying arguments by type. that would make is possible to parse args differently. strings: quoted and unquoted. numeric: stuff that conversion handles, so you could for example specify values as decimal or hex with $"). A letter after a `%N` says what the word must be and how it is put in; without one, the word goes in as typed (as now). The nearest model is AmigaDOS's argument templates (`ReadArgs`: `FROM/A,TO/A,QUIET/S`, `/N` numeric), but as letters on `%`, which fits our one-line definitions:
+
+| Written | The word typed | Put in as |
+| --- | --- | --- |
+| `%1` | anything | as typed |
+| `%1S` | a string, quoted (`"MY FILE"`, spaces kept) or not (`FILE`) | without its quotes |
+| `%1Q` | the same | with quotes (`"MY FILE"`), for BASIC's LOAD and the drive's commands |
+| `%1N` | a number, in any form the base conversion reads: `123`, `$7B`, `%1111011`, `&173` (as imon's `$ + & %`, [FROM-RUN64.md](FROM-RUN64.md)) | in decimal (`123`), for BASIC and most programs |
+| `%1H` | the same | in hex, `$` and 4 digits (`$007B`), for SYS-like programs and the monitor |
+
+A word that does not fit (a letter for `N`) stops the command with `?TYPE  %1` and runs nothing, so a program is never given a bad number. `%` (everything) stays as typed. The number reading is the base conversion's own code, so the two come together (both queued, 2026-12-13).
+ there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"AMON.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 
