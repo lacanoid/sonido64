@@ -384,6 +384,23 @@ snd_init:
         inc snd
 @r:     rts
 
+; snd_wait: until xdos64's sound is silent (sfx_busy; at most 50 frames),
+; so the disk's I/O, which stops the IRQ, does not cut it short (the user,
+; 2026-12-13: "effects also let you play sound effect in its entirety
+; before i/o interrupts it")
+snd_wait:
+        lda snd
+        beq @r
+        ldy #50                 ; (Y: the stub keeps it)
+@w:     xcall "sfx_busy"        ; (an older xdos64: A = 0)
+        beq @r
+        lda frame
+:       cmp frame
+        beq :-
+        dey
+        bne @w
+@r:     rts
+
 ; snd_play: A = the effect (SFX_...), if there is the driver; keeps X, Y
 snd_play:
         stx snd_x
@@ -615,9 +632,6 @@ run_len:
         jmp boot_go
         .endif
 run_go: jsr busy_on
-        .if MB_FX
-        jsr fx_open             ; the grow from its row
-        .endif
         .if MB_TURBO
         jsr tb_run              ; the speed for it (TURBO AUTO: its H)
         .endif
@@ -1883,6 +1897,10 @@ fd_up:  lda #0
 ; kept: ps_run's ps_fill and ps_xfer use them (0.57 launched the document
 ; itself in place of its program: RETURN on a .CHK hung, 2026-12-12)
 keep_place:
+        .if MB_FX               ; (every program run comes here first,
+        jsr fx_open             ;  after its sound): the grow from its row,
+        .endif                  ;  then the sound heard to its end, before
+        jsr snd_wait            ;  MB64.CFG and the load stop the IRQ
         .if MB_PERSIST
         ldx #3
 :       lda ptr,x               ; (ptr, ptr+1 and ptr3, ptr3+1 kept)

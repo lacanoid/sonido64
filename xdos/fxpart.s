@@ -17,7 +17,9 @@
 ;
 ; The entry: the parameters at fxp_eff ... (common/ultapi.inc), the screen
 ; at $0400; 13 frames by default (260 ms), the grow eased in, cubed
-; (fx_ease 3, fx_es 255); zero page $FB-$FE used and put back; carry clear.
+; (fx_ease 3, fx_es 255); then it waits while xdos64's sound plays
+; (sfx_busy, at most 50 frames); zero page $FB-$FE used and put back;
+; carry clear.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -77,7 +79,14 @@ entry:  ldx #3                  ; the zero page kept
 :       cmp #FXE_FADE
         bne @x
         jsr fx_fade
-@x:     ldx #3
+@x:     lda #50                 ; the sound heard to its end (the user,
+        sta fx_i                ;  2026-12-13: "effects also let you play
+@w:     xcall "sfx_busy"        ;  sound effect in its entirety before i/o
+        beq @q                  ;  interrupts it"): at most a second more
+        jsr fx_wait
+        dec fx_i
+        bne @w
+@q:     ldx #3
 :       lda fx_zs,x
         sta FX_ZP,x
         dex

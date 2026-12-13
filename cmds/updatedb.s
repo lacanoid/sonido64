@@ -30,7 +30,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define UPDATEDB_VERSION "0.04"
+.define UPDATEDB_VERSION "0.05"
 
 COL_WORDS = 11                  ; a report line: the name, then from here
 COL_MAX   = 39                  ;  the words, up to here (no wrapped line)

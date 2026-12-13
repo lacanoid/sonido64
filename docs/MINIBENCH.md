@@ -95,7 +95,11 @@ Each ends with the empty separator `--------`, so a file saved later shows at th
 
 ## Sounds
 
-With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the cursor keys move the chosen file, SELECT when a click chooses it and for another drive, ACTIVATE when a program runs, OPEN for going into a directory or an image and for E, ON and OFF for TURBO, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing; quiet too when the system's sounds are off (the tiny preferences, `KEEP_PREFS` bit 4: PREFS, [PREFERENCES.md](PREFERENCES.md#the-map)), from its next start. Before a program runs Minibench lets the last sound be heard (a fifth of a second) and silences the SID.
+With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound driver and its built-in table ([XDOS.md](XDOS.md#the-sound-driver)): TICK when the cursor keys move the chosen file, SELECT when a click chooses it and for another drive, ACTIVATE when a program runs, OPEN for going into a directory or an image and for E, ON and OFF for TURBO, BACK for PARENT, CLOSE for quitting, ERROR with a message that something is wrong (not a program, no Ultimate, ...). Without xdos64 it is quiet, and costs nothing; quiet too when the system's sounds are off (the tiny preferences, `KEEP_PREFS` bit 4: PREFS, [PREFERENCES.md](PREFERENCES.md#the-map)), from its next start. Before a program runs Minibench lets its sound be heard to the end (`sfx_busy`, 0.68: the disk's I/O stops the IRQ that plays it), then silences the SID.
+
+## Effects
+
+Bench 0.68 (`MB_FX`, every build): with xdos64 0.16 and an REU, the grow from the chosen file's row, in the colour BASIC's screen will have, before any program runs (RETURN, an app, a document opened, F7's scan, a booted one: `keep_place`), and the TV switched on, to Bench's paper, when Bench comes back; in $9400-$99FF, lent to the part ([XDOS.md, Effects](XDOS.md#effects)). Off with PREFS's EFFECTS (`KD_NOFX`). Without the part: nothing, no wait. About 105 bytes, and 31 for the sound's wait.
 
 ## Turbo (a U64)
 

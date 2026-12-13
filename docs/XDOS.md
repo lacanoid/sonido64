@@ -43,13 +43,13 @@ A shell that finds `XD` and its own launcher's version uses the nucleus: READY i
 
 ## The Ultimate library
 
-The library's 23 functions (the list in `common/ultapi.inc`, API 5): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), and the program cache's xc_get, xc_put, xc_stamp (API 5, [below](#programs-loaded-from-the-reu)).
+The library's 27 functions (the list in `common/ultapi.inc`, API 6): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), the program cache's xc_get, xc_put, xc_stamp (API 5, [below](#programs-loaded-from-the-reu)); since API 6 (xdos64 0.16) the effects' fx_get ([below](#effects)), dec16 and hex16 ([below](#numbers-as-text)) and sfx_busy.
 
 | Address | What |
 | --- | --- |
 | $CC00 | the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function to call); $CC10 the status text, $CC30 the answer, $CCB0 a name (`ult_name`), $CD30 the command buffer; $CDDA `xl_load`, the nucleus's LOAD through the program cache (33 bytes, [below](#programs-loaded-from-the-reu)) |
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
-| $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216): about 1.6 KB in all (the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
+| $E000 | `XU`, the API's version (6), a table of 27 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216): about 1.7 KB in all (1,771 bytes in 0.16; the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
 
 A program calls a function with `ucall "name"`. With the library built in (UBENCH) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
@@ -68,6 +68,7 @@ Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as th
 | `sfx_play` | A = the effect: on its voice, or on a free one (voice $FF) |
 | `sfx_stop` | A = the voice: it fades out |
 | `sfx_frame` | once a video frame, from the program's raster IRQ; on NTSC every sixth call is left out, so lengths stay 50 Hz |
+| `sfx_busy` | A = 0 when every voice is silent, its release done too (the driver's 12 idle frames); else a sound is playing (0.16). Before disk I/O, which stops the IRQ and so the sound, a program waits for it: Minibench does, and the effects' part |
 
 The built-in effects have names in `common/ultapi.inc`, by what they mean: `SFX_CLICK`, `SFX_TICK`, `SFX_SELECT`, `SFX_OK`, `SFX_BACK`, `SFX_ERROR`, `SFX_OPEN`, `SFX_CLOSE`, `SFX_KEY`, `SFX_ALERT`, `SFX_ACTIVATE`, `SFX_DENIED`, `SFX_ON`, `SFX_OFF`, `SFX_DONE` ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)).
 
@@ -146,7 +147,7 @@ Everything moves in **whole pages**: one DMA a block, the length register's high
 
 ### The REU's code
 
-The REU's functions (RXLIB, 1,081 bytes with the program cache) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 6 pages (5 of code, then the program cache's list), then 7 pages where a call keeps the C64's memory it borrows (13 in all, in one bank; XDOS's blocks start after them; 3 and 4 before xdos64 0.15). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD5).
+The REU's functions (RXLIB, 1,253 bytes with the program cache and fx_get; 1,081 in 0.15) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 6 pages (5 of code, then the program cache's list), then 7 pages where a call keeps the C64's memory it borrows (13 in all, in one bank; XDOS's blocks start after them; 3 and 4 before xdos64 0.15). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD5).
 
 A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F800-$FEFF** ($FB00 before 0.15), with the KERNAL switched out and the interrupts off:
 
@@ -171,6 +172,7 @@ Audited 2026-12-12 (every program in `cmds/`, `mb/`, `txed/`, `src/`, `xdos/`, `
 | Minibench (itself, MB64.CFG's block), CLI, CHECKLIST | their copy and settings, through `rx_put` | XDOS's partition, after the code | yes: blocks | nothing |
 | xdos64's program cache (0.15) | the programs the launcher loads | the block `CACHE`, 80 pages; its list in the code's last page | yes: a block | nothing |
 | MIDIPLAY 0.21 (its cache) | two slots of 86 pages (a head, the file converted) | the partition named `MIDIPLAY`, when there is one; else **00:00-00:AB** (43 KB), when the REU has 128 KB or more and no partition starts in bank 0 | **no**, unless a `MIDIPLAY` partition is made | any other program using bank 0 without a partition (another system's RAM disk); not with xdos64's: a partition in bank 0 turns the cache off |
+| xdos64's effects (0.16) | the part FX, 6 pages, at its start | the block `FX` | yes: a block | nothing |
 | UILAB 0.17 (`common/fx.inc`, the slides by DMA) | 16 pages, only while a slide runs | with an EBR (version 3): XDOS's next free page and the 15 after it; without one: 00:00-00:0F | no (for a moment, in pages no one holds) | without an EBR, MIDIPLAY's cache's first slot (MIDIPLAY caches only with an EBR, so only when the EBR is gone and the cache still there); its head's mark then fails and the file is read from disk |
 | ISHOWSPEED 0.13 (the REU's speed test) | bank 0, 64 KB | 00:00-00:FF, fetched and stashed back as it was | no (put back) | nothing |
 | the REU's detection (`common/detect.inc`: INFO, SYSINFO, xdos64, every app with `APP_DETECT`) | one byte a bank | offset 0 of banks 0, 1, 3, 7 ... 255, kept and put back | no (put back) | nothing |
@@ -193,6 +195,35 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **Where**: the block `CACHE` in XDOS's partition, 80 pages (20 KB: a program up to 79 pages from $0800), its pages a ring; the list (7 entries: name, drive, end, first page, pages) is RXLIB's last page, so it comes in with the code. When full, the oldest goes.
 - **Not stale**: a fresh xdos64 starts it empty (running `XDOS64` clears it; RUN64 with the core does at every boot). Minibench gives every directory it reads a stamp (`xc_stamp`: every byte of the listing); another stamp for that drive (another disk, a file saved or scratched, another directory) drops the drive's programs. A SAVE has no hook (it would mean hooking the KERNAL's vectors, which RUN/STOP + RESTORE puts back): it is seen at Bench's next listing. The disk's ID is not read for each load (a drive access; the core's REU code runs with the KERNAL out): under imon or CLI, after changing disks, run `XDOS64`. A file replaced by one of the same name and blocks is not told apart.
 - **One mechanism with the swap** below: named pieces of XDOS's partition and RXLIB's copy; a swapped program would be an entry that comes back to its return address instead of starting fresh.
+
+## Effects
+
+**Transitions for every program** (xdos64 0.16; the user, asked whether only Bench or any app may call them: "any app."). The grow (ZOOM) and the TV of `common/fx.inc`, and FADE ([GUI.md, Transitions](GUI.md#transitions-2026-12-12)), are a separately linked part, `xdos/fxpart.s`, that xdos64 keeps in the REU as the block `FX` when it starts. It is not run in the REU's window (the interrupts are off there, and 13-20 frames without them would freeze the pointer and the sounds): `fx_get` brings it by one DMA into memory **the caller lends** and makes it fit there, and the caller runs it there with its interrupts on.
+
+```
+        ; fxp_eff ... fxp_bright set (common/ultapi.inc)
+        xfx BUF         ; lda #>BUF, xcall "fx_get", bcs past, jsr BUF
+```
+
+| Parameter (exchange area) | What |
+| --- | --- |
+| `fxp_eff` $CDB4 | `FXE_ZOOM` 0, `FXE_TV` 1, `FXE_FADE` 2 |
+| `fxp_dir` $CDB5 | 0 open (ZOOM grows, TV switched on, FADE to white), 1 close |
+| `fxp_paper` $CDB6 | the colour the screen ends in |
+| `fxp_row`, `fxp_col` | the zoom's cell (a file's row) |
+| `fxp_dur` $CDB9 | frames of 20 ms; 0 the part's standard: 13, 260 ms (NTSC 15) |
+| `fxp_bord` | 0, or `FXP_BORD` + the border's colour, set first |
+| `fxp_edge`, `fxp_dark`, `fxp_bright` $CDBB-$CDBD | the zoom's edge (`COL_SEL`), the TV's dark and bright (light theme: `COL_INK`, `COL_PAPER`): the caller's theme |
+
+- **The lent buffer**: `FX_PAGES` (6) pages from a page boundary, below $CC00 (not the core; not $F800-$FEFF), in plain RAM (under BASIC's ROM only for a caller running with it out); the part's code, its variables and, while it is put there, its bitmap. Lost after the call: the caller's own scratch (Bench: $9400-$99FF, free in every build).
+- **The call**: `fx_get` (A = the buffer's page) answers carry set when the part is not there: no REU, CLI's built-in core, an older xdos64 (its stub says so), or a buffer that reaches $CC00; the program just goes on, no effect. Carry clear: `jsr BUF` runs it (the screen at $0400, the colour RAM; the zero page $FB-$FE used and put back) and returns with carry clear when done and when the sound playing has ended (`sfx_busy`, at most 50 frames more).
+- **Relocation by pages**: the part is linked at $1000 and at $2000; `tools/fxreloc.py` keeps the bytes that differ (the high bytes of its own addresses, 251) as a bitmap after the code, a bit a byte; fx_get adds the buffer's page to each (in RXLIB, 170 bytes). The part's variables lie over the bitmap.
+- **Sizes**: the part 1,246 bytes of code and 52 of variables, 1,402 bytes in the REU (6 pages) with its bitmap; the library 8 bytes more for it (its table), the nucleus and the stub none; XDOS64 on disk 30 blocks (23).
+- **The grow's curve**: eased in, cubed (the user, 2026-12-13: "more acceleration"; fx.inc's `fx_ease` 3, `fx_es` 255): a slow start from the cell, a fast arrival; the TV and the fade as the frames go.
+
+## Numbers as text
+
+**One converter for every program** (0.16; the user: "Yes, share it"): `dec16` puts A (high) X (low) in decimal, no leading zeros, as ASCII digits at `xd_num` ($CC10, the place of the Ultimate's status text, which it overwrites), Y how many (1-5); `hex16` 4 hex digits, or with Y = 2 the 2 of X. Programs print them themselves (CHROUT in the ROM font; `fcode`'s mapping for ours). The decimal is `common/decimal.inc`, the same source programs include for their own copy (`prt16` prints, `dec16` converts): 74 bytes in the library, the hex 44, `sfx_busy` 12. Their numbers come after the REU's (24-26): the stub sends 15-23 to the REU's code, the others to the library.
 
 ## Builds (planned)
 

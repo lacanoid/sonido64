@@ -701,7 +701,7 @@ xstub:  php
         lda XFN                 ; the REU's functions: from the REU
         cmp #uf_rx_mount
         bcs @rx
-        lda ULT_LIB             ; the library still there?
+@lib:   lda ULT_LIB             ; the library still there?
         cmp #'X'
         bne @gone
         lda ULT_LIB+1
@@ -740,8 +740,8 @@ xstub:  php
         rts
 :       lda xs_a
         rts
-@rx:    cmp #UF_N
-        bcs @gone
+@rx:    cmp #uf_dec16           ; (after the REU's: the library's again)
+        bcs @lib
         lda rxc_ok
         beq @gone
         ldx #RX_CODE            ; the window kept, after the code's pages
@@ -837,6 +837,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word ult_nox, ult_nox, ult_nox, ult_nox
                                 ; (the REU's: the stub runs them, from
                                 ; the REU: RXLIB below)
+        .word xd_dec, xd_hex, xs_busy
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -903,6 +904,55 @@ xs_frame:
         rts
 @go:    jsr snd_frame
         clc
+        rts
+
+; xs_busy: A = 0 when every voice is silent (its effect and its release
+; done: sv_idle), else not 0
+xs_busy:
+        ldx #2
+        lda #0
+:       ora sv_dur,x
+        ora sv_idle,x
+        dex
+        bpl :-
+        clc
+        rts
+
+; ---------------------------------------------------------------------------
+; Numbers as text (docs/XDOS.md): the digits at xd_num, Y how many. The
+; decimal is common/decimal.inc, the source programs include themselves.
+D16_OUT = xd_num
+D16_NOPRT = 1
+        .include "decimal.inc"
+xd_dec: jsr dec16
+        clc
+        rts
+
+; xd_hex: A (high) X (low) in hex, 4 digits; Y = 2: X's 2 only
+xd_hex: cpy #2
+        php
+        ldy #0
+        plp
+        beq :+
+        jsr @byte
+:       txa
+        jsr @byte
+        clc
+        rts
+@byte:  pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @dig
+        pla
+        and #$0F
+@dig:   cmp #10
+        bcc :+
+        adc #6                  ; (carry set: + 7)
+:       adc #'0'
+        sta xd_num,y
+        iny
         rts
         .endif                  ; (XDOS_EMBED: no library, no sounds)
 

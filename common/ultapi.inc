@@ -58,7 +58,17 @@ uf_fx_get  = 23                 ; A = the lent buffer's page (FX_PAGES
                                 ; pages, below $CC00): the part put there,
                                 ; ready; carry set: not there (no REU, an
                                 ; older xdos64). Then jsr to the buffer
-UF_N       = 24                 ; how many
+; numbers as text (API 6; docs/XDOS.md, Numbers as text): the library's
+; again (the stub sends uf_rx_mount ... uf_fx_get to the REU's code)
+uf_dec16   = 24                 ; A (high) X (low) in decimal, no leading
+                                ; zeros, ASCII at xd_num: Y = how many
+uf_hex16   = 25                 ; the same in hex: Y = 4 digits, or 2 (X)
+; the sound driver again (API 6)
+uf_sfx_busy = 26                ; A = 0: silent (every voice done, its
+                                ; release too); else a sound is playing
+UF_N       = 27                 ; how many
+xd_num     = XCHG+$10           ; dec16, hex16: the digits (uci_st's place:
+                                ;  the Ultimate's last status text is lost)
 
 ; the built-in table's effects (data/tables/ui.s): the abstract sounds
 ; (docs/GUI.md); rows 4, 6, 17 are second halves (OK, BACK, DONE chain
