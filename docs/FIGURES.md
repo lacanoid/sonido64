@@ -216,7 +216,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 155 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
 | 156 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 157 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 158 | KICK64, the boot cartridge (built) | Key | 7 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 158 | KICK64, the boot cartridge (built) | Key | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
 | 159 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
 | 160 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
 | 161 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
