@@ -530,7 +530,7 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64, all the
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
-SEPS_D64_1 = ----texts---- ----music---- ----sounds----
+SEPS_D64_1 = ----texts---- ----sounds----   # no MUSIC: TOUR.MID off the .d64 since KLANG 0.21 (the user: "Yes, leave it off")
 SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
@@ -577,7 +577,7 @@ $(BUILD)/empty: | $(BUILD)
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
-	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) >/dev/null
+	    $(DISK_SOUNDS) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS_D64_1)
 	$(C1541) -attach $@ -write $(BUILD)/empty "----bin----,s" >/dev/null
 	python3 tools/dirsep.py $@ ----bin----
