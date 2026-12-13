@@ -32,6 +32,9 @@
 ;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
 ;    RUN would. Unless KP_NOCORE: XDOS64 first, READY hooked to the launcher,
 ;    which then loads the shell (k_shname) as after any program.
+;    The shell's file opened first (rb_find): not on the disk (KEEP may
+;    name another disk's), two lines say so and UBENCH, BENCH, CLI or IMON
+;    is taken; none, a disk not read, no drive: said, then READY.
 ; Steps 2-4 are common/runboot.inc, shared with KICK64 (cart/kick64.s).
 ; No fast loader yet (0.01).
 ; ===========================================================================

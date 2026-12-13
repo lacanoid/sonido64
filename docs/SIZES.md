@@ -8,7 +8,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| RUN64 | 1250 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
+| RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
 | UBENCH | 17081 | 68 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
 | BENCH | 16495 | 65 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 12947 | 51 | Minibench in the ROM font, the library from xdos64 |
