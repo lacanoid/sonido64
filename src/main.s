@@ -61,6 +61,7 @@ QUIT_ZP_AT = $02                ; app.inc: BASIC's zero page kept (ours,
 QUIT_ZP_N = $8E                 ;  $22-$31, and the driver's, $1E-$1F, in it)
 QUIT_DATA = 1                   ;  its variables in DATA (BSS is cleared)
 QUIT_HOOK = 1                   ;  quit_hook: the driver silent
+APP_QUITFX = $8000              ;  the TV off on quitting: 6 pages lent (BSS, dead by then)
 KEY_SPACE = $20
 SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, sonido64.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q

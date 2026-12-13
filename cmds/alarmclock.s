@@ -58,7 +58,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.27"
+.define CLOCK_VERSION "0.28"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -345,6 +345,7 @@ quit:   jmp sys_quit            ; the machine as it was (app.inc)
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.01"
+.define GI_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2232,6 +2232,7 @@ tick:   lda frame
         rts
 
         .include "prefs.inc"
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (FILE_BUF, dead by then)
         .include "app.inc"
 LAUNCH_ONLY = 1
         .include "launcher.inc"

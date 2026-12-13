@@ -19,6 +19,10 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "version.inc"
+ULT_XDOS = 1                    ; (xdos64's stub: fx_quit on quitting)
+        .include "ultapi.inc"
+QUIT_FX  = $C600                ; its 6 pages lent: the end of EDITOR's
+                                ;  scratch (TAPE), dead by then
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 
@@ -1051,7 +1055,14 @@ k_exit: jsr commit
         lda old_mem+1
         sta MEMSIZ+1
         sta FRETOP+1
-        jsr to_basic
+        lda MEM_NUCLEUS         ; xdos64 there: the TV switched off
+        cmp #'X'                ;  (fx_quit; the IRQ off after it, on
+        bne :+                  ;  again in to_basic)
+        lda MEM_NUCLEUS+1
+        cmp #'D'
+        bne :+
+        xfq QUIT_FX
+:       jsr to_basic
         ldx #$80                ; READY (through the shell's hook)
         jmp (IERROR)
 ; to_basic: the screen as BASIC's: the pointer off, no variables, the

@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.20"
+.define CHECKLIST_VERSION "0.21"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2440,6 +2440,11 @@ rx_keep:
 quit:   jsr sh_leave            ; (to the shell that started this one)
         jmp sys_quit
 
+        .pushseg                ; the tiny preferences (prefs.inc) past
+        .segment "HICODE"       ;  the font: CODE is full (the quit's TV)
+        .include "prefs.inc"
+        .popseg
+APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 SH_HICODE = 1                   ; (CODE is full: the font is at $2000)
         .include "launcher.inc" ; (the shell's part: sh_start, sh_run ...)

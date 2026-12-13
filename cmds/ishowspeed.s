@@ -42,7 +42,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.14"
+.define IS_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -732,6 +732,11 @@ quit_hook:
 
 quit:   jmp sys_quit
 
+        .pushseg                ; the tiny preferences (prefs.inc) past
+        .segment "HICODE"       ;  the font: CODE is full (the quit's TV)
+        .include "prefs.inc"
+        .popseg
+APP_QUITFX = $5000              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

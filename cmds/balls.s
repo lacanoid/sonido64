@@ -42,7 +42,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BALLS_VERSION "0.08"
+.define BALLS_VERSION "0.09"
 
 
 SCREEN  = $0400
@@ -201,6 +201,7 @@ quit_hook:                      ; (then app.inc: silent, sprites off, ...)
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

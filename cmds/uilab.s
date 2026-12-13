@@ -45,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.22"
+.define UILAB_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -244,6 +244,7 @@ quit:   jsr tb_quit             ; the speed as it was found
         .segment "HICODE"       ;  the pointer's: common/prefs.inc), past
         .include "prefs.inc"    ;  the font
         .popseg
+APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
@@ -2413,7 +2414,7 @@ od_wrap: .byte 0
 od_mode: .byte 0
 od_drv:  .byte 0
 od_vol:  .byte 15
-sl_fx:  .byte 7, SEL_W          ; the transitions (fx.inc), as fx_lo
+sl_fx:  .byte 10, SEL_W         ; the transitions (fx.inc), as fx_lo
         scr "ZOOM"
         scr "FADE"
         scr "BLINDS"
@@ -2421,8 +2422,13 @@ sl_fx:  .byte 7, SEL_W          ; the transitions (fx.inc), as fx_lo
         scr "TV"
         scr "SLIDE RT"
         scr "SLIDE UP"
+        scr "WIPE"
+        scr "ROWS"
+        scr "CURTAIN"
 fx_lo:  .byte <fx_zoom, <fx_fade, <fx_blinds, <fx_dissolve, <fx_tv, <fx_sright, <fx_sbottom
+        .byte <fx_wipe, <fx_rows, <fx_curtain
 fx_hi:  .byte >fx_zoom, >fx_fade, >fx_blinds, >fx_dissolve, >fx_tv, >fx_sright, >fx_sbottom
+        .byte >fx_wipe, >fx_rows, >fx_curtain
 txt_fxs: .byte ": OPEN ", 0, ": CLOSE ", 0
 txt_frm: .byte " FRAMES ", 0
 txt_jif: .byte " JIFFIES", 0
@@ -2538,6 +2544,8 @@ FX_BLINDS = 1
 FX_DISSOLVE = 1
 FX_TV = 1
 FX_SLIDE = 1
+FX_WIPE = 1                     ; WIPE, ROWS, CURTAIN (0.23)
+FX_WHI = 1                      ;  in HICODE (CODE is full)
 FX_REU = 1                      ; (the slides by DMA)
 FX_EASE = 1                     ; ACCEL
         .include "fx.inc"

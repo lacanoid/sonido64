@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.08"
+.define PREFS_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2079,6 +2079,7 @@ SW_ZP   = cp                    ; (cp, dp: not kept across the chooser)
 SW_TICK = sw_tick
 SW_HOOK = sw_hook
         .include "swatch.inc"   ; the colours' fields and chooser
+APP_QUITFX = $5000              ; the TV off on quitting: 6 pages lent (LINES, dead by then)
         .include "app.inc"
 LAUNCH_ONLY = 1                 ; (the launcher's resident part only, REBOOT)
         .include "launcher.inc"

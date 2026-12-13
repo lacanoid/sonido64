@@ -25,7 +25,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.03"
+.define SI_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -337,6 +337,7 @@ irq:    lda #1
 
 quit:   jmp sys_quit
 
+APP_QUITFX = $5000              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
         .include "machine.inc"  ; (det_type, det_speed)
         .include "video.inc"    ; (vid_lines, vdc_find)

@@ -27,7 +27,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.12"
+.define BOXES_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -387,6 +387,7 @@ done:
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; rnd: A = the next of a 16-bit xorshift (7, 9, 8)

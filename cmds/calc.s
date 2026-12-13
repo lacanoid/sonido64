@@ -30,7 +30,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.06"
+.define CALC_VERSION "0.07"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
                                 ; 4 programs, NAME.CAL (0.05)
@@ -983,6 +983,7 @@ quit_hook:
 
 quit:   jmp sys_quit
 
+APP_QUITFX = $9000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

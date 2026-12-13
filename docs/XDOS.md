@@ -43,7 +43,7 @@ A shell that finds `XD` and its own launcher's version uses the nucleus: READY i
 
 ## The Ultimate library
 
-The library's 30 functions (the list in `common/ultapi.inc`, API 8): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), the program cache's xc_get, xc_put, xc_stamp (API 5, [below](#programs-loaded-from-the-reu)); since API 6 (xdos64 0.16) the effects' fx_get ([below](#effects)), dec16 and hex16 ([below](#numbers-as-text)) and sfx_busy; since API 7 (0.17) dv_find and dv_chg ([below](#device-drivers)); since API 8 (0.18) sw_run ([below](#swapping-a-program-out-to-the-reu)).
+The library's 31 functions (the list in `common/ultapi.inc`, API 9): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), the program cache's xc_get, xc_put, xc_stamp (API 5, [below](#programs-loaded-from-the-reu)); since API 6 (xdos64 0.16) the effects' fx_get ([below](#effects)), dec16 and hex16 ([below](#numbers-as-text)) and sfx_busy; since API 7 (0.17) dv_find and dv_chg ([below](#device-drivers)); since API 8 (0.18) sw_run ([below](#swapping-a-program-out-to-the-reu)); since API 9 (0.19) fx_quit ([below](#effects)).
 
 | Address | What |
 | --- | --- |
@@ -229,18 +229,19 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 
 | Parameter (exchange area) | What |
 | --- | --- |
-| `fxp_eff` $CDB7 | `FXE_ZOOM` 0, `FXE_TV` 1, `FXE_FADE` 2 |
+| `fxp_eff` $CDB7 | `FXE_ZOOM` 0, `FXE_TV` 1, `FXE_FADE` 2, `FXE_QUIT` 3 (fx_quit's: the others ignored) |
 | `fxp_dir` $CDB8 | 0 open (ZOOM grows, TV switched on, FADE to white), 1 close |
 | `fxp_paper` $CDB9 | the colour the screen ends in |
 | `fxp_row`, `fxp_col` | the zoom's cell (a file's row) |
 | `fxp_dur` $CDBC | frames of 20 ms; 0 the part's standard: 13, 260 ms (NTSC 15) |
-| `fxp_bord` | 0, or `FXP_BORD` + the border's colour, set first |
+| `fxp_bord` | 0, or `FXP_BORD` + the border's colour, set first, or (0.19) `FXP_BEND` + it, set in the effect's last frame (Bench's grow: the user, "border should be set to the right final color immediately when the transition ends") |
 | `fxp_edge`, `fxp_dark`, `fxp_bright` $CDBE-$CDC0 | the zoom's edge (`COL_SEL`), the TV's dark and bright (light theme: `COL_INK`, `COL_PAPER`): the caller's theme |
 
 - **The lent buffer**: `FX_PAGES` (6) pages from a page boundary, below $CC00 (not the core; not $F600-$FEFF), in plain RAM (under BASIC's ROM only for a caller running with it out); the part's code, its variables and, while it is put there, its bitmap. Lost after the call: the caller's own scratch (Bench: $4000-$45FF since 0.69, its file's images dead after `copy_parts`).
 - **The call**: `fx_get` (A = the buffer's page) answers carry set when the part is not there: no REU, CLI's built-in core, an older xdos64 (its stub says so), or a buffer that reaches $CC00; the program just goes on, no effect. Carry clear: `jsr BUF` runs it (the screen at $0400, the colour RAM; the zero page $FB-$FE used and put back) and returns with carry clear when done and when the sound playing has ended (`sfx_busy`, at most 50 frames more).
+- **The quit** (0.19, API 9; [GUI.md](GUI.md#quitting-the-tv-switched-off)): `fx_quit` (A = the buffer's page; `xfq BUF`) is the library's: carry set when the effects are off (`KD_NOFX`); else the sprites off, `FXE_QUIT`, and on to `fx_get` (as `sw_run` goes on), the stub then leaving the interrupts **off** (the program's IRQ stopped: its splits, its own sounds). The part's `FXE_QUIT`: the TV off to black, border black first, black and white, 13 frames; `sfx_init` (the program's notes cut), `SFX_CLOSE` (not with `KP_QUIET`), and `sfx_frame` itself once a frame (fx.inc's `FX_FRAME` hook) up to the end of the sound. 43 bytes in the library, 110 in the part (with `FXP_BEND`).
 - **Relocation by pages**: the part is linked at $1000 and at $2000; `tools/fxreloc.py` keeps the bytes that differ (the high bytes of its own addresses, 251) as a bitmap after the code, a bit a byte; fx_get adds the buffer's page to each (in RXLIB, 170 bytes). The part's variables lie over the bitmap.
-- **Sizes**: the part 1,246 bytes of code and 52 of variables, 1,402 bytes in the REU (6 pages) with its bitmap; the library 8 bytes more for it (its table), the nucleus and the stub none; XDOS64 on disk 30 blocks (23).
+- **Sizes**: the part 1,356 bytes of code and 53 of variables (0.18: 1,246 and 52), 1,526 bytes in the REU (6 pages) with its bitmap; the library 10 bytes more for it (its table) and fx_quit's 41 (2 more in the table), the nucleus and the stub none.
 - **The grow's curve**: eased in, cubed (the user, 2026-12-13: "more acceleration"; fx.inc's `fx_ease` 3, `fx_es` 255): a slow start from the cell, a fast arrival; the TV and the fade as the frames go.
 
 ## Numbers as text

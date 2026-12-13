@@ -55,13 +55,24 @@
 ; Defined before the include (all optional):
 ;   QUIT_HOOK = 1     call quit_hook (the program's) first, IRQ still on:
 ;                     its own sound driver silent, the NMI vector, BASIC's
-;                     pointers. It may SEI.
+;                     pointers. It may SEI. (With APP_QUITFX, sys_quit's
+;                     hook comes after the TV: the IRQ off; don't wait for it.)
 ;   QUIT_ZP_AT, QUIT_ZP_N   a zero-page range kept and given back (1-255
 ;                     bytes; Sonido64: BASIC's $02-$8F)
 ;   QUIT_SID2 = $D420 a second SID silenced too (fixed address; one found
 ;                     at run time: in quit_hook)
 ;   QUIT_DATA = 1     the variables in DATA, not BSS (a program that clears
 ;                     its BSS after sys_init)
+;   APP_QUITFX = $XX00  sys_quit's last step before sys_back (before
+;                     quit_hook; the IRQ off after it): the TV switched off (xdos64's fx_quit,
+;                     docs/GUI.md, Transitions), in these FX_PAGES (6)
+;                     pages lent (free then: not app.inc's code or
+;                     variables, the font, the screen; below $A000 or
+;                     $C000-$CBFF). 20 bytes; nothing without xdos64 0.19
+;                     and an REU, or with the effects off (KD_NOFX).
+;   APP_INIT_HI = 1   sys_init (and the needs' check) in HICODE: a full CODE
+;   APP_TVOFF = 1     with it, jsr sys_tvoff: the same alone (CHOOSE, before
+;                     sys_back)
 ;   APP_DETECT, APP_SID2, APP_NOCHECK: above
 ; With FEEDBACK (make FEEDBACK=1, development builds) also app_drv, the
 ; drive the program came from (FA, 8 if lower), for common/feedback.inc.
@@ -73,6 +84,12 @@
 
 .ifndef CK_MACH
         .include "caps.inc"
+.endif
+.ifdef APP_QUITFX
+  .ifndef ULT_API
+ULT_XDOS = 1                    ; (xfq: xdos64's stub)
+        .include "ultapi.inc"
+  .endif
 .endif
 .ifdef APP_NOCHECK
 APP_CHECK = 0
@@ -138,6 +155,10 @@ qu_zp:    .res QUIT_ZP_N
   .endif
 .endmacro
 
+.ifdef APP_INIT_HI
+        .pushseg                ; (sys_init where there is room)
+        .segment "HICODE"
+.endif
 sys_init:
         tsx                     ; the caller's: before this JSR
         inx
@@ -290,6 +311,9 @@ ap_ult:   .byte "AN ULTIMATE", 0
 .ifdef APP_DETECT
         .include "detect.inc"
 .endif
+.ifdef APP_INIT_HI
+        .popseg
+.endif
 
 sys_quit:
         ldx #0                  ; the keys let go (C= + Q): none typed
@@ -313,6 +337,12 @@ sys_quit:
         sta QU_CIA1_PRA
         ldx qu_sp               ; the stack as at the SYS: sys_back's RTS
         txs                     ;  returns there
+.ifdef APP_QUITFX
+        lda app_xd              ; the TV switched off (xdos64's fx_quit:
+        beq :+                  ;  the IRQ off after it; then quit_hook)
+        xfq APP_QUITFX
+:
+.endif
 sys_back:
 .ifdef QUIT_HOOK
         jsr quit_hook
@@ -374,6 +404,16 @@ sys_back:
         sta BLNSW
         cli
         rts
+
+.ifdef APP_TVOFF
+; sys_tvoff: the same alone, before sys_back, for a program that goes on
+; with BASIC's screen (CHOOSE)
+sys_tvoff:
+        lda app_xd
+        beq :+
+        xfq APP_QUITFX
+:       rts
+.endif
 
 qu_regs: .byte $11, $15, $18, $1A, $20, $21
         .include "prefs.inc"    ; (prefs_colours; once)

@@ -95,6 +95,13 @@ start:
         .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
+        lda VIC_BORDER          ; black while Bench sets itself up (back
+        sta scr                 ;  from a program's TV switched off: not
+        lda VIC_BG0             ;  BASIC's colours between it and the TV
+        sta scr+1               ;  switched on); kept for sys_init
+        lda #0
+        sta VIC_BORDER
+        sta VIC_BG0
         jsr rx_keep             ; a copy in the REU, as loaded
         jsr copy_parts          ; HICODE (sh_start is there), the font:
         jsr clear_bss           ;  first, as the file may reach the BSS
@@ -138,7 +145,11 @@ start:
         bcs :+
         lsr sh_new              ; (TURBO from there: tb_start)
         jsr prefs_repeat
-:       jsr xd_auto             ; XDOS64 first, once (KP_NOCORE clear)
+:       lda scr                 ; the colours as they came, for sys_init
+        sta VIC_BORDER          ;  (and xd_auto, which may not come back)
+        lda scr+1
+        sta VIC_BG0
+        jsr xd_auto             ; XDOS64 first, once (KP_NOCORE clear)
         jsr sys_init
         lda #$80                ; no SHIFT+C= font switch
         sta MODE
@@ -337,6 +348,9 @@ k_quit: lda #SFX_CLOSE
         jsr busy_on
         .if MB_PERSIST
         jsr ps_quit             ; the place: the REU, MB64.CFG
+        .endif
+        .if MB_FX && MB_QUIT
+        jsr fx_quit             ; the TV switched off (MB_QUIT builds)
         .endif
         jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
@@ -537,9 +551,21 @@ FX_BUF = $4000                  ; (after the font: the file's images there
                                 ;  were copied at start; was $9400)
 ; fx_back: Bench back from a program: the TV switched on, to Bench's paper
 fx_back:
+        lda #0                  ; (the border Bench's already)
+        sta fx_bd
         ldx #FXE_TV
         lda #COL_PAPER
         jmp fx_go
+  .if MB_QUIT
+; fx_quit: Bench quitting: the TV switched off (xdos64's fx_quit: its
+; sound, the IRQ off after it: on again, quit_hook counts frames)
+fx_quit:
+        jsr xd_here
+        bne @r
+        xfq FX_BUF
+        cli
+@r:     rts
+  .endif
 ; fx_open: before a program runs: the grow from the chosen file's row to
 ; the whole screen, in the colour BASIC's screen will have (sys_back)
 fx_open:
@@ -553,6 +579,17 @@ fx_open:
         sta fxp_row
         lda #FX_COL
         sta fxp_col
+        lda qu_vic+4            ; BASIC's border, or KEEP's: set when the
+        jsr prefs_ok            ;  grow ends, before the load (the user,
+        bcc :+                  ;  2026-12-13: "border should be set to the
+        lda KEEP_COLS           ;  right final color immediately when the
+        lsr a                   ;  transition ends")
+        lsr a
+        lsr a
+        lsr a
+:       and #$0F
+        ora #FXP_BEND
+        sta fx_bd
         lda qu_vic+5            ; BASIC's background, or KEEP's
         jsr prefs_ok
         bcc :+
@@ -574,6 +611,8 @@ fx_go:  sta fxp_paper
         dex
         bpl :-
         sta fxp_dir
+        lda fx_bd
+        sta fxp_bord
         xfx FX_BUF
 @r:     rts
 FX_COL = 6                      ; the name's first cell
@@ -3926,6 +3965,7 @@ frame:    .res 1
 drive:    .res 1
 mb_drive: .res 1
 back:     .res 1                ; 1: back from a program
+fx_bd:    .res 1                ; fxp_bord for the effect (fx_go)
 turbo:    .res 1                ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP_PREFS's
                                 ;  bits 0-1: kept while a program runs)
 last_err: .res 1
