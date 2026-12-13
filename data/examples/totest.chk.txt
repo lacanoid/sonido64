@@ -4,8 +4,12 @@ Release @RELEASE@, @DATE@
 New: have a look first
 ----------------------
 [ ] LOAD"*",8 RUN: BOOT64, BENCH U
-[ ] PREFS (TOOLS): BORDER RED, USE,
-    Q: READY. has a red border
+[ ] PREFS (TOOLS): BORDER RED, USE:
+    PREFS closes, the border red
+[ ] PREFS: buttons padded; REBOOT
+    (R, right): BOOT64, then BENCH
+[ ] BENCH: FBLINE in BIN, RETURN:
+    back in BENCH (was a crash)
 [ ] PREFS SAVE, power off and on:
     the colours as saved; a locked
     disk: WRITE PROTECTED
@@ -108,9 +112,6 @@ New: have a look first
     a folder or dir, pick a file,
     reset, LOAD"MB64U",8 + RUN: the
     same place; other disk: its top
-[ ] Minibench: TURBO (T) is now
-    OFF / T:AUTO / ON; AUTO runs
-    marked apps at 48 MHz
 [ ] MIDIPLAY: the TRACKS tab (T):
     mute (SPACE), solo (X), another
     sound (+ -), F the file's own
@@ -231,4 +232,4 @@ txed64 0.33, ALARM CLOCK 0.27, amon
 0.20, ISHOWSPEED 0.14, INFO 0.10,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
 DLIST 0.01, BOOT64 0.01, KEYCAPS 0.05,
-PREFS 0.01, SYSINFO 0.02, CALC 0.03
+PREFS 0.02, SYSINFO 0.02, CALC 0.04

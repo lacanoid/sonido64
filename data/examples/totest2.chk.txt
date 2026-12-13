@@ -14,8 +14,6 @@ MIDIPLAY
 [ ] ORFF.MID load time: ____ s
     (RETURN to PLAYING; was it
     shorter than with 0.09?)
-[ ] while loading: LOADING 1 KB,
-    2 KB ... on the status line
 [ ] ORFF.MID a second time (another
     file between, or quit and run
     MIDIPLAY again; a REU on):
@@ -229,7 +227,8 @@ CALC (top of the .d81)
     120; 4 RETURN 3 F3 I: 5 (Y 53.13)
 [ ] 2 RETURN 1 A, 4 RETURN 2 A, F1 1:
     1.5; a click on keys and labels
-[ ] F7: HEX; FF RETURN 0F F1 *: F
+[ ] F7: HX, DC+K, OC+T, BN+I (the
+    key yellow); FF RETURN 0F F1 *: F
 [ ] 8 F1 I, 7F RETURN 1 +: 80, G lit
 [ ] C= D: dark and back; keys easy to
     read: ____

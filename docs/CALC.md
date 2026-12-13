@@ -92,10 +92,10 @@ F7 (or FLT, the face's L, to go back) switches. The keypad changes:
 | A B C D E F | the digits A-F | SL SR RL RR RLn RRn | LJ ASR RLC RRC |
 | 7 8 9 | digits | MASKL MASKR RMD | #B, ABS |
 | / | ÷ | XOR | DBL÷ |
-| H | HEX | 2's | RLCn |
-| K | DEC | 1's | |
-| T | OCT | UNSIGNED | RRCn |
-| I | BIN | WSIZE | |
+| H | HX (HEX) | 2's | RLCn |
+| K | DC (DEC) | 1's | |
+| T | OC (OCT) | UNSIGNED | RRCn |
+| I | BN (BIN) | WSIZE | |
 | 4 5 6 | digits | SB CB B? | |
 | * | × | AND | DBL× |
 | V X ← RETURN | R↓ x⇄y ← ENTER | R↑, , CLx, LAST X | CLRG |
@@ -106,7 +106,7 @@ F7 (or FLT, the face's L, to go back) switches. The keypad changes:
 | S | CHS | | |
 | L | FLOAT | | |
 
-(MASKL and MASKR are MKL and MKR on the keypad.) DEC's key is K, shown after its name: its own letters are hex digits.
+(MASKL and MASKR are MKL and MKR on the keypad.) The bases are 2 letters on the keypad (the header still says HEX DEC OCT BIN). A key not in its face's name shows in the face's empty third cell, in the key colour: DC K, OC T, BN I (DEC's own letters are hex digits; as DECK, the K in the gap, it read as a word).
 
 - **The word**: 1-64 bits (WSIZE: X bits, 0 is 64; the stack drops), 16 at first; numbers are kept within it. **2's** complement (at first), **1's** complement (`0 CHS` is `-0` in DEC), **UNSIGNED**. The header: `HEX  16-BIT  2'S  C G`, C and G lit when set.
 - **Typing**: a digit of the base shifts in from the right (HEX: 0-9 and A-F); a digit that would not fit the word is left out. ← takes the last one out.

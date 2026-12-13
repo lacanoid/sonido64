@@ -99,6 +99,8 @@ ERRPTRS = $A328                 ; (our name) the error messages' addresses,
                                 ; a word each from error 1; each message's
                                 ; last letter with bit 7 set
 READY   = $A474                 ; print READY. and go to the main loop
+NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
+                                ; BASIC's own error handler
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
 CRUNCH  = $A579                 ; tokenize the input buffer: JMP (ICRNCH)

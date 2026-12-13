@@ -192,10 +192,10 @@ act_fl:
         action A_ONES,  "1'S", a_ones, 0
         action A_TWOS,  "2'S", a_twos, 0
         action A_UNS,   "UNS", a_uns, 0
-        action A_HEX,   "HEX", a_hex, 0
-        action A_DECM,  "DEC", a_decm, 0
-        action A_OCT,   "OCT", a_oct, 0
-        action A_BIN,   "BIN", a_bin, 0
+        action A_HEX,   "HX", a_hex, 0
+        action A_DECM,  "DC", a_decm, 0
+        action A_OCT,   "OC", a_oct, 0
+        action A_BIN,   "BN", a_bin, 0
         action A_FLT,   "FLT", a_flt, 0
         action A_INTG,  "INTG", a_intg, 0
 NACTS = act_n

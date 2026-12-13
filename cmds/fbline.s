@@ -57,6 +57,21 @@ FB_SPACE = $A0                  ; a space, as fb_code gives it
         .segment "CODE"
         .assert * = FB_MOD, error, "FBLINE: not at FB_MOD"
 
+; The first bytes are also a BASIC line, for when FBLINE is started as a
+; program (opened in Bench's BIN, LOAD"FBLINE",8 and RUN: loaded at the
+; start of BASIC, it ran its code as BASIC and crashed, the user: "feedback
+; seems to crash when activated from bench"). A program calls FB_MOD: the
+; JMP. Loaded to $0801 and RUN, the same bytes read as a line (the link
+; $xx4C, re-made by the load; the line number 193, $C1), which prints
+; FEEDBACK and ends; the launcher then goes back to the shell (20 bytes).
+fb_stub:
+        jmp fb_main             ; the link and the line number's low byte
+        .byte 0                 ; the line number's high byte
+        .byte $99, $22, "FEEDBACK", $22, ":", $80, 0
+        .byte 0, 0              ; the program's end
+        .assert <fb_main <> 0, error, "FBLINE: the link's high byte 0"
+        .assert >fb_main = $C1, error, "FBLINE: the line number not 193"
+
 fb_main:
         sta @p+1                ; the parameters, copied
         stx @p+2

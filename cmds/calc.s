@@ -30,7 +30,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.03"
+.define CALC_VERSION "0.04"
 CALC_STEP = 3                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03)
 
@@ -1044,7 +1044,7 @@ draw_keypad:
 :       rts
 
 ; key_spot: where the key kk's C64 key shows on its face (name at zq):
-; kpos the cell (0-2, $FF none), kins 1 when it is put in (the face's
+; kpos the cell (0-3, $FF none), kins 1 when it is put in (the face's
 ; third cell, empty) rather than lit in the name (a letter of it: SIN's
 ; S). None for the face's own character (digits, + - * / . %), f, g,
 ; RETURN and the back arrow
@@ -1086,8 +1086,8 @@ key_spot:
         cpy #3
         bne @m
         ldy #2                  ; else in the third cell, if empty, or in
-        lda (zq),y              ;  the gap after it (DEC: its letters are
-        cmp #' '                ;  digits)
+        lda (zq),y              ;  the gap after it (0.04: the bases have 2
+        cmp #' '                ;  letters, DC K, so not DECK)
         beq :+
         iny
 :       inc kins

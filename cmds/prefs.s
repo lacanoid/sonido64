@@ -2,21 +2,28 @@
 ; prefs - PREFERENCES: the system's tiny preferences, set, used, saved
 ; (docs/PREFERENCES.md)
 ;
-;   PREFS           until QUIT, the close box, Q or RUN/STOP
+;   PREFS           until USE, SAVE, QUIT, REBOOT, the close box, Q or
+;                   RUN/STOP
 ;
 ; The 8 bytes of KEEP_TINY that hold them (common/prefs.inc: KEEP_MARK to
 ; KEEP_PREFS) are read into a working copy, shown a setting a row, and
 ; changed there: the cursor keys choose a row (up, down) and step its value
 ; (right, SPACE, RETURN, +: on; left, -: back), a click on a row steps it.
-; USE (U) puts them in KEEP: every program takes them from there until the
-; power goes off (the colours on the way back to BASIC, the pointer's
-; colour, the key repeat at once, TURBO in Minibench). SAVE (S) uses them
+; USE (U) puts them in KEEP and closes PREFS: every program takes them from
+; there until the power goes off (the colours on the way back to BASIC,
+; the pointer's colour, the key repeat at once, TURBO in Minibench); the
+; user (0.01): "SAVE AND USE SHOULD CLOSE PREFS". SAVE (S) uses them
 ; and writes them into the boot sector of the drive PREFS came from (run64's,
 ; track 1 sector 0: the colours at bytes 18-20, ours at $1A-$21 after the
 ; mark; common/prefs.inc, bb_write), so the shell takes them at the next
 ; start after a power-off. A disk without run64's sector, a boot name too
-; long for our bytes, a write-protected disk: said so, used only. QUIT
-; (Q) leaves without using what was not used.
+; long for our bytes, a write-protected disk: said so, used only, and
+; PREFS stays; saved: SAVED for a second, then closed. QUIT (Q) leaves
+; without using what was not used. REBOOT (R, at the right; the user:
+; "PERHAPS A REBOOT BUTTON, RIGHT SIDE") uses them and starts BOOT64 again
+; from PREFS's drive, as after a reset: READY unhooked, the launcher in
+; the tape buffer (KEEP stays, as through a reset), BOOT64 then the shell
+; (and the core) as KEEP says.
 ;
 ; In the ROM font, light or dark (theme.inc), as KEYS and CLOCK.
 ; ===========================================================================
@@ -28,7 +35,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.01"
+.define PREFS_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -160,13 +167,53 @@ key:    ldx #nkeys-1
         pha
         rts                     ; (the action; clc, or sec to quit)
 
-keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'Q', $03
+keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'Q', $03, 'R'
 nkeys = * - keys
 acts:   .word k_down-1, k_up-1, k_on-1, k_on-1, k_on-1, k_on-1, k_back-1, k_back-1
-        .word k_use-1, k_save-1, k_quit-1, k_quit-1
+        .word k_use-1, k_save-1, k_quit-1, k_quit-1, k_reboot-1
 
 k_quit: sec
         rts
+
+; k_reboot: R, REBOOT: used, then BOOT64 from PREFS's drive, as after a
+; reset: the machine as it was (sys_back), READY BASIC's own again (no
+; shell's hook), the launcher to the tape buffer; it loads BOOT64 to the
+; start of BASIC and RUNs it, and BOOT64 starts the shell (and the core)
+; as KEEP says. KEEP stays, as through a reset
+k_reboot:
+        jsr use
+        jsr sys_back
+        lda #<NERROR
+        sta IERROR
+        sta k_old
+        lda #>NERROR
+        sta IERROR+1
+        sta k_old+1
+        ldx #0                  ; the launcher to the tape buffer
+:       lda __LAUNCH_LOAD__,x
+        sta __LAUNCH_RUN__,x
+        inx
+        cpx #<__LAUNCH_SIZE__
+        bne :-
+        ldy #t_boot_n-1         ; the program: BOOT64, no arguments
+:       lda t_boot,y
+        sta BUF,y
+        dey
+        bpl :-
+        ldy #t_boot_n
+        sty k_len
+        sty COUNT
+        lda #0
+        sta BUF,y
+        sta k_shlen             ; (no shell to go back to: BOOT64 sets it)
+        lda drv
+        sta k_dev
+        sta k_shdev
+        ldx #$FA                ; a fresh stack for BASIC
+        txs
+        jmp l_run
+t_boot: .byte "BOOT64"
+t_boot_n = * - t_boot
 
 k_down: ldx sel
         inx
@@ -243,11 +290,9 @@ get_val:
         rts
 
 ; k_use: U, USE: into KEEP (every program has them till the power goes
-; off); the key repeat at once
+; off); the key repeat at once; then PREFS closes
 k_use:  jsr use
-        lda #msg_used-msgs
-        jsr status
-        clc
+        sec
         rts
 use:    ldx #7
 :       lda pv,x
@@ -293,8 +338,21 @@ k_save: jsr use
         dex
         bpl :-
         jsr bb_write
-        lda #msg_saved-msgs
-        bcc @say
+        bcs :+
+        lda #msg_saved-msgs     ; saved: said for a second, then closed
+        jsr status
+        lda #50
+        sta tmp_n
+@w:     lda VIC_RASTER
+        cmp #FRAME_LINE
+        bne @w
+@w2:    cmp VIC_RASTER
+        beq @w2
+        dec tmp_n
+        bne @w
+        sec
+        rts
+:
         lda bb_st               ; "26": write protected
         cmp #'2'
         bne :+
@@ -427,14 +485,17 @@ draw_screen:
         lda #<txt_btns
         ldy #>txt_btns
         jsr puts
-        ldx #39
-:       lda SCREEN+BTN_ROW*40,x
-        cmp #CH_BLOCK
-        beq :+
+        ldy #NBTN-1             ; each button's cells, its padding too
+@bt:    lda btn_r,y
+        sta tmp_n
+        ldx btn_l,y
         lda #COL_BTN
-        sta COLRAM+BTN_ROW*40,x
-:       dex
-        bpl :--
+:       sta COLRAM+BTN_ROW*40,x
+        cpx tmp_n               ; (the last: carry set)
+        inx
+        bcc :-
+        dey
+        bpl @bt
         lda #0
         ; (falls into status)
 
@@ -627,20 +688,19 @@ mouse:  jsr read_ports
         rts
 :       cmp #BTN_ROW
         bne @item
-        ldx mc_col
-        lda SCREEN+BTN_ROW*40,x ; a button: its first letter
-        cmp #CH_BLOCK
-        beq @no
-:       dex                     ; (back to the button's start)
-        bmi :+
-        lda SCREEN+BTN_ROW*40,x
-        cmp #CH_BLOCK
-        bne :-
-:       lda SCREEN+BTN_ROW*40+1,x
-        and #$7F
-        ora #$40
+        ldx #NBTN-1             ; a button (its padding too): its key
+:       lda mc_col
+        cmp btn_l,x
+        bcc :+
+        lda btn_r,x
+        cmp mc_col
+        bcc :+
+        lda btn_k,x
         sec
         rts
+:       dex
+        bpl :--
+        bmi @no
 @item:  sec
         sbc #IT_ROW
         cmp #NIT
@@ -727,10 +787,16 @@ vtxt:   .byte "BLACK  ", 0, "WHITE  ", 0, "RED    ", 0, "CYAN   ", 0
 txt_title: .byte "PREFERENCES  V", PREFS_VERSION, " ", 0
 txt_hint1: .byte "CRSR UP, DOWN: CHOOSE  LEFT, RIGHT: SET", 0
 txt_hint2: .byte "USE: UNTIL POWER-OFF  SAVE: ON THE DISK", 0
-txt_btns:  .byte " USE  SAVE  QUIT", 0
+txt_btns:  .byte " USE   SAVE   QUIT               REBOOT ", 0
+; the buttons' cells (a space of the button's colour each side; paper
+; between): the first, the last, the key (the user: "CAN HAVE MORE PADDING
+; INSIDE BUTTONS": 0.01 had none)
+btn_l:  .byte 0, 6, 13, 32
+btn_r:  .byte 4, 11, 18, 39
+btn_k:  .byte 'U', 'S', 'Q', 'R'
+NBTN = 4
 
 msgs:     .byte 0
-msg_used: .byte "USED: KEPT UNTIL THE POWER GOES OFF", 0
 msg_saving: .byte "SAVING ON DRIVE #...", 0
 msg_saved: .byte "SAVED: THE BOOT SECTOR OF DRIVE #", 0
 msg_nosec: .byte "NO RUN64 BOOT SECTOR ON #: USED ONLY", 0
@@ -748,6 +814,10 @@ row_hi: .repeat 25, i
 
         .include "ports.inc"
         .include "app.inc"
+LAUNCH_ONLY = 1                 ; (the launcher's resident part only, REBOOT)
+        .include "launcher.inc"
+        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
+        .segment "CODE"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "PREFS V", PREFS_VERSION
         .include "feedback.inc"
@@ -764,6 +834,7 @@ sector:  .res BB_N              ; the boot sector's start (bb_read)
 tmask:   .res 1
 tval:    .res 1
 ti:      .res 1
+tmp_n:   .res 1                 ; frames to wait (SAVED)
 trow:    .res 1
 tcol:    .res 1
 tx:      .res 1
