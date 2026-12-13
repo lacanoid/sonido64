@@ -56,6 +56,15 @@ Reading `CLI.APP` each time CLI comes back costs a moment on a 1541 (4 blocks); 
 
 Planned (the user, 2026-12-13: "parsing switches and calculating those 3 bytes that store them (see pip)"). pip's GETOPT (run64's `tools/pip.s`) keeps `/A /B ...` as bits: the letter's code AND $1F is bit n of the mask (A = $02 in byte 0, Z = bit 2 of byte 3), 4 bytes, A to Z (the user: "4 bytes for the mask."). CLI would do this once for every program: the switches taken out of BUF, the mask left in a fixed place (KEEP or the exchange area, to decide); `%/` passes them as typed in a defined command ([COMMANDS.md](COMMANDS.md#defined-commands)). A switch with a value (`/D9`) stays a word of its own.
 
+## HELP (planned)
+
+Proposed 2026-12-13 (the user: "we will need a help utility for CLI. a command to display help for programs.", "and help for all commands."). `HELP` is a command in BIN (about 1 KB, text only, CLI's REMX reader), and CLI's defined `HELP` runs it (today `HELP` is `?`):
+
+- **`HELP`**: every command, a line each: CLI's own (`$ @ # T ! X ?`), the defined ones (from `CLI.APP`) and the programs in BIN and the apps (`NAME.R64`), each with its `?` line. CLI's `?` stays the short list of names.
+- **`HELP NAME`**: one command's help: a defined command shows what it runs, then that program's; a program's help is its `?` lines, read from the file's start (the REMX lines are its first BASIC lines, so a few blocks, not the whole program): the title, then usage, the arguments and switches, an example, a line each. The typed arguments' template, when the program has one (Switches, above), is printed too, so the help cannot disagree with what the program takes (as AmigaDOS's `NAME ?`).
+- **More**: a longer text in TEXTS (`NAME.TXT`, the disk's manual pages) or the program's `.MD`; `HELP NAME` names it on its last line, and `HELP NAME /M` opens it in READ.
+- **Every command gets help** ("and help for all commands"): `?` lines added to each program in BIN and SYSTEM (INFO, CHOOSE, UPDATEDB, IMON, CLI, XDOS64, ...) and to CLI's own and defined commands in `CLI.APP`; programs that are not ours (no REMX lines) show their name and "NO HELP". `?` lines cost the program a few bytes each, loaded with it; a long help goes in the text file instead.
+
 ## Pausing the output
 
 **SPACE pauses** a long output and the next key goes on; RUN/STOP stops it, paused or not (the user, 2026-12-12: "pip kind of does this for console - you can pause and continue with spacebar, which is super useful"). Built in imon 0.12 and CLI 0.13 (`$`, TYPE) with `common/more.inc`: one call, `more`, where a text loop called the KERNAL's STOP (Z set: stop). A rule for every program that prints text to the console (a command, a BASIC program's listing through ours later): call `more` after each line. For reading a whole text at leisure, a reader with pages and scrolling is the GUI's way (READ, planned).
