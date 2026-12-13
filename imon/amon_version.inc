@@ -1,1 +1,1 @@
-.define AMON_VERSION "0.14"
+.define AMON_VERSION "0.15"

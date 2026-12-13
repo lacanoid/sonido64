@@ -15,7 +15,7 @@ for each document kind it claims (. an extension, , a CBM type).
 A NAME.r64.txt (the lines the build puts in NAME.R64) has no ^ line: the
 program is the file itself, ^*://:NAME.R64; its letters are prog_info's
 (the program's source), read from the built program NAME.prg after the
-colon: its line 20, REM+... #..., as Minibench's SCAN reads it. A
+colon: its line 20, REMX +... #..., as Minibench's SCAN reads it. A
 NAME.app.txt (amon's) names its program in its ^ line and has its letters
 in its own + ! # lines. The other kinds (? = ;) are not kept: Minibench's
 table has no room for them.
@@ -27,7 +27,8 @@ import lines
 LET_LEN = 23                    # Minibench keeps this many characters
 
 def prg_lines(path):
-    """The BASIC lines of a program: (number, text), a REM first left out."""
+    """A program's resource lines (REMX lines, tools/lines.py): (number,
+    the text after REMX and its space); its other lines passed over."""
     b = open(path, 'rb').read()
     load = b[0] | b[1] << 8
     out, i = [], 2
@@ -38,9 +39,8 @@ def prg_lines(path):
         num = b[i + 2] | b[i + 3] << 8
         j = b.index(0, i + 4)
         text = b[i + 4:j]
-        if text[:1] == b'\x8f':
-            text = text[1:]
-        out.append((num, text))
+        if text[:2] == lines.REMX[:2]:
+            out.append((num, text[3:]))
         i = link - load + 2
     return out
 

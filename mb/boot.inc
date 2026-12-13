@@ -267,7 +267,7 @@ pi_let: cmp #'A'
 @x:     rts
 
 ; pi_scan: the letters of the program BUF names (k_len characters, on drive
-; k_dev), "PI+..." after BASIC's end or "REM+..." (line 20 of a NAME.R64),
+; k_dev), "PI+..." after BASIC's end or "REMX +..." (line 20 of a NAME.R64),
 ; looked for in its first 256 bytes: pi_h bit 7 with `+H` (runs in turbo
 ; mode), pi_b bit 7 with `!B` (booted); pi_ok not 0 (looked at). Moved
 ; here from MAIN and made to read the `!` word too (0.61); since 0.62 only
@@ -302,17 +302,19 @@ pi_scan:
         bne @end
         ldx pi_in               ; in the letters? (the word's sign)
         bne @in
-        cmp #'+'                ; the first word: after "PI" or REM
-        bne @nx
+        cmp #'+'                ; the first word: after "PI" or REMX (and
+        bne @nx                 ;  its space: spaces not kept in pi_p)
         ldx pi_p
         cpx #'I'
         beq @in
-        cpx #TOK_REM
+        cpx #'X'
         bne @nx
 @in:    jsr pi_let
         bcs @end                ; (the 0: their end)
-@nx:    sta pi_p
-        dec pi_n
+@nx:    cmp #' '
+        beq :+
+        sta pi_p
+:       dec pi_n
         bne @b
 @end:   jsr CLRCHN
         lda #2

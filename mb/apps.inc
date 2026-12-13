@@ -33,7 +33,7 @@ KEY_LEN  = 20                   ; a program's file name (the key), at most
 LET_LEN  = 24                   ; its letters ("+... !... #...", 0) at most
 RES_AT   = $A000                ; a resource file's address (lines.py)
 TOK_SYS  = $9E                  ; BASIC's SYS token (a program's first line)
-TOK_REM  = $8F                  ; BASIC's REM token (a NAME.R64's lines)
+TOK_REM  = $8F                  ; BASIC's REM token (REMX: a resource line)
 
 ; ap_load: -APPS from Minibench's home, if it is there
 ap_load:
@@ -83,15 +83,21 @@ ap_read:
         ldx #0                  ; the text, to its 0
 @ch:    jsr getb
         beq @eol
-        cmp #TOK_REM            ; (a REM first, in a NAME.R64: passed
-        bne :+                  ;  over, the line is what follows)
-        cpx #0
-        beq @nx
-:       cpx #79
+        cpx #79
         bcs :+
         sta d_buf,x
         inx
-:
+:       cpx #2                  ; REMX first (a resource line): the text
+        bne @nx                 ;  is what follows its space (the third
+        lda d_buf               ;  byte, passed over); other lines are
+        cmp #TOK_REM            ;  passed over by ap_line (a SYS seen)
+        bne @nx
+        lda d_buf+1
+        cmp #'X'
+        bne @nx
+        ldx #0
+        jsr getb
+        beq @eol
 @nx:    lda d_st
         beq @ch
 @eol:   stx d_n
@@ -732,15 +738,21 @@ ap_save:
         jsr CHROUT
         lda #0                  ; line 0: PRINT"RUN64 RESOURCE":END, so
         sta ln_num              ;  RUN says what it is (0.63; tools/
-        sta ln_num+1            ;  lines.py --stub; ap_line passes it
-        tax                     ;  over: its first byte a token)
+        sta ln_num+1            ;  lines.py; ap_read passes it over:
+        tax                     ;  not REMX)
 :       lda ap_stub,x
         sta d_buf,x
         inx
         cpx #AP_STUB_N
         bne :-
-        stx d_n
+        lda #AP_STUB_N-3        ; (wr_line adds REMX's 3)
+        sta d_n
         jsr wr_line
+        ldx #2                  ; then every line REMX and a space first,
+:       lda ap_remx,x           ;  the text from d_buf+3
+        sta d_buf,x
+        dex
+        bpl :-
         lda #0
         sta ln_base
         sta ln_base+1
@@ -758,7 +770,7 @@ ap_save:
         sta ln_base+1
         sta ln_num+1
         lda #'^'                ; ^*://:NAME (* the drive -APPS is on), or
-        sta d_buf               ;  ^9://:NAME
+        sta d_buf+3             ;  ^9://:NAME
         ldy #1
         lda apt_drv,x
         cmp mb_drive
@@ -770,13 +782,13 @@ ap_save:
         beq :+
         pha
         txa
-        sta d_buf,y
+        sta d_buf+3,y
         iny
         pla
-:       sta d_buf,y
+:       sta d_buf+3,y
         iny
         lda #':'
-        sta d_buf,y
+        sta d_buf+3,y
         iny
         sty ap_s
         lda ap_j
@@ -785,7 +797,7 @@ ap_save:
         ldy #0
 :       lda (ptr),y
         beq :+
-        sta d_buf,x
+        sta d_buf+3,x
         inx
         iny
         bne :-
@@ -807,7 +819,7 @@ ap_save:
         ldy #0
 :       lda (ptr),y
         beq :+
-        sta d_buf,y
+        sta d_buf+3,y
         iny
         bne :-
 :       sty d_n
@@ -836,42 +848,13 @@ ap_save:
         lsr a
         rts
 
-; wr_line: d_buf (d_n characters) as the line ln_num: the link (the next
-; line's address), the number, the text, 0
-wr_line:
-        lda d_n
-        clc
-        adc #5
-        adc wr_a
-        sta wr_a
-        lda wr_a+1
-        adc #0
-        sta wr_a+1
-        lda wr_a
-        jsr CHROUT
-        lda wr_a+1
-        jsr CHROUT
-        lda ln_num
-        jsr CHROUT
-        lda ln_num+1
-        jsr CHROUT
-        ldy #0
-:       cpy d_n
-        bcs :+
-        lda d_buf,y
-        sty ap_y
-        jsr CHROUT
-        ldy ap_y
-        iny
-        bne :-
-:       lda #0
-        jmp CHROUT
-
         .segment "RODATA"
-; "S//:-APPS,P,W": the scratch, the name to read, the name to write
-txt_scr:  .byte "S"
 ap_stub:  .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
 AP_STUB_N = * - ap_stub
+ap_remx:  .byte TOK_REM, "X "    ; a resource line's first 3 bytes
+; "S//:-APPS,P,W": the scratch, the name to read, the name to write (the
+; stub was between them from 0.63: the scratch was "S<stub>//:-APPS")
+txt_scr:  .byte "S"
 txt_apps: .byte "//:-APPS"
 ta_rlen = * - txt_apps
 ta_slen = * - txt_scr
@@ -981,7 +964,7 @@ ap_wlet:
         ldy #0
 :       lda (ptr),y
         beq :+
-        sta d_buf,y
+        sta d_buf+3,y
         iny
         bne :-
 :       tya
@@ -992,5 +975,39 @@ ap_wlet:
         inc ln_num+1
 :       jmp wr_line
 @r:     rts
+
+; wr_line: d_buf (d_n characters after REMX and its space, its first 3)
+; as the line ln_num: the link (the next line's address), the number, the
+; text, 0 (HICODE)
+wr_line:
+        lda d_n
+        clc
+        adc #3
+        sta d_n
+        adc #5
+        adc wr_a
+        sta wr_a
+        lda wr_a+1
+        adc #0
+        sta wr_a+1
+        lda wr_a
+        jsr CHROUT
+        lda wr_a+1
+        jsr CHROUT
+        lda ln_num
+        jsr CHROUT
+        lda ln_num+1
+        jsr CHROUT
+        ldy #0
+:       cpy d_n
+        bcs :+
+        lda d_buf,y
+        sty ap_y
+        jsr CHROUT
+        ldy ap_y
+        iny
+        bne :-
+:       lda #0
+        jmp CHROUT
 
         .segment "CODE"

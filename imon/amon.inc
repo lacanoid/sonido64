@@ -7,8 +7,13 @@
 ; ---------------------------------------------------------------------------
 ; The defined commands: a resource (docs/RESOURCES.md), numbered lines,
 ; each a link (2 bytes), a number (2), the text, a 0; a link whose high
-; byte is 0 ends them. The links are not followed (the file is loaded
-; where its own address does not say): a line ends at its 0.
+; byte is 0 ends them. A resource line's text starts with REMX and a
+; space (the REM token, X, a space; then the resource's text); other
+; lines (line 0's PRINT"RUN64 RESOURCE":END) are passed over. The links
+; are not followed (the file is loaded where its own address does not
+; say): a line ends at its 0.
+
+TOK_REM = $8F                   ; BASIC's REM token (REMX)
 
 ; load_info: AMON.APP from amon's drive, or the built-in set; info 1
 ; when the file was read
@@ -76,9 +81,10 @@ load_info:
         lda #15
         jmp CLOSE
 
-; first: p at the first command (a line whose first character is a
-; letter: the others are the program file's title ?, executable ^,
-; assigns =, documents . and ,, letters + ! #, notes ;); next: p at the
+; first: p at the first command (a REMX line whose text, after REMX and
+; its space, starts with a letter: the others are the program file's
+; title ?, executable ^, assigns =, documents . and ,, letters + ! #,
+; notes ;; lines that are not REMX are passed over); next: p at the
 ; next one; both: Z set when there is none (the end), else Y at the line's text
 ; past its spaces and A its first character
 first:  lda cmds
@@ -102,12 +108,19 @@ at:     ldy #1
         lda (p),y
         beq @r                  ; the end
         ldy #4
-:       lda (p),y
-        cmp #' '
-        bne :+
+        lda (p),y
+        cmp #TOK_REM            ; REMX: a resource line
+        bne next
         iny
-        bne :-
-:       cmp #'A'                ; not a letter: not a command
+        lda (p),y
+        cmp #'X'
+        bne next
+        iny                     ; (its space, passed over)
+:       iny
+        lda (p),y
+        cmp #' '
+        beq :-
+        cmp #'A'                ; not a letter: not a command
         bcc next
         cmp #'Z'+1
         bcs next

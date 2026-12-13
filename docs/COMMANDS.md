@@ -54,7 +54,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 
 ## Defined commands
 
-In a program file, `AMON.APP` (built: amon), a line a command, each starting with its name (a line starting with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set amon ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
+In a program file, `AMON.APP` (built: amon), a line a command, each starting with its name (a REMX line whose text starts with a letter is a command; the other kinds of line are the program file's, [RESOURCES.md](RESOURCES.md#program-files-app)): its name, then what it runs. The set amon ships, and has built in: `data/amon/amon.app.txt`. The example below is from before the program files: its line numbers, comments and `SYS:` specs still apply.
 
 ```
 10 ; AMIGADOS COMMANDS FOR IMON
@@ -77,7 +77,7 @@ In a program file, `AMON.APP` (built: amon), a line a command, each starting wit
 - `;` starts a comment.
 - **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name amon's users type. `AMON.APP` has `COPY @C:%2=%1` (the drive's copy, one drive only) until the new pip is on the disk, then `COPY *:PIP %`.
 
-The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md)): numbered lines, as a BASIC program is but not tokenized, so it loads fast and the editor opens it in its LINES mode.
+The file is made and changed in the editor, txed64, like any text: there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"AMON.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 

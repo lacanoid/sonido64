@@ -13,9 +13,11 @@
 ; An app (NAME.R64, docs/RESOURCES.md, Apps as NAME.R64) includes its
 ; resource lines first, made by the build (tools/lines.py --rem from
 ; data/apps/NAME.r64.txt): R64_LEN and the macro r64_lines. prog_info then
-; puts, after the SYS line, the letters as line 20 (REM+... #...) and
-; those lines (REM?TITLE, REM.EXT ...), all before BASIC's end, so the
-; SYS address moves past them; LIST shows them, RUN goes to the SYS:
+; puts, after the SYS line, the letters as line 20 (REMX +... #...) and
+; those lines (REMX ?TITLE, REMX .EXT ...), all before BASIC's end, so the
+; SYS address moves past them; LIST shows them, RUN goes to the SYS. Each
+; is a resource line (docs/RESOURCES.md): the REM token, X and a space,
+; then the text:
 ;
 ;       .include "midiplay.r64.inc"
 ;       .segment "EXEHDR"
@@ -30,7 +32,7 @@
 .macro prog_info letters
         .local next, l20, l20e
 .ifdef R64_LEN
-PI_R64 = 6 + .strlen(letters) + R64_LEN ; (line 20 and the app's lines)
+PI_R64 = 8 + .strlen(letters) + R64_LEN ; (line 20 and the app's lines)
 .else
 PI_R64 = 0
 .endif
@@ -49,8 +51,8 @@ PI_START = $0801 + 15 + .strlen(letters) + PI_R64
         .byte .sprintf("%d", PI_START)
         .byte 0
 .ifdef R64_LEN
-l20:    .word l20e, 20          ; 20 REM+... #...: the letters
-        .byte $8F, letters, 0
+l20:    .word l20e, 20          ; 20 REMX +... #...: the letters
+        .byte $8F, "X ", letters, 0
 l20e:   r64_lines               ; then the app's lines
 .endif
 next:   .word 0                 ; (BASIC's program ends here)
