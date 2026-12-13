@@ -588,15 +588,16 @@ U64_DISKS += $(LANG_D81) $(wildcard languages/run64-fortran.d64 languages/cobol/
 # (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
 u64: $(U64_DISKS)
 	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
-$(LANG_APPS_PRG): $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/amon/amon.app.txt
+$(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appslang.txt $@
-$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
+$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
 	rm -f $@
 	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
+	    -write $(BUILD)/totest.pet "release.chk,u" \
 	    -write languages/fortran.r64 fortran.r64 -write languages/cobol/cobol.r64 cobol.r64 \
 	    -write languages/apl/apl.r64 apl.r64 -write $(BUILD)/read.prg read.r64 \
-	    -write $(LANG_APPS_PRG) -apps \
+	    -write $(BUILD)/checklist.prg checklist.r64 -write $(LANG_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
