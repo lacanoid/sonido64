@@ -119,9 +119,9 @@ def build(outdir='.', c128=False):
     setup(c128)
     src, entry = source()
     if C128:
-        asm = Assembler(BASE, defines={'C128'}, names=c128names())
+        asm = Assembler(BASE, defines={'C128', 'FORTRAN'}, names=c128names())
     else:
-        asm = Assembler(BASE)
+        asm = Assembler(BASE, defines={'FORTRAN'})
     code, syms = asm.assemble(src)
     prg = bytes([BASE & 255, BASE >> 8]) + code
     open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)

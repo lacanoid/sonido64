@@ -635,8 +635,10 @@ crs:    LDA CSP
         PLA
         STA CSP
         BCS cr9
+        LDA DEV
+        STA FA
         JSR OBJ
-        JSR CLRCHN
+        JSR rt_fclall
         JMP cmdok
 cr9:    SEC
         RTS
@@ -1137,7 +1139,7 @@ cm4:    JSR hswap
         JMP derr
 cm5:    JMP cmdok
 hswap:  LDX #0
-hs1:    LDA PRGSTART,X
+hs1:     LDA PRGSTART,X
         LDY proghdr,X
         STA proghdr,X
         TYA
@@ -3086,6 +3088,9 @@ compile: TSX
         LDA #0
         TAX
         JSR ew
+        LDA #0                  ; (0.15) the code's end, for FRE()
+        TAX
+        JSR ew
         LDA #0
         TAX
         JSR ejmp
@@ -3159,6 +3164,10 @@ cp14:   LDA DP
         STA OBJ+3
         LDA DP+1
         STA OBJ+4
+        LDA CP
+        STA OBJ+5
+        LDA CP+1
+        STA OBJ+6
         CLC
         RTS
 
@@ -3281,9 +3290,9 @@ bm1:    LDA #1
         STA UNIT
         JSR clrunit
         LDA CP
-        STA OBJ+6
+        STA OBJ+8
         LDA CP+1
-        STA OBJ+7
+        STA OBJ+9
         RTS
 
 endunit: LDA NCTL
@@ -4033,6 +4042,17 @@ prnl:   LDA #<rt_nl
         JMP ejsr
 h_write: LDA #'('
         JSR expect
+        LDA TOK                 ; (0.15) WRITE (U, *): to file U
+        CMP #'*'
+        BEQ hw1
+        JSR e_or
+        LDA #<rt_fout
+        LDX #>rt_fout
+        JSR ejsr
+        JSR hw1
+fhwend:  LDA #<rt_fend
+        LDX #>rt_fend
+        JMP ejsr
 hw1:    LDA TOK
         BNE hw1a
         JMP synerr
@@ -4052,6 +4072,15 @@ h_read: LDA TOK
         JMP hr1
 hr0:    LDA #'('
         JSR expect
+        LDA TOK                 ; (0.15) READ (U, *): from file U
+        CMP #'*'
+        BEQ hr0a
+        JSR e_or
+        LDA #<rt_fin
+        LDX #>rt_fin
+        JSR ejsr
+        JSR hr0a
+        JMP fhwend
 hr0a:   LDA TOK
         BNE hr0b
         JMP synerr
@@ -4100,7 +4129,12 @@ hc0a:   LDY #2
         LDA (Z0),Y
         PHA
         JSR next
-        LDA #0
+        PLA
+        PHA
+        CMP #$FF                ; (0.15) DOS('...'): a text, after the JSR
+        BNE fhc0b
+        JMP fhcstr
+fhc0b:   LDA #0
         STA NARGS
         LDA TOK
         CMP #'('
@@ -4161,6 +4195,135 @@ hc8:    PLA
         TAX
         LDA TMPW
         JMP ejsr
+fhcstr:  PLA
+        LDA #'('
+        JSR expect
+        LDA TOK
+        CMP #T_STR
+        BEQ fhc1
+        JMP synerr
+fhc1:   PLA
+        STA TMPW
+        PLA
+        TAX
+        LDA TMPW
+        JSR ejsr
+        JSR fhstr
+        JSR next
+        LDA #')'
+        JMP expect
+fhstr:   LDX #0                  ; the string's bytes and a 0, emitted
+fhq1:    CPX STRLEN
+        BEQ fhs2
+        LDA STRBUF,X
+        JSR eb
+        INX
+        BNE fhq1
+fhs2:    LDA #0
+        JMP eb
+
+; OPEN (U, FILE='NAME', STATUS='NEW'/'REPLACE'/'OLD', POSITION='APPEND')
+; (0.15): JSR ff_open with the CBM name after it, "@0:NAME,S,W" and the like
+h_open: LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #0
+        STA OPM
+        STA OPNL
+fho1:    LDA TOK
+        CMP #','
+        BNE fho8
+        JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE fhoerr
+        LDA #<foptab
+        STA Z0
+        LDA #>foptab
+        STA Z0+1
+        JSR lookup
+        BCC fhoerr
+        LDY #0
+        LDA (Z0),Y
+        STA OPK
+        JSR next
+        LDA #'='
+        JSR expect
+        LDA TOK
+        CMP #T_STR
+        BNE fhoerr
+        LDA OPK
+        BNE fho3
+        LDX #0
+fho2:    CPX STRLEN
+        BEQ fho2b
+        CPX #20
+        BCS fho2b
+        LDA STRBUF,X
+        STA OPBUF,X
+        INX
+        BNE fho2
+fho2b:   STX OPNL
+        JMP fho6
+fho3:    LDA STRBUF
+        LDX #3
+fho4:    CMP fopmc,X
+        BEQ fho5
+        DEX
+        BNE fho4
+        BEQ fho6
+fho5:    STX OPM
+fho6:    JSR next
+        JMP fho1
+fhoerr:  JMP synerr
+fho8:    LDA #')'
+        JSR expect
+        LDA #<ff_open
+        LDX #>ff_open
+        JSR ejsr
+        LDA OPM
+        CMP #2
+        BNE fho9
+        LDA #'@'
+        JSR eb
+        LDA #'0'
+        JSR eb
+        LDA #':'
+        JSR eb
+fho9:    LDX #0
+fho10:   CPX OPNL
+        BEQ fho11
+        LDA OPBUF,X
+        JSR eb
+        INX
+        BNE fho10
+fho11:   LDA #','
+        JSR eb
+        LDA #'S'
+        JSR eb
+        LDA #','
+        JSR eb
+        LDX OPM
+        LDA fopmw,X
+        JSR eb
+        LDA #0
+        JMP eb
+fopmc:   .byte 0,"NRA"
+fopmw:   .byte "RWWA"
+foptab:  .byte "FILE",0,0,0,0
+        .byte "STATUS",0,1,0,0
+        .byte "POSITION",0,1,0,0
+        .byte "ACCESS",0,1,0,0
+        .byte 0
+h_close: LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        LDA #<CLOSE
+        LDX #>CLOSE
+        JMP ejsr
+
 hcuser: LDA #1
         JSR findproc
         PHA
@@ -4227,6 +4390,12 @@ kwtab:  .byte "PRINT",0
         .byte "WRITE",0
         .word h_write
         .byte 0
+        .byte "OPEN",0
+        .word h_open
+        .byte 0
+        .byte "CLOSE",0
+        .word h_close
+        .byte 0
         .byte "EXIT",0
         .word h_exit
         .byte 0
@@ -4284,6 +4453,30 @@ ifuntab: .byte "ABS",0,1
         .word rt_joy
         .byte "ITIME",0,0
         .word rt_ti
+        .byte "FRE",0,0
+        .word ff_fre
+        .byte "STATUS",0,0
+        .word ff_st
+        .byte "IDOS",0,0
+        .word ff_dosn
+        .byte "IREG",0,1
+        .word ff_reg
+        .byte "ICLOCK",0,1
+        .word ff_clk
+        .byte "SCREEN",0,2
+        .word ff_scr
+        .byte "SCOLOR",0,2
+        .word ff_scol
+        .byte "POS",0,0
+        .word ff_pos
+        .byte "ROW",0,0
+        .word ff_row
+        .byte "GETKEY",0,0
+        .word ff_getk
+        .byte "BORDER",0,0
+        .word ff_bord
+        .byte "PAPER",0,0
+        .word ff_pap
         .byte 0
 
 isubtab: .byte "POKE",0,2
@@ -4302,6 +4495,20 @@ isubtab: .byte "POKE",0,2
         .word rt_wait
         .byte "SOUND",0,2
         .word rt_sound
+        .byte "SYS",0,4
+        .word ff_sys
+        .byte "CLOCK",0,3
+        .word ff_setclk
+        .byte "VOLUME",0,1
+        .word ff_vol
+        .byte "WAVE",0,1
+        .word ff_wave
+        .byte "VOICE",0,1
+        .word ff_voice
+        .byte "REVERS",0,1
+        .word ff_rvs
+        .byte "DOS",0,$FF
+        .word ff_dos
         .byte 0
 
 cmdtab: .byte "LIST",0
@@ -4413,6 +4620,10 @@ FNAME:  .res 20
 CY:     .res 1
 PRC:    .res 1
 DEV:    .res 1
+OPK:    .res 1                ; (0.15) OPEN: the option, the mode, the name
+OPM:    .res 1
+OPNL:   .res 1
+OPBUF:  .res 20
 RUNF:   .res 1
 GAD:    .res 1
 GAT:    .res 1
