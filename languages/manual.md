@@ -4,7 +4,7 @@ run64 FORTRAN is a small FORTRAN for the C64, part of run64. You type a program,
 
 ## Starting
 
-The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN and press RETURN, or a .FOR file to open it in FORTRAN. The manuals open in READ. For the command line, open BIN and choose IMON, then type `FORTRAN`.
+The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN and press RETURN, or a .FOR file to open it in FORTRAN. The manuals open in READ. For the command line, open SYSTEM and choose IMON, then type `FORTRAN`.
 
 - In imon or amon: `FORTRAN`
 - With a program: `FORTRAN GUESS` (loads GUESS.FOR)
