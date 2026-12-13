@@ -13,7 +13,7 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 4                     ; up with every change below
+ULT_API = 5                     ; up with every change below
 
         .include "ucidefs.inc"
 
@@ -45,7 +45,14 @@ uf_rx_get  = 17                 ; bring rx_name back (rx_start, rx_end and
 uf_rx_shell = 18                ; the same for the shell in KEEP (k_shname)
 uf_rx_part = 19                 ; the partition rx_name: rx_start its
                                 ; first page, rx_end its last (API 4)
-UF_N       = 20                 ; how many
+; the program cache (API 5; docs/XDOS.md, Who uses the REU): the file
+; being loaded (SETNAM, SETLFS: FNADR, FNLEN, FA) from the shell's drive
+uf_xc_get  = 20                 ; from the REU to $0801: X/Y its end
+                                ; (EAL too), carry clear; carry set: not kept
+uf_xc_put  = 21                 ; just loaded (EAL its end): kept; X/Y = EAL
+uf_xc_stamp = 22                ; A = a drive, rx_start its directory's
+                                ; stamp: another one drops that drive's files
+UF_N       = 23                 ; how many
 
 ; the built-in table's effects (data/tables/ui.s): the abstract sounds
 ; (docs/GUI.md); rows 4, 6, 17 are second halves (OK, BACK, DONE chain
@@ -84,9 +91,12 @@ rx_end   = XCHG+$1D3            ;  and its end (the byte after it)
 rxc_pg   = XCHG+$1D5            ; the REU's code (RXLIB): its first page in
 rxc_ok   = XCHG+$1D7            ;  the REU (page, bank); 1 when it is there
 xs_y     = XCHG+$1D8            ; (the stub: Y)
-RXW      = $FB00                ; the window it runs in, under the KERNAL:
-RX_CODE  = 3                    ;  its code's pages,
-RX_WIN   = 4                    ;  the window's (the code, the EBR's page)
+XLOAD    = XCHG+$1DA            ; xdos64's LOAD for the nucleus's launcher
+                                ; (xl_load: the program cache), up to XSIG
+RXW      = $F800                ; the window it runs in, under the KERNAL:
+RX_CODE  = 6                    ;  its code's pages (the last: the program
+                                ;  cache's list),
+RX_WIN   = 7                    ;  the window's (the code, the EBR's page)
 RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
 
 ; xcall "name": through the stub always (xdos64 must be there: XSIG)

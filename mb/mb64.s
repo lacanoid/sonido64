@@ -398,10 +398,10 @@ rx_keep:
         ldx #.strlen(SHELL_FILE)
         stx rx_nlen
         dex
-:       lda sh_file,x
-        sta rx_name,x
-        dex
-        bpl :-
+:       lda sh_file-__HICODE_RUN__+__HICODE_LOAD__,x ; (HICODE not yet
+        sta rx_name,x           ;  copied: its name where it was loaded;
+        dex                     ;  before 0.67 a stray name, so Bench
+        bpl :-                  ;  never came back from the REU)
         ldx #1
 :       lda TXTTAB,x
         sta rx_start,x
@@ -410,6 +410,21 @@ rx_keep:
         dex
         bpl :-
         xcall "rx_put"
+@r:     rts
+
+; xc_stamp: the directory just read (d_sum, of every byte of the listing)
+; told to xdos64's program cache: when the drive's last one was another,
+; the programs it kept from that drive are dropped (another disk, a file
+; saved or scratched, another directory: docs/XDOS.md, Who uses the REU)
+xc_stamp:
+        jsr xd_here
+        bne @r
+        lda d_sum
+        sta rx_start
+        lda d_sum+1
+        sta rx_start+1
+        lda drive
+        xcall "xc_stamp"        ; (an older xdos64: carry set, nothing)
 @r:     rts
 
 ; msg_bad: a message that something went wrong, with the ERROR sound
@@ -1135,6 +1150,8 @@ nav_name:
 ; read_dir: the directory of drive into the file list
 read_dir:
         lda #0
+        sta d_sum               ; (the listing's stamp: getb)
+        sta d_sum+1
         sta nfiles
         sta free
         sta free+1
@@ -1218,6 +1235,7 @@ read_dir:
         lda #2
         jsr CLOSE
         jsr read_status
+        jsr xc_stamp            ; xdos64's program cache: this directory
         jsr fd_save             ; the whole list kept (fd_ff's view of it)
 rd_filt:
         jsr fd_filter           ; the fake folder's files (or the top's)
@@ -1466,6 +1484,11 @@ v_move: ldx v_i
 ; getb: A = the next byte of channel 2 (Z set when 0); d_st = its status
 getb:   jsr CHRIN
         pha
+        clc                     ; d_sum: every byte, rotated in (the
+        rol d_sum               ;  order counts), xdos64's stamp of the
+        rol d_sum+1             ;  listing
+        adc d_sum
+        sta d_sum
         jsr READST
         sta d_st
         pla
@@ -3733,6 +3756,7 @@ dvd:      .res 1
 tmp_t:    .res 1
 sel_old:  .res 1
 d_st:     .res 1
+d_sum:    .res 2                ; the listing's stamp (getb, xc_stamp)
 d_link:   .res 1
 d_blk:    .res 2
 d_n:      .res 1

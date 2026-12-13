@@ -807,7 +807,7 @@ def xdos_reu():
     rows = [('XEBR 3', 'next free page', ''),
             ('RAMDISK', '0000', '03FE'),
             ('XDOS', '0600', '07FE'),
-            ('//:UBENCH', '$0801-$2B2C', 'at 0607, 36 pages')]
+            ('//:UBENCH', '$0801-$2B2C', 'at 060D, 36 pages')]
     y = 160
     for i, (a, b, c) in enumerate(rows):
         f = 'sel' if i == 0 else ('res' if i == 3 else 'box')
@@ -821,7 +821,7 @@ def xdos_reu():
     d.text(20, 222, "blocks in XDOS's partition: Minibench", 'start', 12)
     d.text(20, 240, 'keeps itself there; the launcher brings', 'start', 12)
     d.text(20, 258, 'it back when a program ends', 'start', 12)
-    d.text(20, 282, "Everything moves in whole pages. XDOS's first 7 pages: the REU's code (run at $FB00), and room for the window.", 'start', 11, color='#555')
+    d.text(20, 282, "Everything moves in whole pages. XDOS's first 13 pages: the REU's code and the program cache's list (run at $F800), and room for the window.", 'start', 11, color='#555')
     return d
 
 @diagram

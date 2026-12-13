@@ -18,6 +18,7 @@
 ; smaller Minibench builds (bench, mb64) and other programs:
 ;
 ;   $CC00  the exchange area: the answers, the status text, a name
+;   $CDDA  xl_load: the nucleus's LOAD, through the program cache
 ;   $CDFE  "XU", then at $CE00 the stub: the KERNAL switched out (I/O
 ;          stays), the function XFN called under it, the KERNAL back
 ;   $E000  "XU", ULT_API, the functions' table, the library: in the RAM
@@ -29,7 +30,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.14"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.15"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -96,6 +97,17 @@ start:
         ldy #<__XSTUB_SIZE__
         sty cnt
         ldy #>__XSTUB_SIZE__
+        sty cnt+1
+        jsr copy
+        lda #<__XLOAD_LOAD__    ; xl_load before it
+        ldx #>__XLOAD_LOAD__
+        ldy #<__XLOAD_RUN__
+        sty dst
+        ldy #>__XLOAD_RUN__
+        sty dst+1
+        ldy #<__XLOAD_SIZE__
+        sty cnt
+        ldy #>__XLOAD_SIZE__
         sty cnt+1
         jsr copy
         .if XDOS_EMBED
@@ -785,6 +797,33 @@ xs_dma2:
         sta REU_CMD             ; (runs now)
         rts
 
+; xl_load: the nucleus's launcher's LOAD (l_load: the name and the drive
+; set): the program from the REU when the cache has it, else from the
+; disk, then kept there (xc_get, xc_put: from the REU). X/Y its end, carry
+; set: not loaded (A the KERNAL's error). Without an REU the calls answer
+; carry set (X and Y kept): a plain LOAD
+        .segment "XLOAD"
+xl_load:
+        lda #uf_xc_get
+        jsr xl_call
+        bcc @r
+        lda #0
+        ldx #<MEM_TPA
+        ldy #>MEM_TPA
+        jsr LOAD
+        bcs @r
+        lda #uf_xc_put
+        jsr xl_call             ; (X/Y kept, or EAL: the end again)
+        clc
+@r:     rts
+; xl_shell: the shell kept in the REU (rx_shell), for l_hook
+xl_shell:
+        lda #uf_rx_shell
+xl_call:
+        sta XFN
+        jmp XSTUB
+
+        .segment "XSTUB"
         .if XDOS_EMBED
 ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
@@ -795,6 +834,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
         .word ult_nox, ult_nox, ult_nox, ult_nox, ult_nox
+        .word ult_nox, ult_nox, ult_nox
                                 ; (the REU's: the stub runs them, from
                                 ; the REU: RXLIB below)
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
@@ -872,11 +912,18 @@ xs_frame:
 
         .segment "RXLIB"
         .word rx_no, rx_put, rx_get, rx_shell, rx_part ; (rx_mount: not here, below)
+        .if XDOS_EMBED          ; (amon's: no program cache, so the
+        .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD)
+        .else
+        .word xc_get, xc_put, xc_stamp
+        .endif
 ; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
 ; expansion boot record, at a fixed place so it is found after a reset:
 ;
 ;    0  "XEBR", its version
 ;    5  the next free page of XDOS's partition (2 bytes: page, bank)
+;    7  RX_RES when the blocks were kept (xdos64 0.15: 11; before, 0 and 7
+;       pages): another value, and the blocks start empty
 ;   16  4 partitions of 16 bytes: a name (12, 0 after it), its first and
 ;       its last page (2 bytes each: page, bank); the name 0: none
 ;   80  7 blocks of 24 bytes: a name (16) and its length, where it goes in
@@ -887,7 +934,7 @@ xs_frame:
 ; whole pages; a block stays in one bank and off its last page (so never on
 ; the EBR).
 ;
-; This code (RXLIB, 3 pages) is kept in the REU too, in the first pages of
+; This code (RXLIB, RX_CODE pages, the last the program cache's list) is kept in the REU too, in the first pages of
 ; XDOS's partition (RX_RES: the code, then room for the window), and run in
 ; a window under the KERNAL, RXW ($FB00-$FEFF): for each call the stub
 ; keeps the window in the REU, brings the code in, runs it and puts the
@@ -897,6 +944,8 @@ xs_frame:
 ; window ($FB00-$FEFF).
 
 RX_EBR  = RXW + RX_CODE*256     ; (a whole page: the DMA moves pages)
+RX_LIST = RX_EBR - 256          ; the program cache's list: the code's
+                                ; last page (xc_get below)
 RX_VER  = 3                     ; 3: the code's pages first in XDOS's
 P_TAB   = 16                    ; the partitions
 P_END   = P_TAB + 4*16
@@ -1208,6 +1257,264 @@ rx_ebr: lda #$FF
         sta rx_n
         rts
 
+        .if !XDOS_EMBED
+; ---------------------------------------------------------------------------
+; The program cache (docs/XDOS.md, Who uses the REU): the programs the
+; nucleus's launcher loads by name from the shell's drive (k_shdev), kept
+; in the block CACHE (XC_PAGES pages, made by rx_mount), so the next load
+; is a DMA. Its list is RX_LIST, the code's last page: it comes in with
+; the code and goes back with xc_save; a fresh xdos64 starts it empty.
+; The oldest goes when it is full: the pages are used in a ring, and the
+; entries in turn (XL_SLOT).
+;
+;    0  the block's pages (0: no cache), the next page to use (from 0),
+;       the next entry (32 ... 224), the block's first page (page, bank)
+;   16  8 stamps of 2 bytes, one a drive (its number & 7): the last
+;       directory the shell read there (xc_stamp)
+;   32  7 entries of 32 bytes: the name (16), its length (0: none), the
+;       drive, the end (as LOAD leaves it in EAL), its first page in the
+;       block, how many pages (from $0800)
+XL_N     = 0
+XL_NEXT  = 1
+XL_SLOT  = 2
+XL_PG    = 3
+XL_ID    = 16
+XE_NLEN  = 16
+XE_DRV   = 17
+XE_END   = 18
+XE_PAGE  = 20
+XE_PAGES = 21
+
+; xc_get: the file being loaded from the cache to $0801: X/Y its end,
+; carry clear; carry set: not there (rx_no)
+xc_get: jsr xc_ok
+        bcs xc_no
+        jsr xc_find
+        bcs xc_no
+        jsr xc_at
+        lda #$91                ; REU -> C64
+        jsr rx_dma
+        ldy RX_LIST+XE_END+1,x  ; the end, as LOAD gives it
+        lda RX_LIST+XE_END,x
+        sta EAL
+        sty EAL+1
+        tax
+        clc
+        rts
+
+xc_no:  sec
+        rts
+
+xc_end: ldx EAL                 ; (xc_put)
+        ldy EAL+1
+        rts
+
+; xc_put: the file just loaded (to $0801, EAL its end) kept, in place of
+; the oldest; X/Y = EAL always (the launcher's end)
+xc_put: jsr xc_ok
+        bcs xc_end
+        jsr xc_find             ; an older copy: dropped
+        bcs :+
+        lda #0
+        sta RX_LIST+XE_NLEN,x
+:       lda EAL                 ; its pages, from $0800: (EAL - 1) / 256
+        cmp #1                  ;  - 7
+        lda EAL+1
+        sbc #(>MEM_TPA)-1
+        sta rx_n
+        lda RX_LIST+XL_N        ; (not bigger than the block)
+        cmp rx_n
+        bcc xc_end
+        lda RX_LIST+XL_NEXT     ; its first page: the next, or the
+        sta rx_nf               ;  block's first when it does not fit
+        clc                     ;  before the end
+        adc rx_n
+        bcs :+
+        cmp RX_LIST+XL_N
+        bcc :++
+        beq :++
+:       lda #0
+        sta rx_nf
+        lda rx_n
+:       sta RX_LIST+XL_NEXT     ; (rx_nf to the next: its pages)
+        sta rx_free
+        ldx #32                 ; the files in those pages: dropped
+@ov:    lda RX_LIST+XE_PAGE,x
+        cmp rx_free
+        bcs @on
+        adc RX_LIST+XE_PAGES,x  ; (carry clear)
+        cmp rx_nf
+        beq @on
+        bcc @on
+        lda #0
+        sta RX_LIST+XE_NLEN,x
+@on:    txa
+        clc
+        adc #32
+        tax
+        bne @ov
+        ldx RX_LIST+XL_SLOT     ; the oldest entry
+        txa
+        clc
+        adc #32
+        bne :+
+        lda #32
+:       sta RX_LIST+XL_SLOT
+        stx rx_e
+        ldy #0
+:       lda (FNADR),y
+        sta RX_LIST,x
+        inx
+        iny
+        cpy FNLEN
+        bne :-
+        ldx rx_e
+        tya
+        sta RX_LIST+XE_NLEN,x
+        lda FA
+        sta RX_LIST+XE_DRV,x
+        lda EAL
+        sta RX_LIST+XE_END,x
+        lda EAL+1
+        sta RX_LIST+XE_END+1,x
+        lda rx_nf
+        sta RX_LIST+XE_PAGE,x
+        lda rx_n
+        sta RX_LIST+XE_PAGES,x
+        jsr xc_at
+        lda #$90                ; C64 -> REU
+        jsr rx_dma
+        jsr xc_save
+        jmp xc_end
+
+; xc_stamp: A = a drive, rx_start a stamp of its directory (Minibench:
+; of every byte of the listing it read): when it is not the one kept for
+; the drive, the drive's files are dropped (another disk, a file saved
+; or scratched, another directory) and it is kept
+xc_stamp:
+        and #7
+        sta rx_e
+        asl a
+        tax
+        lda rx_start
+        cmp RX_LIST+XL_ID,x
+        bne :+
+        lda rx_start+1
+        cmp RX_LIST+XL_ID+1,x
+        beq @r
+:       lda rx_start
+        sta RX_LIST+XL_ID,x
+        lda rx_start+1
+        sta RX_LIST+XL_ID+1,x
+        ldx #32
+@d:     lda RX_LIST+XE_DRV,x
+        and #7
+        cmp rx_e
+        bne :+
+        lda #0
+        sta RX_LIST+XE_NLEN,x
+:       txa
+        clc
+        adc #32
+        tax
+        bne @d
+        jsr xc_save
+@r:     clc
+        rts
+
+; xc_ok: carry clear when the file being loaded (FNADR, FNLEN, FA) is
+; one for the cache: there is one, a program run (k_err $FF: not the
+; shell coming back, which keeps itself: rx_shell), from the shell's
+; drive, a name of 1-16 characters with no * or ?, not the directory ($)
+xc_ok:  lda RX_LIST+XL_N
+        beq @no
+        lda k_err
+        cmp #$FF
+        bne @no
+        lda FA
+        cmp k_shdev
+        bne @no
+        ldy FNLEN
+        beq @no
+        cpy #17
+        bcs @no
+:       dey
+        lda (FNADR),y
+        cmp #'*'
+        beq @no
+        cmp #'?'
+        beq @no
+        tya
+        bne :-
+        lda (FNADR),y
+        cmp #'$'
+        beq @no
+        clc
+        rts
+@no:    sec
+        rts
+
+; xc_find: X = the entry of the file being loaded, carry clear; carry
+; set: none
+xc_find:
+        ldx #32
+@e:     lda RX_LIST+XE_NLEN,x
+        cmp FNLEN
+        bne @nx
+        lda RX_LIST+XE_DRV,x
+        cmp FA
+        bne @nx
+        stx rx_e
+        ldy #0
+:       lda (FNADR),y
+        cmp RX_LIST,x
+        bne @no
+        inx
+        iny
+        cpy FNLEN
+        bne :-
+        ldx rx_e
+        clc
+        rts
+@no:    ldx rx_e
+@nx:    txa
+        clc
+        adc #32
+        tax
+        bne @e
+        sec
+        rts
+
+; xc_at: rx_rp, rx_n, rx_c64: entry X's pages in the REU and at $0800
+; (keeps X)
+xc_at:  lda RX_LIST+XE_PAGE,x
+        clc
+        adc RX_LIST+XL_PG
+        sta rx_rp
+        lda RX_LIST+XL_PG+1
+        sta rx_rp+1
+        lda RX_LIST+XE_PAGES,x
+        sta rx_n
+        lda #>MEM_TPA
+        sta rx_c64
+        rts
+
+; xc_save: the list back to the REU: the code's last page
+xc_save:
+        lda rxc_pg
+        clc
+        adc #RX_CODE-1
+        sta rx_rp
+        lda rxc_pg+1
+        sta rx_rp+1
+        lda #>RX_LIST
+        sta rx_c64
+        lda #1
+        sta rx_n
+        lda #$90
+        jmp rx_dma
+        .endif                  ; (!XDOS_EMBED: the program cache)
+
 rx_sig:   .byte "XEBR", RX_VER
 rx_xname: .byte "XDOS"
 rx_ok:    .byte 0               ; 1: XDOS's partition is set up
@@ -1220,7 +1527,7 @@ rx_nf:    .byte 0
 rx_e:     .byte 0
 rx_free:  .byte 0
 
-        .assert * - RXW <= RX_CODE * 256, error, "RXLIB: more than RX_CODE pages"
+        .assert * - RXW <= RX_CODE * 256 - 256, error, "RXLIB: more than RX_CODE pages (and the list)"
 
 ; rx_mount and what only it uses are not in RXLIB: it runs once, at
 ; xdos64's start, from where xdos64 was loaded (with RXLIB already in its
@@ -1273,7 +1580,10 @@ rx_mount:
         bne @clr
         dex
         bpl :-
-@keep:  lda #1
+@keep:  lda RX_EBR+7             ; kept with this layout (RX_RES)?
+        cmp #RX_RES
+        bne @clr
+        lda #1
         bne @go
 @new:   lda #0                  ; a new EBR: the signature, the table
         tax
@@ -1292,6 +1602,8 @@ rx_mount:
         inx
         bne :-
 @go:    sta rx_kept
+        lda #RX_RES
+        sta RX_EBR+7
         jsr rx_xdos
         bcs @noxd
         lda rx_p0               ; the code's pages: XDOS's first, in one
@@ -1330,11 +1642,17 @@ rx_mount:
         lda #$90
         jsr rx_dma
         inc rxc_ok
+        .if XDOS_EMBED
         jmp @save
+        .else
+        jsr rx_save
+        jsr xc_mount
+        jmp @tab
+        .endif
 @noxd:  lda #$80
         sta rx_kept
 @save:  jsr rx_save
-        ldx #P_END-P_TAB-1      ; the table in use, back to the caller
+@tab:   ldx #P_END-P_TAB-1      ; the table in use, back to the caller
 :       lda RX_EBR+P_TAB,x
         sta rx_tab,x
         dex
@@ -1351,6 +1669,56 @@ rx_tabin:
         dex
         bpl :-
         rts
+
+        .if !XDOS_EMBED
+; xc_mount: the program cache, empty: its block (CACHE, XC_PAGES pages,
+; where it was if the EBR has it) and the list, with the code into the
+; REU again (the list is the code's last page). No room: no cache
+XC_PAGES = 80                   ; 20 KB: PREFS, CHOOSE, INFO (at most 128:
+        .assert XC_PAGES <= 128, error, "XC_PAGES"  ; xc_put adds pages in a byte)
+xc_mount:
+        ldx #0                  ; the list: empty
+        txa
+:       sta RX_LIST,x
+        inx
+        bne :-
+        lda #32
+        sta RX_LIST+XL_SLOT
+        ldx #4
+:       lda xc_bname,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #5
+        sta rx_nlen
+        lda #0                  ; (what is at $0800 now: nothing kept)
+        sta rx_start
+        sta rx_end
+        lda #>MEM_TPA
+        sta rx_start+1
+        lda #(>MEM_TPA)+XC_PAGES
+        sta rx_end+1
+        jsr rx_put
+        bcs :+
+        jsr rx_find             ; its first page, from its entry
+        lda RX_EBR+E_PAGE,x
+        sta RX_LIST+XL_PG
+        lda RX_EBR+E_PAGE+1,x
+        sta RX_LIST+XL_PG+1
+        lda #XC_PAGES
+        sta RX_LIST+XL_N
+:       lda rxc_pg              ; the code, with the list
+        sta rx_rp
+        lda rxc_pg+1
+        sta rx_rp+1
+        lda #>RXW
+        sta rx_c64
+        lda #RX_CODE
+        sta rx_n
+        lda #$90
+        jmp rx_dma
+xc_bname: .byte "CACHE"
+        .endif
 
 rx_force: .byte 0
 rx_kept:  .byte 0
@@ -1381,6 +1749,9 @@ tmp_sv:   .res 1
         .endif
 
         .import __XSTUB_LOAD__, __XSTUB_RUN__, __XSTUB_SIZE__
+        .import __XLOAD_LOAD__, __XLOAD_RUN__, __XLOAD_SIZE__
+        .assert __XLOAD_RUN__ = XLOAD, error, "xl_load's place"
+        .assert XLOAD + __XLOAD_SIZE__ <= XSIG, error, "xl_load: too long for its place before the stub"
         .import __RXLIB_LOAD__, __RXLIB_RUN__, __RXLIB_SIZE__
         .assert __XSTUB_RUN__ + 2 = XSTUB, error, "the stub's place"
 
