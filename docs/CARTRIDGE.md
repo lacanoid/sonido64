@@ -24,7 +24,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 
 ## Sending a .crt over the network
 
-`make u64` copies the disks by FTP (`tools/u64run.py --ftp-only`); `make u64-run` mounts the .d64 through the REST API and types the LOAD; `--socket` uses the DMA service on TCP port 64 (`RUN_IMG`, $FF0B). For a cartridge:
+`make u64` copies the disks by FTP (`tools/u64run.py --ftp-only`; the .d64, the .d81 and midi.d81); `make u64-run` mounts the .d64 through the REST API and types the LOAD; `--socket` uses the DMA service on TCP port 64 (`RUN_IMG`, $FF0B). For a cartridge:
 
 - **REST API** (firmware 3.11 and later, [API calls](https://1541u-documentation.readthedocs.io/en/latest/api/api_calls.html)): `POST /v1/runners:run_crt` with the .crt as the request's body. The machine resets with the cartridge on; the Ultimate's settings are not changed, so it is gone after a reboot. `PUT /v1/runners:run_crt?file=...` does the same for a .crt already on the Ultimate. The password goes in `X-Password`, as `u64run.py` already sends it. So `make u64-crt` is a few lines in `u64run.py`.
 - **The DMA service** (port 64): the firmware's source seems to have a `RUN_CRT` command beside `RUN_IMG`, but the documentation does not list it. To check; REST is enough.

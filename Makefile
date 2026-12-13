@@ -86,13 +86,12 @@ all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_P
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# make u64 only copies the disks by FTP to the Ultimate's /SD, both the
-# .d64 and the .d81 (mount and run them from the Ultimate's menu); make
+# make u64 only copies the disks by FTP to the Ultimate's /SD: the .d64,
+# the .d81 and the MIDI disk, midi.d81 (2026-12-13, the user: "make make
+# u64 upload all disk images, midi too"; the rule is after MIDI_D81's
+# definition); mount and run them from the Ultimate's menu; make
 # u64-d64 or u64-d81 copies one. make u64-run also mounts the .d64 on
 # drive A, resets the C64 and runs it.
-u64: $(D64) $(D81)
-	python3 tools/u64run.py --ftp-only $(D64)
-	python3 tools/u64run.py --ftp-only $(D81)
 
 u64-d64: $(D64)
 	python3 tools/u64run.py --ftp-only $(D64)
@@ -513,6 +512,10 @@ MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
+u64: $(D64) $(D81) $(MIDI_D81)
+	python3 tools/u64run.py --ftp-only $(D64)
+	python3 tools/u64run.py --ftp-only $(D81)
+	python3 tools/u64run.py --ftp-only $(MIDI_D81)
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
