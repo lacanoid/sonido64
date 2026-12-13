@@ -1329,6 +1329,7 @@ sw_top_set:
         .segment "HICODE"       ;  sys_back's colours, the pointer's): CODE
         .include "prefs.inc"    ;  is full
         .popseg
+APP_QUITFX = $8000              ; the TV off on quitting: 6 pages lent (the text, dead by then)
         .include "app.inc"
 LAUNCH_ONLY = 1                 ; (the launcher's resident part only)
         .include "launcher.inc"

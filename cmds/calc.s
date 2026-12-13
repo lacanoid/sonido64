@@ -983,6 +983,7 @@ quit_hook:
 
 quit:   jmp sys_quit
 
+APP_QUITFX = $9000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

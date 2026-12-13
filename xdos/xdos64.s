@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.18"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.19"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1000,6 +1000,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word xd_dec, xd_hex, xs_busy
         .word dv_find, dv_chg
         .word xs_swrun
+        .word xs_fxq
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1050,6 +1051,35 @@ xs_swrun:
         pla                     ; on to the stub's REU part
         pla
         lda #uf_rx_mount
+        sta XFN
+        jmp xs_rx
+@no:    sec
+        rts
+
+; xs_fxq: fx_quit (API 9; docs/XDOS.md, Effects): a program's quit, the
+; TV switched off. A = the lent buffer's page. Off (KD_NOFX, when KEEP has
+; the preferences): carry set. Else the sprites off (the pointer), the
+; interrupts left off after the call (the program's IRQ, its splits and
+; its sounds stopped: the part plays SFX_CLOSE itself), FXE_QUIT asked
+; for, and on to fx_get as xs_swrun goes on to sw_run: carry clear, the
+; part ready in the buffer, jsr there; carry set: not there
+XQ_NOFX = $10                   ; (common/prefs.inc's KD_NOFX, KEEP_DRIVE)
+XQ_SPENA = $D015                ; (the VIC-II's sprites on)
+xs_fxq: ldx KEEP_MARK
+        cpx #'P'
+        bne :+
+        lda KEEP_DRIVE
+        and #XQ_NOFX
+        bne @no
+:       lda #0
+        sta XQ_SPENA
+        lda #4
+        sta xs_i
+        lda #FXE_QUIT
+        sta fxp_eff
+        pla                     ; on to the stub's REU part: fx_get, A
+        pla                     ;  the page still in xs_a
+        lda #uf_fx_get
         sta XFN
         jmp xs_rx
 @no:    sec

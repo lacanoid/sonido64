@@ -27,6 +27,11 @@
 ;                revealing the new under it: with FX_REU and a REU free
 ;                (fx_ru) the old screen moves, by DMA; else it stays and
 ;                the new one slides over it from the other side
+;   FX_WIPE      (UILAB 0.23) fx_wipe: a wipe, its edge lit (FX_EDGE): open
+;                from the left, close from the right; fx_rows: five bands
+;                of five rows closing, from their top (open) or bottom
+;                (close); fx_curtain: two halves, from the sides to the
+;                middle (open) or from the middle out (close)
 ;   FX_EASE      acceleration: the progress the effects get bent by fx_ease
 ;                (0 none, as it was; 1 in: starting slow, speeding up; 2
 ;                out: starting fast, slowing down; 3 and 4 the same,
@@ -342,15 +347,19 @@ fx_mul: sta fx_mq
         rts
 .endif
 
-; fx_wait: the next frame (the raster into the bottom border)
+; fx_wait: the next frame (the raster into the bottom border); FX_FRAME
+; (the program's, xdos/fxpart.s: the sounds with the IRQ off) first
 fx_wait:
+.ifdef FX_FRAME
+        jsr FX_FRAME
+.endif
 :       bit FX_CTRL1
         bmi :-
 :       bit FX_CTRL1
         bpl :-
         rts
 
-.if .defined(FX_ZOOM) .or .defined(FX_BLINDS) .or .defined(FX_TV) .or .defined(FX_SLIDE)
+.if .defined(FX_ZOOM) .or .defined(FX_BLINDS) .or .defined(FX_TV) .or .defined(FX_SLIDE) .or .defined(FX_WIPE)
 ; fx_scale: A = A * Y / 256
 fx_scale:
         sty fx_m
@@ -581,6 +590,159 @@ fx_blinds:
         sta fx_w
         rts
 fx_blinds_end:
+.endif
+
+.ifdef FX_WIPE
+; ---------------------------------------------------------------------------
+; fx_wipe, fx_rows, fx_curtain (UILAB 0.23; the user: "ADD A FEW MORE
+; TRANSITIONS TO UILAB"): fx_w what is done; each frame only the new part.
+; In HICODE with FX_WHI = 1
+  .ifdef FX_WHI
+        .pushseg
+        .segment "HICODE"
+  .endif
+fx_wipe:
+        ldx #<@cb
+        ldy #>@cb
+        jmp fx_run0
+@cb:    ldy #40                 ; columns covered, 0-39
+        jsr fx_scale
+        sta fx_i
+        jsr fx_full
+        lda fx_w                ; [w, i) the paper
+        sta fx_l
+        lda fx_i
+        sta fx_r
+        jsr fx_wm
+        jsr fx_rect0
+        lda fx_i                ; column i the edge
+        sta fx_w
+        sta fx_l
+        sta fx_r
+        inc fx_r
+        jsr fx_wm
+        fx_ldc FX_EDGE, fxp_edge
+        sta fx_cc
+        jmp fx_rect0
+; fx_wm: closing, the columns [l, r) mirrored: [40-r, 40-l)
+fx_wm:  lda fx_dir
+        beq @r
+        lda #40
+        sec
+        sbc fx_l
+        tax
+        lda #40
+        sec
+        sbc fx_r
+        sta fx_l
+        stx fx_r
+@r:     rts
+; fx_full: all the rows, in the paper
+fx_full:
+        lda #0
+        sta fx_t
+        lda #25
+        sta fx_b
+fx_pap: lda fx_paper
+        sta fx_cc
+        rts
+fx_run0:
+        lda #0
+        sta fx_w
+        jmp fx_run
+
+fx_rows:
+        ldx #<@cb
+        ldy #>@cb
+        jmp fx_run0
+@cb:    ldy #5                  ; 1-5 rows of each band of five
+        jsr fx_scale
+        sta fx_i
+        inc fx_i
+        jsr fx_full
+        lda #40
+        sta fx_r
+        lda #0
+        sta fx_l
+@b:     sta fx_e
+        ldx fx_dir
+        bne @cl
+        clc                     ; open: from the top of each
+        adc fx_w
+        sta fx_t
+        lda fx_e
+        clc
+        adc fx_i
+        sta fx_b
+        jmp @d
+@cl:    clc                     ; close: from the bottom
+        adc #5
+        tay
+        sec
+        sbc fx_i
+        sta fx_t
+        tya
+        sec
+        sbc fx_w
+        sta fx_b
+@d:     jsr fx_rect0
+        lda fx_e
+        clc
+        adc #5
+        cmp #25
+        bcc @b
+        lda fx_i
+        sta fx_w
+        rts
+
+fx_curtain:
+        ldx #<@cb
+        ldy #>@cb
+        jmp fx_run0
+@cb:    ldy #20                 ; 1-20 columns of each half
+        jsr fx_scale
+        sta fx_i
+        inc fx_i
+        jsr fx_full
+        lda fx_dir
+        bne @cl
+        lda fx_w                ; open: [w, i) and [40-i, 40-w)
+        sta fx_l
+        lda fx_i
+        sta fx_r
+        jsr fx_rect0
+        lda #40
+        sec
+        sbc fx_i
+        sta fx_l
+        lda #40
+        sec
+        sbc fx_w
+        jmp @e
+@cl:    lda #20                 ; close: [20-i, 20-w) and [20+w, 20+i)
+        sec
+        sbc fx_i
+        sta fx_l
+        lda #20
+        sec
+        sbc fx_w
+        sta fx_r
+        jsr fx_rect0
+        lda fx_w
+        clc
+        adc #20
+        sta fx_l
+        lda fx_i
+        clc
+        adc #20
+@e:     sta fx_r
+        jsr fx_rect0
+        lda fx_i
+        sta fx_w
+        rts
+  .ifdef FX_WHI
+        .popseg
+  .endif
 .endif
 
 ; ---------------------------------------------------------------------------

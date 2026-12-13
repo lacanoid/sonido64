@@ -4499,6 +4499,7 @@ SID_SECOND = 1                  ; (sid_second too)
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
 QUIT_ZP_N  = 4
+APP_QUITFX = $8000              ; the TV off on quitting: 6 pages lent (the song, dead by then)
         .include "app.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "MIDIPLAY V", MIDIPLAY_VERSION

@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.09"
+.define PLANETS_VERSION "0.10"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -197,6 +197,7 @@ k_quit: jmp sys_quit            ; the machine as it was (app.inc)
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the sprites)
         .include "app.inc"
 k_run:  lda run
         eor #1

@@ -82,6 +82,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta VIC_MEMSETUP
         jsr chooser
         php
+        jsr sys_tvoff           ; the TV switched off (xdos64's fx_quit)
         jsr sys_back            ; the machine as it was (app.inc), a
         plp                     ;  clear screen for the answer
         bcc @ok
@@ -116,6 +117,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_TVOFF  = 1
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS and the pointer)
         .include "app.inc"
 
 ; puts: print the text at A/Y ($00 at the end)

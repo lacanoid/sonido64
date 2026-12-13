@@ -13,9 +13,10 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 8                     ; up with every change below (7: the
+ULT_API = 9                     ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
-                                ; header; dv_find, dv_chg; 8: sw_run)
+                                ; header; dv_find, dv_chg; 8: sw_run;
+                                ; 9: fx_quit)
 
         .include "ucidefs.inc"
 
@@ -83,7 +84,12 @@ uf_sw_run  = 29                 ; BUF the command line (NAME ARGS, $00), A
                                 ; carry clear when back (A: k_err, how the
                                 ; other ended); carry set: not done (A:
                                 ; SWE_REU, SWE_W, SWE_ROOM, SWE_LINE)
-UF_N       = 30                 ; how many
+; the quit's transition (API 9; docs/XDOS.md, Effects): xfq BUF
+uf_fx_quit = 30                 ; A = the lent buffer's page: fx_get of the
+                                ; part for FXE_QUIT (the TV off, SFX_CLOSE),
+                                ; the sprites off, the IRQs off after; carry
+                                ; set: off (KD_NOFX) or not there
+UF_N       = 31                 ; how many
 SWE_REU    = 0                  ; no REU's code (no REU, CLI's core, older)
 SWE_W      = 1                  ; the caller's letters have no +W
 SWE_ROOM   = 2                  ; no room in XDOS's partition
@@ -147,20 +153,37 @@ fxp_paper  = XCHG+$1B9          ; the colour it ends in
 fxp_row    = XCHG+$1BA          ; the zoom's cell
 fxp_col    = XCHG+$1BB
 fxp_dur    = XCHG+$1BC          ; frames of 20 ms (0: 20, 400 ms)
-fxp_bord   = XCHG+$1BD          ; 0, or FXP_BORD + the border's colour first
+fxp_bord   = XCHG+$1BD          ; 0, or FXP_BORD + the border's colour first,
+                                ;  or FXP_BEND + it, when it ends
 fxp_edge   = XCHG+$1BE          ; the zoom's edge (COL_SEL)
 fxp_dark   = XCHG+$1BF          ; the TV's dark and bright (light theme:
 fxp_bright = XCHG+$1C0          ;  COL_INK, COL_PAPER; dark: the other way)
 FXE_ZOOM   = 0
 FXE_TV     = 1
 FXE_FADE   = 2
+FXE_QUIT   = 3                  ; (fx_quit's) the TV off to black, its sound
 FXP_BORD   = $10
+FXP_BEND   = $20                 ; fxp_bord: + the colour, set when it ends (0.19)
 
 ; xfx BUF: the effect fxp_... say, in the buffer BUF (a constant, on a
 ; page) lent for it; nothing when the part is not there (carry set)
 .macro xfx buf
         lda #>buf
         xcall "fx_get"
+        bcs :+
+        jsr buf
+:
+.endmacro
+
+; xfq BUF: a program's last step before it goes back (sys_quit with
+; APP_QUITFX): the TV switched off in BUF (FX_PAGES pages lent), the
+; interrupts off after it; nothing when off or not there. xdos64 there
+; first (the nucleus: app_xd)
+.macro xfq buf
+        lda #uf_fx_quit         ; (xcall's, shorter: A a constant)
+        sta XFN
+        lda #>buf
+        jsr XSTUB
         bcs :+
         jsr buf
 :

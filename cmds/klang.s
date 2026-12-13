@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.19"
+.define KLANG_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -661,6 +661,7 @@ QUIT_ZP_N  = 4
         .segment "HICODE"       ;  sys_back's colours, the pointer's): CODE
         .include "prefs.inc"    ;  is full
         .popseg
+APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------

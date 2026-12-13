@@ -34,7 +34,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define LISSAJOUS_VERSION "0.05"
+.define LISSAJOUS_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -144,6 +144,7 @@ quit_hook:
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
 ; move_balls: ball i at ti = t - i GAP: x from A ti + PHASE, y from B ti
