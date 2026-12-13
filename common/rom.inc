@@ -11,7 +11,11 @@
 ;   2. Undocumented: routines inside the BASIC and KERNAL ROMs at their
 ;      fixed addresses, widely used but not an official interface. Right
 ;      for the stock C64 ROMs (and JiffyDOS, which keeps them); a changed
-;      ROM may move them.
+;      ROM may move them. After each, "reads:" and "writes:" lines: the
+;      zero page and low RAM it uses, named as in the ROM memory map;
+;      "(our reading)" where taken from the disassembly by us, to be
+;      checked. tools/romuse.py makes docs/ROM.md from them: which
+;      programs use what, and the zero page each touches.
 ;   3. System variables: zero page and low RAM the ROM keeps.
 ;
 ; Names, in this order of preference:
@@ -95,81 +99,271 @@ TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tap
 ; BASIC
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
+                                ; data: no RAM
 ERRPTRS = $A328                 ; (our name) the error messages' addresses,
                                 ; a word each from error 1; each message's
                                 ; last letter with bit 7 set
+                                ; data: no RAM
 READY   = $A474                 ; print READY. and go to the main loop
+                                ; writes: (no return) BASIC's main loop;
+                                ;   MSGFLG $9D, CURLIN $39-$3A, the string
+                                ;   stack $16-$21, TXTPTR $7A-$7B, BUF (our
+                                ;   reading)
 NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
                                 ; BASIC's own error handler
+                                ; writes: (a vector value for IERROR, not
+                                ;   called) BASIC's state (our reading)
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
+                                ; reads: TXTTAB $2B-$2C, the program
+                                ; writes: INDEX $22-$23, the links (our
+                                ;   reading)
 CRUNCH  = $A579                 ; tokenize the input buffer: JMP (ICRNCH)
+                                ; reads: BUF, TXTPTR $7A-$7B
+                                ; writes: BUF, COUNT $0B, ENDCHR $08, DORES
+                                ;   $0F, $71-$72 (our reading)
 FNDLIN  = $A613                 ; find line number LINNUM ($14/$15)
+                                ; reads: LINNUM $14-$15, TXTTAB $2B-$2C
+                                ; writes: LOWTR $5F-$60 (our reading)
 RUNC    = $A659                 ; clear the variables, as RUN
+                                ; reads: TXTTAB $2B-$2C, VARTAB $2D-$2E,
+                                ;   MEMSIZ $37-$38
+                                ; writes: TXTPTR $7A-$7B, ARYTAB-STREND
+                                ;   $2F-$32, FRETOP $33-$34, TEMPPT $16-$18,
+                                ;   OLDTXT $3D-$3E, DATPTR $41-$42, SUBFLG
+                                ;   $10; CLALL; the stack reset
+                                ;   (our reading)
 STXTPT  = $A68E                 ; the text pointer to the program's start
+                                ; reads: TXTTAB $2B-$2C
+                                ; writes: TXTPTR $7A-$7B
 QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
                                 ; the 1994 map's qplop is $A717 before it)
+                                ; reads: the token in A
+                                ; writes: DORES $0F, INDEX $22-$23, $49;
+                                ;   CHROUT (our reading)
 NEWSTT  = $A7AE                 ; run the next statement
+                                ; writes: (no return) runs the program;
+                                ;   BASIC's state (our reading)
 LINGET  = $A96B                 ; read a line number into LINNUM
+                                ; reads: TXTPTR $7A-$7B (CHRGET $73)
+                                ; writes: LINNUM $14-$15, INDEX $22 (our
+                                ;   reading)
 LINPRT  = $BDCD                 ; print the number X (low) A (high)
+                                ; reads: FRETOP $33-$34, MEMSIZ $37-$38
+                                ; writes: FAC $61-$66, FACOV $70, $5D-$5E,
+                                ;   FBUFPT $71-$72, $0100-$010B, the string
+                                ;   stack $16-$21, INDEX $22-$23, FRESPC
+                                ;   $35-$36 (the number is made a string
+                                ;   below FRETOP); CHROUT (our reading)
 ; BASIC's floating point (names as in c64ref's c64disasm, Microsoft's
 ; source). FAC is the accumulator ($61-$66), ARG the second ($69-$6E); a
 ; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
 ; (high), for MOVMF in X (low) and Y. An error (overflow, division by
 ; zero, illegal quantity) goes to ERROR, through IERROR, X its number
 GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
+                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
 SNGFLT  = $B3A2                 ; FAC = Y (0-255)
+                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
 FSUB    = $B850                 ; FAC = mem - FAC
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, $56
+                                ;   (our reading)
 FADD    = $B867                 ; FAC = mem + FAC
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, $56
+                                ;   (our reading)
 LOG     = $B9EA                 ; FAC = LOG(FAC), natural
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A (our reading)
 FMULT   = $BA28                 ; FAC = mem * FAC
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, RESHO
+                                ;   $26-$2A (our reading)
 CONUPK  = $BA8C                 ; ARG = mem
+                                ; reads: FACEXP $61, FACSGN $66
+                                ; writes: INDEX $22-$23, ARG $69-$6E, ARISGN
+                                ;   $6F
 MUL10   = $BAE2                 ; FAC = FAC * 10
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, ARG
+                                ;   $69-$6E, ARISGN $6F (our reading)
 DIV10   = $BAFE                 ; FAC = FAC / 10
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, RESHO
+                                ;   $26-$2A (our reading)
 FDIV    = $BB0F                 ; FAC = mem / FAC
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, RESHO
+                                ;   $26-$2A (our reading)
 MOVFM   = $BBA2                 ; FAC = mem
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23
 MOVMF   = $BBD4                 ; mem (X/Y) = FAC, rounded
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70 (rounded),
+                                ;   INDEX $22-$23
 MOVFA   = $BBFC                 ; FAC = ARG
+                                ; reads: ARG $69-$6E
+                                ; writes: FAC $61-$66, FACOV $70
 MOVAF   = $BC0C                 ; ARG = FAC, rounded
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, ARG
+                                ;   $69-$6E
 SIGN    = $BC2B                 ; A = the sign of FAC: $FF, 0, 1
+                                ; reads: FACEXP $61, FACSGN $66
 ABS     = $BC58                 ; FAC = ABS(FAC)
+                                ; writes: FACSGN $66
 FCOMP   = $BC5B                 ; compare FAC with mem: A = 0, 1 (FAC
                                 ; greater), $FF (FAC less)
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: INDEX2 $24-$25 (our reading)
 QINT    = $BC9B                 ; FAC to a 32-bit integer in FACHO..
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, CHARAC $07
+                                ;   (our reading)
 INT     = $BCCC                 ; FAC = INT(FAC), the floor
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, CHARAC $07
+                                ;   (our reading)
 FIN     = $BCF3                 ; the number at TXTPTR (after CHRGET) to FAC
+                                ; reads: TXTPTR $7A-$7B (CHRGET $73)
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F,
+                                ;   $5D-$60, SGNFLG $67, RESHO $26-$2A (our
+                                ;   reading)
 FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, $5D-$5E, FBUFPT $71-$72, RESHO
+                                ;   $26-$2A, $00FF-$010B (our reading)
 SQR     = $BF71                 ; FAC = SQR(FAC)
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, TEMPF3 $4E-$53, CHARAC
+                                ;   $07 (our reading)
 FPWRT   = $BF7B                 ; FAC = ARG ^ FAC (A = FACEXP before)
+                                ; reads: FAC $61-$66, FACOV $70, ARG $69-$6E
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, TEMPF3 $4E-$53, CHARAC
+                                ;   $07 (our reading)
 NEGOP   = $BFB4                 ; FAC = -FAC
+                                ; reads: FACEXP $61
+                                ; writes: FACSGN $66
 EXP     = $BFED                 ; FAC = e ^ FAC
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, CHARAC $07 (our reading)
 RND     = $E097                 ; FAC = RND(FAC)
+                                ; reads: FAC $61-$66, RNDX $8B-$8F; the CIA
+                                ;   timers for RND(0)
+                                ; writes: FAC $61-$66, FACOV $70, RNDX
+                                ;   $8B-$8F, INDEX $22-$23 (our reading)
 COS     = $E264                 ; FAC = COS(FAC), radians
-SIN     = $E26B
-TAN     = $E2B4
-ATN     = $E30E
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, CHARAC $07 (our reading)
+SIN     = $E26B                 ; FAC = SIN(FAC)
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, CHARAC $07 (our reading)
+TAN     = $E2B4                 ; FAC = TAN(FAC)
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A, TANSGN $12, CHARAC $07
+                                ;   (our reading)
+ATN     = $E30E                 ; FAC = ATN(FAC)
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, INDEX
+                                ;   $22-$23, ARG $69-$6E, ARISGN $6F, TEMPF
+                                ;   $57-$60, SGNFLG $67, POLYPT $71-$72,
+                                ;   RESHO $26-$2A (our reading)
 PIVAL   = $AEA8                 ; constants (MFLPT): pi
+                                ; data: no RAM
 FONE    = $B9BC                 ; 1
+                                ; data: no RAM
 FHALF   = $BF11                 ; 0.5
+                                ; data: no RAM
 PI2     = $E2E0                 ; pi/2
+                                ; data: no RAM
 
 ; KERNAL
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
+                                ; writes: (no return) BASIC's warm start;
+                                ;   the stack, CHANNL $13, the string stack
+                                ;   $16-$21, the screen (our reading)
 INITCZ  = $E3BF                 ; BASIC's RAM to start: CHRGET, the pointers
                                 ; (initcz in the 1994 map)
+                                ; reads: MEMBOT, MEMTOP
+                                ; writes: ADRAY1-2 $03-$06, CHANNL $13,
+                                ;   TEMPPT $16-$18, TXTTAB-MEMSIZ $2B-$38,
+                                ;   JMPER $54-$56, CHRGET $73-$8A, RNDX
+                                ;   $8B-$8F, USRPOK $0310-$0312, $0800 (our
+                                ;   reading)
 INITMS  = $E422                 ; the power-on message and BYTES FREE, then
                                 ; NEW (initms)
+                                ; reads: TXTTAB $2B-$2C, MEMSIZ $37-$38
+                                ; writes: as LINPRT: the string stack
+                                ;   $16-$21, INDEX $22-$23, FAC $61-$66,
+                                ;   $5D-$5E, FACOV $70, FBUFPT $71-$72,
+                                ;   $0100-$010B; then NEW, as RUNC: the
+                                ;   program, VARTAB-STREND $2D-$32, FRETOP
+                                ;   $33-$34, OLDTXT $3D-$3E, DATPTR
+                                ;   $41-$42, SUBFLG $10, TXTPTR $7A-$7B,
+                                ;   the stack reset (our reading)
 INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
+                                ; writes: IERROR-IEVAL $0300-$030B
 CLSR    = $E544                 ; clear the screen, cursor home
+                                ; reads: HIBASE $0288, COLOR $0286
+                                ; writes: PNT $D1-$D2, PNTR $D3, LNMX $D5,
+                                ;   TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4,
+                                ;   the screen and colours (our reading)
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
-KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 each:
-KBD_SHIFT = $EBC2               ;  plain, with SHIFT, with C=, with CTRL
-KBD_CBM = $EC03                 ;  (KERNAL 3; our names)
-KBD_CTRL = $EC78
+                                ; writes: (no return: RTI) TIME $A0-$A2,
+                                ;   STKEY $91, BLNSW-BLNON $CC-$CF, GDCOL
+                                ;   $0287, LSTX $C5, NDX $C6, SFDX $CB,
+                                ;   KEYTAB $F5-$F6, PNT $D1-$D2, USER
+                                ;   $F3-$F4, KEYD $0277-$0280, SHFLAG-LSTSHF
+                                ;   $028D-$028E, CAS1 $C0 (our reading)
+KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
+                                ; data: no RAM
+KBD_SHIFT = $EBC2               ; the same, with SHIFT
+                                ; data: no RAM
+KBD_CBM = $EC03                 ; the same, with C=
+                                ; data: no RAM
+KBD_CTRL = $EC78                ; the same, with CTRL
+                                ; data: no RAM
 IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
+                                ; reads: the stack: Y, X, A
+                                ; writes: (no return: RTI)
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ; test: RUN/STOP + RESTORE
+                                ; reads: STKEY $91
+                                ; writes: (no return) on RUN/STOP, RESTOR,
+                                ;   IOINIT, CINT and BASIC's warm start; the
+                                ;   vectors $0314-$0333, the screen editor's
+                                ;   page 0 (our reading)
 
 ; ---------------------------------------------------------------------------
 ; 3. System variables

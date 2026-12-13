@@ -140,13 +140,17 @@ sizes: all
 glyphs:
 	python3 tools/glyphs.py
 
-# docs/FIGURES.md: the docs' figures and tables, listed (tools/docindex.py)
+# docs/FIGURES.md: the docs' figures and tables, listed (tools/docindex.py);
+# docs/ROM.md: the ROM routines each program uses, their zero page
+# (tools/romuse.py, from common/rom.inc)
 docindex:
 	python3 tools/docindex.py docs docs/FIGURES.md
+	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
+	    $(wildcard languages/*.asm languages/*/*.asm)
 
+SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s common/*.inc))
 syscheck:
-	@python3 tools/syscheck.py common/rom.inc common/sys.inc \
-	    $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s common/*.inc))
+	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
 
 $(BUILD):
 	mkdir -p $@

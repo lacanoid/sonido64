@@ -123,9 +123,9 @@ NEGOP   = $BFB4                 ; FAC = -FAC
 EXP     = $BFED                 ; FAC = e ^ FAC
 RND     = $E097                 ; FAC = RND(FAC)
 COS     = $E264                 ; FAC = COS(FAC), radians
-SIN     = $E26B
-TAN     = $E2B4
-ATN     = $E30E
+SIN     = $E26B                 ; FAC = SIN(FAC)
+TAN     = $E2B4                 ; FAC = TAN(FAC)
+ATN     = $E30E                 ; FAC = ATN(FAC)
 PIVAL   = $AEA8                 ; constants (MFLPT): pi
 FONE    = $B9BC                 ; 1
 FHALF   = $BF11                 ; 0.5
@@ -137,10 +137,10 @@ INITMS  = $E422                 ; the power-on message and BYTES FREE, then
 INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
 CLSR    = $E544                 ; clear the screen, cursor home
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
-KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 each:
-KBD_SHIFT = $EBC2               ;  plain, with SHIFT, with C=, with CTRL
-KBD_CBM = $EC03                 ;  (KERNAL 3; our names)
-KBD_CTRL = $EC78
+KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
+KBD_SHIFT = $EBC2               ; the same, with SHIFT
+KBD_CBM = $EC03                 ; the same, with C=
+KBD_CTRL = $EC78                ; the same, with CTRL
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ; test: RUN/STOP + RESTORE
 
