@@ -17,6 +17,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
                   fake port 1 ($02A8, after fake_ports): $08 (down) or $04 (up)
                   low 50 ms, then 50 ms high, the other bits kept
     screen        print the text screen
+    vdc           print the C128's 80-column screen (x128: the VDC's RAM at
+                  $0000, read as the lower case set: 1-26 a-z, $41-$5A A-Z)
     regs          print the CPU's registers
     reset N       VICE's reset: 0 soft (the reset line), 1 hard (a power cycle)
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
@@ -109,6 +111,21 @@ def ram_bank():          # the bank id of all RAM (under the ROMs too)
                 BANK_RAM = bid
             o += sz + 1
     return BANK_RAM
+def vdc_bank():          # x128: the monitor's bank of the VDC's RAM
+    d = cmd(0x82); o = 2
+    for _ in range(struct.unpack('<H', d[:2])[0]):
+        sz = d[o]; bid, ln = struct.unpack('<HB', d[o+1:o+4])
+        if d[o+4:o+4+ln] == b'vdc':
+            return bid
+        o += sz + 1
+    sys.exit('no vdc bank (not x128?)')
+def vdc2asc(c):
+    c &= 0x7F
+    if c == 0: return '@'
+    if 1 <= c <= 26: return chr(c + 96)
+    if 0x41 <= c <= 0x5A: return chr(c)
+    if 0x20 <= c <= 0x3F: return chr(c)
+    return {0x1B: '[', 0x1D: ']', 0x1E: '^', 0x1F: '_'}.get(c, '#')
 def run():   cmd(0xAA)
 def wait(s):
     run(); time.sleep(s)
@@ -203,6 +220,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'screen':
         s = mem(0x0400, 1000)
         print('\n'.join(''.join(scr2asc(c) for c in s[r*40:r*40+40]).rstrip() for r in range(25)))
+    elif op == 'vdc':
+        v = mem(0, 2000, vdc_bank())
+        print('\n'.join(''.join(vdc2asc(c) for c in v[r*80:r*80+80]).rstrip() for r in range(25)))
     elif op == 'sprite':
         d = mem(int(arg, 16), 63)
         for r in range(21):
