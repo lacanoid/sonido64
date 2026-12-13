@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.22"
+.define MIDIPLAY_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -153,8 +153,9 @@ PK_N     = 3*PK_H
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B2                  ;  then MBUF's 85); the head's first byte
-                                ;  ($B2: the track list's names in it)
+RC_SIG   = $B3                  ;  then MBUF's 85); the head's first byte
+                                ;  ($B2: the track list's names in it; $B3,
+                                ;  0.23: ch_used the track's number)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -1988,6 +1989,7 @@ cv_track:
         lda #0
         sta running
         sta tn_len              ; (no name yet)
+        sta tn_src
         ldx #3
 :       sta wait,x
         sta tick,x
@@ -2059,18 +2061,31 @@ cv_track:
 :       jmp skip_chunk          ; (the rest of a broken track)
 @r:     rts
 
-; cv_name: a track's name (meta $03, vq bytes): in a type 1 file the
-; first one of a track, its first NM_LEN letters kept (tname), the rest
-; read past. Lower case made upper, what is not a letter a space
+; cv_name: a track's name (meta type d2, vq bytes) in a type 1 file,
+; before the track's first note: its Track Name ($03), else its
+; Instrument Name ($04), else its first Text ($01; 0.23, the user: "some
+; midi files contain text in tracks, which shows up in sequencers"); not
+; empty. Its first NM_LEN letters kept (tname), the rest read past. Lower
+; case made upper, what is not a letter a space
 cv_name:
         lda tn_len
-        bne @sk
+        bmi @sk                 ; (given to its channel already)
         lda fmt                 ; (type 0: the song's name, not a part's)
         beq @sk
         lda vq+1
         ora vq+2
         ora vq+3
         bne @sk
+        lda vq
+        beq @sk                 ; (empty: as none)
+        ldx d2
+        lda tn_rank,x           ; better than the one it has?
+        cmp tn_src
+        beq @sk
+        bcc @sk
+        sta tn_src
+        lda #0
+        sta tn_len
 @c:     lda vq
         beq @sk
         ldx tn_len
@@ -2092,13 +2107,15 @@ cv_name:
         inc tn_len
         bne @c
 @sk:    jmp cskip
+tn_rank: .byte 0, 1, 0, 3, 2    ; meta $00-$04: $03 first, $04, $01
 
 ; tn_give: the track's name (tname), if it has one not given yet, to its
-; channel cur_ch, if that has none yet
+; channel cur_ch, if that has none yet; at the first note: names after it
+; are not taken
 tn_give:
         lda tn_len
-        beq @r
         bmi @r
+        beq @done
         lda cur_ch
         asl a                   ; x NM_LEN (10)
         sta tl_d
@@ -2181,8 +2198,8 @@ cv_event:
         lda d2
         cmp #$2F                ; the end of the track
         beq @bad
-        cmp #$03                ; the track's name (the track list)
-        bne :+
+        cmp #$05                ; the track's name (the track list: $03,
+        bcs :+                  ;  else $04 or $01; cv_name sorts them)
         jmp cv_name
 :       cmp #$51
         bne @skip
@@ -2267,7 +2284,6 @@ put_chan:
         cmp cur_ch
         beq @r
         sta cur_ch
-        jsr tn_give             ; (the track's name: to its first channel)
         lda #$FF
         jsr put
         lda cur_ch
@@ -2279,14 +2295,21 @@ put_chan:
 ; left in MBUF: the two bytes written at once
 put_note:
         sta nbyte
-        ldx chan                ; (the track list: a channel with notes)
-        lda #1
+        ldx chan                ; (the track list: a channel with notes,
+        lda ch_used,x           ;  the number of the first track playing
+        bne :+                  ;  it, 1-16, as sequencers count: 0.23)
+        ldy ntracks
+        iny
+        tya
         sta ch_used,x
-        txa
+:       txa
         cmp cur_ch
         beq :+
         jsr put_chan
-:       lda wait+1
+:       jsr tn_give             ; (the track's name: to the channel of its
+                                ;  first note; 0.23: names after a program
+                                ;  change taken too)
+       lda wait+1
         ora wait+2
         ora wait+3
         bne @l
@@ -3833,7 +3856,19 @@ tl_rows:
         asl a
         adc tl_d
         tax
-        ldy #NM_LEN
+        lda ch_name,x           ; none: TRACK n, its number (0.23)
+        bne @nm0
+        lda #<txt_trackn
+        ldy #>txt_trackn
+        jsr puts
+        ldx tl_c
+        lda ch_used,x
+        jsr put2
+        lda #CH_BLOCK
+        jsr putc
+        jsr putc
+        jmp @nmd
+@nm0:   ldy #NM_LEN
 @nm:    lda ch_name,x
         bne :+
         lda #CH_BLOCK
@@ -3841,7 +3876,7 @@ tl_rows:
         inx
         dey
         bne @nm
-        ldx tl_c                ; chosen here: * (before it)
+@nmd:        ldx tl_c                ; chosen here: * (before it)
         lda ch_ovr,x
         beq :+
         lda #'*'
@@ -4416,6 +4451,7 @@ txt_smpte:  .byte "SMPTE TIME: NOT YET", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
         .pushseg                ; (past the tables: CODE is full)
         .segment "HICODE"
+txt_trackn: .byte "TRACK ", 0
 txt_nolib:  .byte "NO GM.IN64: BUILT-IN SOUNDS", 0
 txt_libbad: .byte "NOT AN IN64 LIBRARY: BUILT-IN SOUNDS", 0
         .popseg
@@ -4483,7 +4519,7 @@ t_beg_lo:  .res MAX_TRK
 t_beg_hi:  .res MAX_TRK
 slen:      .res 4               ; the song's length in ticks
 rc_lp:     .res 2               ; MBUF's end
-ch_used:   .res 16              ; the track list: 1 a channel with notes,
+ch_used:   .res 16              ; the track list: a channel with notes (its first track, 1-16),
 ch_name:   .res 16*NM_LEN       ;  the name of its track (0s: none)
 RC_LEN = * - rc_key
         .assert RC_LEN < 256, error, "the REU's head: a page"
@@ -4625,6 +4661,7 @@ kb_bc:     .res 1
 kb_t:      .res 1
 kb_tc:     .res 1
 tname:     .res NM_LEN          ; the track's name (converting)
+tn_src:    .res 1               ;  (where tname is from: tn_rank's)
 tn_len:    .res 1               ;  its length ($FF: given to its channel)
 tl_ch:     .res 16              ;  its rows' channels
 tl_n:      .res 1               ;  rows

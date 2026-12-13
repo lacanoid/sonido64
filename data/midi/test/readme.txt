@@ -30,6 +30,10 @@ FOLK      reels, a hornpipe, Scotch
 ROMANTIC  folk tunes and dances
           by Grieg and Dvorak
 ELECTRO   techno, chiptune, synth
+HOMEMADE  our own: techno, electro,
+          acid, synth-pop, trance,
+          italo, ambient (made for
+          run64, for one SID)
 
 The small files load in seconds;
 the large ones (PRESTO, RICERCAR6,
