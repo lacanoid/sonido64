@@ -87,7 +87,7 @@ Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "f
 | SOUNDS | Sonido64's tables (`.SN64`), but UI.SN64 | the same |
 | BIN | the shell commands: IMON, CLI, CHOOSE, INFO | the same |
 | TOOLS | ALARM CLOCK, KEYCAPS (apps: `ALARMCLOCK.R64`, `KEYCAPS.R64`) | - |
-| DEMOS | PUZZLE, BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, DLIST (.d81) | - |
+| DEMOS | PUZZLE, BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, RASTER (.d81) | - |
 | TESTS | HELLO, OOPS, TBUF | - |
 | SYSTEM | the system's files (0.64, 2026-12-13, the user: "a folder (or fake folder) called system containing system stuff, so it doesn't clutter. separate "bin" folder for shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), XDOS64, CLI.APP, FBLINE, GM.IN64, UI.SN64; all loaded by name, so where they are listed changes nothing | the same without MB64 |
 

@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; uisplit.inc - UILAB's SPLITS (S, or FX's SPLITS button; 0.21): a
 ; band of the screen, rows 6-19, in another font or mode than the window
-; around it, split by a display list (common/dlist.inc, docs/DLIST.md) as
+; around it, split by a display list (common/raster.inc, docs/RASTER.md) as
 ; PUZZLE's board is (the user: "add some examples of split screen like
 ; this to uilab as well"). Four examples, 1-4 or their buttons on row 3,
 ; what each is on the status line:
@@ -17,7 +17,7 @@
 ; never show. No bitmap: bank 0's bitmap places ($0000, $2000) hold
 ; UILAB's code and font (D, the screen dragged down, shows one: uidrag.inc).
 ; RUN/STOP, <-, RETURN or the close box: back, the VIC-II as it was.
-; Needs uilab.s (at, putc, fill, status, tick, ...) and dlist.inc before it.
+; Needs uilab.s (at, putc, fill, status, tick, ...) and raster.inc before it.
 ; ===========================================================================
 
 SPV_CTRL1 = $D011               ; the VIC-II: mode bits 5-6
@@ -110,7 +110,7 @@ spl_demo:
         jsr spl_show
         ldx #<spl_l0
         ldy #>spl_l0
-        jsr dl_start
+        jsr rs_start
 @loop:  jsr tick
         bcc @key
         lda mc_btn
@@ -145,7 +145,7 @@ spl_demo:
         tax
 @pick:  jsr spl_pick
         jmp @loop
-@back:  jsr dl_stop
+@back:  jsr rs_stop
         lda spl_keep+1
         sta SPV_CTRL2
         lda spl_keep+2
@@ -173,9 +173,9 @@ spl_pick:
         lda spl_lo,x
         ldy spl_hi,x
         tax
-        jsr dl_set
-        lda dl_frame
-:       cmp dl_frame
+        jsr rs_set
+        lda rs_frame
+:       cmp rs_frame
         beq :-
         ldx spl_ex
         ; (on to spl_show)
@@ -478,36 +478,36 @@ spl_cells:
 
 ; the display lists: the band's registers at SP_LINE1, the window's again
 ; at SP_LINE2 (spl_tail: as spl_demo found them), the KERNAL's IRQ
-spl_l0: DL_WAIT SP_LINE1
-        DL_POKE SPV_MEM, SP_UC
-        DL_POKE SPV_BG0, 0
-        DL_JUMP spl_tail
-spl_l1: DL_WAIT SP_LINE1
-        DL_POKE SPV_MEM, SP_LC
-        DL_POKE SPV_BG0, 6
-        DL_JUMP spl_tail
-spl_l2: DL_WAIT SP_LINE1
-        DL_POKE SPV_MEM, SP_UC
-        DL_POKE SPV_BG0, 6
-        DL_POKE SPV_CTRL1, $5B          ; ECM, the screen on, 25 rows
-        DL_JUMP spl_tail
-spl_l3: DL_WAIT SP_LINE1
-        DL_POKE SPV_MEM, SP_UC
-        DL_POKE SPV_BG0, 0
-        DL_POKE SPV_CTRL2, $D8          ; multicolour, 40 columns
-        DL_JUMP spl_tail
+spl_l0: RS_WAIT SP_LINE1
+        RS_POKE SPV_MEM, SP_UC
+        RS_POKE SPV_BG0, 0
+        RS_JUMP spl_tail
+spl_l1: RS_WAIT SP_LINE1
+        RS_POKE SPV_MEM, SP_LC
+        RS_POKE SPV_BG0, 6
+        RS_JUMP spl_tail
+spl_l2: RS_WAIT SP_LINE1
+        RS_POKE SPV_MEM, SP_UC
+        RS_POKE SPV_BG0, 6
+        RS_POKE SPV_CTRL1, $5B          ; ECM, the screen on, 25 rows
+        RS_JUMP spl_tail
+spl_l3: RS_WAIT SP_LINE1
+        RS_POKE SPV_MEM, SP_UC
+        RS_POKE SPV_BG0, 0
+        RS_POKE SPV_CTRL2, $D8          ; multicolour, 40 columns
+        RS_JUMP spl_tail
 spl_tail:
-        DL_WAIT SP_LINE2
+        RS_WAIT SP_LINE2
 spl_t18 = * + 2
-        DL_POKE SPV_MEM, 0
+        RS_POKE SPV_MEM, 0
 spl_t21 = * + 2
-        DL_POKE SPV_BG0, 0
+        RS_POKE SPV_BG0, 0
 spl_t11 = * + 2
-        DL_POKE SPV_CTRL1, 0
+        RS_POKE SPV_CTRL1, 0
 spl_t16 = * + 2
-        DL_POKE SPV_CTRL2, 0
-        DL_KERNAL
-        DL_END
+        RS_POKE SPV_CTRL2, 0
+        RS_KERNAL
+        RS_END
 
 ; the examples
 spl_lo:   .byte <spl_l0, <spl_l1, <spl_l2, <spl_l3

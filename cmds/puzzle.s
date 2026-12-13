@@ -33,7 +33,7 @@
 ; The pictures (puzzle_tab.inc, made by tools/puzzle_tab.py) are block
 ; graphics in the ROM's upper case set: each cell its own colour on the
 ; picture's background colour. So the screen is split by a display list
-; (common/dlist.inc, pz_list): at PIC_LINE (row 2, the tray's top edge)
+; (common/raster.inc, pz_list): at PIC_LINE (row 2, the tray's top edge)
 ; $D018 the ROM's set and $D021 the picture's colour, at INK_LINE (row
 ; 23, its bottom edge) our font and COL_INK again. Both rows are plain
 ; cells ($A0: all paper in either font, whatever $D021), so the split
@@ -112,7 +112,7 @@ dp:     .res 2                  ; (puts: where on the screen)
 sp:     .res 2                  ; (draw_piece, unpack: the source)
 ep:     .res 2                  ; (the colour RAM, as dp the screen)
         .segment "ZPFREE": zeropage ; ($FB: puzzle.cfg)
-DL_ZP:  .res 2                  ; (dlist.inc)
+RS_ZP:  .res 2                  ; (raster.inc)
 
         .segment "LOADADDR"
         .word $0801
@@ -170,11 +170,11 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         jsr draw_screen
         ldx #<pz_list           ; the split: the display list
         ldy #>pz_list
-        jsr dl_start
+        jsr rs_start
 
 ; the loop, once a frame (the list's END, below the board): the work
-loop:   lda dl_frame
-:       cmp dl_frame
+loop:   lda rs_frame
+:       cmp rs_frame
         beq :-
         jsr snd_tick
         jsr step
@@ -186,7 +186,7 @@ loop:   lda dl_frame
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:
-        jsr dl_stop             ; the IRQ (sys_back the VIC's registers)
+        jsr rs_stop             ; the IRQ (sys_back the VIC's registers)
         lda #0
         sta VIC_SPRXHI
         rts
@@ -1235,21 +1235,21 @@ PORTS_JOY = 1                   ; (joy_keys)
 .define FB_ID "PUZZLE V", PUZZLE_VERSION
         .include "feedback.inc"
 .endif
-        .include "dlist.inc"    ; the split (docs/DLIST.md)
+        .include "raster.inc"    ; the split (docs/RASTER.md)
 
 ; pz_list: the board's rows in the ROM's set on the picture's colour (bg,
 ; set by unpack), the rest in our font on COL_INK; the KERNAL's IRQ (the
 ; keys, the clock) once a frame, below the board
 pz_list:
-        DL_WAIT PIC_LINE
-        DL_POKE VIC_MEMSETUP, ROM_MEM
+        RS_WAIT PIC_LINE
+        RS_POKE VIC_MEMSETUP, ROM_MEM
 bg = * + 2                      ; (the picture's background colour)
-        DL_POKE VIC_BG0, 0
-        DL_WAIT INK_LINE
-        DL_POKE VIC_MEMSETUP, FONT_MEM
-        DL_POKE VIC_BG0, COL_INK
-        DL_KERNAL
-        DL_END
+        RS_POKE VIC_BG0, 0
+        RS_WAIT INK_LINE
+        RS_POKE VIC_MEMSETUP, FONT_MEM
+        RS_POKE VIC_BG0, COL_INK
+        RS_KERNAL
+        RS_END
 
 ; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
         .segment "FONT"

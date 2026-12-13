@@ -133,7 +133,7 @@ sp:     .res 2                  ; the output's place on the screen
 cp:     .res 2                  ;  and in colour RAM
 sptr:   .res 2                  ; a string
         .segment "ZPFREE": zeropage ; ($FB: uilab.cfg)
-DL_ZP:  .res 2                  ; (dlist.inc: SPLITS)
+RS_ZP:  .res 2                  ; (raster.inc: SPLITS)
 
         .segment "LOADADDR"
         .word $0801
@@ -2560,7 +2560,7 @@ SW_HOOK = col_apply             ; the colour shown as it is lit
         .include "uilab_x.inc"  ; TURBO, REU, DECEL, the like buttons (HICODE)
         .pushseg
         .segment "HICODE"
-        .include "dlist.inc"    ; the display lists (HICODE): SPLITS
+        .include "raster.inc"    ; the display lists (HICODE): SPLITS
         .include "uisplit.inc"  ; SPLITS... (HICODE)
         .popseg
 
