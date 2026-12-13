@@ -50,6 +50,10 @@ The directory one entry a line, the fake folders as headings with their files un
 
 About 3 KB of code plus the directory (4.5-9.3 KB), in the TPA; a command in BIN, loaded only when used ("so that they stay external if not needed", the user). It shares the directory reading and the fake folders with pip's DIR (one include) and `U1`/`U2` with the planned device drivers.
 
+## Help
+
+`DUP.MD` in HELP (`data/help/dup.md`), opened by CLI's `HELP DUP` or `DUP /?` (CLI 0.19, [CLI.md](CLI.md#help)): CLI's, no code in DUP. Written from this design and DUP 0.01's verbs as it was being built; to check against DUP when merged (the verb names, NEW for formatting, `/F`, `DUP>`).
+
 ## Open questions
 
 - Formatting a disk (`N`) and copying a whole disk: DUP's or not yet.

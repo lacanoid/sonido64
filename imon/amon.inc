@@ -233,7 +233,26 @@ define: sty wst
         bcs :+
         sta wn                  ; %1-%9: a word
         iny
+        stx xb
         jsr put_word
+        lda tmpl,y              ; %1[TEXT]: TEXT when the word is not
+        cmp #'['                ;  there (HELP: %1[HELP].MD)
+        bne @t
+        cpx xb
+        bne @sk
+@df:    iny
+        lda tmpl,y
+        beq @t
+        cmp #']'
+        beq @de
+        jsr put
+        jmp @df
+@sk:    iny
+        lda tmpl,y
+        beq @t
+        cmp #']'
+        bne @sk
+@de:    iny
         jmp @t
 :       jsr put_args            ; %: all of it
         jmp @t
@@ -544,6 +563,39 @@ cmd_type:
         ldy #>txt_nodrv
         jmp puts
 
+; tq_help: tmpl_q's NAME /?: the line HELP NAME, run
+tq_help:
+        lda BUF+1,y
+        cmp #'?'
+        bne @r
+        iny
+        iny
+        jsr ag_sp
+        bne @r
+        pla                     ; (not run: the line HELP NAME instead)
+        pla
+        ldx #hl_n-1
+:       lda hl_txt,x
+        sta line,x
+        dex
+        bpl :-
+        ldx #hl_n
+        ldy #0
+:       lda BUF,y               ; the name, up to a "."
+        cmp #'.'
+        beq :+
+        sta line,x
+        inx
+        iny
+        cpy k_len
+        bcc :-
+:       lda #0
+        sta line,x
+        tay
+        lda line
+        jmp cmd_line
+@r:     rts
+
 ; tq_b: a byte of the file (Z set when 0); at its end, or an error,
 ; from tmpl_q's depth to tq_none, or the drive's status
 tq_b:   jsr CHRIN
@@ -579,9 +631,13 @@ tq_nodrv:
 ; prog_info: docs/RESOURCES.md), printed from the file's first lines
 ; instead of running it (NO TEMPLATE when there is none: the lines after
 ; the SYS line that are not REMX end the search); back to the loop. A
-; file not there: the drive's status. Else back as it was
+; file not there: the drive's status. "NAME /?", the /? alone: the line
+; becomes HELP NAME (NAME up to its ".": READ.R64 /? is HELP READ), run as
+; typed (CLI.APP's HELP: READ on NAME.MD). Else back as it was
 tmpl_q: ldy COUNT
         jsr ag_sp
+        cmp #'/'
+        beq tq_help
         cmp #'?'
         bne @r
         iny
@@ -654,6 +710,8 @@ ARGS_MASK_AT = ARG_MASK         ; the switches, left for the program
 
 own:    .byte "$@#?"            ; CLI's own commands: never looked up
 ownlen = * - own
+hl_txt: .byte "HELP "           ; NAME /? (tq_help)
+hl_n = * - hl_txt
 
 info_name: .byte INFO_FILE
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
@@ -673,6 +731,7 @@ tpos:   .res 1
 used:   .res 1                  ; a % in the definition
 wn:     .res 1
 cnt:    .res 1
+xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1
 ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1
@@ -722,7 +781,7 @@ xd_put: lda XSIG
         jmp XD_RUN
 @r:     rts
 
-; rx_keep: CLI, as loaded (MEM_TPA-VARTAB), kept in the REU under its
+; rx_keep: CLI and prev (MEM_TPA-prev_end), kept in the REU under its
 ; SHELL_FILE, when xdos64 has an REU (as Minibench does): the launcher
 ; then brings it back from there instead of loading it. At the first
 ; start, and again before each program: the previous line (prev, for
@@ -741,11 +800,10 @@ rx_keep:
         sta rx_name,x
         dex
         bpl :-
-        ldx #1                  ; (MEM_TPA, not TXTTAB: a program may
-:       lda VARTAB,x            ;  have moved it; CLI is loaded there)
-        sta rx_end,x
-        dex
-        bpl :-
+        lda #<prev_end          ; CLI and its prev (MEM_TPA, not TXTTAB:
+        sta rx_end              ;  a program may have moved it; CLI is
+        lda #>prev_end          ;  loaded there)
+        sta rx_end+1
         lda #<MEM_TPA
         sta rx_start
         lda #>MEM_TPA

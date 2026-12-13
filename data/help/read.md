@@ -22,3 +22,5 @@ Other texts
 -----------
 
 Any SEQ or USR file is read as it is, its long lines wrapped at the words.
+
+[All the help](HELP.MD)

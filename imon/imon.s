@@ -22,12 +22,13 @@
 ; data/amon/amon.app.txt). A typed word that is not one
 ; of the commands above is looked up there first: a name, or its unique
 ; start, and what it runs, with % the rest of the line, %1 %2 a word of
-; it. CLI also has
+; it (%1[TEXT]: TEXT when there is no first word). CLI also has
 ;   T NAME        the file NAME, shown (TYPE)
 ;   $PATTERN      the directory, only the names that match
 ;   *:NAME, 8:NAME  a program from the drive CLI came from, or drive 8
 ;   ?             also lists the defined commands' names
 ;   NAME ?        NAME's template (its REMX ?? line), not run
+;   NAME /?       HELP NAME: CLI.APP's HELP, READ on NAME.MD
 ; It also leaves the switches typed (/A-/Z) at ARG_MASK for the program
 ; (common/args.inc).
 ; Built with CLI and C128 (make: build/cli128.prg) it is CLI128, CLI in
@@ -162,6 +163,7 @@ loop:   ldx drive               ; "8> "
         lda line,y
 .endif
 .ifdef AMON
+cmd_line:                       ; (NAME /?: HELP NAME, from tmpl_q)
         jsr define              ; a defined command: the line it runs
         bcc :+
         jmp loop
@@ -651,5 +653,9 @@ tmpl:     .res LINE_MAX+1       ; its definition
 .endif
 .ifdef HIST                     ; the previous line, for "!": CLI's is in
         .segment "DATA"         ;  its file, so kept with it in the REU
-prev:     .res LINE_MAX+1       ;  (rx_keep before each program)
+prev:     .byte 0               ;  (rx_keep before each program, up to
+        .segment "PREVX"        ;  prev_end); only its first byte, 0, in
+          .res LINE_MAX         ;  the file: the rest after the file's
+prev_end:                       ;  end (PREVX, bss), 88 bytes less to load
+        .assert prev_end - prev = LINE_MAX+1, error, "prev: not in one piece"
 .endif

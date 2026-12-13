@@ -1,0 +1,18 @@
+# CLI
+
+A program's name and its arguments, `PIP $ /L`, or one of CLI's own:
+
+- `$` the directory, `$A*` a part
+- `@` the drive's status, `@CMD` a command
+- `#9` drive 9 the current one
+- `T NAME` the file shown
+- `!` the line before again, `X` leave
+- `?` the commands' names
+
+Or a [defined command](COMMANDS.MD): DIR, COPY, HELP ... `*:NAME` runs NAME from CLI's drive, `9:NAME` from drive 9; `NAME ?` shows its template.
+
+**Switches** `/A` to `/Z` go to the program (`INFO /F`), a value after the letter (`/D9`).
+
+**Coming back** CLI says how the program ended: `-- END`, `-- ERROR 17`, `-- NOT LOADED`; the drive stays. Keys typed while it loads are its input.
+
+[All the help](HELP.MD)

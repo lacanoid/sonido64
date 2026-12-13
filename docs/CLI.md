@@ -47,6 +47,7 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `$` with a switch | `DIR /B`, `$TEXTS/ /L`: pip's listing instead, `*:PIP $8: ...` with the current drive (CLI 0.18, [PIP.md](PIP.md)) |
 | `*:NAME`, `8:NAME` | a program from the drive CLI came from, or from drive 8, without changing the current drive |
 | `?` | the help line, then the defined commands' names |
+| `NAME /?` | `HELP NAME`: NAME's help page in READ (HELP, below) |
 | `NAME ?` | NAME's template, not run (Switches, below) |
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
@@ -62,9 +63,18 @@ Built in CLI 0.17 (the user, 2026-12-13: "4 bytes for the mask."). Before each p
 
 **`NAME ?`**, the `?` alone, prints the program's template, its `REMX ??` line, instead of running it, as AmigaDOS's does: `INFO ?` gives `IMAGE,/F,/D`. CLI reads the file's first lines (its SYS line, then REMX lines; any other line ends the search): `NO TEMPLATE` when there is none, the drive's status when the file is not there. `NAME "?"` passes a `?`.
 
-## HELP (planned)
+## HELP
 
-Proposed 2026-12-13 (the user: "we will need a help utility for CLI. a command to display help for programs.", "and help for all commands."). `HELP` is a command in BIN (about 1 KB, text only, CLI's REMX reader), and CLI's defined `HELP` runs it (today `HELP` is `?`):
+**Built in CLI 0.19** (the user, 2026-12-13: "and help for pip and dup and cli stuff in general."): help pages in READ's Markdown, one a command, and CLI's defined `HELP` opens them.
+
+- **The pages**: `NAME.MD` (the program's name with `.MD`, as planned below), in the fake folder HELP on the .d81 and the CLI disk: `HELP.MD` (the index), `CLI.MD`, `COMMANDS.MD` (the defined commands), `IMON.MD`, `PIP.MD`, `DUP.MD`, `INFO.MD`, `CHOOSE.MD`, `UPDATEDB.MD`, `READ.MD` (READ's own, `HELP.MD` in TEXTS before), linked to each other. Sources in `data/help/` (ASCII, `tools/asc2pet.py`). Not on the .d64: 1 block free, and no READ there.
+- **`HELP NAME`** is `CLI.APP`'s line `HELP *:READ.R64 %1[HELP].MD`: READ from CLI's drive on `NAME.MD`, beside it; `HELP` alone `HELP.MD`. `%1[TEXT]` is new in 0.19: TEXT when there is no first word ([COMMANDS.md](COMMANDS.md#defined-commands)). Q in READ comes back to CLI; a page that is not there: READ's `NOT OPENED` on its status line. CLI's `?` is still the names.
+- **`NAME /?`**, the `/?` alone, is `HELP NAME` for any program (`PIP /?`, `DUP /?`, `COPY /?` gives pip's): CLI makes the line `HELP` and the program's name up to its `.` (`READ.R64 /?`: `HELP READ`), so no program needs code for it. In pip's and DUP's own loops (`PIP>`) it is not there.
+- **What it cost**: 133 bytes (the line in the built-in set too) in CLI, made up by `prev`, the `!` line: only its first byte (0) is in the file now, the rest after the file's end (segment `PREVX`), and `rx_keep` keeps CLI up to `prev_end`; CLI stays 27 blocks (6813 bytes), the .d64 keeps its 1 free block. CLI's room before its BSS ($2301) is down to 13 bytes: the next feature needs bytes found first.
+
+The first design, for later (the `?` lines, a REPL):
+
+Proposed 2026-12-13 (the user: "we will need a help utility for CLI. a command to display help for programs.", "and help for all commands."). `HELP` is a command in BIN (about 1 KB, text only, CLI's REMX reader), and CLI's defined `HELP` runs it:
 
 - **`HELP`** alone: the list of the helps there are (the user, 2026-12-13: "help should have a REPL as well if run without arguments. and list available helps."): every command, a line each, CLI's own (`$ @ # T ! X ?`), the defined ones (from `CLI.APP`), the programs in BIN and the apps (`NAME.R64`), each with its `?` line; then a loop at `HELP>`, as DUP's and pip's ([DUP.md](DUP.md#its-prompt)): a name a line, its help shown, **an empty line ends it**. CLI's `?` stays the short list of names.
 - **`HELP NAME`**: one command's help: a defined command shows what it runs, then that program's; a program's help is its `?` lines, read from the file's start (the REMX lines are its first BASIC lines, so a few blocks, not the whole program): the title, then usage, the arguments and switches, an example, a line each. The typed arguments' template, when the program has one (Switches, above), is printed too, so the help cannot disagree with what the program takes (as AmigaDOS's `NAME ?`).

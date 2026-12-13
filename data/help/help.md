@@ -1,0 +1,15 @@
+# HELP
+
+`HELP NAME` or `NAME /?`: NAME's page. Q back to the shell, the back arrow to the page before.
+
+- [CLI](CLI.MD): the command line
+- [COMMANDS](COMMANDS.MD): DIR, COPY, ...
+- [IMON](IMON.MD): the small shell
+- [PIP](PIP.MD): files: print, copy, list
+- [DUP](DUP.MD): the disk and its folders
+- [INFO](INFO.MD): the machine, the drives
+- [CHOOSE](CHOOSE.MD): a file, chosen
+- [UPDATEDB](UPDATEDB.MD): Bench's apps
+- [READ](READ.MD): this reader
+
+A page is NAME.MD in HELP on the disk: add one for a program of yours.
