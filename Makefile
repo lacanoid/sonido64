@@ -487,7 +487,7 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(PRG) sonido64.r64 \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 \
 	    -write $(BUILD)/klang.prg klang.r64 \
-	    -write $(TX_PRG) txed64.r64 \
+	    $(if $(DISK_TOOLS_TXED),,-write $(TX_PRG) txed64.r64) \
 	    -write $(APPS_DISK) -apps
 # the manual's texts: in TEXTS (the user: "make folder for text files",
 # 2026-12-12; README.TXT and the .CHK lists stay at the top)
@@ -523,8 +523,6 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
 SEPS = ----texts---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
-	    -write $(BUILD)/checklist.prg checklist.r64 \
-	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/calc.prg calc.r64
 DISK_D81 = $(DISK_TEXTS) \
@@ -539,6 +537,9 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(foreach c,$(CAL_PRGS),-write $(BUILD)/$(c).cal $(c).cal) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" \
+	    -write $(TX_PRG) txed64.r64 \
+	    -write $(BUILD)/checklist.prg checklist.r64 \
+	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
 	    -write $(BUILD)/prefs.prg prefs.r64 \
@@ -582,6 +583,10 @@ $(D64): APPS_DISK = $(APPS64_PRG)
 # (2026-12-13, the user: "leave bench off .d64"): RUN64 boots UBENCH there,
 # and the .d64 was full; BENCH stays on the .d81s
 $(D64): DISK_NO_BENCH = 1
+# TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
+# user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES
+# INTO TOOLS"); the .d64 has no TOOLS: TXED64 stays at its top
+$(D81): DISK_TOOLS_TXED = 1
 $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null

@@ -100,12 +100,13 @@ Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "f
 
 | Where | .d81 | .d64 |
 | --- | --- | --- |
-| the top | RUN64 (first; hidden by Bench since 0.64), RELEASE.CHK, README.TXT, the apps SONIDO64, MIDIPLAY, KLANG, TXED64, READ, CHECKLIST, ISHOWSPEED, SYSINFO, CALC (`NAME.R64`), the .CAL examples, -APPS | the same without RELEASE.CHK, READ, CHECKLIST, ISHOWSPEED, SYSINFO, CALC |
+| the top | RUN64 (first; hidden by Bench since 0.64), RELEASE.CHK, README.TXT, the apps SONIDO64, MIDIPLAY, KLANG, READ, SYSINFO, CALC (`NAME.R64`), -APPS | the same with TXED64, without RELEASE.CHK, READ, SYSINFO, CALC |
 | TEXTS | the manual's texts | the same |
 | MUSIC | the MIDI files | TOUR, PRELUDE |
 | SOUNDS | Sonido64's tables (`.SN64`), but UI.SN64 | the same |
 | BIN | the shell commands: IMON, CLI, CHOOSE, INFO | the same |
-| TOOLS | ALARM CLOCK, KEYCAPS (apps: `ALARMCLOCK.R64`, `KEYCAPS.R64`) | - |
+| MATH | CALC's .CAL examples | - |
+| TOOLS | TXED64, CHECKLIST, ISHOWSPEED, ALARM CLOCK, KEYCAPS, PREFS (apps, `NAME.R64`; the first three since 2026-12-13, the user: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES INTO TOOLS") | - |
 | DEMOS | PUZZLE, BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, RASTER (.d81) | - |
 | TESTS | HELLO, OOPS, TBUF | - |
 | SYSTEM | the system's files (0.64, 2026-12-13, the user: "a folder (or fake folder) called system containing system stuff, so it doesn't clutter. separate "bin" folder for shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), XDOS64, CLI.APP, FBLINE, GM.IN64, UI.SN64; all loaded by name, so where they are listed changes nothing | the same without MB64 |
