@@ -2448,13 +2448,10 @@ draw_buttons:
         bne @k
 :
         .endif
-        cpx #BTN_SHORT          ; ".": lit while the short list hides
-        bne :+                  ;  files
-        lda vshort
-        beq @k0
-        lda nfiles
-        cmp nall
-        beq @k0
+        cpx #BTN_SHORT          ; ".": lit while the whole list shows,
+        bne :+                  ;  hidden files too (0.67; the user:
+        lda vshort              ;  "selected (green) shows hidden files")
+        bne @k0
         lda #COL_ON
         bne @kl
 :       cpx #BTN_D8
@@ -3524,7 +3521,7 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; U key still goes there.) SCAN (F7: the apps table made again from
 ; the .R64 files: "scan" said nicer than "rebuild", the user); TURBO (T)
 ; after it, on a U64 only. "." (the key ".", or A): the short list or
-; the whole one, lit while the short list hides files.
+; the whole one, lit while the whole one shows (hidden files too).
 BTN_TURBO = 5 + MB_SCANBTN         ; (TURBO: not in the small Bench)
 BTN_SHORT = BTN_TURBO + MB_TURBO
 NBTN = BTN_SHORT + 1 + MB_QUIT
