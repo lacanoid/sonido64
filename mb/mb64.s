@@ -62,8 +62,8 @@ KEY_CBM_Q = $AB
 LIST_TOP = 2                    ; the file list: rows 2-21
 LIST_ROWS = 20
 BTN_ROW = 23
-BTN_DC = 8                      ; the drives' strip on it (8 9 10 11):
-BTN_DW = 9                      ;  its column and width
+BTN_DC = 7                      ; the drives' strip on it (8 9 10 11, a
+BTN_DW = 11                     ;  grey cell each side): its column, width
 MAX_FILES = 144                 ; a 1541 directory holds 144
 NAME_LEN = 26                   ; a name in the list (sd2iec, the
                                 ; Ultimate's IEC drive and U give longer
@@ -94,10 +94,11 @@ start:
         .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
-        jsr clear_bss
+        jsr rx_keep             ; a copy in the REU, as loaded
+        jsr copy_parts          ; HICODE (sh_start is there), the font:
+        jsr clear_bss           ;  first, as the file may reach the BSS
         tsx                     ; quit returns to BASIC from here
         stx sp_save
-        jsr rx_keep             ; a copy in the REU, as loaded
         lda FA                  ; the drive Minibench came from
         cmp #8
         bcs :+
@@ -106,7 +107,6 @@ start:
         sta mb_drive
         lda #0
         sta back
-        jsr copy_parts          ; HICODE (sh_start is there), the font
         jsr sh_start            ; the launcher; back from a program?
         cmp #1
         bne @first
@@ -455,7 +455,8 @@ xc_stamp:
 ; lent for it (free in every build: after HIBSS, before persist.inc's
 ; buffers), with the IRQ on (the busy pointer, the sounds). Nothing when
 ; the preference is off (KD_NOFX), or without xdos64 0.16 and an REU.
-FX_BUF = $9400
+FX_BUF = $4000                  ; (after the font: the file's images there
+                                ;  were copied at start; was $9400)
 ; fx_back: Bench back from a program: the TV switched on, to Bench's paper
 fx_back:
         ldx #FXE_TV
@@ -504,8 +505,7 @@ fx_par: .byte 0, 0, COL_SEL, COL_PAPER, COL_INK
 fx_par: .byte 0, 0, COL_SEL, COL_INK, COL_PAPER
 .endif
         .assert fxp_bord = fxp_dur+1 && fxp_bright = fxp_dur+4, error, "fxp_dur ... fxp_bright: their order"
-        .assert __HIBSS_RUN__ + __HIBSS_SIZE__ <= FX_BUF && FX_BUF + FX_PAGES*256 <= PREFS_SECTOR, error, "FX_BUF: not free"
-        .import __HIBSS_RUN__, __HIBSS_SIZE__
+        .assert FX_BUF >= $4000 && FX_BUF + FX_PAGES*256 <= MN_RAM, error, "FX_BUF: not free"
 .endif
 
 ; msg_bad: a message that something went wrong, with the ERROR sound
@@ -2521,7 +2521,10 @@ draw_buttons:
         .endif
 @rr:    jmp @r
 :       lda btn_col,x
-        stx bi
+        cpx #BTN_D8             ; (8: its click from the strip's edge, its
+        bne :+                  ;  digit a cell on)
+        adc #0                  ; (carry set: equal)
+:       stx bi
         pha
         ldx #BTN_ROW
         pla
@@ -2999,6 +3002,10 @@ joy_poll:
 ; Mouse: click a file to choose it, again (double click) to run it
 
 mouse_poll:
+        jsr mouse_move
+        jmp mp_btn
+; mouse_move: the pointer follows the mouse (once a frame, the ports read)
+mouse_move:
         lda in_potx
         ldy mx_old
         jsr mdelta
@@ -3024,8 +3031,9 @@ mouse_poll:
         lda mdy
         ldx #2
         jsr move_axis
-        jsr pointer_pos
-@still: lda mouse_on
+        jmp pointer_pos
+@still: rts
+mp_btn: lda mouse_on
         beq @r
         ldx mb_let              ; the button while the list was drawn
         beq @nl                 ;  (mb_watch): let go, maybe pressed again
@@ -3040,7 +3048,15 @@ mouse_poll:
         sta mb_prev
         jsr mouse_cell
         jmp mouse_click
-@nl:    lda in_p1
+@nl:    lda in_p1               ; the right button pressed: the file menu
+        and #MB_RIGHT           ;  (menu.inc)
+        tax
+        eor rb_prev
+        stx rb_prev
+        and rb_prev
+        beq :+
+        jmp mb_right
+:       lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -3555,6 +3571,8 @@ k_fold: lda #3
         .segment "CODE"
         .include "persist.inc"  ; the place kept (HICODE)
         .include "boot.inc"     ; B: a program booted (HICODE)
+        .include "menu.inc"     ; the file menu (HICODE)
+        .segment "CODE"
 
         .segment "RODATA"
 
@@ -3574,7 +3592,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_SCANBTN
         .byte KEY_F7
         .endif
-        .byte 'A', '.'
+        .byte 'A', '.', 'M'
         .if MB_BOOT
         .byte 'B', KEY_SRETURN
         .endif
@@ -3601,7 +3619,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .if MB_SCANBTN
         .word k_apps-1
         .endif
-        .word k_view-1, k_view-1
+        .word k_view-1, k_view-1, k_menu-1
         .if MB_BOOT
         .word k_boot-1, k_boot-1
         .endif
@@ -3633,7 +3651,7 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 BTN_TURBO = 5 + MB_SCANBTN         ; (TURBO: not in the small Bench)
 BTN_SHORT = BTN_TURBO + MB_TURBO
 NBTN = BTN_SHORT + 1 + MB_QUIT
-btn_col: .byte 0, BTN_DC, BTN_DC+2, BTN_DC+4, BTN_DC+7
+btn_col: .byte 0, BTN_DC, BTN_DC+3, BTN_DC+5, BTN_DC+8
         .if MB_SCANBTN
         .byte 20                ; SCAN
         .endif
@@ -3825,6 +3843,7 @@ joy_prev: .res 1
 joy_dir:  .res 1
 joy_rep:  .res 1
 mb_prev:  .res 1
+rb_prev:  .res 1                ; the right button, last frame (the file menu)
 click_t:  .res 1
 click_ok: .res 1                ; 1: the last choice was a click
 mb_let:   .res 1                ; the button while drawing: 1 let go, 2 again

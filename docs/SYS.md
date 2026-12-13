@@ -109,6 +109,8 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 Each letter is one bit, as each of pip's options is one letter: the letters' table gives the byte and the bit, so reading `+PNEAJKG` is a loop that ORs a bit in for each letter, and writing it back (INFO, a program's info in Minibench) prints the letters of the bits set. The same letters describe the machine in INFO's report (`HAS: P R S F U`), so what a program needs and what the machine has read alike. A missing word means the defaults for programs that say nothing (SYS.md, Capabilities and requirements): `#` all memory, `!` nothing, `+PNJ`.
 
+**A letter switched off** is the same letter in lower case, $61-$7A (bit 5 set; the user: "or maybe upper and lowercase"): `+PNCeID` has no E. So the line keeps its length and what was there (GETINFO's toggles switch a letter in the file's first block, [MINIBENCH.md](MINIBENCH.md#the-file-menu)); every reader compares the capital, so it passes over one (Bench's `pi_let`, the apps table, UPDATEDB's copy, `prog_info`).
+
 `+` capabilities (SYS.md: `PC_MACH`, `PC_BEHAVE`, `PC_UI`):
 
 | Letter | Bit |
