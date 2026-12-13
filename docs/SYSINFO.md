@@ -1,6 +1,6 @@
 # SYSINFO: what is this machine?
 
-SYSINFO (`cmds/sysinfo.s`, `SYSINFO.R64`, version 0.02) is [INFO](SHELL.md#commands)'s report as an app: the same tests, shown in a window with tabs, the mouse and the keys, in the gui64 skin (chars14_mac), light and dark. INFO stays the small text command (for a shell's command line, `/F` to a file, the Ultimate's raw answers); SYSINFO is the one to click in Minibench. On the .d81 only (the .d64 has 28 blocks free, SYSINFO is 51).
+SYSINFO (`cmds/sysinfo.s`, `SYSINFO.R64`, version 0.02) is [INFO](CLI.md#commands)'s report as an app: the same tests, shown in a window with tabs, the mouse and the keys, in the gui64 skin (chars14_mac), light and dark. INFO stays the small text command (for a shell's command line, `/F` to a file, the Ultimate's raw answers); SYSINFO is the one to click in Minibench. On the .d81 only (the .d64 has 28 blocks free, SYSINFO is 51).
 
 <img src="img/screens/sysinfo.png" alt="SYSINFO 0.02's MACHINE tab in VICE: a C64, xdos64 loaded, a 512 KB REU" width="640">
 

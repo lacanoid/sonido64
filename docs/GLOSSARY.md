@@ -4,7 +4,7 @@ The words these docs use for the system's parts, each with where it is explained
 
 | Word | Meaning | Read |
 | --- | --- | --- |
-| **amon** | the bigger command-line shell: imon built with AMON, its commands from its program file AMON.APP; carries xdos64's REU part | [SHELL.md](SHELL.md#amon) |
+| **amon** | the bigger command-line shell: imon built with AMON, its commands from its program file AMON.APP; carries xdos64's REU part | [SHELL.md](CLI.md#amon) |
 | **.APP** | a program file: a resource saying how a program is run, what it needs and opens, and its own lines (amon's commands) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **.R64** | an app made for run64, to be clicked: the program with its resource lines inside (title, what it opens), as REMX lines (`REM` and `X`, [RESOURCES.md](RESOURCES.md#the-line-format-remx)) after its `SYS` line; found by its name alone (`MIDIPLAY` runs `MIDIPLAY.R64`) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **assign** | a name standing for a drive and directory (`SYS:`), as on AmigaDOS | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
@@ -26,7 +26,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **full screen** | C= + F: the program's own view alone | [GUI.md](GUI.md#c--key-the-program-wide-commands) |
 | **glyph** | a symbol of the interface (arrow, check box) by function, for each font | [GLYPHS.md](GLYPHS.md) |
 | **header** | row 1: where we are; the navigation bar | [GUI.md](GUI.md#the-screen) |
-| **imon** | the small command-line shell | [SHELL.md](SHELL.md#imon) |
+| **imon** | the small command-line shell | [SHELL.md](CLI.md#imon) |
 | **sound driver** | `src/sound.s`, which plays every effect; a small build (`SND_SMALL`) in xdos64 | [SPEC.md](SPEC.md#2-the-sound-driver) |
 | **KEEP** | the memory where a shell keeps its state while a program runs | [RUNNING.md](RUNNING.md#memory-the-shell-keeps) |
 | **launcher** | the small code that runs a program and brings the shell back | [SHELL.md](SHELL.md#the-launcher) |

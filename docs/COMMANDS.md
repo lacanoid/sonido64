@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](SHELL.md#imon)). **amon** ([SHELL.md](SHELL.md#amon)) has the defined commands: they are the command lines of its program file `AMON.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **amon** ([SHELL.md](CLI.md#amon)) has the defined commands: they are the command lines of its program file `AMON.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -40,7 +40,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 | `R`, `^` | run | a program's name |
 | `X` | exit | `X` |
 | `.` | a batch file | designed (below) |
-| `K`, `'` | typeahead | designed ([SHELL.md](SHELL.md#typeahead-an-idea-from-kmon64)) |
+| `K`, `'` | typeahead | designed ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) |
 | `N`, `O` | NEW, OLD | redone as memory operations (2026-12-13, [MEMORY.md](MEMORY.md#new-and-old-a-clean-tpa-and-back)); OLD's other meaning, Dartmouth BASIC's "load a program and edit it", becomes `LOAD NAME` |
 | `B` | boot | – |
 | `M`, `I`, `H`, `>`, `G`, `J` | memory: dump, ASCII, hunt, alter, go, JSR (Supermon) | – |
@@ -163,7 +163,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ## A bigger shell, amon
 
-Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](SHELL.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: amon 0.11's `!` runs the previous command line again ([SHELL.md](SHELL.md#amon)); more lines, kept in the REU, could follow.
+Built: amon 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#amon)). imon stays small. What does not fit it may go into amon, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: amon 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#amon)); more lines, kept in the REU, could follow.
 
 ## Batch files
 
@@ -200,7 +200,7 @@ and on coming back opens the file again and goes on from the first line with a h
 
 **Nesting.** A batch line that runs another batch replaces it (CP/M and MS-DOS without CALL): one batch at a time, so the state above stays fixed in size.
 
-**Typeahead** ([SHELL.md](SHELL.md#typeahead-an-idea-from-kmon64)) is the other half: a batch line runs a program; typeahead gives that program its keys. Both use the same place in the core.
+**Typeahead** ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) is the other half: a batch line runs a program; typeahead gives that program its keys. Both use the same place in the core.
 
 **Size, roughly**: 300-400 bytes in amon (opening and reading the file again, finding the line, `%n`, the endings), and the 40-60 bytes of state in the core.
 

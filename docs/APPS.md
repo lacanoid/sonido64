@@ -134,7 +134,7 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 ## 12. Before it is given out
 
 - The version up, the title showing it.
-- The program in `docs/README.md`'s table (with its version), a row in [SHELL.md](SHELL.md#commands) for a command, a page of its own for an app.
+- The program in `docs/README.md`'s table (with its version), a row in [SHELL.md](CLI.md#commands) for a command, a page of its own for an app.
 - A changelog entry in the project page, newest first.
 - `make prebuilt sizes docindex`; the disks (`.d81`, `.d64`) built and the program on them.
 - What it taught: into the convention pages and this page; what it missed: into [NEEDS.md](NEEDS.md).
