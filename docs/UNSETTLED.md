@@ -64,7 +64,7 @@ Small choices made along the way, easy to change:
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
 - Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
 - Batch files in CLI (designed): where the core keeps their state, and without xdos64. ([COMMANDS.md](COMMANDS.md#batch-files))
-- What goes into CLI, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-CLI))
+- What goes into CLI, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli))
 
 ## Apps and files
 

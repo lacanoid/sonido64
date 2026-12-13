@@ -85,7 +85,7 @@ A BASIC program can read them too: `A=PEEK(11)` first, then the characters from 
 ![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
 
 
-Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): CLI keeps it for `!` ([CLI.md](CLI.md#CLI)), in its own file, so in the REU with CLI; imon does not.
+Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): CLI keeps it for `!` ([CLI.md](CLI.md#cli)), in its own file, so in the REU with CLI; imon does not.
 
 ## What a program does to fit in
 

@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#CLI)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -166,7 +166,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ## A bigger shell, CLI
 
-Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#CLI)). imon stays small. What does not fit it may go into CLI, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: CLI 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#CLI)); more lines, kept in the REU, could follow.
+Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#cli)). imon stays small. What does not fit it may go into CLI, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: CLI 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#cli)); more lines, kept in the REU, could follow.
 
 ## Batch files
 

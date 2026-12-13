@@ -4,7 +4,7 @@ The words these docs use for the system's parts, each with where it is explained
 
 | Word | Meaning | Read |
 | --- | --- | --- |
-| **CLI** | the bigger command-line shell: imon built with CLI, its commands from its program file CLI.APP; carries xdos64's REU part | [SHELL.md](CLI.md#CLI) |
+| **CLI** | the bigger command-line shell: imon built with CLI, its commands from its program file CLI.APP; carries xdos64's REU part | [SHELL.md](CLI.md#cli) |
 | **.APP** | a program file: a resource saying how a program is run, what it needs and opens, and its own lines (CLI's commands) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **.R64** | an app made for run64, to be clicked: the program with its resource lines inside (title, what it opens), as REMX lines (`REM` and `X`, [RESOURCES.md](RESOURCES.md#the-line-format-remx)) after its `SYS` line; found by its name alone (`MIDIPLAY` runs `MIDIPLAY.R64`) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **assign** | a name standing for a drive and directory (`SYS:`), as on AmigaDOS | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
