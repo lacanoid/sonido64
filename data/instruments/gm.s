@@ -193,9 +193,34 @@ instruments:
 .byte $0B, $04, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 162 CHN PNO BODY
 .byte $0C, $05, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 163 CHN PNO TAIL
 ; 164-165: bank 8, more fat sounds (2026-12-12; with 136 and 137: below,
-; layers). GM.IN64 has to fit MIDIPLAY's 5632 bytes for the library: 5631
+; layers)
 .byte $04, $96, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 164 FAT SUB BASS
 .byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 165 FAT SAW 5TH
+; 166-184 (2026-12-13, for the MIDI disk's Bach and folk pieces): six
+; instruments, each plain (one voice; bank 0's for its program: 6, 19, 40,
+; 21, 74, 110), FAT (a layer: 2 voices; bank 8's) and most CHAIN (an attack
+; going on as the plain one: 1 voice), numbered in a row so the list of
+; sounds (I) shows them together. GM.IN64 has to fit MIDIPLAY's library
+; room, 6656 bytes since then (5632 before)
+.byte $09, $06, $40, $00, $00, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 166 HARPSI
+.byte $09, $06, $40, $00, $80, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 167 HARPSI FAT
+.byte $05, $06, $20, $17, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 168 HARPSI CHAIN
+.byte $0A, $06, $40, $00, $00, $04, $03, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 169 HARPSI TAIL
+.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 170 PIPE ORGAN
+.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 171 ORGAN FAT
+.byte $01, $D6, $40, $1A, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 172 ORGAN CHAIN
+.byte $11, $D6, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 173 ORGAN FLUTE
+.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 174 BOWED
+.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 175 BOWED FAT
+.byte $22, $B7, $40, $00, $00, $01, $40, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 176 BOWED CHAIN
+.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 177 FIDDLE
+.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 178 FIDDLE FAT
+.byte $02, $A5, $20, $1E, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 179 FIDDLE CHAIN
+.byte $22, $C4, $40, $00, $80, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 180 ACCORD
+.byte $22, $C4, $40, $00, $00, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 181 ACCORD FAT
+.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 182 RECORDER
+.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 183 RECORDER FAT
+.byte $11, $B4, $10, $21, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 184 RECORDER CHN
 
 ; the wave table (rows of 2 bytes: a waveform or 0, with bit 0 set the note
 ; absolute, else an offset from the note (signed); $FF n
@@ -225,16 +250,30 @@ waves:
 .byte $80, $30   ; 20 a piano's hammer: a frame of noise four octaves up
 .byte $40, $00   ; 21  then the pulse at the note
 .byte $FF, $00   ; 22  stop
+.byte $80, $30   ; 23 a harpsichord's quill: a frame of noise four octaves up
+.byte $20, $00   ; 24  then the saw at the note
+.byte $FF, $00   ; 25  stop (HARPSI CHAIN goes on as HARPSI TAIL)
+.byte $80, $18   ; 26 an organ pipe's chiff: noise two octaves up,
+.byte $40, $0C   ; 27  the pulse an octave up (the pipe overblowing),
+.byte $40, $00   ; 28  then at the note
+.byte $FF, $00   ; 29  stop (ORGAN CHAIN goes on as PIPE ORGAN)
+.byte $80, $0C   ; 30 a bow's scratch: noise an octave up
+.byte $20, $00   ; 31  then the saw at the note
+.byte $FF, $00   ; 32  stop (FIDDLE CHAIN goes on as FIDDLE)
+.byte $80, $24   ; 33 a recorder's chiff: noise three octaves up,
+.byte $40, $0C   ; 34  the square an octave up,
+.byte $10, $00   ; 35  then the triangle at the note
+.byte $FF, $00   ; 36  stop (RECORDER CHN goes on as RECORDER)
 
 ; bank 0, the program map: GM program -> instrument
 programs:
-.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15   ; 0-15
-.byte 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31   ; 16-31
-.byte 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47   ; 32-47
+.byte 0, 1, 2, 3, 4, 5, 166, 7, 8, 9, 10, 11, 12, 13, 14, 15   ; 0-15 (6: HARPSI)
+.byte 16, 17, 18, 170, 20, 180, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31   ; 16-31 (19: PIPE ORGAN, 21: ACCORD)
+.byte 32, 33, 34, 35, 36, 37, 38, 39, 174, 41, 42, 43, 44, 45, 46, 47   ; 32-47 (40: BOWED)
 .byte 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63   ; 48-63
-.byte 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79   ; 64-79
+.byte 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 182, 75, 76, 77, 78, 79   ; 64-79 (74: RECORDER)
 .byte 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95   ; 80-95
-.byte 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111   ; 96-111
+.byte 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 177, 111   ; 96-111 (110: FIDDLE)
 .byte 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127   ; 112-127
 
 ; bank 8 (MSB 8, LSB 0), variations: the programs not here as in bank 0
@@ -260,6 +299,12 @@ bank_8_0:
 .byte 61, 158    ; brass section: chained (a blat gliding up into a trumpet)
 .byte 73, 157    ; flute: chained (a breathy chiff, then the flute)
 .byte 88, 156    ; new age pad: chained (a pluck, then a pad swelling)
+.byte 6, 167     ; harpsichord: fat (2 voices: 8' and 4')
+.byte 19, 171    ; church organ: fat (2 voices: principal 8', flute 4')
+.byte 21, 181    ; accordion: fat (2 voices: musette, two reeds detuned)
+.byte 40, 175    ; violin: fat (2 voices: a second desk, detuned, late)
+.byte 74, 183    ; recorder: fat (2 voices: an octave up)
+.byte 110, 178   ; fiddle: fat (2 voices: twin fiddles)
 
 ; kit 0, the drum map, channel 10: key, instrument, the note it sounds at (keys
 ; not here, e.g. the whistles 71 and 72: silent)
@@ -341,6 +386,12 @@ layers:
 .byte 164, 32, 0, -12, 0                        ; FAT SUB BASS: a saw, the triangle bass an octave under it
 .byte 165, 81, 14, 0, 0, 80, -6, 7, 0           ; FAT SAW 5TH: a saw detuned, the square lead a fifth up
 .byte 159, 159, 16, 0, 0                        ; CHN BELLS: itself detuned (each voice its chain)
+.byte 167, 166, 5, 12, 0                         ; HARPSI FAT: HARPSI an octave up (the 4' coupled), a wider pulse under it
+.byte 171, 173, 3, 12, 0                        ; ORGAN FAT: the principal, ORGAN FLUTE an octave up (8' + 4')
+.byte 175, 174, -14, 0, 3                       ; BOWED FAT: a second player, detuned, 3 frames late
+.byte 178, 177, 14, 0, 0                        ; FIDDLE FAT: twin fiddles, detuned
+.byte 181, 180, 18, 0, 0                        ; ACCORD FAT: musette, the second reed tuned sharp (two pulse widths)
+.byte 183, 182, 3, 12, 0                        ; RECORDER FAT: a descant an octave up
 
 ; chains (docs/SOUND.md, Chains): an instrument, then one or two steps:
 ; the next instrument, after how many frames (from the gate, then from
@@ -354,3 +405,8 @@ chains:
 .byte 158, 56, 8, $06                           ; CHN BRASS: a blat a semitone low, then TRUMPET, gliding up in 6 frames
 .byte 159, 160, 4, $00                          ; CHN BELLS: a strike, then a shimmer ringing on
 .byte 161, 162, 6, $00, 163, 20, $00            ; CHN PIANO: hammer and string, a rounder body, a soft tail
+.byte 168, 169, 4, $00                          ; HARPSI CHAIN: the quill and a buzzy saw, then a softer pulse decaying
+.byte 172, 170, 0, $00                          ; ORGAN CHAIN: the pipe's chiff (its wave table), then PIPE ORGAN
+.byte 176, 174, 6, $00                          ; BOWED CHAIN: a rasping narrow pulse (the bow biting), then BOWED, its vibrato from there
+.byte 179, 177, 3, $00                          ; FIDDLE CHAIN: a scratch and a saw, then FIDDLE
+.byte 184, 182, 0, $00                          ; RECORDER CHN: the chiff (its wave table), then RECORDER

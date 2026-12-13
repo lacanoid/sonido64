@@ -38,7 +38,7 @@ While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$
 | Area | Ours now |
 | --- | --- |
 | $0801-$9FFF, the TPA | every program; txed64 moves its editor to $7400-$9FFF (`txed/txed64.cfg`, HI) |
-| $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $AA00 |
+| $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $A600 (at $AA00 until 2026-12-13) |
 | $C000-$CBFF, EDITOR | txed64's variables, MIDIPLAY's |
 | $CC00-$CFFF, CORE and NUCLEUS | xdos64: the exchange area, the stub ($CDFE-$CE7C), the nucleus and launcher ($CF00) |
 | $E000-$E6AF, UNDERKERNAL | xdos64's library and sound driver |
@@ -77,7 +77,7 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | KLANG | 19465 |
 | TXED64 | 13664 |
 | CHOOSE, INFO, CLOCK | 4377, 3446, 5852 |
-| GM.IN64, the instruments | 5631 |
+| GM.IN64, the instruments | 6280 |
 | the `.SN64` tables, the `.APP` and `.R64` files | under 10 KB |
 | the demos, CHECKLIST, ISHOWSPEED, the MIDI pieces | about 120 KB |
 | **all 46 files in `build/`** | **about 266 KB** |
