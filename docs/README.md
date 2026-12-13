@@ -60,9 +60,9 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.46 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.47 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files (on the .d81; on the .d64 they open in txed64) | 0.01 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
-| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.33 | [EDITOR.md](EDITOR.md) |
+| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.34 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.20 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 
 ### Shells: where programs are started
@@ -96,7 +96,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`CALC [NAME.CAL]`](CALC.md) | an RPN calculator (`CALC.R64`): the stack X Y Z T and LAST X with the classic lift rules; FLOAT: the scientific functions (logs, powers, trigonometry in DEG RAD GRAD, hyperbolics, conversions, x! and Γ, Cy,x Py,x), statistics, FIX SCI ENG, 10 digits, 21 registers with STO and RCL (+ - * /); INTEGER: HEX DEC OCT BIN, words of 1-64 bits, 2's 1's unsigned, C and G, the bit operations, DBL* DBL/; a keypad on the screen (clicks, f and g), light and dark (C= D); on the .d81. To come: programs, NAME.CAL | 0.04 | [CALC.md](CALC.md) |
 | [`INFO [/F] [/D] [IMAGE]`](SHELL.md#commands) | the machine: its type (C64, C128, U64, MEGA65 ...), KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64, drives | 0.11 | [SHELL.md](SHELL.md#commands) |
 | [`CHOOSE [DRIVE]`](SHELL.md#commands) | choose a file with the file chooser | 0.20 | [SHELL.md](SHELL.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.33 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.34 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.01 | [READ.md](READ.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.47 | [FILES.md](FILES.md) |
 | [imon's own](SHELL.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [SHELL.md](SHELL.md#imon) |

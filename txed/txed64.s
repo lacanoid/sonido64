@@ -1126,7 +1126,39 @@ text_home:
         sta idx+1
         sta cpos
         jsr full
-        jmp load_line
+        jsr load_line
+        ; (falls into num_end)
+
+; num_end: in LINES and BASIC the cursor after the line's number and its
+; space, where the text starts (0.34: at column 0 it was in the spaces
+; before the number, so what was typed went in front of it, "10" left
+; at the line's end)
+num_end:
+        lda mode
+        beq @r
+        ldx #0
+:       cpx llen                ; the spaces
+        bcs @at
+        lda lbuf,x
+        cmp #' '
+        bne :+
+        inx
+        bne :-
+:       cpx llen                ; the digits
+        bcs @at
+        lda lbuf,x
+        jsr ndig
+        bcs :+
+        inx
+        bne :-
+:       cpx llen                ; one space
+        bcs @at
+        lda lbuf,x
+        cmp #' '
+        bne @at
+        inx
+@at:    stx cpos
+@r:     rts
 
 ; load_line: the line at cur into lbuf, spelled out
 load_line:
@@ -3692,8 +3724,13 @@ set_mode:
         lda meff,x
         sta enew
         lda mode
-        bne :+
+        bne :++
+        jsr own_nums            ; TEXT whose every line starts with a
+        bcc :+                  ;  number (typed BASIC): those numbers
         jsr renum
+        jmp :++
+:       lda #0                  ; (spelled out as text: crunch takes the
+        sta eold                ;  number from the line itself)
 :       lda mode                ; to TEXT from numbered lines: their numbers
         beq :+                  ; kept (renum keeps them)
         lda nmode
@@ -3862,6 +3899,43 @@ set_mode:
         jmp text_home
 
 meff:   .byte 2, 1, 2
+
+; own_nums: in TEXT, does every line start with a number (spaces, then a
+; digit)? carry clear: yes (and at least one line); else carry set (0.34:
+; "10 REM" typed as text became "20 10 REM" in BASIC)
+own_nums:
+        lda TXTTAB
+        sta p
+        lda TXTTAB+1
+        sta p+1
+        ldy #1
+        lda (p),y
+        beq @no
+@l:     ldy #1                  ; the end?
+        lda (p),y
+        bne :+
+        clc
+        rts
+:       ldy #4                  ; the text: spaces, then a digit
+:       lda (p),y
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       sec
+        sbc #'0'
+        cmp #10
+        bcs @no
+        ldy #0                  ; the next line
+        lda (p),y
+        tax
+        iny
+        lda (p),y
+        sta p+1
+        stx p
+        jmp @l
+@no:    sec
+        rts
 
 ; k_opts (F1, the OPTIONS button): the options page over the text: the
 ; mode (T, L, B: the whole text converted at once) and line wrap (W), by

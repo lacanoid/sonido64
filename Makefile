@@ -361,9 +361,10 @@ $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 # long ones
 DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(MID_DATA),-write data/midi/$(m).mid "$(m).mid,u")
-# the .d64 (full) has fewer: TOUR, NOCTURNE, PRELUDE (GROOVE and
-# INVENT4 on the .d81 only, 2026-12-12)
-MID_D64 = tour nocturne prelude
+# the .d64 (full) has fewer: TOUR, PRELUDE (GROOVE and INVENT4 on the
+# .d81 only, 2026-12-12; NOCTURNE too since 2026-12-13, for txed64 0.34's
+# block; every file is on midi.d81)
+MID_D64 = tour prelude
 DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")
 
 # instrument libraries (docs/SOUND.md): data/instruments/NAME.s -> NAME.IN64
