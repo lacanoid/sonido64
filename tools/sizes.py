@@ -56,9 +56,9 @@ w('')
 w('| Program | Bytes | Blocks | What |')
 w('| --- | ---: | ---: | --- |')
 progs = [('run64', 'the boot program: the preferences, then the shell (the first file on the disk)'),
-         ('mb64u', 'Minibench, the Ultimate library built in (the second file on the disk, started by RUN64)'),
-         ('mb64', 'Minibench, the Ultimate library from xdos64'),
-         ('mb64m', 'Minibench in the ROM font, the library from xdos64'),
+         ('ubench', 'Minibench, the Ultimate library built in (the second file on the disk, started by RUN64)'),
+         ('bench', 'Minibench, the Ultimate library from xdos64'),
+         ('mb64', 'Minibench in the ROM font, the library from xdos64'),
          ('sonido64', 'the effect editor'),
          ('imon', 'the command-line shell'),
          ('amon', 'imon with defined commands, and xdos64\'s REU part'),
@@ -247,9 +247,9 @@ def memmap(body, x0, y, width, lo, hi, regions, h=26):
 def hexa(a):
     return f'${a:04X}'
 
-PROGS = [('mb64u', 'mb/mb64.cfg', 'Minibench, mb64u: the Ultimate library built in'),
-         ('mb64', 'mb/mb64.cfg', 'Minibench, mb64: the library from xdos64'),
-         ('mb64m', 'mb/mb64.cfg', 'Minibench, mb64m: the ROM font'),
+PROGS = [('ubench', 'mb/mb64.cfg', 'Minibench, ubench: the Ultimate library built in'),
+         ('bench', 'mb/mb64.cfg', 'Minibench, bench: the library from xdos64'),
+         ('mb64', 'mb/mb64.cfg', 'Minibench, mb64: the ROM font'),
          ('amon', 'imon/amon.cfg', 'amon: imon with defined commands and xdos64\'s REU part'),
          ('imon', 'imon/imon.cfg', 'imon: the command-line shell'),
          ('xdos64', 'xdos/xdos64.cfg', 'xdos64: the core')]
@@ -373,7 +373,7 @@ w('The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` 
 w('')
 w('| Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |')
 w('| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |')
-variants = [('mb64u', 0, 1, 1), ('mb64', 0, 1, 0), ('mb64m', 1, 1, 0),
+variants = [('ubench', 0, 1, 1), ('bench', 0, 1, 0), ('mb64', 1, 1, 0),
             ('', 0, 0, 1), ('', 0, 0, 0), ('', 1, 0, 0), ('', 1, 1, 1)]
 res = {}
 for name, rf, du, ub in variants:
@@ -386,7 +386,7 @@ w('')
 d = lambda a, b: res[a][0] - res[b][0]
 w('What each option costs in the file, from the table:')
 w('')
-w(f'- The Ultimate library built in: {d((0,1,1),(0,1,0))} bytes (mb64u against mb64).')
+w(f'- The Ultimate library built in: {d((0,1,1),(0,1,0))} bytes (ubench against bench).')
 w(f'- Drive U (its screens, keys and commands, `mb/ufs.inc`): {d((0,1,0),(0,0,0))} bytes with the library from xdos64, '
   f'{d((0,1,1),(0,0,1))} with it built in.')
 w(f'- chars14_mac against the ROM font: {d((0,1,0),(1,1,0))} bytes (the font, 2048, less the PETSCII stand-ins).')
@@ -410,8 +410,8 @@ w(f'| pop-up menus, pull-downs, select controls (`common/popup.inc`) | {U["pu_en
 w(f'| a dialog\'s frame (`common/frame.inc`) | {U["fr_end"] - U["frame"]} | in the program | UILAB |')
 w(f'| an options dialog (`common/options.inc`) | {U["op_end"] - U["options"]} | in the program | UILAB |')
 w(f'| the nucleus\'s head (signature, jumps) | {x["NUCHEAD"][1]} | $CF00 | xdos64 |')
-w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |')
-w(f'| the Ultimate library (`common/ult.inc`) | {x["ULTLIB"][1]} | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |')
+w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |')
+w(f'| the Ultimate library (`common/ult.inc`) | {x["ULTLIB"][1]} | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |')
 w(f'| its stub (`XU` and the bank switch) | {x["XSTUB"][1]} | $CDFE | xdos64 |')
 w(f'| its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |')
 w('')

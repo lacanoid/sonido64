@@ -10,7 +10,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 
 | Part | In Sonido64 | Shared now | Who else has one |
 | --- | --- | --- | --- |
-| The font and writing text | chars14_mac at $3800, `text.inc` | `font.inc`, `text.inc` | Minibench (mb64, mb64u); the ROM-font programs write their own text |
+| The font and writing text | chars14_mac at $3800, `text.inc` | `font.inc`, `text.inc` | Minibench (bench, ubench); the ROM-font programs write their own text |
 | The frame: a raster IRQ, 50 times a second | `irq_init`, `irq` (main.s) | no | Minibench, txed64 (polls the jiffy clock), the demos (poll the raster), the chooser (its own IRQ) |
 | The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc` | every program with a pointer; each has its own `mouse_poll` |
 | Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYCAPS: five more formats |

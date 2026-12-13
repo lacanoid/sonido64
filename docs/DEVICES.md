@@ -46,7 +46,7 @@ Where it lives (a file on the boot disk, or built into the shells) and how a pro
 
 A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
 
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`MB64`, `SONIDO64`).
+A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`BENCH`, `SONIDO64`).
 
 **Loading.**
 

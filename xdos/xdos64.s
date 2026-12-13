@@ -15,7 +15,7 @@
 ;   $CF09  the launcher
 ;
 ; And the Ultimate library (common/ult.inc, common/ultapi.inc), for the
-; smaller Minibench builds (mb64, mb64m) and other programs:
+; smaller Minibench builds (bench, mb64) and other programs:
 ;
 ;   $CC00  the exchange area: the answers, the status text, a name
 ;   $CDFE  "XU", then at $CE00 the stub: the KERNAL switched out (I/O

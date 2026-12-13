@@ -8,7 +8,7 @@
 ; and so does RUN/STOP held while a program ends.)
 MB_QUIT = 0
 
-; The small Bench (mb64m: make sets MB_SMALL): without the extras marked
+; The small Bench (mb64: make sets MB_SMALL): without the extras marked
 ; !MB_SMALL below (BOOT, the place kept), each also an option
 ; of its own (-D MB_BOOT=1 ...). Drive U, the triangles and TURBO stay in it
 ; for now (the user, 2026-12-13: "leave turbo, triangles and drive U for
@@ -20,8 +20,8 @@ MB_SMALL = 0
 
 ; The font: 0 (the default) Sonido64's chars14_mac; 1 the ROM's own
 ; (upper case and graphics), with PETSCII characters for the icons, the
-; title stripes, the close box and the scroll arrows: the build mb64m,
-; 2 KB smaller in memory (no font at $3800). make sets it for mb64m.
+; title stripes, the close box and the scroll arrows: the build mb64,
+; 2 KB smaller in memory (no font at $3800). make sets it for mb64.
 .ifndef MB_ROMFONT
 MB_ROMFONT = 0
 .endif
@@ -37,9 +37,9 @@ MB_DRIVE_U = 1
 UDRV = 1                        ; drive U's number in `drive`
 
 ; The Ultimate library (common/ult.inc: drive U, mounting): 1 built in
-; (mb64u, about 0.7 KB more); 0 (the default) xdos64's, under the KERNAL,
+; (ubench, about 0.7 KB more); 0 (the default) xdos64's, under the KERNAL,
 ; used when xdos64 is loaded (otherwise no U, no mounting). make sets it
-; for mb64u.
+; for ubench.
 .ifndef MB_ULT_BUILTIN
 MB_ULT_BUILTIN = 0
 .endif
@@ -65,7 +65,7 @@ MB_UPDATEDB = !MB_SCAN          ;  (cmds/updatedb.s; the .d64 has no
 .endif                          ;  PREFS); both 0: no SCAN at all
 MB_SCANBTN = MB_SCAN | MB_PREFSCAN | MB_UPDATEDB
 .ifndef MB_EDIT                 ; E (and RETURN on SEQ, USR): txed64
-MB_EDIT = 1                     ;  (17 bytes: kept in mb64m)
+MB_EDIT = 1                     ;  (17 bytes: kept in mb64)
 .endif
 .ifndef MB_PERSIST              ; the place kept in the REU and MB64.CFG
 MB_PERSIST = !MB_SMALL          ;  (mb/persist.inc; KEEP's few bytes stay)
@@ -87,13 +87,13 @@ DCLICK = 25
 ; drive it was started from), at most 12 characters: the launcher puts
 ; "//:" before it (the root directory on sd2iec and CMD drives, wherever
 ; the browsing left the current one; a 1541 ignores it), then tries the
-; name alone. Keep MB64 in the root there.
+; name alone. Keep BENCH in the root there.
 .if MB_ROMFONT
-.define SHELL_FILE "MB64M"
-.elseif MB_ULT_BUILTIN
-.define SHELL_FILE "MB64U"
-.else
 .define SHELL_FILE "MB64"
+.elseif MB_ULT_BUILTIN
+.define SHELL_FILE "UBENCH"
+.else
+.define SHELL_FILE "BENCH"
 .endif
 
 ; Minibench's mark in KEEP, so it knows a program it ran is coming back

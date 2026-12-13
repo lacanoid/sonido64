@@ -19,7 +19,7 @@ Questions put to the user, with a proposal on the table:
 | Apps as `NAME.R64`, settings in `NAME.CFG`; Minibench's short list | **decided 2026-12-12 (the user), built**: one file for the program and its fixed resource lines (REMX lines); commands and shells keep plain names; every shell's `sh_run` tries `NAME.R64` when `NAME` is not there; the short list (Minibench 0.51, A): the first file, `.R64` apps, documents, directories and disk images, when the whole list does not fit on a screen. Still to build: the user's settings in `NAME.CFG` | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | Layered and chained instruments (fat sounds, D-50-style morphing) | built: layers (MIDIPLAY 0.08, KLANG 0.04, `.IN64` v3) and chains (MIDIPLAY 0.09, KLANG 0.07, `.IN64` v4: one or two steps, after n frames or the wave table's end, the envelope going on or a new attack, a glide or the pitch kept); open: whether two steps are enough, a chain step that loops back (a timbre that alternates), and the sounds in GM.IN64 (to be heard on the real machine) | [SOUND.md](SOUND.md#chains-as-built-2026-12-12) |
 | Separators as virtual folders on drives without directories | a separator heads a folder in Minibench's list (and the chooser's); the disk unchanged | [MINIBENCH.md](MINIBENCH.md#directories) |
-| Minibench's builds: mb64u, mb64, mb64m | one build that uses xdos64 when it is there; depends on where the library lives | [ROADMAP.md](ROADMAP.md#shells-commands-and-files) |
+| Minibench's builds: ubench, bench, mb64 | one build that uses xdos64 when it is there; depends on where the library lives | [ROADMAP.md](ROADMAP.md#shells-commands-and-files) |
 
 ## Chosen while building, to confirm
 

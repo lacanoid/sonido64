@@ -215,7 +215,7 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 | | | |
 | --- | --- | --- |
 | a file early in the directory | found quickly | believed |
-| a file at the end of a long directory, a 1541 | the drive reads the directory's blocks first (track 18), then moves the head to the file: noticeable. Opening and reading the first byte: the 40th file **1.6 s**, `*` 0.5 s. On a 1581 (59 files) the last 0.8 s, `*` 1.1 s (its first file, `MB64U`, lies further away: the head's travel counts more than the directory's length) | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
+| a file at the end of a long directory, a 1541 | the drive reads the directory's blocks first (track 18), then moves the head to the file: noticeable. Opening and reading the first byte: the 40th file **1.6 s**, `*` 0.5 s. On a 1581 (59 files) the last 0.8 s, `*` 1.1 s (its first file, `UBENCH`, lies further away: the head's travel counts more than the directory's length) | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
 | `*` (the first file) | the fastest name to open | known |
 | reading the error channel after each command | a few bytes: cheap; always do it (it also stops the LED flashing) | (our rule: CLAUDE.md) |
 

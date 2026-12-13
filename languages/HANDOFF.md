@@ -34,7 +34,7 @@ The disks: the repo's `make languages` makes `build/languages.d81` (boots into B
   - `tests.py` and `tests_run64.py` in each directory.
   - `run_examples.py` in each directory saves and runs the examples and leaves `/tmp/disk.pkl`, `/tmp/cdisk.pkl` and `/tmp/adisk.pkl`.
 - `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) and builds `run64-fortran.d64`, `cobol/run64-cobol.d64`, `apl/run64-apl.d64` with `d64.py`, run64's programs from the repo's `build/` (run `make` first).
-  - Order on each .d64: RUN64 (BOOT64), the app, READ.R64, -APPS, MANUAL.MD, `----LANG----`, the sources, `----PROGRAMS----`, `----SYSTEM----` (IMON AMON CHOOSE INFO MB64U AMON.APP; no BIN folder), `--------`.
+  - Order on each .d64: RUN64 (BOOT64), the app, READ.R64, -APPS, MANUAL.MD, `----LANG----`, the sources, `----PROGRAMS----`, `----SYSTEM----` (IMON AMON CHOOSE INFO UBENCH AMON.APP; no BIN folder), `--------`.
   - The .d81 is the repo's `make languages` (`build/languages.d81`); COBOL's made GUESS and STARS are left off it (FORTRAN's have the names).
   - The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
 - `asc2pet.py`: run64's ASCII→PETSCII rules. Texts are USR PETSCII.

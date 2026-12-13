@@ -5,7 +5,7 @@ xdos64 (`xdos/xdos64.s`, V0.06) puts the system's **core** in memory: the small 
 Without it everything still works; with it:
 
 - **Programs come back** to the shell even when they overwrite the tape buffer, where the shells' launcher is (a fast loader, a program keeping data there). The test program TBUF shows it: without xdos64 the machine stays in BASIC, with it the shell comes back.
-- **The Ultimate library is there for every program**, so they need not carry it: Minibench's MB64 and MB64M use it for drive U and mounting images (MB64U has its own copy; without either: `U NEEDS XDOS64 LOADED (OR MB64U)`).
+- **The Ultimate library is there for every program**, so they need not carry it: Minibench's BENCH and MB64 use it for drive U and mounting images (UBENCH has its own copy; without either: `U NEEDS XDOS64 LOADED (OR UBENCH)`).
 
 The core is our version of what the DOS wedge was: a few pages that BASIC programs do not touch. It and the DOS wedge cannot both be loaded (with JiffyDOS the wedge is not needed).
 
@@ -51,7 +51,7 @@ The library's 20 functions (the list in `common/ultapi.inc`, API 4): for an Ulti
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
 | $E000 | `XU`, the API's version (4), a table of 20 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216): about 1.6 KB in all (the REU's functions are kept in the REU since xdos64 0.07: [below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
 
-A program calls a function with `ucall "name"`. With the library built in (MB64U) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
+A program calls a function with `ucall "name"`. With the library built in (UBENCH) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
 ![A call through the stub: a sequence diagram](img/diagrams/xdos_call.svg)
 
@@ -71,7 +71,7 @@ Since xdos64 0.10 the driver is built small (`SND_SMALL`), 212 bytes less, as th
 
 The built-in effects have names in `common/ultapi.inc`, by what they mean: `SFX_CLICK`, `SFX_TICK`, `SFX_SELECT`, `SFX_OK`, `SFX_BACK`, `SFX_ERROR`, `SFX_OPEN`, `SFX_CLOSE`, `SFX_KEY`, `SFX_ALERT`, `SFX_ACTIVATE`, `SFX_DENIED`, `SFX_ON`, `SFX_OFF`, `SFX_DONE` ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)).
 
-A program calls them with `xcall "sfx_play"` (always through the stub, also in a program with the library built in, as MB64U). It checks `XU` at $CDFE, then calls `sfx_init`: carry set means an older xdos64 without sound, and the program stays quiet. An IRQ that calls the stub keeps `XFN` (pushes it first and puts it back), since the main program may be just setting it; the stub reads its answer before it turns the interrupts on again, for the same reason.
+A program calls them with `xcall "sfx_play"` (always through the stub, also in a program with the library built in, as UBENCH). It checks `XU` at $CDFE, then calls `sfx_init`: carry set means an older xdos64 without sound, and the program stays quiet. An IRQ that calls the stub keeps `XFN` (pushes it first and puts it back), since the main program may be just setting it; the stub reads its answer before it turns the interrupts on again, for the same reason.
 
 ```mermaid
 sequenceDiagram

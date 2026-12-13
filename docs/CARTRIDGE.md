@@ -10,7 +10,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 
 | Type (.crt number) | Size, window | Writable | U64, U2+ | For us |
 | --- | --- | --- | --- | --- |
-| Normal (0): 8 KB, 16 KB, Ultimax | ROML $8000; ROMH $A000 (or $E000) | no | yes | too small: xdos64 + MB64 is 18.3 KB |
+| Normal (0): 8 KB, 16 KB, Ultimax | ROML $8000; ROMH $A000 (or $E000) | no | yes | too small: xdos64 + BENCH is 18.3 KB |
 | Ocean type 1 (5) | 8 KB banks at $8000, up to 512 KB; bank at $DE00 | no | yes | read-only; no way to switch it off |
 | Magic Desk (19) | 8 KB banks at $8000; bank at $DE00, bit 7 switches it off | no | yes | read-only, but copy-and-off fits it exactly |
 | EasyFlash (32) | 64 banks of 16 KB (ROML + ROMH), 1 MB flash; bank $DE00, mode $DE02; 256 bytes RAM at $DF00 | yes (see Saving) | yes | **the choice** |
@@ -70,7 +70,7 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | --- | ---: |
 | the boot code, the directory, the stub's copy | about 1 KB |
 | XDOS64, the core | 4790 |
-| MB64U, Minibench (or MB64, MB64M) | 14152 (13567, 11491) |
+| UBENCH, Minibench (or BENCH, MB64) | 14152 (13567, 11491) |
 | IMON, AMON | 1586, 5664 |
 | SONIDO64 | 21681 |
 | MIDIPLAY | 17852 |
@@ -113,7 +113,7 @@ Possible, but it is the weakest part.
 
 ## A first step
 
-**`run64.crt`: the boot alone.** An EasyFlash .crt that, at reset, puts xdos64 in place and starts Minibench (MB64U), copied from the flash; everything else comes from the disk as now. No change to the launcher. It tests the hard parts first:
+**`run64.crt`: the boot alone.** An EasyFlash .crt that, at reset, puts xdos64 in place and starts Minibench (UBENCH), copied from the flash; everything else comes from the disk as now. No change to the launcher. It tests the hard parts first:
 
 - the boot path (Ultimax, `CBM80`, the KERNAL's set-up done by hand, JiffyDOS still there);
 - the copy-and-off stub, and PRGs copied to their load addresses;

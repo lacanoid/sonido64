@@ -1,5 +1,5 @@
 ; ===========================================================================
-; Minibench (mb64) - a small shell for the C64, in the style of Sonido64
+; Minibench (bench) - a small shell for the C64, in the style of Sonido64
 ;
 ; Lists the files on the current drive and runs the one chosen. A
 ; resident launcher in the tape buffer (launcher.inc) loads and RUNs it
@@ -21,7 +21,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 SCREEN  = $0400
 COLRAM  = $D800
 SPR_DATA = $3700                ; the pointer: block $DC
-.if MB_ROMFONT                  ; the ROM font (mb64m): glyphs.inc's
+.if MB_ROMFONT                  ; the ROM font (mb64): glyphs.inc's
 VIC_FONT = $14                  ; screen $0400, the ROM's upper-case font
 .else
 CH_DOC   = $E0                  ; drawn by Minibench (FONT segment)
@@ -3612,9 +3612,9 @@ static: .byte 0, 2, COL_TITLE_ROM
 static: .byte 0, 2, COL_PAPER
         .endif
         .if MB_ULT_BUILTIN              ; (0.63; the user: "titlebar should
-        fcode "BENCH U  V", MB_VERSION, " " ;  say bench. maybe also a
-        .elseif MB_ROMFONT              ;  variation (u,m)")
-        fcode "BENCH M  V", MB_VERSION, " "
+        fcode "UBENCH  V", MB_VERSION, " "  ;  say bench. maybe also a
+        .elseif MB_ROMFONT              ;  variation (u,m)"; 0.66: UBENCH, BENCH,
+        fcode "MINIBENCH  V", MB_VERSION, " " ; MB64 the file)
         .else
         fcode "BENCH  V", MB_VERSION, " "
         .endif
@@ -3627,7 +3627,7 @@ txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
 txt_oldfw:   stext "OLD FIRMWARE: USE U"
 txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
 txt_notu:    stext "NOT IN U'S FOLDER: MOUNT IT FROM U"
-txt_noxdos:  stext "U NEEDS XDOS64 LOADED (OR MB64U)"
+txt_noxdos:  stext "U NEEDS XDOS64 LOADED (OR UBENCH)"
 txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
 .else
 txt_oldfw:   stext "NEEDS FIRMWARE 3.15"

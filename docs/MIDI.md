@@ -162,7 +162,7 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 | FOLK | 109 | `SOLDIERSJOY` (a reel), `REDAPPLERAG`, `HORNPIPE` (College Hornpipe), `HALLING` (Norwegian, Halvorsen), `SWEDANCE` (a Swedish dance, 1814), `ROMANIAN` (Bartók), `MOUNTAIN` (She'll Be Coming 'Round the Mountain) |
 | ROMANTIC | 536 | folk tunes and dances set by Grieg and Dvořák: `MOUNTAINKING` (In the Hall of the Mountain King), `ANITRA` (Anitra's Dance, strings), `TROLDTOG` (March of the Dwarfs), `TROLDHAUGEN` (Wedding Day at Troldhaugen), `AMERICAN` (the "American" quartet's finale) |
 | ELECTRO | 409 | `EMPACOTATRON` (techno), `RPGTITLE` (chiptune), `QUANTUM2` (EDM); the large ones: `FUNINFINITE` (Fun Is Infinite at AGM, two synths), `ELYTRA` (electronic, strings), `SPACETUNE` (old-school space tune), `AIRPORT` (Airport Attack: organ, guitar, drums) |
-| SYSTEM | 100 | `MB64U` (Bench), `GM.IN64` (the instruments, read when MIDIPLAY starts), `FBLINE` (the feedback line, with `FEEDBACK=1`, the default), as on the main disks |
+| SYSTEM | 100 | `UBENCH` (Bench), `GM.IN64` (the instruments, read when MIDIPLAY starts), `FBLINE` (the feedback line, with `FEEDBACK=1`, the default), as on the main disks |
 
 1634 blocks of music, 1276 blocks free. The groups are fake folders (separators, `tools/dirsep.py`). Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No xdos64 on it, so no REU cache ([above](#loading-and-the-cache-010)): every file is converted from the disk each time.
 

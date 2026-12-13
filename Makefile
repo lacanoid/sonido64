@@ -1,8 +1,8 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
 #   make        every program, and the disk as build/sonido64.d81 and .d64:
-#               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), mb64u, then
-#               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
+#               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), ubench, then
+#               everything else: bench, mb64, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
@@ -43,9 +43,9 @@ OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/builtin.o
 INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
-MB_PRG  = $(BUILD)/mb64.prg
-MB_PRG_M = $(BUILD)/mb64m.prg
-MB_PRG_U = $(BUILD)/mb64u.prg
+MB_PRG  = $(BUILD)/bench.prg
+MB_PRG_M = $(BUILD)/mb64.prg
+MB_PRG_U = $(BUILD)/ubench.prg
 MB_CFG  = mb/mb64.cfg
 MB_INCS = $(wildcard mb/*.inc common/*.inc)
 
@@ -169,20 +169,20 @@ d64: $(D64)
 
 d81: $(D81)
 
-$(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
-	$(AS) -I mb -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/mb64.lst $<
+$(BUILD)/bench.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
+	$(AS) -I mb -I common --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/bench.lst $<
 
-$(MB_PRG): $(BUILD)/mb64.o $(MB_CFG)
-	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64.map -Ln $(BUILD)/mb64.lbl -o $@ $(BUILD)/mb64.o
+$(MB_PRG): $(BUILD)/bench.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/bench.map -Ln $(BUILD)/bench.lbl -o $@ $(BUILD)/bench.o
 
-# mb64u: Minibench with the Ultimate library built in (MB_ULT_BUILTIN)
-$(BUILD)/mb64u.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
-	$(AS) -I mb -I common --bin-include-dir data/fonts -D MB_ULT_BUILTIN=1 -g -o $@ -l $(BUILD)/mb64u.lst $<
+# ubench: Minibench with the Ultimate library built in (MB_ULT_BUILTIN)
+$(BUILD)/ubench.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
+	$(AS) -I mb -I common --bin-include-dir data/fonts -D MB_ULT_BUILTIN=1 -g -o $@ -l $(BUILD)/ubench.lst $<
 
-$(MB_PRG_U): $(BUILD)/mb64u.o $(MB_CFG)
-	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64u.map -Ln $(BUILD)/mb64u.lbl -o $@ $(BUILD)/mb64u.o
+$(MB_PRG_U): $(BUILD)/ubench.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/ubench.map -Ln $(BUILD)/ubench.lbl -o $@ $(BUILD)/ubench.o
 
-# TITLE_COLOR: the title bar's colour in the ROM-font programs (mb64m,
+# TITLE_COLOR: the title bar's colour in the ROM-font programs (mb64,
 # CLOCK, CHOOSE, BOXES), a C64 colour 0-15, for all of them; unset, each
 # has its own (theme.inc: COL_TITLE_ROM, light blue; CLOCK white). E.g.
 # make TITLE_COLOR=13 (light green everywhere).
@@ -198,7 +198,7 @@ UTC_OFFSET ?=
 UTC_DEF = $(if $(UTC_OFFSET),-D UTC_OFFSET=$(UTC_OFFSET))
 THEME_INC := $(shell python3 tools/setdef.py $(BUILD)/theme.inc THEME "$(THEME)")
 THEME_DEF = $(if $(THEME),-D THEME_WANT=$(if $(filter dark,$(THEME)),2,1))
-$(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(THEME_INC) common/theme.inc
+$(BUILD)/main.o $(BUILD)/bench.o $(BUILD)/ubench.o $(BUILD)/mb64.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(THEME_INC) common/theme.inc
 
 # FEEDBACK: 1 (the default for now: development builds) gives the apps
 # the feedback line (C= + B, or the @ in the title bar's corner: a line
@@ -207,14 +207,14 @@ $(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed6
 FEEDBACK ?= 1
 FB_INC := $(shell python3 tools/setdef.py $(BUILD)/fbset.inc FEEDBACK "$(FEEDBACK)")
 FB_DEF = $(if $(filter 1,$(FEEDBACK)),-D FEEDBACK=1)
-$(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(FB_INC)
+$(BUILD)/main.o $(BUILD)/bench.o $(BUILD)/ubench.o $(BUILD)/mb64.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(FB_INC)
 
-# mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
-$(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
-	$(AS) -I mb -I common -D MB_ROMFONT=1 -D MB_SMALL=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64m.lst $<
+# mb64: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
+$(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
+	$(AS) -I mb -I common -D MB_ROMFONT=1 -D MB_SMALL=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64.lst $<
 
-$(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
-	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64m.map -Ln $(BUILD)/mb64m.lbl -o $@ $(BUILD)/mb64m.o
+$(MB_PRG_M): $(BUILD)/mb64.o $(MB_CFG)
+	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64.map -Ln $(BUILD)/mb64.lbl -o $@ $(BUILD)/mb64.o
 
 $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 	$(AS) -I imon -I common -g -o $@ -l $(BUILD)/imon.lst $<
@@ -293,6 +293,11 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o: $(BUILD)/release.inc
+# the build's date, for RUN64's line (the user, 2026-12-13: "put also a
+# build date in run64 booter"): rewritten only when the day changes
+BUILD_DATE := $(shell date +%Y-%m-%d)
+DATE_INC := $(shell python3 tools/setdef.py $(BUILD)/builddate.inc RUN64_DATE "$(BUILD_DATE)")
+$(BUILD)/run64.o: $(DATE_INC)
 $(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
 	printf '.define RUN64_RELEASE "%s"\n' '$(RELEASE)' > $@
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
@@ -393,7 +398,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 
 # the disk, as a .d64 (1541) and a .d81 (1581): RUN64 first, so
 # LOAD"*",8 and RUN start it (it loads the shell, docs/RUN64.md), then
-# Minibench (mb64u); the C128 boot block (run64's, data/boot) in
+# Minibench (ubench); the C128 boot block (run64's, data/boot) in
 # track 1, sectors 0 and 1, marked used, so a C128 starts RUN64 too
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
@@ -414,7 +419,7 @@ BOOT_PRG = $(BUILD)/run64.prg
 # 2026-12-12). Display only: everything is loaded by its name as before.
 # SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
 # containing system stuff, so it doesn't clutter. separate "bin" folder for
-# shell commands is fine as it is now"): Bench (MB64U, MB64, MB64M), xdos64,
+# shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), xdos64,
 # FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
 # the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
@@ -436,9 +441,9 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
-DISK_SYSTEM_FILES = -write $(MB_PRG_U) mb64u \
-	    -write $(MB_PRG) mb64 \
-	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64m) \
+DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
+	    -write $(MB_PRG) bench \
+	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(AM_INFO) amon.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
@@ -446,7 +451,7 @@ DISK_SYSTEM_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/ui.sn64 "ui.sn64,u"
 DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # the .d64 (full) keeps the sound apps and the system (2026-12-11); the
-# rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64M, all the
+# rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64, all the
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
@@ -504,7 +509,7 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	$(C1541) -attach $@ $(DISK_SYSTEM_FILES) -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ --------
 
-$(D81): DISK_D81_BIN = 1          # (MB64M in BIN: the .d81 only)
+$(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
 $(D64): APPS_DISK = $(APPS64_PRG)
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
@@ -518,10 +523,10 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 # bench"): MIDI files found on the web, data/midi/test (its README.md: the
 # credits), the small ones and the large ones (up to the 21 KB of events
 # MIDIPLAY holds). It starts as the main disks do: RUN64 first (LOAD"*",8,1
-# and RUN, or the C128 boot block), which starts Bench (MB64U); then the
+# and RUN, or the C128 boot block), which starts Bench (UBENCH); then the
 # texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
 # (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
-# (tools/dirsep.py); MB64U, GM.IN64 and FBLINE in SYSTEM
+# (tools/dirsep.py); UBENCH, GM.IN64 and FBLINE in SYSTEM
 MIDI_D81 = $(BUILD)/midi.d81
 MID_TEST_BACH = menuet invent8 prelude2 fugue2 cellosuite1 gigue toccata brandenburg2 concerto1043 preludio
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
@@ -530,7 +535,7 @@ MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airp
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
 MIDI_APPS = midiplay read
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
-MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u \
+MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
@@ -602,8 +607,8 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
-	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) mb64u -write $(MB_PRG) mb64 \
-	    -write $(MB_PRG_M) mb64m -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
+	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
+	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----system---- --------

@@ -9,9 +9,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1233 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
-| MB64U | 17562 | 70 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| MB64 | 16975 | 67 | Minibench, the Ultimate library from xdos64 |
-| MB64M | 14905 | 59 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 17562 | 70 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 16975 | 67 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 14905 | 59 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22026 | 87 | the effect editor |
 | IMON | 1761 | 7 | the command-line shell |
 | AMON | 6122 | 25 | imon with defined commands, and xdos64's REU part |
@@ -35,11 +35,11 @@ Minibench (its three builds), amon, imon and xdos64 by source file: the bytes ea
 
 ![The shells and the core by source file, to one scale](img/sizes/overview.svg)
 
-![Minibench, mb64u: the Ultimate library built in: by source file and in memory](img/sizes/mb64u.svg)
+![Minibench, ubench: the Ultimate library built in: by source file and in memory](img/sizes/ubench.svg)
 
-![Minibench, mb64: the library from xdos64: by source file and in memory](img/sizes/mb64.svg)
+![Minibench, bench: the library from xdos64: by source file and in memory](img/sizes/bench.svg)
 
-![Minibench, mb64m: the ROM font: by source file and in memory](img/sizes/mb64m.svg)
+![Minibench, mb64: the ROM font: by source file and in memory](img/sizes/mb64.svg)
 
 ![amon: imon with defined commands and xdos64's REU part: by source file and in memory](img/sizes/amon.svg)
 
@@ -49,7 +49,7 @@ Minibench (its three builds), amon, imon and xdos64 by source file: the bytes ea
 
 By file (bytes in the program file):
 
-| File | MB64U | MB64 | MB64M | AMON | IMON | XDOS64 |
+| File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | mb/mb64.s | 11853 | 11872 | 11847 |  |  |  |
 | mb/apps.inc | 1982 | 1964 | 1964 |  |  |  |
@@ -87,9 +87,9 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| MB64U | 0 | 1 | 1 | 17202 | 68 | 11934 | 2048 | 9792 |
-| MB64 | 0 | 1 | 0 | 16615 | 66 | 11348 | 2048 | 9366 |
-| MB64M | 1 | 1 | 0 | 14545 | 58 | 11325 | 0 | 9366 |
+| UBENCH | 0 | 1 | 1 | 17202 | 68 | 11934 | 2048 | 9792 |
+| BENCH | 0 | 1 | 0 | 16615 | 66 | 11348 | 2048 | 9366 |
+| MB64 | 1 | 1 | 0 | 14545 | 58 | 11325 | 0 | 9366 |
 | — | 0 | 0 | 1 | 15988 | 63 | 10732 | 2048 | 9792 |
 | — | 0 | 0 | 0 | 15289 | 61 | 10034 | 2048 | 9366 |
 | — | 1 | 0 | 0 | 13219 | 53 | 10011 | 0 | 9366 |
@@ -97,7 +97,7 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 587 bytes (mb64u against mb64).
+- The Ultimate library built in: 587 bytes (ubench against bench).
 - Drive U (its screens, keys and commands, `mb/ufs.inc`): 1326 bytes with the library from xdos64, 1214 with it built in.
 - chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
@@ -112,8 +112,8 @@ What each option costs in the file, from the table:
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
-| chars14_mac, the font | 2048 | $3800 | Sonido64, mb64, mb64u, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 1596 | $E000, under the KERNAL (xdos64); in the program (mb64u) | xdos64, mb64u |
+| chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
+| the Ultimate library (`common/ult.inc`) | 1596 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 256 | $CDFE | xdos64 |
 | its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |
 

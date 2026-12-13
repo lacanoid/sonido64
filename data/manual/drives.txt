@@ -38,7 +38,7 @@ RETURN goes into a folder, mounts an
 image on drive A (else B), runs a
 .PRG.
 
-U needs MB64U, or XDOS64 loaded
+U needs UBENCH, or XDOS64 loaded
 first. On older firmware (before
 3.15) images on the IEC drive are
 mounted from U's folder.

@@ -82,7 +82,7 @@ COL_TITLE   = 12                ; grey: the title bar (the ROM font)
 COL_CLOSE   = 8                 ; orange: the close box (the ROM font)
 .endif
 
-; The title bar in the ROM font (mb64m, CLOCK, CHOOSE, BOXES), where the
+; The title bar in the ROM font (mb64, CLOCK, CHOOSE, BOXES), where the
 ; title has no font of its own to stand out: COL_TITLE, or the
 ; program's own for the mode (COL_TITLE_LIGHT, COL_TITLE_DARK: CLOCK's),
 ; or make TITLE_COLOR=n for all (COL_TITLE_ROM given).

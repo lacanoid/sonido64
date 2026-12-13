@@ -5,8 +5,8 @@ This disk holds the programs of the
 Sonido64 project, and some files to
 try them with:
 
-MB64      Minibench, the shell
-MB64M     Minibench in the ROM font
+BENCH      Minibench, the shell
+MB64     Minibench in the ROM font
 SONIDO64  the SID sound effect editor
 IMON      a small command-line shell
 CHOOSE    choose a file, print its path

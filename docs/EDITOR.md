@@ -14,7 +14,7 @@ The TPA build, the way the section Two builds calls likelier: **the editor moves
 - Text is shown in the lower and upper case set (SHIFT + C= switches it; BASIC's set again on quitting).
 - RUN/STOP quits when nothing is unsaved (else it says `NOT SAVED: C= + S SAVES, C= + Q QUITS`).
 - **The title bar** as the other ROM-font programs' ([GUI.md](GUI.md#the-title-bar-row-0)): in the title colour (`COL_TITLE`: light blue; grey in a dark build; `make TITLE_COLOR=n`), the close box (`*`), the name and `*` when unsaved, then `=` stripes to the end.
-- **Looks like Minibench (mb64m)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`; `make THEME=dark`: white ink on black, [GUI.md](GUI.md#light-and-dark)); the cursor is the one character not reversed.
+- **Looks like Minibench (mb64)**: the ROM font, reversed: black ink on white paper, a grey border, messages and prompts in yellow (`common/theme.inc`; `make THEME=dark`: white ink on black, [GUI.md](GUI.md#light-and-dark)); the cursor is the one character not reversed.
 - **A scroll bar** in column 39 while the text is longer than the screen, as Minibench's: the arrows scroll a line, the track a page (both repeat while the button is held), the thumb is dragged; its size is the share of the lines on the screen. The cursor stays where it is while it is on the screen, else it goes to the nearest line that is. With the bar the text is 39 columns wide, without it 40: the lines wrap again when it comes or goes (a width kept in a variable, `tw`, for 80 columns later).
 - **Buttons** on row 23, as Minibench's: NEW, OPEN, SAVE, F1 OPTIONS, UP, DOWN (a page), QUIT, their keys in yellow (COL_KEY); a click does what the key does.
 - Mouse (a 1351 in port 1, `common/ports.inc`): a click in the text puts the cursor there; the close box at the top left (`*` in yellow, COL_CLOSE, before the title) quits as C= + Q. While a button is pressed keys are dropped (the KERNAL's scan reads port 1's lines as keys).
@@ -199,7 +199,7 @@ The editor starts with the ROM font, upper or lower case as the screen is. Fonts
 
 ## Building and testing
 
-- The source in `txed/`, the program `txed64` (as `mb64`), its version in `txed/version.inc`, on screen in the title bar; `common/` for what is shared.
+- The source in `txed/`, the program `txed64` (as `bench`), its version in `txed/version.inc`, on screen in the title bar; `common/` for what is shared.
 - The ROM font variants ([GUI.md](GUI.md), Fonts): their names files, and `common/text.inc` taking the highlight from the variant.
 - Tests: the tokenizer and the lister run on many lines in the 6502 interpreter (tokenize, spell out, compare: the line must come back unchanged, as LIST would show it); the editor itself in VICE with `tools/vicetest.py`.
 

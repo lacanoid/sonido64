@@ -34,7 +34,7 @@ Ultimate's menu later, without the network. --no-ftp skips this.
 Drive A must be on. Its address is asked of the Ultimate (GET /v1/drives,
 drive A's bus_id), else --drive / U64_DRIVE, else 8. LOAD":*",N loads the
 disk's first file (":*" as both a 1541 and a 1581 take it; "*" alone is
-"the last file" on a 1581 after a load), so on sonido64.d81 that is MB64U.
+"the last file" on a 1581 after a load), so on sonido64.d81 that is UBENCH.
 """
 import argparse, ftplib, os, socket, sys, time, urllib.request, urllib.error
 

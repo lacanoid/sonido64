@@ -338,7 +338,7 @@ def running_seq():
         (4, 4, 'runs ... ends'),
         (4, 1, 'READY: jmp ($0300), X = $80 or error', 'r'),
         (1, 1, '$0300 back, wait for keys'),
-        (1, 2, 'LOAD "//:MB64",8, RUN'),
+        (1, 2, 'LOAD "//:BENCH",8, RUN'),
         (1, 0, 'Minibench again', 'r'),
         (0, 0, 'KEEP: the list as it was, how it ended'),
     ]
@@ -391,7 +391,7 @@ def minibench_screen():
     rows = [
         '= MINIBENCH  V0.24 =====================',
         ' DRIVE  8  SONIDO64         S6 2A       ',
-        '  MB64U                      # PRG   35^',
+        '  UBENCH                      # PRG   35^',
         '  SONIDO64                   # PRG   70 ',
         '* TXED64                     # PRG   21 ',
         '  ARCADE.SN64                # USR    2 ',
@@ -807,7 +807,7 @@ def xdos_reu():
     rows = [('XEBR 3', 'next free page', ''),
             ('RAMDISK', '0000', '03FE'),
             ('XDOS', '0600', '07FE'),
-            ('//:MB64U', '$0801-$2B2C', 'at 0607, 36 pages')]
+            ('//:UBENCH', '$0801-$2B2C', 'at 0607, 36 pages')]
     y = 160
     for i, (a, b, c) in enumerate(rows):
         f = 'sel' if i == 0 else ('res' if i == 3 else 'box')

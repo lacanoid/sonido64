@@ -2,7 +2,7 @@
 ; ult.inc - the Ultimate library: the command interface (uci.inc) and what
 ; Minibench does with it, without any screen or KERNAL use, so xdos64 can
 ; keep it under the KERNAL (common/ultapi.inc). Built into a program with
-; ULT_XDOS = 0 (mb64u), and into xdos64.
+; ULT_XDOS = 0 (ubench), and into xdos64.
 ;
 ; Every function: carry set when the Ultimate refused or did not answer
 ; (its status text in uci_st, uci_sn bytes). Names in ult_name (ult_nlen

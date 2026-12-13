@@ -92,7 +92,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_CHECK_INV` | check mark, inverse | — | — | — | — | $45 | — | — | — |
 | `CH_RADIO` | radio button, off | `( )` | ○ ![](img/glyphs/pg-57.png) $57 | — | ![](img/glyphs/c14-38.png) $38 | — | ○ $09 | — | ° $B0 |
 | `CH_RADIO_ON` | radio button, on | `(*)` | ● ![](img/glyphs/pg-51.png) $51 | — | ![](img/glyphs/c14-39.png) $39 | ◆ $5B | ◙ $0A, • $07 | — | · $B7 |
-| `CH_CLOSE` | close box | `*` | ╳ ![](img/glyphs/pg-56.png) $56 (mb64m) | — | ![](img/glyphs/c14-34.png) $34 | — | — | 🮽 $05, the close box | × $D7 |
+| `CH_CLOSE` | close box | `*` | ╳ ![](img/glyphs/pg-56.png) $56 (mb64) | — | ![](img/glyphs/c14-34.png) $34 | — | — | 🮽 $05, the close box | × $D7 |
 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | disclosure triangle, closed ▸ / open ▾ (a group's items hidden / shown below it: Minibench's fake folders, 0.64) | `>` `v` | — (`+` `-`, as tree views) | — (`+` `-`) | — (Minibench draws them into $E2, $E3; for them, `>` $BE and `CH_DOWN` $06) | — | ► $10, ▼ $1F | — | — |
 | `CH_ZOOM` | zoom box (a window in a box) | — | — | — | ![](img/glyphs/c14-0E.png) $0E | — | — | 🮾 $06, 🮿 $07: GEM's other window pieces (size, full) | — |
 | `CH_GROW` | grow box (bottom right) | — | — | — | ![](img/glyphs/c14-2B.png) $2B | — | — | — | — |
@@ -140,10 +140,10 @@ Everything else in the tables above is in some sets only, so a program needing i
 
 | Name | Function | ASCII | PETSCII graphics | PETSCII text | chars14_mac | MouseText | IBM PC (CP437) | Atari ST | Latin-1 (Amiga) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `CH_FOLDER` | a folder (directory) | `/` | — (mb64m: ♦ ![](img/glyphs/pg-5A.png) $5A) | — | ![](img/glyphs/c14-0D.png) $0D | $58 + $59 (two cells) | — | — | — |
-| `CH_PROG` | a program | `*` | — (mb64m: ● ![](img/glyphs/pg-51.png) $51) | — | ![](img/glyphs/c14-0E.png) $0E (a window) | — | — | — | — |
-| `CH_DOC` | a document | — | — (mb64m: ○ ![](img/glyphs/pg-57.png) $57) | — | — (Minibench draws ![](img/glyphs/c14-E0.png) $E0) | — | — | — | — |
-| `CH_DISK` | a disk, a disk image | — | — (mb64m: ▒ ![](img/glyphs/pg-66.png) $66) | — | — (Minibench draws ![](img/glyphs/c14-E1.png) $E1) | — | — | — | ¤ $A4 (as a stand-in) |
+| `CH_FOLDER` | a folder (directory) | `/` | — (mb64: ♦ ![](img/glyphs/pg-5A.png) $5A) | — | ![](img/glyphs/c14-0D.png) $0D | $58 + $59 (two cells) | — | — | — |
+| `CH_PROG` | a program | `*` | — (mb64: ● ![](img/glyphs/pg-51.png) $51) | — | ![](img/glyphs/c14-0E.png) $0E (a window) | — | — | — | — |
+| `CH_DOC` | a document | — | — (mb64: ○ ![](img/glyphs/pg-57.png) $57) | — | — (Minibench draws ![](img/glyphs/c14-E0.png) $E0) | — | — | — | — |
+| `CH_DISK` | a disk, a disk image | — | — (mb64: ▒ ![](img/glyphs/pg-66.png) $66) | — | — (Minibench draws ![](img/glyphs/c14-E1.png) $E1) | — | — | — | ¤ $A4 (as a stand-in) |
 | `CH_LAYERS`, `CH_CHAIN` | a sound with layers (a stack: two sheets), with a chain (an arrow on): KLANG's list | `=`, `>` | — (`=` $3D, `>` $3E as stand-ins) | — (the same) | — (for them, windows $36 and `>`; KLANG draws its own at $E2, $E3) | — | — | — | — |
 | `CH_DIAMOND` | a diamond (a bullet) | — | ♦ ![](img/glyphs/pg-5A.png) $5A | — | — | ◆ $5B | ♦ $04 | — | — |
 | `CH_BULLET` | a dot (a bullet) | `*` | ● ![](img/glyphs/pg-51.png) $51 | — | — | — | • $07, ∙ $F9 | • $F9 | · $B7 |
@@ -159,7 +159,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 
 ## Our own glyphs
 
-The characters our programs draw into their fonts themselves, for reference: what each one puts where, and what was there before. Only chars14_mac is ever changed: every program in the ROM font (Minibench's mb64m, imon, amon, txed64, CHOOSE, INFO, ALARMCLOCK, KEYCAPS, PREFS, MIDIPLAY, BOXES, PUZZLE, PLANETS, LISSAJOUS, BALLS, DLIST) shows the character ROM as it is, and draws its pictures (ALARMCLOCK's face and large digits, PUZZLE's tiles, BOXES' boxes, the balls and planets) from the ROM's own characters, reversed, and sprites. Of the programs in chars14_mac, SYSINFO and ISHOWSPEED (its scroll bar too: `CH_SB_*`) draw nothing of their own; UILAB's ROM skin uses the ROM's heart and cross ($D3, $D6) and its feedback corner (`common/feedback.inc`, `FB_AT_VAR`) is the font's own @ in either skin.
+The characters our programs draw into their fonts themselves, for reference: what each one puts where, and what was there before. Only chars14_mac is ever changed: every program in the ROM font (Minibench's mb64, imon, amon, txed64, CHOOSE, INFO, ALARMCLOCK, KEYCAPS, PREFS, MIDIPLAY, BOXES, PUZZLE, PLANETS, LISSAJOUS, BALLS, DLIST) shows the character ROM as it is, and draws its pictures (ALARMCLOCK's face and large digits, PUZZLE's tiles, BOXES' boxes, the balls and planets) from the ROM's own characters, reversed, and sprites. Of the programs in chars14_mac, SYSINFO and ISHOWSPEED (its scroll bar too: `CH_SB_*`) draw nothing of their own; UILAB's ROM skin uses the ROM's heart and cross ($D3, $D6) and its feedback corner (`common/feedback.inc`, `FB_AT_VAR`) is the font's own @ in either skin.
 
 Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own characters in the FONT segment (`.incbin` around `.byte` rows), except CALC and UILAB, which draw theirs at the start (CALC's `make_glyphs`, UILAB's `lab_init`, into the copy at FONT_RAM). The pictures are drawn from those bytes in the sources by `tools/glyphs.py` (`make glyphs`; where each is: `tools/glyphs_ours.txt`, and `tools/glyphs.py -l` lists them with their lines), and were checked against each program's font in VICE's memory (2026-12-13); CALC's large characters, computed when it starts, are drawn by the same rule from chars14_mac. "Spare" is chars14_mac's spare codes $E0-$FF (FONT.md): a repeated A at $E0-$E7 and $EC-$EF.
 

@@ -21,10 +21,10 @@ they end.
 
 The programs
 ------------
-MB64U     Minibench (with Ultimate
+UBENCH     Minibench (with Ultimate
           support built in)
-MB64      Minibench, smaller
-MB64M     Minibench in the C64 font
+BENCH      Minibench, smaller
+MB64     Minibench in the C64 font
 SONIDO64  the SID sound effect editor
 TXED64    the text and BASIC editor
 IMON      a command-line shell

@@ -69,7 +69,7 @@ comes back to it, on the same file.
 
 Versions
 --------
-MB64U has the Ultimate support built
-in. MB64 and MB64M use it from
-XDOS64, when that is loaded. MB64M
+UBENCH has the Ultimate support built
+in. BENCH and MB64 use it from
+XDOS64, when that is loaded. MB64
 uses the C64's own font.

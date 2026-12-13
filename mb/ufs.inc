@@ -5,7 +5,7 @@
 ; (CHANGE_DIR), a disk image mounted on drive 8 (MOUNT_DISK). The DOS
 ; target keeps its folder, so U opens where it was left. Any firmware with
 ; the command interface (GET_FATNAME, 3.15, is not needed). The commands go
-; through the Ultimate library (common/ult.inc): built in (mb64u) or
+; through the Ultimate library (common/ult.inc): built in (ubench) or
 ; xdos64's (`ucall`, common/ultapi.inc).
 ; ===========================================================================
 
@@ -19,7 +19,7 @@ k_du:   lda mk
         ldx #>txt_nouci
         ldy ulib
         bne @m
-        lda #<txt_noxdos        ; (mb64, mb64m without xdos64)
+        lda #<txt_noxdos        ; (bench, mb64 without xdos64)
         ldx #>txt_noxdos
 @m:     jmp msg_bad
 :       ldx #UDRV
