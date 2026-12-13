@@ -454,6 +454,8 @@ def comment(file, line):
 
 # the words for each routine (from the comments above them, shortened)
 WHAT = {'ult_rti': 'an RTI for the NMI and IRQ vectors under the KERNAL',
+        'xs_swrun': 'sw_run: the caller and its line checked, KEEP set, on to RXLIB',
+        'sw_w': 'has the caller W among its + letters (its PI)',
         'ult_nox': 'the empty entries of the table: "not there"',
         'uci_detect': 'is the command interface there, and which Ultimate',
         'uci_cmd': 'sends a command and reads its answer and status',
@@ -496,6 +498,7 @@ GROUP = {'uci_detect': 'interface', 'uci_cmd': 'interface', 'uci_answer': 'inter
          'ult_drive': 'mounting', 'ult_with': 'mounting', 'ult_mount': 'drive U',
          'ult_opendir': 'drive U', 'ult_cd': 'drive U', 'ult_up': 'drive U', 'ult_nameat': 'drive U',
          'ult_fatmnt': 'mounting from the IEC drive (3.15)',
+         'xs_swrun': 'the swap', 'sw_w': 'the swap',
          'fx_tab': 'the sounds\' table', 'xs_init': 'the API\'s entries', 'xs_play': 'the API\'s entries',
          'xs_stop': 'the API\'s entries', 'xs_frame': 'the API\'s entries'}
 SOUNDF = ('src/sound.s', 'data/tables/ui.s')

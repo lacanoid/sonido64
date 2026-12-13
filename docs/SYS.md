@@ -138,7 +138,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | S | can be used with a joystick alone |
 | L | works in lower case |
 | H | runs correctly in turbo mode (a CPU faster than 1 MHz: a U64's turbo; later a C128's 2 MHz, a SuperCPU) |
-| W | can wait in the REU while another program runs, and be brought back (planned, [XDOS.md](XDOS.md#planned)) |
+| W | can wait in the REU while another program runs, and be brought back (built: xdos64 0.18's `sw_run`, [XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu); READ 0.02's EDIT) |
 
 `!` requirements (as `CAP_MACH`, `CAP_INPUT`, `CAP_ULT`):
 

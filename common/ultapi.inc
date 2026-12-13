@@ -13,9 +13,9 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 7                     ; up with every change below (7: the
+ULT_API = 8                     ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
-                                ; header; dv_find, dv_chg)
+                                ; header; dv_find, dv_chg; 8: sw_run)
 
         .include "ucidefs.inc"
 
@@ -61,7 +61,8 @@ uf_fx_get  = 23                 ; A = the lent buffer's page (FX_PAGES
                                 ; ready; carry set: not there (no REU, an
                                 ; older xdos64). Then jsr to the buffer
 ; numbers as text (API 6; docs/XDOS.md, Numbers as text): the library's
-; again (the stub sends uf_rx_mount ... uf_fx_get to the REU's code)
+; again (the stub sends uf_rx_mount ... uf_fx_get to the REU's code;
+; uf_sw_run too, through the library)
 uf_dec16   = 24                 ; A (high) X (low) in decimal, no leading
                                 ; zeros, ASCII at xd_num: Y = how many
 uf_hex16   = 25                 ; the same in hex: Y = 4 digits, or 2 (X)
@@ -75,7 +76,18 @@ uf_dv_find = 27                 ; A = a drive: X = the page of the driver
 uf_dv_chg  = 28                 ; A = a drive: the disk changed? (DF_CHG:
                                 ; A = 0 the same, else another; carry
                                 ; set: not told, not a 1541 or 1571)
-UF_N       = 29                 ; how many
+; the swap (API 8; docs/XDOS.md, Swapping a program out): the caller (its
+; letters +W) kept in a frame in the REU while another program runs
+uf_sw_run  = 29                 ; BUF the command line (NAME ARGS, $00), A
+                                ; the drive, Y the end page kept (0: MEMSIZ's):
+                                ; carry clear when back (A: k_err, how the
+                                ; other ended); carry set: not done (A:
+                                ; SWE_REU, SWE_W, SWE_ROOM, SWE_LINE)
+UF_N       = 30                 ; how many
+SWE_REU    = 0                  ; no REU's code (no REU, CLI's core, older)
+SWE_W      = 1                  ; the caller's letters have no +W
+SWE_ROOM   = 2                  ; no room in XDOS's partition
+SWE_LINE   = 3                  ; no name in BUF
 xd_num     = XCHG+$15           ; dec16, hex16: the digits (uci_st's place:
                                 ;  the Ultimate's last status text is lost)
 
@@ -120,10 +132,10 @@ rxc_ok   = XCHG+$1D8            ;  the REU (page, bank); 1 when it is there
 xs_y     = XCHG+$1D9            ; (the stub: Y)
 XLOAD    = XCHG+$1DA            ; xdos64's LOAD for the nucleus's launcher
                                 ; (xl_load: the program cache), up to XSIG
-RXW      = $F800                ; the window it runs in, under the KERNAL:
-RX_CODE  = 6                    ;  its code's pages (the last: the program
+RXW      = $F600                ; the window it runs in, under the KERNAL:
+RX_CODE  = 8                    ;  its code's pages (the last: the program
                                 ;  cache's list),
-RX_WIN   = 7                    ;  the window's (the code, the EBR's page)
+RX_WIN   = RX_CODE + 1          ;  the window's (the code, the EBR's page)
 RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect

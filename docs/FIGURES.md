@@ -169,9 +169,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 108 | The nucleus ($CF00) | Address, What | 8 | [XDOS](XDOS.md#the-nucleus-cf00) |
 | 109 | The Ultimate library | Address, What | 3 | [XDOS](XDOS.md#the-ultimate-library) |
 | 110 | The sound driver | Function, Does | 5 | [XDOS](XDOS.md#the-sound-driver) |
-| 111 | The EBR | Offset, What | 5 | [XDOS](XDOS.md#the-ebr) |
+| 111 | The EBR | Offset, What | 6 | [XDOS](XDOS.md#the-ebr) |
 | 112 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
-| 113 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 10 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 113 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 11 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 114 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 115 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
 | 116 | Device drivers | Byte, Where, Bit n | 2 | [XDOS](XDOS.md#device-drivers) |
@@ -212,7 +212,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 151 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 31 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 152 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 153 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 154 | Modules | Routine, Bytes, For, What it does | 20 | [SIZES](SIZES.md#modules) |
+| 154 | Modules | Routine, Bytes, For, What it does | 22 | [SIZES](SIZES.md#modules) |
 | 155 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
 | 156 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 157 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
