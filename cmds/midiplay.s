@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.24"
+.define MIDIPLAY_VERSION "0.25"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -263,13 +263,15 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         beq :-
         jsr mouse_init
         jsr draw_screen
-        ldx #txt_gm_len         ; GM.IN64
-        stx llen
+        ldx #txt_gm_len         ; GM.IN64, the default library
+        stx dlen
 :       lda txt_gm-1,x
-        sta lname-1,x
+        sta dname-1,x
         dex
         bne :-
-        jsr load_lib            ; (from our own drive)
+        lda drive               ; (from our own drive)
+        sta ddrive
+        jsr def_load
         lda adrive              ; /Dn given: the file's drive
         beq :+
         sta drive
@@ -349,15 +351,16 @@ k_lib:  jsr choose
         ldx ch_olen             ; its name
         cpx #NAME_MAX+1
         bcs k_none
-        stx llen
-:       dex
+        stx dlen                ; (0.25: the default from now on, for
+:       dex                     ;  the files without their own)
         bmi :+
         lda ch_out,x
-        sta lname,x
+        sta dname,x
         jmp :-
 :       lda ch_drive
         sta drive
-        jsr load_lib
+        sta ddrive
+        jsr def_load
         jmp loop
 k_none: lda #<txt_help
         ldy #>txt_help
@@ -992,6 +995,27 @@ sid_init:
 ; ---------------------------------------------------------------------------
 ; The instrument library (docs/SOUND.md, Instrument libraries)
 
+; def_load (0.25): the default library (dname: GM.IN64, or LIB's) from
+; its drive into LIB, as load_lib
+def_load:
+        lda #0
+        sta lib_own
+        ldx dlen
+        stx llen
+:       dex
+        bmi :+
+        lda dname,x
+        sta lname,x
+        jmp :-
+:       lda drive
+        pha
+        lda ddrive
+        sta drive
+        jsr load_lib
+        pla
+        sta drive
+        rts
+
 ; load_lib: the library lname read into LIB and checked; else the
 ; built-in sounds
 load_lib:
@@ -1009,13 +1033,7 @@ load_lib:
         bne :-
         lda llen
         sta nlen
-        lda #<LIB
-        sta lp
-        lda #>LIB
-        sta lp+1
-        lda #>LIB_END
-        sta lim
-        jsr read_file
+        jsr lib_rd
         bcs @none
         jsr lib_check
         bcs @bad
@@ -1031,8 +1049,84 @@ load_lib:
         lda #<txt_nolib
         ldy #>txt_nolib
         jmp msg_e
+; lib_rd: the file nbuf (nlen) read into LIB (read_file)
+lib_rd: lda #<LIB
+        sta lp
+        lda #>LIB
+        sta lp+1
+        lda #>LIB_END
+        sta lim
+        jmp read_file
+; own_ok: own_lib's NAME.IN64 in LIB: its name shown (0.25)
+own_ok: ldx nlen
+        stx llen
+        stx lib_own
+:       lda nbuf-1,x
+        sta lname-1,x
+        dex
+        bne :-
+        jmp draw_lib
 
         .segment "HICODE"       ; (past the tables: the library's code)
+; own_lib (0.25, docs/MIDI.md): the file's own sounds, NAME.IN64 beside
+; NAME.MID (fname without ".MID", cut to 11 letters: 16 with ".IN64"),
+; read into LIB in place of the default; one OPEN when it is not there
+; (the drive's 62 read, nothing shown). Without it the default, read
+; again only when another was in LIB
+own_lib:
+        ldx flen                ; NAME: without ".MID"
+        ldy #3
+:       dex
+        bmi @all
+        lda fname,x
+        cmp txt_mid,y
+        bne @all
+        dey
+        bpl :-
+        bcs @cut                ; (always: equal)
+@all:   ldx flen
+@cut:   cpx #NAME_MAX-4         ; 12 and more: 11
+        bcc :+
+        ldx #NAME_MAX-5
+:       ldy #0
+:       dex
+        bmi :+
+        lda fname,y
+        sta nbuf,y
+        iny
+        bne :-
+:       ldx #0                  ; ".IN64"
+:       lda txt_gm+2,x
+        sta nbuf,y
+        iny
+        inx
+        cpx #5
+        bcc :-
+        sty nlen
+        lda lib_own             ; in LIB already (the same piece again)?
+        beq @rd
+        cpy llen
+        bne @rd
+:       dey
+        bmi @r
+        lda nbuf,y
+        cmp lname,y
+        beq :-
+@rd:    jsr lib_rd
+        bcs @no
+        jsr lib_check
+        bcs @def                ; (not a library: the default)
+        jmp own_ok              ; ours: its name shown
+@no:    lda lp                  ; not there: LIB as it was
+        bne @def                ;  (.assert: LIB a page)
+        lda lp+1
+        cmp #>LIB
+        bne @def
+        lda lib_own             ; another in LIB: the default again
+        beq @r
+@def:   jmp def_load
+@r:     rts
+        .assert <LIB = 0, error, "own_lib: LIB a page"
 ; lib_check: LIB holds a library (as far as lp): the pointers set, carry
 ; clear; else carry set
 lib_check:
@@ -1425,6 +1519,7 @@ load_file:
         jsr close_file
         bcs @st
         jsr rc_keep             ; (the REU: kept for the next time)
+        jsr own_lib             ; (0.25: NAME.IN64, else the default)
         jsr tl_build
         jsr draw_info
         lda frame_us            ; FRAME_US x TPQ
@@ -4473,6 +4568,7 @@ txt_mtrk:   .byte "MTrk"
 txt_in64:   .byte "IN64", 3
 txt_gm:     .byte "GM.IN64"
 txt_gm_len = * - txt_gm
+txt_mid:    .byte ".MID"
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -4506,6 +4602,11 @@ QUIT_ZP_N  = 4
         .include "feedback.inc"
 .endif
 
+        .segment "CHBSS"        ; (0.25: set at the start, not cleared)
+dname:     .res NAME_MAX        ; the default library (GM.IN64, or LIB's),
+dlen:      .res 1               ;  its drive
+ddrive:    .res 1
+lib_own:   .res 1               ; not 0: LIB holds a file's own (def_load)
         .import __CHBSS_RUN__, __CHBSS_SIZE__
         .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the chooser's variables run past EDITOR"
 BSS_PAGES = >(<__BSS_RUN__ + __BSS_SIZE__ - 1) + 1

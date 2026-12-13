@@ -157,6 +157,8 @@ Levels as the library's others (sustain $B-$D, pulse widths 12-37 %; no combined
 
 **Decided 2026-12-11:** the sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. Editing them is the instrument editor's work (a separate app, later); the player only loads and uses them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
 
+**A piece's own library** (MIDIPLAY 0.25, [MIDI.md](MIDI.md#what-it-does)): `NAME.IN64` beside `NAME.MID` (NAME cut to 11 letters) is read for that piece in place of `GM.IN64`; `tools/piece_in64.py` makes one as GM with some sounds changed (`ACID.IN64`, `AMBIENT.IN64` on the MIDI disk).
+
 ### Banks and kits
 
 MIDI chooses a sound by **bank and program**: bank select (controller 0, the MSB, and 32, the LSB) names a bank, and the next program change chooses a program in it, so a channel has 128 × 16384 sounds to choose from, not only 128. General MIDI uses bank 0; GS (Roland) and XG (Yamaha) put **variations** of a program in other banks (GS: bank 8 the first variations, 16 the second), and choose a **drum kit** by the program on channel 10 (GS: 0 standard, 8 room, 16 power, 24 electronic, 25 TR-808, 32 jazz, 40 brush, 48 orchestra, 56 sound effects).

@@ -653,6 +653,14 @@ MID_TEST_ELECTRO = techno electro acid synthpop trance italo ambient
 MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid)
 $(MID_ELECTRO): $(BUILD)/%.mid: tools/electro_midi.py tools/showcase_midi.py | $(BUILD)
 	python3 tools/electro_midi.py $* $@
+# their own instruments (MIDIPLAY 0.25, docs/MIDI.md: NAME.IN64 beside
+# NAME.MID, read in place of GM.IN64): variants of GM's sounds made for
+# the piece by tools/piece_in64.py, beside the .MID on midi.d81
+PIECE_IN64 = acid ambient
+IN64_U = ,u
+$(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
+	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
+	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
 MIDI_APPS = midiplay read
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
@@ -670,7 +678,7 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
@@ -682,7 +690,7 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.p
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
-	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u") \
+	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u" $(if $(filter $(m),$(PIECE_IN64)),-write $(BUILD)/$(m).in64 "$(m).in64$(IN64_U)")) \
 	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----homemade---- ----system---- --------
