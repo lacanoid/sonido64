@@ -189,6 +189,14 @@ Where a program sits while it runs is its **memory model**. Five are common on t
 - **A program asks how much it has**, MEMSIZ - TXTTAB, instead of assuming 38 KB; one that needs more says so (a requirement), and the shell can refuse to run it (`NEEDS ... KB`).
 - **The core could keep a list** of the residents below MEMSIZ (where each starts, its name), so INFO can show them and a shell can tell the user what took the memory. Not yet.
 
+## NEW and OLD: a clean TPA, and back
+
+Planned (2026-12-13, the user: "OLD and NEW are user commands. it is a memory operation."; "new shrinks TPA by moving TXTTAB after shell stuff (possibly aligned to next page + 1) and possiby lowering FRETOP/MEMSIZE as well. so that we get a nice, clean new TPA, where a new basic program can be run."; "old does the inverse operation"):
+
+- **NEW** makes a new, clean TPA above what is there: TXTTAB is moved past the shell's things (the program in memory, the shell's own parts), to the next page + 1 (so a program starts at $xx01, as at $0801), with a 0 link there and BASIC's NEW done on it; MEMSIZ and FRETOP may be lowered as well, to keep what is above. A BASIC program can then be loaded and run in the new TPA without disturbing what is below it.
+- **OLD** is the inverse: TXTTAB (and MEMSIZ, FRETOP) back where they were before the NEW, so the program that was there is BASIC's program again. NEWs can nest, so the old values are kept on a small stack (where: KEEP or the core, to decide).
+- **The overload:** kmon64's OLD (and BASIC users' habit) also means "load a BASIC program file and drop into the editor" (READY., the program LISTable, not run). That becomes a separate command with its own name, so OLD means only the inverse of NEW.
+
 ## More memory (later)
 
 Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under the KERNAL and the REU ([XDOS.md](XDOS.md)); $C000-$CBFF is planned for the editor's resident build. What each place is good for:

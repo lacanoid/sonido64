@@ -41,7 +41,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 | `X` | exit | `X` |
 | `.` | a batch file | designed (below) |
 | `K`, `'` | typeahead | designed ([SHELL.md](SHELL.md#typeahead-an-idea-from-kmon64)) |
-| `N`, `O` | NEW, OLD | – |
+| `N`, `O` | NEW, OLD | redone as memory operations (2026-12-13, [MEMORY.md](MEMORY.md#new-and-old-a-clean-tpa-and-back)); kmon's "load and edit" meaning of OLD gets a name of its own |
 | `B` | boot | – |
 | `M`, `I`, `H`, `>`, `G`, `J` | memory: dump, ASCII, hunt, alter, go, JSR (Supermon) | – |
 | `L`, `S`, `V` | load, save, verify (Supermon) | – |
