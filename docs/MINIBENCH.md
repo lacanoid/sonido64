@@ -69,7 +69,7 @@ Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "f
 
 | Where | .d81 | .d64 |
 | --- | --- | --- |
-| the top | BOOT64 (first), MB64U, RELEASE.CHK, RELEASE2.CHK, README.TXT, the apps SONIDO64, MIDIPLAY, KLANG, TXED64, CHECKLIST, ISHOWSPEED, SYSINFO (`NAME.R64`), -APPS | the same without the .CHK lists, CHECKLIST, ISHOWSPEED, SYSINFO |
+| the top | BOOT64 (first), MB64U, RELEASE.CHK, README.TXT, the apps SONIDO64, MIDIPLAY, KLANG, TXED64, CHECKLIST, ISHOWSPEED, SYSINFO (`NAME.R64`), -APPS | the same without the .CHK lists, CHECKLIST, ISHOWSPEED, SYSINFO |
 | TEXTS | the manual's texts | the same |
 | MUSIC | GM.IN64, the MIDI files | GM.IN64, TOUR, NOCTURNE, PRELUDE |
 | SOUNDS | Sonido64's tables (`.SN64`) | the same |

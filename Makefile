@@ -313,13 +313,13 @@ $(BUILD)/calc.pet: data/examples/calc.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # what to test on the real machine in this build (the .d81: the .d64 is
 # full), second on the disk, RELEASE.CHK: a checklist, opened in CHECKLIST
-# (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current
+# (docs/CHECKLIST.md); keep data/examples/totest.chk.txt current: only
+# what is new, fixes of what the user reported broken, and what only the
+# U64 can show (the user, 2026-12-13); one list, RELEASE2.CHK dropped
 # (@RELEASE@ in it: the release; @DATE@: the day it is built)
 $(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py RELEASE | $(BUILD)
 	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $(BUILD)/totest.txt
 	python3 tools/asc2pet.py $(BUILD)/totest.txt $@
-$(BUILD)/totest2.pet: data/examples/totest2.chk.txt tools/asc2pet.py | $(BUILD)
-	python3 tools/asc2pet.py $< $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
 MANUAL  = manual minibench sonido64 txed64 imon drives
@@ -377,7 +377,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(BUILD)/totest.pet $(BUILD)/totest2.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/boot64.prg boot64 -write $(MB_PRG_U) mb64u
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
 # "found gm.in64. put it into music", the commands and shells "should go
@@ -466,7 +466,7 @@ $(D81): APPS_DISK = $(APPS_PRG)
 $(D64): APPS_DISK = $(APPS64_PRG)
 $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" -write $(BUILD)/totest2.pet "release2.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,

@@ -48,7 +48,7 @@
 - [ROADMAP.md](ROADMAP.md): every project and idea, and how far each has got.
 - [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
 - [NEEDS.md](NEEDS.md): what the apps still need from the system, learned from building them.
-- Testing a build: [CHECKLIST.md](CHECKLIST.md) (`RELEASE.CHK` and `RELEASE2.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`), [FEEDBACK.md](FEEDBACK.md) (the feedback line in development builds, `tools/fbread.py`), ISHOWSPEED's results (`tools/speedread.py`).
+- Testing a build: [CHECKLIST.md](CHECKLIST.md) (`RELEASE.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`), [FEEDBACK.md](FEEDBACK.md) (the feedback line in development builds, `tools/fbread.py`), ISHOWSPEED's results (`tools/speedread.py`).
 - [FIGURES.md](FIGURES.md): every figure and table, numbered, with where it is (made by `make`).
 - Screenshots: [img/](img/).
 
