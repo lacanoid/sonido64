@@ -29,9 +29,10 @@
 ; from BASIC's input buffer), so nothing of KICK64 is left: "CBM80" gone,
 ; no vector changed. Plain BASIC is the KERNAL's own reset after the wipe.
 ; STAY (S; KEEP_DRIVE's KD_NOSTAY clear, the default): the header's first
-; STUB_N bytes are kept at $8000 (the stub: "CBM80", s_cold switching the
+; STUB_N bytes are kept at $8000 (the stub: "CBM80", cs_cold switching the
 ; ROM in), so a reset that leaves the ROM off comes back here; a program
-; writing $8000-$8029 takes it away. Not from RAM (KICK128's C64 MODE).
+; writing $8000-$8029 takes it away (Bench writes it back: KEEP_DRIVE's
+; KD_KICK, set here when staying). Not from RAM (KICK128's C64 MODE).
 ; The EBR (rows 17-21): xdos64's REU blocks, read only.
 ; The mouse (a 1351 in port 1, common/ports.inc): a pointer once it moves;
 ; a click on a drive's row chooses it, on a button (COL_BTN, its key in
@@ -58,8 +59,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .import go64, stay      ; (kick128.s: to C64 mode; back to PHOENIX)
         .export cold
 .endif
-MD_BANK  = $DE00                ; Magic Desk / Domark: the bank (bits 0-5),
-MD_OFF   = $80                  ;  bit 7: the ROM off
+        .include "cartstub.inc" ; (MD_BANK, MD_OFF; the header and the stub)
 CIA1_PRA = $DC00                ; keyboard columns (CIA1_PRB: ports.inc)
 SCREEN   = $0400
 COLRAM   = $D800
@@ -102,34 +102,16 @@ zp_s    = ptr
 
 .ifndef C128
         .segment "HEADER"
-s_hdr:  .word s_cold            ; cold: the start (s_hdr: CART_COLD)
-        .word NMI_STOP          ; warm (RESTORE): as without a cartridge
-        .byte $C3, $C2, $CD, $38, $30   ; "CBM80"
-; The stub (STAY, docs/CARTRIDGE.md): these first STUB_N bytes are left in
-; the RAM at $8000 when KICK64 stays, the ROM off, so a reset that leaves
-; the ROM off (SYS 64738, a program's reset, the U64's) still finds
-; "CBM80". The RAM's s_cold switches the ROM in, and the next instruction
+; The header and the stub (STAY, docs/CARTRIDGE.md; common/cartstub.inc,
+; the same source as the copies Bench writes): these first CS_N bytes are
+; left in the RAM at $8000 when KICK64 stays, the ROM off, so a reset that
+; leaves the ROM off (SYS 64738, a program's reset, the U64's) still finds
+; "CBM80". The RAM's cs_cold switches the ROM in, and the next instruction
 ; is then the ROM's: the same bytes, JMP cold. Only the stub's JMP differs:
-; s_none, reached when no ROM came in (no cartridge now): the mark taken
-; away, the KERNAL's own reset.
-s_cold: lda #0                  ; the ROM in (bank 0)
-        sta MD_BANK
-s_jmp:  jmp cold                ; (the stub's: s_none)
-s_none: lda #0
-        sta CART_SIG
-        jmp (RESETV)
-; s_basic: plain BASIC while staying: the KERNAL's reset after its
-; cartridge test (its jump table: JiffyDOS's too), BASIC's cold start
-s_basic:
-        sei                     ; (RAMTAS clears the vectors)
-        jsr IOINIT
-        jsr RAMTAS              ; (its RAM test keeps what it tests)
-        jsr RESTOR
-        jsr CINT
-        cli
-        jmp (BCOLDV)
-STUB_N = * - s_hdr
-        .assert s_hdr = CART_COLD, lderror, "the header at $8000"
+; cs_none, reached when no ROM came in (no cartridge now): the mark taken
+; away, the KERNAL's own reset. cs_basic: plain BASIC while staying.
+        cart_stub cold
+STUB_N = CS_N
 .endif
 
         .segment "CODE"
@@ -180,10 +162,10 @@ cold:   sei
         dex
         bne :-
         ldx #0                  ; a cartridge? (KICK128's C64 MODE: RAM)
-        lda #$4C                ; the ROM's s_jmp (JMP): a write goes to
-        dec s_jmp               ;  the RAM under it, the ROM reads the same
-        cmp s_jmp
-        sta s_jmp               ; (the RAM's byte back)
+        lda #$4C                ; the ROM's cs_jmp (JMP): a write goes to
+        dec cs_jmp              ;  the RAM under it, the ROM reads the same
+        cmp cs_jmp
+        sta cs_jmp              ; (the RAM's byte back)
         bne :+
         inx
 :       stx k_cart
@@ -521,19 +503,19 @@ basic:  jsr leave
         ldx SYSTEM_VECTOR+1
 .else
 ; basic: plain BASIC: the wipe, then the KERNAL's reset (no "CBM80" now);
-; staying, the stub's s_basic (the KERNAL's reset would find it)
+; staying, the stub's cs_basic (the KERNAL's reset would find it)
 basic:  jsr stays
         lda RESETV
         ldx RESETV+1
         bcc :+
-        lda #<s_basic
-        ldx #>s_basic
+        lda #<cs_basic
+        ldx #>cs_basic
 :
 .endif
         ; (falls into wipe)
 
 ; wipe: A/X where to go after $8000-$9FFF are cleared (from BUF+48);
-; staying (STAY), the stub kept, its JMP to s_none
+; staying (STAY), the stub kept, its JMP to cs_none
 wipe:   pha
         txa
         pha
@@ -543,22 +525,23 @@ wipe:   pha
         dex
         bpl :-
 .ifndef C128
-        lda k_cart              ; STAY into KEEP (when it is valid)
-        beq @w
-        jsr keep_ok
-        bcc :+
-        lda KEEP_DRIVE
+        jsr keep_ok             ; STAY into KEEP (when it is valid), and
+        bcc :+                  ;  KD_KICK: set only when staying (the
+        lda KEEP_DRIVE          ;  stub left, for Bench to write back)
+        and #<~KD_KICK
+        ldx k_cart
+        beq @k                  ; (no cartridge: KD_NOSTAY as it was)
         ora #KD_NOSTAY
         ldx k_stay
         beq @k
-        eor #KD_NOSTAY
+        eor #KD_NOSTAY|KD_KICK
 @k:     sta KEEP_DRIVE
 :       jsr stays
         bcc @w
-        lda #<s_none
-        sta s_jmp+1
-        lda #>s_none
-        sta s_jmp+2
+        lda #<cs_none
+        sta cs_jmp+1
+        lda #>cs_none
+        sta cs_jmp+2
         lda #STUB_N
         sta wp_y
 @w:

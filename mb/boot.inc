@@ -3,7 +3,7 @@
 ; Booting a program), as the first run64's kmon64 `B` does: a fake
 ; cartridge at $8000 and a reset. For "nasty" programs (the `!B` letter,
 ; docs/SYS.md, The letters) that run right only on a machine as empty as
-; after power-on. HICODE (copied to $7400 at start).
+; after power-on. HICODE2 (copied to $8030 at start).
 ;
 ; How: a CBM80 header is copied to CART_COLD with the stub after it, the
 ; program's name and drive in it, then JMP (RESETV). RAM at $8000 is kept
@@ -19,7 +19,7 @@
 ; first, so no shell or core is found there and nothing comes back.
 ; ===========================================================================
 
-        .segment "HICODE"
+        .segment "HICODE2"
         .if MB_BOOT
 
 ; k_boot: B, SHIFT + RETURN: the chosen program (a PRG on an IEC drive)
@@ -104,9 +104,7 @@ BL_NAME = 32                    ; the name's room
 
 bs_img:
         .org CART_COLD
-        .word bs_cold           ; CART_COLD: the reset comes here
-        .word NMI_STOP          ; CART_WARM: RESTORE as without a cartridge
-        .byte $C3, $C2, $CD, $38, $30   ; CART_SIG: "CBM80"
+        cart_hdr bs_cold        ; (common/cartstub.inc, KICK64's header)
 bs_cold:
         lda #0
         sta CART_SIG            ; the next reset is a normal one
