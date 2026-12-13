@@ -6,11 +6,16 @@ pic_hi: .byte >pic0, >pic1, >pic2, >pic3, >pic4
 pic_bg: .byte 0, 0, 14, 6, 0
 name_lo: .byte <name0, <name1, <name2, <name3, <name4
 name_hi: .byte >name0, >name1, >name2, >name3, >name4
-name0: .byte "SUNSET", 0
-name1: .byte "CAT", 0
-name2: .byte "HOUSE", 0
-name3: .byte "C64", 0
-name4: .byte "NUMBERS", 0
+name0: fcode "SUNSET"
+        .byte 0
+name1: fcode "CAT"
+        .byte 0
+name2: fcode "HOUSE"
+        .byte 0
+name3: fcode "C64"
+        .byte 0
+name4: fcode "NUMBERS"
+        .byte 0
 pic0:   ; SUNSET, 288 bytes
         .byte $F6, $A0, $F6, $A0, $56, $A0, $06, $FB, $F6, $A0, $E6, $A0, $06, $EC, $36, $A0
         .byte $06, $7F, $46, $A0, $06, $CD, $06, $CE, $36, $A0, $06, $CD, $06, $CE, $66, $A0

@@ -206,7 +206,7 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | PLANETS | yes | the time from the Ultimate or the TOD clock; one frame a step |
 | LISSAJOUS, BALLS, KEYCAPS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
 | DLIST | yes | its display list waits for raster lines; the moving bar's step from the frame |
-| PUZZLE | yes | its colour split waits for raster lines (`set_bg`), not cycles; the sounds from the frame |
+| PUZZLE | yes | its split (font and colour) a display list (`dlist.inc`), on lines in plain rows; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
 | Sonido64 | **no** | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: at 48 MHz the model shown would be wrong |
