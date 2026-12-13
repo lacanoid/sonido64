@@ -123,6 +123,19 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 - **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-MB64*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, and the table fills on the go.
 - **On the go**: when Minibench reads a directory with apps (`NAME.R64`) the table does not have (by the file's name), it reads those (their first block, to BASIC's end, `READING n .R64 FILES...` on the status line), adds them and writes `-APPS` again, once for that directory. A disk that refuses (write protected, full) is passed over: `-APPS NOT SAVED` for a moment, the table is kept for the session.
 - **All over again** with F7 or the SCAN button: the table emptied, every `.R64` of the folder shown read, `-APPS` written (`READING 7 .R64 FILES...`, then `7 APPS, SAVED`). Slow on a 1541 (a file each), so it is done only when asked.
+- **From the shell: `UPDATEDB`** (a command in BIN, 2026-12-13; the user: "can you make a command line version of scan function from bench, for bin folder. call it updatedb. let it report what it finds as it goes along"): `UPDATEDB` scans the drive it was loaded from, `UPDATEDB /D9` (or `UPDATEDB 9`) another; every `.R64` (PRG) of the current directory, the whole directory (fake folders are only Bench's display, so the apps in TOOLS and DEMOS are found too), each told as it is read, a line an app (wrapped under its first word, 39 columns at most):
+
+  ```
+  UPDATEDB 0.01 DRIVE 8
+  13 .R64 FILES
+  SONIDO64    +PNCEIDAJGK #TB .SN64
+              .SON64
+  MIDIPLAY    +PNCEIDAGKJ #TEBR .MID
+  ...
+  13 APPS, -APPS SAVED
+  ```
+
+  then `-APPS` written as SCAN writes it (scratched, then written; the same lines, at $A000), or `13 APPS, NOT SAVED` and the drive's answer on the next line; a drive that is not there, `?NO DRIVE` (asked as INFO asks: a file opened on a missing drive can hang); a `.R64` that is not a program (no `SYS` line) is told `NOT AN APP` and left out, one that cannot be read gets the drive's answer. RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). Its own code (`cmds/updatedb.s`, 1516 bytes, 6 blocks; the .d64 has 1 block left, its last three separators made 0 blocks one at a time by the build), not Minibench's: built from `mb/apps.inc` (its reader, its table and `ap_save`) it came to 2.5 KB, 11 blocks, more than the .d64 had free; it makes `-APPS` in memory directly, without a table. Like SCAN it reads only `.R64` files: an app known only from a `.APP` (amon's, `AMON.APP`, which the build puts in the disks' `-APPS`) is not in what it writes.
 
 What a line becomes: `+`, `!` and `#` lines are the letters of the program of the last `^` line (several are joined, a space between; in a `NAME.R64` its line 20, `REMX +PNCEIDAGKJ #TEBR`, which `prog_info` writes); `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `&` lines and the program's own are passed over: the table keeps only what opening a document and running a program need.
 

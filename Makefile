@@ -72,7 +72,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = $(filter-out read calc,$(R64S))
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/dlist.prg $(BUILD)/boot64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/dlist.prg $(BUILD)/boot64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -426,13 +426,14 @@ DISK_TEXTS = -write $(BUILD)/empty "----texts----,s" \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
 	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
-DISK_BIN = -write $(BUILD)/empty "----bin----,s" \
-	    -write $(UM_PRG) imon \
+DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
+DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(AM_PRG) amon \
 	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/info.prg info
-DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" \
-	    -write $(MB_PRG_U) mb64u \
+	    -write $(BUILD)/info.prg info \
+	    -write $(BUILD)/updatedb.prg updatedb
+DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
+DISK_SYSTEM_FILES = -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64m) \
 	    -write $(XD_PRG) xdos64 \
@@ -446,7 +447,6 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
-SEPS_D64_2 = ----bin---- ----system---- --------
 SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
@@ -485,16 +485,21 @@ DISK_D81 = $(DISK_TEXTS) \
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
-# (in two parts, 0.64: the first part's separators made 0 blocks before
-# the rest is written, so the full .d64 has their blocks for it)
+# (in parts, 0.64: the first part's separators made 0 blocks before the
+# rest is written, so the full .d64 has their blocks for it; since
+# UPDATEDB, 2026-12-13, each of the last three made 0 blocks at once:
+# the .d64 has 1 block to spare)
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
 	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS_D64_1)
-	$(C1541) -attach $@ $(DISK_BIN) $(DISK_SYSTEM) \
-	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ $(SEPS_D64_2)
+	$(C1541) -attach $@ -write $(BUILD)/empty "----bin----,s" >/dev/null
+	python3 tools/dirsep.py $@ ----bin----
+	$(C1541) -attach $@ $(DISK_BIN_FILES) -write $(BUILD)/empty "----system----,s" >/dev/null
+	python3 tools/dirsep.py $@ ----system----
+	$(C1541) -attach $@ $(DISK_SYSTEM_FILES) -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ --------
 
 $(D81): DISK_D81_BIN = 1          # (MB64M in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
