@@ -47,7 +47,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | INITMS | $E422 | the power-on message and BYTES FREE, then NEW (initms) | TXTTAB $2B-$2C, FRETOP $33-$34, MEMSIZ $37-$38 | as LINPRT (the BYTES FREE number); then NEW: a 0 link at TXTTAB, VARTAB $2D-$2E, and as RUNC (traced in c64disasm) | mb64 |
 | INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64, kick64 |
 | CLSR | $E544 | clear the screen, cursor home | HIBASE $0288; the VIC's background colour (KERNAL 3; KERNAL 2 takes COLOR) | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (traced in c64disasm) | sonido64, mb64, alarmclock, balls, boxes, calc, checklist, choose, ishowspeed, keycaps, klang, lissajous, midiplay, planets, prefs, puzzle, raster, read, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
-| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64 |
+| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, xdos64 |
 | KBD_NORM | $EB81 | the keys' codes by matrix place, 64 (KERNAL 3; our names) |  | data, no RAM | keycaps |
 | KBD_SHIFT | $EBC2 | the same, with SHIFT |  | data, no RAM | keycaps |
 | KBD_CBM | $EC03 | the same, with C= |  | data, no RAM | keycaps |
@@ -85,7 +85,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | run64 | LNKPRG, RUNC, STXTPT, NEWSTT | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
 | sysinfo | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
-| xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT | $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $00FF-$0109, $01F9-$01FA |
+| xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | kick64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV | $03-$06, $10, $13, $16, $18, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0300-$030B, $0310-$0312 |
 | FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
@@ -121,7 +121,7 @@ None: fbline, updatedb, fxpart, kick128.
 - **sysinfo**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **uilab**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **updatedb**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP
-- **xdos64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
+- **xdos64**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
 - **txed64**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **kick128**: CHROUT
 - **kick64**: CINT IOINIT RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN

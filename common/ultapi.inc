@@ -13,7 +13,9 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 6                     ; up with every change below
+ULT_API = 7                     ; up with every change below (7: the
+                                ; exchange area after the built-in driver's
+                                ; header; dv_find, dv_chg)
 
         .include "ucidefs.inc"
 
@@ -66,8 +68,15 @@ uf_hex16   = 25                 ; the same in hex: Y = 4 digits, or 2 (X)
 ; the sound driver again (API 6)
 uf_sfx_busy = 26                ; A = 0: silent (every voice done, its
                                 ; release too); else a sound is playing
-UF_N       = 27                 ; how many
-xd_num     = XCHG+$10           ; dec16, hex16: the digits (uci_st's place:
+; the built-in driver (API 7; docs/XDOS.md, Device drivers; driver.inc)
+uf_dv_find = 27                 ; A = a drive: X = the page of the driver
+                                ; that serves it ($C8-$CB loaded, $CC the
+                                ; built-in); carry set: none
+uf_dv_chg  = 28                 ; A = a drive: the disk changed? (DF_CHG:
+                                ; A = 0 the same, else another; carry
+                                ; set: not told, not a 1541 or 1571)
+UF_N       = 29                 ; how many
+xd_num     = XCHG+$15           ; dec16, hex16: the digits (uci_st's place:
                                 ;  the Ultimate's last status text is lost)
 
 ; the built-in table's effects (data/tables/ui.s): the abstract sounds
@@ -91,22 +100,24 @@ SFX_DONE   = 16
 SFX_KEYUP  = 18                 ; a key let go (SFX_KEY: pressed)
 SFX_QUESTION = 19               ; the program needs input
 
-; The core: the exchange area and the stub (xdos64 puts them there)
+; The core: the exchange area and the stub (xdos64 puts them there). The
+; exchange page starts with the built-in driver's header (driver.inc:
+; DV_SIG ... DV_FN, XCHG+0 to XCHG+5); its names follow it
 XCHG     = $CC00
 XSTUB    = $CE00                ; the stub: jsr XSTUB with XFN set
 XSIG     = XSTUB - 2            ; "XU": the stub is there
 ULT_LIB  = $E000                ; the library, under the KERNAL: "XU",
                                 ; ULT_API, then the table of UF_N words
-XFN      = XCHG+8               ; the function, for XSTUB
-rx_tab   = XCHG+$30             ; rx_mount: the partitions (4 x 16 bytes:
+XFN      = XCHG+14              ; the function, for XSTUB
+rx_tab   = XCHG+$33             ; rx_mount: the partitions (4 x 16 bytes:
                                 ; a name of 12, the first and last page)
-rx_name  = XCHG+$1C0            ; the REU functions: a block's name (16),
-rx_nlen  = XCHG+$1D0            ;  its length,
-rx_start = XCHG+$1D1            ;  where it starts in the C64's memory
-rx_end   = XCHG+$1D3            ;  and its end (the byte after it)
-rxc_pg   = XCHG+$1D5            ; the REU's code (RXLIB): its first page in
-rxc_ok   = XCHG+$1D7            ;  the REU (page, bank); 1 when it is there
-xs_y     = XCHG+$1D8            ; (the stub: Y)
+rx_name  = XCHG+$1C1            ; the REU functions: a block's name (16),
+rx_nlen  = XCHG+$1D1            ;  its length,
+rx_start = XCHG+$1D2            ;  where it starts in the C64's memory
+rx_end   = XCHG+$1D4            ;  and its end (the byte after it)
+rxc_pg   = XCHG+$1D6            ; the REU's code (RXLIB): its first page in
+rxc_ok   = XCHG+$1D8            ;  the REU (page, bank); 1 when it is there
+xs_y     = XCHG+$1D9            ; (the stub: Y)
 XLOAD    = XCHG+$1DA            ; xdos64's LOAD for the nucleus's launcher
                                 ; (xl_load: the program cache), up to XSIG
 RXW      = $F800                ; the window it runs in, under the KERNAL:
@@ -118,16 +129,16 @@ RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)
 FX_PAGES   = 6                  ; the lent buffer: 1.5 KB, on a page
-fxp_eff    = XCHG+$1B4          ; FXE_ZOOM, FXE_TV, FXE_FADE
-fxp_dir    = XCHG+$1B5          ; 0 open, 1 close
-fxp_paper  = XCHG+$1B6          ; the colour it ends in
-fxp_row    = XCHG+$1B7          ; the zoom's cell
-fxp_col    = XCHG+$1B8
-fxp_dur    = XCHG+$1B9          ; frames of 20 ms (0: 20, 400 ms)
-fxp_bord   = XCHG+$1BA          ; 0, or FXP_BORD + the border's colour first
-fxp_edge   = XCHG+$1BB          ; the zoom's edge (COL_SEL)
-fxp_dark   = XCHG+$1BC          ; the TV's dark and bright (light theme:
-fxp_bright = XCHG+$1BD          ;  COL_INK, COL_PAPER; dark: the other way)
+fxp_eff    = XCHG+$1B7          ; FXE_ZOOM, FXE_TV, FXE_FADE
+fxp_dir    = XCHG+$1B8          ; 0 open, 1 close
+fxp_paper  = XCHG+$1B9          ; the colour it ends in
+fxp_row    = XCHG+$1BA          ; the zoom's cell
+fxp_col    = XCHG+$1BB
+fxp_dur    = XCHG+$1BC          ; frames of 20 ms (0: 20, 400 ms)
+fxp_bord   = XCHG+$1BD          ; 0, or FXP_BORD + the border's colour first
+fxp_edge   = XCHG+$1BE          ; the zoom's edge (COL_SEL)
+fxp_dark   = XCHG+$1BF          ; the TV's dark and bright (light theme:
+fxp_bright = XCHG+$1C0          ;  COL_INK, COL_PAPER; dark: the other way)
 FXE_ZOOM   = 0
 FXE_TV     = 1
 FXE_FADE   = 2
@@ -154,18 +165,18 @@ FXP_BORD   = $10
 
 .if ULT_XDOS
 UCI_EXT = 1
-uci_kind  = XCHG+0
-uci_len   = XCHG+1
-uci_n     = XCHG+2
-uci_more  = XCHG+3
-uci_sn    = XCHG+4
-ult_nlen  = XCHG+5              ; ult_name's length
-ult_drv   = XCHG+6              ; the drive an image went on
-ult_step  = XCHG+7              ; uf_fatmnt: the step that failed ('1'-'3')
-uci_st    = XCHG+$10            ; UCI_ST bytes
-uci_buf   = XCHG+$30            ; UCI_BUF bytes
-ult_name  = XCHG+$B0            ; UCI_BUF bytes
-ult_cbuf  = XCHG+$130           ; 3+UCI_BUF+1 bytes: commands made here
+uci_kind  = XCHG+6
+uci_len   = XCHG+7
+uci_n     = XCHG+8
+uci_more  = XCHG+9
+uci_sn    = XCHG+10
+ult_nlen  = XCHG+11             ; ult_name's length
+ult_drv   = XCHG+12             ; the drive an image went on
+ult_step  = XCHG+13             ; uf_fatmnt: the step that failed ('1'-'3')
+uci_st    = XCHG+$15            ; UCI_ST bytes
+uci_buf   = XCHG+$33            ; UCI_BUF bytes
+ult_name  = XCHG+$B3            ; UCI_BUF bytes
+ult_cbuf  = XCHG+$133           ; 3+UCI_BUF+1 bytes: commands made here
 
 ; ucall "name": the library's function ult_name through the stub
 .macro ucall fn

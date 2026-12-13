@@ -53,7 +53,14 @@ So the old and the new Ultimate firmware are told apart by two bits, and Miniben
 | 7 | tested (clear: not known yet, not "no") |
 
 - **Who fills them**: whoever tests the drives the long way (INFO, SYSINFO, KICK64 at power-on, a driver when it is chosen) writes what it found; everyone else reads a byte and masks it, as for the other capabilities.
-- **Kept through a reset and a power-off: the kinds as nybbles** (agreed 2026-12-13, the user: "since we don't use them yes, nybbles is fine"): KEEP_TINY's spare $0138-$0139, saved with the preferences in the boot sector, hold the four drives' kinds (bits 0-2) and tested (bit 3), a nybble each, drive 8 in $0138's low nybble. KICK64 and RUN64 read them before anything else; the other bits come back once each drive's driver is chosen. The whole bytes live in the nucleus while xdos64 runs, and in the REU's EBR.
+- **KEEP_DRIVES: a nybble a drive, kept through a reset** (decided 2026-12-13, the user: "use the kick nybbles for drives 8-11"; "drivers don't survive reset, typically"): $0138-$0139 (KEEP_TINY's spare, saved with the preferences in the boot sector), drive 8 in $0138's low nybble, 9 its high, 10 and 11 in $0139. Valid with KEEP_MARK's `P`; all zero means not known.
+
+  | Bit 3 | Bits 0-2 (`common/caps.inc`) |
+  | --- | --- |
+  | 0 | the drive's **kind**, `KK_`: 0 not known, 1 a 1541, 2 a 1571 (or 1570), 3 a 1581, 4 sd2iec, 5 a CMD drive, 6 the Ultimate's software IEC drive, 7 tested: none there. Eight are enough for now: another kind is "not known" and is tested again |
+  | 1 | the **slot** of its driver, resident (DRIVERn, [XDOS.md](XDOS.md#device-drivers)): used only while that slot's `DRV_MAP` bit is set (the core there); xdos64 at its start drops a stale slot to 0, and turns a kind into the slot of a driver it brought back from the REU |
+
+  KICK64 writes the kinds at boot (it tests the drives); shells and programs read them within a session, as for the other capabilities. `CAP_DRV`'s byte (below the table's bits) has the kind in bits 0-2 while the core runs; xdos64's built-in driver fills it for a 1541 or 1571 when it first asks the drive (`CD_TESTED`, `CD_THERE`).
 - **A swapper for KEEP** (the user: "perhaps we can make some kind of swapper for capability bytes in KEEP. some are needed for after the reset and not much after"): what KEEP holds is needed at different times, the boot's bytes just after a reset, the launcher's while programs run. So KEEP could keep the boot's bytes only until the core has them (in the nucleus or the EBR), and then lend their room to something else, giving them back before a reset can need them (to design: who swaps, and when a reset can come).
 - **Trusted, then checked cheaply**: kept bytes are believed, the "there" bit tried again at boot (one OPEN of the error channel each); a drive that no longer answers, or answers with another DOS string, is tested again.
 
