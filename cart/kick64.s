@@ -10,7 +10,9 @@
 ;    goes to the RAM) and switches the ROM off: it runs from that copy;
 ; 2. RUN/STOP or C= held: plain BASIC (below);
 ; 3. does what the KERNAL's reset would (IOINIT; RAMTAS's results without
-;    its slow RAM test; RESTOR; CINT; BASIC's INITV and INITCZ);
+;    its slow RAM test; RESTOR; CINT; BASIC's INITV, INITCZ, INITMS's NEW
+;    without the banner); before the program, the SIDs and the REU as
+;    their reset leaves them (docs/CARTRIDGE.md, At start);
 ; 4. a screen: the machine (common/detect.inc, machine.inc, sidfind.inc,
 ;    uci.inc: the C64 or what it is, PAL or NTSC, the KERNAL, the REU, the
 ;    SIDs, the Ultimate), drives 8-11 as they answer (their status line:
@@ -61,6 +63,9 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 .endif
         .include "cartstub.inc" ; (MD_BANK, MD_OFF; the header and the stub)
 CIA1_PRA = $DC00                ; keyboard columns (CIA1_PRB: ports.inc)
+CIA2_PRA = $DD00                ; the serial bus: bit 7 DATA in (0: held)
+IEC_DATA = $80
+SID      = $D400                ; the SID (and where a second may be)
 SCREEN   = $0400
 COLRAM   = $D800
 .ifdef C128
@@ -212,17 +217,14 @@ held:   lda CIA1_PRB
         jsr CINT
         jsr INITV               ; BASIC's vectors, CHRGET, its pointers
         jsr INITCZ
-        lda #0                  ; an empty program, as NEW (INITCZ sets
-        sta MEM_TPA             ;  no VARTAB): a READY after a failed
-        sta MEM_TPA+1           ;  LOAD, or plain BASIC, is safe to RUN
-        ldx #ARYTAB-VARTAB+2    ; VARTAB, ARYTAB, STREND
-:       lda #<(MEM_TPA+2)
-        sta VARTAB,x
+        lda #0                  ; INITMS's NEW, without the message: an
+        sta MEM_TPA             ;  empty program, VARTAB after it, then
+        sta MEM_TPA+1           ;  RUNC (TXTPTR, DATPTR, ARYTAB, STREND,
+        lda #<(MEM_TPA+2)       ;  FRETOP, TEMPPT, CLALL): a READY after
+        sta VARTAB              ;  a failed LOAD is safe to RUN
         lda #>(MEM_TPA+2)
-        sta VARTAB+1,x
-        dex
-        dex
-        bpl :-
+        sta VARTAB+1
+        jsr RUNC
         lda #$FF                ; direct mode
         sta CURLIN+1
         cli
@@ -519,6 +521,9 @@ basic:  jsr stays
 wipe:   pha
         txa
         pha
+.ifndef C128
+        jsr hw_reset            ; the SIDs, the REU: as after a reset
+.endif
         ldx #<(__WIPE_SIZE__-1)
 :       lda __WIPE_LOAD__,x
         sta __WIPE_RUN__,x
@@ -555,12 +560,13 @@ wipe:   pha
         jmp wp_go
 
 ; leave: the machine as at power-on for the program: the screen and its
-; colours (CINT), the vectors, no keys waiting, the pointer off
+; colours (CINT), the vectors, no keys waiting, STATUS 0, the pointer off
 leave:  jsr ptr_off
         jsr RESTOR
         jsr CINT
         lda #0
         sta NDX
+        sta STATUS              ; (the probes left 128: not there)
 .ifdef C128
         tax                     ; (the banks of LOAD and the names: 0)
         jsr SETBNK
@@ -656,8 +662,19 @@ probe_sel:
         jsr draw_plan
 @r:     rts
 
-; there: carry set when drive A does not answer
+; bus_busy: carry set while a device holds the bus's DATA line: a 1541
+; does from its reset until it can take ATN (about 1.5 s); ATN then would
+; hang the KERNAL, which waits for DATA forever (docs/CARTRIDGE.md)
+bus_busy:
+        lda CIA2_PRA
+        eor #IEC_DATA
+        asl a
+        rts
+
+; there: carry set when drive A does not answer (or the bus is busy)
 there:  sta drive
+        jsr bus_busy
+        bcs @r
         lda #0
         sta STATUS
         lda drive
@@ -667,7 +684,7 @@ there:  sta drive
         jsr UNLSN
         lda STATUS
         asl a
-        rts
+@r:     rts
 
 ; dstat: drive di's status line into dtext: its message ("CBM DOS V2.6
 ; 1541" after a reset, "OK" later)
@@ -860,6 +877,9 @@ st_open:
         sta st_d+1
         lda #0
         sta stn
+        jsr bus_busy            ; (a drive starting: not there yet)
+        bcs :+
+        lda #0
         jsr SETNAM
         lda #15
         ldx drive
@@ -1201,6 +1221,29 @@ machine:
         cpx #3
         bne @s
         rts
+
+; hw_reset: what the tests and the EBR's reads wrote, as the reset line
+; leaves it (from wipe): the SIDs
+; at $D400, $D420, $D500 all 0 (their reset pin clears them), the REU's
+; registers (its reset's: addresses 0, length $FFFF, no interrupts)
+hw_reset:
+        lda #0
+        ldx #$18
+:       sta SID,x
+        sta SID+$20,x
+        sta SID+$100,x
+        dex
+        bpl :-
+        lda mach
+        and #CM_REU
+        beq @r
+        ldx #REU_ACR-REU_C64
+:       lda reu_rst,x
+        sta REU_C64,x
+        dex
+        bpl :-
+@r:     rts
+reu_rst: .byte 0, 0, 0, 0, 0, $FF, $FF, 0, 0    ; REU_C64 ... REU_ACR
 .endif
 
 ; ---------------------------------------------------------------------------
