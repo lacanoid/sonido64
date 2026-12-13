@@ -40,6 +40,11 @@ LK_COL   = 30                   ; the like buttons: 31, 33, 35, 37
 ; lab_init: at the start: the heart and the cross into chars14_mac (at
 ; FONT_RAM), the speed found, the REU's default
 lab_init:
+        lda #COL_EDIT           ; the colour fields' (col_apply)
+        sta st_col
+        lda #COL_POINTER        ;  the pointer's: the system's, if set
+        jsr prefs_ptr
+        sta val+PTR_ITEM
         ldx #15
 :       lda lk_glyphs,x
         sta FONT_RAM + LK_HEART*8,x
@@ -63,6 +68,122 @@ reu_dflt:
         and reu_have
         sta fx_ru
         rts
+
+; ---------------------------------------------------------------------------
+; The colour fields (CONTROLS: BORDER, POINTER, STATUS; common/swatch.inc):
+; UILAB's own colours, shown live while the chooser is open
+
+; col_xy: item X's field: X its row, Y its column (Y = item * 8 in tmp9)
+col_xy: txa
+        jsr item_y
+        sty tmp9
+        lda items+I_COL,y
+        clc
+        adc items+I_W,y
+        sec
+        sbc #SW_FW
+        pha
+        lda items+I_ROW,y
+        tax
+        pla
+        tay
+        rts
+
+; col_draw: item X's field (from draw_item: lit when focused; keeps X)
+col_draw:
+        stx tmp8
+        jsr col_xy
+        lda tmp8
+        cmp focus               ; (carry set: lit)
+        beq :+
+        clc
+:       php
+        stx tmp4
+        ldx tmp8
+        lda val,x
+        ldx tmp4
+        plp
+        jsr sw_draw
+        ldx tmp8
+        rts
+
+; col_act: item X's chooser; chosen: "BORDER: LT.BLUE", used
+col_act:
+        stx sl_i
+        jsr col_xy
+        sty tmp3
+        ldy tmp9
+        lda items+I_ACT,y
+        sta col_w
+        txa
+        ldx sl_i
+        pha
+        lda val,x
+        sta tmp4
+        pla
+        tax
+        lda tmp4
+        ldy tmp3
+        jsr sw_choose
+        ldx sl_i
+        bcs @can
+        sta val,x
+        pha
+        jsr draw_item
+        lda #<txt_colon
+        ldx #>txt_colon
+        ldy tmp9
+        jsr status_lbl
+        pla
+        asl a                   ; its name
+        asl a
+        asl a
+        tax
+:       lda sw_names,x
+        jsr putc
+        inx
+        txa
+        and #7
+        bne :-
+        rts
+@can:   jsr draw_item           ; (col_apply has put it back)
+        lda #<txt_cancel
+        ldx #>txt_cancel
+        ldy tmp9
+        jmp status_lbl
+
+; col_set: item X's value used (DEFAULT; keeps X)
+col_set:
+        txa
+        pha
+        jsr item_y
+        lda items+I_ACT,y
+        sta col_w
+        lda val,x
+        jsr col_apply
+        pla
+        tax
+        rts
+
+; col_apply: colour A to col_w's: 0 the border, 1 the pointer, 2 the
+; status line (SW_HOOK)
+col_apply:
+        ldx col_w
+        bne :+
+        sta VIC_BORDER
+        rts
+:       dex
+        bne :+
+        sta VIC_SPRCOL
+        rts
+:       sta st_col
+        ldy #39
+:       sta COLRAM + ROW_STATUS*40,y
+        dey
+        bpl :-
+        rts
+
+txt_colon: .byte ": ", 0
 
 ; tb_quit: the speed as UILAB found it
 tb_quit:
@@ -439,7 +560,7 @@ lk_c:   ldx lk_n
 ; lk_sel: item Y's choice (a select control), its name in PETSCII
 lk_sel: tya
         tax
-        jsr type_of             ; (Y = X * 9)
+        jsr type_of             ; (Y = X * 8)
         lda items+I_ACT,y
         tay
         lda sel_lo,y
