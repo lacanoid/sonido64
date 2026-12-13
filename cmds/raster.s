@@ -1,10 +1,10 @@
 ; ===========================================================================
-; dlist - display lists: a demo of common/dlist.inc (docs/DLIST.md)
+; raster - display lists: a demo of common/raster.inc (docs/RASTER.md)
 ;
-;   DLIST         four lists, 1-4 to choose, Q or RUN/STOP to quit
+;   RASTER        four lists, 1-4 to choose, Q or RUN/STOP to quit
 ;
 ; One raster IRQ runs a list down the frame; each key gives the driver
-; another list (dl_set), shown from the next frame:
+; another list (rs_set), shown from the next frame:
 ;   1 BARS    a WAIT and two POKEs a text row: the border and the
 ;             background in 22 colours
 ;   2 SPLIT   $D018 and $D011 poked: the ROM's upper case, its lower case
@@ -32,11 +32,11 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define DLIST_VERSION "0.01"
+.define RASTER_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
-VIC_CTRL1  = $D011              ; (the driver's DL_CTRL1)
+VIC_CTRL1  = $D011              ; (the driver's RS_CTRL1)
 VIC_RASTER = $D012
 VIC_MEMSETUP = $D018
 VIC_BORDER = $D020
@@ -64,7 +64,7 @@ MOVE_BG   = 14                  ;  light blue
 TEXT_BG   = 0                   ; the text's paper: black
 
         .segment "ZEROPAGE"
-DL_ZP:  .res 2                  ; (dlist.inc)
+RS_ZP:  .res 2                  ; (raster.inc)
 cp:     .res 2                  ; (puts)
 dp:     .res 2                  ; (puts: where on the screen)
 bp:     .res 2                  ; (plot)
@@ -100,11 +100,11 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         jsr draw_screen
         ldx #<l_bars
         ldy #>l_bars
-        jsr dl_start
+        jsr rs_start
 
 ; the loop: once a frame (at the list's END), the keys; list 4 moved
-loop:   lda dl_frame
-:       cmp dl_frame
+loop:   lda rs_frame
+:       cmp rs_frame
         beq :-
         lda pend                ; a list chosen: shown from now on
         beq :+
@@ -142,7 +142,7 @@ loop:   lda dl_frame
         tay
         lda lists,x
         tax
-        jsr dl_set
+        jsr rs_set
         jmp @p
 @m:     jsr move
 @p:     lda #1
@@ -152,10 +152,10 @@ loop:   lda dl_frame
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:
-        jmp dl_stop             ; the IRQ (sys_back the VIC's registers)
+        jmp rs_stop             ; the IRQ (sys_back the VIC's registers)
 
         .include "app.inc"
-        .include "dlist.inc"
+        .include "raster.inc"
 
 ; move: the bar's next line into the list not shown, then that one shown
 ; from the next frame
@@ -177,7 +177,7 @@ move:   inc t
 @s:     lda mv_n
         eor #1
         sta mv_n
-        jmp dl_set
+        jmp rs_set
 
 ; bar: (list 4's CALL, on the line before the bar) BAR_H lines each in its
 ; colour, set as each line starts: the border (about cycle 6-12: its left
@@ -524,7 +524,7 @@ row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrepeat
 
-txt_title: .byte "DLIST  V", DLIST_VERSION, " ", 0
+txt_title: .byte "RASTER  V", RASTER_VERSION, " ", 0
 bar_txt:   .byte " ^1:BARS ^2:SPLIT ^3:BORDER ^4:MOVE ^QUIT", 0
 ; the text on all lists: row, column, the string (row 0: the end)
 txt_rows:  .byte 3, 2
@@ -546,7 +546,7 @@ t_r3:   .byte "A DISPLAY LIST: ONE RASTER IRQ", 0
 t_r4:   .byte "RUNS ITS ENTRIES DOWN THE FRAME", 0
 t_r6:   .byte "WAIT LINE  POKE ADDR,VALUE", 0
 t_r7:   .byte "POKES  CALL  JUMP  KERNAL  END", 0
-t_r11:  .byte "COMMON/DLIST.INC, DOCS/DLIST.MD", 0
+t_r11:  .byte "COMMON/RASTER.INC, DOCS/RASTER.MD", 0
 t_r12:  .byte "FROM THE FIRST RUN64'S RASTER DEMO", 0
 t_r13:  .byte "1-4: THE NEXT LIST AT THE FRAME'S END", 0
 txt_st: .word t_s1, t_s2, t_s3, t_s4
@@ -564,51 +564,51 @@ lists:  .word l_bars, l_split, l_border
 ; colours for the status line, the KERNAL's IRQ (keys, clock), the end:
 ; a tail the lists JUMP to
 .macro TOP
-        DL_WAIT 16
-        DL_POKE VIC_BORDER, COL_FRAME
-        DL_POKE VIC_BG0, COL_INK
-        DL_POKE VIC_CTRL1, CTRL_TEXT
-        DL_POKE VIC_MEMSETUP, MEM_UPPER
+        RS_WAIT 16
+        RS_POKE VIC_BORDER, COL_FRAME
+        RS_POKE VIC_BG0, COL_INK
+        RS_POKE VIC_CTRL1, CTRL_TEXT
+        RS_POKE VIC_MEMSETUP, MEM_UPPER
 .endmacro
-l_tail: DL_WAIT 242
-        DL_POKE VIC_BORDER, COL_FRAME
-        DL_POKE VIC_BG0, COL_INK
-        DL_WAIT 252
-        DL_KERNAL
-        DL_END
+l_tail: RS_WAIT 242
+        RS_POKE VIC_BORDER, COL_FRAME
+        RS_POKE VIC_BG0, COL_INK
+        RS_WAIT 252
+        RS_KERNAL
+        RS_END
 
 ; 1: a bar a text row (rows 2-23), on the line above it (50 + 8r: no bad
 ; line near): the border first, then the background
 .define BARS "GODBDOGJCIKHBHKICJLMPB" ; the colours, as 'A' + c
 l_bars: TOP
         .repeat 22, i
-        DL_WAIT 66 + 8*i
-dl_c    .set .strat(BARS, i) - 'A'
-        DL_POKE VIC_BORDER, dl_c
-        DL_POKE VIC_BG0, dl_c
+        RS_WAIT 66 + 8*i
+rs_c    .set .strat(BARS, i) - 'A'
+        RS_POKE VIC_BORDER, rs_c
+        RS_POKE VIC_BG0, rs_c
         .endrepeat
-        DL_JUMP l_tail
+        RS_JUMP l_tail
 
 ; 2: rows 0-9 the ROM's upper case, 10-14 its lower case, 16-23 a bitmap
 ; (each switch on a row's last line, no bad line near; a WAIT just after
 ; the one at 241 would come late, the bad line at 243 in its way)
 l_split:
         TOP
-        DL_WAIT 66
-        DL_POKE VIC_BG0, SPLIT_BG
-        DL_WAIT 130
-        DL_POKE VIC_MEMSETUP, MEM_LOWER
-        DL_WAIT 178
-        DL_POKE VIC_CTRL1, CTRL_BMP
-        DL_POKE VIC_MEMSETUP, MEM_BMP
-        DL_POKE VIC_BG0, TEXT_BG
-        DL_WAIT 241             ; (the bitmap's last 2 lines: row 23's
-        DL_POKE VIC_CTRL1, CTRL_TEXT    ;  solid black cells; the third
-        DL_POKE VIC_MEMSETUP, MEM_UPPER ;  POKE's colour comes mid-line,
-        DL_POKE VIC_BG0, COL_INK        ;  unseen there)
-        DL_WAIT 252
-        DL_KERNAL
-        DL_END
+        RS_WAIT 66
+        RS_POKE VIC_BG0, SPLIT_BG
+        RS_WAIT 130
+        RS_POKE VIC_MEMSETUP, MEM_LOWER
+        RS_WAIT 178
+        RS_POKE VIC_CTRL1, CTRL_BMP
+        RS_POKE VIC_MEMSETUP, MEM_BMP
+        RS_POKE VIC_BG0, TEXT_BG
+        RS_WAIT 241             ; (the bitmap's last 2 lines: row 23's
+        RS_POKE VIC_CTRL1, CTRL_TEXT    ;  solid black cells; the third
+        RS_POKE VIC_MEMSETUP, MEM_UPPER ;  POKE's colour comes mid-line,
+        RS_POKE VIC_BG0, COL_INK        ;  unseen there)
+        RS_WAIT 252
+        RS_KERNAL
+        RS_END
 
 ; 3: 24 rows between lines 247 and 251, 25 again before 51: the VIC never
 ; starts the top and bottom border; bars in them, 4 lines each (PAL:
@@ -618,39 +618,39 @@ l_split:
 l_border:
         TOP
         .repeat 7, i
-        DL_WAIT 22 + 4*i
-dl_c    .set .strat(TOPB, i) - 'A'
-        DL_POKE VIC_BORDER, dl_c
-        DL_POKE VIC_BG0, dl_c
+        RS_WAIT 22 + 4*i
+rs_c    .set .strat(TOPB, i) - 'A'
+        RS_POKE VIC_BORDER, rs_c
+        RS_POKE VIC_BG0, rs_c
         .endrepeat
-        DL_WAIT 50
-        DL_POKE VIC_BORDER, COL_FRAME
-        DL_POKE VIC_BG0, COL_INK
-        DL_WAIT 66
-        DL_POKE VIC_BG0, BORDER_BG
-        DL_WAIT 242
-        DL_POKE VIC_BG0, COL_INK
-        DL_WAIT 249
-        DL_POKE VIC_CTRL1, CTRL_24
-        DL_KERNAL                       ; (before the lines NTSC has not)
+        RS_WAIT 50
+        RS_POKE VIC_BORDER, COL_FRAME
+        RS_POKE VIC_BG0, COL_INK
+        RS_WAIT 66
+        RS_POKE VIC_BG0, BORDER_BG
+        RS_WAIT 242
+        RS_POKE VIC_BG0, COL_INK
+        RS_WAIT 249
+        RS_POKE VIC_CTRL1, CTRL_24
+        RS_KERNAL                       ; (before the lines NTSC has not)
         .repeat 12, i
-        DL_WAIT 253 + 4*i
-dl_c    .set .strat(BOTB, i) - 'A'
-        DL_POKE VIC_BORDER, dl_c
-        DL_POKE VIC_BG0, dl_c
+        RS_WAIT 253 + 4*i
+rs_c    .set .strat(BOTB, i) - 'A'
+        RS_POKE VIC_BORDER, rs_c
+        RS_POKE VIC_BG0, rs_c
         .endrepeat
-        DL_WAIT 301                     ; (NTSC: the end at 265)
-        DL_POKES VIC_BORDER, COL_FRAME, COL_INK ; ($D020 and $D021)
-        DL_END
+        RS_WAIT 301                     ; (NTSC: the end at 265)
+        RS_POKES VIC_BORDER, COL_FRAME, COL_INK ; ($D020 and $D021)
+        RS_END
 
 ; 4: the bar: its WAIT's line written by move (in two copies, mv_a, mv_b)
 l_move: TOP
-        DL_WAIT 66
-        DL_POKE VIC_BG0, MOVE_BG
+        RS_WAIT 66
+        RS_POKE VIC_BG0, MOVE_BG
 MV_LINE = * - l_move            ; (its low byte)
-        DL_WAIT 100
-        DL_CALL bar
-        DL_JUMP l_tail
+        RS_WAIT 100
+        RS_CALL bar
+        RS_JUMP l_tail
 L4_LEN = * - l_move
 
         .segment "BSS"

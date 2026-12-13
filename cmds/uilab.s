@@ -45,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.21"
+.define UILAB_VERSION "0.22"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -133,7 +133,7 @@ sp:     .res 2                  ; the output's place on the screen
 cp:     .res 2                  ;  and in colour RAM
 sptr:   .res 2                  ; a string
         .segment "ZPFREE": zeropage ; ($FB: uilab.cfg)
-DL_ZP:  .res 2                  ; (dlist.inc: SPLITS)
+RS_ZP:  .res 2                  ; (raster.inc: D, SPLITS)
 
         .segment "LOADADDR"
         .word $0801
@@ -2548,6 +2548,11 @@ FB_TEXT = 1                     ; fb_text: the like buttons' records
         .segment "HICODE"       ;  the font (uilab.cfg)
         .include "feedback.inc"
 .endif
+        .pushseg
+        .segment "HICODE"
+RS_TWO = 1                      ; (two lists: the screen dragged down)
+        .include "raster.inc"   ; the display lists (HICODE): D, SPLITS
+        .popseg
         .include "uidrag.inc"   ; the screen dragged down (HICODE)
         .pushseg
         .segment "HICODE"
@@ -2560,7 +2565,6 @@ SW_HOOK = col_apply             ; the colour shown as it is lit
         .include "uilab_x.inc"  ; TURBO, REU, DECEL, the like buttons (HICODE)
         .pushseg
         .segment "HICODE"
-        .include "dlist.inc"    ; the display lists (HICODE): SPLITS
         .include "uisplit.inc"  ; SPLITS... (HICODE)
         .popseg
 

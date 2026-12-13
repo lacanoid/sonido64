@@ -34,7 +34,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 - **The C128**: kmon128 is studied in [C128.md](C128.md), with a first test (imon128).
 - **Typeahead** is designed from kmon's `K` ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)).
 - **The command sets** (CP/M, RT-11, AmigaDOS ...) that kmon took after are compared in [CMDSETS.md](CMDSETS.md).
-- **The raster demo's display list** is brought as `common/dlist.inc` (2026-12-12, [DLIST.md](DLIST.md)): the same idea, with 9-bit lines, END, POKES, JUMP, a list swapped between frames, the KERNAL's IRQ once a frame and everything put back; the demo DLIST shows it. UILAB's raster IRQs could become a list later.
+- **The raster demo's display list** is brought as `common/raster.inc` (2026-12-12, [RASTER.md](RASTER.md)): the same idea, with 9-bit lines, END, POKES, JUMP, a list swapped between frames, the KERNAL's IRQ once a frame and everything put back; the demo RASTER shows it; two lists at once carry UILAB's dragged screen (0.22).
 
 ## What to bring, and how
 
