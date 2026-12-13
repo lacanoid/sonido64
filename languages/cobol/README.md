@@ -1,0 +1,76 @@
+# RUN64 COBOL
+
+A toy COBOL interpreter that runs on the Commodore 64. It is a run64 app (`COBOL.R64`), a sister of RUN64 FORTRAN (`..`). The two share the editor, the disk commands, the runtime and the run64 conventions.
+
+```
+8> COBOL                  the editor, empty
+8> COBOL SHOP             loads SHOP.CBL
+8> COBOL SHOP /R          loads it and runs it
+8> SHOP                   a program made with MAKE runs by itself
+```
+
+The manual for kids is `manual.md`, on the disk as `MANUAL.MD`.
+
+## How it works
+
+RUN works in three steps:
+
+1. It reads the DATA DIVISION into items, each with its picture, its place in memory and its starting VALUE.
+2. It turns the PROCEDURE DIVISION into tokens, as BASIC tokenizes its lines. Keywords become one byte, names become item or paragraph numbers, and literals are stored ready to use. Line marks are kept for error messages.
+3. It interprets the tokens. PERFORM keeps a frame (where the paragraph ends, the count or condition, the VARYING item) and runs the paragraph's sentences until its end.
+
+Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 12345.67 exactly. Arithmetic lines up the scales, and division keeps up to 4 decimals. A store truncates to the item's digits, as COBOL does. The speed is about 300 simple statements a second at 1 MHz, roughly BASIC's.
+
+## The language
+
+- **Divisions**: IDENTIFICATION (or ID) and PROGRAM-ID, and ENVIRONMENT, are skipped. DATA DIVISION has WORKING-STORAGE SECTION. PROCEDURE DIVISION holds paragraphs (`NAME.` or `NAME SECTION.`).
+- **Items**: `01` or `77` (another level of an elementary item works too; group headers without a PIC are skipped). Each has `PIC`, `VALUE` (a number, text, ZERO, SPACES) and `OCCURS n [TIMES]`.
+- **PICTURE**: `9 X A S V Z . -` and repeats like `9(5)`, with up to 9 digits and up to 255 characters of text.
+- **Verbs**:
+  - DISPLAY (`WITH NO ADVANCING`, `UPON CONSOLE`) and ACCEPT
+  - MOVE (to several names)
+  - ADD (TO, GIVING), SUBTRACT (FROM, GIVING), MULTIPLY (BY, GIVING), DIVIDE (INTO, BY, GIVING, REMAINDER)
+  - COMPUTE (`+ - * / **`, brackets); ROUNDED is accepted but the result is truncated
+  - IF / ELSE / END-IF (a period closes every open IF)
+  - PERFORM, in each of these forms, out of line or inline with END-PERFORM: a paragraph, THRU, `n TIMES`, UNTIL, VARYING ... FROM ... BY ... UNTIL
+  - GO TO, STOP RUN, EXIT [PROGRAM], CONTINUE
+  - CALL "name" USING ...
+- **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
+- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, which give their answer in the last item.
+- **Not there**: groups and REDEFINES, files, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
+
+## run64
+
+The same as RUN64 FORTRAN (`../README.md`), checked by `tests_run64.py`:
+
+- the `prog_info` head (`20 REM+PNCEIODAJKLTH #T`, `21 REM?RUN64 COBOL, A TOY COBOL INTERPRETER`, `22 REM.CBL`)
+- `sys_init` and `sys_quit` (here keeping all of $02-$8F)
+- the arguments from BUF+COUNT
+- the drive from FA
+- the error channel, scratch before save, `.CBL` added only to a name with no dot
+- `more` in LIST and DIR
+- KEEP, $0300, LAUNCH, $A000-$BFFF and $C000-$CFFF left alone
+
+The memory, all in the TPA:
+
+| What | Where |
+| --- | --- |
+| the code | $0801-$3EBE |
+| the source | from $3F00 (up to $8800) |
+| the tokens | above the source |
+| the items | down from $9000 |
+| the tables | $9000-$9EB8 |
+
+MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 58 blocks, because the interpreter comes along.
+
+## Files
+
+| File | What |
+| --- | --- |
+| `run64-cobol.d64` | the disk: `IMON` first (run64's shell, from the run64 disk), `COBOL.R64`, `MANUAL.MD`, 10 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
+| `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
+| `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
+| `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |
+| `examples/*.cbl`, `run_examples.py`, `make_disk.py` | the examples and the disk |
+
+Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 make_disk.py`.

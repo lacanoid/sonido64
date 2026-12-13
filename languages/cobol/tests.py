@@ -1,0 +1,195 @@
+from ctest import run
+T = []
+def t(name, data, proc, expect, inp=()):
+    T.append((name, data, proc, expect, inp))
+HEAD = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n"
+
+t('pictures', """
+01 A PIC 9(5) VALUE 42.
+01 B PIC ZZZ9 VALUE 42.
+01 C PIC S999 VALUE -7.
+01 D PIC 999V99 VALUE 12.5.
+01 E PIC ZZ9.99 VALUE 3.14159.
+01 F PIC X(5) VALUE "HI".
+01 G PIC 99 VALUE 1234.
+""", """
+    DISPLAY "[" A "][" B "][" C "][" D "][" E "][" F "][" G "]".
+    STOP RUN.""", "[00042][  42][-007][01250][  3.14][HI   ][34]")
+t('arithmetic verbs', """
+01 A PIC 999 VALUE 10.
+01 B PIC 999 VALUE 3.
+01 C PIC 999.
+01 R PIC 999.
+01 N PIC S999.
+""", """
+    ADD 5 TO A. DISPLAY A.
+    ADD A B GIVING C. DISPLAY C.
+    ADD 1 TO A GIVING C. DISPLAY C.
+    SUBTRACT 2 FROM A. DISPLAY A.
+    SUBTRACT B FROM A GIVING C. DISPLAY C.
+    MULTIPLY B BY A. DISPLAY A.
+    MULTIPLY 2 BY B GIVING C. DISPLAY C.
+    DIVIDE 3 INTO A. DISPLAY A.
+    DIVIDE A BY 4 GIVING C REMAINDER R. DISPLAY C " " R.
+    SUBTRACT 50 FROM B GIVING N. DISPLAY N.
+    SUBTRACT 50 FROM B GIVING C. DISPLAY C.
+    STOP RUN.""", "015\n018\n016\n013\n010\n039\n006\n013\n003 001\n-047\n047")
+t('compute and decimals', """
+01 X PIC S9(5)V99.
+01 Y PIC 9(3) VALUE 7.
+01 P PIC ZZZ9.99.
+01 Q PIC 9(5).
+""", """
+    COMPUTE X = (Y + 3) * 2 - 1 / 4.
+    MOVE X TO P. DISPLAY P.
+    COMPUTE P = Y / 3. DISPLAY P.
+    COMPUTE Q = 2 ** 10 + Y * -2. DISPLAY Q.
+    COMPUTE P = 19.99 * 3. DISPLAY P.
+    COMPUTE X = 0 - 12.5. DISPLAY X.
+    STOP RUN.""", "  19.75\n   2.33\n01010\n  59.97\n-0001250")
+t('if, else, conditions', """
+01 A PIC 99 VALUE 5.
+01 NAME PIC X(10) VALUE "ALICE".
+""", """
+    IF A > 3 DISPLAY "BIG" ELSE DISPLAY "SMALL" END-IF.
+    IF A IS LESS THAN 3 THEN DISPLAY "SMALL" ELSE DISPLAY "BIG".
+    IF A = 5 AND NOT A = 6 DISPLAY "FIVE".
+    IF A >= 5 IF A <= 5 DISPLAY "EXACTLY" ELSE DISPLAY "NO" END-IF
+       DISPLAY "AFTER" END-IF.
+    IF A GREATER THAN OR EQUAL TO 6 OR A EQUAL TO 5 DISPLAY "OR WORKS".
+    IF NAME = "ALICE" DISPLAY "HI ALICE".
+    IF NAME NOT = SPACES DISPLAY "HAS A NAME".
+    IF A IS POSITIVE DISPLAY "POSITIVE".
+    IF A < 0 DISPLAY "NEVER".
+    DISPLAY "END".
+    STOP RUN.""", "BIG\nBIG\nFIVE\nEXACTLY\nAFTER\nOR WORKS\nHI ALICE\nHAS A NAME\nPOSITIVE\nEND")
+t('perform forms', """
+01 I PIC S99.
+01 N PIC 99 VALUE 0.
+01 M PIC 999 VALUE 3.
+""", """
+MAIN.
+    PERFORM HELLO.
+    PERFORM HELLO 2 TIMES.
+    PERFORM COUNT-UP UNTIL N >= 3.
+    PERFORM SHOW-I VARYING I FROM 1 BY 2 UNTIL I > 7.
+    PERFORM A1 THRU A2.
+    PERFORM 3 TIMES DISPLAY "*" WITH NO ADVANCING END-PERFORM.
+    DISPLAY " ".
+    PERFORM VARYING I FROM 10 BY -3 UNTIL I < 1
+        DISPLAY I WITH NO ADVANCING
+    END-PERFORM.
+    DISPLAY " ".
+    PERFORM UNTIL M > 100 ADD 50 TO M END-PERFORM.
+    DISPLAY M.
+    PERFORM 0 TIMES DISPLAY "NEVER" END-PERFORM.
+    STOP RUN.
+HELLO.
+    DISPLAY "HELLO".
+COUNT-UP.
+    ADD 1 TO N.
+    DISPLAY "N=" N.
+SHOW-I.
+    DISPLAY I WITH NO ADVANCING.
+    IF I = 7 DISPLAY " ".
+A1.
+    DISPLAY "A1".
+A2.
+    DISPLAY "A2".
+""", "HELLO\nHELLO\nHELLO\nN=01\nN=02\nN=03\n01030507 \nA1\nA2\n*** \n10070401 \n103")
+t('go to and nested perform', """
+01 K PIC 9 VALUE 0.
+""", """
+START-HERE.
+    ADD 1 TO K.
+    IF K < 3 GO TO START-HERE.
+    DISPLAY "K=" K.
+    PERFORM OUTER.
+    DISPLAY "DONE".
+    STOP RUN.
+OUTER.
+    DISPLAY "OUTER".
+    PERFORM INNER.
+    DISPLAY "OUTER AGAIN".
+INNER.
+    DISPLAY "INNER".
+""", "K=3\nOUTER\nINNER\nOUTER AGAIN\nDONE")
+t('tables (OCCURS)', """
+01 T PIC 999 OCCURS 5 TIMES.
+01 I PIC 9.
+01 S PIC 9999 VALUE 0.
+""", """
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5
+        COMPUTE T(I) = I * I
+    END-PERFORM.
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5
+        ADD T(I) TO S
+    END-PERFORM.
+    DISPLAY T(3) " " T(5) " " S.
+    STOP RUN.""", "009 025 0055")
+t('moves', """
+01 A PIC X(8) VALUE "ABCDEFGHIJ".
+01 B PIC X(3).
+01 N PIC 999.
+01 M PIC 99V9.
+""", """
+    MOVE A TO B. DISPLAY B.
+    MOVE "42" TO N. DISPLAY N.
+    MOVE 7.25 TO M. DISPLAY M.
+    MOVE N TO B. DISPLAY B.
+    MOVE SPACES TO A. DISPLAY "[" A "]".
+    MOVE ZERO TO N. DISPLAY N.
+    MOVE 12 TO N M. DISPLAY N " " M.
+    STOP RUN.""", "ABC\n042\n072\n42 \n[        ]\n000\n012 120")
+t('accept', """
+01 NAME PIC X(10).
+01 AGE PIC 99.
+01 PRICE PIC 999V99.
+""", """
+    DISPLAY "NAME? " WITH NO ADVANCING.
+    ACCEPT NAME.
+    DISPLAY "AGE? " WITH NO ADVANCING.
+    ACCEPT AGE.
+    ADD 1 TO AGE.
+    ACCEPT PRICE.
+    DISPLAY "HELLO " NAME "NEXT YEAR " AGE " " PRICE.
+    STOP RUN.""", "NAME? BOB\nAGE? 9\n12.5\nHELLO BOB       NEXT YEAR 10 01250", inp=['BOB', '9', '12.5'])
+t('call extras', """
+01 R PIC 99.
+01 OK PIC 9 VALUE 1.
+01 I PIC 999.
+01 V PIC 999.
+""", """
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 100
+        CALL "RANDOM" USING 6 R
+        IF R < 1 OR R > 6 MOVE 0 TO OK END-IF
+    END-PERFORM.
+    CALL "POKE" USING 50000 77.
+    CALL "PEEK" USING 50000 V.
+    CALL "PLOT" USING 1 2 81 5.
+    DISPLAY OK " " V.
+    STOP RUN.""", "1 077")
+ERR = [
+ ('syntax', "01 A PIC 9.\n", "    MOVE TO A.\n", "?SYNTAX ERROR IN 70"),
+ ('undefined paragraph', "", "    PERFORM NOWHERE.\n", "?UNDEFINED NOWHERE"),
+ ('subscript', "01 T PIC 9 OCCURS 3.\n", "    MOVE 1 TO T(4).\n", "?SUBSCRIPT ERROR IN 70"),
+ ('divide by zero', "01 A PIC 9.\n", "    DIVIDE 0 INTO A.\n", "?DIVIDE BY ZERO ERROR IN 70"),
+ ('bad picture', "01 A PIC 9X.\n", "    STOP RUN.\n", "?PICTURE ERROR IN 50"),
+ ('no procedure division', "01 A PIC 9.\n", None, "?NO PROCEDURE DIVISION"),
+]
+fails = 0
+for name, data, proc, expect, inp in T:
+    src = HEAD + data.strip('\n') + "\nPROCEDURE DIVISION.\n" + proc.strip('\n')
+    out, c = run(src, inp)
+    ok = out.strip('\n') == expect
+    fails += not ok
+    print('%-26s %s (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
+    if not ok: print('  expected', repr(expect)); print('  got     ', repr(out[:400]))
+for name, data, proc, expect in ERR:
+    src = HEAD + data + ("PROCEDURE DIVISION.\n" + proc if proc else "")
+    out, c = run(src)
+    ok = expect in out
+    fails += not ok
+    print('%-26s %s' % ('error: ' + name, 'ok' if ok else 'FAIL'))
+    if not ok: print('  expected', repr(expect)); print('  got     ', repr(out[:400]))
+print('FAILURES:', fails)

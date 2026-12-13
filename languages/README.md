@@ -1,0 +1,167 @@
+# RUN64 FORTRAN
+
+A toy FORTRAN compiler that runs **on the Commodore 64 itself**. It works like
+WATFOR on the old IBM machines: a small resident system where you type a program,
+say `RUN`, and it is compiled to 6502 machine code in RAM and run at once. `MAKE`
+saves a compiled program that loads and runs without the compiler.
+
+It's written for kids to learn FORmula TRANslation and have fun. The compiler
+turns `X*X + Y*Y .LE. R*R` into machine code, and the extras (colours, `PLOT`,
+`SOUND`, `RND`, `KEY()`, `JOY()`) are enough for small games.
+
+It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or amon.
+
+```
+8> FORTRAN                  the editor, empty
+8> FORTRAN GUESS            loads GUESS.FOR
+8> FORTRAN GUESS /R         loads it and runs it
+8> GUESS                    a program made with MAKE runs by itself
+```
+
+## Files
+
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. `run64-languages.d81` has all three. Each disk starts with IMON, MB64U and MB64M from run64, and uses run64's DEL separators. `HANDOFF.md` says where the work stands. `make_disks.py` builds every disk.
+
+
+| File | What |
+| --- | --- |
+| `run64-fortran.d64` | the disk: `IMON` first (run64's shell, from the run64 disk), `FORTRAN.R64`, `MANUAL.MD`, the examples as `.FOR` texts and as ready programs |
+| `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
+| `fortran.r64` | the compiler alone (44 blocks) |
+| `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
+| `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
+| `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
+| `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
+| `examples/*.f` | the 15 example programs (on the disk as NAME.FOR and NAME) |
+| `d64.py`, `make_disk.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
+
+Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
+For the disk: `python3 run_examples.py && python3 make_disk.py`.
+
+## The editor
+
+Like BASIC: a line with a number is stored, the number alone deletes it, and the
+screen editor works (cursor up to a listed line, change it, RETURN).
+
+```
+10 PROGRAM HELLO
+20 PRINT *, 'HELLO!'
+30 END
+RUN
+```
+
+The first number is the editor's line number. A FORTRAN label comes after it:
+`70 100 CONTINUE` is editor line 70, with FORTRAN label 100.
+
+| Command | What |
+| --- | --- |
+| `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-` | list (SPACE pauses, RUN/STOP stops) |
+| `RUN` | compile and run |
+| `NEW` | forget the program |
+| `RENUM` | number the lines 10, 20, 30 ... |
+| `SAVE "NAME"` | save the source as text: `NAME.FOR`, a USR file, scratched first |
+| `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too) |
+| `MAKE "NAME"` | compile and save a stand-alone program `NAME` (PRG) |
+| `DIR` | the directory (SPACE pauses) |
+| `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
+| `HELP` | a short help |
+| `BYE` | back to the shell (or BASIC) |
+
+## The language
+
+It's a subset of FORTRAN 77, with a little FORTRAN 90 and C64 extras.
+**Every value is a 16-bit integer** (-32768 to 32767). Variable names are
+significant to 6 letters, as in old FORTRAN, and all variables are INTEGER.
+
+```
+PROGRAM NAME            SUBROUTINE S(A, B)      INTEGER FUNCTION F(N)   END
+INTEGER A(100), N       DIMENSION B(10)          LOGICAL OK              IMPLICIT NONE (accepted)
+X = (A + B) * C / 2 - MOD(N, 3) ** 2
+IF (X .GT. 0) PRINT *, 'POSITIVE'
+IF (X .LT. 0) THEN ... ELSE IF (X == 0) THEN ... ELSE ... END IF
+IF (X) 10, 20, 30       (arithmetic IF: negative, zero, positive)
+DO 10 I = 1, N, 2  ...  10 CONTINUE
+DO I = 10, 1, -1  ...  END DO
+DO WHILE (X .NE. 1)  ...  END DO               EXIT
+GOTO 10   GO TO 10   CONTINUE   STOP   RETURN   CALL S(X, A(3))
+PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
+```
+
+- **Operators**: `+ - * / **`, `.EQ. .NE. .LT. .LE. .GT. .GE.` (and `== /= < <= > >=`),
+  `.AND. .OR. .NOT.`, `.TRUE. .FALSE.`. Division truncates toward zero, as FORTRAN's does.
+- **PRINT**: text as written, each number with a space in front. A comma at the end
+  keeps the cursor on the line (an extension): `PRINT *, 'YOUR GUESS',` then `READ`.
+- **Strings**: `'IT''S'` or `"..."`. Inside double quotes the screen editor's quote
+  mode works, so colour and cursor codes can be typed into a string.
+- **Comments**: a line starting with `C ` or `*`, or anything after `!`. Watch out:
+  `C = 1` at the start of a line is a comment, as on the old punch cards.
+- **Subroutines and functions** take their arguments by reference, as FORTRAN does,
+  with up to 8 arguments. Array arguments are declared `INTEGER A(N)` or `A(*)`.
+  There's no recursion, because all variables are static.
+- **Arrays** have one dimension, from 1 to N.
+
+### Extras for the C64
+
+| Functions | Subroutines (`CALL ...`) |
+| --- | --- |
+| `ABS(X)` `MOD(A,B)` `MIN(A,B)` `MAX(A,B)` | `CLS` clear the screen |
+| `RND(N)`: a random number 1..N | `COLOR(BORDER, SCREEN)`, `INK(C)`: colours 0-15 |
+| `KEY()`: the key pressed (0 for none) | `LOCATE(ROW, COL)`: the cursor |
+| `JOY(P)`: joystick port P: 1 up, 2 down, 4 left, 8 right, 16 fire | `PLOT(X, Y, CHAR, COLOUR)`: a screen code at column X, row Y |
+| `PEEK(ADDR)` | `POKE(ADDR, V)` |
+| | `WAIT(T)`: T sixtieths of a second (the jiffy clock) |
+| | `SOUND(HZ, T)`: a note, e.g. `SOUND(440, 30)` |
+
+RUN/STOP breaks a running program (it's checked in every loop).
+
+## Errors
+
+The messages are BASIC-style, with the editor's line number:
+`?SYNTAX ERROR IN 30`, `?UNDEF'D STATEMENT ERROR IN 90`,
+`?BLOCK ERROR IN 50` (an IF or DO not closed), `?NOT AN ARRAY`, `?ARGUMENT COUNT`,
+`?DUPLICATE LABEL`, `?REDEFINED`, `?TABLE FULL`, `?OUT OF MEMORY`,
+`?UNDEFINED NAME` (a subroutine never written). At run time:
+`?DIVISION BY ZERO`, `BREAK`. Disk errors show the drive's own text,
+for example `62,FILE NOT FOUND,00,00` or `NO DRIVE 9`.
+
+## How it fits into run64
+
+The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
+`common/app.inc`, `proginfo.inc` and `more.inc`. `tests_run64.py` checks each of them.
+
+- **The file's head** follows `prog_info`: `10 SYS2160`, `20 REM+PNCEIODAJKLTH #T`,
+  `21 REM?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REM.FOR`, then BASIC's end,
+  `PI`, the letters, and the code. It loads at $0801 and is named `FORTRAN.R64`.
+- **Start and end** use a port of `app.inc`. `sys_init` keeps the SYS's stack pointer,
+  $02-$2A, the VIC-II registers, COLOR, MODE, CINV and R6510. `BYE` is `sys_quit`:
+  the keys let go, the SID silenced, everything given back, the cursor reset, then RTS.
+  It never resets the machine and never calls RESTOR, IOINIT or CINT.
+- **Arguments** are read from BUF+COUNT before anything else: a name, maybe quoted
+  with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
+  no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
+- **Memory**: everything is in the TPA. The runtime is at $0801-$0F6A,
+  compiled programs (code and data) go up to $5000, the compiler is at
+  $5000-$7414, its tables after that, and the source is up to $9FFF.
+  KEEP, $0300, LAUNCH ($0334-$03FB), $A000-$BFFF and $C000-$CFFF are left alone.
+- **Disk**: it uses the drive it came from (FA, 8 if lower) and reads the error
+  channel after every open, load, save and scratch, showing the drive's text. A
+  file is scratched before it's saved. Sources are PETSCII text (USR). `.FOR` is
+  added only to a name typed without a dot, and a USR file is retried as `,U`
+  when the drive answers 64.
+- **`more`**: SPACE pauses LIST and DIR.
+- **Programs made by MAKE** have their own head (`20 REM+PNCEIOJKH #T`,
+  `21 REM?A PROGRAM MADE WITH RUN64 FORTRAN`) and start with `sys_init`. A program
+  that only printed text ends as INFO does, with its output left on the screen.
+  One that took the screen (colours, PLOT, CLS, SOUND, POKE) ends through `sys_quit`.
+
+Two exceptions, on purpose. A compiled program's own PRINT output doesn't call
+`more`, because that would eat the keys a game reads with `KEY()`. And it's built
+with its own assembler, not ca65, so it doesn't include `app.inc` but carries a
+port of it.
+
+## Limits
+
+16-bit integers only (no REAL), one-dimensional arrays, and no FORMAT, CHARACTER
+variables or recursion. Up to 64 names and 64 labels per program unit, 32
+subroutines and functions, and 16 nested blocks. About 8.9 KB of source and
+16.5 KB for the compiled program and its data.

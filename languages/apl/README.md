@@ -1,0 +1,62 @@
+# RUN64 APL
+
+A toy APL interpreter that runs on the Commodore 64: a run64 app (`APL.R64`), a sister of RUN64 FORTRAN and RUN64 COBOL. It has its own font with APL's symbols, and the symbols are typed with SHIFT and C= on the letter keys.
+
+```
+8> APL                    an empty workspace
+8> APL TABLES             loads TABLES.APL and runs its QUAD-LX
+8> SKY                    a program made with )MAKE runs by itself
+```
+
+The manual for kids is `manual.md`. On the disk it is `MANUAL.MD`, with each APL symbol written as its name, like `[rho]`, because PETSCII has no codes for them.
+
+## Building and testing
+
+```
+python3 abuild.py         # apl.r64 (fixbr.py also fixes long branches, then builds)
+python3 tests.py          # the language: 115 cases
+python3 tests_run64.py    # run64 conventions and the ) commands
+python3 run_examples.py   # loads and runs examples/*.apl, makes SKY, writes /tmp/adisk.pkl
+python3 ../make_disks.py  # run64-apl.d64 and run64-languages.d81
+```
+
+The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Nothing here has run on a real C64 or in VICE yet.
+
+## The source
+
+- `apl1.asm`: the zero page, errors, the arena, arrays, names and the workspace's memory (compaction), the tokenizer, number input and output, printing.
+- `apl2.asm`: the evaluator, right to left (the right argument is evaluated before the operand on its left), functions and operators, indexing, the scalar functions, reduce, scan, outer and inner product.
+- `apl3.asm`: the structural functions, functions in braces (guards, diamonds, locals, ∇, tail calls), the system functions, statement execution.
+- `apl4.asm`: the session, the ) commands, the font, )SAVE / )LOAD / )MAKE.
+- `glyphs.py`: the 8×8 symbols, patched into a copy of the ROM font at $3800.
+- `abuild.py`: puts it together with `../rt.asm`, pieces of `../comp.asm` (arguments, `more`, the disk helpers, DIR) and COBOL's decimal arithmetic (`../cobol/cob.asm`). It places the pieces so that the font's 2 KB at $3800 stays free. Variables are allocated automatically: an undefined lowercase name is an error.
+
+## How it works
+
+- An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
+- **Memory**:
+  - code $0801-$6245, with the font at $3800-$3FFF
+  - the names $6300
+  - the workspace (global values) $6800-$7400
+  - the arena (values made while a line runs) $7400-$9100
+  - tables $9100-$9E82
+- **Values**:
+  - A global's value is copied into the workspace, and the workspace is compacted between lines.
+  - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
+- **Functions in braces**:
+  - They are kept as their text and tokenized at each call.
+  - Calls save their context on a stack of their own, and spill the 6502's stack, so the depth is limited by the arena rather than by page 1.
+  - A call in tail position (`∇ ⍵-1`, or another function's name) re-binds the arguments and jumps, so loops by recursion run for as long as they need.
+- **Workspaces**:
+  - )SAVE writes `NAME←value` lines (long arrays in chunks) as PETSCII USR text.
+  - )LOAD runs the lines, then `⎕LX`.
+  - )MAKE saves $0801 up to the workspace's top with a program header. The made program starts at `autorun`, runs `⎕LX`, and gives the ROM font back.
+- **run64**:
+  - The header and letters come from `prog_info`, with resource lines `?RUN64 APL…` and `.APL`.
+  - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $A000-$CFFF alone.
+  - Arguments come as `NAME`, `"NAME",T /Dn`.
+  - The drive's own error text is shown, and a file is scratched before it is saved.
+
+## Not there
+
+`⌿ ⍀ ⊂ ⊃ ¨ ⍣`, nested arrays, indexed assignment, logarithms and trigonometry, rank 3, multi-line functions. A boolean or integer array still takes 5 bytes per element, so `X∘.|X` fits for X up to about 25 elements.

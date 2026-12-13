@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Assemble RUN64 COBOL into COBOL.R64: the runtime (../rt.asm), the editor
+and its disk commands (from ../comp.asm), and the interpreter (cob.asm)."""
+import sys, os, re
+D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(D, '..'))
+from asm6502 import Assembler
+import build as fbuild
+
+VERSION = '0.10'
+LETTERS = '+PNCEIODAJKLTH #T'
+LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
+PROG_LETTERS = '+PNCEIOJKH #T'
+PROG_TITLE = '?A PROGRAM MADE WITH RUN64 COBOL'
+
+KEYWORDS = '''DISPLAY ACCEPT MOVE ADD SUBTRACT MULTIPLY DIVIDE COMPUTE IF ELSE END-IF PERFORM
+END-PERFORM GO STOP EXIT CONTINUE CALL
+TO FROM BY INTO GIVING REMAINDER ROUNDED TIMES UNTIL VARYING THRU THROUGH RUN PROGRAM USING THEN
+NOT AND OR EQUAL EQUALS GREATER LESS THAN IS POSITIVE NEGATIVE
+ZERO ZEROS ZEROES SPACE SPACES
+WITH NO ADVANCING UPON CONSOLE
+DIVISION SECTION IDENTIFICATION ID PROGRAM-ID ENVIRONMENT DATA WORKING-STORAGE PROCEDURE
+PIC PICTURE VALUE VALUES OCCURS FILLER'''.split()
+
+def headers():
+    fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
+    fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
+    return fbuild.headers()
+
+def section(text, start, end):
+    a = text.index(start)
+    b = text.index(end, a)
+    return text[a:b]
+
+def editor():
+    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    ed = section(c, 'cold:   LDA #<warm', '; ===================================================================\n; lexer')
+    ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
+    ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
+    ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
+                    '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
+    ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
+    ed = ed.replace('''edline: JSR next
+        LDA TOKV''', '''edline: JSR next
+        LDA TOK
+        CMP #T_NUM
+        BEQ edl0
+        JMP synerr
+edl0:   LDA TOKV''')
+    ed = ed.replace("CMP #'-'", 'CMP #TK_MINUS')
+    ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".CBL"')
+    a = ed.index('c_run:  LDA CSP'); b = ed.index('c_drive:')
+    ed = ed[:a] + '''c_run:  JSR prep
+        JSR cobrun
+        JSR CLRCHN
+        JMP cmdok
+
+''' + ed[b:]
+    a = ed.index('c_make: JSR takename'); b = ed.index('cm3:    JSR mkscr')
+    ed = ed[:a] + '''c_make: JSR takename
+        JSR prep                ; RUN's first two steps: the program checked
+''' + ed[b:]
+    ed = ed.replace('''        LDA #MS
+        LDX CP
+        LDY CP+1
+        JSR SAVE''', '''        JSR srcend
+        INC Z2
+        BNE cm6
+        INC Z2+1
+cm6:    LDA #MS
+        LDX Z2
+        LDY Z2+1
+        JSR SAVE''')
+    a = ed.index('c_help: JSR rt_prs'); b = ed.index('        JMP cmdok', a)
+    ed = ed[:a] + '''c_help: JSR rt_prs
+        .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
+        .byte "      10 (ALONE) DELETES LINE 10",13
+        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR BYE",13
+        .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .CBL)",13
+        .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
+        .byte "      DRIVE N",13
+        .byte "VERBS: DISPLAY ACCEPT MOVE ADD SUBTRACT",13
+        .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM",13
+        .byte " GO TO STOP RUN CALL",13
+        .byte "CALL: CLS COLOR INK LOCATE PLOT WAIT",13
+        .byte " SOUND POKE RANDOM KEY JOY PEEK",13,0
+''' + ed[b:]
+    ed = ed.replace('''        .byte "RENUM",0
+        .word c_renum
+        .byte 0
+        .byte 0
+proghdr: PROGHDR_BYTES
+compend:''', '')
+    lex = section(c, 'inctp:  INC TP', 'next:   LDY #0')
+    look = section(c, '; lookup NAME in table at Z0', 'peekparen:')
+    errs = section(c, 'expect: CMP TOK', '; ===================================================================\n; code emission')
+    cmdtab = section(c, 'cmdtab: .byte "LIST",0', 'proghdr: PROGHDR_BYTES')
+    return ed + lex + look + errs + cmdtab
+
+def bss():
+    return '''
+; ---------------- not in the file: tables and variables ($9000-$9FFF) ----------------
+        .bss
+        .org $9000
+JV:     .res 2
+KWH:    .res 2
+NAME:   .res 32
+SNAME:  .res 32
+PNAME:  .res 32
+ENAME:  .res 32
+NLEN:   .res 1
+SNLEN:  .res 1
+PNLEN:  .res 1
+ENLEN:  .res 1
+STRBUF: .res 84
+STRLEN: .res 1
+VBUF:   .res 84
+EVLEN:  .res 1
+PICBUF: .res 32
+PICLEN: .res 1
+NUMBUF: .res 16
+NUMLEN: .res 1
+DIGBUF: .res 12
+CURLINE: .res 2
+TLINE:  .res 2
+SRCLN:  .res 2
+LASTL:  .res 2
+CSP:    .res 1
+LXMODE: .res 1
+LXEOF:  .res 1
+PUSHED: .res 1
+LXC:    .res 1
+LXQ:    .res 1
+LXD:    .res 1
+TSC:    .res 1
+MSIGN:  .res 1
+MCNT:   .res 1
+DSGN:   .res 1
+QSGN:   .res 1
+DREM:   .res 1
+DCNT:   .res 1
+PCNT:   .res 2
+PSGN:   .res 1
+TRN:    .res 1
+TSGN:   .res 1
+VSP:    .res 1
+NSG:    .res 1
+FSC:    .res 1
+FIX:    .res 1
+FLIM:   .res 1
+FINT:   .res 1
+FN:     .res 1
+FLEAD:  .res 1
+FSGN:   .res 1
+FZC:    .res 1
+FCH:    .res 1
+PAFT:   .res 1
+PAD1:   .res 1
+PAD2:   .res 1
+SML:    .res 1
+NITEMS: .res 1
+NPARA:  .res 1
+FIDX:   .res 1
+FIDX2:  .res 1
+FTMP:   .res 1
+DTOP:   .res 2
+EPIC:   .res 1
+EOCC:   .res 1
+EVK:    .res 1
+EVNEG:  .res 1
+EVNUM:  .res 5
+PINT:   .res 1
+PDEC:   .res 1
+PFLG:   .res 1
+PZC:    .res 1
+PLEN:   .res 1
+PKIND:  .res 1
+PLAST:  .res 1
+PRN:    .res 1
+PRT:    .res 1
+MIFIL:  .res 1
+MICNT:  .res 1
+MICN2:  .res 1
+MISZ:   .res 2
+SSTART: .res 1
+TSTART: .res 2
+EOFPOS: .res 2
+PEND:   .res 2
+PFP:    .res 1
+XPK:    .res 1
+XEX:    .res 1
+SAVX:   .res 2
+XP2:    .res 2
+CT:     .res 1
+CR:     .res 1
+RLC:    .res 1
+RNOT:   .res 1
+NOADV:  .res 1
+PRY:    .res 1
+GLX:    .res 1
+MVK:    .res 1
+UOP:    .res 1
+SKE:    .res 1
+SKD:    .res 1
+SKP:    .res 1
+CFLG:   .res 1
+CADR:   .res 2
+CI:     .res 1
+CARG:   .res 8
+LNUM:   .res 2
+TLEN:   .res 1
+MVN:    .res 1
+LISTLO: .res 2
+LISTHI: .res 2
+LLY:    .res 1
+FNLEN:  .res 1
+FNAME:  .res 20
+CY:     .res 1
+DEV:    .res 1
+RUNF:   .res 1
+GAD:    .res 1
+GAT:    .res 1
+EXTF:   .res 1
+MKL:    .res 1
+MKX:    .res 1
+UTRY:   .res 1
+DSC:    .res 1
+C15:    .res 1
+DSY:    .res 1
+DSCH:   .res 1
+DSST:   .res 1
+LCH:    .res 1
+LST:    .res 1
+CUTN:   .res 1
+CUTF:   .res 1
+ZERN:   .res 1
+OPNBUF: .res 24
+STBUF:  .res 42
+VSTK:   .res 200
+PSTK:   .res 240
+ITEMS:  .res 1024
+PARAS:  .res 512
+POOL:   .res 1200
+POOLEND:
+BSSEND:
+'''
+
+def source():
+    fh, ph, entry = headers()
+    head = '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
+    head += 'entry:  JMP boot\n'
+    rt = open(os.path.join(D, '..', 'rt.asm')).read()
+    rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
+    kw = ''.join('KW_%s = $%02X\n' % (k.replace('-', '_'), 0x40 + i) for i, k in enumerate(KEYWORDS))
+    kwtab = 'kwtab:\n' + ''.join('        .byte "%s",0,$%02X,0,0\n' % (k, 0x40 + i) for i, k in enumerate(KEYWORDS)) + '        .byte 0\n'
+    boot = '''
+HDRLEN = %d
+boot:   JSR sys_init
+        JMP cold
+''' % len(fh)
+    cob = open(os.path.join(D, 'cob.asm')).read()
+    tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
+    tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
+    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $8800\nDATAEND = $9000\n'
+    return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
+
+def build(outdir=D):
+    src, entry = source()
+    open(os.path.join(D, 'build.asm'), 'w').write(src)
+    code, syms = Assembler(0x0801).assemble(src)
+    prg = bytes([0x01, 0x08]) + code[:syms['SRC'] - 0x0801]
+    open(os.path.join(outdir, 'cobol.r64'), 'wb').write(prg)
+    return prg, syms
+
+if __name__ == '__main__':
+    prg, s = build()
+    print('COBOL.R64: %d bytes (%d blocks); code $0801-$%04X; source $%04X-$%04X; tables $9000-$%04X' % (
+        len(prg), (len(prg) + 253) // 254, s['codeend'], s['SRC'], 0x8800, s['BSSEND']))
+    assert s['BSSEND'] <= 0xA000

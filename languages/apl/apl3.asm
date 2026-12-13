@@ -1,0 +1,2158 @@
+; ===================================================================
+; RUN64 APL, part 3: structural functions, functions in braces, the
+; system functions, the session and its commands, the font
+; ===================================================================
+; a vector of NCNT elements of type NT
+newvec: LDA #1
+        STA NR
+        LDA NCNT
+        STA ND0
+        LDA NCNT+1
+        STA ND0+1
+        LDA #0
+        STA ND1
+        STA ND1+1
+        JMP newarr
+cntar:  LDA AR                  ; AR's count -> A/X (and in SCNT)
+        STA Z0
+        LDA AR+1
+        STA Z0+1
+        JSR cntof
+        STA SCNT
+        STX SCNT+1
+        RTS
+cntal:  LDA AL
+        STA Z0
+        LDA AL+1
+        STA Z0+1
+        JSR cntof
+        STA SCL
+        STX SCL+1
+        RTS
+rank2no: LDY #1                 ; a matrix is not allowed here
+        LDA (AR),Y
+        CMP #2
+        BCC r2n
+        JMP rnkerr
+r2n:    RTS
+decscnt: LDA SCNT
+        BNE dsc1
+        DEC SCNT+1
+dsc1:   DEC SCNT
+        RTS
+
+; IOTA N: 1 2 ... N
+f_iota: JSR argint
+        TXA
+        BPL fi1
+        JMP domerr
+fi1:    STA NCNT+1
+        LDA RA
+        STA NCNT
+        LDA #0
+        STA NT
+        JSR newvec
+        JSR datav
+        LDA #0
+        STA FIK
+        STA FIK+1
+fi2:    LDA FIK
+        CMP NCNT
+        BNE fi3
+        LDA FIK+1
+        CMP NCNT+1
+        BEQ fi9
+fi3:    INC FIK
+        BNE fi4
+        INC FIK+1
+fi4:    LDA FIK
+        LDX FIK+1
+        JSR ldint
+        JSR stev
+        JSR nextep
+        JMP fi2
+fi9:    RTS
+; RHO A: the shape
+f_shape: LDY #1
+        LDA (AR),Y
+        STA NCNT
+        STA FIK
+        LDA #0
+        STA NCNT+1
+        STA NT
+        JSR newvec
+        JSR datav
+        LDY #2
+        LDA FIK
+        BEQ fsh9
+fsh1:    STY FIY
+        LDA (AR),Y
+        PHA
+        INY
+        LDA (AR),Y
+        TAX
+        PLA
+        JSR ldint
+        JSR stev
+        JSR nextep
+        LDY FIY
+        INY
+        INY
+        DEC FIK
+        BNE fsh1
+fsh9:    RTS
+; , A: all the elements in a vector
+f_ravel: JSR cntar
+        STA NCNT
+        STX NCNT+1
+        LDY #0
+        LDA (AR),Y
+        STA NT
+        JSR newvec
+        JMP copyall
+; copy AR's data into AV's (the same number of bytes as AV's)
+copyall: JSR datar
+        JSR datav
+        LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JSR cntof
+        LDY NT
+        JSR datasize
+        STA MC
+        STX MC+1
+        LDA E2
+        STA MS
+        LDA E2+1
+        STA MS+1
+        LDA EP
+        STA MD
+        LDA EP+1
+        STA MD+1
+        JMP movf
+; ROTATE (reverse) A: each row backwards
+f_rev:  LDA #0
+        STA ROTN
+        STA ROTN+1
+        LDA #1
+        STA ROTREV
+        JMP rotate
+f_rotate: LDA AR                ; A ROTATE B: B's rows turned by A
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        JSR argint
+        STA ROTN
+        STX ROTN+1
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+        LDA #0
+        STA ROTREV
+rotate: JSR likear
+        LDY #0
+        LDA (AR),Y
+        STA NT
+        LDY #0
+        STA (AV),Y
+        LDY #1                  ; rows of length RLEN
+        LDA (AR),Y
+        CMP #2
+        BEQ ro1
+        JSR cntar
+        STA RLEN
+        STX RLEN+1
+        LDA #1
+        STA RROWS
+        LDA #0
+        STA RROWS+1
+        JMP ro2
+ro1:    LDY #2
+        LDA (AR),Y
+        STA RROWS
+        INY
+        LDA (AR),Y
+        STA RROWS+1
+        LDY #4
+        LDA (AR),Y
+        STA RLEN
+        INY
+        LDA (AR),Y
+        STA RLEN+1
+ro2:    LDA RLEN
+        ORA RLEN+1
+        BNE ro2a
+        RTS
+ro2a:   ; the turn, 0..RLEN-1
+        LDA ROTN
+        LDX ROTN+1
+        JSR ldint
+        LDX #4
+ro3:    LDA RA,X
+        STA DA,X
+        DEX
+        BPL ro3
+        LDA RLEN
+        LDX RLEN+1
+        JSR ldint
+        JSR copyab
+        LDX #4
+ro4:    LDA DA,X
+        STA RA,X
+        DEX
+        BPL ro4
+        JSR swapab
+        JSR d_res
+        LDA RA
+        STA ROTK
+        LDA RA+1
+        STA ROTK+1
+        JSR datav
+        LDA #0
+        STA ROWI
+        STA ROWI+1
+ro5:    LDA ROWI
+        CMP RROWS
+        BNE ro6
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE ro6
+        RTS
+ro6:    LDA #0
+        STA COLJ
+        STA COLJ+1
+ro7:    LDA COLJ
+        CMP RLEN
+        BNE ro8
+        LDA COLJ+1
+        CMP RLEN+1
+        BNE lb_3
+        JMP ro10
+lb_3:
+ro8:    ; the source column: (j + k) mod n, or n-1-j reversed
+        LDA ROTREV
+        BEQ ro8a
+        SEC
+        LDA RLEN
+        SBC #1
+        STA SRCJ
+        LDA RLEN+1
+        SBC #0
+        STA SRCJ+1
+        SEC
+        LDA SRCJ
+        SBC COLJ
+        STA SRCJ
+        LDA SRCJ+1
+        SBC COLJ+1
+        STA SRCJ+1
+        JMP ro9
+ro8a:   CLC
+        LDA COLJ
+        ADC ROTK
+        STA SRCJ
+        LDA COLJ+1
+        ADC ROTK+1
+        STA SRCJ+1
+        LDA SRCJ
+        CMP RLEN
+        LDA SRCJ+1
+        SBC RLEN+1
+        BCC ro9
+        SEC
+        LDA SRCJ
+        SBC RLEN
+        STA SRCJ
+        LDA SRCJ+1
+        SBC RLEN+1
+        STA SRCJ+1
+ro9:    LDA ROWI
+        STA ND0
+        LDA ROWI+1
+        STA ND0+1
+        LDA RLEN
+        STA ND1
+        LDA RLEN+1
+        STA ND1+1
+        JSR mul16
+        CLC
+        LDA NCNT
+        ADC SRCJ
+        PHA
+        LDA NCNT+1
+        ADC SRCJ+1
+        TAX
+        PLA
+        JSR elemar
+        JSR copyel
+        INC COLJ
+        BEQ lb_17
+        JMP ro7
+lb_17:
+        INC COLJ+1
+        JMP ro7
+ro10:   INC ROWI
+        BEQ lb_18
+        JMP ro5
+lb_18:
+        INC ROWI+1
+        JMP ro5
+; TRANSPOSE: rows become columns
+f_trans: LDY #1
+        LDA (AR),Y
+        CMP #2
+        BEQ tr1
+        LDA AR
+        STA AV
+        LDA AR+1
+        STA AV+1
+        RTS
+tr1:    LDY #0
+        LDA (AR),Y
+        STA NT
+        LDA #2
+        STA NR
+        LDY #4
+        LDA (AR),Y
+        STA ND0
+        STA RROWS
+        INY
+        LDA (AR),Y
+        STA ND0+1
+        STA RROWS+1
+        LDY #2
+        LDA (AR),Y
+        STA ND1
+        STA RLEN
+        INY
+        LDA (AR),Y
+        STA ND1+1
+        STA RLEN+1
+        JSR newarr
+        JSR datav
+        LDA #0                  ; AV[i;j] = AR[j;i]
+        STA ROWI
+        STA ROWI+1
+tr2:    LDA ROWI
+        CMP RROWS
+        BNE tr3
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE tr3
+        RTS
+tr3:    LDA #0
+        STA COLJ
+        STA COLJ+1
+tr4:    LDA COLJ
+        CMP RLEN
+        BNE tr5
+        LDA COLJ+1
+        CMP RLEN+1
+        BEQ tr6
+tr5:    LDA COLJ
+        STA ND0
+        LDA COLJ+1
+        STA ND0+1
+        LDA RROWS
+        STA ND1
+        LDA RROWS+1
+        STA ND1+1
+        JSR mul16
+        CLC
+        LDA NCNT
+        ADC ROWI
+        PHA
+        LDA NCNT+1
+        ADC ROWI+1
+        TAX
+        PLA
+        JSR elemar
+        JSR copyel
+        INC COLJ
+        BNE tr4
+        INC COLJ+1
+        JMP tr4
+tr6:    INC ROWI
+        BNE tr2
+        INC ROWI+1
+        JMP tr2
+; TAKE (first) A: the first element
+f_first: LDY #0
+        LDA (AR),Y
+        STA NT
+        LDA #0
+        STA NR
+        JSR newarr
+        JSR datav
+        JSR cntar
+        ORA SCNT+1
+        BNE ff1
+        JSR rzero
+        LDY #0
+        LDA (AV),Y
+        BEQ ff0
+        LDA #32
+ff0:    JMP fillep
+ff1:    LDA #0
+        TAX
+        JSR elemar
+        JMP copyel
+fillep: LDY #0                  ; the fill: 0 or a space (A for characters)
+        STA (EP),Y
+        LDA (AV),Y
+        BNE ff2
+        JSR rzero
+        JMP stev
+ff2:    RTS
+; GRADE UP / DOWN: the indices that sort it (equal ones keep their order)
+f_gup:  LDA #1
+        BNE grade
+f_gdn:  LDA #$FF
+grade:  STA GDIR
+        JSR rank2no
+        JSR cntar
+        STA NCNT
+        STX NCNT+1
+        LDA #0
+        STA NT
+        JSR newvec
+        JSR datav
+        LDA AV                  ; 1..n, then an insertion sort
+        STA GRV
+        LDA AV+1
+        STA GRV+1
+        LDA #0
+        STA FIK
+        STA FIK+1
+gr1:    LDA FIK
+        CMP NCNT
+        BNE gr2
+        LDA FIK+1
+        CMP NCNT+1
+        BEQ gr3
+gr2:    INC FIK
+        BNE gr2a
+        INC FIK+1
+gr2a:   LDA FIK
+        LDX FIK+1
+        JSR ldint
+        JSR stev
+        JSR nextep
+        JMP gr1
+gr3:    LDA #1
+        STA GI
+        LDA #0
+        STA GI+1
+gr4:    LDA GI
+        CMP SCNT
+        BNE gr5
+        LDA GI+1
+        CMP SCNT+1
+        BNE gr5
+        LDA GRV
+        STA AV
+        LDA GRV+1
+        STA AV+1
+        RTS
+gr5:    LDA GI
+        STA GJ
+        LDA GI+1
+        STA GJ+1
+gr6:    LDA GJ
+        ORA GJ+1
+        BEQ gr8
+        ; compare the elements the indices GJ-1 and GJ point at
+        SEC
+        LDA GJ
+        SBC #1
+        STA GK
+        LDA GJ+1
+        SBC #0
+        STA GK+1
+        JSR grval
+        LDX #4
+gr6a:   LDA RA,X
+        STA DC,X
+        DEX
+        BPL gr6a
+        LDA GJ
+        STA GK
+        LDA GJ+1
+        STA GK+1
+        JSR grval
+        JSR copyab
+        LDX #4
+gr6b:   LDA DC,X
+        STA RA,X
+        DEX
+        BPL gr6b
+        JSR cmpab
+        CMP GDIR                ; out of order: swap them
+        BNE gr8
+        JSR grswap
+        LDA GJ
+        BNE gr7
+        DEC GJ+1
+gr7:    DEC GJ
+        JMP gr6
+gr8:    INC GI
+        BEQ lb_19
+        JMP gr4
+lb_19:
+        INC GI+1
+        JMP gr4
+; the element of AR that index GK of GRV names -> RA
+grval:  JSR grslot
+        LDY #4
+grv1:    LDA (Z5),Y
+        STA RA,Y
+        DEY
+        BPL grv1
+        JSR needint
+        SEC
+        SBC #1
+        PHA
+        TXA
+        SBC #0
+        TAX
+        PLA
+        JSR elemar
+        LDY #0
+        LDA (AR),Y
+        BEQ grv2
+        LDA (E2),Y
+        JMP chra
+grv2:    LDY #4
+grv3:    LDA (E2),Y
+        STA RA,Y
+        DEY
+        BPL grv3
+        RTS
+grslot: LDA GK                  ; Z5 = GRV's element GK
+        LDX GK+1
+        LDY #0
+        JSR datasize
+        CLC
+        ADC GRV
+        STA Z5
+        TXA
+        ADC GRV+1
+        STA Z5+1
+        CLC
+        LDA Z5
+        ADC #8
+        STA Z5
+        BCC gs1
+        INC Z5+1
+gs1:    RTS
+grswap: JSR grslot              ; GRV[GJ-1] and GRV[GJ] change places
+        LDA Z5
+        STA Z4
+        LDA Z5+1
+        STA Z4+1
+        SEC
+        LDA GK
+        SBC #1
+        STA GK
+        LDA GK+1
+        SBC #0
+        STA GK+1
+        JSR grslot
+        LDY #4
+gw1:    LDA (Z4),Y
+        TAX
+        LDA (Z5),Y
+        STA (Z4),Y
+        TXA
+        STA (Z5),Y
+        DEY
+        BPL gw1
+        RTS
+; FORMAT A: the characters it is shown as
+f_fmt:  LDY #0
+        LDA (AR),Y
+        BEQ fm0
+        JMP f_ravel
+fm0:    JSR rank2no
+        JSR cntar
+        LDA #1                  ; a character vector up to 250 long
+        STA NT
+        LDA #250
+        STA NCNT
+        LDA #0
+        STA NCNT+1
+        JSR newvec
+        JSR datav
+        JSR datar
+        LDA #0
+        STA FMK
+fmt1:    LDA SCNT
+        ORA SCNT+1
+        BEQ fm8
+        LDY #4
+fmt2:    LDA (E2),Y
+        STA RA,Y
+        DEY
+        BPL fmt2
+        JSR fmtnum
+        LDX #0
+fmt3:    CPX NUMLEN
+        BEQ fmt4
+        LDA NUMBUF,X
+        LDY FMK
+        CPY #249
+        BCS fmt4
+        STA (EP),Y
+        INC FMK
+        INX
+        JMP fmt3
+fmt4:    JSR nexte2
+        JSR decscnt
+        LDA SCNT
+        ORA SCNT+1
+        BEQ fm8
+        LDY FMK
+        LDA #32
+        STA (EP),Y
+        INC FMK
+        JMP fmt1
+fm8:    LDY #6                  ; its real length
+        LDA FMK
+        STA (AV),Y
+        STA ND0
+        LDY #2
+        STA (AV),Y
+        RTS
+; EXECUTE 'TEXT': the text evaluated
+f_exec: LDY #0
+        LDA (AR),Y
+        CMP #1
+        BEQ fx1
+        JMP domerr
+fx1:    JSR rank2no
+        JSR cntar
+        LDA SCNT+1
+        BEQ fx2
+        JMP lenerr
+fx2:    LDA SCNT
+        STA XL
+        CLC
+        LDA AR
+        ADC #8
+        STA XT
+        LDA AR+1
+        ADC #0
+        STA XT+1
+        JMP evaltext
+; evaluate the text XT/XL as one expression (tokens of its own) -> AV
+evaltext: JSR pushctx
+        JSR tokenize
+        LDA TEND
+        BEQ et8
+        JSR expr
+        LDA TI
+        CMP TEND
+        BEQ et9
+        JMP synerr
+et8:    JSR emptynum
+et9:    JSR popctx
+        RTS
+; the evaluator's context, saved on a stack of its own (16 bytes a frame)
+pushctx: LDA FRM
+        CMP #MAXFRM
+        BCC pc1
+        JMP chkdeep
+pc1:    JSR frptr
+        LDY #0
+        LDX #0
+pc2:    LDA ctxvars,X
+        STA Z0
+        LDA ctxvars+1,X
+        STA Z0+1
+        LDA (Z0),Y              ; (Y stays 0: the variable's own byte)
+        STY PCY
+        LDY PCK
+        STA (Z5),Y
+        INC PCK
+        LDY PCY
+        INX
+        INX
+        CPX #30
+        BNE pc2
+        INC FRM
+        RTS
+popctx: DEC FRM
+        JSR frptr
+        LDX #0
+        LDY #0
+pp2:    LDA ctxvars,X
+        STA Z0
+        LDA ctxvars+1,X
+        STA Z0+1
+        STY PCY
+        LDY PCK
+        LDA (Z5),Y
+        INC PCK
+        LDY PCY
+        STA (Z0),Y
+        INX
+        INX
+        CPX #30
+        BNE pp2
+        RTS
+frptr:  LDA #0                  ; Z5 = FRAMES + 16*FRM, PCK = 0
+        STA PCK
+        STA Z5+1
+        LDA FRM
+        ASL
+        ROL Z5+1
+        ASL
+        ROL Z5+1
+        ASL
+        ROL Z5+1
+        ASL
+        ROL Z5+1
+        CLC
+        ADC #<FRAMES
+        STA Z5
+        LDA Z5+1
+        ADC #>FRAMES
+        STA Z5+1
+        RTS
+
+ctxvars: .word TB,TB+1,TI,TEND,FULL,SEND,SCOL,LASTV,LASTV+1,LOCBASE,CURDFN,CURDFN+1,CURDL,CALLTOP,CALLTOP+1
+chkdeep: JSR aerr
+        .byte "DEPTH ERROR",0
+; A IOTA B: where each of B is first found in A (1 + the length if not)
+f_indexof: LDY #1
+        LDA (AL),Y
+        CMP #2
+        BCC fio1
+        JMP rnkerr
+fio1:   JSR cntal
+        JSR likear
+        JSR datav
+        JSR datar
+        JSR cntar
+fio2:   LDA SCNT
+        ORA SCNT+1
+        BNE fio3
+        RTS
+fio3:   JSR findin
+        LDA FIK
+        LDX FIK+1
+        JSR ldint
+        JSR stev
+        JSR nextep
+        JSR nexte2
+        JSR decscnt
+        JMP fio2
+; the element at E2 in AL: FIK its index (1-based, SCL+1 if not there), C set when found
+findin: JSR lde2
+        LDY #0
+        LDA (AR),Y
+        STA CHR
+        JSR datal
+        LDA #0
+        STA FIK
+        STA FIK+1
+fn1:    INC FIK
+        BNE fn2
+        INC FIK+1
+fn2:    LDA FIK
+        SEC
+        SBC #1
+        CMP SCL
+        LDA FIK+1
+        SBC #0
+        CMP SCL+1
+        BNE fn3
+        LDA FIK
+        SEC
+        SBC #1
+        CMP SCL
+        BNE fn3
+        CLC
+        RTS
+fn3:    LDY #0
+        LDA (AL),Y
+        CMP CHR
+        BNE fn4
+        JSR lde1
+        LDY #0
+        LDA (AL),Y
+        BEQ fn3a
+        LDA RA                  ; characters: their codes
+        CMP RB
+        BEQ fn5
+        JMP fn4
+fn3a:   JSR cmpab
+        CMP #0
+        BEQ fn5
+fn4:    JSR nexte1
+        JMP fn1
+fn5:    SEC
+        RTS
+; A EPSILON B: is each of A in B?
+f_member: LDA AL
+        PHA
+        LDA AL+1
+        PHA
+        LDA AR
+        STA AL                  ; look in B ...
+        LDA AR+1
+        STA AL+1
+        PLA
+        STA AR+1                ; ... for each of A
+        PLA
+        STA AR
+        JSR cntal
+        JSR likear
+        JSR datav
+        JSR datar
+        JSR cntar
+fme1:   LDA SCNT
+        ORA SCNT+1
+        BNE fme2
+        RTS
+fme2:   JSR findin
+        LDA #0
+        ROL
+        LDX #0
+        JSR ldint
+        JSR stev
+        JSR nextep
+        JSR nexte2
+        JSR decscnt
+        JMP fme1
+; A WITHOUT B: the elements of A that are not in B
+f_without: LDA AL
+        PHA
+        LDA AL+1
+        PHA
+        LDA AR
+        STA AL
+        LDA AR+1
+        STA AL+1
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+        JSR rank2no
+        JSR cntal
+        JSR cntar
+        STA NCNT
+        STX NCNT+1
+        LDY #0
+        LDA (AR),Y
+        STA NT
+        JSR newvec
+        JSR datav
+        JSR datar
+        LDA #0
+        STA FMK
+        STA FMK+1
+fwo1:   LDA SCNT
+        ORA SCNT+1
+        BEQ fwo9
+        LDA E2
+        PHA
+        LDA E2+1
+        PHA
+        JSR findin
+        PLA
+        STA E2+1
+        PLA
+        STA E2
+        BCS fwo2
+        JSR copyel2
+        INC FMK
+        BNE fwo2
+        INC FMK+1
+fwo2:   JSR nexte2
+        JSR decscnt
+        JMP fwo1
+fwo9:   LDY #2                  ; its real length
+        LDA FMK
+        STA (AV),Y
+        LDY #6
+        STA (AV),Y
+        LDY #3
+        LDA FMK+1
+        STA (AV),Y
+        LDY #7
+        STA (AV),Y
+        RTS
+copyel2: JMP copyel
+; A RHO B: B's elements, again and again, in the shape A
+f_reshape: LDY #0
+        LDA (AL),Y
+        BEQ frs1
+        JMP domerr
+frs1:   LDY #1
+        LDA (AL),Y
+        CMP #2
+        BCC frs2
+        JMP rnkerr
+frs2:   JSR cntal
+        LDA SCL+1
+        BNE frs3
+        LDA SCL
+        CMP #3
+        BCC frs4
+frs3:   JMP rnkerr
+frs4:   STA NR
+        LDA #1
+        STA ND0
+        STA ND1
+        LDA #0
+        STA ND0+1
+        STA ND1+1
+        JSR datal
+        LDA NR
+        BEQ frs6
+        JSR lde1
+        JSR needint
+        STA ND0
+        STX ND0+1
+        TXA
+        BMI frs8
+        LDA NR
+        CMP #2
+        BNE frs6
+        JSR nexte1
+        JSR lde1
+        JSR needint
+        STA ND1
+        STX ND1+1
+        TXA
+        BMI frs8
+frs6:   LDY #0
+        LDA (AR),Y
+        STA NT
+        JSR newarr
+        JSR datav
+        JSR cntar
+        LDA NCNT
+        STA FIK
+        LDA NCNT+1
+        STA FIK+1
+        LDA SCNT
+        ORA SCNT+1
+        BNE frs9
+frs7:   LDA FIK                 ; B empty: the fill
+        ORA FIK+1
+        BEQ frs12
+        LDA #32
+        JSR fillep
+        JSR nextep
+        LDA FIK
+        BNE frs7a
+        DEC FIK+1
+frs7a:  DEC FIK
+        JMP frs7
+frs8:   JMP domerr
+frs9:   JSR datar
+        LDA #0
+        STA GI
+        STA GI+1
+frs10:  LDA FIK
+        ORA FIK+1
+        BEQ frs12
+        JSR copyel
+        JSR nexte2
+        INC GI
+        BNE frs11
+        INC GI+1
+frs11:  LDA GI
+        CMP SCNT
+        BNE frs11a
+        LDA GI+1
+        CMP SCNT+1
+        BNE frs11a
+        JSR datar               ; around again
+        LDA #0
+        STA GI
+        STA GI+1
+frs11a: LDA FIK
+        BNE frs11b
+        DEC FIK+1
+frs11b: DEC FIK
+        JMP frs10
+frs12:  RTS
+; A , B: one after the other (vectors and scalars)
+f_cat:  JSR rank2no
+        LDA AL
+        PHA
+        LDA AL+1
+        PHA
+        LDA AR
+        STA AL
+        LDA AR+1
+        STA AL+1
+        JSR rank2no
+        PLA
+        STA AL+1
+        PLA
+        STA AL
+        JSR cntal
+        JSR cntar
+        ; the type: both the same (an empty one takes the other's)
+        LDY #0
+        LDA (AL),Y
+        CMP (AR),Y
+        BEQ fc2
+        LDA SCL
+        ORA SCL+1
+        BNE fc1
+        LDA (AR),Y
+        JMP fc3
+fc1:    LDA SCNT
+        ORA SCNT+1
+        BEQ fc2
+        JMP domerr
+fc2:    LDY #0
+        LDA (AL),Y
+fc3:    STA NT
+        CLC
+        LDA SCL
+        ADC SCNT
+        STA NCNT
+        LDA SCL+1
+        ADC SCNT+1
+        STA NCNT+1
+        JSR newvec
+        JSR datav
+        JSR datal
+        LDA SCL
+        STA FIK
+        LDA SCL+1
+        STA FIK+1
+fc4:    LDA FIK
+        ORA FIK+1
+        BEQ fc6
+        LDA AR                  ; (copyel copies from AR's E2)
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        LDA E1
+        STA E2
+        LDA E1+1
+        STA E2+1
+        JSR copyel
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+        JSR nexte1
+        LDA FIK
+        BNE fc5
+        DEC FIK+1
+fc5:    DEC FIK
+        JMP fc4
+fc6:    JSR datar
+fc7:    LDA SCNT
+        ORA SCNT+1
+        BEQ fc9
+        JSR copyel
+        JSR nexte2
+        JSR decscnt
+        JMP fc7
+fc9:    RTS
+; A TAKE B, A DROP B (vectors): from the front, or the end when A is negative
+f_take: LDA #0
+        BEQ tkdr
+f_drop: LDA #1
+tkdr:   STA TDROP
+        JSR rank2no
+        LDA AR
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        JSR argint
+        STA TKN
+        STX TKN+1
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+        LDA #0
+        STA TNEG
+        LDA TKN+1
+        BPL td1
+        INC TNEG
+        SEC
+        LDA #0
+        SBC TKN
+        STA TKN
+        LDA #0
+        SBC TKN+1
+        STA TKN+1
+td1:    JSR cntar
+        LDA TDROP
+        BEQ td3
+        ; DROP: n - |A| (at least 0), as a TAKE from the other end
+        SEC
+        LDA SCNT
+        SBC TKN
+        STA TKN
+        LDA SCNT+1
+        SBC TKN+1
+        STA TKN+1
+        BCS td2
+        LDA #0
+        STA TKN
+        STA TKN+1
+td2:    LDA TNEG
+        EOR #1
+        STA TNEG
+td3:    LDA TKN
+        STA NCNT
+        LDA TKN+1
+        STA NCNT+1
+        LDY #0
+        LDA (AR),Y
+        STA NT
+        JSR newvec
+        JSR datav
+        ; the first source index: 0, or n - |A| from the end (may be negative: fills first)
+        LDA #0
+        STA TSRC
+        STA TSRC+1
+        LDA TNEG
+        BEQ td4
+        SEC
+        LDA SCNT
+        SBC TKN
+        STA TSRC
+        LDA SCNT+1
+        SBC TKN+1
+        STA TSRC+1
+td4:    LDA TKN
+        ORA TKN+1
+        BNE td5
+        RTS
+td5:    LDA TSRC+1              ; outside B: the fill
+        BMI td6
+        LDA TSRC
+        CMP SCNT
+        LDA TSRC+1
+        SBC SCNT+1
+        BCS td6
+        LDA TSRC
+        LDX TSRC+1
+        JSR elemar
+        JSR copyel
+        JMP td7
+td6:    LDA #32
+        JSR fillep
+        JSR nextep
+td7:    INC TSRC
+        BNE td8
+        INC TSRC+1
+td8:    LDA TKN
+        BNE td9
+        DEC TKN+1
+td9:    DEC TKN
+        JMP td4
+; A / B: each of B, A times (A a number for all, or one for each)
+f_comp: JSR rank2no
+        LDY #0
+        LDA (AL),Y
+        BEQ fcp1
+        JMP domerr
+fcp1:   JSR cntal
+        JSR cntar
+        ; the lengths: equal, or one of them a single element
+        LDA #5
+        STA STPL
+        STA STPR
+        LDY #0
+        LDA (AR),Y
+        BEQ fcp1a
+        LDA #1
+        STA STPR
+fcp1a:  LDA SCL
+        CMP #1
+        BNE fcp2
+        LDA SCL+1
+        BNE fcp2
+        LDA #0
+        STA STPL
+        LDA SCNT
+        STA CPN
+        LDA SCNT+1
+        STA CPN+1
+        JMP fcp4
+fcp2:   LDA SCNT
+        CMP #1
+        BNE fcp3
+        LDA SCNT+1
+        BNE fcp3
+        LDA #0
+        STA STPR
+        LDA SCL
+        STA CPN
+        LDA SCL+1
+        STA CPN+1
+        JMP fcp4
+fcp3:   LDA SCL
+        CMP SCNT
+        BNE fcp3a
+        LDA SCL+1
+        CMP SCNT+1
+        BEQ fcp3b
+fcp3a:  JMP lenerr
+fcp3b:  LDA SCNT
+        STA CPN
+        LDA SCNT+1
+        STA CPN+1
+fcp4:   ; the result's length: the sum of the counts
+        JSR datal
+        LDA #0
+        STA NCNT
+        STA NCNT+1
+        LDA CPN
+        STA FIK
+        LDA CPN+1
+        STA FIK+1
+fcp5:   LDA FIK
+        ORA FIK+1
+        BEQ fcp6
+        JSR lde1
+        JSR needint
+        STA TKN
+        TXA
+        BPL lb_20
+        JMP fcp9
+lb_20:
+        CLC
+        LDA NCNT
+        ADC TKN
+        STA NCNT
+        TXA
+        ADC NCNT+1
+        STA NCNT+1
+        CLC
+        LDA E1
+        ADC STPL
+        STA E1
+        BCC fcp5a
+        INC E1+1
+fcp5a:  LDA FIK
+        BNE fcp5b
+        DEC FIK+1
+fcp5b:  DEC FIK
+        JMP fcp5
+fcp6:   LDY #0
+        LDA (AR),Y
+        STA NT
+        JSR newvec
+        JSR datav
+        JSR datal
+        JSR datar
+        LDA CPN
+        STA FIK
+        LDA CPN+1
+        STA FIK+1
+fcp7:   LDA FIK
+        ORA FIK+1
+        BEQ fcp8
+        JSR lde1
+        JSR needint
+        STA TKN
+        STX TKN+1
+fcp7a:  LDA TKN
+        ORA TKN+1
+        BEQ fcp7c
+        JSR copyel
+        LDA TKN
+        BNE fcp7b
+        DEC TKN+1
+fcp7b:  DEC TKN
+        JMP fcp7a
+fcp7c:  CLC
+        LDA E1
+        ADC STPL
+        STA E1
+        BCC fcp7d
+        INC E1+1
+fcp7d:  CLC
+        LDA E2
+        ADC STPR
+        STA E2
+        BCC fcp7e
+        INC E2+1
+fcp7e:  LDA FIK
+        BNE fcp7f
+        DEC FIK+1
+fcp7f:  DEC FIK
+        JMP fcp7
+fcp8:   RTS
+fcp9:   JMP domerr
+; A ? B: A different numbers from 1 to B
+f_deal: LDA AR
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        JSR argint
+        STA NCNT
+        STX NCNT+1
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+        JSR argint
+        STA DLR
+        STX DLR+1
+        LDA NCNT                ; A <= B, both whole and not negative
+        CMP DLR
+        LDA NCNT+1
+        SBC DLR+1
+        BCC fdl1
+        BEQ fdl1
+        JMP domerr
+fdl1:   LDA NCNT+1
+        BPL lb_4
+        JMP fdl9
+lb_4:
+        LDA #0
+        STA NT
+        JSR newvec
+        LDA AV
+        STA AL
+        LDA AV+1
+        STA AL+1
+        LDA #0
+        STA SCL
+        STA SCL+1
+fdl2:   LDA SCL
+        CMP NCNT
+        BNE fdl3
+        LDA SCL+1
+        CMP NCNT+1
+        BNE fdl3
+        RTS
+fdl3:   LDA DLR                 ; a number not taken yet
+        LDX DLR+1
+        JSR rt_rnd
+        STA DLV
+        STX DLV+1
+        JSR datal
+        LDA SCL
+        STA FIK
+        LDA SCL+1
+        STA FIK+1
+fdl4:   LDA FIK
+        ORA FIK+1
+        BEQ fdl5
+        LDY #0
+        LDA (E1),Y
+        CMP DLV
+        BNE fdl4a
+        INY
+        LDA (E1),Y
+        CMP DLV+1
+        BEQ fdl3
+fdl4a:  JSR nexte1
+        LDA FIK
+        BNE fdl4b
+        DEC FIK+1
+fdl4b:  DEC FIK
+        JMP fdl4
+fdl5:   LDA E1
+        STA EP
+        LDA E1+1
+        STA EP+1
+        LDA DLV
+        LDX DLV+1
+        JSR ldint
+        JSR stev
+        INC SCL
+        BNE fdl2
+        INC SCL+1
+        JMP fdl2
+fdl9:   JMP domerr
+
+; ---------------- functions in braces ----------------
+; call the function FP (its text, its length) with AR (and AL if not 0)
+calldfn: JSR spill
+        LDA TTOP
+        PHA
+        LDA TTOP+1
+        PHA
+        JSR pushctx
+        LDA TTOP
+        STA CALLTOP
+        LDA TTOP+1
+        STA CALLTOP+1
+        LDY #2
+        LDA (FP),Y
+        STA CURDFN
+        INY
+        LDA (FP),Y
+        STA CURDFN+1
+        LDY #1
+        LDA (FP),Y
+        STA CURDL
+        LDA SYMN
+        STA LOCBASE
+        INC DEPTH
+        LDA AR
+        STA AV
+        LDA AR+1
+        STA AV+1
+        LDA #<nm_omega
+        STA NP
+        LDA #>nm_omega
+        STA NP+1
+        LDA #1
+        STA NL
+        LDA #1
+        JSR newsym
+        LDA AL+1
+        BEQ cd1
+        LDA AL
+        STA AV
+        LDA AL+1
+        STA AV+1
+        LDA #<nm_alpha
+        STA NP
+        LDA #>nm_alpha
+        STA NP+1
+        LDA #1
+        STA NL
+        LDA #1
+        JSR newsym
+cd1:    LDA CURDFN
+        STA XT
+        LDA CURDFN+1
+        STA XT+1
+        LDA CURDL
+        STA XL
+        JSR tokenize
+        JSR runbody
+        LDA LOCBASE
+        STA SYMN
+        DEC DEPTH
+        JSR popctx
+        PLA
+        STA Z1+1
+        PLA
+        STA Z1
+        LDA LOCTOP+1            ; the call's locals are gone
+        CMP Z1+1
+        BCC cd8
+        BNE cd7
+        LDA LOCTOP
+        CMP Z1
+        BCC cd8
+cd7:    LDA Z1
+        STA LOCTOP
+        LDA Z1+1
+        STA LOCTOP+1
+cd8:    JSR keepres
+        JMP unspill
+; the result kept, the rest of what the call used given back
+keepres: LDA AV+1
+        CMP Z1+1
+        BCC kr9
+        BNE kr1
+        LDA AV
+        CMP Z1
+        BCC kr9
+kr1:    LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JSR arrsize
+        STA MC
+        STX MC+1
+        LDA AV
+        STA MS
+        LDA AV+1
+        STA MS+1
+        LDA Z1
+        STA MD
+        STA AV
+        CLC
+        ADC MC
+        STA TTOP
+        LDA Z1+1
+        STA MD+1
+        STA AV+1
+        ADC MC+1
+        STA TTOP+1
+        JMP movf
+kr9:    LDA Z1
+        STA TTOP
+        LDA Z1+1
+        STA TTOP+1
+        RTS
+; the 6502's stack used since the line began is put aside, so that
+; each call of a function in braces starts with the stack as it was
+spill:  PLA                     ; (spill's own return address)
+        STA SPR
+        PLA
+        STA SPR+1
+        TSX
+        STX SPX
+        SEC
+        LDA SPTOP
+        SBC SPX
+        STA SPN
+        CLC                     ; room for SPN+1 more?
+        LDA SPP
+        ADC SPN
+        STA Z4
+        LDA SPP+1
+        ADC #0
+        STA Z4+1
+        LDA Z4
+        CMP #<SPILLN-1
+        LDA Z4+1
+        SBC #>SPILLN-1
+        BCC sp1
+        JMP chkdeep
+sp1:    CLC
+        LDA SPP
+        ADC #<SPILL
+        STA Z4
+        LDA SPP+1
+        ADC #>SPILL
+        STA Z4+1
+        LDY #0
+        LDX SPX
+sp2:    CPY SPN
+        BEQ sp3
+        LDA $0101,X
+        STA (Z4),Y
+        INX
+        INY
+        BNE sp2
+sp3:    LDA SPN
+        STA (Z4),Y
+        SEC                     ; SPP += SPN + 1
+        LDA SPP
+        ADC SPN
+        STA SPP
+        BCC sp4
+        INC SPP+1
+sp4:    LDX SPTOP
+        TXS
+        LDA SPR+1
+        PHA
+        LDA SPR
+        PHA
+        RTS
+; the stack put back (the stack is as spill left it), then back to the caller
+unspill: LDA SPP
+        BNE us1
+        DEC SPP+1
+us1:    DEC SPP
+        CLC
+        LDA SPP
+        ADC #<SPILL
+        STA Z4
+        LDA SPP+1
+        ADC #>SPILL
+        STA Z4+1
+        LDY #0
+        LDA (Z4),Y
+        STA SPN
+        SEC
+        LDA SPP
+        SBC SPN
+        STA SPP
+        BCS us2
+        DEC SPP+1
+us2:    SEC
+        LDA Z4
+        SBC SPN
+        STA Z4
+        BCS us3
+        DEC Z4+1
+us3:    LDX SPTOP               ; (the stack is at SPTOP here)
+        TXS
+        LDY SPN
+us4:    CPY #0
+        BEQ us5
+        DEY
+        LDA (Z4),Y
+        PHA
+        JMP us4
+us5:    RTS
+; the statements of a function: guards (cond: result), diamonds; the
+; first one that is not an assignment gives the result
+runbody: LDA TEND
+        STA FULL
+rb0:    LDA #0
+        STA LASTV+1
+rb1:    LDA TI
+        CMP FULL
+        BCC rb2
+        LDA LASTV+1
+        BNE rb1a
+        JSR emptynum
+        LDA #1
+        STA SHY
+        RTS
+rb1a:   LDA LASTV
+        STA AV
+        LDA LASTV+1
+        STA AV+1
+        LDA #1
+        STA SHY
+        RTS
+rb2:    JSR stmtrange
+        LDA SCOL
+        CMP #$FF
+        BEQ rb5
+        STA TEND                ; a guard
+        JSR expr
+        JSR stmtend
+        LDY #0
+        LDA (AV),Y
+        BNE rb3
+        JSR cntav
+        CMP #1
+        BNE rb3
+        TXA
+        BNE rb3
+        JSR datav
+        LDY #4
+rb2a:   LDA (EP),Y
+        STA RA,Y
+        DEY
+        BPL rb2a
+        JSR boolra
+        CMP #0
+        BEQ rb4
+        LDX SCOL
+        INX
+        STX TI
+        LDA SEND
+        STA TEND
+        JSR tailtry
+        BCC rb2b
+        JMP rb0
+rb2b:   JSR expr
+        JSR stmtend
+        LDA #0
+        STA SHY
+        RTS
+rb3:    JMP domerr
+rb4:    JMP rb6
+rb5:    LDA SEND
+        STA TEND
+        JSR tailtry
+        BCC rb5b
+        JMP rb0
+rb5b:   JSR expr
+        JSR stmtend
+        LDA SHY
+        BNE rb5a
+        RTS
+rb5a:   LDA AV
+        STA LASTV
+        LDA AV+1
+        STA LASTV+1
+rb6:    LDX SEND
+        INX
+        STX TI
+        LDA FULL
+        STA TEND
+        JMP rb1
+; a call as the statement's result, [A] F B, F a function in braces (DEL
+; or a name): no new call; the arguments bound again, F's body run from
+; its start in this call's place (C set). Loops by recursion need no stack.
+tailtry: LDA TI
+        STA XS1
+        JSR tailfn
+        BCC tt2
+        INC TI                  ; F B
+        JSR expr
+        JSR stmtend
+        LDA #0
+        STA AL+1
+        JMP tt5
+tt2:    LDA XS1
+        STA TI
+        JSR isopnd
+        BCS tt2a
+        JMP tt9
+tt2a:   JSR skipopnd
+        LDA TI
+        STA XS2
+        JSR tailfn
+        BCS tt2b
+        JMP tt9
+tt2b:   INC TI                  ; A F B: B first
+        JSR expr
+        JSR stmtend
+        LDA AV
+        LDX AV+1
+        JSR epush
+        LDA TFT
+        LDX TFT+1
+        JSR epush
+        LDA TFL
+        LDX #0
+        JSR epush
+        LDA XS1
+        STA TI
+        JSR poperand
+        LDA TI
+        CMP XS2
+        BEQ tt3
+        JMP synerr
+tt3:    LDA AV
+        STA AL
+        LDA AV+1
+        STA AL+1
+        JSR epop
+        STA TFL
+        JSR epop
+        STA TFT
+        STX TFT+1
+        JSR epop
+        STA AV
+        STX AV+1
+tt5:    ; both copied to the top, then down to the call's start
+        LDA TTOP
+        STA TTS
+        LDA TTOP+1
+        STA TTS+1
+        LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JSR dupz0
+        STA TW
+        STX TW+1
+        LDA #0
+        STA TA+1
+        LDA AL+1
+        BEQ tt6
+        LDA AL
+        STA Z0
+        LDA AL+1
+        STA Z0+1
+        JSR dupz0
+        STA TA
+        STX TA+1
+tt6:    SEC                     ; the shift: TTS - CALLTOP
+        LDA TTS
+        SBC CALLTOP
+        STA TSH
+        LDA TTS+1
+        SBC CALLTOP+1
+        STA TSH+1
+        SEC
+        LDA TTOP
+        SBC TTS
+        STA MC
+        LDA TTOP+1
+        SBC TTS+1
+        STA MC+1
+        LDA TTS
+        STA MS
+        LDA TTS+1
+        STA MS+1
+        LDA CALLTOP
+        STA MD
+        LDA CALLTOP+1
+        STA MD+1
+        JSR movf
+        SEC
+        LDA TTOP
+        SBC TSH
+        STA TTOP
+        LDA TTOP+1
+        SBC TSH+1
+        STA TTOP+1
+        LDA LOCBASE             ; the locals gone, the arguments bound again
+        STA SYMN
+        SEC
+        LDA TW
+        SBC TSH
+        STA AV
+        LDA TW+1
+        SBC TSH+1
+        STA AV+1
+        LDA #<nm_omega
+        STA NP
+        LDA #>nm_omega
+        STA NP+1
+        LDA #1
+        STA NL
+        JSR newsym
+        LDA TA+1
+        BEQ tt8
+        SEC
+        LDA TA
+        SBC TSH
+        STA AV
+        LDA TA+1
+        SBC TSH+1
+        STA AV+1
+        LDA #<nm_alpha
+        STA NP
+        LDA #>nm_alpha
+        STA NP+1
+        LDA #1
+        STA NL
+        JSR newsym
+tt8:    LDA TFT                 ; the function's body: its tokens
+        STA CURDFN
+        STA XT
+        LDA TFT+1
+        STA CURDFN+1
+        STA XT+1
+        LDA TFL
+        STA CURDL
+        STA XL
+        JSR tokenize
+        LDA TTOP
+        STA LOCTOP
+        LDA TTOP+1
+        STA LOCTOP+1
+        LDA TEND
+        STA FULL
+        SEC
+        RTS
+tt9:    LDA XS1
+        STA TI
+        CLC
+        RTS
+; is the token at TI a function in braces that can be jumped to? (C set:
+; its text TFT, length TFL). Not one made in this call: it would move.
+tailfn: JSR tkat
+        CMP #TT_DEL
+        BNE tf2
+        LDA CURDFN
+        STA TFT
+        LDA CURDFN+1
+        STA TFT+1
+        LDA CURDL
+        STA TFL
+        JMP tf5
+tf2:    CMP #TT_NAME
+        BNE tf9
+        JSR isfunc
+        BCC tf9
+        JSR tkat
+        JSR tkinfo
+        LDA XT
+        STA NP
+        LDA XT+1
+        STA NP+1
+        LDA TKA
+        STA NL
+        JSR getvar
+        CLC
+        LDA AV
+        ADC #8
+        STA TFT
+        LDA AV+1
+        ADC #0
+        STA TFT+1
+        LDY #6
+        LDA (AV),Y
+        STA TFL
+tf5:    LDA TFT+1               ; made in this call: in the arena above its start
+        CMP CALLTOP+1
+        BCC tf6
+        BNE tf5a
+        LDA TFT
+        CMP CALLTOP
+        BCC tf6
+tf5a:   LDA TFT+1
+        CMP #>ARENAEND
+        BCC tf9
+tf6:    INC TI                  ; not with an operator after it
+        JSR tkat
+        DEC TI
+        CMP #TT_SLASH
+        BEQ tf9
+        CMP #TT_BSLASH
+        BEQ tf9
+        CMP #TT_DOT
+        BEQ tf9
+        SEC
+        RTS
+tf9:    CLC
+        RTS
+; a copy of the array Z0 at the arena's top -> A/X
+dupz0:  JSR arrsize
+        STA MC
+        STX MC+1
+        PHA
+        TXA
+        PHA
+        LDA Z0
+        STA MS
+        LDA Z0+1
+        STA MS+1
+        PLA
+        TAX
+        PLA
+        JSR talloc
+        LDA AP
+        STA MD
+        LDA AP+1
+        STA MD+1
+        JSR movf
+        LDA AP
+        LDX AP+1
+        RTS
+cntav:  LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JMP cntof
+; the statement from TI: SEND its end (a diamond or the end), SCOL its guard
+stmtrange: LDA TI
+        PHA
+        LDA #$FF
+        STA SCOL
+        LDA #0
+        STA SDEP
+        LDA FULL
+        STA TEND
+srg1:   JSR tkat
+        CMP #TT_END
+        BEQ srg9
+        CMP #TT_LP
+        BEQ srgin
+        CMP #TT_LB
+        BEQ srgin
+        CMP #TT_RP
+        BEQ srgout
+        CMP #TT_RB
+        BEQ srgout
+        LDX SDEP
+        BNE srgn
+        CMP #TT_DIAM
+        BEQ srg9
+        CMP #TT_COLON
+        BNE srgn
+        LDA SCOL
+        CMP #$FF
+        BNE srgn
+        LDA TI
+        STA SCOL
+        JMP srgn
+srgin:  INC SDEP
+        JMP srgn
+srgout: DEC SDEP
+srgn:   INC TI
+        JMP srg1
+srg9:   LDA TI
+        STA SEND
+        PLA
+        STA TI
+        RTS
+stmtend: LDA TI                 ; the whole statement used?
+        CMP TEND
+        BEQ se9
+        JMP synerr
+se9:    RTS
+
+; ---------------- the C64: system functions ----------------
+; QUAD-CLS QUAD-KEY (no argument)
+sysnil: CMP #0
+        BNE sn1
+        JSR rt_cls
+        JSR emptynum
+        LDA #1
+        STA MSHY
+        RTS
+sn1:    JSR rt_key
+        JMP sysret
+sysret: JSR ldint
+        JSR scalara
+        RTS
+; QUAD-SOUND 440 30 and the others: the numbers of the argument
+sysmon: LDY #1
+        LDA (FP),Y
+        STA SYID
+        JSR cntar
+        LDA #0
+        STA SYI
+        JSR datar
+        LDY #0
+        LDA (AR),Y
+        BEQ sym1
+        JMP domerr
+sym1:   LDA SYI
+        CMP #4
+        BEQ sym3
+        LDA SCNT
+        ORA SCNT+1
+        BEQ sym3
+        LDY #4
+sym2:   LDA (E2),Y
+        STA RA,Y
+        DEY
+        BPL sym2
+        JSR needw
+        PHA
+        LDA SYI
+        ASL
+        TAY
+        PLA
+        STA CARG,Y
+        TXA
+        STA CARG+1,Y
+        JSR nexte2
+        JSR decscnt
+        INC SYI
+        JMP sym1
+sym3:   LDA SYID
+        SEC
+        SBC #2
+        TAX
+        LDA syscnt,X
+        CMP SYI
+        BEQ sym4
+        JMP lenerr
+sym4:   TXA
+        ASL
+        TAX
+        LDA sysadr,X
+        STA JV
+        LDA sysadr+1,X
+        STA JV+1
+        LDX #7
+sym5:   LDA CARG,X
+        STA IA,X
+        DEX
+        BPL sym5
+        LDA IA
+        LDX IA+1
+        JSR sysjmp
+        LDY SYID
+        CPY #9
+        BCC sym6
+        JMP sysret              ; PEEK and JOY give a number
+sym6:   JSR emptynum
+        LDA #1
+        STA MSHY
+        RTS
+sysjmp: JMP (JV)
+syscnt: .byte 2,2,1,2,4,1,2,1,1
+sysadr: .word rt_sound,rt_color,rt_ink,rt_locate,rt_plot,rt_wait,rt_poke,rt_peek,rt_joy
+
+; QUAD: a line typed, evaluated
+quadin: JSR rt_prs
+        .byte C_QUAD,":",13,0
+        JSR readin
+        JMP evaltext
+; QUOTE-QUAD: a line typed, as characters
+qquadin: JSR readin
+        LDA XL
+        STA NCNT
+        LDA #0
+        STA NCNT+1
+        LDA #1
+        STA NT
+        JSR newvec
+        JSR datav
+        LDY #0
+qq1:    CPY XL
+        BEQ qq9
+        LDA IBUF2,Y
+        STA (EP),Y
+        INY
+        JMP qq1
+qq9:    RTS
+readin: LDX #0
+rdi1:   STX GLX
+        JSR CHRIN
+        LDX GLX
+        CMP #13
+        BEQ rdi2
+        CPX #88
+        BCS rdi1
+        STA IBUF2,X
+        INX
+        JMP rdi1
+rdi2:   STX XL
+        LDA #<IBUF2
+        STA XT
+        LDA #>IBUF2
+        STA XT+1
+        RTS
+
+; ---------------- one line: its statements, each result shown ----------------
+execline: TSX
+        STX ASP
+        STX SPTOP
+        LDA #<ARENA
+        STA LOCTOP
+        LDA #>ARENA
+        STA LOCTOP+1
+        LDA #0
+        STA FRM
+        STA SPP
+        STA SPP+1
+        LDA ESP
+        STA ESP0
+        LDA #<ARENA
+        STA TTOP
+        LDA #>ARENA
+        STA TTOP+1
+        LDA #0
+        STA DEPTH
+        STA LOCBASE
+        JSR droplocals
+        ; the workspace gathered when it is three quarters full
+        LDA VTOP+1
+        CMP #>VCOMPACT
+        BCC el0
+        JSR compact
+el0:    JSR tokenize
+        LDA TEND
+        STA FULL
+el1:    LDA TI
+        CMP FULL
+        BCC el2
+        CLC
+        RTS
+el2:    JSR stmtrange
+        LDA SCOL
+        CMP #$FF
+        BEQ el3
+        JMP synerr
+el3:    LDA SEND
+        STA TEND
+        JSR expr
+        JSR stmtend
+        LDA SHY
+        BNE el4
+        JSR pvalue
+el4:    LDX SEND
+        INX
+        STX TI
+        LDA FULL
+        STA TEND
+        JMP el1

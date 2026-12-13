@@ -1,0 +1,237 @@
+# run64 FORTRAN
+
+run64 FORTRAN is a small FORTRAN for the C64, part of run64. You type a program, say RUN, and the C64 turns your formulas into machine code and runs it at once. FORTRAN means FORmula TRANslation: it was made in 1957 for scientists, and it is still used today.
+
+## Starting
+
+The disk starts with imon, run64's shell: `LOAD"*",8` and `RUN` start it. Then type `FORTRAN`.
+
+- In imon or amon: `FORTRAN`
+- With a program: `FORTRAN GUESS` (loads GUESS.FOR)
+- Load it and run it: `FORTRAN GUESS /R`
+- From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
+
+The screen says READY., as in BASIC. Type this, with RETURN after each line:
+
+```
+10 PROGRAM HELLO
+20 PRINT *, 'HELLO, I AM A C64!'
+30 X = 6 * 7
+40 PRINT *, 'SIX TIMES SEVEN IS', X
+50 END
+RUN
+```
+
+The C64 answers HELLO, I AM A C64! and SIX TIMES SEVEN IS 42. BYE goes back to the shell (or BASIC).
+
+## The editor
+
+Each line starts with a line number, and the lines are kept in number order: 15 goes between 10 and 20.
+
+- Change a line: type it again with its number, or LIST, move the cursor up to it, change it, RETURN.
+- Delete a line: its number alone, like `20`.
+- A FORTRAN label comes after the line number: in `70 100 CONTINUE`, 70 is the line and 100 the label that `GOTO 100` jumps to.
+- Spaces at the start of a line are kept: indent your loops.
+
+Commands:
+
+- `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-`: show the program (SPACE pauses, RUN/STOP stops)
+- `RUN`: compile it and run it
+- `NEW`: forget it (save it first!)
+- `RENUM`: number the lines 10, 20, 30 again
+- `SAVE "NAME"`: save it as NAME.FOR, a text file (txed64 opens it too)
+- `LOAD "NAME"`: load NAME.FOR; its lines are numbered 10, 20, 30
+- `MAKE "NAME"`: save a program that runs without run64 FORTRAN
+- `DIR`: the files on the disk
+- `DRIVE 9`: use drive 9 (it starts with the drive it came from)
+- `HELP`: a short help; `BYE`: leave
+
+## Numbers and formulas
+
+Every number is a whole number from -32768 to 32767. A variable is a name of letters and digits, starting with a letter: X, SCORE, LIVES2. Only the first 6 letters count.
+
+- `+` add, `-` subtract, `*` multiply, `/` divide, `**` power
+- `7/2` is 3: division drops the part after the point
+- Brackets first, then `**`, then `*` and `/`, then `+` and `-`
+- `MOD(17, 5)` is 2, what is left over; `ABS(-4)` is 4
+- `MIN(A, B)` and `MAX(A, B)`: the smaller and the bigger
+
+```
+AREA = WIDTH * HEIGHT
+F = C * 9 / 5 + 32
+```
+
+## Printing and asking
+
+- `PRINT *, 'TEXT', X, 'MORE'`: text and numbers on one line
+- A comma at the end keeps the next PRINT or READ on the same line
+- `READ *, A, B`: the C64 shows ? and waits for numbers
+- Text goes in 'single' or "double" quotes; `'IT''S'` prints IT'S
+
+```
+PRINT *, 'HOW OLD ARE YOU',
+READ *, AGE
+PRINT *, 'NEXT YEAR YOU WILL BE', AGE + 1
+```
+
+## Deciding: IF
+
+Compare with `.EQ.` `.NE.` `.LT.` `.LE.` `.GT.` `.GE.` (or `==` `/=` `<` `<=` `>` `>=`), and join with `.AND.` `.OR.` `.NOT.`
+
+```
+IF (AGE .LT. 13) PRINT *, 'YOU ARE A KID'
+IF (SCORE .GE. 100) THEN
+  PRINT *, 'YOU WIN!'
+ELSE IF (SCORE .GE. 50) THEN
+  PRINT *, 'NOT BAD'
+ELSE
+  PRINT *, 'TRY AGAIN'
+END IF
+```
+
+## Repeating: DO
+
+```
+DO I = 1, 10
+  PRINT *, I, I*I
+END DO
+```
+
+- `DO I = 10, 1, -1` counts down; `DO I = 0, 100, 5` counts in fives
+- The old way: `DO 20 I = 1, 10` ... `20 CONTINUE`
+- `DO WHILE (X .LT. 100)` ... `END DO` repeats while it is true
+- `EXIT` leaves the loop; `GOTO 50` jumps to label 50; `STOP` ends the program
+- RUN/STOP stops a program that runs forever
+
+## Lists of numbers: arrays
+
+```
+INTEGER SCORE(10)
+SCORE(1) = 75
+SCORE(2) = SCORE(1) + 10
+```
+
+The places are numbered from 1.
+
+## Your own subroutines and functions
+
+Write them after the END of the main program:
+
+```
+PROGRAM SQUARES
+DO I = 1, 5
+  PRINT *, SQ(I)
+END DO
+CALL STARS(10)
+END
+
+INTEGER FUNCTION SQ(N)
+SQ = N * N
+END
+
+SUBROUTINE STARS(N)
+DO I = 1, N
+  PRINT *, '*',
+END DO
+PRINT *
+END
+```
+
+A function gives back its value by setting its own name. A subroutine is run with CALL, and it can change the variables it is given. Each has its own variables, up to 8 arguments, and none calls itself.
+
+## Fun with the C64
+
+- `CALL CLS`: clear the screen
+- `CALL COLOR(BORDER, SCREEN)` and `CALL INK(C)`: colours 0-15 (0 black, 1 white, 2 red, 5 green, 6 blue, 7 yellow)
+- `CALL LOCATE(ROW, COL)`: where the next PRINT goes (row 0-24, column 0-39)
+- `CALL PLOT(X, Y, CH, C)`: put a character at column X, row Y in colour C (CH is a screen code: 81 a ball, 160 a block, 42 a star, 32 a space)
+- `CALL SOUND(HZ, T)`: play a note: `CALL SOUND(440, 30)` is the A of a tuning fork for half a second
+- `CALL WAIT(T)`: wait T sixtieths of a second
+- `RND(6)`: a random number from 1 to 6
+- `KEY()`: the key pressed, 0 if none
+- `JOY(2)`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire (added together)
+- `PEEK(A)` and `CALL POKE(A, V)`: read and write memory
+
+```
+CALL CLS
+DO WHILE (KEY() .EQ. 0)
+  CALL PLOT(RND(40)-1, RND(25)-1, 42, RND(15))
+END DO
+```
+
+## Programs that run by themselves
+
+`MAKE "STARS"` compiles your program and saves it as STARS. Then type STARS in imon or amon, or `LOAD"STARS",8` and `RUN` in BASIC: it runs without run64 FORTRAN, and your friends can run it too.
+
+## Notes
+
+- A line that starts with `C ` (C and a space) or `*` is a note for people, and so is anything after `!`. Careful: `C = 1` at the start of a line is a note too, so call that variable something else.
+- `PROGRAM NAME` at the start is optional, and so is `INTEGER X` (all variables are whole numbers anyway).
+
+## When something goes wrong
+
+The C64 says what and where, as BASIC does: `?SYNTAX ERROR IN 30` means line 30 has a mistake.
+
+- SYNTAX: a typing mistake, a missing bracket or comma
+- UNDEF'D STATEMENT: a GOTO to a label that is not there
+- BLOCK: an IF without END IF, a DO without END DO
+- NOT AN ARRAY: brackets after a name that is not an array
+- ARGUMENT COUNT: a subroutine called with the wrong number of things
+- UNDEFINED NAME: a subroutine or function you have not written yet
+- DUPLICATE LABEL, REDEFINED: the same label or name twice
+- DIVISION BY ZERO: while running, something was divided by 0
+- OUT OF MEMORY, TABLE FULL: the program is too big
+- Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
+
+## Try these
+
+Load an example, LIST it, RUN it, then change it and RUN it again. That's how programmers learn. If you break it, LOAD it again.
+
+- `LOAD "COUNTDOWN"`: a rocket countdown. Start from 20 instead of 10. Make the beeps lower: change 50 to 20.
+- `LOAD "DICE"`: rolls two dice until a double six. Make it wait for a double one. Try three dice.
+- `LOAD "TEMPS"`: Celsius to Fahrenheit. Go from -40 to 100 in steps of 5. At -40 both numbers are the same: can you see it?
+- `LOAD "QUIZ"`: ten times-table questions. Ask 5 questions, or make it harder with RND(20). Add a SOUND when the answer is right.
+- `LOAD "MUSIC"`: plays Twinkle, Twinkle, Little Star. Change the notes to play your own tune: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
+- `LOAD "CATCH"`: a game. Catch 10 falling stars with the joystick, or A and D. Make the stars fall faster: change WAIT(2) to WAIT(1). Give the stars another colour (the 7 in the first PLOT).
+- `LOAD "PRIMES"`: change 200 to 1000 and see how fast the C64 is.
+- `LOAD "CIRCLE"`: change R = 11 to R = 5. Use another character than 160 (try 81).
+
+Or start a program of your own:
+
+```
+10 PROGRAM MINE
+20 PRINT *, 'WHAT IS YOUR LUCKY NUMBER',
+30 READ *, N
+40 DO I = 1, N
+50   PRINT *, 'LUCKY! ',
+60 END DO
+70 PRINT *
+80 END
+RUN
+```
+
+Then SAVE "MINE" keeps it, and MAKE "MINEPRG" makes it a program of its own.
+
+## On the disk
+
+Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAME):
+
+- HELLO: the first program
+- TABLES: the times table
+- PRIMES: prime numbers below 200
+- GUESS: guess my number
+- FUNCS: your own functions: GCD and Fibonacci
+- CIRCLE: a rainbow disc from X*X + Y*Y <= R*R
+- STARS: twinkling stars with sounds
+- BOUNCE: a bouncing ball
+- PAINT: paint with the joystick
+- COUNTDOWN: a rocket countdown with sound
+- DICE: roll until a double six
+- TEMPS: Celsius to Fahrenheit
+- QUIZ: a times-table quiz
+- MUSIC: a tune, note by note
+- CATCH: a game: catch the falling stars
+
+## What it cannot do
+
+No numbers with a point (no REAL), no lists with two dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 16 KB once compiled.

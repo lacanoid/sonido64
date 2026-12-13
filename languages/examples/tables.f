@@ -1,0 +1,11 @@
+PROGRAM TABLES
+C THE TIMES TABLE, 1 TO 9
+DO 20 I = 1, 9
+  DO 10 J = 1, 9
+    K = I * J
+    IF (K .LT. 10) PRINT *, ' ',
+    PRINT *, K,
+10 CONTINUE
+  PRINT *
+20 CONTINUE
+END

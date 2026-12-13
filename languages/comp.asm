@@ -1,0 +1,4014 @@
+; ===================================================================
+; RUN64 FORTRAN - resident editor + one-pass compiler (runs at $5000)
+; ===================================================================
+; zero page used by the compiler (BASIC's area; BASIC is not running)
+TP   = $02
+CP   = $04
+DP   = $06
+LP   = $08
+TOK  = $0A
+TOKV = $0B
+Z0   = $0D
+Z1   = $0F
+Z2   = $11
+Z3   = $13
+SYM  = $15
+CTL  = $17
+MS   = $19
+MD   = $1B
+MC   = $1D
+LXT  = $1F
+
+T_EOL = 0
+T_NUM = 1
+T_ID  = 2
+T_STR = 3
+T_POW = $80
+T_EQ  = $81
+T_NE  = $82
+T_LT  = $83
+T_LE  = $84
+T_GT  = $85
+T_GE  = $86
+T_AND = $87
+T_OR  = $88
+T_NOT = $89
+T_TRUE = $8A
+T_FALSE = $8B
+
+K_VAR  = 1
+K_DVAR = 2
+K_ARR  = 3
+K_DARR = 4
+L_NONE = 0
+L_CONST = 1
+L_SCALAR = 2
+L_IND = 3
+L_ADDR = 4
+C_IF = 1
+C_DO = 2
+C_WHILE = 3
+
+; ===================================================================
+; editor
+; ===================================================================
+cold:   LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        LDA FA                  ; the drive we came from (8 if lower)
+        CMP #8
+        BCS co1
+        LDA #8
+co1:    STA DEV
+        LDA #0
+        STA C15
+        STA SRC
+        STA RUNF
+        STA FNLEN
+        JSR getargs             ; BUF and COUNT, before anything uses them
+        LDA #147
+        JSR CHROUT
+        JSR rt_prs
+        .byte 13,"     **** RUN64 FORTRAN V0.10 ****",13,13
+        .byte " A TOY FORMULA TRANSLATOR FOR THE C64",13
+        .byte " TYPE HELP FOR HELP",13,0
+        LDA FNLEN
+        BEQ mready
+        JSR argload
+        JMP mready
+warm:   JSR sys_init
+mready: JSR rt_prs
+        .byte 13,"READY.",13,0
+mloop:  JSR getline
+        LDA #<IBUF
+        STA TP
+        LDA #>IBUF
+        STA TP+1
+        LDA #$FF
+        STA CURLINE
+        STA CURLINE+1
+        JSR docmd
+        BCS mready
+        CMP #0
+        BNE mready
+        JMP mloop
+
+getline: LDX #0
+gl1:    STX GLX
+        JSR CHRIN
+        LDX GLX
+        CMP #13
+        BEQ gl2
+        CPX #88
+        BCS gl1
+        STA IBUF,X
+        INX
+        JMP gl1
+gl2:    LDA #0
+        STA IBUF,X
+        RTS
+
+docmd:  TSX
+        STX CSP
+        LDY #0
+dc0:    LDA (TP),Y
+        CMP #32
+        BNE dc1
+        JSR inctp
+        JMP dc0
+dc1:    CMP #0
+        BEQ dcnone
+        CMP #48
+        BCC dc2
+        CMP #58
+        BCS dc2
+        JMP edline
+dc2:    JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE dcsyn
+        LDA #<cmdtab
+        STA Z0
+        LDA #>cmdtab
+        STA Z0+1
+        JSR lookup
+        BCC dcsyn
+        LDY #0
+        LDA (Z0),Y
+        STA KWH
+        INY
+        LDA (Z0),Y
+        STA KWH+1
+        JSR next
+        JMP (KWH)
+dcnone: CLC
+        LDA #0
+        RTS
+dcsyn:  JMP synerr
+cmdok:  CLC
+        LDA #1
+        RTS
+argload: TSX
+        STX CSP
+        LDA #$FF
+        STA CURLINE
+        STA CURLINE+1
+        JSR lnamed
+        BCS ag9
+        LDA RUNF
+        BEQ ag9
+        JMP c_run
+ag9:    RTS
+
+; the arguments (run64's convention): BUF from COUNT on: a name, maybe
+; quoted and followed by ,T (its type), and the options /R (run it) and
+; /Dn (the drive). A token first in BUF: run from BASIC, no arguments.
+getargs: LDA BUF
+        BMI ga9
+        LDY COUNT
+ga1:    LDA BUF,Y
+        BEQ ga9
+        CMP #32
+        BNE ga2
+        INY
+        BNE ga1
+ga9:    RTS
+ga2:    CMP #'/'
+        BNE ga5
+        LDA BUF+1,Y
+        CMP #'R'
+        BNE ga3
+        LDA #1
+        STA RUNF
+        BNE ga4
+ga3:    CMP #'D'
+        BNE ga4
+        LDA #0
+        STA GAD
+        INY
+        INY
+gad1:   LDA BUF,Y
+        SEC
+        SBC #48
+        BCC gad2
+        CMP #10
+        BCS gad2
+        PHA
+        LDA GAD
+        ASL
+        STA GAT
+        ASL
+        ASL
+        CLC
+        ADC GAT
+        STA GAD
+        PLA
+        CLC
+        ADC GAD
+        STA GAD
+        INY
+        BNE gad1
+gad2:   LDA GAD
+        CMP #8
+        BCC ga1
+        CMP #31
+        BCS ga1
+        STA DEV
+        JMP ga1
+ga4:    LDA BUF,Y
+        BEQ ga9
+        CMP #32
+        BEQ ga1
+        INY
+        BNE ga4
+ga5:    LDX #0
+        CMP #34
+        BNE ga7a
+        INY
+ga6:    LDA BUF,Y
+        BEQ ga8
+        CMP #34
+        BEQ ga6b
+        CPX #16
+        BCS ga6a
+        STA FNAME,X
+        INX
+ga6a:   INY
+        BNE ga6
+ga6b:   INY
+        JMP ga8
+ga7a:   LDA BUF,Y
+        BEQ ga8
+        CMP #32
+        BEQ ga8
+        CMP #','
+        BEQ ga8
+        CPX #16
+        BCS ga7b
+        STA FNAME,X
+        INX
+ga7b:   INY
+        BNE ga7a
+ga8:    STX FNLEN
+        LDA BUF,Y
+        CMP #','
+        BEQ ga8a
+        JMP ga1
+ga8a:   INY
+        INY
+        JMP ga1
+
+; more (run64's common/more.inc): after each line printed. Z set: stop.
+; SPACE pauses until the next key; RUN/STOP stops.
+more:   JSR STOP
+        BEQ mo9
+        JSR GETIN
+        CMP #32
+        BNE mo8
+mo1:    JSR GETIN
+        CMP #0
+        BEQ mo1
+        CMP #3
+        BEQ mo9
+mo8:    LDA #1
+mo9:    RTS
+
+edline: JSR next
+        LDA TOKV
+        STA LNUM
+        LDA TOKV+1
+        STA LNUM+1
+        LDY #0
+        LDA (TP),Y
+        CMP #32
+        BNE el1
+        JSR inctp
+el1:    LDY #0
+el2:    LDA (TP),Y
+        BEQ el3
+        CMP #32
+        BNE el4
+        INY
+        BNE el2
+el3:    LDA #0
+        STA TLEN
+        JMP el5
+el4:    LDY #0
+el4a:   LDA (TP),Y
+        BEQ el4b
+        INY
+        BNE el4a
+el4b:   STY TLEN
+el5:    JSR findline
+        BCC el6
+        LDY #0
+        LDA (Z1),Y
+        STA MVN
+        JSR deline
+el6:    LDA TLEN
+        BEQ elok
+        CLC
+        ADC #4
+        STA MVN
+        JSR srcend
+        CLC
+        LDA Z2
+        ADC MVN
+        LDA Z2+1
+        ADC #0
+        CMP #>SRCTOP
+        BCC el7
+        JMP oom
+el7:    JSR insgap
+        LDY #0
+        LDA MVN
+        STA (Z1),Y
+        INY
+        LDA LNUM
+        STA (Z1),Y
+        INY
+        LDA LNUM+1
+        STA (Z1),Y
+        CLC
+        LDA Z1
+        ADC #3
+        STA Z2
+        LDA Z1+1
+        ADC #0
+        STA Z2+1
+        LDY #0
+el8:    CPY TLEN
+        BEQ el9
+        LDA (TP),Y
+        STA (Z2),Y
+        INY
+        JMP el8
+el9:    LDA #0
+        STA (Z2),Y
+elok:   CLC
+        LDA #0
+        RTS
+
+findline: LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+fn1:    LDY #0
+        LDA (Z1),Y
+        BEQ fn9
+        LDY #2
+        LDA (Z1),Y
+        CMP LNUM+1
+        BCC fn2
+        BNE fn9
+        DEY
+        LDA (Z1),Y
+        CMP LNUM
+        BCC fn2
+        BNE fn9
+        SEC
+        RTS
+fn2:    LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC fn1
+        INC Z1+1
+        JMP fn1
+fn9:    CLC
+        RTS
+
+srcend: LDA #<SRC
+        STA Z2
+        LDA #>SRC
+        STA Z2+1
+se1:    LDY #0
+        LDA (Z2),Y
+        BEQ se9
+        CLC
+        ADC Z2
+        STA Z2
+        BCC se1
+        INC Z2+1
+        JMP se1
+se9:    RTS
+
+deline: JSR srcend
+        CLC
+        LDA Z1
+        ADC MVN
+        STA MS
+        LDA Z1+1
+        ADC #0
+        STA MS+1
+        LDA Z1
+        STA MD
+        LDA Z1+1
+        STA MD+1
+        SEC
+        LDA Z2
+        SBC MS
+        STA MC
+        LDA Z2+1
+        SBC MS+1
+        STA MC+1
+        INC MC
+        BNE movf
+        INC MC+1
+movf:   LDY #0
+mf1:    LDA MC
+        ORA MC+1
+        BEQ mf9
+        LDA (MS),Y
+        STA (MD),Y
+        INC MS
+        BNE mf2
+        INC MS+1
+mf2:    INC MD
+        BNE mf3
+        INC MD+1
+mf3:    LDA MC
+        BNE mf4
+        DEC MC+1
+mf4:    DEC MC
+        JMP mf1
+mf9:    RTS
+
+insgap: JSR srcend
+        SEC
+        LDA Z2
+        SBC Z1
+        STA MC
+        LDA Z2+1
+        SBC Z1+1
+        STA MC+1
+        INC MC
+        BNE ig1
+        INC MC+1
+ig1:    LDA Z2
+        STA MS
+        LDA Z2+1
+        STA MS+1
+        CLC
+        LDA Z2
+        ADC MVN
+        STA MD
+        LDA Z2+1
+        ADC #0
+        STA MD+1
+        LDY #0
+mb1:    LDA MC
+        ORA MC+1
+        BEQ mb9
+        LDA (MS),Y
+        STA (MD),Y
+        LDA MS
+        BNE mb2
+        DEC MS+1
+mb2:    DEC MS
+        LDA MD
+        BNE mb3
+        DEC MD+1
+mb3:    DEC MD
+        LDA MC
+        BNE mb4
+        DEC MC+1
+mb4:    DEC MC
+        JMP mb1
+mb9:    RTS
+
+; ---------------- commands ----------------
+c_new:  LDA #0
+        STA SRC
+        JMP cmdok
+
+c_list: LDA #0
+        STA LISTLO
+        STA LISTLO+1
+        LDA #$FF
+        STA LISTHI
+        STA LISTHI+1
+        LDA TOK
+        CMP #T_NUM
+        BNE ll1
+        LDA TOKV
+        STA LISTLO
+        STA LISTHI
+        LDA TOKV+1
+        STA LISTLO+1
+        STA LISTHI+1
+        JSR next
+        LDA TOK
+        CMP #'-'
+        BNE ll3
+        LDA #$FF
+        STA LISTHI
+        STA LISTHI+1
+ll1:    LDA TOK
+        CMP #'-'
+        BNE ll3
+        JSR next
+        LDA TOK
+        CMP #T_NUM
+        BNE ll3
+        LDA TOKV
+        STA LISTHI
+        LDA TOKV+1
+        STA LISTHI+1
+        JSR next
+ll3:    LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+ll4:    LDY #0
+        LDA (Z1),Y
+        BEQ llend
+        LDY #1
+        LDA (Z1),Y
+        STA LNUM
+        INY
+        LDA (Z1),Y
+        STA LNUM+1
+        LDA LNUM
+        CMP LISTLO
+        LDA LNUM+1
+        SBC LISTLO+1
+        BCC llnext
+        LDA LISTHI
+        CMP LNUM
+        LDA LISTHI+1
+        SBC LNUM+1
+        BCC llend
+        LDA LNUM
+        LDX LNUM+1
+        JSR rt_pru
+        LDA #32
+        JSR CHROUT
+        LDY #3
+ll5:    LDA (Z1),Y
+        BEQ ll6
+        STY LLY
+        JSR CHROUT
+        LDY LLY
+        INY
+        BNE ll5
+ll6:    LDA #13
+        JSR CHROUT
+        JSR more
+        BEQ llend
+llnext: LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC ll4
+        INC Z1+1
+        JMP ll4
+llend:  JMP cmdok
+
+c_run:  LDA CSP
+        PHA
+        JSR compile
+        PLA
+        STA CSP
+        BCS cr9
+        JSR OBJ
+        JSR CLRCHN
+        JMP cmdok
+cr9:    SEC
+        RTS
+
+c_drive: LDA TOK
+        CMP #T_NUM
+        BNE cdv9
+        LDA TOKV+1
+        BNE cdv9
+        LDA TOKV
+        CMP #8
+        BCC cdv9
+        CMP #31
+        BCS cdv9
+        STA DEV
+        JSR next
+        JMP cmdok
+cdv9:   JMP synerr
+
+c_renum: LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+        LDA #10
+        STA LNUM
+        LDA #0
+        STA LNUM+1
+rnm1:    LDY #0
+        LDA (Z1),Y
+        BEQ rnm9
+        INY
+        LDA LNUM
+        STA (Z1),Y
+        INY
+        LDA LNUM+1
+        STA (Z1),Y
+        CLC
+        LDA LNUM
+        ADC #10
+        STA LNUM
+        BCC rnm2
+        INC LNUM+1
+rnm2:    LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC rnm1
+        INC Z1+1
+        JMP rnm1
+rnm9:    JMP cmdok
+
+; ---------------- files (docs/DEVICES.md) ----------------
+takename: LDA TOK
+        CMP #T_STR
+        BEQ tn1
+        JMP synerr
+tn1:    LDX STRLEN
+        CPX #17
+        BCC tn2
+        LDX #16
+tn2:    STX FNLEN
+        LDY #0
+tn3:    CPY FNLEN
+        BEQ tn4
+        LDA STRBUF,Y
+        STA FNAME,Y
+        INY
+        BNE tn3
+tn4:    JMP next
+; a name typed without a dot gets .FOR (when there is room)
+addext: LDA #0
+        STA EXTF
+        LDY #0
+ax1:    CPY FNLEN
+        BEQ ax2
+        LDA FNAME,Y
+        CMP #'.'
+        BEQ ax9
+        INY
+        BNE ax1
+ax2:    CPY #13
+        BCS ax9
+        LDX #0
+ax3:    LDA s_ext,X
+        STA FNAME,Y
+        INY
+        INX
+        CPX #4
+        BNE ax3
+        STY FNLEN
+        INC EXTF
+ax9:    RTS
+dropext: SEC
+        LDA FNLEN
+        SBC #4
+        STA FNLEN
+        RTS
+s_ext:  .byte ".FOR"
+sfxtab: .byte ",U,W"
+; SETNAM with FNAME and A bytes of sfxtab from X
+mkopn:  STA MKL
+        STX MKX
+        LDY #0
+mk1:    CPY FNLEN
+        BEQ mk2
+        LDA FNAME,Y
+        STA OPNBUF,Y
+        INY
+        BNE mk1
+mk2:    LDX MKX
+mk3:    LDA MKL
+        BEQ mk4
+        LDA sfxtab,X
+        STA OPNBUF,Y
+        INY
+        INX
+        DEC MKL
+        JMP mk3
+mk4:    TYA
+        LDX #<OPNBUF
+        LDY #>OPNBUF
+        JMP SETNAM
+; SETNAM "S:NAME" (scratch)
+mkscr:  LDA #'S'
+        STA OPNBUF
+        LDA #':'
+        STA OPNBUF+1
+        LDY #0
+ms1:    CPY FNLEN
+        BEQ ms2
+        LDA FNAME,Y
+        STA OPNBUF+2,Y
+        INY
+        BNE ms1
+ms2:    INY
+        INY
+        TYA
+        LDX #<OPNBUF
+        LDY #>OPNBUF
+        JMP SETNAM
+; the drive's error channel: DSC = its number ($FF: no drive), STBUF its text.
+; While a file is open the channel stays open (open15 .. close15): a drive
+; closes all its files when its command channel is closed.
+open15: LDA C15
+        BNE o15x
+        LDA #0
+        JSR SETNAM
+        LDA #15
+        LDX DEV
+        LDY #15
+        JSR SETLFS
+        JSR OPEN
+        INC C15
+o15x:   RTS
+close15: LDA C15
+        BEQ c15x
+        LDA #15
+        JSR CLOSE
+        LDA #0
+        STA C15
+c15x:   RTS
+dstat0: LDA C15
+        BEQ ds0
+        JMP dsread
+ds0:    LDA #0
+        JSR SETNAM
+dstatus: LDA #15                ; a command (SETNAM) and its answer
+        LDX DEV
+        LDY #15
+        JSR SETLFS
+        JSR OPEN
+        JSR dsread
+        LDA #15
+        JMP CLOSE
+dsread: LDX #15
+        JSR CHKIN
+        BCS dsnd
+        LDY #0
+ds1:    STY DSY
+        JSR CHRIN
+        STA DSCH
+        JSR READST
+        STA DSST
+        LDY DSY
+        AND #$80
+        BNE dsnd
+        LDA DSCH
+        CMP #13
+        BEQ ds2
+        CPY #39
+        BCS ds1b
+        STA STBUF,Y
+        INY
+ds1b:   LDA DSST
+        AND #$42
+        BEQ ds1
+ds2:    LDA #0
+        STA STBUF,Y
+        JSR CLRCHN
+        LDA STBUF
+        SEC
+        SBC #48
+        ASL
+        STA DSC
+        ASL
+        ASL
+        CLC
+        ADC DSC
+        STA DSC
+        LDA STBUF+1
+        SEC
+        SBC #48
+        CLC
+        ADC DSC
+        STA DSC
+        RTS
+dsnd:   JSR CLRCHN
+        LDA #$FF
+        STA DSC
+        RTS
+; show the drive's answer as it gives it, and abort the command
+derr:   JSR close15
+        JSR CLALL
+        LDA #13
+        JSR CHROUT
+        LDA DSC
+        CMP #$FF
+        BNE de1
+        JSR rt_prs
+        .byte "NO DRIVE",0
+        LDA DEV
+        LDX #0
+        JSR rt_pri
+        JMP de3
+de1:    LDY #0
+de2:    LDA STBUF,Y
+        BEQ de3
+        STY DSY
+        JSR CHROUT
+        LDY DSY
+        INY
+        BNE de2
+de3:    LDA #13
+        JSR CHROUT
+        LDX CSP
+        TXS
+        SEC
+        RTS
+; open FNAME for reading as file 2: as it is, then ,U when the drive
+; answers 64 (FILE TYPE MISMATCH). C clear: open.
+ropen:  JSR open15
+        LDA #0
+        STA UTRY
+ro1:    LDA UTRY
+        BEQ ro2
+        LDA #2
+ro2:    LDX #0
+        JSR mkopn
+        LDA #2
+        LDX DEV
+        LDY #2
+        JSR SETLFS
+        JSR OPEN
+        JSR dstat0
+        LDA DSC
+        BNE ro4
+        CLC
+        RTS
+ro4:    LDA #2
+        JSR CLOSE
+        LDA DSC
+        CMP #64
+        BNE ro5
+        LDA UTRY
+        BNE ro5
+        INC UTRY
+        JMP ro1
+ro5:    SEC
+        RTS
+
+; LOAD "NAME": a PETSCII text file, numbered 10, 20, 30 ...
+c_load: JSR takename
+lnamed: JSR addext
+        JSR ropen
+        BCC lo_ok
+        LDA EXTF
+        BEQ lo_er
+        LDA DSC
+        CMP #62
+        BNE lo_er
+        JSR dropext
+        JSR ropen
+        BCC lo_ok
+lo_er:  JMP derr
+lo_ok:  LDX #2
+        JSR CHKIN
+        LDA #0
+        STA SRC
+        STA TLEN
+        STA CUTN
+        STA CUTF
+        STA ZERN
+        STA LNUM+1
+        LDA #10
+        STA LNUM
+lo1:    JSR CHRIN
+        STA LCH
+        JSR READST
+        STA LST
+        AND #$BF
+        BNE lo_ie
+        LDA LCH
+        CMP #13
+        BEQ lo_eol
+        CMP #0
+        BNE lo2
+        INC ZERN
+        JMP lo_nx
+lo2:    LDX TLEN
+        CPX #80
+        BCC lo3
+        LDA #1
+        STA CUTF
+        JMP lo_nx
+lo3:    STA IBUF,X
+        INC TLEN
+lo_nx:  LDA LST
+        AND #$40
+        BEQ lo1
+        LDA TLEN
+        BEQ lo_end
+        JSR lstln
+        JMP lo_end
+lo_eol: JSR lstln
+        JMP lo_nx
+lo_ie:  JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        JSR dstat0
+        JMP derr
+lo_end: JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        JSR close15
+        LDA CUTN
+        BEQ lo_e1
+        LDX #0
+        JSR rt_pri
+        JSR rt_prs
+        .byte " LINES CUT TO 80",13,0
+lo_e1:  LDA ZERN
+        BEQ lo_e2
+        LDX #0
+        JSR rt_pri
+        JSR rt_prs
+        .byte " ZERO BYTES DROPPED",13,0
+lo_e2:  JMP cmdok
+lstln:  LDA CUTF
+        BEQ lsl0
+        INC CUTN
+        LDA #0
+        STA CUTF
+lsl0:   LDA TLEN
+        BNE lsl1
+        LDA #32
+        STA IBUF
+        INC TLEN
+lsl1:   LDA #<IBUF
+        STA TP
+        LDA #>IBUF
+        STA TP+1
+        JSR el5
+        CLC
+        LDA LNUM
+        ADC #10
+        STA LNUM
+        BCC lsl2
+        INC LNUM+1
+lsl2:   LDA #0
+        STA TLEN
+        RTS
+
+; SAVE "NAME": the text without line numbers, a USR file (scratched first)
+c_save: JSR takename
+        JSR addext
+        JSR mkscr
+        JSR dstatus
+        LDA DSC
+        CMP #20
+        BCC sv1
+        JMP derr
+sv1:    JSR open15
+        LDA #4
+        LDX #0
+        JSR mkopn
+        LDA #2
+        LDX DEV
+        LDY #2
+        JSR SETLFS
+        JSR OPEN
+        JSR dstat0
+        LDA DSC
+        BEQ sv2
+        LDA #2
+        JSR CLOSE
+        JMP derr
+sv2:    LDX #2
+        JSR CHKOUT
+        LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+sv3:    LDY #0
+        LDA (Z1),Y
+        BEQ sv6
+        LDY #3
+        LDA (Z1),Y
+        CMP #32
+        BNE sv4
+        INY
+        LDA (Z1),Y
+        BEQ sv5
+        LDY #3
+sv4:    LDA (Z1),Y
+        BEQ sv5
+        STY LLY
+        JSR CHROUT
+        LDY LLY
+        INY
+        BNE sv4
+sv5:    LDA #13
+        JSR CHROUT
+        LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC sv3
+        INC Z1+1
+        JMP sv3
+sv6:    JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        JSR dstat0
+        JSR close15
+        LDA DSC
+        CMP #20
+        BCC sv7
+        JMP derr
+sv7:    JMP cmdok
+
+; MAKE "NAME": compile, then save $0801 up to the code's end as a program
+; that runs by itself (its own header, entry rt_main)
+c_make: JSR takename
+        LDA CSP
+        PHA
+        JSR compile
+        PLA
+        STA CSP
+        BCC cm3
+        SEC
+        RTS
+cm3:    JSR mkscr
+        JSR dstatus
+        LDA DSC
+        CMP #20
+        BCC cm4
+        JMP derr
+cm4:    JSR hswap
+        LDA #<rt_main
+        STA entry+1
+        LDA #>rt_main
+        STA entry+2
+        LDA #0
+        LDX #0
+        JSR mkopn
+        LDA #1
+        LDX DEV
+        LDY #0
+        JSR SETLFS
+        LDA #$01
+        STA MS
+        LDA #$08
+        STA MS+1
+        LDA #MS
+        LDX CP
+        LDY CP+1
+        JSR SAVE
+        JSR hswap
+        LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        JSR dstat0
+        LDA DSC
+        BEQ cm5
+        JMP derr
+cm5:    JMP cmdok
+hswap:  LDX #0
+hs1:    LDA $0801,X
+        LDY proghdr,X
+        STA proghdr,X
+        TYA
+        STA $0801,X
+        INX
+        CPX #HDRLEN
+        BNE hs1
+        RTS
+
+c_dir:  JSR open15
+        LDA #1
+        LDX #<dirnam
+        LDY #>dirnam
+        JSR SETNAM
+        LDA #2
+        LDX DEV
+        LDY #0
+        JSR SETLFS
+        JSR OPEN
+        JSR dstat0
+        LDA DSC
+        BEQ dr0
+        LDA #2
+        JSR CLOSE
+        JMP derr
+dr0:    LDX #2
+        JSR CHKIN
+        BCS dirx
+        JSR CHRIN
+        JSR CHRIN
+dr1:    JSR CHRIN
+        STA LNUM
+        JSR CHRIN
+        ORA LNUM
+        BEQ dirx
+        JSR READST
+        CMP #0
+        BNE dirx
+        JSR CHRIN
+        STA LNUM
+        JSR CHRIN
+        STA LNUM+1
+        LDA LNUM
+        LDX LNUM+1
+        JSR rt_pru
+        LDA #32
+        JSR CHROUT
+dr2:    JSR CHRIN
+        CMP #0
+        BEQ dr3
+        JSR CHROUT
+        JMP dr2
+dr3:    LDA #13
+        JSR CHROUT
+        JSR more
+        BNE dr1
+dirx:   JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        JSR close15
+        JMP cmdok
+dirnam: .byte "$"
+
+c_bye:  JMP sys_quit
+
+c_help: JSR rt_prs
+        .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13
+        .byte "      10 (ALONE) DELETES LINE 10",13
+        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR BYE",13
+        .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .FOR)",13
+        .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
+        .byte "      DRIVE N",13
+        .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
+        .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
+        .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
+        .byte "  SOUND(HZ,T)",13,0
+        JMP cmdok
+
+; ===================================================================
+; lexer
+; ===================================================================
+inctp:  INC TP
+        BNE ic1
+        INC TP+1
+ic1:    RTS
+
+isletter: CMP #65
+        BCC il9
+        CMP #91
+        BCC il8
+        CMP #$C1
+        BCC il9
+        CMP #$DB
+        BCS il9
+        AND #$7F
+il8:    SEC
+        RTS
+il9:    CLC
+        RTS
+
+next:   LDY #0
+nx0:    LDA (TP),Y
+        CMP #32
+        BNE nx1
+        JSR inctp
+        JMP nx0
+nx1:    CMP #0
+        BEQ nxeol
+        CMP #33
+        BNE nx2
+nxeol:  LDA #T_EOL
+        STA TOK
+        RTS
+nx2:    CMP #48
+        BCC nx3
+        CMP #58
+        BCS nx3
+        JMP lexnum
+nx3:    JSR isletter
+        BCC nx4
+        JMP lexid
+nx4:    CMP #39
+        BEQ nxstr
+        CMP #34
+        BNE nx5
+nxstr:  JMP lexstr
+nx5:    CMP #46
+        BNE nx6
+        JMP lexdot
+nx6:    STA LXQ
+        JSR inctp
+        LDY #0
+        LDA LXQ
+        CMP #'*'
+        BNE nx7
+        LDA (TP),Y
+        CMP #'*'
+        BNE nxs
+        LDA #T_POW
+        JMP nx2c
+nx7:    CMP #'/'
+        BNE nx8
+        LDA (TP),Y
+        CMP #'='
+        BNE nxs
+        LDA #T_NE
+        JMP nx2c
+nx8:    CMP #'='
+        BNE nx9
+        LDA (TP),Y
+        CMP #'='
+        BNE nxs
+        LDA #T_EQ
+        JMP nx2c
+nx9:    CMP #'<'
+        BNE nx10
+        LDA (TP),Y
+        CMP #'='
+        BEQ nx9a
+        LDA #T_LT
+        STA TOK
+        RTS
+nx9a:   LDA #T_LE
+        JMP nx2c
+nx10:   CMP #'>'
+        BNE nx11
+        LDA (TP),Y
+        CMP #'='
+        BEQ nx10a
+        LDA #T_GT
+        STA TOK
+        RTS
+nx10a:  LDA #T_GE
+        JMP nx2c
+nx11:   LDX #6
+nx12:   CMP singles,X
+        BEQ nxs
+        DEX
+        BPL nx12
+        JMP synerr
+nxs:    LDA LXQ
+        STA TOK
+        RTS
+nx2c:   STA TOK
+        JMP inctp
+singles: .byte 40,41,43,44,45,58,61
+
+lexnum: LDA #0
+        STA TOKV
+        STA TOKV+1
+ln1:    LDY #0
+        LDA (TP),Y
+        SEC
+        SBC #48
+        BCC ln9
+        CMP #10
+        BCS ln9
+        PHA
+        LDA TOKV
+        STA LXT
+        LDA TOKV+1
+        STA LXT+1
+        ASL TOKV
+        ROL TOKV+1
+        ASL TOKV
+        ROL TOKV+1
+        CLC
+        LDA TOKV
+        ADC LXT
+        STA TOKV
+        LDA TOKV+1
+        ADC LXT+1
+        STA TOKV+1
+        ASL TOKV
+        ROL TOKV+1
+        PLA
+        CLC
+        ADC TOKV
+        STA TOKV
+        BCC ln2
+        INC TOKV+1
+ln2:    JSR inctp
+        JMP ln1
+ln9:    LDA #T_NUM
+        STA TOK
+        RTS
+
+lexid:  LDX #0
+li1:    LDY #0
+        LDA (TP),Y
+        JSR isletter
+        BCS li2
+        CMP #48
+        BCC li9
+        CMP #58
+        BCS li9
+li2:    CPX #10
+        BCS li3
+        STA NAME,X
+        INX
+li3:    JSR inctp
+        JMP li1
+li9:    LDA #0
+li10:   CPX #11
+        BCS li11
+        STA NAME,X
+        INX
+        BNE li10
+li11:   LDA #T_ID
+        STA TOK
+        RTS
+
+lexstr: STA LXQ
+        JSR inctp
+        LDX #0
+ls1:    LDY #0
+        LDA (TP),Y
+        BEQ lserr
+        JSR inctp
+        CMP LXQ
+        BNE ls2
+        LDA (TP),Y
+        CMP LXQ
+        BNE ls9
+        JSR inctp
+ls2:    CPX #80
+        BCS ls1
+        STA STRBUF,X
+        INX
+        JMP ls1
+ls9:    STX STRLEN
+        LDA #T_STR
+        STA TOK
+        RTS
+lserr:  JSR cerr
+        .byte "STRING",0
+
+lexdot: JSR inctp
+        JSR lexid
+        LDY #0
+        LDA (TP),Y
+        CMP #46
+        BNE ldsyn
+        JSR inctp
+        LDA #<dottab
+        STA Z0
+        LDA #>dottab
+        STA Z0+1
+        JSR lookup
+        BCC ldsyn
+        LDY #0
+        LDA (Z0),Y
+        STA TOK
+        RTS
+ldsyn:  JMP synerr
+
+; lookup NAME in table at Z0. entries: string,0,3 data bytes. table ends with 0.
+lookup:
+lk0:    LDY #0
+        LDA (Z0),Y
+        BEQ lknf
+lk1:    LDA (Z0),Y
+        CMP NAME,Y
+        BNE lk2
+        CMP #0
+        BEQ lkfound
+        INY
+        BNE lk1
+lk2:    LDA (Z0),Y
+        BEQ lk3
+        INY
+        BNE lk2
+lk3:    INY
+        INY
+        INY
+        INY
+        TYA
+        CLC
+        ADC Z0
+        STA Z0
+        BCC lk0
+        INC Z0+1
+        BNE lk0
+lkfound: INY
+        TYA
+        CLC
+        ADC Z0
+        STA Z0
+        BCC lk4
+        INC Z0+1
+lk4:    SEC
+        RTS
+lknf:   CLC
+        RTS
+
+chkname: STA Z0
+        STX Z0+1
+        LDA TOK
+        CMP #T_ID
+        BNE cn9
+        LDY #0
+cn1:    LDA (Z0),Y
+        CMP NAME,Y
+        BNE cn9
+        CMP #0
+        BEQ cn8
+        INY
+        BNE cn1
+cn8:    SEC
+        RTS
+cn9:    CLC
+        RTS
+
+peekparen: LDY #0
+pp1:    LDA (TP),Y
+        INY
+        CMP #32
+        BEQ pp1
+        CMP #40
+        BEQ pp2
+        CLC
+        RTS
+pp2:    SEC
+        RTS
+
+expect: CMP TOK
+        BNE synerr
+        JMP next
+synerr: JSR cerr
+        .byte "SYNTAX",0
+oom:    JSR cerr
+        .byte "OUT OF MEMORY",0
+toomany: JSR cerr
+        .byte "TABLE FULL",0
+notarr: JSR cerr
+        .byte "NOT AN ARRAY",0
+blkerr: JSR cerr
+        .byte "BLOCK",0
+argerr: JSR cerr
+        .byte "ARGUMENT COUNT",0
+rederr: JSR cerr
+        .byte "REDEFINED",0
+
+skiprest: LDA TOK
+        BEQ sk9
+        JSR next
+        JMP skiprest
+sk9:    RTS
+
+; print ?MSG ERROR [IN line] and abort to the level that saved CSP
+cerr:   PLA
+        STA Z0
+        PLA
+        STA Z0+1
+        JSR CLALL
+        LDA #13
+        JSR CHROUT
+        LDA #63
+        JSR CHROUT
+ce1:    INC Z0
+        BNE ce2
+        INC Z0+1
+ce2:    LDY #0
+        LDA (Z0),Y
+        BEQ ce3
+        JSR CHROUT
+        JMP ce1
+ce3:    JSR rt_prs
+        .byte " ERROR",0
+        LDA CURLINE
+        AND CURLINE+1
+        CMP #$FF
+        BEQ ce4
+        JSR rt_prs
+        .byte " IN ",0
+        LDA CURLINE
+        LDX CURLINE+1
+        JSR rt_pru
+ce4:    LDA #13
+        JSR CHROUT
+        LDX CSP
+        TXS
+        SEC
+        RTS
+
+; ===================================================================
+; code emission
+; ===================================================================
+eb:     LDY #0
+        STA (CP),Y
+        INC CP
+        BNE eb1
+        INC CP+1
+eb1:    RTS
+ew:     JSR eb
+        TXA
+        JMP eb
+ejsr:   PHA
+        LDA #$20
+        JSR eb
+        PLA
+        JMP ew
+ejmp:   PHA
+        LDA #$4C
+        JSR eb
+        PLA
+        JMP ew
+eseq:   PLA
+        STA Z3
+        PLA
+        STA Z3+1
+        LDY #1
+        LDA (Z3),Y
+        TAX
+es1:    INY
+        LDA (Z3),Y
+        STY ESY
+        JSR eb
+        LDY ESY
+        DEX
+        BNE es1
+        TYA
+        CLC
+        ADC Z3
+        STA Z3
+        LDA Z3+1
+        ADC #0
+        PHA
+        LDA Z3
+        PHA
+        RTS
+epush:  JSR eseq
+        .byte 3,$48,$8A,$48
+        RTS
+e_ldc:  PHA
+        LDA #$A9
+        JSR eb
+        PLA
+        JSR eb
+        LDA #$A2
+        JSR eb
+        TXA
+        JMP eb
+e_ldv:  LDY #$AD
+        STY EO1
+        LDY #$AE
+        BNE e_pair
+e_stv:  LDY #$8D
+        STY EO1
+        LDY #$8E
+e_pair: STY EO2
+        STA TMPW
+        STX TMPW+1
+        LDA EO1
+        JSR eb
+        LDA TMPW
+        LDX TMPW+1
+        JSR ew
+        LDA EO2
+        JSR eb
+        JSR tmpw1
+        JMP ew
+tmpw1:  LDA TMPW
+        CLC
+        ADC #1
+        LDX TMPW+1
+        BCC tw1
+        INX
+tw1:    RTS
+e_argc: STA TMPW
+        STX TMPW+1
+        LDA #$A0
+        JSR eb
+        LDA TMPW
+        JSR eb
+        LDA #$84
+        JSR eb
+        LDA #ARG
+        JSR eb
+        LDA #$A0
+        JSR eb
+        LDA TMPW+1
+        JSR eb
+        LDA #$84
+        JSR eb
+        LDA #ARG+1
+        JMP eb
+e_argv: STA TMPW
+        STX TMPW+1
+        LDA #$AC
+        JSR eb
+        LDA TMPW
+        LDX TMPW+1
+        JSR ew
+        LDA #$84
+        JSR eb
+        LDA #ARG
+        JSR eb
+        LDA #$AC
+        JSR eb
+        JSR tmpw1
+        JSR ew
+        LDA #$84
+        JSR eb
+        LDA #ARG+1
+        JMP eb
+ejrt:   JMP ejsr
+knone:  LDA #L_NONE
+        STA LKIND
+        RTS
+
+; chain of forward JMPs: Z1 points to 2-byte chain head
+jchain: LDA #$4C
+        JSR eb
+        LDY #0
+        LDA (Z1),Y
+        PHA
+        INY
+        LDA (Z1),Y
+        TAX
+        LDY #0
+        LDA CP
+        STA (Z1),Y
+        INY
+        LDA CP+1
+        STA (Z1),Y
+        PLA
+        JMP ew
+pch:    LDY #0
+        LDA (Z1),Y
+        STA Z2
+        INY
+        LDA (Z1),Y
+        STA Z2+1
+        LDA #0
+        STA (Z1),Y
+        DEY
+        STA (Z1),Y
+pc1:    LDA Z2
+        ORA Z2+1
+        BEQ pc9
+        LDY #0
+        LDA (Z2),Y
+        PHA
+        INY
+        LDA (Z2),Y
+        PHA
+        LDA CP+1
+        STA (Z2),Y
+        DEY
+        LDA CP
+        STA (Z2),Y
+        PLA
+        STA Z2+1
+        PLA
+        STA Z2
+        JMP pc1
+pc9:    RTS
+jfalse: JSR eseq
+        .byte 6,$86,$22,$05,$22,$D0,$03
+        JMP jchain
+jtrue:  JSR eseq
+        .byte 6,$86,$22,$05,$22,$F0,$03
+        JMP jchain
+
+; ===================================================================
+; tables: symbols, procedures, labels, blocks
+; ===================================================================
+clrunit: LDA #0
+        STA NLOC
+        STA NLAB
+        STA NLFIX
+        STA NCTL
+        RTS
+alloc2: LDA #2
+        LDX #0
+alloc:  STA TMPW2
+        STX TMPW2+1
+        SEC
+        LDA DP
+        SBC TMPW2
+        STA DP
+        STA TMPW
+        LDA DP+1
+        SBC TMPW2+1
+        STA DP+1
+        STA TMPW+1
+        BCC al9
+        RTS
+al9:    JMP oom
+
+findloc: LDA #<LOCSYM
+        STA SYM
+        LDA #>LOCSYM
+        STA SYM+1
+        LDX NLOC
+fl1:    BEQ flnf
+        LDY #5
+fl2:    LDA (SYM),Y
+        CMP NAME,Y
+        BNE fl3
+        DEY
+        BPL fl2
+        SEC
+        RTS
+fl3:    CLC
+        LDA SYM
+        ADC #10
+        STA SYM
+        BCC fl4
+        INC SYM+1
+fl4:    DEX
+        JMP fl1
+flnf:   CLC
+        RTS
+addloc: LDX NLOC
+        CPX #64
+        BCC adl1
+        JMP toomany
+adl1:   LDY #6
+        STA (SYM),Y
+        INY
+        LDA TMPW
+        STA (SYM),Y
+        INY
+        LDA TMPW+1
+        STA (SYM),Y
+        LDY #5
+adl2:   LDA NAME,Y
+        STA (SYM),Y
+        DEY
+        BPL adl2
+        INC NLOC
+        RTS
+newvar: JSR alloc2
+        LDA #K_VAR
+        JMP addloc
+symkind: LDY #6
+        LDA (SYM),Y
+        RTS
+symaddr: LDY #8
+        LDA (SYM),Y
+        TAX
+        DEY
+        LDA (SYM),Y
+        RTS
+
+procptr: STA Z1
+        ASL
+        STA TMPW2
+        LDA Z1
+        ASL
+        ASL
+        ASL
+        CLC
+        ADC TMPW2
+        STA Z1
+        LDA #0
+        ADC #0
+        STA Z1+1
+        CLC
+        LDA Z1
+        ADC #<PROCS
+        STA Z1
+        LDA Z1+1
+        ADC #>PROCS
+        STA Z1+1
+        RTS
+findproc: STA FPK
+        LDA #0
+        STA FPI
+fp1:    LDA FPI
+        CMP NPROC
+        BEQ fpnew
+        JSR procptr
+        LDY #5
+fp2:    LDA (Z1),Y
+        CMP NAME,Y
+        BNE fp3
+        DEY
+        BPL fp2
+        LDY #6
+        LDA (Z1),Y
+        CMP FPK
+        BEQ fp2a
+        JMP rederr
+fp2a:   LDA FPI
+        RTS
+fp3:    INC FPI
+        JMP fp1
+fpnew:  CMP #32
+        BCC fp4
+        JMP toomany
+fp4:    JSR procptr
+        LDY #5
+fp5:    LDA NAME,Y
+        STA (Z1),Y
+        DEY
+        BPL fp5
+        LDY #6
+        LDA FPK
+        STA (Z1),Y
+        INY
+        LDA #0
+        STA (Z1),Y
+        INY
+        STA (Z1),Y
+        INY
+        LDA #$FF
+        STA (Z1),Y
+        INC NPROC
+        LDA FPI
+        RTS
+addpfix: LDA NPFIX
+        CMP #64
+        BCC apf1
+        JMP toomany
+apf1:   STA TMPW2
+        ASL
+        CLC
+        ADC TMPW2
+        TAX
+        LDA FPI
+        STA PFIX,X
+        LDA CP
+        STA PFIX+1,X
+        LDA CP+1
+        STA PFIX+2,X
+        INC NPFIX
+        RTS
+patchpfix: LDX #0
+        LDY NPFIX
+ppf1:   CPY #0
+        BEQ ppf9
+        LDA PFIX,X
+        CMP FPI
+        BNE ppf2
+        LDA PFIX+1,X
+        STA Z2
+        LDA PFIX+2,X
+        STA Z2+1
+        STY DLY
+        LDY #0
+        LDA CP
+        STA (Z2),Y
+        INY
+        LDA CP+1
+        STA (Z2),Y
+        LDY DLY
+        LDA #$FF
+        STA PFIX,X
+ppf2:   INX
+        INX
+        INX
+        DEY
+        JMP ppf1
+ppf9:   RTS
+
+findlab: LDX #0
+        LDY NLAB
+fb1:    CPY #0
+        BEQ fbnf
+        LDA LABS,X
+        CMP JLN
+        BNE fb2
+        LDA LABS+1,X
+        CMP JLN+1
+        BNE fb2
+        SEC
+        RTS
+fb2:    INX
+        INX
+        INX
+        INX
+        DEY
+        JMP fb1
+fbnf:   CLC
+        RTS
+deflab: LDA CURLAB
+        STA JLN
+        LDA CURLAB+1
+        STA JLN+1
+        JSR findlab
+        BCC dl1
+        JSR cerr
+        .byte "DUPLICATE LABEL",0
+dl1:    LDA NLAB
+        CMP #64
+        BCC dl1a
+        JMP toomany
+dl1a:   ASL
+        ASL
+        TAX
+        LDA JLN
+        STA LABS,X
+        LDA JLN+1
+        STA LABS+1,X
+        LDA CP
+        STA LABS+2,X
+        LDA CP+1
+        STA LABS+3,X
+        INC NLAB
+        LDX #0
+        LDY NLFIX
+dl2:    CPY #0
+        BEQ dl9
+        LDA LFIX,X
+        CMP JLN
+        BNE dl3
+        LDA LFIX+1,X
+        CMP JLN+1
+        BNE dl3
+        LDA LFIX+2,X
+        STA Z2
+        LDA LFIX+3,X
+        STA Z2+1
+        STY DLY
+        LDY #0
+        LDA CP
+        STA (Z2),Y
+        INY
+        LDA CP+1
+        STA (Z2),Y
+        LDY DLY
+        LDA #0
+        STA LFIX,X
+        STA LFIX+1,X
+dl3:    INX
+        INX
+        INX
+        INX
+        DEY
+        JMP dl2
+dl9:    RTS
+; jump to label JLN (TMPW on entry), A=1: add STOP-key check for backward jumps
+jmplab: STA JLB
+        LDA TMPW
+        STA JLN
+        LDA TMPW+1
+        STA JLN+1
+        JSR findlab
+        BCC jl2
+        LDA LABS+2,X
+        STA JLA
+        LDA LABS+3,X
+        STA JLA+1
+        LDA JLB
+        BEQ jl1
+        LDA #<rt_brk
+        LDX #>rt_brk
+        JSR ejsr
+jl1:    LDA JLA
+        LDX JLA+1
+        JMP ejmp
+jl2:    LDA #$4C
+        JSR eb
+        LDA NLFIX
+        CMP #64
+        BCC jl3
+        JMP toomany
+jl3:    ASL
+        ASL
+        TAX
+        LDA JLN
+        STA LFIX,X
+        LDA JLN+1
+        STA LFIX+1,X
+        LDA CP
+        STA LFIX+2,X
+        LDA CP+1
+        STA LFIX+3,X
+        INC NLFIX
+        LDA #0
+        TAX
+        JMP ew
+
+cpush:  LDX NCTL
+        CPX #16
+        BCC cpu1
+        JMP toomany
+cpu1:   PHA
+        TXA
+        JSR cptr
+        INC NCTL
+        LDY #15
+        LDA #0
+cpu2:   STA (CTL),Y
+        DEY
+        BPL cpu2
+        PLA
+        LDY #0
+        STA (CTL),Y
+        RTS
+ctop:   LDA NCTL
+        BEQ ct9
+        SEC
+        SBC #1
+        JSR cptr
+        LDY #0
+        LDA (CTL),Y
+ct9:    RTS
+cptr:   ASL
+        ASL
+        ASL
+        ASL
+        CLC
+        ADC #<CTLS
+        STA CTL
+        LDA #>CTLS
+        ADC #0
+        STA CTL+1
+        RTS
+cfield: CLC
+        ADC CTL
+        STA Z1
+        LDA CTL+1
+        ADC #0
+        STA Z1+1
+        RTS
+
+; ===================================================================
+; expressions  (result in A/X at run time)
+; ===================================================================
+bpush:  LDA CP
+        STA BPT
+        LDA CP+1
+        STA BPT+1
+        JSR epush
+        LDA BPT
+        LDX BPT+1
+        RTS
+; finish binary operand: P (position of push) in A/X
+bfin:   STA Z2
+        STX Z2+1
+        LDA LKIND
+        CMP #L_CONST
+        BNE bf2
+        JSR chkls3
+        BCC bfpop
+        LDY #4
+        LDA (Z2),Y
+        STA TMPW
+        LDY #6
+        LDA (Z2),Y
+        TAX
+        JSR bfcp
+        LDA TMPW
+        JMP e_argc
+bf2:    CMP #L_SCALAR
+        BNE bfpop
+        JSR chkls3
+        BCC bfpop
+        LDY #4
+        LDA (Z2),Y
+        STA TMPW
+        INY
+        LDA (Z2),Y
+        TAX
+        JSR bfcp
+        LDA TMPW
+        JMP e_argv
+bfpop:  JSR eseq
+        .byte 7,$85,$FB,$86,$FC,$68,$AA,$68
+        RTS
+bfcp:   LDA Z2
+        STA CP
+        LDA Z2+1
+        STA CP+1
+        RTS
+chkls3: CLC
+        LDA Z2
+        ADC #3
+        CMP LSTART
+        BNE ck9
+        LDA Z2+1
+        ADC #0
+        CMP LSTART+1
+        BNE ck9
+        SEC
+        RTS
+ck9:    CLC
+        RTS
+; emit "JSR routine" from table of 2-byte addresses, index in A
+bsave:  PHA
+        JSR bpush
+        STA Z2
+        PLA
+        TAY
+        LDA Z2
+        RTS
+
+e_or:   JSR e_and
+eo1:    LDA TOK
+        CMP #T_OR
+        BNE eo9
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_and
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        LDA #<rt_lor
+        LDX #>rt_lor
+        JSR ejsr
+        JSR knone
+        JMP eo1
+eo9:    RTS
+
+e_and:  JSR e_not
+ea1:    LDA TOK
+        CMP #T_AND
+        BNE ea9
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_not
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        LDA #<rt_land
+        LDX #>rt_land
+        JSR ejsr
+        JSR knone
+        JMP ea1
+ea9:    RTS
+
+e_not:  LDA TOK
+        CMP #T_NOT
+        BNE e_rel
+        JSR next
+        JSR e_not
+        LDA #<rt_not
+        LDX #>rt_not
+        JSR ejsr
+        JMP knone
+
+e_rel:  JSR e_add
+        LDA TOK
+        CMP #T_EQ
+        BCC er9
+        CMP #T_GE+1
+        BCS er9
+        PHA
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_add
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        PLA
+        SEC
+        SBC #T_EQ
+        ASL
+        TAY
+        LDA reltab,Y
+        LDX reltab+1,Y
+        JSR ejsr
+        JMP knone
+er9:    RTS
+reltab: .word rt_eq,rt_ne,rt_lt,rt_le,rt_gt,rt_ge
+
+e_add:  LDA TOK
+        CMP #'-'
+        BNE ead1
+        JSR next
+        JSR e_term
+        LDA LKIND
+        CMP #L_CONST
+        BNE ead0
+        ; fold: negate constant in place (A9 lo A2 hi at LSTART)
+        LDA LSTART
+        STA Z2
+        LDA LSTART+1
+        STA Z2+1
+        LDY #1
+        LDA (Z2),Y
+        TAX
+        LDY #3
+        LDA (Z2),Y
+        STA TMPW
+        TXA
+        LDX TMPW
+        JSR rt_neg
+        LDY #1
+        STA (Z2),Y
+        TXA
+        LDY #3
+        STA (Z2),Y
+        JMP ead2
+ead0:   LDA #<rt_neg
+        LDX #>rt_neg
+        JSR ejsr
+        JSR knone
+        JMP ead2
+ead1:   CMP #'+'
+        BNE ead1a
+        JSR next
+ead1a:  JSR e_term
+ead2:   LDA TOK
+        CMP #'+'
+        BEQ ead3
+        CMP #'-'
+        BEQ ead3
+        RTS
+ead3:   PHA
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_term
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        PLA
+        CMP #'+'
+        BNE ead4
+        LDA #<rt_add
+        LDX #>rt_add
+        JMP ead5
+ead4:   LDA #<rt_sub
+        LDX #>rt_sub
+ead5:   JSR ejsr
+        JSR knone
+        JMP ead2
+
+e_term: JSR e_fac
+et1:    LDA TOK
+        CMP #'*'
+        BEQ et2
+        CMP #'/'
+        BEQ et2
+        RTS
+et2:    PHA
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_fac
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        PLA
+        CMP #'*'
+        BNE et3
+        LDA #<rt_mul
+        LDX #>rt_mul
+        JMP et4
+et3:    LDA #<rt_div
+        LDX #>rt_div
+et4:    JSR ejsr
+        JSR knone
+        JMP et1
+
+e_fac:  JSR e_prim
+        LDA TOK
+        CMP #T_POW
+        BNE ef9
+        JSR next
+        JSR bpush
+        PHA
+        TXA
+        PHA
+        JSR e_fac
+        PLA
+        TAX
+        PLA
+        JSR bfin
+        LDA #<rt_pow
+        LDX #>rt_pow
+        JSR ejsr
+        JMP knone
+ef9:    RTS
+
+e_prim: LDA TOK
+        CMP #T_NUM
+        BNE ep1
+        LDA TOKV
+        LDX TOKV+1
+ep0:    LDY CP
+        STY LSTART
+        LDY CP+1
+        STY LSTART+1
+        JSR e_ldc
+        LDA #L_CONST
+        STA LKIND
+        JMP next
+ep1:    CMP #T_TRUE
+        BNE ep2
+        LDA #1
+        LDX #0
+        BEQ ep0
+ep2:    CMP #T_FALSE
+        BNE ep3
+        LDA #0
+        TAX
+        BEQ ep0
+ep3:    CMP #'('
+        BNE ep4
+        JSR next
+        LDA ARGCTX
+        PHA
+        LDA #0
+        STA ARGCTX
+        JSR e_or
+        PLA
+        STA ARGCTX
+        LDA #')'
+        JMP expect
+ep4:    CMP #T_ID
+        BEQ e_id
+        JMP synerr
+
+e_id:   JSR peekparen
+        LDA #0
+        ROL
+        STA PAREN
+        JSR findloc
+        BCS ei1
+        LDA PAREN
+        BEQ ei0
+        JMP e_call
+ei0:    JSR newvar
+ei1:    JSR symkind
+        CMP #K_VAR
+        BNE ei2
+        LDA PAREN
+        BEQ ei1a
+        JMP notarr
+ei1a:   JSR symaddr
+        STA LADDR
+        STX LADDR+1
+        LDY CP
+        STY LSTART
+        LDY CP+1
+        STY LSTART+1
+        JSR e_ldv
+        LDA #L_SCALAR
+        STA LKIND
+        JMP next
+ei2:    CMP #K_DVAR
+        BNE ei3
+        LDA PAREN
+        BEQ ei2a
+        JMP notarr
+ei2a:   JSR symaddr
+        JSR e_ldv
+        JSR ejld
+        JMP next
+ei3:    JSR next
+        LDA TOK
+        CMP #'('
+        BEQ ei5
+        LDA ARGCTX
+        BEQ ei3s
+        LDA TOK
+        CMP #','
+        BEQ ei4
+        CMP #')'
+        BEQ ei4
+ei3s:   JMP synerr
+ei4:    JSR symkind
+        CMP #K_ARR
+        BNE ei4d
+        JSR symaddr
+        JSR e_ldc
+        JMP ei4e
+ei4d:   JSR symaddr
+        JSR e_ldv
+ei4e:   LDA #L_ADDR
+        STA LKIND
+        RTS
+ei5:    JSR subscr
+ejld:   LDA #<rt_ld
+        LDX #>rt_ld
+        JSR ejsr
+        LDA #L_IND
+        STA LKIND
+        RTS
+
+; TOK = '(' ; SYM = array. Emits code leaving element address in A/X.
+subscr: LDA SYM
+        PHA
+        LDA SYM+1
+        PHA
+        LDA ARGCTX
+        PHA
+        LDA #0
+        STA ARGCTX
+        JSR next
+        JSR e_or
+        LDA #')'
+        JSR expect
+        PLA
+        STA ARGCTX
+        PLA
+        STA SYM+1
+        PLA
+        STA SYM
+        JSR symkind
+        CMP #K_ARR
+        BNE sb1
+        JSR symaddr
+        JSR e_argc
+        JMP sb2
+sb1:    JSR symaddr
+        JSR e_argv
+sb2:    LDA #<rt_ea
+        LDX #>rt_ea
+        JMP ejsr
+
+; NAME( ... ) in an expression that is not an array: intrinsic or user function
+e_call: LDA #<ifuntab
+        STA Z0
+        LDA #>ifuntab
+        STA Z0+1
+        JSR lookup
+        BCC ec_user
+        LDA ARGCTX
+        PHA
+        LDA #0
+        STA ARGCTX
+        LDY #2
+        LDA (Z0),Y
+        PHA
+        DEY
+        LDA (Z0),Y
+        PHA
+        LDY #0
+        LDA (Z0),Y
+        STA ICN
+        JSR next
+        JSR next
+        LDA ICN
+        BEQ ec0
+        CMP #1
+        BEQ ec1
+        JSR e_or
+        JSR epush
+        LDA #','
+        JSR expect
+        JSR e_or
+        JSR eseq
+        .byte 7,$85,$FB,$86,$FC,$68,$AA,$68
+        JMP ec0
+ec1:    JSR e_or
+ec0:    LDA #')'
+        JSR expect
+        PLA
+        STA TMPW
+        PLA
+        TAX
+        LDA TMPW
+        JSR ejsr
+        PLA
+        STA ARGCTX
+        JMP knone
+ec_user: LDA #2
+        JSR findproc
+        PHA
+        JSR next
+        JSR callargs
+        PLA
+        JSR fincall
+        JMP knone
+
+; parse ( args ) of a user procedure; pushes each argument address at run time
+callargs: LDA #0
+        STA NARGS
+        LDA TOK
+        CMP #'('
+        BNE ca9
+        JSR next
+        LDA TOK
+        CMP #')'
+        BEQ ca8
+ca1:    LDA NARGS
+        CMP #8
+        BCC ca2
+        JMP argerr
+ca2:    PHA
+        JSR onearg
+        PLA
+        CLC
+        ADC #1
+        STA NARGS
+        LDA TOK
+        CMP #','
+        BNE ca7
+        JSR next
+        JMP ca1
+ca7:    LDA #')'
+        JMP expect
+ca8:    JSR next
+ca9:    RTS
+onearg: LDA CP
+        PHA
+        LDA CP+1
+        PHA
+        LDA #1
+        STA ARGCTX
+        JSR e_or
+        LDA #0
+        STA ARGCTX
+        PLA
+        STA Z2+1
+        PLA
+        STA Z2
+        LDA LKIND
+        CMP #L_SCALAR
+        BNE oa2
+        LDA LSTART
+        CMP Z2
+        BNE oa3
+        LDA LSTART+1
+        CMP Z2+1
+        BNE oa3
+        JSR bfcp
+        LDA LADDR
+        LDX LADDR+1
+        JSR e_ldc
+        JMP epush
+oa2:    CMP #L_IND
+        BNE oa4
+        SEC
+        LDA CP
+        SBC #3
+        STA CP
+        BCS oa2a
+        DEC CP+1
+oa2a:   JMP epush
+oa4:    CMP #L_ADDR
+        BEQ oa2a
+oa3:    JSR alloc2
+        LDA TMPW
+        PHA
+        LDA TMPW+1
+        PHA
+        TAX
+        LDA TMPW
+        JSR e_stv
+        PLA
+        TAX
+        PLA
+        JSR e_ldc
+        JMP epush
+; A = proc index, NARGS = count: check, pop args into ARGV, emit JSR
+fincall: STA FPI
+        JSR procptr
+        LDY #9
+        LDA (Z1),Y
+        CMP #$FF
+        BNE fc1
+        LDA NARGS
+        STA (Z1),Y
+        JMP fc2
+fc1:    CMP NARGS
+        BEQ fc2
+        JMP argerr
+fc2:    LDA NARGS
+        STA FCI
+fc3:    LDA FCI
+        BEQ fc4
+        DEC FCI
+        LDA FCI
+        ASL
+        CLC
+        ADC #<ARGV
+        STA TMPW
+        LDA #$68
+        JSR eb
+        LDA #$8D
+        JSR eb
+        LDA TMPW
+        CLC
+        ADC #1
+        LDX #>ARGV
+        JSR ew
+        LDA #$68
+        JSR eb
+        LDA #$8D
+        JSR eb
+        LDA TMPW
+        LDX #>ARGV
+        JSR ew
+        JMP fc3
+fc4:    LDA FPI
+        JSR procptr
+        LDY #8
+        LDA (Z1),Y
+        TAX
+        DEY
+        LDA (Z1),Y
+        BNE fc5
+        CPX #0
+        BNE fc5
+        LDA #$20
+        JSR eb
+        JSR addpfix
+        LDA #0
+        TAX
+        JMP ew
+fc5:    JMP ejsr
+
+; ===================================================================
+; compiler driver
+; ===================================================================
+compile: TSX
+        STX CSP
+        LDA #0
+        STA NPROC
+        STA NPFIX
+        STA UNIT
+        STA MAINSET
+        STA INLIF
+        STA ARGCTX
+        STA CURLINE
+        STA CURLINE+1
+        JSR clrunit
+        LDA #<OBJ
+        STA CP
+        LDA #>OBJ
+        STA CP+1
+        LDA #<DATATOP
+        STA DP
+        LDA #>DATATOP
+        STA DP+1
+        LDA #<rt_init
+        LDX #>rt_init
+        JSR ejsr
+        LDA #0
+        TAX
+        JSR ew
+        LDA #0
+        TAX
+        JSR ejmp
+        LDA #<SRC
+        STA LP
+        LDA #>SRC
+        STA LP+1
+cp1:    LDY #0
+        LDA (LP),Y
+        BEQ cp9
+        INY
+        LDA (LP),Y
+        STA CURLINE
+        INY
+        LDA (LP),Y
+        STA CURLINE+1
+        CLC
+        LDA LP
+        ADC #3
+        STA TP
+        LDA LP+1
+        ADC #0
+        STA TP+1
+        JSR cline
+        LDY #0
+        CLC
+        LDA LP
+        ADC (LP),Y
+        STA LP
+        BCC cp1
+        INC LP+1
+        JMP cp1
+cp9:    LDA UNIT
+        BEQ cp10
+        JSR endunit
+cp10:   LDA MAINSET
+        BNE cp11
+        JSR cerr
+        .byte "NO PROGRAM",0
+cp11:   LDA #0
+        STA FPI
+cp12:   LDA FPI
+        CMP NPROC
+        BEQ cp14
+        JSR procptr
+        LDY #7
+        LDA (Z1),Y
+        INY
+        ORA (Z1),Y
+        BNE cp13
+        JSR rt_prs
+        .byte 13,"?UNDEFINED ",0
+        LDY #0
+cpu5:   LDA (Z1),Y
+        BEQ cpu6
+        STY CY
+        JSR CHROUT
+        LDY CY
+        INY
+        CPY #6
+        BNE cpu5
+cpu6:   LDA #13
+        JSR CHROUT
+        LDX CSP
+        TXS
+        SEC
+        RTS
+cp13:   INC FPI
+        JMP cp12
+cp14:   LDA DP
+        STA OBJ+3
+        LDA DP+1
+        STA OBJ+4
+        CLC
+        RTS
+
+cline:  LDY #0
+        LDA (TP),Y
+        CMP #'*'
+        BEQ clr
+        CMP #'C'
+        BNE cl2
+        INY
+        LDA (TP),Y
+        BEQ clr
+        CMP #32
+        BEQ clr
+cl2:    LDA #0
+        STA CURLAB
+        STA CURLAB+1
+        JSR next
+        LDA TOK
+        BEQ clr
+        CMP #T_NUM
+        BNE cl3
+        LDA TOKV
+        STA CURLAB
+        LDA TOKV+1
+        STA CURLAB+1
+        JSR ensureunit
+        JSR deflab
+        JSR next
+        LDA TOK
+        BEQ cl4
+cl3:    JSR stmt
+cl4:    LDA TOK
+        BEQ cl5
+        JMP synerr
+cl5:    JSR lclose
+        LDA CP
+        CMP DP
+        LDA CP+1
+        SBC DP+1
+        BCC clr
+        JMP oom
+clr:    RTS
+
+stmt:   LDA TOK
+        CMP #T_ID
+        BEQ st1
+        JMP synerr
+st1:    LDX #10
+st2:    LDA NAME,X
+        STA SNAME,X
+        DEX
+        BPL st2
+        LDA #<kwtab
+        STA Z0
+        LDA #>kwtab
+        STA Z0+1
+        JSR lookup
+        LDA #0
+        ROL
+        STA KWF0
+        LDY #0
+        LDA (Z0),Y
+        STA KWH
+        INY
+        LDA (Z0),Y
+        STA KWH+1
+        INY
+        LDA (Z0),Y
+        STA KWFL
+        JSR next
+        LDA TOK
+        CMP #'='
+        BEQ st_asg
+        LDA KWF0
+        BEQ st3
+        LDA KWFL
+        AND #2
+        BEQ st4
+        LDA INLIF
+        BEQ st4
+        JMP synerr
+st4:    LDA KWFL
+        AND #1
+        BNE st5
+        JSR ensureunit
+st5:    JMP (KWH)
+st3:    LDA TOK
+        CMP #'('
+        BEQ st_asg
+        JMP synerr
+st_asg: JSR sn2n
+        JSR ensureunit
+        JSR lv_prep
+        LDA #'='
+        JSR expect
+        JSR e_or
+        JMP lstore
+sn2n:   LDX #10
+sn2a:   LDA SNAME,X
+        STA NAME,X
+        DEX
+        BPL sn2a
+        RTS
+n2sn:   LDX #10
+n2sa:   LDA NAME,X
+        STA SNAME,X
+        DEX
+        BPL n2sa
+        RTS
+
+ensureunit: LDA UNIT
+        BEQ begmain
+        RTS
+begmain: LDA MAINSET
+        BEQ bm1
+        JMP rederr
+bm1:    LDA #1
+        STA MAINSET
+        STA UNIT
+        JSR clrunit
+        LDA CP
+        STA OBJ+6
+        LDA CP+1
+        STA OBJ+7
+        RTS
+
+endunit: LDA NCTL
+        BEQ eu1
+        JMP blkerr
+eu1:    JSR emitret
+        LDX #0
+        LDY NLFIX
+eu2:    CPY #0
+        BEQ eu4
+        LDA LFIX,X
+        ORA LFIX+1,X
+        BEQ eu3
+        JSR cerr
+        .byte "UNDEF'D STATEMENT",0
+eu3:    INX
+        INX
+        INX
+        INX
+        DEY
+        JMP eu2
+eu4:    LDA #0
+        STA UNIT
+        RTS
+emitret: LDA UNIT
+        CMP #1
+        BNE er1
+        LDA #<rt_stop
+        LDX #>rt_stop
+        JMP ejmp
+er1:    CMP #3
+        BNE er2
+        LDA UNITRES
+        LDX UNITRES+1
+        JSR e_ldv
+er2:    LDA #$60
+        JMP eb
+
+; ---------------- assignment targets ----------------
+lv_prep: JSR findloc
+        BCS lp1
+        LDA TOK
+        CMP #'('
+        BNE lp0
+        JMP notarr
+lp0:    JSR newvar
+lp1:    JSR symkind
+        CMP #K_VAR
+        BNE lp2
+        LDA #1
+lp1a:   STA LVK
+        LDA TOK
+        CMP #'('
+        BNE lp1b
+        JMP notarr
+lp1b:   JSR symaddr
+        STA LVA
+        STX LVA+1
+        RTS
+lp2:    CMP #K_DVAR
+        BNE lp3
+        LDA #2
+        BNE lp1a
+lp3:    LDA TOK
+        CMP #'('
+        BEQ lp4
+        JMP synerr
+lp4:    JSR subscr
+        JSR epush
+        LDA #3
+        STA LVK
+        RTS
+lstore: LDA LVK
+        CMP #1
+        BNE lst2
+        LDA LVA
+        LDX LVA+1
+        JMP e_stv
+lst2:   CMP #2
+        BNE lst3
+        JSR eseq
+        .byte 4,$85,$FB,$86,$FC
+        LDA #$AD
+        JSR eb
+        LDA LVA
+        LDX LVA+1
+        JSR ew
+        LDA #$85
+        JSR eb
+        LDA #PTR
+        JSR eb
+        LDA #$AD
+        JSR eb
+        LDA LVA
+        STA TMPW
+        LDA LVA+1
+        STA TMPW+1
+        JSR tmpw1
+        JSR ew
+        LDA #$85
+        JSR eb
+        LDA #PTR+1
+        JSR eb
+        JMP ejst
+lst3:   JSR eseq
+        .byte 10,$85,$FB,$86,$FC,$68,$85,$FE,$68,$85,$FD
+ejst:   LDA #<rt_st
+        LDX #>rt_st
+        JMP ejsr
+lvid:   JSR n2sn
+        JSR next
+        JSR sn2n
+        JMP lv_prep
+
+; ===================================================================
+; statements
+; ===================================================================
+h_cont: RTS
+h_impl: JMP skiprest
+h_stop: LDA #<rt_stop
+        LDX #>rt_stop
+        JMP ejmp
+h_return: JMP emitret
+
+h_program: LDA UNIT
+        BEQ hpg1
+        JMP synerr
+hpg1:   JSR skiprest
+        JMP begmain
+
+h_sub:  LDA #1
+        BNE hproc
+h_func: LDA #2
+hproc:  STA HPK
+        LDA UNIT
+        BEQ hp0
+        JMP synerr
+hp0:    LDA TOK
+        CMP #T_ID
+        BEQ hp0a
+        JMP synerr
+hp0a:   LDA HPK
+        JSR findproc
+        STA FPI
+        LDY #7
+        LDA (Z1),Y
+        INY
+        ORA (Z1),Y
+        BEQ hp1
+        JMP rederr
+hp1:    LDY #7
+        LDA CP
+        STA (Z1),Y
+        INY
+        LDA CP+1
+        STA (Z1),Y
+        JSR patchpfix
+        JSR clrunit
+        LDA HPK
+        CLC
+        ADC #1
+        STA UNIT
+        CMP #3
+        BNE hp2
+        JSR findloc
+        JSR newvar
+        JSR symaddr
+        STA UNITRES
+        STX UNITRES+1
+hp2:    LDA #0
+        STA NARGS
+        JSR next
+        LDA TOK
+        CMP #'('
+        BEQ hp2a
+        JMP hp9
+hp2a:   JSR next
+        LDA TOK
+        CMP #')'
+        BNE hp3
+        JMP hp8
+hp3:    LDA TOK
+        CMP #T_ID
+        BEQ hp3a
+        JMP synerr
+hp3a:   LDA NARGS
+        CMP #8
+        BCC hp3b
+        JMP argerr
+hp3b:   JSR findloc
+        BCC hp4
+        JMP rederr
+hp4:    JSR alloc2
+        LDA #K_DVAR
+        JSR addloc
+        LDA NARGS
+        ASL
+        CLC
+        ADC #<ARGV
+        STA AV
+        JSR symaddr
+        STA SL
+        STX SL+1
+        LDA #$AD
+        JSR eb
+        LDA AV
+        LDX #>ARGV
+        JSR ew
+        LDA #$8D
+        JSR eb
+        LDA SL
+        LDX SL+1
+        JSR ew
+        LDA #$AD
+        JSR eb
+        LDA AV
+        CLC
+        ADC #1
+        LDX #>ARGV
+        JSR ew
+        LDA #$8D
+        JSR eb
+        LDA SL
+        CLC
+        ADC #1
+        LDX SL+1
+        BCC hp5
+        INX
+hp5:    JSR ew
+        INC NARGS
+        JSR next
+        LDA TOK
+        CMP #','
+        BNE hp7
+        JSR next
+        JMP hp3
+hp7:    LDA #')'
+        JSR expect
+        JMP hp9
+hp8:    JSR next
+hp9:    LDA FPI
+        JSR procptr
+        LDY #9
+        LDA (Z1),Y
+        CMP #$FF
+        BEQ hp10
+        CMP NARGS
+        BEQ hp11
+        JMP argerr
+hp10:   LDA NARGS
+        STA (Z1),Y
+hp11:   RTS
+
+h_int:  LDA #<s_func
+        LDX #>s_func
+        JSR chkname
+        BCC hi1
+        JSR next
+        JMP h_func
+hi1:    JSR ensureunit
+        LDA TOK
+        CMP #':'
+        BNE hdecl
+        JSR next
+        LDA #':'
+        JSR expect
+hdecl:
+hd1:    LDA TOK
+        CMP #T_ID
+        BEQ hd2
+        JMP synerr
+hd2:    JSR declname
+        LDA TOK
+        CMP #','
+        BNE hd9
+        JSR next
+        JMP hd1
+hd9:    RTS
+h_dim:  JMP hdecl
+
+declname: JSR findloc
+        LDA #0
+        ROL
+        STA DNF
+        JSR next
+        LDA TOK
+        CMP #'('
+        BEQ dn2
+        LDA DNF
+        BNE dn1
+        JSR newvar
+dn1:    RTS
+dn2:    LDA DNF
+        BEQ dn5
+        JSR symkind
+        CMP #K_DVAR
+        BEQ dn3
+        JMP rederr
+dn3:    LDA #K_DARR
+        LDY #6
+        STA (SYM),Y
+dn4:    JSR next
+        LDA TOK
+        BNE dn4a
+        JMP synerr
+dn4a:   CMP #')'
+        BNE dn4
+        JMP next
+dn5:    JSR next
+        LDA TOK
+        CMP #T_NUM
+        BEQ dn6
+        JMP synerr
+dn6:    LDA TOKV+1
+        CMP #$40
+        BCC dn7
+        JMP oom
+dn7:    LDA TOKV
+        ASL
+        PHA
+        LDA TOKV+1
+        ROL
+        TAX
+        PLA
+        JSR alloc
+        LDA #K_ARR
+        JSR addloc
+        JSR next
+        LDA #')'
+        JMP expect
+
+h_end:  LDA #<s_if
+        LDX #>s_if
+        JSR chkname
+        BCC he1
+        JSR next
+        JMP h_endif
+he1:    LDA #<s_do
+        LDX #>s_do
+        JSR chkname
+        BCC he2
+        JSR next
+        JMP h_enddo
+he2:    JSR skiprest
+        JMP endunit
+
+h_goto: LDA TOK
+        CMP #T_NUM
+        BEQ hg1
+        JMP synerr
+hg1:    LDA TOKV
+        STA TMPW
+        LDA TOKV+1
+        STA TMPW+1
+        LDA #1
+        JSR jmplab
+        JMP next
+h_go:   LDA #<s_to
+        LDX #>s_to
+        JSR chkname
+        BCS hgo1
+        JMP synerr
+hgo1:   JSR next
+        JMP h_goto
+
+h_if:   LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        LDA TOK
+        CMP #T_NUM
+        BNE hf2
+        JSR eseq
+        .byte 4,$E0,$80,$90,$03
+        JSR aiflab
+        LDA #','
+        JSR expect
+        JSR eseq
+        .byte 6,$86,$22,$05,$22,$D0,$03
+        JSR aiflab
+        LDA #','
+        JSR expect
+        JMP aiflab
+hf2:    LDA #<s_then
+        LDX #>s_then
+        JSR chkname
+        BCC hf3
+        JSR next
+        LDA #C_IF
+        JSR cpush
+        LDA #3
+        JSR cfield
+        JMP jfalse
+hf3:    LDA #0
+        STA LIFCH
+        STA LIFCH+1
+        JSR lifz1
+        JSR jfalse
+        LDA #1
+        STA INLIF
+        JSR stmt
+        LDA #0
+        STA INLIF
+        JSR lifz1
+        JMP pch
+lifz1:  LDA #<LIFCH
+        STA Z1
+        LDA #>LIFCH
+        STA Z1+1
+        RTS
+aiflab: LDA TOK
+        CMP #T_NUM
+        BEQ af1
+        JMP synerr
+af1:    LDA TOKV
+        STA TMPW
+        LDA TOKV+1
+        STA TMPW+1
+        LDA #0
+        JSR jmplab
+        JMP next
+
+needif: JSR ctop
+        CMP #C_IF
+        BEQ ni1
+        JMP blkerr
+ni1:    RTS
+h_else: LDA #<s_if
+        LDX #>s_if
+        JSR chkname
+        BCC hl1
+        JSR next
+        JMP h_elseif
+hl1:    JSR needif
+        LDA #5
+        JSR cfield
+        JSR jchain
+        LDA #3
+        JSR cfield
+        JMP pch
+h_elseif: JSR needif
+        LDA #5
+        JSR cfield
+        JSR jchain
+        LDA #3
+        JSR cfield
+        JSR pch
+        LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        LDA #<s_then
+        LDX #>s_then
+        JSR chkname
+        BCS hei1
+        JMP synerr
+hei1:   JSR next
+        JSR ctop
+        LDA #3
+        JSR cfield
+        JMP jfalse
+h_endif: JSR needif
+        LDA #3
+        JSR cfield
+        JSR pch
+        LDA #5
+        JSR cfield
+        JSR pch
+        DEC NCTL
+        RTS
+
+h_do:   LDA #C_DO
+        JSR cpush
+        LDA TOK
+        CMP #T_NUM
+        BNE hda
+        LDY #1
+        LDA TOKV
+        STA (CTL),Y
+        INY
+        LDA TOKV+1
+        STA (CTL),Y
+        JSR next
+        LDA TOK
+        CMP #','
+        BNE hda
+        JSR next
+hda:    LDA #<s_while
+        LDX #>s_while
+        JSR chkname
+        BCC hdb
+        JSR next
+        JSR ctop
+        LDY #0
+        LDA #C_WHILE
+        STA (CTL),Y
+        JSR settop
+        LDA #<rt_brk
+        LDX #>rt_brk
+        JSR ejsr
+        LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        JSR ctop
+        LDA #5
+        JSR cfield
+        JMP jfalse
+hdb:    LDA TOK
+        CMP #T_ID
+        BEQ hdb1
+        JMP synerr
+hdb1:   JSR findloc
+        BCS hdc
+        JSR newvar
+hdc:    JSR symkind
+        CMP #K_VAR
+        BEQ hdc1
+        JMP synerr
+hdc1:   JSR symaddr
+        LDY #7
+        STA (CTL),Y
+        INY
+        TXA
+        STA (CTL),Y
+        JSR next
+        LDA #'='
+        JSR expect
+        JSR e_or
+        JSR dovar
+        JSR e_stv
+        LDA #','
+        JSR expect
+        JSR e_or
+        JSR alloc2
+        JSR ctop
+        LDY #9
+        LDA TMPW
+        STA (CTL),Y
+        INY
+        LDA TMPW+1
+        STA (CTL),Y
+        TAX
+        LDA TMPW
+        JSR e_stv
+        LDA #1
+        STA STEPV
+        LDA #0
+        STA STEPV+1
+        LDA TOK
+        CMP #','
+        BNE hdd
+        JSR next
+        LDA #0
+        STA DNEG
+        LDA TOK
+        CMP #'-'
+        BNE hde
+        INC DNEG
+        JSR next
+hde:    LDA TOK
+        CMP #T_NUM
+        BEQ hde1
+        JMP synerr
+hde1:   LDA TOKV
+        STA STEPV
+        LDA TOKV+1
+        STA STEPV+1
+        LDA DNEG
+        BEQ hdf
+        LDA STEPV
+        LDX STEPV+1
+        JSR rt_neg
+        STA STEPV
+        STX STEPV+1
+hdf:    JSR next
+hdd:    JSR ctop
+        LDY #11
+        LDA STEPV
+        STA (CTL),Y
+        INY
+        LDA STEPV+1
+        STA (CTL),Y
+        JSR settop
+        LDA #<rt_brk
+        LDX #>rt_brk
+        JSR ejsr
+        JSR dovar
+        JSR e_ldv
+        JSR ctop
+        LDY #10
+        LDA (CTL),Y
+        TAX
+        DEY
+        LDA (CTL),Y
+        JSR e_argv
+        LDA STEPV+1
+        BMI hdg
+        LDA #<rt_gt
+        LDX #>rt_gt
+        JMP hdh
+hdg:    LDA #<rt_lt
+        LDX #>rt_lt
+hdh:    JSR ejsr
+        JSR ctop
+        LDA #5
+        JSR cfield
+        JMP jtrue
+settop: JSR ctop
+        LDY #3
+        LDA CP
+        STA (CTL),Y
+        INY
+        LDA CP+1
+        STA (CTL),Y
+        RTS
+dovar:  JSR ctop
+        LDY #8
+        LDA (CTL),Y
+        TAX
+        DEY
+        LDA (CTL),Y
+        RTS
+closedo: JSR ctop
+        CMP #C_WHILE
+        BEQ cd1
+        JSR dovar
+        JSR e_ldv
+        JSR ctop
+        LDY #12
+        LDA (CTL),Y
+        TAX
+        DEY
+        LDA (CTL),Y
+        JSR e_argc
+        LDA #<rt_add
+        LDX #>rt_add
+        JSR ejsr
+        JSR dovar
+        JSR e_stv
+cd1:    JSR ctop
+        LDY #4
+        LDA (CTL),Y
+        TAX
+        DEY
+        LDA (CTL),Y
+        JSR ejmp
+        JSR ctop
+        LDA #5
+        JSR cfield
+        JSR pch
+        DEC NCTL
+        RTS
+h_enddo: JSR ctop
+        CMP #C_DO
+        BEQ closedo
+        CMP #C_WHILE
+        BEQ closedo
+        JMP blkerr
+lclose: LDA CURLAB
+        ORA CURLAB+1
+        BEQ lc9
+lc1:    JSR ctop
+        CMP #C_DO
+        BEQ lc2
+        CMP #C_WHILE
+        BNE lc9
+lc2:    LDY #1
+        LDA (CTL),Y
+        CMP CURLAB
+        BNE lc9
+        INY
+        LDA (CTL),Y
+        CMP CURLAB+1
+        BNE lc9
+        JSR closedo
+        JMP lc1
+lc9:    RTS
+h_exit: LDA NCTL
+        STA XI
+hx1:    LDA XI
+        BNE hx1a
+        JMP blkerr
+hx1a:   DEC XI
+        LDA XI
+        JSR cptr
+        LDY #0
+        LDA (CTL),Y
+        CMP #C_DO
+        BEQ hx2
+        CMP #C_WHILE
+        BNE hx1
+hx2:    LDA #5
+        JSR cfield
+        JMP jchain
+
+h_print: LDA TOK
+        CMP #'*'
+        BNE pr1
+        JSR next
+        LDA TOK
+        CMP #','
+        BNE pr1
+        JSR next
+pr1:    LDA #0
+        STA PRC
+        LDA TOK
+        BEQ prnl
+pr2:    LDA TOK
+        CMP #T_STR
+        BNE pr3
+        LDA #<rt_prs
+        LDX #>rt_prs
+        JSR ejsr
+        LDA PRC
+        BEQ pr2c
+        LDA #32
+        JSR eb
+pr2c:   LDX #0
+pr2a:   CPX STRLEN
+        BEQ pr2b
+        LDA STRBUF,X
+        JSR eb
+        INX
+        JMP pr2a
+pr2b:   LDA #0
+        JSR eb
+        JSR next
+        JMP pr4
+pr3:    JSR e_or
+        LDA #<rt_pri
+        LDX #>rt_pri
+        JSR ejsr
+pr4:    INC PRC
+        LDA TOK
+        CMP #','
+        BNE prnl
+        JSR next
+        LDA TOK
+        BNE pr2
+        RTS
+prnl:   LDA #<rt_nl
+        LDX #>rt_nl
+        JMP ejsr
+h_write: LDA #'('
+        JSR expect
+hw1:    LDA TOK
+        BNE hw1a
+        JMP synerr
+hw1a:   CMP #')'
+        BEQ hw2
+        JSR next
+        JMP hw1
+hw2:    JSR next
+        JMP pr1
+
+h_read: LDA TOK
+        CMP #'*'
+        BNE hr0
+        JSR next
+        LDA #','
+        JSR expect
+        JMP hr1
+hr0:    LDA #'('
+        JSR expect
+hr0a:   LDA TOK
+        BNE hr0b
+        JMP synerr
+hr0b:   CMP #')'
+        BEQ hr0c
+        JSR next
+        JMP hr0a
+hr0c:   JSR next
+hr1:    LDA #<rt_rdbeg
+        LDX #>rt_rdbeg
+        JSR ejsr
+hr2:    LDA TOK
+        CMP #T_ID
+        BEQ hr3
+        JMP synerr
+hr3:    JSR lvid
+        LDA #<rt_rdi
+        LDX #>rt_rdi
+        JSR ejsr
+        JSR lstore
+        LDA TOK
+        CMP #','
+        BNE hr9
+        JSR next
+        JMP hr2
+hr9:    RTS
+
+h_call: LDA TOK
+        CMP #T_ID
+        BEQ hc0
+        JMP synerr
+hc0:    LDA #<isubtab
+        STA Z0
+        LDA #>isubtab
+        STA Z0+1
+        JSR lookup
+        BCS hc0a
+        JMP hcuser
+hc0a:   LDY #2
+        LDA (Z0),Y
+        PHA
+        DEY
+        LDA (Z0),Y
+        PHA
+        LDY #0
+        LDA (Z0),Y
+        PHA
+        JSR next
+        LDA #0
+        STA NARGS
+        LDA TOK
+        CMP #'('
+        BNE hc5
+        JSR next
+        LDA TOK
+        CMP #')'
+        BEQ hc4
+hc1:    LDA NARGS
+        PHA
+        JSR e_or
+        JSR epush
+        PLA
+        CLC
+        ADC #1
+        STA NARGS
+        LDA TOK
+        CMP #','
+        BNE hc3
+        JSR next
+        JMP hc1
+hc3:    LDA #')'
+        JSR expect
+        JMP hc5
+hc4:    JSR next
+hc5:    PLA
+        CMP NARGS
+        BEQ hc6
+        JMP argerr
+hc6:    LDA NARGS
+        STA FCI
+hc7:    LDA FCI
+        BEQ hc8
+        DEC FCI
+        LDA FCI
+        ASL
+        CLC
+        ADC #IA
+        STA HCZ
+        LDA #$68
+        JSR eb
+        LDA #$85
+        JSR eb
+        LDA HCZ
+        CLC
+        ADC #1
+        JSR eb
+        LDA #$68
+        JSR eb
+        LDA #$85
+        JSR eb
+        LDA HCZ
+        JSR eb
+        JMP hc7
+hc8:    PLA
+        STA TMPW
+        PLA
+        TAX
+        LDA TMPW
+        JMP ejsr
+hcuser: LDA #1
+        JSR findproc
+        PHA
+        JSR next
+        JSR callargs
+        PLA
+        JMP fincall
+
+; ===================================================================
+; tables
+; ===================================================================
+s_then: .byte "THEN",0
+s_while: .byte "WHILE",0
+s_if:   .byte "IF",0
+s_do:   .byte "DO",0
+s_to:   .byte "TO",0
+s_func: .byte "FUNCTION",0
+
+kwtab:  .byte "PRINT",0
+        .word h_print
+        .byte 0
+        .byte "IF",0
+        .word h_if
+        .byte 2
+        .byte "DO",0
+        .word h_do
+        .byte 2
+        .byte "END",0
+        .word h_end
+        .byte 2
+        .byte "ENDIF",0
+        .word h_endif
+        .byte 2
+        .byte "ENDDO",0
+        .word h_enddo
+        .byte 2
+        .byte "ELSE",0
+        .word h_else
+        .byte 2
+        .byte "ELSEIF",0
+        .word h_elseif
+        .byte 2
+        .byte "GOTO",0
+        .word h_goto
+        .byte 0
+        .byte "GO",0
+        .word h_go
+        .byte 0
+        .byte "CONTINUE",0
+        .word h_cont
+        .byte 0
+        .byte "STOP",0
+        .word h_stop
+        .byte 0
+        .byte "RETURN",0
+        .word h_return
+        .byte 0
+        .byte "CALL",0
+        .word h_call
+        .byte 0
+        .byte "READ",0
+        .word h_read
+        .byte 0
+        .byte "WRITE",0
+        .word h_write
+        .byte 0
+        .byte "EXIT",0
+        .word h_exit
+        .byte 0
+        .byte "INTEGER",0
+        .word h_int
+        .byte 3
+        .byte "LOGICAL",0
+        .word h_int
+        .byte 3
+        .byte "DIMENSION",0
+        .word h_dim
+        .byte 2
+        .byte "IMPLICIT",0
+        .word h_impl
+        .byte 2
+        .byte "PROGRAM",0
+        .word h_program
+        .byte 3
+        .byte "SUBROUTINE",0
+        .word h_sub
+        .byte 3
+        .byte "FUNCTION",0
+        .word h_func
+        .byte 3
+        .byte 0
+
+dottab: .byte "EQ",0,T_EQ,0,0
+        .byte "NE",0,T_NE,0,0
+        .byte "LT",0,T_LT,0,0
+        .byte "LE",0,T_LE,0,0
+        .byte "GT",0,T_GT,0,0
+        .byte "GE",0,T_GE,0,0
+        .byte "AND",0,T_AND,0,0
+        .byte "OR",0,T_OR,0,0
+        .byte "NOT",0,T_NOT,0,0
+        .byte "TRUE",0,T_TRUE,0,0
+        .byte "FALSE",0,T_FALSE,0,0
+        .byte 0
+
+ifuntab: .byte "ABS",0,1
+        .word rt_abs
+        .byte "MOD",0,2
+        .word rt_mod
+        .byte "MIN",0,2
+        .word rt_min
+        .byte "MAX",0,2
+        .word rt_max
+        .byte "PEEK",0,1
+        .word rt_peek
+        .byte "RND",0,1
+        .word rt_rnd
+        .byte "KEY",0,0
+        .word rt_key
+        .byte "JOY",0,1
+        .word rt_joy
+        .byte 0
+
+isubtab: .byte "POKE",0,2
+        .word rt_poke
+        .byte "CLS",0,0
+        .word rt_cls
+        .byte "COLOR",0,2
+        .word rt_color
+        .byte "INK",0,1
+        .word rt_ink
+        .byte "LOCATE",0,2
+        .word rt_locate
+        .byte "PLOT",0,4
+        .word rt_plot
+        .byte "WAIT",0,1
+        .word rt_wait
+        .byte "SOUND",0,2
+        .word rt_sound
+        .byte 0
+
+cmdtab: .byte "LIST",0
+        .word c_list
+        .byte 0
+        .byte "RUN",0
+        .word c_run
+        .byte 0
+        .byte "NEW",0
+        .word c_new
+        .byte 0
+        .byte "SAVE",0
+        .word c_save
+        .byte 0
+        .byte "LOAD",0
+        .word c_load
+        .byte 0
+        .byte "MAKE",0
+        .word c_make
+        .byte 0
+        .byte "DIR",0
+        .word c_dir
+        .byte 0
+        .byte "BYE",0
+        .word c_bye
+        .byte 0
+        .byte "HELP",0
+        .word c_help
+        .byte 0
+        .byte "DRIVE",0
+        .word c_drive
+        .byte 0
+        .byte "RENUM",0
+        .word c_renum
+        .byte 0
+        .byte 0
+proghdr: PROGHDR_BYTES
+compend:
+; ---------------- not in the file: tables, variables, the source ----------------
+        .bss
+        .align 16
+KWH:    .res 2
+NAME:   .res 12
+SNAME:  .res 12
+STRBUF: .res 84
+STRLEN: .res 1
+CURLINE: .res 2
+CURLAB: .res 2
+UNIT:   .res 1
+UNITRES: .res 2
+MAINSET: .res 1
+NLOC:   .res 1
+NPROC:  .res 1
+NPFIX:  .res 1
+NLAB:   .res 1
+NLFIX:  .res 1
+NCTL:   .res 1
+LKIND:  .res 1
+LSTART: .res 2
+LADDR:  .res 2
+ARGCTX: .res 1
+CSP:    .res 1
+INLIF:  .res 1
+LIFCH:  .res 2
+NARGS:  .res 1
+TMPW:   .res 2
+TMPW2:  .res 2
+STEPV:  .res 2
+KWFL:   .res 1
+KWF0:   .res 1
+FPK:    .res 1
+FPI:    .res 1
+FCI:    .res 1
+HCZ:    .res 1
+LVK:    .res 1
+LVA:    .res 2
+JLB:    .res 1
+JLN:    .res 2
+JLA:    .res 2
+DLY:    .res 1
+PAREN:  .res 1
+ICN:    .res 1
+DNF:    .res 1
+DNEG:   .res 1
+XI:     .res 1
+HPK:    .res 1
+AV:     .res 1
+SL:     .res 2
+EO1:    .res 1
+EO2:    .res 1
+BPT:    .res 2
+ESY:    .res 1
+LXQ:    .res 1
+LNUM:   .res 2
+TLEN:   .res 1
+MVN:    .res 1
+LISTLO: .res 2
+LISTHI: .res 2
+LLY:    .res 1
+GLX:    .res 1
+FNLEN:  .res 1
+FNAME:  .res 20
+CY:     .res 1
+PRC:    .res 1
+DEV:    .res 1
+RUNF:   .res 1
+GAD:    .res 1
+GAT:    .res 1
+EXTF:   .res 1
+MKL:    .res 1
+MKX:    .res 1
+UTRY:   .res 1
+DSC:    .res 1
+C15:    .res 1
+DSY:    .res 1
+DSCH:   .res 1
+DSST:   .res 1
+LCH:    .res 1
+LST:    .res 1
+CUTN:   .res 1
+CUTF:   .res 1
+ZERN:   .res 1
+OPNBUF: .res 24
+STBUF:  .res 42
+LOCSYM: .res 640
+PROCS:  .res 320
+PFIX:   .res 192
+LABS:   .res 256
+LFIX:   .res 256
+CTLS:   .res 256
+        .align 256
+SRC:
+SRCTOP = $A000
+
