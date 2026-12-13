@@ -41,7 +41,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.17"
+.define UILAB_VERSION "0.18"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -705,6 +705,8 @@ fx_play:
         ldx fx_dir
         lda fx_end,x            ; open: to paper; close: to black
         sta fx_paper
+        ora #FX_BORD            ; the border first, in the next screen's
+        sta fx_bord             ;  colour (0.18)
         lda mc_row              ; the cell clicked
         sta fx_row
         lda mc_col
@@ -735,6 +737,8 @@ fx_jmp: jsr fx_zoom             ; (the effect chosen)
 :       jsr fx_wait
         dex
         bne :-
+        lda #COL_FRAME          ; UILAB's own border again (fx_bord set
+        sta VIC_BORDER          ;  the next screen's)
         jsr draw_all
         pla
         jsr set_focus

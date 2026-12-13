@@ -35,7 +35,10 @@
 ;                fx_ru 1, fx_rb, fx_rp (bank, page); else fx_ru 0
 ; Entry points: fx_zoom, fx_fade, fx_blinds, fx_dissolve, fx_tv, fx_sright,
 ; fx_sbottom. Before a call: fx_dir (0 open, 1 close), fx_paper (the
-; colour it ends in), fx_dur (2-128; 0 the standard), and for the zoom
+; colour it ends in), fx_dur (2-128; 0 the standard), fx_bord (0: the
+; border left as it is; FX_BORD + a colour: the border set to it before
+; the first frame, the next screen's border: the user, "first set border
+; to blue first and only then begin the animation"), and for the zoom
 ; fx_row, fx_col. They return after it; fx_n holds the frames.
 ;
 ; The skin: only names, a blank cell (FX_BLANK: CH_BLOCK if the program
@@ -67,6 +70,7 @@ FX_BRIGHT = COL_PAPER
 FX_DARK   = COL_INK
 .endif
 FX_N_PAL  = 20                  ; 400 ms (NTSC: 24)
+FX_BORD   = $10                 ; fx_bord: + a colour, the border first
 FX_CTRL1  = $D011               ; the VIC-II: bit 7, raster line bit 8
 FX_LFSR   = $0240               ; x^10 + x^7 + 1: all of 1-1023
 
@@ -108,6 +112,7 @@ fx_bx:    .res 4                ; the zoom's box (t b l r)
 fx_pb:    .res 4                ;  what was cleared
 fx_w:     .res 1                ; the blinds', the TV's, the slides': done
 fx_dur:   .res 1                ; the frames asked for (0: 20, 400 ms)
+fx_bord:  .res 1                ; FX_BORD + the border first (0: none)
 .ifdef FX_SLIDE
 fx_ax:    .res 1                ; the slide's axis: 0 columns, 1 rows
 fx_ln:    .res 2                ; a DMA's length
@@ -133,6 +138,11 @@ fx_bss_end:
 ; (0-255), the last frame the screen cleared
 fx_run: stx @cb+1
         sty @cb+2
+        lda fx_bord             ; the next screen's border, first
+        beq :+
+        and #$0F
+        sta VIC_BORDER
+:
         lda fx_dur              ; the frames: PAL's, on NTSC a fifth more
         bne :+
         lda #FX_N_PAL
