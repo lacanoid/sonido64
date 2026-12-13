@@ -531,10 +531,12 @@ MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
-u64: $(D64) $(D81) $(MIDI_D81)
-	python3 tools/u64run.py --ftp-only $(D64)
-	python3 tools/u64run.py --ftp-only $(D81)
-	python3 tools/u64run.py --ftp-only $(MIDI_D81)
+# every disk the build makes goes to the Ultimate (the user, 2026-12-13:
+# "make u64 should upload all disks we build to u64"): a new disk is added
+# to U64_DISKS where it is defined
+U64_DISKS += $(D64) $(D81) $(MIDI_D81)
+u64: $(U64_DISKS)
+	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
