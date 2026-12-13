@@ -216,6 +216,16 @@ To make a **no** a yes: time the SID tests by raster lines or a CIA timer instea
 
 How programs are started by a shell, come back to it, and what they must keep and give back: [SHELL.md](SHELL.md) (and [RUNNING.md](RUNNING.md) for Minibench's launcher in detail). The keeping and giving back is shared code, `common/app.inc` (`sys_init`, `sys_quit`, `sys_back`): [SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc).
 
+### Started from a CLI or a GUI (planned)
+
+The user, 2026-12-13: "devise a way program can use to know if they were started from CLI or GUI." The launcher already says who ran a program: KEEP's `k_id` is the running shell's `SHELL_ID` (`common/launcher.inc`), and READY's hook (IERROR, `sh_hooked`) is in place while a shell waits for it. So, with no new byte in KEEP (it is full to `KEEP_TINY`):
+
+- **Bit 7 of `SHELL_ID` set: a GUI shell.** Minibench becomes `'M' | $80`; imon `'U'` and amon `'A'` stay as they are (CLI). A new shell picks its letter and its bit.
+- **`sys_how`** in `common/app.inc` (about 15 bytes) gives A = 0 not from a shell (RUN from BASIC, RUN64, a reset: no hook, or `k_sig` not `"SH"`, or `k_id` 0), 1 a CLI, 2 a GUI; N set for a GUI.
+- **What a program does with it:** from a GUI, it may open its own screen at once, show errors in a box and wait for a key or click before going back; from a CLI, print and return (no screen of its own unless it is a full-screen program), and errors as one line, so the shell's screen stays readable. From BASIC: as from a CLI.
+
+The arguments say how too, but not reliably: a GUI passes a document's name, a CLI the user's words, and either may pass none.
+
 ## Versions and builds
 
 - Each program has a `version.inc`; the version is in the title bar and goes up with every build.
