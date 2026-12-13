@@ -505,7 +505,7 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
-	    -write $(MB_PRG) bench \
+	    $(if $(DISK_NO_BENCH),,-write $(MB_PRG) bench) \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(AM_INFO) cli.app \
@@ -574,6 +574,10 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 $(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
 $(D64): APPS_DISK = $(APPS64_PRG)
+# BENCH (the build without the Ultimate's library) is not on the .d64
+# (2026-12-13, the user: "leave bench off .d64"): RUN64 boots UBENCH there,
+# and the .d64 was full; BENCH stays on the .d81s
+$(D64): DISK_NO_BENCH = 1
 $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
