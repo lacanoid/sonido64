@@ -9,7 +9,8 @@
 ; reversed (the paper the colour RAM's), light or dark (theme.inc).
 ;
 ;   1 CONTROLS  check boxes, radio buttons, a slider, buttons, select
-;               controls
+;               controls, colour fields (common/swatch.inc: BORDER,
+;               POINTER, STATUS, UILAB's own, changed live)
 ;   2 BARS      a progress bar, level meters, a list with a scroll bar
 ;   3 DIALOGS   buttons that open dialogs: an alert, a question, about,
 ;               options (common/options.inc); three frames (frame.inc)
@@ -41,7 +42,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.19"
+.define UILAB_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -90,7 +91,10 @@ SK_DOWN      = 15
 SK_FB        = 16               ; the feedback corner's @ (feedback.inc)
 SK_HEART     = 17               ; the like buttons' first two (lab.inc)
 SK_NOPE      = 18
-SK_N         = 19               ; (a dialog's frame: frst, frame.inc)
+SK_GREY      = 19               ; the colour chooser's ground, a swatch's
+SK_EDGE_L    = 20               ;  lines (swatch.inc's SW_SKIN)
+SK_EDGE_R    = 21
+SK_N         = 22               ; (a dialog's frame: frst, frame.inc)
 PU_SKIN = skin                  ; (popup.inc reads its three)
 PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
 
@@ -99,22 +103,22 @@ ROW_STATUS = 24
 ROW_TOP    = 2                  ; the content: rows 2-23
 ROW_BOT    = 23
 
-; items: 9 bytes each (Y = item * 9; up to 28 items); a tab's are
+; items: 8 bytes each (Y = item * 8; up to 32 items); a tab's are
 ; tab_first-tab_end
 I_ROW  = 0
 I_COL  = 1
-I_TYPE = 2
-I_GRP  = 3                      ; radio: its group
-I_VAL  = 4                      ; the value at the start
-I_ACT  = 5                      ; button: what it does; menu: which
-I_W    = 6                      ; its width on the screen (the mouse)
-I_LBL  = 7                      ; its label (2)
+I_TYPE = 2                      ; its type; a radio's group in the high nybble
+I_VAL  = 3                      ; the value at the start
+I_ACT  = 4                      ; button: what it does; menu: which
+I_W    = 5                      ; its width on the screen (the mouse)
+I_LBL  = 6                      ; its label (2)
 T_CHECK  = 0
 T_RADIO  = 1
 T_BUTTON = 2
 T_SLIDER = 3
 T_MENU   = 4
 T_SELECT = 5                    ; I_ACT: which (sel_lo); its value: the choice
+T_COLOUR = 6                    ; I_ACT: which (col_apply); its value: the colour
 SL_W = 16                       ; a slider's track
 SEL_W = 9                       ; a select control's button (its menu's W)
 
@@ -540,20 +544,19 @@ item_at:
 @no:    sec
         rts
 
-; item_y: Y = A * 9 (keeps X)
-item_y: sta tmpi
+; item_y: Y = A * 8 (keeps X)
+item_y: asl a
         asl a
         asl a
-        asl a
-        adc tmpi                ; (carry clear: A < 29)
         tay
         rts
 
-; type_of: A = item X's type (keeps X; Y = X * 9)
+; type_of: A = item X's type (keeps X; Y = X * 8)
 type_of:
         txa
         jsr item_y
         lda items+I_TYPE,y
+        and #$0F                ; (a radio's group above)
         rts
 
 ; ---------------------------------------------------------------------------
@@ -581,13 +584,13 @@ activate:
 @radio: cmp #T_RADIO
         bne @btn
         stx tmp
-        lda items+I_GRP,y
+        lda items+I_TYPE,y      ; (its group too)
         sta tmp2
         ldx #NITEMS-1           ; the group's others off
 :       jsr type_of
         cmp #T_RADIO
         bne :+
-        lda items+I_GRP,y
+        lda items+I_TYPE,y
         cmp tmp2
         bne :+
         lda #0
@@ -621,7 +624,10 @@ activate:
 @menu:  cmp #T_MENU
         bne @sel
         jmp menu
-@sel:   cmp #T_SELECT
+@sel:   cmp #T_COLOUR
+        bne :+
+        jmp col_act             ; a colour field: its chooser (uilab_x.inc)
+:       cmp #T_SELECT
         bne @r
         stx sl_i                ; a select control: its choices popped up
         lda items+I_ROW,y       ;  over its button, the current one lit
@@ -1128,6 +1134,7 @@ draw_item:
 :       sta pcol
         ldx tmp9
         lda items+I_TYPE,x
+        and #$0F
         cmp #T_BUTTON
         bcc @box
         bne @sl
@@ -1148,7 +1155,10 @@ draw_item:
         lda val,x
         ldx tmp9
         asl a
-        ora items+I_TYPE,x
+        sta tmp3
+        lda items+I_TYPE,x
+        and #$0F
+        ora tmp3
         tax
         lda skin+SK_MARKS,x
         jsr putc
@@ -1160,6 +1170,13 @@ draw_item:
 @sl:    cmp #T_SELECT
         bne :+
         jmp @select
+:       cmp #T_COLOUR           ; LABEL |##| NAME (swatch.inc)
+        bne :+
+        jsr @lbl
+        lda #CH_BLOCK
+        jsr putc
+        ldx tmp8
+        jmp col_draw            ; (uilab_x.inc)
 :       cmp #T_MENU
         bne @slider
         lda #COL_BTN            ; a menu's title
@@ -1291,7 +1308,7 @@ status: pha
         ldx #ROW_STATUS
         ldy #0
         jsr at
-        lda #COL_EDIT
+        lda st_col              ; (STATUS: COL_EDIT at the start)
         sta pcol
         ldx #40
         lda #CH_BLOCK
@@ -2024,6 +2041,8 @@ ctx_key:
         rts
 
 ; ctx: at mc_row, mc_col (act_btn: the right button held, or 0)
+        .pushseg                ; (HICODE: MAIN is full)
+        .segment "HICODE"
 ctx:    lda tab
         cmp #1
         bne @it
@@ -2092,13 +2111,13 @@ ctx:    lda tab
         beq @none
         cmp #T_RADIO
         bne @one
-        lda items+I_GRP,y       ; a radio button: its group's
+        lda items+I_TYPE,y      ; a radio button: its group's
         sta tmp2
         ldx #NITEMS-1
 :       jsr type_of
         cmp #T_RADIO
         bne :+
-        lda items+I_GRP,y
+        lda items+I_TYPE,y
         cmp tmp2
         bne :+
         lda items+I_VAL,y
@@ -2116,6 +2135,9 @@ ctx:    lda tab
         bne :+
         jsr slider_set          ; (the volume too)
         jmp @dmsg
+:       cmp #T_COLOUR
+        bne :+
+        jsr col_set             ; (the colour used too)
 :       jsr draw_item
 @dmsg:  txa
         jsr item_y
@@ -2162,6 +2184,7 @@ ctx_pop:
         jmp ctx
 @no:    sec
 @r:     rts
+        .popseg
 
 ; ---------------------------------------------------------------------------
 ; data
@@ -2185,20 +2208,22 @@ tl1:    .byte " 2 BARS", 0
 tl2:    .byte " 3 DIALOG", 0
 tl3:    .byte " 4 MENUS", 0
 tl4:    .byte " 5 FX", 0
-tab_first: .byte 0, 13, 13, 18, 22 ; the tabs' items: first, and past the last
-tab_end:   .byte 13, 13, 18, 22, 29
+tab_first: .byte 0, 16, 16, 21, 25 ; the tabs' items: first, and past the last
+tab_end:   .byte 16, 16, 21, 25, 32
 tab_text_lo: .byte <tx0, <tx1, <tx2, <tx3, <tx4
 tab_text_hi: .byte >tx0, >tx1, >tx2, >tx3, >tx4
 
 .macro item tb, row, col, type, grp, v, act, label
         .local l
-        .byte row, col, type, grp, v, act ; (tb: the tab, by tab_first)
+        .byte row, col, type | (grp << 4), v, act ; (tb: the tab, by tab_first)
   .if type = T_BUTTON || type = T_MENU
         .byte .strlen(label) + 2
   .elseif type = T_SLIDER
         .byte .strlen(label) + 1 + SL_W
   .elseif type = T_SELECT
         .byte .strlen(label) + 1 + SEL_W
+  .elseif type = T_COLOUR
+        .byte .strlen(label) + 1 + SW_FW
   .else
         .byte .strlen(label) + 2
   .endif
@@ -2216,39 +2241,43 @@ items:
         item 0, 11, 3, T_RADIO,  1, 0, 1, "SLOW"
         item 0, 12, 3, T_RADIO,  1, 1, 2, "NORMAL"
         item 0, 13, 3, T_RADIO,  1, 0, 4, "FAST"
-VOL_ITEM = (* - items) / 9
+VOL_ITEM = (* - items) / 8
         item 0, 17, 3, T_SLIDER, 0, 15, 0, "VOLUME"
         item 0, 20, 3, T_BUTTON, 0, 0, 0, "OK"
         item 0, 20, 9, T_BUTTON, 0, 0, 0, "CANCEL"
         item 0,  5, 25, T_SELECT, 0, 0, 0, "WAVE"
         item 0,  7, 24, T_SELECT, 0, 0, 1, "DRIVE"
-SKIN_ITEM = (* - items) / 9
+SKIN_ITEM = (* - items) / 8
         item 0,  9, 25, T_SELECT, 0, 0, 2, "SKIN"
-MODE_ITEM = (* - items) / 9
+MODE_ITEM = (* - items) / 8
         item 0, 11, 24, T_SELECT, 0, 0, 3, "MENUS"
+        item 0, 19, 21, T_COLOUR, 0, COL_FRAME, 0, "BORDER"
+PTR_ITEM = (* - items) / 8
+        item 0, 20, 20, T_COLOUR, 0, COL_POINTER, 1, "POINTER"
+        item 0, 21, 21, T_COLOUR, 0, COL_EDIT, 2, "STATUS"
         item 2,  5, 3, T_BUTTON, 0, 0, 1, "ALERT..."
         item 2,  7, 3, T_BUTTON, 0, 0, 2, "QUESTION..."
         item 2,  9, 3, T_BUTTON, 0, 0, 3, "ABOUT UILAB..."
         item 2, 11, 3, T_BUTTON, 0, 0, 6, "OPTIONS..."
-FRAME_ITEM = (* - items) / 9
+FRAME_ITEM = (* - items) / 8
         item 2,  5, 24, T_SELECT, 0, 0, 5, "FRAME"
         item 3,  3, 1, T_MENU,   0, 0, 0, "FILE"
         item 3,  3, 8, T_MENU,   0, 0, 1, "EDIT"
         item 3,  3, 15, T_MENU,  0, 0, 2, "VIEW"
         item 3,  3, 22, T_MENU,  0, 0, 3, "HELP"
-FX_ITEM = (* - items) / 9
+FX_ITEM = (* - items) / 8
         item 4,  6, 3, T_SELECT, 0, 0, 4, "EFFECT"
-DUR_ITEM = (* - items) / 9
+DUR_ITEM = (* - items) / 8
         item 4,  8, 3, T_SLIDER, 0, 5, 0, "DURATION"
-ACC_ITEM = (* - items) / 9      ; 7 none, less: out (slowing), more: in
+ACC_ITEM = (* - items) / 8      ; 7 none, less: out (slowing), more: in
         item 4,  9, 3, T_SLIDER, 0, 7, 0, "ACCEL   " ; (fx.inc's FX_EASE)
-DEC_ITEM = (* - items) / 9      ; the pointer: 0 off, 1-15 small moves finer
+DEC_ITEM = (* - items) / 8      ; the pointer: 0 off, 1-15 small moves finer
         item 4, 10, 3, T_SLIDER, 0, 0, 0, "DECEL   " ; (uilab_x.inc)
         item 4, 11, 3, T_BUTTON, 0, 0, 4, "OPEN"
         item 4, 11, 11, T_BUTTON, 0, 0, 5, "CLOSE"
-BMP_ITEM = (* - items) / 9
+BMP_ITEM = (* - items) / 8
         item 4, 19, 3, T_SELECT, 0, 0, 6, "BITMAP" ; (uidrag.inc)
-NITEMS = (* - items) / 9
+NITEMS = (* - items) / 8
 
 
 ; the tabs' own text: row, column, string; $FF
@@ -2256,6 +2285,7 @@ tx0:    .byte 3, 1, "CHECK BOXES", 0
         .byte 10, 1, "RADIO BUTTONS: THE BARS' SPEED", 0
         .byte 15, 1, "A SLIDER: THE SID'S VOLUME", 0
         .byte 3, 24, "SELECT CONTROLS", 0
+        .byte 18, 24, "COLOURS", 0
         .byte 22, 1, "CRSR TO MOVE, RETURN OR CLICK TO USE", 0
         .byte 23, 1, "RIGHT BUTTON OR SHIFT+RETURN: A MENU", 0
         .byte $FF
@@ -2406,6 +2436,7 @@ skin_rom:                       ; the ROM's upper case and graphics set
         .byte CH_STRIPES, CH_CLOSE, CH_BOX, CH_RADIO, CH_BOX_ON, CH_RADIO_ON
         .byte CH_SB_TRACK, CH_SB_THUMB, CH_UP, CH_DOWN, CH_FEEDBACK
         .byte $D3, $D6          ; a heart, a cross (the graphics set's)
+        .byte CH_GREY, CH_EDGE_L, CH_EDGE_R
 skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte CH_BLOCK, COL_BTN, COL_SEL, (FONT_RAM / $0800) << 1
         .byte COL_PAPER, COL_PAPER
@@ -2414,6 +2445,7 @@ skin_c14:                       ; chars14_mac, at FONT_RAM
         .byte k14::CH_SB_TRACK, k14::CH_SB_THUMB, k14::CH_UP, k14::CH_DOWN
         .byte k14::CH_FEEDBACK
         .byte LK_HEART, LK_NOPE ; (drawn into chars14_mac's spare codes)
+        .byte k14::CH_GREY, k14::CH_EDGE_L, k14::CH_EDGE_R
         .assert * - skin_c14 = SK_N, error, "the skin table"
 
 sl_wave: .byte 4, SEL_W
@@ -2438,14 +2470,15 @@ cm_win: .byte 3, 15
         scr "ABOUT UILAB..."
         scr "HELP"
         scr "QUIT"
-tn_lo:  .byte <tn0, <tn1, <tn2, <tn3, <tn4, <tn5 ; the types (INFO)
-tn_hi:  .byte >tn0, >tn1, >tn2, >tn3, >tn4, >tn5
+tn_lo:  .byte <tn0, <tn1, <tn2, <tn3, <tn4, <tn5, <tn6 ; the types (INFO)
+tn_hi:  .byte >tn0, >tn1, >tn2, >tn3, >tn4, >tn5, >tn6
 tn0:    .byte ": A CHECK BOX", 0
 tn1:    .byte ": A RADIO BUTTON", 0
 tn2:    .byte ": A BUTTON", 0
 tn3:    .byte ": A SLIDER", 0
 tn4:    .byte ": A MENU", 0
 tn5:    .byte ": A SELECT CONTROL", 0
+tn6:    .byte ": A COLOUR FIELD", 0
 txt_dflt:  .byte ": DEFAULT", 0
 txt_noval: .byte ": NO VALUE", 0
 txt_help:  .byte "RIGHT BUTTON OR SHIFT+RETURN: A MENU", 0
@@ -2504,6 +2537,14 @@ FB_TEXT = 1                     ; fb_text: the like buttons' records
         .include "feedback.inc"
 .endif
         .include "uidrag.inc"   ; the screen dragged down (HICODE)
+        .pushseg
+        .segment "HICODE"
+SW_ZP = sp                      ; (sp, cp: not kept across the chooser)
+SW_SKIN = skin+SK_GREY          ; (its 3 glyphs, in the skin)
+SW_TICK = pu_tick
+SW_HOOK = col_apply             ; the colour shown as it is lit
+        .include "swatch.inc"   ; the colour fields (HICODE)
+        .popseg
         .include "uilab_x.inc"  ; TURBO, REU, DECEL, the like buttons (HICODE)
 
         .segment "BSS"
@@ -2545,8 +2586,9 @@ tmpy:    .res 1
 skin:    .res SK_N              ; the skin drawn with (skin_set)
 frst:    .res 11                ; the dialogs' frame (frame.inc's FR_STYLE)
 pu_mode: .res 1                 ; the menus' click rule (PU_MODE_VAR)
+st_col:  .res 1                 ; the status line's colour (STATUS)
+col_w:   .res 1                 ; the colour field open (its I_ACT)
 fx_t0:   .res 1                 ; the jiffy clock when a transition began
-tmpi:    .res 1
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
 
