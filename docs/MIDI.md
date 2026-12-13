@@ -154,16 +154,15 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 
 | File | Blocks | What |
 | --- | --- | --- |
-| `BOOT64`, `MB64U` | 5, 68 | first, so `LOAD"*",8,1` and `RUN` (or the C128 boot block, as on the main disks) start BOOT64, which starts Bench |
+| `BOOT64` | 5 | first, so `LOAD"*",8,1` and `RUN` (or the C128 boot block, as on the main disks) start BOOT64, which starts Bench |
 | `README.TXT`, `CREDITS.TXT` | 4, 11 | what the disk is, and the credits (PETSCII; CC BY and CC BY-SA ask for the authors' names): opened in READ |
 | `MIDIPLAY.R64`, `READ.R64` | 73, 55 | the player and the text reader (QUIT: back to Bench) |
-| `GM.IN64` | 23 | the instruments, read when MIDIPLAY starts |
 | `-APPS` | 1 | Bench's apps table, made for this disk (`tools/apps.py`, MIDIPLAY and READ): RETURN on a `.MID` plays it, on a text reads it |
 | BACH | 580 | `MENUET` (BWV Anh. 114), `INVENT8` (BWV 779), `PRELUDE2` and `FUGUE2` (BWV 847), `CELLOSUITE1` (BWV 1007), `GIGUE` (BWV 1006); the large ones: `TOCCATA` (BWV 565), `BRANDENBURG2` (the Allegro assai, BWV 1047), `CONCERTO1043` (the double violin concerto's Allegro), `PRELUDIO` (BWV 1006) |
 | FOLK | 109 | `SOLDIERSJOY` (a reel), `REDAPPLERAG`, `HORNPIPE` (College Hornpipe), `HALLING` (Norwegian, Halvorsen), `SWEDANCE` (a Swedish dance, 1814), `ROMANIAN` (Bartók), `MOUNTAIN` (She'll Be Coming 'Round the Mountain) |
 | ROMANTIC | 536 | folk tunes and dances set by Grieg and Dvořák: `MOUNTAINKING` (In the Hall of the Mountain King), `ANITRA` (Anitra's Dance, strings), `TROLDTOG` (March of the Dwarfs), `TROLDHAUGEN` (Wedding Day at Troldhaugen), `AMERICAN` (the "American" quartet's finale) |
 | ELECTRO | 409 | `EMPACOTATRON` (techno), `RPGTITLE` (chiptune), `QUANTUM2` (EDM); the large ones: `FUNINFINITE` (Fun Is Infinite at AGM, two synths), `ELYTRA` (electronic, strings), `SPACETUNE` (old-school space tune), `AIRPORT` (Airport Attack: organ, guitar, drums) |
-| BIN | 8 | `FBLINE`, the feedback line (with `FEEDBACK=1`, the default) |
+| SYSTEM | 100 | `MB64U` (Bench), `GM.IN64` (the instruments, read when MIDIPLAY starts), `FBLINE` (the feedback line, with `FEEDBACK=1`, the default), as on the main disks |
 
 1634 blocks of music, 1276 blocks free. The groups are fake folders (separators, `tools/dirsep.py`). Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No xdos64 on it, so no REU cache ([above](#loading-and-the-cache-010)): every file is converted from the disk each time.
 

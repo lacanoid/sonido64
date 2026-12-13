@@ -385,7 +385,7 @@ BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-DISK_FIRST = -write $(BUILD)/boot64.prg boot64 -write $(MB_PRG_U) mb64u
+DISK_FIRST = -write $(BUILD)/boot64.prg boot64
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
 # "found gm.in64. put it into music", the commands and shells "should go
 # to bin folder", CLOCK and KEYS "are apps" and "can go into tools
@@ -397,6 +397,11 @@ DISK_FIRST = -write $(BUILD)/boot64.prg boot64 -write $(MB_PRG_U) mb64u
 # only). The last group ends with an empty separator (--------): files
 # written later, at the directory's end, show at the top (the user,
 # 2026-12-12). Display only: everything is loaded by its name as before.
+# SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
+# containing system stuff, so it doesn't clutter. separate "bin" folder for
+# shell commands is fine as it is now"): Bench (MB64U, MB64, MB64M), xdos64,
+# FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; BOOT64 stays
+# the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(PRG) sonido64.r64 \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 \
@@ -408,25 +413,29 @@ DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 DISK_TEXTS = -write $(BUILD)/empty "----texts----,s" \
 	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
 DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
-	    $(foreach t,$(TABLES),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
+	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
 DISK_BIN = -write $(BUILD)/empty "----bin----,s" \
+	    -write $(UM_PRG) imon \
+	    -write $(AM_PRG) amon \
+	    -write $(BUILD)/choose.prg choose \
+	    -write $(BUILD)/info.prg info
+DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" \
+	    -write $(MB_PRG_U) mb64u \
 	    -write $(MB_PRG) mb64 \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64m) \
 	    -write $(XD_PRG) xdos64 \
-	    -write $(UM_PRG) imon \
-	    -write $(AM_PRG) amon -write $(AM_INFO) amon.app \
-	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/info.prg info \
-	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
-DISK_MUSIC = -write $(BUILD)/empty "----music----,s" \
-	    -write $(BUILD)/gm.in64 "gm.in64,u"
+	    -write $(AM_INFO) amon.app \
+	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
+	    -write $(BUILD)/gm.in64 "gm.in64,u" \
+	    -write $(BUILD)/ui.sn64 "ui.sn64,u"
+DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # the .d64 (full) keeps the sound apps and the system (2026-12-11); the
 # rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64M, all the
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
-SEPS_D64_2 = ----bin---- --------
-SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- --------
+SEPS_D64_2 = ----bin---- ----system---- --------
+SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
@@ -458,6 +467,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \
+	    $(DISK_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s"
 
 $(BUILD)/empty: | $(BUILD)
@@ -470,7 +480,7 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
 	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS_D64_1)
-	$(C1541) -attach $@ $(DISK_BIN) \
+	$(C1541) -attach $@ $(DISK_BIN) $(DISK_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS_D64_2)
 
@@ -489,9 +499,9 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 # credits), the small ones and the large ones (up to the 21 KB of events
 # MIDIPLAY holds). It starts as the main disks do: BOOT64 first (LOAD"*",8,1
 # and RUN, or the C128 boot block), which starts Bench (MB64U); then the
-# texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, GM.IN64, a -APPS of
-# its own (MIDIPLAY opens .MID, READ the texts); the files in four fake
-# folders (tools/dirsep.py), FBLINE in BIN
+# texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
+# (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
+# (tools/dirsep.py); MB64U, GM.IN64 and FBLINE in SYSTEM
 MIDI_D81 = $(BUILD)/midi.d81
 MID_TEST_BACH = menuet invent8 prelude2 fugue2 cellosuite1 gigue toccata brandenburg2 concerto1043 preludio
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
@@ -500,7 +510,8 @@ MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airp
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
 MIDI_APPS = midiplay read
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
-MIDI_BIN = -write $(BUILD)/empty "----bin----,s" -write $(BUILD)/fbline.prg fbline
+MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u \
+	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
@@ -516,14 +527,14 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/boot64.prg $(MB_PRG_U) $(BUILD)/midiplay.
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(MIDI_APPS_PRG) -apps \
+	    -write $(MIDI_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
-	    $(if $(FB_DEF),$(MIDI_BIN)) \
+	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- $(if $(FB_DEF),----bin----) --------
+	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----system---- --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

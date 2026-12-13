@@ -1307,10 +1307,14 @@ v_dflt: lda #0
 ; in place; v_seln the new place of file v_sel
 v_short:
         lda #1                  ; (the first file: always, but in a fake
-        sta vshort              ;  folder)
-        ldx fd_ff
-        beq :+
-        lda #0
+        sta vshort              ;  folder, or when it is the system's:
+        ldx fd_ff               ;  BOOT64, 0.64)
+        bne @z
+        txa
+        jsr v_sys
+        lda #1
+        bcs :+
+@z:     lda #0
 :       sta v_n
 @l:     cmp nfiles
         bcs @end
@@ -1375,7 +1379,9 @@ v_keep: tax
 @yes:   rts
 
 ; v_sys: carry clear when file A is the system's: a name starting with
-; "-" (-APPS), a .CFG (MB64.CFG)
+; "-" (-APPS), a .CFG (MB64.CFG), BOOT64 (the disk's first file: it must
+; stay at the top, outside SYSTEM; 0.64, the user: "a folder (or fake
+; folder) called system containing system stuff, so it doesn't clutter")
 v_sys:  pha
         jsr name_addr
         ldy #0
@@ -1386,6 +1392,11 @@ v_sys:  pha
         beq @no
         ldx #<ext_cfg
         ldy #>ext_cfg
+        jsr file_ends
+        bcs @no
+        lda de_f                ; (file_ends kept it)
+        ldx #<nm_boot
+        ldy #>nm_boot
         jsr file_ends
         bcs @no
         sec
@@ -3523,6 +3534,7 @@ ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
 ext_cfg:     .byte ".CFG", 0
+nm_boot:     .byte "BOOT64", 0
 txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"
