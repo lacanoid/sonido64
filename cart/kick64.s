@@ -1825,9 +1825,10 @@ r64_shell:
 .endif
         rts
 
-; sh_pick: X = the shell the boot would start (in sh_names), shcore its
-; KP_CORE: KEEP's tiny preferences as runboot.inc would make them (with
-; the boot sector's when it is run64's), then put back
+; sh_pick: X = the shell the boot would start (in sh_names), shcore not
+; 0 when it runs the core first (KP_NOCORE clear): KEEP's tiny
+; preferences as runboot.inc would make them (with the boot sector's when
+; it is run64's), then put back
 sh_pick:
         ldx #KEEP_TINY_N-1
 :       lda KEEP_TINY,x
@@ -1844,7 +1845,8 @@ sh_pick:
 @sh:    jsr rb_shell
         stx shx
         lda KEEP_PREFS
-        and #KP_CORE
+        and #KP_NOCORE          ; (shcore: not 0 when the core is run)
+        eor #KP_NOCORE
         sta shcore
         ldx #KEEP_TINY_N-1
 :       lda ktiny,x

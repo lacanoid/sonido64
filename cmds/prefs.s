@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.07"
+.define PREFS_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -784,7 +784,7 @@ num:
         rts
 
 ; draw_item: setting X's row: its label (on COL_SEL when chosen), a
-; colour's swatch, its value as a button
+; colour's swatch, its value as a button (an ON lit, COL_ON: a toggle)
 draw_item:
         stx ti
         txa
@@ -849,7 +849,20 @@ draw_item:
         ldy #0
         lda #CH_BLOCK
         sta (dp),y
+        ldx ti                  ; an ON of OFF ON (ON OFF) lit: a toggle
+        lda it_txt,x
         ldx #COL_BTN
+        cmp #T_ONOFF
+        beq @on0
+        cmp #T_OFFON
+        bne @bc
+        lda tval                ; (OFF ON: 1 is ON)
+        bne @onl
+        beq @bc
+@on0:   lda tval                ; (ON OFF: 0 is ON)
+        bne @bc
+@onl:   ldx #COL_ON
+@bc:
 :       txa
         sta (ep),y
         lda (cp),y
@@ -990,7 +1003,7 @@ it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3
 NIT = * - it_byte
 it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5
 it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16, 2
-it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_OFFON
+it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_ONOFF
          .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
          .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF
 it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15, 1
@@ -1010,7 +1023,7 @@ l_text:   .byte "TEXT", 0
 l_ptr:    .byte "MOUSE POINTER", 0
 l_turbo:  .byte "TURBO (ULTIMATE 64)", 0
 l_act:    .byte "BORDER WHEN BUSY", 0
-l_core:   .byte "LOAD THE CORE", 0
+l_core:   .byte "LOAD XDOS64 AT START", 0   ; (KP_NOCORE)
 l_snd:    .byte "SYSTEM SOUNDS", 0
 l_fx:     .byte "EFFECTS", 0           ; (KD_NOFX: Bench's grow and TV)
 l_theme:  .byte "THEME", 0

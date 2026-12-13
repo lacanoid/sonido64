@@ -11,7 +11,7 @@
 ;    run64's colours and ours, as PREFS does); a disk it cannot write:
 ;    said, PREFS128 stays
 ; Q, RUN/STOP  back, nothing used
-; The C64's own (TURBO, LOAD THE CORE) are kept as they are, not shown.
+; The C64's own (TURBO, LOAD XDOS64 AT START) are kept as they are, not shown.
 ; Built for C128 mode only (c128/sys.inc, c128/prefs128.cfg: at $1C01).
 ; ===========================================================================
 

@@ -4,7 +4,9 @@
 ; changed by PREFS (PREFS.R64)
 ;
 ; KEEP_TINY ($0136-$013E, sys.inc), 9 bytes, kept through a reset:
-;   $0136        kept for more (0; not on disk)
+;   $0136        bit 0 KT_XTRIED (sys.inc: XDOS64 tried at a start, not
+;                found since; the session's, not on disk); the rest kept
+;                for more (0)
 ;   KEEP_MARK    $0137: "P" when the bytes after it are there (filled by a
 ;                shell, or from the boot sector, where the same 8 bytes are
 ;                kept: BB_MARK)
@@ -64,7 +66,8 @@ KEEP_TINY_N = 9
 ; KEEP_PREFS
 KP_TURBO = $03                  ; bits 0-1: turbo 0 OFF, 1 AUTO, 2 ON
 KP_ACT   = $04                  ; activity on the border
-KP_CORE  = $08                  ; load the core (xdos64) at start
+KP_NOCORE = $08                 ; xdos64 not loaded at start (0: Bench, RUN64
+                                ;  and KICK64 run XDOS64 first: the default)
 KP_QUIET = $10                  ; the system's sounds off
 KP_DARK  = $20                  ; the dark theme
 KP_80COL = $40                  ; 80 columns (a C128's VDC)

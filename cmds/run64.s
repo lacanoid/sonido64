@@ -30,7 +30,7 @@
 ; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 CLI; 3 UBENCH for now)
 ;    loaded and RUN by the launcher (common/launcher.inc, LAUNCH_ONLY, as
 ;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
-;    RUN would. With KP_CORE: XDOS64 first, READY hooked to the launcher,
+;    RUN would. Unless KP_NOCORE: XDOS64 first, READY hooked to the launcher,
 ;    which then loads the shell (k_shname) as after any program.
 ; Steps 2-4 are common/runboot.inc, shared with KICK64 (cart/kick64.s).
 ; No fast loader yet (0.01).
