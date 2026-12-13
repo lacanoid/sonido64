@@ -2,8 +2,8 @@
 
 CHECKLIST (`cmds/checklist.s`, version 0.19) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
-<img src="img/screens/checklist.png" alt="CHECKLIST: the release list, with marks, an answer and a note" width="640">
-<img src="img/screens/checklist_dark.png" alt="CHECKLIST in dark, the pop-up menu" width="640">
+<img src="img/screens/checklist.png" alt="CHECKLIST 0.20: RELEASE.CHK, with marks (works, needs more work, broken, not sure), a note and an answer" width="640">
+<img src="img/screens/checklist_dark.png" alt="CHECKLIST 0.20 in dark (make THEME=dark): the pop-up menu" width="640">
 
 ## Starting it
 

@@ -83,7 +83,7 @@ Still to settle: how a program returns a result beyond how it ended (an exit cod
 
 A small command-line shell (`imon/`; on the disk, `build/sonido64.d81`, with the BASIC test programs). It prints its prompt, the current drive (`8> `), and reads a line with the screen editor, so an earlier line can be run again by moving the cursor up to it and pressing RETURN.
 
-<img src="img/screens/imon.png" alt="imon: the directory listed with $" width="640">
+<img src="img/screens/imon.png" alt="imon: the end of the .d81's directory, listed with $" width="640">
 
 | Command | What |
 | --- | --- |
@@ -171,7 +171,7 @@ Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md))
 
 Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 in `xdos/`, TBUF in `imon/`; all on the .d81; the .d64 has CHOOSE, INFO, MIDIPLAY, KLANG and XDOS64, the sound apps and the system):
 
-<img src="img/screens/info.png" alt="INFO run from imon: the machine report" width="640">
+<img src="img/screens/info.png" alt="INFO 0.11 run from imon: the machine report, a 512 KB REU" width="640">
 
 | Command | What |
 | --- | --- |
@@ -190,7 +190,7 @@ Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 i
 | `SYSINFO` | INFO's report as an app with tabs, the mouse and the keys: the machine, the sound and video chips, memory and what is resident, the REU, the drives and the Ultimate ([SYSINFO.md](SYSINFO.md); `SYSINFO.R64`, on the .d81) |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
 
-<img src="img/screens/clock.png" alt="ALARM CLOCK's analog face: the hour ring between 11 and 12, the minute ring on 5" width="640">
+<img src="img/screens/clock.png" alt="ALARM CLOCK 0.27's analog face (dark): 10:09, the hour ring on 10, the minute circle and the second dot near 2" width="640">
 
 ## What a program does to fit in
 

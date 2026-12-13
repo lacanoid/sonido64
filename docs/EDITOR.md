@@ -2,7 +2,7 @@
 
 A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **Version 0.06 is built** (`txed/`, below: The first version); the rest of this page is what we have decided and what is still open. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
-<img src="img/screens/txed64.png" alt="txed64: a BASIC program" width="640">
+<img src="img/screens/txed64.png" alt="txed64 0.33: HELLO, a BASIC program, its long lines not wrapped" width="640">
 
 ## What is built (0.06)
 

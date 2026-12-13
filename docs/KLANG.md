@@ -44,7 +44,7 @@ o KLANG  V0.08 =========================      the title bar, the close box
 
 The screen in chars14_mac (0.05): `o` is the close box, `^` `v` the scroll bar's arrows, `:` its track and `I` the thumb; the piano's black keys are half-ink cells of KLANG's own (codes $E0-$E1 of its copy of the font). Here `@` stands for the stack and `~` for the arrow (below).
 
-<img src="img/screens/klang.png" alt="KLANG 0.08, light: the layers page of FAT PAD, the list's marks" width="640"> <img src="img/screens/klang_dark.png" alt="KLANG 0.08, dark" width="640">
+<img src="img/screens/klang.png" alt="KLANG 0.18, light: the layers page of FAT PAD, the list's marks" width="640"> <img src="img/screens/klang_dark.png" alt="KLANG 0.18, dark (make THEME=dark): CHN BELLS, layered and chained, its 16 bytes" width="640">
 
 **Which sounds are layered or chained** (0.08; the user, on the real machine: "i can't see which instruments are layered"). Two marks, drawn into KLANG's font (codes $E2-$E3; `CH_LAYERS`, `CH_CHAIN` in `common/glyphs.inc`): **a stack** (two sheets, one over the other) **before the name** of a sound with layers, **an arrow after it** for a sound with a chain; both when it has both. They are in the list, in the header (the chosen instrument), on the layers and chains pages (each layer's and step's sound), in the voices row (a voice playing a layer, a chain gone on) and on the tabs, which so are their legend. A sound "has layers" when its entry has a sound in it: setting both OFF takes the mark away though the entry stays. The marks are a bit each per instrument (64 bytes), worked out when the library is read and after each change on the layers or chains page, so drawing the list is as fast as before.
 
