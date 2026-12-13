@@ -928,26 +928,10 @@ a_div:  int_too i_div
 reg_of: lda arg
         and #$1F
         cmp #REG_I+1
-        bcc @n
-        lda imode               ; (i): I's value
-        beq @fl
-        ldx #SLOT-1             ; INTEGER: its low byte, the rest 0
-:       ldy regs+REG_I*SLOT,x
-        bne @bad
-        dex
-        bne :-
-        lda regs+REG_I*SLOT
-        jmp @n
-@fl:    fld regs+REG_I*SLOT
-        jsr ABS
-        jsr QINT                ; (a 32-bit integer, FACHO..FACHO+3)
-        lda FACHO
-        ora FACHO+1
-        ora FACHO+2
-        bne @bad
-        lda FACHO+3
-@n:     cmp #REG_I+1
-        bcs @bad
+        bcc :+
+        jsr i_small             ; (i): I's value
+:       cmp #REG_I+1
+        bcs i_bad
         asl a
         asl a
         asl a
@@ -958,7 +942,29 @@ reg_of: lda arg
         adc #0
         sta zq+1
         rts
-@bad:   ldx #3
+
+; i_small: A = I's value as a small integer (0-255: FLOAT its size, the
+; fraction left out); else ERROR 3
+i_small:
+        lda imode
+        beq @fl
+        ldx #SLOT-1             ; INTEGER: its low byte, the rest 0
+:       ldy regs+REG_I*SLOT,x
+        bne i_bad
+        dex
+        bne :-
+        lda regs+REG_I*SLOT
+        rts
+@fl:    fld regs+REG_I*SLOT
+        jsr ABS
+        jsr QINT                ; (a 32-bit integer, FACHO..FACHO+3)
+        lda FACHO
+        ora FACHO+1
+        ora FACHO+2
+        bne i_bad
+        lda FACHO+3
+        rts
+i_bad:  ldx #3
         jmp calc_err
 
 a_sto:  jsr reg_of
@@ -1962,6 +1968,7 @@ c_1o1188: .byte $76, $5C, $A8, $F1, $59
 c_5:      .byte $83, $20, $00, $00, $00
 c_hlnpi2: .byte $80, $6B, $3F, $8E, $43
 c_256:    .byte $89, $00, $00, $00, $00
+c_half:   .byte $80, $00, $00, $00, $00
 txt_magic: .byte "CAL1"
         .segment "HICODE"
 

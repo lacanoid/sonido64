@@ -308,6 +308,12 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # READ's help, a small Markdown text (docs/READ.md), on the .d81
 $(BUILD)/help.pet: data/examples/help.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
+# CALC's example programs (docs/CALC.md, Programs), NAME.CAL beside
+# CALC.R64 on the .d81: made from their listings (data/calc) with the
+# action numbers of calc_tab.inc and the state's layout of calc.lbl
+CAL_PRGS = fact quad bits
+$(BUILD)/%.cal: data/calc/%.cal.txt tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.prg
+	python3 tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.lbl $< $@
 # CALC's help (docs/CALC.md), CALC.MD in TEXTS on the .d81
 $(BUILD)/calc.pet: data/examples/calc.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -377,7 +383,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(BUILD)/totest.pet $(BUILD)/totest2.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(BUILD)/totest2.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/boot64.prg boot64 -write $(MB_PRG_U) mb64u
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
 # "found gm.in64. put it into music", the commands and shells "should go
@@ -423,7 +429,8 @@ DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
-	    -write $(BUILD)/calc.prg calc.r64
+	    -write $(BUILD)/calc.prg calc.r64 \
+	    $(foreach c,$(CAL_PRGS),-write $(BUILD)/$(c).cal $(c).cal)
 DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/help.pet "help.md,s" \
 	    -write $(BUILD)/calc.pet "calc.md,s" \

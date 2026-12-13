@@ -1,0 +1,22 @@
+; BITS.CAL: the bits set in X (as #B), by a loop: X shifted right until
+; it is 0, the bits that fall into the carry (flag 4) counted in I with
+; ISZ. HEX, 16 bits: FF GSB C gives 8
+#INTEGER
+#HEX
+#WSIZE 16
+LBL C
+STO 0           ; the number
+0
+STO I           ; the count
+LBL 1
+RCL 0
+XEQ0            ; nothing left: done
+GTO 2
+SR              ; the low bit into C
+STO 0
+F? 4            ; C set: counted
+ISZ
+GTO 1
+LBL 2
+RCL I
+RTN
