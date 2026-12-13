@@ -12,7 +12,8 @@
 ;   PICTURE  the next picture (shifted, or the right button: the one
 ;            before): a sunset, a cat, a house, the C64's own screen and
 ;            the numbers 1-15, as on the Mac
-;   SOLVE    the tiles back in their places
+;   SOLVE    the computer solves it, the moves shown one by one (a key
+;            or a click stops it: the board the player's again)
 ;   QUIT
 ; The cursor keys move the tile beside the hole that way (CRSR right: the
 ; one on its left); a click on a tile in the hole's row or column slides
@@ -44,6 +45,19 @@
 ; in xdos64) built in, with PUZZLE's own table (sfx_tab): a slide, a move
 ; refused, the shuffle, a picture changed, SOLVE, and the fanfare (two
 ; voices, each a chain of notes).
+;
+; SOLVE (0.07, the user: "add animated solving to puzzle"): not the fewest
+; moves (IDA* can take minutes here) but a person's way, which always ends
+; and quickly: the top row tile by tile, the second the same, then the
+; left two columns, then the last 2 x 2 turned round until it is right.
+; The last two tiles of a row (or column) go in together: the last one in
+; the place of the one before, the one before beside it, the hole round,
+; two moves. Each tile is moved one step at a time along its shortest way
+; to its place (a search over the 16 places, round the tiles put in
+; already), the hole brought in front of it by a search too (round those
+; and the tile). A move straight back is taken out. At most 212 moves in
+; 200000 positions, 122 on average; found in under 0.4 s (solve_run).
+; NEW only makes legal moves, so every board can be solved.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -53,7 +67,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.06"
+.define PUZZLE_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -105,6 +119,7 @@ ST_HINT  = 0                    ; how to start
 ST_MOVES = 1                    ; the moves so far
 ST_SOLVED = 2                   ; solved, in so many moves
 ST_SHUF  = 3                    ; shuffling
+ST_SOLVING = 4                  ; SOLVE thinking
 
         .segment "ZEROPAGE"
 cp:     .res 2                  ; (puts; draw_piece: the colours)
@@ -154,6 +169,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta shuf
         sta a_on
         sta s_cnt
+        sta sol_on
         sta jk_dir
         sta jk_fire
         lda TIME+2              ; the random numbers' start
@@ -219,7 +235,7 @@ step:   lda shuf
         beq @next
         jmp slide_frame
 @next:  lda s_cnt               ; a slide: its next tile
-        beq @r
+        beq @sol
         dec s_cnt
         lda s_dir
         jsr can_move
@@ -228,6 +244,24 @@ step:   lda shuf
 @stop:  lda #0
         sta s_cnt
 @r:     rts
+@sol:   lda sol_on              ; SOLVE: after a pause, its next move
+        beq @r
+        lda sol_wait
+        beq :+
+        dec sol_wait
+        rts
+:       ldx sol_i
+        cpx sol_n
+        bcs @end
+        inc sol_i
+        lda sol_gap
+        sta sol_wait
+        lda solb+1,x
+        tax
+        jmp slide_start
+@end:   lda #0
+        sta sol_on
+        rts
 
 ; can_move: A = a direction: 0 the tile left of the hole moves right, 1
 ; the one right of it left, 2 the one above down, 3 the one below up.
@@ -235,10 +269,15 @@ step:   lda shuf
 can_move:
         tay
         lda hole
+        ; (on to nb_of)
+
+; nb_of: A = a place, Y = a direction: carry clear, X the place next to it
+; that way; set: none (A, Y kept as nb_c)
+nb_of:  sta nb_c
         and d_mask,y
         cmp d_edge,y
         beq @no
-        lda hole
+        lda nb_c
         clc
         adc d_step,y
         tax
@@ -472,6 +511,342 @@ solved: ldx #15
         sta moves+1
         rts
 
+; solve: SOLVE: the moves found (solve_run, on a copy of the board), then
+; played by step, a pause between them (the more moves, the shorter)
+solve:  lda complete
+        beq :+
+        jmp denied              ; (the picture whole: nothing to do)
+:       lda #ST_SOLVING
+        sta status
+        jsr draw_status
+        ldx #16                 ; the board and the hole kept
+:       lda board,x
+        sta z_bk,x
+        dex
+        bpl :-
+        jsr solve_run
+        php
+        ldx #16                 ; and given back
+:       lda z_bk,x
+        sta board,x
+        dex
+        bpl :-
+        lda #ST_MOVES
+        sta status
+        jsr draw_status
+        plp
+        bcc :+
+        jmp denied              ; (no way found: cannot happen)
+:       lda #0
+        sta sol_i
+        sta sol_wait
+        ldx #5                  ; a move in 9-10 frames: 5 a second
+        lda sol_n
+        cmp #100
+        bcc :+
+        ldx #2                  ;  100 or more: 7-8 a second
+        cmp #160
+        bcc :+
+        ldx #0                  ;  160 or more: 11 a second
+:       stx sol_gap
+        inc sol_on
+        lda #S_SOLVE
+        jmp snd_play
+
+; solve_run: the moves that solve the board into solb (sol_n of them);
+; carry set: none found. The board is changed (solve keeps it)
+solve_run:
+        tsx                     ; (z_fail: back from here)
+        stx z_sp
+        lda hole
+        sta solb
+        lda #0
+        sta sol_n
+        ldx #15
+:       sta z_lk,x
+        dex
+        bpl :-
+        lda #0                  ; the top row
+        jsr place_lock
+        lda #1
+        jsr place_lock
+        ldx #0
+        jsr trick
+        lda #4                  ; the second
+        jsr place_lock
+        lda #5
+        jsr place_lock
+        ldx #5
+        jsr trick
+        ldx #10                 ; the first column's two, the second's
+        jsr trick
+        ldx #15
+        jsr trick
+        lda #15                 ; the last 2 x 2: the hole turned round
+        jsr hole_to
+        ldy #0
+@turn:  jsr is_solved
+        beq @ok
+        cpy #12
+        bcs z_fail
+        tya
+        and #3
+        tax
+        lda turn_tab,x
+        tax
+        tya
+        pha
+        jsr z_mv
+        pla
+        tay
+        iny
+        bne @turn
+@ok:    clc
+        rts
+z_fail: ldx z_sp                ; from anywhere in it: none found
+        txs
+        sec
+        rts
+
+; z_mv: X = a place next to the hole: its tile moved (move) and the move
+; kept, or, if it only undoes the one before, that one taken out
+z_mv:   ldy sol_n
+        beq @push
+        txa
+        cmp solb-1,y            ; (the hole before the last move)
+        bne @push
+        dec sol_n
+        jmp move
+@push:  cpy #255
+        bcs z_fail
+        txa
+        sta solb+1,y
+        inc sol_n
+        jmp move
+
+; trick: X = a pair's row in trick_tab (H P Q A W): tiles H and P, the
+; last two of a row or column, to their places H and P: P's tile goes
+; to Q, H's to P, the hole to H, then P's tile into H... (two moves
+; round). With P's tile at H (or at A, the hole at H) it would be shut
+; in: it goes to W first
+trick:  ldy #0
+:       lda trick_tab,x
+        sta r_h,y
+        inx
+        iny
+        cpy #5
+        bne :-
+        ldx r_h                 ; both in their places: nothing to do
+        lda board,x
+        cmp r_h
+        bne @go
+        ldx r_p
+        lda board,x
+        cmp r_p
+        beq @lock
+@go:    lda r_h                 ; H's tile to P
+        ldy r_p
+        jsr place_at
+        lda r_p
+        jsr find
+        cpx r_h
+        beq @away
+        cpx r_a
+        bne @in
+        lda hole
+        cmp r_h
+        bne @in
+@away:  lda r_p                 ; P's tile to W, out of the way, then H's
+        ldy r_w                 ;  to P again
+        jsr place_at
+        ldx r_w
+        jsr lock
+        lda r_h
+        ldy r_p
+        jsr place_at
+        ldx r_w
+        jsr unlock
+@in:    ldx r_p
+        jsr lock
+        lda hole                ; (the hole shut in at H: out of it)
+        cmp r_h
+        bne :+
+        ldx r_a
+        jsr z_mv
+:       lda r_p                 ; P's tile to Q
+        ldy r_q
+        jsr place_at
+        ldx r_q
+        jsr lock
+        lda r_h                 ; the hole to H, and round
+        jsr hole_to
+        ldx r_p
+        jsr z_mv
+        ldx r_q
+        jsr z_mv
+        ldx r_q
+        jsr unlock
+@lock:  ldx r_h
+        jsr lock
+        ldx r_p
+        ; (on to lock)
+
+; lock, unlock: X = a place: not to be gone through (or again)
+lock:   lda #1
+        .byte $2C               ; (BIT: the next two bytes skipped)
+unlock: lda #0
+        sta z_lk,x
+        rts
+
+; place_lock: A = a tile: to its place, which is then locked
+place_lock:
+        tay
+        jsr place_at
+        ldx z_c
+        jmp lock
+
+; place_at: A = a tile, Y = a place: the tile moved there, a step at a
+; time along its shortest way round the locked places, the hole brought
+; in front of it each time round them and the tile
+place_at:
+        sta z_t
+        sty z_c
+@loop:  lda z_t
+        jsr find
+        stx z_p
+        cpx z_c
+        beq @r
+        lda z_c                 ; the tile's steps to its place
+        jsr bfs
+        ldx #15
+:       lda z_ds,x
+        sta z_dt,x
+        dex
+        bpl :-
+        ldy #0
+@try:   sty z_y                 ; a place next to it a step nearer
+        lda z_p
+        jsr nb_of
+        bcs @next
+        lda z_dt,x
+        clc
+        adc #1
+        ldy z_p
+        cmp z_dt,y
+        bne @next
+        stx z_g
+        lda #1                  ; can the hole get there (round the tile)?
+        sta z_lk,y
+        txa
+        jsr bfs
+        ldx z_p
+        jsr unlock
+        ldx hole
+        lda z_ds,x
+        bmi @next
+        jsr hole_walk
+        ldx z_p                 ; the tile into the hole
+        jsr z_mv
+        jmp @loop
+@next:  ldy z_y
+        iny
+        cpy #4
+        bne @try
+        jmp z_fail
+@r:     rts
+
+; find: A = a tile: X its place
+find:   ldx #15
+:       cmp board,x
+        beq :+
+        dex
+        bpl :-
+:       rts
+
+; hole_to: A = a place: the hole moved there, round the locked places;
+; hole_walk: the same along z_ds (from bfs) to z_g
+hole_to:
+        sta z_g
+        jsr bfs
+hole_walk:
+@loop:  lda hole
+        cmp z_g
+        beq @r
+        tax
+        lda z_ds,x
+        bmi @fail
+        sec
+        sbc #1
+        sta z_d
+        ldy #0
+:       lda hole
+        jsr nb_of
+        bcs @n
+        lda z_ds,x
+        cmp z_d
+        beq @go
+@n:     iny
+        cpy #4
+        bne :-
+@fail:  jmp z_fail
+@go:    jsr z_mv
+        jmp @loop
+@r:     rts
+
+; bfs: A = a place: z_ds the steps from it to every place, round the
+; locked ones ($FF: none)
+bfs:    pha
+        ldx #15
+        lda #$FF
+:       sta z_ds,x
+        dex
+        bpl :-
+        pla
+        tax
+        lda #0
+        sta z_ds,x
+        sta z_qh
+        stx z_q
+        lda #1
+        sta z_qt
+@pop:   ldx z_qh
+        cpx z_qt
+        beq @r
+        inc z_qh
+        lda z_q,x
+        sta z_b
+        tax
+        lda z_ds,x
+        clc
+        adc #1
+        sta z_e
+        ldy #3
+@dir:   lda z_b
+        jsr nb_of
+        bcs @nx
+        lda z_lk,x
+        bne @nx
+        lda z_ds,x
+        bpl @nx                 ; (seen already)
+        lda z_e
+        sta z_ds,x
+        txa
+        ldx z_qt
+        sta z_q,x
+        inc z_qt
+@nx:    dey
+        bpl @dir
+        bmi @pop
+@r:     rts
+
+; the pairs: H P Q A W (trick); the last 2 x 2's places, the hole round
+trick_tab:
+        .byte 2, 3, 7, 6, 10    ; the top row's last two
+        .byte 6, 7, 11, 10, 14  ; the second's
+        .byte 12, 8, 9, 13, 14  ; the first column's
+        .byte 13, 9, 10, 14, 15 ; the second's
+turn_tab: .byte 11, 10, 14, 15
+
 ; new_game: from the picture whole (the hole open), SHUF_N random moves
 new_game:
         jsr solved
@@ -527,7 +902,15 @@ poll:   lda STKEY               ; RUN/STOP: quit
         jsr joy_keys            ; the joystick in port 2: keys
         pla
         plp
-        bcs @click
+        ldx sol_on              ; SOLVE playing: a key or a click stops it
+        beq :+
+        bcs @halt
+        jsr GETIN
+        beq @none
+@halt:  lda #0
+        sta sol_on
+        beq @none
+:       bcs @click
         lda shuf                ; busy: the keys wait
         ora a_on
         ora s_cnt
@@ -569,13 +952,7 @@ poll:   lda STKEY               ; RUN/STOP: quit
         rts
 :       cmp #'S'
         bne :+
-        jsr solved
-        jsr draw_board
-        lda #ST_HINT
-        sta status
-        jsr draw_status
-        lda #S_SOLVE
-        jsr snd_play
+        jsr solve
         clc
         rts
 :       cmp #KEY_TILE
@@ -1125,8 +1502,10 @@ txt_moves2: fcode " MOVES!"
             .byte 0
 txt_shuf:   fcode "SHUFFLING ..."
             .byte 0
-st_lo:  .byte <txt_hint, <txt_moves, <txt_solved, <txt_shuf
-st_hi:  .byte >txt_hint, >txt_moves, >txt_solved, >txt_shuf
+txt_solving: fcode "SOLVING ..."
+            .byte 0
+st_lo:  .byte <txt_hint, <txt_moves, <txt_solved, <txt_shuf, <txt_solving
+st_hi:  .byte >txt_hint, >txt_moves, >txt_solved, >txt_shuf, >txt_solving
 
 ; the button bar
 bar:    .byte " ^NEW ^PICTURE ^SOLVE ^QUIT", 0
@@ -1272,6 +1651,34 @@ a_piece: .res 1                 ;  its piece
 a_at:    .res 2                 ;  where on the screen now
 a_step:  .res 2                 ;  the step a frame
 click_pos: .res 1               ; the tile clicked
+nb_c:    .res 1                 ; (nb_of: the place)
+sol_on:  .res 1                 ; SOLVE playing its moves
+sol_i:   .res 1                 ;  the next one
+sol_wait: .res 1                ;  frames to it
+sol_gap: .res 1                 ;  frames between moves
+sol_n:   .res 1                 ;  how many
+solb:    .res 1+255             ;  the hole at the start, then the moves
+z_sp:    .res 1                 ; the solver (solve_run): the stack
+z_bk:    .res 17                ;  the board and hole kept
+z_lk:    .res 16                ;  1: a place not to go through
+z_ds:    .res 16                ;  bfs: the steps from its place
+z_dt:    .res 16                ;  place: the tile's steps to its place
+z_q:     .res 16                ;  bfs: the queue
+z_qh:    .res 1                 ;  its head
+z_qt:    .res 1                 ;  its tail
+z_d:     .res 1                 ;  the steps wanted
+z_t:     .res 1                 ;  a tile
+z_c:     .res 1                 ;  a tile's goal
+z_p:     .res 1                 ;  the tile's place
+z_y:     .res 1                 ;  a direction tried
+z_g:     .res 1                 ;  the hole's goal
+z_b:     .res 1                 ;  bfs: the place now
+z_e:     .res 1                 ;   its steps + 1
+r_h:     .res 1                 ;  trick: H P Q A W
+r_p:     .res 1
+r_q:     .res 1
+r_a:     .res 1
+r_w:     .res 1
 seed:    .res 2
 u_chr:   .res 1
 u_col:   .res 1
