@@ -86,6 +86,9 @@
 ; PU_ZP: the program's own 6 bytes, which it does not need kept across
 ; a call (pu_item uses the last two).
 ; BSS is not cleared at the start: set pu_hook+1 to 0 once.
+; PU_HISEG: in the segments HICODE and HIBSS instead of CODE and BSS;
+; PU_BUF the address of the saved cells (PU_MAX * 2 bytes of the
+; program's free RAM) instead of a buffer in BSS (Minibench's file menu).
 ; ===========================================================================
 
 .ifndef PU_BLANK
@@ -139,7 +142,11 @@ pu_cl:  .res 2
 pu_p:   .res 2
 .endif
 
+.ifdef PU_HISEG                 ; (the segments: HICODE and HIBSS, if
+        .segment "HIBSS"        ;  the program says)
+.else
         .segment "BSS"
+.endif
 pu_m:     .res 2                ; the menu
 pu_n:     .res 1                ; its items, width
 pu_w:     .res 1
@@ -166,10 +173,18 @@ pu_col:   .res 1
 pu_t:     .res 2
 .ifndef PU_REDRAW
 .assert PU_MAX <= 255, error, "popup.inc: PU_MAX is at most 255"
+.ifdef PU_BUF
+pu_buf = PU_BUF                 ; (the program's free RAM, PU_MAX * 2 bytes)
+.else
 pu_buf:   .res PU_MAX * 2       ; the cells under it, then their colours
 .endif
+.endif
 
+.ifdef PU_HISEG
+        .segment "HICODE"
+.else
         .segment "CODE"
+.endif
 
 ; popup_ptr: at the pointer
 popup_ptr:

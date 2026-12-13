@@ -71,7 +71,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 10 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 11 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 12 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
-| 13 | Use | Key, What it does | 13 | [MINIBENCH](MINIBENCH.md#use) |
+| 13 | Use | Key, What it does | 14 | [MINIBENCH](MINIBENCH.md#use) |
 | 14 | The disks' folders | Where, .d81, .d64 | 9 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 15 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
 | 16 | Our shells | Shell, What, Status | 4 | [SHELL](SHELL.md#our-shells) |
@@ -80,7 +80,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 19 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
 | 20 | CLI | CLI's own, more than imon's, What | 6 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 22 | Commands | Command, What | 15 | [CLI](CLI.md#commands) |
+| 22 | Commands | Command, What | 16 | [CLI](CLI.md#commands) |
 | 23 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 24 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 25 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
@@ -140,7 +140,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 79 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 80 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 81 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 45 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 82 | By program | Program, Routines, Zero page and low RAM | 29 | [ROM](ROM.md#by-program) |
+| 82 | By program | Program, Routines, Zero page and low RAM | 30 | [ROM](ROM.md#by-program) |
 | 83 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 84 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 85 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
@@ -174,7 +174,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 113 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 10 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 114 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 115 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
-| 116 | Device drivers | Byte, Where, Bit n | 2 | [XDOS](XDOS.md#device-drivers) |
+| 116 | Device drivers | Byte, Where, Bit n | 3 | [XDOS](XDOS.md#device-drivers) |
 | 117 | Device drivers | Offset, What | 3 | [XDOS](XDOS.md#device-drivers) |
 | 118 | Builds (planned) | Build, For, The library | 3 | [XDOS](XDOS.md#builds-planned) |
 | 119 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |

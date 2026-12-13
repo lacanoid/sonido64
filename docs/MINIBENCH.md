@@ -22,6 +22,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
 | RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in Sonido64, `.IN64` in KLANG, `.TXT` in the editor), then by its type (SEQ, USR in the editor); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
+| M | the chosen file's [menu](#the-file-menu) (the right button's) |
 | B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG, not on drive U): a reset, then it is loaded and run on the empty machine; Minibench does not come back |
 | P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image or a fake folder; on drive 8 after mounting an image (below), back to the drive it came from; nothing at a drive's top |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
@@ -34,15 +35,33 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 ![What RETURN does with each kind of file](img/diagrams/minibench_open.svg)
 
 
-Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a fake folder's triangle (columns 0-1 of its row) to open or close it; click a button; the scroll bar at the right (while the list is longer than the screen), as a desktop's: the arrows scroll the list a line, the track above or below the thumb a page, again and again while the button is held (the track's until the thumb reaches the pointer), and the thumb can be dragged; the thumb's size is the share of the list on the screen. Scrolling leaves the chosen file chosen (the keys bring it back on the list); the back button at the left of the header (the navigation bar) backs up; the close box at the top left and the QUIT button quit (with `MB_QUIT = 1`). Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
+Mouse (1351 in port 1): click a file to choose it, double-click it to run it; click a fake folder's triangle (columns 0-1 of its row) to open or close it; click a button; the scroll bar at the right (while the list is longer than the screen), as a desktop's: the arrows scroll the list a line, the track above or below the thumb a page, again and again while the button is held (the track's until the thumb reaches the pointer), and the thumb can be dragged; the thumb's size is the share of the list on the screen. Scrolling leaves the chosen file chosen (the keys bring it back on the list); the back button at the left of the header (the navigation bar) backs up; the close box at the top left and the QUIT button quit (with `MB_QUIT = 1`). The right button on a file chooses it and opens its [menu](#the-file-menu) at the pointer. Joystick (port 2, or port 1 until a mouse is seen): up/down choose, fire runs (or goes into a directory).
+
+### The file menu
+
+0.69 (ROADMAP, Bench's file menu; the user: "we need a way to open files in the editor or a non default app or choose among the alternatives. i suggest right mouse button menu"). The right button on a file, or M, pops up (`common/popup.inc`, at once: built from the apps table in memory, no disk, no effect; in VICE the menu is on the screen 2 frames after the press):
+
+```
+ OPEN                 the default (RETURN's)
+ OPEN WITH READ       each other app that claims it (its extension or type), up to 3
+ EDIT                 a PRG, SEQ or USR, in txed64 (E)
+ BOOT                 a PRG (B)
+ GET INFO...          the GETINFO program (below)
+```
+
+A fake folder has OPEN only. CRSR and RETURN, or the pointer and a click (the button held and let go on an item, or a click then a click); RUN/STOP, ← or a click outside close it, the list as it was. In HICODE (about 1.5 KB with `common/popup.inc`, run from HICODE and HIBSS: `PU_HISEG`); its saved cells and items at $4600-$48FF, the file's images there being dead after `copy_parts`.
+
+**GET INFO...** (the user: "let INFO... be GET INFO...", as the Mac's Finder) runs `//:GETINFO` through the launcher with the file's name and drive, and Bench comes back after it. GETINFO is a separate program, graphical (mac64's skin): the name, its kind (APP, PRG, document), type, blocks, drive; for a PRG its load address and the machine it is for (`$0801 C64`, `$1C01 C128`, `$1001 VIC/264`, ..., else `ML`: `common/loadaddr.inc`); what it opens, its letters (CAN, NEEDS, WRITES, word by word) and resource lines; for a document the app it opens in and the others. **The letters are toggles** (the user: "this way you can implement toggles and not forget what was there"): a click on one (or CRSR to it and SPACE) switches it off or on in place (a letter switched off is the letter in lower case, [SYS.md](SYS.md#the-letters)), then APPLY (A) writes the file's first block back, asked first (`common/sector1.inc`: U1, B-P, U2; the length and the chain unchanged). Only letters in the first block, in the root directory. OPEN (O) opens it as Bench would, OK (RETURN, RUN/STOP, ←, the close box) goes back. Not INFO, the shell's command for the machine ([CLI.md](CLI.md#commands)).
 
 ### The button bar
 
 Row 23 (0.61; [GUI.md](GUI.md#controls), small buttons):
 
 ```
- RUN    8 9 10 11    SCAN     TURBO    .
+ RUN  [ 8 9 10 11 ]  SCAN     TURBO    .
 ```
+
+0.69 (the user: "add padding left and right of drive selector, there is a lot of space and it looks a bit ugly now"): the strip has a grey cell each side, columns 7-17 (`[` `]` above), two cells of paper to RUN and SCAN; a click on an outer cell is the nearest drive (7: 8, 17: 11).
 
 RUN, SCAN and TURBO (a U64 only) with their padding, a space each side; the drives `8 9 10 11` (columns 8-16) and `.` (column 39) small buttons without it: the drives one grey strip, one space apart, the current one's digits lit (`COL_SEL`), the others' key digit yellow; `.` lit (`COL_ON`) while the whole list shows (hidden files too). Three cells of paper between the groups. A click on a drive is its digits and the space after them (8: columns 8-9, 9: 10-11, 10: 12-14, 11: 15-16); on `.` column 39 only, at the screen's edge where the pointer stops; on the paper nothing. Before 0.61: ` RUN    8  9  10  11   SCAN   TURBO   . ` (each drive and `.` padded).
 
@@ -99,7 +118,7 @@ With xdos64 loaded (0.03 or later) Minibench has sounds, from the core's sound d
 
 ## Effects
 
-Bench 0.68 (`MB_FX`, every build): with xdos64 0.16 and an REU, the grow from the chosen file's row, in the colour BASIC's screen will have, before any program runs (RETURN, an app, a document opened, F7's scan, a booted one: `keep_place`), and the TV switched on, to Bench's paper, when Bench comes back; in $9400-$99FF, lent to the part ([XDOS.md, Effects](XDOS.md#effects)). Off with PREFS's EFFECTS (`KD_NOFX`). Without the part: nothing, no wait. About 105 bytes, and 31 for the sound's wait.
+Bench 0.68 (`MB_FX`, every build): with xdos64 0.16 and an REU, the grow from the chosen file's row, in the colour BASIC's screen will have, before any program runs (RETURN, an app, a document opened, F7's scan, a booted one: `keep_place`), and the TV switched on, to Bench's paper, when Bench comes back; in $4000-$45FF (0.69; $9400 before), lent to the part ([XDOS.md, Effects](XDOS.md#effects)). Off with PREFS's EFFECTS (`KD_NOFX`). Without the part: nothing, no wait. About 105 bytes, and 31 for the sound's wait.
 
 ## Turbo (a U64)
 
