@@ -4,6 +4,8 @@
 
 **Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (Sonido64, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
 
+**Latest release: 0.71** (2026-12-13): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
+
 ## Contents
 
 ### For users: using run64
