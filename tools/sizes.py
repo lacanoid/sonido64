@@ -55,8 +55,8 @@ w('## The programs')
 w('')
 w('| Program | Bytes | Blocks | What |')
 w('| --- | ---: | ---: | --- |')
-progs = [('boot64', 'the boot program: the preferences, then the shell (the first file on the disk)'),
-         ('mb64u', 'Minibench, the Ultimate library built in (the second file on the disk, started by BOOT64)'),
+progs = [('run64', 'the boot program: the preferences, then the shell (the first file on the disk)'),
+         ('mb64u', 'Minibench, the Ultimate library built in (the second file on the disk, started by RUN64)'),
          ('mb64', 'Minibench, the Ultimate library from xdos64'),
          ('mb64m', 'Minibench in the ROM font, the library from xdos64'),
          ('sonido64', 'the effect editor'),

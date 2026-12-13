@@ -1330,7 +1330,7 @@ v_dflt: lda #0
 v_short:
         lda #1                  ; (the first file: always, but in a fake
         sta vshort              ;  folder, or when it is the system's:
-        ldx fd_ff               ;  BOOT64, 0.64)
+        ldx fd_ff               ;  RUN64, 0.64)
         bne @z
         txa
         jsr v_sys
@@ -1404,7 +1404,7 @@ v_keep:
 @yes:   rts
 
 ; v_sys: carry clear when file A is the system's: a name starting with
-; "-" (-APPS), a .CFG (MB64.CFG), BOOT64 (the disk's first file: it must
+; "-" (-APPS), a .CFG (MB64.CFG), RUN64 (the disk's first file: it must
 ; stay at the top, outside SYSTEM; 0.64, the user: "a folder (or fake
 ; folder) called system containing system stuff, so it doesn't clutter")
 v_sys:  pha
@@ -3649,7 +3649,7 @@ ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
 ext_cfg:     .byte ".CFG", 0
-nm_boot:     .byte "BOOT64", 0
+nm_boot:     .byte "RUN64", 0
 txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"

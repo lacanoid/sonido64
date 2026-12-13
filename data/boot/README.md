@@ -7,8 +7,8 @@ disk (`make` does it, for the .d64 and the .d81), and those sectors are marked
 used in the BAM.
 
 A C128 started with the disk in drive 8 finds `CBM` in track 1, sector 0,
-loads the disk's first file (`:*`: BOOT64 since 2026-12-12, docs/BOOT64.md,
-which then starts Minibench), switches to C64 mode and runs it: BOOT64's
+loads the disk's first file (`:*`: RUN64 (BOOT64 until 0.70), docs/RUN64.md,
+which then starts Minibench), switches to C64 mode and runs it: RUN64's
 `SYS` in C128 mode hits the zeros this sector left at $0800, a BRK, and
 autostart64 (the BRK vector) copies it to C64 mode and RUNs it there. A C64 ignores the boot block: `LOAD"*",8` and `RUN` as before.
 

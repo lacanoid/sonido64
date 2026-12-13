@@ -1,5 +1,5 @@
 ; ===========================================================================
-; boot64 - the disk's first file (docs/BOOT64.md): what LOAD"*",8 and the
+; run64 - the disk's first file (docs/RUN64.md): what LOAD"*",8 and the
 ; C128's boot sector (":*") load. Used once, then the shell has the machine.
 ;
 ;   0 IF PEEK(65532)<>226 AND PEEK(791)<>12 THEN PRINT"RUN64 NEEDS A
@@ -12,24 +12,24 @@
 ; C64 mode), as run64's uname tells the machines. Or a C128 booted by
 ; run64's boot sector (data/boot): its BRK vector ($0316) at $0C00, its
 ; autostart64. There the SYS finds the zeros the boot sector left at
-; $0800-$08FF: a BRK, so autostart64 copies BOOT64 to C64 mode and RUNs
+; $0800-$08FF: a BRK, so autostart64 copies RUN64 to C64 mode and RUNs
 ; it there (as it did Minibench's SYS before). On a C64 line 1 runs:
 ;
 ; 1. the machine's quick tests (common/detect.inc: PAL or NTSC, C128,
 ;    JiffyDOS, the REU). 0.01: not kept anywhere (the capabilities' place
 ;    is the nucleus's page, which only xdos64 sets up and protects); for
-;    BOOT64's own choices later (the fast loader).
+;    RUN64's own choices later (the fast loader).
 ; 2. the tiny preferences into KEEP (common/prefs.inc): those KEEP has
 ;    (kept through a reset) or the colours as they are now, then the boot
-;    sector of the drive BOOT64 came from (bb_read: U1 of track 1 sector
+;    sector of the drive RUN64 came from (bb_read: U1 of track 1 sector
 ;    0, its first 34 bytes): ours after the mark, else run64's colours.
 ;    KEEP's launcher part made valid ("SH", no shell to go back to, k_id
 ;    0), so a shell starting next takes KEEP as it is (sh_start: no fill).
-; 3. the colours set, the screen cleared, one line (BOOT64 and its
+; 3. the colours set, the screen cleared, one line (RUN64 and its
 ;    version).
 ; 4. the shell (K2_SHELL: 0 Bench MB64U, 1 IMON, 2 AMON; 3 MB64U for now)
 ;    loaded and RUN by the launcher (common/launcher.inc, LAUNCH_ONLY, as
-;    READ's EDIT): from the tape buffer, over BOOT64, exactly as LOAD and
+;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
 ;    RUN would. With KP_CORE: XDOS64 first, READY hooked to the launcher,
 ;    which then loads the shell (k_shname) as after any program.
 ; No fast loader yet (0.01).
@@ -37,7 +37,7 @@
 
         .include "sys.inc"
 
-.define BOOT64_VERSION "0.01"
+        .include "release.inc"  ; RUN64_RELEASE: the build's release (the Makefile)
 
         .segment "ZEROPAGE"
 det_p:  .res 2                  ; (detect.inc)
@@ -61,7 +61,7 @@ l2:     .word 0
 
 start:  .assert start = BT_START, error, "the SYS address is wrong"
         cld
-        lda FA                  ; the drive BOOT64 came from (8 if lower)
+        lda FA                  ; the drive RUN64 came from (8 if lower)
         cmp #8
         bcs :+
         lda #8
@@ -194,7 +194,7 @@ sh_mb:  .byte "MB64U", 0
 sh_im:  .byte "IMON", 0
 sh_am:  .byte "AMON", 0
 t_core: .byte "XDOS64"
-t_hello: .byte $93, "BOOT64 ", BOOT64_VERSION, 13, 0
+t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, 13, 0
 
         .include "caps.inc"
         .include "detect.inc"

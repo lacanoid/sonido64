@@ -7,7 +7,7 @@ MIDIPLAY. They are public domain,
 CC0, CC BY or CC BY-SA, unchanged:
 who made them, CREDITS.TXT.
 
-LOAD"*",8,1 and RUN start BOOT64,
+LOAD"*",8,1 and RUN start RUN64,
 then Bench. Open a .MID file: it
 plays in MIDIPLAY. A text opens in
 READ.

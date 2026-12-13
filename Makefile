@@ -1,7 +1,7 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
 #   make        every program, and the disk as build/sonido64.d81 and .d64:
-#               BOOT64 first (LOAD"*",8 and RUN: it starts Minibench), mb64u, then
+#               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), mb64u, then
 #               everything else: mb64, mb64m, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
@@ -72,7 +72,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = $(filter-out read calc,$(R64S))
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/dlist.prg $(BUILD)/boot64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/dlist.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -290,7 +290,7 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
-$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o: $(BUILD)/release.inc
+$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o: $(BUILD)/release.inc
 $(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
 	printf '.define RUN64_RELEASE "%s"\n' '$(RELEASE)' > $@
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
@@ -389,15 +389,15 @@ DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")
 $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 	python3 tools/instruments.py $< $@
 
-# the disk, as a .d64 (1541) and a .d81 (1581): BOOT64 first, so
-# LOAD"*",8 and RUN start it (it loads the shell, docs/BOOT64.md), then
+# the disk, as a .d64 (1541) and a .d81 (1581): RUN64 first, so
+# LOAD"*",8 and RUN start it (it loads the shell, docs/RUN64.md), then
 # Minibench (mb64u); the C128 boot block (run64's, data/boot) in
-# track 1, sectors 0 and 1, marked used, so a C128 starts BOOT64 too
+# track 1, sectors 0 and 1, marked used, so a C128 starts RUN64 too
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-DISK_FIRST = -write $(BUILD)/boot64.prg boot64
+DISK_FIRST = -write $(BUILD)/run64.prg run64
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
 # "found gm.in64. put it into music", the commands and shells "should go
 # to bin folder", CLOCK and KEYS "are apps" and "can go into tools
@@ -412,7 +412,7 @@ DISK_FIRST = -write $(BUILD)/boot64.prg boot64
 # SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
 # containing system stuff, so it doesn't clutter. separate "bin" folder for
 # shell commands is fine as it is now"): Bench (MB64U, MB64, MB64M), xdos64,
-# FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; BOOT64 stays
+# FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
 # the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(PRG) sonido64.r64 \
@@ -514,7 +514,7 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 # everything there", "also add bench and view to the disk and start in
 # bench"): MIDI files found on the web, data/midi/test (its README.md: the
 # credits), the small ones and the large ones (up to the 21 KB of events
-# MIDIPLAY holds). It starts as the main disks do: BOOT64 first (LOAD"*",8,1
+# MIDIPLAY holds). It starts as the main disks do: RUN64 first (LOAD"*",8,1
 # and RUN, or the C128 boot block), which starts Bench (MB64U); then the
 # texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
 # (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
@@ -542,7 +542,7 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/boot64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \

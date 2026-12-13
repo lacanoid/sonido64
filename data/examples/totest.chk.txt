@@ -26,7 +26,7 @@ New: have a look first
 [ ] BENCH: SPACE on BIN: its files
     below it, indented; SPACE closes
 [ ] BENCH: SYSTEM folder at the end
-    (Bench, XDOS64 ...); no BOOT64
+    (Bench, XDOS64 ...); no RUN64
 [ ] CALC: C= L FACT RETURN, 6 U A:
     720; F5 shows the program
     ^CALC
@@ -103,6 +103,6 @@ txed64 0.34, ALARM CLOCK 0.27, amon
 0.15, imon 0.13, UILAB 0.19, CHECKLIST
 0.20, ISHOWSPEED 0.14, INFO 0.11,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
-DLIST 0.01, BOOT64 0.01, KEYCAPS 0.05,
+DLIST 0.01, KEYCAPS 0.05,
 PREFS 0.02, SYSINFO 0.02, CALC 0.05,
 UPDATEDB 0.01
