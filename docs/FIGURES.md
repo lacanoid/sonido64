@@ -225,5 +225,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 164 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
 | 165 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 166 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 167 | The format | Word, Entry, Then, Does | 7 | [RASTER](RASTER.md#the-format) |
+| 167 | The format | Word, Entry, Then, Does | 9 | [RASTER](RASTER.md#the-format) |
 | 168 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |

@@ -59,6 +59,24 @@
 ; for clean colour bars. A stable raster (to the cycle) is not done yet.
 ; RS_LEAD can be set before the include.
 ;
+; Two lists (RS_TWO = 1 before the include; 195 bytes more, 10 of BSS):
+; A, the screen above, and B, the screen below from line S (rs_split, 2
+; bytes; rs_b B's address). A's entries run until a WAIT at S or past
+; it, or its END: there A stops and B runs, its first entries at S (no
+; WAIT first), its WAIT m at line S + m (B is written from its own top);
+; B's END ends the frame. rs_split's high byte 2 or more: no B (as
+; rs_start sets it: one list, as without RS_TWO). Set S and rs_b in a
+; CALL of A (or with interrupts off). Two ops more:
+;                            4 AT      word: a WAIT for that line of the
+;                                      frame, not moved by S (in B: the
+;                                      borders, the frame's lines)
+;                            5 LATE    word: that routine at this IRQ's
+;                                      end, with interrupts on (the next
+;                                      WAITs come meanwhile), then the
+;                                      KERNAL's if asked
+; (RS_AT line, RS_LATE routine.) One KERNAL a frame: the first (A's); a
+; later one (B's) is skipped.
+;
 ; The program gives RS_ZP (2 bytes of zero page: the list's address).
 ; Hardware by its own names (RS_...); CINV from sys.inc. The variables in
 ; BSS (17 bytes). The KERNAL's IRQ runs once a frame: TIME counts frames
@@ -79,6 +97,8 @@ RSOP_END    = 0                 ; the ops: $02xx, xx
 RSOP_KERNAL = 1
 RSOP_JUMP   = 2
 RSOP_POKES  = 3
+RSOP_AT     = 4                 ; (RS_TWO)
+RSOP_LATE   = 5
 
 .macro RS_WAIT line
         .assert (line) >= 0 && (line) < 312, error, "RS_WAIT: a line 0-311"
@@ -133,6 +153,15 @@ RSOP_POKES  = 3
 .macro RS_END
         .byte RSOP_END, 2
 .endmacro
+.macro RS_AT line
+        .assert (line) >= 0 && (line) < 312, error, "RS_AT: a line 0-311"
+        .byte RSOP_AT, 2
+        .word line
+.endmacro
+.macro RS_LATE routine
+        .byte RSOP_LATE, 2
+        .word routine
+.endmacro
 
 ; rs_start: X/Y the list
 rs_start:
@@ -149,6 +178,14 @@ rs_start:
         lda #0
         sta rs_kf
         sta rs_nf
+.ifdef RS_TWO
+        sta rs_ph
+        sta rs_kd
+        sta rs_lf
+        lda #$FF                ; no list B
+        sta rs_split+1
+        lda #0
+.endif
         sta rs_tn               ; (line 0: the list's start, no wait)
         sta rs_th
         jsr rs_home
@@ -296,6 +333,32 @@ rs_pk:  sta $FFFF
 ; less, or past): waited for here; else the IRQ RS_LEAD lines before it
 rs_wait:
         sty rs_y
+.ifdef RS_TWO
+        ldy rs_ph               ; B: its line + S (but AT's), past the
+        beq @a                  ;  frame (511 at most): 511
+        ldy rs_ab
+        bne rs_wab
+        pha
+        txa
+        clc
+        adc rs_split
+        tax
+        pla
+        adc rs_split+1
+        cmp #2
+        bcc rs_wab
+        lda #1
+        ldx #$FF
+        bne rs_wab
+@a:     cmp rs_split+1          ; A: a line at S or past it: B from S
+        bcc rs_wab
+        bne :+
+        cpx rs_split
+        bcc rs_wab
+:       jsr rs_tob
+rs_wab: ldy #0
+        sty rs_ab
+.endif
         ldy rs_th               ; the WAIT before's bit 8
         sty rs_t
         ldy #0
@@ -349,15 +412,55 @@ rs_wait:
         sta RS_IRR
         ldy rs_y
         jmp rs_go
+.ifdef RS_TWO
+; rs_at: AT, a WAIT for a line of the frame (in B too)
+rs_at:  inc rs_ab
+        lda (RS_ZP),y
+        tax
+        iny
+        lda (RS_ZP),y
+        iny
+        jmp rs_wait
+; rs_late: LATE, the routine at this IRQ's end
+rs_late:
+        lda (RS_ZP),y
+        sta rs_lv
+        iny
+        lda (RS_ZP),y
+        sta rs_lv+1
+        iny
+        inc rs_lf
+        jmp rs_run
+; rs_tob: list B from S (A X: S's bit 8, low byte)
+rs_tob: inc rs_ph
+        lda rs_b
+        sta RS_ZP
+        lda rs_b+1
+        sta RS_ZP+1
+        lda #0
+        sta rs_y
+        ldx rs_split
+        lda rs_split+1
+        rts
+.endif
 rs_nopk:
         cmp #2
         bne rs_call
         txa                     ; an op
+.ifdef RS_TWO
+        beq rs_eop
+.else
         beq rs_end
+.endif
         dex
         beq rs_kern
         dex
         beq rs_jump
+.ifdef RS_TWO
+        cpx #2
+        beq rs_at
+        bcs rs_late
+.endif
         lda (RS_ZP),y           ; POKES: the address, n, the bytes
         sta rs_ps+1
         iny
@@ -376,9 +479,14 @@ rs_ps:  sta $FFFF,x
         bne :-
         jmp rs_run
 rs_kern:
+.ifdef RS_TWO
+        lda rs_kd               ; once a frame: the first (A's) only
+        bne @s
+        inc rs_kd
+.endif
         lda #1
         sta rs_kf
-        jmp rs_run
+@s:     jmp rs_run
 rs_jump:
         lda (RS_ZP),y
         tax
@@ -395,7 +503,22 @@ rs_call:
 rs_cl:  jsr $FFFF
         ldy rs_y
         jmp rs_run
+.ifdef RS_TWO
+; rs_eop: END: in A with a list B, B from S
+rs_eop: lda rs_ph
+        bne rs_end
+        lda rs_split+1
+        cmp #2
+        bcs rs_end
+        jsr rs_tob
+        jmp rs_wab
+.endif
 rs_end: inc rs_frame
+.ifdef RS_TWO
+        lda #0
+        sta rs_ph
+        sta rs_kd
+.endif
         lda rs_nf               ; a new list: from now on
         beq :+
         lda rs_nl
@@ -418,9 +541,26 @@ rs_end: inc rs_frame
         jsr rs_top
 ; rs_exit: the IRQ's end, through the KERNAL's when the list asked
 rs_exit:
+.ifdef RS_TWO
+        lda rs_lf               ; LATE: interrupts on, then the KERNAL's
+        beq :+                  ;  if asked
+        lda #0
+        sta rs_lf
+        lda rs_kf
+        pha
+        lda #0
+        sta rs_kf
+        cli
+        jsr @lv
+        pla
+        bne rs_kj
+        jmp rs_rti
+@lv:    jmp (rs_lv)
+:
+.endif
         lda rs_kf
         bne :+
-        pla
+rs_rti: pla
         tay
         pla
         tax
@@ -429,7 +569,7 @@ rs_exit:
 :       lda #0
         sta rs_kf
         cli                     ; (the next raster IRQs come on time)
-        jmp (rs_cinv)
+rs_kj:  jmp (rs_cinv)
 
         .segment "BSS"
 rs_sl:    .res 1                ; the list (rs_start, rs_set)
@@ -449,4 +589,14 @@ rs_v2:    .res 1                ; (the second POKE's value; the stores'
 rs_frame: .res 1                ; ENDs (frames) counted
 rs_cinv:  .res 2                ; the IRQ as found
 rs_imr:   .res 1
+.ifdef RS_TWO
+rs_split: .res 2                ; S: list B from this line (high byte 2 or
+                                ;  more: none, as rs_start sets it)
+rs_b:     .res 2                ; list B
+rs_ph:    .res 1                ; 0: in A, 1: in B
+rs_ab:    .res 1                ; 1: an AT (B's line not moved)
+rs_kd:    .res 1                ; 1: the frame's KERNAL asked for
+rs_lf:    .res 1                ; 1: a LATE routine at the IRQ's end
+rs_lv:    .res 2                ;  that one
+.endif
         .segment "CODE"
