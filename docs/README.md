@@ -88,7 +88,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.16 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.17 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`ALARM CLOCK`](CLI.md#commands) | a clock, a stopwatch, a timer and an alarm (its sounds from `ALARMS.SN64`, snooze), as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one; an app, `ALARMCLOCK.R64`, in TOOLS (CLOCK until 0.26; CLI's `CLOCK` runs it) | 0.27 | [CLI.md](CLI.md#commands) |
 | [`BOXES`](CLI.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen; SPACE: a box a frame; then how many a second | 0.12 | [CLI.md](CLI.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.22 | (none: a demo) |
