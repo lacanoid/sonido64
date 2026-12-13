@@ -73,6 +73,8 @@ The first run64's boot sector (track 1, sector 0; [above](#the-systems-preferenc
 
 <img src="img/screens/prefs.png" alt="PREFS 0.02: the settings as RUN64 left them, BORDER chosen" width="640">
 
+**PREFS128** (`PREFS128`, on the .d81s; [C128.md](C128.md#c128-mode-built)): the same bytes, USE and SAVE in the 128's own mode, text only (the screen editor: 40 or 80 columns), with the shell shown with its C128 build (`IMON (C128: IMON128)`); TURBO and LOAD THE CORE (the C64's) kept as they are, not shown.
+
 ### The APPS page
 
 PREFS 0.03 (the user: "we could perhaps move the a lot scan stuff to preferences from bench anyway. it is rarely used and kind of belongs there. scan button would the open the prefs and start the scan there. there could even be a page in prefs showing this stuff."): three pages, a tab each on the tab bar (row 23, [GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views); the buttons stay on the button bar): **PREFS** (P), the settings above, and **APPS** (A): the apps table, `-APPS` on PREFS's drive ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)), a line an app: its name, its letters ([SYS.md](SYS.md#the-letters)), the documents it opens, wrapped under the first word; the cursor keys scroll it (up, down a line; left, right, F3, F5 a page; HOME the top), the scroll bar in column 39 (a click above or below its thumb, a page). **SCAN** (S) makes it again as `UPDATEDB` does (the code shared, `cmds/appscan.inc`): every `NAME.R64` of the drive's current directory read, each app shown as it is read, `-APPS` written, then the new table shown (`13 APPS, -APPS SAVED`); RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`), a drive's error is shown as the drive said it. QUIT goes back as on the other page.

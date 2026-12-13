@@ -117,6 +117,7 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         sta k_old
         lda IERROR+1
         sta k_old+1
+.ifndef C128                    ; (KICK128 in C128 mode: no core)
         lda KEEP_PREFS          ; the core first?
         and #KP_CORE
         beq @shell
@@ -131,6 +132,7 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         lda #>l_hook
         sta IERROR+1
         bne @run
+.endif
 @shell: ldy k_shlen             ; the shell, READY not hooked: as if
         dey                     ;  loaded and RUN from BASIC
 :       lda k_shname,y
@@ -157,9 +159,16 @@ rb_shell:
 
 ; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 another (UBENCH for
 ; now: the name is not kept yet)
+.ifdef C128                     ; (KICK128 in C128 mode: the C128 builds;
+sh_at:  .byte sh_am-sh_names, sh_im-sh_names, sh_am-sh_names, sh_am-sh_names
+sh_names:                       ;  no Bench: CLI128)
+sh_im:  .byte "IMON128", 0
+sh_am:  .byte "CLI128", 0
+.else
 sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_mb-sh_names
 sh_names:
 sh_mb:  .byte "UBENCH", 0
 sh_im:  .byte "IMON", 0
 sh_am:  .byte "CLI", 0
 t_core: .byte "XDOS64"
+.endif

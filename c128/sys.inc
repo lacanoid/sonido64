@@ -6,7 +6,7 @@
 ; does not change. The KERNAL's jump table is the C64's (copied from
 ; common/sys.inc); the BASIC routines and the zero page are the 128's
 ; (from run64's defs128.inc, kmon128's, and the C128 ROM map). Only what
-; imon and the launcher use so far: a name missing here fails the build,
+; imon, CLI128, PREFS128 and KICK128 use: a name missing here fails the build,
 ; not a wrong address. Not in rom.inc yet, so syscheck.py does not see it.
 ; ===========================================================================
 
@@ -73,7 +73,12 @@ TIME    = $A0
 FA      = $BA
 NDX     = $D0                   ; keys in the buffer
 MODE80  = $D7                   ; (128) $80: the 80-column screen
-KEEP    = $0110                 ; (our name) as on the C64: to be checked
+KEEP    = $0BC8                 ; (our name) KEEP's launcher part (38 bytes): in
+                                ;  the tape buffer after the launcher's code,
+                                ;  as BASIC 7 uses $0110-$0136 (its DOS
+                                ;  commands, PRINT USING; $011C at its cold
+                                ;  start; docs/C128.md)
+ARG_MASK = $0BEE                ; (our name) CLI's switches (4 bytes), after it
 MEM_KEEP_END = $013E            ; (our names) KEEP's end and the tiny
 KEEP_TINY   = $0136             ;  preferences, as on the C64
 KEEP_MARK   = $0137             ;  (common/prefs.inc, docs/PREFERENCES.md)
@@ -90,3 +95,8 @@ MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)
 CURBNK  = $0AC0                 ; (128) the function ROM being looked at (0-3)
 PAT     = $0AC1                 ; (128) the function ROMs' IDs found (4 bytes)
+PALNTS  = $0A03                 ; (128) $FF PAL, 0 NTSC (the KERNAL's)
+SYSTEM_VECTOR = $0A00           ; (128) BASIC 7's warm start (READY), a vector
+SPR7_IMAGE = $0FC0              ; (128) sprite 7's shape in BASIC 7's sprite
+                                ;  area ($0E00-$0FFF; pointer $3F): the
+                                ;  mouse pointer's (sprites 0-6 the programs')
