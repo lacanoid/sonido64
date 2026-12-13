@@ -6,6 +6,8 @@
 
 **Latest release: 0.71** (2026-12-13): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
 
+**What comes next:** the [ROADMAP](ROADMAP.md): what is queued, in order, and what is planned.
+
 ## Contents
 
 ### For users: using run64

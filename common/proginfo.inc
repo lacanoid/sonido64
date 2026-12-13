@@ -36,7 +36,7 @@
 ; ===========================================================================
 
 .macro prog_info letters, template
-        .local next, l11, l20, l20e
+        .local next, l11, l20, l20e, l10
 .ifdef R64_LEN
 PI_R64 = 8 + .strlen(letters) + R64_LEN ; (line 20 and the app's lines)
 .else
@@ -48,9 +48,22 @@ PI_T = 0
 PI_T = 10 + .strlen(template)   ; (line 11, the template)
 .endif
 .ifdef C128
-PI_START = $1C01 + 15 + .strlen(letters) + PI_R64 + PI_T ; (the 128's BASIC starts there)
+PI_START = $1C01 + PI_G128 + 15 + .strlen(letters) + PI_R64 + PI_T ; (the 128's BASIC starts there)
 .else
 PI_START = $0801 + 15 + .strlen(letters) + PI_R64 + PI_T
+.endif
+.ifdef C128
+; A C128-mode program loaded on a C64 (or in C64 mode) is put at $0801 and
+; its SYS would jump into nothing: line 9 stops it first, as the first
+; run64's kmon tells the machines apart (the user, 2026-12-13: "you can
+; add stub in the beggining of CLI programs saying it's the wrong mode if
+; they crash"): the IRQ vector's low byte, $FFFE, is $17 in C128 mode
+; (BASIC 7 reads it in bank 15) and $48 on a C64 and in C64 mode.
+;   9 IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END
+        .word l10, 9
+        .byte $8B, $C2, "(65534)", $B3, $B1, "23", $A7, $99, $22, "C128 MODE ONLY", $22, ":", $80, 0
+l10:
+PI_G128 = 4 + 34
 .endif
 .ifnblank template
         .word l11
