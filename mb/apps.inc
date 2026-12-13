@@ -123,7 +123,8 @@ st_quiet:
         rts
 
 ; ap_line: a line of a resource file (d_buf, d_n): ^ a program, + ! # its
-; letters, . , its documents; the other kinds passed over. A SYS line (a program, not a
+; letters, . , its documents, = an override (PREFS's TYPES page); the
+; other kinds passed over. A SYS line (a program, not a
 ; resource file): ap_sys set; a NAME.R64 being scanned (ap_self, ap_i the
 ; file): it is the program, its REM lines after the SYS line read on (to
 ; BASIC's end); else the reading stopped
@@ -147,6 +148,8 @@ ap_line:
         beq ap_docs
         cmp #','
         beq ap_docs
+        cmp #'='
+        beq ap_ovr
         .if MB_LETTERS
         cmp #'+'
         beq :+
@@ -161,9 +164,9 @@ ap_r:   rts
 ; ap_docs: the document kinds on the line ("." an extension, "," a CBM
 ; type; several, between spaces), for the program of the last ^ line
 ap_docs:
-        lda ap_cur
-        bmi ap_r
         ldy #0
+ap_dy:  lda ap_cur
+        bmi ap_r
 @tok:   cpy d_n
         bcs ap_r
         lda d_buf,y
@@ -210,16 +213,41 @@ ap_docs:
         tay
         jmp @tok
 
+; ap_ovr: an override line, "=.MID *://:KLANG.R64" (PREFS's TYPES page,
+; before the apps' lines): the kind's default app, the program after the
+; space, put in the table now (its own ^ line later finds it) and the
+; kind claimed for it first, so doc_ext finds it before any other claim.
+; Not "=." or "=,": an assign (a .APP's), passed over
+ap_ovr: lda d_buf+1
+        cmp #'.'
+        beq :+
+        cmp #','
+        bne ao_r
+:       ldy #1                  ; past the kind, to its space
+:       iny
+        cpy d_n
+        bcs ao_r
+        lda d_buf,y
+        cmp #' '
+        bne :-
+        iny
+        jsr ap_spy              ; the program, as a ^ line's
+        ldy #1
+        jmp ap_dy               ; the kind, for it
+ao_r:   rts
+
 ; ap_spec: a ^ line: the program, "*:NAME" (the drive the file was read
 ; from) or "8:NAME"; a NAME without a path ":" is in the root ("//:NAME").
-; Another drive (U:) or a program the table has (by its name): passed over
+; Another drive (U:): passed over; a program the table has (by its name):
+; the lines after it are its (an override line put it there first).
+; ap_spy: the same from d_buf + Y
 ap_spec:
-        lda #$FF
+        ldy #1
+ap_spy: lda #$FF
         sta ap_cur
         lda napps
         cmp #NAPPS
-        bcs ap_r
-        ldy #1
+        bcs ao_r
         lda d_buf,y
         cmp #'*'
         bne @num
@@ -308,9 +336,12 @@ ap_spec:
         iny
         bne :-
 :       stx ap_klen
-        jsr app_find            ; the table has it: passed over
-        bcs @r
-        ldx napps
+        jsr app_find            ; the table has it: the lines are its
+        bcc :+
+        ldx ap_j
+        stx ap_cur
+        rts
+:       ldx napps
         lda ap_d
         sta apt_drv,x
         stx ap_cur
@@ -322,7 +353,7 @@ ap_spec:
         sta (ptr),y
         .endif
         inc napps
-@r:     rts
+        rts
 
         .if MB_SCAN
 ; ap_me: the NAME.R64 read (ap_i) is the program: as the line "^*:NAME.R64"

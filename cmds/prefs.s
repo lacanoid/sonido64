@@ -6,6 +6,7 @@
 ;                   RUN/STOP
 ;   PREFS /APPS     on the APPS page
 ;   PREFS /SCAN     on the APPS page, its SCAN started at once (Bench's F7)
+;   PREFS /TYPES    on the TYPES page
 ;
 ; The 8 bytes of KEEP_TINY that hold them (common/prefs.inc: KEEP_MARK to
 ; KEEP_PREFS) are read into a working copy, shown a setting a row, and
@@ -27,12 +28,18 @@
 ; the tape buffer (KEEP stays, as through a reset), RUN64 then the shell
 ; (and the core) as KEEP says.
 ;
-; Two pages, a tab each on the tab bar (P, A): PREFS, the settings above,
-; and APPS: the apps table, -APPS on PREFS's drive, a line an app (its
+; Three pages, a tab each on the tab bar (P, A, T): PREFS, the settings
+; above; APPS: the apps table, -APPS on PREFS's drive, a line an app (its
 ; name, its letters, the documents it opens), scrolled with the cursor
 ; keys; SCAN (S) makes it again from every NAME.R64 there as UPDATEDB does
 ; (cmds/appscan.inc, shared), each app shown as it is read, RUN/STOP
-; stopping it before -APPS is written.
+; stopping it before -APPS is written; TYPES (the user: "file types page
+; in prefs."): a row a document kind of -APPS (extensions, then CBM
+; types), the app that opens it, then "/" and the others that claim it;
+; RETURN (SPACE, +, a click) makes the next one the default, - the one
+; before; SAVE (S) writes -APPS with an override line a kind whose default
+; is not its first claimer (=.MID *://:KLANG.R64, before the apps' lines),
+; which Minibench goes by (mb/apps.inc, ap_ovr) and SCAN keeps.
 ;
 ; In the ROM font, light or dark (theme.inc), as KEYS and CLOCK.
 ; ===========================================================================
@@ -64,7 +71,7 @@ VAL_COL  = 25                   ; the value (a button, VAL_W)
 VAL_W    = 9
 HINT_ROW = 19
 BTN_ROW  = 22
-TAB_ROW  = 23                   ; the tab bar: PREFS, APPS
+TAB_ROW  = 23                   ; the tab bar: PREFS, APPS, TYPES
 STA_ROW  = 24
 LIST_TOP = 2                    ; the APPS page's list: rows 2-20,
 LIST_H   = 19                   ;  the text from column 1, the scroll
@@ -75,6 +82,14 @@ COL_MAX  = 38                   ;  words, to here (cmds/appscan.inc)
 LINES    = $4000                ; the list's lines, 40 bytes each
 MAX_LINES = 200
 IMG      = $6000                ; -APPS, read or made here
+NEW      = $8000                ;  the apps' lines, read or kept
+NEW_PAGES = $17
+OVB      = $9700                ;  the override lines ($900 bytes)
+NT       = 32                   ; TYPES: the document kinds, at most
+NCL      = 8                    ;  the apps that claim one, at most
+NAP      = 64                   ;  the apps
+TY_APP   = 8                    ;  a row: the app's column, the others'
+TY_ALSO  = 21
 PREFS_SECTOR = sector           ; (common/prefs.inc: the boot sector's start)
 PREFS_WRITE = 1
         .pushseg                ; (bb_read, bb_write, prefs_ok, prefs_repeat:
@@ -87,6 +102,8 @@ cp:     .res 2                  ; a text
 dp:     .res 2                  ; the screen
 ep:     .res 2                  ; the colour RAM
 wp:     .res 2                  ; -APPS: where the next byte goes
+op = ep                         ; a line of -APPS (cmds/appscan.inc; ep
+                                ;  only drawing)
         .segment "ZP2": zeropage
 lp:     .res 2                  ; a line of -APPS
 ptr:    .res 2                  ; a file's name; a word
@@ -168,10 +185,14 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         lda BUF,y
         cmp #'A'
         beq @apps
+        cmp #'T'
+        beq @types
         cmp #'S'
         bne @draw
         jsr k_pg1               ; /SCAN
         jsr k_scan
+        jmp loop
+@types: jsr k_pg2
         jmp loop
 @apps:  jsr k_pg1
         jmp loop
@@ -221,19 +242,23 @@ key:    ldy page                ; (the page's keys and the common ones)
         rts                     ; (the action; clc, or sec to quit)
 
 keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'R'
-K_COMMON = * - keys             ; (both pages)
-        .byte 'Q', $03, 'P', 'A'
-K_APPS = * - keys               ; (the APPS page)
-        .byte $11, $91, $1D, $87, $9D, $86, $13, 'S'
+K_COMMON = * - keys             ; (every page)
+        .byte 'Q', $03, 'P', 'A', 'T'
+K_LIST = * - keys               ; (the APPS and TYPES pages: the list)
+        .byte $11, $91, $1D, $87, $9D, $86, $13
+        .byte 'S'               ; (APPS: SCAN)
+K_TYPES = * - keys              ; (TYPES; its S found first)
+        .byte 'S', $0D, ' ', '+', '-'
 nkeys = * - keys
 acts:   .word k_down-1, k_up-1, k_on-1, k_ret-1, k_ret-1, k_on-1, k_back-1, k_back-1
         .word k_use-1, k_save-1, k_reboot-1
-        .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1
+        .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1, k_pg2-1
         .word k_ldn-1, k_lup-1, k_pdn-1, k_pdn-1, k_pup-1, k_pup-1, k_home-1
         .word k_scan-1
+        .word k_tsave-1, k_tnx-1, k_tnx-1, k_tnx-1, k_tpv-1
         .assert (* - acts) = 2 * nkeys, error, "keys, acts"
-k_lo:   .byte 0, K_COMMON
-k_hi:   .byte K_APPS-1, nkeys-1
+k_lo:   .byte 0, K_COMMON, K_COMMON
+k_hi:   .byte K_LIST-1, K_TYPES-1, nkeys-1
 
 k_quit: sec
         rts
@@ -611,7 +636,7 @@ draw_screen:
         lda #<txt_tabs
         ldy #>txt_tabs
         jsr puts
-        ldx #1
+        ldx #2
 @tb:    lda tab_e,x
         sta tmp_n
         lda #COL_BTN
@@ -899,7 +924,7 @@ m_btn:  lda in_p1
         rts
 :       cmp #TAB_ROW
         bne :+++
-        ldx #1                  ; a tab: its key
+        ldx #2                  ; a tab: its key
 :       lda mc_col
         cmp tab_l,x
         bcc :+
@@ -931,7 +956,7 @@ m_btn:  lda in_p1
         beq @no
 @item:  ldx page
         beq @set
-        jmp sb_click            ; (the APPS page: its scroll bar)
+        jmp sb_click            ; (the list: its scroll bar, a row)
 @set:   sec
         sbc #IT_ROW
         cmp #NIT
@@ -1016,21 +1041,25 @@ txt_hint1: .byte "CRSR UP, DOWN: CHOOSE  LEFT, RIGHT: SET", 0
 txt_hint2: .byte "USE: UNTIL POWER-OFF  SAVE: ON THE DISK", 0
 txt_btns:  .byte " USE   SAVE   QUIT               REBOOT ", 0
 txt_abtn:  .byte " SCAN         QUIT ", 0
-btns_lo:   .byte <txt_btns, <txt_abtn
-btns_hi:   .byte >txt_btns, >txt_abtn
-txt_tabs:  .byte "           PREFS       APPS", 0
-tab_l:  .byte 9, 20             ; the tabs' cells: the first, after the last
-tab_e:  .byte 19, 30
-tab_k:  .byte 'P', 'A'
+txt_tbtn:  .byte " SAVE         QUIT ", 0  ; (the same cells as APPS's)
+btns_lo:   .byte <txt_btns, <txt_abtn, <txt_tbtn
+btns_hi:   .byte >txt_btns, >txt_abtn, >txt_tbtn
+txt_tabs:  .byte "      PREFS       APPS       TYPES", 0
+tab_l:  .byte 4, 15, 26         ; the tabs' cells: the first, after the last
+tab_e:  .byte 14, 25, 36
+tab_k:  .byte 'P', 'A', 'T'
 txt_ahead: .byte "APP        LETTERS AND DOCUMENTS", 0
+txt_thead: .byte "TYPE    OPENS IN     / ALSO", 0
+hd_lo:  .byte <txt_ahead, <txt_thead
+hd_hi:  .byte >txt_ahead, >txt_thead
 ; the buttons' cells (a space of the button's colour each side; paper
 ; between): the first, the last, the key (the user: "CAN HAVE MORE PADDING
 ; INSIDE BUTTONS": 0.01 had none)
 btn_l:  .byte 0, 6, 13, 32, 0, 13          ; (the APPS page's: 4 on)
 btn_r:  .byte 4, 11, 18, 39, 5, 18
 btn_k:  .byte 'U', 'S', 'Q', 'R', 'S', 'Q'
-nb_lo:  .byte 0, 4
-nb_hi:  .byte 3, 5
+nb_lo:  .byte 0, 4, 4
+nb_hi:  .byte 3, 5, 5
 
 msgs:     .byte 0
 msg_saving: .byte "SAVING ON DRIVE #...", 0
@@ -1049,6 +1078,7 @@ msg_dres: .byte "$", 0          ; (the drive's answer alone)
 msg_apps: .byte "& APPS, DRIVE #", 0
 msg_noap: .byte "NO -APPS ON DRIVE #", 0
 msg_ask:  .byte "SAVE CHANGES?  YES  NO  CANCEL", 0
+msg_thnt: .byte "RETURN: ANOTHER APP  SAVE: IN -APPS", 0
         .assert * - msgs2 < 256, error, "msgs2: one page"
 
 row_lo: .repeat 25, i
@@ -1060,15 +1090,21 @@ row_hi: .repeat 25, i
 
 ; ---------------------------------------------------------------------------
 ; The APPS page: the apps table (-APPS on PREFS's drive), a line an app,
-; and SCAN (cmds/appscan.inc, as UPDATEDB)
+; and SCAN (cmds/appscan.inc, as UPDATEDB); the TYPES page: a row a
+; document kind, its default app chosen (the same list)
 
         .segment "CODE"
 
-; k_pg0, k_pg1: P, A (a click on a tab): the page shown; APPS: -APPS read
+; k_pg0, k_pg1, k_pg2: P, A, T (a click on a tab): the page shown; APPS,
+; TYPES: -APPS read
 k_pg0:  lda #0
         beq :+
 k_pg1:  lda #1
+        bne :+
+k_pg2:  lda #2
 :       sta page
+        ldx #$FF                ; (no row chosen)
+        stx lsel
         jsr draw_screen
         lda page
         beq :+
@@ -1076,19 +1112,20 @@ k_pg1:  lda #1
 :       clc
         rts
 
-; draw_apps: the APPS page's work area: the header, the list
+; draw_apps: the APPS or TYPES page's work area: the header, the list
 draw_apps:
+        ldx page
+        lda hd_lo-1,x
+        sta cp
+        lda hd_hi-1,x
+        sta cp+1
         ldx #1
         ldy #LIST_COL
-        lda #<txt_ahead
-        sta cp
-        lda #>txt_ahead
-        sta cp+1
         jsr puts_at
         ; (falls into draw_list)
 
-; draw_list: the lines from top, the scroll bar when there are more than
-; fit; carry clear
+; draw_list: the lines from top (the chosen one, lsel, lit), the scroll
+; bar when there are more than fit; carry clear
 draw_list:
         ldx #LIST_H-1
 @row:   stx ti
@@ -1098,7 +1135,14 @@ draw_list:
         sta trow
         tax
         ldy #0
+        lda ti
+        clc
+        adc top
+        eor lsel
+        beq :+
         lda #COL_PAPER
+        .byte $2C               ; (BIT: the next two bytes passed over)
+:       lda #COL_SEL
         jsr fill_row
         lda ti
         clc
@@ -1181,19 +1225,31 @@ muldiv: sta tval
 :       txa
         rts
 
-; sb_click: A = the row clicked on the APPS page: on the scroll bar,
-; above its thumb a page up, below it a page down (as the keys)
+; sb_click: A = the row clicked on the list: on the scroll bar, above
+; its thumb a page up, below it a page down (as the keys); on a row of
+; the TYPES page, it chosen and RETURN
 sb_click:
-        ldx mc_col
-        cpx #SB_COL
-        bne @no
-        ldx nlines
-        cpx #LIST_H+1
-        bcc @no
         sec
         sbc #LIST_TOP
         cmp #LIST_H
         bcs @no
+        ldx mc_col
+        cpx #SB_COL
+        beq @sb
+        ldx page
+        cpx #2
+        bne @no
+        clc
+        adc top
+        cmp nlines
+        bcs @no
+        jsr sel_to
+        lda #$0D
+        sec
+        rts
+@sb:    ldx nlines
+        cpx #LIST_H+1
+        bcc @no
         cmp sb_t
         bcs :+
         lda #$9D                ; (CRSR left: a page up)
@@ -1232,24 +1288,61 @@ line_addr:
         .assert <LINES = 0, error, "line_addr: LINES on a page"
 
 ; the scrolling keys: CRSR down, up a line; right (F5), left (F3) a page;
-; HOME the top
+; HOME the top. On the TYPES page they move the chosen row (lsel), the
+; list scrolled to show it
 k_ldn:  lda #1
         bne scr_dn
 k_pdn:  lda #LIST_H-1
-scr_dn: clc
+scr_dn: ldx page
+        cpx #2
+        beq sel_dn
+        clc
         adc top
         bcc scr_to
 k_home: lda #0
-        beq scr_to
+        ldx page
+        cpx #2
+        beq sel_to
+        bne scr_to
 k_lup:  lda #1
         bne scr_up
 k_pup:  lda #LIST_H-1
 scr_up: sta tval
+        ldx page
+        cpx #2
+        beq sel_up
         lda top
         sec
         sbc tval
         bcs scr_to
         lda #0
+        beq scr_to
+sel_dn: clc
+        adc lsel
+        bcs :+
+        cmp nlines
+        bcc sel_to
+:       lda nlines              ; (carry set) the last
+        beq sel_r
+        sbc #1
+        bcs sel_to
+sel_up: lda lsel
+        sec
+        sbc tval
+        bcs sel_to
+        lda #0
+        beq sel_to
+sel_r:  clc
+        rts
+; sel_to: A = the row chosen, the list scrolled to show it, drawn
+sel_to: sta lsel
+        cmp top
+        bcc scr_to              ; above the top: on top
+        sbc #LIST_H-1           ; (carry set)
+        bcc :+
+        cmp top
+        bcs scr_to              ; below the last row: on it
+:       lda top
 ; scr_to: A = the line on top (at most so the last line is on the last
 ; row), drawn; carry clear
 scr_to: sta top
@@ -1357,10 +1450,13 @@ k_scan: tsx
         jsr draw_list
         lda #msg_scan-msgs2
         jsr status2
+        jsr img_load            ; the override lines kept (TYPES)
+        jsr ov_get
         jsr dir_read            ; the .R64 files
         jsr read_status
         beq @err
         jsr as_build            ; read, each told (tell_end)
+        jsr ov_merge
         jsr save
         bne @nosv
         jsr apps_show           ; the new table
@@ -1373,36 +1469,26 @@ k_scan: tsx
         clc
         rts
 
-; apps_load: -APPS read from PREFS's drive (//:-APPS) to IMG, shown;
-; not there: said so (S scans)
+; apps_load: -APPS read from PREFS's drive (//:-APPS) to IMG, shown (as
+; the page shown wants); not there: said so (S scans)
 apps_load:
         jsr list_clear
-        lda #T_W_N-4            ; //:-APPS (appscan.inc's name)
-        ldx #<t_apps_f
-        ldy #>t_apps_f
-        jsr SETNAM
-        lda #1
-        ldx drv
-        ldy #0                  ; (to IMG, not to its $A000)
-        jsr SETLFS
-        lda #0
-        ldx #<IMG
-        ldy #>IMG
-        jsr LOAD
-        bcs :+
-        stx lp                  ; a 0 link after it, whatever it holds
-        sty lp+1
-        lda #0
-        tay
-        sta (lp),y
-        iny
-        sta (lp),y
-:       php
-        jsr read_status
-        plp
+        jsr img_load            ; (cmds/appscan.inc)
         bcs @no
+        lda page
+        cmp #2
+        beq @ty
         jsr apps_show
         lda #msg_apps-msgs2
+        bne @say
+@ty:    jsr types_load
+        jsr types_show
+        lda #0                  ; the first row chosen (none: no rows)
+        ldx nlines
+        bne :+
+        lda #$FF
+:       jsr sel_to
+        lda #msg_thnt-msgs2
         bne @say
 @no:    jsr draw_list
         lda #msg_noap-msgs2
@@ -1433,31 +1519,16 @@ apps_show:
         sta ptr+1
         ldy #0
         lda (ptr),y
+        cmp #'='                ; (an override line: TYPES's)
+        beq @next
         cmp #'^'
         bne @words
         lda col                 ; an app: a line of its own
         beq :+
         jsr crlf
 :       inc napps
-        ldy #0
-        ldx #0
-:       lda (ptr),y             ; (its last ":")
-        beq :+
-        iny
-        cmp #':'
-        bne :-
-        tya
-        tax
-        bne :-
-:       txa
-        tay
-:       lda (ptr),y             ; the name, to a "."
-        beq @next
-        cmp #'.'
-        beq @next
-        jsr out
-        iny
-        bne :-
+        jsr name_out
+        jmp @next
 @words: jsr pr_words
 @next:  ldy #4                  ; the next line: past this one's 0
 :       lda (lp),y
@@ -1479,6 +1550,510 @@ apps_show:
         jmp scr_to
 
 txt_notapp: .byte " NOT AN APP", 0
+
+; app_out: app A (types_load's) told: its name; name_out: the name of
+; the ^ line at ptr (after its last ":", to a ".")
+app_out:
+        tax
+        lda aps_lo,x
+        sta ptr
+        lda aps_hi,x
+        sta ptr+1
+name_out:
+        ldy #0
+        ldx #0
+:       lda (ptr),y             ; (its last ":")
+        beq :+
+        iny
+        cmp #':'
+        bne :-
+        tya
+        tax
+        bne :-
+:       txa
+        tay
+:       lda (ptr),y             ; the name, to a "."
+        beq :+
+        cmp #'.'
+        beq :+
+        jsr out
+        iny
+        bne :-
+:       rts
+
+; ---------------------------------------------------------------------------
+; The TYPES page: each document kind of -APPS (an extension, a CBM type),
+; sorted (ty_ord), the apps that claim it (ty_cl, in -APPS's order) and
+; the default among them (ty_def; 0 the first, as Minibench goes by it
+; without an override line)
+
+; types_load: the kinds and apps of the -APPS at IMG, its override lines
+; taken (the first one for a kind)
+types_load:
+        lda #0
+        sta nty
+        sta napps
+        sta nov
+        lda #<IMG
+        ldx #>IMG
+        jsr op_set
+@l:     jsr op_line
+        bcs @ov
+        beq @n
+        tax                     ; ptr: the text
+        tya
+        clc
+        adc op
+        sta ptr
+        lda op+1
+        adc #0
+        sta ptr+1
+        txa
+        cmp #'^'
+        bne :+
+        ldx napps               ; an app
+        cpx #NAP
+        bcs @n
+        lda ptr
+        sta aps_lo,x
+        lda ptr+1
+        sta aps_hi,x
+        inc napps
+        bne @n
+:       cmp #'='
+        bne :+
+        ldx nov                 ; an override line
+        cpx #NT
+        bcs @n
+        lda ptr
+        sta ov_lo,x
+        lda ptr+1
+        sta ov_hi,x
+        inc nov
+        bne @n
+:       cmp #'.'
+        beq :+
+        cmp #','
+        bne @n
+:       ldx napps               ; a kind, the last app's
+        beq @n
+        dex
+        stx ty_a
+        jsr ty_add
+@n:     jsr op_next
+        jmp @l
+@ov:    ldx nov                 ; the override lines, the last first (so
+@o:     dex                     ;  the first for a kind counts)
+        bmi @r
+        stx ov_i
+        lda ov_lo,x             ; ptr: the kind, after the =
+        clc
+        adc #1
+        sta ptr
+        lda ov_hi,x
+        adc #0
+        sta ptr+1
+        jsr ty_find
+        bcc @onx
+        stx ty_i
+        ldy #0                  ; dp: the app's ^ line's text, after ^
+:       iny
+        lda (ptr),y
+        beq @onx
+        cmp #' '
+        bne :-
+        tya
+        sec
+        adc ptr
+        sta dp
+        lda ptr+1
+        adc #0
+        sta dp+1
+        ldx #0
+@a:     cpx napps
+        bcs @onx
+        stx ty_j
+        lda aps_lo,x
+        clc
+        adc #1
+        sta cp
+        lda aps_hi,x
+        adc #0
+        sta cp+1
+        ldy #0
+:       lda (dp),y
+        cmp (cp),y
+        bne @an
+        cmp #0
+        beq @hit
+        iny
+        bne :-
+@an:    ldx ty_j
+        inx
+        bne @a
+@hit:   ldx ty_i                ; the app's place among the kind's
+        lda ty_j
+        jsr cl_find
+        bcc @onx
+        tya
+        ldx ty_i
+        sta ty_def,x
+@onx:   ldx ov_i
+        jmp @o
+@r:     rts
+
+; ty_add: the kind at ptr (to a 0 or a space) claimed by app ty_a: the
+; kind added (sorted) when it is new, the app to its claimers when it is
+; not there
+ty_add: jsr ty_find
+        bcs @have
+        ldx nty
+        cpx #NT
+        bcs @r
+        stx ty_i
+        jsr ty_addr
+        sta dp
+        sty dp+1
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        cmp #' '
+        beq :+
+        sta (dp),y
+        iny
+        cpy #7
+        bcc :-
+:       lda #0
+        sta (dp),y
+        ldx ty_i
+        sta ty_n,x
+        sta ty_def,x
+        inc nty
+        jsr ord_ins
+        ldx ty_i
+@have:  stx ty_i
+        lda ty_a
+        jsr cl_find
+        bcs @r
+        cpy #NCL
+        bcs @r
+        lda ty_a
+        sta ty_cl,x
+        ldx ty_i
+        inc ty_n,x
+@r:     rts
+
+; ty_find: the kind at ptr (to a 0 or a space): carry set when there, X
+; = it
+ty_find:
+        ldx #0
+@t:     cpx nty
+        bcs @no
+        stx ty_j
+        jsr ty_addr
+        sta dp
+        sty dp+1
+        ldy #0
+:       lda (ptr),y
+        cmp #' '
+        bne :+
+        lda #0
+:       cmp (dp),y
+        bne @nx
+        cmp #0
+        beq @yes
+        iny
+        bne :--
+@nx:    ldx ty_j
+        inx
+        bne @t
+@yes:   ldx ty_j
+        sec
+        rts
+@no:    clc
+        rts
+
+; ty_addr: X = a kind -> A/Y = its text (ty_txt + X x 8)
+ty_addr:
+        txa
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<ty_txt
+        pha
+        lda #>ty_txt
+        adc #0
+        tay
+        pla
+        rts
+        .assert NT * 8 <= 256 && NT * NCL <= 256, error, "ty_addr, cl_find: x 8"
+
+; cl_find: kind X, app A: carry set when the app claims it, Y its place
+; among the claimers; else Y = how many, X where the next goes (in ty_cl)
+cl_find:
+        sta ty_b
+        lda ty_n,x
+        sta ty_c
+        txa
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+:       cpy ty_c
+        bcs @no
+        lda ty_cl,x
+        cmp ty_b
+        beq @yes
+        inx
+        iny
+        bne :-
+@no:    clc
+        rts
+@yes:   sec
+        rts
+        .assert NCL = 8, error, "cl_find: x 8"
+
+; cl_app: A = a place among kind ty_i's claimers -> A = that app
+cl_app: sta tval
+        lda ty_i
+        asl a
+        asl a
+        asl a
+        adc tval                ; (carry clear: NT x 8 <= 256)
+        tax
+        lda ty_cl,x
+        rts
+
+; ord_ins: kind ty_i (the last) into ty_ord, in order: the extensions
+; (.) before the CBM types (,), each in the order of their letters
+ord_ins:
+        ldx ty_i
+        jsr ty_addr
+        sta dp
+        sty dp+1
+        ldx #0
+@f:     stx ty_j
+        cpx ty_i
+        bcs @put
+        lda ty_ord,x
+        tax
+        jsr ty_addr
+        sta cp
+        sty cp+1
+        ldy #0                  ; dp < cp? (. and , swapped: . first)
+        lda (cp),y
+        eor #2
+        sta tval
+        lda (dp),y
+        eor #2
+        cmp tval
+        bne :++
+:       iny
+        lda (dp),y
+        cmp (cp),y
+        bne :+
+        cmp #0
+        bne :-
+:       bcc @sh
+        ldx ty_j
+        inx
+        bne @f
+@sh:    ldx ty_i                ; the rest moved on
+:       cpx ty_j
+        beq @put
+        lda ty_ord-1,x
+        sta ty_ord,x
+        dex
+        bcs :-
+@put:   ldx ty_j
+        lda ty_i
+        sta ty_ord,x
+        rts
+
+; types_show: a line a kind, in order: the kind, its default app, then
+; "/" and the others that claim it
+types_show:
+        lda #0
+        sta nlines
+        sta d_y
+        jsr cur_new
+        ldx #0
+@t:     cpx nty
+        bcs @r
+        stx ty_k
+        lda ty_ord,x
+        sta ty_i
+        tax
+        jsr ty_addr
+        sta ptr
+        sty ptr+1
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        jsr out
+        iny
+        bne :-
+:       lda #TY_APP
+        jsr tab_to
+        ldx ty_i
+        lda ty_def,x
+        jsr cl_app
+        jsr app_out
+        ldx ty_i
+        lda ty_n,x
+        cmp #2
+        bcc @nl
+        lda #TY_ALSO
+        jsr tab_to
+        lda #'/'
+        jsr out
+        lda #0
+@o:     sta ty_j
+        ldx ty_i
+        cmp ty_n,x
+        bcs @nl
+        cmp ty_def,x
+        beq :+
+        lda #' '
+        jsr out
+        lda ty_j
+        jsr cl_app
+        jsr app_out
+:       lda ty_j
+        clc
+        adc #1
+        bne @o
+@nl:    jsr crlf
+        ldx ty_k
+        inx
+        bne @t
+@r:     rts
+
+; tab_to: spaces to column A
+tab_to: sta tval
+:       lda col
+        cmp tval
+        bcs :+
+        lda #' '
+        jsr out
+        jmp :-
+:       rts
+
+; k_tnx, k_tpv: RETURN, SPACE, +, a click; -: the chosen kind's next
+; claimer the default (after the last, the first), or the one before
+k_tnx:  lda #1
+        bne :+
+k_tpv:  lda #$FF
+:       sta tval
+        lda lsel
+        cmp nlines
+        bcs @r
+        tax
+        lda ty_ord,x
+        tax
+        lda ty_n,x
+        cmp #2
+        bcc @r
+        sta ty_c
+        lda ty_def,x
+        clc
+        adc tval
+        bpl :+
+        lda ty_c                ; (before the first: the last)
+        sbc #0                  ; (carry clear: - 1)
+:       cmp ty_c
+        bcc :+
+        lda #0
+:       sta ty_def,x
+        jsr types_show
+        lda top
+        jmp scr_to
+@r:     clc
+        rts
+
+; k_tsave: S, SAVE on the TYPES page: -APPS written again, with an
+; override line before the apps' lines for each kind whose default is
+; not its first claimer (=.MID *://:KLANG.R64; ov_merge, as SCAN keeps
+; them); the drive's answer when it went wrong
+k_tsave:
+        lda napps               ; (no -APPS read: nothing to write)
+        bne :+
+        lda #msg_noap-msgs2
+        jmp say2
+:       lda #>IMG               ; NEW: the -APPS read
+        sta cp+1
+        lda #>NEW
+        sta dp+1
+        ldy #0
+        sty cp
+        sty dp
+        ldx #NEW_PAGES
+:       lda (cp),y
+        sta (dp),y
+        iny
+        bne :-
+        inc cp+1
+        inc dp+1
+        dex
+        bne :-
+        lda #<OVB               ; OVB: the override lines
+        sta wp
+        lda #>OVB
+        sta wp+1
+        ldx #0
+@t:     cpx nty
+        bcs @e
+        stx ty_k
+        lda ty_ord,x
+        sta ty_i
+        tax
+        lda ty_def,x
+        beq @n
+        jsr cl_app
+        pha
+        lda #'='
+        jsr put
+        ldx ty_i
+        jsr ty_addr
+        sta ptr
+        sty ptr+1
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       lda #' '
+        jsr put
+        pla
+        tax
+        lda aps_lo,x
+        sta ptr
+        lda aps_hi,x
+        sta ptr+1
+        ldy #1                  ; its ^ line's text, after the ^, its 0
+:       lda (ptr),y
+        jsr put
+        iny
+        tax
+        bne :-
+@n:     ldx ty_k
+        inx
+        bne @t
+@e:     lda #0
+        jsr put
+        jsr ov_merge
+        jsr types_load          ; (its lines moved)
+        jsr save
+        bne :+
+        lda #msg_scnd-msgs2
+        bne say2
+:       lda #msg_nosv-msgs2
+say2:   jsr status2
+        clc
+        rts
 
 drive = drv                     ; (cmds/appscan.inc's)
         .include "appscan.inc"
@@ -1506,7 +2081,26 @@ mb_prev: .res 1                 ; the left button, as last seen
 page:    .res 1                 ; the page shown: 0 PREFS, 1 APPS
 nlines:  .res 1                 ; the APPS page's lines
 top:     .res 1                 ;  the one on top
+nty:     .res 1                 ; TYPES: the kinds
 vars_end:
+lsel:    .res 1                 ; the list's chosen line ($FF none)
+ty_txt:  .res NT*8              ; each kind's text (".MID", 0)
+ty_n:    .res NT                ;  how many apps claim it
+ty_def:  .res NT                ;  the default among them
+ty_cl:   .res NT*NCL            ;  the apps (types_load's), in order
+ty_ord:  .res NT                ; the kinds, sorted
+aps_lo:  .res NAP               ; each app's ^ line's text, in IMG
+aps_hi:  .res NAP
+nov:     .res 1                 ; the override lines
+ov_lo:   .res NT                ;  each one's text, in IMG
+ov_hi:   .res NT
+ov_i:    .res 1
+ty_i:    .res 1
+ty_j:    .res 1
+ty_k:    .res 1
+ty_a:    .res 1
+ty_b:    .res 1
+ty_c:    .res 1
 sb_t:    .res 1                 ; the scroll bar's thumb: its first row,
 sb_e:    .res 1                 ;  after its last
 acc:     .res 2                 ; (muldiv)

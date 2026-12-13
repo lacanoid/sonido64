@@ -20,7 +20,9 @@ NAME.app.txt (amon's) names its program in its ^ line and has its letters
 in its own + ! # lines. A NAME.r64 alone (a built app, no .txt; the
 languages', languages/): everything from its REMX lines, as UPDATEDB
 reads them. The other kinds (? = ;) are not kept: Minibench's
-table has no room for them.
+table has no room for them. No override lines (=.MID *://:KLANG.R64,
+docs/RESOURCES.md): the first claimer is every kind's app until PREFS's
+TYPES page sets another.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -126,7 +126,7 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 - **From the shell: `UPDATEDB`** (a command in BIN, 2026-12-13; the user: "can you make a command line version of scan function from bench, for bin folder. call it updatedb. let it report what it finds as it goes along"): `UPDATEDB` scans the drive it was loaded from, `UPDATEDB /D9` (or `UPDATEDB 9`) another; every `.R64` (PRG) of the current directory, the whole directory (fake folders are only Bench's display, so the apps in TOOLS and DEMOS are found too), each told as it is read, a line an app (wrapped under its first word, 39 columns at most):
 
   ```
-  UPDATEDB 0.02 DRIVE 8
+  UPDATEDB 0.03 DRIVE 8
   13 .R64 FILES
   SONIDO64    +PNCEIDAJGK #TB .SN64
               .SON64
@@ -135,7 +135,7 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
   13 APPS, -APPS SAVED
   ```
 
-  then `-APPS` written as SCAN writes it (scratched, then written; the same lines, at $A000), or `13 APPS, NOT SAVED` and the drive's answer on the next line; a drive that is not there, `?NO DRIVE` (asked as INFO asks: a file opened on a missing drive can hang); a `.R64` that is not a program (no `SYS` line) is told `NOT AN APP` and left out, one that cannot be read gets the drive's answer. RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). Its own code (`cmds/updatedb.s`, 1523 bytes, 6 blocks; the reading and writing in `cmds/appscan.inc` since 0.02, shared with PREFS's SCAN, the telling through a hook), not Minibench's: built from `mb/apps.inc` (its reader, its table and `ap_save`) it came to 2.5 KB, 11 blocks, more than the .d64 had free; it makes `-APPS` in memory directly, without a table. Like SCAN it reads only `.R64` files: an app known only from a `.APP` (amon's, `AMON.APP`, which the build puts in the disks' `-APPS`) is not in what it writes.
+  then `-APPS` written as SCAN writes it (scratched, then written; the same lines, at $A000), or `13 APPS, NOT SAVED` and the drive's answer on the next line; a drive that is not there, `?NO DRIVE` (asked as INFO asks: a file opened on a missing drive can hang); a `.R64` that is not a program (no `SYS` line) is told `NOT AN APP` and left out, one that cannot be read gets the drive's answer. RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). Its own code (`cmds/updatedb.s`, 1958 bytes, 8 blocks (0.02: 1523, 6); the reading and writing in `cmds/appscan.inc` since 0.02, shared with PREFS's SCAN, the telling through a hook), not Minibench's: built from `mb/apps.inc` (its reader, its table and `ap_save`) it came to 2.5 KB, 11 blocks, more than the .d64 had free; it makes `-APPS` in memory directly, without a table. Like SCAN it reads only `.R64` files: an app known only from a `.APP` (amon's, `AMON.APP`, which the build puts in the disks' `-APPS`) is not in what it writes.
 
 What a line becomes: `+`, `!` and `#` lines are the letters of the program of the last `^` line (several are joined, a space between; in a `NAME.R64` its line 20, `REMX +PNCEIDAGKJ #TEBR`, which `prog_info` writes); `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `&` lines and the program's own are passed over: the table keeps only what opening a document and running a program need.
 
@@ -169,6 +169,8 @@ What a line becomes: `+`, `!` and `#` lines are the letters of the program of th
 1100 ^*://:AMON
 1101 +PNCEIODAXTKLH #TKLCNHR
 ```
+
+**Override lines** (PREFS's TYPES page, [PREFERENCES.md](PREFERENCES.md#the-types-page)): `=.MID *://:KLANG.R64`, a kind, a space, the app as its `^` line has it (without the `^`), lines 1-99, before the apps' lines; written only for a kind whose default is not its first claimer. Minibench (0.66, `ap_ovr`, 47 bytes) puts that app in its table at once and the kind first, so it wins over the first-claimer rule; the app's own `^` line later finds it there. `=` followed by a letter stays an assign (a `.APP`'s). SCAN and UPDATEDB (0.03) keep each one whose app is still there and claims the kind, and drop the rest; the build writes none (`tools/apps.py`).
 
 A reader that does not know the letters line (Minibench before 0.62) passes over it, so an old Minibench reads a new `-APPS`; a new one reading an old `-APPS` (no letters) finds no letters until SCAN writes them.
 

@@ -16,7 +16,9 @@
 ; ^*://:NAME.R64, its letters, a line for each kind; REMX lines, at
 ; $A000), then written: //:-APPS scratched, then written, the drive's
 ; answer read after each command and each file. RUN/STOP stops it before
-; anything is written: the old -APPS stays.
+; anything is written: the old -APPS stays. Its override lines (=.MID
+; *://:KLANG.R64, PREFS's TYPES page) are kept, before the apps' lines,
+; those whose app is still there and claims the kind (0.03).
 ;
 ; Not Minibench's code: built from mb/apps.inc (its reader, its table and
 ; ap_save, with an APPS_CMD build) it came to 2546 bytes, 11 blocks, and
@@ -28,15 +30,18 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define UPDATEDB_VERSION "0.02"
+.define UPDATEDB_VERSION "0.03"
 
 COL_WORDS = 11                  ; a report line: the name, then from here
 COL_MAX   = 39                  ;  the words, up to here (no wrapped line)
 IMG       = $3000               ; -APPS, made here (cmds/appscan.inc)
+NEW       = $5000               ;  the apps' lines, read
+NEW_PAGES = $20
+OVB       = $7000               ;  the override lines kept
 
         .segment "ZEROPAGE"
 wp:     .res 2                  ; -APPS: where the next byte goes
-tp:     .res 2
+op:     .res 2                  ; a line of -APPS (cmds/appscan.inc)
 ptr:    .res 2                  ; a file's name; a word
 lp:     .res 2                  ; a line of -APPS; a text
 
@@ -72,7 +77,9 @@ start:  tsx
         ldx #t_nodrv-t_msg      ; ?NO DRIVE
         jsr msg
         jmp crlf
-:       jsr dir_read            ; the .R64 files
+:       jsr img_load            ; the override lines kept (PREFS's TYPES)
+        jsr ov_get
+        jsr dir_read            ; the .R64 files
         jsr read_status
         bne :+
         jsr pr_status           ; (no drive, no disk: its answer)
@@ -82,6 +89,7 @@ start:  tsx
         ldx #t_files-t_msg
         jsr msg
         jsr as_build            ; -APPS made, each app told
+        jsr ov_merge
         jsr save                ; 9 APPS, -APPS SAVED
         php
         lda napps               ; (LINPRT: BASIC's temporaries, wp too)
@@ -211,4 +219,5 @@ T_MSG_N = * - t_msg
 
         .segment "BSS"
 sp_save:  .res 1
+tp:       .res 2
 drive:    .res 1                ; the drive scanned, -APPS's
