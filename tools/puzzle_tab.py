@@ -18,7 +18,7 @@ a background cell takes the colour before it, so runs go on.
 
     pic_lo, pic_hi   each picture's runs
     pic_bg           its background colour
-    name_lo, name_hi its name (ASCII, 0 at the end)
+    name_lo, name_hi its name (font codes, fcode; 0 at the end)
 
 --png DIR: also a picture of each (320 x 160, VICE's colours) into DIR,
 drawn with the character ROM CHARGEN (default: VICE's)."""
@@ -370,7 +370,8 @@ lines = ['; made by tools/puzzle_tab.py: do not edit',
          'name_lo: .byte ' + ', '.join(f'<name{i}' for i in range(len(PICS))),
          'name_hi: .byte ' + ', '.join(f'>name{i}' for i in range(len(PICS)))]
 for i, p in enumerate(PICS):
-    lines.append(f'name{i}: .byte "{p.name}", 0')
+    lines.append(f'name{i}: fcode "{p.name}"')
+    lines.append('        .byte 0')
 total = 0
 all_cells = []
 for i, p in enumerate(PICS):

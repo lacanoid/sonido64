@@ -22,20 +22,23 @@
 ; the picture is whole again the hole is filled, the status line says in
 ; how many moves, and a fanfare plays.
 ;
-; In a window as our programs' (docs/GUI.md): the title bar, the button
-; bar, the board in a grey tray, the status line. The mouse (1351, port 1):
-; the pointer (sprite 7) shows when it moves. Once a frame, below the board
-; (the raster at INK_LINE): the tiles moved, the sound driver, the keys
-; and the mouse. A tile slides in steps of a frame (2 columns or a row).
+; In a window in the mac64 skin (docs/GUI.md; 0.06, the user: "convert
+; puzzle to use mac64 skin"): the title bar, the button bar, the status
+; line in chars14_mac (font.inc, copied to FONT at the start), the board
+; in a grey tray. The mouse (1351, port 1): the pointer (sprite 7) shows
+; when it moves. Once a frame, below the board (at the display list's
+; END): the tiles moved, the sound driver, the keys and the mouse. A tile
+; slides in steps of a frame (2 columns or a row).
 ;
 ; The pictures (puzzle_tab.inc, made by tools/puzzle_tab.py) are block
 ; graphics in the ROM's upper case set: each cell its own colour on the
-; picture's background colour. The text is reversed (its ink $D021), so
-; $D021 is COL_INK above and below the board and the picture's own colour
-; on it: set twice a frame, on the raster, in rows 2 and 23 (the tray's
-; edge: a plain cell there, so a few lines late do not show). A picture is
-; unpacked (its runs) into pic_chr and pic_col, 32 x 20 cells, from which
-; the tiles are drawn.
+; picture's background colour. So the screen is split by a display list
+; (common/dlist.inc, pz_list): at PIC_LINE (row 2, the tray's top edge)
+; $D018 the ROM's set and $D021 the picture's colour, at INK_LINE (row
+; 23, its bottom edge) our font and COL_INK again. Both rows are plain
+; cells ($A0: all paper in either font, whatever $D021), so the split
+; never shows. A picture is unpacked (its runs) into pic_chr and pic_col,
+; 32 x 20 cells, from which the tiles are drawn.
 ;
 ; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
 ; in xdos64) built in, with PUZZLE's own table (sfx_tab): a slide, a move
@@ -47,10 +50,10 @@
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
-GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
-        .include "glyphs.inc"
+GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
+        .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.05"
+.define PUZZLE_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,7 +65,10 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 CIA1_PRA = $DC00                ; (ports.inc)
-SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
+FONT     = $3800                ; chars14_mac, copied here (VIC bank 0)
+SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
+FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018: ours
+ROM_MEM  = <(((SCREEN >> 6) & $F0) | $04)  ;  the ROM's upper case set
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_N = $AA                 ; C= + N
 KEY_CLOSE = $FF                 ; (the close box clicked)
@@ -81,8 +87,8 @@ BX = 4                          ; the board's top left cell
 BY = 3
 HOLE = 15                       ; the piece taken out (bottom right)
 HOLE_COL = COL_FRAME             ; the hole: the tray seen through it
-PIC_LINE = 67                   ; $D021 the picture's: in row 2 (lines 66-73)
-INK_LINE = 236                  ;  COL_INK again: in row 23 (234-241)
+PIC_LINE = 70                   ; the ROM's set: in row 2 (lines 67-74)
+INK_LINE = 238                  ;  ours again: in row 23 (235-242)
 SHUF_N = 120                    ; NEW's random moves, 2 a frame
 
 ; PUZZLE's sounds (sfx_tab's rows)
@@ -105,6 +111,8 @@ cp:     .res 2                  ; (puts; draw_piece: the colours)
 dp:     .res 2                  ; (puts: where on the screen)
 sp:     .res 2                  ; (draw_piece, unpack: the source)
 ep:     .res 2                  ; (the colour RAM, as dp the screen)
+        .segment "ZPFREE": zeropage ; ($FB: puzzle.cfg)
+DL_ZP:  .res 2                  ; (dlist.inc)
 
         .segment "LOADADDR"
         .word $0801
@@ -115,13 +123,30 @@ ep:     .res 2                  ; (the colour RAM, as dp the screen)
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
-                                ;  (the pictures are drawn in it)
-        and #$F1
-        ora #$04
-        sta VIC_MEMSETUP
-        lda #COL_INK            ; (black or white: the text in reversed
-        sta VIC_BG0             ;  cells)
+        lda #<font_src          ; the font to FONT, 7 pages
+        sta sp
+        lda #>font_src
+        sta sp+1
+        lda #<FONT
+        sta dp
+        lda #>FONT
+        sta dp+1
+        ldx #7
+        ldy #0
+:       lda (sp),y
+        sta (dp),y
+        iny
+        bne :-
+        inc sp+1
+        inc dp+1
+        dex
+        bne :-
+        lda #$80                ; SHIFT + C= does not switch the font
+        sta MODE                ;  (sys_quit gives it back)
+        lda #FONT_MEM           ; the screen at $0400, our font above the
+        sta VIC_MEMSETUP        ;  board (the display list: the ROM's on it)
+        lda #COL_INK            ; (black or white: the ink)
+        sta VIC_BG0
         lda #0
         sta mb_prev
         sta NDX
@@ -143,25 +168,25 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta status
         jsr unpack
         jsr draw_screen
+        ldx #<pz_list           ; the split: the display list
+        ldy #>pz_list
+        jsr dl_start
 
-; the loop, once a frame: below the board the work, then on the board the
-; picture's background
-loop:   ldx #COL_INK
-        ldy #INK_LINE
-        jsr set_bg
+; the loop, once a frame (the list's END, below the board): the work
+loop:   lda dl_frame
+:       cmp dl_frame
+        beq :-
         jsr snd_tick
         jsr step
         jsr poll
         bcs quit
-        ldx bg
-        ldy #PIC_LINE
-        jsr set_bg
         jmp loop
 
 ; quit: quiet, the pointer off, the screen and its colours as they were
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:
+        jsr dl_stop             ; the IRQ (sys_back the VIC's registers)
         lda #0
         sta VIC_SPRXHI
         rts
@@ -170,27 +195,6 @@ quit_hook:
 ; Quitting: the machine as it was (common/app.inc)
 
         .include "app.inc"
-
-; set_bg: $D021 = X at the raster line Y, or a few lines after it (the
-; wait comes near without stopping interrupts, the last lines with them
-; off, so the KERNAL's interrupt cannot make it late)
-set_bg: sty sb_line
-@near:  lda VIC_CTRL1           ; (lines 256 and on: not yet)
-        bmi @near
-        lda VIC_RASTER          ; line - 4 <= raster < line + 6
-        sec
-        sbc sb_line
-        clc
-        adc #4
-        cmp #10
-        bcs @near
-        sei
-:       lda VIC_RASTER
-        cmp sb_line
-        bcc :-
-        stx VIC_BG0
-        cli
-        rts
 
 ; ---------------------------------------------------------------------------
 ; The game
@@ -889,14 +893,10 @@ draw_screen:
         ldx #39
 :       lda #CH_STRIPES
         sta SCREEN,x
-        lda #COL_TITLE_ROM
-        sta COLRAM,x
-        dex
+        dex                     ; (on the paper: the font's own title bar)
         bpl :-
         lda #CH_CLOSE
         sta SCREEN
-        lda #COL_CLOSE          ; the close box's own colour
-        sta COLRAM
         lda #CH_BLOCK
         sta SCREEN+1
         lda #<(SCREEN+2)
@@ -1045,14 +1045,13 @@ draw_status:
         ldy cp+1
         ; (on to puts)
 
-; puts: the text at A/Y ($00 at its end) on the screen at dp, reversed
-; (the cell the colour RAM's); dp after it
+; puts: the text at A/Y (font codes, fcode; $00 at its end) on the
+; screen at dp; dp after it
 puts:   sta cp
         sty cp+1
         ldy #0
 :       lda (cp),y
         beq :+
-        jsr scr_rev
         sta (dp),y
         iny
         bne :-
@@ -1080,7 +1079,7 @@ put_moves:
         bcc :-
 :       ldy #0
 :       lda digits,x
-        ora #'0'|$80
+        ora #CH_0
         sta (dp),y
         iny
         inx
@@ -1106,7 +1105,7 @@ put_moves:
         inx
         rts
 
-; scr_rev: ASCII to a reversed screen code
+; scr_rev: ASCII to a font code (the button bar's text)
 scr_rev:
         cmp #$40
         bcc :+
@@ -1114,12 +1113,18 @@ scr_rev:
 :       ora #$80
         rts
 
-txt_title:  .byte "PUZZLE  V", PUZZLE_VERSION, " ", 0
-txt_hint:   .byte "N: SHUFFLE, THEN CRSR OR CLICK", 0
-txt_moves:  .byte "MOVES: ", 0
-txt_solved: .byte "SOLVED IN ", 0
-txt_moves2: .byte " MOVES!", 0
-txt_shuf:   .byte "SHUFFLING ...", 0
+txt_title:  fcode "PUZZLE  V", PUZZLE_VERSION, " "
+            .byte 0
+txt_hint:   fcode "N: SHUFFLE, THEN CRSR OR CLICK"
+            .byte 0
+txt_moves:  fcode "MOVES: "
+            .byte 0
+txt_solved: fcode "SOLVED IN "
+            .byte 0
+txt_moves2: fcode " MOVES!"
+            .byte 0
+txt_shuf:   fcode "SHUFFLING ..."
+            .byte 0
 st_lo:  .byte <txt_hint, <txt_moves, <txt_solved, <txt_shuf
 st_hi:  .byte >txt_hint, >txt_moves, >txt_solved, >txt_shuf
 
@@ -1230,6 +1235,25 @@ PORTS_JOY = 1                   ; (joy_keys)
 .define FB_ID "PUZZLE V", PUZZLE_VERSION
         .include "feedback.inc"
 .endif
+        .include "dlist.inc"    ; the split (docs/DLIST.md)
+
+; pz_list: the board's rows in the ROM's set on the picture's colour (bg,
+; set by unpack), the rest in our font on COL_INK; the KERNAL's IRQ (the
+; keys, the clock) once a frame, below the board
+pz_list:
+        DL_WAIT PIC_LINE
+        DL_POKE VIC_MEMSETUP, ROM_MEM
+bg = * + 2                      ; (the picture's background colour)
+        DL_POKE VIC_BG0, 0
+        DL_WAIT INK_LINE
+        DL_POKE VIC_MEMSETUP, FONT_MEM
+        DL_POKE VIC_BG0, COL_INK
+        DL_KERNAL
+        DL_END
+
+; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
+        .segment "FONT"
+font_src: .incbin "chars14_mac.bin", 0, $E0*8
 
         .segment "BSS"
 board:   .res 16                ; the piece at each place (HOLE: the hole)
@@ -1238,7 +1262,6 @@ complete: .res 1                ; 1: the picture whole (the hole filled)
 moves:   .res 2                 ; the moves, BCD
 status:  .res 1                 ; what the status line says (ST_...)
 pic:     .res 1                 ; the picture
-bg:      .res 1                 ;  its background colour
 shuf:    .res 1                 ; NEW: frames of shuffling left
 s_last:  .res 1                 ;  the last random move's direction
 s_dir:   .res 1                 ; a slide: its direction
@@ -1250,7 +1273,6 @@ a_at:    .res 2                 ;  where on the screen now
 a_step:  .res 2                 ;  the step a frame
 click_pos: .res 1               ; the tile clicked
 seed:    .res 2
-sb_line: .res 1
 u_chr:   .res 1
 u_col:   .res 1
 digits:  .res 4
