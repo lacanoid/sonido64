@@ -734,6 +734,8 @@ si2:    LDY qu_regs,X
         STA qu_r6510            ; RAM to $BFFF (BASIC 7's ROMs out), the
         LDA #CR_RAM0            ; I/O and the KERNAL in; BASIC is not called
         STA MMU_CR
+        LDA VM1                 ; the VIC's screen and charset (APL's font)
+        STA qu_vm1
         LDA #0                  ; LOAD, SAVE and the names: bank 0
         TAX
         JSR SETBNK
@@ -814,7 +816,9 @@ sb3:    LDY qu_regs,X
         BIT qu_80
         BPL sb80
         JSR SWAPPER
-sb80:   LDA qu_r6510            ; the 128's configuration back
+sb80:   LDA qu_vm1
+        STA VM1
+        LDA qu_r6510            ; the 128's configuration back
         STA MMU_CR
         RTS
 .else
@@ -884,7 +888,9 @@ rm1:    LDX qu_sp
         BIT qu_80
         BPL rm2
         JSR SWAPPER
-rm2:    LDA qu_r6510
+rm2:    LDA qu_vm1
+        STA VM1
+        LDA qu_r6510
         STA MMU_CR
 .endif
         RTS
@@ -915,6 +921,7 @@ qu_mode: .res 1
 qu_cinv: .res 2
 qu_r6510: .res 1             ; (C128: MMU_CR)
 qu_80:  .res 1                ; (C128: $80 started on 80 columns)
+qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
 qu_zp:  .res QUIT_ZP_N
 rt_end:

@@ -699,7 +699,7 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.p
 LANG_D81 = $(BUILD)/languages.d81
 LANG_DIR = languages/disk
 LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64
-LANG_128 = languages/fortran128.prg languages/cobol/cobol128.prg
+LANG_128 = languages/fortran128.prg languages/cobol/cobol128.prg languages/apl/apl128.prg
 LANG_APPS_PRG = $(BUILD)/appslang.prg
 LANG_PRGS = $(sort $(wildcard $(LANG_DIR)/$(1)/*.prg))
 LANG_SRC = $(foreach f,$(sort $(wildcard $(LANG_DIR)/$(1)/*.$(2))),-write $(f) "$(notdir $(f)),u")
