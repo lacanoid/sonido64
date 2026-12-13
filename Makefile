@@ -508,7 +508,7 @@ DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
 	    $(if $(DISK_NO_BENCH),,-write $(MB_PRG) bench) \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
-	    $(if $(DISK_D81_BIN),-write $(BUILD)/getinfo.prg getinfo) \
+	    -write $(BUILD)/getinfo.prg getinfo \
 	    -write $(XD_PRG) xdos64 \
 	    -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
