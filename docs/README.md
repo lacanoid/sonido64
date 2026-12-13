@@ -81,8 +81,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**KICK128**](CARTRIDGE.md#kick128) | KICK64 as a C128 function ROM (`build/kick128.bin`, 32 KB, internal socket or external; `build/kick128.crt`, C128): a line at the 128's start, ALT keeps C128 mode and its BOOT, else KICK64 in C64 mode | the release (`RELEASE`) | [CARTRIDGE.md](CARTRIDGE.md) |
 | [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.72 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.13 | [CLI.md](CLI.md#imon) |
-| **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.18 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-CLI) |
-| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.03 | [C128.md](C128.md) |
+| **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.19 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-CLI) |
+| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.04 | [C128.md](C128.md) |
 
 ### Commands: run from a shell's command line
 
