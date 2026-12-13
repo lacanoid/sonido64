@@ -10,11 +10,16 @@
 ; letters) and its REMX lines (. and ,: the documents it opens), -APPS
 ; made at IMG as Minibench's SCAN wrote it (line 0 the stub, app n lines
 ; 100 x (n + 1) on: ^*://:NAME.R64, its letters, a line for each kind;
-; REMX lines, at $A000), each file told as it is read. save: //:-APPS
+; REMX lines, at $A000), each file told as it is read, made at NEW;
+; ov_merge then makes -APPS at IMG from it, the override lines (=.MID
+; *://:KLANG.R64, PREFS's TYPES page) at OVB before the apps' lines, those
+; whose app in NEW claims the kind. img_load: the -APPS there to IMG;
+; ov_get: its override lines to OVB, kept through a SCAN. save: //:-APPS
 ; scratched, then written; Z clear when the drive refused it.
 ;
 ; The program including it gives: the zero page pointers wp, lp, ptr and
-; tp (2 bytes, the zero page or not); drive; IMG (on a page); COL_WORDS,
+; op, tp (2 bytes, the zero page or not); drive; IMG, NEW (NEW_PAGES
+; pages) and OVB (on a page each); COL_WORDS,
 ; COL_MAX (the words told from, to); and the telling (the hook): out (A
 ; told, Y kept, col counted), crlf (col 0), col, stop_chk (RUN/STOP:
 ; close2, then out of it), tell_end (after each file: A = read_status's,
@@ -30,11 +35,12 @@ TOK_REM   = $8F                 ; BASIC's REM token (REMX: a resource line)
 
         .segment "CODE"
 
-; as_build: -APPS made at IMG (to wp) from the nfiles found, each told
+; as_build: the apps' lines made at NEW (to wp) from the nfiles found,
+; each told (their links not used: ov_merge makes them again)
 as_build:
-        lda #<IMG               ; -APPS: line 0, the stub
+        lda #<NEW
         sta wp
-        lda #>IMG
+        lda #>NEW
         sta wp+1
         lda #0
         sta ln
@@ -43,11 +49,6 @@ as_build:
         sta ln_base+1
         sta napps
         sta fi
-        jsr ln_head
-        ldx #t_stub-t_put
-        ldy #T_STUB_N
-        jsr put_n
-        jsr ln_end
 @file:  lda fi                  ; each file read, told
         cmp nfiles
         bcs :+
@@ -56,8 +57,241 @@ as_build:
         bne @file
 :       lda #0                  ; the end: a 0 link
         jsr put
-        jsr put
+        jmp put
+        .assert >NEW + NEW_PAGES + >(RES_AT-IMG) < 256, error, "as_build: no 0 link"
+
+; ---------------------------------------------------------------------------
+; The override lines (docs/RESOURCES.md, Minibench's apps table)
+
+; img_load: //:-APPS from the drive to IMG (its address passed over), a 0
+; link after it; carry set when it is not there (IMG then empty). The
+; drive's answer read
+img_load:
+        lda #T_W_N-4
+        ldx #<t_apps_f
+        ldy #>t_apps_f
+        jsr SETNAM
+        lda #1
+        ldx drive
+        ldy #0                  ; (to IMG, not to its $A000)
+        jsr SETLFS
+        lda #0
+        ldx #<IMG
+        ldy #>IMG
+        jsr LOAD
+        bcc :+
+        ldx #<IMG
+        ldy #>IMG
+:       stx lp
+        sty lp+1
+        php
+        lda #0
+        tay
+        sta (lp),y
+        iny
+        sta (lp),y
+        jsr read_status
+        plp
         rts
+
+; ov_get: the override lines of the -APPS at IMG to OVB: their texts, a 0
+; after each, a 0 after the last
+ov_get: lda #<OVB
+        sta wp
+        lda #>OVB
+        sta wp+1
+        lda #<IMG
+        ldx #>IMG
+        jsr op_set
+@l:     jsr op_line
+        bcs @e
+        cmp #'='
+        bne @n
+:       lda (op),y              ; (Y: 7, the text)
+        jsr put
+        iny
+        tax
+        bne :-
+@n:     jsr op_next
+        jmp @l
+@e:     lda #0
+        jmp put
+
+; ov_merge: -APPS made at IMG: line 0 the stub; the override lines at OVB
+; whose app NEW has, claiming the kind (lines 1 on); NEW's REMX lines but
+; override lines, their numbers kept
+ov_merge:
+        lda #<IMG
+        sta wp
+        lda #>IMG
+        sta wp+1
+        lda #0
+        sta ln
+        sta ln+1
+        jsr ln_head
+        ldx #t_stub-t_put
+        ldy #T_STUB_N
+        jsr put_n
+        jsr ln_end
+        lda #<OVB
+        sta ptr
+        lda #>OVB
+        sta ptr+1
+@ov:    ldy #0
+        lda (ptr),y
+        beq @apps
+        jsr ov_ok
+        bcc @nx
+        jsr ln_next
+        ldy #0
+:       lda (ptr),y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       jsr ln_end
+@nx:    ldy #$FF                ; past its 0
+:       iny
+        lda (ptr),y
+        bne :-
+        sec
+        tya
+        adc ptr
+        sta ptr
+        bcc @ov
+        inc ptr+1
+        bne @ov
+@apps:  lda #<NEW
+        ldx #>NEW
+        jsr op_set
+@l:     jsr op_line
+        bcs @end
+        beq @n                  ; (not REMX)
+        cmp #'='
+        beq @n
+        ldy #2                  ; its number
+        lda (op),y
+        sta ln
+        iny
+        lda (op),y
+        sta ln+1
+        jsr ln_start
+        ldy #7
+:       lda (op),y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       jsr ln_end
+@n:     jsr op_next
+        jmp @l
+@end:   lda #0
+        jsr put
+        jmp put
+
+; ov_ok: the override at ptr ("=.MID *://:KLANG.R64"): carry set when NEW
+; has the app (a ^ line, the text after the space) and one of its lines
+; is the kind (the text between = and the space)
+ov_ok:  ldy #0
+:       iny
+        lda (ptr),y
+        beq @no
+        cmp #' '
+        bne :-
+        iny
+        sty ov_s
+        lda #0
+        sta ov_in
+        lda #<NEW
+        ldx #>NEW
+        jsr op_set
+@l:     jsr op_line
+        bcs @no
+        beq @n
+        cmp #'^'
+        bne @doc
+        lda #8                  ; the app's?
+        ldx ov_s
+        jsr ov_eq
+        lda #0
+        rol a
+        sta ov_in
+        bpl @n
+@doc:   lda ov_in               ; one of its lines: the kind?
+        beq @n
+        lda #7
+        ldx #1
+        jsr ov_eq
+        bcs @r
+@n:     jsr op_next
+        jmp @l
+@no:    clc
+@r:     rts
+
+; ov_eq: the text at op + A and that at ptr + X (it ends at a 0 or a
+; space): carry set when the same
+ov_eq:  sta ov_a
+        stx ov_p
+@c:     ldy ov_a
+        lda (op),y
+        sta ov_t
+        ldy ov_p
+        lda (ptr),y
+        cmp #' '
+        bne :+
+        lda #0
+:       cmp ov_t
+        bne @no
+        tax
+        beq @yes
+        inc ov_a
+        inc ov_p
+        bne @c
+@no:    clc
+        rts
+@yes:   sec
+        rts
+
+; op_set: op = A/X; op_line: the line at op: carry set at the end (a 0
+; link); else A = its text's first character (Z clear, Y = 7) when it is
+; a REMX line, else 0; op_next: op to the next line (past its 0)
+op_set: sta op
+        stx op+1
+        rts
+op_line:
+        ldy #1
+        lda (op),y
+        sec
+        beq @r
+        ldy #4
+        lda (op),y
+        cmp #TOK_REM
+        bne @no
+        iny
+        lda (op),y
+        cmp #'X'
+        bne @no
+        ldy #7
+        lda (op),y
+        clc
+        rts
+@no:    lda #0
+        clc
+@r:     rts
+op_next:
+        ldy #4
+:       lda (op),y
+        beq :+
+        iny
+        bne :-
+:       iny
+        tya
+        clc
+        adc op
+        sta op
+        bcc :+
+        inc op+1
+:       rts
 
 ; ---------------------------------------------------------------------------
 ; The directory: the PRG files whose names end in .R64, kept (nfiles,
@@ -613,3 +847,8 @@ d_y:      .res 1
 d_buf:    .res 80               ; a line; the drive's answer
 col:      .res 1                ; the report line's column
 w_len:    .res 1
+ov_s:     .res 1                ; ov_ok: where the app's name starts
+ov_in:    .res 1                ;  1: in that app's lines
+ov_a:     .res 1                ; ov_eq: the two texts' places
+ov_p:     .res 1
+ov_t:     .res 1
