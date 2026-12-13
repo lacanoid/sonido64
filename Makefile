@@ -90,7 +90,7 @@ TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -248,8 +248,11 @@ $(KICK64_CRT): $(BUILD)/kick64.bin tools/crt.py
 kick128: $(KICK128_CRT)
 $(BUILD)/kick128.o: cart/kick128.s c128/sys.inc $(BUILD)/kick64.bin $(BUILD)/release.inc | $(BUILD)
 	$(AS) -I c128 -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/kick128.lst $<
-$(BUILD)/kick128.bin: $(BUILD)/kick128.o cart/kick128.cfg
-	$(LD) -C cart/kick128.cfg -m $(BUILD)/kick128.map -Ln $(BUILD)/kick128.lbl -o $@ $<
+# (KICK64's source built for C128 mode: KICK128's screen, at $A100)
+$(BUILD)/kick64c128.o: cart/kick64.s c128/sys.inc $(wildcard common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
+	$(AS) -I c128 -I cart -I common -I $(BUILD) -D C128=1 -g -o $@ -l $(BUILD)/kick64c128.lst $<
+$(BUILD)/kick128.bin: $(BUILD)/kick128.o $(BUILD)/kick64c128.o cart/kick128.cfg
+	$(LD) -C cart/kick128.cfg -m $(BUILD)/kick128.map -Ln $(BUILD)/kick128.lbl -o $@ $(BUILD)/kick128.o $(BUILD)/kick64c128.o
 $(KICK128_CRT): $(BUILD)/kick128.bin tools/crt.py
 	python3 tools/crt.py $< $@ KICK128 c128
 
@@ -266,6 +269,18 @@ $(BUILD)/imon128.o: imon/imon.s $(UM_INCS) c128/sys.inc | $(BUILD)
 	$(AS) -I c128 -I imon -I common -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
 $(BUILD)/imon128.prg: $(BUILD)/imon128.o c128/imon.cfg
 	$(LD) -C c128/imon.cfg -m $(BUILD)/imon128.map -Ln $(BUILD)/imon128.lbl -o $@ $<
+# PREFS128: PREFS in C128 mode (text only, the tiny preferences)
+PREFS128_PRG = $(BUILD)/prefs128.prg
+$(BUILD)/prefs128.o: c128/prefs128.s c128/sys.inc common/prefs.inc common/proginfo.inc | $(BUILD)
+	$(AS) -I c128 -I common -D C128=1 -g -o $@ -l $(BUILD)/prefs128.lst $<
+$(PREFS128_PRG): $(BUILD)/prefs128.o c128/prefs128.cfg
+	$(LD) -C c128/prefs128.cfg -m $(BUILD)/prefs128.map -Ln $(BUILD)/prefs128.lbl -o $@ $<
+# CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
+CLI128_PRG = $(BUILD)/cli128.prg
+$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc $(BUILD)/amon_info.inc | $(BUILD)
+	$(AS) -I c128 -I imon -I common -I $(BUILD) -D AMON=1 -D C128=1 -g -o $@ -l $(BUILD)/cli128.lst $<
+$(CLI128_PRG): $(BUILD)/cli128.o c128/cli.cfg
+	$(LD) -C c128/cli.cfg -m $(BUILD)/cli128.map -Ln $(BUILD)/cli128.lbl -o $@ $<
 
 $(BUILD)/amon_info.inc: data/amon/amon.app.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py $< $@ amon_set A-Z
@@ -479,6 +494,10 @@ DISK_TEXTS = -write $(BUILD)/empty "----texts----,s" \
 DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
 	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
 DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
+# the C128 mode's (the .d81s only: KICK128 boots CLI128, or IMON128)
+DISK_C128 = -write $(CLI128_PRG) cli128 -write $(PREFS128_PRG) prefs128 \
+	    -write $(BUILD)/imon128.prg imon128
+DISK_C128_DEPS = $(CLI128_PRG) $(PREFS128_PRG) $(BUILD)/imon128.prg
 DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(AM_PRG) cli \
 	    -write $(BUILD)/choose.prg choose \
@@ -514,7 +533,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    $(DISK_SOUNDS) \
-	    $(DISK_BIN) \
+	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
@@ -555,7 +574,7 @@ $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 $(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
 $(D64): APPS_DISK = $(APPS64_PRG)
-$(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
+$(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
@@ -576,7 +595,7 @@ $(BUILD)/appscli.prg: $(CLI_R64S:%=data/apps/%.r64.txt) $(CLI_R64S:%=$(BUILD)/%.
 	python3 tools/lines.py $(BUILD)/appscli.txt $@
 $(CLI_D81): DISK_D81_BIN =
 cli: $(CLI_D81)
-$(CLI_D81): $(DISK_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empty tools/dirsep.py
+$(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "run64 cli,c1" d81 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	    -bwrite $(BUILD)/bootcli.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
@@ -585,7 +604,7 @@ $(CLI_D81): $(DISK_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empt
 	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
 	    -write $(BUILD)/appscli.prg -apps \
 	    $(DISK_TEXTS) -write $(BUILD)/help.pet "help.md,s" \
-	    $(DISK_BIN) \
+	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \

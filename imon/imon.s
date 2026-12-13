@@ -30,6 +30,9 @@
 ;   NAME ?        NAME's template (its REMX ?? line), not run
 ; It also leaves the switches typed (/A-/Z) at ARG_MASK for the program
 ; (common/args.inc).
+; Built with CLI and C128 (make: build/cli128.prg) it is CLI128, CLI in
+; the C128's own mode (c128/sys.inc, c128/cli.cfg; docs/C128.md): all of
+; the above but xdos64's REU part (xd_put, rx_keep).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -37,8 +40,10 @@
 .ifdef AMON
         .include "amon_version.inc"
         .include "amon_config.inc"
+.ifndef C128                    ; (CLI128: no xdos64, no REU part)
 ULT_XDOS = 1                    ; (xdos64's names: the stub, the REU's)
         .include "ultapi.inc"
+.endif
 .else
         .include "version.inc"
         .include "config.inc"
@@ -596,7 +601,9 @@ puts:   sta @p+1
         .segment "RODATA"
 
 txt_hello:
-.ifdef AMON
+.if .defined(AMON) .and .defined(C128)
+        .byte "RUN64 CLI128 V", CLI128_VERSION, KEY_RETURN
+.elseif .defined(AMON)
         .byte "RUN64 CLI V", AMON_VERSION, KEY_RETURN
 .elseif .defined(C128)
         .byte "IMON V", IMON_VERSION, " (C128, A TEST)", KEY_RETURN

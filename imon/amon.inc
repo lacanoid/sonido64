@@ -615,6 +615,11 @@ nlen:   .res 1
 ; and the REU's code, put when xdos64 is not there, so CLI is kept in the
 ; REU from its first start and comes back from there after a program
 
+.ifdef C128                     ; (CLI128: no xdos64 in C128 mode)
+xd_put:
+rx_keep:
+        rts
+.else
 XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
 
 ; xd_put: when there is no xdos64 (its stub's signature), xdosemb.bin to
@@ -681,3 +686,4 @@ rx_keep:
 
 xd_emb: .incbin "xdosemb.bin"
 XD_EMB_N = * - xd_emb
+.endif

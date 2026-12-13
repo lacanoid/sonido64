@@ -67,7 +67,9 @@ k_updev  = k_shname+K_NAME      ; the shell that started this one, if
 k_uplen  = k_updev+1            ; one did (imon from Minibench): back to
 k_upname = k_uplen+1            ; it when this one is left (0: none)
 K_END    = k_upname+K_NAME
+.if KEEP < KEEP_TINY            ; (C128 mode: the launcher's part after its code, c128/sys.inc)
         .assert K_END <= KEEP_TINY, error, "KEEP: the launcher's part reaches the tiny preferences"
+.endif
 
         .segment "LAUNCH"
 
@@ -84,6 +86,10 @@ l_run:  jsr l_keys              ; RETURN (or fire) let go
         tax                     ; (4 file not found, 5 no device): back
                                 ; to the shell
 l_hook: stx k_err
+.ifdef C128
+        lda #0                  ; (128) bank 15: the I/O in (BASIC 7 comes
+        sta MMU_CR              ;  here with it out: the KERNAL's serial
+.endif                          ;  bus would find no drive)
         lda k_old               ; unhook
         sta IERROR
         lda k_old+1
@@ -198,7 +204,7 @@ l_keys: ldx #0
         rts
 
         .ifdef C128
-        .assert * <= $0C00, error, "the launcher does not fit in the tape buffer"
+        .assert * <= KEEP, error, "the launcher does not fit in the tape buffer before KEEP"
         .elseif .not .defined(IN_NUCLEUS)
         .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
         .endif
@@ -281,7 +287,10 @@ sh_start:
         sta k_sig+1
         lda #$FF
         sta k_err
-        sta KEEP_MARK           ; (not "P": prefs_fill fills them)
+.ifndef C128                    ; (C128 mode: the tiny preferences are not
+        sta KEEP_MARK           ;  in KEEP's launcher part, and last through
+.endif                          ;  a reset when it does not; else not "P":
+                                ;  prefs_fill fills them)
 @fresh: lda #0                  ; from BASIC: no shell to go back to
         sta k_uplen
 @copy:  ldx #0                  ; the launcher to the tape buffer

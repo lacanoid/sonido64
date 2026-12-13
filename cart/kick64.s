@@ -27,6 +27,19 @@
 ; Before any of it starts, the copy at $8000-$9FFF is cleared (the wipe,
 ; from BASIC's input buffer), so nothing of KICK64 is left: "CBM80" gone,
 ; no vector changed. Plain BASIC is the KERNAL's own reset after the wipe.
+; The mouse (a 1351 in port 1, common/ports.inc): a pointer once it moves;
+; a click on a drive's row chooses it, on the boot or the message row
+; boots, on a key's name (the key colour) is that key; in the directory a
+; click on a name runs it. A joystick in port 1 moves nothing, so its
+; fire is no click.
+;
+; Built with C128 (cart/kick128.s, make kick128) it is KICK128's screen in
+; C128 mode: run from the function ROM ($A100), its variables at $1300, the
+; same screen on the VIC (40 columns): the machine, drives 8-11, what it
+; boots: CLI128 (or IMON128, KEEP's shell's C128 build) when the drive has
+; it, by RUN64's work (runboot.inc), else the disk's own C128 boot. Keys:
+; as above, but B BASIC 7, C C64 MODE (KICK64 in C64 mode), K the 128's
+; boot of the disk; no INFO (a C64 program). A click as above.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -36,14 +49,23 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "release.inc"  ; RUN64_RELEASE (the Makefile)
         .include "builddate.inc"  ; RUN64_DATE
 
+.ifdef C128
+        .import go64, stay      ; (kick128.s: to C64 mode; back to PHOENIX)
+        .export cold
+.endif
 MD_BANK  = $DE00                ; Magic Desk / Domark: the bank (bits 0-5),
 MD_OFF   = $80                  ;  bit 7: the ROM off
-CIA1_PRA = $DC00                ; keyboard columns
-CIA1_PRB = $DC01                ; keyboard rows
+CIA1_PRA = $DC00                ; keyboard columns (CIA1_PRB: ports.inc)
 SCREEN   = $0400
 COLRAM   = $D800
+.ifdef C128
+DIRBUF   = $2000                ; the directory's names, 16 bytes each
+SPR_DATA = SPR7_IMAGE           ; the pointer (ports.inc): sprite 7's shape
+.else
 DIRBUF   = MEM_EDITOR           ; the directory's names, 16 bytes each
-DIR_MAX  = 144                  ;  (2304 bytes, $C000-$C8FF)
+SPR_DATA = $3FC0                ; the pointer (ports.inc): the VIC's bank 0
+.endif
+DIR_MAX  = 144                  ;  (2304 bytes, $C000-$C8FF; C128 $2000)
 CD_TIME  = 120                  ; the countdown, in jiffies (2 s)
 CD_WAIT  = 300                  ; the most to wait for the drive (5 s)
 PROBE_T  = 15                   ; drives looked for again every 1/4 s
@@ -53,23 +75,59 @@ R_TITLE = 0
 R_MACH  = 2
 R_DRV   = 8                     ; 8-11
 R_PLAN  = 13
-R_MSG   = 15
+R_MSG   = 15                    ; (16-21 free: room for a list of drivers)
 R_KEYS  = 22
+R_DLIST = R_MACH+2              ; the directory's first name (20 rows)
 
         .segment "ZEROPAGE"
+.ifndef C128
 det_p:  .res 2                  ; (detect.inc; sid_at_z)
+.endif
 ptr:    .res 2                  ; (uci.inc; pstr)
 zp_c:   .res 2                  ; the row on the screen
 zp_d:   .res 2                  ; the row in the colours
+.ifndef C128
 sid_at_z = det_p
+.endif
 zp_s    = ptr
 
+.ifndef C128
         .segment "HEADER"
         .word cold, cold        ; cold and warm (RESTORE): the start
         .byte $C3, $C2, $CD, $38, $30   ; "CBM80"
+.endif
 
         .segment "CODE"
 
+.ifdef C128
+; cold: from KICK128's front (PHOENIX's call, the KERNAL in, the I/O in):
+; the stack kept for the 128's own boot (K: back to PHOENIX)
+cold:   tsx
+        stx k_sp
+        cld
+        lda PF_BORDER           ; the 128's colours, put back by leave
+        sta k_cols
+        lda PF_BG
+        sta k_cols+1
+        lda COLOR
+        sta k_cols+2
+        lda #<read_ports        ; (the tests put a fake there)
+        sta rp_v+1
+        lda #>read_ports
+        sta rp_v+2
+        lda #$4C
+        sta rp_v
+        lda MMU_CR              ; the file names (in this ROM) from the
+        and #$0C                ;  KERNAL's bank 12 (the internal function
+        lsr a                   ;  ROM at $8000, the KERNAL, the I/O; bits
+        lsr a                   ;  2-3 = 1) or 13 (the external: 2)
+        clc
+        adc #11
+        tax
+        lda #0                  ; (LOAD's data: bank 0)
+        jsr SETBNK
+        cli
+.else
 cold:   sei
         ldx #$FF
         txs
@@ -135,6 +193,7 @@ held:   lda CIA1_PRB
         lda #$FF                ; direct mode
         sta CURLIN+1
         cli
+.endif
         lda #0                  ; the drive: KEEP's shell's, 8-11, else 8
         sta sel
         lda k_sig
@@ -156,12 +215,21 @@ held:   lda CIA1_PRB
         dex
         bpl :-
         sta plan
+        sta dmode
+        jsr mouse_init          ; (ports.inc: the pointer when it moves)
 
 ; ---------------------------------------------------------------------------
 ; The screen and its loop
 
-menu:   ldx #$FF
+menu:
+.ifdef C128
+        ldx k_sp                ; (C128: PHOENIX's frames kept above)
+.else
+        ldx #$FF
+.endif
         txs
+        lda #0
+        sta dmode
         jsr draw
         lda #1
         sta cd_on
@@ -170,8 +238,10 @@ menu:   ldx #$FF
         sta tprobe              ; (the drives looked for at once)
 mloop:  jsr probe
         jsr GETIN
-        beq :+
-        jsr key
+        bne :+
+        jsr mpoll               ; (a click: carry set, A its key)
+        bcc :++
+:       jsr key
 :       lda cd_on
         beq mloop
         jsr since
@@ -202,8 +272,15 @@ mloop:  jsr probe
         jmp mloop
 
 ; menu2: the screen again, no countdown (back from the directory)
-menu2:  ldx #$FF
+menu2:
+.ifdef C128
+        ldx k_sp                ; (C128: PHOENIX's frames kept above)
+.else
+        ldx #$FF
+.endif
         txs
+        lda #0
+        sta dmode
         jsr draw
         jsr cd_stop
         jmp mloop
@@ -228,9 +305,15 @@ key:    ldx #NKEYS-1
         pha
         rts
 
+.ifdef C128
+keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'B', $03, 'C', 'K'
+NKEYS = * - keys
+.define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, basic-1, basic-1, k_c64-1, k_c128-1
+.else
 keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03
 NKEYS = * - keys
 .define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, k_info-1, basic-1, basic-1
+.endif
 key_lo: .lobytes KEY_ADDR
 key_hi: .hibytes KEY_ADDR
 
@@ -262,6 +345,17 @@ k_boot: lda plan
         rts
 @no:    jmp t_notthere
 
+.ifdef C128
+; k_c64: C64 MODE: KICK64 to RAM and C64MODE (kick128.s)
+k_c64:  jsr ptr_off
+        jmp go64
+
+; k_c128: the 128's own boot of the disk (PHOENIX goes on to it)
+k_c128: jsr leave
+        ldx k_sp
+        txs
+        jmp stay
+.else
 k_info: jsr cd_stop
         jsr seldrv
         ldx #3
@@ -276,6 +370,7 @@ k_info: jsr cd_stop
 :       lda #0
         ldx #4
         jmp plain
+.endif
 
 ; ---------------------------------------------------------------------------
 ; Booting
@@ -287,9 +382,17 @@ boot:   jsr seldrv
         ; a run64 disk: RUN64's work (runboot.inc), as on a fresh machine
         jsr leave
         jsr rb_keep             ; KEEP's tiny preferences
+.ifdef C128
+        lda r64sec              ; (C128: the shell's file on any disk; the
+        beq @go                 ;  boot sector's preferences on run64's)
+.endif
         jsr bb_take             ; the boot sector's (still in sector)
-        jmp rb_go               ; KEEP, the colours, the line, the shell
-@plain: cmp #2
+@go:    jmp rb_go               ; KEEP, the colours, the line, the shell
+@plain:
+.ifdef C128
+        jmp k_c128              ; (C128: the disk's own boot)
+.else
+        cmp #2
         bne @r64
         ldx #0                  ; the C128 boot sector's program
 :       lda pname,x
@@ -314,6 +417,7 @@ boot:   jsr seldrv
         lda #1
         ldx #1
         ; (falls into plain)
+.endif
 
 ; plain: load BUF (X bytes) from the drive, secondary A, and RUN it, as
 ; LOAD and RUN typed: the loader (KLOAD) in the tape buffer, after the wipe
@@ -344,9 +448,16 @@ kk_lrun:
         ldx #>l_run
         jmp wipe
 
+.ifdef C128
+; basic: BASIC 7's READY (its warm start), no boot
+basic:  jsr leave
+        lda SYSTEM_VECTOR
+        ldx SYSTEM_VECTOR+1
+.else
 ; basic: plain BASIC: the wipe, then the KERNAL's reset (no "CBM80" now)
 basic:  lda RESETV
         ldx RESETV+1
+.endif
         ; (falls into wipe)
 
 ; wipe: A/X where to go after $8000-$9FFF are cleared (from BUF+48)
@@ -367,16 +478,32 @@ wipe:   pha
         jmp wp_go
 
 ; leave: the machine as at power-on for the program: the screen and its
-; colours (CINT), the vectors, no keys waiting
-leave:  jsr RESTOR
+; colours (CINT), the vectors, no keys waiting, the pointer off
+leave:  jsr ptr_off
+        jsr RESTOR
         jsr CINT
         lda #0
         sta NDX
+.ifdef C128
+        tax                     ; (the banks of LOAD and the names: 0)
+        jsr SETBNK
+        lda k_cols              ; the colours as KICK128 found them (CINT
+        sta PF_BORDER           ;  does not set the 128's border and
+        lda k_cols+1            ;  background)
+        sta PF_BG
+        lda k_cols+2
+        sta COLOR
+.endif
         rts
 
 RB_RUN = kk_lrun
+.ifdef C128
+t_hello: .byte $93, "KICK128 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
+t_title: .byte "KICK128 ", RUN64_RELEASE, ", ", RUN64_DATE, 0
+.else
 t_hello: .byte $93, "KICK64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
 t_title: .byte "KICK64 ", RUN64_RELEASE, ", ", RUN64_DATE, 0
+.endif
 t_run64: .byte "RUN64"
 t_info:  .byte "INFO"
 
@@ -405,6 +532,8 @@ probe:  lda TIME+2
         lda #1
         sta dpres,x
         jsr dstat               ; its status line: the DOS
+        ; (the place for the drive's KIND: a nybble per drive 8-11 in KEEP
+        ;  $0138-$0139, from this status line; planned, with the drivers')
         ldx di
         jsr draw_drive
 @n:     ldx di
@@ -473,6 +602,48 @@ dstat:  jsr st_open
 ; mkplan: what drive sel would boot: plan 1 a run64 disk, 2 a C128 boot
 ; sector's program (pname), 3 RUN64, 4 the first file; $FF an error
 ; (stbuf: the drive's answer)
+.ifdef C128
+; mkplan: what drive sel would boot in C128 mode: plan 1 the shell's C128
+; build (sh_pick: CLI128 or IMON128) is on the disk, 2 the disk's own C128
+; boot; $FF an error. r64sec: the boot sector is run64's
+mkplan: jsr seldrv
+        lda #0
+        sta sector
+        sta r64sec
+        lda drive
+        jsr bb_read
+        bcs :+
+        inc r64sec
+:       jsr sh_pick
+        ldy #0
+:       lda sh_names,x
+        beq :+
+        sta BUF,y
+        inx
+        iny
+        bne :-
+:       tya
+        tax
+        jsr exists
+        bcs :+
+        lda #1
+        sta plan
+        rts
+:       lda st_d                ; 62: not there: the disk's own boot
+        cmp #'6'
+        bne @err
+        lda st_d+1
+        cmp #'2'
+        bne @err
+        lda #2
+        sta plan
+        rts
+@err:   lda #$FF
+        sta plan
+        lda #0
+        sta cd_on
+        jmp t_status
+.else
 mkplan: jsr seldrv
         lda #0
         sta sector
@@ -541,6 +712,7 @@ mkplan: jsr seldrv
         lda #0
         sta cd_on
         jmp t_status
+.endif
 
 ; exists: carry clear when the file BUF (X bytes) opens on the drive
 ; (stbuf, st_d: the drive's answer)
@@ -631,7 +803,9 @@ dir:    jsr cd_stop
         lda dpres,x
         bne :+
         jmp t_notthere
-:       jsr clear
+:       lda #1                  ; (a click on a name runs it: mhit)
+        sta dmode
+        jsr clear
         ldx #R_MACH
         ldy #1
         jsr at
@@ -696,15 +870,13 @@ dir:    jsr cd_stop
         lda dn
         bne @list
         jsr t_status            ; (none: the drive's answer)
-@back:  jsr GETIN
-        beq @back
+@back:  jsr getk
         jmp menu2
 @list:  lda #0
         sta dtop
         sta dcur
 @draw:  jsr dlist
-@k:     jsr GETIN
-        beq @k
+@k:     jsr getk
         cmp #$11                ; CRSR down
         bne :+
         ldx dcur
@@ -862,6 +1034,17 @@ dlist:  lda #0
 ; ---------------------------------------------------------------------------
 ; The machine: what the quick tests find (no drive)
 
+.ifdef C128
+machine:
+        lda #CM_C128            ; (C128 mode: the KERNAL's PAL flag)
+        ldx PALNTS
+        beq :+
+        ora #CM_PAL
+:       sta mach
+        lda #1
+        sta m128
+        rts
+.else
 machine:
         jsr uci_detect          ; (uci.inc: uci_kind)
         ldx uci_kind
@@ -902,6 +1085,7 @@ machine:
         cpx #3
         bne @s
         rts
+.endif
 
 ; ---------------------------------------------------------------------------
 ; Drawing
@@ -914,6 +1098,7 @@ draw:   lda #COL_FRAME
         ldx #R_MACH             ; the machine
         jsr label
         jsr m_name
+.ifndef C128                    ; (C128 mode: the machine only)
         ldx #R_MACH+1           ; the KERNAL
         jsr label
         lda mach
@@ -997,6 +1182,7 @@ draw:   lda #COL_FRAME
         jsr pstr
         lda UCI_IEC_ID
         jsr pdec
+.endif
 @drv:   jsr draw_drives
         jsr draw_plan
         ldx #R_KEYS
@@ -1063,6 +1249,25 @@ label:  lda #COL_PAPER            ; (plain text: not the title's colour
         sty col
         rts
 
+.ifdef C128
+; m_name: C128, PAL or NTSC, and the screen it was started on
+m_name: lda #<t_c128
+        ldy #>t_c128
+        jsr pstr
+        lda #<t_pal
+        ldy #>t_pal
+        bit mach
+        bmi :+
+        lda #<t_ntsc
+        ldy #>t_ntsc
+:       jsr pstr
+        bit MODE80
+        bpl :+
+        lda #<t_80col
+        ldy #>t_80col
+        jmp pstr
+:       rts
+.else
 ; m_name: the machine, PAL or NTSC, faster
 m_name: lda mtype
         and #CT_U64
@@ -1113,6 +1318,8 @@ m_name: lda mtype
         jsr pstr
 :       rts
 
+.endif
+.ifndef C128
 ; firmware: before 3.15 or not, by the software IEC target's GET_FATNAME
 ; (3.15 and later; older ones answer $01 alone), as INFO tells it
 firmware:
@@ -1137,6 +1344,7 @@ firmware:
         jmp pstr
 @r:     rts
 
+.endif
 ; sidname: A = sid_model's answer
 sidname:
         ldx #<t_6581
@@ -1227,7 +1435,11 @@ draw_plan:
         jsr pstr
         jsr r64_shell
         rts
-:       cmp #2
+:
+.ifdef C128
+        rts
+.else
+        cmp #2
         bne @r
         ldx #0
 :       cpx pnlen
@@ -1238,6 +1450,7 @@ draw_plan:
         ldx dx
         inx
         bne :-
+.endif
 @r:     rts
 
 label_boot:
@@ -1253,15 +1466,7 @@ label_boot:
 ; r64_shell: the shell the run64 disk would start (and XDOS64 first):
 ; KEEP's tiny preferences as runboot.inc would make them, then put back
 r64_shell:
-        ldx #KEEP_TINY_N-1
-:       lda KEEP_TINY,x
-        sta ktiny,x
-        dex
-        bpl :-
-        jsr fresh_cols           ; (the colours of a fresh machine)
-        jsr rb_keep
-        jsr bb_take
-        jsr rb_shell
+        jsr sh_pick
 :       lda sh_names,x
         beq :+
         stx dx
@@ -1269,13 +1474,39 @@ r64_shell:
         ldx dx
         inx
         bne :-
-:       lda KEEP_PREFS
-        and #KP_CORE
+:
+.ifndef C128                    ; (no core in C128 mode)
+        lda shcore
         beq :+
         lda #<t_xdos
         ldy #>t_xdos
         jsr pstr
-:       ldx #KEEP_TINY_N-1
+:
+.endif
+        rts
+
+; sh_pick: X = the shell the boot would start (in sh_names), shcore its
+; KP_CORE: KEEP's tiny preferences as runboot.inc would make them (with
+; the boot sector's when it is run64's), then put back
+sh_pick:
+        ldx #KEEP_TINY_N-1
+:       lda KEEP_TINY,x
+        sta ktiny,x
+        dex
+        bpl :-
+        jsr fresh_cols           ; (the colours of a fresh machine)
+        jsr rb_keep
+.ifdef C128
+        lda r64sec
+        beq @sh
+.endif
+        jsr bb_take
+@sh:    jsr rb_shell
+        stx shx
+        lda KEEP_PREFS
+        and #KP_CORE
+        sta shcore
+        ldx #KEEP_TINY_N-1
 :       lda ktiny,x
         sta KEEP_TINY,x
         dex
@@ -1284,6 +1515,7 @@ r64_shell:
         sta PF_BORDER
         lda #COL_INK
         sta PF_BG
+        ldx shx
         rts
 
 ; fresh_cols: the colours CINT gives (rb_keep fills KEEP from them when
@@ -1539,7 +1771,12 @@ t_labels:
         .byte "ULTIMATE", 0     ; (9: the last one)
 t_boot:  .byte "BOOT", 0
 t_c64:   .byte "C64", 0
+.ifdef C128
+t_c128:  .byte "C128", 0
+t_80col: .byte ", 80 COLUMNS (THIS SCREEN: 40)", 0
+.else
 t_c128:  .byte "C128 IN C64 MODE", 0
+.endif
 t_u64:   .byte "ULTIMATE 64", 0
 t_c65:   .byte "MEGA65", 0
 t_sx64:  .byte "SX-64", 0
@@ -1572,10 +1809,17 @@ t_dir:   .byte "PROGRAMS ON DRIVE ", 0
 t_dollar: .byte "$"
 t_dkeys: .byte 1, "RETURN", 2, " RUN  ", 1, "RUN/STOP", 2, " BACK", 0
 t_keys1: .byte 1, "RETURN", 2, " BOOT  ", 1, "8 9 0 1", 2, " DRIVE  ", 1, "D", 2, "IR", 0
+.ifdef C128
+t_keys2: .byte 1, "C", 2, "64 MODE  ", 1, "B", 2, "ASIC 7  ", 1, "K", 2, ": C128 BOOT", 0
+plan_t:  .word t_dash, t_p1, t_p2
+t_p1:    .byte "C128 MODE", 0
+t_p2:    .byte "THE DISK'S C128 BOOT", 0
+.else
 t_keys2: .byte 1, "I", 2, "NFO  ", 1, "B", 2, "ASIC (OR ", 1, "RUN/STOP", 2, ")", 0
 plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4
 t_p1:    .byte "RUN64 DISK", 0
 t_p2:    .byte "C128 BOOT: ", 0
+.endif
 t_p3:    .byte "RUN64", 0
 t_p4:    .byte "THE FIRST FILE", 0
 
@@ -1601,11 +1845,234 @@ t_m8:    .byte "8 MB", 0
 t_m16:   .byte "16 MB", 0
 uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
 
+.ifndef C128
         .include "detect.inc"
         .include "machine.inc"
         .include "sidfind.inc"
         .include "uci.inc"
+.endif
         .include "runboot.inc"  ; (RUN64's work: prefs.inc, launcher.inc)
+        .include "ports.inc"    ; (the mouse; after runboot.inc: prefs.inc)
+
+; ---------------------------------------------------------------------------
+; The mouse (a 1351 in port 1, proportional): mpoll once a jiffy
+
+        .segment "CODE"
+
+; getk: a key, or a click's key (mpoll), waited for
+getk:   jsr GETIN
+        bne :+
+        jsr mpoll
+        bcc getk
+:       rts
+
+; mpoll: the pointer follows the mouse (shown once it moves); the left
+; button pressed: carry set, A the key the click stands for (mhit). Only
+; once a jiffy (the POT lines are measured every 512 cycles)
+mpoll:  lda TIME+2
+        cmp m_t
+        bne :+
+        clc
+        rts
+:       sta m_t
+.ifdef C128
+        jsr rp_v                ; (read_ports, or a test's)
+.else
+        jsr read_ports
+.endif
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne :+
+        inc mouse_on
+        jsr pointer_on
+:       lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        beq @no
+        txa
+        beq @no                 ; (let go)
+        lda mouse_on            ; (no mouse moved: a joystick's fire)
+        beq @no
+        jsr mouse_cell
+        jmp mhit
+@no:    clc
+        rts
+
+; mhit: the click at mc_col, mc_row: carry set, A its key. In the
+; directory a name (dcur, RETURN); else a drive's row (its number), the
+; boot or the message row (RETURN); anywhere a key's name (the key
+; colour: the key it names; a word after it: the same)
+mhit:   lda mc_row
+        ldx dmode
+        beq @menu
+        sec
+        sbc #R_DLIST
+        cmp #20
+        bcs @hint
+        adc dtop
+        cmp dn
+        bcs @none
+        sta dcur
+        bcc @ret
+@menu:  sec
+        sbc #R_DRV
+        cmp #4
+        bcs :+
+        tax
+        lda m_drv,x
+        sec
+        rts
+:       lda mc_row
+        cmp #R_PLAN
+        beq @ret
+        cmp #R_MSG
+        bne @hint
+@ret:   lda #13
+        sec
+        rts
+@none:  clc
+        rts
+@hint:  ldx mc_row
+        ldy mc_col
+        jsr at                  ; (zp_c the row, zp_d its colours)
+        ldy mc_col
+        jsr m_key
+        beq @on
+@l:     lda (zp_c),y            ; to the left: a key's name, not past two
+        cmp #$A0                ;  spaces
+        bne :+
+        dey
+        bmi @none
+        lda (zp_c),y
+        cmp #$A0
+        beq @none
+        iny
+:       dey
+        bmi @none
+        jsr m_key
+        bne @l
+        lda (zp_c),y            ; (a digit, reached from a word: none)
+        jsr m_dig
+        bcc @none
+        bcs @start
+@on:    lda (zp_c),y
+        cmp #$A0
+        beq @none
+        jsr m_dig
+        bcs @start
+        sty m_y                 ; a digit: itself (lit alone)
+        and #$0F
+        ora #'0'
+        ldx #1
+        bne m_lite
+@start: dey                     ; the name's start
+        bmi :+
+        jsr m_key
+        beq @start
+:       iny
+        sty m_y
+        ldx #40                 ; (lit to its end)
+        lda (zp_c),y
+        cmp #$92                ; R: RETURN, or RUN/STOP
+        bne :+
+        iny
+        lda (zp_c),y
+        cmp #$95
+        lda #13
+        bcc m_lite
+        lda #$03
+        bne m_lite
+:       and #$3F                ; a letter: its key
+        ora #$40
+        ; (falls into m_lite)
+
+; m_lite: the key's name lit (COL_ON, a button pressed) for 5 jiffies:
+; up to X cells from m_y while in the key colour; then carry set, A the key
+m_lite: sta m_k
+        stx m_x
+        lda #COL_KEY
+        sta m_o
+        lda #COL_ON
+        jsr m_paint
+        lda TIME+2
+        clc
+        adc #5
+:       cmp TIME+2
+        bne :-
+        ldx m_x
+        lda #COL_ON
+        sta m_o
+        lda #COL_KEY
+        jsr m_paint
+        lda m_k
+        sec
+        rts
+
+; m_paint: A the colour of up to X cells from m_y, while in colour m_o
+m_paint:
+        sta m_c
+        stx m_n
+        ldy m_y
+:       lda m_c
+        sta (zp_d),y
+        iny
+        dec m_n
+        beq :+
+        cpy #40
+        bcs :+
+        lda (zp_d),y
+        and #$0F
+        cmp m_o
+        beq :-
+:       rts
+
+; m_key: Z set when cell Y of the row is in the key colour
+m_key:  lda (zp_d),y
+        and #$0F
+        cmp #COL_KEY
+        rts
+
+; m_dig: carry clear when A (a reversed screen code) is a digit
+m_dig:  cmp #$B0
+        bcc :+
+        cmp #$BA
+        bcs :+
+        clc
+        rts
+:       sec
+        rts
+
+m_drv:  .byte "8901"
+
+; ptr_off: the pointer hidden (before a program, or C64 mode)
+ptr_off:
+        lda VIC_SPREN
+        and #<~PTR_BIT
+        sta VIC_SPREN
+        rts
         .import __KLOAD_LOAD__, __KLOAD_RUN__, __KLOAD_SIZE__
         .import __WIPE_LOAD__, __WIPE_RUN__, __WIPE_SIZE__
 
@@ -1613,6 +2080,36 @@ uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
 ; Run elsewhere: copied out just before the end
 
         .segment "KLOAD"        ; the tape buffer: load and RUN
+.ifdef C128
+ld_go:  lda ld_n                ; (C128 mode: to BASIC 7's start, bank 0)
+        ldx #<BUF
+        ldy #>BUF
+        jsr SETNAM
+        lda #1
+        ldx ld_dev
+        ldy #0
+        jsr SETLFS
+        lda #0
+        tax
+        jsr SETBNK
+        lda #0
+        ldx TXTTAB
+        ldy TXTTAB+1
+        jsr LOAD
+        bcs @err
+        stx TEXT_TOP            ; the program's end; BASIC 7 runs it
+        sty TEXT_TOP+1
+        lda #13
+        jsr CHROUT
+        lda #0
+        jsr SETMSG
+        lda #0
+        sta BUF
+        sta COUNT
+        jmp JRUN_A_PROGRAM
+@err:   tax
+        jmp (IERROR)
+.else
 ld_go:  lda ld_n
         ldx #<BUF
         ldy #>BUF
@@ -1641,11 +2138,17 @@ ld_go:  lda ld_n
         jmp NEWSTT
 @err:   tax                     ; the KERNAL's error is BASIC's: ?FILE
         jmp (IERROR)            ;  NOT FOUND, READY.
+.endif
 ld_dev: .byte 8
 ld_sa:  .byte 0
 ld_n:   .byte 0
 
         .segment "WIPE"         ; BUF+48: $8000-$9FFF cleared, then on
+.ifdef C128
+wp_go:  lda #0                  ; (C128 mode: nothing to clear; bank 15,
+        sta MMU_CR              ;  BASIC 7 and the KERNAL, from here)
+        cli
+.else
 wp_go:  lda #0
         tay
         ldx #>CART_COLD
@@ -1657,6 +2160,7 @@ wp_go:  lda #0
         cpx #>(MEM_TPA_END+1)
         bne @p
         cli                     ; (the reset path sets it again)
+.endif
         jmp (wp_to)
 wp_to:  .word 0
 
@@ -1698,3 +2202,22 @@ ld_n0:  .res 1
 ld_sa0: .res 1
 ktiny:  .res KEEP_TINY_N
 sector: .res BB_N               ; the boot sector's first bytes (bb_read)
+shx:    .res 1                  ; (sh_pick)
+shcore: .res 1
+dmode:  .res 1                  ; 1: the directory is shown (mhit)
+m_t:    .res 1                  ; (mpoll: the jiffy last seen)
+m_y:    .res 1                  ; (m_lite: the name's first cell, its
+m_n:    .res 1                  ;  cells, the key)
+m_k:    .res 1
+m_x:    .res 1
+m_o:    .res 1
+m_c:    .res 1
+mb_prev: .res 1                 ; the left button, as last seen
+pc_t:   .res 1                  ; (ports.inc)
+pc_w:   .res 1
+.ifdef C128
+k_sp:   .res 1                  ; the stack at PHOENIX's call
+k_cols: .res 3                  ; the border, background, text colours then
+r64sec: .res 1                  ; the boot sector is run64's
+rp_v:   .res 3                  ; JMP read_ports (a test puts its own)
+.endif
