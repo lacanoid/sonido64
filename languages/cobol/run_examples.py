@@ -1,0 +1,18 @@
+import glob, os, pickle, sys
+sys.path.insert(0, '..')
+from sim import session, Disk
+disk = Disk({})
+INP = {'HELLO': ['ADA'], 'SHOP': ['2.50', '3', '19.99', '1', '0'], 'GUESS': ['50', '25', '75', '12', '37', '62', '87', '6', '18', '31', '43', '56', '68', '81', '93'],
+       'PIGGY': ['2.50', '4'], 'GRADES': ['80', '95', '72', '64', '88'], 'QUIZ': ['%d' % (i*7) for i in range(10)]}
+for f in sorted(glob.glob('examples/*.cbl')):
+    name = os.path.basename(f)[:-4].upper()
+    src = [l for l in open(f).read().split('\n') if l.strip()]
+    lines = ['NEW'] + ['%d %s' % ((i+1)*10, l) for i, l in enumerate(src)]
+    text, c = session(lines + ['SAVE "%s"' % name, 'MAKE "%s"' % name, 'RUN'] + INP.get(name, []) + ['BYE'],
+                      keys=[0]*400 + [32], disk=disk, prg='cobol.r64')
+    out = text.split('\nRUN\n')[-1].rsplit('READY.', 1)[0]
+    print('=== %s: %d lines, %s.CBL %d bytes, program %d blocks, %d instr' % (
+        name, len(src), name, len(disk.files[(name+'.CBL').encode()][1]),
+        (len(disk.files[name.encode()][1]) + 253)//254, c.steps))
+    print(out.rstrip()[:700])
+pickle.dump(disk.files, open('/tmp/cdisk.pkl', 'wb'))

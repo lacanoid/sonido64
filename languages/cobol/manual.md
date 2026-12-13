@@ -1,0 +1,217 @@
+# run64 COBOL
+
+run64 COBOL is a small COBOL for the C64, part of run64. COBOL (COmmon Business-Oriented Language) was made in 1959 for banks, shops and offices, and it still runs much of the world's money today. It reads almost like English: ADD PRICE TO TOTAL.
+
+You type a program, say RUN, and the C64 runs it.
+
+## Starting
+
+The disk starts with imon, run64's shell: `LOAD"*",8` and `RUN` start it. Then type `COBOL`.
+
+- In imon or amon: `COBOL`
+- With a program: `COBOL SHOP` (loads SHOP.CBL)
+- Load it and run it: `COBOL SHOP /R`
+- From BASIC: `LOAD"COBOL.R64",8` and `RUN`
+
+The screen says READY., as in BASIC. Type this, with RETURN after each line:
+
+```
+10 IDENTIFICATION DIVISION.
+20 PROGRAM-ID. HELLO.
+30 PROCEDURE DIVISION.
+40     DISPLAY "HELLO, I AM A C64!".
+50     STOP RUN.
+RUN
+```
+
+The C64 answers HELLO, I AM A C64! BYE goes back to the shell (or BASIC).
+
+## The editor
+
+Each line starts with a line number, and the lines are kept in number order: 15 goes between 10 and 20.
+
+- Change a line: type it again with its number, or LIST, move the cursor up to it, change it, RETURN.
+- Delete a line: its number alone, like `20`.
+- Spaces at the start of a line are kept: indent your statements.
+- A line that starts with `*` is a note for people, and so is anything after `*>`.
+
+Commands:
+
+- `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-`: show the program (SPACE pauses, RUN/STOP stops)
+- `RUN`: run it
+- `NEW`: forget it (save it first!)
+- `RENUM`: number the lines 10, 20, 30 again
+- `SAVE "NAME"`: save it as NAME.CBL, a text file (txed64 opens it too)
+- `LOAD "NAME"`: load NAME.CBL; its lines are numbered 10, 20, 30
+- `MAKE "NAME"`: save a program that runs without run64 COBOL
+- `DIR`: the files on the disk
+- `DRIVE 9`: use drive 9 (it starts with the drive it came from)
+- `HELP`: a short help; `BYE`: leave
+
+## A COBOL program
+
+A program has parts called divisions:
+
+```
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PRICE  PIC 999V99.
+01 TOTAL  PIC 9999V99 VALUE 0.
+PROCEDURE DIVISION.
+MAIN.
+    MOVE 2.50 TO PRICE.
+    ADD PRICE TO TOTAL.
+    DISPLAY TOTAL.
+    STOP RUN.
+```
+
+- The IDENTIFICATION DIVISION names the program. run64 COBOL does not need it, but it is polite.
+- The DATA DIVISION lists your variables, called data items, in the WORKING-STORAGE SECTION.
+- The PROCEDURE DIVISION is what the program does. It is made of paragraphs (MAIN. above): a name and a period, then sentences.
+- Every sentence ends with a period. A forgotten period is the most common mistake in COBOL!
+
+## Data items and PICTURE
+
+Each data item starts with 01 (or 77), a name, and a PIC (PICTURE) that shows what it holds:
+
+- `PIC 999`: a number with 3 digits (0 to 999)
+- `PIC 9(5)`: 5 digits; the number in brackets repeats the 9
+- `PIC S999`: a number that can be negative (S for sign)
+- `PIC 999V99`: 3 digits, then 2 after the decimal point (V marks where the point is, but it is not shown)
+- `PIC X(10)`: 10 letters or other characters
+- `VALUE 0` or `VALUE "HI"`: its starting value
+
+PICTUREs for showing numbers nicely:
+
+- `PIC ZZ9`: Z shows a space instead of a leading zero: 7 shows as "  7"
+- `PIC ZZ9.99`: a real point is shown: 3.5 shows as "  3.50"
+- `PIC -ZZ9`: a minus sign when it is negative
+
+A number item keeps only the digits its PICTURE has: 1234 moved to PIC 99 becomes 34. And a PIC without S forgets the minus sign. That is COBOL's way, so make your items big enough.
+
+Names are made of letters, digits and hyphens, like TOTAL-SCORE. That is why a minus needs spaces around it: `A - B` subtracts, but `A-B` is a name.
+
+A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5).
+
+## Doing things
+
+- `DISPLAY "TOTAL: " TOTAL.` shows text and items on one line
+- `DISPLAY "NAME? " WITH NO ADVANCING.` stays on the same line
+- `ACCEPT NAME.` waits for the user to type something
+- `MOVE 5 TO A.` and `MOVE A TO B C.` copy values
+- `ADD 1 TO COUNTER.` and `ADD A B GIVING C.`
+- `SUBTRACT 2 FROM A.` and `SUBTRACT A FROM B GIVING C.`
+- `MULTIPLY A BY B.` (B becomes A times B) and `MULTIPLY A BY B GIVING C.`
+- `DIVIDE 2 INTO A.` and `DIVIDE A BY B GIVING C REMAINDER R.`
+- `COMPUTE AREA = WIDTH * HEIGHT.` for formulas: `+ - * /`, `**` (power) and brackets
+
+## Deciding: IF
+
+```
+IF AGE < 13
+    DISPLAY "YOU ARE A KID"
+ELSE
+    DISPLAY "YOU ARE A TEENAGER OR MORE"
+END-IF.
+```
+
+Compare with `=` `<` `>` `<=` `>=`, or in words: `IS EQUAL TO`, `IS LESS THAN`, `IS GREATER THAN`, `NOT =`. Join with AND, OR and NOT. Other questions: `IF A IS POSITIVE`, `IS NEGATIVE`, `IS ZERO`, `IF NAME = SPACES`.
+
+## Repeating: PERFORM
+
+PERFORM runs a paragraph and comes back:
+
+```
+PROCEDURE DIVISION.
+MAIN.
+    PERFORM SAY-HI 3 TIMES.
+    STOP RUN.
+SAY-HI.
+    DISPLAY "HI!".
+```
+
+- `PERFORM SAY-HI.` once
+- `PERFORM SAY-HI 3 TIMES.`
+- `PERFORM ASK UNTIL ANSWER = 42.`
+- `PERFORM SHOW VARYING I FROM 1 BY 1 UNTIL I > 10.` counts I from 1 to 10
+- `PERFORM A THRU C.` runs paragraphs A to C
+
+Or put the statements right there, ending with END-PERFORM:
+
+```
+PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5
+    DISPLAY "LINE " I
+END-PERFORM.
+```
+
+`GO TO PARA` jumps to a paragraph, `STOP RUN` ends the program, and RUN/STOP stops a program that runs forever.
+
+## Fun with the C64: CALL
+
+- `CALL "CLS".`: clear the screen
+- `CALL "COLOR" USING 0 6.`: border and screen colours 0-15 (0 black, 1 white, 2 red, 5 green, 6 blue, 7 yellow)
+- `CALL "INK" USING 1.`: the text colour
+- `CALL "LOCATE" USING ROW COL.`: where the next DISPLAY goes (row 0-24, column 0-39)
+- `CALL "PLOT" USING X Y CH C.`: a character at column X, row Y in colour C (CH is a screen code: 81 a ball, 160 a block, 42 a star, 32 a space)
+- `CALL "SOUND" USING 440 30.`: a note: 440 Hz for half a second
+- `CALL "WAIT" USING 60.`: wait a second (60 sixtieths)
+- `CALL "RANDOM" USING 6 R.`: R becomes a random number from 1 to 6
+- `CALL "KEY" USING K.`: K becomes the key pressed, 0 if none
+- `CALL "JOY" USING 2 J.`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire
+- `CALL "PEEK" USING ADDR V.` and `CALL "POKE" USING ADDR V.`: read and write memory
+
+## Programs that run by themselves
+
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or amon, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 58 blocks, because the interpreter comes along.
+
+## When something goes wrong
+
+The C64 says what and where: `?SYNTAX ERROR IN 70` means line 70 has a mistake (look for a missing period first).
+
+- SYNTAX: a typing mistake, a missing period or word
+- PICTURE: a PIC it cannot understand
+- UNDEFINED NAME: PERFORM or GO TO a paragraph that is not there, or a name used but not in WORKING-STORAGE
+- SUBSCRIPT: SCORE(6) when there are only 5
+- DIVIDE BY ZERO: something was divided by 0
+- NO PROCEDURE DIVISION: the program has no PROCEDURE DIVISION line
+- REDEFINED: the same name twice
+- UNKNOWN CALL: CALL with a name it does not know
+- OUT OF MEMORY, TABLE FULL, TOO DEEP, TOO COMPLEX: the program is too big
+- Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
+
+## Try these
+
+Load an example, LIST it, RUN it, then change it and RUN it again. If you break it, LOAD it again.
+
+- `LOAD "HELLO"`: asks your name. Make it ask your age too, and say how old you will be next year.
+- `LOAD "TABLES"`: the times table. Make it go to 12. What happens to the last column, and why? (Hint: PIC ZZ9.)
+- `LOAD "SHOP"`: a shopping bill with 20% tax. Change the tax to 10%. Add a discount when the total is more than 100.
+- `LOAD "PIGGY"`: a piggy bank. Add a goal: say how many weeks it takes to save 100.
+- `LOAD "GRADES"`: five test scores, the average and the best. Add the worst one too.
+- `LOAD "TEMPS"`: Celsius to Fahrenheit. Start from -40: what is special about it?
+- `LOAD "GUESS"`: guess the number. Make it 1 to 1000, and count how many tries.
+- `LOAD "QUIZ"`: ten times-table questions. Give 2 points for each right answer.
+- `LOAD "COUNTDOWN"`: a rocket. Count from 20, and change the sound.
+- `LOAD "STARS"`: twinkling stars. Use 81 (a ball) instead of 42, or only red stars (colour 2).
+
+Or start a program of your own:
+
+```
+10 PROCEDURE DIVISION.
+20 MAIN.
+30     PERFORM 5 TIMES
+40         DISPLAY "COBOL IS FUN! " WITH NO ADVANCING
+50     END-PERFORM.
+60     STOP RUN.
+RUN
+```
+
+## On the disk
+
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN and STARS. GUESS, SHOP and STARS are also there as ready programs.
+
+## What it cannot do
+
+No groups of items (only 01 and 77 items), no FILE SECTION or files, no EVALUATE, no commas in PICTUREs, no tables in two dimensions. Numbers have at most 9 digits. A program can be about 18 KB of text.

@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Run FORTRAN.R64 in a 6502 simulator with a fake C64 KERNAL and a fake
+1541 (drive 8 only): typed lines in, screen text out. The disk is a dict
+name -> (type 'P'/'S'/'U', bytes); PRG bytes include the load address."""
+import sys
+from py65.devices.mpu6502 import MPU
+
+
+class Halt(Exception):
+    pass
+
+
+def petscii_to_text(b):
+    if b == 13:
+        return '\n'
+    if b == 147:
+        return '<CLR>'
+    if 32 <= b < 127:
+        return chr(b)
+    return '{%d}' % b
+
+
+K = dict(CHROUT=0xFFD2, CHRIN=0xFFCF, GETIN=0xFFE4, STOP=0xFFE1, PLOT=0xFFF0, SETLFS=0xFFBA,
+         SETNAM=0xFFBD, LOAD=0xFFD5, SAVE=0xFFD8, OPEN=0xFFC0, CLOSE=0xFFC3, CHKIN=0xFFC6,
+         CHKOUT=0xFFC9, CLRCHN=0xFFCC, CLALL=0xFFE7, READST=0xFFB7, CLSR=0xE544)
+DONE = 0xFF00
+
+
+class Disk:
+    def __init__(self, files=None):
+        self.files = files if files is not None else {}
+        self.status = b'73,CBM DOS V2.6 1541,00,00'
+
+    def set(self, code, text, a=0):
+        self.status = b'%02d,%s,%02d,00' % (code, text, a)
+
+
+class C64:
+    def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000):
+        self.mpu = MPU()
+        self.mem = self.mpu.memory
+        for a in K.values():
+            self.mem[a] = 0x60
+        self.lines = list(lines)
+        self.cur = None
+        self.keys = list(keys)
+        self.out = []
+        self.disk = disk if isinstance(disk, Disk) else Disk(disk)
+        self.name, self.lfn, self.dev, self.sa = b'', 0, 8, 0
+        self.files = {}
+        self.inp = self.outp = None
+        self.st = 0
+        self.max_steps = max_steps
+        self.steps = 0
+        self.mem[0xBA] = 8                     # FA: loaded from drive 8
+        if args is None:
+            self.mem[0x0200] = 0x8A            # the RUN token: started from BASIC
+        else:
+            cmd = b'FORTRAN.R64'
+            line = cmd + b' ' + args.encode('latin-1')
+            for i, b in enumerate(line + b'\0'):
+                self.mem[0x0200 + i] = b
+            self.mem[0x0B] = len(cmd)          # COUNT
+
+    def load_prg(self, data):
+        addr = data[0] | data[1] << 8
+        for i, b in enumerate(data[2:]):
+            self.mem[addr + i] = b
+
+    def rts(self):
+        m = self.mpu
+        m.sp = (m.sp + 1) & 0xFF
+        lo = self.mem[0x100 + m.sp]
+        m.sp = (m.sp + 1) & 0xFF
+        hi = self.mem[0x100 + m.sp]
+        m.pc = ((hi << 8) | lo) + 1
+
+    def flags(self, c=None, z=None):
+        m = self.mpu
+        if c is not None:
+            m.p = (m.p | m.CARRY) if c else (m.p & ~m.CARRY)
+        if z is not None:
+            m.p = (m.p | m.ZERO) if z else (m.p & ~m.ZERO)
+
+    def dir_stream(self):
+        d = bytearray([1, 8])
+        def line(n, text):
+            d.extend([1, 1, n & 255, n >> 8]); d.extend(text); d.append(0)
+        line(0, b'\x12"TEST DISK       " 00 2A')
+        for nm, (t, data) in self.disk.files.items():
+            ty = {'P': b'PRG', 'S': b'SEQ', 'U': b'USR'}[t]
+            line((len(data) + 253) // 254, b'   "' + nm + b'"' + b' ' * (17 - len(nm)) + ty)
+        line(600, b'BLOCKS FREE.')
+        d.extend([0, 0])
+        return d
+
+    def do_open(self):
+        f = {'dev': self.dev, 'sa': self.sa, 'data': bytearray(), 'pos': 0, 'write': False}
+        self.files[self.lfn] = f
+        if self.dev != 8:
+            f['absent'] = True
+            return
+        d = self.disk
+        if self.sa == 15:
+            f['cmd'] = True
+            nm = self.name
+            if nm[:2] == b'S:' or nm[:3] == b'S0:':
+                target = nm.split(b':', 1)[1]
+                n = 1 if d.files.pop(target, None) else 0
+                d.set(1, b'FILES SCRATCHED', n)
+            elif nm:
+                d.set(31, b'SYNTAX ERROR')
+            return
+        if self.name == b'$':
+            f['data'] = self.dir_stream()
+            d.set(0, b'OK')
+            return
+        parts = self.name.split(b',')
+        nm = parts[0].split(b':')[-1]
+        typ = parts[1].decode() if len(parts) > 1 else None
+        mode = parts[2].decode() if len(parts) > 2 else 'R'
+        if mode == 'W':
+            if nm in d.files:
+                d.set(63, b'FILE EXISTS'); f['bad'] = True; return
+            f['write'], f['nm'], f['typ'] = True, nm, typ or 'S'
+            d.set(0, b'OK')
+            return
+        if nm not in d.files:
+            d.set(62, b'FILE NOT FOUND'); f['bad'] = True; return
+        t, data = d.files[nm]
+        if (typ and typ != t) or (typ is None and t == 'U'):
+            d.set(64, b'FILE TYPE MISMATCH'); f['bad'] = True; return
+        f['data'] = bytearray(data)
+        d.set(0, b'OK')
+
+    def chrin_file(self, f):
+        if f.get('cmd'):
+            if not f['data']:
+                f['data'] = bytearray(self.disk.status + b'\r')
+                self.disk.set(0, b'OK')
+            b = f['data'].pop(0)
+            self.st = 0x40 if not f['data'] else 0
+            return b
+        if f.get('bad') or f.get('dead') or f['pos'] >= len(f['data']):
+            self.st = 0x42
+            return 13
+        b = f['data'][f['pos']]
+        f['pos'] += 1
+        self.st = 0x40 if f['pos'] >= len(f['data']) else 0
+        return b
+
+    def trap(self, pc):
+        m = self.mpu
+        if pc == K['CHROUT']:
+            if self.outp is not None:
+                f = self.files[self.outp]
+                if f['write'] and not f.get('bad') and not f.get('dead'):
+                    f['data'].append(m.a)
+            else:
+                self.out.append(m.a)
+            self.flags(c=False)
+        elif pc == K['CHRIN']:
+            if self.inp is not None:
+                m.a = self.chrin_file(self.files[self.inp])
+            else:
+                if self.cur is None:
+                    if not self.lines:
+                        raise Halt('input exhausted')
+                    ln = self.lines.pop(0)
+                    self.cur = list(ln.encode('latin-1')) + [13]
+                    self.out.extend(self.cur)          # the screen editor's echo, then CR
+                m.a = self.cur.pop(0)
+                if not self.cur:
+                    self.cur = None
+        elif pc == K['GETIN']:
+            m.a = self.keys.pop(0) if self.keys else 0
+        elif pc == K['STOP']:
+            m.a = 0xFF
+            self.flags(z=False)
+        elif pc == K['SETLFS']:
+            self.lfn, self.dev, self.sa = m.a, m.x, m.y
+        elif pc == K['SETNAM']:
+            a = m.x | m.y << 8
+            self.name = bytes(self.mem[a:a + m.a])
+        elif pc == K['OPEN']:
+            self.do_open()
+            self.flags(c=False)
+        elif pc == K['CHKIN']:
+            f = self.files.get(m.x)
+            if f is None or f.get('absent'):
+                self.st = 0x80
+                m.a = 5
+                self.flags(c=True)
+            else:
+                self.inp = m.x
+                self.flags(c=False)
+        elif pc == K['CHKOUT']:
+            f = self.files.get(m.x)
+            if f is None or f.get('absent'):
+                self.flags(c=True)
+            else:
+                self.outp = m.x
+                self.flags(c=False)
+        elif pc == K['CLRCHN']:
+            self.inp = self.outp = None
+        elif pc == K['CLOSE']:
+            f = self.files.pop(m.a, None)
+            if f and f['write'] and not f.get('bad') and not f.get('dead'):
+                self.disk.files[f['nm']] = (f['typ'], bytes(f['data']))
+            if f and f.get('cmd'):
+                # a real drive: closing the command channel closes every other file
+                for g in self.files.values():
+                    if g['dev'] == f['dev'] and not g.get('dead'):
+                        if g['write'] and not g.get('bad'):
+                            self.disk.files[g['nm']] = (g['typ'], bytes(g['data']))
+                        g['dead'] = True
+            if self.inp == m.a:
+                self.inp = None
+            if self.outp == m.a:
+                self.outp = None
+        elif pc == K['CLALL']:
+            self.files = {}
+            self.inp = self.outp = None
+        elif pc == K['READST']:
+            m.a = self.st
+            self.flags(z=(self.st == 0))
+        elif pc == K['SAVE']:
+            zp = m.a
+            start = self.mem[zp] | self.mem[zp + 1] << 8
+            end = m.x | m.y << 8
+            if self.dev != 8:
+                self.flags(c=True); m.a = 5
+            elif self.name in self.disk.files:
+                self.disk.set(63, b'FILE EXISTS'); self.flags(c=False)
+            else:
+                self.disk.files[self.name] = ('P', bytes([start & 255, start >> 8]) + bytes(self.mem[start:end]))
+                self.disk.set(0, b'OK')
+                self.flags(c=False)
+        elif pc == K['LOAD']:
+            e = self.disk.files.get(self.name)
+            if e is None:
+                self.disk.set(62, b'FILE NOT FOUND')
+                m.a = 4
+                self.flags(c=True)
+            else:
+                f = e[1]
+                addr = (m.x | m.y << 8) if self.sa == 0 else (f[0] | f[1] << 8)
+                for i, b in enumerate(f[2:]):
+                    self.mem[addr + i] = b
+                end = addr + len(f) - 2
+                m.x, m.y = end & 255, end >> 8
+                self.flags(c=False)
+        elif pc == K['CLSR']:
+            self.out.append(147)
+        elif pc == DONE:
+            raise Halt('returned')
+        self.rts()
+
+    def run(self, start):
+        m = self.mpu
+        m.pc = start
+        m.sp = 0xF5
+        ret = DONE - 1                         # the SYS's caller: back to "BASIC"
+        self.mem[0x1F7], self.mem[0x1F6] = ret >> 8, ret & 255
+        traps = set(K.values()) | {DONE}
+        cyc = 0
+        self.halt = None
+        try:
+            while self.steps < self.max_steps:
+                pc = m.pc
+                if pc in traps:
+                    self.trap(pc)
+                    continue
+                c0 = m.processorCycles
+                m.step()
+                self.steps += 1
+                cyc += m.processorCycles - c0
+                if cyc >= 19656:               # a PAL jiffy
+                    cyc -= 19656
+                    self.mem[0xA2] = (self.mem[0xA2] + 1) & 255
+                    if self.mem[0xA2] == 0:
+                        self.mem[0xA1] = (self.mem[0xA1] + 1) & 255
+            raise Halt('step limit')
+        except Halt as h:
+            self.halt = str(h)
+        self.sp_end = m.sp
+        return ''.join(petscii_to_text(b) for b in self.out)
+
+
+def sys_address(prg):
+    """The address in the BASIC line 10 SYS."""
+    j = prg.index(b'\0', 7)
+    assert prg[6] == 0x9E
+    return int(prg[7:j])
+
+
+def session(lines, keys=(), disk=None, prg='fortran.r64', args=None, **kw):
+    c = C64(lines, keys, disk, args, **kw)
+    data = open(prg, 'rb').read() if isinstance(prg, str) else prg
+    c.load_prg(data)
+    text = c.run(sys_address(data))
+    return text, c
+
+
+if __name__ == '__main__':
+    src = open(sys.argv[1]).read().upper().split('\n')
+    text, c = session(src + ['RUN'])
+    print(text)
+    print('[halt: %s, %d instructions]' % (c.halt, c.steps))

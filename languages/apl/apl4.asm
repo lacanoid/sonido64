@@ -1,0 +1,960 @@
+; ===================================================================
+; RUN64 APL, part 4: the session, its ) commands, the font, MAKE
+; ===================================================================
+; a function in braces given a name: NAME<-{...}
+mkfnarr: JSR tkat
+        JSR tkinfo
+        LDA #2
+        STA NT
+        LDA #1
+        STA NR
+        LDA TKA
+        STA ND0
+        LDA #0
+        STA ND0+1
+        STA ND1
+        STA ND1+1
+        JSR newarr
+        JSR datav
+        LDY #0
+mfa1:   CPY TKA
+        BEQ mfa2
+        LDA (XT),Y
+        STA (EP),Y
+        INY
+        BNE mfa1
+mfa2:   INC TI
+        RTS
+; the error channel: closed only when not loading a workspace
+errchn: JSR CLRCHN
+        LDA LOADING
+        BNE ec9
+        JSR CLALL
+ec9:    RTS
+
+; ---------------- the font: the ROM's, APL's symbols put in ----------------
+FONT = $3800
+fontinit: JSR mksymix
+        PHP
+        SEI
+        LDA $01
+        PHA
+        AND #$FB                ; the character ROM in at $D000
+        STA $01
+        LDA #<$D000
+        STA MS
+        LDA #>$D000
+        STA MS+1
+        LDA #<FONT
+        STA MD
+        LDA #>FONT
+        STA MD+1
+        LDX #4
+        LDY #0
+fo1:    LDA (MS),Y
+        STA (MD),Y
+        INY
+        BNE fo1
+        INC MS+1
+        INC MD+1
+        DEX
+        BNE fo1
+        PLA
+        STA $01
+        PLP
+        LDA #<glyphs            ; the symbols: a code, 8 rows; $FF ends
+        STA MS
+        LDA #>glyphs
+        STA MS+1
+fo2:    LDY #0
+        LDA (MS),Y
+        CMP #$FF
+        BEQ fo4
+        STA MD
+        LDA #0
+        STA MD+1
+        ASL MD
+        ROL MD+1
+        ASL MD
+        ROL MD+1
+        ASL MD
+        ROL MD+1
+        CLC
+        LDA MD+1
+        ADC #>FONT
+        STA MD+1
+fo3:    INY
+        LDA (MS),Y
+        DEY
+        STA (MD),Y
+        INY
+        CPY #8
+        BNE fo3
+        CLC
+        LDA MS
+        ADC #9
+        STA MS
+        BCC fo2
+        INC MS+1
+        JMP fo2
+fo4:    LDY #0                  ; the reversed half
+fo5:    LDA FONT,Y
+        EOR #$FF
+        STA FONT+$400,Y
+        LDA FONT+$100,Y
+        EOR #$FF
+        STA FONT+$500,Y
+        LDA FONT+$200,Y
+        EOR #$FF
+        STA FONT+$600,Y
+        LDA FONT+$300,Y
+        EOR #$FF
+        STA FONT+$700,Y
+        INY
+        BNE fo5
+        LDA $D018
+        AND #$F1
+        ORA #$0E                ; characters from $3800
+        STA $D018
+        LDA #$80                ; SHIFT + C= does not change the set
+        STA MODE
+        RTS
+; the ROM's font back (the screen's text stays)
+fontoff: LDA qu_vic+2
+        STA $D018
+        LDA qu_mode
+        STA MODE
+        RTS
+
+; ---------------- the session ----------------
+cold:   LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        LDA FA
+        CMP #8
+        BCS co1
+        LDA #8
+co1:    STA DEV
+        LDA #0
+        STA C15
+        STA FNLEN
+        STA RUNF
+        JSR wsclear
+        JSR getargs
+        JSR seedrnd
+        JSR fontinit
+        LDA #147
+        JSR CHROUT
+        JSR rt_prs
+        .byte 13,"        **** RUN64 APL V0.10 ****",13,13
+        .byte "  A TOY APL FOR THE C64",13
+        .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
+        LDA FNLEN
+        BEQ mready
+        TSX
+        STX CSP
+        JSR wsload
+        JMP mready
+warm:   JSR sys_init
+        JSR fontinit
+mready: LDA #0
+        STA LOADING
+        STA ESP
+mloop:  JSR rt_prs
+        .byte "      ",0
+        JSR getline
+        LDY #0
+ml1:    LDA IBUF,Y
+        CMP #32
+        BNE ml2
+        INY
+        BNE ml1
+ml2:    CMP #')'
+        BNE ml3
+        INY
+        STY CMDP
+        JSR docmd
+        JMP mloop
+ml3:    LDA #<IBUF
+        STA XT
+        LDA #>IBUF
+        STA XT+1
+        LDA GLEN
+        STA XL
+        JSR execline
+        JSR CLRCHN
+        JMP mloop
+seedrnd: LDA TIME+2
+        ORA #1
+        STA SEED
+        LDA TIME+1
+        STA SEED+1
+        RTS
+getline: LDX #0
+gl1:    STX GLX
+        JSR CHRIN
+        LDX GLX
+        CMP #13
+        BEQ gl2
+        CPX #88
+        BCS gl1
+        STA IBUF,X
+        INX
+        JMP gl1
+gl2:    LDA #0
+        STA IBUF,X
+        STX GLEN
+        RTS
+wsclear: LDA #0
+        STA SYMN
+        STA DEPTH
+        STA LOCBASE
+        LDA #<VBASE
+        STA VTOP
+        LDA #>VBASE
+        STA VTOP+1
+        RTS
+
+; ) commands: the word, then its name (quoted or not) in FNAME
+docmd:  TSX
+        STX CSP
+        LDY CMDP
+        LDX #0
+dc1:    LDA IBUF,Y
+        CMP #65
+        BCC dc2
+        CMP #91
+        BCS dc2
+        CPX #8
+        BCS dc1a
+        STA CMDW,X
+        INX
+dc1a:   INY
+        BNE dc1
+dc2:    LDA #0
+        STA CMDW,X
+        STY CMDP
+        JSR cmdarg
+        LDA #<cmdtab
+        STA Z0
+        LDA #>cmdtab
+        STA Z0+1
+dc3:    LDY #0
+        LDA (Z0),Y
+        BEQ dcbad
+dc4:    LDA (Z0),Y
+        CMP CMDW,Y
+        BNE dc5
+        CMP #0
+        BEQ dc6
+        INY
+        BNE dc4
+dc5:    LDA (Z0),Y              ; the next entry
+        BEQ dc5a
+        INY
+        BNE dc5
+dc5a:   TYA
+        CLC
+        ADC #3
+        ADC Z0
+        STA Z0
+        BCC dc3
+        INC Z0+1
+        JMP dc3
+dc6:    INY
+        LDA (Z0),Y
+        STA JV
+        INY
+        LDA (Z0),Y
+        STA JV+1
+        JMP (JV)
+cmdok:  CLC
+        RTS
+dcbad:  JSR rt_prs
+        .byte "INCORRECT COMMAND",13,0
+        RTS
+cmdtab: .byte "OFF",0
+        .word c_off
+        .byte "BYE",0
+        .word c_off
+        .byte "CLEAR",0
+        .word c_clear
+        .byte "VARS",0
+        .word c_vars
+        .byte "FNS",0
+        .word c_fns
+        .byte "ERASE",0
+        .word c_erase
+        .byte "SAVE",0
+        .word c_save
+        .byte "LOAD",0
+        .word c_load
+        .byte "DIR",0
+        .word c_dir
+        .byte "DRIVE",0
+        .word c_drive
+        .byte "HELP",0
+        .word c_help
+        .byte "KEYS",0
+        .word c_keys
+        .byte "MAKE",0
+        .word c_make
+        .byte 0
+; the argument: a name, maybe quoted
+cmdarg: LDY CMDP
+        LDX #0
+ca1:    LDA IBUF,Y
+        CMP #32
+        BNE ca2
+        INY
+        BNE ca1
+ca2:    STY CMDA
+        CMP #34
+        BNE ca5
+        INY
+ca3:    LDA IBUF,Y
+        BEQ ca8
+        CMP #34
+        BEQ ca8
+        CPX #16
+        BCS ca4
+        STA FNAME,X
+        INX
+ca4:    INY
+        BNE ca3
+ca5:    LDA IBUF,Y
+        BEQ ca8
+        CMP #32
+        BEQ ca8
+        CPX #16
+        BCS ca6
+        STA FNAME,X
+        INX
+ca6:    INY
+        BNE ca5
+ca8:    STX FNLEN
+        RTS
+needname: LDA FNLEN
+        BNE nn9
+        PLA
+        PLA
+        JSR rt_prs
+        .byte "A NAME, PLEASE",13,0
+nn9:    RTS
+
+c_off:  JMP sys_quit
+c_clear: JSR wsclear
+        JSR rt_prs
+        .byte "CLEAR WS",13,0
+        RTS
+c_vars: LDA #0
+        BEQ cv0
+c_fns:  LDA #2
+cv0:    STA CVK
+        LDA #0
+        STA SYMI
+        STA CVN
+cv1:    LDA SYMI
+        CMP SYMN
+        BEQ cv9
+        JSR symptr
+        JSR symval
+        LDY #0
+        LDA (Z0),Y
+        CMP #2
+        BEQ cv2
+        LDA #0
+cv2:    CMP CVK
+        BNE cv4
+        JSR prname
+        LDA #32
+        JSR CHROUT
+        INC CVN
+cv4:    INC SYMI
+        JMP cv1
+cv9:    LDA CVN
+        BEQ cv9a
+        LDA #13
+        JSR CHROUT
+cv9a:   RTS
+symval: LDY #16                 ; SYMP's array -> Z0
+        LDA (SYMP),Y
+        STA Z0
+        INY
+        LDA (SYMP),Y
+        STA Z0+1
+        RTS
+prname: LDY #0                  ; SYMP's name
+        LDA (SYMP),Y
+        STA PNL
+pn_1:   CPY PNL
+        BEQ pn_9
+        INY
+        LDA (SYMP),Y
+        STY PNY
+        JSR CHROUT
+        LDY PNY
+        JMP pn_1
+pn_9:   RTS
+; ERASE A B C
+c_erase: LDY CMDA
+cer1:    LDA IBUF,Y
+        BEQ cer9
+        CMP #32
+        BNE cer2
+        INY
+        BNE cer1
+cer2:    STY CMDA
+        LDX #0
+cer3:    LDA IBUF,Y
+        BEQ cer4
+        CMP #32
+        BEQ cer4
+        INX
+        INY
+        BNE cer3
+cer4:    STY CMDP
+        STX NL
+        CLC
+        LDA #<IBUF
+        ADC CMDA
+        STA NP
+        LDA #>IBUF
+        ADC #0
+        STA NP+1
+        JSR findsym
+        BCC cer5
+        JSR erasesym
+        JMP cer6
+cer5:    JSR rt_prs
+        .byte "NOT FOUND",13,0
+cer6:    LDY CMDP
+        JMP cer1
+cer9:    RTS
+c_drive: LDA #0
+        STA GAD
+        LDX #0
+cdr1:   CPX FNLEN
+        BEQ cdr2
+        LDA FNAME,X
+        SEC
+        SBC #48
+        BCC cdr2
+        CMP #10
+        BCS cdr2
+        PHA
+        LDA GAD
+        ASL
+        STA GAT
+        ASL
+        ASL
+        CLC
+        ADC GAT
+        STA GAD
+        PLA
+        CLC
+        ADC GAD
+        STA GAD
+        INX
+        JMP cdr1
+cdr2:   LDA GAD
+        CMP #8
+        BCC cdr3
+        CMP #31
+        BCS cdr3
+        STA DEV
+cdr3:   JSR rt_prs
+        .byte "DRIVE",0
+        LDA DEV
+        LDX #0
+        JSR rt_pri
+        LDA #13
+        JMP CHROUT
+
+; ---------------- )SAVE: a text file of NAME<-VALUE lines ----------------
+c_save: JSR needname
+        JSR addext
+        JSR mkscr
+        JSR dstatus
+        LDA DSC
+        CMP #20
+        BCC sv1
+        JMP derr
+sv1:    JSR open15
+        LDA #4
+        LDX #0
+        JSR mkopn
+        LDA #2
+        LDX DEV
+        LDY #2
+        JSR SETLFS
+        JSR OPEN
+        JSR dstat0
+        LDA DSC
+        BEQ sv2
+        LDA #2
+        JSR CLOSE
+        JMP derr
+sv2:    JSR compact
+        LDX #2
+        JSR CHKOUT
+        LDA #0
+        STA SYMI
+sv3:    LDA SYMI
+        CMP SYMN
+        BEQ sv4
+        JSR wrsym
+        INC SYMI
+        JMP sv3
+sv4:    JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        JSR dstat0
+        JSR close15
+        LDA DSC
+        CMP #20
+        BCC sv5
+        JMP derr
+sv5:    JSR prfname
+        JSR rt_prs
+        .byte " SAVED",13,0
+        RTS
+prfname: LDX #0
+pf_1:   CPX FNLEN
+        BEQ pf_9
+        LDA FNAME,X
+        JSR CHROUT
+        INX
+        BNE pf_1
+pf_9:   RTS
+; one name's lines (the array in chunks, so that each line stays short)
+wrsym:  LDA SYMI
+        JSR symptr
+        JSR symval
+        LDA Z0
+        STA WA
+        LDA Z0+1
+        STA WA+1
+        LDY #0
+        LDA (WA),Y
+        CMP #2
+        BNE wr1
+        JSR wrhead              ; NAME<-{TEXT}
+        LDA #C_LBRACE
+        JSR CHROUT
+        LDY #6
+        LDA (WA),Y
+        STA WCNT
+        LDY #8
+wr0:    LDA WCNT
+        BEQ wr0a
+        LDA (WA),Y
+        STY WY
+        JSR CHROUT
+        LDY WY
+        INY
+        DEC WCNT
+        JMP wr0
+wr0a:   LDA #C_RBRACE
+        JSR CHROUT
+        LDA #13
+        JMP CHROUT
+wr1:    LDY #1                  ; a scalar: NAME<-VALUE
+        LDA (WA),Y
+        BNE wr2
+        JSR wrhead
+        LDA #1
+        STA WCHK
+        JSR wrdata0
+        LDA #13
+        JMP CHROUT
+wr2:    LDY #6                  ; the elements, a chunk a line
+        LDA (WA),Y
+        STA WLEFT
+        INY
+        LDA (WA),Y
+        STA WLEFT+1
+        CLC
+        LDA WA
+        ADC #8
+        STA WE
+        LDA WA+1
+        ADC #0
+        STA WE+1
+        LDA #0
+        STA WFIRST
+        LDA WLEFT
+        ORA WLEFT+1
+        BNE wr3
+        JSR wrhead              ; empty
+        LDY #0
+        LDA (WA),Y
+        BEQ wr2a
+        LDA #39
+        JSR CHROUT
+        LDA #39
+        JSR CHROUT
+        JMP wr6
+wr2a:   LDA #C_ZILDE
+        JSR CHROUT
+        JMP wr6
+wr3:    LDA WLEFT
+        ORA WLEFT+1
+        BEQ wr7
+        JSR wrhead
+        LDA WFIRST
+        BEQ wr4
+        JSR prname              ; NAME<-NAME,
+        LDA #44
+        JSR CHROUT
+wr4:    INC WFIRST
+        LDY #0                  ; a chunk: 16 numbers or 80 characters
+        LDA (WA),Y
+        TAX
+        LDA chunkn,X
+        STA WCHK
+        LDA WLEFT+1
+        BNE wr5
+        LDA WLEFT
+        CMP WCHK
+        BCS wr5
+        STA WCHK
+wr5:    LDA WCHK                ; one element alone needs a comma first
+        CMP #1
+        BNE wr5a
+        LDA #44
+        JSR CHROUT
+wr5a:   SEC
+        LDA WLEFT
+        SBC WCHK
+        STA WLEFT
+        LDA WLEFT+1
+        SBC #0
+        STA WLEFT+1
+        JSR wrdata
+wr6:    LDA #13
+        JSR CHROUT
+        JMP wr3
+wr7:    LDY #1                  ; a matrix: its shape last
+        LDA (WA),Y
+        CMP #2
+        BNE wr9
+        JSR wrhead
+        LDY #2
+        JSR wrdim
+        LDA #32
+        JSR CHROUT
+        LDY #4
+        JSR wrdim
+        LDA #C_RHO
+        JSR CHROUT
+        JSR prname
+        LDA #13
+        JSR CHROUT
+wr9:    RTS
+chunkn: .byte 16,80
+C_ZILDE = $DA
+C_RHO = $D2
+wrhead: JSR prname
+        LDA #$5F
+        JMP CHROUT
+wrdim:  LDA (WA),Y
+        PHA
+        INY
+        LDA (WA),Y
+        TAX
+        PLA
+        JSR ldint
+        JSR fmtnum
+        JMP prbuf
+; WCHK elements from WE: numbers with spaces, characters in quotes
+wrdata0: CLC
+        LDA WA
+        ADC #8
+        STA WE
+        LDA WA+1
+        ADC #0
+        STA WE+1
+wrdata: LDY #0
+        LDA (WA),Y
+        BNE wd5
+wd1:    LDY #4
+wd2:    LDA (WE),Y
+        STA RA,Y
+        DEY
+        BPL wd2
+        JSR fmtnum
+        LDX #0
+wd3:    CPX NUMLEN
+        BEQ wd4
+        LDA NUMBUF,X
+        JSR CHROUT
+        INX
+        BNE wd3
+wd4:    CLC
+        LDA WE
+        ADC #5
+        STA WE
+        BCC wd4a
+        INC WE+1
+wd4a:   DEC WCHK
+        BEQ wd9
+        LDA #32
+        JSR CHROUT
+        JMP wd1
+wd5:    LDA #39
+        JSR CHROUT
+wd6:    LDY #0
+        LDA (WE),Y
+        CMP #39
+        BNE wd7
+        JSR CHROUT
+        LDA #39
+wd7:    JSR CHROUT
+        INC WE
+        BNE wd8
+        INC WE+1
+wd8:    DEC WCHK
+        BNE wd6
+        LDA #39
+        JMP CHROUT
+wd9:    RTS
+
+; ---------------- )LOAD: each line run as typed, then QUAD-LX ----------------
+c_load: JSR needname
+wsload: JSR addext
+        JSR ropen
+        BCC lo_ok
+        LDA EXTF
+        BEQ lo_er
+        LDA DSC
+        CMP #62
+        BNE lo_er
+        JSR dropext
+        JSR ropen
+        BCC lo_ok
+lo_er:  JMP derr
+lo_ok:  JSR wsclear
+        LDA #1
+        STA LOADING
+        LDA #0
+        STA LEOF
+        STA CUTN
+lo1:    LDA LEOF
+        BNE lo9
+        LDX #2
+        JSR CHKIN
+        LDA #0
+        STA LLEN
+lo2:    JSR CHRIN
+        STA LCH
+        JSR READST
+        STA LST
+        AND #$BF
+        BNE lo_ie
+        LDA LST
+        AND #$40
+        BEQ lo3
+        INC LEOF
+lo3:    LDA LCH
+        CMP #13
+        BEQ lo5
+        CMP #0
+        BEQ lo4
+        LDX LLEN
+        CPX #250
+        BCS lo3a
+        STA LBUF,X
+        INC LLEN
+        JMP lo4
+lo3a:   LDA #1
+        STA CUTN
+lo4:    LDA LEOF
+        BEQ lo2
+lo5:    JSR CLRCHN
+        LDA LLEN
+        BEQ lo1
+        LDA #<LBUF
+        STA XT
+        LDA #>LBUF
+        STA XT+1
+        LDA LLEN
+        STA XL
+        JSR execline
+        JSR CLRCHN
+        JMP lo1
+lo_ie:  JSR CLRCHN
+        LDA #2
+        JSR CLOSE
+        LDA #0
+        STA LOADING
+        JSR dstat0
+        JMP derr
+lo9:    LDA #2
+        JSR CLOSE
+        JSR close15
+        LDA #0
+        STA LOADING
+        LDA CUTN
+        BEQ lo9a
+        JSR rt_prs
+        .byte "LINES CUT TO 250",13,0
+lo9a:   JSR prfname
+        JSR rt_prs
+        .byte " LOADED",13,0
+        JMP runlx
+; QUAD-LX, when the workspace has it: its text run as a line
+nm_lx:  .byte C_QUAD,"LX"
+runlx:  LDA #<nm_lx
+        STA NP
+        LDA #>nm_lx
+        STA NP+1
+        LDA #3
+        STA NL
+        JSR findsym
+        BCC arl9
+        JSR symval
+        LDY #0
+        LDA (Z0),Y
+        CMP #1
+        BNE arl9
+        LDY #7
+        LDA (Z0),Y
+        BNE arl9
+        DEY
+        LDA (Z0),Y
+        STA XL
+        LDY #0
+        LDA (Z0),Y
+arl1:    CPY XL
+        BEQ arl2
+        TYA
+        PHA
+        CLC
+        ADC #8
+        TAY
+        LDA (Z0),Y
+        STA Z1
+        PLA
+        TAY
+        LDA Z1
+        STA LBUF,Y
+        INY
+        BNE arl1
+arl2:    LDA #<LBUF
+        STA XT
+        LDA #>LBUF
+        STA XT+1
+        JSR execline
+        JSR CLRCHN
+        CLC
+        RTS
+arl9:    SEC
+        RTS
+
+; ---------------- )MAKE: a program that runs QUAD-LX ----------------
+c_make: JSR needname
+        LDA #<nm_lx
+        STA NP
+        LDA #>nm_lx
+        STA NP+1
+        LDA #3
+        STA NL
+        JSR findsym
+        BCS mk_1
+        JSR rt_prs
+        .byte "NO ",C_QUAD,"LX: NOTHING TO RUN",13,0
+        RTS
+mk_1:   JSR compact
+        JSR mkscr
+        JSR dstatus
+        LDA DSC
+        CMP #20
+        BCC mk_2
+        JMP derr
+mk_2:   LDA SYMN
+        STA MKSYMN
+        LDA VTOP
+        STA MKVTOP
+        LDA VTOP+1
+        STA MKVTOP+1
+        JSR hswap
+        LDA #<rt_main
+        STA entry+1
+        LDA #>rt_main
+        STA entry+2
+        LDA #0
+        LDX #0
+        JSR mkopn
+        LDA #1
+        LDX DEV
+        LDY #0
+        JSR SETLFS
+        LDA #$01
+        STA MS
+        LDA #$08
+        STA MS+1
+        LDA #MS
+        LDX VTOP
+        LDY VTOP+1
+        JSR SAVE
+        JSR hswap
+        LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        JSR dstat0
+        LDA DSC
+        BEQ mk_3
+        JMP derr
+mk_3:   JSR prfname
+        JSR rt_prs
+        .byte " MADE",13,0
+        RTS
+; a made program starts here (from rt_main)
+autorun: LDA MKSYMN
+        STA SYMN
+        LDA MKVTOP
+        STA VTOP
+        LDA MKVTOP+1
+        STA VTOP+1
+        LDA #0
+        STA ESP
+        STA DEPTH
+        STA LOCBASE
+        STA LOADING
+        JSR seedrnd
+        JSR fontinit
+        TSX
+        STX CSP
+        JSR runlx
+        JSR CLRCHN
+        JMP fontoff
+MKSYMN: .byte 0
+MKVTOP: .word 0
+
+; ---------------- help ----------------
+c_help: JSR rt_prs
+        .byte "TYPE AN EXPRESSION: 2+3",C_TIMES,"4",13
+        .byte "NAMES: X",$5F,C_IOTA,"10   F",$5F,C_LBRACE,C_OMEGA,C_TIMES,"2",C_RBRACE,13
+        .byte "COMMANDS:",13
+        .byte " )VARS )FNS )ERASE X )CLEAR",13
+        .byte " )SAVE NAME )LOAD NAME (TEXT, .APL)",13
+        .byte " )MAKE NAME (A PROGRAM: RUNS ",C_QUAD,"LX)",13
+        .byte " )DIR )DRIVE N )KEYS )OFF",13
+        .byte "C64: ",C_QUAD,"CLS ",C_QUAD,"KEY ",C_QUAD,"SOUND ",C_QUAD,"COLOR",13
+        .byte " ",C_QUAD,"INK ",C_QUAD,"LOCATE ",C_QUAD,"PLOT ",C_QUAD,"WAIT",13
+        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY",13,0
+        RTS
+C_TIMES = $D8
+C_IOTA = $C9
+c_keys: JSR rt_prs
+        .byte "SHIFT+:",13
+        .byte " A",$C1," B",$C2," C",$C3," D",$C4," E",$C5," F",$C6," G",$C7," H",$C8," I",$C9,13
+        .byte " J",$CA," K",$CB," L",$CC," M",$CD," N",$CE," O",$CF," P",$D0," Q",$D1," R",$D2,13
+        .byte " S",$D3," T",$D4," U",$D5," V",$D6," W",$D7," X",$D8," Y",$D9," Z",$DA,13
+        .byte "C=+:",13
+        .byte " A",$B0," R",$B2," L",$B6," G",$A5," U",$B8," D",$AC," E",$B1," B",$BF," N",$AA,13
+        .byte "OTHERS: ",$5F," ASSIGN  ",$5C," SCAN  ",$5E," TAKE",13,0
+        RTS

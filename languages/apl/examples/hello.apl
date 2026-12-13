@@ -1,0 +1,1 @@
+⎕LX←'''HELLO FROM APL ON THE C64!'''

@@ -1,0 +1,97 @@
+"""run64 conventions: docs/SHELL.md, APPS.md, MEMORY.md, DEVICES.md"""
+from sim import session, C64, Disk, sys_address
+from build import headers
+HL = len(headers()[0])
+import random
+fails = 0
+def check(name, cond, info=''):
+    global fails
+    fails += not cond
+    print('%-58s %s %s' % (name, 'ok' if cond else 'FAIL', '' if cond else info))
+
+PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xA000, 0xBFFF), (0xC000, 0xCFFF)]
+def fill(c):
+    random.seed(1)
+    pat = {}
+    for a, b in PROTECT:
+        for x in range(a, b + 1):
+            v = random.randrange(256); c.mem[x] = v; pat[x] = v
+    for x in range(0x02, 0x2B):
+        if x != 0x0B:
+            v = random.randrange(256); c.mem[x] = v; pat[x] = v
+    return pat
+def untouched(c, pat):
+    return [hex(a) for a, v in pat.items() if c.mem[a] != v]
+
+def run(lines, args=None, disk=None, keys=(), prg='fortran.r64'):
+    c = C64(lines, keys, disk, args)
+    data = open(prg, 'rb').read() if isinstance(prg, str) else prg
+    c.load_prg(data)
+    pat = fill(c)
+    text = c.run(sys_address(data))
+    return text, c, pat
+
+hello = b'PROGRAM HELLO\rPRINT *, \'HELLO FROM A FILE\'\r\rX = 6*7\rPRINT *, X\rEND\r'
+prg = open('fortran.r64', 'rb').read()
+# --- the file's head (proginfo.inc)
+lines = []
+p = 2
+while True:
+    nxt = prg[p] | prg[p+1] << 8
+    if nxt == 0: break
+    num = prg[p+2] | prg[p+3] << 8
+    end = prg.index(b'\0', p + 4)
+    lines.append((num, prg[p+4:end]))
+    p = nxt - 0x0801 + 2
+check('BASIC lines 10 SYS, 20 REM letters, 21-22 REM resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
+check('line 20 is REM+letters #T', lines[1][1] == b'\x8f+PNCEIODAJKLTH #T', lines[1][1])
+check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
+check('SYS points just past the PI letters', sys_address(prg) == 0x0801 + prg.index(b'\0', p + 4) + 1 - 2)
+
+# --- started by a shell with arguments: FORTRAN HELLO /R
+d = Disk({b'HELLO.FOR': ('U', hello)})
+t, c, pat = run(['BYE'], args='HELLO /R', disk=d)
+check('args: FORTRAN HELLO /R loads HELLO.FOR (USR) and runs it', 'HELLO FROM A FILE\n 42' in t, t[-300:])
+check('BYE: back to whoever ran it (RTS from the SYS)', c.halt == 'returned', c.halt)
+check('BYE: the stack pointer as at the SYS', c.sp_end == 0xF7, hex(c.sp_end))
+check('KEEP, $0300, LAUNCH, $A000-$CFFF, zero page $02-$2A untouched/given back', not untouched(c, pat), untouched(c, pat)[:8])
+# --- Minibench's form: "NAME",U /D8 ; a SEQ text from txed64
+d = Disk({b'GUESS TXT': ('S', b'PRINT *, "SEQ OK"\rEND\r')})
+t, c, pat = run(['LIST', 'RUN', 'BYE'], args='"GUESS TXT",S /D8', disk=d)
+check('args: "NAME",S /D8 (Minibench\'s form) loads a SEQ text', '10 PRINT *, "SEQ OK"\n20 END' in t and 'SEQ OK\n' in t, t[-200:])
+# --- run from BASIC: no arguments
+t, c, pat = run(['BYE'], args=None, disk=Disk({}))
+check('RUN from BASIC (token in BUF): no arguments, starts empty', 'READY.' in t and 'ERROR' not in t, t[-200:])
+# --- disk: save as text, scratch first, errors from the error channel
+d = Disk({b'OLD.FOR': ('U', b'OLD\r')})
+t, c, pat = run(['10 PRINT *, 1', '20   X = 2', '30 END', 'SAVE "OLD"', 'NEW', 'LOAD "OLD"', 'LIST',
+                 'LOAD "NOSUCH"', 'DRIVE 9', 'DIR', 'DRIVE 8', 'BYE'], disk=d)
+check('SAVE "OLD": OLD.FOR scratched and written as USR text', d.files.get(b'OLD.FOR') == ('U', b'PRINT *, 1\r  X = 2\rEND\r'), d.files.get(b'OLD.FOR'))
+check('LOAD "OLD": the text back, numbered 10, 20, 30', '10 PRINT *, 1\n20   X = 2\n30 END' in t, t)
+check('LOAD of a missing file: the drive\'s own message', '62,FILE NOT FOUND,00,00' in t, t[-400:])
+check('DIR on a drive that is not there: NO DRIVE 9', 'NO DRIVE 9' in t, t[-300:])
+check('zero page and memory given back after file errors', not untouched(c, pat), untouched(c, pat)[:8])
+# --- LOAD keeps a dotted name; long lines cut and told
+d = Disk({b'A.TXT': ('S', b'X = 1\r' + b'PRINT *, ' + b'1+' * 50 + b'1\rEND\r')})
+t, c, pat = run(['LOAD "A.TXT"', 'LIST 10-10', 'BYE'], disk=d)
+check('LOAD "A.TXT": a name with a dot as typed; a long line cut, and said', '1 LINES CUT TO 80' in t, t[-300:])
+# --- MAKE: a stand-alone program that fits in too
+d = Disk({})
+src = ['10 PROGRAM TXT', '20 PRINT *, "TEXT STAYS"', '30 END', 'MAKE "TXTPRG"',
+       '10 PROGRAM GFX', '20 CALL COLOR(0,0)', '30 PRINT *, "GONE"', 'MAKE "GFXPRG"', 'BYE']
+t, c, pat = run(src, disk=d)
+mp = d.files[b'TXTPRG'][1]
+check('MAKE: a PRG at $0801', d.files[b'TXTPRG'][0] == 'P' and mp[:2] == b'\x01\x08')
+check('MAKE: its line 20 has a program\'s letters', b'\x8f+PNCEIOJKH' in mp[:120], mp[:120])
+check('MAKE: the compiler\'s header is put back afterwards', bytes(c.mem[0x0801:0x0801+HL]) == prg[2:2+HL])
+t2, c2, pat2 = run([], prg=mp)
+check('MAKE\'d text program: runs, output stays (no clear), RTS to SYS', 'TEXT STAYS' in t2 and '<CLR>' not in t2 and c2.halt == 'returned', t2)
+check('MAKE\'d program: stack and memory given back', c2.sp_end == 0xF7 and not untouched(c2, pat2), untouched(c2, pat2)[:5])
+t3, c3, pat3 = run([], prg=d.files[b'GFXPRG'][1])
+check('MAKE\'d program that took the screen: sys_quit (cleared, colours back)', t3.endswith('<CLR>') and c3.halt == 'returned' and not untouched(c3, pat3), t3)
+print('FAILURES:', fails)
+# --- DIR lists the files (the drive closes every file when channel 15 closes: the sim does too)
+d = Disk({b'ONE.FOR': ('U', b'X\r'), b'TWO': ('P', b'\x01\x08\x00')})
+t, c, pat = run(['DIR', 'BYE'], disk=d)
+check('DIR lists the files on the disk', 'ONE.FOR' in t and 'TWO' in t, t[-300:])
+print('FAILURES:', fails)

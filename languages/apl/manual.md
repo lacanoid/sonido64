@@ -1,0 +1,266 @@
+# run64 APL
+
+run64 APL is a small APL for the C64, part of run64. APL ("A Programming Language") was invented by Kenneth Iverson in the 1960s. It has its own symbols, one for each thing it can do: `⍳` counts, `⍴` shapes, `⌽` turns around. A whole list of numbers can be added, multiplied or sorted at once, with no loops.
+
+You type an expression, press RETURN, and the C64 shows the answer.
+
+```
+      2+3
+5
+      ⍳10
+1 2 3 4 5 6 7 8 9 10
+      +/⍳10
+55
+```
+
+## Starting
+
+The disk starts with imon, run64's shell: `LOAD"*",8` and `RUN` start it. Then type `APL`. The disk also has Minibench (MB64U and MB64M): choose APL there and press RETURN.
+
+- In imon or amon: `APL`
+- With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
+- From BASIC: `LOAD"APL.R64",8` and `RUN`
+
+The screen changes to APL's own letters. The C64 waits with the cursor six spaces in, as APL always did. `)OFF` goes back to the shell (or BASIC), and the C64's own letters come back.
+
+## The keys
+
+The symbols are on the letter keys. Hold SHIFT for most of them, and C= for a few more. `)KEYS` shows this table on the screen too.
+
+| SHIFT + | gives | means |
+|---|---|---|
+| A | ⍺ | alpha: the left argument in a function |
+| B | ⋄ | diamond: the next statement |
+| C | ⍝ | lamp: a comment follows |
+| D | ⌊ | floor, smaller of |
+| E | ∊ | member of |
+| F | ⍕ | format: a number as text |
+| G | ∇ | del: this function again |
+| H | ⍉ | transpose |
+| I | ⍳ | iota: count, index of |
+| J | ∘ | jot: for the outer product ∘. |
+| K | ⍞ | quote-quad: type text |
+| L | ⎕ | quad: type a number, or show |
+| M | \| | absolute value, remainder |
+| N | ¯ | high minus: a negative number, ¯3 |
+| O | ○ | times pi |
+| P | ⌽ | reverse, rotate |
+| Q | ≠ | not equal |
+| R | ⍴ | rho: shape, reshape |
+| S | ⌈ | ceiling, bigger of |
+| T | ~ | not, without |
+| U | ↓ | drop |
+| V | ÷ | divide |
+| W | ⍵ | omega: the right argument in a function |
+| X | × | times |
+| Y | ↑ | take, first |
+| Z | ⍬ | zilde: the empty list |
+
+| C= + | gives | means |
+|---|---|---|
+| A | ∧ | and |
+| R | ∨ | or |
+| L | ≤ | less or equal |
+| G | ≥ | greater or equal |
+| U | ⍋ | grade up: the order for sorting |
+| D | ⍒ | grade down |
+| E | ⍎ | execute: run text |
+| B | { | a function starts |
+| N | } | a function ends |
+
+And three keys of the C64 itself: `←` (top left) puts a value in a name, `£` is `\` (scan), and `↑` is take, as SHIFT + Y is.
+
+## Reading APL: right to left
+
+APL works from right to left. `2×3+4` is 14: first `3+4`, then `2×7`. There is no "times before plus". Use brackets when you want another order: `(2×3)+4` is 10.
+
+Most symbols have two meanings. With something on both sides, `5-2`, it is minus. With something only on the right, `-2`, it is negate. `⍳5` counts to 5, and `3 5 7⍳5` says where 5 is: 2.
+
+Negative numbers are written with the high minus, `¯3`, so that `¯3` is a number and `-3` is "negate 3".
+
+## Lists and tables
+
+Numbers side by side make a list. Arithmetic works on every number in it at once:
+
+```
+      1 2 3×10
+10 20 30
+      2*⍳8
+2 4 8 16 32 64 128 256
+```
+
+`⍴` makes tables, and tells their shape:
+
+```
+      T←3 4⍴⍳12
+      T
+1  2  3  4
+5  6  7  8
+9 10 11 12
+      ⍴T
+3 4
+      +/T
+10 26 42
+```
+
+Text goes in quotes. A quote inside text is written twice: `'IT''S'`.
+
+```
+      ⌽'HELLO'
+OLLEH
+      ⍴'HELLO'
+5
+```
+
+## Names
+
+`←` gives a value a name. The answer is not shown then:
+
+```
+      PRICES←3 5 2
+      +/PRICES
+10
+```
+
+Names are letters and digits, starting with a letter, up to 15 characters. `)VARS` lists your names, `)ERASE PRICES` forgets one.
+
+`X[2]` is the second element, `T[2;3]` row 2 column 3, `T[2;]` the whole of row 2, and `X[3 1]` two elements at once.
+
+## The symbols
+
+With one argument (on the right) and with two:
+
+| symbol | one: `f B` | two: `A f B` |
+|---|---|---|
+| `+` | the same | plus |
+| `-` | negate | minus |
+| `×` | sign: ¯1, 0 or 1 | times |
+| `÷` | 1 divided by | divide |
+| `⌈` `⌊` | round up, down | bigger, smaller of |
+| `\|` | absolute value | remainder: `3\|10` is 1 |
+| `*` | | power: `2*10` |
+| `!` | factorial: `!5` is 120 | |
+| `?` | a random number: `?6` | `5?50`: 5 different random numbers |
+| `○` | times pi | |
+| `= ≠ < ≤ > ≥` | | compare: 1 is true, 0 false |
+| `∧ ∨ ~` | `~` not | and, or; `A~B`: A without B |
+| `⍳` | count: `⍳5` | where: `A⍳B` |
+| `⍴` | shape | reshape: `2 3⍴⍳6` |
+| `,` | all in one list | join: `1 2,3` |
+| `⌽` | reverse | rotate: `1⌽1 2 3` |
+| `⍉` | transpose | |
+| `↑` `↓` | first | take, drop: `2↑⍳5` |
+| `∊` | | member: `3∊1 2 3` is 1 |
+| `⍋` `⍒` | the order to sort, up or down: `X[⍋X]` sorts X | |
+| `⍕` | a number as text | |
+| `⍎` | run text: `⍎'2+3'` | |
+| `A/B` | | compress: `1 0 1/7 8 9` is 7 9; `3/5` is 5 5 5 |
+
+And the operators, which make new functions out of the others:
+
+- `f/` reduce: `+/1 2 3` is `1+2+3`, `×/` multiplies them all, `⌈/` finds the biggest
+- `f\` scan: `+\1 2 3` is 1 3 6, the running totals
+- `∘.f` outer product: `(⍳5)∘.×⍳5` is the 5 times table
+- `f.g` inner product: `+.×` is matrix multiplication
+
+## Your own functions
+
+A function goes in braces. Inside it, `⍵` is the argument on the right and `⍺` the one on the left:
+
+```
+      SQUARE←{⍵×⍵}
+      SQUARE 1 2 3
+1 4 9
+      AVG←{(+/⍵)÷⍴⍵}
+      AVG 3 4 8
+5
+      PLUS←{⍺+⍵}
+      2 PLUS 3
+5
+```
+
+`⋄` separates statements. A statement `TEST: VALUE` is a guard: when TEST is 1 the function's answer is VALUE; when it is 0 the function goes on to the next statement. `∇` is the function itself, so a function can call itself:
+
+```
+      FACT←{⍵≤1:1 ⋄ ⍵×∇ ⍵-1}
+      FACT 10
+3628800
+```
+
+That is how APL repeats things. A function whose last step calls a function again (`∇ ⍵-1`, or another function's name) does not use up memory, so it can go round as many times as you like:
+
+```
+      COUNTDOWN←{⍵=0:'LIFT OFF!' ⋄ ⎕←⍵ ⋄ ∇ ⍵-1}
+```
+
+Names given values inside a function belong to it, and are gone when it ends.
+
+## Talking to the user
+
+- `⎕←X` shows X, also inside a function.
+- `⎕` on its own waits for the user to type a number (or any expression): `N←⎕`
+- `⍞` waits for a line of text: `NAME←⍞`
+
+## Fun with the C64
+
+These are system functions: `⎕` and a name.
+
+- `⎕CLS`: clear the screen
+- `⎕COLOR 0 6`: the border and the screen colour (0 black, 1 white, 2 red, 5 green, 6 blue, 7 yellow)
+- `⎕INK 7`: the colour of the text
+- `⎕LOCATE 10 5`: where the next text goes, row and column
+- `⎕PLOT X Y CH C`: a character (a screen code: 81 a ball, 160 a block, 42 a star) at column X, row Y, in colour C
+- `⎕SOUND 440 30`: a note, its pitch and its length (30 is half a second)
+- `⎕WAIT 60`: wait, in sixtieths of a second
+- `⎕KEY`: the key pressed now, 0 if none
+- `⎕JOY 2`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire
+- `⎕PEEK 53280` and `⎕POKE 53280 0`: read and write memory
+
+Use `,` to give them numbers worked out: `⎕SOUND (200+?800),10`.
+
+## Workspaces
+
+Your names and functions are your workspace.
+
+- `)SAVE GAME`: saves them as GAME.APL, a text file (txed64 opens it too)
+- `)LOAD GAME`: forgets the old ones and loads GAME.APL
+- `)CLEAR`: forget everything
+- `)VARS` and `)FNS`: list your names and your functions
+- `)DIR`: the files on the disk; `)DRIVE 9`: use drive 9
+
+If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end. So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
+
+`)MAKE GAME` saves a program that runs by itself, without run64 APL: it runs `⎕LX` and ends. It is a normal program: run it from the shell, Minibench, or `LOAD"GAME",8` and `RUN`.
+
+## When something goes wrong
+
+APL says what went wrong and waits for the next line:
+
+- `SYNTAX ERROR`: it cannot read the line (a bracket missing?)
+- `VALUE ERROR`: a name without a value
+- `DOMAIN ERROR`: it cannot do that with these values, like `1÷0` or `'A'+1`
+- `LENGTH ERROR`: the lists are not the same length: `1 2+1 2 3`
+- `RANK ERROR`: a table where a list should be
+- `INDEX ERROR`: `X[9]` when X has 5 elements
+- `WS FULL`: the memory is full (the lists are too big)
+- `DEPTH ERROR`: a function called itself too many times without the call as the last step
+
+## Try these
+
+The workspaces on the disk run when they are loaded:
+
+- `)LOAD HELLO`: a greeting. Change the text in ⎕LX.
+- `)LOAD TABLES`: the times table, made by `(⍳9)∘.×⍳9`. Make it go to 12.
+- `)LOAD PRIMES`: the prime numbers to 20. Try `PRIMES 25`.
+- `)LOAD STATS`: the average, the biggest, the smallest, the data sorted.
+- `)LOAD BARS`: a bar chart of stars. Try `BARS 1 2 3 4 5`.
+- `)LOAD DICE`: 60 dice thrown and counted, as bars. Is 6 the luckiest?
+- `)LOAD FACT`: factorials and Fibonacci numbers, by recursion.
+- `)LOAD WORDS`: playing with text: reverse, sort, count the L's.
+- `)LOAD GUESS`: guess the computer's number from 1 to 100.
+- `)LOAD MUSIC`: plays Twinkle, Twinkle, Little Star. Change TUNE: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
+- `)LOAD STARS`: stars and sounds, until you press a key.
+
+## What it cannot do
+
+This is a toy: no `⌿ ⍀ ⊂ ⊃ ¨ ⍣`, no nested arrays, no logarithms or trigonometry, no assigning into `X[I]←`, at most two dimensions, and numbers with up to 9 digits and 4 decimals after a division. Lines in a function are separated with `⋄`, and a function fits on one line.
