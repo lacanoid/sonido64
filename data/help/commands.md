@@ -1,0 +1,17 @@
+# Defined commands
+
+In `CLI.APP` (SYSTEM): a name, then what it runs.
+
+- `DIR`, `LIST` the directory (`$`)
+- `TYPE NAME` the file shown (`T`)
+- `COPY A B` a copy ([PIP](PIP.MD))
+- `DELETE A`, `RENAME OLD NEW`
+- `CD DIR`, `MAKEDIR DIR`, `STATUS`
+- `INFO`, `VERSION` ([INFO](INFO.MD))
+- `ED NAME` txed64, `CLOCK`
+- `HELP NAME` [these pages](HELP.MD)
+- `ENDCLI` leave (`X`)
+
+`REN` is enough for RENAME. In a line `%` is what was typed after the name, `%1` its first word, `%1[X]` X when there is none. A new one: `LOAD"CLI.APP",8`, a line `1500 REMX NAME WHAT IT RUNS`, SAVE.
+
+[All the help](HELP.MD)

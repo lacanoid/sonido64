@@ -9,7 +9,7 @@ READ (`cmds/read.s`, `READ.R64`, version 0.02) shows a text file a screen at a t
 
 - From **Minibench**: RETURN on a text: `.TXT` and `.MD` files, and any SEQ or USR file whose extension no other app claims (READ.R64's resource lines, [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)). E in Minibench still opens the file in txed64; in READ, EDIT does.
 - From a shell: `READ ["]NAME["] [,S|,U|,P] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name, the file chooser first (cancelled: back to the shell).
-- On the .d81 only (the .d64 has 19 blocks free, READ is 54): on the .d64 the texts open in txed64 as before (Minibench's built-in rule for SEQ and USR files; its `-APPS` is made without READ). `HELP.MD` (in TEXTS on the .d81) is a short Markdown help for READ, with links to try.
+- On the .d81 only (the .d64 has 19 blocks free, READ is 54): on the .d64 the texts open in txed64 as before (Minibench's built-in rule for SEQ and USR files; its `-APPS` is made without READ). `READ.MD` (in HELP on the .d81 and the CLI disk; `HELP.MD` in TEXTS up to CLI 0.19, the name now the help pages' index, [CLI.md](CLI.md#help)) is a short Markdown help for READ, with links to try; `HELP READ` in CLI opens it.
 
 ## The screen
 

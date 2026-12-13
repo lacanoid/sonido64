@@ -382,9 +382,15 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 # on the disks, as a user file
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
-# READ's help, a small Markdown text (docs/READ.md), on the .d81
-$(BUILD)/help.pet: data/examples/help.md tools/asc2pet.py | $(BUILD)
+# the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
+# the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
+# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
+HELPS    = help cli commands imon pip dup info choose updatedb read
+HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
+$(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
+DISK_HELP = -write $(BUILD)/empty "----help----,s" \
+	    $(foreach h,$(HELPS),-write $(BUILD)/help_$(h).pet "$(h).md,s")
 # CALC's example programs (docs/CALC.md, Programs), NAME.CAL in the
 # .d81's MATH folder (2026-12-13, the user: "put calculator example files
 # in math directory"; a fake folder, the same directory): made from their listings (data/calc) with the
@@ -466,7 +472,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 BOOT = data/boot/bootsect.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/run64.prg run64
 BOOT_PRG = $(BUILD)/run64.prg
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
@@ -524,13 +530,13 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----music---- ----sounds----
-SEPS = ----texts---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
+SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/calc.prg calc.r64
 DISK_D81 = $(DISK_TEXTS) \
-	    -write $(BUILD)/help.pet "help.md,s" \
 	    -write $(BUILD)/calc.pet "calc.md,s" \
+	    $(DISK_HELP) \
 	    $(DISK_MUSIC) \
 	    $(DISK_MID) \
 	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
@@ -619,13 +625,13 @@ $(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli
 	    -write $(BUILD)/totest.pet "release.chk,u" \
 	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
 	    -write $(BUILD)/appscli.prg -apps \
-	    $(DISK_TEXTS) -write $(BUILD)/help.pet "help.md,s" \
+	    $(DISK_TEXTS) $(DISK_HELP) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \
 	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----bin---- ----tests---- ----system---- --------
+	python3 tools/dirsep.py $@ ----texts---- ----help---- ----bin---- ----tests---- ----system---- --------
 U64_DISKS += $(CLI_D81)
 
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
