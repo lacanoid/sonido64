@@ -169,6 +169,23 @@ t('call extras', """
     CALL "PLOT" USING 1 2 81 5.
     DISPLAY OK " " V.
     STOP RUN.""", "1 077")
+t('call extras 0.15', """
+01 T PIC 9(8).
+01 A PIC 999.
+01 N PIC 999 VALUE 5.
+01 F PIC 9(5).
+""", """
+    CALL "CLOCK" USING 12 34 56.
+    ACCEPT T FROM TIME.
+    CALL "POKE" USING 1064 81.
+    CALL "SCREEN" USING 0 1 A.
+    DISPLAY T " " A.
+    CALL "POKE" USING 49152 200. CALL "POKE" USING 49153 169.
+    CALL "POKE" USING 49154 42. CALL "POKE" USING 49155 96.
+    CALL "SYS" USING 49152 A 0 N.
+    CALL "FRE" USING F.
+    IF F > 10000 DISPLAY A " " N.
+    STOP RUN.""", "12345600 081\n042 006")
 ERR = [
  ('syntax', "01 A PIC 9.\n", "    MOVE TO A.\n", "?SYNTAX ERROR IN 70"),
  ('undefined paragraph', "", "    PERFORM NOWHERE.\n", "?UNDEFINED NOWHERE"),
@@ -192,4 +209,8 @@ for name, data, proc, expect in ERR:
     fails += not ok
     print('%-26s %s' % ('error: ' + name, 'ok' if ok else 'FAIL'))
     if not ok: print('  expected', repr(expect)); print('  got     ', repr(out[:400]))
+out, c = run('ENVIRONMENT DIVISION.\n    SELECT F ASSIGN TO "T".\nPROCEDURE DIVISION.\n    CLOSE F.\n    READ F.\n')
+ok = '?FILE NOT OPEN ERROR IN 50' in out
+fails += not ok
+print('%-26s %s' % ('error: file not open', 'ok' if ok else 'FAIL'))
 print('FAILURES:', fails)

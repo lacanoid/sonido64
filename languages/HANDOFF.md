@@ -8,9 +8,13 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.13 | FORTRAN.R64 (46 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.13 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.13 | APL.R64 (98 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.15 | FORTRAN.R64 (57 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.15 | COBOL.R64 (73 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.15 | APL.R64 (106 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**0.15 (2026-12-14)**: BASIC V2's extras (files, SYS, the clock, FRE, the screen read back, the SID; docs/LANGUAGES.md), shared in rt.asm (rt_fopen, rt_dos, rt_dst, rt_clk, rt_sys, rt_scrad; FORTRAN's wrappers under `.ifdef FORTRAN`, which COBOL's build defines too); RUN/STOP + RESTORE (rt_nmi, NMIGO/NMIQUIT/NMIRUN; sys_back puts the system's NMINV back); F7 HELP, the 128's HELP key (as F7: tested only by setting KYNDX/KEYIDX as the editor does). APL's build cuts rt.asm's unused routines (RT_CUT). Checked in VICE (C64 all three, C128 FORTRAN128 and the others' extras); the sim tests need py65 (COBOL's agent ran them on its own 6502 core).
+
+**0.14 (2026-12-13)**: shells (`RUN "NAME"` comes back with the source, KEEP's mark with the language's name; the block before `c_bye:` in comp.asm, borrowed by COBOL and APL), EXIT/QUIT, F-keys and their help line, `/R` from Bench (APL's ⎕LX at the start only with `/R`). The top 16 bytes, $BFF0-$BFFF (`SHKEEP`), keep the sum and the outer shell's id while a program runs. Checked in VICE (x64sc 3.10, true drive 1581; x128 for FORTRAN128).
 
 **0.13 (2026-12-13)**: C128 mode builds (FORTRAN128, COBOL128, APL128: `build.py c128` and the others; README.md's C128 section), a timer in each (`ITIME()`, `CALL "TIMER"`, `⎕TI`), the BENCHMARKS folder (`benchmarks/`, results in docs/LANGUAGES.md). Checked in VICE only (py65 still not installed here: the sim tests were not rerun).
 

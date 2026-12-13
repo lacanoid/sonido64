@@ -48,6 +48,7 @@ L_ADDR = 4
 C_IF = 1
 C_DO = 2
 C_WHILE = 3
+SH_ID = 'F'             ; the shell's letter (KEEP's k_id; docs/SHELL.md)
 
 ; ===================================================================
 ; editor
@@ -62,11 +63,29 @@ cold:   JSR basout
         BCS co1
         LDA #8
 co1:    STA DEV
+        STA SHSELF
+        LDA #<nmrepl            ; (0.15) RUN/STOP + RESTORE: a program
+        STA NMIGO               ;  running: the prompt; at it: EXIT
+        LDA #>nmrepl
+        STA NMIGO+1
+        LDA #<shquit
+        STA NMIQUIT
+        LDA #>shquit
+        STA NMIQUIT+1
+        LDA #$80
+        STA NMIRUN
         LDA #0
         STA C15
-        STA SRC
         STA RUNF
         STA FNLEN
+        JSR shstart             ; KEEP: back from a program we ran?
+        CMP #1
+        BNE co2
+        JSR shback              ; the source kept, if it is whole
+        JSR shend
+        JMP mready
+co2:    LDA #0
+        STA SRC
         JSR getargs             ; BUF and COUNT, before anything uses them
         LDA #147
         JSR CHROUT
@@ -80,6 +99,7 @@ co1:    STA DEV
         .byte " A TOY FORMULA TRANSLATOR FOR THE C64",13
 .endif
         .byte " TYPE HELP FOR HELP",13,0
+        JSR keyhelp
         LDA FNLEN
         BEQ mready
         JSR argload
@@ -88,7 +108,11 @@ warm:   JSR sys_init
         JSR basout
 mready: JSR rt_prs
         .byte 13,"READY.",13,0
-mloop:  JSR getline
+mloop:  LDA #0
+        STA NMIRUN
+        JSR getline
+        LDA #$80
+        STA NMIRUN
         LDA #<IBUF
         STA TP
         LDA #>IBUF
@@ -102,7 +126,11 @@ mloop:  JSR getline
         BNE mready
         JMP mloop
 
-getline: LDX #0
+nmrepl: LDX qu_sp
+        TXS
+        JMP mready
+getline: JSR fkwait             ; a function key: its command
+        LDX #0
 gl1:    STX GLX
         JSR CHRIN
         LDX GLX
@@ -613,14 +641,21 @@ llnext: LDY #0
         JMP ll4
 llend:  JMP cmdok
 
-c_run:  LDA CSP
+c_run:  LDA TOK                 ; RUN "NAME": a program, and back
+        CMP #T_STR
+        BNE crs
+        JSR takename
+        JMP shrun
+crs:    LDA CSP
         PHA
         JSR compile
         PLA
         STA CSP
         BCS cr9
+        LDA DEV
+        STA FA
         JSR OBJ
-        JSR CLRCHN
+        JSR rt_fclall
         JMP cmdok
 cr9:    SEC
         RTS
@@ -1121,7 +1156,7 @@ cm4:    JSR hswap
         JMP derr
 cm5:    JMP cmdok
 hswap:  LDX #0
-hs1:    LDA PRGSTART,X
+hs1:     LDA PRGSTART,X
         LDY proghdr,X
         STA proghdr,X
         TYA
@@ -1189,21 +1224,387 @@ dirx:   JSR CLRCHN
         JMP cmdok
 dirnam: .byte "$"
 
-c_bye:  JMP sys_quit
+; ---------------- the shell (docs/SHELL.md; 0.14) ----------------
+; The language is a shell, as imon and CLI are: RUN "NAME" runs a program
+; through the launcher with KEEP naming the language (SH_ID, shname, the
+; drive it came from), so the program comes back to it; the source is kept
+; when nothing overwrote it (shsave and shback: its sum in SHKEEP).
+; shstart: KEEP looked at, first thing: SHHOW 1 back from a program it
+; ran, 2 run by a shell (that one kept in k_up..., for EXIT), 3 KEEP there
+; but run from BASIC, 0 no KEEP (no programs run: no launcher known)
+shstart: LDA #<L_RUN-1
+        STA SHLRUN
+        LDA #>L_RUN-1
+        STA SHLRUN+1
+        LDA #<L_HOOK
+        STA SHLHOOK
+        LDA #>L_HOOK
+        STA SHLHOOK+1
+.ifndef C128
+        LDA MEM_NUCLEUS         ; xdos64's nucleus: its launcher
+        CMP #'X'
+        BNE hss0
+        LDA MEM_NUCLEUS+1
+        CMP #'D'
+        BNE hss0
+        LDA MEM_NUCLEUS+2
+        CMP #LAUNCH_V
+        BNE hss0
+        LDA #<MEM_NUCLEUS+2     ; (N_RUN - 1)
+        STA SHLRUN
+        LDA #>MEM_NUCLEUS+2
+        STA SHLRUN+1
+        LDA #<MEM_NUCLEUS+6     ; (N_HOOK)
+        STA SHLHOOK
+        LDA #>MEM_NUCLEUS+6
+        STA SHLHOOK+1
+hss0:
+.endif
+        LDA #0
+        STA SHHOW
+        STA SHUP
+        LDA K_SIG
+        CMP #'S'
+        BNE hss9
+        LDA K_SIG+1
+        CMP #'H'
+        BNE hss9
+        JSR shhooked
+        BNE hssnoh
+        LDA K_ID                ; run by a shell (READY hooked)
+        CMP #SH_ID
+        BEQ hss2                 ; (by itself: k_up as it was)
+        LDX #K_NAME+1           ; that shell: the one to go back to
+hss1:    LDA K_SHDEV,X
+        STA K_UPDEV,X
+        DEX
+        BPL hss1
+        LDX #2                  ; and its k_id and k_state, for EXIT
+hssa:    LDA K_ID,X
+        STA SHKEEP+2,X
+        DEX
+        BPL hssa
+        LDA #$80
+        STA SHUP
+hss2:    LDA #2
+        BNE hss8
+hssnoh:  LDA K_ID                ; back from our own program?
+        CMP #SH_ID
+        BNE hssfr
+        LDA K_ERR
+        CMP #$FF
+        BEQ hssfr
+        LDA #1
+        BNE hss8
+hssfr:   LDA #0                  ; from BASIC: no shell to go back to
+        STA K_UPLEN
+        LDA #3
+hss8:    STA SHHOW
+hss9:    LDA SHHOW
+        RTS
+; shhooked: Z set when READY is a launcher's hook
+shhooked: LDA IERROR+1
+        CMP #>L_HOOK
+        BNE hshk1
+        LDA IERROR
+        CMP #<L_HOOK
+        BEQ hshk9
+hshk1:
+.ifndef C128
+        LDA IERROR+1
+        CMP #>MEM_NUCLEUS+6
+        BNE hshk9
+        LDA IERROR
+        CMP #<MEM_NUCLEUS+6
+.endif
+hshk9:   RTS
+; sharm: READY hooked to the launcher (the vector it had kept)
+sharm:  JSR shhooked
+        BEQ hsha1
+        LDA IERROR
+        STA K_OLD
+        LDA IERROR+1
+        STA K_OLD+1
+hsha1:   LDA SHLHOOK
+        STA IERROR
+        LDA SHLHOOK+1
+        STA IERROR+1
+        RTS
+; shrun: RUN "NAME": the program FNAME (FNLEN) from drive DEV, back here
+shrun:  LDA SHHOW
+        CMP #1
+        BEQ hsr1
+        CMP #2
+        BEQ hsr1
+        JSR rt_prs
+        .byte "?NO SHELL",13,0
+        JMP cmdok
+hsr1:    JSR shsave              ; the source's sum (the language's)
+        LDA DEV                 ; KEEP: the program, and us to come back to
+        STA K_DEV
+        LDA SHSELF
+        STA K_SHDEV
+        LDA #SH_ID
+        STA K_ID
+        LDA #$FF
+        STA K_ERR
+        LDX #SHNLEN
+        STX K_SHLEN
+hsr2:    LDA shname-1,X
+        STA K_SHNAME-1,X
+        DEX
+        BNE hsr2
+hsr3:    LDA FNAME,X             ; the command line: the name alone
+        STA BUF,X
+        INX
+        CPX FNLEN
+        BNE hsr3
+        LDA #0
+        STA BUF,X
+        STX K_LEN
+        STX qu_zp+COUNT-QUIT_ZP_AT  ; (COUNT: the zero page sys_back gives back)
+        JSR sharm
+        LDX qu_sp               ; the stack as the SYS had it; sys_back's
+        TXS                     ; RTS goes to the launcher
+        LDA SHLRUN+1
+        PHA
+        LDA SHLRUN
+        PHA
+        JMP sys_back
+; shquit: EXIT, QUIT, BYE: back to the shell that started the language
+; (KEEP names it again when we ran a program), else BASIC
+shquit: LDA SHHOW
+        CMP #1
+        BNE hshq9
+        LDA K_UPLEN
+        BEQ hshq9
+        LDX #K_NAME+1
+hshq1:   LDA K_UPDEV,X
+        STA K_SHDEV,X
+        DEX
+        BPL hshq1
+        LDA #0
+        STA K_UPLEN
+        STA K_ID                ; (it starts afresh, unless:)
+        BIT SHUP
+        BPL hshq2
+        LDX #2                  ; its own k_id and k_state back, as if
+hshq3:   LDA SHKEEP+2,X          ; its program had just ended
+        STA K_ID,X
+        DEX
+        BPL hshq3
+        LDA #$80
+        STA K_ERR
+hshq2:   JSR sharm
+hshq9:   JMP sys_quit
+; shadd: the sum SHS1/SHS2 over PTR up to ARG (not included)
+shadd:  LDY #0
+hsad1:   LDA PTR
+        CMP ARG
+        LDA PTR+1
+        SBC ARG+1
+        BCS hsad9
+        LDA (PTR),Y
+        CLC
+        ADC SHS1
+        STA SHS1
+        CLC
+        ADC SHS2
+        STA SHS2
+        INC PTR
+        BNE hsad1
+        INC PTR+1
+        BNE hsad1
+hsad9:   RTS
+; shtrail: SHKEEP's bytes after the sum added; A/X the sum
+shtrail: LDA #<SHKEEP+2
+        STA PTR
+        LDA #>SHKEEP+2
+        STA PTR+1
+        LDA #<SHKEEP+16
+        STA ARG
+        LDA #>SHKEEP+16
+        STA ARG+1
+        JSR shadd
+        LDA SHS1
+        LDX SHS2
+        RTS
+; shend: how the program ended, when it could not be loaded
+shend:  LDA K_ERR
+        CMP #$F0
+        BCC hshe9
+        JSR rt_prs
+        .byte "?NOT LOADED",13,0
+hshe9:   LDA #$FF
+        STA K_ERR
+        RTS
+; fkwait: before a line is read, until a key: a function key becomes its
+; command typed (fkeys: the language's, F1-F8), as if typed
+fkwait: LDA #0                  ; the cursor on while we wait
+        STA BLNSW
+hfw0:    LDA NDX
+        BNE hfw1
+.ifdef C128
+        LDA KYNDX               ; a function key's text pending: which key
+        BEQ hfw0
+        SEI
+        LDX #0
+        LDA #0
+hfwc:    CMP KEYIDX
+        BEQ hfwk
+        CLC
+        ADC PKYBUF,X
+        INX
+        CPX #10
+        BCC hfwc
+hfwx:   CLI
+        RTS
+hfwk:   CPX #8                  ; SHIFT + RUN/STOP: its own text
+        BEQ hfwx
+        LDA #0
+        STA KYNDX
+        CLI
+        TXA
+        CMP #9                  ; HELP: as F7
+        BNE hfwf
+        LDA #6
+        BNE hfwf
+.else
+        BEQ hfw0
+.endif
+hfw1:    LDA KEYD
+        SEC
+        SBC #$85                ; F1 F3 F5 F7 F2 F4 F6 F8: $85-$8C
+        CMP #8
+        BCS hfw9
+        TAX
+        LDA hfknum,X
+hfwf:    ASL
+        TAX
+        LDA fkeys,X
+        STA PTR
+        LDA fkeys+1,X
+        STA PTR+1
+        SEI
+        LDY #0
+hfw2:    LDA (PTR),Y
+        BEQ hfw3
+        STA KEYD,Y
+        INY
+        BNE hfw2
+hfw3:    STY NDX
+        CLI
+        TYA
+        BEQ fkwait              ; (a key with nothing: passed over)
+hfw9:    RTS
+hfknum:  .byte 0,2,4,6,1,3,5,7
+
+; ---------------- end of the shell ----------------
+
+c_bye:  JMP shquit
 
 c_help: JSR rt_prs
         .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
-        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR BYE",13
+        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR",13
         .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .FOR)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
-        .byte "      DRIVE N",13
+        .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
+        .byte "      DRIVE N  EXIT (QUIT, BYE)",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
-        .byte "  ITIME() (1/60 S SINCE RUN)",13
+        .byte "  ITIME() FRE() STATUS() IDOS() IREG(N)",13
+        .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR(X,Y)",13
+        .byte "  POS() ROW() GETKEY() BORDER() PAPER()",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
-        .byte "  SOUND(HZ,T)",13,0
+        .byte "  SOUND(HZ,T) VOLUME VOICE WAVE REVERS",13
+        .byte "  SYS(AD,A,X,Y) CLOCK(H,M,S) DOS('CMD')",13
+        .byte "FILES: OPEN (2, FILE='F', STATUS='NEW')",13
+        .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE (2)",13,0
+        JSR keyhelp
         JMP cmdok
+
+; the function keys (docs/LANGUAGES.md; the same in the three languages):
+; what each types, F1-F8, and the line that names them
+keyhelp: JSR rt_prs
+        .byte " F1 RUN F3 LIST F5 LOAD F7 HELP F8 SAVE",13,0
+        RTS
+fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
+fk1:    .byte "RUN",13,0
+fk2:    .byte "DIR",13,0
+fk3:    .byte "LIST",13,0
+fk4:    .byte 0
+fk5:    .byte "LOAD",34,0
+fk6:    .byte "MAKE",34,0
+fk7:    .byte "HELP",13,0
+fk8:    .byte "SAVE",34,0
+shname: .byte "FORTRAN.R64"
+shname_end:
+SHNLEN = shname_end-shname
+; shsave: before a program runs: the source's sum and SHKEEP's state
+shsave: LDA SHUP
+        STA SHKEEP+5
+        JSR shsum
+        STA SHKEEP
+        STX SHKEEP+1
+        RTS
+; shsum: the source's lines and SHKEEP's state, summed (A/X)
+shsum:  LDA #0
+        STA SHS1
+        STA SHS2
+        JSR srcend
+        LDA #<SRC
+        STA PTR
+        LDA #>SRC
+        STA PTR+1
+        CLC
+        LDA Z2
+        ADC #1
+        STA ARG
+        LDA Z2+1
+        ADC #0
+        STA ARG+1
+        JSR shadd
+        JMP shtrail
+; shback: back from a program: the source kept when its lines are whole
+; and its sum is the one shsave left; else none
+shback: LDA #<SRC
+        STA Z2
+        LDA #>SRC
+        STA Z2+1
+hsk1:   LDY #0
+        LDA (Z2),Y
+        BEQ hsk9
+        CMP #4
+        BCC hskbad
+        TAY
+        DEY
+        LDA (Z2),Y              ; (each line ends with a 0)
+        BNE hskbad
+        INY
+        TYA
+        CLC
+        ADC Z2
+        STA Z2
+        BCC hsk2
+        INC Z2+1
+hsk2:   LDA Z2+1
+        CMP #>SRCTOP
+        BCC hsk1
+        BCS hskbad
+hsk9:   JSR shsum
+        CMP SHKEEP
+        BNE hskbad
+        CPX SHKEEP+1
+        BNE hskbad
+        LDA SHKEEP+5
+        STA SHUP
+        RTS
+hskbad: LDA #0
+        STA SRC
+        JSR rt_prs
+        .byte "?SOURCE LOST",13,0
+        RTS
 
 ; ===================================================================
 ; lexer
@@ -2714,6 +3115,9 @@ compile: TSX
         LDA #0
         TAX
         JSR ew
+        LDA #0                  ; (0.15) the code's end, for FRE()
+        TAX
+        JSR ew
         LDA #0
         TAX
         JSR ejmp
@@ -2787,6 +3191,10 @@ cp14:   LDA DP
         STA OBJ+3
         LDA DP+1
         STA OBJ+4
+        LDA CP
+        STA OBJ+5
+        LDA CP+1
+        STA OBJ+6
         CLC
         RTS
 
@@ -2909,9 +3317,9 @@ bm1:    LDA #1
         STA UNIT
         JSR clrunit
         LDA CP
-        STA OBJ+6
+        STA OBJ+8
         LDA CP+1
-        STA OBJ+7
+        STA OBJ+9
         RTS
 
 endunit: LDA NCTL
@@ -3661,6 +4069,17 @@ prnl:   LDA #<rt_nl
         JMP ejsr
 h_write: LDA #'('
         JSR expect
+        LDA TOK                 ; (0.15) WRITE (U, *): to file U
+        CMP #'*'
+        BEQ hw1
+        JSR e_or
+        LDA #<rt_fout
+        LDX #>rt_fout
+        JSR ejsr
+        JSR hw1
+fhwend:  LDA #<rt_fend
+        LDX #>rt_fend
+        JMP ejsr
 hw1:    LDA TOK
         BNE hw1a
         JMP synerr
@@ -3680,6 +4099,15 @@ h_read: LDA TOK
         JMP hr1
 hr0:    LDA #'('
         JSR expect
+        LDA TOK                 ; (0.15) READ (U, *): from file U
+        CMP #'*'
+        BEQ hr0a
+        JSR e_or
+        LDA #<rt_fin
+        LDX #>rt_fin
+        JSR ejsr
+        JSR hr0a
+        JMP fhwend
 hr0a:   LDA TOK
         BNE hr0b
         JMP synerr
@@ -3728,7 +4156,12 @@ hc0a:   LDY #2
         LDA (Z0),Y
         PHA
         JSR next
-        LDA #0
+        PLA
+        PHA
+        CMP #$FF                ; (0.15) DOS('...'): a text, after the JSR
+        BNE fhc0b
+        JMP fhcstr
+fhc0b:   LDA #0
         STA NARGS
         LDA TOK
         CMP #'('
@@ -3789,6 +4222,135 @@ hc8:    PLA
         TAX
         LDA TMPW
         JMP ejsr
+fhcstr:  PLA
+        LDA #'('
+        JSR expect
+        LDA TOK
+        CMP #T_STR
+        BEQ fhc1
+        JMP synerr
+fhc1:   PLA
+        STA TMPW
+        PLA
+        TAX
+        LDA TMPW
+        JSR ejsr
+        JSR fhstr
+        JSR next
+        LDA #')'
+        JMP expect
+fhstr:   LDX #0                  ; the string's bytes and a 0, emitted
+fhq1:    CPX STRLEN
+        BEQ fhs2
+        LDA STRBUF,X
+        JSR eb
+        INX
+        BNE fhq1
+fhs2:    LDA #0
+        JMP eb
+
+; OPEN (U, FILE='NAME', STATUS='NEW'/'REPLACE'/'OLD', POSITION='APPEND')
+; (0.15): JSR ff_open with the CBM name after it, "@0:NAME,S,W" and the like
+h_open: LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #0
+        STA OPM
+        STA OPNL
+fho1:    LDA TOK
+        CMP #','
+        BNE fho8
+        JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE fhoerr
+        LDA #<foptab
+        STA Z0
+        LDA #>foptab
+        STA Z0+1
+        JSR lookup
+        BCC fhoerr
+        LDY #0
+        LDA (Z0),Y
+        STA OPK
+        JSR next
+        LDA #'='
+        JSR expect
+        LDA TOK
+        CMP #T_STR
+        BNE fhoerr
+        LDA OPK
+        BNE fho3
+        LDX #0
+fho2:    CPX STRLEN
+        BEQ fho2b
+        CPX #20
+        BCS fho2b
+        LDA STRBUF,X
+        STA OPBUF,X
+        INX
+        BNE fho2
+fho2b:   STX OPNL
+        JMP fho6
+fho3:    LDA STRBUF
+        LDX #3
+fho4:    CMP fopmc,X
+        BEQ fho5
+        DEX
+        BNE fho4
+        BEQ fho6
+fho5:    STX OPM
+fho6:    JSR next
+        JMP fho1
+fhoerr:  JMP synerr
+fho8:    LDA #')'
+        JSR expect
+        LDA #<ff_open
+        LDX #>ff_open
+        JSR ejsr
+        LDA OPM
+        CMP #2
+        BNE fho9
+        LDA #'@'
+        JSR eb
+        LDA #'0'
+        JSR eb
+        LDA #':'
+        JSR eb
+fho9:    LDX #0
+fho10:   CPX OPNL
+        BEQ fho11
+        LDA OPBUF,X
+        JSR eb
+        INX
+        BNE fho10
+fho11:   LDA #','
+        JSR eb
+        LDA #'S'
+        JSR eb
+        LDA #','
+        JSR eb
+        LDX OPM
+        LDA fopmw,X
+        JSR eb
+        LDA #0
+        JMP eb
+fopmc:   .byte 0,"NRA"
+fopmw:   .byte "RWWA"
+foptab:  .byte "FILE",0,0,0,0
+        .byte "STATUS",0,1,0,0
+        .byte "POSITION",0,1,0,0
+        .byte "ACCESS",0,1,0,0
+        .byte 0
+h_close: LDA #'('
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        LDA #<CLOSE
+        LDX #>CLOSE
+        JMP ejsr
+
 hcuser: LDA #1
         JSR findproc
         PHA
@@ -3855,6 +4417,12 @@ kwtab:  .byte "PRINT",0
         .byte "WRITE",0
         .word h_write
         .byte 0
+        .byte "OPEN",0
+        .word h_open
+        .byte 0
+        .byte "CLOSE",0
+        .word h_close
+        .byte 0
         .byte "EXIT",0
         .word h_exit
         .byte 0
@@ -3912,6 +4480,30 @@ ifuntab: .byte "ABS",0,1
         .word rt_joy
         .byte "ITIME",0,0
         .word rt_ti
+        .byte "FRE",0,0
+        .word ff_fre
+        .byte "STATUS",0,0
+        .word ff_st
+        .byte "IDOS",0,0
+        .word ff_dosn
+        .byte "IREG",0,1
+        .word ff_reg
+        .byte "ICLOCK",0,1
+        .word ff_clk
+        .byte "SCREEN",0,2
+        .word ff_scr
+        .byte "SCOLOR",0,2
+        .word ff_scol
+        .byte "POS",0,0
+        .word ff_pos
+        .byte "ROW",0,0
+        .word ff_row
+        .byte "GETKEY",0,0
+        .word ff_getk
+        .byte "BORDER",0,0
+        .word ff_bord
+        .byte "PAPER",0,0
+        .word ff_pap
         .byte 0
 
 isubtab: .byte "POKE",0,2
@@ -3930,6 +4522,20 @@ isubtab: .byte "POKE",0,2
         .word rt_wait
         .byte "SOUND",0,2
         .word rt_sound
+        .byte "SYS",0,4
+        .word ff_sys
+        .byte "CLOCK",0,3
+        .word ff_setclk
+        .byte "VOLUME",0,1
+        .word ff_vol
+        .byte "WAVE",0,1
+        .word ff_wave
+        .byte "VOICE",0,1
+        .word ff_voice
+        .byte "REVERS",0,1
+        .word ff_rvs
+        .byte "DOS",0,$FF
+        .word ff_dos
         .byte 0
 
 cmdtab: .byte "LIST",0
@@ -3954,6 +4560,12 @@ cmdtab: .byte "LIST",0
         .word c_dir
         .byte 0
         .byte "BYE",0
+        .word c_bye
+        .byte 0
+        .byte "EXIT",0
+        .word c_bye
+        .byte 0
+        .byte "QUIT",0
         .word c_bye
         .byte 0
         .byte "HELP",0
@@ -4035,6 +4647,10 @@ FNAME:  .res 20
 CY:     .res 1
 PRC:    .res 1
 DEV:    .res 1
+OPK:    .res 1                ; (0.15) OPEN: the option, the mode, the name
+OPM:    .res 1
+OPNL:   .res 1
+OPBUF:  .res 20
 RUNF:   .res 1
 GAD:    .res 1
 GAT:    .res 1
@@ -4062,7 +4678,7 @@ LFIX:   .res 256
 CTLS:   .res 256
         .align 256
 SRC:
-SRCTOP = $C000
+SRCTOP = SHKEEP-$F0                  ; (SHKEEP above: the shell's, rt.asm)
 FREETOP = SRCTOP
 CODEFREE = DATATOP-OBJ
 

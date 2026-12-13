@@ -20,7 +20,7 @@ python3 run_examples.py   # loads and runs examples/*.apl, makes SKY, writes /tm
 python3 ../make_disks.py --pkl /tmp  # disk/; the .d81: make languages
 ```
 
-The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Checked in VICE (0.11, true 1541 and 1581); not yet on a real C64.
+The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Checked in VICE (0.11, true 1541 and 1581; 0.15's system functions, files included, on a true 1581, C64 and C128); not yet on a real C64.
 
 ## The source
 
@@ -29,17 +29,17 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 - `apl3.asm`: the structural functions, functions in braces (guards, diamonds, locals, ∇, tail calls), the system functions, statement execution.
 - `apl4.asm`: the session, the ) commands, the font, )SAVE / )LOAD / )MAKE.
 - `glyphs.py`: the 8×8 symbols, patched into a copy of the ROM font at $3800.
-- `abuild.py`: puts it together with `../rt.asm`, pieces of `../comp.asm` (arguments, `more`, the disk helpers, DIR) and COBOL's decimal arithmetic (`../cobol/cob.asm`). It places the pieces so that the font's 2 KB at $3800 stays free. Variables are allocated automatically: an undefined lowercase name is an error.
+- `abuild.py`: puts it together with `../rt.asm`, pieces of `../comp.asm` (arguments, `more`, the disk helpers, DIR) and COBOL's decimal arithmetic (`../cobol/cob.asm`). It places the pieces so that the font's 2 KB at $3800 stays free. It leaves out the runtime's routines APL does not use (`RT_CUT`: FORTRAN's arithmetic, comparisons, memory access, number input, `rt_init`), and turns RUN/STOP in `⎕WAIT` and `⎕SOUND` into APL's INTERRUPT. Variables are allocated automatically: an undefined lowercase name is an error.
 
 ## How it works
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$634F, with the font at $3800-$3FFF
-  - the names $6400
-  - the workspace (global values) $6900-$8400
+  - code $0801-$6ACE, with the font at $3800-$3FFF
+  - the names $6ACE (not page-aligned since 0.15)
+  - the workspace (global values) $6FCE-$8400 (5170 bytes)
   - the arena (values made while a line runs) $8400-$B200
-  - tables $B200-$BF84 (BASIC's ROM is switched out while APL runs, made programs too)
+  - tables $B200-$BF9E (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
@@ -47,6 +47,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - They are kept as their text and tokenized at each call.
   - Calls save their context on a stack of their own, and spill the 6502's stack, so the depth is limited by the arena rather than by page 1.
   - A call in tail position (`∇ ⍵-1`, or another function's name) re-binds the arguments and jumps, so loops by recursion run for as long as they need.
+- **Files** (0.15): `⎕FREAD` and `⎕FWRITE` read and write a whole SEQ file as file 3 (`../rt.asm`'s `rt_fopen`), `⎕FWRITE` through the printing (`pvalue`), so a value is written as it is shown. Text read back keeps its RETURNs (the last one dropped); the tokenizer takes RETURN as a blank, so `⍎` reads numbers back. The command channel is rt.asm's, shared with APL's own (`C15`) while a workspace loads, closed after each function otherwise; an error closes the files properly (`rt_fclall`).
 - **Workspaces**:
   - )SAVE writes `NAME←value` lines (long arrays in chunks) as PETSCII USR text.
   - )LOAD runs the lines, then `⎕LX`.
@@ -59,7 +60,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$77CE (the font's hole at $3800-$3FFF kept), the names $7800, the workspace $7D00-$8C00 (3839 bytes free; the C64's 6911), the arena $8C00-$B200 (9.5 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$7F42 (the font's hole at $3800-$3FFF kept), the names $7F42, the workspace $8442-$8C00 (1982 bytes), the arena $8C00-$B200 (9.5 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Not there
 

@@ -673,7 +673,7 @@ k_run:  lda nfiles
 :       lda sel                 ; the apps table: the program that
         jsr doc_ext             ;  claims the name's extension
         bcc :+
-        jmp k_app
+        jmp k_apprun
 :       jsr is_mid              ; (built in) a MIDI file, of any type (the
         bcc :+                  ;  Ultimate's menu copies files as PRG):
         lda #<txt_mid           ;  played by MIDIPLAY
@@ -695,7 +695,7 @@ k_run:  lda nfiles
         ldx sel                 ; the table: the program that claims the
         lda f_type,x            ;  type (an extension outranks it)
         jsr doc_type
-        jcs k_app
+        jcs k_apprun
         .if MB_EDIT
         jmp k_edit              ; (built in) the editor
         .else
@@ -784,6 +784,8 @@ k_edit: lda #<txt_txed
 ; on Minibench's drive
 k_open: sta ptr3
         stx ptr3+1
+        ldy #0
+        sty op_opt
         lda mb_drive
         sta op_drv
 ; k_open_d: the same, the program ptr3 names on drive op_drv
@@ -860,15 +862,8 @@ k_open_d:
         lda drive               ; another drive: /Dn
         cmp op_drv
         beq @end
-        lda #' '
-        sta BUF,y
-        iny
-        lda #'/'
-        sta BUF,y
-        iny
         lda #'D'
-        sta BUF,y
-        iny
+        jsr put_sw
         lda drive
         jsr dec_split
         pha
@@ -880,12 +875,33 @@ k_open_d:
 :       pla
         sta BUF,y
         iny
-@end:   lda #0
+@end:   lda op_opt              ; the kind's run switch (.FOR/R): " /R"
+        beq :+
+        jsr put_sw
+:       lda #0
         sta BUF,y
         jmp run_go
+; put_sw: " /" and the switch's letter A at BUF + Y (Y after it)
+put_sw: pha
+        lda #' '
+        sta BUF,y
+        iny
+        lda #'/'
+        sta BUF,y
+        iny
+        pla
+        sta BUF,y
+        iny
+        rts
 
-; k_app: the chosen file opened in app A of the table (docs/RESOURCES.md)
-k_app:  tax
+; k_app: the chosen file opened in app A of the table (docs/RESOURCES.md);
+; k_apprun: the same, with the run switch of the kind found (de_i)
+k_apprun:                       ; (X: de_i, from doc_ext or doc_type)
+        ldy doc_opt,x
+        .byte $2C               ; (BIT abs: the LDY #0 skipped)
+k_app:  ldy #0
+        sty op_opt
+        tax
         lda apt_drv,x
         sta op_drv
         txa

@@ -21,7 +21,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and 
 - With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 
-The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)OFF` goes back to the shell (or BASIC), and the C64's own letters come back.
+The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
 
 ## The keys
 
@@ -217,7 +217,32 @@ These are system functions: `⎕` and a name.
 - `⎕PEEK 53280` and `⎕POKE 53280 0`: read and write memory
 - `⎕TI`: the time since APL started, in sixtieths of a second (BASIC's `TI`): `T←⎕TI`, then later `⎕TI-T`
 
+- `⎕GETKEY`: waits for a key, and gives its code
+- `⎕POS`: where the cursor is, row and column; `⎕SCREEN X Y`: the screen code and the colour at column X, row Y
+- `⎕COLORS`: the border's, the screen's and the text's colours
+- `⎕RVS 1`: reversed text, to the end of the line
+- `⎕VOICE 2`, `⎕WAVE 32`, `⎕VOLUME 9`: the next `⎕SOUND`'s voice (1-3), waveform (16 triangle, 32 saw, 64 pulse, 128 noise) and loudness (0-15)
+- `⎕TS`: the clock, hours minutes seconds; `⎕CLOCK 13 45 0` sets it
+- `⎕WA`: the workspace's bytes free
+- `⎕SYS 65517 0 0 0`: calls a machine code routine with A X Y, and gives A X Y and the flags back
+
 Use `,` to give them numbers worked out: `⎕SOUND (200+?800),10`.
+
+## Files
+
+A file is read or written whole, as text on the disk (a SEQ file):
+
+```
+      'SCORES' ⎕FWRITE 10 7 3
+      ⍎⎕FREAD 'SCORES'
+10 7 3
+```
+
+- `'NAME' ⎕FWRITE X` writes X as APL shows it (a table: a line a row), over the old file
+- `⎕FREAD 'NAME'` gives the file's text (its lines with RETURN between); `⍎` turns numbers back into numbers (up to 255 characters)
+- `⎕DS`: the drive's answer to the last of them, 0 when all went well (62: no such file; then `⎕FREAD` gives empty text); `⎕DM` the drive's whole message; `⎕ST` the status (64: the end of the file)
+- `⎕DOS 'S0:SCORES'`: a command for the drive (here: delete SCORES), and its answer's number
+
 
 ## Workspaces
 
@@ -228,8 +253,14 @@ Your names and functions are your workspace.
 - `)CLEAR`: forget everything
 - `)VARS` and `)FNS`: list your names and your functions
 - `)DIR`: the files on the disk; `)DRIVE 9`: use drive 9
+- `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
+- `)EXIT` (or `)QUIT`, `)OFF`): leave
 
-If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end. So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
+**Keys**: F1 `)RUN`, F3 `)FNS`, F5 `)LOAD `, F7 `)HELP` (the C128's HELP key too), F8 `)SAVE `, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE ` (the line under the banner shows the first five).
+
+**RUN/STOP + RESTORE**: stops a running line or function and comes back to the session, the workspace kept; at the prompt it leaves, as )OFF. RESTORE alone does nothing.
+
+If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end (but not when Bench's OPEN loads it: RUN, or RETURN, does). So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
 
 `)MAKE GAME` saves a program that runs by itself, without run64 APL: it runs `⎕LX` and ends. It is a normal program: run it from the shell, Minibench, or `LOAD"GAME",8` and `RUN`.
 
@@ -261,6 +292,7 @@ The workspaces on the disk run when they are loaded:
 - `)LOAD GUESS`: guess the computer's number from 1 to 100.
 - `)LOAD MUSIC`: plays Twinkle, Twinkle, Little Star. Change TUNE: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
 - `)LOAD STARS`: stars and sounds, until you press a key.
+- `)LOAD HISCORE`: throws 10 dice and keeps the five best throws in the file HISCORES. `FORGET 0` deletes it.
 
 ## What it cannot do
 

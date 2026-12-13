@@ -107,6 +107,11 @@ KEYCHK  = $033C                 ; (128) the vector the keyboard scan goes
                                 ;  in the buffer; the function keys and
                                 ;  HELP become their texts after it
 XMAX    = $0A20                 ; (128) the keyboard buffer's size
+BLNSW   = $0A27                 ; (128) the cursor blinks when 0 (40 columns)
+KYNDX   = $D1                   ; (128) a function key's text: its bytes left
+KEYIDX  = $D2                   ; (128) where the next of them is in PKYBUF
+PKYBUF  = $1000                 ; (128) the function keys' lengths (10), then
+                                ;  their texts (BASIC 7's KEY)
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)

@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `28927 BYTES FREE`; NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `25087 BYTES FREE`; NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -24,7 +24,7 @@ Under its name it shows the room for your program and its data, as BASIC does: `
 RUN
 ```
 
-The C64 answers HELLO, I AM A C64! BYE goes back to the shell (or BASIC).
+The C64 answers HELLO, I AM A C64! EXIT goes back to the shell (or BASIC).
 
 ## The editor
 
@@ -46,7 +46,12 @@ Commands:
 - `MAKE "NAME"`: save a program that runs without run64 COBOL
 - `DIR`: the files on the disk
 - `DRIVE 9`: use drive 9 (it starts with the drive it came from)
-- `HELP`: a short help; `BYE`: leave
+- `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
+- `RUN "NAME"`: run the program NAME, then come back
+
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE"`, F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+
+**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
 
 ## A COBOL program
 
@@ -162,10 +167,47 @@ END-PERFORM.
 - `CALL "JOY" USING 2 J.`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire
 - `CALL "PEEK" USING ADDR V.` and `CALL "POKE" USING ADDR V.`: read and write memory
 - `CALL "TIMER" USING T.`: T becomes the time since RUN in sixtieths of a second (BASIC's `TI`); take it twice and subtract
+- `ACCEPT T FROM TIME.`: the clock as HHMMSS00 (T a `PIC 9(8)`); `CALL "CLOCK" USING 12 30 0.` sets it to 12:30:00
+- `CALL "GETKEY" USING K.`: waits for a key
+- `CALL "SCREEN" USING X Y CH.` and `CALL "SCOLOR" USING X Y C.`: the screen code and the colour at column X, row Y
+- `CALL "POS" USING C.` and `CALL "ROW" USING R.`: where the cursor is
+- `CALL "BORDER" USING B.` and `CALL "PAPER" USING P.`: the colours now
+- `CALL "REVERS" USING 1.`: reverse text to the end of the line (0: off)
+- `CALL "VOLUME" USING 8.` (0-15), `CALL "VOICE" USING 2.` (1-3), `CALL "WAVE" USING 32.` (16 triangle, 32 saw, 64 pulse, 128 noise): for the SOUNDs after it
+- `CALL "FRE" USING F.`: the bytes still free
+- `CALL "SYS" USING 49152 A X Y.`: machine code at 49152, with the CPU's A, X and Y from A, X and Y; afterwards the items hold what the registers held (BASIC's ROM is switched out)
+
+## Files on the disk
+
+A file is lines of text on the disk, one record a line. Name it with SELECT and describe its record with FD:
+
+```
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT SCORES ASSIGN TO "SCORES".
+DATA DIVISION.
+FILE SECTION.
+FD SCORES.
+01 SCORE-REC.
+   05 POINTS PIC 9(5).
+   05 PLAYER PIC X(10).
+WORKING-STORAGE SECTION.
+```
+
+- `OPEN OUTPUT SCORES.` makes the file (an old one is replaced), `OPEN EXTEND SCORES.` adds to its end, `OPEN INPUT SCORES.` reads it
+- `WRITE SCORE-REC.` writes a line: the record's items side by side, each as wide as its PIC; `WRITE SCORE-REC FROM "TEXT"` writes the text instead
+- `READ SCORES AT END MOVE 1 TO DONE END-READ.` reads the next line into the record's items. AT END runs when there is no more (or no file), NOT AT END when a line came; `READ SCORES INTO TEXT-ITEM` gives the whole line too
+- `CLOSE SCORES.` (the end of the program closes them too)
+- `CALL "DOSERR" USING E.`: the drive's answer to the last OPEN, CLOSE or DOS: a number (0 all right, 62 no such file), or with a text item the whole line, like 62,FILE NOT FOUND,00,00
+- `CALL "DOS" USING "S0:SCORES".`: a command for the drive (S0: deletes a file, R0:NEW=OLD renames one)
+- `CALL "STATUS" USING S.`: the C64's ST after a READ (64: that was the last line)
+
+Up to 4 files. HISCORE shows them all.
 
 ## Programs that run by themselves
 
-`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 58 blocks, because the interpreter comes along.
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 75 blocks, because the interpreter comes along.
 
 ## When something goes wrong
 
@@ -179,6 +221,7 @@ The C64 says what and where: `?SYNTAX ERROR IN 70` means line 70 has a mistake (
 - NO PROCEDURE DIVISION: the program has no PROCEDURE DIVISION line
 - REDEFINED: the same name twice
 - UNKNOWN CALL: CALL with a name it does not know
+- FILE NOT OPEN: READ or WRITE a file before OPEN (or after CLOSE)
 - OUT OF MEMORY, TABLE FULL, TOO DEEP, TOO COMPLEX: the program is too big
 - Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
 
@@ -196,6 +239,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "QUIZ"`: ten times-table questions. Give 2 points for each right answer.
 - `LOAD "COUNTDOWN"`: a rocket. Count from 20, and change the sound.
 - `LOAD "STARS"`: twinkling stars. Use 81 (a ball) instead of 42, or only red stars (colour 2).
+- `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
 
 Or start a program of your own:
 
@@ -211,8 +255,8 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN and STARS. GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS and HISCORE. GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 
-No groups of items (only 01 and 77 items), no FILE SECTION or files, no EVALUATE, no commas in PICTUREs, no tables in two dimensions. Numbers have at most 9 digits. A program can be about 18 KB of text.
+No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions. Numbers have at most 9 digits. A program can be about 16 KB of text.

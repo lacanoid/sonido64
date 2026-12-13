@@ -4,9 +4,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.13 | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 46 blocks | FORTRAN128, 46 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.13 | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 57 blocks | COBOL128, 58 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.13 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 98 blocks | APL128, 98 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTRAN 0.15 | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 57 blocks | FORTRAN128, 57 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.15 | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 73 blocks | COBOL128, 73 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.15 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 106 blocks | APL128, 107 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -14,28 +14,28 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 ## Memory
 
-The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 128's is its ROM); C128 mode starts 5 KB later, at $1C01.
+The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 128's is its ROM; $BFF0-$BFFF is the shell's, below); C128 mode starts 5 KB later, at $1C01.
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$0F9F | $1C01-$23FF |
-| a compiled program, its code and data | $0F9F-$6000 (20577 bytes) | $23FF-$6800 (17409) |
-| the compiler, its tables | $6000-$8E00 | $6800-$9600 |
-| the source | $8E00-$BFFF (12799 free) | $9600-$BFFF (10751) |
+| the runtime | $0801-$1418 | $1C01-$2868 |
+| a compiled program, its code and data | $1418-$6000 (19432 bytes) | $2868-$6800 (16280) |
+| the compiler, its tables | $6000-$9500 | $6800-$9D00 |
+| the source | $9500-$BF00 (10751 free) | $9D00-$BF00 (8703) |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$3FD7 | $1C01-$5449 |
-| the source, its tokens, the items (down from the top) | $4000-$B100 (28927 free) | $5500-$B100 (23551) |
-| the tables | $B100-$BFB9 | $B100-$BFB9 |
+| the interpreter | $0801-$4F83 | $1C01-$63E8 |
+| the source, its tokens, the items (down from the top) | $5000-$B100 (24831 free) | $6400-$B100 (19711) |
+| the tables | $B100-$BFE3 | $B100-$BFE3 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$634F | $1C01-$77CE |
-| the names | $6400 | $7800 |
-| the workspace | $6900-$8400 (6911 free) | $7D00-$8C00 (3839) |
-| the arena (a line's values) | $8400-$B200 (11.8 KB) | $8C00-$B200 (9.5 KB) |
-| the tables | $B200-$BF84 | $B200-$BF8A |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8031 |
+| the names | $6BC4 | $8031 |
+| the workspace | $70C4-$8400 (4924 free) | $8531-$8C00 (1743) |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8C00-$B200 (9.5 KB) |
+| the tables | $B200-$BF9E | $B200-$BFA4 |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -57,8 +57,31 @@ The same set in each, spelt as the language spells things:
 | a joystick | `JOY(P)` | `CALL "JOY" USING P J` | `⎕JOY P` |
 | memory | `PEEK(A)`, `CALL POKE(A, V)` | `CALL "PEEK" USING A V`, `"POKE"` | `⎕PEEK A`, `⎕POKE A V` |
 | **the timer** (0.13): 1/60 s since the start, as BASIC's `TI` | `ITIME()` (since RUN; 16 bits, so 9 minutes) | `CALL "TIMER" USING T` (since RUN) | `⎕TI` (since APL started) |
+| **leave** (0.14) | `EXIT`, `QUIT`, `BYE` | `EXIT`, `QUIT`, `BYE` | `)EXIT`, `)QUIT`, `)OFF` |
+| **run a program, come back** (0.14) | `RUN "NAME"` | `RUN "NAME"` | `)RUN NAME` |
+| **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE"` | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
+| **RUN/STOP + RESTORE** (0.15; the user: "have run/stop restore return to the main REPL") | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
+| **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
+| the status, ST | `STATUS()` | `CALL "STATUS" USING S` | `⎕ST` |
+| the drive's error | `IDOS()` | `CALL "DOSERR" USING E` (a text item: the whole line) | `⎕DS` (`⎕DM` the line) |
+| a DOS command | `CALL DOS('S0:X')` | `CALL "DOS" USING "S0:X"` | `⎕DOS 'S0:X'` |
+| SYS, A X Y in and out | `CALL SYS(AD, A, X, Y)`, `IREG(N)` | `CALL "SYS" USING AD A X Y` (the items get them back) | `⎕SYS AD A X Y` → A X Y P |
+| the clock (BASIC's `TI$`) | `ICLOCK(N)` (H, M, S), `CALL CLOCK(H, M, S)` | `ACCEPT T FROM TIME` (HHMMSS00), `CALL "CLOCK" USING H M S` | `⎕TS` → H M S, `⎕CLOCK H M S` |
+| free bytes | `FRE()` | `CALL "FRE" USING F` | `⎕WA` |
+| the screen: character, colour | `SCREEN(X, Y)`, `SCOLOR(X, Y)` | `CALL "SCREEN" USING X Y CH`, `"SCOLOR" USING X Y C` | `⎕SCREEN X Y` → code colour |
+| the cursor's place | `POS()`, `ROW()` | `CALL "POS" USING C`, `"ROW" USING R` | `⎕POS` → row column |
+| a key, waited for | `GETKEY()` | `CALL "GETKEY" USING K` | `⎕GETKEY` |
+| the colours read back | `BORDER()`, `PAPER()` | `CALL "BORDER" USING B`, `"PAPER" USING P` | `⎕COLORS` → border screen ink |
+| SID volume, voice, waveform (for SOUND) | `CALL VOLUME(V)`, `VOICE(N)`, `WAVE(W)` | `CALL "VOLUME" USING V`, `"VOICE"`, `"WAVE"` | `⎕VOLUME V`, `⎕VOICE N`, `⎕WAVE W` |
+| reverse text | `CALL REVERS(1)` | `CALL "REVERS" USING 1` | `⎕RVS 1` |
 
-Gaps: no `TI$` (a clock as HHMMSS) in any (COBOL's `ACCEPT ... FROM TIME` and APL's `⎕TS` would be its places); FORTRAN's `ITIME()` wraps after 32767 jiffies.
+The 0.15 rows (the user: "commands to languages. many of them"): BASIC V2's files, SYS, `TI$`, FRE and the screen, and a few more. Gaps: FORTRAN's `ITIME()` stays 16 bits (its numbers are), and it has no text variables, so a file holds numbers only.
+
+## As shells
+
+The user, 2026-12-13: "make languages run64 shells". Each sets KEEP's shell mark with its own name ([SHELL.md](SHELL.md#our-shells)), so `RUN "NAME"` (a program MAKE made, or any other) runs through the launcher and comes back to the editor with the source (APL: the workspace) still there; a checksum over it says if the program wrote over it (`?SOURCE LOST`). The shell that started the language is kept and put back on EXIT, so EXIT still goes back to Bench or CLI after a `RUN "NAME"`; without a shell, to BASIC.
+
+Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RETURN (and the menu's first item, RUN) opens the source with `/R`, which runs it, then leaves it in the editor; the menu's OPEN loads it without running. APL runs `⎕LX` on a load only with `/R` or `)RUN`.
 
 ## Against their standards
 

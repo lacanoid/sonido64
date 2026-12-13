@@ -29,7 +29,7 @@ mfa2:   INC TI
 errchn: JSR CLRCHN
         LDA LOADING
         BNE ec9
-        JSR CLALL
+        JSR rt_fclall           ; (closed as they should be: a file written is kept)
 ec9:    RTS
 
 ; ---------------- the font: the ROM's, APL's symbols put in ----------------
@@ -170,21 +170,41 @@ cold:   JSR basout
         BCS co1
         LDA #8
 co1:    STA DEV
+        STA SHSELF
+        LDA #<nmrepl            ; (0.15) RUN/STOP + RESTORE: running: the
+        STA NMIGO               ;  session; at its prompt: )OFF
+        LDA #>nmrepl
+        STA NMIGO+1
+        LDA #<shquit
+        STA NMIQUIT
+        LDA #>shquit
+        STA NMIQUIT+1
+        LDA #$80
+        STA NMIRUN
         LDA #0
         STA C15
         STA FNLEN
         STA RUNF
+        STA LXOFF
         JSR wsclear
-        JSR getargs
+        JSR shstart             ; KEEP: back from a program we ran?
+        CMP #1
+        BNE co2
+        JSR shback              ; the workspace kept, if it is whole
+        JSR seedrnd
+        JSR fontinit
+        JSR shend
+        JMP mready
+co2:    JSR getargs
         JSR seedrnd
         JSR fontinit
         LDA #147
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.13 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.15 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.13 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.15 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -194,11 +214,17 @@ co1:    STA DEV
         .byte "  A TOY APL FOR THE C64",13
 .endif
         .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
+        JSR keyhelp
         LDA FNLEN
         BEQ mready
         TSX
         STX CSP
+        LDA RUNF                ; NAME alone: loaded; /R: its QUAD-LX run too
+        EOR #1
+        STA LXOFF
         JSR wsload
+        LDA #0
+        STA LXOFF
         JMP mready
 warm:   JSR sys_init
         JSR basout
@@ -208,7 +234,11 @@ mready: LDA #0
         STA ESP
 mloop:  JSR rt_prs
         .byte "      ",0
+        LDA #0
+        STA NMIRUN
         JSR getline
+        LDA #$80
+        STA NMIRUN
         LDY #0
 ml1:    LDA IBUF,Y
         CMP #32
@@ -236,7 +266,20 @@ seedrnd: LDA TIME+2
         LDA TIME+1
         STA SEED+1
         RTS
-getline: LDX #0
+nmrepl: LDX qu_sp
+        TXS
+        LDA #0
+        STA FRM
+        STA SPP
+        STA SPP+1
+        STA DEPTH
+        STA LOCBASE
+        JSR droplocals
+        JSR basout
+        JSR fontinit
+        JMP mready
+getline: JSR fkwait             ; a function key: its command
+        LDX #0
 gl1:    STX GLX
         JSR CHRIN
         LDX GLX
@@ -327,6 +370,12 @@ cmdtab: .byte "OFF",0
         .word c_off
         .byte "BYE",0
         .word c_off
+        .byte "EXIT",0
+        .word c_off
+        .byte "QUIT",0
+        .word c_off
+        .byte "RUN",0
+        .word c_run
         .byte "CLEAR",0
         .word c_clear
         .byte "VARS",0
@@ -392,14 +441,28 @@ needname: LDA FNLEN
         .byte "A NAME, PLEASE",13,0
 nn9:    RTS
 
-c_off:  JMP sys_quit
+c_off:  JMP shquit
+; )RUN: the workspace's QUAD-LX; )RUN NAME: the program NAME, then back
+c_run:  LDA FNLEN
+        BEQ crn1
+        JMP shrun
+crn1:   JSR runlx
+        BCC crn9
+        JSR rt_prs
+        .byte "NO ",C_QUAD,"LX: NOTHING TO RUN",13,0
+crn9:   RTS
 c_clear: JSR wsclear
         JSR rt_prs
         .byte "CLEAR WS",13,0
 ; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
 wsfree: JSR rt_prs
         .byte "  ",0
-        CLC
+        JSR wafree
+        JSR rt_pru
+        JSR rt_prs
+        .byte " WORKSPACE BYTES FREE",13,0
+        RTS
+wafree: CLC                     ; (QUAD-WA too) -> A/X
         LDA #<VEND
         SBC VTOP
         PHA
@@ -407,9 +470,6 @@ wsfree: JSR rt_prs
         SBC VTOP+1
         TAX
         PLA
-        JSR rt_pru
-        JSR rt_prs
-        .byte " WORKSPACE BYTES FREE",13,0
         RTS
 c_vars: LDA #0
         BEQ cv0
@@ -866,7 +926,10 @@ lo9:    LDA #2
 lo9a:   JSR prfname
         JSR rt_prs
         .byte " LOADED",13,0
+        LDA LXOFF               ; (opened from the shell without /R)
+        BNE lo9b
         JMP runlx
+lo9b:   RTS
 ; QUAD-LX, when the workspace has it: its text run as a line
 nm_lx:  .byte C_QUAD,"LX"
 runlx:  LDA #<nm_lx
@@ -1006,10 +1069,120 @@ c_help: JSR rt_prs
         .byte " )VARS )FNS )ERASE X )CLEAR",13
         .byte " )SAVE NAME )LOAD NAME (TEXT, .APL)",13
         .byte " )MAKE NAME (A PROGRAM: RUNS ",C_QUAD,"LX)",13
-        .byte " )DIR )DRIVE N )KEYS )OFF",13
+        .byte " )RUN (",C_QUAD,"LX) )RUN NAME (A PROGRAM)",13
+        .byte " )DIR )DRIVE N )KEYS )OFF (EXIT, QUIT)",13
         .byte "C64: ",C_QUAD,"CLS ",C_QUAD,"KEY ",C_QUAD,"SOUND ",C_QUAD,"COLOR",13
         .byte " ",C_QUAD,"INK ",C_QUAD,"LOCATE ",C_QUAD,"PLOT ",C_QUAD,"WAIT",13
-        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI",13,0
+        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI ",C_QUAD,"VOICE",13
+        .byte " ",C_QUAD,"SYS ",C_QUAD,"SCREEN ",C_QUAD,"POS ",C_QUAD,"GETKEY ",C_QUAD,"COLORS",13
+        .byte " ",C_QUAD,"TS ",C_QUAD,"CLOCK ",C_QUAD,"WA ",C_QUAD,"RVS ",C_QUAD,"VOLUME ",C_QUAD,"WAVE",13
+        .byte "FILES: ",C_QUAD,"FREAD ",C_QUAD,"FWRITE ",C_QUAD,"DOS ",C_QUAD,"DS ",C_QUAD,"DM ",C_QUAD,"ST",13,0
+        JMP keyhelp
+
+; ---------------- the function keys and the shell (0.14) ----------------
+; as FORTRAN's and COBOL's (comp.asm): F1 )RUN, F3 )FNS, F5 )LOAD, F7 )HELP, F8 )SAVE
+keyhelp: JSR rt_prs
+        .byte "  F1 RUN F3 FNS F5 LOAD F7 HELP F8 SAVE",13,0
+        RTS
+fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
+fk1:    .byte ")RUN",13,0
+fk2:    .byte ")DIR",13,0
+fk3:    .byte ")FNS",13,0
+fk4:    .byte ")VARS",13,0
+fk5:    .byte ")LOAD ",0
+fk6:    .byte ")MAKE ",0
+fk7:    .byte ")HELP",13,0
+fk8:    .byte ")SAVE ",0
+shname: .byte "APL.R64"
+shname_end:
+SHNLEN = shname_end-shname
+SH_ID = 'L'
+SYMSAVE = ARENAEND-1280         ; the names kept while a program runs (the arena's top)
+; shsave: before a program runs: the names to the arena's top, the
+; workspace's sum and SHKEEP's state (SYMN, VTOP)
+shsave: LDA SHUP
+        STA SHKEEP+5
+        LDA SYMN
+        STA SHKEEP+6
+        LDA VTOP
+        STA SHKEEP+7
+        LDA VTOP+1
+        STA SHKEEP+8
+        LDA #<SYMSAVE
+        STA MD
+        LDA #<SYMS
+        LDX #>SYMS
+        LDY #>SYMSAVE
+        JSR shcopy
+        JSR shsum
+        STA SHKEEP
+        STX SHKEEP+1
+        RTS
+; shsum: the names kept, the workspace and SHKEEP's state, summed (A/X)
+shsum:  LDA #0
+        STA SHS1
+        STA SHS2
+        LDA #<SYMSAVE
+        STA PTR
+        LDA #>SYMSAVE
+        STA PTR+1
+        LDA #<ARENAEND
+        STA ARG
+        LDA #>ARENAEND
+        STA ARG+1
+        JSR shadd
+        LDA #<VBASE
+        STA PTR
+        LDA #>VBASE
+        STA PTR+1
+        LDA SHKEEP+7
+        STA ARG
+        LDA SHKEEP+8
+        STA ARG+1
+        JSR shadd
+        JMP shtrail
+; shback: back from a program: the workspace kept when its sum is the one
+; shsave left; else a clear one
+shback: LDA SHKEEP+8
+        CMP #>VBASE
+        BCC sbk9
+        CMP #>VEND
+        BCS sbk9
+        LDA SHKEEP+6
+        CMP #MAXSYM+1
+        BCS sbk9
+        JSR shsum
+        CMP SHKEEP
+        BNE sbk9
+        CPX SHKEEP+1
+        BNE sbk9
+        LDA #<SYMS
+        STA MD
+        LDA #<SYMSAVE
+        LDX #>SYMSAVE
+        LDY #>SYMS
+        JSR shcopy
+        LDA SHKEEP+6
+        STA SYMN
+        LDA SHKEEP+7
+        STA VTOP
+        LDA SHKEEP+8
+        STA VTOP+1
+        LDA SHKEEP+5
+        STA SHUP
+        RTS
+; shcopy: the names' 1280 bytes from A/X to Y and MD (the names need not
+; start a page)
+shcopy: STA MS
+        STX MS+1
+        STY MD+1
+        LDA #0
+        STA MC
+        LDA #5
+        STA MC+1
+        JMP movf
+sbk9:   JSR rt_prs
+        .byte "?WORKSPACE LOST",13,0
         RTS
 C_TIMES = $D8
 C_IOTA = $C9

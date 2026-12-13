@@ -26,7 +26,10 @@ CLSR   = $E544
 R6510  = $01
 COUNT  = $0B
 FA     = $BA
+STATUS = $90          ; ST
+DFLTN  = $99          ; the input device (0 the keyboard)
 NDX    = $C6
+KEYD   = $0277
 RVS    = $C7
 BLNSW  = $CC
 BLNON  = $CF
@@ -40,6 +43,40 @@ GDCOL  = $0287
 MODE   = $0291
 KEEP_MARK = $0137
 KEEP_COLS = $013C
+; the shells' KEEP and launcher (docs/SHELL.md, common/launcher.inc,
+; LAUNCH_VERSION 5): the languages are shells (0.14)
+KEEP   = $0110        ; (C128 mode: $0BC8, c128/sys.inc)
+K_SIG  = KEEP         ; "SH"
+K_OLD  = KEEP+2       ; READY's vector before the hook
+K_DEV  = KEEP+4       ; the program's drive
+K_LEN  = KEEP+5       ; its name's length (at BUF)
+K_ERR  = KEEP+6       ; how it ended ($FF: nothing)
+K_ID   = KEEP+7       ; the shell that ran it
+K_STATE = KEEP+8      ; that shell's own (2 bytes)
+K_SHDEV = KEEP+10     ; the shell to return to: drive, length, name
+K_SHLEN = KEEP+11
+K_SHNAME = KEEP+12
+K_UPDEV = KEEP+24     ; the shell that started this one (0 length: none)
+K_UPLEN = KEEP+25
+K_NAME = 12
+NMINV  = $0318        ; the NMI's vector (RESTORE; the 128's too)
+IERROR = $0300        ; BASIC's READY (the launcher's hook)
+.ifdef C128
+L_RUN  = $0B00        ; (ours) the launcher's l_run and l_hook in the tape
+L_HOOK = $0B18        ;  buffer (asserted in common/launcher.inc)
+.else
+L_RUN  = $0334
+L_HOOK = $034C
+MEM_NUCLEUS = $CF00   ; xdos64's nucleus: "XD", its LAUNCH_VERSION, JMP l_run, JMP l_hook
+.endif
+LAUNCH_V = 5
+.ifdef C128
+KYNDX  = $D1          ; (128) a function key's text: its bytes left
+KEYIDX = $D2          ; (128) and where it is in PKYBUF
+PKYBUF = $1000        ; (128) the function keys' lengths, then their texts
+.endif
+SHKEEP = $C000-16        ; (ours) 16 bytes the languages leave alone: a running
+                      ;  program's sum and the shell above's state (comp.asm)
 BB_P   = 'P'
 ; hardware registers
 VIC    = $D000
@@ -376,13 +413,19 @@ rt_rdbeg: LDA #0
 rt_rdi: LDX IBPOS
 ri1:    CPX IBLEN
         BCC ri2
+        LDA DFLTN               ; (0.15) from a file (CHKIN): no "? ", no echo
+        BNE qrf1
         LDA #63
         JSR CHROUT
         LDA #32
         JSR CHROUT
-        LDA #0
+qrf1:    LDA #0
         STA IBLEN
-rl1:    JSR CHRIN
+rl1:    LDA DFLTN
+        BEQ qrl1k
+        LDA STATUS              ; the file's end (or an error): what was read
+        BNE qrleof
+qrl1k:   JSR CHRIN
         CMP #13
         BEQ rl2
         LDX IBLEN
@@ -391,12 +434,17 @@ rl1:    JSR CHRIN
         STA IBUF,X
         INC IBLEN
         JMP rl1
-rl2:
+rl2:    LDA DFLTN
+        BNE qrl3
         LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
         JSR CHROUT
-        LDA #0
+qrl3:    LDA #0
         STA IBPOS
         JMP rt_rdi
+qrleof:  LDA IBLEN
+        BNE qrl3
+        TAX                     ; nothing left: 0
+        RTS
 ri2:    LDA IBUF,X
         CMP #45
         BEQ ri3
@@ -467,9 +515,22 @@ rt_init: PLA                    ; JSR rt_init / .word datalow
         INY
         LDA (PTR),Y
         STA M1
+        INY                     ; (0.15) the code's end: FRE(), the bytes
+        LDA (PTR),Y             ;  between it and the data
+        STA FREB
+        INY
+        LDA (PTR),Y
+        STA FREB+1
+        SEC
+        LDA M0
+        SBC FREB
+        STA FREB
+        LDA M1
+        SBC FREB+1
+        STA FREB+1
         CLC
         LDA PTR
-        ADC #2
+        ADC #4
         TAX
         LDA PTR+1
         ADC #0
@@ -502,6 +563,7 @@ zi2:    LDA TIME+2
         LDA #0
         STA IBLEN
         STA IBPOS
+        JSR sndinit
         JMP rt_tset
 rt_stop: LDX SAVESP
         TXS
@@ -636,45 +698,13 @@ rt_plot: JSR took
         LDA IA+1
         ORA IA+3
         BNE pl9
-        LDA IA
-        CMP #40
-        BCS pl9
         LDA IA+2
-        CMP #25
+        LDY IA
+        JSR rt_scrad
         BCS pl9
-        STA PTR
-        LDA #0
-        STA PTR+1
-        ASL PTR
-        ASL PTR
-        ASL PTR
-        LDA PTR
-        STA M0
-        ASL PTR
-        ROL PTR+1
-        ASL PTR
-        ROL PTR+1
-        CLC
-        LDA PTR
-        ADC M0
-        STA PTR
-        LDA PTR+1
-        ADC #0
-        STA PTR+1
-        CLC
-        LDA PTR
-        ADC IA
-        STA PTR
-        LDA PTR+1
-        ADC #>SCREEN
-        STA PTR+1
-        LDY #0
         LDA IA+4
         STA (PTR),Y
-        LDA PTR+1
-        CLC
-        ADC #>COLOFF
-        STA PTR+1
+        JSR rt_coladr
         LDA IA+6
         STA (PTR),Y
 pl9:    RTS
@@ -705,33 +735,526 @@ rt_sound: JSR took
         ROL M1
         ASL M0
         ROL M1
+        LDX SVOF              ; (0.15) the voice, volume, waveform chosen
         CLC
         LDA M0
         ADC IA
-        STA SID
+        STA SID,X
         LDA M1
         ADC IA+1
-        STA SID+1
-        LDA #15
+        STA SID+1,X
+        LDA SVOL
         STA SID+24
         LDA #$00
-        STA SID+5
+        STA SID+5,X
         LDA #$F4
-        STA SID+6
-        LDA #$11
-        STA SID+4
+        STA SID+6,X
+        LDA SWAV
+        ORA #1
+        STA SID+4,X
         LDA IA+2
         STA IA
         LDA IA+3
         STA IA+1
         JSR rt_wait
+        LDX SVOF
+        LDA SWAV
+        STA SID+4,X
+        RTS
+sndinit: LDA #15               ; SOUND's: voice 1, volume 15, a triangle
+        STA SVOL
         LDA #$10
-        STA SID+4
+        STA SWAV
+        LDA #0
+        STA SVOF
         RTS
 
 ; ---------------- start and end (a port of run64's common/app.inc) -------
 ; sys_init: keeps the stack pointer of the SYS, BASIC's zero page $02-$2A,
 ; the VIC-II registers, COLOR, MODE, CINV and R6510.
+; ---------------- files, the drive, the clock, SYS (0.15; all three) -------
+; rt_scrad: A = a row, Y = a column -> PTR its place on the screen, Y = 0;
+; carry set when it is off the screen. rt_coladr: PTR to its colour.
+rt_scrad: CMP #25
+        BCS qsa9
+        CPY #40
+        BCS qsa9
+        STA PTR
+        LDA #0
+        STA PTR+1
+        ASL PTR
+        ASL PTR
+        ASL PTR
+        LDA PTR
+        STA M0
+        ASL PTR
+        ROL PTR+1
+        ASL PTR
+        ROL PTR+1
+        TYA
+        CLC
+        ADC M0
+        ADC PTR
+        STA PTR
+        LDA PTR+1
+        ADC #>SCREEN
+        STA PTR+1
+        LDY #0
+        CLC
+qsa9:    RTS
+rt_coladr: LDA PTR+1
+        CLC
+        ADC #>COLOFF
+        STA PTR+1
+        RTS
+; rt_fopen: open file A (its secondary address the same) on drive FA, the
+; name at PTR (0 at its end; ",S,W" and the like in it) -> A = the drive's
+; error number (rt_dst)
+rt_fopen: STA FLFN
+        JSR CLOSE
+        JSR qfnam
+        LDA FLFN
+        TAY
+        JSR qfdev
+        JSR OPEN
+        JMP rt_dst
+; qfnam: SETNAM with the name at PTR; qfdev: SETLFS A, FA (8 when lower), Y
+qfnam:   LDY #0
+qfn1:    LDA (PTR),Y
+        BEQ qfn2
+        INY
+        BNE qfn1
+qfn2:    TYA
+        LDX PTR
+        LDY PTR+1
+        JMP SETNAM
+qfdev:   LDX FA
+        CPX #8
+        BCS qfd1
+        LDX #8
+        STX FA
+qfd1:    JMP SETLFS
+; rt_dos: a DOS command (at PTR, 0 at its end; "" sends none) to the
+; command channel, 15, kept open while the program runs; then rt_dst
+rt_dos: BIT D15
+        BMI qds5
+        JSR qfnam
+        JSR qo15
+        BCC rt_dst
+        BCS qdserr
+qds5:    LDY #0
+        LDA (PTR),Y
+        BEQ rt_dst
+        LDX #15
+        JSR CHKOUT
+        BCS qdserr
+qds6:    LDA (PTR),Y
+        BEQ qds7
+        JSR CHROUT
+        INY
+        BNE qds6
+qds7:    LDA #13
+        JSR CHROUT
+        JSR CLRCHN
+; rt_dst: the drive's error channel: A = its number (DOSMSG its line,
+; "00, OK,00,00"); 255 when there is no drive
+rt_dst: BIT D15
+        BMI qdt1
+        LDA #0
+        JSR SETNAM
+        JSR qo15
+        BCS qdserr
+qdt1:    LDX #15
+        JSR CHKIN
+        BCS qdserr
+        LDY #0
+qdt2:    JSR CHRIN
+        CMP #13
+        BEQ qdt3
+        CPY #39
+        BCS qdt2a
+        STA DOSMSG,Y
+        INY
+qdt2a:   LDA STATUS
+        BEQ qdt2
+qdt3:    LDA #0
+        STA DOSMSG,Y
+        JSR CLRCHN
+        CPY #2
+        BCC qdserr
+        LDA DOSMSG
+        AND #15
+        STA FLFN
+        ASL
+        ASL
+        ADC FLFN
+        ASL
+        STA FLFN
+        LDA DOSMSG+1
+        AND #15
+        ADC FLFN
+        RTS
+qdserr:  JSR CLRCHN
+        LDA #0
+        STA DOSMSG
+        LDA #255
+        RTS
+qo15:    LDA #15
+        TAY
+        JSR qfdev
+        JSR OPEN
+        BCS qo9
+        LDA #$80
+        STA D15
+qo9:     RTS
+; rt_fin, rt_fout: input from, output to file A (0: back to the keyboard and
+; the screen); ST cleared first
+rt_fin: TAX
+        BEQ rt_fend
+        LDA #0
+        STA STATUS
+        JMP CHKIN
+rt_fout: TAX
+        BEQ rt_fend
+        LDA #0
+        STA STATUS
+        JMP CHKOUT
+rt_fend: JMP CLRCHN
+; rt_fclall: every file closed (1-14, then the command channel)
+rt_fclall: JSR CLRCHN
+        LDA #14
+qfc1:    PHA
+        JSR CLOSE
+        PLA
+        SEC
+        SBC #1
+        BNE qfc1
+        BIT D15
+        BPL qfc2
+        LDA #15
+        JSR CLOSE
+qfc2:    LDA #0
+        STA D15
+        RTS
+; rt_clk: the jiffy clock (TIME, as BASIC's TI$) -> CLKH, CLKM, CLKS;
+; rt_clkset: CLKH, CLKM, CLKS -> the clock
+rt_clk: PHP
+        SEI
+        LDA TIME+2
+        STA M0
+        LDA TIME+1
+        STA M1
+        LDA TIME
+        STA M2
+        PLP
+        JSR qd60
+        JSR qd60
+        STA CLKS
+        JSR qd60
+        STA CLKM
+        LDA M0
+        STA CLKH
+        RTS
+qd60:    LDA #0                  ; M0-M2 /= 60, A the remainder
+        LDX #24
+qd61:    ASL M0
+        ROL M1
+        ROL M2
+        ROL
+        CMP #60
+        BCC qd62
+        SBC #60
+        INC M0
+qd62:    DEX
+        BNE qd61
+        RTS
+rt_clkset: LDA CLKH
+        STA M0
+        LDA #0
+        STA M1
+        STA M2
+        LDA CLKM
+        JSR qm60
+        LDA CLKS
+        JSR qm60
+        LDA #0
+        JSR qm60
+        PHP
+        SEI
+        LDA M0
+        STA TIME+2
+        LDA M1
+        STA TIME+1
+        LDA M2
+        STA TIME
+        PLP
+        RTS
+qm60:    PHA                     ; M0-M2 = M0-M2 * 60 + A
+        LDX #2
+qm61:    LDA M0,X
+        STA M3,X
+        DEX
+        BPL qm61
+        LDX #4
+qm62:    JSR qmsh
+        DEX
+        BNE qm62
+        SEC
+        LDA M0
+        SBC M3
+        STA M0
+        LDA M1
+        SBC M4
+        STA M1
+        LDA M2
+        SBC M5
+        STA M2
+        JSR qmsh
+        JSR qmsh
+        PLA
+        CLC
+        ADC M0
+        STA M0
+        BCC qm63
+        INC M1
+        BNE qm63
+        INC M2
+qm63:    RTS
+qmsh:    ASL M0
+        ROL M1
+        ROL M2
+        RTS
+; rt_sys: JSR SYSAD with A, X, Y from SYSR..SYSR+2; after it SYSR..SYSR+3
+; are A, X, Y and P (the ROM as it is while the language runs: on the
+; C64 BASIC's is switched out)
+rt_sys: LDA #>qsy0
+        PHA
+        LDA #<qsy0
+        PHA
+        LDA SYSR
+        LDX SYSR+1
+        LDY SYSR+2
+        JMP (SYSAD)
+qsy0:    NOP                     ; (its RTS comes back after this byte)
+        PHP
+        STA SYSR
+        STX SYSR+1
+        STY SYSR+2
+        PLA
+        STA SYSR+3
+        RTS
+
+.ifdef FORTRAN
+; ---------------- FORTRAN's (0.15): OPEN, DOS, the functions ----------------
+ff_open: STA FLFN               ; A = the unit; the name follows the JSR
+        JSR ffstr
+        LDA FLFN
+        JSR rt_fopen
+        STA FERR
+        RTS
+ff_dos: JSR ffstr               ; CALL DOS('...'): the command follows the JSR
+        JSR rt_dos
+        STA FERR
+        RTS
+ffstr:  TSX                     ; PTR = the text after our caller's JSR, its
+        LDA $0103,X             ;  return address moved past the text's 0
+        STA PTR
+        LDA $0104,X
+        STA PTR+1
+        INC PTR
+        BNE qfs1
+        INC PTR+1
+qfs1:    LDY #0
+qfs2:    LDA (PTR),Y
+        BEQ qfs3
+        INY
+        BNE qfs2
+qfs3:    TYA
+        CLC
+        ADC PTR
+        STA $0103,X
+        LDA PTR+1
+        ADC #0
+        STA $0104,X
+        RTS
+ff_fre: LDA FREB
+        LDX FREB+1
+        RTS
+ff_st:  LDA STATUS
+        JMP qffa
+ff_dosn: LDA FERR
+        JMP qffa
+ff_reg: TAX
+        LDA SYSR-1,X
+        JMP qffa
+ff_clk: PHA
+        JSR rt_clk
+        PLA
+        TAX
+        LDA CLKH-1,X
+        JMP qffa
+ff_scr: JSR qffsa
+        BCS qffoff
+        LDA (PTR),Y
+        JMP qffa
+ff_scol: JSR qffsa
+        BCS qffoff
+        JSR rt_coladr
+        LDA (PTR),Y
+        AND #15
+        JMP qffa
+qffoff:  LDA #$FF
+        TAX
+        RTS
+qffsa:   TAY
+        TXA
+        ORA ARG+1
+        BNE qffsb
+        LDA ARG
+        JMP rt_scrad
+qffsb:   SEC
+        RTS
+ff_pos: SEC
+        JSR PLOT
+        TYA
+        JMP qffa
+ff_row: SEC
+        JSR PLOT
+        TXA
+        JMP qffa
+ff_getk: JSR rt_brk
+        JSR GETIN
+        BEQ ff_getk
+        JMP qffa
+ff_bord: LDA PF_BORDER
+        JMP qffc
+ff_pap: LDA PF_BG
+qffc:    AND #15
+qffa:    LDX #0
+        RTS
+ff_sys: JSR took
+        LDA IA
+        STA SYSAD
+        LDA IA+1
+        STA SYSAD+1
+        LDA IA+2
+        STA SYSR
+        LDA IA+4
+        STA SYSR+1
+        LDA IA+6
+        STA SYSR+2
+        JMP rt_sys
+ff_setclk: LDA IA
+        STA CLKH
+        LDA IA+2
+        STA CLKM
+        LDA IA+4
+        STA CLKS
+        JMP rt_clkset
+ff_vol: LDA IA
+        AND #15
+        STA SVOL
+        STA SID+24
+        RTS
+ff_wave: LDA IA
+        AND #$F0
+        STA SWAV
+        LDA #8                  ; (the pulse: half)
+        LDX SVOF
+        STA SID+3,X
+        RTS
+ff_voice: LDX IA
+        DEX
+        CPX #3
+        BCS qfv9
+        LDA qfvof,X
+        STA SVOF
+qfv9:    RTS
+qfvof:   .byte 0,7,14
+ff_rvs: LDA IA
+        STA RVS
+        RTS
+.endif
+
+; ---------------- RUN/STOP + RESTORE (0.15) ----------------
+; sys_init puts rt_nmi in NMINV, sys_back the system's back. RESTORE alone
+; returns; with RUN/STOP: the screen, the SID, the IRQ as at the start,
+; files closed, then NMIGO while NMIRUN is $80 (a program runs: the
+; language's prompt), else NMIQUIT (at the prompt, or a made program: out,
+; as BYE). The C64's KERNAL comes here with nothing pushed, the 128's with
+; A, X, Y and its MMU's configuration.
+rt_nmi:
+.ifndef C128
+        PHA
+        TXA
+        PHA
+        TYA
+        PHA
+.endif
+        JSR STOP
+        BEQ qnm1
+.ifdef C128
+        PLA
+        STA MMU_CR
+.endif
+        PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        RTI
+qnm1:
+.ifdef C128
+        LDA #CR_RAM0
+        STA MMU_CR
+.endif
+        LDA #0
+        STA SID+4
+        STA SID+11
+        STA SID+18
+        STA VIC_IMR
+        LDA #$FF
+        STA VIC_IRR
+        LDA qu_cinv
+        STA CINV
+        LDA qu_cinv+1
+        STA CINV+1
+.ifndef C128
+        LDA #$81
+        STA CIA1_ICR
+.endif
+        LDX #5
+qnc1:   LDY qu_regs,X
+        LDA qu_vic,X
+        STA VIC,Y
+        DEX
+        BPL qnc1
+        LDA qu_color
+        STA COLOR
+        JSR rt_fclall
+        LDA #0
+        STA RVS
+        STA QTSW
+        STA INSRT
+qnc2:   LDA #0                  ; the keys let go of
+        STA CIA1_PRA
+        LDA CIA1_PRB
+        CMP #$FF
+        BNE qnc2
+        LDA #$7F
+        STA CIA1_PRA
+        LDA #0
+        STA NDX
+        CLI
+        LDA #147
+        JSR CHROUT
+        BIT NMIRUN
+        BPL qnm2
+        LDA #0
+        STA NMIRUN
+        JMP (NMIGO)
+qnm2:   JMP (NMIQUIT)
+
 sys_init: TSX
         INX
         INX
@@ -757,6 +1280,28 @@ si2:    LDY qu_regs,X
         LDA CINV+1
         STA qu_cinv+1
         JSR rt_tset             ; the timer from here (RUN starts it again)
+        LDA #0
+        STA D15
+        STA NMIRUN
+        JSR sndinit
+        LDA #<sys_quit          ; RUN/STOP + RESTORE: out (the languages set
+        STA NMIQUIT             ;  their own)
+        LDA #>sys_quit
+        STA NMIQUIT+1
+        LDA NMINV+1
+        CMP #>rt_nmi
+        BNE qsn1
+        LDA NMINV
+        CMP #<rt_nmi
+        BEQ qsn2
+qsn1:   LDA NMINV
+        STA qu_nmi
+        LDA NMINV+1
+        STA qu_nmi+1
+qsn2:   LDA #<rt_nmi
+        STA NMINV
+        LDA #>rt_nmi
+        STA NMINV+1
 .ifdef C128
         LDA MMU_CR              ; one configuration while we run: bank 0's
         STA qu_r6510            ; RAM to $BFFF (BASIC 7's ROMs out), the
@@ -803,6 +1348,10 @@ sq2:    LDA #$7F
         LDX qu_sp
         TXS
 sys_back: SEI
+        LDA qu_nmi              ; (0.15) the system's NMI back
+        STA NMINV
+        LDA qu_nmi+1
+        STA NMINV+1
         LDA #0
         STA SID+4
         STA SID+11
@@ -904,6 +1453,7 @@ rt_main: JSR sys_init
         LDA #0
         STA TOOK
         JSR OBJ
+        JSR rt_fclall
         BIT TOOK
         BPL rm1
         JMP sys_quit
@@ -952,5 +1502,29 @@ qu_r6510: .res 1             ; (C128: MMU_CR)
 qu_80:  .res 1                ; (C128: $80 started on 80 columns)
 qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
+SHHOW:  .res 1                ; (the shell) 1 back from a program, 2 started by a shell
+SHLRUN: .res 2                ; the launcher's l_run - 1, its l_hook
+SHLHOOK: .res 2
+SHSELF: .res 1                ; the drive we were loaded from
+SHUP:   .res 1                ; $80: SHKEEP has the shell above's k_id, k_state
+SHS1:   .res 1                ; the sum (shadd)
+SHS2:   .res 1
+qu_nmi: .res 2                ; (0.15) the system's NMI vector
+NMIGO:  .res 2                ; RUN/STOP + RESTORE: a program running: here
+NMIQUIT: .res 2               ;  at the prompt: here
+NMIRUN: .res 1                ;  $80: a program runs
+SVOL:   .res 1                ; (0.15) SOUND's volume, waveform, voice (0, 7, 14)
+SWAV:   .res 1
+SVOF:   .res 1
+FREB:   .res 2                ; FRE()
+FERR:   .res 1                ; the last OPEN's or DOS's drive error
+FLFN:   .res 1                ; (0.15) the file being opened; scratch
+D15:    .res 1                ; $80: the command channel is open
+DOSMSG: .res 40               ; the drive's last message (rt_dst)
+CLKH:   .res 1                ; rt_clk, rt_clkset: hours, minutes, seconds
+CLKM:   .res 1
+CLKS:   .res 1
+SYSAD:  .res 2                ; rt_sys: the address
+SYSR:   .res 4                ;  A, X, Y in; A, X, Y, P out
 qu_zp:  .res QUIT_ZP_N
 rt_end:

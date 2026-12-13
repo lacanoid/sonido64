@@ -5,3 +5,5 @@ build/
 *.d64
 !data/*.d64
 .DS_Store
+languages/*/build.asm
+languages/*/build128.asm
