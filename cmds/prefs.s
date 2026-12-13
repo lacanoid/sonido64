@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.04"
+.define PREFS_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -986,22 +986,22 @@ T_DRV   = 26
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
-it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 4, 4, 4, 4, 3
+it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3
 NIT = * - it_byte
-it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 5, 6, 7, 0, 2, 4, 6, 0
-it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16
+it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0
+it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16
 it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_OFFON
-         .byte T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL, T_SPEED
-         .byte T_DCLK, T_REP, T_DRV
-it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15
+         .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
+         .byte T_SPEED, T_DCLK, T_REP, T_DRV
+it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15
 it_lbl_lo:
         .byte <l_border, <l_bg, <l_text, <l_ptr, <l_turbo, <l_act, <l_core
-        .byte <l_snd, <l_theme, <l_80, <l_port, <l_shell, <l_speed, <l_dclk
-        .byte <l_rep, <l_drive
+        .byte <l_snd, <l_fx, <l_theme, <l_80, <l_port, <l_shell, <l_speed
+        .byte <l_dclk, <l_rep, <l_drive
 it_lbl_hi:
         .byte >l_border, >l_bg, >l_text, >l_ptr, >l_turbo, >l_act, >l_core
-        .byte >l_snd, >l_theme, >l_80, >l_port, >l_shell, >l_speed, >l_dclk
-        .byte >l_rep, >l_drive
+        .byte >l_snd, >l_fx, >l_theme, >l_80, >l_port, >l_shell, >l_speed
+        .byte >l_dclk, >l_rep, >l_drive
         .assert it_sh - it_byte = NIT .and it_n - it_sh = NIT .and it_lbl_hi - it_lbl_lo = NIT, error, "the settings' tables"
 
 l_border: .byte "BORDER", 0
@@ -1012,6 +1012,7 @@ l_turbo:  .byte "TURBO (ULTIMATE 64)", 0
 l_act:    .byte "BORDER WHEN BUSY", 0
 l_core:   .byte "LOAD THE CORE", 0
 l_snd:    .byte "SYSTEM SOUNDS", 0
+l_fx:     .byte "EFFECTS", 0           ; (KD_NOFX: Bench's grow and TV)
 l_theme:  .byte "THEME", 0
 l_80:     .byte "80 COLUMNS (C128)", 0
 l_port:   .byte "MOUSE IN", 0

@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(our reading)" there marks what we took from the disassembly ourselves. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-45 of the 59 undocumented routines and tables are used, by 30 of the 31 programs.
+45 of the 59 undocumented routines and tables are used, by 30 of the 32 programs.
 
 ## The undocumented routines used
 
@@ -93,7 +93,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
 
-None: fbline.
+None: fbline, fxpart.
 
 ## The KERNAL jump table, by program
 

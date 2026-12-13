@@ -30,7 +30,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define XDOS_VERSION "0.15"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.16"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -834,7 +834,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
         .word ult_nox, ult_nox, ult_nox, ult_nox, ult_nox
-        .word ult_nox, ult_nox, ult_nox
+        .word ult_nox, ult_nox, ult_nox, ult_nox
                                 ; (the REU's: the stub runs them, from
                                 ; the REU: RXLIB below)
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
@@ -913,9 +913,11 @@ xs_frame:
         .segment "RXLIB"
         .word rx_no, rx_put, rx_get, rx_shell, rx_part ; (rx_mount: not here, below)
         .if XDOS_EMBED          ; (CLI's: no program cache, so the
-        .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD)
+        .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD;
+        .word rx_no             ;  no effects)
         .else
         .word xc_get, xc_put, xc_stamp
+        .word fx_get
         .endif
 ; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
 ; expansion boot record, at a fixed place so it is found after a reset:
@@ -1513,7 +1515,85 @@ xc_save:
         sta rx_n
         lda #$90
         jmp rx_dma
-        .endif                  ; (!XDOS_EMBED: the program cache)
+
+; ---------------------------------------------------------------------------
+; fx_get: the effects' part (the block FX, xdos/fxpart.s) to the page A
+; (the caller's buffer, below $CC00), relocated there: each byte the
+; part's bitmap marks gets the page added. Carry set: not there, or the
+; buffer would reach the core. rx_name is changed
+fx_no:  sec
+        rts
+fx_get: ldx #1
+:       lda fx_bname,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #2
+        sta rx_nlen
+        jsr rx_open
+        lda rx_ok
+        beq fx_no
+        jsr rx_find
+        bcs fx_no
+        lda xs_a                ; the page (the stub's A; rx_find used rx_e)
+        sta rx_e
+        lda RX_EBR+E_PAGE,x
+        sta rx_rp
+        lda RX_EBR+E_PAGE+1,x
+        sta rx_rp+1
+        lda RX_EBR+E_PAGES,x
+        sta rx_n
+        clc
+        adc rx_e
+        bcs fx_no
+        cmp #(>XCHG)+1         ; (its end at $CC00 at most)
+        bcs fx_no
+        lda rx_e
+        sta rx_c64
+        lda #$91                ; REU -> C64
+        jsr rx_dma
+        ldy #0                  ; (uci_ptr: the stub keeps it)
+        sty uci_ptr
+        lda rx_e
+        sta uci_ptr+1
+        ldy #3                  ; the bitmap: after the code
+        lda (uci_ptr),y
+        sta @bm+1
+        sta rx_nf               ;  (the code's end too)
+        iny
+        lda (uci_ptr),y
+        adc rx_e                ; (carry clear: from the cmp)
+        sta @bm+2
+        sta rx_free
+        ldy #0
+        sty rx_n                ; (the bit count)
+@l:     lda rx_n
+        and #7
+        bne @b
+@bm:    lda $FFFF               ; the next 8 bits
+        sta rx_p0
+        inc @bm+1
+        bne @b
+        inc @bm+2
+@b:     lsr rx_p0
+        bcc @n
+        lda (uci_ptr),y
+        clc
+        adc rx_e
+        sta (uci_ptr),y
+@n:     inc rx_n
+        iny
+        bne :+
+        inc uci_ptr+1
+:       cpy rx_nf
+        bne @l
+        lda uci_ptr+1
+        cmp rx_free
+        bne @l
+        clc
+        rts
+fx_bname: .byte "FX"
+        .endif                  ; (!XDOS_EMBED: the program cache, FX)
 
 rx_sig:   .byte "XEBR", RX_VER
 rx_xname: .byte "XDOS"
@@ -1647,6 +1727,7 @@ rx_mount:
         .else
         jsr rx_save
         jsr xc_mount
+        jsr fx_mount
         jmp @tab
         .endif
 @noxd:  lda #$80
@@ -1718,6 +1799,39 @@ xc_mount:
         lda #$90
         jmp rx_dma
 xc_bname: .byte "CACHE"
+
+; fx_mount: the effects' part (xdos/fxpart.s, made relocatable by
+; tools/fxreloc.py) kept in the REU as the block FX, for fx_get: copied to
+; a page first (rx_put moves whole pages)
+FX_TMP = $4000                  ; (free while xdos64 starts)
+fx_mount:
+        lda #<fx_img
+        ldx #>fx_img
+        ldy #<FX_TMP
+        sty dst
+        sty rx_start
+        ldy #>FX_TMP
+        sty dst+1
+        sty rx_start+1
+        ldy #<FX_IMG_N
+        sty cnt
+        sty rx_end
+        ldy #>FX_IMG_N
+        sty cnt+1
+        jsr copy
+        lda #>(FX_TMP+FX_IMG_N)
+        sta rx_end+1
+        ldx #1
+:       lda fx_bname,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #2
+        sta rx_nlen
+        jmp rx_put
+fx_img: .incbin "fxpart.bin"
+FX_IMG_N = * - fx_img
+        .assert <FX_TMP = 0, error, "FX_TMP: on a page"
         .endif
 
 rx_force: .byte 0
