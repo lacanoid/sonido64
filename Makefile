@@ -154,6 +154,7 @@ docindex:
 SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
+	@python3 tools/syscheck.py --subset common/rom.inc $(wildcard languages/*.asm languages/*/*.asm)
 
 $(BUILD):
 	mkdir -p $@
