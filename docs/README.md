@@ -1,6 +1,6 @@
 # Documentation
 
-**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, DLIST; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, RASTER; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
 **Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (Sonido64, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
 
@@ -21,7 +21,7 @@
   - [ISHOWSPEED](ISHOWSPEED.md): how fast is the disk?
   - [SYSINFO](SYSINFO.md): what is this machine? INFO's report in a window with tabs.
   - [CALC](CALC.md), an RPN calculator in the way of the classic scientific and programmer's pocket calculators (0.05: the RPN core, the scientific functions and statistics, INTEGER mode, keystroke programs and NAME.CAL files; light and dark).
-  - The commands and demos (ALARM CLOCK, INFO, CHOOSE, KEYCAPS, PREFS (PREFERENCES.md), BOXES, PLANETS, LISSAJOUS, BALLS, PUZZLE, UILAB): [CLI.md](CLI.md#commands); DLIST, raster effects from a display list: [DLIST.md](DLIST.md); every program with its version: [the programs](#the-programs), below.
+  - The commands and demos (ALARM CLOCK, INFO, CHOOSE, KEYCAPS, PREFS (PREFERENCES.md), BOXES, PLANETS, LISSAJOUS, BALLS, PUZZLE, UILAB): [CLI.md](CLI.md#commands); RASTER, raster effects from display lists: [RASTER.md](RASTER.md); every program with its version: [the programs](#the-programs), below.
 - **How sounds are made:** [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer, effects and instruments, an instrument's 16 bytes as a synth patch with recipes; figures computed from the engine.
 - **The words used:** [GLOSSARY.md](GLOSSARY.md).
 
