@@ -11,6 +11,31 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.71:
+[ ] KICK64 set as cart: boot screen
+    shows; drive 8 boots Bench
+[ ] KICK64 U64 line: U64 <3.15, the
+    IEC drive's number
+[ ] KICK64: 9 + RETURN boots from
+    drive 9; D: list, RETURN runs
+[ ] KICK64 B: plain BASIC, JiffyDOS
+    banner; SYS 64738: no KICK64
+[ ] KICK64: RESTORE in Bench is not
+    KICK64; INFO: the cart stays off
+[ ] KICK64: C= held at power on:
+    plain BASIC; the REU size right
+[ ] KICK64: power-on to Bench: ___ s
+[ ] KICK64: FTP to /flash/carts
+    worked: y/n
+[ ] CLI.D81: boots RUN64 CLI 0.16;
+    UBENCH starts Bench
+[ ] PREFS: the shell says CLI
+[ ] BENCH: "." green = all files
+[ ] PREFS from Bench twice (REU):
+    2nd ___ s (1st ___ s), no LED
+[ ] MIDI.D81 BACH: OMENSCH plays on
+    PIPE ORGAN; FOLK: LASTROSE
+
 0.70:
 [ ] RUN64 0.70, 2026-12-13 at the
     top, then UBENCH 0.66
@@ -123,13 +148,13 @@ Only on the U64
 
 Versions: check the title bars
 ------------------------------
-Bench 0.66, MIDIPLAY 0.21, KLANG
-0.18, Sonido64 0.47, CHOOSE 0.20,
+Bench 0.67, MIDIPLAY 0.22, KLANG
+0.19, Sonido64 0.47, CHOOSE 0.20,
 txed64 0.34, ALARM CLOCK 0.27, CLI
-0.15, imon 0.13, UILAB 0.20, CHECKLIST
-0.20, ISHOWSPEED 0.14, INFO 0.11,
-XDOS64 0.14, PUZZLE 0.05, READ 0.01,
-DLIST 0.01, KEYCAPS 0.05,
-PREFS 0.03, SYSINFO 0.02, CALC 0.05,
+0.16, imon 0.13, UILAB 0.20,
+CHECKLIST 0.20, ISHOWSPEED 0.14,
+INFO 0.12, XDOS64 0.15, PUZZLE 0.05,
+READ 0.01, DLIST 0.01, KEYCAPS 0.05,
+PREFS 0.04, SYSINFO 0.03, CALC 0.05,
 UPDATEDB 0.03, FORTRAN, COBOL and
 APL 0.12

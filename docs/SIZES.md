@@ -8,7 +8,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| RUN64 | 1239 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
+| RUN64 | 1250 | 5 | the boot program: the preferences, then the shell (the first file on the disk) |
 | UBENCH | 16931 | 67 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
 | BENCH | 16345 | 65 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 12797 | 51 | Minibench in the ROM font, the library from xdos64 |
@@ -16,7 +16,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | IMON | 1756 | 7 | the command-line shell |
 | AMON | 6193 | 25 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4463 | 18 | the file chooser command |
-| INFO | 3807 | 15 | the system report |
+| INFO | 3827 | 16 | the system report |
 | ALARMCLOCK | 7780 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 2691 | 11 | a demo: boxes as fast as possible |
 | UILAB | 19460 | 77 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
