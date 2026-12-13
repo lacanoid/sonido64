@@ -9,8 +9,10 @@
 MB_QUIT = 0
 
 ; The small Bench (mb64m: make sets MB_SMALL): without the extras marked
-; !MB_SMALL below (drive U, the triangles, TURBO, BOOT, its own SCAN, the
-; place kept), each also an option of its own (-D MB_TURBO=0 ...).
+; !MB_SMALL below (BOOT, its own SCAN, the place kept), each also an option
+; of its own (-D MB_BOOT=1 ...). Drive U, the triangles and TURBO stay in it
+; for now (the user, 2026-12-13: "leave turbo, triangles and drive U for
+; now"); they can be left out too (-D MB_TURBO=0 ...).
 ; docs/MINIBENCH.md, Build options.
 .ifndef MB_SMALL
 MB_SMALL = 0
@@ -30,7 +32,7 @@ MB_ROMFONT = 0
 ; command interface; the software IEC drive's mount (GET_FATNAME) needs
 ; firmware 3.15. 1 (the default): with it; 0: without (1.3 KB smaller).
 .ifndef MB_DRIVE_U
-MB_DRIVE_U = !MB_SMALL
+MB_DRIVE_U = 1
 .endif
 UDRV = 1                        ; drive U's number in `drive`
 
@@ -44,10 +46,10 @@ MB_ULT_BUILTIN = 0
 ULT_XDOS = !MB_ULT_BUILTIN
 
 .ifndef MB_TRIANGLES            ; the fake folders' disclosure triangles
-MB_TRIANGLES = !MB_SMALL        ;  (SPACE, + and -)
+MB_TRIANGLES = 1        ;  (SPACE, + and -)
 .endif
 .ifndef MB_TURBO                ; TURBO on a U64 (T, the button)
-MB_TURBO = !MB_SMALL
+MB_TURBO = 1
 .endif
 .ifndef MB_BOOT                 ; B, SHIFT + RETURN, `!B`: booted
 MB_BOOT = !MB_SMALL             ;  (mb/boot.inc)
