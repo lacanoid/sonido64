@@ -55,7 +55,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 47 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 48 | [What is done and what is next](img/diagrams/roadmap.svg) | [ROADMAP](ROADMAP.md#roadmap), Roadmap |
 
-## Tables (164)
+## Tables (165)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 71 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 72 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 73 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 45 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 74 | By program | Program, Routines, Zero page and low RAM | 29 | [ROM](ROM.md#by-program) |
+| 74 | By program | Program, Routines, Zero page and low RAM | 30 | [ROM](ROM.md#by-program) |
 | 75 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 76 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 77 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
@@ -161,9 +161,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 100 | The nucleus ($CF00) | Address, What | 8 | [XDOS](XDOS.md#the-nucleus-cf00) |
 | 101 | The Ultimate library | Address, What | 3 | [XDOS](XDOS.md#the-ultimate-library) |
 | 102 | The sound driver | Function, Does | 4 | [XDOS](XDOS.md#the-sound-driver) |
-| 103 | The EBR | Offset, What | 4 | [XDOS](XDOS.md#the-ebr) |
-| 104 | The EBR | Function, Does | 5 | [XDOS](XDOS.md#the-ebr) |
-| 105 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 8 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 103 | The EBR | Offset, What | 5 | [XDOS](XDOS.md#the-ebr) |
+| 104 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
+| 105 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 9 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 106 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 107 | Builds (planned) | Build, For, The library | 3 | [XDOS](XDOS.md#builds-planned) |
 | 108 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
@@ -204,22 +204,23 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 143 | Modules | Routine, Bytes, For, What it does | 17 | [SIZES](SIZES.md#modules) |
 | 144 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 145 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 146 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
-| 147 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 148 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 149 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 150 | The programs | Program, Now, Status, Next | 24 | [ROADMAP](ROADMAP.md#the-programs) |
-| 151 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
-| 152 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
-| 153 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
-| 154 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
-| 155 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
-| 156 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 157 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 158 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
-| 159 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
-| 160 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
-| 161 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 162 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 163 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 164 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 146 | KICK64, the boot cartridge (built) | Key | 7 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 147 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
+| 148 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 149 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 150 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
+| 151 | The programs | Program, Now, Status, Next | 24 | [ROADMAP](ROADMAP.md#the-programs) |
+| 152 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
+| 153 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
+| 154 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
+| 155 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
+| 156 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
+| 157 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 158 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 159 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
+| 160 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
+| 161 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
+| 162 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
+| 163 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 164 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 165 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |

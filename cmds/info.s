@@ -26,7 +26,7 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define INFO_VERSION "0.11"
+.define INFO_VERSION "0.12"
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)

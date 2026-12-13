@@ -414,6 +414,7 @@ KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
 GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
+HIBASE  = $0288                 ; the screen's page (4: $0400), for CINT
 RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no

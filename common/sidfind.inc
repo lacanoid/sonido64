@@ -10,6 +10,16 @@
 ; also si_n (a byte) for sid_second.
 ; ===========================================================================
 
+; A test at $DE00 writes the I/O 1 area, where a bank-switching cartridge
+; has its register: KICK64 (cart/kick64.s, a Magic Desk / Domark .crt)
+; switched itself off there with bit 7, and any other write switches its
+; ROM on again over $8000-$9FFF (with "CBM80": RESTORE and a reset would
+; go into it). So after a test there, $80 goes to $DE00: off again (to a
+; SID there, voice 1's frequency, harmless). The testing code must not be
+; at $8000-$9FFF.
+SF_CART = $DE00                 ; (the cartridge's register: bit 7 off)
+SF_OFF  = $80
+
 sid_lo: .byte <$D400, <$D420, <$D500, <$DE00
 sid_hi: .byte >$D400, >$D420, >$D500, >$DE00
 
@@ -56,8 +66,20 @@ sm_o:   lda $FFFF
         tax
         lda #0
 sm_c3:  sta $FFFF
+        jsr sf_off
         plp
         txa
+        rts
+
+; sf_off: after a test at $DE00, a cartridge there off again (above);
+; A used, the flags kept
+sf_off: php
+        lda sid_at+1
+        cmp #>SF_CART
+        bne :+
+        lda #SF_OFF
+        sta SF_CART
+:       plp
         rts
 
 ; sid_mirror: carry set when sid_at is $D400 again (a mirror): $D400's
@@ -91,7 +113,7 @@ sid_mirror:
         sta $D412
         ldy #$12
         sta (sid_at_z),y
-        rts
+        jmp sf_off
 
 .ifdef SID_SECOND
 ; sid_second: the second SID: A (low) Y (high) its address, Y = 0: none.

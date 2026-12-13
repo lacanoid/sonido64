@@ -8,6 +8,8 @@
 #   make d81, make d64   the disk only
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
+#   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
+#               (cart/kick64.s, docs/CARTRIDGE.md); make cart the same
 #   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
@@ -26,6 +28,7 @@ X64     ?= $(VICEBIN)/x64sc
 PETCAT  ?= $(VICEBIN)/petcat
 
 BUILD   = build
+KICK64_CRT = $(BUILD)/kick64.crt
 # the disks' name: run64 and the build time (YYMMDDHHMM), as run64 does,
 # so the disk shows which build it is (16 characters: the most a name has)
 VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
@@ -82,9 +85,9 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: kick64 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -148,7 +151,7 @@ docindex:
 	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
 	    $(wildcard languages/*.asm languages/*/*.asm)
 
-SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s common/*.inc))
+SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
 
@@ -225,6 +228,16 @@ $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 
 $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
+
+# KICK64, the boot cartridge (docs/CARTRIDGE.md): 8 KB at $8000, a Magic
+# Desk (.crt type 19) that switches itself off; tools/crt.py writes the .crt
+kick64 cart: $(KICK64_CRT)
+$(BUILD)/kick64.o: cart/kick64.s $(wildcard common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
+	$(AS) -I cart -I common -I $(BUILD) -g -o $@ -l $(BUILD)/kick64.lst $<
+$(BUILD)/kick64.bin: $(BUILD)/kick64.o cart/kick64.cfg
+	$(LD) -C cart/kick64.cfg -m $(BUILD)/kick64.map -Ln $(BUILD)/kick64.lbl -o $@ $<
+$(KICK64_CRT): $(BUILD)/kick64.bin tools/crt.py
+	python3 tools/crt.py $< $@ KICK64
 
 # C128 mode, a test (docs/C128.md): imon with the 128's names (c128/sys.inc
 # first on the include path); not on the disks yet
@@ -596,8 +609,12 @@ languages: $(LANG_D81)
 U64_DISKS += $(LANG_D81)
 
 # (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
-u64: $(U64_DISKS)
+# and KICK64's .crt to the Ultimate's cartridges, /flash/carts (U64_CRT_DIR),
+# where its menu's Cartridge setting lists it
+U64_CRT_DIR ?= /flash/carts
+u64: $(U64_DISKS) $(KICK64_CRT)
 	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
+	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appslang.txt $@

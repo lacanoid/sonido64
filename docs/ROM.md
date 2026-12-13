@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(our reading)" there marks what we took from the disassembly ourselves. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-45 of the 59 undocumented routines and tables are used, by 29 of the 30 programs.
+45 of the 59 undocumented routines and tables are used, by 30 of the 31 programs.
 
 ## The undocumented routines used
 
@@ -11,10 +11,10 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | RESLST | $A09E | the keywords, in token order; the last letter of each with bit 7 set |  | data, no RAM | txed64 |
 | ERRPTRS | $A328 | (our name) the error messages' addresses, a word each from error 1; each message's last letter with bit 7 set |  | data, no RAM | txed64 |
 | NERROR | $E38B | (our name) IERROR's value after a reset: BASIC's own error handler |  | (a vector value for IERROR, not called) BASIC's state (our reading) | prefs |
-| LNKPRG | $A533 | set every line's link (linkprg in the 1994 map) | TXTTAB $2B-$2C, the program | INDEX $22-$23, the links (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64 |
-| RUNC | $A659 | clear the variables, as RUN | TXTTAB $2B-$2C, VARTAB $2D-$2E, MEMSIZ $37-$38 | TXTPTR $7A-$7B, ARYTAB-STREND $2F-$32, FRETOP $33-$34, TEMPPT $16-$18, OLDTXT $3D-$3E, DATPTR $41-$42, SUBFLG $10; CLALL; the stack reset (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64, txed64 |
-| STXTPT | $A68E | the text pointer to the program's start | TXTTAB $2B-$2C | TXTPTR $7A-$7B | mb64, imon, checklist, prefs, read, run64, xdos64, txed64 |
-| NEWSTT | $A7AE | run the next statement |  | (no return) runs the program; BASIC's state (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64, txed64 |
+| LNKPRG | $A533 | set every line's link (linkprg in the 1994 map) | TXTTAB $2B-$2C, the program | INDEX $22-$23, the links (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64, kick64 |
+| RUNC | $A659 | clear the variables, as RUN | TXTTAB $2B-$2C, VARTAB $2D-$2E, MEMSIZ $37-$38 | TXTPTR $7A-$7B, ARYTAB-STREND $2F-$32, FRETOP $33-$34, TEMPPT $16-$18, OLDTXT $3D-$3E, DATPTR $41-$42, SUBFLG $10; CLALL; the stack reset (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64, txed64, kick64 |
+| STXTPT | $A68E | the text pointer to the program's start | TXTTAB $2B-$2C | TXTPTR $7A-$7B | mb64, imon, checklist, prefs, read, run64, xdos64, txed64, kick64 |
+| NEWSTT | $A7AE | run the next statement |  | (no return) runs the program; BASIC's state (our reading) | mb64, imon, checklist, prefs, read, run64, xdos64, txed64, kick64 |
 | LINPRT | $BDCD | print the number X (low) A (high) | FRETOP $33-$34, MEMSIZ $37-$38 | FAC $61-$66, FACOV $70, $5D-$5E, FBUFPT $71-$72, $0100-$010B, the string stack $16-$21, INDEX $22-$23, FRESPC $35-$36 (the number is made a string below FRETOP); CHROUT (our reading) | imon, boxes, choose, info, updatedb, xdos64 |
 | GIVAYF | $B391 | FAC = the signed integer A (high) Y (low) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc |
 | SNGFLT | $B3A2 | FAC = Y (0-255) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc |
@@ -43,9 +43,9 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | FONE | $B9BC | 1 |  | data, no RAM | calc |
 | FHALF | $BF11 | 0.5 |  | data, no RAM | calc |
 | PI2 | $E2E0 | pi/2 |  | data, no RAM | calc |
-| INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMBOT, MEMTOP | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16-$18, TXTTAB-MEMSIZ $2B-$38, JMPER $54-$56, CHRGET $73-$8A, RNDX $8B-$8F, USRPOK $0310-$0312, $0800 (our reading) | mb64 |
+| INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMBOT, MEMTOP | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16-$18, TXTTAB-MEMSIZ $2B-$38, JMPER $54-$56, CHRGET $73-$8A, RNDX $8B-$8F, USRPOK $0310-$0312, $0800 (our reading) | mb64, kick64 |
 | INITMS | $E422 | the power-on message and BYTES FREE, then NEW (initms) | TXTTAB $2B-$2C, MEMSIZ $37-$38 | as LINPRT: the string stack $16-$21, INDEX $22-$23, FAC $61-$66, $5D-$5E, FACOV $70, FBUFPT $71-$72, $0100-$010B; then NEW, as RUNC: the program, VARTAB-STREND $2D-$32, FRETOP $33-$34, OLDTXT $3D-$3E, DATPTR $41-$42, SUBFLG $10, TXTPTR $7A-$7B, the stack reset (our reading) | mb64 |
-| INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64 |
+| INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64, kick64 |
 | CLSR | $E544 | clear the screen, cursor home | HIBASE $0288, COLOR $0286 | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (our reading) | sonido64, mb64, alarmclock, balls, boxes, calc, checklist, choose, dlist, ishowspeed, keycaps, klang, lissajous, midiplay, planets, prefs, puzzle, read, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
 | KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) TIME $A0-$A2, STKEY $91, BLNSW-BLNON $CC-$CF, GDCOL $0287, LSTX $C5, NDX $C6, SFDX $CB, KEYTAB $F5-$F6, PNT $D1-$D2, USER $F3-$F4, KEYD $0277-$0280, SHFLAG-LSTSHF $028D-$028E, CAS1 $C0 (our reading) | mb64 |
 | KBD_NORM | $EB81 | the keys' codes by matrix place, 64 (KERNAL 3; our names) |  | data, no RAM | keycaps |
@@ -88,6 +88,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | updatedb | LINPRT | $16-$23, $33-$38, $5D-$5E, $61-$66, $70-$72, $0100-$010B |
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT | $10, $16-$23, $2B-$38, $3D-$3E, $41-$42, $5D-$5E, $61-$66, $70-$72, $7A-$7B, $0100-$010B |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16-$18, $2B-$34, $37-$38, $3D-$3E, $41-$42, $7A-$7B, $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
+| kick64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV | $03-$06, $10, $13, $16-$18, $22-$23, $2B-$38, $3D-$3E, $41-$42, $54-$56, $73-$8F, $0300-$030B, $0310-$0312 |
 | FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0286, $0288 |
@@ -123,6 +124,7 @@ None: fbline.
 - **updatedb**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP
 - **xdos64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
 - **txed64**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
+- **kick64**: CINT IOINIT RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **FORTRAN**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **COBOL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **APL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT

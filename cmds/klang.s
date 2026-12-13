@@ -43,7 +43,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.18"
+.define KLANG_VERSION "0.19"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -650,7 +650,10 @@ sid_init:
 
 ; a second SID (sid_second: the voice test's)
 SID_SECOND = 1
+        .pushseg                ; (HICODE: CODE is full; it runs once, at
+        .segment "HICODE"       ;  the start, and below $8000 as it must)
         .include "sidfind.inc"
+        .popseg
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
 QUIT_ZP_N  = 4

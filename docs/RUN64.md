@@ -2,6 +2,8 @@
 
 **Named RUN64 since 0.70** (was BOOT64; the user, 2026-12-13: "rename boot64 to run64 and use the build version"): the file `run64`, `cmds/run64.s`; its line on the screen says the release it was built with (`RUN64 0.70`, from `RELEASE`), not a version of its own.
 
+**KICK64**, the boot cartridge, does the same work from ROM: steps 3-5 are `common/runboot.inc`, shared ([CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)).
+
 **0.01 is built** (2026-12-12, the user: "make a simple implementation so we can see how well it integrates"): `cmds/run64.s`, 1.2 KB (5 blocks), the first file on both disks, Minibench (UBENCH) second. What it does and does not do yet is in [RUN64 0.01](#run64-001-what-is-built); the rest of this page is the plan.
 
 

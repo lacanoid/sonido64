@@ -1,8 +1,36 @@
 # run64 on a cartridge (a study)
 
-The user (2026-12-12): some or all of run64 could go on a cartridge "at some point", and "it could give it some real boost". This page is a study for that decision: what the Ultimate can do, what it means for our memory map, what would go on it, and a first step. Nothing here is built. The open item is in [UNSETTLED.md](UNSETTLED.md).
+The user (2026-12-12): some or all of run64 could go on a cartridge "at some point", and "it could give it some real boost". This page is a study for that decision: what the Ultimate can do, what it means for our memory map, what would go on it, and a first step. The full cartridge is not built; KICK64, the boot cartridge, is (below). The open item is in [UNSETTLED.md](UNSETTLED.md).
 
 **In short:** an **EasyFlash** image (.crt), whose code **copies what is asked for into RAM and switches itself off**, keeps today's memory map as it is. Everything we build is about 266 KB, a quarter of an EasyFlash's 1 MB. The cartridge needs only a small copy stub resident, about 40 bytes, which fits in CORE's free bytes. The boost is real for a cold start and for every program not yet in the REU: a copy from the cartridge takes about 0.2 s for 20 KB, against seconds from the serial bus. With an REU, coming back to the shell is already instant, so the gain there is small. Saving settings to the flash is possible but weak on the Ultimate (below), so .CFG files should stay on disk.
+
+## KICK64, the boot cartridge (built)
+
+The user (2026-12-13): a small boot program on a cartridge that gives a C64 an autoboot "sort of like 128 has", that "should turn itself off when done so it doesn't interfere", so the U64 boots without the firmware's file browser; then "cartridge we will call kick64", booting the shell directly. `make kick64` (or `make cart`): `cart/kick64.s` → `build/kick64.bin` (8 KB) and `build/kick64.crt` (`tools/crt.py`).
+
+**The type: Magic Desk / Domark (.crt 19), 8 KB at $8000 (ROML).** Its one register is $DE00: bits 0-5 the bank, **bit 7 the ROM off** (EXROM released: nothing at $8000). The Ultimate lists type 19 for the U64, U2 and U2+ ([Cartridges](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html)); its firmware maps it to its Ocean 8K mode with the Domark variant, where bit 7 of a write to $DE00-$DEFF sets the ROM-off bit (1541ultimate `c64_crt.cc`: `CART_DOMARK`; `all_carts_v5.vhd`: "DOMARK ROM disable"); it reserves only $DExx, so the **REU ($DF00) and the command interface ($DF1C) stay on**. VICE: the same (`cartconv` reads it as Magic Desk, 8k Game). Type 0 cannot go off; Ocean cannot; EasyFlash takes $DF00.
+
+**What it does.** At reset the KERNAL finds `CBM80` and jumps in. KICK64 copies its 8 KB to the RAM under it, writes $80 to $DE00 (off) and runs from the copy. Then the KERNAL's reset by hand: IOINIT, RAMTAS's results without its RAM test (pages 0, 2, 3 cleared, BASIC's RAM $0800-$9FFF: about 1.5 s saved), RESTOR, CINT, BASIC's INITV and INITCZ. The screen (the ROM font, run64's colours, `KICK64 0.70, 2026-12-13`, RUN64's release and date): the machine (C64, C128 in C64 mode, Ultimate 64, MEGA65, SX-64; PAL or NTSC; FAST when the CPU is), the KERNAL (JiffyDOS by its name, else its revision), the REU's size (det_reu: nine bytes written and put back), the SIDs ($D400's model; a second at $D420 or $D500), the Ultimate (U64 or U2, firmware before 3.15 or not, the software IEC drive's number), drives 8-11 with their status line (the DOS after a reset: "CBM DOS V2.6 1541"), what it would boot, and a countdown of 2 s. The drives are looked for every 1/4 s during it (a drive just reset answers late); it waits up to 5 s for the chosen one.
+
+| Key | |
+| --- | --- |
+| RETURN, SPACE | boot now (after an error: try again) |
+| 8 9 0 1, F1 F3 F5 F7 | drive 8, 9, 10, 11 (the countdown stops) |
+| D | the drive's programs (PRG), cursor keys, RETURN loads and RUNs one (`,1`), RUN/STOP back |
+| I | INFO from the drive |
+| B, RUN/STOP | plain BASIC |
+| RUN/STOP or C= held at power-on | plain BASIC at once |
+| any other | the countdown stops |
+
+**What it boots**, from the drive chosen (the one last booted from, KEEP's `k_shdev`, kept through a reset, not a power-off; else 8). Its boot sector (track 1 sector 0, `U1`, `bb_read`): **run64's** (`CBM`, `RUN64`): RUN64's work done here (`common/runboot.inc`, shared with `cmds/run64.s`): KEEP's tiny preferences (KEEP's, the boot sector's), KEEP's launcher part, the colours, then XDOS64 or the shell (UBENCH, IMON, AMON) by the launcher. The machine is then as after RUN64: in VICE KEEP ($0110-$013E), the vectors, $CF00 and Bench's screen were the same bytes (one unused byte of `k_upname` aside). **A C128 boot sector** with a program name: that program (`,0`); none: as without one. **Else** `RUN64` if the disk has it, else the first file (`LOAD"*",dev,1` and RUN), so any disk boots. A drive's error (no disk: `74,DRIVE NOT READY`) is shown and the menu stays. The boot sector has all KICK64 needs; a countdown length or "boot at once" could later go into our bytes after the mark.
+
+**Turning itself off.** The ROM is off from its first instructions. Before the program starts, a 25-byte wipe in BASIC's input buffer ($0230) clears $8000-$9FFF (`CBM80` gone: RESTORE and `SYS 64738` do not come back to it), then goes to the launcher (tape buffer, as RUN64), a 72-byte loader (tape buffer: LOAD, then RUN as typed) or, for plain BASIC, the KERNAL's own reset (its banner, JiffyDOS's as usual). A hardware reset starts it again. Memory while it runs: $8000-$9743 (its copy and variables), $F7-$FE, $0230-$0248, the tape buffer, $C000-$C8FF for the directory (left as it is, free RAM); KEEP only on the run64 path. **A SID test at $DE00 would switch it on again** (any write there without bit 7): `common/sidfind.inc` now writes $80 to $DE00 after a test there (INFO 0.12, SYSINFO 0.03, MIDIPLAY 0.22, KLANG 0.19). A program of others writing $DE00 can still do it.
+
+**Size**: 5523 bytes of 8192 (the screen and its texts about 1.9 KB, the directory 0.5 KB, the tests 0.9 KB, runboot, prefs and the launcher 0.85 KB); RUN64 grew 11 bytes (1251, still 5 blocks).
+
+**On the U64**: `U64_HOST=... make u64` copies `kick64.crt` by FTP to `/flash/carts` (`U64_CRT_DIR`); then F2, *C64 and Cartridge Settings*, *Cartridge*: `kick64.crt`, and a reset. Once: the REST API `POST /v1/runners:run_crt` (above) runs it until the next reboot. Untried on the hardware (pre-3.15 firmware, its JiffyDOS KERNAL's INITV and INITCZ): TO TEST.
+
+**As a C128 function ROM** (not built). The 128's KERNAL looks at $8000 (and $C000) of its internal and external function ROMs for `CBM` at $8007, the ID at $8006 (1: started at once), and calls $8000 in C128 mode. KICK64's own header is at $8000 too, so a function-ROM build would hold the same 8 KB image after a small C128-mode front (about 60 bytes, `c128/sys.inc` names): copy the image to RAM bank 0 at $8000 (`CBM80` with it) and `JMP C64_MODE` ($FF4D): the C64 KERNAL's reset then finds the copy and KICK64 runs as from a cartridge (its $DE00 write harmless), booting run64 in C64 mode. A key could stay in C128 mode for its own `BOOT`. Differences: two headers, the 128's banks (the copy from the ROM bank to RAM bank 0), C= held already means C64 mode to the 128. As an **external** cartridge on a C128, the .crt already works: the 128 sees a C64 cartridge and starts in C64 mode (KICK64 says "C128 IN C64 MODE"). The U2+ also runs C128 .crt files (types 0, 1); the U64 does not.
 
 ## What the Ultimate emulates
 

@@ -27,6 +27,8 @@ Two ways in:
 
 --ftp-only: only the copy by FTP (below); the C64 is not touched (make u64).
 
+A cartridge (.crt) is copied the same way: make u64 sends KICK64's to
+--ftp-dir /flash/carts.
 The image is also copied by FTP to the Ultimate's SD card (--ftp-dir, else
 U64_FTP_DIR, else /SD), where it stays: it can be mounted from the
 Ultimate's menu later, without the network. --no-ftp skips this.
@@ -175,12 +177,16 @@ def ftp_put(host, image, password, folder):
         f.login('user', password or '')
         try:
             f.cwd(folder)
-        except ftplib.error_perm:
-            want = folder.strip('/').lower()
-            found = [n for n in f.nlst('/') if n.strip('/').lower() == want]
-            if not found:
-                raise
-            f.cwd('/' + found[0].strip('/'))
+        except ftplib.error_perm:       # each part's case found ("/flash/carts")
+            f.cwd('/')
+            for part in [p for p in folder.split('/') if p]:
+                try:
+                    f.cwd(part)
+                except ftplib.error_perm:
+                    found = [n for n in f.nlst() if n.strip('/').split('/')[-1].lower() == part.lower()]
+                    if not found:
+                        raise
+                    f.cwd(found[0].strip('/').split('/')[-1])
         with open(image, 'rb') as fh:
             f.storbinary(f'STOR {name}', fh)
         print(f'{host}: {name} copied to {f.pwd()}')
