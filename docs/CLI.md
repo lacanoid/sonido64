@@ -96,7 +96,7 @@ imon and amon would take the same command (`K`, `'`, `_`), as better versions of
 
 Planned: defined commands, command sets and assigns ([COMMANDS.md](COMMANDS.md)). Now:
 
-Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 in `xdos/`, TBUF in `imon/`; all on the .d81; the .d64 has CHOOSE, INFO, MIDIPLAY, KLANG and XDOS64, the sound apps and the system):
+Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 in `xdos/`, TBUF in `imon/`; all on the .d81; the .d64 has CHOOSE, INFO, UPDATEDB, MIDIPLAY, KLANG and XDOS64, the sound apps and the system):
 
 <img src="img/screens/info.png" alt="INFO 0.11 run from imon: the machine report, a 512 KB REU" width="640">
 
@@ -116,5 +116,6 @@ Small programs meant to be run from a shell with arguments (in `cmds/`; XDOS64 i
 | `BALLS` | a demo: up to seven balls (multicolour sprites 0-6) bouncing in gravity, off the window's sides and off each other (a collision of equal masses: the impulse along the line between their middles, so momentum is kept; pushed apart when they overlap). A click in the window adds a ball there (the eighth replaces the oldest). In the button bar: **GRAV** (0-9, 0 none), **BOUNCE** (0-8: the eighths of its speed a ball keeps in a bounce), **BIG** (twice the size, lit when on), **NEW** (a ball at a random place), **KICK** (every ball thrown up, and the screen shaken a little: the VIC's smooth scroll), **CLEAR**, **QUIT**. The letter raises a value, shifted lowers it; a click raises it, the right button lowers it. SPACE stops and goes on; F full screen. The floor slows a rolling ball; speeds stay below 10 pixels a frame. Sounds from its own copy of the sound driver (`src/sound.s` in its small form, as in xdos64) with BALLS' own table: a hard bounce off a wall or a ball, the kick (two voices), a new ball, a click for the other buttons |
 | `SYSINFO` | INFO's report as an app with tabs, the mouse and the keys: the machine, the sound and video chips, memory and what is resident, the REU, the drives and the Ultimate ([SYSINFO.md](SYSINFO.md); `SYSINFO.R64`, on the .d81) |
 | `CHOOSE [DRIVE]` | choose a file with the file chooser (keys or mouse), then print it as it can be loaded: `"/GAMES/:FOO",8` (GUI.md, Choosing a file) |
+| `UPDATEDB [/Dn]` | Bench's SCAN (F7) from the shell: reads every `NAME.R64` on the drive (or drive n), prints a line per app as it goes (name, letters, document kinds), then writes `-APPS`: `13 APPS, -APPS SAVED` or the drive's answer; RUN/STOP stops it before anything is written. Only `.R64` files, as SCAN: AMON (known from `AMON.APP`) drops out ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) |
 
 <img src="img/screens/clock.png" alt="ALARM CLOCK 0.27's analog face (dark): 10:09, the hour ring on 10, the minute circle and the second dot near 2" width="640">

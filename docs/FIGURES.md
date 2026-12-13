@@ -61,7 +61,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 4 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 4 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 22 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 23 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 14 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -74,7 +74,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 13 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
 | 14 | amon | amon's own, more than imon's, What | 5 | [CLI](CLI.md#amon) |
 | 15 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 16 | Commands | Command, What | 14 | [CLI](CLI.md#commands) |
+| 16 | Commands | Command, What | 15 | [CLI](CLI.md#commands) |
 | 17 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 18 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 19 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
@@ -167,7 +167,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 106 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 107 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |
 | 108 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
-| 109 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 13 | [COMMANDS](COMMANDS.md#command-sets) |
+| 109 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 14 | [COMMANDS](COMMANDS.md#command-sets) |
 | 110 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
 | 111 | Batch files | Bytes, What | 5 | [COMMANDS](COMMANDS.md#batch-files) |
 | 112 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
@@ -209,7 +209,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 148 | The programs | Program, Now, Status, Next | 24 | [ROADMAP](ROADMAP.md#the-programs) |
 | 149 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 150 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
-| 151 | Shells, commands and files | Item, Status, Notes | 16 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
+| 151 | Shells, commands and files | Item, Status, Notes | 17 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 152 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 153 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
 | 154 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |

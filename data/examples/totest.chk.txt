@@ -18,6 +18,22 @@ New: have a look first
     border turns first, then the
     zoom; UILAB's grey after
     ^UILAB
+[ ] UILAB D, drag the title bar
+    down: below it a hand, it drags
+    too; click the picture above,
+    then click or <- : UILAB back
+    ^UILAB
+[ ] BENCH: SPACE on BIN: its files
+    below it, indented; SPACE closes
+[ ] BENCH: SYSTEM folder at the end
+    (Bench, XDOS64 ...); no BOOT64
+[ ] CALC: C= L FACT RETURN, 6 U A:
+    720; F5 shows the program
+    ^CALC
+[ ] amon: UPDATEDB: a line per app
+    as it reads, then -APPS SAVED
+    ^AMON
+[ ] LOAD"-APPS",8 LIST: REMX lines
 
 Fixed: you reported it
 ----------------------
@@ -81,11 +97,12 @@ Only on the U64
 
 Versions: check the title bars
 ------------------------------
-Minibench 0.63, MIDIPLAY 0.21, KLANG
+Minibench 0.64, MIDIPLAY 0.21, KLANG
 0.18, Sonido64 0.47, CHOOSE 0.20,
-txed64 0.33, ALARM CLOCK 0.27, amon
-0.14, imon 0.13, UILAB 0.18, CHECKLIST
-0.20, ISHOWSPEED 0.14, INFO 0.10,
+txed64 0.34, ALARM CLOCK 0.27, amon
+0.15, imon 0.13, UILAB 0.19, CHECKLIST
+0.20, ISHOWSPEED 0.14, INFO 0.11,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
 DLIST 0.01, BOOT64 0.01, KEYCAPS 0.05,
-PREFS 0.02, SYSINFO 0.02, CALC 0.04
+PREFS 0.02, SYSINFO 0.02, CALC 0.05,
+UPDATEDB 0.01
