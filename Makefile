@@ -532,7 +532,7 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 # (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
 # (tools/dirsep.py); UBENCH, GM.IN64 and FBLINE in SYSTEM
 MIDI_D81 = $(BUILD)/midi.d81
-MID_TEST_BACH = menuet invent8 prelude2 fugue2 cellosuite1 gigue toccata brandenburg2 concerto1043 preludio
+MID_TEST_BACH = menuet invent1 invent8 sinfonia1 prelude2 fugue2 prelude6 fugue1 gavotte bourree chorale goldberg cellosuite1 cellobourree air gigue toccata brandenburg2 concerto1043 preludio
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
 MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
 MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
