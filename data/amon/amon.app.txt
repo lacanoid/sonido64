@@ -17,7 +17,7 @@
 1000 DIR      $%
 1010 LIST     $%
 1020 TYPE     T %
-1030 COPY     @C:%2=%1
+1030 COPY     *:PIP %
 1040 DELETE   @S:%
 1050 RENAME   @R:%2=%1
 1060 CD       @CD:%
