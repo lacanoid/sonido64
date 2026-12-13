@@ -3,8 +3,8 @@
 
 The file starts as run64's prog_info (common/proginfo.inc) makes it:
   10 SYS<entry>
-  20 REM<the letters>
-  21.. REM<resource lines>          (the title, the extension it opens)
+  20 REMX <the letters>              (REMX: $8F 'X' ' ', docs/RESOURCES.md)
+  21.. REMX <resource lines>         (the title, the extension it opens)
   $00 $00, "PI", the letters, $00, then the code.
 MAKE swaps in a second header of the same length for the programs it makes
 (their own title and letters, entry rt_main) while it saves them."""
@@ -12,7 +12,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler
 
-VERSION = '0.10'
+VERSION = '0.11'
 COMPBASE = 0x5000
 
 FORT_LETTERS = '+PNCEIODAJKLTH #T'
@@ -20,6 +20,7 @@ FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTRAN'
 REM = 0x8F
+REMX = bytes([REM]) + b'X '      # a resource line's start
 
 
 def header(letters, lines, entry):
@@ -31,7 +32,7 @@ def header(letters, lines, entry):
     nxt = addr + 4 + len(sysline)
     out += bytes([nxt & 255, nxt >> 8, 10, 0]) + sysline
     for num, text in allines:
-        body = bytes([REM]) + text.encode('ascii') + b'\0'
+        body = REMX + text.encode('ascii') + b'\0'
         nxt = addr + len(out) + 4 + len(body)
         out += bytes([nxt & 255, nxt >> 8, num & 255, num >> 8]) + body
     out += b'\0\0' + b'PI' + letters.encode('ascii') + b'\0'
@@ -42,7 +43,7 @@ def headers():
     n = len(PROG_LETTERS)
     plet = PROG_LETTERS + ' ' * (len(FORT_LETTERS) - n)
     # one program line as long as the compiler's two lines together
-    want = sum(6 + len(t) for _, t in FORT_LINES) - 6
+    want = sum(5 + len(REMX) + len(t) for _, t in FORT_LINES) - 5 - len(REMX)
     ptitle = PROG_TITLE.ljust(want)
     entry = 2061
     for _ in range(3):                       # the SYS digits settle at once
@@ -90,6 +91,7 @@ payload:
     comp = open(os.path.join(d, 'comp.asm')).read()
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
     rt = open(os.path.join(d, 'rt.asm')).read().replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
+    comp = comp.replace('RUN64 FORTRAN V0.10', 'RUN64 FORTRAN V' + VERSION)
     return head + rt + boot + comp, entry
 
 

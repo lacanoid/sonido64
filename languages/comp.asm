@@ -105,7 +105,10 @@ gl1:    STX GLX
         STA IBUF,X
         INX
         JMP gl1
-gl2:    LDA #0
+gl2:
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+        LDA #0
         STA IBUF,X
         RTS
 
@@ -1131,8 +1134,12 @@ dr2:    JSR CHRIN
         JMP dr2
 dr3:    LDA #13
         JSR CHROUT
+        JSR CLRCHN              ; more's GETIN would read the directory's channel
         JSR more
-        BNE dr1
+        BEQ dirx
+        LDX #2
+        JSR CHKIN
+        JMP dr1
 dirx:   JSR CLRCHN
         LDA #2
         JSR CLOSE

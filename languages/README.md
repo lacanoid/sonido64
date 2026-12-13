@@ -20,7 +20,7 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or amon.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. `run64-languages.d81` has all three. Each disk starts with IMON, MB64U and MB64M from run64, and uses run64's DEL separators. `HANDOFF.md` says where the work stands. `make_disks.py` builds every disk.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. All three are on the repo's `build/languages.d81` (`make languages`). Each disk boots into Bench (RUN64 first, then MB64U) with READ, IMON, AMON, CHOOSE and INFO, and uses run64's fake folders. `HANDOFF.md` says where the work stands. `make_disks.py` makes `disk/` (what the disks hold from here) and the .d64s.
 
 
 | File | What |
@@ -33,10 +33,10 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
 | `examples/*.f` | the 15 example programs (on the disk as NAME.FOR and NAME) |
-| `d64.py`, `make_disk.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
+| `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
-For the disk: `python3 run_examples.py && python3 make_disk.py`.
+For the disks: `make` in the repo, then `python3 run_examples.py` here and in `cobol/`, `apl/`, then `python3 make_disks.py --pkl /tmp` (or without `--pkl`: the files in `disk/` as they are), then `make languages` in the repo.
 
 ## The editor
 
@@ -129,8 +129,8 @@ for example `62,FILE NOT FOUND,00,00` or `NO DRIVE 9`.
 The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 `common/app.inc`, `proginfo.inc` and `more.inc`. `tests_run64.py` checks each of them.
 
-- **The file's head** follows `prog_info`: `10 SYS2160`, `20 REM+PNCEIODAJKLTH #T`,
-  `21 REM?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REM.FOR`, then BASIC's end,
+- **The file's head** follows `prog_info`: `10 SYS2164`, `20 REMX +PNCEIODAJKLTH #T`,
+  `21 REMX ?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REMX .FOR`, then BASIC's end,
   `PI`, the letters, and the code. It loads at $0801 and is named `FORTRAN.R64`.
 - **Start and end** use a port of `app.inc`. `sys_init` keeps the SYS's stack pointer,
   $02-$2A, the VIC-II registers, COLOR, MODE, CINV and R6510. `BYE` is `sys_quit`:
@@ -149,8 +149,8 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   added only to a name typed without a dot, and a USR file is retried as `,U`
   when the drive answers 64.
 - **`more`**: SPACE pauses LIST and DIR.
-- **Programs made by MAKE** have their own head (`20 REM+PNCEIOJKH #T`,
-  `21 REM?A PROGRAM MADE WITH RUN64 FORTRAN`) and start with `sys_init`. A program
+- **Programs made by MAKE** have their own head (`20 REMX +PNCEIOJKH #T`,
+  `21 REMX ?A PROGRAM MADE WITH RUN64 FORTRAN`) and start with `sys_init`. A program
   that only printed text ends as INFO does, with its output left on the screen.
   One that took the screen (colours, PLOT, CLS, SOUND, POKE) ends through `sys_quit`.
 

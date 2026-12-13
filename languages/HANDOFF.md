@@ -8,11 +8,16 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.10 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.10 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.10 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.11 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.11 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.11 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
 
-**Nothing has run on a real C64 or in VICE.** All testing is in `sim.py`, a py65 6502 with a fake KERNAL and a fake 1541 (drive 8 only). The first job on GitHub is a VICE check, ideally with the repo's `tools/vicetest.py`.
+**Status 2026-12-13 (0.11): checked in VICE** (x64sc 3.8, true drive 1541 and 1581): each starts from imon and from Bench (RETURN on a .FOR/.CBL/.APL), a typed program LISTs and RUNs, SAVE/LOAD, DIR, MAKE and the made program run standalone from imon, BYE/)OFF back to the shell; APL's font and SHIFT/C= symbols, )SAVE/)LOAD, the ROM font back after )OFF. Not yet on a real C64. Fixed in 0.11:
+- the resource lines are REMX lines (`20 REMX +... #T`, `21 REMX ?TITLE`, `22 REMX .EXT`), as Bench and UPDATEDB read them since run64 0.69;
+- RETURN after a typed line was not echoed (the KERNAL leaves that to the program when input is the keyboard: sim.py did it for us), so output ran on the input's line;
+- DIR's block counts were wrong (8192, `16896 LOCKS FREE`): `more` called GETIN while channel 2 was the input, eating a byte a line; sim.py's GETIN now reads the input channel as the KERNAL's does.
+
+The disks: the repo's `make languages` makes `build/languages.d81` (boots into Bench; READ, IMON, AMON, CHOOSE, INFO, UPDATEDB; a -APPS of its own) from `disk/`, which `make_disks.py` fills; `make_disks.py` also makes the three .d64s the same way. The made programs in `disk/` (and `apl/sky.prg`) were made with 0.11 in VICE (MAKE, )MAKE), not by run_examples.py. A VICE trap for tests: with a true drive the last track written reaches the image file only when the head moves away, so a file saved just before VICE quits shows as `*PRG` 0 blocks (not a bug of ours). py65 was not installed in that session, so `tests.py`/`tests_run64.py` were not rerun after these changes (the REMX expectations in the tests_run64.py files were updated).
 
 ## The toolchain
 
@@ -28,14 +33,15 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 - **Tests**:
   - `tests.py` and `tests_run64.py` in each directory.
   - `run_examples.py` in each directory saves and runs the examples and leaves `/tmp/disk.pkl`, `/tmp/cdisk.pkl` and `/tmp/adisk.pkl`.
-- `make_disks.py`: builds `run64-fortran.d64`, `cobol/run64-cobol.d64`, `apl/run64-apl.d64` and `run64-languages.d81` with `d64.py`.
-  - Order on each disk: IMON, MB64U, MB64M (taken unchanged from the user's run64 disk and upload), the app, `----TEXTS----`, MANUAL.MD, `----LANG----`, the sources, `----PROGRAMS----`, `--------`.
+- `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) and builds `run64-fortran.d64`, `cobol/run64-cobol.d64`, `apl/run64-apl.d64` with `d64.py`, run64's programs from the repo's `build/` (run `make` first).
+  - Order on each .d64: RUN64 (BOOT64), the app, READ.R64, -APPS, MANUAL.MD, `----LANG----`, the sources, `----PROGRAMS----`, `----BIN----` (IMON AMON CHOOSE INFO), `----SYSTEM----` (MB64U AMON.APP), `--------`.
+  - The .d81 is the repo's `make languages` (`build/languages.d81`); COBOL's made GUESS and STARS are left off it (FORTRAN's have the names).
   - The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
 - `asc2pet.py`: run64's ASCII→PETSCII rules. Texts are USR PETSCII.
 
 ## The run64 rules followed
 
-- **Header**: `prog_info` style, made by `build.headers()`: `10 SYS`, `20 REM+letters #T`, `21 REM ?TITLE`, `22 REM .EXT`, then `PI` + letters after BASIC's end.
+- **Header**: `prog_info` style, made by `build.headers()`: `10 SYS`, `20 REMX +letters #T`, `21 REMX ?TITLE`, `22 REMX .EXT` (REMX: $8F 'X' ' '), then `PI` + letters after BASIC's end.
 - **Arguments**:
   - They come from BUF+COUNT: `NAME`, `"NAME",T`, `/R`, `/Dn`.
   - A BASIC token in BUF means no arguments.
@@ -50,7 +56,7 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
   - RESTOR, IOINIT and CINT are never called.
 - **Screen**: `more` (SPACE pauses) in LIST and DIR.
 
-## Fixed last (worth a VICE check)
+## Fixed in 0.10 (confirmed in VICE in 0.11)
 
 **DIR listed nothing, and LOAD and SAVE were broken too, on a real drive.** Closing the command channel (SA 15) makes a CBM drive close *all* its files. `dstat0` opened 15, read it and closed it right after OPEN 2, which killed the data file.
 
@@ -60,7 +66,7 @@ The fix, in `comp.asm` (shared by all three languages):
 - `dstat0` reads through the open channel; `dstatus` (with a command such as `S:NAME`) still opens and closes it.
 - APL's )SAVE and )LOAD do the same.
 
-`sim.py` now behaves like a real drive here, and a DIR-lists-files test was added. **This was reported by the user and should be confirmed on hardware.**
+`sim.py` now behaves like a real drive here, and a DIR-lists-files test was added. Confirmed in VICE on a true 1541 and 1581.
 
 ## APL design, in short (see `apl/README.md`)
 
@@ -79,7 +85,7 @@ The fix, in `comp.asm` (shared by all three languages):
 
 ## Possible next steps
 
-1. Test all three in VICE: the font and keys, LOAD/SAVE/DIR on a true 1541 and 1581, the args from Minibench and imon, MAKE'd programs, returning to the shell.
+1. Test on the user's C64 (Ultimate 64, JiffyDOS). Rerun the sim tests with py65.
 2. APL:
    - more arena (5-byte booleans are heavy), cached tokens for faster calls
    - `⌿`, `¨`, indexed assignment

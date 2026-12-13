@@ -1,0 +1,1 @@
+W_'APL IS FUN'ÌLX_'ÐW Â ÒW Â W[¸W] Â +/W=''L'''

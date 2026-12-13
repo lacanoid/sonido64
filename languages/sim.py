@@ -168,12 +168,16 @@ class C64:
                         raise Halt('input exhausted')
                     ln = self.lines.pop(0)
                     self.cur = list(ln.encode('latin-1')) + [13]
-                    self.out.extend(self.cur)          # the screen editor's echo, then CR
+                    self.out.extend(self.cur[:-1])     # the screen editor's echo; not the CR (the KERNAL
+                                                       # leaves it to the program when input is the keyboard)
                 m.a = self.cur.pop(0)
                 if not self.cur:
                     self.cur = None
-        elif pc == K['GETIN']:
-            m.a = self.keys.pop(0) if self.keys else 0
+        elif pc == K['GETIN']:      # as the KERNAL's: from the input channel when one is set
+            if self.inp is not None:
+                m.a = self.chrin_file(self.files[self.inp])
+            else:
+                m.a = self.keys.pop(0) if self.keys else 0
         elif pc == K['STOP']:
             m.a = 0xFF
             self.flags(z=False)

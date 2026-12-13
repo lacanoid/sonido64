@@ -6,7 +6,7 @@ You type a program, say RUN, and the C64 runs it.
 
 ## Starting
 
-The disk starts with imon, run64's shell: `LOAD"*",8` and `RUN` start it. Then type `COBOL`.
+The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL and press RETURN, or a .CBL file to open it in COBOL. The manuals open in READ. For the command line, open BIN and choose IMON, then type `COBOL`.
 
 - In imon or amon: `COBOL`
 - With a program: `COBOL SHOP` (loads SHOP.CBL)

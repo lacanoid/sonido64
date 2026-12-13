@@ -147,7 +147,7 @@ co1:    STA DEV
         LDA #147
         JSR CHROUT
         JSR rt_prs
-        .byte 13,"        **** RUN64 APL V0.10 ****",13,13
+        .byte 13,"        **** RUN64 APL V0.11 ****",13,13
         .byte "  A TOY APL FOR THE C64",13
         .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
         LDA FNLEN
@@ -202,7 +202,10 @@ gl1:    STX GLX
         STA IBUF,X
         INX
         JMP gl1
-gl2:    LDA #0
+gl2:
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+        LDA #0
         STA IBUF,X
         STX GLEN
         RTS

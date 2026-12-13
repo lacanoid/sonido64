@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler
 import build as fbuild
 
-VERSION = '0.10'
+VERSION = '0.11'
 LETTERS = '+PNCEIODAJKLTH #T'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
 PROG_LETTERS = '+PNCEIOJKH #T'
