@@ -691,10 +691,15 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.p
 # manuals); TEXTS the manuals, a group per language (its sources and
 # made programs, from languages/disk: languages/make_disks.py), BIN the
 # shells and commands, SYSTEM Bench's files. COBOL's made GUESS and STARS
-# are left off (FORTRAN's have the names).
+# are left off (FORTRAN's have the names). C128 the C128 mode's builds
+# (the user, 2026-12-13: "start working on c128 versions of languages. no
+# banking, just straight ports of c64 versions"; languages/README.md):
+# fortran128 ..., with CLI128, PREFS128 and IMON128 to start them from
+# (no -APPS entry: CLI128 runs them by name).
 LANG_D81 = $(BUILD)/languages.d81
 LANG_DIR = languages/disk
 LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64
+LANG_128 = languages/fortran128.prg
 LANG_APPS_PRG = $(BUILD)/appslang.prg
 LANG_PRGS = $(sort $(wildcard $(LANG_DIR)/$(1)/*.prg))
 LANG_SRC = $(foreach f,$(sort $(wildcard $(LANG_DIR)/$(1)/*.$(2))),-write $(f) "$(notdir $(f)),u")
@@ -725,7 +730,7 @@ u64: $(U64_DISKS) $(KICK64_CRT)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appslang.txt $@
-$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
+$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_128) $(DISK_C128_DEPS) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
 	rm -f $@
 	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/totest.pet "release.chk,u" \
@@ -736,11 +741,12 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
+	    -write $(BUILD)/empty "----c128----,s" $(foreach f,$(LANG_128),-write $(f) $(basename $(notdir $(f)))) $(DISK_C128) \
 	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
 	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----system---- --------
+	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----c128---- ----system---- --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

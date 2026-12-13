@@ -10,10 +10,16 @@ MAKE swaps in a second header of the same length for the programs it makes
 (their own title and letters, entry rt_main) while it saves them."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from asm6502 import Assembler
+from asm6502 import Assembler, c128names
 
 VERSION = '0.12'
 COMPBASE = 0x6000
+# the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
+# BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
+# $BFFF while it runs (rt.asm, sys_init): the compiler higher up, as the
+# programs start 5 KB later
+C128 = False
+BASE = 0x0801
 
 FORT_LETTERS = '+PNCEIODAJKLTH #TB'
 FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR')]
@@ -27,9 +33,14 @@ def header(letters, lines, entry):
     """BASIC lines at $0801 as prog_info writes them; returns bytes."""
     allines = [(20, letters)] + lines
     out = bytearray()
-    addr = 0x0801
+    addr = BASE
+    if C128:                            # 9 IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END
+        g = bytes([0x8B, 0xC2]) + b'(65534)' + bytes([0xB3, 0xB1]) + b'23' + bytes([0xA7, 0x99, 0x22]) \
+            + b'C128 MODE ONLY' + bytes([0x22]) + b':' + bytes([0x80, 0])
+        nxt = addr + 4 + len(g)
+        out += bytes([nxt & 255, nxt >> 8, 9, 0]) + g
     sysline = bytes([0x9E]) + str(entry).encode() + b'\0'
-    nxt = addr + 4 + len(sysline)
+    nxt = addr + len(out) + 4 + len(sysline)
     out += bytes([nxt & 255, nxt >> 8, 10, 0]) + sysline
     for num, text in allines:
         body = REMX + text.encode('ascii') + b'\0'
@@ -48,17 +59,18 @@ def headers():
     entry = 2061
     for _ in range(3):                       # the SYS digits settle at once
         f = header(FORT_LETTERS, FORT_LINES, entry)
-        entry = 0x0801 + len(f)
+        entry = BASE + len(f)
     f = header(FORT_LETTERS, FORT_LINES, entry)
     p = header(plet, [(21, ptitle)], entry)
-    assert len(f) == len(p) and 0x0801 + len(f) == entry
+    assert len(f) == len(p) and BASE + len(f) == entry
     return f, p, entry
 
 
 def source():
     d = os.path.dirname(os.path.abspath(__file__))
     fh, ph, entry = headers()
-    head = '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
+    head = 'PRGSTART = $%04X\n' % BASE
+    head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
     boot = '''
 OBJ = rt_end
@@ -91,23 +103,35 @@ payload:
     comp = open(os.path.join(d, 'comp.asm')).read()
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
     rt = open(os.path.join(d, 'rt.asm')).read().replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
-    comp = comp.replace('RUN64 FORTRAN V0.10', 'RUN64 FORTRAN V' + VERSION)
+    comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' if C128 else 'RUN64 FORTRAN V') + VERSION)
     return head + rt + boot + comp, entry
 
 
-def build(outdir='.'):
+def setup(c128):
+    """The C64's build, or the C128 mode's."""
+    global C128, BASE, COMPBASE
+    C128, BASE, COMPBASE = c128, (0x1C01 if c128 else 0x0801), (0x6800 if c128 else 0x6000)
+
+
+def build(outdir='.', c128=False):
+    setup(c128)
     src, entry = source()
-    code, syms = Assembler(0x0801).assemble(src)
-    prg = bytes([0x01, 0x08]) + code
-    open(os.path.join(outdir, 'fortran.r64'), 'wb').write(prg)
+    if C128:
+        asm = Assembler(BASE, defines={'C128'}, names=c128names())
+    else:
+        asm = Assembler(BASE)
+    code, syms = asm.assemble(src)
+    prg = bytes([BASE & 255, BASE >> 8]) + code
+    open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)
     return prg, syms
 
 
 if __name__ == '__main__':
-    prg, s = build()
-    print("FORTRAN.R64: %d bytes (%d blocks); runtime $0801-$%04X; compiler $%04X-$%04X (%d bytes);"
+    prg, s = build(c128='c128' in sys.argv[1:])
+    print("%s: %d bytes (%d blocks); runtime $%04X-$%04X; compiler $%04X-$%04X (%d bytes);"
           " tables to $%04X; source $%04X-$BFFF (%d bytes); programs $%04X-$%04X" % (
-              len(prg), (len(prg) + 253) // 254, s['rt_end'], COMPBASE, s['compend'],
+              'FORTRAN128' if C128 else 'FORTRAN.R64',
+              len(prg), (len(prg) + 253) // 254, BASE, s['rt_end'], COMPBASE, s['compend'],
               s['compend'] - COMPBASE, s['SRC'], s['SRC'], 0xC000 - s['SRC'], s['rt_end'], COMPBASE))
     assert s['SRC'] < 0xB000, "no room for source"
     assert s['payload'] + (s['compend'] - COMPBASE) < COMPBASE, "payload overlaps its destination"

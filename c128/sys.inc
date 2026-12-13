@@ -6,7 +6,8 @@
 ; does not change. The KERNAL's jump table is the C64's (copied from
 ; common/sys.inc); the BASIC routines and the zero page are the 128's
 ; (from run64's defs128.inc, kmon128's, and the C128 ROM map). Only what
-; imon, CLI128, PREFS128 and KICK128 use: a name missing here fails the build,
+; imon, CLI128, PREFS128, KICK128 and the languages' C128
+; builds (languages/: their build reads this file) use: a name missing here fails the build,
 ; not a wrong address. Not in rom.inc yet, so syscheck.py does not see it.
 ; ===========================================================================
 
@@ -50,6 +51,7 @@ UDTIM   = $FFEA                 ; the clock and the STOP key
 KSCREEN = $FFED                 ; SCREEN: columns and rows
 PLOT    = $FFF0                 ; read or set the cursor
 IOBASE  = $FFF3                 ; the address of the I/O block
+SWAPPER = $FF5F                 ; (128) the other screen (40/80 columns)
 SETBNK  = $FF68                 ; (128) the banks of LOAD's data (A) and name (X)
 JRUN_A_PROGRAM = $AF99          ; (128) BASIC: RUN the program loaded
 
@@ -88,6 +90,15 @@ KEEP_PREFS2 = $013B
 KEEP_COLS   = $013C
 KEEP_PREFS  = $013E
 COLOR   = $F1                   ; (128) the text colour (the C64's $0286)
+RVS     = $F3                   ; (128) reverse on (the C64's $C7)
+QTSW    = $F4                   ; (128) quote mode (the C64's $D4)
+INSRT   = $F5                   ; (128) inserts pending (the C64's $D8)
+MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
+                                ;  MODE, $0291)
+CINV    = $0314                 ; the IRQ vector, as on the C64
+VM1     = $0A2C                 ; (128) the VIC's text screen and charset
+                                ;  ($D018), which the screen editor's IRQ
+                                ;  writes every frame
 RPTFLG  = $0A22                 ; (128) key repeat: $80 all, $40 none
 BUF     = $0200
 KEYD    = $034A                 ; the keyboard buffer
