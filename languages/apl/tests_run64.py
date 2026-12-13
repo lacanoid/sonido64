@@ -45,9 +45,9 @@ while True:
     end = prg.index(b'\0', p + 4)
     lines.append((num, prg[p+4:end]))
     p = nxt - 0x0801 + 2
-check('BASIC lines 10 SYS, 20 REM letters, 21-22 REM resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
-check('line 20 is REM+letters #T', lines[1][1] == b'\x8f+PNCEIODAJKLTH #T', lines[1][1])
-check('line 21 ?RUN64 APL, line 22 .APL', b'RUN64 APL' in lines[2][1] and lines[3][1] == b'\x8f.APL', lines[2:])
+check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
+check('line 20 is REMX +letters #T', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #T', lines[1][1])
+check('line 21 ?RUN64 APL, line 22 .APL', b'RUN64 APL' in lines[2][1] and lines[3][1] == b'\x8fX .APL', lines[2:])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 
 ws = P("SQ←{⍵×⍵}\rN←1 2 3\r⎕LX←'SQ N'\r")
@@ -89,7 +89,7 @@ d = Disk({})
 t, c, pat = run(['SQ←{⍵×⍵}', "⎕LX←'SQ ⍳4'", ')MAKE SQUARES', "⎕LX←'⎕COLOR 0 0 ⋄ 1'", ')MAKE GFX', ')OFF'], disk=d)
 check(')MAKE: says MADE, a PRG at $0801', 'SQUARES MADE' in t and d.files[b'SQUARES'][0] == 'P' and d.files[b'SQUARES'][1][:2] == b'\x01\x08', t[-200:])
 mp = d.files[b'SQUARES'][1]
-check(')MAKE: its line 20 has a program\'s letters', b'\x8f+PNCEIOJKH' in mp[:120], mp[:120])
+check(')MAKE: its line 20 has a program\'s letters', b'\x8fX +PNCEIOJKH' in mp[:120], mp[:120])
 check(')MAKE: APL\'s own header back afterwards', bytes(c.mem[0x0801:0x0801 + HL]) == prg[2:2 + HL])
 t2, c2, pat2 = run([], prg=mp)
 check('MAKE\'d program: runs QUAD-LX, output stays, RTS to SYS', '1 4 9 16' in t2 and '<CLR>' not in t2 and c2.halt == 'returned', t2)

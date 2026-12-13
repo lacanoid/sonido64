@@ -9,7 +9,7 @@ from asm6502 import Assembler
 import build as fbuild
 from glyphs import glyph_table
 
-VERSION = '0.10'
+VERSION = '0.11'
 LETTERS = '+PNCEIODAJKLTH #T'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL')]
 PROG_LETTERS = '+PNCEIOJKH #T'

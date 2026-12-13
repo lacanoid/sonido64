@@ -2096,7 +2096,10 @@ rdi1:   STX GLX
         STA IBUF2,X
         INX
         JMP rdi1
-rdi2:   STX XL
+rdi2:
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+        STX XL
         LDA #<IBUF2
         STA XT
         LDA #>IBUF2

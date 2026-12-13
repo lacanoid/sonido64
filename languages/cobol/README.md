@@ -43,7 +43,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
 
 The same as RUN64 FORTRAN (`../README.md`), checked by `tests_run64.py`:
 
-- the `prog_info` head (`20 REM+PNCEIODAJKLTH #T`, `21 REM?RUN64 COBOL, A TOY COBOL INTERPRETER`, `22 REM.CBL`)
+- the `prog_info` head (`20 REMX +PNCEIODAJKLTH #T`, `21 REMX ?RUN64 COBOL, A TOY COBOL INTERPRETER`, `22 REMX .CBL`)
 - `sys_init` and `sys_quit` (here keeping all of $02-$8F)
 - the arguments from BUF+COUNT
 - the drive from FA
@@ -71,6 +71,6 @@ MAKE saves $0801 up to the end of the source, with a program's own head. The pro
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |
-| `examples/*.cbl`, `run_examples.py`, `make_disk.py` | the examples and the disk |
+| `examples/*.cbl`, `run_examples.py` | the examples and the disk |
 
-Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 make_disk.py`.
+Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 ../make_disks.py --pkl /tmp`.

@@ -7,6 +7,7 @@
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
+#   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
@@ -81,7 +82,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: c128 docindex all d64 d81 midi release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
 all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
@@ -399,6 +400,7 @@ BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(BUILD)/help.pet $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/run64.prg run64
+BOOT_PRG = $(BUILD)/run64.prg
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
 # "found gm.in64. put it into music", the commands and shells "should go
 # to bin folder", CLOCK and KEYS "are apps" and "can go into tools
@@ -535,8 +537,6 @@ midi: $(MIDI_D81)
 # "make u64 should upload all disks we build to u64"): a new disk is added
 # to U64_DISKS where it is defined
 U64_DISKS += $(D64) $(D81) $(MIDI_D81)
-u64: $(U64_DISKS)
-	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
@@ -559,6 +559,52 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.p
 	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----system---- --------
+
+# the languages' disk (languages/, its README.md; the user, 2026-12-13:
+# "when making a languages disk, add basic gui and cli environment of
+# run64. shell, document viewer... so i can use it comfortably. nothing
+# fancy"): build/languages.d81 starts as the MIDI disk does (BOOT64, the
+# C128 boot block, then Bench); at the top the three languages' apps
+# (languages/*.r64, built by their own scripts there), READ and a -APPS
+# of their own (FORTRAN opens .FOR, COBOL .CBL, APL .APL, READ the
+# manuals); TEXTS the manuals, a group per language (its sources and
+# made programs, from languages/disk: languages/make_disks.py), BIN the
+# shells and commands, SYSTEM Bench's files. COBOL's made GUESS and STARS
+# are left off (FORTRAN's have the names).
+LANG_D81 = $(BUILD)/languages.d81
+LANG_DIR = languages/disk
+LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64
+LANG_APPS_PRG = $(BUILD)/appslang.prg
+LANG_PRGS = $(sort $(wildcard $(LANG_DIR)/$(1)/*.prg))
+LANG_SRC = $(foreach f,$(sort $(wildcard $(LANG_DIR)/$(1)/*.$(2))),-write $(f) "$(notdir $(f)),u")
+LANG_PRG = $(foreach f,$(1),-write $(f) $(basename $(notdir $(f))))
+LANG_COBOL_PRGS = $(filter-out $(addprefix $(LANG_DIR)/cobol/,$(notdir $(call LANG_PRGS,fortran))),$(call LANG_PRGS,cobol))
+languages: $(LANG_D81)
+# make u64 uploads them too (the .d64s when languages/make_disks.py has made them)
+U64_DISKS += $(LANG_D81) $(wildcard languages/run64-fortran.d64 languages/cobol/run64-cobol.d64 languages/apl/run64-apl.d64)
+
+# (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
+u64: $(U64_DISKS)
+	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
+$(LANG_APPS_PRG): $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/amon/amon.app.txt
+	python3 tools/lines.py $(BUILD)/appslang.txt $@
+$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
+	rm -f $@
+	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
+	    -write languages/fortran.r64 fortran.r64 -write languages/cobol/cobol.r64 cobol.r64 \
+	    -write languages/apl/apl.r64 apl.r64 -write $(BUILD)/read.prg read.r64 \
+	    -write $(LANG_APPS_PRG) -apps \
+	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
+	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
+	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
+	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
+	    -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES) \
+	    -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u -write $(MB_PRG) mb64 \
+	    -write $(MB_PRG_M) mb64m -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
+	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
+	    -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----bin---- ----system---- --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

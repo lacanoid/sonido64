@@ -1,0 +1,1 @@
+STAR_¿ÌPLOT (Î1+?40),(Î1+?25),42,?15 Â ÌSOUND (200+?800),2 Â 0ªSKY_¿ÌKEYÑ0:'GOOD NIGHT!' Â Z_STAR 0 Â Ç ×ªÌLX_'ÌCLS Â SKY 0'

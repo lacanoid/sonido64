@@ -45,8 +45,8 @@ while True:
     end = prg.index(b'\0', p + 4)
     lines.append((num, prg[p+4:end]))
     p = nxt - 0x0801 + 2
-check('BASIC lines 10 SYS, 20 REM letters, 21-22 REM resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
-check('line 20 is REM+letters #T', lines[1][1] == b'\x8f+PNCEIODAJKLTH #T', lines[1][1])
+check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
+check('line 20 is REMX +letters #T', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #T', lines[1][1])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 check('SYS points just past the PI letters', sys_address(prg) == 0x0801 + prg.index(b'\0', p + 4) + 1 - 2)
 
@@ -84,7 +84,7 @@ src = ['10 PROCEDURE DIVISION.', '20 DISPLAY "TEXT STAYS".', '30 STOP RUN.', 'MA
 t, c, pat = run(src, disk=d)
 mp = d.files[b'TXTPRG'][1]
 check('MAKE: a PRG at $0801', d.files[b'TXTPRG'][0] == 'P' and mp[:2] == b'\x01\x08')
-check('MAKE: its line 20 has a program\'s letters', b'\x8f+PNCEIOJKH' in mp[:120], mp[:120])
+check('MAKE: its line 20 has a program\'s letters', b'\x8fX +PNCEIOJKH' in mp[:120], mp[:120])
 check('MAKE: the compiler\'s header is put back afterwards', bytes(c.mem[0x0801:0x0801+HL]) == prg[2:2+HL])
 t2, c2, pat2 = run([], prg=mp)
 check('MAKE\'d text program: runs, output stays (no clear), RTS to SYS', 'TEXT STAYS' in t2 and '<CLR>' not in t2 and c2.halt == 'returned', t2)

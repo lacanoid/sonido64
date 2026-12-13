@@ -388,7 +388,10 @@ rl1:    JSR CHRIN
         STA IBUF,X
         INC IBLEN
         JMP rl1
-rl2:    LDA #0
+rl2:
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+        LDA #0
         STA IBPOS
         JMP rt_rdi
 ri2:    LDA IBUF,X

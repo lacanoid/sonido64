@@ -1,0 +1,1 @@
+TRY_¿Ì_'GUESS A NUMBER, 1 TO 100' Â G_Ì Â G=×:'YOU GOT IT!' Â G<×:LOW × Â HIGH ×ªLOW_¿Ì_'TOO LOW' Â TRY ×ªHIGH_¿Ì_'TOO HIGH' Â TRY ×ªÌLX_'TRY ?100'

@@ -2887,7 +2887,10 @@ hac1:   STX GLX
         STA IBUF,X
         INX
         JMP hac1
-hac2:   STX SL1
+hac2:
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+        STX SL1
         LDA #<IBUF
         STA SP1
         LDA #>IBUF

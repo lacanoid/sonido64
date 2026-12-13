@@ -17,7 +17,9 @@ program is the file itself, ^*://:NAME.R64; its letters are prog_info's
 (the program's source), read from the built program NAME.prg after the
 colon: its line 20, REMX +... #..., as Minibench's SCAN reads it. A
 NAME.app.txt (amon's) names its program in its ^ line and has its letters
-in its own + ! # lines. The other kinds (? = ;) are not kept: Minibench's
+in its own + ! # lines. A NAME.r64 alone (a built app, no .txt; the
+languages', languages/): everything from its REMX lines, as UPDATEDB
+reads them. The other kinds (? = ;) are not kept: Minibench's
 table has no room for them.
 """
 import os, sys
@@ -50,7 +52,11 @@ def app(path):
     base = os.path.basename(path)
     if base.endswith('.r64.txt'):
         spec = '^*://:' + base[:-len('.r64.txt')].upper() + '.R64'
-    src = lines.read(path)
+    if base.lower().endswith('.r64'):      # a built app alone: all from its REMX lines
+        spec = '^*://:' + base.upper()
+        src = prg_lines(path)
+    else:
+        src = lines.read(path)
     if prg:
         src = [l for l in prg_lines(prg) if l[1][:1] in b'+!#'] + src
     for _, text in src:
