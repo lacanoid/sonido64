@@ -29,8 +29,9 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "caps.inc"
+        .include "driver.inc"
 
-.define XDOS_VERSION "0.16"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.17"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -110,6 +111,11 @@ start:
         ldy #>__XLOAD_SIZE__
         sty cnt+1
         jsr copy
+        ldx #DRV_BUSY-DRV_CORE  ; the built-in driver's header to $CC00,
+:       lda __DRVHDR_LOAD__,x   ;  the drivers' map and busy bits
+        sta DRV_CORE,x
+        dex
+        bpl :-
         .if XDOS_EMBED
         lda #0                  ; no library: the stub finds none there
         sta ULT_LIB
@@ -167,7 +173,130 @@ start:
         ldy #>txt_there
 @say:   jsr say
         jsr reu                 ; the REU's partitions
+        .if !XDOS_EMBED         ; (CLI's: no library, so no driver is
+        jsr drv_back            ;  called: its slots stay empty)
+        .endif
 @r:     rts
+
+        .if !XDOS_EMBED
+; drv_back: the drivers kept in the REU (the blocks DRIVER0-DRIVER3, each
+; its slot's page: docs/XDOS.md, Device drivers) back into their slots,
+; DRV_MAP's bits set for them. Then drives 8-11's nybbles in KEEP (with
+; its "P"): a slot (bit 3) stays only when its driver came back, else 0
+; (not known: never a stale slot called); a kind becomes the slot of a
+; disk driver that came back for that kind
+drv_back:
+        ldx #5
+:       lda txt_drv,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #7
+        sta rx_nlen
+        ldy #DRV_N-1
+@g:     sty pe
+        lda rxc_ok              ; (no REU, or its code not there: none)
+        beq @k
+        tya
+        ora #'0'
+        sta rx_name+6
+        lda #uf_rx_get
+        sta XFN
+        jsr XSTUB
+        ldy pe
+        bcs @gn
+        jsr bitof
+        ora DRV_MAP
+        sta DRV_MAP
+@gn:    dey
+        bpl @g
+@k:     lda KEEP_MARK
+        cmp #'P'
+        beq :+
+        rts
+:       ldx #3                  ; drives 11 ... 8
+@v:     stx px
+        txa
+        lsr a                   ; (carry: the byte's high nybble)
+        tax
+        lda KEEP_DRIVES,x
+        bcc :+
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+:       and #$0F
+        sta pv
+        beq @n
+        cmp #KK_SLOT
+        bcc @kind
+        and #7                  ; a slot: its driver there?
+        tay
+        cpy #DRV_N
+        bcs @z
+        jsr bitof
+        and DRV_MAP
+        bne @n
+@z:     lda #0
+        sta pv
+        beq @p
+@kind:  ldy #DRV_N-1            ; a kind: a disk driver for it back?
+@s:     jsr bitof
+        and DRV_MAP
+        beq @sn
+        tya
+        clc
+        adc #>DRIVER0
+        sta ptr+1
+        lda #0
+        sta ptr
+        sty pd
+        ldy #DV_KIND
+        lda (ptr),y             ; (class 0, this kind: the same byte)
+        ldy pd
+        cmp pv
+        bne @sn
+        tya
+        ora #KK_SLOT
+        sta pv
+        bne @p
+@sn:    dey
+        bpl @s
+        bmi @n
+@p:     lda px                  ; pv into drive px's nybble
+        lsr a
+        tax
+        lda pv
+        bcc @lo
+        asl a
+        asl a
+        asl a
+        asl a
+        sta pd
+        lda KEEP_DRIVES,x
+        and #$0F
+        jmp @st
+@lo:    sta pd
+        lda KEEP_DRIVES,x
+        and #$F0
+@st:    ora pd
+        sta KEEP_DRIVES,x
+@n:     ldx px
+        dex
+        bmi :+
+        jmp @v
+:       rts
+
+; bitof: A = 1 << Y (Y kept)
+bitof:  tya
+        tax
+        lda #1
+:       dex
+        bmi :+
+        asl a
+        bne :-
+:       rts
+        .endif
 
 ; reu: the partition table: from the command line (REU:...), else the
 ; build's default (XDOS_REU), else XDOS = the top bank; given to rx_mount,
@@ -651,6 +780,9 @@ txt_bad:   .byte "REU: BAD RANGE", $0D, 0
 txt_rarg:  .byte "REU:"
         .endif
 txt_xdos:  .byte "XDOS"
+        .if !XDOS_EMBED
+txt_drv:   .byte "DRIVER"
+        .endif
 .if .strlen(XDOS_REU) > 0
 reu_def:   .byte XDOS_REU, 0
 .endif
@@ -660,6 +792,19 @@ px:        .byte 0
 pe:        .byte 0
 pd:        .byte 0
 pv:        .res 3
+
+; The built-in driver's header ("DRIVER4", the exchange page's start:
+; docs/XDOS.md, Device drivers): any drive, through the KERNAL's serial
+; bus; its one function so far, DF_CHG, is the library's dv_chg
+        .segment "DRVHDR"
+        .if XDOS_EMBED
+        drv_header DC_DISK, 0, 0        ; (no library: not there)
+        .else
+        drv_header DC_DISK, 0, uf_dv_chg
+        .endif
+        .assert * - __DRVHDR_RUN__ = DRV_MAP - DRV_CORE, error, "DRV_MAP's place"
+        .byte DRV_OS | DRV_BUILTIN      ; DRV_MAP: no drivers loaded
+        .byte DRV_OS                    ; DRV_BUSY: the OS's pages
 
         .segment "NUCHEAD"
         .byte "XD", LAUNCH_VERSION
@@ -674,11 +819,15 @@ pv:        .res 3
 ULT_XDOS = 1
 uci_ptr = $FB                   ; (the stub keeps $FB-$FC as they were)
         .include "ultapi.inc"
-xs_a  = XCHG+9
-xs_x  = XCHG+10
-xs_01 = XCHG+11
-xs_i  = XCHG+12
-xs_zp = XCHG+13                 ; 2 bytes
+xs_a  = XCHG+15
+xs_x  = XCHG+16
+xs_01 = XCHG+17
+xs_i  = XCHG+18
+xs_zp = XCHG+19                 ; 2 bytes
+        .assert xs_zp+2 <= uci_st, error, "the exchange area: the stub's bytes"
+        .assert ult_cbuf+3+UCI_BUF+1 <= fxp_eff, error, "the exchange area: ult_cbuf"
+        .assert fxp_bright < rx_name, error, "the exchange area: the effects"
+        .assert xs_y < XLOAD, error, "the exchange area: rx_..."
 
         .segment "XSTUB"
         .byte "XU"
@@ -722,24 +871,21 @@ xstub:  php
         ldx xs_x
         lda xs_a
 @j:     jsr $FFFF
-        sta xs_a
-        jmp @back
-@gone:  lda #0
-        sta xs_a
-        sec
+@st:    sta xs_a
 @back:  lda xs_01               ; (loads and stores keep the carry)
         sta R6510
         lda xs_zp
         sta uci_ptr
         lda xs_zp+1
         sta uci_ptr+1
-        lda xs_i                ; (A before the interrupts are on: an
-        bne :+                  ;  IRQ may call the stub too)
-        lda xs_a
-        cli
-        rts
+        lda xs_i                ; (A read before an IRQ can come: one may
+        bne :+                  ;  call the stub too; after CLI the 6502
+        cli                     ;  runs one instruction more first)
 :       lda xs_a
         rts
+@gone:  lda #0
+        sec
+        bcs @st
 @rx:    cmp #uf_dec16           ; (after the REU's: the library's again)
         bcs @lib
         lda rxc_ok
@@ -751,14 +897,12 @@ xstub:  php
         ldy #RX_CODE
         lda #$91
         jsr xs_dma2
-        lda XFN
-        sec
-        sbc #uf_rx_mount
+        lda XFN                 ; (RXLIB's table from uf_rx_mount)
         asl a
         tax
-        lda RXW,x
+        lda RXW-2*uf_rx_mount,x
         sta @k+1
-        lda RXW+1,x
+        lda RXW+1-2*uf_rx_mount,x
         sta @k+2
         lda xs_a                ; (A in; X and Y out: no REU function
 @k:     jsr $FFFF               ;  takes them)
@@ -796,6 +940,21 @@ xs_dma2:
         pla
         sta REU_CMD             ; (runs now)
         rts
+
+; xk_call: the KERNAL's routine at $FF00 + xk_j+1 (its jump table: the
+; serial bus's LISTEN ... ACPTR), for the library under the KERNAL (the
+; built-in driver, dv_chg): the KERNAL in for it, out again, the
+; interrupts off again (ACPTR and TKSA end with CLI). A in and out; Y lost
+        .if !XDOS_EMBED
+xk_call:
+        ldy #$37
+        sty R6510
+xk_j:   jsr $FF00
+        sei
+        ldy #$35
+        sty R6510
+        rts
+        .endif
 
 ; xl_load: the nucleus's launcher's LOAD (l_load: the name and the drive
 ; set): the program from the REU when the cache has it, else from the
@@ -838,6 +997,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
                                 ; (the REU's: the stub runs them, from
                                 ; the REU: RXLIB below)
         .word xd_dec, xd_hex, xs_busy
+        .word dv_find, dv_chg
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -954,6 +1114,235 @@ xd_hex: cpy #2
         sta xd_num,y
         iny
         rts
+
+; ---------------------------------------------------------------------------
+; Device drivers (docs/XDOS.md, Device drivers; common/driver.inc)
+
+; dv_find: A = a drive: X = the page of its driver ($C8 + n, DRIVERn),
+; carry clear: drives 8-11 the slot their nybble in KEEP_DRIVES names (bit
+; 3; KEEP_MARK's "P": they are there), when that page holds one
+; (DRV_MAP), else, and for every other drive, the built-in (DRIVER4);
+; carry set: none (the core's page overwritten)
+dv_find:
+        ldx #DRV_N              ; (n = 4: the built-in)
+        ldy KEEP_MARK
+        cpy #'P'
+        bne @b
+        sec
+        sbc #8
+        cmp #4
+        bcs @b
+        lsr a                   ; (8, 9: the first byte; odd: the high
+        tay                     ;  nybble)
+        lda KEEP_DRIVES,y
+        bcc :+
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+:       and #$0F
+        cmp #KK_SLOT            ; (bit 3: a slot is named)
+        bcc @b
+        and #7
+        tax
+@b:     txa                     ; DRV_MAP's bit n: a driver there?
+        tay
+        lda DRV_MAP
+:       lsr a
+        dey
+        bpl :-
+        bcs @y
+        cpx #DRV_N              ; (the built-in not there either)
+        beq dv_no
+        ldx #DRV_N
+        bne @b
+@y:     txa                     ; (carry set)
+        adc #(>DRIVER0)-1
+        tax
+        clc
+        rts
+dv_no:  sec
+        rts
+
+DOS_SIG = $E5C5                 ; (the 1541's, 1571's ROM: "1541", "1571"
+                                ;  in its messages)
+DOS_BAM = $0790                 ; (its BAM's buffer, $0700: the disk's
+DOS_BAMN = 20                   ;  name, 2 shifted spaces, its ID)
+
+; dv_chg: the built-in driver's DF_CHG. A = a drive: its disk changed since
+; the last call? Carry clear: A = 0 (Z) the same, else another; carry set:
+; not told (not there, a drive past 15, not a 1541 or 1571). The drive's
+; DOS is asked once (M-R $E5C5: "54" a 1541, "57" a 1570 or 1571; kept in
+; CAP_DRV), then each call is one M-R of the disk's name and ID in the
+; DOS's BAM buffer ($0790, 20 bytes): a stamp of them, another than the
+; last: another disk. (The DOS reads the BAM of a new disk before it does
+; the M-R: the change flag at $1C is cleared by then; VICE, docs/XDOS.md.)
+; Two disks of the same name and ID are not told apart.
+VIC_IRQEN = $D01A               ; the VIC's interrupts on (raster ...)
+dv_chg:
+        cmp #8
+        bcc dv_no
+        cmp #16
+        bcs dv_no
+        sta dv_dev
+        lda DRV_BUSY            ; in use, around the call
+        ora #DRV_BUILTIN
+        sta DRV_BUSY
+        lda CINV                ; an IRQ while the KERNAL is in (ACPTR
+        pha                     ;  ends with CLI): the KERNAL's own, no
+        lda CINV+1              ;  raster's (the program's could call
+        pha                     ;  the stub, which is busy)
+        lda #<KEY
+        sta CINV
+        lda #>KEY
+        sta CINV+1
+        lda VIC_IRQEN
+        pha
+        lda #0
+        sta VIC_IRQEN
+        ldx dv_dev
+        lda CAP_DRV,x
+        bmi @known
+        lda #<DOS_SIG           ; its DOS: one M-R of its ROM
+        ldx #>DOS_SIG
+        ldy #2
+        jsr dv_mr
+        bcs @out
+        ldy #CD_TESTED | CD_THERE
+        lda dv_buf
+        cmp #'5'
+        bne :+
+        lda dv_buf+1
+        iny                     ; (KK_1541)
+        cmp #'4'
+        beq :+
+        iny                     ; (KK_1571: a 1570 too)
+        cmp #'7'
+        beq :+
+        ldy #CD_TESTED | CD_THERE
+:       tya
+        ldx dv_dev
+        sta CAP_DRV,x
+@known: and #7
+        beq @not                ; (0: not one the built-in tells)
+        cmp #KK_1581            ; (a 1541 or 1571 only)
+        bcs @not
+        lda #<DOS_BAM           ; the disk's name and ID, as the DOS has
+        ldx #>DOS_BAM           ;  them (in its BAM's buffer)
+        ldy #DOS_BAMN
+        jsr dv_mr
+        bcs @out
+        lda #0                  ; their stamp: a Fletcher sum, 2 bytes
+        sta dv_s+1
+        ldy #DOS_BAMN-1
+:       clc
+        adc dv_buf,y
+        sta dv_s
+        clc
+        adc dv_s+1
+        sta dv_s+1
+        lda dv_s
+        dey
+        bpl :-
+        lda dv_dev
+        and #7
+        asl a
+        tax
+        ldy #0                  ; (Y: 0 the same disk)
+        lda dv_id,x             ; none known yet: this one, the same
+        ora dv_id+1,x
+        beq @keep
+        lda dv_s
+        cmp dv_id,x
+        bne :+
+        lda dv_s+1
+        cmp dv_id+1,x
+        beq @keep
+:       iny                     ; another disk
+@keep:  lda dv_s
+        sta dv_id,x
+        lda dv_s+1
+        sta dv_id+1,x
+        clc
+        .byte $24               ; (BIT zp: the SEC left out)
+@not:   sec
+@out:   pla                     ; (carry kept)
+        sta VIC_IRQEN
+        pla
+        sta CINV+1
+        pla
+        sta CINV
+        lda DRV_BUSY            ; (carry kept)
+        and #<~DRV_BUILTIN
+        sta DRV_BUSY
+        tya                     ; (Z as A)
+        rts
+
+; dv_mr: Y bytes of drive dv_dev's memory at A/X (M-R) into dv_buf, through
+; the KERNAL (xk_call); carry set: no answer. Y kept in dv_n
+dv_mr:  sta dv_cmd+3
+        stx dv_cmd+4
+        sty dv_cmd+5
+        sty dv_n
+        lda #0
+        sta STATUS
+        lda dv_dev
+        ldy #<LISTEN
+        jsr xk
+        lda #$6F                ; the command channel, 15
+        ldy #<SECOND
+        jsr xk
+        bit STATUS              ; no drive there: $80
+        bmi @un
+        ldx #0
+:       stx dv_i
+        lda dv_cmd,x
+        ldy #<CIOUT
+        jsr xk
+        ldx dv_i
+        inx
+        cpx #6
+        bne :-
+        ldy #<UNLSN
+        jsr xk
+        lda dv_dev
+        ldy #<TALK
+        jsr xk
+        lda #$6F
+        ldy #<TKSA
+        jsr xk
+        ldx #0
+:       stx dv_i
+        ldy #<ACPTR
+        jsr xk
+        ldx dv_i
+        sta dv_buf,x
+        inx
+        cpx dv_n
+        bne :-
+        ldy #<UNTLK
+        jsr xk
+        lda STATUS              ; (a timeout: $02, $03)
+        and #$83
+        cmp #1
+        rts
+@un:    ldy #<UNLSN
+        jsr xk
+        sec
+        rts
+
+; xk: the KERNAL's routine $FF00+Y (a jump table entry), A in and out
+xk:     sty xk_j+1
+        jmp xk_call
+
+dv_cmd: .byte "M-R", 0, 0, 0
+dv_dev: .byte 0
+dv_n:   .byte 0
+dv_i:   .byte 0
+dv_buf: .res DOS_BAMN
+dv_s:   .res 2
+dv_id:  .res 16                 ; the disks' stamps, 2 bytes a drive (8-15;
+                                ;  0: none known)
         .endif                  ; (XDOS_EMBED: no library, no sounds)
 
 ; ---------------------------------------------------------------------------
@@ -1341,6 +1730,7 @@ XE_PAGES = 21
 ; carry clear; carry set: not there (rx_no)
 xc_get: jsr xc_ok
         bcs xc_no
+        jsr xc_disk             ; (another disk: its programs dropped)
         jsr xc_find
         bcs xc_no
         jsr xc_at
@@ -1443,11 +1833,29 @@ xc_put: jsr xc_ok
 ; of every byte of the listing it read): when it is not the one kept for
 ; the drive, the drive's files are dropped (another disk, a file saved
 ; or scratched, another directory) and it is kept
+;
+; xc_disk: the same for the disk in the shell's drive (FA), asked from its
+; driver, the library's built-in (dv_chg: a 1541's ID and change flag):
+; another disk drops its programs. Not told (no library, not a 1541):
+; Minibench's stamps alone, as before
+xc_disk:
+        lda ULT_LIB+2           ; the library there (the RAM under the
+        cmp #ULT_API            ;  KERNAL may have been used meanwhile)
+        bne xc_r
+        lda FA
+        jsr dv_chg
+        bcs xc_r
+        beq xc_r
+        lda FA                  ; xc_stamp, bit 7: only dropped
+        ora #$80
 xc_stamp:
+        tay
         and #7
         sta rx_e
         asl a
         tax
+        tya
+        bmi @drop
         lda rx_start
         cmp RX_LIST+XL_ID,x
         bne :+
@@ -1458,7 +1866,7 @@ xc_stamp:
         sta RX_LIST+XL_ID,x
         lda rx_start+1
         sta RX_LIST+XL_ID+1,x
-        ldx #32
+@drop:  ldx #32
 @d:     lda RX_LIST+XE_DRV,x
         and #7
         cmp rx_e
@@ -1472,7 +1880,7 @@ xc_stamp:
         bne @d
         jsr xc_save
 @r:     clc
-        rts
+xc_r:   rts
 
 ; xc_ok: carry clear when the file being loaded (FNADR, FNLEN, FA) is
 ; one for the cache: there is one, a program run (k_err $FF: not the
@@ -1914,6 +2322,8 @@ tmp_sv:   .res 1
 
         .import __XSTUB_LOAD__, __XSTUB_RUN__, __XSTUB_SIZE__
         .import __XLOAD_LOAD__, __XLOAD_RUN__, __XLOAD_SIZE__
+        .import __DRVHDR_LOAD__, __DRVHDR_RUN__, __DRVHDR_SIZE__
+        .assert DRV_CORE + __DRVHDR_SIZE__ <= uci_kind, error, "the header and the exchange area"
         .assert __XLOAD_RUN__ = XLOAD, error, "xl_load's place"
         .assert XLOAD + __XLOAD_SIZE__ <= XSIG, error, "xl_load: too long for its place before the stub"
         .import __RXLIB_LOAD__, __RXLIB_RUN__, __RXLIB_SIZE__

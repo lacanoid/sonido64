@@ -14,14 +14,14 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | MB64 | 12947 | 51 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22026 | 87 | the effect editor |
 | IMON | 1756 | 7 | the command-line shell |
-| AMON | 6623 | 27 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 6628 | 27 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4463 | 18 | the file chooser command |
 | INFO | 4022 | 16 | the system report |
 | ALARMCLOCK | 7780 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 2812 | 12 | a demo: boxes as fast as possible |
 | UILAB | 21863 | 87 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11506 | 46 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 7461 | 30 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 8188 | 33 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14762 | 59 | the text and BASIC editor |
 | CHECKLIST | 18195 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 13769 | 55 | the text reader: pages, find, a small Markdown (font at $2000 included) |
@@ -68,19 +68,19 @@ By file (bytes in the program file):
 | common/font.inc | 92 | 95 | 61 |  |  |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
-| xdosemb.bin |  |  |  | 2726 |  |  |
+| xdosemb.bin |  |  |  | 2731 |  |  |
 | imon/amon.inc |  |  |  | 1298 |  |  |
 | imon/imon.s |  |  |  | 1262 | 972 |  |
 | build/amon_info.inc |  |  |  | 359 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | other |  |  |  | 24 | 24 |  |
-| xdos/xdos64.s |  |  |  |  |  | 4971 |
+| xdos/xdos64.s |  |  |  |  |  | 5698 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 21975 | 21389 | 17841 | 6621 | 1754 | 7459 |
+| **in the file** | 21975 | 21389 | 17841 | 6626 | 1754 | 8186 |
 | BSS | 9796 | 9370 | 9370 | 302 | 102 | 7 |
 
 ## Minibench's build options
@@ -115,17 +115,17 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 1771 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
-| its stub (`XU` and the bank switch) | 256 | $CDFE | xdos64 |
-| its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |
+| the Ultimate library (`common/ult.inc`) | 2221 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| its stub (`XU` and the bank switch) | 258 | $CDFE | xdos64 |
+| its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 1771 bytes), from its labels and their source files (the debug information): the Ultimate library (777 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (994 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 2221 bytes), from its labels and their source files (the debug information): the Ultimate library (781 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (1440 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
 | Routine | Bytes | For | What it does |
 | --- | ---: | --- | --- |
-| (header, table) | 57 | interface | "XU", the API's version, the functions' addresses |
+| (header, table) | 61 | interface | "XU", the API's version, the functions' addresses |
 | `ult_rti` | 1 | interface | an RTI for the NMI and IRQ vectors under the KERNAL |
 | `ult_nox` | 4 | interface | the empty entries of the table: "not there" |
 | `uci_detect` | 105 | interface | is the command interface there, and which Ultimate |
@@ -146,7 +146,7 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_nameat` | 78 | drive U | the name of entry N of the folder |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 386, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 390, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 
@@ -175,6 +175,11 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | (variables) | 11 | variables | the driver's variables: `d16_lo`, `d16_hi`, `d16_v`, `d16_z` |
 | `xd_dec` | 5 |  |  |
 | `xd_hex` | 41 |  | A (high) |
-| (variables) | 46 | variables | the driver's variables: 18 of them (`xs_six` ... `tmp_sv`) |
+| `dv_find` | 61 |  | A = a drive: X = the page of its driver ($C8 + n, DRIVERn), carry clear: drives 8-11 the slot their nybble in KEEP_DRIVES names (bit 3 |
+| `dv_no` | 2 |  |  |
+| `dv_chg` | 213 |  |  |
+| `dv_mr` | 117 |  | Y bytes of drive dv_dev's memory at A/X (M-R) |
+| `xk` | 6 |  | the KERNAL's routine $FF00+Y (a jump table entry), A in and out |
+| (variables) | 93 | variables | the driver's variables: 25 of them (`dv_cmd` ... `tmp_sv`) |
 
-By part: the sounds' table 240, the driver 458, variables 75, the API's entries 71,  150 bytes.
+By part: the sounds' table 240, the driver 458, variables 122, the API's entries 71,  549 bytes.

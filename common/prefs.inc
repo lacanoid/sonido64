@@ -8,7 +8,10 @@
 ;   KEEP_MARK    $0137: "P" when the bytes after it are there (filled by a
 ;                shell, or from the boot sector, where the same 8 bytes are
 ;                kept: BB_MARK)
-;   $0138-$0139  kept for more (0)
+;   KEEP_DRIVES  $0138-$0139: drives 8-11, a nybble each (8 the low of
+;                $0138): bit 3 clear: bits 0-2 the drive's kind (KK_ in
+;                caps.inc, KICK64's finding); set: the slot of its driver,
+;                resident (DRIVERn, while DRV_MAP has its bit); 0 not known
 ;   KEEP_DRIVE   $013A: the default drive, 8 + the low nybble (8-23);
 ;                bit 4 KD_NOFX; bits 5-7 kept for more
 ;   KEEP_PREFS2  $013B: K2_ fields below

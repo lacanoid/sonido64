@@ -495,6 +495,10 @@ MEM_KEEP_END    = $013E
 KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E
                                 ; (common/prefs.inc, docs/PREFERENCES.md)
 KEEP_MARK       = $0137         ; "P": the tiny preferences are there
+KEEP_DRIVES     = $0138         ; drives 8-11, a nybble each (8 $0138's
+                                ; low): bit 3 clear, the drive's kind
+                                ; (KK_, caps.inc); set, its resident
+                                ; driver's slot (DRIVERn); 0 not known
 KEEP_DRIVE      = $013A         ; the default drive: 8 + the low nybble
 KEEP_PREFS2     = $013B         ; the shell, mouse speed, double-click, repeat
 KEEP_COLS       = $013C         ; border (high nybble), background (low);
@@ -509,6 +513,16 @@ MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM
 MEM_UNDERBASIC_END = $BFFF
 MEM_EDITOR      = $C000         ; a resident program: the editor's resident
 MEM_EDITOR_END  = $CBFF         ; build
+MEM_DRIVERS     = $C800         ; loaded device drivers, a page each
+MEM_DRIVERS_END = $CBFF         ; (DRIVER0-DRIVER3; docs/XDOS.md)
+DRIVER0         = $C800         ; the 8 pages $C800-$CFFF, a bit each (our
+DRIVER1         = $C900         ; names): DRIVER0-3 loaded drivers,
+DRIVER2         = $CA00         ; DRIVER4 the built-in (MEM_CORE), 5-7 the
+DRIVER3         = $CB00         ; OS's (DRIVER7 the nucleus); driver.inc
+DRIVER4         = $CC00
+DRIVER5         = $CD00
+DRIVER6         = $CE00
+DRIVER7         = $CF00
 MEM_CORE        = $CC00         ; the resident parts the nucleus keeps
 MEM_CORE_END    = $CEFF
 MEM_NUCLEUS     = $CF00         ; the nucleus: the core's last page

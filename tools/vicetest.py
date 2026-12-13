@@ -9,6 +9,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     mem LABEL N   print N bytes at LABEL (from the ld65 -Ln label file)
     peek ADDR N   print N bytes at a hex address
     ram ADDR N    the same from the RAM (under the ROMs too)
+    dpeek ADDR N  print N bytes of drive 8's memory (a true drive)
     poke ADDR B.. write hex bytes at a label or hex address
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
@@ -17,6 +18,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
+    attach FILE   another disk image in drive 8 (a disk swap: through VICE's
+                  text monitor on VICETEST_PORT + 1)
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
@@ -41,6 +44,7 @@ import os
 env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
 vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot', 'nowait')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
+                         '-remotemonitor', '-remotemonitoraddress', f'ip4://127.0.0.1:{PORT + 1}',
                          ] + (['-8', prg] if 'boot' in opts else ['-autostartprgmode', '1', '-autostart', prg])
                         + (['-drive8truedrive'] if prg.endswith(('.d64', '.d81')) else [])
                         + (['-drive8type', '1581'] if prg.endswith('.d81') else []),
@@ -73,8 +77,8 @@ def cmd(ctype, body=b''):
             return data
 
 BANK_RAM = None
-def mem(addr, n, bank=0):
-    d = cmd(0x01, struct.pack('<BHHBH', 0, addr, addr + n - 1, 0, bank))
+def mem(addr, n, bank=0, space=0):
+    d = cmd(0x01, struct.pack('<BHHBH', 0, addr, addr + n - 1, space, bank))
     return d[2:2 + n]
 def ram_bank():          # the bank id of all RAM (under the ROMs too)
     global BANK_RAM
@@ -91,6 +95,7 @@ def wait(s):
     run(); time.sleep(s)
 
 ROMFONT = 'rom' in opts
+TEXTMON = []
 
 def scr2asc(c):
     if ROMFONT:   # the ROM's upper case set; reversed shown as plain
@@ -145,6 +150,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'peek':
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n)).hex(' '))
+    elif op == 'dpeek':         # dpeek ADDR N: drive 8's memory
+        a, n = arg.split()
+        print('drive', a, mem(int(a, 16), int(n), 0, 1).hex(' '))
     elif op == 'ram':           # ram ADDR N: the RAM, under the ROMs too
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n), ram_bank()).hex(' '))
@@ -193,6 +201,18 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         with open(arg, 'wb') as f:
             f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', iw, ih, 8, 2, 0, 0, 0))
                     + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+    elif op == 'attach':        # a disk swap: VICE's text monitor attaches it
+        run()                   # (it takes commands only while running;
+        if not TEXTMON:         #  its connection stays open: closed, VICE
+            TEXTMON.append(socket.create_connection(('127.0.0.1', PORT + 1)))
+        t = TEXTMON[0]          #  keeps stopping)
+        t.settimeout(10)
+        t.sendall(f'attach "{arg}" 8\n'.encode())
+        got = b''               # until its prompt, "(C:$xxxx) "
+        while not got.rstrip().endswith(b')'):
+            got += t.recv(1000)
+        t.sendall(b'x\n')
+        time.sleep(0.3)
     else:
         sys.exit('unknown step ' + step)
 cmd(0xBB)     # quit

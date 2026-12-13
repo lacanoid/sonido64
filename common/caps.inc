@@ -20,6 +20,24 @@ CK_ULT    = $40
 CK_DRV    = $20
 CK_TYPE   = $10
 
+; A drive's kind (docs/SYS.md, The drives' configuration): KEEP_DRIVES's
+; nybbles for drives 8-11 (bit 3 clear; KICK64 at boot, kept through a
+; reset), and bits 0-2 of CAP_DRV+n while the core runs (7 there: another)
+KK_NONE   = 0                   ; not known (not tested; or no "P" in KEEP)
+KK_1541   = 1
+KK_1571   = 2                   ; (a 1570 too)
+KK_1581   = 3
+KK_SD2IEC = 4
+KK_CMD    = 5                   ; a CMD FD, HD or RAMLink
+KK_UIEC   = 6                   ; the Ultimate's software IEC drive
+KK_ABSENT = 7                   ; (KEEP_DRIVES) tested: no drive there
+KK_SLOT   = $08                 ; (KEEP_DRIVES) bit 3: bits 0-2 a slot
+; CAP_DRV+n: drive n; so far the kind, there and tested, written by the
+; built-in driver (xdos64's dv_chg) when it asks the drive's DOS
+CD_KIND   = $07                 ; the kind: KK_1541 ... KK_OTHER, 0 not known
+CD_THERE  = $40                 ; it answered
+CD_TESTED = $80                 ; (clear: not known yet)
+
 ; CAP_TYPE: what the machine is, a bit each (several may be set: a C128
 ; with an Ultimate II); none: a plain C64. A C128 is CM_C128 in CAP_MACH,
 ; not here (its bit, $20, is kept clear, so INFO ORs the two)

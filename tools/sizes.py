@@ -312,8 +312,8 @@ def regions(p, sg):
         return r, 0x0800, hi
     # xdos64: what stays, from $C000
     ne = end('LAUNCH')
-    r = [(0xC000, 0xCC00, f'free {0xCC00 - 0xC000}', 'free'), (0xCC00, 0xCC00 + 469, 'exchange 469', 'bss'),
-         (0xCC00 + 469, 0xCDFE, f'free {0xCDFE - 0xCC00 - 469}', 'room'),
+    r = [(0xC000, 0xCC00, f'free {0xCC00 - 0xC000}', 'free'), (0xCC00, 0xCC00 + 474, 'driver 5, exchange 469', 'bss'),
+         (0xCC00 + 474, 0xCDFE, f'free {0xCDFE - 0xCC00 - 474}', 'room'),
          (0xCDFE, 0xCEFE, 'stub 256', 'fixed'), (0xCEFE, 0xCF00, 'free 2', 'room'),
          (0xCF00, ne, f'nucleus {ne - 0xCF00}', 'used'), (ne, 0xCFDB, f'free {0xCFDB - ne}', 'room'), (0xCFDB, 0xD000, 'capabilities 37', 'fixed'),
          (0xD000, 0xE000, 'I/O', 'other'),
@@ -414,7 +414,7 @@ w(f'| the nucleus\'s head (signature, jumps) | {x["NUCHEAD"][1]} | $CF00 | xdos6
 w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |')
 w(f'| the Ultimate library (`common/ult.inc`) | {x["ULTLIB"][1]} | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |')
 w(f'| its stub (`XU` and the bank switch) | {x["XSTUB"][1]} | $CDFE | xdos64 |')
-w(f'| its exchange area | 469 | $CC00 | xdos64 (RAM, not in the file) |')
+w(f'| its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |')
 w('')
 
 # what is in ULTLIB ($E000, under the KERNAL), by xdos64's labels: each
