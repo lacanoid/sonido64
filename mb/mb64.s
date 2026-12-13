@@ -151,7 +151,9 @@ start:
         lda #0                  ; no KERNAL messages (SEARCHING ...)
         jsr SETMSG
         jsr ult_find            ; an Ultimate's command interface?
+        .if MB_TURBO
         jsr tb_start            ; TURBO (a U64): as the user left it
+        .endif
         jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
         lda frame
@@ -187,7 +189,9 @@ main_loop:
         bne :-
         jsr read_ports
         jsr msg_tick
+        .if MB_PERSIST
         jsr ps_tick             ; the place kept, once it is still
+        .endif
         jsr joy_poll
         jsr mouse_poll          ; (lost in 0.51-0.57: no pointer, clicks
         jsr GETIN               ;  read as port 1's joystick)
@@ -303,7 +307,9 @@ quit_hook:
 k_quit: lda #SFX_CLOSE
         jsr snd_play
         jsr busy_on
+        .if MB_PERSIST
         jsr ps_quit             ; the place: the REU, MB64.CFG
+        .endif
         jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
         jsr SETMSG
@@ -477,7 +483,13 @@ k_run:  lda nfiles
         lda f_type,x            ;  type (an extension outranks it)
         jsr doc_type
         jcs k_app
+        .if MB_EDIT
         jmp k_edit              ; (built in) the editor
+        .else
+        lda #<txt_noprg
+        ldx #>txt_noprg
+        jmp msg_bad
+        .endif
 @son:   lda #<txt_son
         ldx #>txt_son
         jmp k_open
@@ -508,19 +520,25 @@ run_len:
         sty COUNT               ; (docs/SHELL.md); no arguments: COUNT
         lda #0                  ;  at the $00
         sta BUF,y
+        .if MB_LETTERS
         sta pi_ok               ; (its letters not looked at yet)
+        .endif
         dey
         bmi run_go
 :       lda (ptr3),y
         sta BUF,y
         dey
         bpl :-
+        .if MB_BOOT
         jsr pi_get              ; its letters: `!B` booted (mb/boot.inc)
         bit pi_b
         bpl run_go
         jmp boot_go
+        .endif
 run_go: jsr busy_on
+        .if MB_TURBO
         jsr tb_run              ; the speed for it (TURBO AUTO: its H)
+        .endif
         jsr sys_back            ; the screen as BASIC knows it
         ldx #0                  ; "LOADING NAME"
 :       lda txt_loading,x
@@ -545,8 +563,10 @@ run_go: jsr busy_on
 ; editor: TXED64 from Minibench's own drive (its root on sd2iec and CMD
 ; drives), the command line TXED64 "NAME",T and /Dn when the file is on
 ; another drive (docs/EDITOR.md, With Minibench)
+        .if MB_EDIT
 k_edit: lda #<txt_txed
         ldx #>txt_txed
+        .endif
 ; k_open: the chosen file opened in the program A/X names (//:NAME, 0),
 ; on Minibench's drive
 k_open: sta ptr3
@@ -1201,9 +1221,11 @@ read_dir:
         jsr fd_save             ; the whole list kept (fd_ff's view of it)
 rd_filt:
         jsr fd_filter           ; the fake folder's files (or the top's)
+        .if MB_SCAN
         lda d_ok                ; read: its .R64 files not in the table yet
         beq rd_done             ;  (before the view: the documents they
         jsr ap_scan             ;  open are in the short list)
+        .endif
         jmp rd_done
 rd_nodev: jsr CLRCHN
         jsr no_drive
@@ -1341,7 +1363,9 @@ v_short:
 
 ; v_keep: carry set when file v_i (A) is in the short list (a file of an
 ; open fake folder: as going into the folder would show it, by its size)
-v_keep: tax
+v_keep:
+        .if MB_TRIANGLES
+        tax
         ldy f_ind,x
         beq @own
         bmi @own
@@ -1351,6 +1375,7 @@ v_keep: tax
         bcc v_sys
         bcs @sh
 @own:   txa
+        .endif
         ldx v_lite
         bne v_sys
 @sh:    tax
@@ -1648,14 +1673,19 @@ fd_filter:
         lda (ptr3),y
         sta fd_name,y
         bcs :-                  ; (always)
-@file:  ldx fd_in                ; (counted: folders 1-16)
+@file:
+        .if MB_TRIANGLES
+        ldx fd_in                ; (counted: folders 1-16)
         beq :+
         cpx #17
         bcs :+
         inc fd_fn-1,x
-:       lda fd_in
+:
+        .endif
+        lda fd_in
         cmp fd_ff
         beq @keep
+        .if MB_TRIANGLES
         ldx fd_ff               ; at the top, a file of an open folder
         bne @nx
         jsr fd_bit
@@ -1664,6 +1694,9 @@ fd_filter:
         inc fd_nch
         lda fd_in
         bne @put                ; (always)
+        .else
+        bne @nx                 ; (always)
+        .endif
 @fold:  lda fd_k
         ora #$80
         bne @put                ; (always)
@@ -1760,6 +1793,7 @@ fd_up:  lda #0
 ; kept: ps_run's ps_fill and ps_xfer use them (0.57 launched the document
 ; itself in place of its program: RETURN on a .CHK hung, 2026-12-12)
 keep_place:
+        .if MB_PERSIST
         ldx #3
 :       lda ptr,x               ; (ptr, ptr+1 and ptr3, ptr3+1 kept)
         pha
@@ -1772,10 +1806,12 @@ keep_place:
         inx
         cpx #4
         bne :-
+        .endif
         lda fd_ff               ; the fake folder, in KEEP too (0.61:
         sta K_FD                ;  back into it without the REU; its
         eor #$FF                ;  complement to check it; l_last, l_top
         sta K_FD+1              ;  the place in it)
+        .if MB_TRIANGLES
         lda drive               ; the drive's open folders (0.64)
         asl a
         tax
@@ -1783,6 +1819,7 @@ keep_place:
         sta K_OPN
         lda fd_opn+1,x
         sta K_OPN+1
+        .endif
         lda sel
         sta l_last
         lda top
@@ -2195,7 +2232,8 @@ draw_list:
         lda #COL_SEL
         sta pcolor
 :       jsr put_space           ; 0: a space; 1: "*" not closed, or a
-        ldx fi                  ;  fake folder's disclosure triangle
+        .if MB_TRIANGLES        ;  fake folder's disclosure triangle
+        ldx fi
         lda f_ind,x
         bpl @nt
         and #$7F
@@ -2207,6 +2245,7 @@ draw_list:
         .byte $2C
 :       lda #CH_DISCLOSE
         bne @c1                 ; (always)
+        .endif
 @nt:    ldx fi
         lda f_flag,x
         cmp #'*'
@@ -2216,6 +2255,7 @@ draw_list:
 @c1:    jsr put_char
         lda #NAME_LEN           ; a file of an open folder: indented 2
         sta dl_w
+        .if MB_TRIANGLES
         ldx fi
         lda f_ind,x
         beq :+
@@ -2224,7 +2264,9 @@ draw_list:
         jsr put_space
         lda #NAME_LEN-2
         sta dl_w
-:       ldx fi                  ; an app (a PRG, NAME.R64): NAME, APP
+:
+        .endif
+        ldx fi                  ; an app (a PRG, NAME.R64): NAME, APP
         lda f_type,x            ;  (display only: dl_n the letters shown)
         cmp #'P'
         bne @na
@@ -2358,6 +2400,7 @@ draw_buttons:
         ldx #0
 @b:     cpx #NBTN
         beq @rr
+        .if MB_TURBO
         cpx #BTN_TURBO          ; TURBO: on a U64 only
         bne :+
         lda mk
@@ -2365,6 +2408,9 @@ draw_buttons:
         beq :+
         inx                     ; (not shown: the next)
         bne @b
+        .else
+        bne :+
+        .endif
 @rr:    jmp @r
 :       lda btn_col,x
         stx bi
@@ -2377,6 +2423,7 @@ draw_buttons:
         sta ptr
         lda btn_txt_hi,x
         sta ptr+1
+        .if MB_TURBO
         cpx #BTN_TURBO          ; (TURBO AUTO: its own text)
         bne :+
         lda turbo
@@ -2386,9 +2433,12 @@ draw_buttons:
         sta ptr
         lda #>b_auto
         sta ptr+1
-:       ldy #0
+:
+        .endif
+        ldy #0
 @c:     ldx bi                  ; the current drive's button: lit
         lda #COL_BTN
+        .if MB_TURBO
         cpx #BTN_TURBO          ; (TURBO: lit when on)
         bne :+
         lda turbo               ; (ON: COL_ON, the colour of a button
@@ -2396,7 +2446,9 @@ draw_buttons:
         bne @k0
         lda #COL_ON
         bne @k
-:       cpx #BTN_SHORT          ; ".": lit while the short list hides
+:
+        .endif
+        cpx #BTN_SHORT          ; ".": lit while the short list hides
         bne :+                  ;  files
         lda vshort
         beq @k0
@@ -2660,6 +2712,7 @@ k_home: lda #SFX_TICK
 NDRV = 12                       ; d_sel, d_top: drives 0-11
 
 ; D: the next drive (8-11)
+        .if MB_TURBO
 ; k_turbo: T, the TURBO button (a U64): OFF -> AUTO -> ON -> OFF. The
 ; U64's turbo register ($D031: 0 1 MHz, 15 full; on in its menu, Turbo
 ; Control). OFF: everything at 1 MHz; ON: everything at full speed; AUTO
@@ -2760,6 +2813,7 @@ turbo_now:
 @fast:  plp
         lda #15
         rts
+        .endif
 
 k_d8:   ldx #8
         .byte $2C
@@ -2930,11 +2984,13 @@ mouse_click:
 :       cpx #NBTN
         beq @r1
         lda btn_col,x
+        .if MB_TURBO
         cpx #BTN_TURBO          ; (TURBO: on a U64 only)
         bne @bc
         lda mk
         cmp #MK_U64
         bne :+
+        .endif
 @bc:    lda mc_col
         cmp btn_col,x
         bcc :+
@@ -2967,6 +3023,7 @@ mouse_click:
         adc top
         cmp nfiles
         bcs @r
+        .if MB_TRIANGLES
         ldx mc_col              ; columns 0-1 of a fake folder: its
         cpx #2                  ;  disclosure triangle (0.64)
         bcs @nd
@@ -2978,6 +3035,7 @@ mouse_click:
         sta click_ok
         jmp k_fold
 @nd0:   txa
+        .endif
 @nd:    cmp sel
         bne @ch
         ldx click_ok            ; (chosen by a key: a first click)
@@ -3311,6 +3369,7 @@ ult_find:
         .include "feedback.inc"
         .segment "CODE"
 .endif
+        .if MB_TRIANGLES
         .segment "HICODE"       ; (MAIN is full)
 ; fd_bit: A = a fake folder (1-16) -> A = its open bit's mask (fd_m; 0,
 ; Z set, past 16: no triangle), X its byte in fd_opn (the drive's two)
@@ -3386,6 +3445,7 @@ k_fold: lda #3
         jsr snd_play
         jmp rd_view
 @r:     rts
+        .endif
 
         .segment "CODE"
         .include "persist.inc"  ; the place kept (HICODE)
@@ -3399,8 +3459,23 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .if MB_DRIVE_U
         .byte 'U'
         .endif
-        .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A', '.'
-        .byte 'B', KEY_SRETURN, ' ', '+', '-'
+        .byte 'P', KEY_DEL, $5F
+        .if MB_EDIT
+        .byte 'E'
+        .endif
+        .if MB_TURBO
+        .byte 'T'
+        .endif
+        .if MB_SCANBTN
+        .byte KEY_F7
+        .endif
+        .byte 'A', '.'
+        .if MB_BOOT
+        .byte 'B', KEY_SRETURN
+        .endif
+        .if MB_TRIANGLES
+        .byte ' ', '+', '-'
+        .endif
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -3411,9 +3486,23 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .if MB_DRIVE_U
         .word k_du-1
         .endif
-        .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
-        .word k_apps-1, k_view-1, k_view-1
-        .word k_boot-1, k_boot-1, k_fold-1, k_fopen-1, k_fclose-1
+        .word k_parent-1, k_parent-1, k_parent-1
+        .if MB_EDIT
+        .word k_edit-1
+        .endif
+        .if MB_TURBO
+        .word k_turbo-1
+        .endif
+        .if MB_SCANBTN
+        .word k_apps-1
+        .endif
+        .word k_view-1, k_view-1
+        .if MB_BOOT
+        .word k_boot-1, k_boot-1
+        .endif
+        .if MB_TRIANGLES
+        .word k_fold-1, k_fopen-1, k_fclose-1
+        .endif
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -3436,12 +3525,16 @@ BTN_D8 = 1                      ; the drive buttons 8 9 10 11
 ; the .R64 files: "scan" said nicer than "rebuild", the user); TURBO (T)
 ; after it, on a U64 only. "." (the key ".", or A): the short list or
 ; the whole one, lit while the short list hides files.
-BTN_TURBO = 6
-BTN_SHORT = 7
-NBTN = 8 + MB_QUIT
+BTN_TURBO = 5 + MB_SCANBTN         ; (TURBO: not in the small Bench)
+BTN_SHORT = BTN_TURBO + MB_TURBO
+NBTN = BTN_SHORT + 1 + MB_QUIT
 btn_col: .byte 0, BTN_DC, BTN_DC+2, BTN_DC+4, BTN_DC+7
+        .if MB_SCANBTN
         .byte 20                ; SCAN
+        .endif
+        .if MB_TURBO
         .byte 29                ; TURBO
+        .endif
         .byte 39                ; "."
         .if MB_QUIT
         .byte 40, 46
@@ -3450,29 +3543,45 @@ btn_col: .byte 0, BTN_DC, BTN_DC+2, BTN_DC+4, BTN_DC+7
         .byte 40
         .endif
 btn_key: .byte 1, 0, 0, 1, 1
+        .if MB_SCANBTN
         .byte $FF               ; (SCAN: its key F7, no letter)
+        .endif
+        .if MB_TURBO
         .byte 1
+        .endif
         .byte 0                 ; "."
         .if MB_QUIT
         .byte 1
         .endif
 btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
+        .if MB_SCANBTN
         .word k_apps-1
+        .endif
+        .if MB_TURBO
         .word k_turbo-1
+        .endif
         .word k_view-1
         .if MB_QUIT
         .word k_quit-1
         .endif
 btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
+        .if MB_SCANBTN
         .byte <b_apps
+        .endif
+        .if MB_TURBO
         .byte <b_turbo
+        .endif
         .byte <b_short
         .if MB_QUIT
         .byte <b_quit
         .endif
 btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
+        .if MB_SCANBTN
         .byte >b_apps
+        .endif
+        .if MB_TURBO
         .byte >b_turbo
+        .endif
         .byte >b_short
         .if MB_QUIT
         .byte >b_quit
@@ -3482,9 +3591,13 @@ b_d8:    stext "8"
 b_d9:    stext "9"
 b_d10:   stext "10"
 b_d11:   stext "11"
+        .if MB_SCANBTN
 b_apps:  stext " SCAN "
+        .endif
+        .if MB_TURBO
 b_turbo: stext " TURBO "
 b_auto:  stext " T:AUTO"            ; (TURBO AUTO; as wide)
+        .endif
 b_short: stext "."
         .if MB_QUIT
 b_quit:  stext " QUIT "
@@ -3527,7 +3640,9 @@ txt_reading: stext "READING THE DIRECTORY"
 txt_nodev:   stext "NO DRIVE "
 txt_noprg:   stext "NOT A PROGRAM (PRG)"
 txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
+        .if MB_EDIT
 txt_txed:    .byte "//:TXED64.R64", 0
+        .endif
 txt_son:     .byte "//:SONIDO64.R64", 0
 txt_mid:     .byte "//:MIDIPLAY.R64", 0
 ext_sn64:    .byte ".SN64", 0

@@ -61,8 +61,31 @@ PB_FOPN  = PB_NAVN+NLEV*NAMEW   ; the drive's open fake folders (fd_opn)
 PB_LEN   = PB_FOPN+2
         .assert PB_LEN <= 256, error, "persist.inc: the block is a page"
 
+; ps_keep: back from a program, without the REU: into the fake folder it
+; was run from (KEEP, keep_place; 0.61); else to `to`
+.macro ps_keep to
+        lda K_FD
+        tax
+        eor #$FF
+        cmp K_FD+1
+        bne to
+        stx fd_ff
+        .if MB_TRIANGLES
+        lda drive               ; the drive's open fake folders (0.64)
+        asl a
+        tax
+        lda K_OPN
+        sta fd_opn,x
+        lda K_OPN+1
+        sta fd_opn+1,x
+        .endif
+        lda #$FF                ; (its line at the top: found on the way
+        sta fd_sel              ;  out, fd_upv)
+.endmacro
+
         .segment "HICODE"
 
+        .if MB_PERSIST
 ; ps_start: the place at a start, then the directory read (read_dir)
 ps_start:
         lda #0
@@ -114,12 +137,15 @@ ps_start:
         lda #1                  ; the place
         sta ps_dir
         jsr ps_xfer
+        .if MB_TURBO
         jsr tb_get              ; (TURBO: KEEP's, the system's, not the
         lda mk                  ;  file's: PREFS sets it)
         cmp #MK_U64
         bne :+
         jsr tb_apply
-:       ldx drive
+:
+        .endif
+        ldx drive
         lda nav_d,x
         cmp #NLEV+1
         bcs @top                ; (deeper than is kept)
@@ -165,26 +191,20 @@ ps_start:
         jmp @rd
 @plain: lda back                ; back from a program, without the REU:
         beq @rd                 ;  into the fake folder it was run from
-        lda K_FD                ;  (KEEP, keep_place; 0.61)
-        tax
-        eor #$FF
-        cmp K_FD+1
-        bne @rd
-        stx fd_ff
-        lda drive               ; the drive's open fake folders (0.64)
-        asl a
-        tax
-        lda K_OPN
-        sta fd_opn,x
-        lda K_OPN+1
-        sta fd_opn+1,x
-        lda #$FF                ; (its line at the top: found on the way
-        sta fd_sel              ;  out, fd_upv)
+        ps_keep @rd
         jmp @rd
 ps_done:
         jsr ps_sg
         sta ps_last
         rts
+        .else
+; ps_start (without MB_PERSIST, the small Bench): KEEP's few bytes only
+ps_start:
+        lda back
+        beq @r
+        ps_keep @r
+@r:     jmp read_dir
+        .endif
 
 ; fd_upv: out of the fake folder, the list from the one kept; the
 ; folder's line chosen at the top when not known (fd_sel $FF: come back
@@ -215,6 +235,7 @@ fd_upv: lda fd_ff
         jmp draw_list
 @r:     rts
 
+        .if MB_PERSIST
 ; ps_clr: the drive's top (sel, top, the view, no fake folder, no levels)
 ps_clr: lda #0
         sta sel
@@ -224,6 +245,7 @@ ps_clr: lda #0
         ldx drive
         sta nav_d,x
         rts
+        .endif
 
 ; ps_root: "CD//", quietly: the root directory (sd2iec, CMD); the
 ; drive's root made sure of (nav_rt; a drive without directories refuses
@@ -241,6 +263,7 @@ ps_root:
         sta cs_quiet
         rts
 
+        .if MB_PERSIST
 ; ps_cd: down the drive's levels from the root (nav_n), quietly; carry
 ; set when one fails
 ps_cd:  jsr ps_root
@@ -545,14 +568,18 @@ ps_tab: ps_e sel,    PB_SEL,   1, $FF
         ps_e fd_sel, PB_FSEL,  1, $FF
         ps_e fd_top, PB_FTOP,  1, $FF
         ps_e fd_vf,  PB_FVF,   1, $FF
+        .if MB_TURBO
         ps_e turbo,  PB_TURBO, 1, $FF
+        .endif
         ps_e ps_dt,  PB_DT,    2, $FF
         ps_e dname,  PB_DNAME, DNAME_LEN, $FF
         ps_e nav_d,  PB_NAVD,  1, 0
         ps_e nav_r,  PB_NAVR,  NAMEW, 4
         ps_e nav_s,  PB_NAVS,  NLEV, 3
         ps_e nav_n,  PB_NAVN,  NLEV*NAMEW, 7
+        .if MB_TRIANGLES
         ps_e fd_opn, PB_FOPN,  2, 1
+        .endif
 PS_TABN = (* - ps_tab) / 5
         .assert NAMEW = 16 && NLEV = 8, error, "ps_tab: the shifts"
 
@@ -1138,9 +1165,12 @@ ps_fnn = * - ps_fn
 ps_sig:    .byte "MBS", PS_VER
 ps_rname:  .byte "MB64.STATE"
 PS_NL = * - ps_rname
+        .endif
 ps_cdr:    .byte "CD//"
+        .if MB_PERSIST
 ps_scr:    .byte "S//:MB64.CFG"
 ps_scrn = * - ps_scr
+        .endif
 
         .segment "BSS"
 ps_on:    .res 1                ; 1: xdos64 and an REU: the block kept there

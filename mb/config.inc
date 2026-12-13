@@ -8,6 +8,14 @@
 ; and so does RUN/STOP held while a program ends.)
 MB_QUIT = 0
 
+; The small Bench (mb64m: make sets MB_SMALL): without the extras marked
+; !MB_SMALL below (drive U, the triangles, TURBO, BOOT, its own SCAN, the
+; place kept), each also an option of its own (-D MB_TURBO=0 ...).
+; docs/MINIBENCH.md, Build options.
+.ifndef MB_SMALL
+MB_SMALL = 0
+.endif
+
 ; The font: 0 (the default) Sonido64's chars14_mac; 1 the ROM's own
 ; (upper case and graphics), with PETSCII characters for the icons, the
 ; title stripes, the close box and the scroll arrows: the build mb64m,
@@ -20,9 +28,9 @@ MB_ROMFONT = 0
 ; system through the command interface's DOS target; folders, and disk
 ; images mounted on drive 8. It mounts with any firmware that has the
 ; command interface; the software IEC drive's mount (GET_FATNAME) needs
-; firmware 3.15. 1 (the default): with it; 0: without (smaller).
+; firmware 3.15. 1 (the default): with it; 0: without (1.3 KB smaller).
 .ifndef MB_DRIVE_U
-MB_DRIVE_U = 1
+MB_DRIVE_U = !MB_SMALL
 .endif
 UDRV = 1                        ; drive U's number in `drive`
 
@@ -34,6 +42,30 @@ UDRV = 1                        ; drive U's number in `drive`
 MB_ULT_BUILTIN = 0
 .endif
 ULT_XDOS = !MB_ULT_BUILTIN
+
+.ifndef MB_TRIANGLES            ; the fake folders' disclosure triangles
+MB_TRIANGLES = !MB_SMALL        ;  (SPACE, + and -)
+.endif
+.ifndef MB_TURBO                ; TURBO on a U64 (T, the button)
+MB_TURBO = !MB_SMALL
+.endif
+.ifndef MB_BOOT                 ; B, SHIFT + RETURN, `!B`: booted
+MB_BOOT = !MB_SMALL             ;  (mb/boot.inc)
+.endif
+.ifndef MB_SCAN                 ; the apps table made from .R64 files:
+MB_SCAN = !MB_SMALL             ;  F7, SCAN, and as a directory is read
+.endif                          ;  (-APPS still read: RETURN opens by it)
+.ifndef MB_UPDATEDB             ; without MB_SCAN: F7 and SCAN run the
+MB_UPDATEDB = !MB_SCAN          ;  command UPDATEDB (cmds/updatedb.s) on
+.endif                          ;  the drive shown; 0: no SCAN at all
+MB_SCANBTN = MB_SCAN | MB_UPDATEDB
+.ifndef MB_EDIT                 ; E (and RETURN on SEQ, USR): txed64
+MB_EDIT = 1                     ;  (17 bytes: kept in mb64m)
+.endif
+.ifndef MB_PERSIST              ; the place kept in the REU and MB64.CFG
+MB_PERSIST = !MB_SMALL          ;  (mb/persist.inc; KEEP's few bytes stay)
+.endif
+MB_LETTERS = MB_TURBO | MB_BOOT | MB_SCAN ; the letters (+H, !B) kept
 
 ; MB64.CFG (mb/persist.inc: the place, kept for after a power-off): 0
 ; (the default) the place's block as it is, a PRG (about 0.1 KB of code);

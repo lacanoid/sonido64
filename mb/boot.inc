@@ -20,6 +20,7 @@
 ; ===========================================================================
 
         .segment "HICODE"
+        .if MB_BOOT
 
 ; k_boot: B, SHIFT + RETURN: the chosen program (a PRG on an IEC drive)
 ; booted
@@ -65,7 +66,9 @@ k_boot: lda nfiles
 ; boot_go: the program BUF names (k_len characters, on drive k_dev)
 ; booted; the place already kept. Does not come back.
 boot_go:
+        .if MB_TURBO
         jsr tb_run              ; its speed (TURBO AUTO: its H)
+        .endif
         jsr sys_back            ; the screen and the IRQ as BASIC knows them
         jsr l_keys              ; the keys let go (SHIFT + RETURN)
         sei
@@ -186,6 +189,9 @@ BS_LEN  = bs_ld + bl_len - bl_go
 BS_NAME = bs_ld + bl_name - bl_go
         .assert BL_N <= 192, error, "the boot loader is longer than the tape buffer"
         .assert BS_N <= 256, error, "the boot stub is longer than a page"
+        .endif
+
+        .if MB_LETTERS
 
 ; pi_get: the letters of the program BUF names (k_len characters, on drive
 ; k_dev), once (pi_ok): pi_h bit 7 with `+H`, pi_b bit 7 with `!B`. With
@@ -325,5 +331,6 @@ pi_scan:
         lda #1
         sta pi_ok
         rts
+        .endif
 
         .segment "CODE"
