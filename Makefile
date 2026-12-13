@@ -307,8 +307,19 @@ $(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
 XDOS_REU ?=
 XDOS_REU_INC := $(shell python3 tools/setdef.py $(BUILD)/xdosreu.inc XDOS_REU "$(XDOS_REU)")
 
-$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) | $(BUILD)
-	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -g -o $@ -l $(BUILD)/xdos64.lst $<
+$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin | $(BUILD)
+	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/xdos64.lst $<
+
+# fxpart.bin: xdos64's effects part (ZOOM, TV, FADE: common/fx.inc), kept
+# in the REU as the block FX: linked at $1000 and $2000, made relocatable
+# by pages (tools/fxreloc.py), for any program's lent buffer (fx_get)
+$(BUILD)/fxpart.o: xdos/fxpart.s common/fx.inc common/ultapi.inc common/theme.inc | $(BUILD)
+	$(AS) -I xdos -I common -g -o $@ -l $(BUILD)/fxpart.lst $<
+
+$(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
+	$(LD) -C xdos/fxpart.cfg -S 0x1000 -m $(BUILD)/fxpart.map -o $(BUILD)/fxpart1.bin $<
+	$(LD) -C xdos/fxpart.cfg -S 0x2000 -o $(BUILD)/fxpart2.bin $<
+	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
 	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<

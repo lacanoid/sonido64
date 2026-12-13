@@ -67,6 +67,12 @@ MB_SCANBTN = MB_SCAN | MB_PREFSCAN | MB_UPDATEDB
 .ifndef MB_EDIT                 ; E (and RETURN on SEQ, USR): txed64
 MB_EDIT = 1                     ;  (17 bytes: kept in mb64)
 .endif
+; The effects (xdos64's part FX, docs/XDOS.md, Effects): the grow from
+; the file's row when a program is run, the TV switched on when Bench
+; comes back; off with PREFS's EFFECTS (KD_NOFX). About 90 bytes.
+.ifndef MB_FX
+MB_FX = 1
+.endif
 .ifndef MB_PERSIST              ; the place kept in the REU and MB64.CFG
 MB_PERSIST = !MB_SMALL          ;  (mb/persist.inc; KEEP's few bytes stay)
 .endif

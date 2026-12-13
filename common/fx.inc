@@ -2,8 +2,9 @@
 ; fx.inc - transitions: a short effect from one screen to the next, when
 ; a program opens (from Minibench) or closes (docs/GUI.md, Transitions)
 ;
-; Each lasts fx_dur frames of 20 ms (PAL's; 0: the standard 400 ms, 20
-; frames), on NTSC a fifth more (24), timed by the raster (the bottom
+; Each lasts fx_dur frames of 20 ms (PAL's; 0: the standard FX_N_PAL, 20
+; frames, 400 ms, unless the program sets it: xdos64's part 13, 260 ms),
+; on NTSC a fifth more (24; 15), timed by the raster (the bottom
 ; border), and leaves the screen in one state: every cell a blank
 ; (FX_BLANK) in the colour fx_paper. The program then draws its own screen.
 ;
@@ -28,8 +29,9 @@
 ;                the new one slides over it from the other side
 ;   FX_EASE      acceleration: the progress the effects get bent by fx_ease
 ;                (0 none, as it was; 1 in: starting slow, speeding up; 2
-;                out: starting fast, slowing down), fx_es its strength
-;                (1-255: the curve p*p, blended with the line by fx_es/256)
+;                out: starting fast, slowing down; 3 and 4 the same,
+;                stronger: p*p*p), fx_es its strength (1-255: the curve
+;                p*p or p*p*p, blended with the line by fx_es/256)
 ;   FX_REU       (with FX_SLIDE) fx_reu: A = the REU's last bank; finds 16
 ;                pages it may use for 400 ms (docs/GUI.md, Transitions):
 ;                fx_ru 1, fx_rb, fx_rp (bank, page); else fx_ru 0
@@ -49,7 +51,9 @@
 ; colours.
 ; Needs: SCREEN (on a page), COLRAM, app_caps (app.inc), theme.inc; zero
 ; page: 4 bytes (FX_ZP: the program's own, not kept across a call; else
-; in the ZEROPAGE segment).
+; in the ZEROPAGE segment). FX_XP: the edge, dark and bright colours from
+; memory (fxp_edge, fxp_dark, fxp_bright: xdos64's part, xdos/fxpart.s)
+; instead of the theme's.
 ; ===========================================================================
 
 .ifndef FX_BLANK
@@ -69,7 +73,16 @@ FX_DARK   = COL_PAPER
 FX_BRIGHT = COL_PAPER
 FX_DARK   = COL_INK
 .endif
+.macro fx_ldc col, mem         ; A = a colour: the theme's, or (FX_XP) mem
+  .ifdef FX_XP
+        lda mem
+  .else
+        lda #col
+  .endif
+.endmacro
+.ifndef FX_N_PAL
 FX_N_PAL  = 20                  ; 400 ms (NTSC: 24)
+.endif
 FX_BORD   = $10                 ; fx_bord: + a colour, the border first
 FX_CTRL1  = $D011               ; the VIC-II: bit 7, raster line bit 8
 FX_LFSR   = $0240               ; x^10 + x^7 + 1: all of 1-1023
@@ -111,18 +124,19 @@ fx_v:     .res 2                ; the dissolve's LFSR
 fx_bx:    .res 4                ; the zoom's box (t b l r)
 fx_pb:    .res 4                ;  what was cleared
 fx_w:     .res 1                ; the blinds', the TV's, the slides': done
-fx_dur:   .res 1                ; the frames asked for (0: 20, 400 ms)
+fx_dur:   .res 1                ; the frames asked for (0: FX_N_PAL)
 fx_bord:  .res 1                ; FX_BORD + the border first (0: none)
 .ifdef FX_SLIDE
 fx_ax:    .res 1                ; the slide's axis: 0 columns, 1 rows
 fx_ln:    .res 2                ; a DMA's length
 .endif
 .ifdef FX_EASE
-fx_ease:  .res 1                ; 0 none, 1 in, 2 out
+fx_ease:  .res 1                ; 0 none, 1 in, 2 out, 3 in and 4 out cubed
 fx_es:    .res 1                ;  its strength (1-255)
 fx_mt:    .res 1                ; (fx_in1, fx_mul)
 fx_mq:    .res 1
 fx_mb:    .res 1
+fx_m3:    .res 1                ; bit 7: cubed (fx_ease 3, 4)
 .endif
 .ifdef FX_REU
 fx_ru:    .res 1                ; 1: the REU's pages fx_rb:fx_rp used
@@ -281,20 +295,31 @@ fx_line:
 fx_curve:
         ldy fx_ease
         beq @x
-        dey
-        beq fx_in1
+        cpy #3                  ; 3, 4: cubed
+        ror fx_m3
+        pha
+        tya
+        lsr a                   ; (carry: 1, 3 in)
+        pla
+        bcs fx_in1
         eor #$FF
         jsr fx_in1
         eor #$FF
 @x:     rts
-; fx_in1: A = t - (t - t*t/256) * fx_es/256 (Y changed)
+; fx_in1: A = t - (t - t*t/256) * fx_es/256, or t*t*t/65536 for t*t/256
+; (Y changed)
 fx_in1: sta fx_mt
         sta fx_mb
         jsr fx_mul              ; t*t/256
-        sta fx_mq
+        bit fx_m3
+        bpl :+
+        ldy fx_mt
+        sty fx_mb
+        jsr fx_mul              ;  * t/256
+:       sta fx_mq
         lda fx_mt
         sec
-        sbc fx_mq               ; t - t*t/256 (0-64)
+        sbc fx_mq               ; t - t*t/256 (0-64; cubed 0-98)
         ldy fx_es
         sty fx_mb
         jsr fx_mul              ;  * fx_es/256
@@ -405,7 +430,7 @@ fx_zoom:
         sta fx_pb,x             ; (open: inside the edge)
 :       dex
         bpl @e
-        lda #FX_EDGE
+        fx_ldc FX_EDGE, fxp_edge
 ; fx_frame: fx_ot's box less fx_it's, in colour A
 fx_frame:
         sta fx_cc
@@ -633,7 +658,7 @@ fx_tv:  lda #0                  ; rows done: off, none shut; on, the
 :       lda fx_k                ; on: the first frame, the screen dark
         cmp #1
         bne :+
-        lda #FX_DARK
+        fx_ldc FX_DARK, fxp_dark
         sta fx_cc
         lda #FX_BLANK
         jsr fx_fill
@@ -681,7 +706,7 @@ fx_tv:  lda #0                  ; rows done: off, none shut; on, the
         sbc fx_i
         sta fx_b
         jsr fx_rect0
-        lda #FX_BRIGHT          ; rows k and 24-k bright
+        fx_ldc FX_BRIGHT, fxp_bright ; rows k and 24-k bright
         sta fx_cc
         lda fx_i
         sta fx_w
@@ -694,7 +719,7 @@ fx_tv:  lda #0                  ; rows done: off, none shut; on, the
         inx
         stx fx_b
         jmp fx_rect0
-@off:   lda #FX_DARK            ; off
+@off:   fx_ldc FX_DARK, fxp_dark ; off
         sta fx_cc
         lda fx_p
         cmp #160
@@ -742,7 +767,7 @@ fx_tv:  lda #0                  ; rows done: off, none shut; on, the
         clc
         adc fx_i
         sta fx_r
-@lit:   lda #FX_BRIGHT
+@lit:   fx_ldc FX_BRIGHT, fxp_bright
         sta fx_cc
         jmp fx_rect0
 fx_tv_end:

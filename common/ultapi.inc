@@ -13,7 +13,7 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 5                     ; up with every change below
+ULT_API = 6                     ; up with every change below
 
         .include "ucidefs.inc"
 
@@ -52,7 +52,23 @@ uf_xc_get  = 20                 ; from the REU to $0801: X/Y its end
 uf_xc_put  = 21                 ; just loaded (EAL its end): kept; X/Y = EAL
 uf_xc_stamp = 22                ; A = a drive, rx_start its directory's
                                 ; stamp: another one drops that drive's files
-UF_N       = 23                 ; how many
+; the effects (API 6; docs/XDOS.md, Effects): xdos64's part FX, kept in
+; the REU, brought into memory the caller lends
+uf_fx_get  = 23                 ; A = the lent buffer's page (FX_PAGES
+                                ; pages, below $CC00): the part put there,
+                                ; ready; carry set: not there (no REU, an
+                                ; older xdos64). Then jsr to the buffer
+; numbers as text (API 6; docs/XDOS.md, Numbers as text): the library's
+; again (the stub sends uf_rx_mount ... uf_fx_get to the REU's code)
+uf_dec16   = 24                 ; A (high) X (low) in decimal, no leading
+                                ; zeros, ASCII at xd_num: Y = how many
+uf_hex16   = 25                 ; the same in hex: Y = 4 digits, or 2 (X)
+; the sound driver again (API 6)
+uf_sfx_busy = 26                ; A = 0: silent (every voice done, its
+                                ; release too); else a sound is playing
+UF_N       = 27                 ; how many
+xd_num     = XCHG+$10           ; dec16, hex16: the digits (uci_st's place:
+                                ;  the Ultimate's last status text is lost)
 
 ; the built-in table's effects (data/tables/ui.s): the abstract sounds
 ; (docs/GUI.md); rows 4, 6, 17 are second halves (OK, BACK, DONE chain
@@ -98,6 +114,34 @@ RX_CODE  = 6                    ;  its code's pages (the last: the program
                                 ;  cache's list),
 RX_WIN   = 7                    ;  the window's (the code, the EBR's page)
 RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
+
+; the effects' parameters (fx_get, then jsr to the buffer: the effect
+; runs, IRQs on, and returns; the screen at $0400, the colour RAM)
+FX_PAGES   = 6                  ; the lent buffer: 1.5 KB, on a page
+fxp_eff    = XCHG+$1B4          ; FXE_ZOOM, FXE_TV, FXE_FADE
+fxp_dir    = XCHG+$1B5          ; 0 open, 1 close
+fxp_paper  = XCHG+$1B6          ; the colour it ends in
+fxp_row    = XCHG+$1B7          ; the zoom's cell
+fxp_col    = XCHG+$1B8
+fxp_dur    = XCHG+$1B9          ; frames of 20 ms (0: 20, 400 ms)
+fxp_bord   = XCHG+$1BA          ; 0, or FXP_BORD + the border's colour first
+fxp_edge   = XCHG+$1BB          ; the zoom's edge (COL_SEL)
+fxp_dark   = XCHG+$1BC          ; the TV's dark and bright (light theme:
+fxp_bright = XCHG+$1BD          ;  COL_INK, COL_PAPER; dark: the other way)
+FXE_ZOOM   = 0
+FXE_TV     = 1
+FXE_FADE   = 2
+FXP_BORD   = $10
+
+; xfx BUF: the effect fxp_... say, in the buffer BUF (a constant, on a
+; page) lent for it; nothing when the part is not there (carry set)
+.macro xfx buf
+        lda #>buf
+        xcall "fx_get"
+        bcs :+
+        jsr buf
+:
+.endmacro
 
 ; xcall "name": through the stub always (xdos64 must be there: XSIG)
 .macro xcall fn
