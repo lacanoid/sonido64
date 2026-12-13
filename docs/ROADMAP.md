@@ -88,6 +88,8 @@ What is being worked on, what has been talked about, and how far each thing has 
 | Booting from a reset with KEEP | idea | [SHELL.md](SHELL.md#the-launcher) |
 | Minibench's builds: mb64u, mb64, mb64m now; one build that uses xdos64 when it is there | open | depends on where the library lives |
 | Memory models (LOW, LOW8, HIGH, EDITOR, CORE) | done (described) | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |
+| **pip**, the file tool, done again (copy, print, `/A`; amon's COPY runs it; [FROM-RUN64.md](FROM-RUN64.md)) | queued (2026-12-13) | first of four from the first run64: pip, batch files and STARTUP, OLD, `$ + & %` |
+| **A disk tool**, beside pip, for the disk level: rearranging and sorting the directory, adding separators (fake folders, as `tools/dirsep.py` does on the computer), changing file types; it reads and writes sectors (the user, 2026-12-13: "together with pip (file tool) we will need a separate disk tool for doing disk level stuff. rearraging sorting directories, adding separators, changing file types and the like. stuff that reads and writes disk sectors.") | queued (2026-12-13), after pip | 1541, 1571, 1581 and the Ultimate's images; the directory's blocks through the drive's `U1`/`U2` (block read and write) |
 
 ## The interface
 
