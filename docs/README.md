@@ -84,6 +84,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.13 | [CLI.md](CLI.md#imon) |
 | **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.19 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-CLI) |
 | [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.04 | [C128.md](C128.md) |
+| [VI128](VI128.md) | vi for C128 mode, 80 columns on the VDC: command and insert modes, motions, operators with counts, undo, `.`, search, `:w :q :e`; SEQ files (ASCII with `/A`) | 0.01 | [VI128.md](VI128.md) |
 
 ### Commands: run from a shell's command line
 
