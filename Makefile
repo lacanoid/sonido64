@@ -6,7 +6,7 @@
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81, make d64   the disk only
-#   make midi   build/midi.d64: MIDIPLAY and found MIDI files (data/midi/test)
+#   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
 #   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
@@ -469,30 +469,48 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" -write $(BUILD)/totest2.pet "release2.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
-# the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12):
-# MIDI files found on the web, data/midi/test (its README.md: the credits),
-# with only what plays them: MIDIPLAY first, so LOAD"*",8,1 and RUN start
-# it (QUIT goes to BASIC), GM.IN64, CREDITS.TXT; the C128 boot block as on
-# the main disks. The files in three fake folders (tools/dirsep.py)
-MIDI_D64 = $(BUILD)/midi.d64
-MID_TEST_BACH = menuet invent8 prelude2 fugue2 cellosuite1 gigue
+# the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
+# and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
+# everything there", "also add bench and view to the disk and start in
+# bench"): MIDI files found on the web, data/midi/test (its README.md: the
+# credits), the small ones and the large ones (up to the 21 KB of events
+# MIDIPLAY holds). It starts as the main disks do: BOOT64 first (LOAD"*",8,1
+# and RUN, or the C128 boot block), which starts Bench (MB64U); then the
+# texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, GM.IN64, a -APPS of
+# its own (MIDIPLAY opens .MID, READ the texts); the files in four fake
+# folders (tools/dirsep.py), FBLINE in BIN
+MIDI_D81 = $(BUILD)/midi.d81
+MID_TEST_BACH = menuet invent8 prelude2 fugue2 cellosuite1 gigue toccata brandenburg2 concerto1043 preludio
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe halling swedance romanian mountain
-MID_TEST_ELEC = empacotatron rpgtitle quantum2
+MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
+MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
-midi: $(MIDI_D64)
+MIDI_APPS = midiplay read
+MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
+MIDI_BIN = -write $(BUILD)/empty "----bin----,s" -write $(BUILD)/fbline.prg fbline
+midi: $(MIDI_D81)
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
-$(MIDI_D64): Makefile $(BOOT) $(BUILD)/midiplay.prg $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid)
+$(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+$(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
+	python3 tools/lines.py --stub $(BUILD)/appsmidi.txt $@
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/boot64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid)
 	rm -f $@
-	$(C1541) -format "run64 midi,mi" d64 $@ $(BOOT_WRITE) \
-	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/gm.in64 "gm.in64,u" \
+	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
+	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
+	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
+	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(MIDI_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
+	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
+	    $(if $(FB_DEF),$(MIDI_BIN)) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----electro---- --------
+	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- $(if $(FB_DEF),----bin----) --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt
