@@ -184,9 +184,11 @@ def ftp_put(host, image, password, folder):
                     f.cwd(part)
                 except ftplib.error_perm:
                     found = [n for n in f.nlst() if n.strip('/').split('/')[-1].lower() == part.lower()]
-                    if not found:
-                        raise
-                    f.cwd(found[0].strip('/').split('/')[-1])
+                    if found:
+                        f.cwd(found[0].strip('/').split('/')[-1])
+                    else:               # a folder not there yet (/SD/RUN64): made
+                        f.mkd(part)
+                        f.cwd(part)
         with open(image, 'rb') as fh:
             f.storbinary(f'STOR {name}', fh)
         print(f'{host}: {name} copied to {f.pwd()}')

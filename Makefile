@@ -94,7 +94,7 @@ all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# make u64 only copies the disks by FTP to the Ultimate's /SD: the .d64,
+# make u64 only copies the disks by FTP to the Ultimate's /SD/RUN64: the .d64,
 # the .d81 and the MIDI disk, midi.d81 (2026-12-13, the user: "make make
 # u64 upload all disk images, midi too"; the rule is after MIDI_D81's
 # definition); mount and run them from the Ultimate's menu; make
@@ -102,10 +102,10 @@ all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M)
 # drive A, resets the C64 and runs it.
 
 u64-d64: $(D64)
-	python3 tools/u64run.py --ftp-only $(D64)
+	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $(D64)
 
 u64-d81: $(D81)
-	python3 tools/u64run.py --ftp-only $(D81)
+	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $(D81)
 
 u64-run: $(D64)
 	python3 tools/u64run.py $(D64)
@@ -674,9 +674,14 @@ U64_DISKS += $(LANG_D81)
 # (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
 # and KICK64's .crt to the Ultimate's cartridges, /flash/carts (U64_CRT_DIR),
 # where its menu's Cartridge setting lists it
+# Everything goes to its own folder on the Ultimate, /SD/RUN64 (U64_DIR;
+# made if missing; the user, 2026-12-13: "modify makefile to upload stuff
+# to a special folder on u64, run64"), beside RESULTS; the .crt also to
+# /flash/carts, where the Ultimate's cartridge list looks
+U64_DIR ?= /SD/RUN64
 U64_CRT_DIR ?= /flash/carts
 u64: $(U64_DISKS) $(KICK64_CRT)
-	for d in $(U64_DISKS); do python3 tools/u64run.py --ftp-only $$d || exit 1; done
+	for d in $(U64_DISKS) $(KICK64_CRT); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$d || exit 1; done
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
