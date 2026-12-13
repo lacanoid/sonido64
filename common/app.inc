@@ -55,7 +55,8 @@
 ; Defined before the include (all optional):
 ;   QUIT_HOOK = 1     call quit_hook (the program's) first, IRQ still on:
 ;                     its own sound driver silent, the NMI vector, BASIC's
-;                     pointers. It may SEI.
+;                     pointers. It may SEI. (With APP_QUITFX, sys_quit's
+;                     hook comes after the TV: the IRQ off; don't wait for it.)
 ;   QUIT_ZP_AT, QUIT_ZP_N   a zero-page range kept and given back (1-255
 ;                     bytes; Sonido64: BASIC's $02-$8F)
 ;   QUIT_SID2 = $D420 a second SID silenced too (fixed address; one found
@@ -69,6 +70,7 @@
 ;                     variables, the font, the screen; below $A000 or
 ;                     $C000-$CBFF). 20 bytes; nothing without xdos64 0.19
 ;                     and an REU, or with the effects off (KD_NOFX).
+;   APP_INIT_HI = 1   sys_init (and the needs' check) in HICODE: a full CODE
 ;   APP_TVOFF = 1     with it, jsr sys_tvoff: the same alone (CHOOSE, before
 ;                     sys_back)
 ;   APP_DETECT, APP_SID2, APP_NOCHECK: above
@@ -153,6 +155,10 @@ qu_zp:    .res QUIT_ZP_N
   .endif
 .endmacro
 
+.ifdef APP_INIT_HI
+        .pushseg                ; (sys_init where there is room)
+        .segment "HICODE"
+.endif
 sys_init:
         tsx                     ; the caller's: before this JSR
         inx
@@ -304,6 +310,9 @@ ap_ult:   .byte "AN ULTIMATE", 0
 .endif
 .ifdef APP_DETECT
         .include "detect.inc"
+.endif
+.ifdef APP_INIT_HI
+        .popseg
 .endif
 
 sys_quit:

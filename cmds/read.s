@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.03"
+.define READ_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1330,6 +1330,7 @@ sw_top_set:
         .include "prefs.inc"    ;  is full
         .popseg
 APP_QUITFX = $8000              ; the TV off on quitting: 6 pages lent (the text, dead by then)
+APP_INIT_HI = 1                 ; (CODE is full)
         .include "app.inc"
 LAUNCH_ONLY = 1                 ; (the launcher's resident part only)
         .include "launcher.inc"
