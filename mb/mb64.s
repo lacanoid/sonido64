@@ -10,6 +10,7 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "cartstub.inc" ; (the fake cartridge at $8000)
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
@@ -223,6 +224,16 @@ main_loop:
 ; sh_start), from its end down: in the file it may reach past $3800
 ; (MAIN ends at $4D00)
 copy_parts:
+        lda #<__HICODE2_LOAD__  ; HICODE2 to $8030 (after KICK64's stub)
+        sta ptr
+        lda #>__HICODE2_LOAD__
+        sta ptr+1
+        lda #<__HICODE2_RUN__
+        sta ptr3
+        lda #>__HICODE2_RUN__
+        sta ptr3+1
+        ldx #>__HICODE2_SIZE__+1
+        jsr cp_pages
         lda #<__HICODE_LOAD__
         sta ptr
         lda #>__HICODE_LOAD__
@@ -232,16 +243,11 @@ copy_parts:
         lda #>__HICODE_RUN__
         sta ptr3+1
         ldx #>__HICODE_SIZE__+1 ; (whole pages: a little more is copied)
-        ldy #0
-:       lda (ptr),y
-        sta (ptr3),y
-        iny
-        bne :-
-        inc ptr+1
-        inc ptr3+1
-        dex
-        bne :-
+        jsr cp_pages
+        jsr cs_put              ; KICK64's stub at $8000 again (KD_KICK)
         .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__
+        .import __HICODE2_LOAD__, __HICODE2_RUN__, __HICODE2_SIZE__
+        .assert __HICODE_SIZE__ < $C00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
 .if MB_ROMFONT
         rts
 .else
@@ -267,6 +273,19 @@ copy_parts:
         rts
         .assert __FONT_SIZE__ = $800, error, "copy_parts: 8 pages"
 .endif
+; cp_pages: X pages from (ptr) to (ptr3)
+cp_pages:
+        ldy #0
+:       lda (ptr),y
+        sta (ptr3),y
+        iny
+        bne :-
+        inc ptr+1
+        inc ptr3+1
+        dex
+        bne :-
+        rts
+
 clear_bss:
         lda #<__BSS_RUN__
         sta ptr
@@ -294,8 +313,10 @@ PREFS_SECTOR = $9D00            ; (persist.inc's PS_TXT, not used yet then)
         .popseg
         .include "app.inc"
 
-; quit_hook: the sounds: the last one heard, then quiet
+; quit_hook: KICK64's stub back (cs_put); the sounds: the last one heard,
+; then quiet
 quit_hook:
+        jsr cs_put
         lda snd
         beq @q
         lda frame
@@ -3568,9 +3589,35 @@ k_fold: lda #3
 @r:     rts
         .endif
 
+        .segment "HICODE2"
+; cs_put: KICK64's stay stub (common/cartstub.inc) written to $8000 when
+; KEEP says KICK64 is there and staying (KD_KICK, valid with KEEP_MARK's
+; "P"): at the start (a program before may have written over it; Bench
+; leaves $8000-$802F alone) and before every program and the way out
+; (quit_hook, sys_back); a booted `!B` program's stub (boot.inc) goes over
+; it after. Its JMP is cs_none's, as KICK64 leaves it: the ROM's own bytes
+; at $8000-$800D. A, X used
+cs_put: lda KEEP_MARK
+        cmp #BB_P
+        bne @r
+        lda KEEP_DRIVE
+        and #KD_KICK
+        beq @r
+        ldx #CS_N-1
+:       lda cs_img,x
+        sta CART_COLD,x
+        dex
+        bpl :-
+@r:     rts
+cs_img:
+        .org CART_COLD
+        cart_stub cs_none
+        .reloc
+        .assert CS_N <= $30, error, "the stub: past $802F (HICODE2)"
+
         .segment "CODE"
-        .include "persist.inc"  ; the place kept (HICODE)
-        .include "boot.inc"     ; B: a program booted (HICODE)
+        .include "persist.inc"  ; the place kept (HICODE2)
+        .include "boot.inc"     ; B: a program booted (HICODE2)
         .include "menu.inc"     ; the file menu (HICODE)
         .segment "CODE"
 

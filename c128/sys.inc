@@ -83,6 +83,7 @@ MEM_KEEP_END = $013E            ; (our names) KEEP's end and the tiny
 KEEP_TINY   = $0136             ;  preferences, as on the C64
 KEEP_MARK   = $0137             ;  (common/prefs.inc, docs/PREFERENCES.md)
 KEEP_DRIVE  = $013A
+KD_KICK     = $40               ; (our name, KEEP_DRIVE bit 6) KICK64 staying
 KEEP_PREFS2 = $013B
 KEEP_COLS   = $013C
 KEEP_PREFS  = $013E

@@ -53,6 +53,7 @@ So the old and the new Ultimate firmware are told apart by two bits, and Miniben
 | 7 | tested (clear: not known yet, not "no") |
 
 - **Who fills them**: whoever tests the drives the long way (INFO, SYSINFO, KICK64 at power-on, a driver when it is chosen) writes what it found; everyone else reads a byte and masks it, as for the other capabilities.
+- **KD_KICK** (bit 6 of `KEEP_DRIVE`, sys.inc, 2026-12-13): KICK64 is there and staying, its stub at $8000 (`common/cartstub.inc`, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); set and cleared by KICK64's handover, valid with KEEP_MARK's `P`, never saved to a disk. A program that uses $8000-$8029 may write the stub back (`cart_stub cs_none`) when it is set, as Bench does.
 - **KEEP_DRIVES: a nybble a drive, kept through a reset** (decided 2026-12-13, the user: "use the kick nybbles for drives 8-11"; "drivers don't survive reset, typically"): $0138-$0139 (KEEP_TINY's spare, saved with the preferences in the boot sector), drive 8 in $0138's low nybble, 9 its high, 10 and 11 in $0139. Valid with KEEP_MARK's `P`; all zero means not known.
 
   | Bit 3 | Bits 0-2 (`common/caps.inc`) |

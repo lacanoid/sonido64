@@ -45,7 +45,7 @@ KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every pro
 | $0136 | (`KEEP_TINY`) | kept for more (0; not saved) |
 | $0137 | `KEEP_MARK` | `P` when the bytes after it are there: set by the shell that filled them (or RUN64, or the boot sector's copy); a shell that finds no `SH` in KEEP clears it |
 | $0138-$0139 | | kept for more (0; saved) |
-| $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV, PREFS 0.05's EFFECTS); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, PREFS 0.06's KICK64 AT RESETS, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bits 6-7 kept for more |
+| $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV, PREFS 0.05's EFFECTS); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, PREFS 0.06's KICK64 AT RESETS, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bit 6 KICK64 staying (`KD_KICK`, sys.inc: its state, never saved, [SYS.md](SYS.md)); bit 7 kept for more |
 | $013B | `KEEP_PREFS2` | four fields of 2 bits: 0-1 the shell to start (0 Bench, 1 imon, 2 CLI, 3 another), 2-3 the mouse's speed (0 normal, 1 fast, 2 faster, 3 slow), 4-5 the double-click time (0 normal, 1 long, 2 longer, 3 short), 6-7 key repeat (0 the cursors and space: the KERNAL's, 1 all keys, 2 none) |
 | $013C | `KEEP_COLS` | the border (high nybble), the background (low) |
 | $013D | `KEEP_COLS+1` | the text colour (high nybble), the mouse pointer (low; the user: "free nybble = mouse pointer color (for the preferred mode)") |

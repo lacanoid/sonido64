@@ -212,6 +212,9 @@ KEEP_DRIVES     = $0138         ; drives 8-11, a nybble each (8 $0138's
                                 ; (KK_, caps.inc); set, its resident
                                 ; driver's slot (DRIVERn); 0 not known
 KEEP_DRIVE      = $013A         ; the default drive: 8 + the low nybble
+KD_KICK         = $40           ; (KEEP_DRIVE bit 6, ours) KICK64 there and
+                                ; staying: its stub at CART_COLD (common/
+                                ; cartstub.inc); valid when KEEP_MARK is "P"
 KEEP_PREFS2     = $013B         ; the shell, mouse speed, double-click, repeat
 KEEP_COLS       = $013C         ; border (high nybble), background (low);
                                 ; +1: text colour (high), the pointer (low)

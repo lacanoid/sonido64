@@ -13,7 +13,9 @@
 ;                caps.inc, KICK64's finding); set: the slot of its driver,
 ;                resident (DRIVERn, while DRV_MAP has its bit); 0 not known
 ;   KEEP_DRIVE   $013A: the default drive, 8 + the low nybble (8-23);
-;                bit 4 KD_NOFX; bit 5 KD_NOSTAY; bits 6-7 kept for more
+;                bit 4 KD_NOFX; bit 5 KD_NOSTAY; bit 6 KD_KICK (sys.inc:
+;                KICK64's state, not a preference: never saved, bb_write);
+;                bit 7 kept for more
 ;   KEEP_PREFS2  $013B: K2_ fields below
 ;   KEEP_COLS    $013C: border (high nybble), background (low);
 ;                $013D: text colour (high nybble), the mouse pointer (low)
@@ -314,6 +316,9 @@ bb_take:
 
   .ifdef PREFS_WRITE
 bb_write:
+        lda PREFS_SECTOR+BB_MARK+KEEP_DRIVE-KEEP_MARK
+        and #<~KD_KICK          ; (KICK64's state: not on the disk)
+        sta PREFS_SECTOR+BB_MARK+KEEP_DRIVE-KEEP_MARK
         jsr bb_open
         bcs @d
         ldx #bb_u1-bb_cmds      ; the sector into this buffer (the one
