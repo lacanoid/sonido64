@@ -107,6 +107,13 @@ U64_HOST=192.168.x.y make u64get     # once: the new files (none new: the newest
 python3 tools/u64get.py --watch 30   # another interval; -H HOST, --dir, --out
 ```
 
+A new release, in one go (the user's routine, 2026-12-13: "make this a target"):
+
+```
+U64_HOST=192.168.x.y make release    # git pull, make clean, make, make u64 (the three disks),
+                                     # then make u64watch until Ctrl-C
+```
+
 The round trip: **SEND on the C64 → the watcher fetches → build/results/**, where each file is kept with its report beside it (`build/results/RELEASE-003.CHK.txt`). `tools/u64get.py` reads `.CHK` files with checkread.py and `.RES` files (ISHOWSPEED's) with `tools/speedread.py`; others are only fetched. A file is new when build/results/ has none of the same name and size. When the Ultimate does not answer, the watcher says so once and keeps trying, up to a minute apart.
 
 **common/usave.inc**, for other programs (ISHOWSPEED): `us_send` with A/X the name, Y its length, and two routines of the program, `us_rewind` (the start) and `us_byte` (the next byte, carry set at the end), writes the bytes as `/SD/RUN64/RESULTS/NAME-REL-nnn.EXT` (REL run64's release, `RUN64_RELEASE` from `build/release.inc`, which the Makefile makes from the file `RELEASE`; an empty release: `NAME-nnn.EXT`) through the command interface's DOS target 2 (target 1 is Minibench's drive U, left where it is): CHANGE_DIR and CREATE_DIR down the path, FILE_STAT for the first free number (it makes nothing: until 0.63 an OPEN tried each number, and a lost or slow answer made an empty file for each, up to 250: RELEASE-0.60-002 ... -248.CHK, CHECKLIST 0.17), then one OPEN_FILE (write, create new; any failure stops the send, the file deleted again if it was made), WRITE_DATA in 124-byte pieces, CLOSE_FILE, each command's status read. Carry clear: sent, `us_fn` the name (`us_fnl` long), `us_num` the number, `us_dir` the folder; carry set: A is `US_E_NOULT`, `US_E_DIR`, `US_E_FULL` or `US_E_WRITE`, and `uci_st` (`uci_sn` bytes) the Ultimate's status. The command interface library (`common/uci.inc`, about 300 bytes) is built in, not xdos64's: smaller for one program than the stub's calls, and it works without the core. `US_DIR` (a `.define`) sends elsewhere. The header of the include has the details.

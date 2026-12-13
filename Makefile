@@ -80,7 +80,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: c128 docindex all d64 d81 midi u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: c128 docindex all d64 d81 midi release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
 all: syscheck docindex $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
@@ -114,6 +114,19 @@ u64get:
 u64watch:
 	$(U64_NEEDS_HOST)
 	python3 tools/u64get.py --watch
+
+# a new release on the Ultimate, in one go (2026-12-13, the user: "for each
+# new release: git pull && make clean && make && make u64 && make u64watch",
+# "make this a target"): U64_HOST=192.168.x.y make release. Each step a new
+# make, so the Makefile just pulled is the one used; it ends watching
+# /SD/RUN64/RESULTS (stop it with CTRL-C)
+release:
+	$(U64_NEEDS_HOST)
+	git pull
+	$(MAKE) clean
+	$(MAKE)
+	$(MAKE) u64
+	$(MAKE) u64watch
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
 diagrams:
