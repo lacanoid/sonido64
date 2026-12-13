@@ -60,7 +60,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 4 | [README](README.md#apps-opened-from-minibench) |
-| 2 | Shells: where programs are started | Shell, What, Version, Read | 7 | [README](README.md#shells-where-programs-are-started) |
+| 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
 | 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 27 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 14 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
