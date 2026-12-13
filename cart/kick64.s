@@ -2,6 +2,8 @@
 ; kick64 - the boot cartridge (docs/CARTRIDGE.md, KICK64): 8 KB at $8000
 ; (ROML), a Magic Desk / Domark cartridge (.crt type 19), whose ROM goes
 ; away when bit 7 is written to $DE00.
+; The same image is inside KICK128 (cart/kick128.s), whose C128-mode front
+; copies it to RAM at $8000: there it runs from RAM, as after step 1.
 ;
 ; At reset the KERNAL finds "CBM80" at $8004 and jumps here. KICK64:
 ; 1. copies its 8 KB into the RAM under it (a write to the ROM's place
@@ -119,6 +121,17 @@ held:   lda CIA1_PRB
         jsr CINT
         jsr INITV               ; BASIC's vectors, CHRGET, its pointers
         jsr INITCZ
+        lda #0                  ; an empty program, as NEW (INITCZ sets
+        sta MEM_TPA             ;  no VARTAB): a READY after a failed
+        sta MEM_TPA+1           ;  LOAD, or plain BASIC, is safe to RUN
+        ldx #ARYTAB-VARTAB+2    ; VARTAB, ARYTAB, STREND
+:       lda #<(MEM_TPA+2)
+        sta VARTAB,x
+        lda #>(MEM_TPA+2)
+        sta VARTAB+1,x
+        dex
+        dex
+        bpl :-
         lda #$FF                ; direct mode
         sta CURLIN+1
         cli
@@ -1029,7 +1042,10 @@ row:    sta colr
         rts
 
 ; label: row X's label (t_labels, 9 columns), the text from column 10
-label:  stx dy
+label:  lda #COL_PAPER            ; (plain text: not the title's colour
+        sta colr                ;  left by clear)
+        sta colb
+        stx dy
         ldy #1
         jsr at
         lda dy
