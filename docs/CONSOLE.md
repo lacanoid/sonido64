@@ -1,6 +1,6 @@
 # The console driver (design)
 
-A new console for run64 (working name **CON**), "with the fancy stuff we are developing" (the user). Not built yet.
+A new console for run64, **SCREEN**, "with the fancy stuff we are developing" (the user). Not built yet.
 
 ## What it gives
 
