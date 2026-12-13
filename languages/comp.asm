@@ -1199,6 +1199,7 @@ c_help: JSR rt_prs
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      DRIVE N",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
+        .byte "  ITIME() (1/60 S SINCE RUN)",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
         .byte "  SOUND(HZ,T)",13,0
@@ -3909,6 +3910,8 @@ ifuntab: .byte "ABS",0,1
         .word rt_key
         .byte "JOY",0,1
         .word rt_joy
+        .byte "ITIME",0,0
+        .word rt_ti
         .byte 0
 
 isubtab: .byte "POKE",0,2

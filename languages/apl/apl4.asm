@@ -182,9 +182,9 @@ co1:    STA DEV
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.12 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.13 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.12 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.13 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -1009,7 +1009,7 @@ c_help: JSR rt_prs
         .byte " )DIR )DRIVE N )KEYS )OFF",13
         .byte "C64: ",C_QUAD,"CLS ",C_QUAD,"KEY ",C_QUAD,"SOUND ",C_QUAD,"COLOR",13
         .byte " ",C_QUAD,"INK ",C_QUAD,"LOCATE ",C_QUAD,"PLOT ",C_QUAD,"WAIT",13
-        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY",13,0
+        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI",13,0
         RTS
 C_TIMES = $D8
 C_IOTA = $C9

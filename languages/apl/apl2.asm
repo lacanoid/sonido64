@@ -279,7 +279,7 @@ isfunc: JSR tkat
         BNE if2
         LDY #3
         LDA (Z3),Y
-        CMP #2                  ; CLS and KEY take no argument
+        CMP #3                  ; CLS, KEY and TI take no argument
         BCS if1
         CLC
         RTS

@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.12 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.12 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.12 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.13 | FORTRAN.R64 (46 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.13 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.13 | APL.R64 (98 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**0.13 (2026-12-13)**: C128 mode builds (FORTRAN128, COBOL128, APL128: `build.py c128` and the others; README.md's C128 section), a timer in each (`ITIME()`, `CALL "TIMER"`, `⎕TI`), the BENCHMARKS folder (`benchmarks/`, results in docs/LANGUAGES.md). Checked in VICE only (py65 still not installed here: the sim tests were not rerun).
 
 **0.12 (2026-12-13)**: the bytes free under each banner (the user: "languages should display free memory when they start up, like c64 basic does."), and again after NEW / )CLEAR; and each runs with BASIC's ROM switched out, its RAM used (the user, "you can move these languages under basic rom"). Checked in VICE; the shipped made programs were not re-made (their runtime works as it was).
 
@@ -84,7 +86,7 @@ The fix, in `comp.asm` (shared by all three languages):
   - An 8-byte header, then 5-byte numbers (int32 + decimal scale), characters, or a function's text.
   - Rank 0-2.
 - **Memory**:
-  - The workspace (globals) $6800-$8400, compacted between lines.
+  - The workspace (globals) $6900-$8400, compacted between lines.
   - The arena $8400-$B200, reset each line. The result of each function application is moved down to the start mark, but not below `LOCTOP`, so locals' values stay.
 - **Evaluation**: right to left, and the right argument is evaluated before the left operand. Inline assignment works: `(⍴M)⍴…M←…`.
 - **Functions in braces**:

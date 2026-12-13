@@ -215,6 +215,7 @@ These are system functions: `⎕` and a name.
 - `⎕KEY`: the key pressed now, 0 if none
 - `⎕JOY 2`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire
 - `⎕PEEK 53280` and `⎕POKE 53280 0`: read and write memory
+- `⎕TI`: the time since APL started, in sixtieths of a second (BASIC's `TI`): `T←⎕TI`, then later `⎕TI-T`
 
 Use `,` to give them numbers worked out: `⎕SOUND (200+?800),10`.
 

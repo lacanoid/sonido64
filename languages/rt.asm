@@ -502,7 +502,7 @@ zi2:    LDA TIME+2
         LDA #0
         STA IBLEN
         STA IBPOS
-        RTS
+        JMP rt_tset
 rt_stop: LDX SAVESP
         TXS
         LDA #0
@@ -568,6 +568,33 @@ rt_rnd: STA ARG
         BCC rn1
         INX
 rn1:    RTS
+; the timer, as BASIC's TI: jiffies (1/60 s, the KERNAL's clock TIME)
+; since the program started (rt_tset: sys_init, RUN); A/X/Y low to high
+rt_tset: PHP
+        SEI
+        LDA TIME+2
+        STA TI0
+        LDA TIME+1
+        STA TI0+1
+        LDA TIME
+        STA TI0+2
+        PLP
+        RTS
+rt_ti:  PHP
+        SEI
+        SEC
+        LDA TIME+2
+        SBC TI0
+        STA M0
+        LDA TIME+1
+        SBC TI0+1
+        TAX
+        LDA TIME
+        SBC TI0+2
+        TAY
+        PLP
+        LDA M0
+        RTS
 rt_key: JSR GETIN
         LDX #0
         RTS
@@ -729,6 +756,7 @@ si2:    LDY qu_regs,X
         STA qu_cinv
         LDA CINV+1
         STA qu_cinv+1
+        JSR rt_tset             ; the timer from here (RUN starts it again)
 .ifdef C128
         LDA MMU_CR              ; one configuration while we run: bank 0's
         STA qu_r6510            ; RAM to $BFFF (BASIC 7's ROMs out), the
@@ -900,6 +928,7 @@ rm2:    LDA qu_vm1
 ARGV:   .res 16               ; 8 argument addresses for user procedures
 SAVESP: .res 1
 SEED:   .res 2
+TI0:    .res 3                ; the timer's start (rt_tset)
 IBLEN:  .res 1
 IBPOS:  .res 1
 M0:     .res 1

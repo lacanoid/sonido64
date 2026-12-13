@@ -1978,7 +1978,7 @@ stmtend: LDA TI                 ; the whole statement used?
 se9:    RTS
 
 ; ---------------- the C64: system functions ----------------
-; QUAD-CLS QUAD-KEY (no argument)
+; QUAD-CLS QUAD-KEY QUAD-TI (no argument)
 sysnil: CMP #0
         BNE sn1
         JSR rt_cls
@@ -1986,8 +1986,18 @@ sysnil: CMP #0
         LDA #1
         STA MSHY
         RTS
-sn1:    JSR rt_key
+sn1:    CMP #1
+        BNE sn2
+        JSR rt_key
         JMP sysret
+sn2:    JSR rt_ti               ; QUAD-TI: jiffies since APL started, as TI
+        STA RA
+        STX RA+1
+        STY RA+2
+        LDA #0
+        STA RA+3
+        STA RA+4
+        JMP scalara
 sysret: JSR ldint
         JSR scalara
         RTS
@@ -2029,7 +2039,7 @@ sym2:   LDA (E2),Y
         JMP sym1
 sym3:   LDA SYID
         SEC
-        SBC #2
+        SBC #3
         TAX
         LDA syscnt,X
         CMP SYI
@@ -2051,7 +2061,7 @@ sym5:   LDA CARG,X
         LDX IA+1
         JSR sysjmp
         LDY SYID
-        CPY #9
+        CPY #10
         BCC sym6
         JMP sysret              ; PEEK and JOY give a number
 sym6:   JSR emptynum

@@ -2093,6 +2093,7 @@ cobrun: TSX
         STA XP
         LDA TSTART+1
         STA XP+1
+        JSR rt_tset             ; TIMER from here
         JSR run_range
         JMP rt_stop
 
@@ -3575,7 +3576,11 @@ hcl7:   LDA CARG,X
         STA RA
         STX RA+1
         LDA #0
-        STA RA+2
+        BIT CFLG                ; ($40: Y the third byte, TIMER's)
+        BVC hcl8
+        TYA
+hcl8:   STA RA+2
+        LDA #0
         STA RA+3
         STA RA+4
         JMP stnum
@@ -3618,4 +3623,6 @@ calltab: .byte "CLS",0,0
         .word rt_joy
         .byte "PEEK",0,$81
         .word rt_peek
+        .byte "TIMER",0,$C0
+        .word rt_ti
         .byte 0

@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.12'
+VERSION = '0.13'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -95,7 +95,7 @@ cm6:    LDA #MS
         .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM",13
         .byte " GO TO STOP RUN CALL",13
         .byte "CALL: CLS COLOR INK LOCATE PLOT WAIT",13
-        .byte " SOUND POKE RANDOM KEY JOY PEEK",13,0
+        .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13,0
 ''' + ed[b:]
     ed = ed.replace('''        .byte "RENUM",0
         .word c_renum

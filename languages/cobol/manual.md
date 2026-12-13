@@ -161,6 +161,7 @@ END-PERFORM.
 - `CALL "KEY" USING K.`: K becomes the key pressed, 0 if none
 - `CALL "JOY" USING 2 J.`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire
 - `CALL "PEEK" USING ADDR V.` and `CALL "POKE" USING ADDR V.`: read and write memory
+- `CALL "TIMER" USING T.`: T becomes the time since RUN in sixtieths of a second (BASIC's `TI`); take it twice and subtract
 
 ## Programs that run by themselves
 
