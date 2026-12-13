@@ -30,7 +30,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define UPDATEDB_VERSION "0.03"
+.define UPDATEDB_VERSION "0.04"
 
 COL_WORDS = 11                  ; a report line: the name, then from here
 COL_MAX   = 39                  ;  the words, up to here (no wrapped line)
@@ -190,7 +190,7 @@ msg:    lda t_msg,x
 pr_drv: lda drive
 pr_num: tax
         lda #0
-        jmp LINPRT
+        jmp prt16
 
 ; pr_status: the drive's answer (d_buf, d_n)
 pr_status:
@@ -201,6 +201,8 @@ pr_status:
         jsr CHROUT
         inx
         bne :-
+
+        .include "decimal.inc"   ; prt16: our own LINPRT
 
         .segment "RODATA"
 t_msg:                          ; (msg: the texts, 256 bytes at most)

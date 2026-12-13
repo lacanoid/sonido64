@@ -27,7 +27,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define BOXES_VERSION "0.10"
+.define BOXES_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -360,7 +360,7 @@ done:
         jsr puts
         ldx num                 ; how many a second
         lda num+1
-        jsr LINPRT
+        jsr prt16
         lda #<txt_rate
         ldy #>txt_rate
         jsr puts
@@ -379,7 +379,7 @@ done:
         jsr div
         ldx num
         lda num+1
-        jsr LINPRT
+        jsr prt16
         lda #<txt_secs
         ldy #>txt_secs
         jmp puts                ; (then READY: the shell comes back)
@@ -478,6 +478,8 @@ tab24:  .repeat 256, i
         .endrepeat
 
         .include "ports.inc"
+
+        .include "decimal.inc"   ; prt16: our own LINPRT
 
         .segment "BSS"
 slow:    .res 1                 ; a box a frame
