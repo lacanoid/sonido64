@@ -44,6 +44,7 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `$PATTERN` | the directory, only the names that match (`$A*`, sent to the drive as `$:A*`; a pattern with `:` as it is) |
 | `*:NAME`, `8:NAME` | a program from the drive CLI came from, or from drive 8, without changing the current drive |
 | `?` | the help line, then the defined commands' names |
+| `NAME ?` | NAME's template, not run (Switches, below) |
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
 **Where the previous line is kept**: in CLI's file itself (`prev`, 89 bytes in its `DATA` segment), so it is in RAM while CLI runs and, as CLI keeps itself in the REU again before each program (`rx_keep`), it comes back with CLI from the REU. Without an REU CLI is loaded again from the disk after a program, as it was: `!` then works only until the next program (`?NO PREVIOUS COMMAND` after it). KEEP is full, and the tape buffer is the launcher's. `!` is no command name in `CLI.APP` (its commands start with a letter; `!` there begins a resource line, skipped) nor a file spec; a program named `!` runs as `"!"`, and `!X` is a name as any other.
@@ -54,7 +55,9 @@ Reading `CLI.APP` each time CLI comes back costs a moment on a 1541 (4 blocks); 
 
 ## Switches
 
-Planned (the user, 2026-12-13: "parsing switches and calculating those 3 bytes that store them (see pip)"). pip's GETOPT (run64's `tools/pip.s`) keeps `/A /B ...` as bits: the letter's code AND $1F is bit n of the mask (A = $02 in byte 0, Z = bit 2 of byte 3), 4 bytes, A to Z (the user: "4 bytes for the mask."). CLI would do this once for every program: the switches taken out of BUF, the mask left in a fixed place (KEEP or the exchange area, to decide); `%/` passes them as typed in a defined command ([COMMANDS.md](COMMANDS.md#defined-commands)). A switch with a value (`/D9`) stays a word of its own.
+Built in CLI 0.17 (the user, 2026-12-13: "4 bytes for the mask."). Before each program CLI makes pip's mask from the line, `/A`-`/Z` as bits (the letter AND $1F is bit n), and leaves it at `ARG_MASK` ($010C) with `common/args.inc` ([SHELL.md](SHELL.md#arguments): where and why, typed arguments). The switches also stay in BUF as typed, so a program that reads them itself (pip, the first run64's) still does; a switch with a value (`/D9`) is a word of its own; `%/` (planned) passes them in a defined command ([COMMANDS.md](COMMANDS.md#defined-commands)). 428 bytes in CLI with `NAME ?`; imon has neither.
+
+**`NAME ?`**, the `?` alone, prints the program's template, its `REMX ??` line, instead of running it, as AmigaDOS's does: `INFO ?` gives `IMAGE,/F,/D`. CLI reads the file's first lines (its SYS line, then REMX lines; any other line ends the search): `NO TEMPLATE` when there is none, the drive's status when the file is not there. `NAME "?"` passes a `?`.
 
 ## HELP (planned)
 

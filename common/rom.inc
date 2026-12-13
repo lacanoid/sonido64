@@ -487,6 +487,9 @@ PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 ; ---------------------------------------------------------------------------
 ; Memory areas (our names: docs/SYS.md, Named areas); _END is the last byte
 
+ARG_MASK        = $010C         ; /A-/Z typed in CLI, 4 bytes (args.inc's
+                                ; arg_mask) for the program it runs; valid
+                                ; when KEEP's k_id is CLI's 'A' (docs/SHELL.md)
 MEM_KEEP        = $0110         ; the shells' data, kept through a reset
 MEM_KEEP_END    = $013E
 KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E

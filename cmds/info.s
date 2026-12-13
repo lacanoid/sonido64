@@ -11,7 +11,8 @@
 ;                     reset (a file left open on one, as an output
 ;                     redirection would, stays open), and the status line
 ;                     is the drive's last answer
-; The options go before the name, in any order (/F /D NAME).
+; The switches go anywhere, in any order (/F /D NAME, NAME /F/D); a name
+; with spaces in quotes. Its template (common/args.inc): IMAGE,/F,/D.
 ;
 ; The machine (C64, C128, SX-64, Ultimate 64 or II, MEGA65, Turbo
 ; Chameleon: common/machine.inc; the KERNAL), the video (PAL or NTSC, by
@@ -26,7 +27,8 @@
         .include "proginfo.inc"
         .include "caps.inc"
 
-.define INFO_VERSION "0.12"
+.define INFO_VERSION "0.13"
+.define ARGS_TEMPLATE "IMAGE,/F,/D" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -39,7 +41,7 @@ det_p    = tp                   ; (detect.inc)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIOAXTK #T"
+        prog_info "+PNCEIOAXTK #T", ARGS_TEMPLATE
 
         .segment "CODE"
 
@@ -79,41 +81,6 @@ start:  tsx
 :       ldx sp_save
         txs
         rts
-
-; ---------------------------------------------------------------------------
-; The arguments: /F, then a name (a_at: where it starts, 0 none)
-
-args:   lda #0
-        sta cap
-        sta dreset
-        sta a_at
-        lda BUF                 ; a token: run from BASIC, no arguments
-        bmi @r
-        ldy COUNT
-@opt:   jsr @sp                 ; the options, in any order
-        lda BUF,y
-        cmp #'/'
-        bne @name
-        lda BUF+1,y
-        cmp #'F'
-        bne :+
-        inc cap
-:       cmp #'D'
-        bne :+
-        inc dreset
-:       iny
-        iny
-        bne @opt
-@name:  lda BUF,y
-        beq @r
-        sty a_at
-@r:     rts
-@sp:    lda BUF,y
-        cmp #' '
-        bne :+
-        iny
-        bne @sp
-:       rts
 
 ; ---------------------------------------------------------------------------
 ; /F: a copy of everything printed, then saved as a file
@@ -1001,6 +968,29 @@ hex2:   pha
         adc #6
 :       adc #'0'
         jmp CHROUT
+
+        .include "args.inc"
+
+; ---------------------------------------------------------------------------
+; The arguments: IMAGE,/F,/D (a_at: where the name starts, 0 none)
+
+args:   jsr args_mask           ; /F /D anywhere (common/args.inc)
+        arg_test 'F'
+        sta cap
+        arg_test 'D'
+        sta dreset
+        lda #0
+        sta a_at
+        bit BUF                 ; a token: run from BASIC, no arguments
+        bmi @r
+        ldy COUNT
+        jsr args_word           ; IMAGE: the first other word (quoted:
+        beq @r                  ;  without its quotes), a $00 after it
+        stx a_at                ;  for mount_test
+        ldy ag_we
+        lda #0
+        sta BUF,y
+@r:     rts
 
         .include "uci.inc"
 

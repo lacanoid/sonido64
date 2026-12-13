@@ -58,6 +58,7 @@ A **program file**, `NAME.APP`, tells how to run a program, as Windows's `.PIF` 
 | First character | The line | Example |
 | --- | --- | --- |
 | `?` | the title, a line of help | `?SONIDO64, THE SID SOUND EFFECT EDITOR` |
+| `??` | the typed arguments' template (`common/args.inc`), line 11, put by `prog_info`; CLI's `NAME ?` prints it | `??IMAGE,/F,/D` |
 | `^` | the executable: a file spec, or a folder where the program is (its name then the `.APP`'s) | `^*:SONIDO64`, `^U:/USB0/C64/SIDPLAY.PRG` |
 | `=` | an assign the program wants ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)) | `=SND 8://SOUNDS/` |
 | `.` `,` | documents it opens: an extension, a CBM type | `.SN64 .SON64 ,U` |

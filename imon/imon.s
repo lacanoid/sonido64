@@ -27,6 +27,9 @@
 ;   $PATTERN      the directory, only the names that match
 ;   *:NAME, 8:NAME  a program from the drive CLI came from, or drive 8
 ;   ?             also lists the defined commands' names
+;   NAME ?        NAME's template (its REMX ?? line), not run
+; It also leaves the switches typed (/A-/Z) at ARG_MASK for the program
+; (common/args.inc).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -327,7 +330,9 @@ cmd_run:
         iny
         bne :-
 .ifdef AMON
-:       jsr rx_keep             ; CLI kept again: prev with it
+:       jsr args_mask           ; the switches for the program, ARG_MASK
+        jsr tmpl_q              ; NAME ?: its template, not run
+        jsr rx_keep             ; CLI kept again: prev with it
         lda drive               ; kept for when CLI is back
         sta k_state
         lda ldev
