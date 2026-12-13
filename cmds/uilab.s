@@ -18,7 +18,10 @@
 ;   5 FX        transitions (common/fx.inc): an effect, its duration,
 ;               ACCEL (7 none; more: speeding up, less: slowing down),
 ;               OPEN, CLOSE; BITMAP: what shows above the screen when it
-;               is dragged down (the title bar, or D: cmds/uidrag.inc)
+;               is dragged down (the title bar, or D: cmds/uidrag.inc);
+;               SPLITS (S, from any tab): a band in another font or
+;               mode (cmds/uisplit.inc; its button drawn there: the items
+;               are 32 at most)
 ;
 ; Keys: 1-5 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
 ; the list), CRSR left/right the slider (in a menu: the next menu);
@@ -42,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.20"
+.define UILAB_VERSION "0.21"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -129,6 +132,8 @@ det_p:  .res 2                  ; (detect.inc)
 sp:     .res 2                  ; the output's place on the screen
 cp:     .res 2                  ;  and in colour RAM
 sptr:   .res 2                  ; a string
+        .segment "ZPFREE": zeropage ; ($FB: uilab.cfg)
+DL_ZP:  .res 2                  ; (dlist.inc: SPLITS)
 
         .segment "LOADADDR"
         .word $0801
@@ -351,6 +356,11 @@ key:    jsr lab_key             ; T, R, C= + 1-4 (uilab_x.inc)
         cmp #'D'                ; the screen dragged down (uidrag.inc)
         bne :+
         jmp drag_key
+:       cmp #'S'                ; SPLITS (uisplit.inc)
+        bne :+
+        jsr spl_demo
+        clc
+        rts
 :       ldx #NTABS-1            ; 1-5, F1-F7: the tabs
 :       cmp tab_keys,x
         beq @tab
@@ -485,8 +495,9 @@ click:  lda mc_btn
         bne :+
         jmp bars_click
 :       jsr item_at             ; an item of the tab, under the pointer
-        bcs @no
-        lda tmp
+        bcc :+
+        jmp spl_click           ; (none: SPLITS' button? uisplit.inc)
+:       lda tmp
         jsr set_focus
         ldx tmp
         jsr type_of
@@ -1075,6 +1086,7 @@ draw_all:
         cmp #4
         bne @txt
         jsr fx_info
+        jsr spl_button          ; (uisplit.inc)
 @txt:   jsr dg_samples          ; (DIALOGS: the frames side by side)
         ldx tab                 ; and the tab's own text
         lda tab_text_lo,x
@@ -2546,6 +2558,11 @@ SW_HOOK = col_apply             ; the colour shown as it is lit
         .include "swatch.inc"   ; the colour fields (HICODE)
         .popseg
         .include "uilab_x.inc"  ; TURBO, REU, DECEL, the like buttons (HICODE)
+        .pushseg
+        .segment "HICODE"
+        .include "dlist.inc"    ; the display lists (HICODE): SPLITS
+        .include "uisplit.inc"  ; SPLITS... (HICODE)
+        .popseg
 
         .segment "BSS"
 tab:     .res 1
