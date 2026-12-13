@@ -29,7 +29,7 @@ mfa2:   INC TI
 errchn: JSR CLRCHN
         LDA LOADING
         BNE ec9
-        JSR CLALL
+        JSR rt_fclall           ; (closed as they should be: a file written is kept)
 ec9:    RTS
 
 ; ---------------- the font: the ROM's, APL's symbols put in ----------------
@@ -192,9 +192,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.14 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.15 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.14 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.15 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -431,7 +431,12 @@ c_clear: JSR wsclear
 ; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
 wsfree: JSR rt_prs
         .byte "  ",0
-        CLC
+        JSR wafree
+        JSR rt_pru
+        JSR rt_prs
+        .byte " WORKSPACE BYTES FREE",13,0
+        RTS
+wafree: CLC                     ; (QUAD-WA too) -> A/X
         LDA #<VEND
         SBC VTOP
         PHA
@@ -439,9 +444,6 @@ wsfree: JSR rt_prs
         SBC VTOP+1
         TAX
         PLA
-        JSR rt_pru
-        JSR rt_prs
-        .byte " WORKSPACE BYTES FREE",13,0
         RTS
 c_vars: LDA #0
         BEQ cv0
@@ -1045,7 +1047,10 @@ c_help: JSR rt_prs
         .byte " )DIR )DRIVE N )KEYS )OFF (EXIT, QUIT)",13
         .byte "C64: ",C_QUAD,"CLS ",C_QUAD,"KEY ",C_QUAD,"SOUND ",C_QUAD,"COLOR",13
         .byte " ",C_QUAD,"INK ",C_QUAD,"LOCATE ",C_QUAD,"PLOT ",C_QUAD,"WAIT",13
-        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI",13,0
+        .byte " ",C_QUAD,"POKE ",C_QUAD,"PEEK ",C_QUAD,"JOY ",C_QUAD,"TI ",C_QUAD,"VOICE",13
+        .byte " ",C_QUAD,"SYS ",C_QUAD,"SCREEN ",C_QUAD,"POS ",C_QUAD,"GETKEY ",C_QUAD,"COLORS",13
+        .byte " ",C_QUAD,"TS ",C_QUAD,"CLOCK ",C_QUAD,"WA ",C_QUAD,"RVS ",C_QUAD,"VOLUME ",C_QUAD,"WAVE",13
+        .byte "FILES: ",C_QUAD,"FREAD ",C_QUAD,"FWRITE ",C_QUAD,"DOS ",C_QUAD,"DS ",C_QUAD,"DM ",C_QUAD,"ST",13,0
         JMP keyhelp
 
 ; ---------------- the function keys and the shell (0.14) ----------------
@@ -1077,6 +1082,8 @@ shsave: LDA SHUP
         STA SHKEEP+7
         LDA VTOP+1
         STA SHKEEP+8
+        LDA #<SYMSAVE
+        STA MD
         LDA #<SYMS
         LDX #>SYMS
         LDY #>SYMSAVE
@@ -1123,6 +1130,8 @@ shback: LDA SHKEEP+8
         BNE sbk9
         CPX SHKEEP+1
         BNE sbk9
+        LDA #<SYMS
+        STA MD
         LDA #<SYMSAVE
         LDX #>SYMSAVE
         LDY #>SYMS
@@ -1136,12 +1145,12 @@ shback: LDA SHKEEP+8
         LDA SHKEEP+5
         STA SHUP
         RTS
-; shcopy: the names' 1280 bytes from A/X to page Y
+; shcopy: the names' 1280 bytes from A/X to Y and MD (the names need not
+; start a page)
 shcopy: STA MS
         STX MS+1
         STY MD+1
         LDA #0
-        STA MD
         STA MC
         LDA #5
         STA MC+1

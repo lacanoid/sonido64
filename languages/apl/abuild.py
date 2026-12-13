@@ -10,7 +10,7 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.14'
+VERSION = '0.15'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -33,7 +33,7 @@ SPILLN = 1024
 
 # variables of more than 2 bytes
 SIZES = dict(NUMBUF=24, DIGBUF=12, IBUF=90, IBUF2=90, LBUF=256, FNAME=20, OPNBUF=24,
-             STBUF=42, ESTK=256, FRAMES=16*48, SPILL=1024, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
+             STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=1024, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
              FL1=5, ACC=5, qu_zp=142)
 ONE = set()
 
@@ -107,6 +107,26 @@ MNEM = set('''ADC AND ASL BCC BCS BEQ BIT BMI BNE BPL BRK BVC BVS CLC CLD CLI CL
 DEC DEX DEY EOR INC INX INY JMP JSR LDA LDX LDY LSR NOP ORA PHA PHP PLA PLP ROL ROR RTI RTS
 SBC SEC SED SEI STA STX STY TAX TAY TSX TXA TXS TYA'''.split())
 
+# the runtime's routines APL does not use (FORTRAN's and COBOL's
+# arithmetic, comparisons, memory access, number input, rt_init), cut out:
+# each from the first text to the second (each after an RTS or a JMP; a
+# label still used makes the build fail)
+RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', 'sdprep:'),
+          ('rt_pow: STA PWB', '; ---------------- output'),
+          ('; ---------------- input', '; ---------------- program start'),
+          ('rt_init: PLA', 'rt_stop:'), ('rt_abs: CPX', 'rt_peek:')]
+# RUN/STOP in QUAD-WAIT or QUAD-SOUND: APL's INTERRUPT (not rt_stop's
+# SAVESP, which only rt_init sets)
+RT_BRK = ('bk1:    JSR rt_prs\n        .byte 13,"BREAK",13,0\n        JMP rt_stop', 'bk1:    JMP intr')
+
+def rtstrip(rt):
+    for a, b in RT_CUT:
+        i = rt.index(a)
+        j = rt.index(b, i)
+        rt = rt[:i] + rt[j:]
+    assert RT_BRK[0] in rt
+    return rt.replace(*RT_BRK)
+
 def source():
     fh, ph, entry = headers()
     head = 'PRGSTART = $%04X\n' % fbuild.BASE
@@ -115,6 +135,7 @@ def source():
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
     rt = basback(rt)
+    rt = rtstrip(rt)
     boot = '''
 HDRLEN = %d
 boot:   JSR sys_init
@@ -129,7 +150,7 @@ boot:   JSR sys_init
     m = rename(m, taken | labels(ed), 'k_')
     glyphs = 'glyphs: ' + glyph_table() + '\n'
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
-    tail += 'codeend:\n        .align 256\nSYMS:   .res %d\nVBASE:\n' % (MAXSYM * 20)
+    tail += 'codeend:\nSYMS:   .res %d\nVBASE:\n' % (MAXSYM * 20)
     chunks = [head + rt + boot, apl[0], ed, m, apl[1], apl[2], apl[3], glyphs, tail]
     eq = '''
 MAXSYM = %d

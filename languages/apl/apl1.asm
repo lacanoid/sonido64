@@ -161,6 +161,8 @@ valerr: JSR aerr
         .byte "VALUE ERROR",0
 wsfull: JSR aerr
         .byte "WS FULL",0
+intr:   JSR aerr
+        .byte "INTERRUPT",0
 rterr:  JMP domerr              ; (the decimal arithmetic's own errors)
 ; the stack: is there room for one more level? (KEEP below $0140 stays safe)
 chkstk: TSX
@@ -877,8 +879,8 @@ tk1:    LDY XI
         BCC tk2
         JMP tkdone
 tk2:    LDA (XT),Y
-        CMP #32
-        BNE tk3
+        CMP #33                 ; a blank (RETURN too: a file's lines)
+        BCS tk3
         INC XI
         JMP tk1
 tk3:    CMP #C_LAMP
@@ -1199,16 +1201,28 @@ sy0:    LDA (XT),Y
         BNE sy0
         LDA #0
         STA NAME,X
-        LDA #<systab
-        STA Z0
-        LDA #>systab
-        STA Z0+1
-        JSR lookup
-        BCC sy9
-        LDY #0
-        LDA (Z0),Y
+        TAX                     ; (A = 0) the names in order: the id their number
+        STX SLID
+sy1:    LDY #0
+sy2:    LDA systab,X
+        CMP NAME,Y
+        BNE sy3
+        INX
+        INY
+        CMP #0
+        BNE sy2
+        LDA SLID
         SEC
-sy9:    RTS
+        RTS
+sy3:    LDA systab,X            ; past its 0
+        INX
+        CMP #0
+        BNE sy3
+        INC SLID
+        LDA systab,X
+        BNE sy1
+        CLC
+        RTS
 ; the one-character symbols: character, token type, primitive
 symtab: .byte '+',TT_PRIM,P_PLUS, '-',TT_PRIM,P_MINUS, $D8,TT_PRIM,P_TIMES, $D6,TT_PRIM,P_DIV
         .byte $D3,TT_PRIM,P_CEIL, $C4,TT_PRIM,P_FLOOR, $CD,TT_PRIM,P_STILE, '*',TT_PRIM,P_STAR
@@ -1240,19 +1254,10 @@ msx2:   LDA symtab,X
         INX
         JMP msx2
 msx9:   RTS
-; system functions: name, id, -, -
-systab: .byte "CLS",0,0,0,0
-        .byte "KEY",0,1,0,0
-        .byte "TI",0,2,0,0
-        .byte "SOUND",0,3,0,0
-        .byte "COLOR",0,4,0,0
-        .byte "INK",0,5,0,0
-        .byte "LOCATE",0,6,0,0
-        .byte "PLOT",0,7,0,0
-        .byte "WAIT",0,8,0,0
-        .byte "POKE",0,9,0,0
-        .byte "PEEK",0,10,0,0
-        .byte "JOY",0,11,0,0
+; system functions: their names, the ids 0, 1, 2 ... (0-10 take no argument)
+systab: .byte "CLS",0,"KEY",0,"TI",0,"ST",0,"DS",0,"DM",0,"TS",0,"WA",0,"POS",0,"GETKEY",0
+        .byte "COLORS",0,"SOUND",0,"COLOR",0,"INK",0,"LOCATE",0,"PLOT",0,"WAIT",0,"POKE",0,"CLOCK",0,"VOLUME",0
+        .byte "WAVE",0,"VOICE",0,"RVS",0,"PEEK",0,"JOY",0,"SYS",0,"SCREEN",0,"FREAD",0,"DOS",0,"FWRITE",0
         .byte 0
 
 ; the token TI: A its type (TT_END past the end); Z3 points at it
