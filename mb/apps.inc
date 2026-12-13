@@ -134,8 +134,10 @@ ap_line:
         cmp #TOK_SYS
         bne :+
         sta ap_sys
+        .if MB_SCAN
         lda ap_self
         jne ap_me
+        .endif
         lda #$40                ; (as the file's end)
         sta d_st
         rts
@@ -145,6 +147,7 @@ ap_line:
         beq ap_docs
         cmp #','
         beq ap_docs
+        .if MB_LETTERS
         cmp #'+'
         beq :+
         cmp #'!'
@@ -152,6 +155,7 @@ ap_line:
         cmp #'#'
         bne ap_r
 :       jmp ap_lets             ; (HICODE)
+        .endif
 ap_r:   rts
 
 ; ap_docs: the document kinds on the line ("." an extension, "," a CBM
@@ -310,14 +314,17 @@ ap_spec:
         lda ap_d
         sta apt_drv,x
         stx ap_cur
+        .if MB_LETTERS
         txa                     ; no letters yet
         jsr let_addr
         lda #0
         tay
         sta (ptr),y
+        .endif
         inc napps
 @r:     rts
 
+        .if MB_SCAN
 ; ap_me: the NAME.R64 read (ap_i) is the program: as the line "^*:NAME.R64"
 ap_me:  lda ap_i
         jsr name_addr
@@ -340,6 +347,7 @@ ap_me:  lda ap_i
         dey
         bpl :-
         jmp ap_spec
+        .endif
 
 ; app_addr: A = an app -> ptr = its name (app_spec + A x 24); X = 0
 app_addr:
@@ -572,6 +580,7 @@ ap_rd0: jsr SETNAM
 ; ---------------------------------------------------------------------------
 ; The apps (.R64 files) of a directory
 
+        .if MB_SCAN
 ; k_apps: F7, the SCAN button: the table made again from every .R64 file
 ; in the folder shown, and saved
 k_apps:
@@ -639,6 +648,53 @@ ap_scan:
         ldx #>txt_nosave
         jmp msg
 
+        .elseif MB_UPDATEDB
+; k_apps: F7, the SCAN button, in a Bench without its own SCAN (mb64m):
+; the command UPDATEDB (cmds/updatedb.s) run from Bench's drive, with the
+; drive shown, "//:UPDATEDB /D9"; it writes //:-APPS there; Bench comes
+; back and reads its own -APPS (ap_load) as at any start
+k_apps:
+        .if MB_DRIVE_U
+        lda drive
+        cmp #UDRV
+        beq @r
+        .endif
+        lda #SFX_ACTIVATE
+        jsr snd_play
+        jsr busy_on
+        jsr keep_place
+        lda mb_drive            ; UPDATEDB from Bench's drive
+        sta k_dev
+        jsr sh_self
+        ldy #0
+:       lda txt_updb,y          ; the command line: "//:UPDATEDB /D"
+        sta BUF,y
+        iny
+        cpy #TU_LEN
+        bne :-
+        lda #TU_NAME            ; (the name: COUNT at its end)
+        sta k_len
+        sta COUNT
+        lda drive
+        jsr dec_split
+        pha
+        cpx #'0'
+        beq :+
+        txa
+        sta BUF,y
+        iny
+:       pla
+        sta BUF,y
+        iny
+        lda #0
+        sta BUF,y
+        jmp run_go
+@r:     rts
+txt_updb: .byte "//:UPDATEDB"
+TU_NAME = * - txt_updb
+          .byte " /D"
+TU_LEN = * - txt_updb
+        .endif
 ; print_n2, print_n3: A (0-255), in as many digits as it needs
 print_n2:
 print_n3:
@@ -654,6 +710,7 @@ print_n3:
         inx
 :       jmp print_u16w
 
+        .if MB_SCAN
 ; ap_each: A = 0: ap_n counts the NAME.R64 files (PRG) the table lacks
 ; (by the file's name, the key); 1: they are read, each the program
 ap_each:
@@ -847,6 +904,7 @@ ap_save:
         eor #1
         lsr a
         rts
+        .endif
 
         .segment "RODATA"
 ap_stub:  .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
@@ -862,11 +920,13 @@ ta_slen = * - txt_scr
 ta_wlen = * - txt_apps
 ext_app:  .byte ".APP", 0
 ext_r64:  .byte ".R64", 0
+        .if MB_SCAN
 ap_star:  .byte "^*:"
 txt_rdapp: stext "READING "
 txt_appf:  stext " .R64 FILES..."
 txt_saved: stext " APPS, SAVED"
 txt_nosave: stext "-APPS NOT SAVED"
+        .endif
 txt_noprog: stext " NAMES NO PROGRAM"
 
         .segment "BSS"
@@ -914,7 +974,7 @@ ln_num:   .res 2                ;  this line's number
 ln_base:  .res 2                ;  this app's first
 
         .segment "HICODE"
-
+        .if MB_LETTERS
 ; let_addr: A = an app -> ptr = its letters (apt_let + A x 24); X = 0
 let_addr:
         jsr app_addr
@@ -956,6 +1016,7 @@ ap_lets:
         sta (ptr),y
 @r:     rts
 
+        .if MB_SCAN
 ; ap_wlet: ap_save: the letters of app ap_j as the next line, if it has
 ; any
 ap_wlet:
@@ -1009,5 +1070,7 @@ wr_line:
         bne :-
 :       lda #0
         jmp CHROUT
+        .endif
+        .endif
 
         .segment "CODE"

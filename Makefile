@@ -209,7 +209,7 @@ $(BUILD)/main.o $(BUILD)/mb64.o $(BUILD)/mb64u.o $(BUILD)/mb64m.o $(BUILD)/txed6
 
 # mb64m: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64m.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
-	$(AS) -I mb -I common -D MB_ROMFONT=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64m.lst $<
+	$(AS) -I mb -I common -D MB_ROMFONT=1 -D MB_SMALL=1 $(TITLE_DEF) -g -o $@ -l $(BUILD)/mb64m.lst $<
 
 $(MB_PRG_M): $(BUILD)/mb64m.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/mb64m.map -Ln $(BUILD)/mb64m.lbl -o $@ $(BUILD)/mb64m.o
