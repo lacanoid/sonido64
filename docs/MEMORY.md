@@ -200,7 +200,7 @@ Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under
   | Block | Pages | C64 address | What |
   | --- | --- | --- | --- |
   | `//:MB64`, `//:MB64U`, `//:MB64M` | about 60 each | $0801 up (as loaded) | the shell, brought back when a program ends ([MINIBENCH.md](MINIBENCH.md)) |
-  | `MB64.STATE` | 1 | $9F00-$9FFF (fixed: a block comes back to where it was kept) | Minibench's place: the drive, the path, the fake folder, the chosen file by name, the scroll, the view, TURBO, the disk's name and ID; a mark (`MBS`, version 1) and a sum ([MINIBENCH.md](MINIBENCH.md#coming-back-to-the-same-place), `mb/persist.inc`). Its REU address is given by xdos64 the first time (the next free page of `XDOS`) and stays the same after; the EBR's block table says where |
+  | `MB64.STATE` | 1 | $9F00-$9FFF (fixed: a block comes back to where it was kept) | Minibench's place: the drive, the path, the fake folder, the chosen file by name, the scroll, the view, TURBO, the disk's name and ID, the drive's open fake folders (0.64); a mark (`MBS`, version 2 since 0.64) and a sum ([MINIBENCH.md](MINIBENCH.md#coming-back-to-the-same-place), `mb/persist.inc`). Its REU address is given by xdos64 the first time (the next free page of `XDOS`) and stays the same after; the EBR's block table says where |
 
   The REU keeps its contents through a reset (not a power-off), and so does the EBR's table: what is kept is found again after a reset. Minibench's $9D00-$9FFF (the block, and `MB64.CFG`'s text with `MB_CFG_TEXT`) is free RAM only while Minibench runs.
 - **On disk**: data that should last, such as the editor's clipboard, saved as a file on the current drive, so it is still there next time.

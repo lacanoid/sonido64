@@ -417,7 +417,8 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s" \
 # rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64M, all the
 # MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
 # them since 2026-12-12) and the test programs
-SEPS_D64 = ----texts---- ----music---- ----sounds---- ----bin---- --------
+SEPS_D64_1 = ----texts---- ----music---- ----sounds----
+SEPS_D64_2 = ----bin---- --------
 SEPS = ----texts---- ----music---- ----sounds---- ----bin---- ----tools---- ----demos---- ----tests---- --------
 DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
@@ -454,12 +455,16 @@ DISK_D81 = $(DISK_TEXTS) \
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
+# (in two parts, 0.64: the first part's separators made 0 blocks before
+# the rest is written, so the full .d64 has their blocks for it)
 $(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
 	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
-	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) $(DISK_BIN) \
+	    $(DISK_MUSIC) $(DISK_MID_D64) $(DISK_SOUNDS) >/dev/null
+	python3 tools/dirsep.py $@ $(SEPS_D64_1)
+	$(C1541) -attach $@ $(DISK_BIN) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ $(SEPS_D64)
+	python3 tools/dirsep.py $@ $(SEPS_D64_2)
 
 $(D81): DISK_D81_BIN = 1          # (MB64M in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)

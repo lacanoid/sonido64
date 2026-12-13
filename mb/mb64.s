@@ -26,6 +26,8 @@ VIC_FONT = $14                  ; screen $0400, the ROM's upper-case font
 .else
 CH_DOC   = $E0                  ; drawn by Minibench (FONT segment)
 CH_DISK  = $E1
+CH_DISCLOSE    = $E2            ; a fake folder's triangle: closed, open
+CH_DISCLOSE_ON = $E3
 FONT_AT = $3800                 ; (mb64.cfg: FONTRUN)
 VIC_FONT = $10 | ((FONT_AT >> 10) & $0E)  ; screen $0400, the font
 .endif
@@ -209,7 +211,7 @@ main_loop:
 ; copy_parts: HICODE to $7400 first (in the file it is after the font,
 ; maybe where the font goes), then the font to $3800 (the launcher:
 ; sh_start), from its end down: in the file it may reach past $3800
-; (MAIN ends at $4C00)
+; (MAIN ends at $4D00)
 copy_parts:
         lda #<__HICODE_LOAD__
         sta ptr
@@ -1118,6 +1120,11 @@ read_dir:
         sta free+1
         sta d_line
         sta fd_cnt
+        sta fd_nch
+        ldx #MAX_FILES          ; (no file shown in an open folder)
+:       sta f_ind-1,x
+        dex
+        bne :-
         lda #<txt_reading
         ldx #>txt_reading
         jsr msg
@@ -1289,8 +1296,12 @@ k_view: lda nall
 ; and it magically disappeared": a list that fits was shown whole)
 v_dflt: lda #0
         sta v_lite
+        lda nfiles              ; (the files shown in open folders not
+        sec                     ;  counted: the level's own size decides,
+        sbc fd_nch              ;  0.64)
+        sta tmp_t
         lda #LIST_ROWS
-        cmp nfiles              ; (carry set: it fits)
+        cmp tmp_t               ; (carry set: it fits)
         rol v_lite
 ; v_short: the list (nfiles) made the short list (v_lite: the light one),
 ; in place; v_seln the new place of file v_sel
@@ -1324,10 +1335,21 @@ v_short:
 :       sta nfiles
         rts
 
-; v_keep: carry set when file v_i (A) is in the short list
-v_keep: ldx v_lite
+; v_keep: carry set when file v_i (A) is in the short list (a file of an
+; open fake folder: as going into the folder would show it, by its size)
+v_keep: tax
+        ldy f_ind,x
+        beq @own
+        bmi @own
+        lda fd_fn-1,y           ; (its folder fits on a screen: only `-`
+        cmp #LIST_ROWS+1        ;  and .CFG files hidden)
+        txa
+        bcc v_sys
+        bcs @sh
+@own:   txa
+        ldx v_lite
         bne v_sys
-        tax
+@sh:    tax
         lda f_type,x            ; a directory
         cmp #'D'
         bne :+
@@ -1388,6 +1410,8 @@ v_move: ldx v_i
         sta f_type2,y
         lda f_flag,x
         sta f_flag,y
+        lda f_ind,x
+        sta f_ind,y
         tya
         jsr name_addr
         lda ptr3
@@ -1563,19 +1587,28 @@ mb_fake:
 @r:     rts
 
 ; fd_filter: the list (all its nfiles, as read) made fd_ff's, in place:
-; at the top the files not in a folder, and the folders; in a folder the
-; files after it up to the next separator, its label in fd_name
+; at the top the files not in a folder, and the folders, each open one's
+; files after it (0.64: its disclosure triangle, fd_opn); in a folder the
+; files after it up to the next separator, its label in fd_name. f_ind
+; of each: $80 + its number for a folder, the folder's number for a file
+; shown in an open one (drawn indented), 0 the rest; fd_nch those files
 fd_filter:
         lda fd_cnt              ; (no separators: as it is)
-        beq @r
-        lda #0
+        bne :+
+        rts
+:       lda #0
         sta v_i
         sta v_n
         sta fd_k
         sta fd_in
+        sta fd_nch
+        ldx #16                 ; (the folders' sizes)
+:       sta fd_fn-1,x
+        dex
+        bne :-
 @l:     lda v_i
         cmp nfiles
-        bcs @end
+        jcs @end
         tax
         lda f_flag,x
         cmp #FD_END             ; the end of a folder: the top's again
@@ -1589,7 +1622,7 @@ fd_filter:
         lda fd_k
         sta fd_in
         lda fd_ff
-        beq @keep               ; (the top: the folders)
+        beq @fold               ; (the top: the folders)
         cmp fd_k
         bne @nx
         txa                     ; this folder's: its label
@@ -1604,16 +1637,37 @@ fd_filter:
         lda (ptr3),y
         sta fd_name,y
         bcs :-                  ; (always)
-@file:  lda fd_in
+@file:  ldx fd_in                ; (counted: folders 1-16)
+        beq :+
+        cpx #17
+        bcs :+
+        inc fd_fn-1,x
+:       lda fd_in
         cmp fd_ff
+        beq @keep
+        ldx fd_ff               ; at the top, a file of an open folder
         bne @nx
-@keep:  jsr v_move
+        jsr fd_bit
+        and fd_opn,x
+        beq @nx
+        inc fd_nch
+        lda fd_in
+        bne @put                ; (always)
+@fold:  lda fd_k
+        ora #$80
+        bne @put                ; (always)
+@keep:  lda #0
+@put:   sta fd_cur
+        jsr v_move
+        ldy v_n
+        lda fd_cur
+        sta f_ind,y
         inc v_n
 @nx:    inc v_i
-        bne @l
+        jmp @l                  ; (v_i under nfiles: no wrap)
 @end:   lda v_n
         sta nfiles
-@r:     rts
+        rts
 
 ; fd_save: the list read (f_blk_lo to the names' end, FD_ALL bytes) kept
 ; in fd_all; fd_load: the list from there again (about 2 frames each)
@@ -1669,14 +1723,9 @@ fd_open:
         sta fd_top
         lda vflip
         sta fd_vf
-        ldy #0                  ; the how-manyth folder
-:       lda f_flag,x
-        cmp #FD_FLAG
-        bne :+
-        iny
-:       dex
-        bpl :--
-        sty fd_ff
+        lda f_ind,x             ; the how-manyth folder
+        and #$7F
+        sta fd_ff
         lda #0
         sta sel
         sta top
@@ -1716,6 +1765,13 @@ keep_place:
         sta K_FD                ;  back into it without the REU; its
         eor #$FF                ;  complement to check it; l_last, l_top
         sta K_FD+1              ;  the place in it)
+        lda drive               ; the drive's open folders (0.64)
+        asl a
+        tax
+        lda fd_opn,x
+        sta K_OPN
+        lda fd_opn+1,x
+        sta K_OPN+1
         lda sel
         sta l_last
         lda top
@@ -2127,15 +2183,37 @@ draw_list:
         bne :+
         lda #COL_SEL
         sta pcolor
-:       jsr put_space           ; 0: a space; 1: "*" not closed
-        ldx fi
+:       jsr put_space           ; 0: a space; 1: "*" not closed, or a
+        ldx fi                  ;  fake folder's disclosure triangle
+        lda f_ind,x
+        bpl @nt
+        and #$7F
+        jsr fd_bit
+        beq @nt                 ; (past 16: none)
+        and fd_opn,x
+        beq :+
+        lda #CH_DISCLOSE_ON
+        .byte $2C
+:       lda #CH_DISCLOSE
+        bne @c1                 ; (always)
+@nt:    ldx fi
         lda f_flag,x
         cmp #'*'
         beq :+
         lda #' '
 :       jsr ascii_to_font
-        jsr put_char
-        ldx fi                  ; an app (a PRG, NAME.R64): NAME, APP
+@c1:    jsr put_char
+        lda #NAME_LEN           ; a file of an open folder: indented 2
+        sta dl_w
+        ldx fi
+        lda f_ind,x
+        beq :+
+        bmi :+
+        jsr put_space
+        jsr put_space
+        lda #NAME_LEN-2
+        sta dl_w
+:       ldx fi                  ; an app (a PRG, NAME.R64): NAME, APP
         lda f_type,x            ;  (display only: dl_n the letters shown)
         cmp #'P'
         bne @na
@@ -2159,7 +2237,7 @@ draw_list:
         jsr put_char
         ldy pc_y
         iny
-        cpy #NAME_LEN
+        cpy dl_w
         bne :--
         jsr put_space           ; 29: the icon
         lda fi
@@ -2878,7 +2956,18 @@ mouse_click:
         adc top
         cmp nfiles
         bcs @r
-        cmp sel
+        ldx mc_col              ; columns 0-1 of a fake folder: its
+        cpx #2                  ;  disclosure triangle (0.64)
+        bcs @nd
+        tax
+        lda f_ind,x
+        bpl @nd0
+        stx sel
+        lda #0                  ; (the next click a first one)
+        sta click_ok
+        jmp k_fold
+@nd0:   txa
+@nd:    cmp sel
         bne @ch
         ldx click_ok            ; (chosen by a key: a first click)
         beq @t
@@ -3178,7 +3267,8 @@ SH_HICODE = 1                   ; (the shell's part in HICODE: MAIN is full;
 l_last = k_state                ; the file last run (its place in the list)
 l_top  = k_state+1              ; the list's first row then
 K_FD   = k_shname+K_NAME-2      ; the fake folder then, and its complement
-        .assert .strlen(SHELL_FILE) <= K_NAME-2, error, "KEEP: no room for the folder after SHELL_FILE"
+K_OPN  = k_shname+K_NAME-4      ; the drive's open fake folders (fd_opn)
+        .assert .strlen(SHELL_FILE) <= K_NAME-4, error, "KEEP: no room for the folder after SHELL_FILE"
         .if !ULT_XDOS
         .include "ult.inc"
         .endif
@@ -3210,6 +3300,83 @@ ult_find:
         .include "feedback.inc"
         .segment "CODE"
 .endif
+        .segment "HICODE"       ; (MAIN is full)
+; fd_bit: A = a fake folder (1-16) -> A = its open bit's mask (fd_m; 0,
+; Z set, past 16: no triangle), X its byte in fd_opn (the drive's two)
+fd_bit: sec
+        sbc #1
+        cmp #16
+        bcs @no
+        pha
+        and #7
+        tax
+        lda #0
+        sec
+:       rol a
+        dex
+        bpl :-
+        sta fd_m
+        pla
+        cmp #8                  ; (carry: the second byte)
+        lda drive
+        rol a
+        tax
+        lda fd_m
+        rts
+@no:    lda #0
+        tax
+        rts
+
+; k_fold: SPACE, the chosen fake folder's disclosure triangle (0.64): its
+; files shown below it, indented, or not; "+" opens, "-" closes. On a
+; file shown so, SPACE and "-" close its folder, chosen. The list made
+; again from the one kept (rd_view, not read)
+k_fopen:
+        lda #1
+        .byte $2C
+k_fclose:
+        lda #2
+        .byte $2C
+k_fold: lda #3
+        sta fd_mode
+        lda nfiles
+        beq @r
+        ldx sel
+        lda f_ind,x
+        beq @r
+        bmi @f
+        ldy fd_mode             ; a file in an open folder ("+": nothing)
+        dey
+        beq @r
+        ora #$80                ; its folder, above it
+:       dex
+        cpx #$FF
+        beq @r
+        cmp f_ind,x
+        bne :-
+        stx sel
+        lda #2                  ; (closed)
+        sta fd_mode
+        lda f_ind,x
+@f:     and #$7F
+        jsr fd_bit
+        beq @r
+        and fd_opn,x
+        beq @c
+        lda #1                  ; open: "+" does nothing
+        .byte $2C
+@c:     lda #2                  ; closed: "-" does nothing
+        cmp fd_mode
+        beq @r
+        lda fd_opn,x
+        eor fd_m
+        sta fd_opn,x
+        lda #SFX_SELECT
+        jsr snd_play
+        jmp rd_view
+@r:     rts
+
+        .segment "CODE"
         .include "persist.inc"  ; the place kept (HICODE)
         .include "boot.inc"     ; B: a program booted (HICODE)
 
@@ -3222,7 +3389,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte 'U'
         .endif
         .byte 'P', KEY_DEL, $5F, 'E', 'T', KEY_F7, 'A', '.'
-        .byte 'B', KEY_SRETURN
+        .byte 'B', KEY_SRETURN, ' ', '+', '-'
         .if MB_QUIT
         .byte 'Q', KEY_CBM_Q
         .endif
@@ -3235,7 +3402,7 @@ acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
         .endif
         .word k_parent-1, k_parent-1, k_parent-1, k_edit-1, k_turbo-1
         .word k_apps-1, k_view-1, k_view-1
-        .word k_boot-1, k_boot-1
+        .word k_boot-1, k_boot-1, k_fold-1, k_fopen-1, k_fclose-1
         .if MB_QUIT
         .word k_quit-1, k_quit-1
         .endif
@@ -3370,7 +3537,10 @@ txt_loading: .byte "LOADING ", 0
         ; ($E0-$E3: Sonido64's waveforms) the icons: a document, a disk
         .byte $FF, $87, $B7, $B1, $BD, $BD, $81, $FF
         .byte $FF, $83, $99, $81, $BD, $BD, $81, $FF
-        .res 2*8, $FF
+        ; the disclosure triangles (0.64): closed (pointing right), open
+        ; (pointing down)
+        .byte $FF, $BF, $9F, $8F, $87, $8F, $9F, $BF
+        .byte $FF, $FF, $01, $83, $C7, $EF, $FF, $FF
         .incbin "chars14_mac.bin", $E4*8
 
         .import __FONT_LOAD__, __FONT_RUN__, __FONT_SIZE__
@@ -3381,7 +3551,7 @@ txt_loading: .byte "LOADING ", 0
                                 ; (the launcher's image, after the code, may:
                                 ;  sh_start copies it to the tape buffer
                                 ;  before the pointer is drawn, and the
-                                ;  font's after it, HICODE's after that, before $4C00: MAIN)
+                                ;  font's after it, HICODE's after that, before $4D00: MAIN)
 
 ; ---------------------------------------------------------------------------
 
@@ -3491,6 +3661,13 @@ fd_name:  .res NAME_LEN+1       ; the folder's label (0 at its end)
 fd_k:     .res 1                ; (fd_filter) folders passed
 fd_in:    .res 1                ;  the folder the files are in (0 none)
 fd_n:     .res 1                ; the files kept in fd_all
+fd_opn:   .res NDRV*2           ; each drive's open fake folders: bits, 1-16
+fd_nch:   .res 1                ; (fd_filter) the files shown in open ones
+fd_fn:    .res 16               ;  each folder's files (1-16)
+fd_cur:   .res 1
+fd_m:     .res 1                ; (fd_bit) the mask
+fd_mode:  .res 1                ; (k_fold) 1 open, 2 close, 3 either
+dl_w:     .res 1                ; (draw_list) the name's width
 nb_end:   .res 1
 nt_lo:    .res 1
 nt_hi:    .res 1
@@ -3506,3 +3683,6 @@ na_t:     .res 2
 
         .segment "HIBSS"        ; after HICODE, to $9CFF (mb64.cfg)
 fd_all:   .res FD_ALL           ; the whole list read (fd_save)
+f_ind:    .res MAX_FILES        ; (fd_filter) a fake folder ($80 + its
+                                ;  number), a file of an open one (its
+                                ;  number), 0; cleared by read_dir
