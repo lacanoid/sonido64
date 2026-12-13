@@ -44,7 +44,22 @@ vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] 
                          ] + (['-8', prg] if 'boot' in opts else ['-autostartprgmode', '1', '-autostart', prg])
                         + (['-drive8truedrive'] if prg.endswith(('.d64', '.d81')) else [])
                         + (['-drive8type', '1581'] if prg.endswith('.d81') else []),
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+                        start_new_session=True)    # its own group: VICE.sh and x64sc go together
+# VICE is stopped when this script ends, however it ends, and in any case after
+# 3 minutes (the user: "if not in need, stop vice after 3 minutes"), longer
+# only when the script's waits need it (their sum + 60 s) or VICETEST_MAX says
+# so: a watchdog of its own session, so it outlives this script if it is killed.
+import atexit, signal
+def _stop():
+    try: os.killpg(vice.pid, signal.SIGKILL)
+    except OSError: pass
+atexit.register(_stop)
+signal.signal(signal.SIGTERM, lambda *a: sys.exit(1))
+_need = sum(float(t.split()[1]) for t in script.split(';') if t.strip().startswith('wait ') and len(t.split()) > 1) + 60
+_max = int(os.environ.get('VICETEST_MAX', max(180, int(_need))))
+subprocess.Popen(['/bin/sh', '-c', f'sleep {_max}; kill -9 -{vice.pid} 2>/dev/null'],
+                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 sock = None
 for _ in range(100):
     try:
