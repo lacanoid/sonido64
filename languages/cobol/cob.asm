@@ -3585,7 +3585,8 @@ hcall:  JMP (CADR)
 ; ===================================================================
 ; entries: RUN (in the editor), and a program made by MAKE (rt_main)
 ; ===================================================================
-autorun: TSX
+autorun: JSR basout             ; the tables are under BASIC's ROM
+        TSX
         STX CSP
         LDA #$FF
         STA CURLINE

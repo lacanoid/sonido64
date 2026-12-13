@@ -7,10 +7,10 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler
 import build as fbuild
 
-VERSION = '0.11'
-LETTERS = '+PNCEIODAJKLTH #T'
+VERSION = '0.12'
+LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
-PROG_LETTERS = '+PNCEIOJKH #T'
+PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 COBOL'
 
 KEYWORDS = '''DISPLAY ACCEPT MOVE ADD SUBTRACT MULTIPLY DIVIDE COMPUTE IF ELSE END-IF PERFORM
@@ -34,9 +34,17 @@ def section(text, start, end):
 
 def editor():
     c = open(os.path.join(D, '..', 'comp.asm')).read()
-    ed = section(c, 'cold:   LDA #<warm', '; ===================================================================\n; lexer')
+    ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
     ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
     ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
+    old = '''        .byte " SOURCE, ",0     ; FORTRAN: the compiled program's room too
+        LDA #<CODEFREE
+        LDX #>CODEFREE
+        JSR rt_pru
+        JSR rt_prs
+        .byte " CODE BYTES FREE",13,0'''
+    assert old in ed
+    ed = ed.replace(old, '        .byte " BYTES FREE",13,0')
     ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
                     '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
     ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
@@ -99,9 +107,9 @@ compend:''', '')
 
 def bss():
     return '''
-; ---------------- not in the file: tables and variables ($9000-$9FFF) ----------------
+; ---------------- not in the file: tables and variables (under BASIC's ROM, $B100-$BFFF) ----------------
         .bss
-        .org $9000
+        .org $B100
 JV:     .res 2
 KWH:    .res 2
 NAME:   .res 32
@@ -245,12 +253,20 @@ POOLEND:
 BSSEND:
 '''
 
+def basback(rt):
+    """a made program banks BASIC out too (its tables are under it): R6510
+    back at its end, as sys_quit does"""
+    old = 'rm1:    LDX qu_sp\n        TXS\n'
+    assert old in rt
+    return rt.replace(old, old + '        LDA qu_r6510\n        STA R6510\n')
+
 def source():
     fh, ph, entry = headers()
     head = '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
+    rt = basback(rt)
     kw = ''.join('KW_%s = $%02X\n' % (k.replace('-', '_'), 0x40 + i) for i, k in enumerate(KEYWORDS))
     kwtab = 'kwtab:\n' + ''.join('        .byte "%s",0,$%02X,0,0\n' % (k, 0x40 + i) for i, k in enumerate(KEYWORDS)) + '        .byte 0\n'
     boot = '''
@@ -261,7 +277,7 @@ boot:   JSR sys_init
     cob = open(os.path.join(D, 'cob.asm')).read()
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
-    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $8800\nDATAEND = $9000\n'
+    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D):
@@ -274,6 +290,6 @@ def build(outdir=D):
 
 if __name__ == '__main__':
     prg, s = build()
-    print('COBOL.R64: %d bytes (%d blocks); code $0801-$%04X; source $%04X-$%04X; tables $9000-$%04X' % (
-        len(prg), (len(prg) + 253) // 254, s['codeend'], s['SRC'], 0x8800, s['BSSEND']))
-    assert s['BSSEND'] <= 0xA000
+    print('COBOL.R64: %d bytes (%d blocks); code $0801-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
+        len(prg), (len(prg) + 253) // 254, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
+    assert s['BSSEND'] <= 0xC000

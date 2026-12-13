@@ -43,23 +43,23 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
 
 The same as RUN64 FORTRAN (`../README.md`), checked by `tests_run64.py`:
 
-- the `prog_info` head (`20 REMX +PNCEIODAJKLTH #T`, `21 REMX ?RUN64 COBOL, A TOY COBOL INTERPRETER`, `22 REMX .CBL`)
+- the `prog_info` head (`20 REMX +PNCEIODAJKLTH #TB`, `21 REMX ?RUN64 COBOL, A TOY COBOL INTERPRETER`, `22 REMX .CBL`)
 - `sys_init` and `sys_quit` (here keeping all of $02-$8F)
 - the arguments from BUF+COUNT
 - the drive from FA
 - the error channel, scratch before save, `.CBL` added only to a name with no dot
 - `more` in LIST and DIR
-- KEEP, $0300, LAUNCH, $A000-$BFFF and $C000-$CFFF left alone
+- KEEP, $0300, LAUNCH and $C000-$CFFF left alone; BASIC's ROM is switched out while it runs (made programs too), and put back at the end
 
 The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$3EBE |
-| the source | from $3F00 (up to $8800) |
+| the code | $0801-$3F78 |
+| the source | from $4000 (up to $A900) |
 | the tokens | above the source |
-| the items | down from $9000 |
-| the tables | $9000-$9EB8 |
+| the items | down from $B100 |
+| the tables | $B100-$BFB9 (under BASIC's ROM) |
 
 MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 58 blocks, because the interpreter comes along.
 

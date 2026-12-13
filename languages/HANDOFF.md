@@ -8,9 +8,19 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.11 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.11 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.11 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.12 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.12 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.12 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**0.12 (2026-12-13)**: the bytes free under each banner (the user: "languages should display free memory when they start up, like c64 basic does."), and again after NEW / )CLEAR; and each runs with BASIC's ROM switched out, its RAM used (the user, "you can move these languages under basic rom"). Checked in VICE; the shipped made programs were not re-made (their runtime works as it was).
+
+| | 0.11 | 0.12 | where |
+| --- | --- | --- | --- |
+| FORTRAN | `8703 SOURCE, 16534 CODE` | `12799 SOURCE, 20630 CODE BYTES FREE` | compiler moved to $6000, source SRC-$BFFF, compiled programs rt_end-$6000 |
+| COBOL | `20479` | `28927 BYTES FREE` | SRC-$B0FF, shared by the source (up to $A900), its tokens and the items; tables $B100 |
+| APL | `3071` | `7167 WORKSPACE BYTES FREE` | VBASE-$83FF; the arena $8400-$B200 (7.4 → 11.8 KB); tables $B200 |
+
+`pfree` (comp.asm) and `wsfree` (apl4.asm) work the number out from the source's end or VTOP; the tops are fixed (none reads MEMSIZ). BASIC ROM routines called: **none** in any of the three (only the KERNAL, and CLSR $E544, which is the KERNAL's), so no bank-in trampoline is needed; if one is ever added, list it here.
 
 **Status 2026-12-13 (0.11): checked in VICE** (x64sc 3.8, true drive 1541 and 1581): each starts from imon and from Bench (RETURN on a .FOR/.CBL/.APL), a typed program LISTs and RUNs, SAVE/LOAD, DIR, MAKE and the made program run standalone from imon, BYE/)OFF back to the shell; APL's font and SHIFT/C= symbols, )SAVE/)LOAD, the ROM font back after )OFF. Not yet on a real C64. Fixed in 0.11:
 - the resource lines are REMX lines (`20 REMX +... #T`, `21 REMX ?TITLE`, `22 REMX .EXT`), as Bench and UPDATEDB read them since run64 0.69;
@@ -51,7 +61,8 @@ The disks: the repo's `make languages` makes `build/languages.d81` (boots into B
   - A file is scratched before it is saved.
   - A name typed without a dot gets the extension.
 - **Memory**:
-  - Left alone: KEEP $0110-$013E, $0300-$0301, LAUNCH $0334-$03FB, $A000-$CFFF.
+  - Left alone: KEEP $0110-$013E, $0300-$0301, LAUNCH $0334-$03FB, $C000-$CFFF.
+  - BASIC's ROM is switched out while each runs (`basout`: R6510 bit 0; letters `#TB`), and R6510 put back by sys_quit, at a made program's end (COBOL, APL) and by RUN/STOP + RESTORE (IOINIT).
   - The zero page used is given back (FORTRAN $02-$2A; COBOL and APL $02-$8F).
   - RESTOR, IOINIT and CINT are never called.
 - **Screen**: `more` (SPACE pauses) in LIST and DIR.
@@ -74,8 +85,8 @@ The fix, in `comp.asm` (shared by all three languages):
   - An 8-byte header, then 5-byte numbers (int32 + decimal scale), characters, or a function's text.
   - Rank 0-2.
 - **Memory**:
-  - The workspace (globals) $6800-$7400, compacted between lines.
-  - The arena $7400-$9100, reset each line. The result of each function application is moved down to the start mark, but not below `LOCTOP`, so locals' values stay.
+  - The workspace (globals) $6800-$8400, compacted between lines.
+  - The arena $8400-$B200, reset each line. The result of each function application is moved down to the start mark, but not below `LOCTOP`, so locals' values stay.
 - **Evaluation**: right to left, and the right argument is evaluated before the left operand. Inline assignment works: `(⍴M)⍴…M←…`.
 - **Functions in braces**:
   - Guards, `⋄`, locals, `∇`.

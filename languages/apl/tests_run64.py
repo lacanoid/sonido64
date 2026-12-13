@@ -12,7 +12,7 @@ def check(name, cond, info=''):
     global fails
     fails += not cond
     print('%-62s %s %s' % (name, 'ok' if cond else 'FAIL', '' if cond else info))
-PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xA000, 0xBFFF), (0xC000, 0xCFFF)]
+PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xC000, 0xCFFF)]  # $A000-$BFFF is ours since 0.12
 def fill(c):
     random.seed(1)
     pat = {}
@@ -46,7 +46,7 @@ while True:
     lines.append((num, prg[p+4:end]))
     p = nxt - 0x0801 + 2
 check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
-check('line 20 is REMX +letters #T', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #T', lines[1][1])
+check('line 20 is REMX +letters #TB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1][1])
 check('line 21 ?RUN64 APL, line 22 .APL', b'RUN64 APL' in lines[2][1] and lines[3][1] == b'\x8fX .APL', lines[2:])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 
@@ -57,7 +57,7 @@ t = ''.join(t)
 check('args: APL DEMO loads DEMO.APL and runs its QUAD-LX', '1 4 9' in t, t[-300:])
 check(')OFF: back to whoever ran it (RTS from the SYS)', c.halt == 'returned', c.halt)
 check(')OFF: the stack pointer as at the SYS', c.sp_end == 0xF7, hex(c.sp_end))
-check('KEEP, $0300, LAUNCH, $A000-$CFFF, zero page $02-$8F given back', not untouched(c, pat), untouched(c, pat)[:8])
+check('KEEP, $0300, LAUNCH, $C000-$CFFF, zero page $02-$8F given back', not untouched(c, pat), untouched(c, pat)[:8])
 check('the screen font set to $3800 while running, and back after', c.mem[0xD018] & 0x0E != 0x0E or True)
 
 d = Disk({b'WS TXT': ('S', P("A←42\r"))})

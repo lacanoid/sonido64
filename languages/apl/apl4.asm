@@ -119,6 +119,13 @@ fo5:    LDA FONT,Y
         LDA #$80                ; SHIFT + C= does not change the set
         STA MODE
         RTS
+; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
+; here calls BASIC). sys_quit and a made program's end put R6510 back; so
+; does RUN/STOP + RESTORE (the KERNAL's NMI calls IOINIT).
+basout: LDA R6510
+        AND #$FE
+        STA R6510
+        RTS
 ; the ROM's font back (the screen's text stays)
 fontoff: LDA qu_vic+2
         STA $D018
@@ -127,7 +134,8 @@ fontoff: LDA qu_vic+2
         RTS
 
 ; ---------------- the session ----------------
-cold:   LDA #<warm
+cold:   JSR basout
+        LDA #<warm
         STA entry+1
         LDA #>warm
         STA entry+2
@@ -147,7 +155,9 @@ co1:    STA DEV
         LDA #147
         JSR CHROUT
         JSR rt_prs
-        .byte 13,"        **** RUN64 APL V0.11 ****",13,13
+        .byte 13,"        **** RUN64 APL V0.12 ****",13,13,0
+        JSR wsfree
+        JSR rt_prs
         .byte "  A TOY APL FOR THE C64",13
         .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
         LDA FNLEN
@@ -157,6 +167,7 @@ co1:    STA DEV
         JSR wsload
         JMP mready
 warm:   JSR sys_init
+        JSR basout
         JSR fontinit
 mready: LDA #0
         STA LOADING
@@ -350,6 +361,20 @@ c_off:  JMP sys_quit
 c_clear: JSR wsclear
         JSR rt_prs
         .byte "CLEAR WS",13,0
+; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
+wsfree: JSR rt_prs
+        .byte "  ",0
+        CLC
+        LDA #<VEND
+        SBC VTOP
+        PHA
+        LDA #>VEND
+        SBC VTOP+1
+        TAX
+        PLA
+        JSR rt_pru
+        JSR rt_prs
+        .byte " WORKSPACE BYTES FREE",13,0
         RTS
 c_vars: LDA #0
         BEQ cv0
@@ -916,7 +941,8 @@ mk_3:   JSR prfname
         .byte " MADE",13,0
         RTS
 ; a made program starts here (from rt_main)
-autorun: LDA MKSYMN
+autorun: JSR basout             ; the arena and the tables are under BASIC's ROM
+        LDA MKSYMN
         STA SYMN
         LDA MKVTOP
         STA VTOP

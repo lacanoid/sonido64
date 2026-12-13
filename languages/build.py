@@ -12,10 +12,10 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler
 
-VERSION = '0.11'
-COMPBASE = 0x5000
+VERSION = '0.12'
+COMPBASE = 0x6000
 
-FORT_LETTERS = '+PNCEIODAJKLTH #T'
+FORT_LETTERS = '+PNCEIODAJKLTH #TB'
 FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTRAN'
@@ -106,8 +106,8 @@ def build(outdir='.'):
 if __name__ == '__main__':
     prg, s = build()
     print("FORTRAN.R64: %d bytes (%d blocks); runtime $0801-$%04X; compiler $%04X-$%04X (%d bytes);"
-          " tables to $%04X; source $%04X-$9FFF (%d bytes); programs $%04X-$%04X" % (
+          " tables to $%04X; source $%04X-$BFFF (%d bytes); programs $%04X-$%04X" % (
               len(prg), (len(prg) + 253) // 254, s['rt_end'], COMPBASE, s['compend'],
-              s['compend'] - COMPBASE, s['SRC'], s['SRC'], 0xA000 - s['SRC'], s['rt_end'], COMPBASE))
-    assert s['SRC'] < 0x9000, "no room for source"
+              s['compend'] - COMPBASE, s['SRC'], s['SRC'], 0xC000 - s['SRC'], s['rt_end'], COMPBASE))
+    assert s['SRC'] < 0xB000, "no room for source"
     assert s['payload'] + (s['compend'] - COMPBASE) < COMPBASE, "payload overlaps its destination"

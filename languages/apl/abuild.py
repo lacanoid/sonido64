@@ -7,17 +7,18 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler
 import build as fbuild
+from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.11'
-LETTERS = '+PNCEIODAJKLTH #T'
+VERSION = '0.12'
+LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL')]
-PROG_LETTERS = '+PNCEIOJKH #T'
+PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
-VEND = 0x7400
-ARENA, ARENAEND = 0x7400, 0x9100
-BSSORG = 0x9100
+VEND = 0x8400
+ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC's ROM
+BSSORG = 0xB200
 SPILLN = 1024
 
 # variables of more than 2 bytes
@@ -102,6 +103,7 @@ def source():
     head += 'entry:  JMP boot\n'
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
+    rt = basback(rt)
     boot = '''
 HDRLEN = %d
 boot:   JSR sys_init
@@ -186,4 +188,4 @@ if __name__ == '__main__':
     prg, s = build()
     print('APL.R64: %d bytes (%d blocks); code $0801-$%04X; symbols $%04X; variables $%04X-$%04X; arena $%04X-$%04X; tables $%04X-$%04X' % (
         len(prg), (len(prg) + 253) // 254, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
-    assert s['BSSEND'] <= 0xA000
+    assert s['BSSEND'] <= 0xC000

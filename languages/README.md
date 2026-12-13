@@ -129,7 +129,7 @@ for example `62,FILE NOT FOUND,00,00` or `NO DRIVE 9`.
 The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 `common/app.inc`, `proginfo.inc` and `more.inc`. `tests_run64.py` checks each of them.
 
-- **The file's head** follows `prog_info`: `10 SYS2164`, `20 REMX +PNCEIODAJKLTH #T`,
+- **The file's head** follows `prog_info`: `10 SYS2166`, `20 REMX +PNCEIODAJKLTH #TB`,
   `21 REMX ?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REMX .FOR`, then BASIC's end,
   `PI`, the letters, and the code. It loads at $0801 and is named `FORTRAN.R64`.
 - **Start and end** use a port of `app.inc`. `sys_init` keeps the SYS's stack pointer,
@@ -139,10 +139,12 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 - **Arguments** are read from BUF+COUNT before anything else: a name, maybe quoted
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
-- **Memory**: everything is in the TPA. The runtime is at $0801-$0F6A,
-  compiled programs (code and data) go up to $5000, the compiler is at
-  $5000-$7414, its tables after that, and the source is up to $9FFF.
-  KEEP, $0300, LAUNCH ($0334-$03FB), $A000-$BFFF and $C000-$CFFF are left alone.
+- **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0F6A,
+  compiled programs (code and data) go up to $6000, the compiler is at
+  $6000-$84CA, its tables after that, and the source is up to $BFFF.
+  KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
+  A program made by MAKE needs no RAM under the ROM.
 - **Disk**: it uses the drive it came from (FA, 8 if lower) and reads the error
   channel after every open, load, save and scratch, showing the drive's text. A
   file is scratched before it's saved. Sources are PETSCII text (USR). `.FOR` is
@@ -163,5 +165,5 @@ port of it.
 
 16-bit integers only (no REAL), one-dimensional arrays, and no FORMAT, CHARACTER
 variables or recursion. Up to 64 names and 64 labels per program unit, 32
-subroutines and functions, and 16 nested blocks. About 8.9 KB of source and
-16.5 KB for the compiled program and its data.
+subroutines and functions, and 16 nested blocks. About 12.5 KB of source and
+20 KB for the compiled program and its data.
