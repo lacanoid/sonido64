@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.02"
+.define READ_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -117,8 +117,8 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $4E00
-TXT      = R_BASE + 3*MAXR      ; $6000: 27 KB of text
+R_BASE   = $4F00                ; ($4E00 before 0.03, the wheel)
+TXT      = R_BASE + 3*MAXR      ; $6100: 26.75 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
@@ -234,6 +234,9 @@ loop:   jsr tick
 :       lda redraw              ; (the scroll bar moved the text)
         beq :+
         jsr draw_text
+:       lda wheel               ; the wheel: 3 rows a notch
+        beq :+
+        jsr k_wheel
 :       jsr msg_tick
         jsr GETIN
 .ifdef FEEDBACK
@@ -301,6 +304,7 @@ k_pgup: lda top
 k_home: ldx #0
         txa
         beq set_top
+
 k_end:  ldx maxtop
         lda maxtop+1
 ; set_top: the top = A/X (high/low), not past maxtop; drawn when it moved
@@ -979,7 +983,8 @@ tick:   lda frame
         ldx #2
         jsr move_axis
         jsr pointer_pos
-@still: lda in_p1               ; the buttons: pressed now, not before
+@still: jsr wheel_poll           ; (the wheel: the loop scrolls)
+        lda in_p1               ; the buttons: pressed now, not before
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -3263,6 +3268,26 @@ row_hi: .repeat 25, i
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_WHEEL = 1                 ; the wheel
+        .pushseg                ; k_wheel: A = the rows (signed, from
+        .segment "HICODE"       ;  wheel_poll), the top moved by them
+k_wheel:
+        tay
+        clc
+        adc top
+        tax
+        tya
+        bmi :+
+        lda top+1
+        adc #0
+        jmp set_top
+:       lda top+1
+        adc #$FF
+        bcc :+
+        jmp set_top
+:       jmp k_home              ; (above the first row)
+        .popseg
+PORTS_WHEEL_HI = 1              ;  (its code in HICODE)
         .include "ports.inc"
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font

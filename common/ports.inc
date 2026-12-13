@@ -7,7 +7,7 @@
 ; The program notices the mouse when it first moves (mdx/mdy) and then
 ; calls pointer_on; the pointer is sprite 7. Until then a joystick in
 ; port 1 can work like one in port 2. Buttons: left = fire line, right =
-; up line of port 1.
+; up line of port 1. The wheel (PORTS_WHEEL): wheel_poll, wheel_top.
 ; Needs from the program: SCREEN, SPR_DATA (64 bytes the VIC-II sees),
 ; CIA1_PRA.
 ; ===========================================================================
@@ -52,6 +52,13 @@ busy_t:   .res 1                ; busy_tick's frames
 busy_f:   .res 1                ; busy_tick: the first byte drawn
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
+.ifdef PORTS_WHEEL
+m_seen:   .res 1                ; the 1351 seen: its POT values have moved
+wheel:    .res 1                ; wheel_poll: lines to scroll (signed)
+wh_prev:  .res 1                ;  port 1's wheel lines, as last seen
+wt_top = md_old                 ; wheel_top's (mdelta's, free then)
+wt_max = md_new
+.endif
 
 ; srow: a sprite's row of 24 pixels drawn in the source, '#' a pixel set
 ; (the busy cloud below; UILAB's pan hands, cmds/uidrag.inc)
@@ -157,6 +164,9 @@ read_ports:
 mouse_init:
         lda #0
         sta mouse_on
+.ifdef PORTS_WHEEL
+        sta m_seen
+.endif
         lda #$7F                ; port 1
         sta CIA1_PRA
         ldx #10
@@ -192,6 +202,10 @@ mdelta:
         bcs @neg
         lsr a
         beq @zero
+.ifdef PORTS_WHEEL
+@mv:    ldy #1                  ; a movement: a mouse is there
+        sty m_seen
+.endif
         ldy md_new
         rts
 @neg:   ora #$C0
@@ -199,10 +213,85 @@ mdelta:
         beq @zero
         sec
         ror a
+.ifdef PORTS_WHEEL
+        bne @mv                 ; (always: negative)
+.else
         ldy md_new
         rts
+.endif
 @zero:  lda #0
         rts
+
+.ifdef PORTS_WHEEL
+; ---------------------------------------------------------------------------
+; The wheel (docs/GUI.md, Mouse: the wheel): a Micromys-style wheel mouse
+; (a Micromys adapter, VICE's "1351 with wheel", an Ultimate 64 from
+; firmware 3.15 in Mouse+Wheel mode) pulses port 1's left line ($04) once
+; a notch up, its right line ($08) once a notch down, about 50 ms low and
+; 50 ms high: each pulse is seen in 2 or 3 frames, so it is counted when
+; the line goes low. Only once the 1351 has moved (m_seen, by mdelta): a
+; joystick in port 1 is never a wheel.
+
+WHEEL_LINES = 3                 ; lines a notch
+.ifdef PORTS_WHEEL_HI             ; (its code in HICODE: READ, MIDIPLAY)
+        .pushseg
+        .segment "HICODE"
+.endif
+
+; wheel_poll: once a frame, after read_ports (and mdelta): wheel = the
+; lines to scroll this frame, +WHEEL_LINES down (towards the end),
+; -WHEEL_LINES up, 0. While a wheel line is low the keyboard buffer is
+; emptied: the KERNAL's key scan reads port 1's lines as keys.
+wheel_poll:
+        ldx #0
+        lda in_p1
+        and #$0C
+        tay
+        eor wh_prev
+        sty wh_prev
+        and wh_prev             ; the lines just pressed
+        ldy m_seen
+        beq @r
+        lsr a
+        lsr a
+        lsr a                   ; C: up
+        bcc :+
+        ldx #<-WHEEL_LINES
+:       lsr a                   ; C: down
+        bcc :+
+        ldx #WHEEL_LINES
+:       lda wh_prev
+        beq @r
+        lda #0
+        sta NDX
+@r:     stx wheel
+        rts
+
+; wheel_top: A = a list's top (its first row shown), X = its highest top
+; -> A = the top moved by wheel, kept in 0..X; Z clear when it moved
+wheel_top:
+        sta wt_top
+        stx wt_max
+        ldx wheel
+        beq @ok
+        bmi @up
+        clc
+        adc wheel
+        bcs @max
+        cmp wt_max
+        bcc @ok
+@max:   lda wt_max
+        bcs @ok                 ; (always: both ways here with carry set)
+@up:    clc
+        adc wheel
+        bcs @ok
+        lda #0
+@ok:    cmp wt_top
+        rts
+.ifdef PORTS_WHEEL_HI
+        .popseg
+.endif
+.endif
 
 ; move_axis: A = movement (signed), X = 0 for x, 2 for y. Keeps the
 ; position (pos, 16 bits each) inside the screen.
