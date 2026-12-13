@@ -226,7 +226,7 @@ K_COMMON = * - keys             ; (both pages)
 K_APPS = * - keys               ; (the APPS page)
         .byte $11, $91, $1D, $87, $9D, $86, $13, 'S'
 nkeys = * - keys
-acts:   .word k_down-1, k_up-1, k_on-1, k_on-1, k_on-1, k_on-1, k_back-1, k_back-1
+acts:   .word k_down-1, k_up-1, k_on-1, k_ret-1, k_ret-1, k_on-1, k_back-1, k_back-1
         .word k_use-1, k_save-1, k_reboot-1
         .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1
         .word k_ldn-1, k_lup-1, k_pdn-1, k_pdn-1, k_pup-1, k_pup-1, k_home-1
@@ -324,6 +324,57 @@ choose: lda sel
         jsr draw_item
         clc
         rts
+
+; k_ret: SPACE, RETURN, a click: a colour's chooser (common/swatch.inc),
+; any other setting one on
+k_ret:  ldx sel
+        lda it_txt,x
+        cmp #T_COL
+        bne k_on
+        lda VIC_SPRCOL          ; (the preview's colours: back after)
+        pha
+        jsr get_val
+        pha
+        lda sel
+        clc
+        adc #IT_ROW
+        tax
+        ldy #SW_COL
+        pla
+        jsr sw_choose
+        tax
+        pla
+        sta VIC_SPRCOL
+        lda #COL_FRAME
+        sta VIC_BORDER
+        txa
+        bcs @c
+        pha                     ; chosen: the value (tmask from get_val)
+        jsr get_val
+        pla
+        jmp set_val
+@c:     clc                     ; cancelled: as it was (drawn by sw_choose)
+        rts
+
+; sw_hook: the colour lit in the chooser shown where it goes, while it is
+; open: the border, the pointer (the others would hide PREFS itself)
+sw_hook:
+        ldx sel
+        bne :+
+        sta VIC_BORDER
+:       cpx #3
+        bne :+
+        sta VIC_SPRCOL
+:       rts
+
+; sw_tick: once a frame in the chooser: the pointer moved
+sw_tick:
+:       lda VIC_RASTER
+        cmp #FRAME_LINE
+        bne :-
+:       cmp VIC_RASTER
+        beq :-
+        jmp mouse_move
 
 ; k_on, k_back: the chosen setting's value on one, back one (round)
 k_on:   jsr get_val
@@ -741,17 +792,16 @@ draw_item:
         sta sel
         ldx ti
         lda it_txt,x
-        cmp #T_COL              ; a colour: the swatch
-        bne :+
+        cmp #T_COL              ; a colour: its field (|##| NAME,
+        bne :+                  ;  common/swatch.inc), lit when chosen
         ldx trow
         ldy #SW_COL
-        jsr row_at
-        lda tval
-        ldy #0
-        sta (ep),y
-        iny
-        sta (ep),y
-        ldx ti
+        lda ti
+        cmp sel                 ; (carry set: equal; but not lit when
+        beq @lit                ;  another is chosen)
+        clc
+@lit:   lda tval
+        jmp sw_draw
 :       lda it_txt,x            ; the value's text (vtxt, 8 bytes each)
         clc
         adc tval
@@ -795,7 +845,12 @@ draw_item:
 ; The mouse (as KEYS): a click on a row chooses it and steps it on; on a
 ; button or the close box: carry set, A its key
 
-mouse:  jsr read_ports
+mouse:  jsr mouse_move
+        jmp m_btn
+
+; mouse_move: the pointer moved (shown at the first move)
+mouse_move:
+        jsr read_ports
         lda in_potx
         ldy mx_old
         jsr mdelta
@@ -821,8 +876,10 @@ mouse:  jsr read_ports
         lda mdy
         ldx #2
         jsr move_axis
-        jsr pointer_pos
-@still: lda in_p1
+        jmp pointer_pos
+@still: rts
+
+m_btn:  lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -881,7 +938,7 @@ mouse:  jsr read_ports
         bcs @no
         tax
         jsr choose
-        jsr k_on
+        jsr k_ret
 @no:    clc
         rts
 
@@ -890,17 +947,17 @@ mouse:  jsr read_ports
 ; KEEP_DRIVE, 4 KEEP_PREFS2, 5-6 KEEP_COLS, 7 KEEP_PREFS), its bits, its
 ; values' texts (vtxt, from it_txt)
 
-T_COL   = 0                     ; vtxt's entries
-T_TURBO = 16
-T_OFFON = 19
-T_ONOFF = 21
-T_THEME = 23
-T_PORT  = 25
-T_SHELL = 27
-T_SPEED = 31
-T_DCLK  = 35
-T_REP   = 39
-T_DRV   = 42
+T_COL   = $FF                   ; a colour: swatch.inc's field and names
+T_TURBO = 0                     ; vtxt's entries
+T_OFFON = 3
+T_ONOFF = 5
+T_THEME = 7
+T_PORT  = 9
+T_SHELL = 11
+T_SPEED = 15
+T_DCLK  = 19
+T_REP   = 23
+T_DRV   = 26
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
@@ -939,11 +996,7 @@ l_dclk:   .byte "DOUBLE-CLICK", 0
 l_rep:    .byte "KEY REPEAT", 0
 l_drive:  .byte "DEFAULT DRIVE", 0
 
-vtxt:   .byte "BLACK  ", 0, "WHITE  ", 0, "RED    ", 0, "CYAN   ", 0
-        .byte "PURPLE ", 0, "GREEN  ", 0, "BLUE   ", 0, "YELLOW ", 0
-        .byte "ORANGE ", 0, "BROWN  ", 0, "PINK   ", 0, "D.GREY ", 0
-        .byte "GREY   ", 0, "L.GREEN", 0, "L.BLUE ", 0, "L.GREY ", 0
-        .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
+vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "OFF    ", 0, "ON     ", 0                   ; T_OFFON
         .byte "ON     ", 0, "OFF    ", 0                   ; T_ONOFF
         .byte "LIGHT  ", 0, "DARK   ", 0                   ; T_THEME
@@ -1432,6 +1485,10 @@ drive = drv                     ; (cmds/appscan.inc's)
         .segment "CODE"
 
         .include "ports.inc"
+SW_ZP   = cp                    ; (cp, dp: not kept across the chooser)
+SW_TICK = sw_tick
+SW_HOOK = sw_hook
+        .include "swatch.inc"   ; the colours' fields and chooser
         .include "app.inc"
 LAUNCH_ONLY = 1                 ; (the launcher's resident part only, REBOOT)
         .include "launcher.inc"
