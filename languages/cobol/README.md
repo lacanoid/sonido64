@@ -55,8 +55,8 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$3EBE |
-| the source | from $3F00 (up to $8800) |
+| the code | $0801-$3F66 |
+| the source | from $4000 (up to $8800) |
 | the tokens | above the source |
 | the items | down from $9000 |
 | the tables | $9000-$9EB8 |

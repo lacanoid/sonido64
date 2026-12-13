@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-The screen says READY., as in BASIC. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `8703 SOURCE, 16534 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO

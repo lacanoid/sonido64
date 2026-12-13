@@ -12,7 +12,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler
 
-VERSION = '0.11'
+VERSION = '0.12'
 COMPBASE = 0x5000
 
 FORT_LETTERS = '+PNCEIODAJKLTH #T'

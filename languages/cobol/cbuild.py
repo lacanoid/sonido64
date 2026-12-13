@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler
 import build as fbuild
 
-VERSION = '0.11'
+VERSION = '0.12'
 LETTERS = '+PNCEIODAJKLTH #T'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -37,6 +37,14 @@ def editor():
     ed = section(c, 'cold:   LDA #<warm', '; ===================================================================\n; lexer')
     ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
     ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
+    old = '''        .byte " SOURCE, ",0     ; FORTRAN: the compiled program's room too
+        LDA #<CODEFREE
+        LDX #>CODEFREE
+        JSR rt_pru
+        JSR rt_prs
+        .byte " CODE BYTES FREE",13,0'''
+    assert old in ed
+    ed = ed.replace(old, '        .byte " BYTES FREE",13,0')
     ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
                     '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
     ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
@@ -261,7 +269,7 @@ boot:   JSR sys_init
     cob = open(os.path.join(D, 'cob.asm')).read()
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
-    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $8800\nDATAEND = $9000\n'
+    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $8800\nDATAEND = $9000\nFREETOP = DATAEND\n'
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D):

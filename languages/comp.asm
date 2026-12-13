@@ -70,7 +70,9 @@ co1:    STA DEV
         LDA #147
         JSR CHROUT
         JSR rt_prs
-        .byte 13,"     **** RUN64 FORTRAN V0.10 ****",13,13
+        .byte 13,"     **** RUN64 FORTRAN V0.10 ****",13,13,0
+        JSR pfree
+        JSR rt_prs
         .byte " A TOY FORMULA TRANSLATOR FOR THE C64",13
         .byte " TYPE HELP FOR HELP",13,0
         LDA FNLEN
@@ -485,7 +487,30 @@ mb9:    RTS
 ; ---------------- commands ----------------
 c_new:  LDA #0
         STA SRC
+        JSR pfree
         JMP cmdok
+
+; the bytes free, as BASIC shows them: FREETOP-1 less the source's end
+pfree:  JSR rt_prs
+        .byte " ",0
+        JSR srcend
+        CLC                     ; the borrow takes the source's last 0 off
+        LDA #<FREETOP
+        SBC Z2
+        PHA
+        LDA #>FREETOP
+        SBC Z2+1
+        TAX
+        PLA
+        JSR rt_pru
+        JSR rt_prs
+        .byte " SOURCE, ",0     ; FORTRAN: the compiled program's room too
+        LDA #<CODEFREE
+        LDX #>CODEFREE
+        JSR rt_pru
+        JSR rt_prs
+        .byte " CODE BYTES FREE",13,0
+        RTS
 
 c_list: LDA #0
         STA LISTLO
@@ -4018,4 +4043,6 @@ CTLS:   .res 256
         .align 256
 SRC:
 SRCTOP = $A000
+FREETOP = SRCTOP
+CODEFREE = DATATOP-OBJ
 

@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.11 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.11 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.11 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.12 | FORTRAN.R64 (45 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.12 | COBOL.R64 (57 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.12 | APL.R64 (97 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**0.12 (2026-12-13)**: the bytes free under each banner (the user: "languages should display free memory when they start up, like c64 basic does."), and again after NEW / )CLEAR. FORTRAN: `8703 SOURCE, 16534 CODE BYTES FREE` (the source SRC-$9FFF, the compiled program rt_end-$5000); COBOL: `20479 BYTES FREE` (SRC-$8FFF, shared by the source, its tokens and the items); APL: `3071 WORKSPACE BYTES FREE` (VBASE-$73FF). The source's and workspace's are worked out from their ends (`pfree` in comp.asm, `wsfree` in apl4.asm); the tops are fixed (none of the three reads MEMSIZ). Checked in VICE; the made programs are unchanged.
 
 **Status 2026-12-13 (0.11): checked in VICE** (x64sc 3.8, true drive 1541 and 1581): each starts from imon and from Bench (RETURN on a .FOR/.CBL/.APL), a typed program LISTs and RUNs, SAVE/LOAD, DIR, MAKE and the made program run standalone from imon, BYE/)OFF back to the shell; APL's font and SHIFT/C= symbols, )SAVE/)LOAD, the ROM font back after )OFF. Not yet on a real C64. Fixed in 0.11:
 - the resource lines are REMX lines (`20 REMX +... #T`, `21 REMX ?TITLE`, `22 REMX .EXT`), as Bench and UPDATEDB read them since run64 0.69;

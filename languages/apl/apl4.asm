@@ -147,7 +147,9 @@ co1:    STA DEV
         LDA #147
         JSR CHROUT
         JSR rt_prs
-        .byte 13,"        **** RUN64 APL V0.11 ****",13,13
+        .byte 13,"        **** RUN64 APL V0.12 ****",13,13,0
+        JSR wsfree
+        JSR rt_prs
         .byte "  A TOY APL FOR THE C64",13
         .byte "  TYPE )HELP FOR HELP, )KEYS FOR KEYS",13,0
         LDA FNLEN
@@ -350,6 +352,20 @@ c_off:  JMP sys_quit
 c_clear: JSR wsclear
         JSR rt_prs
         .byte "CLEAR WS",13,0
+; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
+wsfree: JSR rt_prs
+        .byte "  ",0
+        CLC
+        LDA #<VEND
+        SBC VTOP
+        PHA
+        LDA #>VEND
+        SBC VTOP+1
+        TAX
+        PLA
+        JSR rt_pru
+        JSR rt_prs
+        .byte " WORKSPACE BYTES FREE",13,0
         RTS
 c_vars: LDA #0
         BEQ cv0

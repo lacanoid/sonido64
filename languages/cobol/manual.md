@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-The screen says READY., as in BASIC. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `20479 BYTES FREE`; NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
