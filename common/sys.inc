@@ -110,7 +110,6 @@ CONUPK  = $BA8C                 ; ARG = mem
 FDIV    = $BB0F                 ; FAC = mem / FAC
 MOVFM   = $BBA2                 ; FAC = mem
 MOVMF   = $BBD4                 ; mem (X/Y) = FAC, rounded
-SIGN    = $BC2B                 ; A = the sign of FAC: $FF, 0, 1
 ABS     = $BC58                 ; FAC = ABS(FAC)
 FCOMP   = $BC5B                 ; compare FAC with mem: A = 0, 1 (FAC
                                 ; greater), $FF (FAC less)
@@ -124,7 +123,6 @@ EXP     = $BFED                 ; FAC = e ^ FAC
 RND     = $E097                 ; FAC = RND(FAC)
 COS     = $E264                 ; FAC = COS(FAC), radians
 SIN     = $E26B                 ; FAC = SIN(FAC)
-TAN     = $E2B4                 ; FAC = TAN(FAC)
 ATN     = $E30E                 ; FAC = ATN(FAC)
 PIVAL   = $AEA8                 ; constants (MFLPT): pi
 FONE    = $B9BC                 ; 1
@@ -199,6 +197,9 @@ PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 ; ---------------------------------------------------------------------------
 ; Memory areas (our names: docs/SYS.md, Named areas); _END is the last byte
 
+ARG_MASK        = $010C         ; /A-/Z typed in CLI, 4 bytes (args.inc's
+                                ; arg_mask) for the program it runs; valid
+                                ; when KEEP's k_id is CLI's 'A' (docs/SHELL.md)
 MEM_KEEP        = $0110         ; the shells' data, kept through a reset
 MEM_KEEP_END    = $013E
 KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E

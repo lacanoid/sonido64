@@ -7,6 +7,7 @@ How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal wit
 - Programs include [common/sys.inc](https://github.com/lacanoid/sonido64/blob/main/common/sys.inc): the documented KERNAL jump table and RAM vectors, whole, and of the undocumented ROM routines and the system variables only those in use.
 - [common/rom.inc](https://github.com/lacanoid/sonido64/blob/main/common/rom.inc) is the reference, where names and addresses are settled first, in three parts: documented, undocumented, system variables. Names come from pagetable.com's c64ref maps, else the 1994 C64 ROM map (zimmers.net), else our own (marked).
 - A new entry goes into rom.inc, then into sys.inc with the same name and value; `make` checks that they agree (`tools/syscheck.py`) and warns about unused entries.
+- **The languages keep their own subset** (FORTRAN, COBOL, APL: their own assembler, no includes; the user, 2026-12-13: "keep separate variations fo languages as they use more ROM"): each source names what it uses, more of BASIC's ROM than our programs need; `make` checks those names against rom.inc (`syscheck.py --subset`), so sys.inc stays the programs' and loses entries no program uses (SIGN and TAN, 2026-12-13).
 - No bare ROM or system address in the code. Hardware registers (VIC-II, SID, CIA) are named in each program.
 - Our own names in the memory areas' part (marked): `KEEP` and its parts, among them the **tiny preferences** (2026-12-12): `KEEP_TINY` $0136 (9 bytes), `KEEP_MARK` $0137, `KEEP_DRIVE` $013A, `KEEP_PREFS2` $013B, `KEEP_COLS` $013C (2 bytes), `KEEP_PREFS` $013E; their bits and the routines that read them in `common/prefs.inc` ([PREFERENCES.md](PREFERENCES.md#the-map)). `RPTFLG` ($028A, key repeat) joined sys.inc for them.
 - Prefer the documented KERNAL calls; undocumented routines only where the KERNAL has nothing (relinking BASIC, running a program, the keyword table).
@@ -205,7 +206,7 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | PLANETS | yes | the time from the Ultimate or the TOD clock; one frame a step |
 | LISSAJOUS, BALLS, KEYCAPS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
 | DLIST | yes | its display list waits for raster lines; the moving bar's step from the frame |
-| PUZZLE | yes | its colour split waits for raster lines (`set_bg`), not cycles; the sounds from the frame |
+| PUZZLE | yes | its split (font and colour) a display list (`dlist.inc`), on lines in plain rows; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
 | Sonido64 | **no** | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: at 48 MHz the model shown would be wrong |

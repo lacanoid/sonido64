@@ -6,7 +6,8 @@ Where our programs live in the C64's memory, and what they may use: the map, the
 | Where | Who |
 | --- | --- |
 | $02-$8F | BASIC's zero page: a program may use it, but saves it at start and gives it back on quitting |
-| $0100-$010F | BASIC's number output (and the bottom of the 6502 stack) |
+| $0100-$010B | BASIC's number output (and the bottom of the 6502 stack) |
+| $010C-$010F | `ARG_MASK`: the switches CLI leaves for the program it runs ([SHELL.md](SHELL.md#arguments)) |
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
@@ -63,7 +64,7 @@ Only the bytes our programs use or may use: the free ones (**A** always, **B** w
 | $37-$38 | MEMSIZ | the top of BASIC's memory | B | txed64's C= + R: the editor's start while it runs |
 | $39-$56 | CURLIN ... JMPER | BASIC's | B | – |
 | $57-$60 | TEMPF1, TEMPF2 | BASIC's floating point scratch | B | the pop-up menu $57-$5C (`ZPX`), txed64 $57-$5A |
-| $61-$72 | FAC1 ... FBUFPT | BASIC's floating point | B | – |
+| $61-$72 | FAC1 ... FBUFPT | BASIC's floating point | B | – (BITS $68 must stay 0: FADD, and all built on it, LINPRT too, shift it in; [ROM.md](ROM.md)) |
 | $73-$8A | CHRGET (TXTPTR $7A-$7B) | the routine that reads BASIC's next character | B | TXTPTR: txed64's C= + R (where an error was) |
 | $8B-$8F | RNDX | RND's seed | B | – |
 | $90 | STATUS | the I/O status (ST) | | every disk routine (READST) |

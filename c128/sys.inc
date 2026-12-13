@@ -87,3 +87,6 @@ BUF     = $0200
 KEYD    = $034A                 ; the keyboard buffer
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 
+C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)
+CURBNK  = $0AC0                 ; (128) the function ROM being looked at (0-3)
+PAT     = $0AC1                 ; (128) the function ROMs' IDs found (4 bytes)

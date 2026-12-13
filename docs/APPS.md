@@ -66,11 +66,13 @@ start:  jsr sys_init            ; kept, capabilities, needs
         ...                     ; the program, any depth
 quit:   jmp sys_quit            ; given back, then RTS to BASIC and the shell
         .include "app.inc"
-2. Read the arguments if it takes any: `NAME ARGS` in BASIC's input buffer ([SHELL.md](SHELL.md#arguments); Sonido64's `take_args`).
+2. Read the arguments if it takes any: `NAME ARGS` in BASIC's input buffer ([SHELL.md](SHELL.md#arguments); Sonido64's `take_args`), or with `common/args.inc`.
 3. The drive: the one the program was loaded from, `FA` ($BA), 8 if it is lower.
 4. PAL or NTSC: from the raster (`detect_system`) or, with xdos64 loaded, from `CAP_MACH` ([SYS.md](SYS.md#capabilities)).
 5. The font and the colours: `$D018` for the font (the ROM's upper case set: `and #$F1 / ora #$04`), `$D021` to `COL_INK`, the border `COL_FRAME`.
 6. `mouse_init` (`ports.inc`) if there is a pointer.
+
+**Typed arguments** (`common/args.inc`, [SHELL.md](SHELL.md#arguments)): write the template once, `.define ARGS_TEMPLATE "FROM/A,TO/K,/D/N,/F"`, give it to `prog_info` as its second argument (line 11, `REMX ??`, which CLI's `NAME ?` and HELP print), then `ARGS_TMPL = pi_tmpl` and `.include "args.inc"` (it is code: after the start, before the code that uses its `arg_test` macro); `jsr args_read` before anything uses BUF: carry set, the error was told (`?REQUIRED ARGUMENT: FROM`), go back to the shell; else `arg_given` bit n says item n was there, `arg_at,n`/`arg_len,n` where (a number: its value), `arg_test 'F'` a switch. A program that only wants switches and a name uses `args_mask` and `args_word` (INFO), about 200 bytes instead of 650. Started by Bench, imon or BASIC it works the same: it reads BUF itself.
 
 ## 5. The screen
 

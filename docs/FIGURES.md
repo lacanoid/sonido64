@@ -72,7 +72,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 11 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
 | 12 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
 | 13 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
-| 14 | CLI | CLI's own, more than imon's, What | 5 | [CLI](CLI.md#cli) |
+| 14 | CLI | CLI's own, more than imon's, What | 6 | [CLI](CLI.md#cli) |
 | 15 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 16 | Commands | Command, What | 15 | [CLI](CLI.md#commands) |
 | 17 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
@@ -125,7 +125,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 64 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
 | 65 | The letters | Program, +` capabilities, !` needs, #` writes | 13 | [SYS](SYS.md#the-letters) |
 | 66 | Turbo (H): which programs | Program, H, Why | 18 | [SYS](SYS.md#turbo-h-which-programs) |
-| 67 | Memory | Where, Who | 10 | [MEMORY](MEMORY.md#memory) |
+| 67 | Memory | Where, Who | 11 | [MEMORY](MEMORY.md#memory) |
 | 68 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
 | 69 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |
 | 70 | Named areas | Name, Where, Size, What | 8 | [MEMORY](MEMORY.md#named-areas) |
@@ -142,7 +142,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 81 | Kept together with the capabilities, in memory | The system's preferences, The capabilities ([SYS.md](SYS.md#capabilities)) | 3 | [PREFERENCES](PREFERENCES.md#kept-together-with-the-capabilities-in-memory) |
 | 82 | The line format: REMX | Byte, What | 4 | [RESOURCES](RESOURCES.md#the-line-format-remx) |
 | 83 | What is kept as resources | Resource, What, Where it is described | 7 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
-| 84 | Program files (.APP) | First character, The line, Example | 8 | [RESOURCES](RESOURCES.md#program-files-app) |
+| 84 | Program files (.APP) | First character, The line, Example | 9 | [RESOURCES](RESOURCES.md#program-files-app) |
 | 85 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
 | 86 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
 | 87 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
@@ -217,7 +217,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 156 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 157 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 158 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
-| 159 | What it does | Verb, Does, Writes | 10 | [DUP](DUP.md#what-it-does) |
+| 159 | What it does | Verb, Does, Writes | 11 | [DUP](DUP.md#what-it-does) |
 | 160 | Waiting for a decision | Question, Proposal, Where | 12 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 161 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
 | 162 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |

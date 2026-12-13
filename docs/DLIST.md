@@ -70,6 +70,13 @@ No stable raster (to the cycle) yet: the colours change at the start of a line, 
 
 Tested in VICE (x64sc 3.8, PAL and NTSC, true drive 1581): each list on its lines (the stores' lines recorded in a debug build), the pictures as meant, back to BASIC with CINV ($EA31), $D011, $D018, $D01A, $D020, $D021 and CIA 1 as before, TIME counting, the cursor and keys working; with and without xdos64 loaded. Not yet on the real machine (TO TEST, `RELEASE2.CHK`).
 
+## Splits: a band in another font or mode
+
+A list of two WAITs: at the band's top its $D018 (the ROM's set), $D021, and $D011 or $D016 for a mode; at its bottom the window's again, then KERNAL and END. Each WAIT goes in a **plain row**, a row of blank paper cells ($A0: all paper in chars14_mac and the ROM sets alike; in ECM a blank on $D023, set to the paper; in multicolour hires while the paper is below 8), so a store a line or two late never shows.
+
+- **PUZZLE** (0.06): the board's rows in the ROM's upper case set on the picture's colour (a byte of the list, changed with the picture); WAITs 70 and 238, in the tray's edge rows 2 and 23.
+- **UILAB** (0.21, S or FX's SPLITS: `cmds/uisplit.inc`): rows 6-19 as PETSCII, the lower case set, ECM, multicolour text; WAITs 94 and 214 (rows 5 and 20), a list per example swapped with `dl_set`. No bitmap band: bank 0's bitmap places hold UILAB's code and font.
+
 ## UILAB's raster IRQs as a display list
 
 UILAB's screen dragged down ([GUI.md](GUI.md#experiments-2026-12-12), `cmds/uidrag.inc`) chains 3-4 raster IRQs by hand, each setting the next. As a display list (a migration for later; uidrag.inc is not changed now):
@@ -96,3 +103,12 @@ dg_edge: DL_WAIT 299                    ; the dragged screen's bottom edge
 ```
 
 With the screen one row down the split's WAIT is 2 lines after 46: late (above, Timing), so the bitmap's registers would go into the same entry there. The drag changes two WAITs (the split, the edge) in a second copy and swaps with `dl_set`. The split's exact timing (stores at cycles 55-69, between the last bitmap fetch and the bad line) stays a CALL of its own; KERNAL at 14 keeps the long work (the REU's step) where it is now.
+
+## Later: a screen driver
+
+Planned (the user, 2026-12-13: "raster splits, screen dragging and display list interpreter it uses we plan to later use together to make a better screen driver, that could also do some mouse functions"). One driver, in the core, owns the raster IRQ and runs one display list a frame, built from what programs ask for instead of each program's own IRQ code:
+
+- **Splits**: bands of rows, each with its character set, mode and colours (`$D018`, `$D011`, `$D016`, `$D021`), as PUZZLE's PETSCII board between chars14_mac rows (`common/split.inc`) and UILAB's SPLITS page.
+- **Screens dragged**: a screen pulled down over another, the split line following the mouse, as UILAB's slides do (Amiga-like screens).
+- **The mouse**: the pointer read and drawn in the same IRQ (the 1351 in port 1, `common/ports.inc`), kept above every split; what lies under the pointer (which band, which cell) found by the driver; a drag of a split line handled there.
+- **Its cost**: what the programs carry today moves into one place; the list itself is data. To design: where it lives (the nucleus is small; the library under the KERNAL or the REU, run as a part brought in), and how a program hands it its bands.

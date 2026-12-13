@@ -10,6 +10,8 @@
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
 #               (cart/kick64.s, docs/CARTRIDGE.md); make cart the same
+#   make kick128 build/kick128.bin (32 KB) and .crt: KICK64 as a C128
+#               function ROM (cart/kick128.s, docs/CARTRIDGE.md)
 #   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
@@ -29,6 +31,7 @@ PETCAT  ?= $(VICEBIN)/petcat
 
 BUILD   = build
 KICK64_CRT = $(BUILD)/kick64.crt
+KICK128_CRT = $(BUILD)/kick128.crt
 # the disks' name: run64 and the build time (YYMMDDHHMM), as run64 does,
 # so the disk shows which build it is (16 characters: the most a name has)
 VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
@@ -85,9 +88,9 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: kick64 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -154,6 +157,7 @@ docindex:
 SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
+	@python3 tools/syscheck.py --subset common/rom.inc $(wildcard languages/*.asm languages/*/*.asm)
 
 $(BUILD):
 	mkdir -p $@
@@ -238,6 +242,16 @@ $(BUILD)/kick64.bin: $(BUILD)/kick64.o cart/kick64.cfg
 	$(LD) -C cart/kick64.cfg -m $(BUILD)/kick64.map -Ln $(BUILD)/kick64.lbl -o $@ $<
 $(KICK64_CRT): $(BUILD)/kick64.bin tools/crt.py
 	python3 tools/crt.py $< $@ KICK64
+
+# KICK128 (docs/CARTRIDGE.md): KICK64's image (kick64.bin) behind a C128
+# function ROM front; 32 KB, $8000-$FFFF; the .crt a C128 generic one
+kick128: $(KICK128_CRT)
+$(BUILD)/kick128.o: cart/kick128.s c128/sys.inc $(BUILD)/kick64.bin $(BUILD)/release.inc | $(BUILD)
+	$(AS) -I c128 -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/kick128.lst $<
+$(BUILD)/kick128.bin: $(BUILD)/kick128.o cart/kick128.cfg
+	$(LD) -C cart/kick128.cfg -m $(BUILD)/kick128.map -Ln $(BUILD)/kick128.lbl -o $@ $<
+$(KICK128_CRT): $(BUILD)/kick128.bin tools/crt.py
+	python3 tools/crt.py $< $@ KICK128 c128
 
 # C128 mode, a test (docs/C128.md): imon with the 128's names (c128/sys.inc
 # first on the include path); not on the disks yet
@@ -339,7 +353,7 @@ $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
-$(BUILD)/puzzle.o: src/sound.s
+$(BUILD)/puzzle.o: src/sound.s $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
