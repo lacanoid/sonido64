@@ -447,8 +447,10 @@ DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u
 # the .d64 (full) has fewer: TOUR (GROOVE and INVENT4 on the .d81 only,
 # 2026-12-12; NOCTURNE too since 2026-12-13, for txed64 0.34's block).
 # The Bach from data/midi (INVENT4, KUNST13R, KUNST13I) and PRELUDE are on
-# midi.d81 instead (the user, 2026-12-13: "drop few more music files")
-MID_D64 = tour
+# midi.d81 instead (the user, 2026-12-13: "drop few more music files").
+# TOUR too since KLANG 0.20's scopes (4 blocks more; the .d64 had 1 free):
+# the MIDI files are on the .d81s
+MID_D64 =
 MIDI_MORE = $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/prelude.mid "prelude.mid,u"
 DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")

@@ -105,6 +105,7 @@ For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it 
   - Next effect: none, or any effect by name.
 - Bottom: the 12 raw bytes of the row, a help line and a status line (PAL/NTSC, free memory, the disk drive).
 - Optional: a simple live display while an effect plays (the envelope level of voice 3 from $D41C, or bars driven by the driver's state).
+  As built: the scope of voice 3 (`src/scope.inc`, OSC3 scaled by ENV3); its trace drawn by `common/scopedraw.inc`, shared with KLANG's scopes (2026-12-13; Sonido64 byte-identical).
 
 ### Available sounds
 
