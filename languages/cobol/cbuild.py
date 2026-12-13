@@ -7,14 +7,15 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.14'
+VERSION = '0.15'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 COBOL'
 
 KEYWORDS = '''DISPLAY ACCEPT MOVE ADD SUBTRACT MULTIPLY DIVIDE COMPUTE IF ELSE END-IF PERFORM
-END-PERFORM GO STOP EXIT CONTINUE CALL
+END-PERFORM GO STOP EXIT CONTINUE CALL OPEN CLOSE READ WRITE
+INPUT OUTPUT EXTEND AT END END-READ SELECT FD TIME
 TO FROM BY INTO GIVING REMAINDER ROUNDED TIMES UNTIL VARYING THRU THROUGH RUN PROGRAM USING THEN
 NOT AND OR EQUAL EQUALS GREATER LESS THAN IS POSITIVE NEGATIVE
 ZERO ZEROS ZEROES SPACE SPACES
@@ -66,7 +67,7 @@ edl0:   LDA TOKV''')
     a = ed.index('crs:    LDA CSP'); b = ed.index('c_drive:')
     ed = ed[:a] + '''crs:    JSR prep
         JSR cobrun
-        JSR CLRCHN
+        JSR rt_fclall           ; its files closed (and CLRCHN)
         JMP cmdok
 
 ''' + ed[b:]
@@ -95,10 +96,13 @@ cm6:    LDA #MS
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
         .byte "VERBS: DISPLAY ACCEPT MOVE ADD SUBTRACT",13
-        .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM",13
-        .byte " GO TO STOP RUN CALL",13
+        .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM GO",13
+        .byte " STOP CALL OPEN READ WRITE CLOSE",13
         .byte "CALL: CLS COLOR INK LOCATE PLOT WAIT",13
-        .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13,0
+        .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13
+        .byte " SYS DOS DOSERR STATUS FRE CLOCK SCREEN",13
+        .byte " SCOLOR POS ROW GETKEY BORDER PAPER",13
+        .byte " VOLUME WAVE VOICE REVERS",13,0
         JSR keyhelp
 ''' + ed[b:]
     ed = ed.replace('''        .byte "RENUM",0
@@ -250,6 +254,18 @@ LST:    .res 1
 CUTN:   .res 1
 CUTF:   .res 1
 ZERN:   .res 1
+NFILE:  .res 1                  ; (0.15) files: SELECT's, up to 4
+CURF:   .res 1                  ; the FD being read ($FF: none)
+FNAMLO: .res 4                  ; its name, the name on the disk, its record's (pool)
+FNAMHI: .res 4
+FCBLO:  .res 4
+FCBHI:  .res 4
+FRECLO: .res 4
+FRECHI: .res 4
+FIT1:   .res 4                  ; its record: items FIT1 to FIT2-1
+FIT2:   .res 4
+FMODE:  .res 4                  ; 0 closed, 1 INPUT, 2 OUTPUT, 3 EXTEND
+FEOF:   .res 4                  ; not 0: READ is at the end
 OPNBUF: .res 24
 STBUF:  .res 42
 VSTK:   .res 200
@@ -298,7 +314,8 @@ def build(outdir=D, c128=False):
     base = fbuild.BASE
     src, entry = source()
     open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
-    asm = Assembler(base, defines={'C128'}, names=c128names()) if c128 else Assembler(base)
+    # FORTRAN: rt.asm's 0.15 extras (ff_st, ff_scr ... ff_sys), COBOL's CALLs too
+    asm = Assembler(base, defines={'C128', 'FORTRAN'}, names=c128names()) if c128 else Assembler(base, defines={'FORTRAN'})
     code, syms = asm.assemble(src)
     prg = bytes([base & 255, base >> 8]) + code[:syms['SRC'] - base]
     open(os.path.join(outdir, 'cobol128.prg' if c128 else 'cobol.r64'), 'wb').write(prg)
@@ -309,4 +326,4 @@ if __name__ == '__main__':
     prg, s = build(c128=c128)
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
         'COBOL128' if c128 else 'COBOL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
-    assert s['BSSEND'] <= 0xC000
+    assert s['BSSEND'] <= s['SHKEEP']

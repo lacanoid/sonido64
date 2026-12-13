@@ -23,7 +23,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
 
 ## The language
 
-- **Divisions**: IDENTIFICATION (or ID) and PROGRAM-ID, and ENVIRONMENT, are skipped. DATA DIVISION has WORKING-STORAGE SECTION. PROCEDURE DIVISION holds paragraphs (`NAME.` or `NAME SECTION.`).
+- **Divisions**: IDENTIFICATION (or ID) and PROGRAM-ID are skipped, and of ENVIRONMENT only `SELECT f ... "NAME" ...` is read. DATA DIVISION has a FILE SECTION (`FD f`, then its record) and a WORKING-STORAGE SECTION. PROCEDURE DIVISION holds paragraphs (`NAME.` or `NAME SECTION.`).
 - **Items**: `01` or `77` (another level of an elementary item works too; group headers without a PIC are skipped). Each has `PIC`, `VALUE` (a number, text, ZERO, SPACES) and `OCCURS n [TIMES]`.
 - **PICTURE**: `9 X A S V Z . -` and repeats like `9(5)`, with up to 9 digits and up to 255 characters of text.
 - **Verbs**:
@@ -35,9 +35,11 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
   - PERFORM, in each of these forms, out of line or inline with END-PERFORM: a paragraph, THRU, `n TIMES`, UNTIL, VARYING ... FROM ... BY ... UNTIL
   - GO TO, STOP RUN, EXIT [PROGRAM], CONTINUE
   - CALL "name" USING ...
+  - OPEN INPUT / OUTPUT / EXTEND, READ [INTO] [AT END] [NOT AT END] [END-READ], WRITE [FROM], CLOSE
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
-- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item.
-- **Not there**: groups and REDEFINES, files, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
+- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
+- **Files** (0.15): line sequential, up to 4. A file is a SEQ file of lines; a record is its FD's items side by side, each as wide as its PICTURE (a text its length; a number as DISPLAY shows it, right-aligned to its digits, sign and point), so the file is readable text and a READ cuts the line into the same columns (a number without a point gets its V's decimals). File f is the KERNAL's file f+2; OPEN sends `@0:NAME,S,W`, `NAME,S,R` or `NAME,S,A` (EXTEND of no file: OUTPUT) and reads the error channel (rt.asm's `rt_fopen`); a failed OPEN INPUT makes READ at its end at once. The end of the program, an error and BREAK close every file (`rt_fclall`).
+- **Not there**: groups and REDEFINES (a group in an FD only names the record), RELATIVE and INDEXED files, REWRITE, FILE STATUS, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
 
 ## run64
 
@@ -55,23 +57,23 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$3FD7 |
-| the source | from $4000 (up to $A900) |
+| the code | $0801-$4E91 |
+| the source | from $4F00 (up to $A900) |
 | the tokens | above the source |
 | the items | down from $B100 |
-| the tables | $B100-$BFB9 (under BASIC's ROM) |
+| the tables | $B100-$BFE3 (under BASIC's ROM) |
 
-MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 58 blocks, because the interpreter comes along.
+MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 75 blocks, because the interpreter comes along.
 
 ## C128 mode
 
-`python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $5500 (23551 bytes free, the C64's 28927), the tables at $B100 as on the C64. Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $6300 (19967 bytes free, the C64's 25087), the tables at $B100 as on the C64. Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Files
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): 10 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/languages.d81` (`make languages` in the repo): 11 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |

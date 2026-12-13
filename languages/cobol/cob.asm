@@ -45,6 +45,7 @@ TK_DATA = 4
 TK_PARA = 5
 TK_PERIOD = 6
 T_ID    = 7
+TK_FILE = 8         ; a file (SELECT): its number 0-3
 TK_LP   = $10
 TK_RP   = $11
 TK_PLUS = $12
@@ -1325,6 +1326,9 @@ prep:   JSR lxinit
         LDA #0
         STA NITEMS
         STA NPARA
+        STA NFILE
+        LDA #$FF
+        STA CURF
         LDA #<POOL
         STA POOLP
         LDA #>POOL
@@ -1341,12 +1345,20 @@ qnoproc: JSR cerr
 qd2:    CMP #T_ID
         BNE qd1
         JSR kwcode
+        CMP #KW_SELECT
+        BEQ qdsel
+        CMP #KW_FD
+        BEQ qfdd
         CMP #KW_WORKING_STORAGE
         BEQ qdws
         CMP #KW_PROCEDURE
         BNE qd1
         JMP procdiv
-qdws:   JSR next
+qdsel:  JSR fsel
+        JMP qd1
+qdws:   LDA #$FF                ; (the FILE SECTION's records end)
+        STA CURF
+        JSR next
         JSR next
 qde1:   JSR next
         LDA TOK
@@ -1358,9 +1370,29 @@ qde1:   JSR next
         CMP #T_ID
         BNE qdsyn
         JSR kwcode
+        CMP #KW_FD
+        BEQ qfdd
+        CMP #KW_WORKING_STORAGE
+        BEQ qdws
         CMP #KW_PROCEDURE
         BNE qdsyn
         JMP procdiv
+; FD name ... . : the entries up to the next FD or section are its record
+qfdd:   JSR next
+        JSR findfile
+        BCC qdsyn
+        STA CURF
+        TAX
+        LDA NITEMS
+        STA FIT1,X
+        STA FIT2,X
+qfdp:   JSR next
+        LDA TOK
+        BEQ qfdq
+        CMP #TK_PERIOD
+        BNE qfdp
+        JMP qde1
+qfdq:   JMP qnoproc
 qdsyn:  JMP synerr
 qdent:  JSR qentry
         JMP qde1
@@ -1420,7 +1452,25 @@ eno2:   JSR unget
 enend:  LDA EPIC
         BEQ en9
         JMP mkitem
-en9:    RTS
+en9:    LDX CURF                ; a group in an FD: the record's name
+        BMI en9b
+        LDA FRECHI,X
+        BNE en9b
+        JSR en2n
+        JSR pooladd
+        LDY CURF
+        STA FRECLO,Y
+        TXA
+        STA FRECHI,Y
+en9b:   RTS
+en2n:   LDX #31
+en2n1:  LDA ENAME,X
+        STA NAME,X
+        DEX
+        BPL en2n1
+        LDA ENLEN
+        STA NLEN
+        RTS
 enval:  JSR next
         LDA TOK
         CMP #T_ID
@@ -1598,13 +1648,7 @@ mkitem: LDA NITEMS
         CMP #64
         BCC mi0
         JMP toomany
-mi0:    LDX #31
-mi0a:   LDA ENAME,X
-        STA NAME,X
-        DEX
-        BPL mi0a
-        LDA ENLEN
-        STA NLEN
+mi0:    JSR en2n
         LDA #0
         STA MIFIL
         JSR kwcode
@@ -1693,6 +1737,11 @@ mi6:    DEC MICN2
         TXA
         STA (IP),Y
 mi7:    INC NITEMS
+        LDX CURF                ; in an FD: its record so far
+        BMI mi7a
+        LDA NITEMS
+        STA FIT2,X
+mi7a:
         ; the starting values
 mi8:    LDY #0
         LDA (IP),Y
@@ -1846,13 +1895,18 @@ tkword: JSR kwcode
         JSR eb
         JMP tknot
 tkw1:   JSR finditem
-        BCC tkw2
+        BCC tkw1f
         PHA
         LDA #TK_DATA
-        JSR eb
+tkw1e:  JSR eb
         PLA
         JSR eb
         JMP tknot
+tkw1f:  JSR findfile
+        BCC tkw2
+        PHA
+        LDA #TK_FILE
+        BNE tkw1e
 tkw2:   LDA SSTART
         BEQ tkref
         ; a name first in a sentence: a paragraph when a period follows
@@ -2102,7 +2156,7 @@ rterr:  PLA
         STA Z0
         PLA
         STA Z0+1
-        JSR CLALL
+        JSR rt_fclall           ; (the drive told: no half-written files)
         LDA #13
         JSR CHROUT
         LDA #'?'
@@ -2159,6 +2213,8 @@ xs1:    CMP #TK_STR
         ADC #2
         JMP xsadd
 xs2:    CMP #TK_DATA
+        BEQ xs2a
+        CMP #TK_FILE
         BEQ xs2a
         CMP #TK_PARA
         BNE xs3
@@ -2335,6 +2391,10 @@ xl1:    JSR xpeek
         BEQ xl9
         CMP #KW_END_PERFORM
         BEQ xl9
+        CMP #KW_NOT             ; (NOT AT END)
+        BEQ xl9
+        CMP #KW_END_READ
+        BEQ xl9
         JSR rt_brk
         JSR exec_stmt
         JMP xl1
@@ -2343,7 +2403,7 @@ exec_stmt: JSR xpeek
         SEC
         SBC #KW_DISPLAY
         BCC esbad
-        CMP #18
+        CMP #22
         BCS esbad
         ASL
         TAX
@@ -2355,6 +2415,7 @@ exec_stmt: JSR xpeek
 esbad:  JMP synrt
 stmttab: .word h_display,h_accept,h_move,h_add,h_subtract,h_multiply,h_divide,h_compute
         .word h_if,synrt,synrt,h_perform,synrt,h_go,h_stop,h_exit,h_continue,h_call
+        .word h_open,h_close,h_read,h_write
 
 ; ---------------- operands ----------------
 isopnd: CMP #TK_NUM
@@ -2877,41 +2938,79 @@ h_accept: JSR xskip1
         BEQ hac0
         JMP synrt
 hac0:   JSR getref
-        LDX #0
-hac1:   STX GLX
-        JSR CHRIN
-        LDX GLX
-        CMP #13
-        BEQ hac2
-        CPX #80
-        BCS hac1
-        STA IBUF,X
-        INX
-        JMP hac1
-hac2:
-        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
-        JSR CHROUT
+        JSR xpeek
+        CMP #KW_FROM
+        BNE hac2
+        JSR xskip1
+        JSR xpeek
+        CMP #KW_TIME
+        BEQ hactm
+        JSR xskip1              ; FROM CONSOLE
+hac2:   JSR rdline
         STX SL1
         LDA #<IBUF
         STA SP1
         LDA #>IBUF
         STA SP1+1
-        LDA #32
+setitem: LDA #32                ; SP1/SL1 -> the item (IP, DPTR)
         STA PAD1
         LDY #0
         LDA (IP),Y
         CMP #2
         BEQ hac3
         JSR parsestr
-        JSR stnum
-        JMP hac4
-hac3:   JSR strmove
-hac4:   JSR xpeek
-        CMP #KW_FROM
-        BNE hac9
-        JSR xskip1
-        JSR xskip1
-hac9:   RTS
+        JMP stnum
+hac3:   JMP strmove
+; ACCEPT T FROM TIME: HHMMSS00
+hactm:  JSR xskip1
+        JSR rt_clk
+        JSR rzero
+        LDA CLKH
+        STA RA
+        LDA CLKM
+        JSR ra100
+        LDA CLKS
+        JSR ra100
+        LDA #0
+        JSR ra100
+        JMP stnum
+ra100:  PHA                     ; RA = RA * 100 + A
+        LDX #3
+        LDA #0
+r1001:  STA RB,X
+        DEX
+        BPL r1001
+        LDA #100
+        STA RB
+        JSR mul32
+        PLA
+        STA RB
+        LDA #0
+        STA RB+1
+        JMP add32
+; a line from the keyboard (or from a file, CHKIN: then no echo, and up
+; to its end) -> IBUF, X its length
+rdline: LDX #0
+rdl1:   STX GLX
+        LDA DFLTN
+        BEQ rdl2
+        LDA STATUS
+        BNE rdl9
+rdl2:   JSR CHRIN
+        LDX GLX
+        CMP #13
+        BEQ rdl8
+        CPX #80
+        BCS rdl1
+        STA IBUF,X
+        INX
+        JMP rdl1
+rdl8:   LDA DFLTN
+        BNE rdl9
+        LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
+        JSR CHROUT
+rdl9:   LDX GLX
+        RTS
 
 h_move: JSR xskip1
         LDA #0
@@ -3196,7 +3295,22 @@ sk1:    JSR xpeek
         BEQ qsk9
         CMP #TK_PERIOD
         BEQ qsk9
-        CMP #KW_IF
+        LDX SKE                 ; (2: READ's AT END: to NOT AT END, END-READ)
+        CPX #2
+        BNE sk1b
+        LDX SKD
+        BNE sk1b
+        CMP #KW_END_READ
+        BEQ qsk9
+        CMP #KW_NOT
+        BNE sk1b
+        JSR xpeek2
+        CMP #KW_AT
+        BEQ qsk9
+        CMP #KW_END
+        BEQ qsk9
+        BNE sknx
+sk1b:   CMP #KW_IF
         BNE sk2
         INC SKD
         JMP sknx
@@ -3539,7 +3653,11 @@ hcl3:   LDY #0
         JSR xskip1
         LDA #KW_USING
         JSR xopt
-        LDA #0
+        LDA CFLG                ; ($20: it reads its USING itself)
+        AND #$20
+        BEQ hcl3a
+        JMP (CADR)
+hcl3a:  LDA #0
         STA CI
 hcl4:   LDA CFLG
         AND #$0F
@@ -3568,6 +3686,10 @@ hcl7:   LDA CARG,X
         STA IA,X
         DEX
         BPL hcl7
+        LDA IA+2                ; (the second: SCREEN's and SCOLOR's row)
+        STA ARG
+        LDA IA+3
+        STA ARG+1
         LDA IA
         LDX IA+1
         JSR hcall
@@ -3586,6 +3708,588 @@ hcl8:   STA RA+2
         JMP stnum
 hcl9:   RTS
 hcall:  JMP (CADR)
+
+; ===================================================================
+; files (0.15): SELECT f ASSIGN TO "NAME", FD f and its record, OPEN,
+; READ, WRITE, CLOSE. A file is a SEQ file of lines: a record's items
+; side by side, each as wide as its PICTURE (a number as DISPLAY shows
+; it, right-aligned). File f is the KERNAL's file f+2.
+; ===================================================================
+FX   = MIFIL            ; (the DATA DIVISION's scratch, free while running)
+RI   = MICNT
+RCNT = MICN2
+RW   = PRN
+RWM  = PRT              ; 0 write, 1 read
+RLEN = PLEN
+RP   = PZC
+OMODE = PKIND           ; 1 INPUT, 2 OUTPUT, 3 EXTEND
+RINTO = PLAST
+FOM  = PINT             ; the mode of the file being opened
+; SELECT name ... "NAME" ... . (the name on the disk: the first text,
+; else the file's own name)
+fsel:   JSR next
+        LDX NFILE
+        CPX #4
+        BCC fs1
+        JMP toomany
+fs1:    JSR pooladd
+        LDY NFILE
+        STA FNAMLO,Y
+        STA FCBLO,Y
+        TXA
+        STA FNAMHI,Y
+        STA FCBHI,Y
+        LDA #0
+        STA FRECHI,Y
+        STA FIT1,Y
+        STA FIT2,Y
+        STA FMODE,Y
+fs2:    JSR next
+        LDA TOK
+        BEQ fs9
+        CMP #TK_PERIOD
+        BEQ fs9
+        CMP #T_STR
+        BNE fs2
+        LDX STRLEN
+        CPX #17
+        BCC fs3
+        LDX #16
+fs3:    STX NLEN
+fs3a:   DEX
+        BMI fs4
+        LDA STRBUF,X
+        STA NAME,X
+        JMP fs3a
+fs4:    JSR pooladd
+        LDY NFILE
+        STA FCBLO,Y
+        TXA
+        STA FCBHI,Y
+        JMP fs2
+fs9:    INC NFILE
+        RTS
+; NAME a file's or its record's? C set, A its number
+findfile: LDX NFILE
+fnd1:   DEX
+        BMI fnd9
+        STX FIDX
+        LDA FNAMLO,X
+        STA Z0
+        LDA FNAMHI,X
+        STA Z0+1
+        JSR namecmp
+        BCS fnd8
+        LDX FIDX
+        LDA FRECHI,X
+        BEQ fnd1
+        STA Z0+1
+        LDA FRECLO,X
+        STA Z0
+        JSR namecmp
+        BCS fnd8
+        LDX FIDX
+        JMP fnd1
+fnd8:   LDA FIDX
+        RTS
+fnd9:   CLC
+        RTS
+
+; the file named here (or the file of a record's item) -> FX
+fileref: JSR xpeek
+        LDY #1
+        CMP #TK_FILE
+        BNE fr1
+        LDA (XP),Y
+        STA FX
+        JMP xskip1
+fr1:    CMP #TK_DATA
+        BNE frbad
+        LDA (XP),Y
+        LDX NFILE
+fr2:    DEX
+        BMI frbad
+        CMP FIT1,X
+        BCC fr2
+        CMP FIT2,X
+        BCS fr2
+        STX FX
+        JMP xskip1
+frbad:  JMP synrt
+fnop:   JSR rterr
+        .byte "FILE NOT OPEN",0
+fchan:  LDA FX                  ; A = the KERNAL's file
+        CLC
+        ADC #2
+        RTS
+
+; OPEN INPUT f ... OUTPUT f ... EXTEND f ...
+h_open: JSR xskip1
+hop1:   JSR xpeek
+        SEC
+        SBC #KW_INPUT
+        CMP #3
+        BCS hop9
+        STA OMODE
+        INC OMODE
+        JSR xskip1
+hop2:   JSR xpeek
+        CMP #TK_FILE
+        BNE hop1
+        LDY #1
+        LDA (XP),Y
+        STA FX
+        LDA OMODE
+        STA FOM
+        JSR xskip1
+        JSR fopen1
+        JMP hop2
+hop9:   RTS
+; "@0:NAME,S,W" (OUTPUT), "NAME,S,R", "NAME,S,A": on the drive
+fopen1: LDX FX
+        LDA FOM
+        STA FMODE,X
+        LDA #0
+        STA FEOF,X
+        LDA FCBLO,X
+        STA Z0
+        LDA FCBHI,X
+        STA Z0+1
+        LDX #0
+        LDA FOM
+        CMP #2
+        BNE fo1
+        LDX #2
+fo0:    LDA forep,X
+        STA OPNBUF,X
+        DEX
+        BPL fo0
+        LDX #3
+fo1:    LDY #0
+        LDA (Z0),Y
+        STA FTMP
+fo2:    CPY FTMP
+        BEQ fo3
+        INY
+        LDA (Z0),Y
+        STA OPNBUF,X
+        INX
+        BNE fo2
+fo3:    LDY FOM
+        LDA fomc-1,Y
+        STA OPNBUF+3,X
+        LDY #2
+fo4:    LDA fosq,Y
+        STA OPNBUF,X
+        INX
+        DEY
+        BPL fo4
+        LDA #0
+        STA OPNBUF+1,X
+        LDA #<OPNBUF
+        STA PTR
+        LDA #>OPNBUF
+        STA PTR+1
+        JSR fchan
+        JSR rt_fopen
+        STA FERR
+        TAY
+        BEQ fo9
+        LDA FOM               ; EXTEND, and no such file: OUTPUT
+        CMP #3
+        BNE fo8
+        LDA #2
+        STA FOM
+        BNE fopen1
+fo8:    LDX FX                  ; not opened: READ is at its end at once
+        STA FEOF,X
+fo9:    RTS
+forep:  .byte "@0:"
+fosq:   .byte ",S,"
+fomc:   .byte "RWA"
+
+; CLOSE f ...
+h_close: JSR xskip1
+hcs1:   JSR xpeek
+        CMP #TK_FILE
+        BNE hcs9
+        LDY #1
+        LDA (XP),Y
+        STA FX
+        TAX
+        LDA #0
+        STA FMODE,X
+        JSR fchan
+        JSR CLOSE
+        JSR rt_dst              ; (an error then; else OPEN's stays)
+        TAY
+        BEQ hcs2
+        STA FERR
+hcs2:   JSR xskip1
+        JMP hcs1
+hcs9:   RTS
+
+; WRITE rec [FROM x]: a line
+h_write: JSR xskip1
+        JSR fileref
+        LDX FX
+        LDA FMODE,X
+        CMP #2
+        BCS hwr0
+        JMP fnop
+hwr0:   JSR xpeek
+        CMP #KW_FROM
+        BNE hwr1
+        JSR xskip1
+        JSR opstr
+        JSR fchan
+        JSR rt_fout
+        JSR prsl
+        JMP hwr2
+hwr1:   JSR fchan
+        JSR rt_fout
+        LDA #0
+        STA RWM
+        JSR recio
+hwr2:   LDA #13
+        JSR CHROUT
+        JMP rt_fend
+prsl:   LDA SL1                 ; SP1/SL1, nothing when empty
+        BEQ prl9
+        JMP prs2
+prl9:   RTS
+
+; READ f [INTO x] [AT END ...] [NOT AT END ...] [END-READ]
+h_read: JSR xskip1
+        JSR fileref
+        LDA #0
+        STA RINTO
+        JSR xpeek
+        CMP #KW_INTO
+        BNE hrd0
+        JSR xskip1
+        JSR xsave
+        INC RINTO
+        JSR getref              ; (passed over; done again below)
+hrd0:   LDX FX
+        LDA FMODE,X
+        CMP #1
+        BEQ hrd0a
+        JMP fnop
+hrd0a:  LDA FEOF,X
+        BNE hrde
+        JSR fchan
+        JSR rt_fin
+        JSR rdline
+        STX RLEN
+        LDA STATUS
+        PHA
+        JSR rt_fend
+        PLA
+        BEQ hrd1
+        LDX FX
+        STA FEOF,X              ; the file's end (or an error): no more after
+        LDA RLEN
+        BEQ hrde
+hrd1:   LDA #1
+        STA RWM
+        LDA #0
+        STA RP
+        JSR recio
+        LDA RINTO
+        BEQ hrd2
+        LDA XP+1
+        PHA
+        LDA XP
+        PHA
+        JSR xrest
+        JSR getref
+        LDA #<IBUF
+        STA SP1
+        LDA #>IBUF
+        STA SP1+1
+        LDA RLEN
+        STA SL1
+        JSR setitem
+        PLA
+        STA XP
+        PLA
+        STA XP+1
+hrd2:   LDA #0
+        BEQ hrc0
+hrde:   LDA #1
+hrc0:   PHA                     ; 1: at the end
+        JSR xpeek
+        CMP #KW_AT
+        BNE hrc1
+        JSR xskip1
+        JSR xpeek
+hrc1:   CMP #KW_END
+        BNE hrc3
+        JSR xskip1
+        PLA
+        PHA
+        JSR hrbr
+hrc3:   JSR xpeek
+        CMP #KW_NOT
+        BNE hrc5
+        JSR xskip1
+        LDA #KW_AT
+        JSR xopt
+        LDA #KW_END
+        JSR xexpect
+        PLA
+        PHA
+        EOR #1
+        JSR hrbr
+hrc5:   PLA
+        LDA #KW_END_READ
+        JMP xopt
+hrbr:   TAX                     ; A = 1: run these statements, 0: pass them
+        BEQ hrb1
+        JMP exec_list
+hrb1:   LDA #2
+        JMP skipbr
+
+; each item (and element) of file FX's record: written (RWM 0) or read
+; from IBUF/RLEN (1)
+recio:  LDX FX
+        LDA FIT1,X
+        STA RI
+rio1:   LDX FX
+        LDA RI
+        CMP FIT2,X
+        BCC rio1a
+        RTS
+rio1a:  JSR itemptr
+        LDY #6
+        LDA (IP),Y
+        STA DPTR
+        INY
+        LDA (IP),Y
+        STA DPTR+1
+        LDY #5
+        LDA (IP),Y
+        BNE rio2
+        LDA #1
+rio2:   STA RCNT
+rio3:   JSR fldw
+        STA RW
+        LDY #0
+        LDA (IP),Y
+        LDX RWM
+        BNE rio5
+        CMP #2                  ; write: a text as it is
+        BNE rio4
+        LDA DPTR
+        STA SP1
+        LDA DPTR+1
+        STA SP1+1
+        LDA RW
+        STA SL1
+        JSR prsl
+        JMP rio8
+rio4:   JSR ldnum               ; a number as DISPLAY shows it, right-aligned
+        JSR fmtitem
+rio4a:  LDA NUMLEN
+        CMP RW
+        BCS rio4b
+        LDA #32
+        JSR CHROUT
+        DEC RW
+        JMP rio4a
+rio4b:  JSR s1num
+        JSR prsl
+        JMP rio8
+rio5:   PHA                     ; read: its columns of the line
+        CLC
+        LDA RP
+        ADC #<IBUF
+        STA SP1
+        LDA #>IBUF
+        ADC #0
+        STA SP1+1
+        SEC
+        LDA RLEN
+        SBC RP
+        BCS rio5a
+        LDA #0
+rio5a:  CMP RW
+        BCC rio5b
+        LDA RW
+rio5b:  STA SL1
+        CLC
+        ADC RP
+        STA RP
+        PLA
+        CMP #2
+        BNE rio6
+        LDA #32
+        STA PAD1
+        JSR strmove
+        JMP rio8
+rio6:   JSR parsestr
+        LDA PAFT                ; no point: the PICTURE's V says where it is
+        BNE rio7
+        LDY #2
+        LDA (IP),Y
+        STA RA+4
+rio7:   JSR stnum
+rio8:   CLC
+        LDY #10
+        LDA DPTR
+        ADC (IP),Y
+        STA DPTR
+        BCC rio8a
+        INC DPTR+1
+rio8a:  DEC RCNT
+        BEQ rio8b
+        JMP rio3
+rio8b:  INC RI
+        JMP rio1
+; an item's width in a record: a text's length; a number's digits, with
+; its sign and point when its PICTURE shows them
+fldw:   LDY #0
+        LDA (IP),Y
+        CMP #2
+        LDY #1
+        LDA (IP),Y
+        BCS fw9
+        LDY #2
+        ADC (IP),Y
+        STA FTMP
+        LDY #3
+        LDA (IP),Y
+        AND #1
+        ADC FTMP
+        STA FTMP
+        LDA (IP),Y
+        LSR
+        LSR
+        LDA FTMP
+        ADC #0
+fw9:    RTS
+
+; ---------------- the 0.15 CALLs that read their own USING ----------------
+; CALL "DOS" USING "S0:OLD"
+cb_dos: JSR opstr
+        JSR cpname
+        JSR rt_dos
+        STA FERR
+        RTS
+; SP1/SL1 without its trailing spaces -> OPNBUF (0 at its end), PTR
+cpname: LDY SL1
+cpn1:   CPY #0
+        BEQ cpn2
+        DEY
+        LDA (SP1),Y
+        CMP #32
+        BEQ cpn1
+        INY
+cpn2:   CPY #23
+        BCC cpn3
+        LDY #23
+cpn3:   LDA #0
+        STA OPNBUF,Y
+cpn4:   DEY
+        BMI cpn5
+        LDA (SP1),Y
+        STA OPNBUF,Y
+        JMP cpn4
+cpn5:   LDA #<OPNBUF
+        STA PTR
+        LDA #>OPNBUF
+        STA PTR+1
+        RTS
+; CALL "DOSERR" USING E: the drive's last message: a number item its
+; number (255: no drive), a text item the whole line
+cb_doserr: JSR xpeek
+        CMP #TK_DATA
+        BNE cbbad
+        JSR getref
+        LDY #0
+        LDA (IP),Y
+        CMP #2
+        BEQ cbde1
+        JSR rzero
+        LDA FERR
+        STA RA
+        JMP stnum
+cbde1:  LDA #<DOSMSG
+        STA SP1
+        LDA #>DOSMSG
+        STA SP1+1
+        LDY #$FF
+cbde2:  INY
+        LDA DOSMSG,Y
+        BNE cbde2
+        STY SL1
+        LDA #32
+        STA PAD1
+        JMP strmove
+cbbad:  JMP synrt
+; CALL "SYS" USING ADDR [A [X [Y]]]: the items get A, X, Y back
+cb_sys: JSR opnum
+        JSR toint
+        LDA RA
+        STA SYSAD
+        LDA RA+1
+        STA SYSAD+1
+        LDA #0
+        STA SYSR
+        STA SYSR+1
+        STA SYSR+2
+        JSR xsave
+        LDA #0
+cbs1:   STA CI
+        CMP #3
+        BCS cbs2
+        JSR xpeek
+        JSR isopnd
+        BCC cbs2
+        JSR opnum
+        JSR toint
+        LDX CI
+        LDA RA
+        STA SYSR,X
+        INX
+        TXA
+        BNE cbs1
+cbs2:   JSR took
+        JSR rt_sys
+        JSR xrest
+        LDA #0
+cbs3:   STA CI
+        CMP #3
+        BCS cbs9
+        JSR xpeek
+        CMP #TK_DATA
+        BNE cbs4
+        JSR getref
+        JSR rzero
+        LDX CI
+        LDA SYSR,X
+        STA RA
+        JSR stnum
+        JMP cbs5
+cbs4:   JSR isopnd
+        BCC cbs9
+        JSR opnum
+cbs5:   LDA CI
+        CLC
+        ADC #1
+        BNE cbs3
+cbs9:   RTS
+; CALL "FRE" USING F: the bytes between the program's words and its items
+cb_fre: SEC
+        LDA DTOP
+        SBC EOFPOS
+        TAY
+        LDA DTOP+1
+        SBC EOFPOS+1
+        TAX
+        TYA
+        RTS
 
 ; ===================================================================
 ; entries: RUN (in the editor), and a program made by MAKE (rt_main)
@@ -3625,4 +4329,38 @@ calltab: .byte "CLS",0,0
         .word rt_peek
         .byte "TIMER",0,$C0
         .word rt_ti
+        .byte "FRE",0,$80       ; (0.15)
+        .word cb_fre
+        .byte "STATUS",0,$80
+        .word ff_st
+        .byte "DOSERR",0,$20
+        .word cb_doserr
+        .byte "DOS",0,$20
+        .word cb_dos
+        .byte "SYS",0,$20
+        .word cb_sys
+        .byte "CLOCK",0,3
+        .word ff_setclk
+        .byte "SCREEN",0,$82
+        .word ff_scr
+        .byte "SCOLOR",0,$82
+        .word ff_scol
+        .byte "POS",0,$80
+        .word ff_pos
+        .byte "ROW",0,$80
+        .word ff_row
+        .byte "GETKEY",0,$80
+        .word ff_getk
+        .byte "BORDER",0,$80
+        .word ff_bord
+        .byte "PAPER",0,$80
+        .word ff_pap
+        .byte "VOLUME",0,1
+        .word ff_vol
+        .byte "WAVE",0,1
+        .word ff_wave
+        .byte "VOICE",0,1
+        .word ff_voice
+        .byte "REVERS",0,1
+        .word ff_rvs
         .byte 0
