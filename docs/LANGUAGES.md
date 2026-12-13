@@ -4,9 +4,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.14 | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 49 blocks | FORTRAN128, 50 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.14 | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 61 blocks | COBOL128, 61 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.14 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 102 blocks | APL128, 102 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTRAN 0.15 | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 57 blocks | FORTRAN128, 57 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.15 | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 73 blocks | COBOL128, 73 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.15 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 106 blocks | APL128, 107 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -18,24 +18,24 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$0FB8 | $1C01-$2408 |
-| a compiled program, its code and data | $0FB8-$6000 (20552 bytes) | $2408-$6800 (17400) |
-| the compiler, its tables | $6000-$9200 | $6800-$9A00 |
-| the source | $9200-$BF00 (11519 free) | $9A00-$BF00 (9471) |
+| the runtime | $0801-$1418 | $1C01-$2868 |
+| a compiled program, its code and data | $1418-$6000 (19432 bytes) | $2868-$6800 (16280) |
+| the compiler, its tables | $6000-$9500 | $6800-$9D00 |
+| the source | $9500-$BF00 (10751 free) | $9D00-$BF00 (8703) |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$436A | $1C01-$57FF |
-| the source, its tokens, the items (down from the top) | $4400-$B100 (27903 free) | $5800-$B100 (22783) |
-| the tables | $B100-$BFB9 | $B100-$BFB9 |
+| the interpreter | $0801-$4F83 | $1C01-$63E8 |
+| the source, its tokens, the items (down from the top) | $5000-$B100 (24831 free) | $6400-$B100 (19711) |
+| the tables | $B100-$BFE3 | $B100-$BFE3 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6760 | $1C01-$7BD5 |
-| the names | $6800 | $7C00 |
-| the workspace | $6D00-$8400 (5887 free) | $8100-$8C00 (2815) |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8031 |
+| the names | $6BC4 | $8031 |
+| the workspace | $70C4-$8400 (4924 free) | $8531-$8C00 (1743) |
 | the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8C00-$B200 (9.5 KB) |
-| the tables | $B200-$BF84 | $B200-$BF8A |
+| the tables | $B200-$BF9E | $B200-$BFA4 |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -59,9 +59,23 @@ The same set in each, spelt as the language spells things:
 | **the timer** (0.13): 1/60 s since the start, as BASIC's `TI` | `ITIME()` (since RUN; 16 bits, so 9 minutes) | `CALL "TIMER" USING T` (since RUN) | `⎕TI` (since APL started) |
 | **leave** (0.14) | `EXIT`, `QUIT`, `BYE` | `EXIT`, `QUIT`, `BYE` | `)EXIT`, `)QUIT`, `)OFF` |
 | **run a program, come back** (0.14) | `RUN "NAME"` | `RUN "NAME"` | `)RUN NAME` |
-| **function keys** (0.14; a help line under the banner and in HELP) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `SAVE"`, F2 `DIR`, F6 `MAKE"`, F8 `HELP` | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)SAVE `, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)HELP` |
+| **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE"` | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
+| **RUN/STOP + RESTORE** (0.15; the user: "have run/stop restore return to the main REPL") | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
+| **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
+| the status, ST | `STATUS()` | `CALL "STATUS" USING S` | `⎕ST` |
+| the drive's error | `IDOS()` | `CALL "DOSERR" USING E` (a text item: the whole line) | `⎕DS` (`⎕DM` the line) |
+| a DOS command | `CALL DOS('S0:X')` | `CALL "DOS" USING "S0:X"` | `⎕DOS 'S0:X'` |
+| SYS, A X Y in and out | `CALL SYS(AD, A, X, Y)`, `IREG(N)` | `CALL "SYS" USING AD A X Y` (the items get them back) | `⎕SYS AD A X Y` → A X Y P |
+| the clock (BASIC's `TI$`) | `ICLOCK(N)` (H, M, S), `CALL CLOCK(H, M, S)` | `ACCEPT T FROM TIME` (HHMMSS00), `CALL "CLOCK" USING H M S` | `⎕TS` → H M S, `⎕CLOCK H M S` |
+| free bytes | `FRE()` | `CALL "FRE" USING F` | `⎕WA` |
+| the screen: character, colour | `SCREEN(X, Y)`, `SCOLOR(X, Y)` | `CALL "SCREEN" USING X Y CH`, `"SCOLOR" USING X Y C` | `⎕SCREEN X Y` → code colour |
+| the cursor's place | `POS()`, `ROW()` | `CALL "POS" USING C`, `"ROW" USING R` | `⎕POS` → row column |
+| a key, waited for | `GETKEY()` | `CALL "GETKEY" USING K` | `⎕GETKEY` |
+| the colours read back | `BORDER()`, `PAPER()` | `CALL "BORDER" USING B`, `"PAPER" USING P` | `⎕COLORS` → border screen ink |
+| SID volume, voice, waveform (for SOUND) | `CALL VOLUME(V)`, `VOICE(N)`, `WAVE(W)` | `CALL "VOLUME" USING V`, `"VOICE"`, `"WAVE"` | `⎕VOLUME V`, `⎕VOICE N`, `⎕WAVE W` |
+| reverse text | `CALL REVERS(1)` | `CALL "REVERS" USING 1` | `⎕RVS 1` |
 
-Gaps: no `TI$` (a clock as HHMMSS) in any (COBOL's `ACCEPT ... FROM TIME` and APL's `⎕TS` would be its places); FORTRAN's `ITIME()` wraps after 32767 jiffies.
+The 0.15 rows (the user: "commands to languages. many of them"): BASIC V2's files, SYS, `TI$`, FRE and the screen, and a few more. Gaps: FORTRAN's `ITIME()` stays 16 bits (its numbers are), and it has no text variables, so a file holds numbers only.
 
 ## As shells
 

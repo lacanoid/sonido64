@@ -171,6 +171,16 @@ cold:   JSR basout
         LDA #8
 co1:    STA DEV
         STA SHSELF
+        LDA #<nmrepl            ; (0.15) RUN/STOP + RESTORE: running: the
+        STA NMIGO               ;  session; at its prompt: )OFF
+        LDA #>nmrepl
+        STA NMIGO+1
+        LDA #<shquit
+        STA NMIQUIT
+        LDA #>shquit
+        STA NMIQUIT+1
+        LDA #$80
+        STA NMIRUN
         LDA #0
         STA C15
         STA FNLEN
@@ -224,7 +234,11 @@ mready: LDA #0
         STA ESP
 mloop:  JSR rt_prs
         .byte "      ",0
+        LDA #0
+        STA NMIRUN
         JSR getline
+        LDA #$80
+        STA NMIRUN
         LDY #0
 ml1:    LDA IBUF,Y
         CMP #32
@@ -252,6 +266,18 @@ seedrnd: LDA TIME+2
         LDA TIME+1
         STA SEED+1
         RTS
+nmrepl: LDX qu_sp
+        TXS
+        LDA #0
+        STA FRM
+        STA SPP
+        STA SPP+1
+        STA DEPTH
+        STA LOCBASE
+        JSR droplocals
+        JSR basout
+        JSR fontinit
+        JMP mready
 getline: JSR fkwait             ; a function key: its command
         LDX #0
 gl1:    STX GLX
@@ -1054,9 +1080,9 @@ c_help: JSR rt_prs
         JMP keyhelp
 
 ; ---------------- the function keys and the shell (0.14) ----------------
-; as FORTRAN's and COBOL's (comp.asm): F1 )RUN, F3 )FNS, F5 )LOAD, F7 )SAVE
+; as FORTRAN's and COBOL's (comp.asm): F1 )RUN, F3 )FNS, F5 )LOAD, F7 )HELP, F8 )SAVE
 keyhelp: JSR rt_prs
-        .byte "  F1 RUN F3 FNS F5 LOAD F7 SAVE F2 DIR",13,0
+        .byte "  F1 RUN F3 FNS F5 LOAD F7 HELP F8 SAVE",13,0
         RTS
 fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
 fk1:    .byte ")RUN",13,0
@@ -1065,8 +1091,8 @@ fk3:    .byte ")FNS",13,0
 fk4:    .byte ")VARS",13,0
 fk5:    .byte ")LOAD ",0
 fk6:    .byte ")MAKE ",0
-fk7:    .byte ")SAVE ",0
-fk8:    .byte ")HELP",13,0
+fk7:    .byte ")HELP",13,0
+fk8:    .byte ")SAVE ",0
 shname: .byte "APL.R64"
 shname_end:
 SHNLEN = shname_end-shname

@@ -256,7 +256,9 @@ Your names and functions are your workspace.
 - `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
 - `)EXIT` (or `)QUIT`, `)OFF`): leave
 
-**Keys**: F1 `)RUN`, F3 `)FNS`, F5 `)LOAD `, F7 `)SAVE `, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)HELP` (the line under the banner shows the first five).
+**Keys**: F1 `)RUN`, F3 `)FNS`, F5 `)LOAD `, F7 `)HELP` (the C128's HELP key too), F8 `)SAVE `, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE ` (the line under the banner shows the first five).
+
+**RUN/STOP + RESTORE**: stops a running line or function and comes back to the session, the workspace kept; at the prompt it leaves, as )OFF. RESTORE alone does nothing.
 
 If the workspace has a name `⎕LX` (latent expression) holding text, )LOAD runs that text at the end (but not when Bench's OPEN loads it: RUN, or RETURN, does). So `⎕LX←'PLAY TUNE'` makes a workspace start by itself.
 

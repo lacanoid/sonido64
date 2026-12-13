@@ -64,6 +64,16 @@ cold:   JSR basout
         LDA #8
 co1:    STA DEV
         STA SHSELF
+        LDA #<nmrepl            ; (0.15) RUN/STOP + RESTORE: a program
+        STA NMIGO               ;  running: the prompt; at it: EXIT
+        LDA #>nmrepl
+        STA NMIGO+1
+        LDA #<shquit
+        STA NMIQUIT
+        LDA #>shquit
+        STA NMIQUIT+1
+        LDA #$80
+        STA NMIRUN
         LDA #0
         STA C15
         STA RUNF
@@ -98,7 +108,11 @@ warm:   JSR sys_init
         JSR basout
 mready: JSR rt_prs
         .byte 13,"READY.",13,0
-mloop:  JSR getline
+mloop:  LDA #0
+        STA NMIRUN
+        JSR getline
+        LDA #$80
+        STA NMIRUN
         LDA #<IBUF
         STA TP
         LDA #>IBUF
@@ -112,6 +126,9 @@ mloop:  JSR getline
         BNE mready
         JMP mloop
 
+nmrepl: LDX qu_sp
+        TXS
+        JMP mready
 getline: JSR fkwait             ; a function key: its command
         LDX #0
 gl1:    STX GLX
@@ -1438,15 +1455,20 @@ hfwc:    CMP KEYIDX
         CLC
         ADC PKYBUF,X
         INX
-        CPX #8
+        CPX #10
         BCC hfwc
-        CLI
+hfwx:   CLI
         RTS
-hfwk:    LDA #0
+hfwk:   CPX #8                  ; SHIFT + RUN/STOP: its own text
+        BEQ hfwx
+        LDA #0
         STA KYNDX
         CLI
         TXA
-        JMP hfwf
+        CMP #9                  ; HELP: as F7
+        BNE hfwf
+        LDA #6
+        BNE hfwf
 .else
         BEQ hfw0
 .endif
@@ -1490,17 +1512,22 @@ c_help: JSR rt_prs
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
-        .byte "  ITIME() (1/60 S SINCE RUN)",13
+        .byte "  ITIME() FRE() STATUS() IDOS() IREG(N)",13
+        .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR(X,Y)",13
+        .byte "  POS() ROW() GETKEY() BORDER() PAPER()",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
-        .byte "  SOUND(HZ,T)",13,0
+        .byte "  SOUND(HZ,T) VOLUME VOICE WAVE REVERS",13
+        .byte "  SYS(AD,A,X,Y) CLOCK(H,M,S) DOS('CMD')",13
+        .byte "FILES: OPEN (2, FILE='F', STATUS='NEW')",13
+        .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE (2)",13,0
         JSR keyhelp
         JMP cmdok
 
 ; the function keys (docs/LANGUAGES.md; the same in the three languages):
 ; what each types, F1-F8, and the line that names them
 keyhelp: JSR rt_prs
-        .byte " F1 RUN F3 LIST F5 LOAD F7 SAVE F2 DIR",13,0
+        .byte " F1 RUN F3 LIST F5 LOAD F7 HELP F8 SAVE",13,0
         RTS
 fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
 fk1:    .byte "RUN",13,0
@@ -1509,8 +1536,8 @@ fk3:    .byte "LIST",13,0
 fk4:    .byte 0
 fk5:    .byte "LOAD",34,0
 fk6:    .byte "MAKE",34,0
-fk7:    .byte "SAVE",34,0
-fk8:    .byte "HELP",13,0
+fk7:    .byte "HELP",13,0
+fk8:    .byte "SAVE",34,0
 shname: .byte "FORTRAN.R64"
 shname_end:
 SHNLEN = shname_end-shname

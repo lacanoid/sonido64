@@ -59,6 +59,7 @@ K_SHNAME = KEEP+12
 K_UPDEV = KEEP+24     ; the shell that started this one (0 length: none)
 K_UPLEN = KEEP+25
 K_NAME = 12
+NMINV  = $0318        ; the NMI's vector (RESTORE; the 128's too)
 IERROR = $0300        ; BASIC's READY (the launcher's hook)
 .ifdef C128
 L_RUN  = $0B00        ; (ours) the launcher's l_run and l_hook in the tape
@@ -1175,6 +1176,85 @@ ff_rvs: LDA IA
         RTS
 .endif
 
+; ---------------- RUN/STOP + RESTORE (0.15) ----------------
+; sys_init puts rt_nmi in NMINV, sys_back the system's back. RESTORE alone
+; returns; with RUN/STOP: the screen, the SID, the IRQ as at the start,
+; files closed, then NMIGO while NMIRUN is $80 (a program runs: the
+; language's prompt), else NMIQUIT (at the prompt, or a made program: out,
+; as BYE). The C64's KERNAL comes here with nothing pushed, the 128's with
+; A, X, Y and its MMU's configuration.
+rt_nmi:
+.ifndef C128
+        PHA
+        TXA
+        PHA
+        TYA
+        PHA
+.endif
+        JSR STOP
+        BEQ qnm1
+.ifdef C128
+        PLA
+        STA MMU_CR
+.endif
+        PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        RTI
+qnm1:
+.ifdef C128
+        LDA #CR_RAM0
+        STA MMU_CR
+.endif
+        LDA #0
+        STA SID+4
+        STA SID+11
+        STA SID+18
+        STA VIC_IMR
+        LDA #$FF
+        STA VIC_IRR
+        LDA qu_cinv
+        STA CINV
+        LDA qu_cinv+1
+        STA CINV+1
+.ifndef C128
+        LDA #$81
+        STA CIA1_ICR
+.endif
+        LDX #5
+qnc1:   LDY qu_regs,X
+        LDA qu_vic,X
+        STA VIC,Y
+        DEX
+        BPL qnc1
+        LDA qu_color
+        STA COLOR
+        JSR rt_fclall
+        LDA #0
+        STA RVS
+        STA QTSW
+        STA INSRT
+qnc2:   LDA #0                  ; the keys let go of
+        STA CIA1_PRA
+        LDA CIA1_PRB
+        CMP #$FF
+        BNE qnc2
+        LDA #$7F
+        STA CIA1_PRA
+        LDA #0
+        STA NDX
+        CLI
+        LDA #147
+        JSR CHROUT
+        BIT NMIRUN
+        BPL qnm2
+        LDA #0
+        STA NMIRUN
+        JMP (NMIGO)
+qnm2:   JMP (NMIQUIT)
+
 sys_init: TSX
         INX
         INX
@@ -1202,7 +1282,26 @@ si2:    LDY qu_regs,X
         JSR rt_tset             ; the timer from here (RUN starts it again)
         LDA #0
         STA D15
+        STA NMIRUN
         JSR sndinit
+        LDA #<sys_quit          ; RUN/STOP + RESTORE: out (the languages set
+        STA NMIQUIT             ;  their own)
+        LDA #>sys_quit
+        STA NMIQUIT+1
+        LDA NMINV+1
+        CMP #>rt_nmi
+        BNE qsn1
+        LDA NMINV
+        CMP #<rt_nmi
+        BEQ qsn2
+qsn1:   LDA NMINV
+        STA qu_nmi
+        LDA NMINV+1
+        STA qu_nmi+1
+qsn2:   LDA #<rt_nmi
+        STA NMINV
+        LDA #>rt_nmi
+        STA NMINV+1
 .ifdef C128
         LDA MMU_CR              ; one configuration while we run: bank 0's
         STA qu_r6510            ; RAM to $BFFF (BASIC 7's ROMs out), the
@@ -1249,6 +1348,10 @@ sq2:    LDA #$7F
         LDX qu_sp
         TXS
 sys_back: SEI
+        LDA qu_nmi              ; (0.15) the system's NMI back
+        STA NMINV
+        LDA qu_nmi+1
+        STA NMINV+1
         LDA #0
         STA SID+4
         STA SID+11
@@ -1406,6 +1509,10 @@ SHSELF: .res 1                ; the drive we were loaded from
 SHUP:   .res 1                ; $80: SHKEEP has the shell above's k_id, k_state
 SHS1:   .res 1                ; the sum (shadd)
 SHS2:   .res 1
+qu_nmi: .res 2                ; (0.15) the system's NMI vector
+NMIGO:  .res 2                ; RUN/STOP + RESTORE: a program running: here
+NMIQUIT: .res 2               ;  at the prompt: here
+NMIRUN: .res 1                ;  $80: a program runs
 SVOL:   .res 1                ; (0.15) SOUND's volume, waveform, voice (0, 7, 14)
 SWAV:   .res 1
 SVOF:   .res 1

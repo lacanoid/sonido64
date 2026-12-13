@@ -47,7 +47,9 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `SAVE"`, F2 `DIR`, F6 `MAKE"`, F8 `HELP` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE"`, F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+
+**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
 
 ## Numbers and formulas
 
@@ -156,12 +158,42 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `ITIME()`: the time since RUN, in sixtieths of a second (as BASIC's `TI`): `T = ITIME()`, then later `PRINT *, ITIME() - T`
 - `PEEK(A)` and `CALL POKE(A, V)`: read and write memory
 
+More (0.15), as BASIC has them:
+
+- `GETKEY()`: waits for a key; `POS()`, `ROW()`: where the cursor is
+- `SCREEN(X, Y)`, `SCOLOR(X, Y)`: the character and its colour at column X, row Y
+- `BORDER()`, `PAPER()`: the colours; `CALL REVERS(1)`: reverse text to the end of the line
+- `CALL VOLUME(V)` (0-15), `CALL WAVE(W)` (16 soft, 32 buzzy, 64 square, 128 noise), `CALL VOICE(N)` (1-3): how the next SOUND sounds
+- `ICLOCK(1)`, `ICLOCK(2)`, `ICLOCK(3)`: the clock's hours, minutes, seconds; `CALL CLOCK(H, M, S)` sets it
+- `FRE()`: how many bytes are left between your program and its variables
+- `CALL SYS(ADDR, A, X, Y)`: run machine code; `IREG(1)` to `IREG(4)`: A, X, Y and the flags after it
+
 ```
 CALL CLS
 DO WHILE (KEY() .EQ. 0)
   CALL PLOT(RND(40)-1, RND(25)-1, 42, RND(15))
 END DO
 ```
+
+## Files
+
+A file keeps numbers after the C64 is switched off, such as a high score:
+
+```
+OPEN (2, FILE='HISCORE', STATUS='REPLACE')
+WRITE (2, *) SCORE
+CLOSE (2)
+OPEN (2, FILE='HISCORE')
+READ (2, *) BEST
+CLOSE (2)
+```
+
+- `STATUS='NEW'` makes a new file, `'REPLACE'` writes over an old one, none (or `'OLD'`) reads; `POSITION='APPEND'` adds to the end
+- each `WRITE` is a line of the file, each `READ` reads the next line
+- `IDOS()`: the drive's answer to the last OPEN: 0 all right, 62 no such file
+- `STATUS()`: 64 after the last line was read
+- `CALL DOS('S0:HISCORE')`: a command to the drive (here: delete the file)
+- `LOAD "HISCORE"` on the disk: a guessing game that keeps its best score
 
 ## Programs that run by themselves
 

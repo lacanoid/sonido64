@@ -77,7 +77,8 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `HELP` | a short help |
 | `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |
 | `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
-| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `SAVE"`, `HELP` |
+| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE"` |
+| RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: EXIT |
 
 ## The language
 
@@ -123,6 +124,19 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 | `PEEK(ADDR)` | `POKE(ADDR, V)` |
 | `ITIME()`: sixtieths of a second since RUN (BASIC's `TI`) | `WAIT(T)`: T sixtieths of a second (the jiffy clock) |
 | | `SOUND(HZ, T)`: a note, e.g. `SOUND(440, 30)` |
+| `FRE()`: bytes free between the code and the data | `SYS(ADDR, A, X, Y)`: machine code; `IREG(1..4)`: A, X, Y, P after it |
+| `ICLOCK(1..3)`: the clock's hours, minutes, seconds (BASIC's `TI$`) | `CLOCK(H, M, S)`: set it |
+| `SCREEN(X, Y)`, `SCOLOR(X, Y)`: the screen code and colour there | `VOLUME(V)`, `WAVE(W)` (16, 32, 64, 128), `VOICE(N)`: for SOUND |
+| `POS()`, `ROW()`: the cursor | `REVERS(ON)`: reverse text to the end of the line |
+| `GETKEY()`: a key, waited for | `DOS('S0:OLD')`: a command to the drive |
+| `BORDER()`, `PAPER()`: the colours | |
+| `STATUS()`: ST; `IDOS()`: the drive's error from the last OPEN or DOS | |
+
+**Files** (SEQ, text: one number a line, as PRINT writes it):
+`OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`: write a new file,
+`'REPLACE'`: write over, `'OLD'` or none: read; `POSITION='APPEND'`: add to it),
+`WRITE (2, *) A, B`, `READ (2, *) N` (0 and `STATUS()` 64 at the end), `CLOSE (2)`.
+Units 1-14; files left open are closed when the program ends.
 
 RUN/STOP breaks a running program (it's checked in every loop).
 
