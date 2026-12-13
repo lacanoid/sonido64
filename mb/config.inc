@@ -9,7 +9,7 @@
 MB_QUIT = 0
 
 ; The small Bench (mb64m: make sets MB_SMALL): without the extras marked
-; !MB_SMALL below (BOOT, its own SCAN, the place kept), each also an option
+; !MB_SMALL below (BOOT, the place kept), each also an option
 ; of its own (-D MB_BOOT=1 ...). Drive U, the triangles and TURBO stay in it
 ; for now (the user, 2026-12-13: "leave turbo, triangles and drive U for
 ; now"); they can be left out too (-D MB_TURBO=0 ...).
@@ -54,13 +54,16 @@ MB_TURBO = 1
 .ifndef MB_BOOT                 ; B, SHIFT + RETURN, `!B`: booted
 MB_BOOT = !MB_SMALL             ;  (mb/boot.inc)
 .endif
-.ifndef MB_SCAN                 ; the apps table made from .R64 files:
-MB_SCAN = !MB_SMALL             ;  F7, SCAN, and as a directory is read
-.endif                          ;  (-APPS still read: RETURN opens by it)
-.ifndef MB_UPDATEDB             ; without MB_SCAN: F7 and SCAN run the
-MB_UPDATEDB = !MB_SCAN          ;  command UPDATEDB (cmds/updatedb.s) on
-.endif                          ;  the drive shown; 0: no SCAN at all
-MB_SCANBTN = MB_SCAN | MB_UPDATEDB
+.ifndef MB_SCAN                 ; Bench's own scan, the apps table made
+MB_SCAN = 0                     ;  from .R64 files: F7, SCAN, and as a
+.endif                          ;  directory is read (off: -APPS still read)
+.ifndef MB_PREFSCAN             ; without MB_SCAN: F7 and SCAN run PREFS
+MB_PREFSCAN = !MB_SCAN          ;  /SCAN (its APPS page) from Bench's
+.endif                          ;  drive when -APPS names PREFS.R64,
+.ifndef MB_UPDATEDB             ;  else the command UPDATEDB
+MB_UPDATEDB = !MB_SCAN          ;  (cmds/updatedb.s; the .d64 has no
+.endif                          ;  PREFS); both 0: no SCAN at all
+MB_SCANBTN = MB_SCAN | MB_PREFSCAN | MB_UPDATEDB
 .ifndef MB_EDIT                 ; E (and RETURN on SEQ, USR): txed64
 MB_EDIT = 1                     ;  (17 bytes: kept in mb64m)
 .endif

@@ -4,6 +4,8 @@
 ;
 ;   PREFS           until USE, SAVE, QUIT, REBOOT, the close box, Q or
 ;                   RUN/STOP
+;   PREFS /APPS     on the APPS page
+;   PREFS /SCAN     on the APPS page, its SCAN started at once (Bench's F7)
 ;
 ; The 8 bytes of KEEP_TINY that hold them (common/prefs.inc: KEEP_MARK to
 ; KEEP_PREFS) are read into a working copy, shown a setting a row, and
@@ -20,10 +22,17 @@
 ; long for our bytes, a write-protected disk: said so, used only, and
 ; PREFS stays; saved: SAVED for a second, then closed. QUIT (Q) leaves
 ; without using what was not used. REBOOT (R, at the right; the user:
-; "PERHAPS A REBOOT BUTTON, RIGHT SIDE") uses them and starts BOOT64 again
+; "PERHAPS A REBOOT BUTTON, RIGHT SIDE") uses them and starts RUN64 again
 ; from PREFS's drive, as after a reset: READY unhooked, the launcher in
-; the tape buffer (KEEP stays, as through a reset), BOOT64 then the shell
+; the tape buffer (KEEP stays, as through a reset), RUN64 then the shell
 ; (and the core) as KEEP says.
+;
+; Two pages, a tab each on the tab bar (P, A): PREFS, the settings above,
+; and APPS: the apps table, -APPS on PREFS's drive, a line an app (its
+; name, its letters, the documents it opens), scrolled with the cursor
+; keys; SCAN (S) makes it again from every NAME.R64 there as UPDATEDB does
+; (cmds/appscan.inc, shared), each app shown as it is read, RUN/STOP
+; stopping it before -APPS is written.
 ;
 ; In the ROM font, light or dark (theme.inc), as KEYS and CLOCK.
 ; ===========================================================================
@@ -35,7 +44,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.02"
+.define PREFS_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -55,7 +64,17 @@ VAL_COL  = 25                   ; the value (a button, VAL_W)
 VAL_W    = 9
 HINT_ROW = 19
 BTN_ROW  = 22
+TAB_ROW  = 23                   ; the tab bar: PREFS, APPS
 STA_ROW  = 24
+LIST_TOP = 2                    ; the APPS page's list: rows 2-20,
+LIST_H   = 19                   ;  the text from column 1, the scroll
+LIST_COL = 1                    ;  bar in column 39
+SB_COL   = 39
+COL_WORDS = 11                  ; a line: the name, then from here the
+COL_MAX  = 38                   ;  words, to here (cmds/appscan.inc)
+LINES    = $4000                ; the list's lines, 40 bytes each
+MAX_LINES = 200
+IMG      = $6000                ; -APPS, read or made here
 PREFS_SECTOR = sector           ; (common/prefs.inc: the boot sector's start)
 PREFS_WRITE = 1
         .pushseg                ; (bb_read, bb_write, prefs_ok, prefs_repeat:
@@ -67,6 +86,10 @@ PREFS_WRITE = 1
 cp:     .res 2                  ; a text
 dp:     .res 2                  ; the screen
 ep:     .res 2                  ; the colour RAM
+wp:     .res 2                  ; -APPS: where the next byte goes
+        .segment "ZP2": zeropage
+lp:     .res 2                  ; a line of -APPS
+ptr:    .res 2                  ; a file's name; a word
 
         .segment "LOADADDR"
         .word $0801
@@ -126,8 +149,33 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta pv+6
         lda #1 | (THEME_IS_DARK * KP_DARK) ; TURBO AUTO
         sta pv+7
-@go:    jsr mouse_init
-        jsr draw_screen
+@go:    ldx #7                  ; (as at the start: unchanged, for REBOOT)
+:       lda pv,x
+        sta pv_sv,x
+        dex
+        bpl :-
+        jsr mouse_init
+        lda #0                  ; (no LOADING on the screen)
+        jsr SETMSG
+        lda BUF                 ; /APPS, /SCAN (docs/SHELL.md, Arguments;
+        bmi @draw               ;  a token: run from BASIC, none)
+        ldy COUNT
+:       lda BUF,y
+        beq @draw
+        iny
+        cmp #'/'
+        bne :-
+        lda BUF,y
+        cmp #'A'
+        beq @apps
+        cmp #'S'
+        bne @draw
+        jsr k_pg1               ; /SCAN
+        jsr k_scan
+        jmp loop
+@apps:  jsr k_pg1
+        jmp loop
+@draw:  jsr draw_screen
 
 loop:   lda VIC_RASTER          ; once a frame, below the screen
         cmp #FRAME_LINE
@@ -151,12 +199,17 @@ loop:   lda VIC_RASTER          ; once a frame, below the screen
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 
 ; key: A = a key (or a button's first letter): carry set to quit
-key:    ldx #nkeys-1
+key:    ldy page                ; (the page's keys and the common ones)
+        ldx k_lo,y
+        stx tx
+        ldx k_hi,y
 :       cmp keys,x
         beq @f
         dex
-        bpl :-
-        clc
+        bmi @no
+        cpx tx
+        bcs :-
+@no:    clc
         rts
 @f:     txa
         asl a
@@ -167,21 +220,56 @@ key:    ldx #nkeys-1
         pha
         rts                     ; (the action; clc, or sec to quit)
 
-keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'Q', $03, 'R'
+keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'R'
+K_COMMON = * - keys             ; (both pages)
+        .byte 'Q', $03, 'P', 'A'
+K_APPS = * - keys               ; (the APPS page)
+        .byte $11, $91, $1D, $87, $9D, $86, $13, 'S'
 nkeys = * - keys
 acts:   .word k_down-1, k_up-1, k_on-1, k_on-1, k_on-1, k_on-1, k_back-1, k_back-1
-        .word k_use-1, k_save-1, k_quit-1, k_quit-1, k_reboot-1
+        .word k_use-1, k_save-1, k_reboot-1
+        .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1
+        .word k_ldn-1, k_lup-1, k_pdn-1, k_pdn-1, k_pup-1, k_pup-1, k_home-1
+        .word k_scan-1
+        .assert (* - acts) = 2 * nkeys, error, "keys, acts"
+k_lo:   .byte 0, K_COMMON
+k_hi:   .byte K_APPS-1, nkeys-1
 
 k_quit: sec
         rts
 
-; k_reboot: R, REBOOT: used, then BOOT64 from PREFS's drive, as after a
+; k_reboot: R, REBOOT: used, then RUN64 from PREFS's drive, as after a
 ; reset: the machine as it was (sys_back), READY BASIC's own again (no
-; shell's hook), the launcher to the tape buffer; it loads BOOT64 to the
-; start of BASIC and RUNs it, and BOOT64 starts the shell (and the core)
+; shell's hook), the launcher to the tape buffer; it loads RUN64 to the
+; start of BASIC and RUNs it, and RUN64 starts the shell (and the core)
 ; as KEEP says. KEEP stays, as through a reset
 k_reboot:
-        jsr use
+        ldx #7                  ; changed since the last SAVE (or the
+:       lda pv,x                ;  start)? SAVE CHANGES? first (the user:
+        cmp pv_sv,x             ;  "reboot in prefs probably needs to ask
+        bne @ask                ;  to save changes if needed")
+        dex
+        bpl :-
+        bmi reboot
+@ask:   lda #msg_ask-msgs2
+        jsr status2
+@w:     jsr GETIN               ; Y saves first, N not, CANCEL (RUN/STOP,
+        cmp #'Y'                ;  <-) stays
+        beq @yes
+        cmp #'N'
+        beq reboot
+        cmp #$03
+        beq :+
+        cmp #$5F
+        bne @w
+:       lda #0
+        jsr status
+        clc
+        rts
+@yes:   jsr k_save              ; (not saved: said, PREFS stays)
+        bcs reboot
+        rts
+reboot: jsr use
         jsr sys_back
         lda #<NERROR
         sta IERROR
@@ -195,7 +283,7 @@ k_reboot:
         inx
         cpx #<__LAUNCH_SIZE__
         bne :-
-        ldy #t_boot_n-1         ; the program: BOOT64, no arguments
+        ldy #t_boot_n-1         ; the program: RUN64, no arguments
 :       lda t_boot,y
         sta BUF,y
         dey
@@ -205,14 +293,14 @@ k_reboot:
         sty COUNT
         lda #0
         sta BUF,y
-        sta k_shlen             ; (no shell to go back to: BOOT64 sets it)
+        sta k_shlen             ; (no shell to go back to: RUN64 sets it)
         lda drv
         sta k_dev
         sta k_shdev
         ldx #$FA                ; a fresh stack for BASIC
         txs
         jmp l_run
-t_boot: .byte "BOOT64"
+t_boot: .byte "RUN64"
 t_boot_n = * - t_boot
 
 k_down: ldx sel
@@ -339,6 +427,11 @@ k_save: jsr use
         bpl :-
         jsr bb_write
         bcs :+
+        ldx #7                  ; (saved: REBOOT asks no more)
+@sv:    lda pv,x
+        sta pv_sv,x
+        dex
+        bpl @sv
         lda #msg_saved-msgs     ; saved: said for a second, then closed
         jsr status
         lda #50
@@ -461,7 +554,31 @@ draw_screen:
 .ifdef FEEDBACK
         jsr fb_icon             ; the @ in the title bar's corner
 .endif
-        ldx #NIT-1              ; the settings
+        lda #0                  ; the tab bar: the page shown lit
+        sta tcol
+        ldx #TAB_ROW
+        lda #<txt_tabs
+        ldy #>txt_tabs
+        jsr puts
+        ldx #1
+@tb:    lda tab_e,x
+        sta tmp_n
+        lda #COL_BTN
+        cpx page
+        bne :+
+        lda #COL_SEL
+:       ldy tab_l,x
+:       sta COLRAM+TAB_ROW*40,y
+        iny
+        cpy tmp_n
+        bne :-
+        dex
+        bpl @tb
+        lda page
+        beq :+
+        jsr draw_apps           ; the APPS page
+        jmp @btns
+:       ldx #NIT-1              ; the settings
 :       txa
         pha
         jsr draw_item
@@ -479,13 +596,18 @@ draw_screen:
         lda #<txt_hint2
         ldy #>txt_hint2
         jsr puts
-        lda #0
+@btns:  lda #0
         sta tcol
         ldx #BTN_ROW            ; the buttons
-        lda #<txt_btns
-        ldy #>txt_btns
+        ldy page
+        lda btns_lo,y
+        pha
+        lda btns_hi,y
+        tay
+        pla
         jsr puts
-        ldy #NBTN-1             ; each button's cells, its padding too
+        ldx page
+        ldy nb_hi,x             ; each button's cells, its padding too
 @bt:    lda btn_r,y
         sta tmp_n
         ldx btn_l,y
@@ -494,14 +616,28 @@ draw_screen:
         cpx tmp_n               ; (the last: carry set)
         inx
         bcc :-
+        tya
+        ldx page
         dey
-        bpl @bt
+        cmp nb_lo,x
+        bne @bt
         lda #0
         ; (falls into status)
 
 ; status: the message at msgs+A on the status line (0: none); "#" in it
-; the drive's number, "%" the drive's answer's two digits
-status: pha
+; the drive's number, "%" the drive's answer's two digits, "$" the
+; drive's answer (d_buf), "&" the apps (napps)
+status: ldy #<msgs
+        ldx #>msgs
+        bne st_from
+; status2: the same, msgs2+A (the APPS page's)
+status2:
+        ldy #<msgs2
+        ldx #>msgs2
+st_from:
+        sty st_src+1
+        stx st_src+2
+        pha
         ldx #STA_ROW
         ldy #0
         lda #COL_BTN
@@ -509,13 +645,32 @@ status: pha
         pla
         tax
         ldy #1
-@c:     lda msgs,x
+st_src: lda msgs,x
         beq @r
-        cmp #'#'
-        bne @pc
         stx tx
-        jsr drv_num
-        ldx tx
+        cmp #'#'
+        bne :+
+        lda drv
+        bne @num
+:       cmp #'&'
+        bne :+
+        lda napps
+@num:   jsr num
+        jmp @nx
+:       cmp #'$'
+        bne @pc
+        ldx #0
+:       cpx d_n
+        bcs @nx
+        cpy #39
+        bcs @nx
+        lda d_buf,x
+        jsr scr_rev
+        sta (dp),y
+        iny
+        inx
+        bne :-
+@nx:    ldx tx
         jmp @n
 @pc:    cmp #'%'
         bne @ch
@@ -528,12 +683,11 @@ status: pha
         sta (dp),y
         iny
 @n:     inx
-        bne @c
+        bne st_src
 @r:     rts
 
-; drv_num: the drive's number at (dp),Y (Y on)
-drv_num:
-        lda drv
+; num: A (0-99) in as many digits as it needs at (dp),Y (Y on)
+num:
         ldx #'0'-1
         sec
 :       inx
@@ -686,9 +840,24 @@ mouse:  jsr read_ports
         lda #KEY_CLOSE
         sec
         rts
+:       cmp #TAB_ROW
+        bne :+++
+        ldx #1                  ; a tab: its key
+:       lda mc_col
+        cmp tab_l,x
+        bcc :+
+        cmp tab_e,x
+        bcs :+
+        lda tab_k,x
+        sec
+        rts
+:       dex
+        bpl :--
+        bmi @no
 :       cmp #BTN_ROW
         bne @item
-        ldx #NBTN-1             ; a button (its padding too): its key
+        ldy page
+        ldx nb_hi,y             ; a button (its padding too): its key
 :       lda mc_col
         cmp btn_l,x
         bcc :+
@@ -698,10 +867,15 @@ mouse:  jsr read_ports
         lda btn_k,x
         sec
         rts
-:       dex
-        bpl :--
-        bmi @no
-@item:  sec
+:       txa
+        dex
+        cmp nb_lo,y
+        bne :--
+        beq @no
+@item:  ldx page
+        beq @set
+        jmp sb_click            ; (the APPS page: its scroll bar)
+@set:   sec
         sbc #IT_ROW
         cmp #NIT
         bcs @no
@@ -788,13 +962,22 @@ txt_title: .byte "PREFERENCES  V", PREFS_VERSION, " ", 0
 txt_hint1: .byte "CRSR UP, DOWN: CHOOSE  LEFT, RIGHT: SET", 0
 txt_hint2: .byte "USE: UNTIL POWER-OFF  SAVE: ON THE DISK", 0
 txt_btns:  .byte " USE   SAVE   QUIT               REBOOT ", 0
+txt_abtn:  .byte " SCAN         QUIT ", 0
+btns_lo:   .byte <txt_btns, <txt_abtn
+btns_hi:   .byte >txt_btns, >txt_abtn
+txt_tabs:  .byte "           PREFS       APPS", 0
+tab_l:  .byte 9, 20             ; the tabs' cells: the first, after the last
+tab_e:  .byte 19, 30
+tab_k:  .byte 'P', 'A'
+txt_ahead: .byte "APP        LETTERS AND DOCUMENTS", 0
 ; the buttons' cells (a space of the button's colour each side; paper
 ; between): the first, the last, the key (the user: "CAN HAVE MORE PADDING
 ; INSIDE BUTTONS": 0.01 had none)
-btn_l:  .byte 0, 6, 13, 32
-btn_r:  .byte 4, 11, 18, 39
-btn_k:  .byte 'U', 'S', 'Q', 'R'
-NBTN = 4
+btn_l:  .byte 0, 6, 13, 32, 0, 13          ; (the APPS page's: 4 on)
+btn_r:  .byte 4, 11, 18, 39, 5, 18
+btn_k:  .byte 'U', 'S', 'Q', 'R', 'S', 'Q'
+nb_lo:  .byte 0, 4
+nb_hi:  .byte 3, 5
 
 msgs:     .byte 0
 msg_saving: .byte "SAVING ON DRIVE #...", 0
@@ -804,6 +987,16 @@ msg_long: .byte "BOOT NAME TOO LONG: USED ONLY", 0
 msg_wp:   .byte "WRITE PROTECTED: USED ONLY", 0
 msg_err:  .byte "DISK ERROR %: USED ONLY", 0
         .assert * - msgs < 256, error, "msgs: one page"
+msgs2:                          ; (status2)
+msg_scan: .byte "SCANNING DRIVE #...", 0
+msg_scnd: .byte "& APPS, -APPS SAVED", 0
+msg_stop: .byte "STOPPED, -APPS KEPT", 0
+msg_nosv: .byte "NOT SAVED: "
+msg_dres: .byte "$", 0          ; (the drive's answer alone)
+msg_apps: .byte "& APPS, DRIVE #", 0
+msg_noap: .byte "NO -APPS ON DRIVE #", 0
+msg_ask:  .byte "SAVE CHANGES?  YES  NO  CANCEL", 0
+        .assert * - msgs2 < 256, error, "msgs2: one page"
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -811,6 +1004,432 @@ row_lo: .repeat 25, i
 row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrepeat
+
+; ---------------------------------------------------------------------------
+; The APPS page: the apps table (-APPS on PREFS's drive), a line an app,
+; and SCAN (cmds/appscan.inc, as UPDATEDB)
+
+        .segment "CODE"
+
+; k_pg0, k_pg1: P, A (a click on a tab): the page shown; APPS: -APPS read
+k_pg0:  lda #0
+        beq :+
+k_pg1:  lda #1
+:       sta page
+        jsr draw_screen
+        lda page
+        beq :+
+        jsr apps_load
+:       clc
+        rts
+
+; draw_apps: the APPS page's work area: the header, the list
+draw_apps:
+        ldx #1
+        ldy #LIST_COL
+        lda #<txt_ahead
+        sta cp
+        lda #>txt_ahead
+        sta cp+1
+        jsr puts_at
+        ; (falls into draw_list)
+
+; draw_list: the lines from top, the scroll bar when there are more than
+; fit; carry clear
+draw_list:
+        ldx #LIST_H-1
+@row:   stx ti
+        txa
+        clc
+        adc #LIST_TOP
+        sta trow
+        tax
+        ldy #0
+        lda #COL_PAPER
+        jsr fill_row
+        lda ti
+        clc
+        adc top
+        cmp nlines
+        bcs @nx
+        jsr line_addr
+        ldx trow
+        ldy #LIST_COL
+        jsr row_at
+        ldy #COL_MAX-1
+:       lda (cp),y
+        jsr scr_rev
+        sta (dp),y
+        dey
+        bpl :-
+@nx:    ldx ti
+        dex
+        bpl @row
+        lda nlines              ; the scroll bar: its thumb from top, as
+        cmp #LIST_H+1           ;  long as the share shown
+        bcc @r
+        lda top
+        jsr muldiv
+        sta sb_t
+        lda #LIST_H
+        jsr muldiv
+        bne :+
+        lda #1
+:       clc
+        adc sb_t
+        sta sb_e
+        ldx #LIST_H-1
+@sb:    stx ti
+        txa
+        clc
+        adc #LIST_TOP
+        tax
+        ldy #SB_COL
+        jsr row_at
+        lda #COL_BTN
+        ldx ti
+        cpx sb_t
+        bcc :+
+        cpx sb_e
+        bcs :+
+        lda #COL_SEL
+:       ldy #0
+        sta (ep),y
+        dex
+        bpl @sb
+@r:     clc
+        rts
+
+; muldiv: A = A x LIST_H / nlines (the scroll bar's)
+muldiv: sta tval
+        lda #0
+        sta acc
+        sta acc+1
+        ldx #LIST_H
+:       lda acc
+        clc
+        adc tval
+        sta acc
+        bcc :+
+        inc acc+1
+:       dex
+        bne :--
+:       lda acc                 ; (X: the quotient)
+        sec
+        sbc nlines
+        tay
+        lda acc+1
+        sbc #0
+        bcc :+
+        sta acc+1
+        sty acc
+        inx
+        bne :-
+:       txa
+        rts
+
+; sb_click: A = the row clicked on the APPS page: on the scroll bar,
+; above its thumb a page up, below it a page down (as the keys)
+sb_click:
+        ldx mc_col
+        cpx #SB_COL
+        bne @no
+        ldx nlines
+        cpx #LIST_H+1
+        bcc @no
+        sec
+        sbc #LIST_TOP
+        cmp #LIST_H
+        bcs @no
+        cmp sb_t
+        bcs :+
+        lda #$9D                ; (CRSR left: a page up)
+        sec
+        rts
+:       cmp sb_e
+        bcc @no
+        lda #$1D
+        sec
+        rts
+@no:    clc
+        rts
+
+; line_addr: A = a line -> cp = it (LINES + A x 40)
+line_addr:
+        ldy #0
+        sty cp+1
+        sta cp
+        asl a                   ; x 5
+        rol cp+1
+        asl a
+        rol cp+1
+        adc cp
+        sta cp
+        bcc :+
+        inc cp+1
+:       ldy #3                  ; x 8
+:       asl cp
+        rol cp+1
+        dey
+        bne :-
+        lda cp+1
+        adc #>LINES             ; (carry clear)
+        sta cp+1
+        rts
+        .assert <LINES = 0, error, "line_addr: LINES on a page"
+
+; the scrolling keys: CRSR down, up a line; right (F5), left (F3) a page;
+; HOME the top
+k_ldn:  lda #1
+        bne scr_dn
+k_pdn:  lda #LIST_H-1
+scr_dn: clc
+        adc top
+        bcc scr_to
+k_home: lda #0
+        beq scr_to
+k_lup:  lda #1
+        bne scr_up
+k_pup:  lda #LIST_H-1
+scr_up: sta tval
+        lda top
+        sec
+        sbc tval
+        bcs scr_to
+        lda #0
+; scr_to: A = the line on top (at most so the last line is on the last
+; row), drawn; carry clear
+scr_to: sta top
+        lda nlines
+        sec
+        sbc #LIST_H
+        bcs :+
+        lda #0
+:       cmp top
+        bcs :+
+        sta top
+:       jmp draw_list
+
+; out: A into the line being made (col on; Y kept); crlf: the line kept
+; (MAX_LINES at most), the next one begun: cmds/appscan.inc's telling
+out:    ldx col
+        cpx #COL_MAX
+        bcs :+
+        sta cur,x
+        inc col
+:       rts
+crlf:   sty d_y
+        lda nlines
+        cmp #MAX_LINES
+        bcs cur_new
+        jsr line_addr
+        ldy #COL_MAX-1
+:       lda cur,y
+        sta (cp),y
+        dey
+        bpl :-
+        inc nlines
+; cur_new: the line being made empty
+cur_new:
+        ldy #COL_MAX-1
+        lda #' '
+:       sta cur,y
+        dey
+        bpl :-
+        lda #0
+        sta col
+        ldy d_y
+        rts
+
+; list_clear: no lines, no apps yet
+list_clear:
+        lda #0
+        sta nlines
+        sta top
+        sta napps
+        beq cur_new
+
+; tell_end: a file read (cmds/appscan.inc): not read, the drive's answer
+; on a line; not an app, said so; the line kept, the list drawn, its
+; last line shown
+tell_end:
+        bne @app
+        jsr crlf                ; not read: the drive's answer
+        ldx #0
+:       cpx d_n
+        bcs @end
+        lda d_buf,x
+        stx tx
+        jsr out
+        ldx tx
+        inx
+        bne :-
+@app:   lda is_app
+        bne @end
+        ldx #0
+:       lda txt_notapp,x
+        beq @end
+        stx tx
+        jsr out
+        ldx tx
+        inx
+        bne :-
+@end:   jsr crlf
+        lda #$FF
+        jmp scr_to
+
+; stop_chk: RUN/STOP held during SCAN (cmds/appscan.inc): the file
+; closed, -APPS as it was (read again), STOPPED; back to where the scan
+; was started from
+stop_chk:
+        jsr STOP
+        bne @r
+        jsr close2
+        ldx scan_sp
+        txs
+        lda #0                  ; (the key not taken as QUIT)
+        sta NDX
+        jsr apps_load
+        lda #msg_stop-msgs2
+        jsr status2
+        clc
+@r:     rts
+
+; k_scan: S, SCAN: -APPS made again from every NAME.R64 on PREFS's drive
+; (its current directory), each shown as it is read, written, then the
+; new table shown; the drive's answer when it went wrong
+k_scan: tsx
+        stx scan_sp
+        jsr list_clear
+        jsr draw_list
+        lda #msg_scan-msgs2
+        jsr status2
+        jsr dir_read            ; the .R64 files
+        jsr read_status
+        beq @err
+        jsr as_build            ; read, each told (tell_end)
+        jsr save
+        bne @nosv
+        jsr apps_show           ; the new table
+        lda #msg_scnd-msgs2
+        bne @say
+@nosv:  lda #msg_nosv-msgs2
+        bne @say
+@err:   lda #msg_dres-msgs2
+@say:   jsr status2
+        clc
+        rts
+
+; apps_load: -APPS read from PREFS's drive (//:-APPS) to IMG, shown;
+; not there: said so (S scans)
+apps_load:
+        jsr list_clear
+        lda #T_W_N-4            ; //:-APPS (appscan.inc's name)
+        ldx #<t_apps_f
+        ldy #>t_apps_f
+        jsr SETNAM
+        lda #1
+        ldx drv
+        ldy #0                  ; (to IMG, not to its $A000)
+        jsr SETLFS
+        lda #0
+        ldx #<IMG
+        ldy #>IMG
+        jsr LOAD
+        bcs :+
+        stx lp                  ; a 0 link after it, whatever it holds
+        sty lp+1
+        lda #0
+        tay
+        sta (lp),y
+        iny
+        sta (lp),y
+:       php
+        jsr read_status
+        plp
+        bcs @no
+        jsr apps_show
+        lda #msg_apps-msgs2
+        bne @say
+@no:    jsr draw_list
+        lda #msg_noap-msgs2
+@say:   jmp status2
+
+; apps_show: the table at IMG as lines: each ^ line an app's name (after
+; its last ":", to a "."), then the words of its other REMX lines (its
+; letters, the documents it opens), napps counted; drawn from the top
+apps_show:
+        jsr list_clear
+        lda #<IMG
+        sta lp
+        lda #>IMG
+        sta lp+1
+@line:  ldy #1                  ; a 0 link: the end
+        lda (lp),y
+        beq @end
+        ldy #4                  ; REMX and a space
+        lda (lp),y
+        cmp #TOK_REM
+        bne @next
+        lda lp                  ; ptr: its text, after them
+        clc
+        adc #7
+        sta ptr
+        lda lp+1
+        adc #0
+        sta ptr+1
+        ldy #0
+        lda (ptr),y
+        cmp #'^'
+        bne @words
+        lda col                 ; an app: a line of its own
+        beq :+
+        jsr crlf
+:       inc napps
+        ldy #0
+        ldx #0
+:       lda (ptr),y             ; (its last ":")
+        beq :+
+        iny
+        cmp #':'
+        bne :-
+        tya
+        tax
+        bne :-
+:       txa
+        tay
+:       lda (ptr),y             ; the name, to a "."
+        beq @next
+        cmp #'.'
+        beq @next
+        jsr out
+        iny
+        bne :-
+@words: jsr pr_words
+@next:  ldy #4                  ; the next line: past this one's 0
+:       lda (lp),y
+        beq :+
+        iny
+        bne :-
+:       iny
+        tya
+        clc
+        adc lp
+        sta lp
+        bcc @line
+        inc lp+1
+        bne @line
+@end:   lda col
+        beq :+
+        jsr crlf
+:       lda #0
+        jmp scr_to
+
+txt_notapp: .byte " NOT AN APP", 0
+
+drive = drv                     ; (cmds/appscan.inc's)
+        .include "appscan.inc"
+        .segment "CODE"
 
         .include "ports.inc"
         .include "app.inc"
@@ -827,8 +1446,18 @@ LAUNCH_ONLY = 1                 ; (the launcher's resident part only, REBOOT)
 vars:
 sel:     .res 1                 ; the chosen setting
 mb_prev: .res 1                 ; the left button, as last seen
+page:    .res 1                 ; the page shown: 0 PREFS, 1 APPS
+nlines:  .res 1                 ; the APPS page's lines
+top:     .res 1                 ;  the one on top
 vars_end:
+sb_t:    .res 1                 ; the scroll bar's thumb: its first row,
+sb_e:    .res 1                 ;  after its last
+acc:     .res 2                 ; (muldiv)
+cur:     .res 40                ; the line being made (out)
+tp:      .res 2                 ; (cmds/appscan.inc)
+scan_sp: .res 1                 ; the stack at SCAN (RUN/STOP: back there)
 pv:      .res 8                 ; the working copy (KEEP_MARK ...)
+pv_sv:   .res 8                 ;  as last saved (or at the start)
 drv:     .res 1                 ; PREFS's drive
 sector:  .res BB_N              ; the boot sector's start (bb_read)
 tmask:   .res 1
