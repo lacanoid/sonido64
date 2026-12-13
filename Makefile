@@ -580,6 +580,8 @@ LANG_SRC = $(foreach f,$(sort $(wildcard $(LANG_DIR)/$(1)/*.$(2))),-write $(f) "
 LANG_PRG = $(foreach f,$(1),-write $(f) $(basename $(notdir $(f))))
 LANG_COBOL_PRGS = $(filter-out $(addprefix $(LANG_DIR)/cobol/,$(notdir $(call LANG_PRGS,fortran))),$(call LANG_PRGS,cobol))
 languages: $(LANG_D81)
+# (no BIN folder: its programs are in SYSTEM; the user, 2026-12-13: "on
+# languages disks, you can put bin stuff in system")
 # make u64 uploads them too (the .d64s when languages/make_disks.py has made them)
 U64_DISKS += $(LANG_D81) $(wildcard languages/run64-fortran.d64 languages/cobol/run64-cobol.d64 languages/apl/run64-apl.d64)
 
@@ -599,12 +601,11 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
-	    -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES) \
-	    -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) mb64u -write $(MB_PRG) mb64 \
+	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) mb64u -write $(MB_PRG) mb64 \
 	    -write $(MB_PRG_M) mb64m -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----bin---- ----system---- --------
+	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----system---- --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

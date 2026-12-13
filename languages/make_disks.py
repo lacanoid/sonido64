@@ -14,8 +14,8 @@
 2. One .d64 per language (run64-fortran.d64, cobol/run64-cobol.d64,
    apl/run64-apl.d64): the boot program first (RUN64, was BOOT64) (LOAD"*",8,1 and RUN start Bench),
    the app, READ.R64, a -APPS of its own (the app opens its sources, READ
-   the manual), the manual, the examples, then BIN (IMON, AMON, CHOOSE,
-   INFO) and SYSTEM (MB64U, AMON.APP), from run64's build (../build:
+   the manual), the manual, the examples, then SYSTEM (IMON, AMON,
+   CHOOSE, INFO, MB64U, AMON.APP; no BIN folder), from run64's build (../build:
    run `make` first). No C128 boot block on these (the .d81 has it).
 """
 import pickle, os, sys, subprocess, glob
@@ -114,9 +114,9 @@ for tag, app, manual, pkl, ext in LANGS:
              (b'MANUAL.MD', 'S', man), sep('----%s----' % tag)] + srcs
     if progs:
         files += [sep('----PROGRAMS----')] + progs
-    files += [sep('----BIN----'), (b'IMON', 'P', bld('imon.prg')), (b'AMON', 'P', bld('amon.prg')),
+    files += [sep('----SYSTEM----'), (b'IMON', 'P', bld('imon.prg')), (b'AMON', 'P', bld('amon.prg')),
               (b'CHOOSE', 'P', bld('choose.prg')), (b'INFO', 'P', bld('info.prg')),
-              sep('----SYSTEM----'), (b'MB64U', 'P', bld('mb64u.prg')), (b'AMON.APP', 'P', bld('amon.app.prg')),
+              (b'MB64U', 'P', bld('mb64u.prg')), (b'AMON.APP', 'P', bld('amon.app.prg')),
               sep('--------')]
     out = {'FORTRAN': 'run64-fortran.d64', 'COBOL': 'cobol/run64-cobol.d64', 'APL': 'apl/run64-apl.d64'}[tag]
     write(os.path.join(D, out), files, ('RUN64 ' + tag).encode(), tag[:2].encode())
