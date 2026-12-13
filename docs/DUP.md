@@ -1,6 +1,6 @@
 # DUP, the disk tool (a design)
 
-**Proposed 2026-12-13, for review** (the user: "propose a design for dup"). DUP works on a disk's directory and sectors; pip works on files ([ROADMAP.md](ROADMAP.md)). Named after RT-11's Device Utility Program, PIP's companion there. In BIN, a command with arguments like any other ([SHELL.md](SHELL.md)), and a full-screen list when it has none.
+**Proposed 2026-12-13, for review** (the user: "propose a design for dup"). DUP works on a disk's directory and sectors; pip works on files ([ROADMAP.md](ROADMAP.md)). Named after RT-11's Device Utility Program, PIP's companion there. In BIN, a command with arguments like any other ([SHELL.md](SHELL.md)).
 
 ## What it does
 
@@ -8,7 +8,8 @@ The verbs: agreed (the user, 2026-12-13: "verb names for dup are ok").
 
 | Verb | Does | Writes |
 | --- | --- | --- |
-| `DUP` | the directory as a list to move about in (below) | on W |
+| `DUP` | its prompt, a verb a line (below) | - |
+| `EDIT` | the directory as a list to move about in (below) | on W |
 | `DUP INFO` | the disk's name and ID, the drive's DOS, free blocks, directory blocks used and entries free | no |
 | `DUP SORT [/N /T /S /A]` | sorts by name (the default), type or size; inside each fake folder, the folders kept in their order (`/A`: all, the folders too) | the directory |
 | `DUP MOVE "NAME" TO "FOLDER"` | the entry moved to the end of that folder; `BEFORE "OTHER"` or `AFTER "OTHER"` in place of `TO` | the directory |
@@ -21,7 +22,11 @@ The verbs: agreed (the user, 2026-12-13: "verb names for dup are ok").
 
 Its verbs and switches are read through the typed arguments (queued before pip: "pip and dup might use them"). Wildcards (`*`, `?`) choose several entries, as the DOS's do. Bench runs `DUP MOVE` when a file is put into a folder, the way it runs PREFS, and reads the directory again when DUP returns.
 
-## The list (DUP with no arguments)
+## Its prompt
+
+With a verb, DUP does it and ends (`DUP SORT` from the shell). Without one, it **loops** (a REPL, as RT-11's DUP and PIP at their `*`; the user, 2026-12-13: "dup and pip should run in REPL loops which end on empty input line (enter)"): it prints `DUP>`, reads a line, does the verb, prints the result or the drive's error, and asks again; **an empty line (RETURN alone) ends it**, back to the shell. The disk is read again only when a verb changed it or the drive's disk changed. pip does the same at `PIP>`.
+
+## The list (EDIT)
 
 Text and keys only, as imon (the user, 2026-12-13: "dup list like imon, keys only"): the ROM font, no mouse, no buttons.
 
