@@ -52,10 +52,10 @@ MB_INCS = $(wildcard mb/*.inc common/*.inc)
 UM_PRG  = $(BUILD)/imon.prg
 UM_CFG  = imon/imon.cfg
 UM_INCS = $(wildcard imon/*.inc common/*.inc)
-# amon: imon built with AMON; its program file AMON.APP (a resource file
+# CLI: imon built with CLI; its program file CLI.APP (a resource file
 # made from data/amon/amon.app.txt) holds its commands, also built in
-AM_PRG  = $(BUILD)/amon.prg
-AM_INFO = $(BUILD)/amon.app.prg
+AM_PRG  = $(BUILD)/cli.prg
+AM_INFO = $(BUILD)/cli.app.prg
 
 # the apps made for run64, NAME.R64 (docs/RESOURCES.md, Apps as NAME.R64):
 # each the program with its resource lines (data/apps/NAME.r64.txt: the
@@ -286,7 +286,7 @@ $(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/table
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
 	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
-# xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; amon
+# xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there
 $(BUILD)/xdosemb.o: xdos/xdos64.s $(wildcard common/*.inc) $(XDOS_REU_INC) | $(BUILD)
 	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -D XDOS_EMBED=1 -g -o $@ -l $(BUILD)/xdosemb.lst $<
@@ -426,7 +426,7 @@ BOOT_PRG = $(BUILD)/run64.prg
 # SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
 # containing system stuff, so it doesn't clutter. separate "bin" folder for
 # shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), xdos64,
-# FBLINE, AMON.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
+# FBLINE, CLI.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
 # the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
 	    -write $(PRG) sonido64.r64 \
@@ -442,7 +442,7 @@ DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
 	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
 DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
 DISK_BIN_FILES = -write $(UM_PRG) imon \
-	    -write $(AM_PRG) amon \
+	    -write $(AM_PRG) cli \
 	    -write $(BUILD)/choose.prg choose \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/updatedb.prg updatedb
@@ -451,7 +451,7 @@ DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
 	    -write $(MB_PRG) bench \
 	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
 	    -write $(XD_PRG) xdos64 \
-	    -write $(AM_INFO) amon.app \
+	    -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" \
 	    -write $(BUILD)/ui.sn64 "ui.sn64,u"
@@ -524,10 +524,10 @@ $(D81): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
 
 # the CLI disk (2026-12-13, the user: "make another .d81 for primary use
 # with CLI, but include GUI essentials and ubench"): RUN64 first, its boot
-# sector's preferences saying amon (tools/bootprefs.py; PREFS can change
+# sector's preferences saying CLI (tools/bootprefs.py; PREFS can change
 # them), then READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own,
 # the texts, BIN (the shells and commands), TESTS, and SYSTEM as on the
-# main disks (UBENCH and BENCH, xdos64, AMON.APP, FBLINE, UI.SN64): no
+# main disks (UBENCH and BENCH, xdos64, CLI.APP, FBLINE, UI.SN64): no
 # sound apps, music, demos or games
 CLI_D81 = $(BUILD)/cli.d81
 CLI_R64S = read prefs checklist sysinfo
@@ -651,7 +651,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
 	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
-	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) amon.app \
+	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ----system---- --------

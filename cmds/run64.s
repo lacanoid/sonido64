@@ -27,7 +27,7 @@
 ;    0), so a shell starting next takes KEEP as it is (sh_start: no fill).
 ; 3. the colours set, the screen cleared, one line (RUN64 and its
 ;    version).
-; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 AMON; 3 UBENCH for now)
+; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 CLI; 3 UBENCH for now)
 ;    loaded and RUN by the launcher (common/launcher.inc, LAUNCH_ONLY, as
 ;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
 ;    RUN would. With KP_CORE: XDOS64 first, READY hooked to the launcher,
@@ -187,13 +187,13 @@ BT_PTR   = 2                    ; the pointer's colour (red, the light
                                 ; theme's: launcher.inc SH_PTR)
 BT_PREFS = 1                    ; TURBO AUTO, the rest 0 (SH_PREFS)
 
-; the shells by K2_SHELL: 0 Bench, 1 imon, 2 amon, 3 another (UBENCH for
+; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 another (UBENCH for
 ; now: the name is not kept yet)
 sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_mb-sh_names
 sh_names:
 sh_mb:  .byte "UBENCH", 0
 sh_im:  .byte "IMON", 0
-sh_am:  .byte "AMON", 0
+sh_am:  .byte "CLI", 0
 t_core: .byte "XDOS64"
 t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
 

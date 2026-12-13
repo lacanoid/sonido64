@@ -11,6 +11,7 @@ B = os.path.join(ROOT, 'build')
 V = os.path.join(B, 'sizes')
 os.makedirs(V, exist_ok=True)
 
+PRGNAME = {'amon': 'cli'}         # (amon's objects keep their name; the program is CLI)
 def segs(mapfile):
     """{segment: (start, size)} from an ld65 map"""
     s, out = open(mapfile).read(), {}
@@ -61,7 +62,7 @@ progs = [('run64', 'the boot program: the preferences, then the shell (the first
          ('mb64', 'Minibench in the ROM font, the library from xdos64'),
          ('sonido64', 'the effect editor'),
          ('imon', 'the command-line shell'),
-         ('amon', 'imon with defined commands, and xdos64\'s REU part'),
+         ('amon', 'CLI: imon with defined commands, and xdos64\'s REU part'),
          ('choose', 'the file chooser command'),
          ('info', 'the system report'),
          ('alarmclock', 'ALARM CLOCK: a clock, an alarm, a stopwatch and a timer'),
@@ -76,7 +77,7 @@ progs = [('run64', 'the boot program: the preferences, then the shell (the first
          ('sysinfo', 'what is this machine: INFO as an app (font at $2000 included)'),
          ('calc', 'an RPN calculator, BASIC\'s floating point (font at $2000 included)')]
 for p, what in progs:
-    n = os.path.getsize(os.path.join(B, p + '.prg'))
+    n = os.path.getsize(os.path.join(B, PRGNAME.get(p, p) + '.prg'))
     w(f'| {p.upper()} | {n} | {blocks(n)} | {what} |')
 w('')
 
@@ -94,7 +95,7 @@ def dbginfo(prog, cfg):
     prg, dbg = os.path.join(V, prog + '.prg'), os.path.join(V, prog + '.dbg')
     subprocess.run(['ld65', '-C', cfg, '--dbgfile', dbg, '-o', prg, os.path.join(B, prog + '.o')],
                    cwd=ROOT, check=True)
-    if open(prg, 'rb').read() != open(os.path.join(B, prog + '.prg'), 'rb').read():
+    if open(prg, 'rb').read() != open(os.path.join(B, PRGNAME.get(prog, prog) + '.prg'), 'rb').read():
         sys.exit(f'sizes.py: build/{prog}.prg is not what build/{prog}.o links to: run make first')
     rec = {'file': {}, 'seg': {}, 'span': {}}
     lines = []
@@ -250,7 +251,7 @@ def hexa(a):
 PROGS = [('ubench', 'mb/mb64.cfg', 'Minibench, ubench: the Ultimate library built in'),
          ('bench', 'mb/mb64.cfg', 'Minibench, bench: the library from xdos64'),
          ('mb64', 'mb/mb64.cfg', 'Minibench, mb64: the ROM font'),
-         ('amon', 'imon/amon.cfg', 'amon: imon with defined commands and xdos64\'s REU part'),
+         ('amon', 'imon/amon.cfg', 'CLI: imon with defined commands and xdos64\'s REU part'),
          ('imon', 'imon/imon.cfg', 'imon: the command-line shell'),
          ('xdos64', 'xdos/xdos64.cfg', 'xdos64: the core')]
 FIG = {}

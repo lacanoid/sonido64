@@ -15,17 +15,17 @@
 ; When the program ends, the launcher (common/launcher.inc) loads imon
 ; again, which says how the program ended.
 ;
-; Built with AMON (make: build/amon.prg) it is amon, the bigger shell
-; (docs/COMMANDS.md): at each start it loads its program file AMON.APP
+; Built with CLI (make: build/CLI.prg) it is CLI, the bigger shell
+; (docs/COMMANDS.md): at each start it loads its program file CLI.APP
 ; (a resource) from its drive, whose lines that start with a letter are
 ; the defined commands, or uses its built-in set (the same lines,
 ; data/amon/amon.app.txt). A typed word that is not one
 ; of the commands above is looked up there first: a name, or its unique
 ; start, and what it runs, with % the rest of the line, %1 %2 a word of
-; it. amon also has
+; it. CLI also has
 ;   T NAME        the file NAME, shown (TYPE)
 ;   $PATTERN      the directory, only the names that match
-;   *:NAME, 8:NAME  a program from the drive amon came from, or drive 8
+;   *:NAME, 8:NAME  a program from the drive CLI came from, or drive 8
 ;   ?             also lists the defined commands' names
 ; ===========================================================================
 
@@ -113,11 +113,11 @@ start:  tsx                     ; X returns to BASIC from here
         jmp loop
 @first:
 .ifdef AMON
-        jsr rx_keep             ; amon in the REU: back from there
+        jsr rx_keep             ; CLI in the REU: back from there
         jsr load_info
 .endif
-        lda #<txt_hello         ; (amon: quiet about its commands, from
-        ldy #>txt_hello         ;  AMON.APP or built in; ? lists them)
+        lda #<txt_hello         ; (CLI: quiet about its commands, from
+        ldy #>txt_hello         ;  CLI.APP or built in; ? lists them)
         jsr puts
         jmp loop
 
@@ -327,8 +327,8 @@ cmd_run:
         iny
         bne :-
 .ifdef AMON
-:       jsr rx_keep             ; amon kept again: prev with it
-        lda drive               ; kept for when amon is back
+:       jsr rx_keep             ; CLI kept again: prev with it
+        lda drive               ; kept for when CLI is back
         sta k_state
         lda ldev
 .else
@@ -592,7 +592,7 @@ puts:   sta @p+1
 
 txt_hello:
 .ifdef AMON
-        .byte "AMON V", AMON_VERSION, KEY_RETURN
+        .byte "RUN64 CLI V", AMON_VERSION, KEY_RETURN
 .elseif .defined(C128)
         .byte "IMON V", IMON_VERSION, " (C128, A TEST)", KEY_RETURN
 .else
@@ -631,7 +631,7 @@ line:     .res LINE_MAX+1
 exp:      .res LINE_MAX+1       ; the line a defined command makes
 tmpl:     .res LINE_MAX+1       ; its definition
 .endif
-.ifdef HIST                     ; the previous line, for "!": amon's is in
+.ifdef HIST                     ; the previous line, for "!": CLI's is in
         .segment "DATA"         ;  its file, so kept with it in the REU
 prev:     .res LINE_MAX+1       ;  (rx_keep before each program)
 .endif

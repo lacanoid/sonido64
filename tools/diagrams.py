@@ -168,7 +168,7 @@ def overview():
     d = D(760, 432)
     d.text(380, 24, 'The parts and how they meet', 'middle', 15, True)
     d.box(40, 50, 220, 54, ['Minibench', 'the desktop (GUI)'])
-    d.box(500, 50, 220, 54, ['imon / amon', 'the command-line shells'])
+    d.box(500, 50, 220, 54, ['imon / CLI', 'the command-line shells'])
     d.box(250, 150, 260, 54, ['the launcher', 'tape buffer, or the nucleus'], 'res')
     d.arrow(150, 104, 300, 150, 'LOAD + RUN', lx=180, ly=135, anchor='start')
     d.arrow(610, 104, 460, 150, 'LOAD + RUN', lx=560, ly=135, anchor='start')
@@ -227,8 +227,8 @@ def components():
     band(158, 104, 'shells', ['where you start', 'programs from; they', 'come back after'])
     xs = row(168, 84, [['MINIBENCH', 'the desktop: drives, files,', 'run, edit, info, delete;',
                         'mouse, joystick, TURBO'],
-                       ['IMON / AMON', 'command-line shells:', 'a program + arguments;',
-                        'amon: XDOS64 in the REU']], 'box')
+                       ['IMON / CLI', 'command-line shells:', 'a program + arguments;',
+                        'CLI: XDOS64 in the REU']], 'box')
     band(274, 116, 'resident', ['stays while', 'programs come', 'and go'], 'free')
     row(284, 96, [['THE LAUNCHER', 'LOAD + RUN a program, then', 'the shell again (the READY',
                    'hook, RUN/STOP + RESTORE);', 'in the tape buffer + KEEP'],
@@ -374,7 +374,7 @@ def shell_kinds():
            True)
     d.box(20, 50, 200, 50, ['Minibench', 'pick a file: RETURN'])
     d.box(20, 120, 200, 50, ['imon', 'type: NAME ARGS'])
-    d.box(20, 190, 200, 50, ['amon (planned)', 'COMMANDS list'], dash='5 4')
+    d.box(20, 190, 200, 50, ['CLI (planned)', 'COMMANDS list'], dash='5 4')
     d.box(300, 120, 170, 50, ['BUF + COUNT', 'the command line'], 'sel')
     d.box(530, 120, 170, 50, ['the launcher', 'LOAD, RUN, back'], 'res')
     for y in (75, 145, 215):
@@ -834,7 +834,7 @@ def roadmap():
             ('next / open', 'note', ['test on the U64', 'library: under the KERNAL', '  or in the REU?',
                                      'slimming the nucleus', 'imon kept in the REU', 'txed64: LINES, selections',
                                      'reusing REU pages']),
-            ('designed / ideas', 'free', ['amon, COMMANDS, APPS', 'assigns, file specs', 'XDOS64N (new firmware)',
+            ('designed / ideas', 'free', ['CLI, COMMANDS, APPS', 'assigns, file specs', 'XDOS64N (new firmware)',
                                           'txed64 at $C000', 'partition tool, RAM disk', 'output redirection',
                                           'our own LNKPRG'])]
     for i, (title, f, items) in enumerate(cols):

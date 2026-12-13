@@ -6,7 +6,7 @@
 The 8 bytes at BB_MARK ($1A, common/prefs.inc): "P", then KEEP_MARK+1 ..
 KEEP_PREFS as RUN64 fills them when KEEP has none (cmds/run64.s): drive
 8, the colours of run64's sector (bytes 18-20), the pointer red (BT_PTR),
-TURBO AUTO (BT_PREFS); and K2_SHELL: 0 Bench, 1 imon, 2 amon. RUN64
+TURBO AUTO (BT_PREFS); and K2_SHELL: 0 Bench, 1 imon, 2 CLI. RUN64
 takes them at every boot (bb_take), so the disk starts that shell.
 """
 import sys

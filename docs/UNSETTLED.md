@@ -58,13 +58,13 @@ Small choices made along the way, easy to change:
 
 - **Built-in commands as letters** (the user, 2026-12-12, a guideline): mostly symbols (no disk search, never a program's name), letters with care; one or two characters from tables, after kmon64's (Supermon's); the names in the defined commands. To agree: the letters and groups, and which of ours change ([COMMANDS.md](COMMANDS.md#built-in-commands-letters-a-guideline)).
 
-- How a program returns a result beyond how it ended (an exit code). ([SHELL.md](SHELL.md#arguments)) Settled 2026-12-12: the last command line is amon's, for `!`, kept in its file and so in the REU with it; without an REU only until the next program; imon keeps none.
-- How a command set is chosen: copied into `AMON.APP` (now), or named by a setting; and whether `AMON.APP` is kept in the core instead of read at each start.
-- Program files (`.APP`): the kinds of line beyond amon's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
+- How a program returns a result beyond how it ended (an exit code). ([SHELL.md](SHELL.md#arguments)) Settled 2026-12-12: the last command line is CLI's, for `!`, kept in its file and so in the REU with it; without an REU only until the next program; imon keeps none.
+- How a command set is chosen: copied into `CLI.APP` (now), or named by a setting; and whether `CLI.APP` is kept in the core instead of read at each start.
+- Program files (`.APP`): the kinds of line beyond CLI's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
 - Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
-- Batch files in amon (designed): where the core keeps their state, and without xdos64. ([COMMANDS.md](COMMANDS.md#batch-files))
-- What goes into amon, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-amon))
+- Batch files in CLI (designed): where the core keeps their state, and without xdos64. ([COMMANDS.md](COMMANDS.md#batch-files))
+- What goes into CLI, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-CLI))
 
 ## Apps and files
 

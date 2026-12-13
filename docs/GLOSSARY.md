@@ -4,8 +4,8 @@ The words these docs use for the system's parts, each with where it is explained
 
 | Word | Meaning | Read |
 | --- | --- | --- |
-| **amon** | the bigger command-line shell: imon built with AMON, its commands from its program file AMON.APP; carries xdos64's REU part | [SHELL.md](CLI.md#amon) |
-| **.APP** | a program file: a resource saying how a program is run, what it needs and opens, and its own lines (amon's commands) | [RESOURCES.md](RESOURCES.md#program-files-app) |
+| **CLI** | the bigger command-line shell: imon built with CLI, its commands from its program file CLI.APP; carries xdos64's REU part | [SHELL.md](CLI.md#CLI) |
+| **.APP** | a program file: a resource saying how a program is run, what it needs and opens, and its own lines (CLI's commands) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **.R64** | an app made for run64, to be clicked: the program with its resource lines inside (title, what it opens), as REMX lines (`REM` and `X`, [RESOURCES.md](RESOURCES.md#the-line-format-remx)) after its `SYS` line; found by its name alone (`MIDIPLAY` runs `MIDIPLAY.R64`) | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | **assign** | a name standing for a drive and directory (`SYS:`), as on AmigaDOS | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | **back button** | the navigation bar's button at the left: `←` and the level above | [GUI.md](GUI.md#the-navigation-bar-row-1-levels-and-the-way-back) |
@@ -19,7 +19,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **command interface** (UCI) | the Ultimate's interface for programs: its DOS, its drives, its clock | [XDOS.md](XDOS.md#the-ultimate-library) |
 | **core** | what stays resident between programs: xdos64 | [XDOS.md](XDOS.md) |
 | **CORE, NUCLEUS, UNDERKERNAL** | named memory areas the core uses | [MEMORY.md](MEMORY.md#named-areas) |
-| **defined command** | a command of amon's made from a line of AMON.APP | [COMMANDS.md](COMMANDS.md#defined-commands) |
+| **defined command** | a command of CLI's made from a line of CLI.APP | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | **drive U** | the Ultimate's own file system (SD card, USB), in Minibench | [MINIBENCH.md](MINIBENCH.md#directories) |
 | **EBR** | the expansion boot record: the REU's last page, its partitions and blocks | [XDOS.md](XDOS.md#the-ebr) |
 | **effect** | a sound: rows of 12 bytes played by the sound driver | [SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row) |

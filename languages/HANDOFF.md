@@ -4,7 +4,7 @@ These notes are for whoever picks this up next, probably Claude in a GitHub sess
 
 ## What it is
 
-Toy programming languages that run **on the C64 itself**, for kids, made as run64 apps. run64 is the user's system, lacanoid/sonido64; its docs are SHELL.md, APPS.md, MEMORY.md, DEVICES.md and SYS.md. Each language is started from imon or amon (or Minibench) as `NAME.R64`, and each can save stand-alone programs.
+Toy programming languages that run **on the C64 itself**, for kids, made as run64 apps. run64 is the user's system, lacanoid/sonido64; its docs are SHELL.md, APPS.md, MEMORY.md, DEVICES.md and SYS.md. Each language is started from imon or CLI (or Minibench) as `NAME.R64`, and each can save stand-alone programs.
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 - RETURN after a typed line was not echoed (the KERNAL leaves that to the program when input is the keyboard: sim.py did it for us), so output ran on the input's line;
 - DIR's block counts were wrong (8192, `16896 LOCKS FREE`): `more` called GETIN while channel 2 was the input, eating a byte a line; sim.py's GETIN now reads the input channel as the KERNAL's does.
 
-The disks: the repo's `make languages` makes `build/languages.d81` (boots into Bench; READ, IMON, AMON, CHOOSE, INFO, UPDATEDB; a -APPS of its own) from `disk/`, which `make_disks.py` fills; `make_disks.py` also makes the three .d64s the same way. The made programs in `disk/` (and `apl/sky.prg`) were made with 0.11 in VICE (MAKE, )MAKE), not by run_examples.py. A VICE trap for tests: with a true drive the last track written reaches the image file only when the head moves away, so a file saved just before VICE quits shows as `*PRG` 0 blocks (not a bug of ours). py65 was not installed in that session, so `tests.py`/`tests_run64.py` were not rerun after these changes (the REMX expectations in the tests_run64.py files were updated).
+The disks: the repo's `make languages` makes `build/languages.d81` (boots into Bench; READ, IMON, CLI, CHOOSE, INFO, UPDATEDB; a -APPS of its own) from `disk/`, which `make_disks.py` fills; `make_disks.py` also makes the three .d64s the same way. The made programs in `disk/` (and `apl/sky.prg`) were made with 0.11 in VICE (MAKE, )MAKE), not by run_examples.py. A VICE trap for tests: with a true drive the last track written reaches the image file only when the head moves away, so a file saved just before VICE quits shows as `*PRG` 0 blocks (not a bug of ours). py65 was not installed in that session, so `tests.py`/`tests_run64.py` were not rerun after these changes (the REMX expectations in the tests_run64.py files were updated).
 
 ## The toolchain
 

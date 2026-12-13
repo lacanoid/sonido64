@@ -3,14 +3,14 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">imon: the command-line shell</text>
-<text x="20" y="36" fill="#444444">By source file: 1759 bytes in the file, 102 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="26.5" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="20" y="36" fill="#444444">By source file: 1754 bytes in the file, 102 in BSS (hatched); to the scale of the overview</text>
+<rect x="20.0" y="44" width="26.4" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
 <text x="33.2" y="61.0" text-anchor="middle" fill="#111111">972</text>
-<rect x="46.5" y="44" width="13.6" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="46.4" y="44" width="13.5" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
 <rect x="60.0" y="44" width="2.0" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="62.0" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="67.2" y="44" width="0.7" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="67.9" y="44" width="2.8" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="62.0" y="44" width="5.1" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="67.1" y="44" width="0.7" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="67.7" y="44" width="2.8" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">imon.s 972</text>
 <rect x="116.0" y="82" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
@@ -18,7 +18,7 @@
 <rect x="251.6" y="82" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
 <text x="267.6" y="92" fill="#222222">prefs.inc 74</text>
 <rect x="360.8" y="82" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>
-<text x="376.8" y="92" fill="#222222">LAUNCH (the launcher, copied away) 191</text>
+<text x="376.8" y="92" fill="#222222">LAUNCH (the launcher, copied away) 186</text>
 <rect x="641.6" y="82" width="12" height="12" fill="#d4d4d4" stroke="#777777" stroke-width="0.5"/>
 <text x="657.6" y="92" fill="#222222">other 24</text>
 <rect x="20.0" y="100" width="12" height="12" fill="url(#hatch)" stroke="#777777" stroke-width="0.5"/>

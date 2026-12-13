@@ -16,7 +16,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 | EasyFlash (32) | 64 banks of 16 KB (ROML + ROMH), 1 MB flash; bank $DE00, mode $DE02; 256 bytes RAM at $DF00 | yes (see Saving) | yes | **the choice** |
 | GMod2 (60) | 512 KB flash, 8 KB banks; a 2 KB serial EEPROM | EEPROM | U2+ and U64 only | the EEPROM looks made for settings, but the Ultimate does not keep it unless the .crt already holds it |
 
-**EasyFlash and our I/O.** EasyFlash uses $DE00-$DFFF, as do the REU ($DF00) and the Ultimate's command interface ($DF1C-$DF1F). The Ultimate (firmware 3.10 and later) turns off what conflicts with the chosen cartridge: with a plain EasyFlash, the **REU, the command interface and the sampler are off**. That would take away Minibench's REU copy, MIDIPLAY's cache, amon's REU part, drive U, CLOCK's time and SEND. The documentation names a sub-type for this (the .crt header's byte $1A = 1): **an REU-aware EasyFlash** that leaves $DF00-$DF1F free. Whether the REU and the command interface both stay on with it, on the user's firmware (before 3.15), must be tried first.
+**EasyFlash and our I/O.** EasyFlash uses $DE00-$DFFF, as do the REU ($DF00) and the Ultimate's command interface ($DF1C-$DF1F). The Ultimate (firmware 3.10 and later) turns off what conflicts with the chosen cartridge: with a plain EasyFlash, the **REU, the command interface and the sampler are off**. That would take away Minibench's REU copy, MIDIPLAY's cache, CLI's REU part, drive U, CLOCK's time and SEND. The documentation names a sub-type for this (the .crt header's byte $1A = 1): **an REU-aware EasyFlash** that leaves $DF00-$DF1F free. Whether the REU and the command interface both stay on with it, on the user's firmware (before 3.15), must be tried first.
 
 **The second SID at $DE00.** `common/sidfind.inc` (MIDIPLAY, KLANG, INFO) looks for a second SID at $D420, $D500 and then $DE00. Writing $DE00-$DE1F there with an EasyFlash in the port switches its bank ($DE00) and mode ($DE02). A write to $DE02 can switch the ROM on again over $8000-$BFFF while a program runs from there. So with a cartridge, the test at $DE00 must be skipped (a capability bit: "a cartridge is there"), and the U64's second SID must not be set to $DE00.
 
@@ -71,7 +71,7 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | the boot code, the directory, the stub's copy | about 1 KB |
 | XDOS64, the core | 4790 |
 | UBENCH, Minibench (or BENCH, MB64) | 14152 (13567, 11491) |
-| IMON, AMON | 1586, 5664 |
+| IMON, CLI | 1586, 5664 |
 | SONIDO64 | 21681 |
 | MIDIPLAY | 17852 |
 | KLANG | 19465 |

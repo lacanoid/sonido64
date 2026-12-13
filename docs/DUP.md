@@ -4,6 +4,8 @@
 
 ## What it does
 
+The verbs: agreed (the user, 2026-12-13: "verb names for dup are ok").
+
 | Verb | Does | Writes |
 | --- | --- | --- |
 | `DUP` | the directory as a list to move about in (below) | on W |
@@ -43,6 +45,5 @@ About 3 KB of code plus the directory (4.5-9.3 KB), in the TPA; a command in BIN
 
 ## Open questions
 
-- The verbs and their names (`MOVE ... TO`, or Bench's own words).
 - Should the list look like Bench (the GUI: mouse, buttons) or like imon (text, keys only)? Keys only is smaller; Bench's look needs the GUI's code (about 2 KB more).
 - Formatting a disk (`N`) and copying a whole disk: DUP's or not yet.

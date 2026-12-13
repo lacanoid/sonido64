@@ -8,7 +8,7 @@ You type a program, say RUN, and the C64 runs it.
 
 The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL and press RETURN, or a .CBL file to open it in COBOL. The manuals open in READ. For the command line, open SYSTEM and choose IMON, then type `COBOL`.
 
-- In imon or amon: `COBOL`
+- In imon or CLI: `COBOL`
 - With a program: `COBOL SHOP` (loads SHOP.CBL)
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
@@ -164,7 +164,7 @@ END-PERFORM.
 
 ## Programs that run by themselves
 
-`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or amon, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 58 blocks, because the interpreter comes along.
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 58 blocks, because the interpreter comes along.
 
 ## When something goes wrong
 

@@ -56,9 +56,9 @@ By release, the newest first.
 [ ] CALC: C= L FACT RETURN, 6 U A:
     720; F5 shows the program
     ^CALC
-[ ] amon: UPDATEDB: a line per app
+[ ] CLI: UPDATEDB: a line per app
     as it reads, then -APPS SAVED
-    ^AMON
+    ^CLI
 [ ] LOAD"-APPS",8 LIST: REMX lines
 
 Fixed: you reported it
@@ -125,7 +125,7 @@ Versions: check the title bars
 ------------------------------
 Bench 0.66, MIDIPLAY 0.21, KLANG
 0.18, Sonido64 0.47, CHOOSE 0.20,
-txed64 0.34, ALARM CLOCK 0.27, amon
+txed64 0.34, ALARM CLOCK 0.27, CLI
 0.15, imon 0.13, UILAB 0.20, CHECKLIST
 0.20, ISHOWSPEED 0.14, INFO 0.11,
 XDOS64 0.14, PUZZLE 0.05, READ 0.01,
