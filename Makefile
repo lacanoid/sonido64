@@ -375,7 +375,7 @@ $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
-$(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)

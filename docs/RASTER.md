@@ -76,7 +76,7 @@ Tested in VICE (x64sc 3.8, PAL and NTSC, true drive 1581): each list on its line
 
 A list of two WAITs: at the band's top its $D018 (the ROM's set), $D021, and $D011 or $D016 for a mode; at its bottom the window's again, then KERNAL and END. Each WAIT goes in a **plain row**, a row of blank paper cells ($A0: all paper in chars14_mac and the ROM sets alike; in ECM a blank on $D023, set to the paper; in multicolour hires while the paper is below 8), so a store a line or two late never shows.
 
-- **PUZZLE** (0.06): the board's rows in the ROM's upper case set on the picture's colour (a byte of the list, changed with the picture); WAITs 70 and 238, in the tray's edge rows 2 and 23.
+- **PUZZLE** (0.06): the board's rows in the ROM's upper case set on the picture's colour (a byte of the list, changed with the picture); WAITs 70 and 238, in the tray's edge rows 2 and 23. Since 0.08 also $D016 (multicolour), $D022 and $D023, and $D018 the tile font for a multicolour picture: five stores at 70 (lines 70-72), hires again at 238; the tray then black, below 8 so hires in multicolour too.
 - **UILAB** (0.21, S or FX's SPLITS: `cmds/uisplit.inc`): rows 6-19 as PETSCII, the lower case set, ECM, multicolour text; WAITs 94 and 214 (rows 5 and 20), a list per example swapped with `rs_set`. No bitmap band: bank 0's bitmap places hold UILAB's code and font.
 
 ## Two lists, two screens
