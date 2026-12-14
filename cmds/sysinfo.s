@@ -7,8 +7,9 @@
 ; KERNAL, JiffyDOS, the CPU's speed, the Ultimate, the capabilities),
 ; SOUND (the SIDs, the video chips), MEMORY (a map of the 64 KB, the TPA,
 ; the shell kept, what is resident: an editor at $C000, xdos64's core,
-; nucleus and library; the REU, its size and partitions), DRIVES (8-11,
-; what each says it is, the Ultimate's drives and its files, drive U).
+; nucleus and library; the REU, its size and partitions), DRIVES (8-11:
+; each one's kind, what it says it is, blocks free, what it can do; the
+; C64's JiffyDOS; the Ultimate's drives and its files, drive U).
 ; The tests are INFO's (common/machine.inc, detect.inc, sidfind.inc,
 ; video.inc, uci.inc); a drive's name as ISHOWSPEED reads it.
 ;
@@ -25,7 +26,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.04"
+.define SI_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -60,6 +61,46 @@ NTABS    = 4
 TAB_W    = 9                    ; a tab: 9 cells, then a paper one
 DRV_MAX  = 33                   ; a drive's text, at most
 LF_CMD   = 15
+LF_DIR   = 2                    ; (dir_free)
+KND_COL  = 5                    ; DRIVES: a drive's kind, its lines below
+DOS_COL  = 16                   ;  what it says it is
+C64_ROW  = 15                   ;  the C64's JiffyDOS
+ULT_ROW  = 16                   ;  the Ultimate
+
+; drive ROM and RAM (M-R, read only; docs/SYS.md, Drive capabilities)
+DOS_NAME71 = $E5B7              ; a 1541's, 1571's DOS: "CBM DOS V2.6 1541"
+DOS_SIG    = $E5C5              ;  "54" a 1541, "57" a 1570 or 1571 (as
+                                ;  xdos64's built-in driver, imon's #)
+DOS_NAME81 = $A6DB              ; a 1581's: "CBM DOS V10 1581"
+CMD_SIG    = $FEA4              ; a CMD drive's: "FD" or "HD" (GEOS's way)
+DOS_BAMDS  = $0703              ; a 1571: the BAM's buffer, byte 3: bit 7,
+                                ;  a double-sided disk
+VIA1_PA71  = $180F              ; a 1571's VIA 1, port A (no handshake: a
+VIA_2MHZ   = $20                ;  read changes nothing): bit 5, 2 MHz,
+                                ;  the 1571 mode (clear: as a 1541)
+
+; a drive's kind (dk_kind; KK_ of caps.inc to DK_UIEC, 0 another)
+DK_OTHER  = 0
+DK_1541   = 1
+DK_1571   = 2
+DK_1581   = 3
+DK_SD2IEC = 4
+DK_CMDFD  = 5
+DK_CMDHD  = 6
+DK_UIEC   = 7
+; a capability: no, yes, not known
+CV_NO     = 0
+CV_YES    = 1
+CV_UNK    = 2
+; the capabilities, in k_caps's order (CF_DS not in the row)
+CF_REL    = 0
+CF_PART   = 1
+CF_BURST  = 2
+CF_JD     = 3
+CF_IMG    = 4
+CF_RTC    = 5
+NCF       = 6
+CF_DS     = 6
 
 ; xdos64 (docs/XDOS.md): the nucleus ("XD" at $CF00, launcher.inc: N_SIG,
 ; N_VER); the library ("XU" at $CDFE, then "XU" and its API's version at
@@ -682,7 +723,8 @@ find_caps:
         sta f_mach
 :       rts
 
-; find_drives: 8-11: dr_ok (there), their texts (drv_id)
+; find_drives: 8-11: dr_ok (there), their texts (drive_id), their kinds
+; and what they can do (dk_...; docs/SYS.md, Drive capabilities)
 find_drives:
         ldx #0
 @d:     stx di
@@ -690,6 +732,16 @@ find_drives:
         clc
         adc #8
         sta drive
+        lda #DK_OTHER
+        sta dk_kind,x
+        lda #0
+        sta dk_ult,x
+        sta dk_fok,x
+        sta dk_m41,x
+        lda #CV_UNK
+        sta dk_rtc,x
+        sta dk_jd,x
+        sta dk_ds,x
         jsr drv_there
         ldx di
         lda #0
@@ -697,7 +749,26 @@ find_drives:
         eor #1
         sta dr_ok,x
         beq @next
-        jsr drive_id
+        lda u_ok                ; the Ultimate's drive A or B: its kind
+        beq @id                 ;  from GET_DRVINFO
+        ldy #0
+:       lda ua_on,y
+        beq :+
+        lda ua_num,y
+        cmp drive
+        bne :+
+        lda ua_type,y
+        cmp #3
+        bcs :+
+        adc #1                  ; (0-2: DK_1541 ... DK_1581)
+        sta dk_kind,x
+        tya
+        adc #'A'
+        sta dk_ult,x
+:       iny
+        cpy #2
+        bne :--
+@id:    jsr drive_id
         ldx di                  ; drv_txt to its place
         lda dr_off,x
         tay
@@ -715,22 +786,30 @@ find_drives:
 @next:  ldx di
         inx
         cpx #4
-        bne @d
-        rts
+        beq :+
+        jmp @d
+:       rts
 
         .segment "HICODE"
 ; ---------------------------------------------------------------------------
-; A drive's name (ISHOWSPEED's drive_id): what the drive says it is, into
-; drv_txt, drv_len, in this order: the command channel's first answer when
-; it is the power-on message (73); CBM DOS's or JiffyDOS's name read with
-; M-R where CBM DOS keeps it ($E5B7 in a 1541 or 1571, $A6DB in a 1581);
-; the answer to UI (a soft reset) when it is a 73; a printable text at
-; those places (6 characters or more); else the answer to UI as it came.
-; No drive code
+; A drive's name (ISHOWSPEED's drive_id) and its kind: what the drive
+; says it is, into drv_txt, drv_len, in this order: the command channel's
+; first answer when it is the power-on message (73); CBM DOS's or
+; JiffyDOS's name read with M-R where CBM DOS keeps it (DOS_NAME71,
+; DOS_NAME81); the answer to UI (a soft reset; sd2iec only sets its 73)
+; when it is a 73, sent only when nothing else told the kind; a printable
+; text at those places (6 characters or more); else the answer to UI as it
+; came. The kind: the Ultimate (find_drives, GET_DRVINFO; UCI_IEC_ID), the
+; two bytes at DOS_SIG ("54" a 1541, "57" a 1571), the text ("1581",
+; "SD2IEC" or "UIEC", "CMD FD", "CMD HD"), the two at CMD_SIG ("FD",
+; "HD"). Then the disk (dir_free), and T-RA (the clock) for sd2iec and CMD.
+; Nothing written, no drive code
 
 drive_id:
         lda #0
         sta drv_len
+        sta dn_ok
+        sta kb
         lda #1
         sta mr_ok
         lda #0
@@ -740,27 +819,72 @@ drive_id:
         jmp @none
 :       jsr read_status
         cmp #73
-        beq @t73
+        bne :+
+        jsr take73
+:       ldx #mr_kind-mr_1541    ; DOS_SIG: "54", "57"
+        jsr mread
+        bcs :+
+        lda mrbuf
+        sta kb
+        lda mrbuf+1
+        sta kb+1
+:       lda dn_ok
+        bne @cls
         ldx #0                  ; M-R in a 1541, 1571
         jsr mr_name
         bcs @take
         ldx #mr_1581-mr_1541    ; in a 1581
         jsr mr_name
-        bcs @take
+        bcc @cls
+@take:  ldx mr_n                ; drv_txt made by mr_name
+        cpx #DRV_MAX
+        bcc :+
+        ldx #DRV_MAX
+:       stx drv_len
+        inc dn_ok
+@cls:   jsr classify
+        beq :+
+        jmp @known
+:       ldx #mr_cmd-mr_1541     ; CMD_SIG: "FD", "HD"
+        jsr mread
+        bcs :+
+        lda mrbuf
+        cmp #'F'
+        beq @cmd
+        cmp #'H'
+        bne :+
+@cmd:   lda mrbuf+1
+        cmp #'D'
+        bne :+
+        lda #DK_CMDFD
+        ldx mrbuf
+        cpx #'F'
+        beq @setk
+        lda #DK_CMDHD
+@setk:  ldx di
+        sta dk_kind,x
+        jmp @known
+:       lda dn_ok               ; a name already: no UI
+        beq :+
+        jmp @known
+:
         lda #<txt_ui            ; UI, its answer after half a second
         ldy #>txt_ui
         ldx #2
         jsr send_ui
         cmp #73
-        beq @t73
-        lda #0                  ; a printable text at either place
+        bne :+
+        jsr take73
+        jsr classify
+        jmp @known
+:       lda #0                  ; a printable text at either place
         sta mr_ok
         ldx #0
         jsr mr_name
-        bcs @take
+        bcs @take2
         ldx #mr_1581-mr_1541
         jsr mr_name
-        bcs @take
+        bcs @take2
         ldx #0                  ; the answer as it came
 :       cpx stlen
         bcs :+
@@ -770,11 +894,28 @@ drive_id:
         cpx #DRV_MAX
         bcc :-
 :       stx drv_len
-        jmp @close
-@t73:   ldy #0                  ; "73,TEXT,00,00": the text
+        jmp @known
+@take2: ldx mr_n
+        cpx #DRV_MAX
+        bcc :+
+        ldx #DRV_MAX
+:       stx drv_len
+        jsr classify
+@known: jsr extras
+        jmp cmd_close
+@none:  ldx #txt_nodrive_len
+        stx drv_len
+:       lda txt_nodrive-1,x
+        sta drv_txt-1,x
+        dex
+        bne :-
+        rts
+
+; take73: "73,TEXT,00,00" in stbuf: the text into drv_txt; dn_ok
+take73: ldy #0
 :       iny
         cpy stlen
-        bcs @close
+        bcs @r
         lda stbuf,y
         cmp #','
         bne :-
@@ -790,19 +931,219 @@ drive_id:
         cpx #DRV_MAX
         bcc :-
 :       stx drv_len
-        jmp @close
-@take:  ldx mr_n                ; drv_txt made by mr_name
-        cpx #DRV_MAX
-        bcc :+
-        ldx #DRV_MAX
-:       stx drv_len
-@close: jmp cmd_close
-@none:  ldx #txt_nodrive_len
-        stx drv_len
-:       lda txt_nodrive-1,x
-        sta drv_txt-1,x
-        dex
+        inc dn_ok
+@r:     rts
+
+; classify: drive di's kind (dk_kind) and JiffyDOS (dk_jd) from kb and
+; drv_txt; Z set when it is still DK_OTHER
+classify:
+        ldx di
+        lda #CV_YES             ; JiffyDOS: "JIFFY" in its name, none in
+        ldy #S_JIFFY            ;  "CBM DOS"'s
+        jsr has
+        bcs :+
+        lda #CV_NO
+        ldy #S_CBMDOS
+        jsr has
+        bcc :++
+:       sta dk_jd,x
+:       lda dk_ult,x            ; (the Ultimate's A or B: known)
+        bne @r
+        lda u_ok                ; the Ultimate's software IEC drive
+        beq :+
+        lda UCI_IEC_ID
+        cmp drive
+        bne :+
+        lda #DK_UIEC
+        bne @set
+:       lda kb                  ; DOS_SIG
+        cmp #'5'
+        bne @txt
+        lda kb+1
+        ldy #DK_1541
+        cmp #'4'
+        beq @sety
+        ldy #DK_1571
+        cmp #'7'
+        beq @sety
+@txt:   ldy #NSTR-1             ; the texts, in order
+:       tya
+        pha
+        jsr has
+        pla
+        tay
+        bcs :+
+        dey
+        cpy #S_KINDS
+        bcs :-
+        bcc @r
+:       lda s_kind-S_KINDS,y
+        bne @set
+@sety:  tya
+@set:   sta dk_kind,x
+@r:     lda dk_kind,x
+        rts
+
+; has: carry set when drv_txt has string Y (s_lo, s_hi, s_len) in it (A,
+; X kept)
+has:    sta hs_a
+        stx hs_x
+        lda s_lo,y
+        sta cp
+        lda s_hi,y
+        sta cp+1
+        lda s_len,y
+        sta hs_n
+        lda #0
+        sta hs_i
+@at:    lda hs_i
+        clc
+        adc hs_n
+        bcs @no
+        cmp drv_len
+        beq :+
+        bcs @no
+:       ldx hs_i
+        ldy #0
+:       lda drv_txt,x
+        and #$7F
+        cmp (cp),y
+        bne @nx
+        inx
+        iny
+        cpy hs_n
+        bcc :-
+        sec
+        bcs @out
+@nx:    inc hs_i
+        bne @at
+@no:    clc
+@out:   lda hs_a
+        ldx hs_x
+        rts
+
+; extras: the disk (blocks free; a 1571's sides from its BAM), the clock
+; of sd2iec and CMD drives (T-RA, read only); channel 15 open
+extras: jsr dir_free
+        ldx di
+        lda dk_kind,x
+        cmp #DK_1571
+        bne @rtc
+        ldx #mr_via-mr_1541     ; VIA1_PA71: 2 MHz, the 1571's own mode
+        jsr mread
+        bcs @rtc
+        ldx di
+        lda mrbuf
+        and #VIA_2MHZ
+        bne :+
+        inc dk_m41,x            ; as a 1541 (a C64's 1571 starts so): one
+        lda #CV_NO              ;  side
+        sta dk_ds,x
+        bpl @rtc
+:       ldx #mr_bam-mr_1541     ; DOS_BAMDS: bit 7, a double-sided disk
+        jsr mread
+        bcs @rtc
+        ldx di
+        lda #CV_NO
+        bit mrbuf
+        bpl :+
+        lda #CV_YES
+:       sta dk_ds,x
+@rtc:   ldx di
+        lda dk_kind,x
+        cmp #DK_SD2IEC
+        bcc @r
+        cmp #DK_UIEC
+        bcs @r
+        lda #<txt_tra           ; T-RA: "SUN. 01/20/08 01:23:45 PM", or
+        ldy #>txt_tra           ;  30 (no clock), 31 (one not set)
+        ldx #4
+        jsr send_only
+        bcs @r
+        jsr read_status
+        ldx di
+        ldy #CV_YES
+        lda stbuf
+        cmp #'0'
+        bcc @y
+        cmp #'9'+1
+        bcs @y
+        ldy #CV_NO
+        lda stbuf+1
+        cmp #'0'                ; "30": none
+        bne @y
+        ldy #CV_YES             ; "31": one, not set
+@y:     tya
+        sta dk_rtc,x
+@r:     rts
+
+; dir_free: the directory's last line ("BLOCKS FREE.") read, of a
+; directory of no files ("$0:" and a name no file has): dk_free, dk_fok
+dir_free:
+        lda #0
+        sta dl_n
+        sta dl_end
+        lda #txt_dir_len
+        ldx #<txt_dir
+        ldy #>txt_dir
+        jsr SETNAM
+        lda #LF_DIR
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        bcs @end
+        ldx #LF_DIR
+        jsr CHKIN
+        bcs @end
+        jsr dbyte               ; the load address
+        jsr dbyte
+@line:  jsr dbyte               ; the link: 0 0 at the end
+        sta num
+        jsr dbyte
+        bcs @end
+        ora num
+        beq @done
+        jsr dbyte               ; the line's number
+        sta dl_v
+        jsr dbyte
+        bcs @end
+        sta dl_v+1
+        inc dl_n
+:       jsr dbyte               ; its text, to a 0
+        bcs @end
+        cmp #0
         bne :-
+        lda dl_n
+        cmp #40                 ; (a drive that does not filter: enough)
+        bcc @line
+        bcs @end
+@done:  inc dl_end
+@end:   jsr CLRCHN
+        lda #LF_DIR
+        jsr CLOSE
+        jsr read_status         ; (its answer: the LED stops flashing)
+        ldx di
+        lda dl_end              ; to its end: a header and a last line
+        beq @r
+        lda dl_n
+        cmp #2
+        bcc @r
+        lda dl_v
+        sta dk_free,x
+        lda dl_v+1
+        sta dk_freeh,x
+        inc dk_fok,x
+@r:     rts
+
+; dbyte: a byte of the directory; carry set at its end (or no answer)
+dbyte:  jsr READST
+        bne @e
+        jsr CHRIN
+        clc
+        rts
+@e:     lda #0
+        sec
         rts
 
 ; send_ui: the command at A/Y (X long) sent, then about half a second
@@ -2336,15 +2677,17 @@ pkb:    lsr num+1
 ; DRIVES: 8-11, the Ultimate
 
 pg_drives:
-        ldx #3
+        ldx #W_TOP
         lda #<txt_h_drives
         ldy #>txt_h_drives
         jsr heading
         ldx #0
 @d:     stx di
-        txa
+        stx tt
+        txa                     ; three rows a drive, from row 3
         asl a
-        adc #4
+        adc tt
+        adc #W_TOP+1
         sta dr_row
         tax
         ldy #1
@@ -2371,7 +2714,9 @@ pg_drives:
         lda #' '
         jsr putch
         jsr paper
-        inc cx
+        ldx dr_row
+        ldy #KND_COL
+        jsr at
         ldx di
         lda dr_ok,x
         bne :+
@@ -2379,7 +2724,32 @@ pg_drives:
         ldy #>txt_nodrive0
         jsr pr
         jmp @next
-:       lda dr_off,x            ; what it says it is
+:       lda dk_ult,x            ; the kind: "ULT A 1541", "1581", ...
+        beq :+
+        pha
+        lda #<txt_ult
+        ldy #>txt_ult
+        jsr pr
+        pla
+        jsr putch
+        lda #' '
+        jsr putch
+:       ldx di
+        lda dk_m41,x
+        beq :+
+        lda #<txt_m41
+        ldy #>txt_m41
+        bne @pk
+:       lda dk_kind,x
+        tax
+        lda kn_lo,x
+        ldy kn_hi,x
+@pk:    jsr pr
+        ldx dr_row              ; what it says it is
+        ldy #DOS_COL
+        jsr at
+        ldx di
+        lda dr_off,x
         tay
         lda dr_len,x
         sta tt
@@ -2391,67 +2761,125 @@ pg_drives:
         iny
         inx
         bne :-
-:       ldx dr_row              ; the line below: what it is to us
+:       ldx dr_row              ; the disk: free / total, sides, RAM, P
         inx
-        ldy #6
+        ldy #KND_COL
         jsr at
-        jsr paper
-        lda #0
-        sta tt
-        ldx #0                  ; the Ultimate's drive A or B
-@ab:    lda u_ok
-        beq @iec
-        lda ua_on,x
-        beq @nab
-        lda ua_num,x
-        cmp drive
-        bne @nab
-        stx ty
-        lda #<txt_ultdrv
-        ldy #>txt_ultdrv
+        lda #<txt_free
+        ldy #>txt_free
         jsr pr
-        lda ty
-        clc
-        adc #'A'
+        lda #' '
         jsr putch
-        inc tt
-        ldx ty
-@nab:   inx
-        cpx #2
-        bne @ab
-@iec:   lda u_ok
-        beq @ld
-        lda u_iec
-        cmp drive
-        bne @ld
-        jsr @sep
-        lda #<txt_ultiec
-        ldy #>txt_ultiec
+        ldx di
+        lda dk_fok,x
+        beq :+
+        lda dk_free,x
+        sta num
+        lda dk_freeh,x
+        sta num+1
+        jsr pdec
+        jmp @tot
+:       jsr pq
+@tot:   lda #'/'
+        jsr putch
+        ldx di
+        lda dk_kind,x
+        tay
+        lda k_tot,y
+        cpy #DK_1571            ; a 1571: 1328 with a double-sided disk
+        bne :+                  ;  (and in its own mode)
+        ldy dk_ds,x
+        cpy #CV_YES
+        bne :+
+        lda #2
+:       tay
+        bne :+
+        jsr pq
+        jmp @ds
+:       lda tot_lo-1,y
+        sta num
+        lda tot_hi-1,y
+        sta num+1
+        jsr pdec
+@ds:    lda #' '
+        jsr putch
+        ldx di                  ; the sides
+        ldy #CF_DS
+        jsr cval
+        tax
+        lda sd_lo,x
+        ldy sd_hi,x
         jsr pr
-@ld:    lda drive
-        cmp ld_drive
-        bne @next
-        jsr @sep
-        lda #<txt_ours
-        ldy #>txt_ours
+        lda #<txt_ram
+        ldy #>txt_ram
         jsr pr
+        ldx di
+        lda dk_kind,x
+        tax
+        lda k_ram,x
+        tax
+        lda ram_lo,x
+        ldy ram_hi,x
+        jsr pr
+        lda #' '
+        jsr putch
+        ldx di
+        lda dk_kind,x
+        tax
+        lda k_p,x
+        tax
+        lda p_lo,x
+        ldy p_hi,x
+        jsr pr
+        ldx dr_row              ; what it can do: lit, plain, or "?"
+        inx
+        inx
+        ldy #KND_COL
+        jsr at
+        ldy #0
+@c:     sty ti
+        ldx di
+        jsr cval
+        sta tk
+        tax
+        lda #COL_PAPER
+        cpx #CV_YES
+        bne :+
+        lda #COL_ON
+:       sta pcol
+        ldx ti
+        lda cf_lo,x
+        ldy cf_hi,x
+        jsr pr
+        jsr paper
+        lda #' '
+        ldx tk
+        cpx #CV_UNK
+        bne :+
+        lda #'?'
+:       jsr putch
+        ldy ti
+        iny
+        cpy #NCF
+        bne @c
 @next:  ldx di
         inx
         cpx #4
-        beq @u
+        beq @c64
         jmp @d
-@sep:   lda tt
-        beq :+
-        lda #<txt_comma
-        ldy #>txt_comma
-        jsr pr
-:       inc tt
-        rts
-@u:     ldx #13                 ; the Ultimate: drive U, its drives
+@c64:   ldx #C64_ROW            ; the C64: JiffyDOS in its KERNAL
+        lda #<txt_l_c64
+        ldy #>txt_l_c64
+        jsr label
+        lda #<txt_kjiffy
+        ldy #>txt_kjiffy
+        ldx jf_ok
+        jsr onoff
+@u:     ldx #ULT_ROW            ; the Ultimate: drive U, its drives
         lda #<txt_h_ult
         ldy #>txt_h_ult
         jsr heading
-        ldx #14
+        ldx #ULT_ROW+1
         ldy #1
         jsr at
         ldx u_ok
@@ -2465,9 +2893,6 @@ pg_drives:
 :       lda #<txt_ufiles
         ldy #>txt_ufiles
         jsr pr
-        ldx #15
-        ldy #6
-        jsr at
         ldx #0
 :       cpx u_plen
         beq :+
@@ -2475,7 +2900,7 @@ pg_drives:
         jsr putch
         inx
         bne :-
-:       ldx #16
+:       ldx #ULT_ROW+2
         ldy #6
         jsr at
         lda #<txt_iecdrv
@@ -2487,7 +2912,7 @@ pg_drives:
 @ub:    stx ty
         txa
         clc
-        adc #17
+        adc #ULT_ROW+3
         tax
         ldy #6
         jsr at
@@ -2532,10 +2957,48 @@ pg_drives:
         inx
         cpx #2
         bne @ub
-        ldx #20
+        ldx #ULT_ROW+5
         ldy #6
         jsr at
         jmp pr_fw
+
+; cval: drive X's capability Y (CF_): CV_NO, CV_YES or CV_UNK (A; X, Y
+; kept): what was found (dk_jd, dk_rtc, dk_ds; the Ultimate's drives
+; take disk images), else what its kind can do (k_caps)
+cval:   stx cv_x
+        sty cv_y
+        cpy #CF_IMG
+        bne :+
+        lda dk_ult,x
+        beq @tab
+        lda #CV_YES
+        rts
+:       cpy #CF_JD
+        bne :+
+        lda dk_jd,x
+        jmp @f
+:       cpy #CF_RTC
+        bne :+
+        lda dk_rtc,x
+        jmp @f
+:       cpy #CF_DS
+        bne @tab
+        lda dk_ds,x
+@f:     cmp #CV_UNK
+        bne @r
+@tab:   tya
+        asl a
+        asl a
+        asl a
+        adc dk_kind,x
+        tax
+        lda k_caps,x
+        ldx cv_x
+@r:     rts
+
+; pq: a "?"
+pq:     lda #'?'
+        jmp putch
 
 ; ubadge: the letter A as a drive's badge (" U "), lit when X is not 0
 ubadge: pha
@@ -2941,16 +3404,16 @@ txt_ebr:     .byte "XEBR"
 part_col:    .byte COL_ON, COL_SEL, COL_KEY, COL_BTN
 
 ; DRIVES
-txt_h_drives: .byte "DRIVE  WHAT IT SAYS IT IS", 0
+txt_h_drives: .byte "#  KIND       WHAT IT SAYS IT IS", 0
 txt_nodrive0: .byte "NOT THERE", 0
-txt_ultdrv:  .byte "ULTIMATE DRIVE ", 0
-txt_ultiec:  .byte "ULTIMATE IEC", 0
-txt_ours:    .byte "SYSINFO'S DRIVE", 0
 txt_h_ult:   .byte "THE ULTIMATE", 0
-txt_ufiles:  .byte "ITS FILES (DRIVE U), THE FOLDER:", 0
+txt_ufiles:  .byte "FILES ", 0
 txt_iecdrv:  .byte "SOFTWARE IEC DRIVE ", 0
 txt_drvab:   .byte "DRIVE ", 0
 txt_dtypes:  .byte "1541", "1571", "1581"
+txt_dtypes0: .byte "1541", 0
+txt_dtypes1: .byte "1571", 0
+txt_dtypes2: .byte "1581", 0
 txt_on:      .byte "ON", 0
 txt_off:     .byte "OFF", 0
 dr_off:      .byte 0, DRV_MAX, DRV_MAX*2, DRV_MAX*3
@@ -2964,8 +3427,81 @@ txt_jdos:    .byte "1541 JIFFYDOS"
 txt_jdos_len = * - txt_jdos
 txt_ui:      .byte "UI"
 ; M-R: where CBM DOS keeps its name ("CBM DOS V2.6 1541"), 17 and 16 bytes
-mr_1541: .byte "M-R", $B7, $E5, 17
-mr_1581: .byte "M-R", $DB, $A6, 16
+mr_1541: .byte "M-R", <DOS_NAME71, >DOS_NAME71, 17
+mr_1581: .byte "M-R", <DOS_NAME81, >DOS_NAME81, 16
+mr_kind: .byte "M-R", <DOS_SIG, >DOS_SIG, 2
+mr_cmd:  .byte "M-R", <CMD_SIG, >CMD_SIG, 2
+mr_bam:  .byte "M-R", <DOS_BAMDS, >DOS_BAMDS, 1
+mr_via:  .byte "M-R", <VIA1_PA71, >VIA1_PA71, 1
+txt_tra: .byte "T-RA"
+txt_dir: .byte "$0:", $01                ; (no file has this name)
+txt_dir_len = * - txt_dir
+
+; the texts looked for in a drive's name (has): JIFFY, CBM DOS, then the
+; kinds' (checked from the last: sd2iec's, CMD's before the numbers)
+S_JIFFY  = 0
+S_CBMDOS = 1
+S_KINDS  = 2
+s_lo:    .byte <txt_jiffy, <txt_cbmdos, <sk0, <sk1, <sk2, <sk3, <sk4, <sk5, <sk6
+s_hi:    .byte >txt_jiffy, >txt_cbmdos, >sk0, >sk1, >sk2, >sk3, >sk4, >sk5, >sk6
+s_len:   .byte 5, 7, 4, 4, 4, 6, 4, 6, 6
+NSTR = * - s_len
+s_kind:  .byte DK_1541, DK_1571, DK_1581, DK_SD2IEC, DK_SD2IEC, DK_CMDFD, DK_CMDHD
+sk0:     .byte "1541"
+sk1:     .byte "1571"
+sk2:     .byte "1581"
+sk3:     .byte "SD2IEC"
+sk4:     .byte "UIEC"
+sk5:     .byte "CMD FD"
+sk6:     .byte "CMD HD"
+
+; the kinds: their names, what each can do (CV_; a row a CF_, a column a
+; DK_: OTHER 1541 1571 1581 SD2IEC CMD-FD CMD-HD ULT-IEC)
+kn_lo:   .byte <kn0, <txt_dtypes0, <txt_dtypes1, <txt_dtypes2, <sk3, <sk5, <sk6, <kn7
+kn_hi:   .byte >kn0, >txt_dtypes0, >txt_dtypes1, >txt_dtypes2, >sk3, >sk5, >sk6, >kn7
+k_caps:  .byte 2, 1, 1, 1, 1, 1, 1, 2   ; REL files
+         .byte 2, 0, 0, 1, 1, 1, 1, 2   ; partitions, subdirectories
+         .byte 2, 0, 1, 1, 2, 2, 2, 2   ; burst (a C128's fast serial)
+         .byte 2, 2, 2, 2, 1, 1, 1, 2   ; JiffyDOS (else as its name says)
+         .byte 2, 0, 0, 0, 1, 0, 0, 2   ; disk images
+         .byte 2, 0, 0, 0, 2, 2, 2, 2   ; a clock (else T-RA's answer)
+         .byte 2, 0, 2, 1, 2, 1, 2, 2   ; double-sided (a 1571: its BAM)
+k_ram:   .byte 0, 1, 1, 2, 0, 0, 0, 0   ; ram_lo: ?, 2K, 8K
+k_tot:   .byte 0, 1, 1, 3, 0, 0, 0, 0   ; tot_lo: ?, 664, 1328, 3160
+k_p:     .byte 0, 1, 1, 1, 2, 1, 1, 0   ; p_lo: P:?, P:REL, P:FAT
+tot_lo:  .byte <664, <1328, <3160
+tot_hi:  .byte >664, >1328, >3160
+ram_lo:  .byte <txt_q, <txt_2k, <txt_8k
+ram_hi:  .byte >txt_q, >txt_2k, >txt_8k
+p_lo:    .byte <txt_pq, <txt_prel, <txt_pfat
+p_hi:    .byte >txt_pq, >txt_prel, >txt_pfat
+sd_lo:   .byte <txt_1side, <txt_2sides, <txt_qsides
+sd_hi:   .byte >txt_1side, >txt_2sides, >txt_qsides
+cf_lo:   .byte <txt_crel, <txt_cpart, <txt_cburst, <txt_cjd, <txt_cimg, <txt_crtc
+cf_hi:   .byte >txt_crel, >txt_cpart, >txt_cburst, >txt_cjd, >txt_cimg, >txt_crtc
+kn0:     .byte "OTHER", 0
+kn7:     .byte "ULT IEC", 0
+txt_m41: .byte "1571 (41)", 0
+txt_ult: .byte "ULT ", 0
+txt_q:   .byte "?", 0
+txt_2k:  .byte "2K", 0
+txt_8k:  .byte "8K", 0
+txt_pq:  .byte "P:?", 0
+txt_prel: .byte "P:REL", 0
+txt_pfat: .byte "P:FAT", 0
+txt_1side: .byte "1 SIDE ", 0
+txt_2sides: .byte "2 SIDES", 0
+txt_qsides: .byte "? SIDES", 0
+txt_ram: .byte " RAM ", 0
+txt_crel: .byte "REL", 0
+txt_cpart: .byte "PARTS", 0
+txt_cburst: .byte "BURST", 0
+txt_cjd: .byte "JIFFY", 0
+txt_cimg: .byte "IMAGES", 0
+txt_crtc: .byte "RTC", 0
+txt_l_c64: .byte "C64", 0
+txt_kjiffy: .byte "JIFFYDOS IN THE KERNAL", 0
+
 
 ; the Ultimate's commands
 uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
@@ -3037,6 +3573,26 @@ dr_len:    .res 4
 dr_txt:    .res DRV_MAX*4
 di:        .res 1
 dr_row:    .res 1
+dk_kind:   .res 4               ; DK_
+dk_ult:    .res 4               ; the Ultimate's drive "A" or "B", else 0
+dk_fok:    .res 4               ; blocks free known
+dk_free:   .res 4
+dk_freeh:  .res 4
+dk_jd:     .res 4               ; CV_: JiffyDOS, by its name
+dk_rtc:    .res 4               ;  a clock, by T-RA
+dk_ds:     .res 4               ;  double-sided, by the BAM (a 1571)
+dk_m41:    .res 4               ; a 1571 as a 1541
+dn_ok:     .res 1               ; a name found
+kb:        .res 2               ; DOS_SIG's bytes
+hs_a:      .res 1
+hs_x:      .res 1
+hs_n:      .res 1
+hs_i:      .res 1
+dl_n:      .res 1
+dl_v:      .res 2
+dl_end:    .res 1
+cv_x:      .res 1
+cv_y:      .res 1
 ; a drive's name, as it is read
 drv_txt:   .res DRV_MAX+24
 drv_len:   .res 1

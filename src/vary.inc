@@ -39,6 +39,8 @@ rand:   lda rnd+1
         sta rnd+1
         rts
 
+        .pushseg                ; (only at the start: INIT, main.s)
+        .segment "INIT"
 ; rand_seed: from the clock and the raster line (never 0)
 rand_seed:
         lda CIA1_TA
@@ -48,6 +50,8 @@ rand_seed:
         ora #1
         sta rnd+1
         rts
+
+        .popseg
 
 ; below: num = a random number 0 .. m_a-1 (m_a 16 bits, not 0); keeps X
 below:  stx rx

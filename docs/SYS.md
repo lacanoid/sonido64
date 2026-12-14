@@ -113,6 +113,22 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 **Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written (below).
 
+### Drive capabilities
+
+How a drive's kind is told (SYSINFO 0.05, the user: "sysinfo: display drive capabilities"; `drive_id`, `classify`, `extras` in `cmds/sysinfo.s`). Read only: `M-R`, the directory, `T-RA`; no drive code, nothing written. A drive that does not answer the bus (LISTEN) is skipped at once.
+
+| Kind | Told by |
+| --- | --- |
+| the Ultimate's drive A or B | its number in GET_DRVINFO (the command interface), the kind it emulates with it |
+| the Ultimate's software IEC drive | its number at `UCI_IEC_ID` |
+| 1541, 1571 | `M-R` of 2 bytes at $E5C5 (`DOS_SIG`): "54", "57" (as xdos64's built-in driver and imon's `#`) |
+| 1581 | "1581" in its name: the power-on message, or CBM DOS's own at $A6DB read with `M-R` |
+| sd2iec, uIEC | "SD2IEC" or "UIEC" in the `73` message: the power-on one, else `UI`'s (on sd2iec `UI` only sets the message: its README says to tell it so, not by `M-R`, which it fakes) |
+| CMD FD, HD | "CMD FD", "CMD HD" in the message, or "FD", "HD" at $FEA4 (`CMD_SIG`, GEOS's test; not seen here) |
+| another | none of these (VICE's virtual drive: everything `?`) |
+
+`UI` is sent only when nothing above told the kind and no name was found (as ISHOWSPEED: a soft reset on a CBM drive). A 1571 on a C64 starts as a 1541: bit 5 (2 MHz) of its VIA 1 port A, $180F, read with `M-R`, says which; in its own mode the BAM's byte 3 (`M-R` $0703, after the directory is read) says a double-sided disk. Blocks free: the last line of a directory of no files (`$0:` and a name no file has). JiffyDOS in the drive: "JIFFY" in its name (none in a "CBM DOS" name). A clock: `T-RA` on sd2iec and CMD (an answer not starting with a number, or `31`: there). The rest is the kind's (REL files, partitions or subdirectories, burst with a C128, disk images, RAM, the disk's size); what is not known shows `?`. Not shared with INFO and imon: theirs stays the one `M-R` (imon) or the `UJ` answer (INFO).
+
 ### The letters
 
 Each letter is one bit, as each of pip's options is one letter: the letters' table gives the byte and the bit, so reading `+PNEAJKG` is a loop that ORs a bit in for each letter, and writing it back (INFO, a program's info in Minibench) prints the letters of the bits set. The same letters describe the machine in INFO's report (`HAS: P R S F U`), so what a program needs and what the machine has read alike. A missing word means the defaults for programs that say nothing (SYS.md, Capabilities and requirements): `#` all memory, `!` nothing, `+PNJ`.

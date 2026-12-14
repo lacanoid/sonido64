@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.19"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.20"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1886,12 +1886,14 @@ XE_PAGE  = 20
 XE_PAGES = 21
 
 ; xc_get: the file being loaded from the cache to $0801: X/Y its end,
-; carry clear; carry set: not there (rx_no)
+; carry clear; carry set: not there (rx_no). Not in the cache: a block
+; named "^" and the name, kept at $0801 (a program pinned: CHOOSE keeps
+; itself so; xc_mount makes such blocks stale), brought back by rx_get
 xc_get: jsr xc_ok
         bcs xc_no
         jsr xc_disk             ; (another disk: its programs dropped)
         jsr xc_find
-        bcs xc_no
+        bcs xc_pin
         jsr xc_at
         lda #$91                ; REU -> C64
         jsr rx_dma
@@ -1904,6 +1906,30 @@ xc_get: jsr xc_ok
         rts
 
 xc_no:  sec
+        rts
+
+xc_pin: ldy FNLEN               ; rx_name: "^" and the name (1-15)
+        cpy #16
+        bcs xc_no
+        iny
+        sty rx_nlen
+        dey
+:       dey
+        lda (FNADR),y
+        sta rx_name+1,y
+        tya
+        bne :-
+        lda #'^'
+        sta rx_name
+        jsr rx_open
+        jsr rx_find
+        bcs xc_no
+        lda RX_EBR+E_START+1,x  ; at $0801 (0: stale)
+        cmp #>MEM_TPA
+        bne xc_no
+        jsr rx_get
+        stx EAL                 ; the end, as LOAD gives it
+        sty EAL+1
         rts
 
 xc_end: ldx EAL                 ; (xc_put)
@@ -2619,7 +2645,22 @@ xc_mount:
         sta RX_LIST+XL_PG+1
         lda #XC_PAGES
         sta RX_LIST+XL_N
-:       lda rxc_pg              ; the code, with the list
+:       ldx #B_TAB              ; the pinned programs ("^NAME"): stale
+@pin:   lda RX_EBR+E_NLEN,x     ;  (their start 0), so loaded from the
+        beq :+                  ;  disk again, and pinned again in their
+        lda RX_EBR,x            ;  place
+        cmp #'^'
+        bne :+
+        lda #0
+        sta RX_EBR+E_START+1,x
+:       txa
+        clc
+        adc #24
+        tax
+        cpx #B_END
+        bne @pin
+        jsr rx_save
+        lda rxc_pg              ; the code, with the list
         sta rx_rp
         lda rxc_pg+1
         sta rx_rp+1

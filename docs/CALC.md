@@ -2,7 +2,7 @@
 
 CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
-It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key.
+It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key. 0.08: [the program editor](#the-program-editor).
 
     CALC [NAME.CAL] [/Dn]     a program file named: loaded (from drive n)
 
@@ -72,6 +72,7 @@ o CALC  V0.06 ==========================@   the title bar
 | `0` `.` | as on their keys | | |
 | F1, F3 | f, g (again: off) | | |
 | F5 | P/R: PRGM mode on, off | | |
+| F6 | the program editor on, off (0.08; [below](#the-program-editor)) | | |
 | ↑ (cursor up) | BST | | |
 | F7 | FLOAT and INTEGER in turn | | |
 | RUN/STOP | lets go of f, g, HYP, an argument half typed | | |
@@ -176,7 +177,7 @@ As the models: a program is the keys pressed, recorded as steps, then run. Up to
 - **Programs work in both modes**: a step is done in the mode the calculator is in when it runs (a FLOAT function in INTEGER mode: ERROR 0, as from the keys).
 - The program, the registers and the modes stay until C= N or CLEAR PRGM (in PRGM mode); C= S keeps them in a file.
 
-Not done (yet): the 11C's USER mode (A-E as GSB A-E on the top row: on this keypad A-F are INTEGER's digits), labels .0-.9, GTO I to a step number (I negative), flag 3 (the 16C's leading zeros), the program's step shown while SST is held.
+Not done (yet): the 11C's USER mode (A-E as GSB A-E on the top row: on this keypad A-F are INTEGER's digits), labels .0-.9, GTO I to a step number (I negative), flag 3 (the 16C's leading zeros), the program's step shown while SST is held, a GTO or GSB's target when the label is in I.
 
 ### The example programs
 
@@ -257,6 +258,45 @@ RCL I
 RTN
 ```
 
+## The program editor
+
+0.08 (the user, 2026-12-14: "program editor"): PRGM mode on the whole screen. **F6** shows it (PRGM mode on), F6 again the six-step window with the keypad, **F5** ends PRGM mode. Keys are still recorded as steps after the current one, as in PRGM mode.
+
+```
+o CALC  V0.08 =========================@
+ DEG  FIX 0                       PRGM      the modes
+ 000-                      X                the listing: 20 steps, the current lit;
+ 001- 41 21 LBL B                   120.     labels on green, one cell to the left
+ 002-     2  2             Y
+ 003-    20  *                        5.    the stack beside it: X Y Z T,
+ 004- 41 32  RTN           Z                 LAST X, I
+ 005- 41 21 LBL A                     0.
+ ...
+ 012-    22  GTO 0   →008  LAST X           a GTO, GSB: its label's step
+ 013- 41 32  RTN                      1.
+ 014-    43  STO +.3       I
+                                      0.
+                       ↑   : STEP NAME      the scroll bar (col 25); the editor's
+                       █   C=G GO TO         keys, each clickable
+                       █   C=M MARK
+                       ░   C=X CUT
+                       ░   C=C COPY
+                       ░   C=V PASTE
+                       ░   C=Z UNDO
+                       ↓   DEL STEP OUT
+ F5 CALC F6 KEYPAD F2 RUN F4 STEP
+ C=S SAVE C=L LOAD C=D DARK C=Q QUIT
+ EDIT: 386 STEPS FREE                       or BLOCK 010-013: C= X C= C DEL
+```
+
+- **Moving**: CRSR down, up (SST, BST: as in PRGM mode), CRSR right, left a page, HOME step 000, CLR the last step; a click on a step makes it current. The **wheel** and the scroll bar (arrows a line, the track a page) scroll the listing without moving the current step; the next key shows it again.
+- **A step by name**: `:` asks `STEP:` on the status line; the name as the keypad shows it, then its argument: `STO +.3`, `RCL (I)`, `GTO A`, `X<>Y` (or `XY`), `FIX 4`, `Y^X`, `SQRT`, `X<=Y`, `X#0`, `RDN`, `S+`, `PI`. Symbols are typed `^2 ^X ^-1 <> <= # DN UP S D PI MEAN` (x² yˣ x⁻¹ ⇄ ≤ ≠ ↓ ↑ Σ Δ π x̄); a number (`120`, `1.5`) is put in as its digits. RETURN puts it in after the current step and asks for the next; RETURN on an empty line or STOP ends. Not a step: `NOT A STEP:`, the text kept to be put right.
+- **C= G**, `GO TO:`: one character (`A`, `0`) to that label; digits (`012`, `.12`) to that step; else a step found by its name after the current one, round from the top (`RCL I`; `RCL` alone: any RCL); `GTO A`, `GSB A` to label A. (The J key itself is still recorded: GTO is a step.)
+- **Blocks**: C= M marks one end, the current step the other (C= M again: none); without a mark the block is the current step. **C= X** cuts it, **C= C** copies it, **DEL** (or ←) takes it out; **C= V** puts the last cut or copied in after the current step. Moving: C= X, to the place, C= V.
+- **C= Z** undoes the last edit (a step in or out, a block, a typed line, CLEAR PRGM); C= Z again redoes it. Also in PRGM mode's six-step window.
+- **F2** runs the program from the current step (R/S), **F4** does the current step (SST) and shows the next, the stack beside: R/S and SST themselves are steps here. Numbers wider than 13 characters show their last 12 after `…`.
+- C= S, C= L save and load as before; a file loaded in the editor stays in it.
+
 ## .CAL files
 
 **C= S** saves, **C= L** (or C= O) loads: the status line asks for the name (`SAVE AS: FACT.CAL_`), offering the last one used (a key typed replaces it, DEL edits it; RETURN, STOP cancels). A name without a point gets `.CAL`. The file is on CALC's drive (the one it was loaded from, or `/Dn` on the command line); scratched first when it is there. The status line says `SAVED FACT.CAL`, `LOADED FACT.CAL`, the drive's answer when it is an error (`62,FILE NOT FOUND,00,00`), or `NOT A .CAL FILE`. `CALC NAME.CAL` loads one at the start, and Minibench opens `.CAL` files in CALC (`-APPS`).
@@ -302,8 +342,8 @@ Two numbers are put on the stack and the operation is pressed: `2 ENTER 3 +` giv
 - Γ: Stirling's series (to the z⁻⁹ term) at z ≥ 5, shifted down by a product.
 - INTEGER: 64-bit numbers in the stack's 8-byte slots (a float is 5 bytes of a slot), worked on in 8- and 16-byte buffers: shift-and-add products (128 bits), shift-and-subtract division (128 / 64 for DBL÷), the integer root bit by bit.
 - Every key is an **action** (`cmds/calc_tab.inc`: its name, its routine, its flags: its argument, typing, recorded or not), the keypad a table of actions per layer and mode, so a program step is an action and its argument (2 bytes). The actions' numbers are part of the `.CAL` format: new ones go at the end of the table.
-- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $6E5B in 0.06, the tooltips' texts $6271-$6E5B, 3051 bytes; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read and the variables at $8000-$8B61 (up to $9FFF). 26 KB, 104 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
-- Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (programs, the files); `tools/calprg.py` makes the example `.CAL` files from their listings (`data/calc/NAME.cal.txt`) at build time.
+- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $7E5B in 0.08, the tooltips' texts $7271-$7E5B, 3051 bytes; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read, the editor's clipboard and undo copy (800 bytes each) and the variables at $8000-$93D7 (up to $99FF; $9A00-$9FFF lent to the TV's switching off on quitting). 30 KB, 120 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
+- Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (programs, the files), `calc_ed.inc` (the program editor); `tools/calprg.py` makes the example `.CAL` files from their listings (`data/calc/NAME.cal.txt`) at build time.
 
 
 ## The steps it was built in
@@ -312,3 +352,4 @@ Two numbers are put on the stack and the operation is pressed: `2 ENTER 3 +` giv
 2. **The scientific functions and statistics**: done in 0.02.
 3. **INTEGER mode**: done in 0.03.
 4. **Programs**: PRGM mode, 400 steps, labels, GTO GSB RTN, R/S, SST BST, PSE, the tests, flags, DSZ ISZ DSE ISG, I and (i), the listing with key codes; SAVE and LOAD of `NAME.CAL`, opened from Minibench: done in 0.05.
+5. **The program editor**: done in 0.08.

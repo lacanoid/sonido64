@@ -16,7 +16,10 @@
 ; Keys as more and less: SPACE, F7 a page on; F1, B a page back; CRSR
 ; down/up a row; HOME the top; CLR (SHIFT + HOME) the end; / or C= + F
 ; find (typed on the status line, RETURN: case does not matter), N the
-; next match; O, F3, C= + O another file (the chooser); E EDIT: txed64 on
+; next match; O, F3, C= + O another file (the chooser: CHOOSE run through
+; xdos64's swap when it can, common/chooseswap.inc, READ waiting in the
+; REU to R_BASE, the text above it left alone by CHOOSE; else READ's
+; own, common/chooser.inc); E EDIT: txed64 on
 ; the same file: with xdos64 and an REU READ waits there meanwhile (+W,
 ; docs/XDOS.md, Swapping a program out to the REU) and comes back to the
 ; same place, the file read again; else through the launcher, going back
@@ -51,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.04"
+.define READ_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -117,8 +120,9 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $4F00                ; ($4E00 before 0.03, the wheel)
-TXT      = R_BASE + 3*MAXR      ; $6100: 26.75 KB of text
+R_BASE   = $5100                ; ($4F00 before 0.05, the swap's chooser;
+                                ;  $4E00 before 0.03, the wheel)
+TXT      = R_BASE + 3*MAXR      ; $6200: 26.5 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
@@ -1084,8 +1088,7 @@ k_open: jsr choose
         jmp :-
 :       lda ch_drive
         sta drive
-        ldx ch_sel              ; its type
-        lda ch_t1,x
+        lda ch_type             ; its type
         sta ftype
         jsr doc_open
         bcs @fail
@@ -1104,12 +1107,24 @@ k_open: jsr choose
         clc
         rts
 
-; choose: the file chooser; carry set: cancelled. The screen drawn again
+; choose: the file chooser; carry set: cancelled; ch_out, ch_olen,
+; ch_drive, ch_type the file. CHOOSE through the swap, else our own. The
+; screen drawn again
 choose: jsr irq_off
-        lda drive
+        jsr cs_try              ; carry clear: CHOOSE ran (cs_no: cancelled)
+        bcs @own
+        lda cs_no
+        lsr a
+        jmp @set
+@own:   lda drive
         sta ch_drive
         jsr chooser             ; (in our font: its skin is ours)
-        php
+        bcs @set
+        ldx ch_sel
+        lda ch_t1,x
+        sta ch_type
+        clc
+@set:   php
         lda #COL_INK
         sta VIC_BG0
         jsr irq_on              ; ours again (it put back the CIA's)
@@ -1306,6 +1321,39 @@ sw_edit:
 @r:     rts
 @no:    sec
         rts
+
+; cs_try: CHOOSE run through xdos64's swap (common/chooseswap.inc), READ
+; kept to R_BASE (the rows and the text above it CHOOSE leaves alone);
+; carry clear: it ran, its answer in ch_out, ch_olen, ch_drive, ch_type,
+; cs_no 1 when cancelled; carry set: not done (no xdos64 0.18, no REU, no
+; room, no CHOOSE 0.23): our own chooser
+cs_try: lda #0                  ; (CHOOSE has its own pointer)
+        sta VIC_SPREN
+        lda mydrv               ; CHOOSE from READ's drive
+        sta cs_args+1
+        lda drive
+        ldx #<cs_args
+        ldy #>cs_args
+        jsr choose_swap
+        bcs @r
+        ldx CS_LEN
+        stx ch_olen
+        lda #1
+        cpx #0
+        beq @no
+:       lda CS_NAME-1,x
+        sta ch_out-1,x
+        dex
+        bne :-
+        lda CS_DRV
+        sta ch_drive
+        lda CS_TYPE
+        sta ch_type
+        lda #0
+@no:    sta cs_no
+        clc
+@r:     rts
+        .include "chooseswap.inc"
 
 ; sw_top_set: doc_read's top: the row kept by sw_edit (not past the end)
 sw_top_set:
@@ -3222,6 +3270,10 @@ ch_t_title:  .byte "READ  V", READ_VERSION, " OPEN A TEXT        DRIVE", 0
 bar:         .byte "~O", $A0, "{OOPEN", $A0, " ~E", $A0, "{EEDIT", $A0
              .byte " ~Q", $A0, "{QQUIT", $A0, " {// {", KEY_LARR, KEY_LARR, 0
 txt_txed:    .byte "//:TXED64.R64", 0
+cs_args:     .byte >R_BASE, 8, 1 ; (choose_swap: the end page, CHOOSE's
+                                ;  drive, /S as READ's own CH_STAY)
+             .byte "READ  V", READ_VERSION, " OPEN A TEXT", 0
+             .byte 0             ; (no mask: SEQ, USR and PRG texts)
 txt_runp:    .byte "RUNNING TXED64", 0      ; (PETSCII, on BASIC's screen)
 types:       .byte "SUP"                    ; the types tried
 txt_reading: fcode "READING"
@@ -3296,6 +3348,10 @@ PORTS_WHEEL_HI = 1              ;  (its code in HICODE)
         .segment "HICODE"
 LE_BUF = sbuf                   ; (one field: the search)
         .include "lineed.inc"
+        .pushseg                ; (ch_cinv off $40FF: the 6502's JMP ($xxFF))
+        .segment "BSS"
+        .res 1
+        .popseg
 CH_STAY = 1                     ; the drive left in the file's directory:
         .include "chooser.inc"  ;  its links are found beside it
 ; the feedback line (common/feedback.inc)
@@ -3375,6 +3431,8 @@ bs_tlo:    .res BS_N            ; the top it was at
 bs_thi:    .res BS_N
 kp_name:   .res NAME_MAX+LINK_MAX   ; (cur_keep: the file shown)
 kp_len:    .res 1
+ch_type:   .res 1               ; (choose: the file's type)
+cs_no:     .res 1               ; (cs_try: 1 cancelled)
 kp_type:   .res 1
 kp_drv:    .res 1
 kp_top:    .res 2
