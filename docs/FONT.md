@@ -49,6 +49,10 @@ Those Sonido64 uses (names in `common/glyphs.inc`, by function and for every fon
 
 Others in the set: $00 solid ink; $01-$04 grey dither patterns; $07-$0C and $15-$2D frame and window pieces (edges, corners, a grow box at $2B); $0D a folder; $0E a close/zoom box; $0F an up/down arrow; $14 a command-key sign; $1B-$1C scroll-bar pieces; $2C and $31-$33 line patterns; $30 a rounded left end; $36 two overlapping windows; $37 a check mark; $3B an ellipsis; $3C-$3F parts of a logo.
 
+## The tile font: tiles_mc
+
+PUZZLE's own (0.08), for its multicolour pictures: `data/fonts/tiles_mc.bin`, 256 characters, made by `tools/mcfont.py` from `data/fonts/tiles_mc.txt` (the readable source). Multicolour text mode: 4 x 8 pixels a character, each one of $D021, $D022, $D023 or the cell's colour (0-7). 21 masks (halves, quarters, diagonals, round corners, gentle slopes over two cells, a dot, dithers of 1/8, 1/4, 1/2, a gradient), each in the 12 ordered pairs of the four colours, and the four solid ones ($20 the background, $A0 the cell's colour, as the ROM's reversed space; $60, $E0). `tools/puzzle_tab.py` draws a picture and picks the nearest character for each cell. PUZZLE loads it at $2000 (bank 0, `cmds/puzzle.cfg`).
+
 ## The rest
 
 ![$40-$FF](img/chars14_mac_40-FF.png)

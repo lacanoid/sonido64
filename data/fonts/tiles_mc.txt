@@ -1,0 +1,237 @@
+; tiles_mc.txt: PUZZLE's multicolour tile font (tools/mcfont.py makes
+; data/fonts/tiles_mc.bin from it: 256 characters, 2048 bytes)
+;
+; For the VIC's multicolour text mode ($D016 bit 4, a cell's colour 8-15):
+; a character is 4 x 8 pixels, each twice as wide as high (so a cell is
+; still square), each pixel one of four colours:
+;   0  the background, $D021
+;   1  $D022
+;   2  $D023
+;   3  the cell's own colour (colour RAM - 8: 0-7)
+; The shapes below are masks: '#' one colour, '.' another. Each mask comes
+; in all 12 ordered pairs of the four colours (# . = 1 0, 2 0, 3 0, 0 1,
+; 2 1, 3 1, 0 2, 1 2, 3 2, 0 3, 1 3, 2 3), so a mask's inverse and every
+; colour on every other are there: 21 masks x 12 = 252 characters. The four
+; solid ones at fixed codes: $20 all 0 (a space), $A0 all 3 (as the ROM
+; set's reversed space: PUZZLE's tray and paper cells, all colour in
+; either mode), $60 all 1, $E0 all 2; the rest in order from $00, mask by
+; mask, pair by pair. tools/puzzle_tab.py draws a picture and picks for
+; each cell the character nearest to it.
+;
+; solid CODE COLOUR, mask NAME, then 8 rows of 4
+
+solid $20 0
+solid $60 1
+solid $E0 2
+solid $A0 3
+
+mask TOP  ; the top half
+####
+####
+####
+####
+....
+....
+....
+....
+
+mask LEFT  ; the left half
+##..
+##..
+##..
+##..
+##..
+##..
+##..
+##..
+
+mask Q_TL  ; a quarter: top left
+##..
+##..
+##..
+##..
+....
+....
+....
+....
+
+mask Q_TR  ; top right
+..##
+..##
+..##
+..##
+....
+....
+....
+....
+
+mask Q_BL  ; bottom left
+....
+....
+....
+....
+##..
+##..
+##..
+##..
+
+mask Q_BR  ; bottom right
+....
+....
+....
+....
+..##
+..##
+..##
+..##
+
+mask TRI_TL  ; a triangle: top left, the diagonal / its edge
+####
+###.
+###.
+##..
+##..
+#...
+#...
+....
+
+mask TRI_TR  ; top right, the diagonal \ its edge
+####
+.###
+.###
+..##
+..##
+...#
+...#
+....
+
+mask RND_TL  ; a quarter disc round the top left corner (a curve: a round edge)
+####
+####
+####
+####
+###.
+###.
+##..
+#...
+
+mask RND_TR  ; round the top right corner
+####
+####
+####
+####
+.###
+.###
+..##
+...#
+
+mask RND_BL  ; round the bottom left
+#...
+##..
+###.
+###.
+####
+####
+####
+####
+
+mask RND_BR  ; round the bottom right
+...#
+..##
+.###
+.###
+####
+####
+####
+####
+
+mask UP_L  ; a gentle slope up, over two cells: the left one
+....
+....
+....
+....
+....
+...#
+..##
+.###
+
+mask UP_R  ; its right one
+....
+...#
+..##
+.###
+####
+####
+####
+####
+
+mask DN_L  ; a gentle slope down: the left one
+....
+#...
+##..
+###.
+####
+####
+####
+####
+
+mask DN_R  ; its right one
+....
+....
+....
+....
+....
+#...
+##..
+###.
+
+mask DOT  ; a round dot in the middle (a ball, a star, a bead)
+....
+.##.
+.##.
+####
+####
+.##.
+.##.
+....
+
+mask CHECK  ; a dither: half and half, as a chess board
+#.#.
+.#.#
+#.#.
+.#.#
+#.#.
+.#.#
+#.#.
+.#.#
+
+mask DITH4  ; a dither: a quarter (the eighth's dots and as many; in the half's)
+#.#.
+....
+#.#.
+....
+#.#.
+....
+#.#.
+....
+
+mask DITH8  ; a dither: an eighth (in the quarter's dots)
+#...
+....
+..#.
+....
+#...
+....
+..#.
+....
+
+mask GRAD  ; a gradient: three rows, the dither, three rows
+####
+####
+####
+.#.#
+#.#.
+....
+....
+....
+

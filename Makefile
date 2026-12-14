@@ -381,7 +381,7 @@ $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
-$(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/raster.o: $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 

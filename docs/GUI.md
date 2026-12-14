@@ -147,7 +147,7 @@ With the ROM font, the window pieces come from PETSCII graphics, and the colours
 
 **Upper and lower case** belong here too: which ROM set a program starts in (the one the screen is in), and C= + SHIFT to switch, where the program allows it. **ASCII and PETSCII**: text in the source is written in ASCII and turned into screen codes by the variant's `fcode`; converting files between ASCII and PETSCII is in [SYS.md](SYS.md).
 
-**Two fonts on one screen** (PUZZLE 0.06, UILAB's SPLITS 0.21): the window in chars14_mac, a band of rows in the ROM's set (PETSCII pictures, lower case) or another text mode, split by a display list ([RASTER.md](RASTER.md#splits-a-band-in-another-font-or-mode)).
+**Two fonts on one screen** (PUZZLE 0.06, UILAB's SPLITS 0.21): the window in chars14_mac, a band of rows in the ROM's set (PETSCII pictures, lower case), another font (PUZZLE 0.08's multicolour tiles) or another text mode, split by a display list ([RASTER.md](RASTER.md#splits-a-band-in-another-font-or-mode)).
 
 Planned: the build option (say `make FONT=rom`), a names file per variant beside `common/font.inc`, and `common/text.inc` taking the highlight from the variant.
 
@@ -282,7 +282,7 @@ The shared code for all three is in `common/ports.inc`.
 
 - **Why typing inserts**, unlike the C64's screen editor (which types over and opens room with SHIFT+INST): our fields have no INST, so any fix is CRSR to the place, DEL, type (the user: "in that case, autoinsert").
 - **The cursor** is the cell under it in another paper colour: `COL_SEL` on the status line (the line itself in `COL_EDIT`), white (`COL_PAPER`) in CHECKLIST's line (yellow and cyan already); in the ROM font (txed64) a reversed cell, as the KERNAL's. It does not blink.
-- **Left out** (bytes): an end key, clearing the field (SHIFT+CLR; DEL does it), INST, a click to place the cursor (a click cancels, as before), scrolling (the fields fit their line). **C= + CRSR right** goes to the end of the line in txed64's own text (an editor's END, which the C64 lacks: a candidate for any editor-like program), not in the short fields.
+- **Left out** (bytes): an end key, clearing the field (SHIFT+CLR; DEL does it), INST, a click to place the cursor (a click elsewhere ends the typing: CHECKLIST keeps what was typed, as RETURN, since 0.22, the user: "don't lose what was already typed if focus goes elsewhere"; a field should not throw typing away on a click), scrolling (the fields fit their line). **C= + CRSR right** goes to the end of the line in txed64's own text (an editor's END, which the C64 lacks: a candidate for any editor-like program), not in the short fields.
 - **The length and the characters allowed** are each field's own, as before (below).
 - Not a text field: Sonido64's hex digits (pitch, slide: DEL takes one back) and imon's and CLI's command line (the KERNAL's own screen editor already).
 
