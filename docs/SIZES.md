@@ -18,7 +18,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | CHOOSE | 4463 | 18 | the file chooser command |
 | INFO | 4022 | 16 | the system report |
 | ALARMCLOCK | 7780 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
-| BOXES | 2812 | 12 | a demo: boxes as fast as possible |
+| BOXES | 7153 | 29 | a demo: boxes as fast as possible, in text or a bitmap (the font included) |
 | UILAB | 21872 | 87 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11506 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 8797 | 35 | the core: the nucleus, the Ultimate library and its stub |
