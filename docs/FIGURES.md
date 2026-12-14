@@ -94,7 +94,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 32 | Examples on the disk | File, Piece, Bars, Notes at once, Size | 1 | [MIDI](MIDI.md#examples-on-the-disk) |
 | 33 | The test disk | File, Blocks, What | 10 | [MIDI](MIDI.md#the-test-disk) |
 | 34 | Its parts, and what they share | Part, From, New | 5 | [MIDI](MIDI.md#its-parts-and-what-they-share) |
-| 35 | Keys and the mouse | Key, Does | 11 | [KLANG](KLANG.md#keys-and-the-mouse) |
+| 35 | Keys and the mouse | Key, Does | 12 | [KLANG](KLANG.md#keys-and-the-mouse) |
 | 36 | Two builds | TPA build (`txed64`), first, Resident build (`txed64r`), later | 5 | [EDITOR](EDITOR.md#two-builds) |
 | 37 | How BASIC stores text | Bytes, What | 4 | [EDITOR](EDITOR.md#how-basic-stores-text) |
 | 38 | Keys | Key, What | 20 | [EDITOR](EDITOR.md#keys) |

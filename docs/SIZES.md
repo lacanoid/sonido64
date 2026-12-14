@@ -12,7 +12,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | UBENCH | 19050 | 75 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
 | BENCH | 18464 | 73 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 22046 | 87 | the effect editor |
+| SONIDO64 | 22853 | 90 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
 | AMON | 6901 | 28 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4637 | 19 | the file chooser command |
