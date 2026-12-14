@@ -384,6 +384,7 @@ $(BUILD)/regex.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/raster.o: $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)

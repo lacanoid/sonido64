@@ -63,13 +63,19 @@ No stable raster (to the cycle) yet: the colours change at the start of a line, 
 
 ## The demo, RASTER
 
-`cmds/raster.s`, 0.02 (0.01 as DLIST), in DEMOS on the .d81 (not on the .d64). The title bar, a text, and four lists, chosen with 1-4 (the bar's keys, the chosen one lit; the status line says what it is); Q, RUN/STOP, C= + Q back to the shell. All four start with the same entries (the top border, the theme's colours, 25 rows, the upper-case font) and end with the same tail (a JUMP), so any list can follow any other.
+`cmds/raster.s`, 0.03 (0.01 as DLIST), in DEMOS on the .d81 (not on the .d64). **A GUI app** since 0.03 (the user, 2026-12-14: "raster demo in GUI mode with gui64 font and screen dragging and mouse", "but try to not overcomplicate RASTER"): the GUI64 skin as PUZZLE's (chars14_mac, the theme's colours, the title bar with its close box, a button bar), the mouse (`common/ports.inc`, the pointer sprite), and its screen dragged. The bar: NEXT (N, SPACE: the next list; 1-5 one of them), METER (M), QUIT (the close box, Q, RUN/STOP, C= + Q: back to the shell, `APP_QUITFX`), and PAL or NTSC (from `app_caps`); the status line says what the list is.
 
-1. **BARS**: a WAIT and 2 POKEs a text row (border and background), 22 colours, at 66 + 8i.
-2. **SPLIT**: rows 0-9 in the ROM's upper-case font, 10-14 in its lower case ($D018 at 130), rows 16-23 a hires bitmap ($D011 and $D018 at 178: two sine curves), text again at 241.
-3. **BORDER**: the top and bottom borders opened (24 rows at 249, 25 again at the top), colour bars in them, 4 lines each (PAL: 22-49 and 253-300; NTSC shows 41-50 and 253-262).
-4. **MOVE**: a CALL draws a 16-line bar (a routine polling the raster, border and background); the main loop moves it on a sine, writing the line into a second copy of the list and swapping them with `rs_set` each frame.
+**Two lists at once** (RS_TWO), always: list A, the same in every example, is the screen behind and the drag; list B, the example, is the window from its top down. A: the border and background at 14 (the frame colour, or black when dragged), KERNAL, then at 46 a CALL that sets B's line (`rs_split` = 48 + 8 x rows dragged) and, when dragged, **FLD** (flexible line distance): for each line above the window YSCROLL is set so no row starts (no bad line), the background a band of colour, so the window comes down without a byte of the screen copied; YSCROLL 3 again and the window's row 0 starts 8 lines a row lower. Its bottom rows fall off the frame. B's WAITs are relative to its top, so every example moves with it.
 
+1. **BARS**: a WAIT and 2 POKEs a text row (border and background), 22 colours.
+2. **SPLIT**: another background from row 2, rows 10-15 in the ROM's upper case ($D018), 16-22 in its lower case, the GUI's font again at the status line (0.02's hires bitmap left out: it shared $3800 with the font).
+3. **BORDER**: the top and bottom borders opened (24 rows at 249), colour bars in the bottom one.
+4. **MOVE**: a CALL draws a 16-line bar on a sine; the list's two copies swapped with `rs_set` each frame.
+5. **TWO**: the drag itself, automatic: the window going down 12 rows and back.
+
+**Dragging**: the title bar held with the mouse brings the window to the pointer's row, back to the top when let go above it; D a row down, HOME back. **The meter** (M, the button lit): the border green while the IRQ's work runs (a hook before `rs_irq` on CINV, the border put back at the IRQ's end), so its share of each frame shows; FLD's lines are most of it when dragged. `raster.inc` is unchanged: what the GUI needs is in the demo. 5951 bytes (0.02: 2926), its own `cmds/raster.cfg` (the font at $3800).
+
+0.03 tested in VICE (x64sc 3.8, PAL and NTSC): the five lists, the meter, the drag with a fake mouse (to row 10 and back, the close box, NEXT, METER clicked), D and HOME, back to BASIC with CINV ($EA31), $D011 and $D018 as before. 0.02:
 Tested in VICE (x64sc 3.8, PAL and NTSC, true drive 1581): each list on its lines (the stores' lines recorded in a debug build), the pictures as meant, back to BASIC with CINV ($EA31), $D011, $D018, $D01A, $D020, $D021 and CIA 1 as before, TIME counting, the cursor and keys working; with and without xdos64 loaded. Not yet on the real machine (TO TEST, `RELEASE2.CHK`).
 
 ## Splits: a band in another font or mode
