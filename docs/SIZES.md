@@ -26,7 +26,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | CHECKLIST | 18418 | 73 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14537 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 16624 | 66 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 12842 | 51 | what is this machine: INFO as an app (font at $2000 included) |
+| SYSINFO | 14027 | 56 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30301 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
