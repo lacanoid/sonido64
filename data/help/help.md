@@ -12,5 +12,6 @@
 - [UPDATEDB](UPDATEDB.MD): Bench's apps
 - [READ](READ.MD): this reader
 - [VI128](VI128.MD): vi in C128 mode
+- [REGEX](REGEX.MD): patterns, tested
 
 A page is NAME.MD in HELP on the disk: add one for a program of yours.

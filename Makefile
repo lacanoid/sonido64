@@ -1,23 +1,24 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
-#   make        every program, and the disk as build/sonido64.d81 and .d64:
+#   make        every program, and the disk as build/sonido64.d81:
 #               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), ubench, then
 #               everything else: bench, mb64, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
-#   make d81, make d64   the disk only
+#   make d81    the disk only
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
 #               (cart/kick64.s, docs/CARTRIDGE.md); make cart the same
 #   make kick128 build/kick128.bin (32 KB) and .crt: KICK64 as a C128
 #               function ROM (cart/kick128.s, docs/CARTRIDGE.md)
-#   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
+#   make u64    the disks to an Ultimate 64 (U64_HOST=...); make u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
-#   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
+#   make run-mb the .d81 in VICE (Minibench boots)
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
+#   make regextest  the regex engine's tests (tools/regex_test.py)
 #   make sizes  docs/SIZES.md: the programs', options' and modules' sizes
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
@@ -41,11 +42,12 @@ VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
 # list's first line
 RELEASE := $(strip $(shell cat RELEASE))
 PRG     = $(BUILD)/sonido64.prg
-D64     = $(BUILD)/sonido64.d64
+# the .d64 dropped (2026-12-14, the user: "drop the .d64 alltogether"):
+# the 1541 disk was full; everything is on the .d81s
 D81     = $(BUILD)/sonido64.d81
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/builtin.o
+OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
 INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
@@ -70,7 +72,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc
+R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -80,7 +82,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -88,27 +90,30 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
+
+# the regular expression engine's tests (common/regex.inc, docs/REGEX.md):
+# the cases against Python's re, in a 6502 simulator (tools/regex_test.py;
+# --vice for VICE)
+regextest:
+	python3 tools/regex_test.py
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# make u64 only copies the disks by FTP to the Ultimate's /SD/RUN64: the .d64,
+# make u64 only copies the disks by FTP to the Ultimate's /SD/RUN64: the .d81,
 # the .d81 and the MIDI disk, midi.d81 (2026-12-13, the user: "make make
 # u64 upload all disk images, midi too"; the rule is after MIDI_D81's
 # definition); mount and run them from the Ultimate's menu; make
-# u64-d64 or u64-d81 copies one. make u64-run also mounts the .d64 on
+# u64-d81 copies one. make u64-run also mounts the .d81 on
 # drive A, resets the C64 and runs it.
-
-u64-d64: $(D64)
-	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D64))" $(D64)
 
 u64-d81: $(D81)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D81))" $(D81)
 
-u64-run: $(D64)
-	python3 tools/u64run.py $(D64)
+u64-run: $(D81)
+	python3 tools/u64run.py $(D81)
 
 # the results sent from the C64 (CHECKLIST's SEND, common/usave.inc) to the
 # Ultimate's /SD/RUN64/RESULTS: make u64get fetches the new ones by FTP
@@ -166,17 +171,14 @@ $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
 	$(AS) -I src -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the built-in table, rows and names, from data/tables/game.s: the
-# effects without the ones with a digit in the name (except chain targets)
-$(BUILD)/builtin.s: data/tables/game.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py --drop-digit-names $< bi > $@
-
-$(BUILD)/builtin.o: $(BUILD)/builtin.s
-	$(AS) -g -o $@ $<
+# effects without the ones with a digit in the name (except chain targets);
+# included by main.s in its INIT segment (copied at the start, then filebuf)
+$(BUILD)/builtin_init.s: data/tables/game.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --drop-digit-names $< bi | sed 's/"RODATA"/"INIT"/' > $@
 
 $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
 
-d64: $(D64)
 
 d81: $(D81)
 
@@ -296,9 +298,9 @@ $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 
 $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
-$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
+$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -373,9 +375,11 @@ $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 	python3 tools/speedknown.py $@
 $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
+$(BUILD)/regex.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
-$(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
+$(BUILD)/raster.o: $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
@@ -391,7 +395,7 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
 # the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
 # no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read vi128
+HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex
 HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -526,6 +530,7 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/pip.prg pip \
 	    $(if $(DISK_NO_DUP),,-write $(BUILD)/dup.prg dup) \
+	    $(if $(DISK_NO_DUP),,-write $(BUILD)/screen.prg screen -write $(BUILD)/scrtest.prg scrtest) \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
@@ -565,6 +570,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
 	    -write $(BUILD)/prefs.prg prefs.r64 \
+	    -write $(BUILD)/regex.prg regex.r64 \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -582,32 +588,8 @@ DISK_D81 = $(DISK_TEXTS) \
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
-# (in parts, 0.64: the first part's separators made 0 blocks before the
-# rest is written, so the full .d64 has their blocks for it; since
-# UPDATEDB, 2026-12-13, each of the last three made 0 blocks at once:
-# the .d64 has 1 block to spare)
-$(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
-	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
-	    $(DISK_SOUNDS) >/dev/null
-	python3 tools/dirsep.py $@ $(SEPS_D64_1)
-	$(C1541) -attach $@ -write $(BUILD)/empty "----bin----,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bin----
-	$(C1541) -attach $@ $(DISK_BIN_FILES) -write $(BUILD)/empty "----system----,s" >/dev/null
-	python3 tools/dirsep.py $@ ----system----
-	$(C1541) -attach $@ $(DISK_SYSTEM_FILES) -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ --------
-
 $(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
-$(D64): APPS_DISK = $(APPS64_PRG)
-# BENCH (the build without the Ultimate's library) is not on the .d64
-# (2026-12-13, the user: "leave bench off .d64"): RUN64 boots UBENCH there,
-# and the .d64 was full; BENCH stays on the .d81s
-$(D64): DISK_NO_BENCH = 1
-# DUP (the disk tool, docs/DUP.md) not on the .d64 either: it has 1 block
-# free, DUP needs more
-$(D64): DISK_NO_DUP = 1
 # TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
 # user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES
 # INTO TOOLS"); the .d64 has no TOOLS: TXED64 stays at its top
@@ -696,7 +678,7 @@ midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
 # "make u64 should upload all disks we build to u64"): a new disk is added
 # to U64_DISKS where it is defined
-U64_DISKS += $(D64) $(D81) $(MIDI_D81)
+U64_DISKS += $(D81) $(MIDI_D81)
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
@@ -809,9 +791,6 @@ run-ntsc: $(PRG)
 
 run-mb: $(D81)
 	$(X64) -pal -drive8type 1581 -autostart $(D81)
-
-run-mb-d64: $(D64)
-	$(X64) -pal -autostart $(D64)
 
 clean:
 	rm -rf $(BUILD)

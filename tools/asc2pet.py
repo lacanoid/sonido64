@@ -5,7 +5,8 @@ $A4 (PETSCII's underscore, as petcat has it: a blank in a checklist,
 docs/CHECKLIST.md), "^" as it is (the up arrow: a run line), the
 Unicode "←" (UTF-8) -> $5F (PETSCII's back arrow: a checklist's
 [←] needs more work, CHECKLIST 0.19), "`" -> $C0 (SHIFT + *, what the
-C64 types for it: Markdown's code mark in READ); for the example text files on the disks (docs/SYS.md,
+C64 types for it: Markdown's code mark in READ), "\\" as it is ($5C,
+the pound sign, which chars14_mac shows as \\: REGEX's help); for the example text files on the disks (docs/SYS.md,
 ASCII and PETSCII). tools/checkread.py reads them back."""
 import sys
 out = bytearray()
@@ -23,8 +24,8 @@ for ch in open(sys.argv[1], 'rb').read().decode('utf-8'):
         out.append(c + 0x80)
     elif c == 0x5F:              # _ -> $A4
         out.append(0xA4)
-    elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5D, 0x5E):   # (^: PETSCII's up
-        out.append(c)                                     #  arrow, the same byte)
+    elif 0x20 <= c <= 0x40 or c in (0x5B, 0x5C, 0x5D, 0x5E):   # (^: PETSCII's up
+        out.append(c)                   #  arrow, the same byte; \: the pound sign)
     else:
         sys.exit(f'{sys.argv[1]}: no PETSCII for {ch!r}')
 open(sys.argv[2], 'wb').write(out)
