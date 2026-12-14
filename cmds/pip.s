@@ -34,8 +34,8 @@
 ; command: an answer of 20 or more is shown and the command ends (a copy's
 ; half-written file scratched). The directory is read once into memory
 ; (TAB, after the variables); a copy goes through CBUF, from TAB's end to
-; $BFFF (BASIC's ROM switched out while it copies: about 41 KB), read
-; whole with LOAD when a file fits, else with CHRIN a buffer at a time.
+; $BFFF (BASIC's ROM switched out while it copies: 41.5 KB), read
+; with CHRIN a buffer at a time (with JiffyDOS: LOADed whole when it fits).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -86,6 +86,7 @@ start:  tsx
         bcs :+
         lda #8
 :       sta drive
+        jsr jiffy               ; LOAD only when it is faster (fast)
         lda BUF                 ; a token: run from BASIC, the loop
         bmi repl
         jsr do_line
@@ -106,6 +107,7 @@ do_line:
         lda #0
         sta nw
         sta ns
+        sta pat
         sta dst_open
         sta col
         lda #TAB_MAX
@@ -412,6 +414,8 @@ ob_ch:  ldx obl
 
 ; dir_set: the directory's name, "$:" and name 0 (the pattern), or "$"
 dir_set:
+        lda ln                  ; (g_match: the pattern)
+        sta pat
         lda #'$'
         sta dnm
         lda #':'
@@ -633,6 +637,68 @@ first_ep:
         sta ep+1
         jmp ep_end
 
+; g_match: carry set when the entry's name matches the pattern (name 0,
+; pat its length; 0: every name): * any characters, ? one. The drives'
+; own matching is not enough: a 1541 takes nothing after a * ($:*.MD
+; lists every file)
+g_match:
+        lda pat
+        beq @y
+        ldy #E_LEN
+        lda (ep),y
+        sta gn
+        lda #0
+        sta gi
+        sta gj
+        lda #$FF
+        sta gs
+@l:     ldx gi
+        lda gj
+        cmp gn
+        bcs @end
+        cpx pat
+        bcs @bk
+        lda nm,x
+        cmp #'*'
+        beq @st
+        cmp #'?'
+        beq @one
+        pha
+        lda gj
+        clc
+        adc #E_NAME
+        tay
+        pla
+        cmp (ep),y
+        bne @bk
+@one:   inc gi
+        inc gj
+        bne @l
+@st:    stx gs                  ; a *: try it empty first, then longer
+        inc gi
+        lda gj
+        sta gm
+        jmp @l
+@bk:    ldx gs
+        bmi @no
+        inx
+        stx gi
+        inc gm
+        lda gm
+        sta gj
+        jmp @l
+@end:   cpx pat                 ; the name used up: only *s left?
+        bcs @y
+        lda nm,x
+        cmp #'*'
+        bne @no
+        inx
+        bne @end
+@y:     sec
+        rts
+@no:    clc
+        rts
+
 ; is_file: carry set when the entry is a file to read (PRG, SEQ, USR, not
 ; a separator); A its type's letter
 is_file:
@@ -803,6 +869,8 @@ walk:   sta pass
         beq @pf
 @in:    lda #2                  ; (under its folder's line)
 @pf:    sta ind
+        jsr g_match
+        bcc @nx
         jsr e_read
         jsr pr_file
 @nx:    jsr next_ep
@@ -1308,7 +1376,9 @@ c_sep:  jsr chans
         ldx eend+1              ; the buffer: after the table
         inx
         stx cbuf
-@f:     jsr is_file
+@f:     jsr g_match
+        bcc :+
+        jsr is_file
         bcc :+
         jsr c_one
 :       jsr next_ep
@@ -1404,7 +1474,54 @@ c_dst:  sta ftype
 ; buffer at a time when it does not fit; skip2: its first two bytes left
 ; out. LOADed when it fits (and no /A): bytes 2 on with LOAD to bp + 2,
 ; the first two read first (CHRIN); else read with CHRIN
-c_src:  jsr pr_name             ; NAME
+c_src:  lda bp                  ; (c_one1: where this file starts)
+        sta np
+        lda bp+1
+        sta np+1
+        jsr c_rd
+        ; (falls into c_one1)
+
+; c_one1: a file of one block read as X 00 02 X is one byte, X: a CBM
+; drive sends a block holding one byte so (its link, 00 02, between two
+; copies of the byte; the empty file the DOS writes, a CR, is one)
+c_one1: ldy #E_BLK+1
+        lda (ep),y
+        bne @r
+        dey
+        lda (ep),y
+        cmp #1
+        bne @r
+        lda bp
+        sec
+        sbc np
+        cmp #4
+        bne @r
+        lda bp+1
+        sbc np+1
+        bne @r
+        ldy #1
+        lda (np),y
+        bne @r
+        iny
+        lda (np),y
+        cmp #2
+        bne @r
+        iny
+        lda (np),y
+        ldy #0
+        cmp (np),y
+        bne @r
+        lda np
+        ldx np+1
+        clc
+        adc #1
+        bcc :+
+        inx
+:       sta bp
+        stx bp+1
+@r:     rts
+
+c_rd:   jsr pr_name             ; NAME
         lda #' '
         jsr out
         jsr ob_ep               ; NAME,T
@@ -1412,7 +1529,9 @@ c_src:  jsr pr_name             ; NAME
         jsr ob_ch
         lda ftype
         jsr ob_ch
-        arg_test 'A'            ; LOADed?
+        lda fast                ; LOADed? (JiffyDOS: a stock KERNAL's
+        beq @chr                ;  LOAD is no faster than CHRIN, and
+        arg_test 'A'            ;  the second open would cost more)
         bne @chr
         ldy #E_FL
         lda (ep),y              ; (not closed: its size not known)
@@ -1472,6 +1591,27 @@ c_src:  jsr pr_name             ; NAME
         jsr CLOSE
         ldx #LF_C1
         jmp st_chk
+
+; jiffy: fast 1 when the KERNAL is JiffyDOS's ("JIFFY" in $E000-$FFFF,
+; as common/detect.inc's det_jiffy), else 0
+jiffy:  ldy #0
+        sty np
+        sty fast
+        lda #>MEM_UNDERKERNAL
+        sta np+1
+@at:    ldy #4
+:       lda (np),y
+        cmp t_jiffy,y
+        bne @nx
+        dey
+        bpl :-
+        inc fast
+        rts
+@nx:    inc np
+        bne @at
+        inc np+1
+        bne @at
+        rts
 
 ; bp_add: bp + A
 bp_add: clc
@@ -1612,8 +1752,19 @@ flush:  lda bp+1
         lda cbuf
         sta bp+1
         ldx dcl
-        jmp st_chk
+        jsr st_get
+        bcs :+
 @r:     rts
+:       jsr pr_st               ; 72, DISK FULL: the DOS keeps the half
+        lda sbuf                ;  file's blocks when it is scratched:
+        cmp #'7'                ;  VALIDATE gives them back
+        bne :+
+        lda sbuf+1
+        cmp #'2'
+        bne :+
+        ldx #t_lost-t_msg
+        jsr msg
+:       jmp abort
 @st:    jmp stopped
 
 ; c_end: the rest written, the destination closed (both drives' answers),
@@ -1640,7 +1791,7 @@ c_end:  lda pieces
 :       lda one
         beq :+
         ldx #t_vbig-t_msg       ; more than the buffer: not compared
-        bne @m
+        jmp @m
 :       ldx xln                 ; DEST,T read back
         stx obl
         dex
@@ -1662,6 +1813,18 @@ c_end:  lda pieces
         lda cbuf
         sta bp+1
         ldy #0
+        lda vend                ; one byte: the drive sends X 00 02 X
+        cmp #1                  ;  (c_one1)
+        bne :+
+        lda vend+1
+        cmp cbuf
+        bne :+
+        lda hb+1
+        bne @bad
+        lda hb
+        cmp (bp),y
+        bne @bad
+        beq @vok
 :       cpy hn
         bcs :+
         lda hb,y
@@ -1734,9 +1897,11 @@ t_bytes:  .byte " BYTES", 0
 t_vok:    .byte " VERIFIED", 0
 t_vbig:   .byte " ?TOO BIG FOR /V", 0
 t_vbad:   .byte " ?VERIFY ERROR", 0
+t_lost:   .byte "?BLOCKS LOST: DUP VALIDATE", $0D, 0
 t_onedrv: .byte "?SOURCES ON ONE DRIVE", $0D, 0
 t_dir:    .byte "DIR", $0D, 0
         .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
+t_jiffy: .byte $4A, $49, $46, $46, $59 ; "JIFFY" (PETSCII)
 cv_a:   .byte $5C, $5F, $7B, $7C, $7D   ; \ _ { | } in ASCII
 cv_p:   .byte $BF, $A4, $B3, $DD, $AB   ;  and in PETSCII (run64's pip)
 
@@ -1772,6 +1937,13 @@ pieces:  .res 1                 ; buffers written before the last
 one:     .res 1
 vend:    .res 2                 ; /V: the buffer's end
 conv_on: .res 1                 ; /A on a copy
+fast:    .res 1
+pat:     .res 1                 ; g_match: the pattern's length, its
+gn:      .res 1                 ;  name's, where in each, the last *
+gi:      .res 1
+gj:      .res 1
+gs:      .res 1
+gm:      .res 1                 ; JiffyDOS: files that fit are LOADed
 wi:      .res 1
 wst:     .res 1
 wend:    .res 1

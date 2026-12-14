@@ -1,6 +1,6 @@
 # pip, the file tool
 
-pip 0.03 (`cmds/pip.s`, `PIP` in BIN on every disk): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 4590 bytes, 19 blocks.
+pip 0.03 (`cmds/pip.s`, `PIP` in BIN on every disk): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 4947 bytes, 20 blocks.
 
 | Typed | Does |
 | --- | --- |
@@ -12,7 +12,7 @@ pip 0.03 (`cmds/pip.s`, `PIP` in BIN on every disk): the first run64's pip done 
 | `PIP 9:=A,B`, `PIP A B 9:` | several sources to a drive: each copied by itself (RT-11's `/X`) |
 | `PIP SRC DEST /V` | verify: the copy read back (LOAD's VERIFY) and compared with the buffer; `VERIFIED`, or `?VERIFY ERROR` and the copy scratched. Only for a copy that fits in the buffer (`?TOO BIG FOR /V` else) |
 | `PIP SRC DEST /F` | force (the user: "you can add a switch /f to pip and dup to suppress questions and force things"): a file of DEST's name is scratched first, then written (as `@:` would, without its trouble); without `/F` the drive's `63,FILE EXISTS` ends the copy. It covers only that: pip asks nothing else |
-| `PIP 9:=*.R64` | `*` and `?` in SRC copy every file they match (PRG, SEQ, USR), to a drive only |
+| `PIP 9:=*.R64` | `*` and `?` in SRC copy every file they match (PRG, SEQ, USR), to a drive only. pip matches the names itself (`*` any characters, `?` one): a 1541 takes nothing after a `*`, so `$:*.MD` gives every file (0.02 copied them all) |
 | `PIP $ [9:][PATTERN]` | the directory, with the fake folders as Bench shows them: first the files in no folder, then each folder's line (`TEXTS DIR`) with its files under it, indented |
 | `PIP $ TEXTS/` | that folder's files alone |
 | `/L` with `$` | each PRG's load address and machine (`$0801 C64`, `$1C01 C128`, `common/loadaddr.inc`; the user: "pip can also show load address") |
@@ -29,22 +29,23 @@ pip 0.03 (`cmds/pip.s`, `PIP` in BIN on every disk): the first run64's pip done 
 
 The user: "then it can be upgraded to buffer data it is copying in memory so that it goes faster", "drive doesn't have to seek so much". A copy reads as much of the source as fits into memory, then writes it all, and again for what is left: a file that fits is one read and one write, so a copy on one drive moves the head between the two files once, and a copy across drives changes the bus between them once.
 
-- **Where**: from the page after the directory's table to $BFFF, BASIC's ROM switched out while pip copies (pip calls no BASIC; the KERNAL and the I/O stay in) and back when the command ends, however it ends. pip's code and variables end at $1B76, the table starts at $1C00 (`cmds/pip.cfg`), so a single file has $1D00-$BFFF: **41.75 KB, 164 blocks** (0.02: 15.5 KB at $6200-$9FFF, 61 blocks). A wildcard copy's table is a page per 8 files, taken from the buffer. Nothing lives under BASIC's ROM between programs yet; when the core keeps its lists there ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)), pip's buffer stops at $9FFF.
-- **Reading**: a file that fits (its blocks from the directory, 254 bytes each) is **LOADed** into the buffer: with JiffyDOS, LOAD is 5 to 11 times faster than reading byte by byte ([SPEED.md](SPEED.md#loading-a-whole-file-load)). LOAD keeps a file's first two bytes as its load address, so pip reads those two itself (OPEN, two CHRINs, CLOSE) and LOADs the rest to the buffer + 2 (secondary address 0, any type: `NAME,S` loads a SEQ). That costs a second open of the file, about a second on a stock drive. A file bigger than the buffer, one not closed (`*`), or a copy with `/A` is read with CHRIN, a buffer at a time; RUN/STOP is looked at once a page.
+- **Where**: from the page after the directory's table to $BFFF, BASIC's ROM switched out while pip copies (pip calls no BASIC; the KERNAL and the I/O stay in) and back when the command ends, however it ends. pip's code and variables end at $1C78, the table starts at $1D00 (`cmds/pip.cfg`), so a single file has $1E00-$BFFF: **41.5 KB, 166 pages** (0.02: 15.5 KB at $6200-$9FFF, 61 blocks). A wildcard copy's table is a page per 8 files, taken from the buffer. Nothing lives under BASIC's ROM between programs yet; when the core keeps its lists there ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)), pip's buffer stops at $9FFF.
+- **Reading**: CHRIN, a buffer at a time; RUN/STOP looked at once a page. **With JiffyDOS** (its name in the KERNAL, found as `common/detect.inc` finds it) a file that fits (its blocks from the directory) is **LOADed** instead: there LOAD is 5 to 11 times faster than reading byte by byte ([SPEED.md](SPEED.md#loading-a-whole-file-load)). LOAD keeps a file's first two bytes as its load address, so pip reads those two itself (OPEN, two CHRINs, CLOSE) and LOADs the rest to the buffer + 2 (secondary address 0, any type: `NAME,S` loads a SEQ). That second open costs 1-2 s, which a stock KERNAL's LOAD (no faster than CHRIN) never pays back: so without JiffyDOS, no LOAD. Not LOADed: a file bigger than what is left of the buffer, one not closed (`*`), a copy with `/A`.
+- **One byte**: a CBM drive sends a block holding a single byte as four, `X 00 02 X` (the byte, the block's link, the byte; the DOS's empty file is such a block, a CR: dumped from the 1581 image). pip 0.02 copied the four; 0.03 takes a one-block file read so as the one byte, and `/V` allows for it.
 - **Writing**: CHROUT from the buffer. SAVE would write the buffer's address as the first two bytes, and it is no faster than CHROUT (JiffyDOS too: 511 against 519 bytes a second on the U64's 1581). After each buffer the destination's error channel is read: a full disk ends the copy there.
-- **Errors leave no half file**: the destination is scratched when the copy stops for any reason (an error of the drive, `72,DISK FULL`, RUN/STOP, a failed verify); a write-protected disk answers `26,WRITE PROTECT ON` at the open, before anything is written.
+- **Errors leave no half file**: the destination is scratched when the copy stops for any reason (an error of the drive, `72,DISK FULL`, RUN/STOP, a failed verify); a write-protected disk answers `26,WRITE PROTECT ON` at the open, before anything is written. After a full disk the 1541's DOS keeps the scratched file's blocks (0 blocks free, none listed; checked in VICE), so pip says `?BLOCKS LOST: DUP VALIDATE` ([DUP.md](DUP.md)); reading the free blocks first would cost every copy a directory read.
 
-**Measured** (VICE 3.10, true drives, stock ROMs, PAL, the emulated time from VICE's stopwatch in cycles; a 40-block PRG, 10,000 bytes):
+**Measured** (VICE 3.10, true drives, stock ROMs, PAL; the emulated time from VICE's stopwatch in cycles, warp off; a 40-block PRG of 10,000 bytes, two runs on the 1541):
 
 | Copy | pip 0.02 | pip 0.03 |
 | --- | --- | --- |
-| 1541 8 to 1541 9 | 58.3 s | 58.2 s |
-| 1541 8 to 8 | 58.8 s | 58.0 s |
-| 1581 8 to 1581 9 | 35.8 s | @@ |
-| 1581 8 to 8 | 37.8 s | @@ |
-| 1581, 60,000 bytes (237 blocks) 8 to 9 | 206.0 s | @@ |
+| 1541 8 to 1541 9 | 58.1, 58.1 s | 57.7, 57.8 s |
+| 1541 8 to 8 | 58.2, 58.2 s | 58.2, 57.9 s |
+| 1581 8 to 1581 9 | 35.8 s | 35.1 s |
+| 1581 8 to 8 | 37.7 s | 36.4 s |
+| 1581, 60,000 bytes (237 blocks) 8 to 9 (warp: to a second) | 206.0 s | 199.8 s |
 
-With the stock KERNAL a 40-block file already fitted 0.02's buffer, and LOAD reads at CHRIN's speed: the same time, the second open paid for by LOAD's quicker loop. The gain is for JiffyDOS (the user's machine), where the reading part of a copy should drop to a fifth or less: to measure on the U64. The jiffy clock is no use for timing disk work: the KERNAL's serial routines read CIA 1's interrupt register and lose its ticks (it counted 20 s for a 58 s copy).
+Without JiffyDOS the bus is nearly all of it: reading 10,000 bytes at the 1541's 381 bytes a second ([SPEED.md](SPEED.md#disks-the-serial-bus)) is 26 s, writing them at about 325 is 31 s, together 57 of the 58 s; the opens and `$:NAME` take the rest. The head moves little either way: 0.02's 15.5 KB already held the whole file, so it too read it all and then wrote it all, a move between the two files once. Seeks would count if the files alternated every block (a move of a few tracks and half a turn, 0.1-0.2 s, 80 times: 8-16 s), which neither does; VICE's true drive turns the disk and steps the head as the real one does, so it hides nothing. What 0.03 saves on a stock machine is the buffer changes of a long file (the 237 blocks: 4 pieces in 0.02, 2 in 0.03) and a little CPU time a byte. With JiffyDOS, the reading half of a copy should drop to a fifth or less: to measure on the U64. The jiffy clock is no use for timing disk work: the KERNAL's serial routines read CIA 1's interrupt register and lose its ticks (it counted 20 s for a 58 s copy).
 
 ## Beside CP/M and RT-11
 
