@@ -9,25 +9,25 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 17081 | 68 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 16495 | 65 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 12947 | 51 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 22026 | 87 | the effect editor |
+| UBENCH | 19050 | 75 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 18464 | 73 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 22046 | 87 | the effect editor |
 | IMON | 1756 | 7 | the command-line shell |
-| AMON | 6633 | 27 | CLI: imon with defined commands, and xdos64's REU part |
-| CHOOSE | 4463 | 18 | the file chooser command |
+| AMON | 6901 | 28 | CLI: imon with defined commands, and xdos64's REU part |
+| CHOOSE | 4637 | 19 | the file chooser command |
 | INFO | 4022 | 16 | the system report |
-| ALARMCLOCK | 7780 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
-| BOXES | 2812 | 12 | a demo: boxes as fast as possible |
-| UILAB | 21872 | 87 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
-| PLANETS | 11506 | 46 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 8797 | 35 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 14762 | 59 | the text and BASIC editor |
-| CHECKLIST | 18195 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 13936 | 55 | the text reader: pages, find, a small Markdown (font at $2000 included) |
-| ISHOWSPEED | 16576 | 66 | the disk speed measurer (font at $2000 included) |
+| ALARMCLOCK | 7800 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| BOXES | 2832 | 12 | a demo: boxes as fast as possible |
+| UILAB | 22190 | 88 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| PLANETS | 11526 | 46 | a demo: the planets, the moon, the earth now |
+| XDOS64 | 8964 | 36 | the core: the nucleus, the Ultimate library and its stub |
+| TXED64 | 14791 | 59 | the text and BASIC editor |
+| CHECKLIST | 18269 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
+| READ | 14202 | 56 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| ISHOWSPEED | 16624 | 66 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 12842 | 51 | what is this machine: INFO as an app (font at $2000 included) |
-| CALC | 23078 | 91 | an RPN calculator, BASIC's floating point (font at $2000 included) |
+| CALC | 26205 | 104 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
 
@@ -51,13 +51,16 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12197 | 12216 | 12164 |  |  |  |
-| mb/apps.inc | 1324 | 1341 | 1341 |  |  |  |
+| mb/mb64.s | 12231 | 12250 | 12181 |  |  |  |
+| mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1190 | 1190 | 130 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
-| common/ports.inc | 677 | 677 | 677 |  |  |  |
-| mb/boot.inc | 643 | 622 | 269 |  |  |  |
+| common/popup.inc | 873 | 873 | 873 |  |  |  |
+| common/ports.inc | 771 | 771 | 771 |  |  |  |
+| mb/menu.inc | 629 | 629 | 612 |  |  |  |
+| mb/boot.inc | 622 | 622 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
+| common/font.inc | 473 | 472 | 451 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
@@ -65,23 +68,22 @@ By file (bytes in the program file):
 | common/app.inc | 270 | 270 | 270 |  |  |  |
 | common/uci.inc | 270 |  |  |  |  | 270 |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
-| common/font.inc | 92 | 95 | 61 |  |  |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | xdosemb.bin |  |  |  | 2736 |  |  |
-| imon/amon.inc |  |  |  | 1298 |  |  |
-| imon/imon.s |  |  |  | 1262 | 972 |  |
-| build/amon_info.inc |  |  |  | 359 |  |  |
+| imon/amon.inc |  |  |  | 1538 |  |  |
+| imon/imon.s |  |  |  | 1270 | 972 |  |
+| build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | other |  |  |  | 24 | 24 |  |
-| xdos/xdos64.s |  |  |  |  |  | 6307 |
+| xdos/xdos64.s |  |  |  |  |  | 6474 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 21975 | 21389 | 17841 | 6631 | 1754 | 8795 |
-| BSS | 9796 | 9370 | 9370 | 302 | 102 | 7 |
+| **in the file** | 23987 | 23401 | 19832 | 6987 | 1754 | 8962 |
+| BSS | 9866 | 9440 | 9440 | 303 | 102 | 7 |
 
 ## Minibench's build options
 
@@ -89,13 +91,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 1 | 1 | 16721 | 66 | 11569 | 2048 | 9794 |
-| BENCH | 0 | 1 | 0 | 16135 | 64 | 10984 | 2048 | 9368 |
-| MB64 | 1 | 1 | 0 | 14065 | 56 | 10963 | 0 | 9368 |
-| — | 0 | 0 | 1 | 15513 | 62 | 10373 | 2048 | 9794 |
-| — | 0 | 0 | 0 | 14815 | 59 | 9676 | 2048 | 9368 |
-| — | 1 | 0 | 0 | 12745 | 51 | 9655 | 0 | 9368 |
-| — | 1 | 1 | 1 | 14646 | 58 | 11544 | 0 | 9794 |
+| UBENCH | 0 | 1 | 1 | 18690 | 74 | 11975 | 2048 | 9864 |
+| BENCH | 0 | 1 | 0 | 18104 | 72 | 11390 | 2048 | 9438 |
+| MB64 | 1 | 1 | 0 | 16034 | 64 | 11369 | 0 | 9438 |
+| — | 0 | 0 | 1 | 17482 | 69 | 10779 | 2048 | 9864 |
+| — | 0 | 0 | 0 | 16784 | 67 | 10082 | 2048 | 9438 |
+| — | 1 | 0 | 0 | 14714 | 58 | 10061 | 0 | 9438 |
+| — | 1 | 1 | 1 | 16615 | 66 | 11950 | 0 | 9864 |
 
 What each option costs in the file, from the table:
 
@@ -108,27 +110,28 @@ What each option costs in the file, from the table:
 | Module | Bytes | Where it runs | In |
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 208 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
-| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 315 (16 in BSS); 294 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
+| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 335 (16 in BSS); 314 with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
 | transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 426; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (70 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 2381 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| the Ultimate library (`common/ult.inc`) | 2424 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 258 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 2381 bytes), from its labels and their source files (the debug information): the Ultimate library (941 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (1440 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 2424 bytes), from its labels and their source files (the debug information): the Ultimate library (984 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (1440 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
 | Routine | Bytes | For | What it does |
 | --- | ---: | --- | --- |
-| (header, table) | 63 | interface | "XU", the API's version, the functions' addresses |
+| (header, table) | 65 | interface | "XU", the API's version, the functions' addresses |
 | `ult_rti` | 1 | interface | an RTI for the NMI and IRQ vectors under the KERNAL |
 | `ult_nox` | 4 | interface | the empty entries of the table: "not there" |
 | `xs_swrun` | 78 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
+| `xs_fxq` | 41 |  |  |
 | `sw_w` | 80 | the swap | has the caller W among its + letters (its PI) |
 | `uci_detect` | 105 | interface | is the command interface there, and which Ultimate |
 | `uci_cmd` | 27 | interface | sends a command and reads its answer and status |
@@ -148,7 +151,7 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_nameat` | 78 | drive U | the name of entry N of the folder |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 392, the swap 158, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 394, the swap 158,  41, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 

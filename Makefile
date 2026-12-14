@@ -475,9 +475,15 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 # LOAD"*",8 and RUN start it (it loads the shell, docs/RUN64.md), then
 # Minibench (ubench); the C128 boot block (run64's, data/boot) in
 # track 1, sectors 0 and 1, marked used, so a C128 starts RUN64 too
-BOOT = data/boot/bootsect.128 data/boot/autostart64.128
+# every disk's boot sector names its own shell (2026-12-14, the user: "yes,
+# configure disks so that they boot their appropriate shells"): Bench
+# (UBENCH) here, CLI on the CLI disk; so KEEP's shell from another disk
+# (CLI after the CLI disk) does not carry over
+BOOT = $(BUILD)/bootbench.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
-	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
+	-bwrite $(BUILD)/bootbench.128 1 0 -bwrite data/boot/autostart64.128 1 1
+$(BUILD)/bootbench.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 0
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/run64.prg run64
 BOOT_PRG = $(BUILD)/run64.prg
@@ -681,7 +687,10 @@ $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/inst
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
 MIDI_APPS = midiplay read
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
+# xdos64 too (2026-12-14, the user: "turn transition effects on in bench", "in default
+# preferences, etc": the effects need xdos64 and an REU)
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
+	    -write $(XD_PRG) xdos64 \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
@@ -696,7 +705,7 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \

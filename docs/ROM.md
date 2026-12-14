@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-45 of the 59 undocumented routines and tables are used, by 30 of the 36 programs.
+46 of the 59 undocumented routines and tables are used, by 30 of the 36 programs.
 
 ## The undocumented routines used
 
@@ -10,6 +10,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 |---|---|---|---|---|---|
 | RESLST | $A09E | the keywords, in token order; the last letter of each with bit 7 set |  | data, no RAM | txed64 |
 | ERRPTRS | $A328 | (our name) the error messages' addresses, a word each from error 1; each message's last letter with bit 7 set |  | data, no RAM | txed64 |
+| READY | $A474 | print READY. and go to the main loop |  | (no return) BASIC's main loop; first the string stack TEMPPT-LASTPT $16-$17 and TEMPST $19-$1B (the READY. text), MSGFLG $9D, then BUF, TXTPTR $7A-$7B, CURLIN+1 $3A and what is typed (traced in c64disasm) | kick64 |
 | NERROR | $E38B | (our name) IERROR's value after a reset: BASIC's own error handler |  | (a vector value for IERROR, not called) if called: CLRCHN, CHANNL $13, TEMPPT $16, the stack reset, the message, then READY (traced in c64disasm) | prefs |
 | LNKPRG | $A533 | set every line's link (linkprg in the 1994 map) | TXTTAB $2B-$2C, the program | INDEX $22-$23, the links (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, xdos64, kick64 |
 | RUNC | $A659 | clear the variables, as RUN | TXTTAB $2B-$2C, VARTAB $2D-$2E, MEMSIZ $37-$38 | TXTPTR $7A-$7B, ARYTAB-STREND $2F-$32, FRETOP $33-$34, TEMPPT $16, OLDTXT+1 $3E, DATPTR $41-$42, SUBFLG $10; CLALL (LDTND-DFLTO $98-$9A; to a serial device STATUS $90, C3PO-BSOUR $94-$95, $A3, $A5); the stack reset (S to $01FA), only the return address kept ($01F9-$01FA), the caller's frames gone (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, xdos64, txed64, kick64 |
@@ -54,7 +55,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | KBD_CTRL | $EC78 | the same, with CTRL |  | data, no RAM | keycaps |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, kick64 |
 
-Not used: READY, CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, BASSFT, IRQ_END.
+Not used: CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, BASSFT, IRQ_END.
 
 ## By program
 
@@ -88,7 +89,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
-| kick64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16, $18, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
+| kick64 | READY, LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16-$1B, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $9D, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
 | FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
@@ -121,14 +122,14 @@ None: dup, fbline, pip, updatedb, fxpart, kick128.
 - **puzzle**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **raster**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **read**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
-- **run64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
+- **run64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD CLALL
 - **sysinfo**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **uilab**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **updatedb**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP
 - **xdos64**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
 - **txed64**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **kick128**: CHROUT
-- **kick64**: CINT IOINIT RAMTAS RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
+- **kick64**: CINT IOINIT RAMTAS RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN CLALL
 - **FORTRAN**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **COBOL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **APL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT

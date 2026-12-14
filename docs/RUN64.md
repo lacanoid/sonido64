@@ -41,6 +41,8 @@ Not yet: **the fast loader** (below); the capabilities kept; the shell's own nam
 
 ## When it does not boot
 
+Every disk's boot sector carries the tiny preferences, its shell among them (`tools/bootprefs.py`: Bench on the main disks, MIDI and languages; CLI on the CLI disk; since 0.73), and RUN64 takes them at each boot, so a shell left in KEEP by another disk does not carry over.
+
 The user, 2026-12-14: "sometime run64 doesn't boot and just drop back to basic. might be some drive configuration issue, but it gives no indication what went wrong." The case found: **KEEP outlives a reset**, so the shell the CLI disk chose (CLI) was still the shell when the MIDI disk, which has only UBENCH, was booted next: both of the launcher's tries failed and READY came under RUN64's line.
 
 Since 2026-12-14 RUN64 (and KICK64, `common/runboot.inc`'s `rb_find`) first opens the shell's file on the drive and reads the error channel (one OPEN, no byte read; a missing XDOS64 is still skipped without a word, the shell loaded after it). Under its line, before READY:
