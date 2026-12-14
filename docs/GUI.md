@@ -83,6 +83,7 @@ A program with a few views of the same thing, each a screen of its own, shows th
 - **A key each**, a letter of the name in the key colour (yellow), as on a button (C, W, T); a click on a tab, where there is a mouse, does the same.
 - **The status line** says what the tab shown is doing (`RUNNING`, `STOPPED`).
 - Full screen (C= + F) hides the tab bar with the rest.
+- The header holds only what the tab is used for; the settings and QUIT (the close box is there) go into the right button's [pop-up menu](#controls) with their keys (ALARM CLOCK 0.29).
 - What goes on in a tab not shown goes on: ALARM CLOCK's stopwatch and timer keep counting, and its alarm is checked whatever tab is shown (when it rings, its tab comes up).
 
 Built: ALARM CLOCK, PLANETS (its own simpler drawing, names only), KLANG 0.08 (its pages SOUND, LAYERS, CHAIN; its own drawing, the buttons staying on the button bar, and F6 the key of all three in turn, as their letters are the piano's; the SIDs found at the right). MIDIPLAY (VOICES and TRACKS, V and T; its buttons stay in the header, row 1). A routine draws a bar from one text, `^` before a key's letter, `* ... *` round a toggle (lit when on): `put_bar` in `cmds/alarmclock.s`, to move to `common/` when a second program has tabs.
