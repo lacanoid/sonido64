@@ -502,6 +502,8 @@ install:
         ldx #>txt_notable
         jmp msg
 
+        .pushseg                ; (only at the start: INIT, main.s)
+        .segment "INIT"
 ; take_args: the command line (SHELL.md, Arguments): SONIDO64 ["]NAME["]
 ; [,T] [/Dn] -> pname, plen (0: none), drive; as Minibench gives it
 take_args:
@@ -586,6 +588,8 @@ take_args:
         sta pname,x
         inx
 :       rts
+
+        .popseg
 
 ; add_ext: a name typed without a dot gets ".SN64" (the base cut to
 ; fit 16 characters); ext_add = 1 when it did (SYS.md, File names)

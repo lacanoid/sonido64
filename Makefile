@@ -47,7 +47,7 @@ PRG     = $(BUILD)/sonido64.prg
 D81     = $(BUILD)/sonido64.d81
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/builtin.o
+OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
 INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
@@ -171,12 +171,10 @@ $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
 	$(AS) -I src -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the built-in table, rows and names, from data/tables/game.s: the
-# effects without the ones with a digit in the name (except chain targets)
-$(BUILD)/builtin.s: data/tables/game.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py --drop-digit-names $< bi > $@
-
-$(BUILD)/builtin.o: $(BUILD)/builtin.s
-	$(AS) -g -o $@ $<
+# effects without the ones with a digit in the name (except chain targets);
+# included by main.s in its INIT segment (copied at the start, then filebuf)
+$(BUILD)/builtin_init.s: data/tables/game.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --drop-digit-names $< bi | sed 's/"RODATA"/"INIT"/' > $@
 
 $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
@@ -300,7 +298,7 @@ $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 
 $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
-$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
+$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
 $(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 

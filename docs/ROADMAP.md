@@ -14,7 +14,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 | **Minibench**, the shell with a file list | 0.54 | done: list, drives 8-11 and U (hidden), the apps table (`-APPS`, from the apps' lines, `NAME.R64` since 0.51), the short list (0.51), images, running and coming back, mouse, sounds by meaning, kept in the REU | fewer builds; a setting for the sounds |
 | **imon**, the small command-line shell | 0.14 | done; 0.14: `NAME /?` (the program's page in READ), `#N` says the drive's kind | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
 | **CLI**, a bigger build of imon | 0.10 | built: defined commands from `CLI.APP` or built in ([COMMANDS.md](COMMANDS.md)) | the requirement checks, history, assigns |
-| **Sonido64**, the sound effect editor | 0.42 | done: editing, ideas, variations, slots, mouse, .SN64 files | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
+| **Sonido64**, the sound effect editor | 0.49 | done: editing, ideas, variations, slots, mouse, .SN64 files, the right button's pop-up menus (0.49) | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
 | **txed64**, the text and BASIC editor | 0.27 | partly: TEXT, LINES and BASIC modes, load and save, mouse, fast paging, file chooser, scroll bar | selections, cut and paste, undo, find, RENUMBER; the resident build ([EDITOR.md](EDITOR.md)) |
 | **INFO**, the system report | 0.14 | done; `/K` (0.14): KEEP in words, the driver slots, the REU's kept blocks and the program cache ([CLI.md](CLI.md#commands)) | – |
 | **CHOOSE**, the file chooser command | 0.16 | done | – |
