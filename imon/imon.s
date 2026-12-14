@@ -8,7 +8,9 @@
 ;                 command below)
 ;   $             the directory
 ;   @ [CMD]       send CMD to the drive, show its status
-;   #N            the current drive is N (8-30)
+;   #N            the current drive is N (8-30); imon says its kind
+;                 (DRIVE 9: 1541, from its DOS's ROM: M-R $E5C5)
+;   NAME /?       (imon) READ.R64 NAME.MD: the help page, as CLI's HELP
 ;   X             back to BASIC
 ;   ?             a short help: one line
 ;
@@ -350,7 +352,8 @@ cmd_run:
         sta k_state
         lda ldev
 .else
-:       lda drive
+:       jsr help_q              ; NAME /?: READ.R64 NAME.MD instead
+        lda drive
 .endif
         sta k_dev
         lda sh_drive            ; the program comes back to imon
@@ -437,10 +440,110 @@ cmd_unit:
         cmp #31
         bcs @bad
         sta drive
+.ifndef AMON
+        jmp unit_kind           ; (imon: DRIVE 9: 1541)
+.else
         rts
+.endif
 @bad:   lda #<txt_unit
         ldy #>txt_unit
         jmp puts
+
+.ifndef AMON
+; unit_kind: "DRIVE 9: 1541": the two bytes at $E5C5 in its DOS's ROM, as
+; xdos64's built-in driver asks them (dv_chg): "54" a 1541, "57" a 1570 or
+; 1571; anything else (a 1581, sd2iec, the Ultimate's IEC drive): OTHER
+unit_kind:
+        jsr there
+        bcs @no
+        lda #<txt_dkind
+        ldy #>txt_dkind
+        jsr puts
+        ldx drive
+        lda #0
+        jsr LINPRT
+        lda #':'
+        jsr CHROUT
+        lda #' '
+        jsr CHROUT
+        lda #NMR
+        ldx #<mr_kind
+        ldy #>mr_kind
+        jsr SETNAM
+        lda #15
+        ldx drive
+        tay
+        jsr SETLFS
+        jsr OPEN
+        ldx #15
+        jsr CHKIN
+        jsr CHRIN
+        sta num
+        jsr CHRIN
+        sta num+1
+        jsr CLRCHN
+        lda #15
+        jsr CLOSE
+        lda num                 ; "5" and "4" or "7": 15n1
+        cmp #'5'
+        bne @oth
+        lda num+1
+        cmp #'4'
+        beq :+
+        cmp #'7'
+        bne @oth
+:       sta txt_15n1+2
+        lda #<txt_15n1
+        ldy #>txt_15n1
+        jmp puts
+@oth:   lda #<txt_other
+        ldy #>txt_other
+        jmp puts
+@no:    lda #<txt_nodrv
+        ldy #>txt_nodrv
+        jmp puts
+
+; help_q: the arguments "/?" alone: the line becomes READ.R64 NAME.MD
+; (NAME up to a "."), run instead, as CLI's HELP does
+help_q: ldy COUNT
+:       lda BUF,y
+        iny
+        cmp #' '
+        beq :-
+        cmp #'/'
+        bne @r
+        lda BUF,y
+        cmp #'?'
+        bne @r
+        lda BUF+1,y
+        bne @r
+        ldx #$FF                ; READ.R64, a space
+:       inx
+        lda txt_read,x
+        sta line,x
+        bne :-
+        ldy #0                  ; the name, to a "."
+:       lda BUF,y
+        cmp #'.'
+        beq :+
+        sta line,x
+        inx
+        iny
+        cpy k_len
+        bcc :-
+:       ldy #$FF                ; ".MD" and its 0
+:       iny
+        lda txt_md,y
+        sta line,x
+        inx
+        cmp #0
+        bne :-
+        pla                     ; (run instead: the new line)
+        pla
+        ldy #0
+        jmp cmd_run
+@r:     rts
+.endif
 
 ; cmd_drive: "@ CMD": send the command (if any), show the status
 cmd_drive:
@@ -622,7 +725,14 @@ txt_help:
 .ifdef AMON
         .byte "HELP: COMMAND OR $ @ # T ! X ?", KEY_RETURN, 0
 .else
-        .byte "HELP: COMMAND OR $ @ # X ?", KEY_RETURN, 0
+        .byte "NAME ARGS, NAME /?, $, @CMD, #N, X, ?", KEY_RETURN, 0
+txt_dkind:  .byte "DRIVE ", 0
+txt_other:  .byte "OTHER", KEY_RETURN, 0
+txt_read:   .byte "READ.R64 ", 0
+txt_md:     .byte ".MD", 0
+txt_15n1:   .byte "15X1", KEY_RETURN, 0
+mr_kind:    .byte "M-R", $C5, $E5, 2
+NMR = * - mr_kind
 .endif
 txt_ready:  .byte "-- END", KEY_RETURN, 0
 txt_err:    .byte "-- ERROR ", 0

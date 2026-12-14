@@ -26,6 +26,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
+    pngb FILE     the same with the border: the whole frame VICE draws
     attach FILE   another disk image in drive 8 (a disk swap: through VICE's
                   text monitor on VICETEST_PORT + 1)
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
@@ -232,7 +233,7 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         d = mem(int(arg, 16), 63)
         for r in range(21):
             print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
-    elif op == 'png':
+    elif op in ('png', 'pngb'):
         # the picture VICE shows (the VIC-II's display, border and sprites
         # included), from the binary monitor's display and palette commands
         import zlib
@@ -246,10 +247,12 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         pal, k = [], 2
         for _ in range(n):
             sz = pd[k]; pal.append(bytes(pd[k + 1:k + 4])); k += 1 + sz
+        if op == 'pngb':                        # the whole frame, border too
+            xo, yo, iw, ih = 0, 0, dw, dh
         rows = []
         for y in range(yo, yo + ih):
             row = buf[y * dw + xo:y * dw + xo + iw]
-            rows.append(b'\0' + b''.join(pal[c] for c in row))
+            rows.append(b'\0' + b''.join(pal[c] if c < len(pal) else pal[0] for c in row))
         raw = b''.join(rows)
         def chunk(t, d):
             return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))

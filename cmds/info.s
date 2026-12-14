@@ -11,8 +11,12 @@
 ;                     reset (a file left open on one, as an output
 ;                     redirection would, stays open), and the status line
 ;                     is the drive's last answer
+;   INFO /K           only what is kept: KEEP (the shell, the tiny
+;                     preferences), the core's driver slots, the REU's
+;                     kept blocks and the program cache (for a boot that
+;                     went wrong: a shell left over from another disk)
 ; The switches go anywhere, in any order (/F /D NAME, NAME /F/D); a name
-; with spaces in quotes. Its template (common/args.inc): IMAGE,/F,/D.
+; with spaces in quotes. Its template (common/args.inc): IMAGE,/F,/D,/K.
 ;
 ; The machine (C64, C128, SX-64, Ultimate 64 or II, MEGA65, Turbo
 ; Chameleon: common/machine.inc; the KERNAL), the video (PAL or NTSC, by
@@ -26,9 +30,13 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "caps.inc"
+        .include "keep.inc"
+        .include "driver.inc"
+ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
+        .include "ultapi.inc"
 
-.define INFO_VERSION "0.13"
-.define ARGS_TEMPLATE "IMAGE,/F,/D" ; (CLI's INFO ?, HELP)
+.define INFO_VERSION "0.14"
+.define ARGS_TEMPLATE "IMAGE,/F,/D,/K" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -57,15 +65,27 @@ start:  tsx
         lda #8
 :       sta home
         jsr args
+        jsr core_up             ; (xdos64's API: 0 none)
+        sta api
         lda cap
         beq :+
         jsr cap_on
 :       lda #$0D
         jsr CHROUT
-        lda #<t_title
-        ldy #>t_title
-        jsr puts
-        jsr machine
+        jsr putsi
+        .byte "INFO V", INFO_VERSION, 13, 0
+        lda keepf               ; /K: only what is kept
+        beq :+
+        jsr keep_rep
+        jsr core_up
+        sta api
+        jsr drv_rep
+        jsr det_reu
+        bcs @end
+        sta rlast
+        jsr kept
+        jmp @end
+:       jsr machine
         jsr jiffy
         jsr video
         jsr vdc
@@ -75,7 +95,7 @@ start:  tsx
         jsr xdos
         jsr drives
         jsr mount_test
-        lda cap
+@end:   lda cap
         beq :+
         jsr cap_save
 :       ldx sp_save
@@ -136,9 +156,8 @@ cap_save:
         lda cap_old+1
         sta IBSOUT+1
         plp
-        lda #<t_saving
-        ldy #>t_saving
-        jsr puts
+        jsr putsi
+        .byte "SAVING INFO.TXT: ", 0
         lda home
         sta dv
         lda #NSCR               ; S0:INFO.TXT
@@ -191,9 +210,8 @@ cap_save:
 ; The machine and the video
 
 machine:
-        lda #<t_machine
-        ldy #>t_machine
-        jsr puts
+        jsr putsi
+        .byte "MACHINE  ", 0
         jsr uci_detect          ; (an Ultimate 64 says so)
         ldx uci_kind
         jsr det_type            ; (machine.inc: A the CT_ bits, Y CM_C128)
@@ -205,9 +223,8 @@ machine:
         stx ci                  ; (names so far)
         and #(CT_MACHS | CM_C128)
         bne :+                  ; (none: "C64" first)
-        lda #<t_c64
-        ldy #>t_c64
-        jsr puts
+        jsr putsi
+        .byte "C64", 0
         inc ci
 :       ldx #NMT-1              ; the names of the bits set, ", " between
 @bit:   lda mt_bit,x
@@ -247,33 +264,29 @@ machine:
 @unk:   jmp newline
 
 ; jiffy: JiffyDOS in the KERNAL: "JIFFY" somewhere in $E000-$FFFF
-jiffy:  lda #<t_jiffy
-        ldy #>t_jiffy
-        jsr puts
+jiffy:  jsr putsi
+        .byte "JIFFYDOS ", 0
         jsr det_jiffy           ; (detect.inc: tp = where)
         bcs @no
         lda tp                  ; found: where (puts uses tp)
         sta num
         lda tp+1
         sta num+1
-        lda #<t_found
-        ldy #>t_found
-        jsr puts
+        jsr putsi
+        .byte "YES, AT ", 0
         lda num+1
         ldx num
         jsr hex16
         jmp newline
 @no:
-        lda #<t_no
-        ldy #>t_no
-        jsr puts
+        jsr putsi
+        .byte "NO", 0
         jmp newline
 
 ; video: the raster lines (video.inc), PAL or NTSC, the KERNAL's flag
 video:
-        lda #<t_video
-        ldy #>t_video
-        jsr puts
+        jsr putsi
+        .byte "VIDEO    ", 0
         jsr vid_lines
         ldx #<t_ntsc            ; 312: PAL; 263, 262: NTSC
         ldy #>t_ntsc
@@ -287,24 +300,21 @@ video:
         lda lmax+1
         ldx lmax
         jsr LINPRT
-        lda #<t_lines
-        ldy #>t_lines
-        jsr puts
+        jsr putsi
+        .byte " LINES, KERNAL ", 0
         lda PALNTS
         jsr hex8
         jmp newline
 
 ; vdc: a C128's 80-column chip (8563/8568), there in C64 mode too
 ; (video.inc: vdc_find), and its version
-vdc:    lda #<t_vdc
-        ldy #>t_vdc
-        jsr puts
+vdc:    jsr putsi
+        .byte "VDC      ", 0
         jsr vdc_find
         bcs @none
         pha
-        lda #<t_vdcyes
-        ldy #>t_vdcyes
-        jsr puts
+        jsr putsi
+        .byte "8563/8568, VERSION ", 0
         pla
         jsr hex8
         jmp newline
@@ -327,9 +337,8 @@ sids:   ldx #0
         sta sid_at+1
         lda sid_lo,x
         sta sid_at
-        lda #<t_sid
-        ldy #>t_sid
-        jsr puts
+        jsr putsi
+        .byte "SID      ", 0
         lda sid_at+1
         ldx sid_at
         jsr hex16
@@ -339,9 +348,8 @@ sids:   ldx #0
         beq @test               ; ($D400: there)
         jsr sid_mirror
         bcc @test
-        lda #<t_mirror
-        ldy #>t_mirror
-        jsr puts
+        jsr putsi
+        .byte "THE SAME (A MIRROR)", 0
         jmp @next
 @test:  jsr sid_model
         pha
@@ -358,9 +366,8 @@ sids:   ldx #0
 :       lda #<t_none
         ldy #>t_none
 @say:   jsr puts
-        lda #<t_osc
-        ldy #>t_osc
-        jsr puts
+        jsr putsi
+        .byte " (", 0
         pla
         jsr hex8
         lda #')'
@@ -369,8 +376,9 @@ sids:   ldx #0
         ldx si
         inx
         cpx #4
-        bne @one
-        rts
+        beq :+
+        jmp @one
+:       rts
 
         .include "sidfind.inc"  ; (sid_lo, sid_hi, sid_model, sid_mirror)
 
@@ -380,9 +388,8 @@ sids:   ldx #0
 ; reu: there when its address registers keep what is written; its size by
 ; writing each bank's number to it, from 255 down to 0 (a smaller REU
 ; repeats its banks), then reading them up from 0 while each has its own
-reu:    lda #<t_reu
-        ldy #>t_reu
-        jsr puts
+reu:    jsr putsi
+        .byte "REU      ", 0
         jsr det_reu             ; (detect.inc: A = the last bank)
         bcc :+
         lda #<t_none
@@ -404,9 +411,8 @@ reu:    lda #<t_reu
         lda num+1
         ldx num
         jsr LINPRT
-        lda #<t_kb
-        ldy #>t_kb
-        jsr puts
+        jsr putsi
+        .byte " KB (", 0
         lda REU
         jsr hex8
         lda #')'
@@ -443,9 +449,8 @@ reu:    lda #<t_reu
 @p:     lda ebr,x
         beq @n
         stx ci
-        lda #<t_ind
-        ldy #>t_ind
-        jsr puts
+        jsr putsi
+        .byte "         ", 0
         ldx ci
         ldy #12
 :       lda ebr,x
@@ -482,7 +487,7 @@ reu:    lda #<t_reu
         tax
         cpx #80
         bne @p
-@r:     rts
+@r:     jmp kept                ; the blocks kept, the program cache
 
         .include "detect.inc"
         .include "machine.inc"
@@ -506,16 +511,14 @@ xdos:   lda #<t_xdos
         lda XN_SIG+1
         cmp #'D'
         beq :+
-@none:  lda #<t_notld
-        ldy #>t_notld
-        jsr puts
+@none:  jsr putsi
+        .byte "NOT LOADED", 0
         jmp newline
 :       lda XN_VER              ; launcher 1: xdos64 0.03 or older, which
         cmp #2                  ; did not keep its version
         bcs :+
-        lda #<t_old
-        ldy #>t_old
-        jsr puts
+        jsr putsi
+        .byte "0.03 OR OLDER", 0
         jmp @lnch
 :       lda XD_VER+1            ; 4 characters ("0.12"); before 0.12 two
         cmp #'.'                ; BCD bytes elsewhere: not shown
@@ -528,18 +531,41 @@ xdos:   lda #<t_xdos
         inx
         cpx #4
         bne :-
-@lnch:  lda #<t_lnch
-        ldy #>t_lnch
-        jsr puts
+@lnch:  jsr putsi
+        .byte ", LAUNCHER ", 0
         lda XN_VER
         ora #'0'
         jsr CHROUT
-        lda XU_SIG              ; the library
+        jsr core_up             ; the library
+        sta api
+        bcs @gone
+        jsr putsi
+        .byte ", API ", 0
+        lda api
+        ora #'0'
+        jsr CHROUT
+        jsr newline
+        jmp drv_rep
+@gone:  jsr putsi
+        .byte ", NO LIBRARY", 0
+        jmp newline
+
+; core_up: carry clear when xdos64's nucleus ("XD") and library ("XU" at
+; XU_SIG and at XU_LIB, under the KERNAL) are there: A = the library's
+; API; else carry set, A = 0
+core_up:
+        lda XN_SIG
         cmp #'X'
-        bne @gone
+        bne @no
+        lda XN_SIG+1
+        cmp #'D'
+        bne @no
+        lda XU_SIG
+        cmp #'X'
+        bne @no
         lda XU_SIG+1
         cmp #'U'
-        bne @gone
+        bne @no
         php                     ; its API: under the KERNAL
         sei
         lda R6510
@@ -554,28 +580,550 @@ xdos:   lda #<t_xdos
         sta R6510
         plp
         cpx #'X'
-        bne @gone
+        bne @no
         cpy #'U'
-        bne @gone
-        lda #<t_api
-        ldy #>t_api
-        jsr puts
+        bne @no
         lda num
+        clc
+        rts
+@no:    lda #0
+        sec
+        rts
+
+; drv_rep: the driver slots (driver.inc), with xdos64 0.17 (API 7) and
+; later: DRIVERS  BUILT-IN, n LOADED; then a line for each loaded one:
+; DRIVER0  DISK 1541, BUSY (DV_KIND's class and kind, DRV_BUSY's bit)
+drv_rep:
+        lda api
+        cmp #7
+        bcs :+
+        rts
+:
+        jsr putsi
+        .byte "DRIVERS  BUILT-IN", 0
+        lda DRV_MAP             ; how many of DRIVER0-3
+        ldx #0
+        stx ci
+        ldy #DRV_N
+:       lsr a
+        bcc :+
+        inc ci
+:       dey
+        bne :--
+        lda DRV_BUSY
+        and #DRV_BUILTIN
+        beq :+
+        lda #<t_busy
+        ldy #>t_busy
+        jsr puts
+:       lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        ldx ci
+        lda #0
+        jsr LINPRT
+        jsr putsi
+        .byte " LOADED", 0
+        jsr newline
+        ldx #0
+@s:     stx si
+        lda DRV_MAP
+        and bits,x
+        beq @n
+        jsr putsi
+        .byte "DRIVER", 0
+        lda si
         ora #'0'
         jsr CHROUT
+        jsr putsi
+        .byte "  ", 0
+        lda si                  ; its header's DV_KIND
+        clc
+        adc #>DRIVER0
+        sta tp+1
+        lda #0
+        sta tp
+        tay
+        lda (tp),y
+        jsr kind_say
+        ldx si
+        lda DRV_BUSY
+        and bits,x
+        beq :+
+        lda #<t_busy
+        ldy #>t_busy
+        jsr puts
+:       jsr newline
+@n:     ldx si
+        inx
+        cpx #DRV_N
+        bne @s
+@r:     rts
+
+; kind_say: A = a DV_KIND: its class's name, and a disk driver's kind
+; (KK_; 0, any drive: none)
+kind_say:
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #7
+        cmp #5
+        bcc :+
+        lda #5                  ; (?)
+:       clc
+        adc #S_CLASS
+        tax
+        jsr say
+        pla
+        cmp #$10                ; a disk driver: its kind
+        bcs @r
+        and #$0F
+        beq @r
+        pha
+        lda #' '
+        jsr CHROUT
+        pla
+        jmp kk_say
+@r:     rts
+
+; kk_say: A = a drive's kind (KK_, 0-7; 8 and up: a slot, DRV0-DRV7)
+kk_say: cmp #KK_SLOT
+        bcc :+
+        pha
+        jsr putsi
+        .byte "DRV", 0
+        pla
+        and #7
+        ora #'0'
+        jmp CHROUT
+:       clc
+        adc #S_KK
+        tax
+        ; (fall through)
+
+; say: string X of the names' tables
+say:    lda s_lo,x
+        ldy s_hi,x
+        jmp puts
+
+; ---------------------------------------------------------------------------
+; KEEP (/K): what the shells and the tiny preferences keep through a
+; reset (keep.inc, sys.inc, prefs.inc; docs/PREFERENCES.md, The map)
+
+keep_rep:
+        lda #<t_shell           ; SHELL    8:CLI (the one to come back to)
+        ldy #>t_shell
+        jsr puts
+        lda k_sig
+        cmp #'S'
+        bne @nosh
+        lda k_sig+1
+        cmp #'H'
+        beq :+
+@nosh:  jsr putsi
+        .byte "NONE (NO SH IN KEEP)", 0
+        jsr newline
+        jmp @prefs
+:       lda k_shdev
+        ldx #k_shlen-KEEP
+        jsr kname
+        jsr newline
+        lda k_uplen             ; UP TO    8:UBENCH (the one that started
+        beq :+                  ;  it, when one did)
+        jsr putsi
+        .byte "UP TO    ", 0
+        lda k_updev
+        ldx #k_uplen-KEEP
+        jsr kname
+        jsr newline
+:       lda #<t_runby           ; RUN BY   BENCH (k_id: the last program's
+        ldy #>t_runby           ;  shell)
+        jsr puts
+        lda k_id
+        ldx #S_NONE             ; (0: none)
+        cmp #0
+        beq @say
+        ldx #2
+:       cmp ids,x
+        beq :+
+        dex
+        bpl :-
+        jsr putc_any            ; (another: its letter)
+        jmp @nl
+:       txa
+        clc
+        adc #S_SHELLS
+        tax
+@say:   jsr say
+@nl:    jsr newline
+@prefs: lda KEEP_MARK           ; the tiny preferences: "P"
+        cmp #'P'
+        beq :+
+        jsr putsi
+        .byte "PREFS    NONE (NO P IN KEEP)", 0
+        jsr newline
+        jmp @tried
+:       lda #<t_start           ; AT START CLI (K2_SHELL)
+        ldy #>t_start
+        jsr puts
+        lda KEEP_PREFS2
+        and #K2_SHELL
+        clc
+        adc #S_SHELLS
+        tax
+        jsr sayln
+        lda #<t_ddrive          ; DRIVE    8 (DEFAULT)
+        ldy #>t_ddrive
+        jsr puts
+        lda KEEP_DRIVE
+        and #$0F
+        clc
+        adc #8
+        jsr pdec
+        jsr putsi
+        .byte " (DEFAULT)", 13, 0
+        lda #<t_drives          ; DRIVES   8:1541 9:? 10:? 11:?
+        ldy #>t_drives
+        jsr puts
+        lda #8
+        sta dv
+@d:     lda dv
+        cmp #8
+        beq :+
+        lda #' '
+        jsr CHROUT
+:       ldx dv
+        lda #0
+        jsr LINPRT
+        lda #':'
+        jsr CHROUT
+        lda dv                  ; its nybble: 8 $0138's low, 9 its high
+        and #3
+        lsr a
+        tax
+        lda KEEP_DRIVES,x
+        bcc :+
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+:       and #$0F
+        jsr kk_say
+        inc dv
+        lda dv
+        cmp #12
+        bne @d
+        jsr newline
+        lda #<t_turbo           ; TURBO    AUTO, XDOS64 AT START ON
+        ldy #>t_turbo
+        jsr puts
+        lda KEEP_PREFS
+        and #KP_TURBO
+        clc
+        adc #S_TURBO
+        tax
+        jsr say
+        jsr putsi
+        .byte ", XDOS64 AT START ", 0
+        lda KEEP_PREFS
+        and #KP_NOCORE
+        jsr offonln
+        lda #<t_fx              ; EFFECTS  ON, KICK64 STAY ON
+        ldy #>t_fx
+        jsr puts
+        lda KEEP_DRIVE
+        and #KD_NOFX
+        jsr offon
+        jsr putsi
+        .byte ", KICK64 STAY ", 0
+        lda KEEP_DRIVE
+        and #KD_NOSTAY
+        jsr offonln
+        lda #<t_kick            ; KICK64   THERE, STAYING (KD_KICK)
+        ldy #>t_kick
+        jsr puts
+        lda KEEP_DRIVE
+        and #KD_KICK
+        ldx #S_KNOT
+        cmp #0
+        beq :+
+        inx
+:       jsr sayln
+        lda #<t_cols            ; COLOURS  BORDER 14, BACK 6, TEXT 14
+        ldy #>t_cols
+        jsr puts
+        lda KEEP_COLS
+        jsr dec_hi
+        jsr putsi
+        .byte ", BACK ", 0
+        lda KEEP_COLS
+        and #$0F
+        jsr pdec
+        jsr putsi
+        .byte ", TEXT ", 0
+        lda KEEP_COLS+1
+        jsr dec_hi
+        jsr newline
+        lda #<t_mouse           ; MOUSE    NORMAL, POINTER 1, PORT 1
+        ldy #>t_mouse
+        jsr puts
+        lda KEEP_PREFS2
+        lsr a
+        lsr a
+        and #3
+        clc
+        adc #S_MSPD
+        tax
+        jsr say
+        jsr putsi
+        .byte ", POINTER ", 0
+        lda KEEP_COLS+1
+        and #$0F
+        jsr pdec
+        jsr putsi
+        .byte ", PORT ", 0
+        lda KEEP_PREFS
+        asl a                   ; (KP_PORT2: bit 7)
+        lda #0
+        adc #1
+        jsr pdecln
+        lda #<t_dclk            ; DBLCLICK NORMAL, REPEAT CURSORS
+        ldy #>t_dclk
+        jsr puts
+        lda KEEP_PREFS2
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        clc
+        adc #S_DCLK
+        tax
+        jsr say
+        jsr putsi
+        .byte ", REPEAT ", 0
+        lda KEEP_PREFS2
+        rol a
+        rol a
+        rol a
+        and #3
+        clc
+        adc #S_REP
+        tax
+        jsr sayln
+        lda KEEP_PREFS          ; ALSO     BUSY, QUIET, DARK, 80 COL (the
+        and #(KP_ACT | KP_QUIET | KP_DARK | KP_80COL)  ; bits set; none:
+        beq @tried              ;  no line)
+        sta num
+        jsr putsi
+        .byte "ALSO     ", 0
+        lda #0
+        sta ci
+        ldx #3
+@a:     lda num
+        and also_b,x
+        beq @an
+        stx ai
+        lda ci
+        beq :+
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+:       inc ci
+        lda ai
+        clc
+        adc #S_ALSO
+        tax
+        jsr say
+        ldx ai
+@an:    dex
+        bpl @a
+        jsr newline
+@tried: lda #<t_xdos            ; XDOS64   TRIED THIS SESSION (KT_XTRIED)
+        ldy #>t_xdos
+        jsr puts
+        lda KEEP_TINY
+        and #KT_XTRIED
+        ldx #S_XNOT
+        cmp #0
+        beq :+
+        inx
+:       ; (fall through)
+sayln:  jsr say
         jmp newline
-@gone:  lda #<t_gone
-        ldy #>t_gone
+
+; kname: A = a drive, X = a name's length in KEEP (its name after it):
+; "8:NAME", ":*" when the length is 0
+kname:  stx ai
+        tax
+        lda #0
+        jsr LINPRT
+        lda #':'
+        jsr CHROUT
+        ldx ai
+        lda KEEP,x
+        bne :+
+        lda #'*'
+        jmp CHROUT
+:       cmp #K_NAME+1
+        bcc :+
+        lda #K_NAME
+:       sta ci
+:       inx
+        lda KEEP,x
+        jsr putc_any
+        dec ci
+        bne :-
+        rts
+
+; offon: A = an "off" bit: 0 ON, else OFF; offonln: and a new line
+offonln:
+        jsr offon
+        jmp newline
+offon:  ldx #S_ON
+        cmp #0
+        beq :+
+        inx
+:       jmp say
+
+; dec_hi: A's high nybble, in decimal; pdec: A; pdecln: and a new line
+dec_hi: lsr a
+        lsr a
+        lsr a
+        lsr a
+pdec:   tax
+        lda #0
+        jmp LINPRT
+pdecln: jsr pdec
+        jmp newline
+
+; the program cache's list (xdos64.s: XL_, XE_); where it is: ultapi.inc's
+; rxc_pg, rxc_ok, RX_CODE
+XL_N     = 0                    ; the block's pages (0: no cache)
+XE_NLEN  = 16                   ; an entry's name's length (0: none)
+
+; kept: the REU's kept blocks (reulist.inc: rl_read, rl_block; rlast the
+; REU's last bank), a line each, and the program cache when xdos64 (API 5
+; and later) is up
+kept:   lda rlast
+        jsr rl_read
+        bcc :+
+        lda #<t_kept
+        ldy #>t_kept
+        jsr puts
+        jsr putsi
+        .byte "NOTHING (NO EBR)", 0
+        jmp newline
+:       ldx #0
+@b:     stx si
+        jsr rl_block
+        bcs @n
+        sta ci                  ; KEPT     CLI, 42 PAGES
+        lda #<t_kept
+        ldy #>t_kept
+        jsr puts
+        lda rl_name
+        sta tp
+        lda rl_name+1
+        sta tp+1
+        ldy #0
+:       lda (tp),y
+        jsr putc_any
+        iny
+        cpy ci
+        bne :-
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        lda rl_pages
+        jsr pdec
+        lda #<t_pages
+        ldy #>t_pages
+        jsr puts
+        lda rl_kind             ; a driver: its class and kind
+        cmp #$FF
+        beq :+
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        lda rl_kind
+        jsr kind_say
+:       jsr newline
+@n:     ldx si
+        inx
+        cpx #7
+        bne @b
+        lda api                 ; the program cache: its list, RXLIB's
+        cmp #5                  ;  last page in the REU
+        bcc @r0
+        lda rxc_ok
+        cmp #1
+        beq :+
+@r0:    rts
+:       jsr putsi
+        .byte "CACHE    ", 0
+        lda #<xlist
+        sta REU_C64
+        lda #>xlist
+        sta REU_C64+1
+        lda rxc_pg+1
+        sta REU_BANK
+        lda rxc_pg
+        clc
+        adc #RX_CODE-1
+        ldx #0
+        ldy #1
+        jsr rl_dma
+        lda xlist+XL_N          ; its pages: 0, no cache
+        bne :+
+        lda #<t_none
+        ldy #>t_none
         jsr puts
         jmp newline
+:       ldx #32                 ; the entries kept: a name's length
+        ldy #0
+:       lda xlist+XE_NLEN,x
+        beq :+
+        iny
+:       txa
+        clc
+        adc #32
+        tax
+        bne :--
+        tya
+        pha
+        jsr pdec
+        jsr putsi
+        .byte " PROGRAM", 0
+        pla
+        cmp #1
+        beq :+
+        lda #'S'
+        jsr CHROUT
+:       jsr putsi
+        .byte " KEPT (", 0
+        lda xlist+XL_N
+        jsr pdec
+        lda #<t_pages
+        ldy #>t_pages
+        jsr puts
+        lda #')'
+        jsr CHROUT
+        jmp newline
+@r:     rts
+
+RL_EBR = ebr
+        .include "reulist.inc"
+
 
 ; ---------------------------------------------------------------------------
 ; An Ultimate: the command interface's answers
 
 ultimate:
-        lda #<t_ult
-        ldy #>t_ult
-        jsr puts
+        jsr putsi
+        .byte "ULTIMATE ", 0
         jsr uci_detect
         lda UCI_ID
         cmp #UCI_IDENT
@@ -628,9 +1176,8 @@ ultimate:
 ; older one answers $01 alone, as to any command it does not know; 3.15
 ; never answers it so)
 firmware:
-        lda #<t_fw
-        ldy #>t_fw
-        jsr puts
+        jsr putsi
+        .byte "FIRMWARE ", 0
         lda #<uc_fat
         ldx #>uc_fat
         ldy #4
@@ -677,9 +1224,8 @@ answer: bcc :+
 :       jsr newline
         lda uci_n
         beq @r
-        lda #<t_data
-        ldy #>t_data
-        jsr puts
+        jsr putsi
+        .byte "          DATA:", 0
         ldx #0
 :       cpx uci_n
         beq :+
@@ -761,9 +1307,8 @@ mount_test:
         lda uci_st
         cmp #1
         bne :+
-        lda #<t_oldfw
-        ldy #>t_oldfw
-        jsr puts
+        jsr putsi
+        .byte "         NEEDS FIRMWARE 3.15 OR LATER", 0
         jmp newline
 :
         ldx uci_n               ; the path: up to its last "/", the
@@ -844,9 +1389,8 @@ drives: lda #8
         sta dv
 @d:     jsr there
         bcs @next
-        lda #<t_drive
-        ldy #>t_drive
-        jsr puts
+        jsr putsi
+        .byte "DRIVE ", 0
         ldx dv
         lda #0
         jsr LINPRT
@@ -928,6 +1472,28 @@ there:  lda #0
 ; ---------------------------------------------------------------------------
 ; Output
 
+; putsi: the string after the JSR (its 0 ends it), then on after it
+putsi:  pla
+        sta tp
+        pla
+        sta tp+1
+        ldy #1
+:       lda (tp),y
+        beq :+
+        jsr CHROUT
+        iny
+        bne :-
+:       tya                     ; (the 0's address: RTS goes on after it)
+        clc
+        adc tp
+        tax
+        lda #0
+        adc tp+1
+        pha
+        txa
+        pha
+        rts
+
 puts:   sta tp
         sty tp+1
         ldy #0
@@ -970,6 +1536,7 @@ hex2:   pha
         jmp CHROUT
 
         .include "args.inc"
+        .include "prefs.inc"    ; (the KP_ KD_ K2_ names)
 
 ; ---------------------------------------------------------------------------
 ; The arguments: IMAGE,/F,/D (a_at: where the name starts, 0 none)
@@ -979,6 +1546,8 @@ args:   jsr args_mask           ; /F /D anywhere (common/args.inc)
         sta cap
         arg_test 'D'
         sta dreset
+        arg_test 'K'
+        sta keepf
         lda #0
         sta a_at
         bit BUF                 ; a token: run from BASIC, no arguments
@@ -995,14 +1564,11 @@ args:   jsr args_mask           ; /F /D anywhere (common/args.inc)
         .include "uci.inc"
 
         .segment "RODATA"
-t_title:   .byte "INFO V", INFO_VERSION, 13, 0
-t_machine: .byte "MACHINE  ", 0
 ; CAP_TYPE's bits and CM_C128, printed from the last to the first
 mt_bit:    .byte CT_FAST, CT_TC64, CT_ULTC, CT_SX64, CM_C128, CT_U64, CT_C65
 NMT = * - mt_bit
 mt_lo:     .byte <t_fast, <t_tc64, <t_ult2, <t_sx64, <t_c128, <t_u64, <t_m65
 mt_hi:     .byte >t_fast, >t_tc64, >t_ult2, >t_sx64, >t_c128, >t_u64, >t_m65
-t_c64:     .byte "C64", 0
 t_comma:   .byte ", ", 0
 t_c128:    .byte "C128 IN C64 MODE", 0
 t_sx64:    .byte "SX-64", 0
@@ -1021,35 +1587,15 @@ t_r2:      .byte "REV 2", 0
 t_r3:      .byte "REV 3", 0
 t_sx:      .byte "SX-64", 0
 t_4064:    .byte "4064", 0
-t_jiffy:   .byte "JIFFYDOS ", 0
 t_jname:   .byte "JIFFY"
-t_found:   .byte "YES, AT ", 0
-t_no:      .byte "NO", 0
-t_video:   .byte "VIDEO    ", 0
 t_pal:     .byte "PAL, ", 0
 t_ntsc:    .byte "NTSC, ", 0
-t_lines:   .byte " LINES, KERNAL ", 0
-t_vdc:     .byte "VDC      ", 0
-t_vdcyes:  .byte "8563/8568, VERSION ", 0
-t_sid:     .byte "SID      ", 0
 t_6581:    .byte "6581", 0
 t_8580:    .byte "8580", 0
 t_none:    .byte "NONE", 0
-t_osc:     .byte " (", 0
-t_mirror:  .byte "THE SAME (A MIRROR)", 0
-t_reu:     .byte "REU      ", 0
-t_ind:     .byte "         ", 0
 t_ebr:     .byte "XEBR"
-t_kb:      .byte " KB (", 0
-t_ult:     .byte "ULTIMATE ", 0
 t_xdos:    .byte "XDOS64   ", 0
-t_notld:   .byte "NOT LOADED", 0
-t_old:     .byte "0.03 OR OLDER", 0
-t_lnch:    .byte ", LAUNCHER ", 0
-t_api:     .byte ", API ", 0
-t_gone:    .byte ", NO LIBRARY", 0
 t_nouci:   .byte "NO COMMAND INTERFACE", 0
-t_fw:      .byte "FIRMWARE ", 0
 t_fwnew:   .byte "3.15 OR LATER (GET_FATNAME)", 0
 t_fwold:   .byte "BEFORE 3.15 (NO GET_FATNAME)", 0
 t_fwunk:   .byte "UNKNOWN (IEC DRIVE OFF?)", 0
@@ -1060,14 +1606,101 @@ t_u2:      .byte " DOS ID   ", 0
 t_u3:      .byte " DOS PATH ", 0
 t_u4:      .byte " IEC ID   ", 0
 t_st:      .byte "ST:", 0
-t_data:    .byte "          DATA:", 0
 t_noans:   .byte "NO ANSWER", 0
 t_m1:      .byte "MOUNT 1 FATNAME ", 0
 t_m2:      .byte "MOUNT 2 CD      ", 0
 t_m3:      .byte "MOUNT 3 MOUNT   ", 0
-t_drive:   .byte "DRIVE ", 0
-t_oldfw:   .byte "         NEEDS FIRMWARE 3.15 OR LATER", 0
-t_saving:  .byte "SAVING INFO.TXT: ", 0
+; INFO /K and the drivers, the kept blocks
+t_busy:    .byte " (BUSY)", 0
+t_shell:   .byte "SHELL    ", 0
+t_runby:   .byte "RUN BY   ", 0
+t_start:   .byte "AT START ", 0
+t_ddrive:  .byte "DRIVE    ", 0
+t_drives:  .byte "DRIVES   ", 0
+t_turbo:   .byte "TURBO    ", 0
+t_fx:      .byte "EFFECTS  ", 0
+t_kick:    .byte "KICK64   ", 0
+t_cols:    .byte "COLOURS  BORDER ", 0
+t_mouse:   .byte "MOUSE    ", 0
+t_dclk:    .byte "DBLCLICK ", 0
+t_kept:    .byte "KEPT     ", 0
+t_pages:   .byte " PAGES", 0
+ids:       .byte "MUA"              ; k_id: Bench, imon, CLI (SHELL_ID)
+bits:      .byte $01, $02, $04, $08
+also_b:    .byte KP_80COL, KP_DARK, KP_QUIET, KP_ACT
+; the names (say: X)
+S_SHELLS = 0
+S_TURBO  = 4
+S_MSPD   = 8
+S_DCLK   = 12
+S_REP    = 16
+S_ON     = 20
+S_KNOT   = 22
+S_XNOT   = 24
+S_CLASS  = 26
+S_KK     = 32
+S_ALSO   = 40
+S_NONE   = 39                   ; (n_none)
+s_lo:   .byte <n_bench, <n_imon, <n_cli, <n_other
+        .byte <t_off, <n_auto, <n_on, <n_q
+        .byte <n_normal, <n_fast, <n_faster, <n_slow
+        .byte <n_normal, <n_long, <n_longer, <n_short
+        .byte <n_cursors, <n_all, <t_none, <n_q
+        .byte <n_on, <t_off
+        .byte <n_knot, <n_kthere
+        .byte <n_xnot, <n_xtried
+        .byte <n_disk, <n_screen, <n_pointer, <n_sound, <t_reuc, <n_q
+        .byte <n_q, <n_1541, <n_1571, <n_1581, <n_sd2i, <n_cmd, <n_uiec, <n_none
+        .byte <n_80col, <n_dark, <n_quiet, <n_busy
+s_hi:   .byte >n_bench, >n_imon, >n_cli, >n_other
+        .byte >t_off, >n_auto, >n_on, >n_q
+        .byte >n_normal, >n_fast, >n_faster, >n_slow
+        .byte >n_normal, >n_long, >n_longer, >n_short
+        .byte >n_cursors, >n_all, >t_none, >n_q
+        .byte >n_on, >t_off
+        .byte >n_knot, >n_kthere
+        .byte >n_xnot, >n_xtried
+        .byte >n_disk, >n_screen, >n_pointer, >n_sound, >t_reuc, >n_q
+        .byte >n_q, >n_1541, >n_1571, >n_1581, >n_sd2i, >n_cmd, >n_uiec, >n_none
+        .byte >n_80col, >n_dark, >n_quiet, >n_busy
+        .assert s_hi - s_lo = S_ALSO + 4, error, "INFO: the names' tables"
+n_bench:   .byte "BENCH", 0
+n_imon:    .byte "IMON", 0
+n_cli:     .byte "CLI", 0
+n_other:   .byte "OTHER", 0
+t_off:     .byte "OFF", 0
+n_auto:    .byte "AUTO", 0
+n_on:      .byte "ON", 0
+n_q:       .byte "?", 0
+n_normal:  .byte "NORMAL", 0
+n_fast:    .byte "FAST", 0
+n_faster:  .byte "FASTER", 0
+n_slow:    .byte "SLOW", 0
+n_long:    .byte "LONG", 0
+n_longer:  .byte "LONGER", 0
+n_short:   .byte "SHORT", 0
+n_cursors: .byte "CURSORS", 0
+n_all:     .byte "ALL", 0
+n_knot:    .byte "NOT THERE", 0
+n_kthere:  .byte "THERE, STAYING", 0
+n_xnot:    .byte "NOT TRIED AT A START", 0
+n_xtried:  .byte "TRIED AT A START", 0
+n_disk:    .byte "DISK", 0
+n_screen:  .byte "SCREEN", 0
+n_pointer: .byte "POINTER", 0
+n_sound:   .byte "SOUND", 0
+t_reuc:    .byte "REU", 0
+n_1541:    .byte "1541", 0
+n_1571:    .byte "1571", 0
+n_1581:    .byte "1581", 0
+n_sd2i:    .byte "SD2I", 0
+n_cmd:     .byte "CMD", 0
+n_uiec:    .byte "UIEC", 0
+n_none:    .byte "NONE", 0
+n_80col:   .byte "80 COL", 0
+n_dark:    .byte "DARK", 0
+n_quiet:   .byte "QUIET", 0
+n_busy:    .byte "BUSY", 0
 t_scr:     .byte "S0:INFO.TXT"
 NSCR = * - t_scr
 t_wr:      .byte "INFO.TXT,S,W"
@@ -1078,6 +1711,9 @@ sp_save: .res 1
 home:    .res 1
 cap:     .res 1
 dreset:  .res 1                 ; /D: reset each drive (UJ)
+keepf:   .res 1                 ; /K: only what is kept
+api:     .res 1                 ; the library's API (0: no xdos64)
+xlist:   .res 256           ; the program cache's list (RX_LIST's copy)
 a_at:    .res 1
 cap_old: .res 2
 cap_y:   .res 1
