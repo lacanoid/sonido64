@@ -81,7 +81,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -534,6 +534,7 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/pip.prg pip \
 	    $(if $(DISK_NO_DUP),,-write $(BUILD)/dup.prg dup) \
+	    $(if $(DISK_NO_DUP),,-write $(BUILD)/screen.prg screen -write $(BUILD)/scrtest.prg scrtest) \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
@@ -615,7 +616,7 @@ $(D64): APPS_DISK = $(APPS64_PRG)
 # and the .d64 was full; BENCH stays on the .d81s
 $(D64): DISK_NO_BENCH = 1
 # DUP (the disk tool, docs/DUP.md) not on the .d64 either: it has 1 block
-# free, DUP needs more
+# free, DUP needs more; nor SCREEN and SCRTEST (docs/CONSOLE.md)
 $(D64): DISK_NO_DUP = 1
 # TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
 # user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES
