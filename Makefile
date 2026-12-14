@@ -374,7 +374,7 @@ $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 
-$(BUILD)/balls.o: src/sound.s                   # (its sound driver)
+$(BUILD)/balls.o: src/sound.s $(FONTS)           # (its sound driver, its font)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 

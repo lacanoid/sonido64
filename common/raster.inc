@@ -77,6 +77,15 @@
 ; (RS_AT line, RS_LATE routine.) One KERNAL a frame: the first (A's); a
 ; later one (B's) is skipped.
 ;
+; SOON (RS_SOON = 1 before the include; for many IRQ points a frame, the
+; sprite multiplexer's, common/spritemux.inc):
+;                            6 SOON    word: a WAIT for that line without
+;                                      the lead: the IRQ at the line itself
+;                                      and the entries after it run as it
+;                                      comes (no spin, no exact start); a
+;                                      line 2 or fewer ahead is spun for
+; (RS_SOON line.)
+;
 ; The program gives RS_ZP (2 bytes of zero page: the list's address).
 ; Hardware by its own names (RS_...); CINV from sys.inc. The variables in
 ; BSS (17 bytes). The KERNAL's IRQ runs once a frame: TIME counts frames
@@ -99,6 +108,7 @@ RSOP_JUMP   = 2
 RSOP_POKES  = 3
 RSOP_AT     = 4                 ; (RS_TWO)
 RSOP_LATE   = 5
+RSOP_SOON   = 6                 ; (RS_SOON)
 
 .macro RS_WAIT line
         .assert (line) >= 0 && (line) < 312, error, "RS_WAIT: a line 0-311"
@@ -162,6 +172,11 @@ RSOP_LATE   = 5
         .byte RSOP_LATE, 2
         .word routine
 .endmacro
+.macro RS_SOON line
+        .assert (line) >= 0 && (line) < 312, error, "RS_SOON: a line 0-311"
+        .byte RSOP_SOON, 2
+        .word line
+.endmacro
 
 ; rs_start: X/Y the list
 rs_start:
@@ -188,6 +203,9 @@ rs_start:
 .endif
         sta rs_tn               ; (line 0: the list's start, no wait)
         sta rs_th
+.ifdef RS_SOON
+        jsr rs_lead
+.endif
         jsr rs_home
         lda CINV
         sta rs_cinv
@@ -383,10 +401,18 @@ rs_wab: ldy #0
         sec
         sbc rs_tn
         bcs @near               ; (past)
+.ifdef RS_SOON
+@d:     cmp rs_nr               ; (-RS_NEAR; SOON: -2)
+        bcs @near
+@far:   lda rs_tn               ; far: the IRQ, the low byte, then bit 8
+        sec                     ;  (RS_LEAD before, or SOON: 0)
+        sbc rs_ld
+.else
 @d:     cmp #<-RS_NEAR
         bcs @near
 @far:   lda rs_tn               ; far: the IRQ, the low byte, then bit 8
         sbc #RS_LEAD-1          ;  (C clear)
+.endif
         sta RS_RASTER
         lda rs_th
         sbc #0
@@ -396,6 +422,9 @@ rs_wab: ldy #0
         and #$7F
         ora rs_t
         sta RS_CTRL1
+.ifdef RS_SOON
+        jsr rs_lead
+.endif
         jmp rs_exit
 @hi:    lda rs_th               ; now past 255, n not: past
         beq @near
@@ -408,10 +437,34 @@ rs_wab: ldy #0
         sbc rs_tn
         bcc @far                ; (more than 256)
         bcs @d
-@near:  lda #1                  ; here (its IRQ's flag cleared)
+@near:
+.ifdef RS_SOON
+        jsr rs_lead
+.endif
+        lda #1                  ; here (its IRQ's flag cleared)
         sta RS_IRR
         ldy rs_y
         jmp rs_go
+.ifdef RS_SOON
+; rs_soon: SOON, a WAIT without the lead (rs_lead: back to the WAIT's)
+rs_soon:
+        lda #0
+        sta rs_ld
+        lda #<-2
+        sta rs_nr
+        lda (RS_ZP),y
+        tax
+        iny
+        lda (RS_ZP),y
+        iny
+        jmp rs_wait
+rs_lead:
+        lda #RS_LEAD
+        sta rs_ld
+        lda #<-RS_NEAR
+        sta rs_nr
+        rts
+.endif
 .ifdef RS_TWO
 ; rs_at: AT, a WAIT for a line of the frame (in B too)
 rs_at:  inc rs_ab
@@ -456,6 +509,10 @@ rs_nopk:
         beq rs_kern
         dex
         beq rs_jump
+.ifdef RS_SOON
+        cpx #4
+        beq rs_soon
+.endif
 .ifdef RS_TWO
         cpx #2
         beq rs_at
@@ -589,6 +646,10 @@ rs_v2:    .res 1                ; (the second POKE's value; the stores'
 rs_frame: .res 1                ; ENDs (frames) counted
 rs_cinv:  .res 2                ; the IRQ as found
 rs_imr:   .res 1
+.ifdef RS_SOON
+rs_ld:    .res 1                ; the lead of this WAIT (RS_LEAD, SOON 0)
+rs_nr:    .res 1                ;  and its near (-RS_NEAR, SOON -2)
+.endif
 .ifdef RS_TWO
 rs_split: .res 2                ; S: list B from this line (high byte 2 or
                                 ;  more: none, as rs_start sets it)
