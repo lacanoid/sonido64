@@ -86,7 +86,7 @@ A BASIC program can read them too: `A=PEEK(11)` first, then the characters from 
 ![A command line in BUF, and COUNT](img/diagrams/shell_args.svg)
 
 
-Still to settle: how a program returns a result beyond how it ended (an exit code). The last command line (settled 2026-12-12): CLI keeps it for `!` ([CLI.md](CLI.md#cli)), in its own file, so in the REU with CLI; imon does not.
+**A result beyond how it ended** (2026-12-14, CHOOSE 0.23): a program run through xdos64's swap (`sw_run`, [XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)) leaves it in the exchange area, which the swap does not keep and so does not put back: CHOOSE's chosen file at `CS_ANS` ($CCB3: its length, 0 cancelled, the drive, the type, the path; `common/chooseswap.inc`). The caller sets the length to $FF first, so $FF after is "no answer" (CHOOSE not there or older). Arguments go the usual way (BUF). Still to settle: a result for programs run by a shell (an exit code). The last command line (settled 2026-12-12): CLI keeps it for `!` ([CLI.md](CLI.md#cli)), in its own file, so in the REU with CLI; imon does not.
 
 ## What a program does to fit in
 

@@ -629,11 +629,11 @@ print_pct:
         jmp print_txt
 
 ; print_env: A = 0-15, X/Y = a table of 8-character texts; at RCOL
-print_env:
+print_env:                      ; (6 characters an entry, after 2 spaces)
+        sta ptr3
         asl a
+        adc ptr3                ; * 3 (carry clear: A < 16)
         asl a
-        asl a
-        clc
         stx ptr3
         adc ptr3
         sta ptr3
@@ -642,7 +642,9 @@ print_env:
         sta ptr3+1
         lda #RCOL
         jsr at_col
-        ldx #8
+        lda #2
+        jsr put_spaces
+        ldx #6
         jmp print_n
 
 ; print_txt: A/X -> screen codes ending with $FF
@@ -714,8 +716,8 @@ draw_hint:
         pla
         jmp print_txt
 
-        .segment "RODATA"
-
+        .segment "CODE3"        ; (in MAIN after the driver: the file is
+                                ;  shorter, 0.49)
 labels: fcode "VOICE   "
         fcode "WAVE    "
         fcode "PITCH   "
@@ -729,6 +731,8 @@ labels: fcode "VOICE   "
         fcode "LOOP    "
         fcode "REGATE  "
         fcode "NEXT    "
+sus_pct: .byte 0, 7, 13, 20, 27, 33, 40, 47, 53, 60, 67, 73, 80, 87, 93, 100
+        .segment "RODATA"       ; (pw_pct: in main.s's SPRITES)
 
 txt_hz:   stext " HZ"
 txt_ms:   stext " MS"
@@ -747,16 +751,14 @@ hint4:  stext "RETURN SET, DEL BACK"
 
 ; attack times; decay and release are 3 times as long
 att_txt:
-        fcode "    2 MS", "    8 MS", "   16 MS", "   24 MS"
-        fcode "   38 MS", "   56 MS", "   68 MS", "   80 MS"
-        fcode "  100 MS", "  250 MS", "  500 MS", "  800 MS"
-        fcode "    1 S ", "    3 S ", "    5 S ", "    8 S "
+        fcode "  2 MS", "  8 MS", " 16 MS", " 24 MS"
+        fcode " 38 MS", " 56 MS", " 68 MS", " 80 MS"
+        fcode "100 MS", "250 MS", "500 MS", "800 MS"
+        fcode "  1 S ", "  3 S ", "  5 S ", "  8 S "
 dr_txt:
-        fcode "    6 MS", "   24 MS", "   48 MS", "   72 MS"
-        fcode "  114 MS", "  168 MS", "  204 MS", "  240 MS"
-        fcode "  300 MS", "  750 MS", "  1.5 S ", "  2.4 S "
-        fcode "    3 S ", "    9 S ", "   15 S ", "   24 S "
-sus_pct: .byte 0, 7, 13, 20, 27, 33, 40, 47, 53, 60, 67, 73, 80, 87, 93, 100
-pw_pct:  .byte 0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 63, 69, 75, 81, 88, 94
+        fcode "  6 MS", " 24 MS", " 48 MS", " 72 MS"
+        fcode "114 MS", "168 MS", "204 MS", "240 MS"
+        fcode "300 MS", "750 MS", "1.5 S ", "2.4 S "
+        fcode "  3 S ", "  9 S ", " 15 S ", " 24 S "
 
         .segment "CODE"

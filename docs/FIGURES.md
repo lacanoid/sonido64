@@ -94,7 +94,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 32 | Examples on the disk | File, Piece, Bars, Notes at once, Size | 1 | [MIDI](MIDI.md#examples-on-the-disk) |
 | 33 | The test disk | File, Blocks, What | 10 | [MIDI](MIDI.md#the-test-disk) |
 | 34 | Its parts, and what they share | Part, From, New | 5 | [MIDI](MIDI.md#its-parts-and-what-they-share) |
-| 35 | Keys and the mouse | Key, Does | 11 | [KLANG](KLANG.md#keys-and-the-mouse) |
+| 35 | Keys and the mouse | Key, Does | 12 | [KLANG](KLANG.md#keys-and-the-mouse) |
 | 36 | Two builds | TPA build (`txed64`), first, Resident build (`txed64r`), later | 5 | [EDITOR](EDITOR.md#two-builds) |
 | 37 | How BASIC stores text | Bytes, What | 4 | [EDITOR](EDITOR.md#how-basic-stores-text) |
 | 38 | Keys | Key, What | 20 | [EDITOR](EDITOR.md#keys) |
@@ -104,7 +104,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 42 | Memory | Where, What | 7 | [READ](READ.md#memory) |
 | 43 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
 | 44 | The screen | Tab (key), Shows | 4 | [SYSINFO](SYSINFO.md#the-screen) |
-| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 40 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
+| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 41 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
 | 46 | Error numbers (FLOAT) |  | 6 | [CALC](CALC.md#error-numbers-float) |
 | 47 | Keys: INTEGER (the programmer's calculator) | C64 key, face, f, g | 22 | [CALC](CALC.md#keys-integer-the-programmers-calculator) |
 | 48 | .CAL files | bytes | 9 | [CALC](CALC.md#cal-files) |

@@ -12,22 +12,22 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | UBENCH | 19050 | 75 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
 | BENCH | 18464 | 73 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 22046 | 87 | the effect editor |
+| SONIDO64 | 22853 | 90 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
 | AMON | 6901 | 28 | CLI: imon with defined commands, and xdos64's REU part |
-| CHOOSE | 4637 | 19 | the file chooser command |
+| CHOOSE | 5111 | 21 | the file chooser command |
 | INFO | 6047 | 24 | the system report |
 | ALARMCLOCK | 8890 | 35 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 7153 | 29 | a demo: boxes as fast as possible |
 | UILAB | 22190 | 88 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11526 | 46 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 8964 | 36 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 9043 | 36 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14791 | 59 | the text and BASIC editor |
-| CHECKLIST | 18269 | 72 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14202 | 56 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| CHECKLIST | 18418 | 73 | a checklist: the RELEASE lists (font at $2000 included) |
+| READ | 14537 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 16624 | 66 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 12842 | 51 | what is this machine: INFO as an app (font at $2000 included) |
-| CALC | 26205 | 104 | an RPN calculator, BASIC's floating point (font at $2000 included) |
+| CALC | 30301 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
 
@@ -76,13 +76,13 @@ By file (bytes in the program file):
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | other |  |  |  | 24 | 24 |  |
-| xdos/xdos64.s |  |  |  |  |  | 6474 |
+| xdos/xdos64.s |  |  |  |  |  | 6553 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 23987 | 23401 | 19832 | 6987 | 2006 | 8962 |
+| **in the file** | 23987 | 23401 | 19832 | 6987 | 2006 | 9041 |
 | BSS | 9866 | 9440 | 9440 | 303 | 102 | 7 |
 
 ## Minibench's build options
