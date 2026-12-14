@@ -147,7 +147,7 @@ With the ROM font, the window pieces come from PETSCII graphics, and the colours
 
 **Upper and lower case** belong here too: which ROM set a program starts in (the one the screen is in), and C= + SHIFT to switch, where the program allows it. **ASCII and PETSCII**: text in the source is written in ASCII and turned into screen codes by the variant's `fcode`; converting files between ASCII and PETSCII is in [SYS.md](SYS.md).
 
-**Two fonts on one screen** (PUZZLE 0.06, UILAB's SPLITS 0.21): the window in chars14_mac, a band of rows in the ROM's set (PETSCII pictures, lower case) or another text mode, split by a display list ([RASTER.md](RASTER.md#splits-a-band-in-another-font-or-mode)).
+**Two fonts on one screen** (PUZZLE 0.06, UILAB's SPLITS 0.21): the window in chars14_mac, a band of rows in the ROM's set (PETSCII pictures, lower case), another font (PUZZLE 0.08's multicolour tiles) or another text mode, split by a display list ([RASTER.md](RASTER.md#splits-a-band-in-another-font-or-mode)).
 
 Planned: the build option (say `make FONT=rom`), a names file per variant beside `common/font.inc`, and `common/text.inc` taking the highlight from the variant.
 
