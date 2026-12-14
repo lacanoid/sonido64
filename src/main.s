@@ -1267,15 +1267,18 @@ detect_sid:
         sta SID3_CTRL
         rts
 
-        .include "builtin.s"    ; (bi_rows, bi_names, bi_count: INIT)
-INIT_MAX = $3BB                 ; INIT's bytes (filebuf's first part; FBUF the rest)
+        .include "builtin_init.s" ; (bi_rows, bi_names, bi_count: INIT)
+INIT_MAX = $52B                 ; INIT's bytes (filebuf's first part; FBUF the rest)
         .assert __INIT_SIZE__ >= INIT_MAX, lderror, "INIT: less than INIT_MAX (filebuf short)"
         .segment "FBUF"
         .res FILE_MAX - INIT_MAX
 
 ; ---------------------------------------------------------------------------
         .segment "SPRITES"
-        .res $100               ; the pointer, the scope, the envelope
+        .res $C0                ; the pointer, the scope, the envelope
+; the fourth block is spare: a table here makes the file shorter (0.49)
+pw_pct: .byte 0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 63, 69, 75, 81, 88, 94
+        .res $40 - 16
         .assert * = $3800, error, "sprites must end at the font"
 
 ; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM

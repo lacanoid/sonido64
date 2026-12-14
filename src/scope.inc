@@ -25,8 +25,48 @@ SID_ENV3 = $D41C
 
         .pushseg                ; (only at the start: INIT, main.s)
         .segment "INIT"
-; scope_init: sprite 6 on, empty
+; scope_init: the scope's tables made, sprite 6 on, empty
 scope_init:
+        ldx #0                  ; scope_gap: its runs (it falls with h)
+        ldy #30
+@r:     lda sg_runs,y           ; (how many h give the gap Y)
+        beq @n
+        sta sc_to
+        tya
+:       sta scope_gap,x
+        inx
+        dec sc_to
+        bne :-
+@n:     dey
+        bpl @r
+        lda #<scope_y           ; scope_y: its left half kept, the right
+        sta ptr2                ;  half 20 - it (the trace is symmetric)
+        lda #>scope_y
+        sta ptr2+1
+        ldx #0
+@e:     ldy #0
+@s:     lda sy_half,x
+        sta (ptr2),y
+        sty sc_y
+        sec
+        lda #31
+        sbc sc_y
+        tay
+        lda #20
+        sbc sy_half,x           ; (carry set)
+        sta (ptr2),y
+        ldy sc_y
+        inx
+        iny
+        cpy #16
+        bne @s
+        lda ptr2
+        adc #31                 ; (carry set: + 32)
+        sta ptr2
+        bcc :+
+        inc ptr2+1
+:       txa
+        bne @e
         lda #SCOPE_DATA/64
         sta SPR_PTRS+SCOPE_SPR
         lda #<SCOPE_X
@@ -64,26 +104,40 @@ scope_init:
 
         .popseg
 
-        .segment "RODATA"
-
+        .pushseg                ; (the tables' data: INIT, made at the start)
+        .segment "INIT"
 ; the gap: a delay loop of 5 cycles a step; two periods of pitch hi*256
-; take 2*65536/hi cycles over 23 gaps, less ~14 cycles of sampling
-scope_gap:
+; take 2*65536/hi cycles over 23 gaps, less ~14 cycles of sampling; kept
+; as runs: sg_runs,v = how many h give the gap v (it falls as h grows)
+sg_runs:
+        .repeat 31, v
+sg_n    .set 0
         .repeat 256, h
         .if h = 0
-        .byte 30
+sg_g    .set 30
         .else
-        .byte .max(0, .min(30, (131072 / (23 * h) - 14) / 5))
+sg_g    .set .max(0, .min(30, (131072 / (23 * h) - 14) / 5))
+        .endif
+        .if sg_g = v
+sg_n    .set sg_n + 1
         .endif
         .endrepeat
+        .byte sg_n
+        .endrepeat
 
-; line 0-20 (0 at the top) for envelope level e (0-15) and sample s/8
-scope_y:
+; line 0-20 (0 at the top) for envelope level e (0-15) and sample s/8:
+; s 0-15 (16-31: 20 - the line of 31 - s)
+sy_half:
         .repeat 16, e
-        .repeat 32, s
+        .repeat 16, s
         .byte 10 - ((s * 8 + 4 - 128) * (e * 16 + 8) * 10) / (256 * 128)
         .endrepeat
         .endrepeat
+        .popseg
+
+        .segment "BSS"
+scope_gap: .res 256             ; (made by scope_init)
+scope_y:   .res 512
         .segment "CODE"
 
 ; scope: sample voice 3 and draw (once a frame)

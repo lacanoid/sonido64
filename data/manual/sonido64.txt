@@ -20,12 +20,11 @@ SPACE            play
 RETURN           play with the chain
 N                chain on/off
 STOP             stop all voices
-O                compare: play the
-                 loaded version
+O                play as loaded
 R                revert the effect
 V                a random variation
 M                rename the effect
-P                copy it
+P                copy to a number
 I                the ideas page
 SHIFT+RETURN     the effect's menu
 
@@ -40,11 +39,9 @@ S, C=+S     save it
 X           export as assembler
 C=+Q        quit (asks to save)
 
-Tables are named .SN64. Type a name
-without a dot and .SN64 is added.
+A name without a dot gets .SN64.
 Tables on this disk:
-GAME.SN64     23 effects for a game,
-              the built-in table
+GAME.SN64     the built-in table
 ARCADE.SN64   coins, jumps, lasers
 UI.SN64       clicks, beeps, alerts
 DRUMS.SN64    a drum kit
@@ -69,7 +66,6 @@ change it. Joystick in port 2: up
 and down choose, left and right
 change, fire plays.
 
-Right button: a menu at the pointer,
-for an effect, an idea, a field
-(default, random, copy, paste) or
-the files. RUN/STOP closes it.
+Right button: a menu of what fits
+where you click (a field: default,
+random, copy, paste).
