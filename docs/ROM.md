@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-45 of the 59 undocumented routines and tables are used, by 30 of the 36 programs.
+45 of the 59 undocumented routines and tables are used, by 30 of the 38 programs.
 
 ## The undocumented routines used
 
@@ -93,7 +93,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 
-None: dup, fbline, pip, updatedb, fxpart, kick128.
+None: dup, fbline, pip, screen, scrtest, updatedb, fxpart, kick128.
 
 ## The KERNAL jump table, by program
 
@@ -122,6 +122,8 @@ None: dup, fbline, pip, updatedb, fxpart, kick128.
 - **raster**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **read**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **run64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
+- **screen**: CINT IOINIT RESTOR READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT
+- **scrtest**: CHROUT GETIN PLOT
 - **sysinfo**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **uilab**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **updatedb**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP
