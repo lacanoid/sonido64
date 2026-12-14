@@ -17,6 +17,7 @@ How to write a program that fits into run64: started from a shell, on the system
 | a document viewer in chars14_mac that runs another app on its file | `cmds/read.s` | a long text read byte by byte into high memory (BASIC's ROM out), rows made once with word wrap, the scroll bar for 16-bit row counts, a search typed on the status line (`lineed.inc`), running another program with arguments through the launcher without being a shell (`LAUNCH_ONLY`) ([READ.md](READ.md)) |
 | an app with documents (open, save) in chars14_mac | Sonido64 (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
+| something that searches text with patterns | `common/regex.inc`, `cmds/regex.s` | the shared regular expression engine (compile once, match each line, a step limit) and its test app ([REGEX.md](REGEX.md)) |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
 
 A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS` and to `DISK_FILES` (the line that writes it on the disk). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as Sonido64 (`src/`) and txed64 (`txed/`) have.
