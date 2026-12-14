@@ -122,6 +122,7 @@ S_CLICK = 5
 RTH     = 12                    ; slower towards each other than this (1/16
 .endif                          ;  pixels a frame): resting, the push alone
 LEVEL   = 3                     ; (collide: dy of two balls level)
+REST_V  = 16                    ; slower onto the floor: at rest (a pixel a frame)
 HARD_W  = 40                    ; a bounce heard: 2.5 pixels a frame
 HARD_H  = 3                     ; (off a ball: s from $300)
 SHAKE   = 14                    ; the shake's frames
@@ -143,10 +144,10 @@ RS_ZP:  .res 2                  ; (raster.inc)
 
 .ifdef BALLS_PROF
 ; PROF routine, n: the routine's time (interrupts on: its own and the
-; IRQs meanwhile), in 16 cycles, the most seen, in prof+2n; CIA 2's timer
-; A free-running, B counting its underflows (a test build)
+; IRQs meanwhile; PROF_SEI: its own), in 16 cycles, this step's, in
+; prof+2n (PROFA: added); CIA 2's timer A free-running, B counting its
+; underflows (a test build)
 .macro PROF r, n
-        .local w
   .ifdef PROF_SEI
         sei
   .endif
@@ -162,7 +163,29 @@ RS_ZP:  .res 2                  ; (raster.inc)
         sta prof+2*n
         lda pr_h
         sta prof+2*n+1
-w:      ldx pr_x
+        ldx pr_x
+        ldy pr_y
+.endmacro
+.macro PROFA r, n
+  .ifdef PROF_SEI
+        sei
+  .endif
+        jsr pr_go
+        jsr r
+  .ifdef PROF_SEI
+        cli
+  .endif
+        stx pr_x
+        sty pr_y
+        jsr pr_end
+        lda pr_l
+        clc
+        adc prof+2*n
+        sta prof+2*n
+        lda pr_h
+        adc prof+2*n+1
+        sta prof+2*n+1
+        ldx pr_x
         ldy pr_y
 .endmacro
 .endif
@@ -209,7 +232,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         bne :-
         jsr sq_make
 .ifdef BALLS_PROF
-        ldx #15
+        ldx #19
         lda #0
 :       sta prof,x
         dex
@@ -294,11 +317,13 @@ loop:   lda rs_frame            ; the frame after the last list given
         beq loop
         jsr t_mark              ; (the step's time from here)
 .ifdef BALLS_PROF
-        PROF step, 0
         lda #0
         sta pc_pair
         sta pc_go
+        sta prof+18
+        sta prof+19
         PROF collide, 1
+        PROF step, 0
         PROF walls, 2
         PROF show, 3
         jsr shake
@@ -324,8 +349,8 @@ loop:   lda rs_frame            ; the frame after the last list given
 .else
         lda paused
         bne :+
+        jsr collide             ; (the balls as shown)
         jsr step
-        jsr collide
         jsr walls
 :       jsr shake
         jsr show
@@ -338,8 +363,10 @@ loop:   lda rs_frame            ; the frame after the last list given
         sta lf
         cli
         jsr t_count             ; the time, the status line once a second
-        jsr poll
-        bcs quit
+@key:   jsr poll                ; (every key typed meanwhile: a long
+        bcs quit                ;  step may have let several in)
+        lda NDX
+        bne @key
         jmp loop
 
 ; quit: the split and the balls off first (the TV's transition then shows
@@ -633,65 +660,58 @@ step:   ldx nb
 @r:     rts
 
 ; collide: the pairs closer than a ball's size across and down: the
-; balls' pixels (cxl/cxh, cy), sorted by x, each with those after it while
-; they are less than a ball's size further right
+; balls' pixels as last shown (the sprites' mux_xl/xh, mux_y: no ball has
+; moved since show, and the offset is the same for all), sorted by x, each
+; with those after it while they are less than a ball's size further right.
+; Before step: the balls shown at the start, cn of them
 collide:
-        ldx nb
-        dex
-        bpl @px
-        rts
-@px:    ldy xh,x                ; x pixels: x / 16 (0 if < 0)
-        bmi @x0
-        lda lo4,y
-        ldy xl,x
-        ora hi4,y
-        sta cxl,x
-        ldy xh,x
-        lda hi4,y
-        sta cxh,x
-        jmp @y
-@x0:    lda #0
-        sta cxl,x
-        sta cxh,x
-@y:     ldy yh,x                ; y pixels (0-199)
-        bmi @y0
-        lda lo4,y
-        ldy yl,x
-        ora hi4,y
-        bne :+
-@y0:    lda #0
-:       sta cy,x
-        dex
-        bpl @px
+        lda nb                  ; cn: those shown, still there
+        cmp mux_n
+        bcc :+
+        lda mux_n
+:       sta cn
         jsr xs_count
+.ifdef BALLS_PROF
+        jsr pr_sort
+.else
         jsr xs_sort
+.endif
         lda #0
         sta sw_a
 @a:     ldx sw_a
         inx
-        cpx nb
-        bcs @r
-        stx sw_b
+        cpx cn
+        bcc :+
+        rts
+:       stx sw_b
 @b:     ldx sw_a
         lda xs_ord,x
         tax
         ldy sw_b
         lda xs_ord,y
         tay
-        lda cxl,y               ; x apart: a ball's size or more: no more
-        sec
-        sbc cxl,x
-        sta tmp
-        lda cxh,y
-        sbc cxh,x
-        bne @na
-        lda tmp
-        cmp dsz
+        lda kx,y                ; x / 2 apart: kbr or more, a ball's size
+        sec                     ;  or more: none further right touches
+        sbc kx,x
+        cmp kbr
         bcs @na
-        sta dx
-        lda cy,y                ; |y apart| less than the size: the pair
+        lda mux_xl,y               ; x apart (-1 at the least: the left one
+        sec                     ;  the other, then)
+        sbc mux_xl,x
+        bpl :+
+        eor #$FF
+        adc #1
+        sty tmp
+        stx tx
+        ldx tmp
+        ldy tx
+:       cmp dsz
+        bcc :+
+        jmp @nb
+:       sta dx
+        lda mux_y,y                ; |y apart| less than the size: the pair
         sec
-        sbc cy,x
+        sbc mux_y,x
         bne :+                  ; level: as if one were a little lower (by
         txa                     ;  turns, which: so they climb onto each
         eor sw_b                ;  other rather than squeeze in a row)
@@ -706,24 +726,36 @@ collide:
         adc #1
 :       cmp dsz
         bcs @nb
+        sta ady
         stx bi
         sty bj
 .ifdef BALLS_PROF
         inc pc_pair
 .endif
+.ifdef BALLS_PROF
+        jsr pr_pair
+.else
         jsr pair
+.endif
 @nb:    inc sw_b
         ldx sw_b
-        cpx nb
-        bcc @b
+        cpx cn
+        bcs @na
+        jmp @b
 @na:    inc sw_a
-        bne @a
-@r:     rts
+        jmp @a
+
+.ifdef BALLS_PROF
+pr_sort: PROF xs_sort, 8
+        rts
+pr_pair: PROFA pair, 9
+        rts
+.endif
 
 ; xs_count: nb changed: the new balls at the order's end, those gone
 ; taken out (as spritemux.inc's mx_count)
 xs_count:
-        lda nb
+        lda cn
         cmp xs_on
         beq @r
         bcc @less
@@ -731,40 +763,36 @@ xs_count:
 :       txa
         sta xs_ord,x
         inx
-        cpx nb
+        cpx cn
         bcc :-
         bcs @r
 @less:  ldx #0
         ldy #0
 :       lda xs_ord,x
-        cmp nb
+        cmp cn
         bcs :+
         sta xs_ord,y
         iny
 :       inx
         cpx xs_on
         bcc :--
-@r:     lda nb
+@r:     lda cn
         sta xs_on
         rts
 
-; xs_sort: insertion sort by x pixels, on the last step's order
+; xs_sort: insertion sort by x / 2 (kx), on the last step's order
 xs_sort:
         ldx #1
-        cpx nb
+        cpx cn
         bcs @r
 @i:     ldy xs_ord,x
         sty tx
-        lda cxl,y
+        lda kx,y
         sta ty
-        lda cxh,y
-        sta tmp
         stx sw_a
 @j:     ldy xs_ord-1,x          ; on while the one before is further right
         lda ty
-        cmp cxl,y
-        lda tmp
-        sbc cxh,y
+        cmp kx,y
         bcs @put
         tya
         sta xs_ord,x
@@ -774,7 +802,7 @@ xs_sort:
         sta xs_ord,x
         ldx sw_a
         inx
-        cpx nb
+        cpx cn
         bcc @i
 @r:     rts
 
@@ -784,7 +812,19 @@ walls:  ldx nb
         dex
         bpl @b
         rts
-@b:     lda xh,x                ; the left side: x < 0
+@b:     lda xh,x                ; well inside (by the high bytes): only
+        beq @sl                 ;  the speeds capped
+        bmi @sl
+        cmp xmax+1
+        bcs @sl
+        lda yh,x
+        cmp ytop+1
+        beq @sl
+        bcc @sl
+        cmp ybot+1
+        bcs @sl
+        jmp @cap
+@sl:    lda xh,x                ; the left side: x < 0
         bpl @rt
         lda #0
         sta xl,x
@@ -834,7 +874,14 @@ walls:  ldx nb
         jsr fric                ; rolling on it: slower
         lda vyh,x
         bmi @cap
-        jsr bvy
+        bne @bv
+        lda vyl,x               ; slower than REST_V: at rest on it (no
+        cmp #REST_V             ;  bounce of less than a pixel a frame)
+        bcs @bv
+        lda #0
+        sta vyl,x
+        beq @cap
+@bv:    jsr bvy
 @cap:   jsr cap
         dex
         bmi :+
@@ -857,6 +904,10 @@ show:   ldx nb
         lda hi4,y
         adc #0
         sta mux_xh,x
+        lsr a                   ; kx: x / 2, a byte (collide's sort)
+        lda mux_xl,x
+        ror a
+        sta kx,x
         ldy yh,x
         lda lo4,y
         ldy yl,x
@@ -873,6 +924,10 @@ limits: ldx big
         lda sizes,x
         sta dsz
         sta mux_h               ; (21 or 42 lines: the sprites' height)
+        clc
+        adc #2
+        lsr a
+        sta kbr
         lda d2s_lo,x
         sta d2
         lda d2s_hi,x
@@ -1176,22 +1231,14 @@ idea_tab = sfx_tab
 ; pair: balls bi and bj, dx and dy apart (pixels, collide): apart, or
 ; pushed apart and bounced off each other
 pair:
-        lda dx                  ; dd = dx^2 + dy^2
-        jsr absa
-        tax
-        lda sq_lo,x
-        sta dd
-        lda sq_hi,x
-        sta dd+1
-        lda dy
-        jsr absa
-        tax
+        ldx dx                  ; dd = dx^2 + dy^2 (dx >= 0, ady |dy|)
+        ldy ady
         lda sq_lo,x
         clc
-        adc dd
+        adc sq_lo,y
         sta dd
         lda sq_hi,x
-        adc dd+1
+        adc sq_hi,y
         sta dd+1
         lda dd                  ; not touching: dd >= D^2
         cmp d2
@@ -1472,33 +1519,82 @@ impulse:
         clc
         adc #8
         sta m2
-        jsr umul                ; s (8 + BOUNCE)
-        lda p2
-        cmp #$10
-        bcc :+
-        lda #$0F                ; (kept within 24 bits after the shift)
-        sta p2
-        lda #$FF
-        sta p1
-        sta p0
-:       ldy #4                  ; x 16
-:       asl p0
-        rol p1
-        rol p2
-        dey
-        bne :-
-        lda p0
-        sta n0
-        lda p1
-        sta n1
-        lda p2
-        sta n2
+        jsr umul                ; s (8 + BOUNCE), up to 20 bits
+        lda dd+1                ; R = rc (dd / 4): 2^20 / dd
+        lsr a
+        sta tmp
         lda dd
-        sta d0
-        lda dd+1
-        sta d1
-        jsr udiv                ; q = that / dd
-        lda n2
+        ror a
+        and #$FE
+        clc
+        adc #<rc
+        sta cp
+        lda tmp
+        adc #>rc
+        sta cp+1
+        ldy #0
+        lda (cp),y
+        sta r0
+        iny
+        lda (cp),y
+        sta r1
+        ; q = p R / 65536 (= s (8 + BOUNCE) 16 / dd): the sums from bit 8
+        ; up in a0-a3, p0 r0 left out
+        lda p0
+        ldy r1
+        jsr mul8                ; p0 r1
+        sta a0
+        stx a1
+        lda #0
+        sta a2
+        sta a3
+        lda p1
+        ldy r0
+        jsr mul8                ; p1 r0
+        clc
+        adc a0
+        txa
+        adc a1
+        sta a1
+        bcc :+
+        inc a2
+:       lda p1
+        ldy r1
+        jsr mul8                ; p1 r1, at bit 16
+        clc
+        adc a1
+        sta a1
+        txa
+        adc a2
+        sta a2
+        bcc :+
+        inc a3
+:       lda p2
+        beq @q
+        ldy r0
+        jsr mul8                ; p2 r0, at bit 16
+        clc
+        adc a1
+        sta a1
+        txa
+        adc a2
+        sta a2
+        bcc :+
+        inc a3
+:       lda p2
+        ldy r1
+        jsr mul8                ; p2 r1, at bit 24
+        clc
+        adc a2
+        sta a2
+        txa
+        adc a3
+        sta a3
+@q:     lda a1
+        sta n0
+        lda a2
+        sta n1
+        lda a3                  ; (more than 16 bits: the most)
         beq :+
         lda #$FF
         sta n0
@@ -1617,7 +1713,22 @@ bounce: lda t1
         lda t1
         bpl :+
         jsr neg_t
-:       lda t0
+:       lda t1
+        bne @w
+        stx bn_x                ; (within a byte, as nearly always: one
+        lda t0                  ;  8 x 8)
+        ldy elast
+        jsr mul8
+        stx t1
+        ldx bn_x
+        ldy #3
+:       lsr t1
+        ror a
+        dey
+        bne :-
+        sta t0
+        jmp neg_sgn
+@w:     lda t0
         sta m0
         lda t1
         sta m1
@@ -1637,7 +1748,40 @@ bounce: lda t1
         jmp neg_sgn
 
 ; fric: ball X on the floor: its speed across less a sixteenth, and one
-fric:   lda vxl,x
+fric:   lda vxh,x               ; (within a byte, as nearly always: by
+        beq @pos                ;  bytes, |v| - |v| / 16 - 1)
+        cmp #$FF
+        bne @w
+        lda vxl,x
+        beq @w
+        eor #$FF
+        clc
+        adc #1
+        jsr @dec
+        beq @z
+        eor #$FF
+        clc
+        adc #1
+        sta vxl,x
+        rts
+@z:     sta vxl,x
+        sta vxh,x
+        rts
+@pos:   lda vxl,x
+        beq @r
+        jsr @dec
+        sta vxl,x
+        rts
+@dec:   sta tmp                 ; A - A / 16 - 1
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        eor #$FF
+        clc
+        adc tmp
+        rts
+@w:     lda vxl,x
         sta t0
         lda vxh,x
         sta t1
@@ -2402,16 +2546,18 @@ vxl:     .res MAXB              ; speeds, 1/16 pixel a frame
 vxh:     .res MAXB
 vyl:     .res MAXB
 vyh:     .res MAXB
-cxl:     .res MAXB              ; (collide: x and y in pixels)
-cxh:     .res MAXB
-cy:      .res MAXB
+cn:      .res 1                 ; (collide: the balls it sees)
+ady:     .res 1                 ;  |dy|
+kx:      .res MAXB              ;  x / 2
+kbr:     .res 1                 ;  (dsz + 2) / 2
 xs_ord:  .res MAXB              ;  the balls by x
 xs_on:   .res 1                 ;  nb as last sorted
 sw_a:    .res 1
 sw_b:    .res 1
 hi4:     .res 256               ; i / 16
 lo4:     .res 256               ; i * 16 (low byte)
-prof:    .res 16                ; (BALLS_PROF)
+bn_x:    .res 1
+prof:    .res 20                ; (BALLS_PROF)
 pc_pair: .res 1
 pc_go:   .res 1
 pr_l:    .res 1
@@ -2476,6 +2622,10 @@ d0:      .res 1
 d1:      .res 1
 r0:      .res 1
 r1:      .res 1
+a0:      .res 1                 ; (impulse: q's sums)
+a1:      .res 1
+a2:      .res 1
+a3:      .res 1
 sgn:     .res 1
 msg:     .res 1
 tmp:     .res 1
