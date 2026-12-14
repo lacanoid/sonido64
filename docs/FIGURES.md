@@ -55,7 +55,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 47 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 48 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (189)
+## Tables (188)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 79 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 80 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 81 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
-| 82 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 46 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 82 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 45 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 83 | By program | Program, Routines, Zero page and low RAM | 30 | [ROM](ROM.md#by-program) |
 | 84 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 85 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
@@ -245,6 +245,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 184 | pip, the file tool | Typed, Does | 11 | [PIP](PIP.md#pip-the-file-tool) |
 | 185 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 186 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 187 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 188 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 189 | Keys | Keys, What | 27 | [VI128](VI128.md#keys) |
+| 187 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 188 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |
