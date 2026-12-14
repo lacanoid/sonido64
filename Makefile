@@ -18,6 +18,7 @@
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
+#   make regextest  the regex engine's tests (tools/regex_test.py)
 #   make sizes  docs/SIZES.md: the programs', options' and modules' sizes
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
@@ -70,7 +71,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc
+R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -80,7 +81,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -88,9 +89,15 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: regextest kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
 all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+
+# the regular expression engine's tests (common/regex.inc, docs/REGEX.md):
+# the cases against Python's re, in a 6502 simulator (tools/regex_test.py;
+# --vice for VICE)
+regextest:
+	python3 tools/regex_test.py
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -296,7 +303,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -371,9 +378,11 @@ $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 	python3 tools/speedknown.py $@
 $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
+$(BUILD)/regex.o: $(FONTS)
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/raster.o: $(FONTS)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
@@ -389,7 +398,7 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
 # the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
 # no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read vi128
+HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex
 HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -524,6 +533,7 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/pip.prg pip \
 	    $(if $(DISK_NO_DUP),,-write $(BUILD)/dup.prg dup) \
+	    $(if $(DISK_NO_DUP),,-write $(BUILD)/screen.prg screen -write $(BUILD)/scrtest.prg scrtest) \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
@@ -563,6 +573,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
 	    -write $(BUILD)/prefs.prg prefs.r64 \
+	    -write $(BUILD)/regex.prg regex.r64 \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -604,7 +615,7 @@ $(D64): APPS_DISK = $(APPS64_PRG)
 # and the .d64 was full; BENCH stays on the .d81s
 $(D64): DISK_NO_BENCH = 1
 # DUP (the disk tool, docs/DUP.md) not on the .d64 either: it has 1 block
-# free, DUP needs more
+# free, DUP needs more; nor SCREEN and SCRTEST (docs/CONSOLE.md)
 $(D64): DISK_NO_DUP = 1
 # TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
 # user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES

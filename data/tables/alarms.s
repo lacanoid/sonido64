@@ -56,3 +56,41 @@ fx_tab:
 .byte 0, $40, $37, $35, $00, $00,  36, $05, $00, $08, $8C, $16   ; 21 MORSE 3
 .byte 0, $40, $37, $35, $00, $00,   6, $F0, $00, $08, $00, $17   ; 22 MORSE 4
 .byte 0, $40, $37, $35, $00, $00,  12, $02, $00, $08, $84, $FF   ; 23 MORSE 5
+; (0.29, the user: "alarm clock: add more fun alarm sounds")
+; BOING: a spring: a triangle flicked up from 120 Hz to 390 Hz, then
+; wobbling there (the pitch stepped down and back every 3 frames) as it
+; dies away
+.byte 0, $10, $00, $08, $00, $03,   6, $00, $F0, $00, $00, $19   ; 24 BOING
+.byte 0, $10, $00, $1A, $00, $FF,  40, $0A, $00, $00, $03, $FF   ; 25 BOING 2
+; FANFARE: a chiptune call: G4 C5 E5 G5, then C6 held, a square wave
+.byte 0, $40, $13, $1A, $00, $00,   7, $00, $A6, $08, $00, $1B   ; 26 FANFARE
+.byte 0, $40, $CE, $22, $00, $00,   7, $00, $A6, $08, $00, $1C   ; 27 FANFARE2
+.byte 0, $40, $DA, $2B, $00, $00,   7, $00, $A6, $08, $00, $1D   ; 28 FANFARE3
+.byte 0, $40, $26, $34, $00, $00,  14, $00, $A6, $08, $00, $1E   ; 29 FANFARE4
+.byte 0, $40, $9C, $45, $00, $00,  45, $00, $A9, $08, $00, $FF   ; 30 FANFARE5
+; ROBOT: beep-boop beep-boop: A5, A4, A5, E4, a narrow pulse trilling
+; (the pitch up a step and back every 2 frames): a robot's voice
+.byte 0, $40, $89, $3A, $00, $02,   6, $00, $F2, $02, $02, $20   ; 31 ROBOT
+.byte 0, $40, $45, $1D, $00, $02,   6, $00, $F2, $02, $02, $21   ; 32 ROBOT 2
+.byte 0, $40, $89, $3A, $00, $02,   6, $00, $F2, $02, $02, $22   ; 33 ROBOT 3
+.byte 0, $40, $ED, $15, $00, $02,  14, $00, $F2, $02, $02, $FF   ; 34 ROBOT 4
+; WAKE UP: a bugle-like arpeggio up two octaves, C5 E5 G5 C6 E6, and G6
+; held, a sawtooth
+.byte 0, $20, $CE, $22, $00, $00,   5, $00, $A4, $00, $00, $24   ; 35 WAKE UP
+.byte 0, $20, $DA, $2B, $00, $00,   5, $00, $A4, $00, $00, $25   ; 36 WAKE UP2
+.byte 0, $20, $26, $34, $00, $00,   5, $00, $A4, $00, $00, $26   ; 37 WAKE UP3
+.byte 0, $20, $9C, $45, $00, $00,   5, $00, $A4, $00, $00, $27   ; 38 WAKE UP4
+.byte 0, $20, $B4, $57, $00, $00,   5, $00, $A4, $00, $00, $28   ; 39 WAKE UP5
+.byte 0, $20, $4D, $68, $00, $00,  30, $00, $A8, $00, $00, $FF   ; 40 WAKE UP6
+; DUCK: quack quack: a very narrow pulse at 300 Hz falling, re-gated
+; every 14 frames, each quack dying to a low sustain
+.byte 0, $40, $EC, $13, $D0, $FF,  28, $06, $40, $01, $8E, $FF   ; 41 DUCK
+; UFO: a flying saucer: a triangle chirping up from 480 Hz again and
+; again (back every 6 frames), for two seconds
+.byte 0, $10, $00, $20, $00, $04, 100, $00, $F0, $00, $06, $FF   ; 42 UFO
+; TWEET: a bird: high triangle chirps rising from 1.4 kHz, struck every
+; 5 frames
+.byte 0, $10, $00, $60, $00, $08,  30, $02, $00, $00, $85, $FF   ; 43 TWEET
+; TICKTOCK: a clock: a high noise click, half a second, a lower one
+.byte 0, $80, $00, $A0, $00, $00,  25, $02, $00, $00, $00, $2D   ; 44 TICKTOCK
+.byte 0, $80, $00, $20, $00, $00,  25, $03, $00, $00, $00, $FF   ; 45 TICKTOCK2

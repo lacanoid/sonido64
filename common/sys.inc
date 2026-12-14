@@ -62,6 +62,10 @@ RESETV  = $FFFC                 ; (our name) the reset vector: the KERNAL's
                                 ; start (a reset in software: JMP (RESETV))
 BCOLDV  = $A000                 ; (our name) BASIC's cold start vector (BASIC
                                 ; ROM): JMP (BCOLDV) as the KERNAL's reset ends
+BWARMV  = $A002                 ; (our name) BASIC's warm start vector (BASIC
+                                ; ROM): JMP (BWARMV) as RUN/STOP + RESTORE ends
+NMIV    = $FFFA                 ; (our name) the NMI vector (in the RAM under
+                                ; the KERNAL: used while the KERNAL is out)
 
 ; RAM vectors
 IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
@@ -175,6 +179,9 @@ FNADR   = $BB                   ; the file name's address (2 bytes, SETNAM)
 TAPE1   = $B2                   ; the tape buffer's address (2 bytes; tape only)
 NDX     = $C6                   ; keys in the buffer
 RVS     = $C7                   ; reverse on when not 0
+SFDX    = $CB                   ; the key found by the scan ($40: none)
+PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)
+TBLX    = $D6                   ; the cursor's row (0-24)
 PNTR    = $D3                   ; the cursor's column in its (logical) line
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
@@ -193,6 +200,7 @@ XMAX    = $0289                 ; the keyboard buffer's size (10)
 HIBASE  = $0288                 ; the screen's page (4: $0400), for CINT
 RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
+KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 

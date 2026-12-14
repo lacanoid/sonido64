@@ -13,12 +13,12 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | BENCH | 18464 | 73 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22046 | 87 | the effect editor |
-| IMON | 1756 | 7 | the command-line shell |
+| IMON | 2008 | 8 | the command-line shell |
 | AMON | 6901 | 28 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 4637 | 19 | the file chooser command |
-| INFO | 4022 | 16 | the system report |
-| ALARMCLOCK | 7800 | 31 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
-| BOXES | 2832 | 12 | a demo: boxes as fast as possible |
+| INFO | 6047 | 24 | the system report |
+| ALARMCLOCK | 8890 | 35 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| BOXES | 7153 | 29 | a demo: boxes as fast as possible |
 | UILAB | 22190 | 88 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11526 | 46 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 8964 | 36 | the core: the nucleus, the Ultimate library and its stub |
@@ -52,15 +52,15 @@ By file (bytes in the program file):
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | mb/mb64.s | 12231 | 12250 | 12181 |  |  |  |
-| mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
+| mb/apps.inc | 1363 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1190 | 1190 | 130 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
 | common/ports.inc | 771 | 771 | 771 |  |  |  |
-| mb/menu.inc | 629 | 629 | 612 |  |  |  |
+| mb/menu.inc | 629 | 633 | 612 |  |  |  |
 | mb/boot.inc | 622 | 622 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
-| common/font.inc | 473 | 472 | 451 |  |  |  |
+| common/font.inc | 456 | 468 | 451 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
@@ -72,7 +72,7 @@ By file (bytes in the program file):
 | the font | 2048 | 2048 |  |  |  |  |
 | xdosemb.bin |  |  |  | 2736 |  |  |
 | imon/amon.inc |  |  |  | 1538 |  |  |
-| imon/imon.s |  |  |  | 1270 | 972 |  |
+| imon/imon.s |  |  |  | 1270 | 1224 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | other |  |  |  | 24 | 24 |  |
@@ -82,7 +82,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 23987 | 23401 | 19832 | 6987 | 1754 | 8962 |
+| **in the file** | 23987 | 23401 | 19832 | 6987 | 2006 | 8962 |
 | BSS | 9866 | 9440 | 9440 | 303 | 102 | 7 |
 
 ## Minibench's build options

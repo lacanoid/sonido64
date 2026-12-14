@@ -24,6 +24,7 @@ Sonido64 is about 20 KB. Most of it is the editor: the effects, their fields, th
 | The sound driver | the whole driver (`sound.s`) | `sound.s` in its small form: xdos64, BALLS, PUZZLE | Minibench through xdos64 |
 | Colours, light and dark | `theme.inc` | yes | every program |
 | Glyphs (close box, arrows, the scroll bar) | its own font's codes | `glyphs.inc` | every program |
+| Searching text with patterns | – | `regex.inc` (2026-12-14, [REGEX.md](REGEX.md); REGEX tests it) | VI128 (its own search), txed64 (find, to come), the shells' wildcards: to use it |
 
 The rows marked "no" are what every new app writes again. KEYS (now KEYCAPS) and PUZZLE, written on 2026-12-11, each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.
 
