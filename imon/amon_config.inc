@@ -21,9 +21,17 @@ SHELL_ID = 'A'
 .ifdef C128
 INFO_BUF = $3A00                ; (CLI128: after its BSS, c128/cli.cfg)
 .else
-INFO_BUF = $2800
+INFO_BUF = $2900
 .endif
 
 ; "!" runs the previous command line again (docs/SHELL.md); the line is
 ; kept in CLI's file, so in the REU with CLI (rx_keep).
 HIST = 1
+
+; Batch files (docs/COMMANDS.md, Batch files): CLI only, not CLI128. A
+; NAME.BAT is loaded whole at BAT_BUF (after CLI.APP), the line run last
+; kept outside CLI (bst: in CLI's copy in the REU, and at MEM_P2FREE)
+.ifndef C128
+BATCH = 1
+BAT_BUF = $3000
+.endif

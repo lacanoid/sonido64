@@ -521,6 +521,8 @@ KEEP_COLS       = $013C         ; border (high nybble), background (low);
                                 ; +1: text colour (high), the pointer (low)
 KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, no xdos64,
                                 ; sounds off, dark, 80 columns, port 2
+MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC:
+MEM_P2FREE_END  = $02FF         ; CLI's batch state (docs/COMMANDS.md)
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03FB
 MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
