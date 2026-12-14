@@ -78,7 +78,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 16 | Our shells | Shell, What, Status | 5 | [SHELL](SHELL.md#our-shells) |
 | 17 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
 | 18 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
-| 19 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
+| 19 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 20 | CLI | CLI's own, more than imon's, What | 8 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 22 | Commands | Command, What | 16 | [CLI](CLI.md#commands) |
