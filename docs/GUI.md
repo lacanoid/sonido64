@@ -279,7 +279,7 @@ The shared code for all three is in `common/ports.inc`.
 
 - **Why typing inserts**, unlike the C64's screen editor (which types over and opens room with SHIFT+INST): our fields have no INST, so any fix is CRSR to the place, DEL, type (the user: "in that case, autoinsert").
 - **The cursor** is the cell under it in another paper colour: `COL_SEL` on the status line (the line itself in `COL_EDIT`), white (`COL_PAPER`) in CHECKLIST's line (yellow and cyan already); in the ROM font (txed64) a reversed cell, as the KERNAL's. It does not blink.
-- **Left out** (bytes): an end key, clearing the field (SHIFT+CLR; DEL does it), INST, a click to place the cursor (a click cancels, as before), scrolling (the fields fit their line). **C= + CRSR right** goes to the end of the line in txed64's own text (an editor's END, which the C64 lacks: a candidate for any editor-like program), not in the short fields.
+- **Left out** (bytes): an end key, clearing the field (SHIFT+CLR; DEL does it), INST, a click to place the cursor (a click elsewhere ends the typing: CHECKLIST keeps what was typed, as RETURN, since 0.22, the user: "don't lose what was already typed if focus goes elsewhere"; a field should not throw typing away on a click), scrolling (the fields fit their line). **C= + CRSR right** goes to the end of the line in txed64's own text (an editor's END, which the C64 lacks: a candidate for any editor-like program), not in the short fields.
 - **The length and the characters allowed** are each field's own, as before (below).
 - Not a text field: Sonido64's hex digits (pitch, slide: DEL takes one back) and imon's and CLI's command line (the KERNAL's own screen editor already).
 
