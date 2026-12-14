@@ -104,7 +104,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 42 | Memory | Where, What | 7 | [READ](READ.md#memory) |
 | 43 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
 | 44 | The screen | Tab (key), Shows | 4 | [SYSINFO](SYSINFO.md#the-screen) |
-| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 40 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
+| 45 | Keys: FLOAT (the scientific calculator) | C64 key, face, f, g | 41 | [CALC](CALC.md#keys-float-the-scientific-calculator) |
 | 46 | Error numbers (FLOAT) |  | 6 | [CALC](CALC.md#error-numbers-float) |
 | 47 | Keys: INTEGER (the programmer's calculator) | C64 key, face, f, g | 22 | [CALC](CALC.md#keys-integer-the-programmers-calculator) |
 | 48 | .CAL files | bytes | 9 | [CALC](CALC.md#cal-files) |
