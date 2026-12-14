@@ -27,6 +27,7 @@ V                a random variation
 M                rename the effect
 P                copy it
 I                the ideas page
+SHIFT+RETURN     the effect's menu
 
 SHIFT+1-4        store in slot A-D
 CTRL+1-4         play slot A-D
@@ -67,3 +68,8 @@ fields and buttons, drag a field to
 change it. Joystick in port 2: up
 and down choose, left and right
 change, fire plays.
+
+Right button: a menu at the pointer,
+for an effect, an idea, a field
+(default, random, copy, paste) or
+the files. RUN/STOP closes it.

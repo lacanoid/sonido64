@@ -23,6 +23,8 @@ ENV_DATA = $3780                ; block $DE
 ENV_X = SCOPE_X + 24
 SID_ENV3 = $D41C
 
+        .pushseg                ; (only at the start: INIT, main.s)
+        .segment "INIT"
 ; scope_init: sprite 6 on, empty
 scope_init:
         lda #SCOPE_DATA/64
@@ -59,6 +61,8 @@ scope_init:
         ora #SCOPE_BIT|ENV_BIT
         sta VIC_SPREN
         rts
+
+        .popseg
 
         .segment "RODATA"
 

@@ -20,8 +20,6 @@
 
         .import sound_init, sfx_play, sfx_idea, sfx_stop, snd_frame
         .import ntsc, sv_id, sv_dur, sv_fhi, sv_tab
-        .import bi_rows, bi_names
-        .importzp bi_count       ; a constant, 1-255
         .import __BSS_RUN__, __BSS_SIZE__
         .export fx_tab, idea_tab
 
@@ -50,6 +48,7 @@ LIST_W  = 13                    ; columns 0-12
 
 KEY_STOP = $03
 KEY_RETURN = $0D
+KEY_SHIFT_RET = $8D              ; SHIFT + RETURN: the pop-up menu (GUI.md)
 KEY_DEL = $14
 KEY_CLR = $93
 ARM_NEXT = 3                    ; arm: picking the next in the chain                   ; SHIFT + CLR/HOME
@@ -100,41 +99,10 @@ start:
         sei
         cld
         jsr sys_init            ; what quit gives back (app.inc)
-        lda FA                  ; the drive, before BSS is cleared
-        pha
         lda #$36                ; BASIC ROM out: RAM up to $BFFF
         sta R6510
-        jsr clear_bss
-        jsr ideas_init
-        jsr rand_seed
-        pla
-        cmp #8
-        bcs :+
-        lda #8
-:       sta drive
-        jsr take_args           ; a table named on the command line
-        lda #$80                ; disable SHIFT+C= charset switch
-        sta MODE
-        lda #1
-        sta BLNSW               ; no cursor
-        sta chain               ; follow the chain
-        lda #<($10 | ((font >> 10) & $0E))  ; screen $0400, the font
-        sta VIC_MEM
-        lda #COL_FRAME
-        sta VIC_BORDER
-        lda #COL_INK            ; the ink
-        sta VIC_BG0
-
-        jsr detect_system
-        jsr detect_sid
-        jsr sound_init
-        jsr load_builtin
-        jsr irq_init            ; ends with CLI
-        lda frame               ; a frame later: the POT values are settled
-:       cmp frame
-        beq :-
-        jsr mouse_init
-        jsr scope_init
+        lda FA                  ; the drive, before BSS is cleared
+        jsr init                ; (INIT: then filebuf)
         jsr draw_all
         lda plen                ; a table named: load it
         beq :+
@@ -218,14 +186,14 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_F3, KEY_F2, KEY_F4
         .byte KEY_SPACE, KEY_RETURN, KEY_STOP, 'O', 'R', 'N'
         .byte 'L', 'S', 'X', 'V', 'I', 'M', 'P', KEY_CBM_Q
-        .byte KEY_CBM_O, KEY_CBM_S
+        .byte KEY_CBM_O, KEY_CBM_S, KEY_SHIFT_RET
 NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_prev-1, k_next-1, k_pgup-1, k_pgdn-1
         .word k_play-1, k_chain_play-1, stop_all-1, play_orig-1, k_revert-1, k_chain-1
         .word k_load-1, k_save-1, k_export-1, k_vary-1, k_ideas-1
         .word k_rename-1, k_copy-1, k_quit-1
-        .word k_load-1, k_save-1
+        .word k_load-1, k_save-1, k_menu-1
 
 k_load: jmp choose_load
 k_save: lda #2
@@ -684,68 +652,7 @@ is_changed:
 @r:     rts
 
 ; ---------------------------------------------------------------------------
-; load_builtin: the built-in table (GAME), as loaded and as the working copy
-
-load_builtin:
-        ldx #def_name_len-1     ; the table's name
-        stx flen
-        inc flen
-:       lda def_name,x
-        sta fname,x
-        dex
-        bpl :-
-        lda #<bi_count
-        sta fx_count
-        sta orig_count
-        lda #<fx_tab
-        ldx #>fx_tab
-        jsr @rows
-        lda #<orig_tab
-        ldx #>orig_tab
-        jsr @rows
-        lda #<bi_names
-        sta ptr
-        lda #>bi_names
-        sta ptr+1
-        lda #<fx_names
-        sta dst
-        lda #>fx_names
-        sta dst+1
-        lda #<(bi_count*8)
-        ldx #>(bi_count*8)
-        jmp copy_mem
-@rows:  sta dst
-        stx dst+1
-        lda #<bi_rows
-        sta ptr
-        lda #>bi_rows
-        sta ptr+1
-        lda #<(bi_count*12)
-        ldx #>(bi_count*12)
-        jmp copy_mem
-
-; ---------------------------------------------------------------------------
-; Raster IRQ: once per video frame.
-
-irq_init:
-        sei
-        lda #$7F                ; CIA 1 timer IRQ off: the raster drives all
-        sta CIA1_ICR
-        lda CIA1_ICR
-        lda #<irq
-        sta CINV
-        lda #>irq
-        sta CINV+1
-        lda #IRQ_LINE
-        sta VIC_RASTER
-        lda VIC_CTRL1
-        and #$7F                ; raster line bit 8 = 0
-        sta VIC_CTRL1
-        lda #1
-        sta VIC_IMR
-        sta VIC_IRR
-        cli
-        rts
+; Raster IRQ: once per video frame (irq_init: INIT).
 
 irq:    lda #1
         sta VIC_IRR             ; acknowledge
@@ -801,78 +708,6 @@ copy_mem:
 :       dec cnt
         jmp @l
 @d:     rts
-
-; clear_bss: zero all BSS (driver state included)
-clear_bss:
-        lda #<__BSS_RUN__
-        sta ptr
-        lda #>__BSS_RUN__
-        sta ptr+1
-        ldx #>__BSS_SIZE__
-        ldy #0
-        tya
-@pg:    cpx #0
-        beq @rest
-@l:     sta (ptr),y
-        iny
-        bne @l
-        inc ptr+1
-        dex
-        jmp @pg
-@rest:  cpy #<__BSS_SIZE__
-        beq @d
-        sta (ptr),y
-        iny
-        jmp @rest
-@d:     .import __BSS2_RUN__    ; BSS2 ($C000-$CBFF): orig_tab
-        ldx #0
-:       .repeat 12, i
-        sta __BSS2_RUN__ + i*256, x
-        .endrepeat
-        inx
-        bne :-
-        rts
-
-; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines),
-; 0 on PAL (312 lines): PAL gets past line $120, NTSC wraps to 0 before.
-
-detect_system:
-        lda #0
-        sta ntsc
-@w1:    lda VIC_RASTER
-        bne @w1
-@w2:    lda VIC_CTRL1
-        bpl @w2                 ; wait until line >= 256
-@w3:    lda VIC_RASTER
-        cmp #$20
-        bcs @pal
-        lda VIC_CTRL1
-        bmi @w3
-        inc ntsc
-@pal:   rts
-
-; detect_sid: sid8580 = 1 on an 8580, 0 on a 6581. Voice 3 is held by
-; the test bit at frequency $FFFF, then let go with the sawtooth; 12
-; cycles later its output ($D41B) is $0B on a 6581, $0A on an 8580 (the
-; 8580's waveform output comes a cycle later): bit 0 tells them apart.
-detect_sid:
-        lda #$FF
-        sta SID3_CTRL           ; test bit (and the rest) on
-        sta SID3_FREQ
-        sta SID3_FREQ+1
-        lda #$20                ; sawtooth, test off
-        sta SID3_CTRL
-        nop
-        nop
-        nop
-        nop
-        lda SID_OSC3
-        and #1
-        eor #1
-        sta sid8580
-        lda #0
-        sta SID3_CTRL
-        rts
 
 ; ---------------------------------------------------------------------------
 ; The screen
@@ -1197,6 +1032,7 @@ draw_voices:
         .include "screen.inc"
         .include "fields.inc"
         .include "mouse.inc"
+        .include "menu.inc"
         .include "disk.inc"
         .include "vary.inc"
         .include "scope.inc"
@@ -1255,6 +1091,187 @@ txt_drive:     stext "DRIVE "
 txt_free:      stext " FREE"
 txt_pal:       stext " PAL"
 txt_ntsc:      stext "NTSC"
+
+; ---------------------------------------------------------------------------
+; INIT: what only the start needs, the built-in table with it; then the
+; first bytes of filebuf (FBUF the rest). A = the drive it came from.
+
+        .segment "INIT"
+        .import __INIT_RUN__, __INIT_SIZE__
+filebuf = __INIT_RUN__          ; (INIT's pieces in disk.inc, vary.inc, scope.inc too)
+init:   pha
+        jsr clear_bss
+        jsr ideas_init
+        jsr rand_seed
+        lda #0
+        sta pu_hook+1           ; (popup.inc: HIBSS, not cleared)
+        pla
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        jsr take_args           ; a table named on the command line
+        lda #$80                ; disable SHIFT+C= charset switch
+        sta MODE
+        lda #1
+        sta BLNSW               ; no cursor
+        sta chain               ; follow the chain
+        lda #<($10 | ((font >> 10) & $0E))  ; screen $0400, the font
+        sta VIC_MEM
+        lda #COL_FRAME
+        sta VIC_BORDER
+        lda #COL_INK            ; the ink
+        sta VIC_BG0
+
+        jsr detect_system
+        jsr detect_sid
+        jsr sound_init
+        jsr load_builtin
+        jsr irq_init            ; ends with CLI
+        lda frame               ; a frame later: the POT values are settled
+:       cmp frame
+        beq :-
+        jsr mouse_init
+        jmp scope_init
+
+; load_builtin: the built-in table (GAME), as loaded and as the working copy
+
+load_builtin:
+        ldx #def_name_len-1     ; the table's name
+        stx flen
+        inc flen
+:       lda def_name,x
+        sta fname,x
+        dex
+        bpl :-
+        lda #<bi_count
+        sta fx_count
+        sta orig_count
+        lda #<fx_tab
+        ldx #>fx_tab
+        jsr @rows
+        lda #<orig_tab
+        ldx #>orig_tab
+        jsr @rows
+        lda #<bi_names
+        sta ptr
+        lda #>bi_names
+        sta ptr+1
+        lda #<fx_names
+        sta dst
+        lda #>fx_names
+        sta dst+1
+        lda #<(bi_count*8)
+        ldx #>(bi_count*8)
+        jmp copy_mem
+@rows:  sta dst
+        stx dst+1
+        lda #<bi_rows
+        sta ptr
+        lda #>bi_rows
+        sta ptr+1
+        lda #<(bi_count*12)
+        ldx #>(bi_count*12)
+        jmp copy_mem
+
+
+irq_init:
+        sei
+        lda #$7F                ; CIA 1 timer IRQ off: the raster drives all
+        sta CIA1_ICR
+        lda CIA1_ICR
+        lda #<irq
+        sta CINV
+        lda #>irq
+        sta CINV+1
+        lda #IRQ_LINE
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$7F                ; raster line bit 8 = 0
+        sta VIC_CTRL1
+        lda #1
+        sta VIC_IMR
+        sta VIC_IRR
+        cli
+        rts
+
+; clear_bss: zero all BSS (driver state included)
+clear_bss:
+        lda #<__BSS_RUN__
+        sta ptr
+        lda #>__BSS_RUN__
+        sta ptr+1
+        ldx #>__BSS_SIZE__
+        ldy #0
+        tya
+@pg:    cpx #0
+        beq @rest
+@l:     sta (ptr),y
+        iny
+        bne @l
+        inc ptr+1
+        dex
+        jmp @pg
+@rest:  cpy #<__BSS_SIZE__
+        beq @d
+        sta (ptr),y
+        iny
+        jmp @rest
+@d:     .import __BSS2_RUN__    ; BSS2 ($C000-$CBFF): orig_tab
+        ldx #0
+:       .repeat 12, i
+        sta __BSS2_RUN__ + i*256, x
+        .endrepeat
+        inx
+        bne :-
+        rts
+
+; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines),
+; 0 on PAL (312 lines): PAL gets past line $120, NTSC wraps to 0 before.
+
+detect_system:
+        lda #0
+        sta ntsc
+@w1:    lda VIC_RASTER
+        bne @w1
+@w2:    lda VIC_CTRL1
+        bpl @w2                 ; wait until line >= 256
+@w3:    lda VIC_RASTER
+        cmp #$20
+        bcs @pal
+        lda VIC_CTRL1
+        bmi @w3
+        inc ntsc
+@pal:   rts
+
+; detect_sid: sid8580 = 1 on an 8580, 0 on a 6581. Voice 3 is held by
+; the test bit at frequency $FFFF, then let go with the sawtooth; 12
+; cycles later its output ($D41B) is $0B on a 6581, $0A on an 8580 (the
+; 8580's waveform output comes a cycle later): bit 0 tells them apart.
+detect_sid:
+        lda #$FF
+        sta SID3_CTRL           ; test bit (and the rest) on
+        sta SID3_FREQ
+        sta SID3_FREQ+1
+        lda #$20                ; sawtooth, test off
+        sta SID3_CTRL
+        nop
+        nop
+        nop
+        nop
+        lda SID_OSC3
+        and #1
+        eor #1
+        sta sid8580
+        lda #0
+        sta SID3_CTRL
+        rts
+
+        .include "builtin.s"    ; (bi_rows, bi_names, bi_count: INIT)
+INIT_MAX = $3BB                 ; INIT's bytes (filebuf's first part; FBUF the rest)
+        .assert __INIT_SIZE__ >= INIT_MAX, lderror, "INIT: less than INIT_MAX (filebuf short)"
+        .segment "FBUF"
+        .res FILE_MAX - INIT_MAX
 
 ; ---------------------------------------------------------------------------
         .segment "SPRITES"
@@ -1400,4 +1417,3 @@ m_b:      .res 2
 m_r:      .res 4
 obuf:     .res 7
 pc_v:     .res 1
-filebuf:  .res FILE_MAX         ; a table file (keep this last)
