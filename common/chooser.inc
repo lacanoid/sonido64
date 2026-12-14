@@ -40,7 +40,10 @@
 ; over memory there (Sonido64: its file buffer, idle while choosing).
 ; CH_MAX (entries kept) may be set smaller before. With CH_STAY a file
 ; chosen leaves the drive in its directory, and ch_out is its name alone
-; (txed64 and Sonido64: a save goes back where the file came from).
+; (txed64 and Sonido64: a save goes back where the file came from);
+; CH_STAYV = a byte's address: the same while that byte is not 0.
+; With CH_MASK the program's ch_mask is called for each entry read (ch_n,
+; its name at ch_p): carry set hides it (CHOOSE's /M).
 ;
 ; Its look is Minibench's (theme.inc, docs/GUI.md): the colour RAM as the
 ; paper (white, cyan for the chosen file, light grey bars), the ink black
@@ -287,6 +290,13 @@ ch_return:
 .ifdef CH_STAY
         lda #0                  ; CH_STAY: the drive stays in the file's
         sta ch_depth            ; directory, the answer is its name
+.endif
+.ifdef CH_STAYV
+        lda CH_STAYV            ; the same when the byte CH_STAYV is not 0
+        beq :+                  ;  (CHOOSE's /S)
+        lda #0
+        sta ch_depth
+:
 .endif
         jsr ch_result           ; the answer, from where it started
         jsr ch_restore
@@ -1006,6 +1016,10 @@ ch_parse:
 .ifndef CH_NOFAKE
         jsr ch_fake
         bcs @nk
+.endif
+.ifdef CH_MASK
+        jsr ch_mask             ; the program's mask (CHOOSE): carry set,
+        bcs @nk                 ;  hidden
 .endif
         inc ch_n
         lda ch_n                ; drawn as they come: each of the first
@@ -1779,4 +1793,5 @@ ch_vo   .set 0
         chvar fd_c, 1
 .endif
 CH_VARS_SIZE = ch_vo
+        .assert <ch_cinv <> $FF, lderror, "chooser.inc: ch_cinv on a page's last byte (JMP ($xxFF) reads $xx00): move the variables"
         .segment "CODE"

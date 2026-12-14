@@ -31,7 +31,7 @@ Long lines wrap at a word (a space); a word longer than the row is cut where the
 | CRSR right / left | the next / previous link, lit (a `.MD` text) |
 | RETURN | open the link lit, when it is on the screen; else the first link on the screen |
 | ← | back to the file before (a link or OPEN took you on), at the row it was at; 4 are kept |
-| O, F3, C= + O | another file (the file chooser, in READ's skin; drives 8-11) |
+| O, F3, C= + O | another file: CHOOSE through xdos64's swap (0.05: with xdos64 0.18 and an REU; READ waits in the REU, its text left where it is, and comes back as it was), else READ's own chooser in its skin; drives 8-11 ([GUI.md](GUI.md#choosing-a-file)) |
 | E | EDIT: txed64 on this file |
 | Q, RUN/STOP, C= + Q | back to the shell |
 
@@ -72,13 +72,13 @@ E or EDIT runs txed64 on the same file, the way a shell runs a program with argu
 | --- | --- |
 | $0801-$1FFF | the code (the main loop, keys, links, the screen, the rows, the mouse) and the launcher's copy |
 | $2000-$27BF | chars14_mac (its $9F the ROM's ←, $E4 a bullet, $E5 the `_`), the pointer's sprite at $27C0 |
-| $2800-$3F08 | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel since 0.03) and the texts |
-| $3F09-$4E87 | the variables (the chooser's too) |
-| $4F00-$60FF | the rows: each row's start (low, high) and flags, 1536 rows ($4E00- before 0.03) |
-| $6100-$CBFF | the text (26.75 KB; 27 before 0.03, the wheel), BASIC's ROM switched out while READ runs (letters `#TBE`), a CR after it |
+| $2800-$40C7 | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel since 0.03, `chooseswap.inc` since 0.05) and the texts |
+| $40C8-$5049 | the variables (the chooser's too) |
+| $5100-$62FF | the rows: each row's start (low, high) and flags, 1536 rows ($4F00- before 0.05, $4E00- before 0.03) |
+| $6300-$CBFF | the text (26.25 KB; 26.75 before 0.05, 27 before 0.03), BASIC's ROM switched out while READ runs (letters `#TBE`), a CR after it |
 | $22-$29, $57-$5C | zero page: BASIC's temporaries (lent to the chooser), its floating point scratch |
 
-`cmds/read.cfg`. The file is 54 blocks (13.4 KB: the code, the font, no gap): CHECKLIST's 72 less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBE` (turbo-OK: it waits for frames).
+`cmds/read.cfg`. The file is 58 blocks (14.2 KB: the code, the font, no gap): CHECKLIST's 72 less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBE` (turbo-OK: it waits for frames).
 
 ## Inside
 
