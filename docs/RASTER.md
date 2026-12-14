@@ -83,6 +83,7 @@ Tested in VICE (x64sc 3.8, PAL and NTSC, true drive 1581): each list on its line
 A list of two WAITs: at the band's top its $D018 (the ROM's set), $D021, and $D011 or $D016 for a mode; at its bottom the window's again, then KERNAL and END. Each WAIT goes in a **plain row**, a row of blank paper cells ($A0: all paper in chars14_mac and the ROM sets alike; in ECM a blank on $D023, set to the paper; in multicolour hires while the paper is below 8), so a store a line or two late never shows.
 
 - **PUZZLE** (0.06): the board's rows in the ROM's upper case set on the picture's colour (a byte of the list, changed with the picture); WAITs 70 and 238, in the tray's edge rows 2 and 23.
+- **BOXES** (0.14): the GUI's rows text in bank 0, the playfield (rows 3-22) a hires bitmap in bank 1 or text with its own $D021; WAITs 70 and 238 in the plain rows 2 and 23, each storing $D011, $DD00 and $D021 (bytes of the list). The two first stores land as the 40 columns start, so for a few pixels one is in and the other not: the plain rows' code ($F0 + the paper) is a solid glyph in both banks' font place and, as a bitmap cell's colour byte over an empty bitmap row, the paper too; the bank goes first at the top, $D011 first at the bottom.
 - **UILAB** (0.21, S or FX's SPLITS: `cmds/uisplit.inc`): rows 6-19 as PETSCII, the lower case set, ECM, multicolour text; WAITs 94 and 214 (rows 5 and 20), a list per example swapped with `rs_set`. No bitmap band: bank 0's bitmap places hold UILAB's code and font.
 
 ## Two lists, two screens
