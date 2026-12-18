@@ -63,6 +63,14 @@ No stable raster (to the cycle) yet: the colours change at the start of a line, 
 - A bad line (in the text, the first line of each row: 51 + 8r with YSCROLL 3) stops the CPU from cycle 12 for 40 cycles: a WAIT on one, or just below one, may come late. WAIT for 50 + 8r (the line above a row) for clean colour bars, and do a mode change (bitmap, font) on a row's last line.
 - The KERNAL's IRQ runs with interrupts on, so a raster IRQ due meanwhile still comes (put KERNAL where the list has room after it: the demo's at 252, or 249 before the open bottom border).
 
+## Lines by the machine (planned)
+
+The user (2026-12-18, after SYSINFO's and Bench's NTSC bugs): "in general programs should know from the type of the machine where bottom of screen interrupts go. perhaps a case/feature for RASTER?" A frame has 312 lines on PAL, 263 on NTSC, 262 on old NTSC (`vid_lines`, `common/video.inc`); an IRQ set at a fixed line near 251 runs past NTSC's last line when it is long, and a wait for lines 256 and up (bit 8 of $D011) then never ends. So:
+
+- **Named places, not numbers**: `RS_TOP` (line 0, the top border: the safe place for a long IRQ, where Bench, SYSINFO and the mouse's IRQ are since 0.75), `RS_BOTTOM` (the first line under the text, 251), `RS_LAST n` (n lines before the frame's end, worked out at the start from the machine's count), `RS_VBLANK` (lines 256 and up on PAL; on NTSC there are none past 262: a program waits for `RS_LAST`, never bit 8).
+- **RASTER resolves them** when a list is installed (`rs_init`: one table of the machine's lines); a list's line written `RS_LAST 20` becomes 292 on PAL and 243 on NTSC. The mouse's IRQ (`ports.inc` `MOUSE_LINE`) and every program's own IRQ line come from the same names.
+- **A budget check** (debug builds): the IRQ's end line measured once, a warning when it ends past the frame on the slowest machine (old NTSC).
+
 ## The demo, RASTER
 
 `cmds/raster.s`, 0.03 (0.01 as DLIST), in DEMOS on the .d81 (not on the .d64). **A GUI app** since 0.03 (the user, 2026-12-14: "raster demo in GUI mode with gui64 font and screen dragging and mouse", "but try to not overcomplicate RASTER"): the GUI64 skin as PUZZLE's (chars14_mac, the theme's colours, the title bar with its close box, a button bar), the mouse (`common/ports.inc`, the pointer sprite), and its screen dragged. The bar: NEXT (N, SPACE: the next list; 1-5 one of them), METER (M), QUIT (the close box, Q, RUN/STOP, C= + Q: back to the shell, `APP_QUITFX`), and PAL or NTSC (from `app_caps`); the status line says what the list is.
