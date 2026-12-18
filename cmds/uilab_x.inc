@@ -20,6 +20,10 @@
 ;              fb_text: FBLINE, as the @ corner's): "LIKE: FX ZOOM 400
 ;              MS, ACCEL 7, SKIN GUI64, MENUS HYBRID, TURBO OFF, REU ON,
 ;              DECEL 0"; the status line then says SENT: or NOT SENT:
+;              Their tooltips (0.24; the user: "ADD SOME HELP/TOOLTIPS TO
+;              LIKE/DISLIKE BUTTONS YOU PUT IN THE HEADER"): the pointer
+;              resting on one (and on the @) says on the status line what
+;              it does (lab_hover)
 ;
 ; DECEL (a slider on FX): the pointer's small moves scaled down, (16 - n)
 ; / 16 of the first DC_T counts of a frame's move, the rest as it is (so
@@ -289,6 +293,104 @@ lk_ax:  ldx #>lk_t
         bcc :+
         inx
 :       rts
+
+.ifdef FEEDBACK
+; ---------------------------------------------------------------------------
+; Tooltips (docs/GUI.md, Tooltips): the pointer resting LT_WAIT frames on
+; a like button or the @ (from one to the next at once) shows what it
+; does on the status line, the line as it was kept (lt_save) and put back
+; when the pointer leaves; a button pressed or a key waiting puts it back
+; first (so what they do writes over the line as before), and no tip
+; then until the pointer moves. lab_hover: once a frame, after tick.
+LT_WAIT = 25                    ; half a second
+        .assert FB_COL = LK_COL+1+8, error, "lab_hover: the @ not after the like buttons"
+lab_hover:
+        lda in_p1               ; a button, a key: the line back
+        and #MB_LEFT|MB_RIGHT
+        ora NDX
+        beq :+
+        sta lt_blk
+        bne lt_clear
+:       lda mouse_on
+        beq lt_r
+        lda mdx                 ; moved: tips again
+        ora mdy
+        beq :+
+        lda #0
+        sta lt_blk
+:       lda lt_blk
+        bne lt_r
+        jsr mouse_cell
+        ldx #0                  ; X: the tip, 1-5 (0: none)
+        lda mc_row
+        bne @at
+        lda mc_col
+        sec
+        sbc #LK_COL+1           ; 31, 33, 35, 37, 39: 0, 2, 4, 6, 8
+        bcc @at
+        lsr a
+        bcs @at                 ; (a blank between)
+        cmp #5
+        bcs @at
+        tax
+        inx
+@at:    cpx lt_on
+        beq lt_r                ; (shown)
+        txa
+        beq @none
+        lda lt_on
+        bne lt_show             ; a tip shown: the next at once
+        cpx lt_cand
+        beq :+
+        stx lt_cand
+        lda #LT_WAIT
+        sta lt_t
+        rts
+:       dec lt_t
+        bne lt_r
+        beq lt_show
+@none:  stx lt_cand
+; lt_clear: the status line back as it was before the tip
+lt_clear:
+        lda lt_on
+        beq lt_r
+        ldx #39
+:       lda lt_save,x
+        sta SCREEN+ROW_STATUS*40,x
+        lda lt_save+40,x
+        sta COLRAM+ROW_STATUS*40,x
+        dex
+        bpl :-
+        lda #0
+        sta lt_on
+lt_r:   rts
+; lt_show: tip X (1-5) on the status line (the line kept first)
+lt_show:
+        lda lt_on
+        bne :++
+        ldy #39
+:       lda SCREEN+ROW_STATUS*40,y
+        sta lt_save,y
+        lda COLRAM+ROW_STATUS*40,y
+        sta lt_save+40,y
+        dey
+        bpl :-
+:       stx lt_on
+        lda lt_lo-1,x
+        pha
+        lda lt_hi-1,x
+        tax
+        pla
+        jmp status
+
+lt_lo:  .byte <lt_t1, <lt_t2, <lt_t3, <lt_t4, <lt_t5
+lt_hi:  .byte >lt_t1, >lt_t2, >lt_t3, >lt_t4, >lt_t5
+lt_t1:  .byte "LIKE: SENDS A THUMBS UP (C= + 1)", 0
+lt_t2:  .byte "DISLIKE: SENDS A THUMBS DOWN (C= + 2)", 0
+lt_t3:  .byte "UNCLEAR: SENDS I DON'T GET IT (C= + 3)", 0
+lt_t4:  .byte "MORE OF THIS: SENDS A WISH (C= + 4)", 0
+lt_t5:  .byte "FEEDBACK: TYPE A NOTE, A BUG (C= + B)", 0
+.endif
 
 ; lab_bar: the title bar's buttons (draw_all, after the title)
 lab_bar:
@@ -658,4 +760,11 @@ dc_big:   .res 1
 lk_k:     .res 1                ; the like button
 lk_n:     .res 1
 lk_buf:   .res LK_MAX+1
+.ifdef FEEDBACK
+lt_on:    .res 1                ; the tip shown (1-5; 0 none)
+lt_cand:  .res 1                ;  the one the pointer rests on
+lt_t:     .res 1                ;  its frames to wait
+lt_blk:   .res 1                ;  none until the pointer moves
+lt_save:  .res 80               ;  the status line under it
+.endif
         .segment "HICODE"
