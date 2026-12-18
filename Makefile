@@ -455,9 +455,13 @@ $(BUILD)/calc.pet: data/examples/calc.md tools/asc2pet.py | $(BUILD)
 # what is new, fixes of what the user reported broken, and what only the
 # U64 can show (the user, 2026-12-13); one list, RELEASE2.CHK dropped
 # (@RELEASE@ in it: the release; @DATE@: the day it is built)
-$(BUILD)/totest.pet: data/examples/totest.chk.txt tools/asc2pet.py RELEASE | $(BUILD)
+# each disk its own items (tools/chkdisk.py; the user, 2026-12-18: "put
+# only relevant items into each disks release.chk"): totest-main.pet,
+# totest-cli.pet, totest-languages.pet
+$(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2pet.py RELEASE | $(BUILD)
 	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $(BUILD)/totest.txt
-	python3 tools/asc2pet.py $(BUILD)/totest.txt $@
+	python3 tools/chkdisk.py $* $(BUILD)/totest.txt $(BUILD)/totest-$*.txt
+	python3 tools/asc2pet.py $(BUILD)/totest-$*.txt $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
 MANUAL  = manual minibench sonido64 txed64 imon drives
@@ -526,7 +530,7 @@ BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	-bwrite $(BUILD)/bootbench.128 1 0 -bwrite data/boot/autostart64.128 1 1
 $(BUILD)/bootbench.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 0
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
+DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest-main.pet $(BUILD)/totest-cli.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/run64.prg run64
 BOOT_PRG = $(BUILD)/run64.prg
 # the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
@@ -642,7 +646,7 @@ $(D81): APPS_DISK = $(APPS_PRG)
 $(D81): DISK_TOOLS_TXED = 1
 $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest-main.pet "release.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 # the CLI disk (2026-12-13, the user: "make another .d81 for primary use
@@ -667,7 +671,7 @@ $(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli
 	$(C1541) -format "run64 cli,c1" d81 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	    -bwrite $(BUILD)/bootcli.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
 	    $(DISK_FIRST) -write $(BUILD)/readme.pet "readme.txt,u" \
-	    -write $(BUILD)/totest.pet "release.chk,u" \
+	    -write $(BUILD)/totest-cli.pet "release.chk,u" \
 	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
 	    -write $(BUILD)/appscli.prg -apps \
 	    $(DISK_TEXTS) $(DISK_HELP) \
@@ -928,10 +932,10 @@ u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appslang.txt $@
-$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_128) $(LANG_BENCH) $(DISK_C128_DEPS) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
+$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest-languages.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_128) $(LANG_BENCH) $(DISK_C128_DEPS) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
 	rm -f $@
 	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
-	    -write $(BUILD)/totest.pet "release.chk,u" \
+	    -write $(BUILD)/totest-languages.pet "release.chk,u" \
 	    -write languages/fortran.r64 fortran.r64 -write languages/cobol/cobol.r64 cobol.r64 \
 	    -write languages/apl/apl.r64 apl.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 -write $(LANG_APPS_PRG) -apps \
