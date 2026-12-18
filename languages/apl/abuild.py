@@ -10,7 +10,7 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.15'
+VERSION = '0.16'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -24,7 +24,7 @@ ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x8F00
+C128_VEND = 0x9400
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
 C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
@@ -41,7 +41,7 @@ SPILLN = 1024
 # variables of more than 2 bytes
 SIZES = dict(NUMBUF=24, DIGBUF=12, IBUF=90, IBUF2=90, LBUF=256, FNAME=20, OPNBUF=24,
              STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=1024, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
-             FL1=5, ACC=5, qu_zp=142, FHDR=4)
+             FL1=5, ACC=5, qu_zp=142, FHDR=4, WSN=21)
 ONE = set()
 
 def headers():

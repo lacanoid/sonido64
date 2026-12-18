@@ -35,20 +35,22 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$6ACE, with the font at $3800-$3FFF
-  - the names $6ACE (not page-aligned since 0.15)
-  - the workspace (global values) $6FCE-$8400 (5170 bytes)
+  - code $0801-$72F1, with the font at $3800-$3FFF
+  - the names $72F1 (not page-aligned since 0.15)
+  - the workspace (global values) $77F1-$8400 (3087 bytes)
   - the arena (values made while a line runs) $8400-$B200
-  - tables $B200-$BF9E (BASIC's ROM is switched out while APL runs, made programs too)
+  - tables $B200-$BFD1 (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
+- **Small numbers** (0.16): an array of 16 or more whole numbers 0-255 is kept a byte each (type 3), so Life's 20 by 38 board takes 768 bytes, not 3808. The scalar functions `+ - × ⌈ ⌊ = ≠ < ≤ > ≥ ∧ ∨` work on them a byte at a time (a result out of 0-255 goes the numbers' way), and so do `⌽ ⍉`, `V[I]` and `+/V`; the other functions see them widened to numbers first (`widenr`, `monadw`, `dyadw` in `apl2.asm`).
 - **Functions in braces**:
   - They are kept as their text and tokenized at each call.
   - Calls save their context on a stack of their own, and spill the 6502's stack, so the depth is limited by the arena rather than by page 1.
   - A call in tail position (`∇ ⍵-1`, or another function's name) re-binds the arguments and jumps, so loops by recursion run for as long as they need.
 - **Files** (0.15): `⎕FREAD` and `⎕FWRITE` read and write a whole SEQ file as file 3 (`../rt.asm`'s `rt_fopen`), `⎕FWRITE` through the printing (`pvalue`), so a value is written as it is shown. Text read back keeps its RETURNs (the last one dropped); the tokenizer takes RETURN as a blank, so `⍎` reads numbers back. The command channel is rt.asm's, shared with APL's own (`C15`) while a workspace loads, closed after each function otherwise; an error closes the files properly (`rt_fclall`).
 - **Workspaces**:
+  - The workspace's name (0.16): the file last loaded or saved, or named by `)CLEAR NAME` or `)WSID NAME`, with its drive; `)SAVE` alone saves there again, `)WSID` shows it, `)CLEAR` forgets it. (Not kept across `)RUN NAME`.)
   - )SAVE writes `NAME←value` lines (long arrays in chunks) as PETSCII USR text.
   - )LOAD runs the lines, then `⎕LX`.
   - )MAKE saves $0801 up to the workspace's top with a program header. The made program starts at `autorun`, runs `⎕LX`, and gives the ROM font back.
@@ -60,8 +62,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$8207 (the font's hole at $3800-$3FFF kept), the names $8207, the workspace $8707-$8D00 (1528 bytes), the arena $8D00-$B200 (9.25 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64 (0.16). The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$8D15 (the font's hole at $3800-$3FFF kept), the names $8D15, the near workspace $9215-$9400 (functions' text and small values), the arena $9400-$BB00 (9.9 KB), the tables $BB00-$BFD7; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+
+- **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
+- **The C64's REU**: not used yet. On the C64 the arena (11 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Not there
 
-`⌿ ⍀ ⊂ ⊃ ¨ ⍣`, nested arrays, indexed assignment, logarithms and trigonometry, rank 3, multi-line functions. A boolean or integer array still takes 5 bytes per element, so `X∘.|X` fits for X up to about 25 elements.
+`⌿ ⍀ ⊂ ⊃ ¨ ⍣`, nested arrays, indexed assignment, logarithms and trigonometry, rank 3, multi-line functions. Numbers other than small ones take 5 bytes an element, so `X∘.|X` fits for X up to about 25 elements.

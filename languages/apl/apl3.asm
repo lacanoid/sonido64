@@ -130,7 +130,7 @@ copyall: JSR datar
         STA MD
         LDA EP+1
         STA MD+1
-        JMP movf
+        JMP bmove
 ; ROTATE (reverse) A: each row backwards
 f_rev:  LDA #0
         STA ROTN
@@ -155,12 +155,10 @@ f_rotate: LDA AR                ; A ROTATE B: B's rows turned by A
         STA AR
         LDA #0
         STA ROTREV
-rotate: JSR likear
-        LDY #0
+rotate: LDY #0
         LDA (AR),Y
         STA NT
-        LDY #0
-        STA (AV),Y
+        JSR likearn             ; (characters, small numbers: a byte each)
         LDY #1                  ; rows of length RLEN
         LDA (AR),Y
         CMP #2
@@ -217,6 +215,11 @@ ro4:    LDA DA,X
         LDA #0
         STA ROWI
         STA ROWI+1
+        LDA NT                  ; a byte each: a row in two moves
+        BEQ ro5
+        LDA ROTREV
+        BNE ro5
+        JMP rofast
 ro5:    LDA ROWI
         CMP RROWS
         BNE ro6
@@ -339,6 +342,9 @@ tr1:    LDY #0
         LDA #0                  ; AV[i;j] = AR[j;i]
         STA ROWI
         STA ROWI+1
+        LDA NT                  ; (a byte each: trfast)
+        BEQ tr2
+        JMP trfast
 tr2:    LDA ROWI
         CMP RROWS
         BNE tr3
@@ -382,6 +388,114 @@ tr6:    INC ROWI
         BNE tr2
         INC ROWI+1
         JMP tr2
+; ROTATE and TRANSPOSE of characters and small numbers (0.16)
+rofast: JSR datar
+rof1:   LDA ROWI
+        CMP RROWS
+        BNE rof2
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE rof2
+        RTS
+rof2:   CLC                     ; B[k..n-1], then B[0..k-1]
+        LDA E2
+        ADC ROTK
+        STA MS
+        LDA E2+1
+        ADC ROTK+1
+        STA MS+1
+        LDA EP
+        STA MD
+        LDA EP+1
+        STA MD+1
+        SEC
+        LDA RLEN
+        SBC ROTK
+        STA MC
+        STA ROLEN
+        LDA RLEN+1
+        SBC ROTK+1
+        STA MC+1
+        STA ROLEN+1
+        JSR bmove
+        LDA E2
+        STA MS
+        LDA E2+1
+        STA MS+1
+        CLC
+        LDA EP
+        ADC ROLEN
+        STA MD
+        LDA EP+1
+        ADC ROLEN+1
+        STA MD+1
+        LDA ROTK
+        STA MC
+        LDA ROTK+1
+        STA MC+1
+        JSR bmove
+        CLC
+        LDA E2
+        ADC RLEN
+        STA E2
+        LDA E2+1
+        ADC RLEN+1
+        STA E2+1
+        CLC
+        LDA EP
+        ADC RLEN
+        STA EP
+        LDA EP+1
+        ADC RLEN+1
+        STA EP+1
+        INC ROWI
+        BNE rofa
+        INC ROWI+1
+rofa:   JMP rof1
+trfast: JSR datar
+trf1:   LDA ROWI
+        CMP RROWS
+        BNE trf2
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE trf2
+        RTS
+trf2:   CLC                     ; column ROWI of B, down
+        LDA E2
+        ADC ROWI
+        STA MS
+        LDA E2+1
+        ADC ROWI+1
+        STA MS+1
+        LDA RLEN
+        STA MC
+        LDA RLEN+1
+        STA MC+1
+trf3:   LDA MC
+        ORA MC+1
+        BEQ trf5
+        LDY #0
+        LDA (MS),Y
+        STA (EP),Y
+        INC EP
+        BNE trf4
+        INC EP+1
+trf4:   CLC
+        LDA MS
+        ADC RROWS
+        STA MS
+        LDA MS+1
+        ADC RROWS+1
+        STA MS+1
+        LDA MC
+        BNE trf4a
+        DEC MC+1
+trf4a:  DEC MC
+        JMP trf3
+trf5:   INC ROWI
+        BNE trf1
+        INC ROWI+1
+        JMP trf1
 ; TAKE (first) A: the first element
 f_first: LDY #0
         LDA (AR),Y
@@ -1503,7 +1617,7 @@ kr1:    LDA AV
         STA AV+1
         ADC MC+1
         STA TTOP+1
-        JMP movf
+        JMP bmove
 kr9:    LDA Z1
         STA TTOP
         LDA Z1+1
@@ -1690,9 +1804,19 @@ tailtry: LDA TI
         STA XS1
         JSR tailfn
         BCC tt2
-        INC TI                  ; F B
+        LDA TFT                 ; F B (F kept: B's calls use it too)
+        LDX TFT+1
+        JSR epush
+        LDA TFL
+        JSR epush
+        INC TI
         JSR expr
         JSR stmtend
+        JSR epop
+        STA TFL
+        JSR epop
+        STA TFT
+        STX TFT+1
         LDA #0
         STA AL+1
         JMP tt5
@@ -1707,9 +1831,25 @@ tt2a:   JSR skipopnd
         JSR tailfn
         BCS tt2b
         JMP tt9
-tt2b:   INC TI                  ; A F B: B first
+tt2b:   LDA TFT                 ; A F B: B first (0.16: F and the places
+        LDX TFT+1               ;  kept, B's calls use them too)
+        JSR epush
+        LDA TFL
+        LDX XS1
+        JSR epush
+        LDA XS2
+        JSR epush
+        INC TI
         JSR expr
         JSR stmtend
+        JSR epop
+        STA XS2
+        JSR epop
+        STA TFL
+        STX XS1
+        JSR epop
+        STA TFT
+        STX TFT+1
         LDA AV
         LDX AV+1
         JSR epush
@@ -1717,11 +1857,14 @@ tt2b:   INC TI                  ; A F B: B first
         LDX TFT+1
         JSR epush
         LDA TFL
-        LDX #0
+        LDX XS2
         JSR epush
         LDA XS1
         STA TI
         JSR poperand
+        JSR epop
+        STA TFL
+        STX XS2
         LDA TI
         CMP XS2
         BEQ tt3
@@ -1730,8 +1873,6 @@ tt3:    LDA AV
         STA AL
         LDA AV+1
         STA AL+1
-        JSR epop
-        STA TFL
         JSR epop
         STA TFT
         STX TFT+1
@@ -1783,7 +1924,7 @@ tt6:    SEC                     ; the shift: TTS - CALLTOP
         STA MD
         LDA CALLTOP+1
         STA MD+1
-        JSR movf
+        JSR bmove
         SEC
         LDA TTOP
         SBC TSH
@@ -1922,7 +2063,7 @@ dupz0:  JSR arrsize
         STA MD
         LDA AP+1
         STA MD+1
-        JSR movf
+        JSR bmove
         LDA AP
         LDX AP+1
         RTS

@@ -235,6 +235,7 @@ co1:    STA DEV
         LDA #0
         STA C15
         STA FNLEN
+        STA WSNL
         STA RUNF
         STA LXOFF
         JSR wsclear
@@ -255,7 +256,7 @@ co2:    JSR getargs
 .ifdef C128
         .byte 13,"      **** RUN64 APL128 V0.17 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.15 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.16 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -435,6 +436,8 @@ cmdtab: .byte "OFF",0
         .word c_run
         .byte "CLEAR",0
         .word c_clear
+        .byte "WSID",0
+        .word c_wsid
         .byte "VARS",0
         .word c_vars
         .byte "FNS",0
@@ -508,8 +511,14 @@ crn1:   JSR runlx
         JSR rt_prs
         .byte "NO ",C_QUAD,"LX: NOTHING TO RUN",13,0
 crn9:   RTS
-c_clear: JSR wsclear
-        JSR rt_prs
+c_clear: JSR wsclear             ; )CLEAR NAME: also the workspace's name
+        LDA #0
+        STA WSNL
+        LDA FNLEN
+        BEQ ccl1
+        JSR addext
+        JSR wsname
+ccl1:   JSR rt_prs
         .byte "CLEAR WS",13,0
 ; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
 wsfree: JSR rt_prs
@@ -686,10 +695,66 @@ cdr3:   JSR rt_prs
         LDA #13
         JMP CHROUT
 
-; ---------------- )SAVE: a text file of NAME<-VALUE lines ----------------
-c_save: JSR needname
+; ---------------- the workspace's name (0.16) ----------------
+; the file last loaded or saved (or named by )CLEAR / )WSID NAME), so
+; that )SAVE alone saves there again
+; )WSID: it shown; )WSID NAME: set
+c_wsid: LDA FNLEN
+        BEQ cws1
         JSR addext
-        JSR mkscr
+        JSR wsname
+cws1:   LDA WSNL
+        BNE cws2
+        JSR rt_prs
+        .byte "CLEAR WS",13,0
+        RTS
+cws2:   JSR wsback
+        JSR prfname
+        JSR rt_prs
+        .byte " ON",0
+        LDA WSD
+        LDX #0
+        JSR rt_pri
+        LDA #13
+        JMP CHROUT
+; FNAME and DEV kept as the workspace's name
+wsname: LDX FNLEN
+        STX WSNL
+wsn1:   LDA FNAME,X
+        STA WSN,X
+        DEX
+        BPL wsn1
+        LDA DEV
+        STA WSD
+        RTS
+; the name back into FNAME (DEV: as it was, in WSDV)
+wsback: LDX WSNL
+        STX FNLEN
+wsb1:   LDA WSN,X
+        STA FNAME,X
+        DEX
+        BPL wsb1
+        RTS
+
+; ---------------- )SAVE: a text file of NAME<-VALUE lines ----------------
+c_save: LDA DEV                 ; )SAVE alone: the workspace's own file
+        STA WSDV
+        LDA FNLEN
+        BNE asv1
+        LDA WSNL
+        BEQ asv2
+        JSR wsback
+        LDA WSD
+        STA DEV
+        JSR asv3
+        LDA WSDV
+        STA DEV
+        RTS
+asv2:   JSR rt_prs
+        .byte "NO NAME: )SAVE NAME",13,0
+        RTS
+asv1:   JSR addext
+asv3:   JSR mkscr
         JSR dstatus
         LDA DSC
         CMP #20
@@ -730,7 +795,8 @@ sv4:    JSR CLRCHN
         CMP #20
         BCC sv5
         JMP derr
-sv5:    JSR prfname
+sv5:    JSR wsname
+        JSR prfname
         JSR rt_prs
         .byte " SAVED",13,0
         RTS
@@ -743,9 +809,22 @@ pf_1:   CPX FNLEN
         BNE pf_1
 pf_9:   RTS
 ; one name's lines (the array in chunks, so that each line stays short)
-wrsym:  LDA SYMI
+wrsym:  LDA #<ARENA             ; (the arena: for a copy as numbers)
+        STA TTOP
+        LDA #>ARENA
+        STA TTOP+1
+        LDA SYMI
         JSR symptr
         JSR symval
+        LDA Z0                  ; small numbers written as numbers
+        STA AV
+        LDA Z0+1
+        STA AV+1
+        JSR widenav
+        LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
         LDA Z0
         STA WA
         LDA Z0+1
@@ -950,6 +1029,7 @@ wsload: JSR addext
         BCC lo_ok
 lo_er:  JMP derr
 lo_ok:  JSR wsclear
+        JSR wsname              ; the workspace's name: this file
         LDA #1
         STA LOADING
         LDA #0
@@ -1228,8 +1308,8 @@ c_help: JSR rt_prs
         .byte "TYPE AN EXPRESSION: 2+3",C_TIMES,"4",13
         .byte "NAMES: X",$5F,C_IOTA,"10   F",$5F,C_LBRACE,C_OMEGA,C_TIMES,"2",C_RBRACE,13
         .byte "COMMANDS:",13
-        .byte " )VARS )FNS )ERASE X )CLEAR",13
-        .byte " )SAVE NAME )LOAD NAME (TEXT, .APL)",13
+        .byte " )VARS )FNS )ERASE X )CLEAR [NAME]",13
+        .byte " )SAVE [NAME] )LOAD NAME )WSID [NAME]",13
         .byte " )MAKE NAME (A PROGRAM: RUNS ",C_QUAD,"LX)",13
         .byte " )RUN (",C_QUAD,"LX) )RUN NAME (A PROGRAM)",13
         .byte " )DIR )DRIVE N )KEYS )OFF (EXIT, QUIT)",13
@@ -1364,7 +1444,7 @@ shcopy: STA MS
         STA MC
         LDA #5
         STA MC+1
-        JMP movf
+        JMP bmove
 sbk9:   JSR rt_prs
         .byte "?WORKSPACE LOST",13,0
         RTS

@@ -730,7 +730,7 @@ sg4:    LDY #0
         LDA TSZ+1
         SBC #0
         STA MC+1
-        JSR movf
+        JSR bmove
         LDA SYMI
         JSR symptr
         LDY #16
@@ -815,7 +815,7 @@ cp2:    LDY #2
         PHA
         LDA MD+1
         PHA
-        JSR movf
+        JSR bmove
         PLA
         STA MD+1
         PLA
@@ -1695,7 +1695,8 @@ fm2:    LDA NUMBUF
 fm9:    RTS
 
 ; ---------------- printing a value AV ----------------
-pvalue: LDA AV
+pvalue: JSR widenav             ; (small numbers shown as numbers)
+        LDA AV
         STA PV
         LDA AV+1
         STA PV+1
