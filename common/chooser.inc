@@ -621,7 +621,11 @@ ch_irq_on:
         sta CINV
         lda #>ch_irq
         sta CINV+1
-        lda #251
+.ifdef PORTS_KEYS
+        lda #RS_TOP             ; (the events too: the IRQ longer, so in
+.else                           ;  the top border, docs/RASTER.md)
+        lda #RS_BOTTOM
+.endif
         sta CH_VIC_RASTER
         lda CH_VIC_CTRL1
         and #$7F
