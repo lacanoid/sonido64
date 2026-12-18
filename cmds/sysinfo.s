@@ -26,7 +26,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.07"
+.define SI_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800

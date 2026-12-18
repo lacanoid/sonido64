@@ -29,6 +29,7 @@ VIC_CTRL1 = $D011
 SID3_FREQ = $D40E
 SID3_CTRL = $D412
 SID_OSC3 = $D41B
+TB_TURBO = $D031                ; the U64's speed (common/turbo.inc's TB_REG; detect_sid)
 VIC_RASTER = $D012
 VIC_MEM = $D018
 VIC_IRR = $D019
@@ -88,7 +89,7 @@ ptr3:   .res 2                  ; names, texts
 
         .include "sonido64.r64.inc"      ; (its resource lines: an app, SONIDO64.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDAJGK #TBE"
+        prog_info "+PNCEIDAJGKH #TBE"
 
 ; ---------------------------------------------------------------------------
 
@@ -1251,7 +1252,13 @@ detect_system:
 ; the test bit at frequency $FFFF, then let go with the sawtooth; 12
 ; cycles later its output ($D41B) is $0B on a 6581, $0A on an 8580 (the
 ; 8580's waveform output comes a cycle later): bit 0 tells them apart.
+; At 1 MHz: a U64's turbo ($D031, TB_TURBO) is set to 0 for the test and
+; put back (0.52; no U64, or its turbo registers off: reads $FF, writes
+; do nothing)
 detect_sid:
+        ldx TB_TURBO            ; (X: the speed, put back)
+        lda #0
+        sta TB_TURBO
         lda #$FF
         sta SID3_CTRL           ; test bit (and the rest) on
         sta SID3_FREQ
@@ -1268,6 +1275,7 @@ detect_sid:
         sta sid8580
         lda #0
         sta SID3_CTRL
+        stx TB_TURBO
         rts
 
         .include "builtin_init.s" ; (bi_rows, bi_names, bi_count: INIT)

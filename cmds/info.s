@@ -40,7 +40,7 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.17"
+.define INFO_VERSION "0.18"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"

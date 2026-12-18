@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.28"
+.define MIDIPLAY_VERSION "0.29"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -212,7 +212,7 @@ tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 
         .include "midiplay.r64.inc"      ; (its resource lines: an app, MIDIPLAY.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #TEBR"
+        prog_info "+PNCEIDAGKJH #TEBR"
 
         .segment "CODE"
 
@@ -908,22 +908,6 @@ es_tempo:
         jmp t8_set
 es_end: lda #1
         sta teof
-        rts
-cut_add:                        ; (X kept: below, the cuts)
-        ldy #NCUTP-1
-:       lda cp_ch,y
-        bmi cut_put
-        dey
-        bpl :-
-cut_inc:
-        inc ncut                ; (all waiting: counted now)
-        bne :+
-        inc ncut+1
-:       rts
-cut_put: lda v_key,x
-        sta cp_key,y
-        lda v_ch,x
-        sta cp_ch,y
         rts
 es_off: jsr cut_any             ; all notes off: the channel's held voices
         ldx vlast
@@ -4870,10 +4854,26 @@ irq_play:
 ; (ncut) only if its note off does not come in the same frame: a file may
 ; send a chord's next notes before the last one's offs, on the same tick
 ; (EMPACOTATRON, AMERICAN); played in the file's order, a voice is taken
-; from a note ending anyway. cut_add (in CODE, by es_off) keeps voice X's channel
+; from a note ending anyway. cut_add keeps voice X's channel
 ; and key (cp_ch, cp_key; cp_ch $FF: none), or counts it now if NCUTP wait;
 ; cut_drop (note_off: chan, d1) and cut_any (es_off: chan) take them back;
 ; cut_end (the frame's events done) counts what is left. X: not kept
+cut_add:                        ; (X kept: below, the cuts)
+        ldy #NCUTP-1
+:       lda cp_ch,y
+        bmi cut_put
+        dey
+        bpl :-
+cut_inc:
+        inc ncut                ; (all waiting: counted now)
+        bne :+
+        inc ncut+1
+:       rts
+cut_put: lda v_key,x
+        sta cp_key,y
+        lda v_ch,x
+        sta cp_ch,y
+        rts
 cut_any:
         ldx #0                  ; any key
         .byte $2C
@@ -5298,20 +5298,12 @@ ch_mute:   .res 16              ;  muted now (the mutes and the solo)
 ch_ovr:    .res 16              ;  1 + the instrument chosen (0: the file's)
 TL_CLR = * - ch_used            ; (cleared at a load)
 rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
-rc_hit:    .res 1               ; 1: the file came from the REU
-rc_slot:   .res 1               ; the slot with the key ($FF: none)
-rc_empty:  .res 1               ; a slot never written ($FF: none)
 sid2:      .res 2               ; the second SID (high 0: none)
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
-frame_us:  .res 2               ; a frame in microseconds
 fname:     .res NAME_MAX        ; the MIDI file
 flen:      .res 1
 fname_ok:  .res 1
-stlen:     .res 1
-st_y:      .res 1
-fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
-loaded:    .res 1               ; 1: tracks ready
 ; the conversion
 ; the library
 lib_n:     .res 1
@@ -5326,8 +5318,6 @@ p_dins:    .res 2
 p_dnote:   .res 2
 p_names:   .res 2
 ; the tracks
-ndone:     .res 1               ; tracks ended
-trk:       .res 1               ; the track being read
 t_ptr_lo:  .res MAX_TRK         ; (at the next item's event)
 t_ptr_hi:  .res MAX_TRK
 t_kind:    .res MAX_TRK         ; the next item's kind (EK_)
@@ -5346,21 +5336,12 @@ end_shown: .res 1
 tpq8:      .res 4               ; 8 x TPQ (acc_add: fstep follows)
 fstep:     .res 4               ; FRAME_US x TPQ
 tempo8:    .res 4               ; 8 x tempo: a tick in eighths (0.27)
-ffrac_c:   .res 1               ;  summed; a frame's (FRAC_PAL, FRAC_NTSC)
-slot_p:    .res 2               ; a slot in cycles (SLOT_PAL, SLOT_NTSC)
-sb0:       .res 1               ; the tick (low) at the frame's start, and
-sb:        .res NSLOTS          ;  after each eighth
 acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
 now:       .res 4               ; ticks played
 delta:     .res 2               ; (a wait)
-tus:       .res 3               ; microseconds into the second
-secs:      .res 2               ; seconds played
-vcnt:      .res 1
 chan:      .res 1
 d1:        .res 1
-adrive:    .res 1               ; the file's drive from /Dn (0: none)
-d2:        .res 1
 ; the voices
         instr_vars
 
@@ -5372,14 +5353,6 @@ ch_ins:    .res 16              ;  their instruments (chan_resolve)
 msg_txt:   .res 40
 bar_key:   .res 40
 cp_key:    .res NCUTP           ; (cut_add's; cp_ch: HICODE)
-m1:        .res 2
-m2:        .res 2
-prod:      .res 4
-quot:      .res 4
-rem:       .res 4
-dvs:       .res 3
-dt:        .res 2
-nd:        .res 1
 
 key:       .res 1
 tl_i:      .res 1
@@ -5397,7 +5370,23 @@ eslot:     .res 1               ; a note's slot (instr.inc)
 t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
 ffrac:     .res 1               ; the frame's fraction of a microsecond,
 
-; (0.28: from BSS, room for the cuts' code)
+; (0.28: from BSS, room for the cuts' code and sidfind.inc's turbo)
+sb0:       .res 1               ; the tick (low) at the frame's start, and
+sb:        .res NSLOTS          ;  after each eighth
+slot_p:    .res 2               ; a slot in cycles (SLOT_PAL, SLOT_NTSC)
+ffrac_c:   .res 1               ;  summed; a frame's (FRAC_PAL, FRAC_NTSC)
+frame_us:  .res 2               ; a frame in microseconds
+tus:       .res 3               ; microseconds into the second
+secs:      .res 2               ; seconds played
+vcnt:      .res 1
+adrive:    .res 1               ; the file's drive from /Dn (0: none)
+d2:        .res 1
+stlen:     .res 1
+st_y:      .res 1
+fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
+loaded:    .res 1               ; 1: tracks ready
+ndone:     .res 1               ; tracks ended
+trk:       .res 1               ; the track being read
 pframes:   .res 4               ; frames played (for tests)
 non_count: .res 2               ; notes on played (for tests)
 lname:     .res NAME_MAX        ; the library (llen 0: built in)
@@ -5458,6 +5447,18 @@ rq_bank:   .res 1               ; (rdma)
 rq_page:   .res 1
 rq_len:    .res 2
 sid_at:    .res 2               ; (sidfind.inc)
+; (0.28: from VARS2 and VARS, set before used: the main loop's arithmetic, the REU's lookup)
+m1:        .res 2
+m2:        .res 2
+prod:      .res 4
+quot:      .res 4
+rem:       .res 4
+dvs:       .res 3
+dt:        .res 2
+nd:        .res 1
+rc_hit:    .res 1               ; 1: the file came from the REU
+rc_slot:   .res 1               ; the slot with the key ($FF: none)
+rc_empty:  .res 1               ; a slot never written ($FF: none)
 sm_v:      .res 1
 si_n:      .res 1
 vis_d:                          ; (the visualizers': vis_init clears them)
