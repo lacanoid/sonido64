@@ -288,9 +288,16 @@ mf_add: tay
 :       tya
         rts
 
+.ifdef PORTS_IRQ_HI
+.if PORTS_IRQ_HI < 2
+        .popseg
+.endif
+.endif
+
 .ifdef PORTS_KEYS
 ; mk_frame: (mouse_frame's) the buttons' and the wheel's events into KEYD,
-; while asked for (mk_on) and the mouse seen (mouse_on)
+; while asked for (mk_on) and the mouse seen (mouse_on). After
+; PORTS_IRQ_HI's HICODE closes (Bench: HICODE is full; it is in CODE)
 mk_frame:
         inc mk_dt               ; (at most 255)
         bne :+
@@ -398,11 +405,6 @@ mk_put: ldx NDX
 @r:     rts
 .endif
 
-.ifdef PORTS_IRQ_HI
-.if PORTS_IRQ_HI < 2
-        .popseg
-.endif
-.endif
 
 .ifdef PORTS_WHEEL
 ; mf_wheel: the IRQ's (mouse_frame): m_wh counts the notches, a pulse
@@ -962,13 +964,28 @@ mk_start:
         plp
         rts
 
-; mk_stop: no more events; KEYLOG as mk_start found it (before the program
-; ends: KEYLOG is not sys_back's)
+; mk_stop: no more events, those still in KEYD taken out (not typed into
+; the program run next: a double click's let-go while it loads); KEYLOG
+; as mk_start found it (before the program ends: KEYLOG is not sys_back's)
 mk_stop:
         php
         sei
         lda #0
         sta mk_on
+        tax                     ; the keys kept, in order
+        tay
+@k:     cpy NDX
+        bcs @kd
+        lda KEYD,y
+        iny
+        cmp #MK_LDOWN
+        bcc :+
+        cmp #MK_LAST+1
+        bcc @k
+:       sta KEYD,x
+        inx
+        bne @k
+@kd:    stx NDX
         lda KEYLOG+1
         cmp #>mk_key
         bne :+

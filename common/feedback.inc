@@ -119,6 +119,10 @@ fb_text:
 fb_open:
         lda app_drv
 fb_op2: sta fb_par+2
+.ifdef PORTS_KEYS
+        lda #0                  ; no mouse events typed (the shell's loop
+        sta mk_on               ;  turns them on again)
+.endif
         jsr fb_swap             ; EDITOR kept
         lda #6                  ; LOAD"FBLINE",drive,1
         ldx #<fb_t_mod
