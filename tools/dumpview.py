@@ -13,8 +13,9 @@ DUMP: a file (build/results/DUMP-0.76-001, from make u64get), or a disk
 image (its DUMP-* read with c1541); none: the newest in build/results.
 
 The file: a header page (text lines; at $80 the REU's header: "DM", 0, the
-record's bytes 3-8, the state P/S, K (KICK64) or R (RUN64), the flags (1:
-the I/O pages follow), the bytes the taker wrote, first and last; $90 the
+record's bytes 3-8, the state P/S, K (KICK64), R (RUN64) or N (xdos64 at
+RESTORE: the registers on the stack, from the first byte it wrote), the
+flags (1: the I/O pages follow), the bytes the taker wrote; $90 the
 REU's bank, the machine's bits, its REU's last bank; $A0 the crash record),
 the 64 KB, then $D000-$DDFF (14 pages) when KICK64 took it.
 """
@@ -153,7 +154,8 @@ def main():
     h, mem = d[:256], bytearray(d[256:256 + 65536])
     io = d[256 + 65536:256 + 65536 + 14 * 256] if h[0x8B] & 1 else b''
     rec = h[0xA0:0xA0 + 79]
-    how = {ord('K'): 'KICK64, before the reset\'s work', ord('R'): 'RUN64, after the reset and its own load'}.get(h[0x8A], '?')
+    how = {ord('K'): 'KICK64, before the reset\'s work', ord('R'): 'RUN64, after the reset and its own load',
+           ord('N'): 'xdos64 at RESTORE, the program running'}.get(h[0x8A], '?')
     lost = [(h[0x8C] | h[0x8D] << 8, h[0x8E] | h[0x8F] << 8, 'the taker')]
     if h[0x8A] == ord('R'):
         lost += [(0x0002, 0x0101, 'the reset (RAMTAS)'), (0x0200, 0x03FF, 'the reset (RAMTAS)'),
@@ -166,6 +168,15 @@ def main():
     print(f'the program: {name}, drive {rec[9]}, start number {rec[4] | rec[5] << 8}, '
           f'started at {t // 216000:02d}:{t // 3600 % 60:02d}:{t // 60 % 60:02d} (the jiffy clock)')
     print(f'KEEP at its start: {rec[32:79].hex(" ")}')
+    regs = None
+    if h[0x8A] == ord('N'):     # $01 Y X A, the BRK's 3, then the NMI's P PCL PCH
+        f = lost[0][0]
+        regs = dict(port=mem[f] & 0x3F, Y=mem[f + 1], X=mem[f + 2], A=mem[f + 3], P=mem[f + 7],
+                    PC=mem[f + 8] | mem[f + 9] << 8, SP=(f + 9) & 0xFF)
+        p = regs['P']
+        fl = ''.join(c if p & (0x80 >> i) else c.lower() for i, c in enumerate('NV-BDIZC'))
+        print(f"the registers at RESTORE: PC=${regs['PC']:04X} A=${regs['A']:02X} X=${regs['X']:02X} "
+              f"Y=${regs['Y']:02X} SP=${regs['SP']:02X} P=${p:02X} ({fl}) $01=${regs['port']:02X}")
 
     names = Names()
     base = re.sub(r'^.*:', '', name).lower()
@@ -218,6 +229,13 @@ def main():
                   f'{(lab + ":") if lab else "":14s}{t}')
             pc = (pc + n) & 0xFFFF
 
+    if regs:
+        pc = regs['PC']
+        print(f'\nwhere it was at RESTORE: ${pc:04X} {names.near(pc) or names.name(pc) or ""}'
+              ' (the next instruction to run):')
+        lab = [x for x, _ in names.sorted if pc - 48 <= x <= pc]
+        listing(lab[0] if lab else max(0, pc - 2 * a.around), 3 * a.around, pc)
+
     for j, tgt in seen[-3:]:
         print(f'\nthe call at ${j:04X} ({names.near(j) or "?"}), then what it called, '
               f'${tgt:04X} ({names.name(tgt) or names.near(tgt) or "?"}):')
@@ -238,6 +256,8 @@ def main():
     for k in range(0, len(line), 6):
         print('  ' + '  '.join(line[k:k + 6]))
     if io:
+        if h[0x8A] == ord('N'):
+            io = io[:12 * 256]  # (RESTORE: to $DBFF, the CIAs not read)
         print('\nthe VIC ($D000-$D02E): ' + io[:0x2F].hex(' '))
         print(f'  border {io[0x20] & 15}, background {io[0x21] & 15}, $D011 ${io[0x11]:02X}, $D018 ${io[0x18]:02X}')
 

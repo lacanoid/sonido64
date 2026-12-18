@@ -574,6 +574,10 @@ rt_stop: LDX SAVESP
         TXS
         LDA #0
         STA SID+4
+.ifdef FMOUSE
+        STA SID+11              ; (0.18: NOTE's voices 2 and 3 too)
+        STA SID+18
+.endif
         RTS
 rt_brk: JSR STOP
         BEQ bk1
@@ -910,6 +914,219 @@ rt_plot: JSR took
         STA (PTR),Y
 .endif
 pl9:    RTS
+.ifdef FORTRAN
+; ---------------- several characters at once (FORTRAN 0.18, COBOL 0.16) ----
+; straight into the screen and colour RAM as PLOT does, no CHROUT; clipped
+; at the line's end. IA the column, IA+2 the row, IA+6 the colour, IA+4
+; the count, ARG the characters: TXM $80 PETSCII bytes (TEXT), 0 words of
+; screen codes (FORTRAN's PLOTS, an INTEGER array).
+; FORTRAN's TEXT: JSR rt_text / .byte the length, the PETSCII, 0
+rt_text: PLA
+        STA ARG
+        PLA
+        STA ARG+1
+        LDY #1
+        LDA (ARG),Y
+        STA IA+4
+        CLC                     ; back after the 0
+        ADC ARG
+        TAX
+        LDA ARG+1
+        ADC #0
+        TAY
+        TXA
+        CLC
+        ADC #2
+        TAX
+        TYA
+        ADC #0
+        PHA
+        TXA
+        PHA
+        CLC
+        LDA ARG
+        ADC #2
+        STA ARG
+        BCC rt_txs0
+        INC ARG+1
+rt_txs0: LDA #0
+        STA IA+5
+rt_txs: LDA #$80
+        .byte $2C               ; (BIT abs: skips the LDA #0)
+rt_plots: LDA #0
+        STA TXM
+        JSR took
+.ifdef C128
+        BIT qu_80               ; 80 columns: a character at a time (the VDC)
+        BMI qzx1
+.endif
+        LDA IA+1                ; the screen RAM: the row's place found once
+        ORA IA+3
+        BNE qzf0
+        LDA IA+2
+        LDY IA
+        JSR rt_scrad
+        BCS qzf0
+        SEC                     ; TXL: the room to the line's end
+        LDA #40
+        SBC IA
+        STA TXL
+        LDX #0
+qzf1:   LDA IA+4
+        ORA IA+5
+        BEQ qzf8
+        CPX TXL
+        BCS qzf8
+        LDY #0
+        LDA (ARG),Y
+        BIT TXM
+        BPL qzf2
+        JSR pet2scr
+        BCS qzf3
+qzf2:   PHA
+        TXA
+        TAY
+        PLA
+        STA (PTR),Y
+        INX
+qzf3:   JSR qztxinc
+        BIT TXM
+        BMI qzf4
+        JSR qztxinc
+qzf4:   LDA IA+4
+        BNE qzf5
+        DEC IA+5
+qzf5:   DEC IA+4
+        JMP qzf1
+qzf0:   RTS
+qzf8:   STX TXL                 ; then the colours of those written
+        TXA
+        BEQ qzf0
+        JSR rt_coladr
+        LDY #0
+        LDA IA+6
+qzf9:   STA (PTR),Y
+        INY
+        CPY TXL
+        BNE qzf9
+        RTS
+.ifdef C128
+; 80 columns (the user: "can be sped up greatly by not changing VDCs
+; register and just write many bytes"): the address set once (registers
+; 18, 19), register 31 chosen once, the characters a stream to $D601 (the
+; VDC counts on); then the attributes the same way, one stream. Their top
+; bits (the character set, reverse ...) from the row's first cell.
+qzx8:   RTS
+qzx1:   LDA IA+1
+        ORA IA+3
+        BNE qzx8
+        LDA IA+2
+        LDY IA
+        JSR rt_scrad            ; PTR: the VDC's address
+        BCS qzx8
+        LDA PTR
+        STA M4
+        LDA PTR+1
+        STA M5
+        JSR rt_coladr           ; the attribute: the old top bits, the colour
+        JSR vdc_at
+        LDX #31
+        JSR vdc_get
+        AND #$F0
+        STA TXC
+        LDA IA+6
+        AND #15
+        TAX
+        LDA vdctab,X
+        ORA TXC
+        STA TXC
+        LDA M4
+        STA PTR
+        LDA M5
+        STA PTR+1
+        JSR vdc_at
+        LDA #31
+        STA VDC_A
+        SEC
+        LDA #80
+        SBC IA
+        STA TXL
+        LDX #0
+qzx2:   LDA IA+4
+        ORA IA+5
+        BEQ qzx6
+        CPX TXL
+        BCS qzx6
+        LDY #0
+        LDA (ARG),Y
+        BIT TXM
+        BPL qzx3
+        JSR pet2scr
+        BCS qzx4
+qzx3:   BIT VDC_A
+        BPL qzx3
+        STA VDC_D
+        INX
+qzx4:   JSR qztxinc
+        BIT TXM
+        BMI qzx5
+        JSR qztxinc
+qzx5:   LDA IA+4
+        BNE qzx5a
+        DEC IA+5
+qzx5a:  DEC IA+4
+        JMP qzx2
+qzx6:   STX TXL                 ; the attributes of those written
+        TXA
+        BEQ qzx9
+        JSR rt_coladr
+        JSR vdc_at
+        LDA #31
+        STA VDC_A
+        LDX TXL
+        LDA TXC
+qzx7:   BIT VDC_A
+        BPL qzx7
+        STA VDC_D
+        DEX
+        BNE qzx7
+.endif
+qzx9:   RTS
+qztxinc: INC ARG
+        BNE qzx9
+        INC ARG+1
+        RTS
+; a PETSCII character -> its screen code; carry set: none (a control code)
+pet2scr: CMP #$20
+        BCC qzps9
+        CMP #$40
+        BCC qzps8
+        CMP #$60
+        BCC qzps4
+        CMP #$80
+        BCC qzps2
+        CMP #$A0
+        BCC qzps9
+        CMP #$C0
+        BCC qzps4
+        CMP #$FF
+        BEQ qzps5
+        SBC #$7F                ; (carry clear: $80)
+        CLC
+        RTS
+qzps2:   SBC #$1F                ; (carry clear: $20)
+        CLC
+        RTS
+qzps4:   SEC
+        SBC #$40
+qzps8:   CLC
+        RTS
+qzps5:   LDA #$5E                ; (pi)
+        CLC
+        RTS
+qzps9:   SEC
+        RTS
+.endif
 rt_wait:
 wt1:    LDA IA
         ORA IA+1
@@ -925,6 +1142,9 @@ wt3:    DEC IA
         JMP wt1
 wt9:    RTS
 rt_sound: JSR took
+.ifdef FMOUSE
+        JSR qnt0              ; (0.18) NOTE's, then the wait
+.else
         LDA IA                ; freq register = Hz * 17
         STA M0
         LDA IA+1
@@ -954,6 +1174,7 @@ rt_sound: JSR took
         LDA SWAV
         ORA #1
         STA SID+4,X
+.endif
         LDA IA+2
         STA IA
         LDA IA+3
@@ -970,6 +1191,173 @@ sndinit: LDA #15               ; SOUND's: voice 1, volume 15, a triangle
         LDA #0
         STA SVOF
         RTS
+.ifdef FMOUSE
+; ---------------- FORTRAN 0.18's own (FMOUSE: only build.py defines it) ----
+; NOTE(HZ): SOUND's note that does not wait: the pitch, the gate on, back at
+; once (the voice, volume, waveform: VOICE, VOLUME, WAVE). NOTE(0): this
+; voice's gate off (its release). QUIET: all three voices' gates off.
+rt_note: JSR took
+        LDA IA
+        ORA IA+1
+        BEQ qnt9
+qnt0:   LDA IA                ; freq register = Hz * 17, as SOUND's
+        STA M0
+        LDA IA+1
+        STA M1
+        ASL M0
+        ROL M1
+        ASL M0
+        ROL M1
+        ASL M0
+        ROL M1
+        ASL M0
+        ROL M1
+        LDX SVOF
+        CLC
+        LDA M0
+        ADC IA
+        STA SID,X
+        LDA M1
+        ADC IA+1
+        STA SID+1,X
+        LDA SVOL
+        STA SID+24
+        LDA #$00
+        STA SID+5,X
+        LDA #$F4
+        STA SID+6,X
+        LDA SWAV
+        ORA #1
+        STA SID+4,X
+        RTS
+qnt9:   LDX SVOF
+        LDA SWAV
+        STA SID+4,X
+        RTS
+rt_quiet: LDA SWAV
+        STA SID+4
+        STA SID+11
+        STA SID+18
+        RTS
+; B(I,J) of an array whose first dimension is N1 (column-major, as FORTRAN):
+; AX = I, ARG = J, Y = N1 -> AX = I + (J-1)*N1, the 1-D subscript (rt_ea's)
+rt_ix2: STA M4
+        STX M5
+        STY M0
+        SEC
+        LDA ARG
+        SBC #1
+        STA M1
+        LDA ARG+1
+        SBC #0
+        STA M2
+qix1:   LSR M0
+        BCC qix2
+        CLC
+        LDA M4
+        ADC M1
+        STA M4
+        LDA M5
+        ADC M2
+        STA M5
+qix2:   LDA M0
+        BEQ qix3
+        ASL M1
+        ROL M2
+        JMP qix1
+qix3:   LDA M4
+        LDX M5
+        RTS
+; B(I,J) of an array of the program's own: AX = I, ARG = J, PTR = B;
+; under B its column table, T(J) at B-2*J: the address of B(0,J)
+rt_ea2: STA M4
+        STX M5
+        LDA ARG
+        ASL
+        STA M0
+        LDA ARG+1
+        ROL
+        STA M1
+        SEC
+        LDA PTR
+        SBC M0
+        STA PTR
+        LDA PTR+1
+        SBC M1
+        STA PTR+1
+        ASL M4
+        ROL M5
+        LDY #0
+        CLC
+        LDA (PTR),Y
+        ADC M4
+        PHA
+        INY
+        LDA (PTR),Y
+        ADC M5
+        TAX
+        PLA
+        RTS
+; the column table filled at the start: AX = B, ARG = N1, Y = N2
+rt_tab2: STY M2
+        SEC
+        SBC #2
+        STA PTR
+        STA M4
+        TXA
+        SBC #0
+        STA PTR+1
+        STA M5
+        LDA ARG
+        ASL
+        STA M0
+        LDA #0
+        ROL
+        STA M1
+qtb1:   LDY #0
+        LDA M4
+        STA (PTR),Y
+        INY
+        LDA M5
+        STA (PTR),Y
+        CLC
+        LDA M4
+        ADC M0
+        STA M4
+        LDA M5
+        ADC M1
+        STA M5
+        SEC
+        LDA PTR
+        SBC #2
+        STA PTR
+        BCS qtb2
+        DEC PTR+1
+qtb2:   DEC M2
+        BNE qtb1
+        RTS
+; DATA's initial values, set once at the start (the compiler calls this for
+; each DATA item before the main program): AX = the block, its first word
+; the item's address - 3, then the count of bytes + 2, then the values
+rt_data: STA PTR
+        STX PTR+1
+        LDY #0
+        LDA (PTR),Y
+        STA ARG
+        INY
+        LDA (PTR),Y
+        STA ARG+1
+        INY
+        LDA (PTR),Y
+        STA M0
+        INY
+qda1:   LDA (PTR),Y
+        STA (ARG),Y
+        CPY M0
+        INY
+        BCC qda1
+        RTS
+.endif
 
 ; ---------------- start and end (a port of run64's common/app.inc) -------
 ; sys_init: keeps the stack pointer of the SYS, BASIC's zero page $02-$2A,
@@ -1877,6 +2265,11 @@ M4:     .res 1
 M5:     .res 1
 M6:     .res 1
 M7:     .res 1
+.ifdef FORTRAN
+TXM:    .res 1                ; (TEXT, PLOTS)
+TXC:    .res 1
+TXL:    .res 1
+.endif
 PWB:    .res 2
 PWC:    .res 2
 PWR:    .res 2

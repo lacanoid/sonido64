@@ -4,9 +4,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.17 (C128 0.18) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 59 blocks | FORTRAN128, 61 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.16 (C128 0.17) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 73 blocks | COBOL128, 75 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.15 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 106 blocks | APL128, 107 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTRAN 0.18 (C128 0.19) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 65 blocks | FORTRAN128, 68 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.16 (C128 0.17) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 76 blocks | COBOL128, 78 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.16 (C128 0.17) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 116 blocks | APL128, 123 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -18,24 +18,24 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$1576 | $1C01-$2B3A |
-| a compiled program, its code and data | $1576-$6000 (19082 bytes) | $2B3A-$6800 (15558) |
-| the compiler, its tables | $6000-$9500 | $6800-$9D00 |
-| the source | $9500-$BF00 (10751 free) | $9D00-$BF00 (8703) |
+| the runtime | $0801-$1769 | $1C01-$2D8D |
+| a compiled program, its code and data | $1769-$6000 (18583 bytes) | $2D8D-$6800 (14963) |
+| the compiler, its tables | $6000-$99D9 | $6800-$A1F9 |
+| the source | $99D9-$BF00 (9510 free) | $A1F9-$BF00 (7430) |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$4F83 | $1C01-$655F |
-| the source, its tokens, the items (down from the top) | $5000-$B100 (24831 free) | $6600-$B100 (19199) |
+| the interpreter | $0801-$526F | $1C01-$689B |
+| the source, its tokens, the items (down from the top) | $526F-$B100 (24208 free) | $689B-$B100 (18532) |
 | the tables | $B100-$BFE3 | $B100-$BFE3 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8207 |
-| the names | $6BC4 | $8207 |
-| the workspace | $70C4-$8400 (4924 free) | $8707-$8D00 (1528) |
-| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8D00-$B200 (9.25 KB) |
-| the tables | $B200-$BF9E | $B200-$BFA4 |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$75DA | $1C01-$907C |
+| the names | $75DA | $907C |
+| the workspace | $7ADA-$8C00 (4390) | bank 1 $0400-$C000 (48128), functions' text $957C-$9800 |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B200 (9.5 KB) | $9800-$BA00 (8.5 KB) |
+| the tables | $B200-$BFED | $BA00-$BEF3 (the stacks $1300-$1C00) |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -50,7 +50,9 @@ The same set in each, spelt as the language spells things:
 | text colour | `CALL INK(C)` | `CALL "INK" USING C` | `⎕INK C` |
 | the cursor | `CALL LOCATE(R, C)` | `CALL "LOCATE" USING R C` | `⎕LOCATE R C` |
 | a character on the screen | `CALL PLOT(X, Y, CH, C)` | `CALL "PLOT" USING X Y CH C` | `⎕PLOT X Y CH C` |
+| **several at once**, straight into the screen RAM (FORTRAN 0.18, COBOL 0.16; the user: "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print") | `CALL TEXT(X, Y, 'HI', C)`, `CALL PLOTS(X, Y, A, N, C)` (N screen codes from an array) | `CALL "TEXT" USING X Y T C` | - |
 | a note | `CALL SOUND(HZ, T)` | `CALL "SOUND" USING HZ T` | `⎕SOUND HZ T` |
+| **a note that does not wait** (FORTRAN 0.18) | `CALL NOTE(HZ)`, `NOTE(0)`, `CALL QUIET` | - | - |
 | wait (1/60 s) | `CALL WAIT(T)` | `CALL "WAIT" USING T` | `⎕WAIT T` |
 | a random number 1..N | `RND(N)` | `CALL "RANDOM" USING N R` | `?N` (APL's own) |
 | the key pressed | `KEY()` | `CALL "KEY" USING K` | `⎕KEY` |
@@ -94,12 +96,13 @@ Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RET
 | INTEGER | yes | yes | 16 bits |
 | REAL, DOUBLE PRECISION, COMPLEX | yes | no | |
 | LOGICAL | yes | partly | `.TRUE.`, `.AND.`, ...; kept as integers |
-| arrays | up to 3 dimensions | 1 | |
+| arrays | up to 3 dimensions | 2 | 0.18: column-major, as F66 |
 | DO with a label, CONTINUE, GO TO, arithmetic IF | yes | yes | |
 | computed and assigned GO TO | yes | no | |
 | block IF / ELSE IF, DO WHILE, END DO | F77 / F90 | yes | |
 | SUBROUTINE, FUNCTION, CALL, by reference | yes | yes | up to 8 arguments; no recursion (as in F66) |
-| COMMON, EQUIVALENCE, DATA, BLOCK DATA | yes | no | |
+| DATA | yes | partly | 0.18: whole scalars and arrays, `DATA A /1, 2/` |
+| COMMON, EQUIVALENCE, BLOCK DATA | yes | no | |
 | FORMAT, formatted READ / WRITE, units | yes | no | `PRINT *` and `READ *` only (F77's list-directed) |
 | Hollerith, CHARACTER (F77) | yes | no | text only in PRINT |
 | WATFOR: compile in memory and run at once, clear errors | (WATFOR) | yes | RUN; BASIC-style messages with the line |
@@ -162,20 +165,20 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 
-Jiffies (1/60 s; fewer is faster), measured 2026-12-13 in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), measured 2026-12-13 (APL: 2026-12-18, 0.16; SIEVE 18% faster with small numbers) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | FORTRAN | COBOL | APL | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: |
-| LOOP | 175 | 3906 | 22256 | 2501 |
-| SIEVE | 23 | 665 | 4400 | 345 |
-| MULT | 109 | 1592 | 1032 | 868 |
-| FILL | 101 | 1857 | 11299 | 2438 |
+| LOOP | 175 | 3906 | 21213 | 2501 |
+| SIEVE | 23 | 665 | 3601 | 345 |
+| MULT | 109 | 1592 | 1022 | 868 |
+| FILL | 101 | 1857 | 11017 | 2438 |
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: |
-| LOOP | 182 | 4073 | 23215 | 3227 |
-| SIEVE | 25 | 702 | 4588 | 457 |
-| MULT | 114 | 1662 | 1077 | 1104 |
-| FILL | 106 | 1935 | 11786 | 2887 |
+| LOOP | 182 | 4073 | 22111 | 3227 |
+| SIEVE | 25 | 702 | 3832 | 457 |
+| MULT | 114 | 1662 | 1065 | 1104 |
+| FILL | 106 | 1935 | 11486 | 2887 |
 
 FORTRAN's compiled code is 8 to 25 times BASIC's speed; COBOL's interpreter is about BASIC's to half of it; APL is slow at loops (each call tokenizes the function's text again) and close to BASIC where whole arrays do the work (MULT). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).

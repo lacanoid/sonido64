@@ -193,8 +193,10 @@ basout:
         LDA R6510
         AND #$FE
         STA R6510
-.endif
         RTS
+.else
+        JMP farinit             ; (C128: bank 1's copy loop in the zero page)
+.endif
 ; the ROM's font back (the screen's text stays)
 fontoff:
 .ifdef C128
@@ -233,6 +235,7 @@ co1:    STA DEV
         LDA #0
         STA C15
         STA FNLEN
+        STA WSNL
         STA RUNF
         STA LXOFF
         JSR wsclear
@@ -251,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.16 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.17 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.15 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.16 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -355,6 +358,12 @@ wsclear: LDA #0
         STA VTOP
         LDA #>VBASE
         STA VTOP+1
+.ifdef C128
+        LDA #<FBASE
+        STA FVTOP
+        LDA #>FBASE
+        STA FVTOP+1
+.endif
         RTS
 
 ; ) commands: the word, then its name (quoted or not) in FNAME
@@ -427,6 +436,8 @@ cmdtab: .byte "OFF",0
         .word c_run
         .byte "CLEAR",0
         .word c_clear
+        .byte "WSID",0
+        .word c_wsid
         .byte "VARS",0
         .word c_vars
         .byte "FNS",0
@@ -500,8 +511,14 @@ crn1:   JSR runlx
         JSR rt_prs
         .byte "NO ",C_QUAD,"LX: NOTHING TO RUN",13,0
 crn9:   RTS
-c_clear: JSR wsclear
-        JSR rt_prs
+c_clear: JSR wsclear             ; )CLEAR NAME: also the workspace's name
+        LDA #0
+        STA WSNL
+        LDA FNLEN
+        BEQ ccl1
+        JSR addext
+        JSR wsname
+ccl1:   JSR rt_prs
         .byte "CLEAR WS",13,0
 ; the workspace's bytes free, as BASIC shows them: VEND-1 less its top
 wsfree: JSR rt_prs
@@ -511,7 +528,20 @@ wsfree: JSR rt_prs
         JSR rt_prs
         .byte " WORKSPACE BYTES FREE",13,0
         RTS
-wafree: CLC                     ; (QUAD-WA too) -> A/X
+wafree:
+.ifdef C128                     ; (C128: the data's room, in bank 1)
+        JSR fcompact
+        SEC
+        LDA #<FEND
+        SBC FVTOP
+        PHA
+        LDA #>FEND
+        SBC FVTOP+1
+        TAX
+        PLA
+        RTS
+.else
+        CLC                     ; (QUAD-WA too) -> A/X
         LDA #<VEND
         SBC VTOP
         PHA
@@ -520,6 +550,7 @@ wafree: CLC                     ; (QUAD-WA too) -> A/X
         TAX
         PLA
         RTS
+.endif
 c_vars: LDA #0
         BEQ cv0
 c_fns:  LDA #2
@@ -556,6 +587,26 @@ symval: LDY #16                 ; SYMP's array -> Z0
         INY
         LDA (SYMP),Y
         STA Z0+1
+.ifdef C128
+        INY                     ; in bank 1: a copy at the arena's start
+        LDA (SYMP),Y            ;  (only between lines)
+        CMP #2
+        BNE svl9
+        LDA #<ARENA
+        STA TTOP
+        LDA #>ARENA
+        STA TTOP+1
+        LDA Z0
+        STA AV
+        LDA Z0+1
+        STA AV+1
+        JSR farget
+        LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+svl9:
+.endif
         RTS
 prname: LDY #0                  ; SYMP's name
         LDA (SYMP),Y
@@ -644,10 +695,66 @@ cdr3:   JSR rt_prs
         LDA #13
         JMP CHROUT
 
-; ---------------- )SAVE: a text file of NAME<-VALUE lines ----------------
-c_save: JSR needname
+; ---------------- the workspace's name (0.16) ----------------
+; the file last loaded or saved (or named by )CLEAR / )WSID NAME), so
+; that )SAVE alone saves there again
+; )WSID: it shown; )WSID NAME: set
+c_wsid: LDA FNLEN
+        BEQ cws1
         JSR addext
-        JSR mkscr
+        JSR wsname
+cws1:   LDA WSNL
+        BNE cws2
+        JSR rt_prs
+        .byte "CLEAR WS",13,0
+        RTS
+cws2:   JSR wsback
+        JSR prfname
+        JSR rt_prs
+        .byte " ON",0
+        LDA WSD
+        LDX #0
+        JSR rt_pri
+        LDA #13
+        JMP CHROUT
+; FNAME and DEV kept as the workspace's name
+wsname: LDX FNLEN
+        STX WSNL
+wsn1:   LDA FNAME,X
+        STA WSN,X
+        DEX
+        BPL wsn1
+        LDA DEV
+        STA WSD
+        RTS
+; the name back into FNAME (DEV: as it was, in WSDV)
+wsback: LDX WSNL
+        STX FNLEN
+wsb1:   LDA WSN,X
+        STA FNAME,X
+        DEX
+        BPL wsb1
+        RTS
+
+; ---------------- )SAVE: a text file of NAME<-VALUE lines ----------------
+c_save: LDA DEV                 ; )SAVE alone: the workspace's own file
+        STA WSDV
+        LDA FNLEN
+        BNE asv1
+        LDA WSNL
+        BEQ asv2
+        JSR wsback
+        LDA WSD
+        STA DEV
+        JSR asv3
+        LDA WSDV
+        STA DEV
+        RTS
+asv2:   JSR rt_prs
+        .byte "NO NAME: )SAVE NAME",13,0
+        RTS
+asv1:   JSR addext
+asv3:   JSR mkscr
         JSR dstatus
         LDA DSC
         CMP #20
@@ -688,7 +795,8 @@ sv4:    JSR CLRCHN
         CMP #20
         BCC sv5
         JMP derr
-sv5:    JSR prfname
+sv5:    JSR wsname
+        JSR prfname
         JSR rt_prs
         .byte " SAVED",13,0
         RTS
@@ -701,9 +809,22 @@ pf_1:   CPX FNLEN
         BNE pf_1
 pf_9:   RTS
 ; one name's lines (the array in chunks, so that each line stays short)
-wrsym:  LDA SYMI
+wrsym:  LDA #<ARENA             ; (the arena: for a copy as numbers)
+        STA TTOP
+        LDA #>ARENA
+        STA TTOP+1
+        LDA SYMI
         JSR symptr
         JSR symval
+        LDA Z0                  ; small numbers written as numbers
+        STA AV
+        LDA Z0+1
+        STA AV+1
+        JSR widenav
+        LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
         LDA Z0
         STA WA
         LDA Z0+1
@@ -908,6 +1029,7 @@ wsload: JSR addext
         BCC lo_ok
 lo_er:  JMP derr
 lo_ok:  JSR wsclear
+        JSR wsname              ; the workspace's name: this file
         LDA #1
         STA LOADING
         LDA #0
@@ -1054,6 +1176,9 @@ mk_2:   LDA SYMN
         STA MKVTOP
         LDA VTOP+1
         STA MKVTOP+1
+.ifdef C128
+        JSR mkfar               ; bank 1's data after the workspace
+.endif
         JSR hswap
         LDA #<rt_main
         STA entry+1
@@ -1071,8 +1196,13 @@ mk_2:   LDA SYMN
         LDA #>PRGSTART
         STA MS+1
         LDA #MS
+.ifdef C128
+        LDX MKEND
+        LDY MKEND+1
+.else
         LDX VTOP
         LDY VTOP+1
+.endif
         JSR SAVE
         JSR hswap
         LDA #<warm
@@ -1095,6 +1225,9 @@ autorun: JSR basout             ; the arena and the tables are under BASIC's ROM
         STA VTOP
         LDA MKVTOP+1
         STA VTOP+1
+.ifdef C128
+        JSR mkback              ; its data to bank 1
+.endif
         LDA #0
         STA ESP
         STA DEPTH
@@ -1109,14 +1242,74 @@ autorun: JSR basout             ; the arena and the tables are under BASIC's ROM
         JMP fontoff
 MKSYMN: .byte 0
 MKVTOP: .word 0
+.ifdef C128
+MKFVTOP: .word 0
+MKEND:  .word 0
+; )MAKE: bank 1's blocks copied after the workspace (the arena's place),
+; so that they are saved with it -> MKEND, the save's end
+mkfar:  JSR fcompact
+        LDA FVTOP
+        STA MKFVTOP
+        LDA FVTOP+1
+        STA MKFVTOP+1
+        SEC
+        LDA FVTOP
+        SBC #<FBASE
+        STA MC
+        LDA FVTOP+1
+        SBC #>FBASE
+        STA MC+1
+        CLC
+        LDA VTOP
+        ADC MC
+        STA MKEND
+        LDA VTOP+1
+        ADC MC+1
+        STA MKEND+1
+        CMP #>ARENAEND
+        BCC mkf1
+        JMP wsfull
+mkf1:   LDA #<FBASE
+        STA MS
+        LDA #>FBASE
+        STA MS+1
+        LDA VTOP
+        STA MD
+        LDA VTOP+1
+        STA MD+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JMP fcopy
+; a made program's start: its data back to bank 1
+mkback: LDA MKVTOP
+        STA MS
+        LDA MKVTOP+1
+        STA MS+1
+        LDA #<FBASE
+        STA MD
+        LDA #>FBASE
+        STA MD+1
+        SEC
+        LDA MKFVTOP
+        STA FVTOP
+        SBC #<FBASE
+        STA MC
+        LDA MKFVTOP+1
+        STA FVTOP+1
+        SBC #>FBASE
+        STA MC+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JMP fcopy
+.endif
 
 ; ---------------- help ----------------
 c_help: JSR rt_prs
         .byte "TYPE AN EXPRESSION: 2+3",C_TIMES,"4",13
         .byte "NAMES: X",$5F,C_IOTA,"10   F",$5F,C_LBRACE,C_OMEGA,C_TIMES,"2",C_RBRACE,13
         .byte "COMMANDS:",13
-        .byte " )VARS )FNS )ERASE X )CLEAR",13
-        .byte " )SAVE NAME )LOAD NAME (TEXT, .APL)",13
+        .byte " )VARS )FNS )ERASE X )CLEAR [NAME]",13
+        .byte " )SAVE [NAME] )LOAD NAME )WSID [NAME]",13
         .byte " )MAKE NAME (A PROGRAM: RUNS ",C_QUAD,"LX)",13
         .byte " )RUN (",C_QUAD,"LX) )RUN NAME (A PROGRAM)",13
         .byte " )DIR )DRIVE N )KEYS )OFF (EXIT, QUIT)",13
@@ -1157,6 +1350,12 @@ shsave: LDA SHUP
         STA SHKEEP+7
         LDA VTOP+1
         STA SHKEEP+8
+.ifdef C128
+        LDA FVTOP               ; and bank 1's top
+        STA SHKEEP+9
+        LDA FVTOP+1
+        STA SHKEEP+10
+.endif
         LDA #<SYMSAVE
         STA MD
         LDA #<SYMS
@@ -1189,6 +1388,9 @@ shsum:  LDA #0
         LDA SHKEEP+8
         STA ARG+1
         JSR shadd
+.ifdef C128
+        JSR fsum
+.endif
         JMP shtrail
 ; shback: back from a program: the workspace kept when its sum is the one
 ; shsave left; else a clear one
@@ -1200,6 +1402,13 @@ shback: LDA SHKEEP+8
         LDA SHKEEP+6
         CMP #MAXSYM+1
         BCS sbk9
+.ifdef C128
+        LDA SHKEEP+10
+        CMP #>FBASE
+        BCC sbk9
+        CMP #>FEND
+        BCS sbk9
+.endif
         JSR shsum
         CMP SHKEEP
         BNE sbk9
@@ -1219,6 +1428,12 @@ shback: LDA SHKEEP+8
         STA VTOP+1
         LDA SHKEEP+5
         STA SHUP
+.ifdef C128
+        LDA SHKEEP+9
+        STA FVTOP
+        LDA SHKEEP+10
+        STA FVTOP+1
+.endif
         RTS
 ; shcopy: the names' 1280 bytes from A/X to Y and MD (the names need not
 ; start a page)
@@ -1229,10 +1444,67 @@ shcopy: STA MS
         STA MC
         LDA #5
         STA MC+1
-        JMP movf
+        JMP bmove
 sbk9:   JSR rt_prs
         .byte "?WORKSPACE LOST",13,0
         RTS
+.ifdef C128
+; fsum: bank 1's blocks up to SHKEEP's top added to the sum, a page at a
+; time through the arena's start
+fsum:   LDA #<FBASE
+        STA FCS
+        LDA #>FBASE
+        STA FCS+1
+fsm1:   SEC
+        LDA SHKEEP+9
+        SBC FCS
+        STA FSZ
+        LDA SHKEEP+10
+        SBC FCS+1
+        BCC fsm9
+        BEQ fsm3
+        LDA #0                  ; a whole page
+        STA FSZ
+        LDA #1
+        BNE fsm4
+fsm3:   LDA FSZ                 ; the last bytes
+        BEQ fsm9
+        LDA #0
+fsm4:   STA FSZ+1
+        STA MC+1
+        LDA FSZ
+        STA MC
+        LDA FCS
+        STA MS
+        LDA FCS+1
+        STA MS+1
+        LDA #<ARENA
+        STA MD
+        STA PTR
+        LDA #>ARENA
+        STA MD+1
+        STA PTR+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR fcopy
+        CLC
+        LDA #<ARENA
+        ADC FSZ
+        STA ARG
+        LDA #>ARENA
+        ADC FSZ+1
+        STA ARG+1
+        JSR shadd
+        CLC
+        LDA FCS
+        ADC FSZ
+        STA FCS
+        LDA FCS+1
+        ADC FSZ+1
+        STA FCS+1
+        JMP fsm1
+fsm9:   RTS
+.endif
 C_TIMES = $D8
 C_IOTA = $C9
 c_keys: JSR rt_prs

@@ -374,11 +374,12 @@ w('The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` 
 w('')
 w('| Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |')
 w('| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |')
-variants = [('ubench', 0, 1, 1), ('bench', 0, 1, 0), ('mb64', 1, 1, 0),
-            ('', 0, 0, 1), ('', 0, 0, 0), ('', 1, 0, 0), ('', 1, 1, 1)]
+# drive U out since 0.76 (MB_DRIVE_U 0); with the library built in it no longer fits
+variants = [('ubench', 0, 0, 1), ('bench', 0, 0, 0), ('mb64', 1, 0, 0),
+            ('', 0, 1, 0), ('', 1, 1, 0)]
 res = {}
 for name, rf, du, ub in variants:
-    n, sg = mb(f'mb_{rf}{du}{ub}', {'MB_ROMFONT': rf, 'MB_DRIVE_U': du, 'MB_ULT_BUILTIN': ub})
+    n, sg = mb(f'mb_{rf}{du}{ub}', {'MB_ROMFONT': rf, 'MB_DRIVE_U': du, 'MB_ULT_BUILTIN': ub, 'MB_SMALL': rf})  # as the Makefile builds mb64
     res[(rf, du, ub)] = (n, sg)
     code = sum(sg[k][1] for k in ('EXEHDR', 'CODE', 'RODATA', 'DATA') if k in sg)
     font = sg.get('FONT', (0, 0))[1]
@@ -387,10 +388,10 @@ w('')
 d = lambda a, b: res[a][0] - res[b][0]
 w('What each option costs in the file, from the table:')
 w('')
-w(f'- The Ultimate library built in: {d((0,1,1),(0,1,0))} bytes (ubench against bench).')
-w(f'- Drive U (its screens, keys and commands, `mb/ufs.inc`): {d((0,1,0),(0,0,0))} bytes with the library from xdos64, '
-  f'{d((0,1,1),(0,0,1))} with it built in.')
-w(f'- chars14_mac against the ROM font: {d((0,1,0),(1,1,0))} bytes (the font, 2048, less the PETSCII stand-ins).')
+w(f'- The Ultimate library built in: {d((0,0,1),(0,0,0))} bytes (ubench against bench).')
+w(f'- Drive U (its screens, keys and commands, `mb/ufs.inc`): {d((0,1,0),(0,0,0))} bytes with the library from xdos64; '
+  'with it built in, Bench no longer fits below the pointer\'s sprite.')
+w(f'- Bench against mb64: {d((0,0,0),(1,0,0))} bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).')
 w('')
 
 # --- modules

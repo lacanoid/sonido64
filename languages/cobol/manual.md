@@ -163,6 +163,7 @@ END-PERFORM.
 - `CALL "INK" USING 1.`: the text colour
 - `CALL "LOCATE" USING ROW COL.`: where the next DISPLAY goes (row 0-24, column 0-39)
 - `CALL "PLOT" USING X Y CH C.`: a character at column X, row Y in colour C (CH is a screen code: 81 a ball, 160 a block, 42 a star, 32 a space)
+- `CALL "TEXT" USING X Y T C.`: a text item or "LITERAL" at column X, row Y in colour C, as DISPLAY shows it but straight onto the screen (much faster, the cursor stays where it is); it stops at the line's end
 - `CALL "SOUND" USING 440 30.`: a note: 440 Hz for half a second
 - `CALL "WAIT" USING 60.`: wait a second (60 sixtieths)
 - `CALL "RANDOM" USING 6 R.`: R becomes a random number from 1 to 6

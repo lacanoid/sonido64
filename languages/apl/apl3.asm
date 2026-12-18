@@ -130,7 +130,7 @@ copyall: JSR datar
         STA MD
         LDA EP+1
         STA MD+1
-        JMP movf
+        JMP bmove
 ; ROTATE (reverse) A: each row backwards
 f_rev:  LDA #0
         STA ROTN
@@ -155,12 +155,10 @@ f_rotate: LDA AR                ; A ROTATE B: B's rows turned by A
         STA AR
         LDA #0
         STA ROTREV
-rotate: JSR likear
-        LDY #0
+rotate: LDY #0
         LDA (AR),Y
         STA NT
-        LDY #0
-        STA (AV),Y
+        JSR likearn             ; (characters, small numbers: a byte each)
         LDY #1                  ; rows of length RLEN
         LDA (AR),Y
         CMP #2
@@ -217,6 +215,11 @@ ro4:    LDA DA,X
         LDA #0
         STA ROWI
         STA ROWI+1
+        LDA NT                  ; a byte each: a row in two moves
+        BEQ ro5
+        LDA ROTREV
+        BNE ro5
+        JMP rofast
 ro5:    LDA ROWI
         CMP RROWS
         BNE ro6
@@ -339,6 +342,9 @@ tr1:    LDY #0
         LDA #0                  ; AV[i;j] = AR[j;i]
         STA ROWI
         STA ROWI+1
+        LDA NT                  ; (a byte each: trfast)
+        BEQ tr2
+        JMP trfast
 tr2:    LDA ROWI
         CMP RROWS
         BNE tr3
@@ -382,6 +388,114 @@ tr6:    INC ROWI
         BNE tr2
         INC ROWI+1
         JMP tr2
+; ROTATE and TRANSPOSE of characters and small numbers (0.16)
+rofast: JSR datar
+rof1:   LDA ROWI
+        CMP RROWS
+        BNE rof2
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE rof2
+        RTS
+rof2:   CLC                     ; B[k..n-1], then B[0..k-1]
+        LDA E2
+        ADC ROTK
+        STA MS
+        LDA E2+1
+        ADC ROTK+1
+        STA MS+1
+        LDA EP
+        STA MD
+        LDA EP+1
+        STA MD+1
+        SEC
+        LDA RLEN
+        SBC ROTK
+        STA MC
+        STA ROLEN
+        LDA RLEN+1
+        SBC ROTK+1
+        STA MC+1
+        STA ROLEN+1
+        JSR bmove
+        LDA E2
+        STA MS
+        LDA E2+1
+        STA MS+1
+        CLC
+        LDA EP
+        ADC ROLEN
+        STA MD
+        LDA EP+1
+        ADC ROLEN+1
+        STA MD+1
+        LDA ROTK
+        STA MC
+        LDA ROTK+1
+        STA MC+1
+        JSR bmove
+        CLC
+        LDA E2
+        ADC RLEN
+        STA E2
+        LDA E2+1
+        ADC RLEN+1
+        STA E2+1
+        CLC
+        LDA EP
+        ADC RLEN
+        STA EP
+        LDA EP+1
+        ADC RLEN+1
+        STA EP+1
+        INC ROWI
+        BNE rofa
+        INC ROWI+1
+rofa:   JMP rof1
+trfast: JSR datar
+trf1:   LDA ROWI
+        CMP RROWS
+        BNE trf2
+        LDA ROWI+1
+        CMP RROWS+1
+        BNE trf2
+        RTS
+trf2:   CLC                     ; column ROWI of B, down
+        LDA E2
+        ADC ROWI
+        STA MS
+        LDA E2+1
+        ADC ROWI+1
+        STA MS+1
+        LDA RLEN
+        STA MC
+        LDA RLEN+1
+        STA MC+1
+trf3:   LDA MC
+        ORA MC+1
+        BEQ trf5
+        LDY #0
+        LDA (MS),Y
+        STA (EP),Y
+        INC EP
+        BNE trf4
+        INC EP+1
+trf4:   CLC
+        LDA MS
+        ADC RROWS
+        STA MS
+        LDA MS+1
+        ADC RROWS+1
+        STA MS+1
+        LDA MC
+        BNE trf4a
+        DEC MC+1
+trf4a:  DEC MC
+        JMP trf3
+trf5:   INC ROWI
+        BNE trf1
+        INC ROWI+1
+        JMP trf1
 ; TAKE (first) A: the first element
 f_first: LDY #0
         LDA (AR),Y
@@ -1503,7 +1617,7 @@ kr1:    LDA AV
         STA AV+1
         ADC MC+1
         STA TTOP+1
-        JMP movf
+        JMP bmove
 kr9:    LDA Z1
         STA TTOP
         LDA Z1+1
@@ -1690,9 +1804,19 @@ tailtry: LDA TI
         STA XS1
         JSR tailfn
         BCC tt2
-        INC TI                  ; F B
+        LDA TFT                 ; F B (F kept: B's calls use it too)
+        LDX TFT+1
+        JSR epush
+        LDA TFL
+        JSR epush
+        INC TI
         JSR expr
         JSR stmtend
+        JSR epop
+        STA TFL
+        JSR epop
+        STA TFT
+        STX TFT+1
         LDA #0
         STA AL+1
         JMP tt5
@@ -1707,9 +1831,25 @@ tt2a:   JSR skipopnd
         JSR tailfn
         BCS tt2b
         JMP tt9
-tt2b:   INC TI                  ; A F B: B first
+tt2b:   LDA TFT                 ; A F B: B first (0.16: F and the places
+        LDX TFT+1               ;  kept, B's calls use them too)
+        JSR epush
+        LDA TFL
+        LDX XS1
+        JSR epush
+        LDA XS2
+        JSR epush
+        INC TI
         JSR expr
         JSR stmtend
+        JSR epop
+        STA XS2
+        JSR epop
+        STA TFL
+        STX XS1
+        JSR epop
+        STA TFT
+        STX TFT+1
         LDA AV
         LDX AV+1
         JSR epush
@@ -1717,11 +1857,14 @@ tt2b:   INC TI                  ; A F B: B first
         LDX TFT+1
         JSR epush
         LDA TFL
-        LDX #0
+        LDX XS2
         JSR epush
         LDA XS1
         STA TI
         JSR poperand
+        JSR epop
+        STA TFL
+        STX XS2
         LDA TI
         CMP XS2
         BEQ tt3
@@ -1730,8 +1873,6 @@ tt3:    LDA AV
         STA AL
         LDA AV+1
         STA AL+1
-        JSR epop
-        STA TFL
         JSR epop
         STA TFT
         STX TFT+1
@@ -1783,7 +1924,7 @@ tt6:    SEC                     ; the shift: TTS - CALLTOP
         STA MD
         LDA CALLTOP+1
         STA MD+1
-        JSR movf
+        JSR bmove
         SEC
         LDA TTOP
         SBC TSH
@@ -1922,7 +2063,7 @@ dupz0:  JSR arrsize
         STA MD
         LDA AP+1
         STA MD+1
-        JSR movf
+        JSR bmove
         LDA AP
         LDX AP+1
         RTS
@@ -2086,6 +2227,350 @@ syscnt: .byte 2,2,1,2,4,1,2,3,1,1,1,1,1,1,4,2
 sysadr: .word rt_sound,rt_color,rt_ink,rt_locate,rt_plot,rt_wait,rt_poke
         .word m_clock,m_vol,m_wave,m_voice,m_rvs,rt_peek,rt_joy,m_sys,m_scr
 
+; X Y [C] QUAD-PLOT M (0.16): M's screen codes (numbers, or characters
+; as PETSCII) straight into the screen, a vector as a row, a matrix's rows
+; down from column X, row Y; colour C (else the ink); cut at the edges
+f_plot: JSR took
+        LDA AR
+        STA PLM
+        LDA AR+1
+        STA PLM+1
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        LDY #0
+        LDA (AR),Y
+        BEQ fpl1
+        JMP domerr
+fpl1:   JSR cntar
+        LDA SCNT+1
+        BNE fpl1a
+        LDA SCNT
+        CMP #2
+        BEQ fpl1b
+        CMP #3
+        BEQ fpl1b
+fpl1a:  JMP lenerr
+fpl1b:  STA PLN
+        JSR datar
+        LDA #0
+        STA SYI
+fpl2:   LDY #4
+fpl2a:  LDA (E2),Y
+        STA RA,Y
+        DEY
+        BPL fpl2a
+        JSR needw
+        PHA
+        LDA SYI
+        ASL
+        TAY
+        PLA
+        STA CARG,Y
+        TXA
+        STA CARG+1,Y
+        JSR nexte2
+        INC SYI
+        LDA SYI
+        CMP PLN
+        BNE fpl2
+.ifdef C128
+        JSR ink_get             ; the colour: C, or the ink
+.else
+        LDA COLOR               ; the colour: C, or the ink
+.endif
+        LDX PLN
+        CPX #3
+        BNE fpl3
+        LDA CARG+4
+fpl3:   STA PLC
+        LDA PLM                 ; M: its rows and columns
+        STA AR
+        LDA PLM+1
+        STA AR+1
+        LDY #0
+        LDA (AR),Y
+        CMP #2
+        BNE fpl3a
+        JMP domerr
+fpl3a:  STA PLT
+        LDA #1
+        STA PRN
+        STA PCN
+        LDA #0
+        STA PRN+1
+        STA PCN+1
+        INY
+        LDA (AR),Y
+        BEQ fpl5
+        LDY #6                  ; a vector: one row
+        CMP #1
+        BEQ fpl4
+        LDY #2
+        LDA (AR),Y
+        STA PRN
+        INY
+        LDA (AR),Y
+        STA PRN+1
+        INY
+fpl4:   LDA (AR),Y
+        STA PCN
+        INY
+        LDA (AR),Y
+        STA PCN+1
+fpl5:   JSR datar
+        JMP fpfast
+; the columns seen worked out once, then a row at a time
+fpfast: LDX #1                  ; ESZ: an element's bytes
+        LDA PLT
+        BNE fpf0
+        LDX #5
+fpf0:   STX PESZ
+        LDA PCN                 ; ROWB: a row's bytes
+        STA PROWB
+        LDA PCN+1
+        STA PROWB+1
+        CPX #1
+        BEQ fpf1
+        ASL PROWB
+        ROL PROWB+1
+        ASL PROWB
+        ROL PROWB+1
+        CLC
+        LDA PROWB
+        ADC PCN
+        STA PROWB
+        LDA PROWB+1
+        ADC PCN+1
+        STA PROWB+1
+fpf1:   LDA #40                 ; the end: min(PCN, width-X)
+.ifdef C128
+        BIT qu_80
+        BPL fpf1w
+        LDA PLC                 ; (and the VDC's attribute for C)
+        AND #15
+        TAX
+        LDA COLOR
+        AND #$F0
+        ORA vdctab,X
+        STA PLC80
+        LDA #80
+fpf1w:
+.endif
+        SEC
+        SBC CARG
+        STA PCE
+        LDA #0
+        SBC CARG+1
+        STA PCE+1
+        BMI fpfx                ; (X past the right edge)
+        LDA PCE+1
+        CMP PCN+1
+        BCC fpf2
+        BNE fpf1a
+        LDA PCE
+        CMP PCN
+        BCC fpf2
+fpf1a:  LDA PCN
+        STA PCE
+        LDA PCN+1
+        STA PCE+1
+fpf2:   LDA #0                  ; the start: -X if X < 0
+        STA PCS
+        STA PCS+1
+        LDA CARG+1
+        BPL fpf3
+        SEC
+        LDA #0
+        SBC CARG
+        STA PCS
+        LDA #0
+        SBC CARG+1
+        STA PCS+1
+fpf3:   LDA PCS+1               ; nothing seen: PCS >= PCE
+        CMP PCE+1
+        BCC fpf4
+        BNE fpfx
+        LDA PCS
+        CMP PCE
+        BCC fpf4
+fpfx:   JMP fpf9
+fpf4:   LDA PCE                 ; (PCE - PCS <= 40: 8 bits from here)
+        SEC
+        SBC PCS
+        STA PCK
+        LDA PCS                 ; PSKIP: PCS elements' bytes
+        STA PSKIP
+        LDA PCS+1
+        STA PSKIP+1
+        LDA PESZ
+        CMP #1
+        BEQ fpf5
+        ASL PSKIP
+        ROL PSKIP+1
+        ASL PSKIP
+        ROL PSKIP+1
+        CLC
+        LDA PSKIP
+        ADC PCS
+        STA PSKIP
+        LDA PSKIP+1
+        ADC PCS+1
+        STA PSKIP+1
+fpf5:   CLC                     ; the first column seen: X + PCS
+        LDA CARG
+        ADC PCS
+        STA PCOL
+        LDA #0
+        STA PRI
+        STA PRI+1
+fpr1:   LDA PRI                 ; each row
+        CMP PRN
+        BNE fpr2
+        LDA PRI+1
+        CMP PRN+1
+        BNE fpr2
+fpf9:   JSR emptynum
+        LDA #1
+        STA MSHY
+        RTS
+fpr2:   CLC
+        LDA CARG+2
+        ADC PRI
+        TAX
+        LDA CARG+3
+        ADC PRI+1
+        BEQ fpr2c
+        JMP fpr8
+fpr2c:  TXA
+.ifdef C128
+        BIT qu_80
+        BPL fpr2a
+        JMP fpvdc
+fpr2a:
+.endif
+        LDY #0
+        JSR rt_scrad
+        BCC fpr2b
+        JMP fpr8
+fpr2b:  LDA PTR                 ; Z0: its colours
+        STA Z0
+        LDA PTR+1
+        CLC
+        ADC #>COLOFF
+        STA Z0+1
+        CLC                     ; Z1: the first element seen
+        LDA E2
+        ADC PSKIP
+        STA Z1
+        LDA E2+1
+        ADC PSKIP+1
+        STA Z1+1
+        LDA PCK
+        STA PCX
+        LDY PCOL
+fpr3:   STY PCY
+        LDY #0
+        LDA (Z1),Y
+        LDX PLT
+        CPX #1
+        BNE fpr4
+        JSR pet2scr
+fpr4:   LDY PCY
+        STA (PTR),Y
+        LDA PLC
+        STA (Z0),Y
+        LDA Z1
+        CLC
+        ADC PESZ
+        STA Z1
+        BCC fpr5
+        INC Z1+1
+fpr5:   INY
+        DEC PCX
+        BNE fpr3
+.ifdef C128
+        JMP fpr8
+; (128) a row on the VDC: its address set once, then the bytes one after
+; another (the VDC counts on by itself), the codes, then the attributes
+fpvdc:  LDY PCOL
+        JSR rt_scrad
+        BCS fpr8
+        JSR vdc_at
+        CLC
+        LDA E2
+        ADC PSKIP
+        STA Z1
+        LDA E2+1
+        ADC PSKIP+1
+        STA Z1+1
+        LDA PCK
+        STA PCX
+fpv1:   LDY #0
+        LDA (Z1),Y
+        LDX PLT
+        CPX #1
+        BNE fpv2
+        JSR pet2scr
+fpv2:   LDX #31
+        JSR vdc_set
+        LDA Z1
+        CLC
+        ADC PESZ
+        STA Z1
+        BCC fpv3
+        INC Z1+1
+fpv3:   DEC PCX
+        BNE fpv1
+        JSR rt_coladr
+        JSR vdc_at
+        LDA PCK
+        STA PCX
+fpv4:   LDA PLC80
+        LDX #31
+        JSR vdc_set
+        DEC PCX
+        BNE fpv4
+.endif
+fpr8:   CLC                     ; the next row
+        LDA E2
+        ADC PROWB
+        STA E2
+        LDA E2+1
+        ADC PROWB+1
+        STA E2+1
+        INC PRI
+        BNE fpr9
+        INC PRI+1
+fpr9:   JMP fpr1
+; PETSCII A -> its screen code
+pet2scr: CMP #$FF
+        BNE p2s1
+        LDA #$5E
+        RTS
+p2s1:   CMP #$C0
+        BCC p2s2
+        EOR #$80
+        RTS
+p2s2:   CMP #$A0
+        BCS p2s4
+        CMP #$80
+        BCS p2s3
+        CMP #$60
+        BCS p2s5
+        CMP #$40
+        BCC p2s9
+p2s4:   SEC
+        SBC #$40
+        RTS
+p2s3:   CLC
+        ADC #$40
+        RTS
+p2s5:   SEC
+        SBC #$20
+p2s9:   RTS
+
 ; ---------------- the system functions of 0.15 ----------------
 ; files whole (QUAD-FREAD, QUAD-FWRITE: file 3, sequential), the drive
 ; (QUAD-DOS, QUAD-DS, QUAD-DM; rt.asm's rt_fopen, rt_dos), the clock, SYS,
@@ -2116,7 +2601,15 @@ n_ts:   JSR rt_clk              ; QUAD-TS: hours, minutes, seconds
         LDY #>CLKH
         JMP bytvec
 n_wa:   JSR wafree
+.ifdef C128
+        JSR ldint               ; (bank 1: more than 32767, unsigned)
+        LDA #0
+        STA RA+2
+        STA RA+3
+        JMP scalara
+.else
         JMP sysret
+.endif
 n_pos:  SEC                     ; QUAD-POS: the cursor's row and column
         JSR PLOT
         STX OUTB
@@ -2243,7 +2736,10 @@ sysdy:  LDY #1                  ; 'NAME' QUAD-FWRITE VALUE
         LDA (FP),Y
         CMP #29
         BEQ f_fwrite
-        JMP synerr
+        CMP #15
+        BNE sdy9
+        JMP f_plot
+sdy9:   JMP synerr
 f_dos:  LDX #0                  ; the command, its answer's number
         JSR argtxt
         LDY #3

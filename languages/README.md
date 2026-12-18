@@ -27,13 +27,13 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | --- | --- |
 | the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (58 blocks), and its C128-mode build (60 blocks) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (65 blocks), and its C128-mode build (68 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
-| `examples/*.f` | the 17 example programs (on the disk as NAME.FOR and NAME; BREAKOUT and FFT made and checked in VICE, not by run_examples.py) |
+| `examples/*.f` | the 18 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT and LIFE made and checked in VICE, not run by run_examples.py) |
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
@@ -112,7 +112,16 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 - **Subroutines and functions** take their arguments by reference, as FORTRAN does,
   with up to 8 arguments. Array arguments are declared `INTEGER A(N)` or `A(*)`.
   There's no recursion, because all variables are static.
-- **Arrays** have one dimension, from 1 to N.
+- **Arrays** have one or two dimensions, from 1 (0.18: `INTEGER B(40,25)`, `B(X,Y)`).
+  Column-major as FORTRAN's (B(1,1), B(2,1), ... first), so a 2-D array passed to a
+  1-D dummy, or `DATA`, sees the same order as in any FORTRAN; the first dimension up to
+  255. Each of the program's own 2-D arrays has a column table under it (2 bytes a
+  column, filled at the start), so `B(X,Y)` costs an add, not a multiply; a 2-D dummy
+  (`INTEGER A(40,*)`, the first dimension a number) multiplies. As with 1-D arrays,
+  subscripts are not checked.
+- **DATA** (0.18): `DATA P /262, 294, -330/, N /7/`: whole scalars or arrays from their
+  first element, up to 124 values an item, 16 items; set once before the main program
+  starts, wherever the DATA stands (also in a subroutine). No repeat counts or `A(3)`.
 
 ### Extras for the C64
 
@@ -125,6 +134,8 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 | `PEEK(ADDR)` | `POKE(ADDR, V)` |
 | `ITIME()`: sixtieths of a second since RUN (BASIC's `TI`) | `WAIT(T)`: T sixtieths of a second (the jiffy clock) |
 | | `SOUND(HZ, T)`: a note, e.g. `SOUND(440, 30)` |
+| | `NOTE(HZ)` (0.18): SOUND's note that does not wait: the pitch, the gate on, back at once; `NOTE(0)` this VOICE's gate off; `QUIET`: all three off (and at the program's end) |
+| | `TEXT(X, Y, 'HI', C)`, `PLOTS(X, Y, A, N, C)` (0.18): a text, or N screen codes from an array (a 2-D array's row: `B(1,Y)`), straight into the screen and colour RAM as PLOT, clipped at the line's end (below) |
 | `FRE()`: bytes free between the code and the data | `SYS(ADDR, A, X, Y)`: machine code; `IREG(1..4)`: A, X, Y, P after it |
 | `ICLOCK(1..3)`: the clock's hours, minutes, seconds (BASIC's `TI$`) | `CLOCK(H, M, S)`: set it |
 | `SCREEN(X, Y)`, `SCOLOR(X, Y)`: the screen code and colour there | `VOLUME(V)`, `WAVE(W)` (16, 32, 64, 128), `VOICE(N)`: for SOUND |
@@ -143,6 +154,8 @@ Units 1-14; files left open are closed when the program ends.
 RUN/STOP breaks a running program (it's checked in every loop).
 
 **The mouse** (C64 0.16, C128 0.17; the user: "it would be nice if it supported mouse"): `MOUSE(1)`, `MOUSE(2)` the X and Y movement since last asked (in the 1351's steps, about a pixel; down is +), `MOUSE(3)` the buttons held or pressed since (1 left, 2 right), `MOUSE(0)` 1 once a mouse has moved. In the runtime, not in FORTRAN with PEEK, so the motion is smooth whatever the program does: the first `MOUSE()` puts a small reader in front of the IRQ (as run64's `common/ports.inc` does, docs/GUI.md "The pointer in the IRQ"): once a frame the SID's POT lines, the 1351's mod-64 deltas (bit 0 noise), the buttons latched; the program's end, BREAK and RUN/STOP + RESTORE put the IRQ back. A joystick in port 1 is not taken for a mouse (its POT lines do not move). The left button is also the KERNAL's SPACE, the right one `1` (port 1's lines are the keyboard's). 350 bytes of the runtime (rt.asm, `FMOUSE`: FORTRAN's builds only, COBOL's unchanged).
+
+**TEXT and PLOTS** (the user: "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print. should be quite a bit faster"): the row's place is found once, then the characters, then their colours. On the 128's 80 columns two streams (the user: "can be sped up greatly by not changing VDCs register and just write many bytes"): the VDC's address set once (registers 18, 19), register 31 chosen once, the characters written one after another to $D601 as the VDC counts on, then the attributes the same way (their top bits, the character set, from the row's first cell). A whole 40 x 24 screen from an array, jiffies, VICE PAL: C64 PLOTS 8.8, 960 PLOTs 50 (5.7 times); C128 40 columns 9.2 and 56; 80 columns 10.8 and 83 (7.7 times; one character at a time it was 49), 80 x 24 19.9 and 166 (was 97). TEXT's string is converted as PRINT shows it (control codes skipped). COBOL has `CALL "TEXT"` too (its manual).
 
 ## Errors
 
@@ -170,9 +183,9 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1576,
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1769,
   compiled programs (code and data) go up to $6000, the compiler is at
-  $6000-$8873, its tables after that, and the source is up to $BF00;
+  $6000-$90BF, its tables after that, and the source is up to $BF00;
   $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.
   KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.
@@ -194,7 +207,7 @@ port of it.
 
 ## Limits
 
-16-bit integers only (no REAL), one-dimensional arrays, and no FORMAT, CHARACTER
+16-bit integers only (no REAL), arrays of one or two dimensions, and no FORMAT, CHARACTER
 variables or recursion. Up to 64 names and 64 labels per program unit, 32
 subroutines and functions, and 16 nested blocks. About 12.5 KB of source and
 20 KB for the compiled program and its data.

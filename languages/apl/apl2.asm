@@ -68,7 +68,7 @@ ex2:    JSR isfunc
         LDA #0
         STA AL+1
         STA MSHY
-        JSR monad
+        JSR monadw
         LDA MSHY
         STA SHY
         JMP freeto
@@ -136,7 +136,7 @@ ex4:    JSR pfunc
         STA AL+1
         LDA #0
         STA MSHY
-        JSR dyad
+        JSR dyadw
         LDA MSHY
         STA SHY
 ; the result kept at the mark, the rest given back (not below a local's value)
@@ -294,6 +294,12 @@ if2:    CMP #TT_NAME
         STA NL
         JSR findsym
         BCC if0
+.ifdef C128
+        LDY #18                 ; in bank 1: data, not a function
+        LDA (SYMP),Y
+        CMP #2
+        BEQ if0
+.endif
         LDY #16
         LDA (SYMP),Y
         STA Z0
@@ -700,7 +706,30 @@ ix6:    JSR epop
         CMP #1
         BEQ ix7                 ; a scalar, as a vector of one
 ix6a:   JMP rnkerr
-ix7:    ; rows: IXI over d0 (when two), columns: IXJ over the last axis
+ix7:    JSR ixfast              ; V[I], I small numbers: a byte at a time
+        BCS ix7a
+        RTS
+ix7a:   LDA IXJ                 ; (else the indices as numbers)
+        STA AV
+        LDA IXJ+1
+        STA AV+1
+        BEQ ix7b
+        JSR widenav
+        LDA AV
+        STA IXJ
+        LDA AV+1
+        STA IXJ+1
+ix7b:   LDA IXI
+        STA AV
+        LDA IXI+1
+        STA AV+1
+        BEQ ix7c
+        JSR widenav
+        LDA AV
+        STA IXI
+        LDA AV+1
+        STA IXI+1
+ix7c:   ; rows: IXI over d0 (when two), columns: IXJ over the last axis
         LDY #1
         LDA (AR),Y
         CMP #2
@@ -897,6 +926,85 @@ ixc4b:  STA ICV
 lb_14:
         INC ICK+1
         JMP ixc3
+; V[I]: V a vector of characters or small numbers, I a vector of small
+; numbers -> AV, C clear (C set: not this way)
+ixfast: LDA SN
+        CMP #1
+        BNE ixf9
+        LDA IXJ+1
+        BEQ ixf9
+        STA Z0+1
+        LDA IXJ
+        STA Z0
+        LDY #0
+        LDA (Z0),Y
+        CMP #3
+        BNE ixf9
+        INY
+        LDA (Z0),Y
+        CMP #1
+        BNE ixf9
+        LDA (AR),Y
+        CMP #1
+        BNE ixf9
+        DEY
+        LDA (AR),Y
+        STA NT
+        BEQ ixf9
+        CMP #2
+        BEQ ixf9
+        JSR cntof               ; the result: I's length
+        STA NCNT
+        STX NCNT+1
+        JSR newvec
+        JSR datav
+        JSR datar
+        LDY #6                  ; V's length
+        LDA (AR),Y
+        STA ICOLS
+        INY
+        LDA (AR),Y
+        STA ICOLS+1
+        CLC
+        LDA IXJ
+        ADC #8
+        STA E1
+        LDA IXJ+1
+        ADC #0
+        STA E1+1
+ixf1:   LDA NCNT
+        ORA NCNT+1
+        BNE ixf2
+        CLC
+        RTS
+ixf9:   SEC
+        RTS
+ixf2:   LDY #0
+        LDA (E1),Y              ; 1..length
+        BEQ ixf8
+        STA IRT
+        LDA ICOLS+1
+        BNE ixf3
+        LDA ICOLS
+        CMP IRT
+        BCC ixf8
+ixf3:   LDY IRT
+        DEY
+        LDA (E2),Y              ; (V up to 256: the index's byte)
+        LDY #0
+        STA (EP),Y
+        INC E1
+        BNE ixf4
+        INC E1+1
+ixf4:   INC EP
+        BNE ixf5
+        INC EP+1
+ixf5:   LDA NCNT
+        BNE ixf6
+        DEC NCNT+1
+ixf6:   DEC NCNT
+        JMP ixf1
+ixf8:   JMP idxerr
 ; an index array: numbers, rank 1 or 0
 idxchk: LDY #0
         LDA (Z0),Y
@@ -1081,9 +1189,567 @@ dy7:    JMP synerr
 dyatab: .word f_indexof,f_reshape,f_cat,f_rotate,domerr,f_take,f_drop,f_member
         .word domerr,domerr,domerr,domerr
 
+; ---------------- small numbers: type 3, a byte each ----------------
+; (0.16) A scalar function's result of 16 or more whole numbers 0-255 is
+; kept as bytes (narrow): booleans and counts take a fifth of the room.
+; Only some functions take them as they are (the scalar functions, ⍴ , ⌽ ⍉,
+; a function in braces); for the others the argument is made numbers
+; again first (widen), and so is a value printed or used as an index.
+NARROWMIN = 16
+; the function FP applied to AR alone / to AL and AR
+monadw: LDY #0
+        LDA (FP),Y
+        CMP #K_DFN
+        BEQ mw9
+        CMP #K_REDUCE
+        BNE mw0
+        JSR fastsum             ; +/ of small numbers
+        BCS mw1
+        RTS
+mw0:    CMP #0
+        BNE mw1
+        INY
+        LDA (FP),Y
+        CMP #P_RHO
+        BCC mw1
+        CMP #P_TRANS+1
+        BCC mw9
+        CMP #P_EPS
+        BEQ mw9
+mw1:    JSR widenr
+mw9:    JMP monad
+dyadw:  LDY #0
+        LDA (FP),Y
+        CMP #K_DFN
+        BEQ dw9
+        CMP #K_SYS              ; X Y QUAD-PLOT M: M as it is
+        BNE dw0
+        INY
+        LDA (FP),Y
+        CMP #15
+        BEQ dw1
+        DEY
+        LDA (FP),Y
+dw0:    CMP #0
+        BNE dw2
+        INY
+        LDA (FP),Y
+        CMP #P_QUERY
+        BEQ dw2
+        CMP #P_TILDE
+        BEQ dw2
+        CMP #20
+        BCC dw9
+        CMP #P_RHO
+        BEQ dw1
+        CMP #P_ROT
+        BEQ dw1
+dw2:    JSR widenr
+dw1:    JSR widenl
+dw9:    JMP dyad
+; +/V, V a vector of small numbers -> AV, C clear (C set: not this way)
+fastsum: LDY #0
+        LDA (AR),Y
+        CMP #3
+        BNE fsu9
+        INY
+        LDA (AR),Y
+        CMP #1
+        BNE fsu9
+        LDY #2
+        LDA (FP),Y
+        STA Z0
+        INY
+        LDA (FP),Y
+        STA Z0+1
+        LDY #0
+        LDA (Z0),Y
+        BNE fsu9
+        INY
+        LDA (Z0),Y
+        CMP #P_PLUS
+        BNE fsu9
+        JSR cntar
+        JSR datar
+        LDA #0
+        LDX #4
+fsu1:   STA RA,X
+        DEX
+        BPL fsu1
+        LDY #0
+fsu2:   LDA SCNT
+        ORA SCNT+1
+        BEQ fsu5
+        CLC
+        LDA (E2),Y
+        ADC RA
+        STA RA
+        BCC fsu3
+        INC RA+1
+        BNE fsu3
+        INC RA+2
+fsu3:   INC E2
+        BNE fsu4
+        INC E2+1
+fsu4:   LDA SCNT
+        BNE fsu4a
+        DEC SCNT+1
+fsu4a:  DEC SCNT
+        JMP fsu2
+fsu5:   JSR scalara
+        CLC
+        RTS
+fsu9:   SEC
+        RTS
+; AL / AV / AR made numbers, if small numbers
+widenl: LDY #0
+        LDA (AL),Y
+        CMP #3
+        BNE wdn9
+        LDA AR
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        JSR wdn1
+        LDA AR
+        STA AL
+        LDA AR+1
+        STA AL+1
+        JMP wdna
+widenav: LDY #0
+        LDA (AV),Y
+        CMP #3
+        BNE wdn9
+        LDA AR
+        PHA
+        LDA AR+1
+        PHA
+        LDA AV
+        STA AR
+        LDA AV+1
+        STA AR+1
+        JSR wdn1
+        LDA AR
+        STA AV
+        LDA AR+1
+        STA AV+1
+wdna:   PLA
+        STA AR+1
+        PLA
+        STA AR
+wdn9:   RTS
+widenr: LDY #0
+        LDA (AR),Y
+        CMP #3
+        BNE wdn9
+wdn1:   LDA AV                  ; AR's copy as numbers -> AR (AV kept)
+        PHA
+        LDA AV+1
+        PHA
+        JSR likear
+        JSR datar
+        JSR datav
+        JSR cntar
+wdn2:   LDA SCNT
+        ORA SCNT+1
+        BEQ wdn4
+        LDY #0
+        LDA (E2),Y
+        STA (EP),Y
+        TYA
+        INY
+        STA (EP),Y
+        INY
+        STA (EP),Y
+        INY
+        STA (EP),Y
+        INY
+        STA (EP),Y
+        INC E2
+        BNE wdn3
+        INC E2+1
+wdn3:   CLC
+        LDA EP
+        ADC #5
+        STA EP
+        BCC wdn3a
+        INC EP+1
+wdn3a:  LDA SCNT
+        BNE wdn3b
+        DEC SCNT+1
+wdn3b:  DEC SCNT
+        JMP wdn2
+wdn4:   LDA AV
+        STA AR
+        LDA AV+1
+        STA AR+1
+        PLA
+        STA AV+1
+        PLA
+        STA AV
+        RTS
+; AV (numbers, the arena's last block) as small numbers, when it has 16 or
+; more elements and each is a whole number 0-255; the room given back
+narrow: LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JSR cntof
+        STA SCNT
+        STX SCNT+1
+        CPX #0
+        BNE nr1
+        CMP #NARROWMIN
+        BCS nr1
+        RTS
+nr1:    JSR datav               ; all of them small?
+        LDA EP
+        STA E1
+        LDA EP+1
+        STA E1+1
+        LDA SCNT
+        STA SCL
+        LDA SCNT+1
+        STA SCL+1
+nr2:    LDY #1
+        LDA (E1),Y
+        INY
+        ORA (E1),Y
+        INY
+        ORA (E1),Y
+        INY
+        ORA (E1),Y
+        BEQ nr3
+        RTS
+nr3:    CLC
+        LDA E1
+        ADC #5
+        STA E1
+        BCC nr4
+        INC E1+1
+nr4:    LDA SCL
+        BNE nr5
+        DEC SCL+1
+nr5:    DEC SCL
+        LDA SCL
+        ORA SCL+1
+        BNE nr2
+        LDA EP                  ; yes: each to a byte, in place
+        STA E1
+        LDA EP+1
+        STA E1+1
+nr6:    LDY #0
+        LDA (E1),Y
+        STA (EP),Y
+        INC EP
+        BNE nr7
+        INC EP+1
+nr7:    CLC
+        LDA E1
+        ADC #5
+        STA E1
+        BCC nr8
+        INC E1+1
+nr8:    LDA SCNT
+        BNE nr9
+        DEC SCNT+1
+nr9:    DEC SCNT
+        LDA SCNT
+        ORA SCNT+1
+        BNE nr6
+        LDY #0
+        LDA #3
+        STA (AV),Y
+        LDA E1                  ; the arena's last block: its top after the
+        CMP TTOP                ;  bytes
+        BNE nr10
+        LDA E1+1
+        CMP TTOP+1
+        BNE nr10
+        LDA EP
+        STA TTOP
+        LDA EP+1
+        STA TTOP+1
+nr10:   RTS
+
+FSL  = $4B          ; (zero page: fvloop reads them with LDA zp)
+FSR  = $4C
+FVN  = $4D
+; the scalar function SCODE on small numbers, a byte at a time (0.16):
+; X 0 the result shaped as AR, 1 as AL. C clear: done (AV); C set: not
+; this way (a side not small numbers, a result not 0-255: nothing changed)
+fastdy: STX FSHP
+        LDA SCODE
+        ASL
+        TAX
+        LDA fopt+1,X
+        BNE fq0
+fdno:   SEC
+        RTS
+fq0:    STA FJV+1
+        LDA fopt,X
+        STA FJV
+        JSR datal
+        JSR datar
+        LDA STPL                ; the left side: small numbers, or one small
+        BEQ fq1                 ;  whole number
+        LDY #0
+        LDA (AL),Y
+        CMP #3
+        BNE fdno
+        BEQ fq2
+fq1:    LDA AL
+        STA Z0
+        LDA AL+1
+        STA Z0+1
+        JSR fbyte1
+        BCS fdno
+        STA FSL
+fq2:    LDA STPR
+        BEQ fq3
+        LDY #0
+        LDA (AR),Y
+        CMP #3
+        BNE fdno
+        BEQ fq4
+fq3:    LDA AR
+        STA Z0
+        LDA AR+1
+        STA Z0+1
+        JSR fbyte1
+        BCS fdno
+        STA FSR
+fq4:    LDA #3                  ; the result: small numbers
+        STA NT
+        LDA FSHP
+        BNE fq5
+        JSR likearn
+        JMP fq6
+fq5:    LDA AR
+        PHA
+        LDA AR+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
+        JSR likearn
+        PLA
+        STA AR+1
+        PLA
+        STA AR
+fq6:    JSR datal
+        JSR datar
+        JSR datav
+        LDA #$B1                ; LDA (E1),Y, or LDA FSL for one number
+        LDX #E1
+        LDY STPL
+        BNE fq6a
+        LDA #$A5
+        LDX #FSL
+fq6a:   STA fvl
+        STX fvl+1
+        LDA #$B1
+        LDX #E2
+        LDY STPR
+        BNE fq6b
+        LDA #$A5
+        LDX #FSR
+fq6b:   STA fvr
+        STX fvr+1
+        LDA FJV                 ; the function, called straight
+        STA fvop+1
+        LDA FJV+1
+        STA fvop+2
+        LDY #0
+        LDX NCNT+1              ; whole pages, then the rest
+        BEQ fq8
+        STY FVN
+fq7:    JSR fvloop
+        BCS fdbail
+        INC E1+1
+        INC E2+1
+        INC EP+1
+        DEX
+        BNE fq7
+fq8:    LDA NCNT
+        BEQ fq9
+        STA FVN
+        JSR fvloop
+        BCS fdbail
+fq9:    CLC
+        RTS
+fvloop: STX FVX
+fvl:    LDA (E1),Y              ; (modified)
+        STA FSL
+fvr:    LDA (E2),Y
+        STA FSR
+fvop:   JSR fo_add              ; (modified)
+        BCS fv9
+        STA (EP),Y
+        INY
+        CPY FVN
+        BNE fvl
+        LDX FVX
+        CLC
+fv9:    RTS
+fdbail: LDA AV                  ; given back: the numbers' way
+        STA TTOP
+        LDA AV+1
+        STA TTOP+1
+        SEC
+        RTS
+fdop:   JMP (FJV)
+; Z0: one element, type 0 or 3, a whole number 0-255? (A, C clear)
+fbyte1:  LDY #0
+        LDA (Z0),Y
+        CMP #3
+        BNE fdo1
+        LDY #8
+        LDA (Z0),Y
+        CLC
+        RTS
+fdo1:   CMP #0
+        BNE fdo9
+        LDY #9
+        LDA (Z0),Y
+        INY
+        ORA (Z0),Y
+        INY
+        ORA (Z0),Y
+        INY
+        ORA (Z0),Y
+        BNE fdo9
+        LDY #8
+        LDA (Z0),Y
+        CLC
+        RTS
+fdo9:   SEC
+        RTS
+fopt:   .word fo_add,fo_sub,fo_mul,0,fo_max,fo_min,0,0
+        .word 0,0,0,0,fo_eq,fo_ne,fo_lt,fo_le
+        .word fo_gt,fo_ge,fo_and,fo_or
+fo_add: CLC
+        LDA FSL
+        ADC FSR
+        RTS
+fo_sub: SEC
+        LDA FSL
+        SBC FSR
+        BCC fo_no
+        CLC
+        RTS
+fo_no:  SEC
+        RTS
+fo_mul: LDA FSL                 ; (one side 0 or 1; else the numbers' way)
+        CMP #2
+        BCS fom1
+        LDA FSR
+        CMP #2
+        BCS fom2
+        AND FSL
+        CLC
+        RTS
+fom1:   LDA FSR
+        BEQ fo_0
+        CMP #1
+        BNE fo_no
+        LDA FSL
+        CLC
+        RTS
+fom2:   LDA FSL
+        BEQ fo_0
+        LDA FSR
+        CLC
+        RTS
+fo_0:   LDA #0
+        CLC
+        RTS
+fo_1:   LDA #1
+        CLC
+        RTS
+fo_max: LDA FSL
+        CMP FSR
+        BCS fo_l
+        LDA FSR
+fo_l:   CLC
+        RTS
+fo_min: LDA FSL
+        CMP FSR
+        BCC fo_l
+        LDA FSR
+        CLC
+        RTS
+fo_eq:  LDA FSL
+        CMP FSR
+        BEQ fo_1
+        BNE fo_0
+fo_ne:  LDA FSL
+        CMP FSR
+        BNE fo_1
+        BEQ fo_0
+fo_lt:  LDA FSL
+        CMP FSR
+        BCC fo_1
+        BCS fo_0
+fo_ge:  LDA FSL
+        CMP FSR
+        BCS fo_1
+        BCC fo_0
+fo_gt:  LDA FSR
+        CMP FSL
+        BCC fo_1
+        BCS fo_0
+fo_le:  LDA FSR
+        CMP FSL
+        BCS fo_1
+        BCC fo_0
+fo_and: JSR fobool
+        BCS fo_no2
+        LDA FSL
+        AND FSR
+        RTS
+fo_or:  JSR fobool
+        BCS fo_no2
+        LDA FSL
+        ORA FSR
+        RTS
+fo_no2: SEC
+        RTS
+fobool: LDA FSL                 ; both 0 or 1? (C clear)
+        ORA FSR
+        CMP #2
+        RTS
+; MC bytes from MS to MD, forward (MD below MS or apart); MS, MD moved on
+bmove:  LDY #0
+        LDX MC+1
+        BEQ bq2
+bq1:    LDA (MS),Y
+        STA (MD),Y
+        INY
+        BNE bq1
+        INC MS+1
+        INC MD+1
+        DEX
+        BNE bq1
+bq2:    LDX MC
+        BEQ bq9
+bq3:    LDA (MS),Y
+        STA (MD),Y
+        INY
+        DEX
+        BNE bq3
+bq9:    RTS
+
 ; ---------------- scalar functions ----------------
 ; a result shaped like AR (numbers)
-likear: LDY #1
+likear: LDA #0
+        STA NT
+likearn: LDY #1                 ; (NT as it is)
         LDA (AR),Y
         STA NR
         INY
@@ -1098,8 +1764,6 @@ likear: LDY #1
         INY
         LDA (AR),Y
         STA ND1+1
-        LDA #0
-        STA NT
         JMP newarr
 smon:   LDY #0
         LDA (AR),Y
@@ -1129,7 +1793,7 @@ smo3:   LDA (E2),Y
         DEC SCNT+1
 smo4:   DEC SCNT
         JMP smo2
-smo9:   RTS
+smo9:   JMP narrow
 monop:  LDA SCODE
         ASL
         TAX
@@ -1367,9 +2031,17 @@ asd6:    LDA (AL),Y
 asd7:    INY
         CPY #6
         BNE asd6
-asdr:    JSR likear
+asdr:    LDX #0                  ; small numbers: a byte at a time
+        JSR fastdy
+        BCS asdr1
+        RTS
+asdr1:   JSR likear
         JMP asd8
-asdl:    LDA AL
+asdl:    LDX #1
+        JSR fastdy
+        BCS asdl1
+        RTS
+asdl1:   LDA AL
         PHA
         LDA AL+1
         PHA
@@ -1400,14 +2072,20 @@ asd8:    JSR datal
 asd9:    LDA SCNT
         ORA SCNT+1
         BNE asd10
-        RTS
+        JMP narrow
 asd10:   JSR lde1
         JSR lde2
         LDY #0
         LDA (AL),Y
-        STA CHL
+        CMP #3                  ; (small numbers: numbers)
+        BNE asd10a
+        TYA
+asd10a:  STA CHL
         LDA (AR),Y
-        STA CHR
+        CMP #3
+        BNE asd10b
+        TYA
+asd10b:  STA CHR
         JSR dyop
         JSR stev
         JSR nextep

@@ -1580,8 +1580,11 @@ c_help: JSR rt_prs
         .byte "  POS() ROW() GETKEY() BORDER() PAPER()",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
-        .byte "  SOUND(HZ,T) VOLUME VOICE WAVE REVERS",13
-        .byte "  SYS(AD,A,X,Y) CLOCK(H,M,S) DOS('CMD')",13
+        .byte "  SOUND(HZ,T) NOTE(HZ) QUIET VOLUME(V)",13
+        .byte "  VOICE(N) WAVE(W) REVERS SYS(AD,A,X,Y)",13
+        .byte "  CLOCK(H,M,S) DOS('CMD')",13
+        .byte "  TEXT(X,Y,'HI',C) PLOTS(X,Y,A,N,C)",13
+        .byte "DATA A /1,2,3/  INTEGER B(40,25)",13
         .byte "FILES: OPEN (2, FILE='F', STATUS='NEW')",13
         .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE (2)",13,0
         JSR keyhelp
@@ -2273,6 +2276,9 @@ adl2:   LDA NAME,Y
         STA (SYM),Y
         DEY
         BPL adl2
+        LDY #9                  ; (0.18) a 2-D array's first dimension; 0: 1-D
+        LDA #0
+        STA (SYM),Y
         INC NLOC
         RTS
 newvar: JSR alloc2
@@ -2942,12 +2948,26 @@ subscr: LDA SYM
         PHA
         LDA ARGCTX
         PHA
+        LDY #9                  ; (0.18) N1: a 2-D array's first dimension
+        LDA (SYM),Y
+        PHA
         LDA #0
         STA ARGCTX
         JSR next
         JSR e_or
-        LDA #')'
+        PLA
+        PHA
+        BEQ sb0
+        LDA #','                ; B(I,J), column-major: AX = I, ARG = J
         JSR expect
+        JSR epush
+        JSR e_or
+        JSR eseq
+        .byte 7,$85,$FB,$86,$FC,$68,$AA,$68
+sb0:    LDA #')'
+        JSR expect
+        PLA
+        STA SBN1
         PLA
         STA ARGCTX
         PLA
@@ -2955,7 +2975,41 @@ subscr: LDA SYM
         PLA
         STA SYM
         JSR symkind
+        LDX SBN1
+        BEQ sb0a
         CMP #K_ARR
+        BNE sb0b
+        JSR symaddr             ; an array's own: its column table (rt_ea2)
+        STA TMPW
+        STX TMPW+1
+        LDA #$A0
+        JSR eb
+        LDA TMPW
+        JSR eb
+        LDA #$84
+        JSR eb
+        LDA #PTR
+        JSR eb
+        LDA #$A0
+        JSR eb
+        LDA TMPW+1
+        JSR eb
+        LDA #$84
+        JSR eb
+        LDA #PTR+1
+        JSR eb
+        LDA #<rt_ea2
+        LDX #>rt_ea2
+        JMP ejsr
+sb0b:   LDA #$A0                ; a dummy: I + (J-1)*N1, as 1-D
+        JSR eb
+        LDA SBN1
+        JSR eb
+        LDA #<rt_ix2
+        LDX #>rt_ix2
+        JSR ejsr
+        LDA #K_DARR
+sb0a:   CMP #K_ARR
         BNE sb1
         JSR symaddr
         JSR e_argc
@@ -3169,6 +3223,8 @@ compile: TSX
         STA NPFIX
         STA UNIT
         STA MAINSET
+        STA NDATA
+        STA NTAB2
         STA INLIF
         STA ARGCTX
         STA CURLINE
@@ -3260,7 +3316,8 @@ cpu6:   LDA #13
         RTS
 cp13:   INC FPI
         JMP cp12
-cp14:   LDA DP
+cp14:   JSR cdata               ; (0.18) DATA's values first
+        LDA DP
         STA OBJ+3
         LDA DP+1
         STA OBJ+4
@@ -3673,6 +3730,191 @@ hd2:    JSR declname
 hd9:    RTS
 h_dim:  JMP hdecl
 
+; DATA A /1, 2, -3/, N /5/ (0.18): initial values, set once before the main
+; program starts (cdata). The block is jumped over where it stands: the
+; item's address - 3, the bytes + 2, the values (rt_data).
+h_data: LDA TOK
+        CMP #T_ID
+        BEQ hda0
+        JMP synerr
+hda0:
+        JSR findloc
+        BCS hda1
+        JSR newvar
+hda1:   JSR symkind
+        CMP #K_VAR
+        BEQ hda2
+        CMP #K_ARR
+        BEQ hda2
+        JMP rederr
+hda2:   LDA NDATA
+        CMP #16
+        BCC hda3
+        JMP toomany
+hda3:   ASL
+        STA DIX
+        INC NDATA
+        LDA #$4C                ; JMP over the block (patched at its end)
+        JSR eb
+        LDA CP
+        STA DJMP
+        LDA CP+1
+        STA DJMP+1
+        JSR ew                  ; (the JMP's address, any for now)
+        LDX DIX
+        LDA CP                  ; the block
+        STA DLIST,X
+        LDA CP+1
+        STA DLIST+1,X
+        JSR symaddr
+        SEC
+        SBC #3
+        BCS hda4
+        DEX
+hda4:   JSR ew
+        LDA CP
+        STA DCNTP
+        LDA CP+1
+        STA DCNTP+1
+        LDA #2
+        STA DCNT
+        JSR eb
+        JSR next
+        LDA #'/'
+        JSR expect
+hda5:   LDA #0
+        STA DNEG
+        LDA TOK
+        CMP #'-'
+        BNE hda6
+        INC DNEG
+        JSR next
+hda6:   LDA TOK
+        CMP #T_NUM
+        BNE hda8
+        LDA TOKV
+        LDX TOKV+1
+        LDY DNEG
+        BEQ hda7
+        JSR rt_neg
+hda7:   JSR ew
+        LDA DCNT
+        CLC
+        ADC #2
+        STA DCNT
+        CMP #252
+        BCC hda7a
+        JMP toomany
+hda7a:  JSR next
+        LDA TOK
+        CMP #','
+        BNE hda9
+        JSR next
+        JMP hda5
+hda8:   JMP synerr
+hda9:   LDA #'/'
+        JSR expect
+        LDA DCNTP
+        STA Z2
+        LDA DCNTP+1
+        STA Z2+1
+        LDY #0
+        LDA DCNT
+        STA (Z2),Y
+        LDA DJMP
+        STA Z2
+        LDA DJMP+1
+        STA Z2+1
+        LDA CP                  ; the JMP past the block
+        STA (Z2),Y
+        INY
+        LDA CP+1
+        STA (Z2),Y
+        LDA TOK
+        CMP #','
+        BNE hda10
+        JSR next
+        JMP h_data
+hda10:  RTS
+; at the end of the compile: LDA/LDX/JSR rt_data for each DATA block, then
+; JMP to the main program, which now starts here
+cdata:  LDA NDATA
+        ORA NTAB2
+        BNE cdt9a
+        RTS
+cdt9a:
+        LDA OBJ+8
+        STA DSZ
+        LDA OBJ+9
+        STA DSZ+1
+        LDA CP
+        STA OBJ+8
+        LDA CP+1
+        STA OBJ+9
+        LDX #0
+        LDA NTAB2
+        BEQ cdt0
+cdt2:   STX DLY                 ; LDA #N1 STA ARG LDY #N2 LDA #<A LDX #>A
+        LDA #$A9                ; JSR rt_tab2, each 2-D array
+        JSR eb
+        LDX DLY
+        LDA TAB2L+2,X
+        JSR eb
+        LDA #$85
+        JSR eb
+        LDA #ARG
+        JSR eb
+        LDA #$A0
+        JSR eb
+        LDX DLY
+        LDA TAB2L+3,X
+        JSR eb
+        LDA #$A9
+        JSR eb
+        LDX DLY
+        LDA TAB2L,X
+        JSR eb
+        LDA #$A2
+        JSR eb
+        LDX DLY
+        LDA TAB2L+1,X
+        JSR eb
+        LDA #<rt_tab2
+        LDX #>rt_tab2
+        JSR ejsr
+        LDA DLY
+        CLC
+        ADC #4
+        TAX
+        DEC NTAB2
+        BNE cdt2
+        LDX #0
+cdt0:   LDA NDATA
+        BEQ cdt8
+cdt1:   STX DLY
+        LDA #$A9
+        JSR eb
+        LDX DLY
+        LDA DLIST,X
+        JSR eb
+        LDA #$A2
+        JSR eb
+        LDX DLY
+        LDA DLIST+1,X
+        JSR eb
+        LDA #<rt_data
+        LDX #>rt_data
+        JSR ejsr
+        LDX DLY
+        INX
+        INX
+        DEC NDATA
+        BNE cdt1
+cdt8:   LDA DSZ
+        LDX DSZ+1
+        JMP ejmp
+cdt9:   RTS
+
 declname: JSR findloc
         LDA #0
         ROL
@@ -3694,10 +3936,29 @@ dn2:    LDA DNF
 dn3:    LDA #K_DARR
         LDY #6
         STA (SYM),Y
+        JSR next                ; (0.18) A(N1,...): a 2-D dummy array, N1 a number
+        LDA TOK
+        CMP #T_NUM
+        BNE dn4a
+        LDA TOKV
+        STA DSZ
+        LDA TOKV+1
+        STA DSZ+1
+        JSR next
+        LDA TOK
+        CMP #','
+        BNE dn4a
+        LDA DSZ+1
+        BNE dn3f
+        LDA DSZ
+        BEQ dn3f
+        LDY #9
+        STA (SYM),Y
 dn4:    JSR next
         LDA TOK
         BNE dn4a
         JMP synerr
+dn3f:   JMP oom
 dn4a:   CMP #')'
         BNE dn4
         JMP next
@@ -3705,23 +3966,88 @@ dn5:    JSR next
         LDA TOK
         CMP #T_NUM
         BEQ dn6
-        JMP synerr
-dn6:    LDA TOKV+1
+dn8:    JMP synerr
+dn3e:   JMP oom
+dn6:    LDA TOKV
+        STA DSZ
+        LDA TOKV+1
+        STA DSZ+1
         CMP #$40
-        BCC dn7
-        JMP oom
-dn7:    LDA TOKV
+        BCS dn3e
+        LDA #0
+        STA DN1
+        JSR next
+        LDA TOK                 ; (0.18) B(N1,N2): 2-D, N1 up to 255
+        CMP #','
+        BNE dn7
+        LDA DSZ+1
+        BNE dn3e
+        LDA DSZ
+        BEQ dn3e
+        STA DN1
+        JSR next
+        LDA TOK
+        CMP #T_NUM
+        BNE dn8
+        LDA TOKV+1
+        BNE dn3e
+        LDX TOKV
+        STX DN2
+        LDA #0
+        STA DSZ
+        STA DSZ+1
+        TXA
+        BEQ dn6b
+dn6a:   CLC
+        LDA DSZ
+        ADC DN1
+        STA DSZ
+        BCC dn6c
+        INC DSZ+1
+dn6c:   DEX
+        BNE dn6a
+dn6b:   LDA DSZ+1
+        CMP #$40
+        BCS dn3e
+        JSR next
+dn7:    LDA DSZ
         ASL
         PHA
-        LDA TOKV+1
+        LDA DSZ+1
         ROL
         TAX
         PLA
         JSR alloc
         LDA #K_ARR
         JSR addloc
-        JSR next
-        LDA #')'
+        LDY #9
+        LDA DN1
+        STA (SYM),Y
+        BEQ dn7b
+        LDA NTAB2               ; 2-D: its column table under it, 2*N2 bytes,
+        CMP #8                  ;  filled at the start (cdata, rt_tab2)
+        BCC dn7a
+        JMP toomany
+dn7a:   ASL
+        ASL
+        TAX
+        INC NTAB2
+        LDA TMPW
+        STA TAB2L,X
+        LDA TMPW+1
+        STA TAB2L+1,X
+        LDA DN1
+        STA TAB2L+2,X
+        LDA DN2
+        STA TAB2L+3,X
+        ASL
+        PHA
+        LDA #0
+        ROL
+        TAX
+        PLA
+        JSR alloc
+dn7b:   LDA #')'
         JMP expect
 
 h_end:  LDA #<s_if
@@ -4232,8 +4558,11 @@ hc0a:   LDY #2
         PLA
         PHA
         CMP #$FF                ; (0.15) DOS('...'): a text, after the JSR
-        BNE fhc0b
+        BNE fhc0a
         JMP fhcstr
+fhc0a:  CMP #$FD                ; (0.18) TEXT(X,Y,'S',C), PLOTS(X,Y,A,N,C)
+        BCC fhc0b
+        JMP fhtext
 fhc0b:   LDA #0
         STA NARGS
         LDA TOK
@@ -4273,7 +4602,10 @@ hc7:    LDA FCI
         ASL
         CLC
         ADC #IA
-        STA HCZ
+        JSR epopz
+        JMP hc7
+; emit PLA, STA zp+1, PLA, STA zp (A = zp): a value pushed, into zp
+epopz:  STA HCZ
         LDA #$68
         JSR eb
         LDA #$85
@@ -4287,8 +4619,7 @@ hc7:    LDA FCI
         LDA #$85
         JSR eb
         LDA HCZ
-        JSR eb
-        JMP hc7
+        JMP eb
 hc8:    PLA
         STA TMPW
         PLA
@@ -4312,6 +4643,66 @@ fhc1:   PLA
         JSR next
         LDA #')'
         JMP expect
+; TEXT: X, Y pushed, C into IA+6, then JSR rt_text with the length, the
+; text, 0; PLOTS: X, Y, the array's address, N pushed, C into IA+6, then
+; N into IA+4, the address into ARG, Y, X (JSR rt_plots)
+fhtext: PLA
+        STA TXK
+        LDA #'('
+        JSR expect
+        JSR e_or
+        JSR epush
+        LDA #','
+        JSR expect
+        JSR e_or
+        JSR epush
+        LDA #','
+        JSR expect
+        LDA TXK
+        CMP #$FE
+        BNE ftx2
+        LDA TOK
+        CMP #T_STR
+        BEQ ftx1
+        JMP synerr
+ftx1:   JSR next
+        JMP ftx3
+ftx2:   JSR onearg
+        LDA #','
+        JSR expect
+        JSR e_or
+        JSR epush
+ftx3:   LDA #','
+        JSR expect
+        JSR e_or
+        LDA #')'
+        JSR expect
+        JSR eseq
+        .byte 4,$85,IA+6,$86,IA+7
+        LDA TXK
+        CMP #$FE
+        BEQ ftx4
+        LDA #IA+4
+        JSR epopz
+        LDA #ARG
+        JSR epopz
+ftx4:   LDA #IA+2
+        JSR epopz
+        LDA #IA
+        JSR epopz
+        PLA
+        STA TMPW
+        PLA
+        TAX
+        LDA TMPW
+        JSR ejsr
+        LDA TXK
+        CMP #$FE
+        BNE ftx9
+        LDA STRLEN
+        JSR eb
+        JMP fhstr
+ftx9:   RTS
 fhstr:   LDX #0                  ; the string's bytes and a 0, emitted
 fhq1:    CPX STRLEN
         BEQ fhs2
@@ -4508,6 +4899,9 @@ kwtab:  .byte "PRINT",0
         .byte "DIMENSION",0
         .word h_dim
         .byte 2
+        .byte "DATA",0
+        .word h_data
+        .byte 2
         .byte "IMPLICIT",0
         .word h_impl
         .byte 2
@@ -4597,6 +4991,14 @@ isubtab: .byte "POKE",0,2
         .word rt_wait
         .byte "SOUND",0,2
         .word rt_sound
+        .byte "NOTE",0,1
+        .word rt_note
+        .byte "TEXT",0,$FE
+        .word rt_text
+        .byte "PLOTS",0,$FD
+        .word rt_plots
+        .byte "QUIET",0,0
+        .word rt_quiet
         .byte "SYS",0,4
         .word ff_sys
         .byte "CLOCK",0,3
@@ -4701,6 +5103,19 @@ PAREN:  .res 1
 ICN:    .res 1
 DNF:    .res 1
 DNEG:   .res 1
+DN1:    .res 1                  ; (0.18) 2-D arrays, DATA
+DSZ:    .res 2
+NDATA:  .res 1
+DCNT:   .res 1
+DCNTP:  .res 2
+DJMP:   .res 2
+DLIST:  .res 32
+DIX:    .res 1
+TXK:    .res 1
+DN2:    .res 1
+SBN1:   .res 1
+NTAB2:  .res 1
+TAB2L:  .res 32
 XI:     .res 1
 HPK:    .res 1
 AV:     .res 1

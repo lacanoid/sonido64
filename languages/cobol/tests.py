@@ -169,6 +169,20 @@ t('call extras', """
     CALL "PLOT" USING 1 2 81 5.
     DISPLAY OK " " V.
     STOP RUN.""", "1 077")
+t('call text', """
+01 T PIC X(4) VALUE "AB".
+01 V PIC 999.
+01 W PIC 999.
+""", """
+    CALL "TEXT" USING 37 3 T 6.
+    CALL "PEEK" USING 1181 V.
+    CALL "PEEK" USING 1183 W.
+    DISPLAY V " " W.
+    CALL "TEXT" USING 0 4 "Z!" 2.
+    CALL "PEEK" USING 1184 V.
+    CALL "PEEK" USING 55457 W.
+    DISPLAY V " " W.
+    STOP RUN.""", "001 032\n026 002")
 t('call extras 0.15', """
 01 T PIC 9(8).
 01 A PIC 999.
