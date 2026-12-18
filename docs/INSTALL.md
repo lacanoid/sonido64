@@ -20,6 +20,10 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 **Tried in VICE 3.10** (2026-12-18): the .d81's files extracted into a host folder, drive 10 that folder (`-drive10type 0 -devicebackend10 1 -busdevice10 -fs10 DIR`), `CD:RUN64` and `LOAD"RUN64",10`: RUN64, XDOS64 and UBENCH 0.73 started, Bench in `10:RUN64` with its 88 files. Then into a folder `DEMOS` and HELLO run: **without an REU, READY** (UBENCH not found in DEMOS); with one, back in Bench (from the REU). Bench wrote `MB64.CFG` into `DEMOS` (VICE drops the `//` path and uses the current directory). VICE's host-folder drive: `MD:`, `CD:NAME`, `CD←` work, `RUN64/A` opens a file in a folder; `CD//` answers 30 SYNTAX ERROR and `//RUN64/:A` ignores the path; `..` goes above the folder given to `-fs10`; the CBM file types are not kept (every file a PRG) unless `-fs10savep00` (P00/S00/U00 files).
 
+## Decided (the user, 2026-12-18)
+
+The home (below) it is, not the disk image ("not so nice"). Two helps to look at with it: **KICK64 finding the system** itself (the cartridge looks for RUN64 on the drives and partitions, then boots it from its home), and **assigns, logical names** (`SYS:`, `HELP:`, as AmigaDOS's), so a program names `SYS:UBENCH` and the home is said once. Fake folders only where a drive has no real ones.
+
 ## What must change
 
 The one big change: **a home** (a drive and a path, `10` and `//SD/RUN64/`), set at boot and kept while programs run, and **every `//:` and bare system name read through it**. It belongs to the partitions work's path layer; the installer only writes it. Its parts:
