@@ -134,6 +134,7 @@ PIVAL   = $AEA8                 ; constants (MFLPT): pi
 FONE    = $B9BC                 ; 1
 FHALF   = $BF11                 ; 0.5
 PI2     = $E2E0                 ; pi/2
+BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
 INITCZ  = $E3BF                 ; BASIC's RAM to start: CHRGET, the pointers
                                 ; (initcz in the 1994 map)
 INITMS  = $E422                 ; the power-on message and BYTES FREE, then

@@ -38,6 +38,10 @@
 ;             set: no FULL. No RS_LATE; its RS_KERNAL is skipped
 ; Taken out by SCREEN OFF (the installer), not by a function.
 ;
+; SCREEN MOUSE (the mouse alone, under the KERNAL) keeps a copy of these
+; in DRIVER0, header and all (SC_PART 0, SF_LIST carry set), each IRQ
+; while the copy is intact: a program that wrote DRIVER0 finds none.
+;
 ; sc_find (in sc_code): carry clear when SCREEN is there (its "SC" and, with the core,
 ; its DRV_MAP bit), else carry set: the program does without it (its own
 ; ports.inc). The bitmap's codes: CHR$(2) on, CHR$(130) off, CHR$(1) and a
@@ -45,7 +49,8 @@
 ; ===========================================================================
 
 SC_PAGE  = DRIVER0
-SC_SIG   = SC_PAGE + 5          ; "SC", then the version (BCD, 0.02 $02)
+SC_SIG   = SC_PAGE + 5          ; "SC", then the version (BCD, 0.03 $03;
+                                ;  SCREEN MOUSE's copy: + $80)
 SC_X     = SC_SIG + 3
 SC_Y     = SC_SIG + 5
 SC_BTN   = SC_SIG + 7

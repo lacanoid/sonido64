@@ -1,17 +1,18 @@
 # SCREEN, the console driver
 
-A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.02** (`cmds/screen.s`, the names `common/screen.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory. Standalone, installed from CLI; xdos64 not needed.
+A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.03** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory. Standalone, installed from CLI; xdos64 not needed.
 
 ```
 SCREEN          install, small: the mouse alone (again: its vectors hooked again)
 SCREEN FULL     install, the raster list too (EDITOR)
 SCREEN BITMAP   install, the bitmap part too, switched on
+SCREEN MOUSE    the mouse alone, much smaller and out of the way: no guard needed
 SCREEN ?        what is there (from BASIC: CLI's `NAME ?` is its help)
 SCREEN OFF      remove: the vectors as found, the slots free
 SCRTEST [C|S]   the test: the mouse on the top line; C the bitmap's colours, S a split (FULL)
 ```
 
-FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`); BITMAP is the 0.01 part, unchanged but for the guard.
+FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and SCREEN MOUSE refuses SCREEN and is refused by it the same way; BITMAP is the 0.01 part, unchanged but for the guard.
 
 ## Where
 
@@ -26,7 +27,7 @@ FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`); BIT
 | EDITOR, $C000-$C5F8 | the bitmap part, 1529 bytes (the guard's copy in it) |
 | $E000-$FF3F, $D800-$DBE7, $D000-$D3E7, $DC00 | the bitmap (under the KERNAL), its colours, a copy of the text it shows, the pointer's picture (under I/O): VIC bank 3 |
 
-The file is 5084 bytes (0.01: 2697).
+The file is 6765 bytes (0.02: 5084, 0.01: 2697).
 
 ## The driver
 
@@ -62,6 +63,24 @@ The user's plan, built: "a raster IRQ instead of CINV, running a display list so
 
 ![SCREEN FULL: SCRTEST S's split (from row 12) dragged down 12 rows with the screen, the black band behind](img/screen_full_drag.png)
 
+## SCREEN MOUSE
+
+"SCREEN is getting big and complicated. look into if you can make a version, which installs only the mouse driver and is much smaller in memory" (the user, 2026-12-18). The same IRQ code as SCREEN's (`scmouse.inc`), placed where the programs that write EDITOR and DRIVERS do not go, so it needs no guard and never parks:
+
+| Memory | What |
+| --- | --- |
+| $02AB-$02BD | the trampoline, 19 bytes (`P2_STUB`: SCREEN's stub, never there with it): the IRQ and NMI vectors point here; the KERNAL out, into the code, back |
+| $FB00-$FD26, $FD50-$FED8 (under the KERNAL) | its code and the mouse's own bytes: 551 + 393 = 944 bytes. $FD30-$FD4F is left free: RESTOR writes there ([MEMORY.md](MEMORY.md)) |
+| DRIVER0, $C800-$C85F | a copy, 96 bytes: the header, "SC" with the version + $80, the 21 bytes at their usual places, a sum (`SC_CHK`), the click filter. With the core: `DRV_MAP` bit 0 (taken: no copy) |
+
+Resident: 19 bytes below $C000 that a program can reach, against SCREEN's 757 in DRIVERS, its stub, and 2.9 KB parked under the KERNAL.
+
+- **Each IRQ**: the copy, if its marks and sum hold, is read back (a program's `SC_PAGE`, `SC_OUT` writes), the mouse is read and moved, then the copy written. A program that wrote DRIVER0 finds no "SC" (`sc_find` says no SCREEN); the mouse still moves.
+- **Clicks type nothing**: while a button is held and the copy holds, KEYLOG is the copy's filter (no key, no SHIFT); as found after.
+- **RUN/STOP + RESTORE**: its NMI hooks itself again after the KERNAL's RESTOR and IOINIT, then BASIC's warm start (from CLI too: BASIC banked out).
+- **A program's own IRQ** (READ, CHECKLIST: not chained): the pointer stops until it ends and puts CINV back. A program that moves sprite 7 itself (txed64) has it to itself until the sprite goes off.
+- `SCREEN ?` and `SCREEN OFF` cover it; OFF refuses (`?IRQ CHAINED: KEPT`) when another IRQ was hooked after it.
+
 ## The guard
 
 CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there READ's text ran over its code. The mark is the letter they already carry, **`#E`** (EDITOR, $C000-$CBFF, [SYS.md](SYS.md#the-letters)), and SCREEN reads it itself: not the shells or the launcher (the launcher has 13 bytes to spare, each shell its own path, and xdos64 loads from the REU's cache without the KERNAL's LOAD).
@@ -74,10 +93,14 @@ CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there RE
 
 ## What a program must do to keep SCREEN
 
-Leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F300-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
+SCREEN MOUSE: leave $02AB-$02FF and $FB00-$FED8 under the KERNAL alone; DRIVER0 may go.
+
+SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F300-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
 
 ## Next
 
 **The bitmap where the C128 has it**: $2000-$3FFF, TXTTAB at $4001, found through `HIBASE` and a bitmap pointer of SCREEN's own, as the C128's `VM1`/`VM2` ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)); it would free BITMAP from the RAM under the KERNAL, so it works with xdos64.
 
 **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
+
+**RESTOR and the parked pages**: SCREEN parks DRIVER2 at $FD00-$FDFF, where RESTOR (RUN/STOP + RESTORE) writes $FD30-$FD4F, so $CA30-$CA4F come back broken (seen in VICE: the mouse stops); to move. **Plain SCREEN** could become SCREEN MOUSE when no part is asked for. **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).

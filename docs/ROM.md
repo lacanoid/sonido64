@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-46 of the 59 undocumented routines and tables are used, by 34 of the 42 programs.
+47 of the 59 undocumented routines and tables are used, by 35 of the 42 programs.
 
 ## The undocumented routines used
 
@@ -44,6 +44,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | FONE | $B9BC | 1 |  | data, no RAM | calc |
 | FHALF | $BF11 | 0.5 |  | data, no RAM | calc |
 | PI2 | $E2E0 | pi/2 |  | data, no RAM | calc |
+| BASSFT | $E37B | BASIC's warm start (RUN/STOP + RESTORE) |  | (no return) CLRCHN, CHANNL $13, TEMPPT $16, OLDTXT+1 $3E, SUBFLG $10, the stack reset, then READY (IERROR with X = $80) (traced in c64disasm) | screen |
 | INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMSTR-MEMSIZ $0281-$0284 (MEMBOT, MEMTOP) | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16, LASTPT+1 $18, TXTTAB $2B-$2C (MEMBOT + 1), FRETOP $33-$34, MEMSIZ $37-$38, FOUR6 $53, JMPER $54 (a JMP), BITS $68, CHRGET $73-$8A, RNDX $8B-$8F, $01FC-$01FD, USRPOK $0310-$0312, a 0 at MEMBOT ($0800); not VARTAB-STREND (traced in c64disasm) | mb64, kick64 |
 | INITMS | $E422 | the power-on message and BYTES FREE, then NEW (initms) | TXTTAB $2B-$2C, FRETOP $33-$34, MEMSIZ $37-$38 | as LINPRT (the BYTES FREE number); then NEW: a 0 link at TXTTAB, VARTAB $2D-$2E, and as RUNC (traced in c64disasm) | mb64 |
 | INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64, kick64 |
@@ -55,7 +56,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | KBD_CTRL | $EC78 | the same, with CTRL |  | data, no RAM | keycaps |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, kick64 |
 
-Not used: CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, BASSFT, IRQ_END.
+Not used: CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, IRQ_END.
 
 ## By program
 
@@ -89,6 +90,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | read | LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | regex | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | run64 | LNKPRG, RUNC, STXTPT, NEWSTT | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
+| screen | BASSFT | $10, $13, $16, $3E, $80 |
 | sysinfo | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
@@ -98,7 +100,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 
-None: dup, fbline, pip, screen, scrtest, updatedb, fxpart, kick128.
+None: dup, fbline, pip, scrtest, updatedb, fxpart, kick128.
 
 ## The KERNAL jump table, by program
 
