@@ -71,8 +71,14 @@ t, c, pat = run(['10 PROCEDURE DIVISION.', '20   DISPLAY 1.', '30 STOP RUN.', 'S
 check('SAVE "OLD": OLD.CBL scratched and written as USR text', d.files.get(b'OLD.CBL') == ('U', b'PROCEDURE DIVISION.\r  DISPLAY 1.\rSTOP RUN.\r'), d.files.get(b'OLD.CBL'))
 check('LOAD "OLD": the text back, numbered 10, 20, 30', '10 PROCEDURE DIVISION.\n20   DISPLAY 1.\n30 STOP RUN.' in t, t)
 check('LOAD of a missing file: the drive\'s own message', '62,FILE NOT FOUND,00,00' in t, t[-400:])
+check('LOAD: LOADING... at once, the end of its line before READY', 'LOAD "OLD"\nLOADING...\n' in t, t)
+check('LOAD of a missing file: LOADING..., the drive\'s message on a line of its own', 'LOADING...\n62,FILE' in t, t[-400:])
 check('DIR on a drive that is not there: NO DRIVE 9', 'NO DRIVE 9' in t, t[-300:])
 check('zero page and memory given back after file errors', not untouched(c, pat), untouched(c, pat)[:8])
+# --- (0.21) a dot each 25.6 lines (LNUM past a multiple of 256) while LOAD reads
+d = Disk({b'LONG.TXT': ('S', b'DISPLAY 1.\r' * 60)})
+t, c, pat = run(['LOAD "LONG.TXT"', 'BYE'], disk=d)
+check('LOAD of 60 lines: LOADING.....', 'LOADING.....\n' in t and 'LOADING......' not in t, t[-300:])
 # --- LOAD keeps a dotted name; long lines cut and told
 d = Disk({b'A.TXT': ('S', b'PROCEDURE DIVISION.\r' + b'DISPLAY ' + b'1 ' * 50 + b'.\r')})
 t, c, pat = run(['LOAD "A.TXT"', 'LIST 10-10', 'BYE'], disk=d)

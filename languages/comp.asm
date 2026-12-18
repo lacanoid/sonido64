@@ -951,7 +951,9 @@ ro5:    SEC
 
 ; LOAD "NAME": a PETSCII text file, numbered 10, 20, 30 ...
 c_load: JSR takename
-lnamed: JSR addext
+lnamed: JSR rt_prs              ; (0.21; the user: "languages should display
+        .byte "LOADING...",0    ;  a message when loading a program as this
+        JSR addext              ;  tends to take long"; a dot each 25.6 lines)
         JSR ropen
         BCC lo_ok
         LDA EXTF
@@ -1014,6 +1016,8 @@ lo_end: JSR CLRCHN
         LDA #2
         JSR CLOSE
         JSR close15
+        LDA #13                 ; LOADING...'s line ends
+        JSR CHROUT
         LDA CUTN
         BEQ lo_e1
         LDX #0
@@ -1048,6 +1052,8 @@ lsl1:   LDA #<IBUF
         STA LNUM
         BCC lsl2
         INC LNUM+1
+        LDA #'.'                ; a dot each 256 of LNUM: each 25.6 lines
+        JSR CHROUT
 lsl2:   LDA #0
         STA TLEN
         RTS

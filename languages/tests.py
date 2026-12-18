@@ -12,6 +12,8 @@ def run(src, inp=(), extra=()):
     text, c = session(['NEW'] + prog(src) + ['RUN'] + list(inp) + list(extra))
     out = text.split('\nRUN\n', 1)[1] if '\nRUN\n' in text else text
     out = out.rsplit('\nREADY.', 1)[0]
+    if out.startswith('COMPILING...\n'):    # (0.20) said before each compile
+        out = out[13:]
     return out, c
 
 TESTS = []

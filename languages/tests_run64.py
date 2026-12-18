@@ -69,8 +69,14 @@ t, c, pat = run(['10 PRINT *, 1', '20   X = 2', '30 END', 'SAVE "OLD"', 'NEW', '
 check('SAVE "OLD": OLD.FOR scratched and written as USR text', d.files.get(b'OLD.FOR') == ('U', b'PRINT *, 1\r  X = 2\rEND\r'), d.files.get(b'OLD.FOR'))
 check('LOAD "OLD": the text back, numbered 10, 20, 30', '10 PRINT *, 1\n20   X = 2\n30 END' in t, t)
 check('LOAD of a missing file: the drive\'s own message', '62,FILE NOT FOUND,00,00' in t, t[-400:])
+check('LOAD: LOADING... at once, the end of its line before READY', 'LOAD "OLD"\nLOADING...\n' in t, t)
+check('LOAD of a missing file: LOADING..., the drive\'s message on a line of its own', 'LOADING...\n62,FILE' in t, t[-400:])
 check('DIR on a drive that is not there: NO DRIVE 9', 'NO DRIVE 9' in t, t[-300:])
 check('zero page and memory given back after file errors', not untouched(c, pat), untouched(c, pat)[:8])
+# --- (0.21) a dot each 25.6 lines (LNUM past a multiple of 256) while LOAD reads
+d = Disk({b'LONG.TXT': ('S', b'X = 1\r' * 60)})
+t, c, pat = run(['LOAD "LONG.TXT"', 'BYE'], disk=d)
+check('LOAD of 60 lines: LOADING.....', 'LOADING.....\n' in t and 'LOADING......' not in t, t[-300:])
 # --- LOAD keeps a dotted name; long lines cut and told
 d = Disk({b'A.TXT': ('S', b'X = 1\r' + b'PRINT *, ' + b'1+' * 50 + b'1\rEND\r')})
 t, c, pat = run(['LOAD "A.TXT"', 'LIST 10-10', 'BYE'], disk=d)

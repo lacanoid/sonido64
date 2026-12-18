@@ -27,7 +27,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | --- | --- |
 | the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (66 blocks), and its C128-mode build (68 blocks) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (66 blocks), and its C128-mode build (69 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
@@ -71,7 +71,7 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `NEW`, `NEW "NAME"` | forget the program (and its name); with a name: the new one's, for `SAVE` |
 | `RENUM` | number the lines 10, 20, 30 ... |
 | `SAVE "NAME"`, `SAVE` | save the source as text: `NAME.FOR`, a USR file, scratched first. `SAVE` alone (or `SAVE ""`, F8): the file worked on, the one last loaded, saved or named by `NEW "NAME"` (or opened from Bench), on its drive (shown: `SAVING "NAME" ON 8`; none: `?NO NAME ERROR`). 0.17, the user: "languages should remeber which file they are working on"; kept across `RUN "NAME"` |
-| `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too) |
+| `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too). `LOADING...` at once, a dot each 25.6 lines (0.21; the user: "languages should display a message when loading a program as this tends to take long"): about 3 ms a byte at 1 MHz, 1541 or 1581 alike (BREAKOUT, 7.4 KB: 22 s) |
 | `MAKE "NAME"` | compile and save a stand-alone program `NAME` (PRG) |
 | `DIR` | the directory (SPACE pauses) |
 | `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
