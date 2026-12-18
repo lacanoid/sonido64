@@ -165,7 +165,7 @@ A program that does not know about the core may still overwrite $CC00-$CFFF (man
 | the mouse pointer | `ports.inc` in each program | with the frame |
 | the disk layer (commands, the error channel) | each program its own | an include, then the core ([NEEDS.md](NEEDS.md), 8) |
 | settings: the theme, the drive, the turbo | build options | a settings file the core reads |
-| the clipboard | – (Sonido64, CALC each their own) | the RAM under the I/O ($D400-$D7FF, 1 KB) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), a design) |
+| the clipboard | – (Sonido64, CALC each their own) | the RAM under the I/O ($D400-$D5FF, 512 bytes) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), a design) |
 | file types and apps: which program opens which document | Minibench's own small table, from `-APPS` and the apps' resource lines (`NAME.R64`) ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) | the core, a fuller table kept in the REU: up to date across resets (the REU keeps its contents), so no program reads `-APPS` again after one |
 | assigns (`SYS:`, `=` lines of the `.APP` files) | – | the core only: for unaware programs the names they give OPEN, LOAD and SAVE have to be changed by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), which needs resident code; xdos64 hooks none of them yet (only READY's) |
 

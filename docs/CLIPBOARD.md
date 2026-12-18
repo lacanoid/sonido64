@@ -8,7 +8,7 @@ Today each program has its own, lost when it ends: Sonido64's `clip_row` (one ef
 
 | Store | Size | Speed (1 KB) | Survives | Machines |
 | --- | --- | --- | --- | --- |
-| **the RAM clip**, under the I/O at **$D400-$D7FF** (`MEM_CLIP`, new) | 1 KB less the header | about 20 ms (copy and sum, interrupts off, all RAM in) | programs, a reset (RAMTAS stops at $A000), not power-off; a program that writes there (a game in VIC bank 3) spoils it: the mark and sum tell | every C64, no REU, no xdos64 |
+| **the RAM clip**, under the I/O at **$D400-$D5FF** (`MEM_CLIP`, new; 1 KB in the first draft) | 512 bytes less the header | about 20 ms (copy and sum, interrupts off, all RAM in) | programs, a reset (RAMTAS stops at $A000), not power-off; a program that writes there (a game in VIC bank 3) spoils it: the mark and sum tell | every C64, no REU, no xdos64 |
 | **the REU clip**, fixed pages in XDOS's partition after the crash record (`RX_CLIP`, `RX_RES` 21 to 37: the blocks start empty once, as at earlier growths) | 16 pages, 4 KB; more in a partition named `CLIP` when there is one (`XDOS64 REU:XDOS 07,CLIP 06 06`: 64 KB) | about 8.5 ms (the window's 7.5 and the DMA) | programs, a reset, not power-off | xdos64 and an REU (the U64 always) |
 | **a file**, `CLIPBOARD.CLP` in home ([INSTALL.md](INSTALL.md)) | the disk's | 1541 7.5 s to write, 3.2 to read; 1581 4.0 / 2.8 (below) | everything | only when asked (`CLIP SAVE`, `CLIP LOAD` in CLI) or for an overflow (decision 3) |
 
@@ -102,7 +102,10 @@ Each program selects in its own way, per GUI.md. **SCREEN** ([CONSOLE.md](CONSOL
 | 8 | **READ** (copy only) and **CHECKLIST** | READ: the rows dragged or SHIFT + CRSR (the file's lines, not the wrapped rows); CHECKLIST: an item with its run line and notes | CHECKLIST: items, before the chosen one | 250 each |
 | 9 | **Bench** and **CHOOSE** | the chosen files' names: `F` and `T` | CHOOSE: a name into its field (2); Bench nothing (copying files is pip's) | Bench 80 (`CLIP_XDOS_ONLY`), CHOOSE 60 |
 
-## Open decisions
+## Decided (the user, 2026-12-18: "sounds good, possibly smaller clipboard in RAM")
+
+All eight as recommended below, but **the RAM clip smaller: 512 bytes, $D400-$D5FF** (the header in it; a longer copy cut there, the `cut` bit set, the whole in the REU clip); $D600-$D7FF stays free.
+
 
 1. **The stores**: the RAM clip at $D400-$D7FF for every machine, the REU clip (4 KB) beside it with xdos64. *Recommended.* (Instead: the REU only, and no clipboard on a plain C64.)
 2. **The REU clip's size**: 16 pages, more only in a `CLIP` partition. *Recommended*; 64 pages would take a READ-sized swap frame from the default partition.
