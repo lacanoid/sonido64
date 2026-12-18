@@ -19,15 +19,15 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | INFO | 6047 | 24 | the system report |
 | ALARMCLOCK | 9093 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 7275 | 29 | a demo: boxes as fast as possible |
-| UILAB | 22190 | 88 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 22550 | 89 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11728 | 47 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 9043 | 36 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14791 | 59 | the text and BASIC editor |
-| CHECKLIST | 18542 | 73 | a checklist: the RELEASE lists (font at $2000 included) |
+| CHECKLIST | 18940 | 75 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14664 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 16814 | 67 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14027 | 56 | what is this machine: INFO as an app (font at $2000 included) |
-| CALC | 30301 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
+| CALC | 30306 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
 
