@@ -4,9 +4,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.18 (C128 0.19) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 65 blocks | FORTRAN128, 68 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.16 (C128 0.17) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 76 blocks | COBOL128, 78 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.16 (C128 0.17) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 116 blocks | APL128, 123 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTRAN 0.21 (C128 0.22) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 66 blocks | FORTRAN128, 69 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.18 (C128 0.19) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 76 blocks | COBOL128, 79 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.18 (C128 0.18) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 117 blocks | APL128, 124 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
