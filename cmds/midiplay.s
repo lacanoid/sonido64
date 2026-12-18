@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.31"
+.define MIDIPLAY_VERSION "0.32"
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
 MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
 .endif                          ;  (the Makefile's MP_VIS: the plain disk's)
@@ -5527,6 +5527,7 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_WHEEL = 1                 ; the wheel
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 1                ;  (the IRQ's code in HICODE: CODE is full)
+PORTS_SHAPE_HI = 1              ;  (pointer_shape in HICODE too, 0.79)
         .include "ports.inc"
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
 CH_MAX  = 128                   ;  since the track list; 128 entries fit

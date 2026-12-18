@@ -77,7 +77,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.10"
+.define PUZZLE_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800

@@ -67,7 +67,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.15"
+.define BOXES_VERSION "0.16"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800

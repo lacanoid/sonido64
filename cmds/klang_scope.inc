@@ -53,6 +53,9 @@ scope_on:
         lda #0
         sta sc_flat,x
         sta sc_flat+3,x
+        lda #$FF                    ; (0.29, SC_FAST: no trace drawn yet,
+        sta sc_ke,x                 ;  not even flat)
+        sta sc_ke+3,x
         dex
         bpl @s
         lda #<~SC_BITS
@@ -117,7 +120,8 @@ sc_x:   .byte 24 + 3*8, 24 + 8*8, 24 + 13*8     ; the sprites' x: columns
 sc_lc:  .byte 2, 7, 12, 2, 7, 12                ;  3, 8, 13; the numbers'
 sc_hb:  .byte 0, 64, 128, 33, 97, 161           ; each voice's place in sc_spr
         .endmacro
-        .include "scopes.inc"       ; sc_tick ... (common/scopes.inc)
+SC_FAST  = 1                        ; (0.29: MIDIPLAY 0.31's, the traces only
+        .include "scopes.inc"       ;  as they change) sc_tick ... (common/scopes.inc)
 
         .pushseg
         .segment "SCOPES"           ; (klang.cfg: $3740-$37FF, the VIC's

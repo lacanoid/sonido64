@@ -87,7 +87,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.07"
+.define DEEPNOTE_VERSION "0.08"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800

@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.04"
+.define GI_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800

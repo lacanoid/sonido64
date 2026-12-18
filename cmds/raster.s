@@ -47,7 +47,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
         .include "caps.inc"
 
-.define RASTER_VERSION "0.05"
+.define RASTER_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800

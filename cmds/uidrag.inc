@@ -73,10 +73,9 @@ DG_COLS   = $1B                 ; the bitmap: white on dark grey
 DG_BORD   = 0                   ; the border above: black
 DG_BMM    = $3B                 ; $D011: bitmap, the screen on, 25 rows
 KEY_HOME  = $13
-DG_PAN    = 2                   ; ptr_shape: our hands (0, 1: ports.inc's)
+DG_PAN    = 2                   ; ptr_shape: the hands (ports.inc, PORTS_PAN)
 DG_GRAB   = 3
-DG_HOTX   = 8                   ; their hot spot: the palm
-DG_HOTY   = 10
+DG_HOTY   = 10                  ; their hot spot: the palm (x: ports.inc's hot_x)
 
         .segment "BSS"
 dg_d:    .res 1                 ; rows down now (0: not dragged)
@@ -234,83 +233,20 @@ dg_ptr: lda #0
         sta VIC_SPRY
 @r:     rts
 
-; dg_shp: the pointer's shape A: 0 the arrow (ports.inc), DG_PAN or
-; DG_GRAB, in the arrow's colour (the theme's, or KEEP's); then into the
-; bitmap's bank too
+; dg_shp: the pointer's shape A: 0 the arrow, DG_PAN or DG_GRAB (ports.inc's,
+; PORTS_PAN), the hands in the arrow's colour (the theme's, or KEEP's);
+; then into the bitmap's bank too
 dg_shp: cmp ptr_shape
         beq @r
-        cmp #DG_PAN
-        bcs :+
         jsr pointer_shape
-        jmp dg_spr
-:       sta ptr_shape
-        ldy #62
-        cmp #DG_GRAB
-        bne :+
-        ldy #62+64
-:       ldx #62
-:       lda dg_pan,y
-        sta SPR_DATA,x
-        dey
-        dex
-        bpl :-
+        ldx ptr_shape
+        beq :+
         ldx #0
         lda #COL_POINTER
         jsr prefs_ptr
         sta VIC_SPRCOL
-        lda #DG_HOTX
-        sta ptr_hot
-        jsr pointer_pos
-        jmp dg_spr
+:       jmp dg_spr
 @r:     rts
-
-; the pan hands (MacPaint's grabber): open over the screen below its
-; title bar, closed while dragging it. 63 bytes each, 64 apart
-dg_pan: srow "......##................"   ;  0
-        srow "...##.##.##............."
-        srow "...##.##.##............."
-        srow "...##.##.##.##.........."
-        srow "...##.##.##.##.........."
-        srow "...##.##.##.##.........."   ;  5
-        srow "...##.##.##.##.........."
-        srow "##.##.##.##.##.........."
-        srow "##.###########.........."
-        srow "##.###########.........."
-        srow ".#.###########.........."   ; 10  (the hot spot: 8, 10)
-        srow ".#############.........."
-        srow "..############.........."
-        srow "..###########..........."
-        srow "...##########..........."
-        srow "....########............"   ; 15
-        srow "....########............"
-        srow "........................"
-        srow "........................"
-        srow "........................"
-        srow "........................"   ; 20
-        .byte 0
-dg_grab: srow "........................"  ;  0
-        srow "........................"
-        srow "........................"
-        srow "........................"
-        srow "........................"
-        srow "...##.##.##.##.........."   ;  5
-        srow "...##.##.##.##.........."
-        srow "...###########.........."
-        srow "..############.........."
-        srow ".#############.........."
-        srow ".#############.........."   ; 10
-        srow "..############.........."
-        srow "..############.........."
-        srow "..###########..........."
-        srow "...##########..........."
-        srow "....########............"   ; 15
-        srow "....########............"
-        srow "........................"
-        srow "........................"
-        srow "........................"
-        srow "........................"   ; 20
-        .byte 0
-        .assert dg_grab = dg_pan + 64, error, "dg_shp: the hands 64 bytes apart"
 
 ; dg_key: a key while dragged
 dg_key: cmp #KEY_DOWN
