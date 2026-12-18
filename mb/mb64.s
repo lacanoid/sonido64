@@ -1678,12 +1678,16 @@ v_sys:  pha
         ldy #>ext_cfg
         jsr file_ends
         bcs @no
-        lda de_f                ; (file_ends kept it)
+        ldx de_f                ; (file_ends kept it)
+        lda f_type,x            ; a folder called RUN64 is shown (0.76,
+        cmp #'D'                ;  the user: "CANT SEE RUN64 DIR ON DRIVE
+        beq @yes                ;  10"): only the file is the system's
+        txa
         ldx #<nm_boot
         ldy #>nm_boot
         jsr file_ends
         bcs @no
-        sec
+@yes:   sec
         rts
 @no:    clc
         rts
