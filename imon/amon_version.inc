@@ -1,2 +1,2 @@
 .define AMON_VERSION "0.19"
-.define CLI128_VERSION "0.04"
+.define CLI128_VERSION "0.05"

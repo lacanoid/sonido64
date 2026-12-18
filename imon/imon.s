@@ -30,7 +30,8 @@
 ;   *:NAME, 8:NAME  a program from the drive CLI came from, or drive 8
 ;   ?             also lists the defined commands' names
 ;   NAME ?        NAME's template (its REMX ?? line), not run
-;   NAME /?       HELP NAME: CLI.APP's HELP, READ on NAME.MD
+;   NAME /?       HELP NAME: CLI.APP's HELP, READ on NAME.MD (CLI128:
+;                 its own HELP, the page typed, c128/help128.inc)
 ; It also leaves the switches typed (/A-/Z) at ARG_MASK for the program
 ; (common/args.inc).
 ; Built with CLI and C128 (make: build/cli128.prg) it is CLI128, CLI in
@@ -83,6 +84,11 @@ q:      .res 2                  ; (xd_put: where it copies to)
 
 start:  tsx                     ; X returns to BASIC from here
         stx sp_save
+.ifdef C128
+        lda #0                  ; file names in bank 0 (BASIC's RUN leaves
+        tax                     ;  FNBANK at 1: OPEN, as T's and HELP's,
+        jsr SETBNK              ;  read the name from RAM bank 1)
+.endif
         lda FA                  ; the drive imon came from
         cmp #8
         bcs :+
@@ -166,6 +172,12 @@ loop:   ldx drive               ; "8> "
 .endif
 .ifdef AMON
 cmd_line:                       ; (NAME /?: HELP NAME, from tmpl_q)
+.ifdef C128
+        jsr h_try               ; HELP: the page shown (c128/help128.inc)
+        bcc :+
+        jmp loop
+:
+.endif
         jsr define              ; a defined command: the line it runs
         bcc :+
         jmp loop
@@ -722,7 +734,9 @@ txt_hello:
         .byte "IMON V", IMON_VERSION, KEY_RETURN
 .endif
 txt_help:
-.ifdef AMON
+.if .defined(AMON) .and .defined(C128)
+        .byte "HELP [NAME], NAME /?, $ @ # T ! X ?", KEY_RETURN, 0
+.elseif .defined(AMON)
         .byte "HELP: COMMAND OR $ @ # T ! X ?", KEY_RETURN, 0
 .else
         .byte "NAME ARGS, NAME /?, $, @CMD, #N, X, ?", KEY_RETURN, 0
