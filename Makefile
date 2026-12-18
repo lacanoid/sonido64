@@ -239,10 +239,12 @@ $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 # DEV=1: the development builds of RUN64 and KICK64, with the crash dump
 # (docs/XDOS.md, The crash dump; common/crashdump.inc): RUN64 saves it as
 # DUMP-REL-NNN, KICK64 takes it before the reset's work from a second
-# bank (cart/kick64d.s; the .crt 16 KB); 0 (the default): none of it
+# bank (cart/kick64d.s; the .crt 16 KB), xdos64 at RESTORE; 0 (the
+# default): none of it
 DEV ?= 0
 DEV_INC := $(shell python3 tools/setdef.py $(BUILD)/devset.inc DEVBUILD "$(DEV)")
 $(BUILD)/run64.o $(BUILD)/kick64.o $(BUILD)/kick64c128.o: $(DEV_INC)
+$(BUILD)/xdos64.o $(BUILD)/xdosemb.o: $(DEV_INC)
 KICK64_DEV = $(if $(filter 1,$(DEV)),$(BUILD)/kick64d.bin)
 $(BUILD)/kick64d.o: cart/kick64d.s common/crashdump.inc common/ultapi.inc common/sys.inc | $(BUILD)
 	$(AS) -I cart -I common -I $(BUILD) -g -o $@ -l $(BUILD)/kick64d.lst $<
@@ -353,8 +355,8 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 	$(LD) -C xdos/fxpart.cfg -S 0x2000 -o $(BUILD)/fxpart2.bin $<
 	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
-$(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg
-	$(LD) -C xdos/xdos64.cfg -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+$(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x3400) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there

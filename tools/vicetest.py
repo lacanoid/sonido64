@@ -27,6 +27,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     regs          print the CPU's registers
     reset N       VICE's reset: 0 soft (the reset line), 1 hard (a power cycle)
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
+    nmi           an NMI as the CPU takes it (RESTORE pressed): PC and P pushed,
+                  I set, PC from the vector at $FFFA as the CPU sees it now
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
     pngb FILE     the same with the border: the whole frame VICE draws
@@ -193,6 +195,21 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'pc':          # the CPU to this address (e.g. FE66: RUN/STOP + RESTORE)
         v = int(arg, 16)
         cmd(0x32, b'\x00' + struct.pack('<H', 1) + bytes([3, 3]) + struct.pack('<H', v))
+    elif op == 'nmi':         # PCH PCL P pushed, I set, PC from $FFFA
+        d = cmd(0x31, b'\x00')
+        r, o = {}, 2
+        for _ in range(struct.unpack('<H', d[:2])[0]):
+            r[d[o+1]] = struct.unpack('<H', d[o+2:o+4])[0]; o += d[o] + 1
+        pc, sp, fl = r[3], r[4] & 0xFF, r[5] & 0xFF
+        frame = bytes([(fl & ~0x10) | 0x20, pc & 0xFF, pc >> 8])
+        a = 0x100 + ((sp - 2) & 0xFF)
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + 2, 0, 0) + frame)
+        v = mem(0xFFFA, 2)
+        cmd(0x32, b'\x00' + struct.pack('<H', 3)
+            + bytes([3, 4]) + struct.pack('<H', (sp - 3) & 0xFF)
+            + bytes([3, 5]) + struct.pack('<H', fl | 0x04)
+            + bytes([3, 3]) + struct.pack('<H', v[0] | v[1] << 8))
+        print(f'nmi at PC={pc:04X} SP={sp:02X} -> {v[0] | v[1] << 8:04X}')
     elif op == 'mem':
         name, n = arg.split()
         print(name, mem(labels[name], int(n)).hex(' '))
