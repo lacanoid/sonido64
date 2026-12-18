@@ -2320,87 +2320,8 @@ fpl4:   LDA (AR),Y
         LDA (AR),Y
         STA PCN+1
 fpl5:   JSR datar
-.ifdef C128
-        BIT qu_80               ; (80 columns: a cell at a time)
-        BMI fps0
-.endif
         JMP fpfast
-fps0:   LDA #0
-        STA PRI
-        STA PRI+1
-fpl6:   LDA PRI
-        CMP PRN
-        BNE fpl7
-        LDA PRI+1
-        CMP PRN+1
-        BNE fpl7
-        JSR emptynum            ; (nothing shown)
-        LDA #1
-        STA MSHY
-        RTS
-fpl7:   LDA #0
-        STA PCI
-        STA PCI+1
-fpl8:   LDA PCI
-        CMP PCN
-        BNE fpl9
-        LDA PCI+1
-        CMP PCN+1
-        BNE fpl9
-        INC PRI
-        BNE fpl6
-        INC PRI+1
-        JMP fpl6
-fpl9:   LDY #0                  ; the code
-        LDA (E2),Y
-        LDX PLT
-        CPX #1
-        BNE fpl10
-        JSR pet2scr
-fpl10:  STA PLCH
-        LDA #1                  ; the next element
-        LDX PLT
-        BNE fpl10a
-        LDA #5
-fpl10a: CLC
-        ADC E2
-        STA E2
-        BCC fpl11
-        INC E2+1
-fpl11:  CLC                     ; the place: on the screen?
-        LDA CARG+2
-        ADC PRI
-        STA PLRW
-        LDA CARG+3
-        ADC PRI+1
-        BNE fpl14
-        CLC
-        LDA CARG
-        ADC PCI
-        TAY
-        LDA CARG+1
-        ADC PCI+1
-        BNE fpl14
-        LDA PLRW
-        JSR rt_scrad
-        BCS fpl14
-        LDA PLCH
-.ifdef C128
-        JSR scr_st
-        JSR rt_coladr
-        LDA PLC
-        JSR col_st
-.else
-        STA (PTR),Y
-        JSR rt_coladr
-        LDA PLC
-        STA (PTR),Y
-.endif
-fpl14:  INC PCI
-        BNE fpl8
-        INC PCI+1
-        JMP fpl8
-; the VIC's screen: the columns seen worked out once, then a row at a time
+; the columns seen worked out once, then a row at a time
 fpfast: LDX #1                  ; ESZ: an element's bytes
         LDA PLT
         BNE fpf0
@@ -2423,8 +2344,21 @@ fpf0:   STX PESZ
         LDA PROWB+1
         ADC PCN+1
         STA PROWB+1
-fpf1:   SEC                     ; the end: min(PCN, 40-X)
-        LDA #40
+fpf1:   LDA #40                 ; the end: min(PCN, width-X)
+.ifdef C128
+        BIT qu_80
+        BPL fpf1w
+        LDA PLC                 ; (and the VDC's attribute for C)
+        AND #15
+        TAX
+        LDA COLOR
+        AND #$F0
+        ORA vdctab,X
+        STA PLC80
+        LDA #80
+fpf1w:
+.endif
+        SEC
         SBC CARG
         STA PCE
         LDA #0
@@ -2507,12 +2441,20 @@ fpr2:   CLC
         TAX
         LDA CARG+3
         ADC PRI+1
-        BNE fpr8
-        TXA
+        BEQ fpr2c
+        JMP fpr8
+fpr2c:  TXA
+.ifdef C128
+        BIT qu_80
+        BPL fpr2a
+        JMP fpvdc
+fpr2a:
+.endif
         LDY #0
         JSR rt_scrad
-        BCS fpr8
-        LDA PTR                 ; Z0: its colours
+        BCC fpr2b
+        JMP fpr8
+fpr2b:  LDA PTR                 ; Z0: its colours
         STA Z0
         LDA PTR+1
         CLC
@@ -2548,6 +2490,49 @@ fpr4:   LDY PCY
 fpr5:   INY
         DEC PCX
         BNE fpr3
+.ifdef C128
+        JMP fpr8
+; (128) a row on the VDC: its address set once, then the bytes one after
+; another (the VDC counts on by itself), the codes, then the attributes
+fpvdc:  LDY PCOL
+        JSR rt_scrad
+        BCS fpr8
+        JSR vdc_at
+        CLC
+        LDA E2
+        ADC PSKIP
+        STA Z1
+        LDA E2+1
+        ADC PSKIP+1
+        STA Z1+1
+        LDA PCK
+        STA PCX
+fpv1:   LDY #0
+        LDA (Z1),Y
+        LDX PLT
+        CPX #1
+        BNE fpv2
+        JSR pet2scr
+fpv2:   LDX #31
+        JSR vdc_set
+        LDA Z1
+        CLC
+        ADC PESZ
+        STA Z1
+        BCC fpv3
+        INC Z1+1
+fpv3:   DEC PCX
+        BNE fpv1
+        JSR rt_coladr
+        JSR vdc_at
+        LDA PCK
+        STA PCX
+fpv4:   LDA PLC80
+        LDX #31
+        JSR vdc_set
+        DEC PCX
+        BNE fpv4
+.endif
 fpr8:   CLC                     ; the next row
         LDA E2
         ADC PROWB
