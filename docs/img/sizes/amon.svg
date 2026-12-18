@@ -8,12 +8,12 @@
 <text x="53.0" y="61.0" text-anchor="middle" fill="#111111">2736</text>
 <rect x="86.0" y="44" width="58.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <text x="115.0" y="61.0" text-anchor="middle" fill="#111111">2403</text>
-<rect x="144.0" y="44" width="33.6" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<rect x="143.9" y="44" width="33.5" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
 <text x="160.7" y="61.0" text-anchor="middle" fill="#111111">1391</text>
-<rect x="177.5" y="44" width="12.0" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="177.5" y="44" width="12.0" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="189.5" y="44" width="11.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="200.8" y="44" width="4.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="205.5" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="200.7" y="44" width="4.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="205.4" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
 <rect x="207.2" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="211.7" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
 <rect x="212.3" y="44" width="7.4" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
@@ -24,7 +24,7 @@
 <text x="171.6" y="92" fill="#222222">amon.inc 2403</text>
 <rect x="271.4" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="287.4" y="92" fill="#222222">imon.s 1391</text>
-<rect x="374.0" y="82" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
+<rect x="374.0" y="82" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
 <text x="390.0" y="92" fill="#222222">launcher.inc 497</text>
 <rect x="509.6" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="525.6" y="92" fill="#222222">amon_info.inc 467</text>

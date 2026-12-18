@@ -7,13 +7,13 @@
 <rect x="20.0" y="44" width="180.4" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
 <text x="110.2" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 7478</text>
 <rect x="200.4" y="44" width="11.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="211.9" y="44" width="10.7" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="222.6" y="44" width="6.9" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="211.8" y="44" width="10.7" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="222.6" y="44" width="6.9" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="229.5" y="44" width="6.7" height="26" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
-<rect x="236.3" y="44" width="6.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="236.2" y="44" width="6.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="242.9" y="44" width="5.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="248.7" y="44" width="4.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="253.2" y="44" width="2.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="253.1" y="44" width="2.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="255.6" y="44" width="5.0" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="260.6" y="44" width="2.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
@@ -22,7 +22,7 @@
 <text x="151.8" y="92" fill="#222222">sound.s 476</text>
 <rect x="238.4" y="82" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
 <text x="254.4" y="92" fill="#222222">ult.inc 445</text>
-<rect x="341.0" y="82" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
+<rect x="341.0" y="82" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
 <text x="357.0" y="92" fill="#222222">launcher.inc 288</text>
 <rect x="476.6" y="82" width="12" height="12" fill="#ffbe7d" stroke="#777777" stroke-width="0.5"/>
 <text x="492.6" y="92" fill="#222222">uci.inc 279</text>
