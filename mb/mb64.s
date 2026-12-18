@@ -92,7 +92,9 @@ ptr3:   .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIDXJGKSH #TKLR"
+        prog_info "+PNCEIDXJGKSH #TKLRE"    ; (#E: FBLINE in EDITOR, so
+                                ;  SCREEN parks while Bench runs, back for
+                                ;  the programs it runs: docs/CONSOLE.md)
 
         .segment "CODE"
 
@@ -279,7 +281,9 @@ copy_parts:
         .import __HICODE3_LOAD__, __HICODE3_RUN__, __HICODE3_SIZE__
         .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
         .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
-        .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + (>__HICODE3_SIZE__+1)*256 <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
+        .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + __HICODE3_SIZE__ <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
+        ; (its bytes all below $4900, none written before it is read: the
+        ;  whole pages' rest, past its end, lands past its end too)
         .assert __HICODE_SIZE__ < $C00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
 .if MB_ROMFONT
         rts
@@ -3167,10 +3171,11 @@ mp_btn: lda mouse_on
         beq @nl                 ;  (mb_watch): let go, maybe pressed again
         lda #0
         sta mb_let
-        sta mb_prev
         sta sb_mode
-        dex
-        beq @nl                 ; (1: let go: as a let-go now)
+        lda #MB_LEFT            ; (1: let go: as held now, so the press
+        sta mb_prev             ;  still in mouse_get's latch, in_p1, is
+        dex                     ;  not a second one: one click toggled a
+        beq @nl                 ;  triangle twice, 0.74)
         lda in_p1               ; (2: pressed again: a press now)
         and #MB_LEFT
         sta mb_prev

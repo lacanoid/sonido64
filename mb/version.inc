@@ -1,1 +1,1 @@
-.define MB_VERSION "0.75"
+.define MB_VERSION "0.76"
