@@ -146,4 +146,4 @@ Their assembler takes plain addresses; JSR and JMP into $A000-$BFFF, $E000-$E4FF
 
 - **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:1609)
 - **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:1609)
-- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:1609); CLSR $E544 (languages/apl/build.asm:1263)
+- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm): CLSR $E544 (languages/rt.asm:1609)
