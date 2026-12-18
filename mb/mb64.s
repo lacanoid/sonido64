@@ -3569,6 +3569,7 @@ sb_drag:
         .include "text.inc"
 PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
 PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top)
+PORTS_WHEEL_HI2 = 1             ;  (its IRQ part in HICODE2: HICODE is full)
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 1                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"

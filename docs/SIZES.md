@@ -9,9 +9,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 20591 | 82 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 19996 | 79 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16473 | 65 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 20617 | 82 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20022 | 79 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 16499 | 65 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22923 | 91 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
 | AMON | 7911 | 32 | CLI: imon with defined commands, and xdos64's REU part |
@@ -24,7 +24,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | XDOS64 | 9951 | 40 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14791 | 59 | the text and BASIC editor |
 | CHECKLIST | 18940 | 75 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14664 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| READ | 14690 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 16813 | 67 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14247 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30306 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
@@ -51,16 +51,16 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12239 | 12258 | 12189 |  |  |  |
+| mb/mb64.s | 12239 | 12271 | 12189 |  |  |  |
 | mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1211 | 1211 | 231 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
-| common/ports.inc | 942 | 942 | 942 |  |  |  |
+| common/ports.inc | 968 | 968 | 968 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
 | mb/menu.inc | 627 | 627 | 610 |  |  |  |
 | mb/boot.inc | 622 | 622 | 269 |  |  |  |
-| common/font.inc | 559 | 558 | 537 |  |  |  |
+| common/font.inc | 559 | 545 | 537 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
@@ -85,8 +85,8 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25592 | 24997 | 21474 | 8054 | 2006 | 9949 |
-| BSS | 9959 | 9533 | 9533 | 306 | 102 | 86 |
+| **in the file** | 25618 | 25023 | 21500 | 8054 | 2006 | 9949 |
+| BSS | 9960 | 9534 | 9534 | 306 | 102 | 86 |
 
 ## Minibench's build options
 
@@ -94,13 +94,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 1 | 1 | 20231 | 80 | 11836 | 2048 | 9957 |
-| BENCH | 0 | 1 | 0 | 19636 | 78 | 11242 | 2048 | 9531 |
-| MB64 | 1 | 1 | 0 | 17566 | 70 | 11221 | 0 | 9531 |
-| — | 0 | 0 | 1 | 19023 | 75 | 10640 | 2048 | 9957 |
-| — | 0 | 0 | 0 | 18316 | 73 | 9934 | 2048 | 9531 |
-| — | 1 | 0 | 0 | 16246 | 64 | 9913 | 0 | 9531 |
-| — | 1 | 1 | 1 | 18156 | 72 | 11811 | 0 | 9957 |
+| UBENCH | 0 | 1 | 1 | 20257 | 80 | 11829 | 2048 | 9958 |
+| BENCH | 0 | 1 | 0 | 19662 | 78 | 11235 | 2048 | 9532 |
+| MB64 | 1 | 1 | 0 | 17592 | 70 | 11214 | 0 | 9532 |
+| — | 0 | 0 | 1 | 19049 | 75 | 10633 | 2048 | 9958 |
+| — | 0 | 0 | 0 | 18342 | 73 | 9927 | 2048 | 9532 |
+| — | 1 | 0 | 0 | 16272 | 65 | 9906 | 0 | 9532 |
+| — | 1 | 1 | 1 | 18182 | 72 | 11804 | 0 | 9958 |
 
 What each option costs in the file, from the table:
 

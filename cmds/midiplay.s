@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.27"
+.define MIDIPLAY_VERSION "0.28"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -104,8 +104,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5A00                ; the compact events, up to MBUF_END (0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
-MBUF_END = $A600                ;  (19 KB, 19.75 in 0.26; $A000- under BASIC's ROM;
+MBUF     = $5A92                ; the compact events, up to MBUF_END (0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (19310 bytes, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
@@ -169,11 +169,12 @@ PK_N     = 3*PK_H
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B6                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B7                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers;
-                                ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00)
+                                ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00;
+                                ;  $B7, 0.28: $5A92)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -215,7 +216,7 @@ tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 
 start:  lda #0                  ; the variables 0 (the BSS holds what the
         sta cp                  ;  last program left): from __BSS_RUN__ to
-        lda #>__BSS_RUN__       ;  its last page's end (not into MBUF)
+        lda #>__BSS_RUN__       ;  its last page's end (0.28: into MBUF, empty)
         sta cp+1
         ldx #BSS_PAGES
         ldy #<__BSS_RUN__
@@ -316,7 +317,7 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
 loop:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
         jsr draw_all            ; (the raster's lines, then draw_play)
 da_back:                        ; (tests: draw_all's time)
@@ -601,6 +602,7 @@ irq:    lda CIA1_ICR            ; timer A (a slot)? Else the raster's
         sta VIC_IMR             ; (no raster IRQ inside this one; the
         cli                     ;  timer's may come: its gates on time)
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr irq_play            ; the gates waiting, the frame's events
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
@@ -2789,9 +2791,10 @@ rc_keep:
 ; rq_size: rq_len = rc_lp - MBUF; rq_page + 1 (the data after the head)
 rq_size:
         lda rc_lp
+        sec
+        sbc #<MBUF              ; (0.28: MBUF not a page)
         sta rq_len
         lda rc_lp+1
-        sec
         sbc #>MBUF
         sta rq_len+1
         inc rq_page
@@ -3803,32 +3806,14 @@ msg_draw:
 
 ; mouse: the pointer follows the mouse; a click on a button: carry set, A
 ; its key; on the close box KEY_CLOSE
-mouse:  lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: jsr wheel_poll           ; the wheel: as CRSR up/down (the lists
         lda wheel               ;  fit the screen: it moves the choice,
         beq :+                  ;  a row a notch)
@@ -5174,6 +5159,8 @@ row_hi: .repeat 25, i
         .popseg
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_WHEEL = 1                 ; the wheel
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 1                ;  (the IRQ's code in HICODE: CODE is full)
         .include "ports.inc"
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
 CH_MAX  = 128                   ;  since the track list; 128 entries fit
@@ -5202,7 +5189,9 @@ lib_own:   .res 1               ; not 0: LIB holds a file's own (def_load)
         .import __CHBSS_RUN__, __CHBSS_SIZE__
         .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the chooser's variables run past EDITOR"
 BSS_PAGES = >(<__BSS_RUN__ + __BSS_SIZE__ - 1) + 1
-        .assert (>__BSS_RUN__ + BSS_PAGES)*256 <= MBUF, lderror, "the variables (as start clears them) run into MBUF"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= MBUF, lderror, "the variables run into MBUF"
+                                ; (start's clear runs on to the page's end,
+                                ;  into MBUF: empty then, filled by loading)
         .assert (MBUF_END & $FF) = 0, error, "put: MBUF_END a page"
 
         .segment "BSS"
@@ -5325,8 +5314,6 @@ rt_on:     .res 1               ; the raster's lines (R): on,
 rt_peak:   .res 1               ;  the most since shown,
 rt_wrap:   .res 1               ;  the lines past IRQ_LINE in a frame
 rt_last:   .res 1               ;  the frames (/ 16) last shown
-pc_t:      .res 1               ; (ports.inc)
-pc_w:      .res 1
 
         .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
 prog:      .res 16              ; the channels' programs

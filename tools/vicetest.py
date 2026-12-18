@@ -13,7 +13,9 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     poke ADDR B.. write hex bytes at a label or hex address
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
-                  (with PORTS_IRQ into ir_p2, ir_p1: the IRQ's read_ports)
+                  (with PORTS_IRQ into ir_p2, ir_p1: the IRQ's read_ports);
+                  a name there twice: the lower; "fake_ports hi" the higher
+                  (SCREEN MOUSE's, under the KERNAL)
     wheel N       N notches of a Micromys wheel (N < 0: up), as pulses on the
                   fake port 1 ($02A8, after fake_ports): $08 (down) or $04 (up)
                   low 50 ms, then 50 ms high, the other bits kept
@@ -48,9 +50,11 @@ import socket, struct, subprocess, sys, time
 
 x64, prg, lbl, model, script = sys.argv[1:6]
 labels = {}
+dup = {}                      # a name more than once (scopes): all its places
 for line in open(lbl):
     _, addr, name = line.split()
     labels[name.lstrip('.')] = int(addr, 16)
+    dup.setdefault(name.lstrip('.'), []).append(int(addr, 16))
 
 PORT = int(__import__('os').environ.get('VICETEST_PORT', 6510))  # another port: two at once
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
@@ -208,15 +212,18 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(data) - 1, 0, 0) + data)
     elif op == 'fake_ports':
         # read_ports -> copy $02A7 port 2, $02A8 port 1, $02A9 POT X, $02AA POT Y
+        # "fake_ports hi": a name that is there twice (SCREEN: the driver's
+        # and SCREEN MOUSE's under the KERNAL), the higher one; else the lower
+        pick = max if arg.strip() == 'hi' else min
         code = b''
         # (PORTS_IRQ: read_ports is the IRQ's, into ir_p1, ir_p2)
         for src, dst in ((0x2A7, 'p2'), (0x2A8, 'p1'), (0x2A9, 'potx'), (0x2AA, 'poty')):
             dst = 'ir_' + dst if 'ir_' + dst in labels else 'in_' + dst
-            code += bytes([0xAD]) + struct.pack('<H', src) + bytes([0x8D]) + struct.pack('<H', labels[dst])
+            code += bytes([0xAD]) + struct.pack('<H', src) + bytes([0x8D]) + struct.pack('<H', pick(dup[dst]))
         code += b'\x60'
-        a = labels['read_ports']
+        a = pick(dup['read_ports'])
         cmd(0x02, struct.pack('<BHHBH', 0, 0x2A7, 0x2AA, 0, 0) + bytes([0, 0, 0xFF, 0xFF]))
-        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(code) - 1, 0, 0) + code)
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(code) - 1, 0, ram_bank() if a >= 0xA000 else 0) + code)
     elif op == 'wheel':       # Micromys pulses: 50 ms low, 50 ms high a notch
         n = int(arg)
         bit = 0x08 if n > 0 else 0x04

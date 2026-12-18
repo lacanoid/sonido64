@@ -11,7 +11,7 @@ Where our programs live in the C64's memory, and what they may use: the map, the
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
-| $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
+| $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF), or SCREEN MOUSE's trampoline ($02AB-$02BD, never both); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
 | $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the KERNAL ($E800-$F2FF) |
@@ -102,13 +102,13 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | --- | --- | --- | --- |
 | **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
 | **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned), SCREEN's FULL part or its bitmap part (SCREEN FULL, SCREEN BITMAP, [CONSOLE.md](CONSOLE.md)); $C000-$CBFF until drivers are loaded |
-| **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)); SCREEN takes DRIVER0-2 ([CONSOLE.md](CONSOLE.md)) |
+| **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)); SCREEN takes DRIVER0-2, SCREEN MOUSE 96 bytes of DRIVER0 (a copy) ([CONSOLE.md](CONSOLE.md)) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: the built-in driver's header, xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)); $F500-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 
@@ -192,6 +192,8 @@ Where a program sits while it runs is its **memory model**. Five are common on t
 - **Nobody puts MEMSIZ back up** behind such a program's back: shells and the launcher take MEMSIZ as it is, and the TPA is always TXTTAB to MEMSIZ (`MEM_TPA_END` in sys.inc is only its usual end).
 - **A program asks how much it has**, MEMSIZ - TXTTAB, instead of assuming 38 KB; one that needs more says so (a requirement), and the shell can refuse to run it (`NEEDS ... KB`).
 - **The core could keep a list** of the residents below MEMSIZ (where each starts, its name), so INFO can show them and a shell can tell the user what took the memory. Not yet.
+
+**A graphics model, as the C128's** (the user, 2026-12-18: "on c128 $0800 to $1c00 is used by the OS and DRIVERS (loader, etc), so TPA generally starts at $1c00. if graphics is enabled, TPA starts at $4000. bitmap screen is at $2000. similar model could maybe be adopted in some c64 programs as well, at least as a default, where bitmap is needed."): on the C128, BASIC 7's `GRAPHIC` puts the bitmap at $2000-$3FFF and moves the program's start to $4000; the screen editor finds its screens through its pointers (`VM1` $0A2C, the text screen and font; `VM2` $0A2D, the bitmap and its colours; `GRAPHM` $D8, the mode). For the C64, the same as a default where a bitmap is needed: **the bitmap at $2000-$3FFF, its colours the text screen at $0400 (VIC bank 0), TXTTAB moved to $4001**, so a BASIC or LOW program runs above it, and nothing under the KERNAL is taken (xdos64's library and window, FBLINE stay). The text screen's page is found as the KERNAL does, `HIBASE` $0288; a bitmap pointer of our own, as `VM2`, beside SCREEN's mouse bytes (`common/screen.inc`), for programs to find it. **SCREEN BITMAP** would use it (today: VIC bank 3, $E000 under the KERNAL, so not with xdos64). A suggestion, to plan; not built.
 
 ## NEW and OLD: a clean TPA, and back
 
