@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the mac64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 UCI_BUF = 255                   ; (uci.inc: a socket's read, 250 bytes)
 
-.define NET_VERSION "0.01"
+.define NET_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -126,7 +126,7 @@ fk_p:   .res 2                  ; (network_fake.inc)
 
         .include "network.r64.inc"      ; (its resource lines: an app, NETWORK.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJ #T"
+        prog_info "+PNCEIDGKJ #TE"
 
         .segment "CODE"
 

@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.21"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.22"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1383,10 +1383,18 @@ dv_chg:
         pha                     ;  ends with CLI): the KERNAL's own, no
         lda CINV+1              ;  raster's (the program's could call
         pha                     ;  the stub, which is busy)
+        lda NMINV               ; and an NMI (RESTORE): the KERNAL's, not
+        pha                     ;  SCREEN MOUSE's trampoline, whose code
+        lda NMINV+1             ;  under the KERNAL ($FB00-$FED8) is in
+        pha                     ;  the REU's window during xc_disk
         lda #<KEY
         sta CINV
         lda #>KEY
         sta CINV+1
+        lda #<NMI_KERNAL
+        sta NMINV
+        lda #>NMI_KERNAL
+        sta NMINV+1
         lda VIC_IRQEN
         pha
         lda #0
@@ -1459,6 +1467,10 @@ dv_chg:
 @not:   sec
 @out:   pla                     ; (carry kept)
         sta VIC_IRQEN
+        pla
+        sta NMINV+1
+        pla
+        sta NMINV
         pla
         sta CINV+1
         pla
@@ -2903,7 +2915,7 @@ tmp_sv:   .res 1
 
 ; ---------------------------------------------------------------------------
 ; The crash record (API 10; at the library's end, after the sound
-; driver's state: FBLINE's FB_KEEP, $E800-$F2FF, is not under the driver; docs/XDOS.md, The crash record; the user,
+; driver's state; FBLINE's FB_KEEP is under the I/O now, it ran over $E800-; docs/XDOS.md, The crash record; the user,
 ; 2026-12-18: "when a program is started, it could store information about
 ; that in the REU. if the system crashes or is reset, this can be found").
 ; Two fixed pages in the REU after the REU's code and its window (RX_CR:

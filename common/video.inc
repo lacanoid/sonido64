@@ -12,19 +12,23 @@ VDC_ADR    = $D600              ; the VDC: its address register, status
 VDC_DATA   = $D601              ;  and its data register
 
 ; vid_lines: lmax = the raster lines: the highest line seen over a few
-; frames, + 1 (A X Y used)
+; frames, + 1 (A X Y used). Each read with the IRQ held off: an IRQ
+; between the two reads (bit 8 set at the last line, the low byte read
+; after the IRQ, lines later) would count line 256 + 10 on NTSC
 vid_lines:
         lda #0
         sta lmax
         ldx #0
-        ldy #48                 ; (48 * 256 reads: about 5 frames)
-@l:     bit VID_CTRL1
+        ldy #48                 ; (48 * 256 reads: about 6 frames)
+@l:     sei
+        bit VID_CTRL1
         bpl @n                  ; line 256 and up only
         lda VID_RASTER
         cmp lmax
         bcc @n
         sta lmax
-@n:     dex
+@n:     cli
+        dex
         bne @l
         dey
         bne @l

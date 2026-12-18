@@ -88,7 +88,7 @@ ptr3:   .res 2                  ; names, texts
 
         .include "sonido64.r64.inc"      ; (its resource lines: an app, SONIDO64.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDAJGK #TB"
+        prog_info "+PNCEIDAJGK #TBE"
 
 ; ---------------------------------------------------------------------------
 

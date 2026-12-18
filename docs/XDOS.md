@@ -17,7 +17,7 @@ The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the built-in driver's header ([Device drivers](#device-drivers)), the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$EBC9 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F500-$FEFF only lent for an REU call, put back after it (so SCREEN's guard, $F300-$FFEF, can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
+| UNDERKERNAL | $E000-$EBC9 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F500-$FEFF only lent for an REU call, put back after it (so SCREEN's parked pages, $F200-$FCFF, and SCREEN MOUSE can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 
@@ -157,7 +157,7 @@ A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **
 3. the function runs; the EBR is read into the window's last page ($FE00) and written back after a change;
 4. the window's pages are put back, as they were.
 
-So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 29 pages, 7,424 bytes moved, about 7.5 ms (26 in 0.18-0.20).
+Interrupts stay off through a call but in the disk check's KERNAL calls (`dv_chg`, from `xc_disk`: ACPTR ends with CLI), where CINV and, since 0.22, NMINV are the KERNAL's own meanwhile: SCREEN MOUSE's trampoline (page 2) would jump to its code under the KERNAL ($FB00-$FED8), which is the window then. So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 29 pages, 7,424 bytes moved, about 7.5 ms (26 in 0.18-0.20).
 
 What made it smaller (xdos64 0.08, from 896 bytes in 4 pages): `rx_mount` and what only it uses (264 bytes) left out of the code kept; `rx_put` copies its parameters into a block's entry in one loop, since they lie in the entry's order (`rx_name`, `rx_nlen`, `rx_start`, `rx_end`; an `.assert` keeps them so).
 
@@ -236,7 +236,7 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 
 - **Written** when the launcher's `xl_load` asks the cache (`xc_get` calls the library's `cr_start`, when the library is there) for a program run (`k_err` $FF), and marked back when `xl_shell` asks for the shell (`rx_shell`: `cr_back`). The shell itself (`k_shname`) is not recorded: a reset in Bench or CLI is no crash. A program that runs another directly (GETINFO's RUN) is simply replaced.
 - **Found**: a record still saying running when RUN64, XDOS64 or the shell is started, or when xdos64 starts, did not come back (a freeze, a reset; the U64's reset keeps the REU): its first 32 bytes go to the log page, a ring of 8, and xdos64 prints `LAST RUN: NAME DID NOT RETURN`. Bench says the same once on its status line (`cr_ask` `CRA_TELL`).
-- **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver: FBLINE's `FB_KEEP` from $E800 is not under code an interrupt calls), RXLIB 44; no REU or no xdos64: nothing.
+- **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver; FBLINE keeps a program's EDITOR under the I/O since 2026-12-18: from $E800 its load overwrote the library's last 1 KB), RXLIB 44; no REU or no xdos64: nothing.
 
 ## Effects
 

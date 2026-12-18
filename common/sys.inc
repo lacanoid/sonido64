@@ -146,6 +146,8 @@ KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3;
 KBD_SHIFT = $EBC2               ; the same, with SHIFT
 KBD_CBM = $EC03                 ; the same, with C=
 KBD_CTRL = $EC78                ; the same, with CTRL
+NMI_KERNAL = $FE47              ; (our name) the KERNAL's NMI routine: NMINV
+                                ; as RESTOR sets it
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ; test: RUN/STOP + RESTORE
 

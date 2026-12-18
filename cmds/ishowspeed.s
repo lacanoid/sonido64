@@ -176,7 +176,7 @@ wp_:    .res 2                  ; (spare)
 
         .include "ishowspeed.r64.inc"      ; (its resource lines: an app, ISHOWSPEED.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJ #TB"
+        prog_info "+PNCEIDGKJ #TBE"
 
         .segment "CODE"
 

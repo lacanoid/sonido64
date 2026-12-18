@@ -45,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.24"
+.define UILAB_VERSION "0.25"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -140,7 +140,7 @@ RS_ZP:  .res 2                  ; (raster.inc: D, SPLITS)
 
         .include "uilab.r64.inc"      ; (its resource lines: an app, UILAB.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGK #T"
+        prog_info "+PNCEIDGK #TE"
 
         .segment "CODE"
 

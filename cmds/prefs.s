@@ -53,7 +53,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 0                    ; (ultapi.inc: the core's names, cr_ask)
         .include "ultapi.inc"
 
-.define PREFS_VERSION "0.11"
+.define PREFS_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -115,7 +115,7 @@ ptr:    .res 2                  ; a file's name; a word
 
         .include "prefs.r64.inc"        ; (its resource lines: an app, PREFS.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGKH #T"
+        prog_info "+PNCEIDGKH #TE"
 
         .segment "CODE"
 

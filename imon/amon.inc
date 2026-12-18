@@ -841,7 +841,8 @@ has_xd: lda XSIG
 ; Batch files (docs/COMMANDS.md, Batch files): NAME.BAT, numbered lines as
 ; CLI.APP's, each a command line; ; a note, - before a line: on whatever
 ; happens; %0-%9 the batch's name and its words. The file is loaded whole
-; at BAT_BUF (and kept in the REU as BATCH with xdos64); the line number
+; at BAT_BUF, again from the disk after each program (no REU copy: a
+; batch edited meanwhile is seen, 2026-12-18); the line number
 ; run last is the bookmark. Its state, bst, outlasts a program in two
 ; places: in CLI's copy in the REU (rx_keep keeps it with CLI) and at
 ; MEM_BATKEEP, under the I/O (with a mark and a sum; page 2 is SCREEN's
@@ -853,12 +854,12 @@ bs_sum  = bst+1                 ; the sum of the rest (bs_add)
 bs_dev  = bst+2                 ; the batch's drive; 0: none running
 bs_last = bst+3                 ; the number of the line run last
 bs_off  = bst+5                 ; the next line: its place in the file,
-bs_nxt  = bst+7                 ;  its number (the seek, with BS_REU)
-bs_flag = bst+9                 ; BS_REU, BS_ON
+bs_nxt  = bst+7                 ;  its number (the seek, with BS_SEEK)
+bs_flag = bst+9                 ; BS_SEEK, BS_ON
 bs_line = bst+10                ; the name and the words after it, a 0
 BS_N    = 10 + BL_MAX + 1
         .assert <BAT_BUF = 0, error, "BAT_BUF: on a page"
-BS_REU  = $80                   ; the file kept in the REU (BATCH)
+BS_SEEK = $80                   ; the file in memory as when bs_off was kept
 BS_ON   = $40                   ; this line started with "-": on anyway
 BK_BAT  = MEM_BATKEEP           ; bst's copy (under the I/O: bk_on)
 BK_LINE = MEM_BATKEEP + BS_N    ; the last program's line, 32 bytes, a 0
@@ -929,8 +930,8 @@ bt_startup:
         jmp bt_begin
 @r:     rts
 
-; bt_begin: start the batch bs_line from drive A: its file loaded (and
-; kept in the REU); carry set when it is not there (no batch then)
+; bt_begin: start the batch bs_line from drive A: its file loaded; carry
+; set when it is not there (no batch then)
 bt_begin:
         sta bs_dev
         jsr bt_file
@@ -944,21 +945,7 @@ bt_begin:
         sta bs_off+1
         lda #$FF
         sta bs_nxt+1
-        jsr has_xd
-        bne @ok
-        jsr rx_bat              ; kept as BATCH, the two 0s with it
         clc
-        lda p
-        adc #2
-        sta rx_end
-        lda p+1
-        adc #0
-        sta rx_end+1
-        xcall "rx_put"
-        bcs @ok
-        lda #BS_REU
-        sta bs_flag
-@ok:    clc
         rts
 @no:    lda #0
         sta bs_dev
@@ -1048,20 +1035,6 @@ fload:  stx p
         sec
         rts
 
-; rx_bat: the REU's block BATCH, at BAT_BUF
-rx_bat: ldx #4
-:       lda txt_bt,x
-        sta rx_name,x
-        dex
-        bpl :-
-        lda #5
-        sta rx_nlen
-        lda #<BAT_BUF
-        sta rx_start
-        lda #>BAT_BUF
-        sta rx_start+1
-        rts
-
 ; adv: p at the next line (past this one's 0)
 adv:    ldy #4
 :       lda (p),y
@@ -1103,8 +1076,8 @@ bt_step:
         lda #<txt_btbrk
         ldy #>txt_btbrk
         jmp bt_msg
-@find:  bit bs_flag             ; kept in the REU: the next line's place
-        bpl @scan               ;  first (the seek), if it is that line
+@find:  bit bs_flag             ; the file not loaded again: the next
+        bpl @scan               ;  line's place first (the seek), if it is
         lda bs_off              ; (BAT_BUF on a page)
         sta p
         clc
@@ -1199,6 +1172,9 @@ bt_step:
         iny
         lda (p),y
         sta bs_nxt+1
+        lda bs_flag
+        ora #BS_SEEK
+        sta bs_flag
         lda line
         beq @nx                 ; an empty line, a note: the next
         cmp #';'
@@ -1332,8 +1308,9 @@ bt_nf:  lda #0
         rts
 
 ; bt_back: back from a program a batch ran: the state again, the file
-; again (from the REU, else the disk); a program's error stops it (told),
-; unless its line started with -
+; again from the disk (the program may have changed it: txed64 on the
+; batch itself; so no seek: its place may be another line now); a
+; program's error stops it (told), unless its line started with -
 bt_back:
         lda k_batch
         beq @off
@@ -1345,14 +1322,10 @@ bt_back:
         bit bs_flag
         bvs @go
         jmp bt_err
-@go:    bit bs_flag
-        bpl @disk
-        jsr has_xd
-        bne @disk
-        jsr rx_bat
-        xcall "rx_get"
-        bcc @r
-@disk:  jsr bt_file
+@go:    lda bs_flag
+        and #<~BS_SEEK
+        sta bs_flag
+        jsr bt_file
         bcc @r
 @lost:  lda #<txt_lost
         ldy #>txt_lost
@@ -1363,7 +1336,6 @@ bt_back:
 
 txt_exec:  .byte "EXECUTE"
 txt_st:    .byte "STARTUP", 0
-txt_bt:    .byte "BATCH"
 bat_ext:   .byte ".BAT ", 0
 txt_bterr: .byte "-- ERROR IN ", 0
 txt_btbrk: .byte "-- BREAK IN ", 0
