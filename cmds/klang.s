@@ -47,7 +47,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.22"
+.define KLANG_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -245,7 +245,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
 loop:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
         jsr kscan               ; the keyboard matrix
         jsr piano               ;  the notes from it
@@ -720,6 +720,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         lda testing             ; (the voice test plays the SIDs itself)
         bne :+
         jsr voices_frame
@@ -1367,7 +1368,7 @@ t_wait: sta tw
         beq :-
         jsr GETIN
         bne @stop
-        jsr read_ports
+        jsr mouse_get
         lda in_p1               ; the left button pressed (not held)
         and #MB_LEFT
         tax
@@ -2880,32 +2881,14 @@ v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
 ; its key (on the close box KEY_CLOSE); on the list, a field, the scroll
 ; bar or the piano: done here (redraw set when the screen is to be drawn
 ; again), carry clear. A note clicked sounds until the button is let go.
-mouse:  lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax
@@ -3985,6 +3968,8 @@ row_hi: .repeat 25, i           ; (0.11-0.?: in RODATA, CODE was full
         .include "notes_tab.inc"
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,

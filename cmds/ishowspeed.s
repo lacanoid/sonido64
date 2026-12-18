@@ -42,7 +42,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.15"
+.define IS_VERSION "0.16"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -581,34 +581,16 @@ clear_res:
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the left button: pressed now, not before
         and #MB_LEFT
         tax
@@ -700,6 +682,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
@@ -4671,6 +4654,8 @@ uci_ptr = wp_
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "ISHOWSPEED V", IS_VERSION

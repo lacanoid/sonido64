@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYCAPS_VERSION "0.07"
+.define KEYCAPS_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -154,6 +154,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         bne :++
 :       inc snd_on
 :       jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         jsr draw_screen
 
 ; the loop: a frame: the matrix, the keys lit, the labels when the
@@ -1066,33 +1067,15 @@ typed:  sta code
 ; mouse: the pointer follows the mouse; the left button down on a key
 ; types it (or holds a modifier), on a button or the close box: carry
 ; set, A its code; let go: the key unlit
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1
         and #MB_LEFT
         tax
@@ -1324,6 +1307,8 @@ row_hi: .repeat 25, i
 
         .include "keycaps_tab.inc"
         .include "notes_tab.inc"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 
         .segment "BSS"

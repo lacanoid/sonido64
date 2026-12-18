@@ -1,6 +1,7 @@
 ; ===========================================================================
 ; mbparts.inc - Bench: partitions as folders, the way up, the path, names
-; alike, the blocks free of a big drive (docs/PARTITIONS.md). In HICODE2.
+; alike, the blocks free of a big drive (docs/PARTITIONS.md). In HICODE3
+; ($4900-$4CFF, copied there at the start: mb64.cfg); cd_cmd in MAIN.
 ;
 ; A drive with partitions (G-P answers, or it is the Ultimate's software
 ; IEC drive) and more than one: at its top (no partition chosen: pt_cur 0)
@@ -16,7 +17,7 @@ PH_NONE = 1                     ; pt_has: no partitions (0: not asked)
 PH_MANY = 2                     ;  more than one: the list at the top
 PH_ONE  = 3                     ;  one: the drive as before
 
-        .segment "HICODE2"
+        .segment "HICODE3"
         .include "parts.inc"    ; (common/)
 
 ; pt_dname: SETNAM's A, X/Y for read_dir: "$", or "$=P" at the top of a
@@ -156,7 +157,6 @@ pt_after:
         bcc @l
         rts
 
-        .segment "HICODE"       ; (HICODE2 is full)
 ; pt_alike: names of 16 characters that are the same (the Ultimate cuts
 ; long names to 16, with no aliases): "(1)", "(2)" ... after each
 pt_alike:
@@ -222,7 +222,7 @@ pt_alike:
         bne @i
 @r:     rts
 
-        .segment "HICODE2"
+        .segment "HICODE3"
 ; pt_cdk: k_cd's start: A = 'C'; on the partition list: pt_open instead
 pt_cdk: lda pt_list
         bne :+
@@ -296,7 +296,7 @@ pt_nb:  lda pt_cur,x
 @r:     rts
 pt_tpart: .byte "PARTITIONS", 0
 
-        .segment "CODE"         ; (MAIN: HICODE2 is full)
+        .segment "CODE"         ; (MAIN)
 ; cd_cmd: cd_send's command (A, X/Y); going up (nav_dir $FF): CD← quietly;
 ; if the drive refuses it (FEEDBACK-0.73-015: 71 on the Ultimate's drive;
 ; VICE's host-folder drive) CD:..; then the levels above gone down again
@@ -336,7 +336,7 @@ cd_cmd: bit nav_dir
         sta cs_quiet
         rts
 
-        .segment "HICODE2"
+        .segment "HICODE3"
 ; hd_lvl: draw_header's level shown (ptr3): in a partition the whole path,
 ; "SD/MUSIC/BONZILLOSCOPE" (cut at the left: "..."), counted, then drawn
 ; (pt_walk); on the list "PARTITIONS"
@@ -447,6 +447,7 @@ pt_put: sty pt_y
         rts
 
 
+        .segment "HICODE2"      ; (HICODE3 is full)
 ; st_free: draw_status's blocks free: "PARTITIONS:" on the list, 65535
 ; (a big drive's most: the Ultimate's SD card) "16 MB+ FREE"
 st_free:
@@ -486,6 +487,7 @@ st_free:
 txt_free:  stext " BLOCKS FREE  "
 pt_fparts: stext "PARTITIONS:  "
 pt_flots:  stext "16 MB+ FREE  "
+        .segment "HICODE3"
 
         .if MB_PERSIST
 ; pt_psnm: the drive's partition's name into the place's block (carry

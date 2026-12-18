@@ -9,25 +9,25 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 19050 | 75 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 18464 | 73 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
-| SONIDO64 | 22853 | 90 | the effect editor |
+| UBENCH | 19365 | 77 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 18770 | 74 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 15201 | 60 | Minibench in the ROM font, the library from xdos64 |
+| SONIDO64 | 22923 | 91 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
 | AMON | 7911 | 32 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5111 | 21 | the file chooser command |
-| INFO | 6047 | 24 | the system report |
-| ALARMCLOCK | 8890 | 35 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
-| BOXES | 7153 | 29 | a demo: boxes as fast as possible |
-| UILAB | 22190 | 88 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
-| PLANETS | 11526 | 46 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 9043 | 36 | the core: the nucleus, the Ultimate library and its stub |
+| INFO | 6298 | 25 | the system report |
+| ALARMCLOCK | 9102 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| BOXES | 7410 | 30 | a demo: boxes as fast as possible |
+| UILAB | 22690 | 90 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| PLANETS | 11737 | 47 | a demo: the planets, the moon, the earth now |
+| XDOS64 | 9052 | 36 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14791 | 59 | the text and BASIC editor |
-| CHECKLIST | 18418 | 73 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14537 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
-| ISHOWSPEED | 16624 | 66 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 14027 | 56 | what is this machine: INFO as an app (font at $2000 included) |
-| CALC | 30301 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
+| CHECKLIST | 18940 | 75 | a checklist: the RELEASE lists (font at $2000 included) |
+| READ | 14664 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| ISHOWSPEED | 16813 | 67 | the disk speed measurer (font at $2000 included) |
+| SYSINFO | 14247 | 57 | what is this machine: INFO as an app (font at $2000 included) |
+| CALC | 30306 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
 
@@ -51,39 +51,40 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12231 | 12250 | 12181 |  |  |  |
-| mb/apps.inc | 1363 | 1346 | 1346 |  |  |  |
+| mb/mb64.s | 12181 | 12200 | 12131 |  |  |  |
+| mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1190 | 1190 | 130 |  |  |  |
+| common/ports.inc | 942 | 942 | 942 |  |  |  |
 | mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
-| common/ports.inc | 771 | 771 | 771 |  |  |  |
-| mb/menu.inc | 629 | 633 | 612 |  |  |  |
+| mb/menu.inc | 628 | 624 | 607 |  |  |  |
 | mb/boot.inc | 622 | 622 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
-| common/font.inc | 456 | 468 | 451 |  |  |  |
+| common/font.inc | 493 | 496 | 475 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 343 | 343 | 343 |  |  |  |
+| common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
-| common/uci.inc | 270 |  |  |  |  | 270 |
+| common/turbo.inc | 143 | 143 | 143 |  |  |  |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
+| other | 23 | 23 | 23 | 24 | 24 |  |
 | xdosemb.bin |  |  |  | 2736 |  |  |
 | imon/amon.inc |  |  |  | 2484 |  |  |
 | imon/imon.s |  |  |  | 1391 | 1224 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| other |  |  |  | 24 | 24 |  |
 | xdos/xdos64.s |  |  |  |  |  | 6553 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 23987 | 23401 | 19832 | 8054 | 2006 | 9041 |
-| BSS | 9866 | 9440 | 9440 | 306 | 102 | 7 |
+| **in the file** | 24302 | 23707 | 20138 | 8054 | 2006 | 9050 |
+| BSS | 9875 | 9449 | 9449 | 306 | 102 | 7 |
 
 ## Minibench's build options
 
@@ -91,17 +92,17 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 1 | 1 | 18690 | 74 | 11975 | 2048 | 9864 |
-| BENCH | 0 | 1 | 0 | 18104 | 72 | 11390 | 2048 | 9438 |
-| MB64 | 1 | 1 | 0 | 16034 | 64 | 11369 | 0 | 9438 |
-| — | 0 | 0 | 1 | 17482 | 69 | 10779 | 2048 | 9864 |
-| — | 0 | 0 | 0 | 16784 | 67 | 10082 | 2048 | 9438 |
-| — | 1 | 0 | 0 | 14714 | 58 | 10061 | 0 | 9438 |
-| — | 1 | 1 | 1 | 16615 | 66 | 11950 | 0 | 9864 |
+| UBENCH | 0 | 1 | 1 | 19005 | 75 | 11795 | 2048 | 9873 |
+| BENCH | 0 | 1 | 0 | 18410 | 73 | 11201 | 2048 | 9447 |
+| MB64 | 1 | 1 | 0 | 16340 | 65 | 11180 | 0 | 9447 |
+| — | 0 | 0 | 1 | 17797 | 71 | 10599 | 2048 | 9873 |
+| — | 0 | 0 | 0 | 17090 | 68 | 9893 | 2048 | 9447 |
+| — | 1 | 0 | 0 | 15020 | 60 | 9872 | 0 | 9447 |
+| — | 1 | 1 | 1 | 16930 | 67 | 11770 | 0 | 9873 |
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 586 bytes (ubench against bench).
+- The Ultimate library built in: 595 bytes (ubench against bench).
 - Drive U (its screens, keys and commands, `mb/ufs.inc`): 1320 bytes with the library from xdos64, 1208 with it built in.
 - chars14_mac against the ROM font: 2070 bytes (the font, 2048, less the PETSCII stand-ins).
 
@@ -117,11 +118,11 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 2424 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| the Ultimate library (`common/ult.inc`) | 2433 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 258 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 2424 bytes), from its labels and their source files (the debug information): the Ultimate library (984 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (1440 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 2433 bytes), from its labels and their source files (the debug information): the Ultimate library (993 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (1440 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
@@ -133,11 +134,13 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `xs_swrun` | 78 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
 | `xs_fxq` | 41 |  |  |
 | `sw_w` | 80 | the swap | has the caller W among its + letters (its PI) |
-| `uci_detect` | 105 | interface | is the command interface there, and which Ultimate |
+| `uci_detect` | 118 | interface | is the command interface there, and which Ultimate |
 | `uci_cmd` | 27 | interface | sends a command and reads its answer and status |
 | `uci_answer` | 94 | interface | reads the answer and the status text |
-| `uci_wait` | 23 | interface | waits while the interface is busy |
-| `uci_wait_idle` | 21 | interface | waits until the interface is idle |
+| `uci_wait` | 3 | interface | waits while the interface is busy |
+| `uci_wait_idle` | 3 | interface | waits until the interface is idle |
+| `uw_go` | 33 |  |  |
+| `uw_rts` | 1 |  |  |
 | `ult_detect` | 8 | interface | which Ultimate (the API's entry) |
 | `ult_stop` | 15 | interface | the rest of a long answer is not wanted |
 | `ult_ok` | 18 | interface | is the status text "00" |
@@ -151,7 +154,7 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_nameat` | 78 | drive U | the name of entry N of the folder |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 394, the swap 158,  41, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 369, the swap 158,  75, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 

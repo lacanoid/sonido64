@@ -10,7 +10,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
-**C128 mode** (the user, 2026-12-13: "start working on c128 versions of languages. no banking, just straight ports of c64 versions"): the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; 40 columns.
+**C128 mode** (the user, 2026-12-13: "start working on c128 versions of languages. no banking, just straight ports of c64 versions"): the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16).
 
 ## Memory
 
@@ -18,23 +18,23 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$1418 | $1C01-$2868 |
-| a compiled program, its code and data | $1418-$6000 (19432 bytes) | $2868-$6800 (16280) |
+| the runtime | $0801-$1418 | $1C01-$29DC |
+| a compiled program, its code and data | $1418-$6000 (19432 bytes) | $29DC-$6800 (15908) |
 | the compiler, its tables | $6000-$9500 | $6800-$9D00 |
 | the source | $9500-$BF00 (10751 free) | $9D00-$BF00 (8703) |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$4F83 | $1C01-$63E8 |
-| the source, its tokens, the items (down from the top) | $5000-$B100 (24831 free) | $6400-$B100 (19711) |
+| the interpreter | $0801-$4F83 | $1C01-$655F |
+| the source, its tokens, the items (down from the top) | $5000-$B100 (24831 free) | $6600-$B100 (19199) |
 | the tables | $B100-$BFE3 | $B100-$BFE3 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8031 |
-| the names | $6BC4 | $8031 |
-| the workspace | $70C4-$8400 (4924 free) | $8531-$8C00 (1743) |
-| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8C00-$B200 (9.5 KB) |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8207 |
+| the names | $6BC4 | $8207 |
+| the workspace | $70C4-$8400 (4924 free) | $8707-$8D00 (1528) |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8D00-$B200 (9.25 KB) |
 | the tables | $B200-$BF9E | $B200-$BFA4 |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
@@ -147,7 +147,7 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 | data | levels 01-10 and 77, groups; OCCURS up to 3 subscripts, INDEXED BY | 01 and 77; one subscript | groups, perhaps |
 | numbers | up to 18 digits | up to 9 digits, 4 decimals in division | |
 | files | SEQUENTIAL and RELATIVE (random by key), the printer | none | sequential files: the gap most worth closing |
-| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 columns, 5 KB less room | 80 columns later (the VDC) |
+| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on), 5 KB less room | |
 | extras | ACCEPT of one key, a numeric filter | the CALLs above | |
 
 ## Benchmarks

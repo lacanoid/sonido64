@@ -167,6 +167,8 @@ start:
         .if MB_TURBO
         jsr tb_start            ; TURBO (a U64): as the user left it
         .endif
+        jsr sid_off             ; every SID silent (0.74, common/sidoff.inc:
+                                ;  a program may have left one sounding)
         jsr snd_init            ; xdos64's sound driver?
         jsr irq_init
         lda frame
@@ -203,10 +205,7 @@ main_loop:
         lda frame
 @w:     cmp frame
         beq @w
-        ldx #200                ; let the POT lines settle after the scan
-:       dex
-        bne :-
-        jsr read_ports
+        jsr mouse_get           ; (the IRQ reads the ports, moves the pointer)
         jsr msg_tick
         .if MB_PERSIST
         jsr ps_tick             ; the place kept, once it is still
@@ -256,9 +255,23 @@ copy_parts:
         sta ptr3+1
         ldx #>__HICODE_SIZE__+1 ; (whole pages: a little more is copied)
         jsr cp_pages
+        lda #<__HICODE3_LOAD__  ; HICODE3 to $4900: after the two above
+        sta ptr                 ;  (their images lie under it; its own is
+        lda #>__HICODE3_LOAD__  ;  above it: copied upwards)
+        sta ptr+1
+        lda #<__HICODE3_RUN__
+        sta ptr3
+        lda #>__HICODE3_RUN__
+        sta ptr3+1
+        ldx #>__HICODE3_SIZE__+1
+        jsr cp_pages
         jsr cs_put              ; KICK64's stub at $8000 again (KD_KICK)
         .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__
         .import __HICODE2_LOAD__, __HICODE2_RUN__, __HICODE2_SIZE__
+        .import __HICODE3_LOAD__, __HICODE3_RUN__, __HICODE3_SIZE__
+        .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
+        .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
+        .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + (>__HICODE3_SIZE__+1)*256 <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
         .assert __HICODE_SIZE__ < $C00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
 .if MB_ROMFONT
         rts
@@ -385,6 +398,7 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr busy_tick           ; the busy pointer's z's
         lda snd                 ; xdos64's sound driver: a frame
         beq @k
@@ -2685,7 +2699,11 @@ draw_buttons:
         .if MB_TURBO
         cpx #BTN_TURBO          ; (TURBO: lit when on)
         bne :+
-        lda turbo               ; (ON: COL_ON, the colour of a button
+        lda tb_off              ; (dimmed: off in the U64's menu)
+        beq @tn
+        lda #COL_FRAME
+        bne @k
+@tn:    lda turbo               ; (ON: COL_ON, the colour of a button
         cmp #2                  ;  that is on)
         bne @k0
         lda #COL_ON
@@ -2934,6 +2952,7 @@ NDRV = 12                       ; d_sel, d_top: drives 0-11
 
 ; D: the next drive (8-11)
         .if MB_TURBO
+        .segment "HICODE2"      ; (0.74: MAIN is full)
 ; k_turbo: T, the TURBO button (a U64): OFF -> AUTO -> ON -> OFF. The
 ; U64's turbo register ($D031: 0 1 MHz, 15 full; on in its menu, Turbo
 ; Control). OFF: everything at 1 MHz; ON: everything at full speed; AUTO
@@ -2943,7 +2962,14 @@ NDRV = 12                       ; d_sel, d_top: drives 0-11
 k_turbo:
         lda mk
         cmp #MK_U64
-        bne tb_r
+        bne @r
+        lda tb_off              ; off in the U64's menu: said so
+        beq :+
+        lda #<txt_tboff
+        ldx #>txt_tboff
+        jmp msg_bad
+@r:     rts
+:
         ldx turbo
         inx
         cpx #3
@@ -2972,18 +2998,29 @@ tb_run: lda mk
         jmp tb_c
 
 ; tb_start: TURBO on a U64: back from a program, as the user left it;
-; else ON when the CPU runs fast now (measured: $D031 does not read
-; back), else AUTO; then Minibench's own speed
+; else ON when the CPU runs fast now (measured), else AUTO; then
+; Minibench's own speed. Its turbo registers off in its menu (tb_find,
+; common/turbo.inc; 0.74, the newest firmware's TurboEnable bit too):
+; tb_off, the button dimmed, T says TB_MSG
 tb_start:
         lda mk
         cmp #MK_U64
         bne tb_r
+        jsr tb_find             ; (carry set: it switches; A the speed)
+        php
+        pha
+        lda #0
+        rol a
+        eor #1
+        sta tb_off
+        pla
+        plp
+        bcc tb_r
         bit sh_new              ; KEEP's preferences new (no boot sector's):
         bmi :+                  ;  as the CPU runs now
         jsr tb_get
         bcc tb_apply
-:       jsr turbo_now           ; 0 or 15
-        cmp #1                  ; -> 1 AUTO or 2 ON
+:       cmp #1                  ; (0 or 15) -> 1 AUTO or 2 ON
         lda #1
         adc #0
 tb_set: sta turbo
@@ -3012,28 +3049,9 @@ tb_get: lda KEEP_PREFS
         clc
         rts
 
-; turbo_now: A = 15 when the CPU runs faster than 1 MHz, else 0: the
-; loops one raster line takes (at 1 MHz about 5, 11 cycles each, of 63)
-turbo_now:
-        php
-        sei
-        lda VIC_RASTER          ; the start of a line
-:       cmp VIC_RASTER
-        beq :-
-        lda VIC_RASTER
-        ldx #0
-:       inx
-        beq @fast
-        cmp VIC_RASTER
-        beq :-
-        cpx #16
-        bcs @fast
-        plp
-        lda #0
-        rts
-@fast:  plp
-        lda #15
-        rts
+        .include "turbo.inc"    ; (tb_find, turbo_now)
+txt_tboff: stext TB_MSG
+        .segment "CODE"
         .endif
 
 k_d8:   ldx #8
@@ -3126,32 +3144,14 @@ mouse_poll:
 :       jmp mp_btn
 ; mouse_move: the pointer follows the mouse (once a frame, the ports read)
 mouse_move:
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jmp pointer_pos
+@move:  rts
 @still: rts
 mp_btn: lda mouse_on
         beq @r
@@ -3302,21 +3302,11 @@ mouse_click:
 ; the button not read meanwhile): the left button let go is kept in
 ; mb_let (1), and pressed again after that (2), so a quick double click
 ; on a file not yet chosen (its first click draws the list) still has
-; its second press. The POT values are kept (read now they may not
-; have settled)
+; its second press. The button as the IRQ last read it (ir_p1)
 mb_watch:
         lda mouse_on
         beq @r
-        lda in_potx
-        pha
-        lda in_poty
-        pha
-        jsr read_ports
-        pla
-        sta in_poty
-        pla
-        sta in_potx
-        lda in_p1
+        lda ir_p1
         and #MB_LEFT
         bne @dn
         lda mb_let              ; let go (2, pressed again, stays)
@@ -3571,6 +3561,8 @@ sb_drag:
         .include "text.inc"
 PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
 PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 1                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 SH_HICODE = 1                   ; (the shell's part in HICODE: MAIN is full;
         .include "launcher.inc" ;  copy_parts before sh_start)
@@ -3689,6 +3681,8 @@ k_fold: lda #3
 @r:     rts
         .endif
 
+        .segment "HICODE2"
+        .include "sidoff.inc"   ; (sid_off: at the start)
         .segment "HICODE2"
 ; cs_put: KICK64's stay stub (common/cartstub.inc) written to $8000 when
 ; KEEP says KICK64 is there and staying (KD_KICK, valid with KEEP_MARK's
@@ -3961,6 +3955,7 @@ drive:    .res 1
 mb_drive: .res 1
 back:     .res 1                ; 1: back from a program
 fx_bd:    .res 1                ; fxp_bord for the effect (fx_go)
+tb_off:   .res 1                ; 1: the U64's turbo registers off (tb_start)
 turbo:    .res 1                ; TURBO: 0 OFF, 1 AUTO, 2 ON (KEEP_PREFS's
                                 ;  bits 0-1: kept while a program runs)
 last_err: .res 1

@@ -10,6 +10,15 @@
 ; up line of port 1. The wheel (PORTS_WHEEL): wheel_poll, wheel_top.
 ; Needs from the program: SCREEN, SPR_DATA (64 bytes the VIC-II sees),
 ; CIA1_PRA.
+;
+; PORTS_IRQ = 1 (docs/GUI.md, The pointer in the IRQ): the mouse is read and
+; the pointer moved by the frame IRQ, once a frame whatever the main loop
+; does. The program's IRQ calls mouse_frame first thing (a frame after the
+; last keyboard scan), or mouse_irq_on gives it one (PORTS_IRQ_OWN); the
+; main loop calls mouse_get instead of read_ports and the movement: in_p1,
+; in_p2 (the lines held, and those pressed since, so a quick click is seen),
+; mdx, mdy (the movement since, the pointer already moved). It still shows
+; the pointer itself (pointer_on) when the mouse first moves.
 ; ===========================================================================
 
 PORTS_RASTER = $D012            ; the raster line (mouse_init's wait)
@@ -17,7 +26,9 @@ SID_POTX = $D419
 SID_POTY = $D41A
 CIA1_PRB = $DC01
 SPR_PTRS = SCREEN + $3F8
-PTR_SPR = 7                     ; the pointer's sprite
+.ifndef PTR_SPR
+PTR_SPR = 7                     ; the pointer's sprite (a program may give
+.endif                          ;  another: BALLS 0, in front of the balls)
 PTR_BIT = 1 << PTR_SPR
 VIC_SPRX = $D000 + PTR_SPR*2
 VIC_SPRY = $D001 + PTR_SPR*2
@@ -26,6 +37,13 @@ VIC_SPREN = $D015
 VIC_SPRCOL = $D027 + PTR_SPR
 MB_LEFT = $10
 MB_RIGHT = $01
+.ifdef PORTS_IRQ_OWN
+PORTS_CTRL1 = $D011             ; (mouse_irq_on: the raster IRQ)
+PORTS_IRR = $D019
+PORTS_IMR = $D01A
+PORTS_ICR1 = $DC0D
+MOUSE_LINE = 251                ; below the text, PAL and NTSC
+.endif
 
         .segment "BSS"
 in_p1:    .res 1                ; port 1 lines pressed (read_ports)
@@ -52,12 +70,29 @@ busy_t:   .res 1                ; busy_tick's frames
 busy_f:   .res 1                ; busy_tick: the first byte drawn
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
+.ifdef PORTS_IRQ
+ir_p1:    .res 1                ; read_ports, in the IRQ: port 1, port 2
+ir_p2:    .res 1                ;  (the POT lines: in_potx, in_poty)
+m_lat1:   .res 1                ; the lines held since mouse_get
+m_lat2:   .res 1
+m_ax:     .res 2                ; the movement since mouse_get (x, y)
+.ifdef PORTS_IRQ_OWN
+mi_cinv:  .res 2                ; the IRQ mouse_irq_on found
+.endif
+pp_t = md_old                   ; (pointer_pos: interrupts off, as mdelta)
+pp_w = md_new
+.endif
 .ifdef PORTS_WHEEL
 m_seen:   .res 1                ; the 1351 seen: its POT values have moved
 wheel:    .res 1                ; wheel_poll: lines to scroll (signed)
 wh_prev:  .res 1                ;  port 1's wheel lines, as last seen
+.ifdef PORTS_IRQ
+wt_top:   .res 1                ; wheel_top's (mdelta's are the IRQ's)
+wt_max:   .res 1
+.else
 wt_top = md_old                 ; wheel_top's (mdelta's, free then)
 wt_max = md_new
+.endif
 .endif
 
 ; srow: a sprite's row of 24 pixels drawn in the source, '#' a pixel set
@@ -130,6 +165,158 @@ ptr_col: .byte COL_POINTER, COL_HAND
 ; leaves it, long enough before). For the joystick lines all keyboard
 ; columns are driven high, so held keys cannot pull a line low.
 ; (Tests replace this routine with one that copies $02A7-$02AA.)
+.ifdef PORTS_IRQ
+.ifdef PORTS_IRQ_HI             ; HICODE: 1 the IRQ's code, 2 all of it
+        .pushseg
+        .segment "HICODE"
+.endif
+; With PORTS_IRQ it is mouse_frame's, from the IRQ, into ir_p1 ...
+read_ports:
+        lda SID_POTX
+        sta in_potx
+        lda SID_POTY
+        sta in_poty
+        lda #$FF
+        sta CIA1_PRA
+        lda CIA1_PRA
+        eor #$FF
+        and #$1F
+        sta ir_p2
+        lda CIA1_PRB
+        eor #$FF
+        and #$1F
+        sta ir_p1
+        lda #$7F
+        sta CIA1_PRA
+        rts
+
+; mouse_frame: once a frame, from the IRQ, first thing (the POT lines a
+; frame after the last keyboard scan): the lines, the movement, the pointer
+; moved and (once it is on) put where it is (its bit in $D010 too, which
+; the main loop may change with its own sprites). About 250 cycles.
+mouse_frame:
+        jsr read_ports
+        lda ir_p1               ; the lines held, kept for mouse_get
+        ora m_lat1
+        sta m_lat1
+        lda ir_p2
+        ora m_lat2
+        sta m_lat2
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        pha                     ; (x)
+        ldx #0
+        jsr mf_add
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF                ; (y: up is +)
+        clc
+        adc #1
+        ldx #1
+        jsr mf_add
+        ldx #2                  ; (moved while hidden too: shown where
+        jsr move_axis           ;  the mouse has got to)
+        pla
+        ldx #0
+        jsr move_axis
+        lda mouse_on
+        beq :+
+        jmp pp_set
+:       rts
+
+; mf_add: A = the frame's movement on axis X (0 x, 1 y) added to m_ax
+; (none when it would overflow: a main loop seconds late); A kept
+mf_add: tay
+        clc
+        adc m_ax,x
+        bvs :+
+        sta m_ax,x
+:       tya
+        rts
+
+.ifdef PORTS_IRQ_HI
+.if PORTS_IRQ_HI < 2
+        .popseg
+.endif
+.endif
+
+; mouse_get: from the main loop, for read_ports and the movement: in_p1,
+; in_p2 the lines held now and those pressed since the last call; mdx,
+; mdy the movement since (the pointer moved already). Z set: no movement.
+mouse_get:
+        php
+        sei
+        lda m_lat1
+        sta in_p1
+        lda ir_p1
+        sta m_lat1
+        lda m_lat2
+        sta in_p2
+        lda ir_p2
+        sta m_lat2
+        lda m_ax
+        sta mdx
+        lda m_ax+1
+        sta mdy
+        lda #0
+        sta m_ax
+        sta m_ax+1
+        plp
+        lda mdx
+        ora mdy
+        rts
+
+.ifdef PORTS_IRQ_OWN
+; mouse_irq_on: for a program with no IRQ of its own: a raster IRQ once a
+; frame (MOUSE_LINE), mouse_frame, then the IRQ there was (the KERNAL's:
+; CIA 1's timer IRQ off, as the file chooser and raster.inc do). Again
+; (after the file chooser, which puts back the CIA's): nothing kept twice.
+; sys_back (app.inc) puts all of it back.
+mouse_irq_on:
+        sei
+        lda CINV
+        cmp #<mi_irq
+        bne :+
+        lda CINV+1
+        cmp #>mi_irq
+        beq :++
+:       lda CINV
+        sta mi_cinv
+        lda CINV+1
+        sta mi_cinv+1
+        lda #<mi_irq
+        sta CINV
+        lda #>mi_irq
+        sta CINV+1
+:       lda #$7F                ; CIA 1's timer IRQ off: the raster drives
+        sta PORTS_ICR1          ;  the KERNAL's
+        lda PORTS_ICR1
+        lda #MOUSE_LINE
+        sta PORTS_RASTER
+        lda PORTS_CTRL1
+        and #$7F
+        sta PORTS_CTRL1
+        lda #1
+        sta PORTS_IMR
+        sta PORTS_IRR
+        cli
+        rts
+
+mi_irq: lda #1
+        sta PORTS_IRR
+        jsr mouse_frame
+        jmp (mi_cinv)
+.endif
+.ifdef PORTS_IRQ_HI
+.if PORTS_IRQ_HI >= 2
+        .popseg
+.endif
+.endif
+.else
 read_ports:
         lda SID_POTX
         sta in_potx
@@ -151,6 +338,7 @@ read_ports:
         sta CIA1_PRA
         plp
         rts
+.endif
 
 ; mouse_init: start from where the mouse is now; the pointer stays hidden
 ; until the mouse moves (mouse_poll, from the main loop: never from an
@@ -175,11 +363,26 @@ mouse_init:
         beq :-
         dex
         bne :--
+.ifdef PORTS_IRQ
+        php
+        sei
         jsr read_ports
         lda in_potx
         sta mx_old
         lda in_poty
         sta my_old
+        lda #0
+        sta m_ax
+        sta m_ax+1
+        sta m_lat1
+        sta m_lat2
+.else
+        jsr read_ports
+        lda in_potx
+        sta mx_old
+        lda in_poty
+        sta my_old
+.endif
         lda #160
         sta px
         lda #100
@@ -187,6 +390,9 @@ mouse_init:
         lda #0
         sta px+1
         sta py+1
+.ifdef PORTS_IRQ
+        plp
+.endif
         rts
 
 ; mdelta: A = POT value, Y = the last one -> A = movement (signed),
@@ -344,28 +550,42 @@ pointer_on:
         rts
 
 ; pointer_pos: the pointer at px, py (the text area starts at 24, 50)
+.ifdef PORTS_IRQ
+        .define PP_T pp_t       ; (its own: called from the IRQ too)
+        .define PP_W pp_w
+pointer_pos:                    ; (with the IRQ's: interrupts off)
+        php
+        sei
+        jsr pp_set
+        plp
+        rts
+pp_set:
+.else
+        .define PP_T pc_t       ; (the program's)
+        .define PP_W pc_w
 pointer_pos:
+.endif
         lda px                  ; (x + 24 - the hand's 5 to its fingertip)
         clc
         adc #24
-        sta pc_t
+        sta PP_T
         lda px+1
         adc #0
-        sta pc_w
-        lda pc_t
+        sta PP_W
+        lda PP_T
         sec
         sbc ptr_hot
         sta VIC_SPRX
-        lda pc_w
+        lda PP_W
         sbc #0
         lsr a                   ; bit 8 of x -> the sprite's bit in $D010
         lda #0
         bcc :+
         lda #PTR_BIT
-:       sta pc_t
+:       sta PP_T
         lda VIC_SPRXHI
         and #<~PTR_BIT
-        ora pc_t
+        ora PP_T
         sta VIC_SPRXHI
         lda py
         clc
@@ -468,6 +688,10 @@ bt_first: .byte 30, 18, 0, 0    ; none, the small z (rows 6-9), both
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer
 mouse_cell:
+.ifdef PORTS_IRQ
+        php                     ; (px, py: the IRQ's too)
+        sei
+.endif
         lda px+1
         lsr a
         lda px
@@ -480,6 +704,9 @@ mouse_cell:
         lsr a
         lsr a
         sta mc_row
+.ifdef PORTS_IRQ
+        plp
+.endif
         rts
 
 
@@ -586,7 +813,12 @@ joy_pointer:
         bne :+
         inc mouse_on
         jsr pointer_on
-:       lda jp_dir              ; x: left -, right +
+:
+.ifdef PORTS_IRQ
+        php                     ; (move_axis: the IRQ's too)
+        sei
+.endif
+        lda jp_dir              ; x: left -, right +
         and #$0C
         beq @y
         and #$04
@@ -610,5 +842,9 @@ joy_pointer:
 :       lda jp_spd
 @yy:    ldx #2
         jsr move_axis
-@p:     jmp pointer_pos
+@p:
+.ifdef PORTS_IRQ
+        plp
+.endif
+        jmp pointer_pos
 .endif

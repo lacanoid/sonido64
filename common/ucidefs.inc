@@ -11,6 +11,8 @@ UCI_CMD    = $DF1D
 UCI_ID     = $DF1D
 UCI_DATA   = $DF1E
 UCI_STAT   = $DF1F
+UCI_CTRL1  = $D011                ; (uci_wait: bit 7, the raster line's bit 8)
+UCI_TURBO  = $D031                ; (uci_detect: the U64's turbo register)
 
 UCI_IDENT      = $C9
 UCI_PUSH       = $01
@@ -22,8 +24,10 @@ UCI_BUSY       = $10
 UCI_DATA_AV    = $80
 UCI_STAT_AV    = $40
 
+.ifndef UCI_BUF
 UCI_BUF = 128                   ; response bytes kept (the rest is read and
-                                ; dropped)
+                                ; dropped); a program may set more, up to
+.endif                          ; 255 (NETWORK: a socket's 250 bytes)
 
 UCI_ST = 30                     ; status text kept
 

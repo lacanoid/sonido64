@@ -1442,6 +1442,9 @@ hshe9:   LDA #$FF
 ; command typed (fkeys: the language's, F1-F8), as if typed
 fkwait: LDA #0                  ; the cursor on while we wait
         STA BLNSW
+.ifdef C128
+        JSR vdccur              ; (80 columns: the VDC's)
+.endif
 hfw0:    LDA NDX
         BNE hfw1
 .ifdef C128

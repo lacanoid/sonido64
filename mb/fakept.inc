@@ -221,4 +221,4 @@ fk_part: .res 1                 ; the partition chosen (0: none yet)
 fk_bug:  .res 1                 ; 1: CD← refused, 2: CD:.. too (71)
 fk_t:    .res 1
 fk_cd:   .res 3+16
-        .segment "HICODE2"
+        .segment "HICODE3"
