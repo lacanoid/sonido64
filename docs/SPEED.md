@@ -112,6 +112,8 @@ The user (2026-12-12, ISHOWSPEED 0.13 on the U64, drive 8 its 1581 with JiffyDOS
 
 If it is the VIC or the IRQ, the fix is for every program that streams a file with JiffyDOS: blank the screen and the sprites (or at least the sprites) and hold the IRQ while it reads, as fast loaders do; and ISHOWSPEED's normal tests would say so.
 
+**Sprites break even the KERNAL's own protocol** (KLANG 0.28, VICE 3.8 true drive, 1541 and 1581, PAL and NTSC, 2026-12-18): three sprites on the badlines' rows (KLANG's scopes) take so many cycles that ACPTR misses a bit the drive clocks out: bad bytes, or it waits forever for a bit (KLANG hung reading GM.IN64). A plain CHRIN loop with three sprites on rows 172-192 hangs the same; with one or two it read the file whole. So: sprites off while reading a file (more than the pointer), as KLANG's `cmd_open` / `cmd_close` do.
+
 **So, for now**: when a program needs a whole file, LOAD it (to an address it chooses: the secondary address 0 and `LOAD`'s X/Y). Resources, `-APPS`, `.APP` files, `.IN64` libraries are loaded whole for that reason. A catch for text files (SEQ, USR): LOAD takes a file's first two bytes as its load address, so a text file loaded whole loses them (or they must be dummy bytes our own formats put there; CHECKLIST and txed64 read text byte by byte for now). Byte-by-byte reading is for what has to be streamed or is too big (MIDIPLAY reads a MIDI file as it converts it).
 
 ### Saving and writing

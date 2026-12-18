@@ -47,7 +47,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.27"
+.define KLANG_VERSION "0.28"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3645,8 +3645,17 @@ name_at:
 :       txa
         rts
 
-; cmd_open: channel 15 opened (the name set before); carry set: no drive
+; cmd_open: channel 15 opened (the name set before); carry set: no drive.
+; The sprites off until cmd_close (0.28): three on a badline (the scopes)
+; take so many cycles that the KERNAL's ACPTR misses a bit of the
+; drive's (bad bytes, or waits for a bit forever: the hang reading
+; GM.IN64)
 cmd_open:
+        lda VIC_SPREN
+        ora spr_save
+        sta spr_save
+        lda #0
+        sta VIC_SPREN
         lda #LF_CMD
         ldx drive
         ldy #15
@@ -3660,6 +3669,11 @@ cmd_open:
 
 cmd_close:
         jsr CLRCHN
+        lda VIC_SPREN           ; the sprites back (the pointer may be on
+        ora spr_save            ;  again: the IRQ's)
+        sta VIC_SPREN
+        lda #0
+        sta spr_save
         lda #LF_CMD
         jmp CLOSE
 
@@ -4036,6 +4050,7 @@ wmode:     .res 1               ; 1: set_name for writing
 stbuf:     .res 40
 stlen:     .res 1
 st_y:      .res 1
+spr_save:  .res 1               ; (cmd_open: the sprites that were on)
 ; the library
 lib_n:     .res 1
 p_ins:     .res 2
