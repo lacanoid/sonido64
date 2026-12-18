@@ -574,9 +574,11 @@ SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----
 # on 0.73: "CALC GOES TO TOOLS", "SYSINFO GOES TO TOOLS", "READ GOES TO
 # TOOLS"); still READ.R64 and so on by name (HELP, /?, Bench's texts)
 DISK_D81_TOOLS = -write $(BUILD)/read.prg read.r64 \
-	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/calc.prg calc.r64
-DISK_D81 = $(DISK_TEXTS) \
+# PREFS and SYSINFO at the top of the disks (0.76, the user: "put prefs and
+# sysinfo in topmost folder on disks"); READ in TOOLS ("put read in tools")
+DISK_TOP = -write $(BUILD)/prefs.prg prefs.r64 -write $(BUILD)/sysinfo.prg sysinfo.r64
+DISK_D81 = $(DISK_TOP) $(DISK_TEXTS) \
 	    -write $(BUILD)/calc.pet "calc.md,s" \
 	    $(DISK_HELP) \
 	    $(DISK_MUSIC) \
@@ -594,7 +596,6 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
-	    -write $(BUILD)/prefs.prg prefs.r64 \
 	    -write $(BUILD)/palette.prg palette.r64 \
 	    -write $(BUILD)/regex.prg regex.r64 \
 	    -write $(BUILD)/network.prg network.r64 \
@@ -635,11 +636,12 @@ $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 # main disks (UBENCH and BENCH, xdos64, CLI.APP, FBLINE, UI.SN64): no
 # sound apps, music, demos or games
 CLI_D81 = $(BUILD)/cli.d81
-CLI_R64S = read prefs checklist sysinfo
+CLI_R64S = prefs sysinfo checklist   # at the top
+CLI_APPS = read $(CLI_R64S)          # READ in TOOLS, still an app
 $(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 2
-$(BUILD)/appscli.prg: $(CLI_R64S:%=data/apps/%.r64.txt) $(CLI_R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
-	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
+$(BUILD)/appscli.prg: $(CLI_APPS:%=data/apps/%.r64.txt) $(CLI_APPS:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appscli.txt $@
 $(CLI_D81): DISK_D81_BIN =
 cli: $(CLI_D81)
@@ -653,11 +655,12 @@ $(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli
 	    -write $(BUILD)/appscli.prg -apps \
 	    $(DISK_TEXTS) $(DISK_HELP) \
 	    $(DISK_BIN) $(DISK_C128) \
+	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \
 	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----help---- ----bin---- ----tests---- ----system---- --------
+	python3 tools/dirsep.py $@ ----texts---- ----help---- ----bin---- ----tools---- ----tests---- ----system---- --------
 U64_DISKS += $(CLI_D81)
 
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
@@ -712,13 +715,14 @@ ELEC_W = $(if $(filter $(1),$(MID_NEW)),-write $(BUILD)/$(1).mid "$(1).mid$(IN64
 $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
 	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
-MIDI_APPS = midiplay read
+MIDI_APPS = midiplay klang read     # KLANG too (0.76, the user: "put klang on midi disk")
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
 # xdos64 too (2026-12-14, the user: "turn transition effects on in bench", "in default
 # preferences, etc": the effects need xdos64 and an REU)
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
 	    -write $(XD_PRG) xdos64 \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
+	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(BUILD)/ui.sn64 "ui.sn64,u" \
+	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
 # "make u64 should upload all disks we build to u64"): a new disk is added
@@ -732,12 +736,12 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/ui.sn64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
-	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/read.prg read.r64 \
+	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/klang.prg klang.r64 \
 	    -write $(MIDI_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
 	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
@@ -745,9 +749,10 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
 	    -write $(BUILD)/empty "----electro----,s" $(foreach m,$(MID_NEW) $(MID_TEST_ELEC),$(call ELEC_W,$(m))) \
 	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u" $(if $(filter $(m),$(PIECE_IN64)),-write $(BUILD)/$(m).in64 "$(m).in64$(IN64_U)")) \
+	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
 	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----homemade---- ----system---- --------
+	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----homemade---- ----tools---- ----system---- --------
 
 # the languages' disk (languages/, its README.md; the user, 2026-12-13:
 # "when making a languages disk, add basic gui and cli environment of
@@ -910,7 +915,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/totest.pet "release.chk,u" \
 	    -write languages/fortran.r64 fortran.r64 -write languages/cobol/cobol.r64 cobol.r64 \
-	    -write languages/apl/apl.r64 apl.r64 -write $(BUILD)/read.prg read.r64 \
+	    -write languages/apl/apl.r64 apl.r64 \
 	    -write $(BUILD)/checklist.prg checklist.r64 -write $(LANG_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
@@ -920,11 +925,12 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
 	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \
 	    -write $(BUILD)/empty "----c128----,s" $(foreach f,$(LANG_128),-write $(f) $(basename $(notdir $(f)))) $(DISK_C128) \
+	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
 	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) cli.app \
 	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ---benchmarks--- ----c128---- ----system---- --------
+	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ---benchmarks--- ----c128---- ----tools---- ----system---- --------
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt
