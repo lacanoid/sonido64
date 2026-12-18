@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **KLANG 0.28: no hang, no bad bytes opening GM.IN64** (found in VICE while checking 0.78): its three scope sprites, on the rows with badlines, took so many cycles that the KERNAL missed bits from the drive (a shifted byte, "A!OUSTIC", or ACPTR waiting for ever); now the sprites are off while a file is read or saved. Reproduced with a 30-line CHRIN loop and three sprites; docs/SPEED.md.
 - **Minibench 0.78: SCAN gone** (the user: "sliming down bench: get rid of scan."): no SCAN button, no F7; PREFS's SCAN or UPDATEDB makes `-APPS`, and Bench reads it when it starts again. The strip: ` RUN  [ 8 9 10 11 ]  TURBO              .`
 - **Minibench 0.78: ROOM.md's third** (the user: "3. agreed"): `nav_r` to HIRUN2, drive U and the code for firmware before 3.15 gone (`ULT_OLDFW = 0` for Bench; xdos64 keeps them): ubench 322 bytes smaller, its BSS 369 bytes free (was 4).
 - **MIDIPLAY 0.31: faster scopes** (the user: "oscilloscopes in midiplay are slow. can we make something faster?", "if you can't draw oscilloscopes them exactly perhaps you can fake them a bit"; on the U64: "very slow and sluggish. not enough fun"): a trace redrawn only when it changes; each voice's shape kept and scaled to its level; it holds still like a triggered scope, a new phase now and then; the time, the bar and the voice rows redrawn only when they change. Each trace every 3-8 frames on one SID (was 15-30), 3-12 on two (was 40-350; VICE, PAL). KLANG later (now that it has the room).
