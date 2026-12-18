@@ -399,10 +399,13 @@ PREFS_SECTOR = $9F00            ; (persist.inc's PS_BUF, not used yet then;
         .popseg
         .include "app.inc"
 
-; quit_hook: KICK64's stub back (cs_put); the sounds: the last one heard,
-; then quiet
+; quit_hook: KICK64's stub back (cs_put); the KERNAL's vectors as found
+; (TURBO's 1 MHz hooks out); the sounds: the last one heard, then quiet
 quit_hook:
         jsr mk_stop             ; KEYLOG as found
+        .if MB_TURBO
+        jsr tb_unhook
+        .endif
         jsr cs_put
         lda snd
         beq @q
@@ -426,6 +429,9 @@ k_quit: lda #SFX_CLOSE
         .endif
         .if MB_FX && MB_QUIT
         jsr fx_quit             ; the TV switched off (MB_QUIT builds)
+        .endif
+        .if MB_TURBO
+        jsr tb_quit             ; BASIC's speed: full with TURBO ON only
         .endif
         jsr sys_back
         lda #$80                ; KERNAL messages as in direct mode
@@ -3020,10 +3026,12 @@ NDRV = 12                       ; d_sel, d_top: drives 0-11
         .segment "HICODE2"      ; (0.74: MAIN is full)
 ; k_turbo: T, the TURBO button (a U64): OFF -> AUTO -> ON -> OFF. The
 ; U64's turbo register ($D031: 0 1 MHz, 15 full; on in its menu, Turbo
-; Control). OFF: everything at 1 MHz; ON: everything at full speed; AUTO
-; (the default): Minibench at 1 MHz, a program whose letters have H (runs
-; right in turbo, docs/SYS.md) at full speed, any other at 1 MHz. Kept in
-; KEEP's last byte while a program runs, so Minibench puts it back
+; Control). The user's policy (0.77): OFF, no turbo, in Bench nor in the
+; programs; AUTO (the default), Bench at full speed and a program whose
+; letters have H (runs right in turbo, docs/SYS.md) too, any other at
+; 1 MHz; ON, everything at full speed. Kept in KEEP's last byte while a
+; program runs, so Minibench puts it back. Bench's own disk I/O is at
+; 1 MHz whatever the setting (tb_hook)
 k_turbo:
         lda mk
         cmp #MK_U64
@@ -3050,23 +3058,66 @@ k_turbo:
         jmp draw_buttons
 
 ; tb_run: the speed for the program about to run (BUF, k_len characters,
-; on drive k_dev): with TURBO AUTO full when it has H, else 1 MHz
+; on drive k_dev): OFF 1 MHz, ON full, AUTO full when it has H. It is
+; loaded at 1 MHz (and Bench's I/O from here: tb_spd 0); its speed is set
+; after the load, at its first BASIC statement (tbs_img). A = its speed
+; (0, 15), $FF when not a U64 (boot.inc's loader sets it itself)
 tb_run: lda mk
         cmp #MK_U64
-        bne tb_r
+        beq :+
+        lda #$FF
+        rts
+:       lda #0
+        sta tb_spd
+        sta U64_TURBO
         lda turbo
-        cmp #1
-        bne tb_r                ; (OFF, ON: as it is)
+        beq @r                  ; (OFF)
+        cmp #2
+        beq @fast               ; (ON)
         jsr pi_get              ; its letters (mb/boot.inc), once
-        lda pi_h                ; (bit 7: H)
-        asl a
-        jmp tb_c
+        lda #0
+        bit pi_h                ; (bit 7: H)
+        bpl @r
+@fast:  ldx #TBS_N-1            ; the stub at the tape buffer's end
+:       lda tbs_img,x
+        sta TBS_AT,x
+        dex
+        bpl :-
+        lda IGONE               ; BASIC's next statement goes through it
+        sta TBS_AT+tbs_lo-tbs_img+1
+        sta TBS_AT+tbs_j-tbs_img+1
+        lda IGONE+1
+        sta TBS_AT+tbs_hi-tbs_img+1
+        sta TBS_AT+tbs_j-tbs_img+2
+        lda #<TBS_AT
+        sta IGONE
+        lda #>TBS_AT
+        sta IGONE+1
+        lda #15
+@r:     rts
+
+; tbs_img: copied to TBS_AT for a program to run fast: at its first BASIC
+; statement (its SYS, after the launcher's LOAD), full speed, IGONE as it
+; was, then that statement. The tape buffer's last bytes and the 4 unused
+; after it, $03EE-$03FF: past the launcher (asserted)
+tbs_img:
+        lda #15
+        sta U64_TURBO
+tbs_lo: lda #0                  ; (IGONE as it was: put in by tb_run)
+        sta IGONE
+tbs_hi: lda #0
+        sta IGONE+1
+tbs_j:  jmp 0
+TBS_N = * - tbs_img
+TBS_AT = TBUFFR + $C4 - TBS_N   ; (to $03FF)
+        .assert __LAUNCH_RUN__ + __LAUNCH_SIZE__ <= TBS_AT, lderror, "TURBO's stub (tbs_img) over the launcher"
 
 ; tb_start: TURBO on a U64: back from a program, as the user left it;
 ; else ON when the CPU runs fast now (measured), else AUTO; then
-; Minibench's own speed. Its turbo registers off in its menu (tb_find,
-; common/turbo.inc; 0.74, the newest firmware's TurboEnable bit too):
-; tb_off, the button dimmed, T says TB_MSG
+; Minibench's own speed, and its disk I/O hooked to 1 MHz (tb_hook). Its
+; turbo registers off in its menu (tb_find, common/turbo.inc; 0.74, the
+; newest firmware's TurboEnable bit too): tb_off, the button dimmed, T
+; says TB_MSG
 tb_start:
         lda mk
         cmp #MK_U64
@@ -3081,6 +3132,7 @@ tb_start:
         pla
         plp
         bcc tb_r
+        jsr tb_hook
         bit sh_new              ; KEEP's preferences new (no boot sector's):
         bmi :+                  ;  as the CPU runs now
         jsr tb_get
@@ -3089,20 +3141,31 @@ tb_start:
         lda #1
         adc #0
 tb_set: sta turbo
-; tb_apply: Minibench's own speed: full when ON, else 1 MHz; TURBO into
-; KEEP_PREFS (the system's)
+; tb_apply: Minibench's own speed: full when AUTO or ON, 1 MHz when OFF;
+; TURBO into KEEP_PREFS (the system's)
 tb_apply:
         lda KEEP_PREFS
         and #<~KP_TURBO
         ora turbo
         sta KEEP_PREFS
         lda turbo
-        cmp #2
+        cmp #1
 tb_c:   lda #0                  ; (carry set: full)
         bcc :+
         lda #15
-:       sta U64_TURBO
+:       sta tb_spd
+        sta U64_TURBO
 tb_r:   rts
+
+; tb_quit: quitting to BASIC: full speed with ON only (BASIC is a program
+; without H)
+tb_quit:
+        lda mk
+        cmp #MK_U64
+        bne tb_r
+        lda turbo
+        cmp #2
+        jmp tb_c
 
 ; tb_get: TURBO from KEEP_PREFS (3: AUTO); carry clear
 tb_get: lda KEEP_PREFS
@@ -3113,6 +3176,100 @@ tb_get: lda KEEP_PREFS
 :       sta turbo
         clc
         rts
+
+        .segment "CODE"        ; (resident: HIRUN2 nearly full)
+; tb_hook: while Bench runs, the KERNAL's OPEN, CLOSE, CHKIN, CHKOUT,
+; CLRCHN, CLALL, LOAD and SAVE at 1 MHz (at the U64's 48 MHz a file read
+; a byte at a time gets single wrong bytes: docs/SYS.md, Turbo); after
+; each, Bench's speed (tb_spd) again when no file is the input or output
+; (DFLTN, DFLTO the keyboard and the screen), so CHRIN and CHROUT to a
+; file stay at 1 MHz between CHKIN and CLRCHN. Through their vectors, so
+; every routine of Bench's (the directory, -APPS, SCAN, MB64.CFG, the
+; boot sector, a program's letters) and xdos64's own hooks under them
+; (0.78) are covered. tb_unhook (quit_hook: before a program runs, and
+; quitting) puts the vectors back as they were. Only where the speed
+; switches (tb_start)
+tb_hook:
+        lda tb_hk
+        bne tv_r
+        inc tb_hk
+        ldx #ISAVE+1-IOPEN
+:       lda IOPEN,x             ; the vectors as they are
+        sta tb_save,x
+        dex
+        bpl :-
+        ldx #TV_N-1
+:       ldy tv_off,x
+        lda tv_lo,x
+        sta IOPEN,y
+        lda tv_hi,x
+        sta IOPEN+1,y
+        dex
+        bpl :-
+tv_r:   rts
+
+tb_unhook:
+        lda tb_hk
+        beq tv_r
+        dec tb_hk
+        ldx #ISAVE+1-IOPEN
+:       lda tb_save,x
+        sta IOPEN,x
+        dex
+        bpl :-
+        rts
+
+; tv_n: a vector's own: tb_disp, then the KERNAL's (or whoever's) routine
+.macro tv vec
+        jsr tb_disp
+        jmp (tb_save+vec-IOPEN)
+.endmacro
+tv_0:   tv IOPEN
+tv_1:   tv ICLOSE
+tv_2:   tv ICHKIN
+tv_3:   tv ICKOUT
+tv_4:   tv ICLRCH
+tv_5:   tv ICLALL
+tv_6:   tv ILOAD
+tv_7:   tv ISAVE
+TV_N = 8
+tv_off: .byte IOPEN-IOPEN, ICLOSE-IOPEN, ICHKIN-IOPEN, ICKOUT-IOPEN
+        .byte ICLRCH-IOPEN, ICLALL-IOPEN, ILOAD-IOPEN, ISAVE-IOPEN
+tv_lo:  .byte <tv_0, <tv_1, <tv_2, <tv_3, <tv_4, <tv_5, <tv_6, <tv_7
+tv_hi:  .byte >tv_0, >tv_1, >tv_2, >tv_3, >tv_4, >tv_5, >tv_6, >tv_7
+
+; tb_disp: 1 MHz, the routine (the stub's JMP after its JSR here), then
+; Bench's speed when no file is open for CHRIN or CHROUT; A, X, Y and the
+; flags as the routine leaves them
+tb_disp:
+        sta tb_a
+        pla                     ; the stub's JMP: our return address + 1
+        clc
+        adc #1
+        sta tb_j+1
+        pla
+        adc #0
+        sta tb_j+2
+        lda #0
+        sta U64_TURBO
+        lda tb_a
+tb_j:   jsr 0
+        php
+        pha
+        lda DFLTN
+        ora DFLTO
+        and #$FC                ; (both 0-3: no file)
+        bne :+
+        lda tb_spd
+        sta U64_TURBO
+:       pla
+        plp
+        rts
+
+tb_hk:  .byte 0                 ; 1: hooked (HICODE2: 0 at each start)
+tb_spd: .byte 0                 ; Bench's speed: 0, 15
+tb_a:   .byte 0
+        .segment "HICODE2"
 
         .include "turbo.inc"    ; (tb_find, turbo_now)
 txt_tboff: stext TB_MSG
@@ -4208,6 +4365,9 @@ f_names:  .res MAX_FILES*NAME_LEN
 na_t:     .res 2
 
         .segment "HIBSS"        ; after HICODE, to FX_BUF (mb64.cfg)
+        .if MB_TURBO
+tb_save: .res ISAVE+2-IOPEN     ; the KERNAL's vectors as tb_hook found them
+        .endif
 fd_all:   .res FD_ALL           ; the whole list read (fd_save)
 f_ind:    .res MAX_FILES        ; (fd_filter) a fake folder ($80 + its
                                 ;  number), a file of an open one (its
