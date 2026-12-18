@@ -13,7 +13,7 @@
 <rect x="181.3" y="44" width="12.3" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
 <rect x="193.6" y="44" width="11.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="205.1" y="44" width="4.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="210.0" y="44" width="1.8" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="210.0" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
 <rect x="211.8" y="44" width="4.6" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="216.4" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
 <rect x="217.0" y="44" width="7.6" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
@@ -30,7 +30,7 @@
 <text x="525.6" y="92" fill="#222222">amon_info.inc 467</text>
 <rect x="651.8" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="667.8" y="92" fill="#222222">args.inc 195</text>
-<rect x="761.0" y="82" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
+<rect x="761.0" y="82" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
 <text x="777.0" y="92" fill="#222222">prefs.inc 74</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="110" fill="#222222">LAUNCH (the launcher, copied away) 186</text>

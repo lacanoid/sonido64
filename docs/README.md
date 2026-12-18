@@ -69,9 +69,9 @@ What each program is, its page, its version and state; the plans are in the [roa
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
 | [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.52 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.07 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
-| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.35 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.24 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.08 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
+| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.37 | [EDITOR.md](EDITOR.md) |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.25 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 | [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL` (RUN runs, OPEN loads) | 0.15 (C128 builds 0.16; FORTRAN 0.16, FORTRAN128 0.17) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
@@ -119,8 +119,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`NETWORK`](NETWORK.md) | a network utility, as the old Mac's: INFO, LOOKUP, PING (TCP), SCAN, FINGER, WHOIS through the Ultimate's network target; in TOOLS | 0.02 | [NETWORK.md](NETWORK.md) |
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP; parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.05 | [CONSOLE.md](CONSOLE.md) |
 | [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.02 | [REGEX.md](REGEX.md) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.36 | [EDITOR.md](EDITOR.md) |
-| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.06 | [READ.md](READ.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.37 | [EDITOR.md](EDITOR.md) |
+| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.08 | [READ.md](READ.md) |
 | [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.51 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
 
