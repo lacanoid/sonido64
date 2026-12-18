@@ -30,7 +30,7 @@ HIST = 1
 
 ; Batch files (docs/COMMANDS.md, Batch files): CLI only, not CLI128. A
 ; NAME.BAT is loaded whole at BAT_BUF (after CLI.APP), the line run last
-; kept outside CLI (bst: in CLI's copy in the REU, and at MEM_P2FREE)
+; kept outside CLI (bst: in CLI's copy in the REU, and at MEM_BATKEEP)
 .ifndef C128
 BATCH = 1
 BAT_BUF = $3000
