@@ -87,6 +87,7 @@ m_seen:   .res 1                ; the 1351 seen: its POT values have moved
 wheel:    .res 1                ; wheel_poll: lines to scroll (signed)
 wh_prev:  .res 1                ;  port 1's wheel lines, as last seen
 .ifdef PORTS_IRQ
+m_wh:     .res 1                ; the IRQ's: notches since wheel_poll (signed)
 wt_top:   .res 1                ; wheel_top's (mdelta's are the IRQ's)
 wt_max:   .res 1
 .else
@@ -202,6 +203,9 @@ mouse_frame:
         lda ir_p2
         ora m_lat2
         sta m_lat2
+.ifdef PORTS_WHEEL
+        jsr mf_wheel            ; the wheel's pulses counted
+.endif
         lda in_potx
         ldy mx_old
         jsr mdelta
@@ -240,6 +244,35 @@ mf_add: tay
 
 .ifdef PORTS_IRQ_HI
 .if PORTS_IRQ_HI < 2
+        .popseg
+.endif
+.endif
+
+.ifdef PORTS_WHEEL
+; mf_wheel: the IRQ's (mouse_frame): m_wh counts the notches, a pulse
+; counted when its line goes low, every frame (a busy main loop merged
+; pulses: the user, 2026-12-18, "wheel in bench was broken")
+.ifdef PORTS_WHEEL_HI2
+        .pushseg
+        .segment "HICODE2"      ; (Bench: HICODE is full)
+.endif
+mf_wheel:
+        lda ir_p1
+        and #$0C
+        tay
+        eor wh_prev
+        sty wh_prev
+        and wh_prev
+        lsr a
+        lsr a
+        lsr a                   ; C: up
+        bcc :+
+        dec m_wh
+:       lsr a                   ; C: down
+        bcc :+
+        inc m_wh
+:       rts
+.ifdef PORTS_WHEEL_HI2
         .popseg
 .endif
 .endif
@@ -449,6 +482,29 @@ WHEEL_LINES = 3                 ; lines a notch
 ; -WHEEL_LINES up, 0. While a wheel line is low the keyboard buffer is
 ; emptied: the KERNAL's key scan reads port 1's lines as keys.
 wheel_poll:
+.ifdef PORTS_IRQ
+        php                     ; the notches the IRQ counted (wh_prev is
+        sei                     ;  its)
+        lda m_wh
+        ldx #0
+        stx m_wh
+        plp
+        ldy m_seen
+        beq @r
+        sta wheel
+        asl a                   ; x WHEEL_LINES (3)
+        clc
+        adc wheel
+        tax
+        lda in_p1
+        and #$0C
+        beq @r
+        lda #0
+        sta NDX
+@r:     stx wheel
+        rts
+        .assert WHEEL_LINES = 3, error, "wheel_poll: x 3"
+.else
         ldx #0
         lda in_p1
         and #$0C
@@ -472,6 +528,7 @@ wheel_poll:
         sta NDX
 @r:     stx wheel
         rts
+.endif
 
 ; wheel_top: A = a list's top (its first row shown), X = its highest top
 ; -> A = the top moved by wheel, kept in 0..X; Z clear when it moved
