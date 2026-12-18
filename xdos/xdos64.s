@@ -1828,6 +1828,7 @@ rx_get: jsr rx_open
         lda RX_EBR+E_PAGE+1,x
         sta rx_rp+1
         jsr rx_pages
+        .if !XDOS_EMBED         ; (CLI's core: no room in CLI for it)
         lda rx_c64              ; (0.21) not into the zero page and the
         cmp #2                  ;  stack, nor over the core or the window
         bcc rx_no               ;  (an EBR spoilt by another program)
@@ -1836,6 +1837,7 @@ rx_get: jsr rx_open
         bcs rx_no
         cmp #(>XCHG)+1
         bcs rx_no
+        .endif
         lda #$91                ; REU -> C64
         jsr rx_dma
         ldx rx_end
@@ -1962,13 +1964,17 @@ XE_SUM   = 22
 ; carry clear; carry set: not there (rx_no). Not in the cache: a block
 ; named "^" and the name, kept at $0801 (a program pinned: CHOOSE keeps
 ; itself so; xc_mount makes such blocks stale), brought back by rx_get
-xc_get: ldx #0                  ; (0.21) the crash record: running
+xc_get:
+        .if !XDOS_EMBED         ; (CLI's core: no library, no record)
+        ldx #0                  ; (0.21) the crash record: running
         jsr cr_go
+        .endif
         jsr xc_ok
         bcs xc_no
         jsr xc_disk             ; (another disk: its programs dropped)
         jsr xc_find
         bcs xc_pin
+        .if !XDOS_EMBED         ; (CLI's core: no cache, so no checks)
         lda RX_LIST+XE_PAGE,x   ; (xdos64 0.21) its pages inside the block,
         clc                     ;  or the list is not ours: dropped, so
         adc RX_LIST+XE_PAGES,x  ;  no DMA lands over the core
@@ -1976,13 +1982,16 @@ xc_get: ldx #0                  ; (0.21) the crash record: running
         cmp RX_LIST+XL_N
         beq :+
         bcs xc_bad
-:       jsr xc_at
+:
+        .endif
+        jsr xc_at
         lda #$91                ; REU -> C64
         jsr rx_dma
         ldy RX_LIST+XE_END+1,x  ; the end, as LOAD gives it
         lda RX_LIST+XE_END,x
         sta EAL
         sty EAL+1
+        .if !XDOS_EMBED
         jsr xc_sum              ; (0.21) the bytes as they were kept, or
         cmp RX_LIST+XE_SUM,x    ;  dropped and loaded from the disk
         bne xc_bad
@@ -1991,14 +2000,20 @@ xc_get: ldx #0                  ; (0.21) the crash record: running
         bne xc_bad
         ldx EAL
         ldy EAL+1
+        .else
+        tax
+        .endif
         clc
         rts
+        .if !XDOS_EMBED
 xc_bad: lda #0
         sta RX_LIST+XE_NLEN,x
         jsr xc_save
+        .endif
 xc_no:  sec
         rts
 
+        .if !XDOS_EMBED
 ; xc_sum: the sum of the bytes from $0801 to EAL (not included), as a
 ; 16-bit A (low), Y (high): a carry-chained add, about 13 cycles a byte
 ; (0.1 s for 8 KB). Keeps X
@@ -2031,6 +2046,7 @@ xc_sum: stx rx_e
 @r:     ldy rx_nf
         ldx rx_e
         rts
+        .endif
 
 xc_pin: ldy FNLEN               ; rx_name: "^" and the name (1-15)
         cpy #16
@@ -2132,12 +2148,14 @@ xc_put: jsr xc_ok
         sta RX_LIST+XE_PAGE,x
         lda rx_n
         sta RX_LIST+XE_PAGES,x
+        .if !XDOS_EMBED
         jsr xc_sum              ; (0.21: checked by xc_get)
         sta RX_LIST+XE_SUM,x
         tya
         sta RX_LIST+XE_SUM+1,x
         lda RX_LIST+XE_PAGE,x   ; (xc_sum used rx_nf)
         sta rx_nf
+        .endif
         jsr xc_at
         lda #$90                ; C64 -> REU
         jsr rx_dma
@@ -2594,9 +2612,8 @@ rx_free:  .byte 0
 
 ; cr_go: the crash record's part in the library (X 0: cr_start, 2:
 ; cr_back), when the library is there (a program may have overwritten it)
-cr_go:
         .if !XDOS_EMBED
-        lda ULT_LIB
+cr_go:  lda ULT_LIB
         cmp #'X'
         bne @r
         lda ULT_LIB+1
@@ -2609,9 +2626,7 @@ cr_go:
         pha
         lda cr_jt,x
         pha
-        .endif
 @r:     rts
-        .if !XDOS_EMBED
 cr_jt:  .word cr_start-1, cr_back-1
         .endif
 
