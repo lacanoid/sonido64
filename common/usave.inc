@@ -74,7 +74,9 @@
 US_TARGET = 2                   ; the DOS target (1: Minibench's drive U)
 US_CHUNK  = 124                 ; bytes a WRITE_DATA command
 US_MAXN   = 250                 ; the numbers tried
+.ifndef US_HAVEREL               ; (the includer has release.inc: RUN64)
         .include "release.inc"  ; RUN64_RELEASE (the Makefile makes it)
+.endif
 US_RLN    = .strlen(RUN64_RELEASE)
         .assert US_RLN < 8, error, "usave.inc: RELEASE too long"
 US_E_NOULT = 0

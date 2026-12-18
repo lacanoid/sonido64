@@ -154,7 +154,9 @@ NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
 ; ---------------------------------------------------------------------------
 ; System variables, used
 
+D6510   = $00                   ; the CPU port's directions ($2F after IOINIT)
 R6510   = $01                   ; the CPU port: ROMs in or out
+STACK   = $0100                 ; (our name) the stack's page, $0100-$01FF
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 TXTTAB  = $2B                   ; the start of the BASIC program
