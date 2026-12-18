@@ -6,7 +6,9 @@
 ;   X UILAB  V0.17 = TURBO REU ===  H X ? !  @
 ;
 ;   TURBO (T)  the U64's turbo off and on (common/turbo.inc): only shown
-;              where it can be switched; the speed found is put back on
+;              where it can be switched (dimmed on a U64 whose turbo
+;              registers are off in its menu: T or a click says so, 0.24);
+;              the speed found is put back on
 ;              quitting. Switching it sets REU's default: in turbo the
 ;              CPU's paths (the REU moves a byte a 1 MHz cycle whatever the
 ;              CPU's speed, so a 48 MHz CPU copies a screen faster), at
@@ -56,7 +58,10 @@ lab_init:
         sta tb_orig
         lda #0
         rol a
-        sta tb_have
+        bne :+
+        txa                     ; (X 1: a U64, its turbo registers off in
+        asl a                   ;  its menu: 2, the button dimmed; 0.24)
+:       sta tb_have
         lda tb_orig             ; on when it was found fast
         beq :+
         lda #1
@@ -188,7 +193,8 @@ txt_colon: .byte ": ", 0
 ; tb_quit: the speed as UILAB found it
 tb_quit:
         lda tb_have
-        beq :+
+        lsr a                   ; (1 only)
+        bcc :+
         lda tb_orig
         sta TB_REG
 :       rts
@@ -240,6 +246,14 @@ lc_no:    clc
 tb_toggle:
         lda tb_have
         beq lab_r
+        cmp #2                  ; off in the U64's menu: said so
+        bne :+
+        lda #<lk_t_tbmenu
+        ldx #>lk_t_tbmenu
+        jsr status
+        sec
+        rts
+:
         lda tb_on
         eor #1
         sta tb_on
@@ -296,7 +310,10 @@ lab_bar:
         beq :+
         ldy #TB_COL
         ldx tb_on
-        lda #(lk_t_turbo-lk_t)
+        cmp #2                  ; (dimmed: 2)
+        bne :+
+        tax
+:       lda #(lk_t_turbo-lk_t)
         jsr lb_btn
 :       lda reu_have
         beq :+
@@ -338,8 +355,8 @@ lab_bar:
 .endif
 
 ; lb_btn: a small button in the title bar: a blank at column Y, the word
-; at lk_t + A (ASCII), a blank; X 1: lit (COL_ON), else its first
-; letter in the key colour
+; at lk_t + A (ASCII), a blank; X 1: lit (COL_ON), 2: dimmed (COL_FRAME),
+; else its first letter in the key colour
 lb_btn: stx tmp5
         pha
         ldx #0
@@ -352,6 +369,9 @@ lb_btn: stx tmp5
         ldx tmp5
         beq :+
         lda #COL_ON
+        dex
+        beq :+
+        lda #COL_FRAME          ; (X 2: dimmed)
 :       sta pcol
         pla
         jsr lk_ax
@@ -643,6 +663,7 @@ lk_t_not:   .byte "NOT SENT: ", 0
 .endif
         .assert * - lk_t < 256, error, "uilab_x.inc: lk_t past a page"
 txt_roff:   .byte "SLIDES: CPU (REU OFF)", 0
+lk_t_tbmenu: .byte TB_MSG, 0
 
         .segment "BSS"
 LK_MAX = 159                    ; the record's text, at most

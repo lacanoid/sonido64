@@ -26,7 +26,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.05"
+.define SI_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -390,6 +390,17 @@ RF_EBR = ebr
 ; Finding out: everything into the variables, nothing drawn
 
 detect: jsr uci_detect          ; (an Ultimate 64 says so)
+        lda #0                  ; TURBO (0.06): a U64's turbo registers
+        ldx uci_kind            ;  (turbo.inc): 1 off in its menu, 2 on
+        cpx #MK_U64             ;  and slow now, 3 on and fast
+        bne @tb
+        jsr tb_find
+        lda #1
+        bcc @tb
+        cmp #1                  ; (15: fast)
+        lda #2
+        adc #0
+@tb:    sta tb_st
         ldx uci_kind
         jsr det_type            ; A the CT_ bits, Y CM_C128
         sta m_type
@@ -1775,7 +1786,21 @@ pg_machine:
         ldy #VAL_COL
         jsr at
         jsr pr_fw
-@caps:  ldx #14                 ; the capabilities
+@caps:  ldx tb_st               ; TURBO (a U64)
+        beq @caps2
+        lda tbs_lo-1,x
+        pha
+        lda tbs_hi-1,x
+        pha
+        ldx #13
+        lda #<txt_l_turbo
+        ldy #>txt_l_turbo
+        jsr label
+        pla
+        tay
+        pla
+        jsr pr
+@caps2: ldx #14                 ; the capabilities
         lda #<txt_h_caps
         ldy #>txt_h_caps
         jsr heading
@@ -3249,6 +3274,7 @@ p10_hi: .byte >10, >100, >1000, >10000
 
         .segment "HICODE"
         .include "uci.inc"
+        .include "turbo.inc"    ; (tb_find: TURBO, on a U64)
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
@@ -3280,6 +3306,12 @@ txt_l_kernal: .byte "KERNAL", 0
 txt_l_jiffy: .byte "JIFFYDOS", 0
 txt_l_cpu:   .byte "CPU", 0
 txt_l_ult:   .byte "ULTIMATE", 0
+txt_l_turbo: .byte "TURBO", 0
+txt_tb1:     .byte "ENABLE REGISTERS IN U64 MENU", 0
+txt_tb2:     .byte "ON, 1 MHZ NOW", 0
+txt_tb3:     .byte "ON, FAST NOW", 0
+tbs_lo:      .byte <txt_tb1, <txt_tb2, <txt_tb3
+tbs_hi:      .byte >txt_tb1, >txt_tb2, >txt_tb3
 txt_h_caps:  .byte "CAPABILITIES", 0
 txt_l_xdcaps: .byte "XDOS64'S", 0
 txt_l_found: .byte "FOUND NOW", 0
@@ -3555,6 +3587,7 @@ xd_stub:   .res 1
 xd_lib:    .res 1
 xd_api:    .res 1
 u_ok:      .res 1
+tb_st:     .res 1               ; TURBO: 0 none, 1 off in the menu, 2 slow, 3 fast
 u_iec:     .res 1
 u_fw:      .res 1
 ua_type:   .res 2               ; the Ultimate's drives A and B

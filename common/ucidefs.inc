@@ -11,6 +11,8 @@ UCI_CMD    = $DF1D
 UCI_ID     = $DF1D
 UCI_DATA   = $DF1E
 UCI_STAT   = $DF1F
+UCI_CTRL1  = $D011                ; (uci_wait: bit 7, the raster line's bit 8)
+UCI_TURBO  = $D031                ; (uci_detect: the U64's turbo register)
 
 UCI_IDENT      = $C9
 UCI_PUSH       = $01

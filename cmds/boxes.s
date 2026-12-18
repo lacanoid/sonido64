@@ -14,7 +14,8 @@
 ;           U64's turbo (common/turbo.inc), or a C128's 2 MHz in the
 ;           borders (its VIC shows rubbish at 2 MHz, so only below and
 ;           above the picture); on a plain C64 (and x64sc) none: greyed,
-;           and the status line says NO TURBO
+;           and the status line says NO TURBO (on a U64 whose turbo
+;           registers are off in its menu, T says so: 0.15)
 ;   SLOW    one box a frame (S or SPACE; lit: on)
 ;   CLEAR   the playfield back to the checkered ground (C)
 ;   PAPER   INK  the ground's two colours, a step on (P, I; SHIFT or the
@@ -66,7 +67,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.14"
+.define BOXES_VERSION "0.15"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -456,7 +457,7 @@ do_mode:
 ; do_turbo: T: the turbo on or off (none: nothing)
 do_turbo:
         lda tb_kind
-        beq @r
+        beq @menu
         lda tb_on
         eor #1
         sta tb_on
@@ -464,6 +465,19 @@ do_turbo:
         jsr redraw_bar
         jmp draw_status
 @r:     clc
+        rts
+@menu:  lda tb_menu             ; a U64, its turbo registers off in its
+        beq @r                  ;  menu (0.15): the status line says so
+        lda full                ;  (till it is drawn again)
+        bne @r
+        ldx #TB_ML-1
+:       lda tb_msg,x
+        sta SCREEN+STA_ROW*40+1,x
+        lda #COL_BTN            ; (the swatches' cells too)
+        sta COLRAM+STA_ROW*40+1,x
+        dex
+        bpl :-
+        clc
         rts
 
 ; do_clear: C: the playfield the ground again
@@ -610,6 +624,7 @@ tb_init:
         sta tb_kind
         jsr tb_find
         sta tb_orig
+        stx tb_menu             ; (1: a U64, off in its menu)
         bcc @c128
         lda #1
         sta tb_kind
@@ -1075,6 +1090,8 @@ tb_off: fcode "TURBO OFF"
 tb_onx: fcode "TURBO ON"
         .byte 0
 tb_none: fcode "NO TURBO"
+tb_msg:  fcode "ENABLE TURBO REGS IN U64 MENU  "  ; (to column 31: the rate after)
+TB_ML = * - tb_msg
         .byte 0
 tb_lo:  .byte <tb_none, <tb_off, <tb_onx
 tb_hi:  .byte >tb_none, >tb_off, >tb_onx
@@ -1344,6 +1361,7 @@ bg:      .res 1                 ;  as a bitmap cell's byte
 bg_old:  .res 1
 bank0:   .res 1                 ; $DD00: bank 0
 bank1:   .res 1                 ;  bank 1 (after bank0: set_list)
+tb_menu: .res 1                 ; 1: a U64, its turbo registers off (tb_find)
 tb_kind: .res 1                 ; the turbo: 0 none, 1 the U64's, 2 a C128's
 tb_on:   .res 1
 tb_orig: .res 1                 ; the U64's speed as found

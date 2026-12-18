@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.10"
+.define PLANETS_VERSION "0.11"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT

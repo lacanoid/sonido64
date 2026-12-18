@@ -29,6 +29,9 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     pngb FILE     the same with the border: the whole frame VICE draws
     attach FILE   another disk image in drive 8 (a disk swap: through VICE's
                   text monitor on VICETEST_PORT + 1)
+    watch LO HI   count the CPU's stores to LO-HI (hex; e.g. D400 D43F, the
+                  SIDs), without stopping; again: counted from 0 again
+    hits          print the stores counted since watch
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
 its first file, with the drive emulated exactly.
 MODEL is pal or ntsc, then any further VICE options after commas;
@@ -135,6 +138,7 @@ def wait(s):
 
 ROMFONT = 'rom' in opts
 TEXTMON = []
+WATCH = []
 
 def scr2asc(c):
     if ROMFONT:   # the ROM's upper case set; reversed shown as plain
@@ -259,6 +263,15 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         with open(arg, 'wb') as f:
             f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', iw, ih, 8, 2, 0, 0, 0))
                     + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+    elif op == 'watch':       # a store checkpoint that does not stop
+        lo, hi = (int(v, 16) for v in arg.split())
+        if WATCH:
+            cmd(0x13, struct.pack('<I', WATCH.pop()))
+        d = cmd(0x12, struct.pack('<HHBBBB', lo, hi, 0, 1, 2, 0))
+        WATCH.append(struct.unpack('<I', d[:4])[0])
+    elif op == 'hits':
+        d = cmd(0x11, struct.pack('<I', WATCH[0]))
+        print('stores', struct.unpack('<I', d[13:17])[0])
     elif op == 'attach':        # a disk swap: VICE's text monitor attaches it
         run()                   # (it takes commands only while running;
         if not TEXTMON:         #  its connection stays open: closed, VICE

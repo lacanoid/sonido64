@@ -56,22 +56,28 @@ uci_detect:
         bpl :-
         lda #MK_ULT
         sta uci_kind
-        lda uci_st              ; "00,OK" and "Ultimate 64..." or
-        ora uci_st+1            ; "Ultimate II...": which one
-        cmp #'0'
-        bne @no
+        lda uci_st              ; "00,OK" and the product's name: a 6 in it
+        ora uci_st+1            ; ("Ultimate 64", "ULTIMATE 64", "Ultimate
+        cmp #'0'                ; 64 Elite", "Ultimate 64-II" ..., wherever
+        bne @d31                ; it is: 0.74, for the newest firmware): a
+        ldx #MK_U64             ; U64; else 11 letters or more ("Ultimate
+        ldy uci_n               ; II", "II+", "II+L"): a cartridge
+@f:     dey
+        bmi @u2
+        lda uci_buf,y
+        cmp #'6'
+        bne @f
+@k:     stx uci_kind
+@no:    rts
+@u2:    ldx #MK_U2
         lda uci_n
         cmp #11
-        bcc @no
-        lda uci_buf+9
+        bcs @k
+@d31:   lda UCI_TURBO           ; not said: a U64 when its turbo register
+        cmp #$FF                ; is there ($D031 reads $FF elsewhere, and
+        beq @no                 ; on a U64 with its turbo registers off)
         ldx #MK_U64
-        cmp #'6'
-        beq :+
-        ldx #MK_U2
-        cmp #'I'
-        bne @no
-:       stx uci_kind
-@no:    rts
+        bne @k
 
 ; uci_cmd: A/X -> the command, Y = its length. Sends it, waits for the
 ; answer: the response in uci_buf (uci_n bytes), the status text in uci_st
@@ -138,56 +144,45 @@ uci_answer:
 ; uci_next: the next part of a long answer
 uci_next = uci_answer
 
-; uci_wait: until the state is no longer "busy" (at most about a second,
-; UCI_LONG seconds when the program sets it: the DOS target's commands on
-; an SD card can take longer, common/usave.inc); carry set if it stays busy
+; uci_wait: until the state is no longer "busy"; uci_wait_idle: until it
+; is idle (V set). At most about a second (UCI_LONG seconds when the
+; program sets it: the DOS target's commands on an SD card can take
+; longer, common/usave.inc), timed by the frames (0.74: bit 7 of the
+; raster line flips twice a frame; counted loops were 48 times shorter in
+; a U64's turbo); carry set if the time ran out
+UCI_HALVES = 100                ; (50 frames)
 uci_wait:
+        clv
+        bvc uw_go
+uci_wait_idle:
+        bit uw_rts              ; ($60: V set)
+uw_go:
 .ifdef UCI_LONG
         lda #UCI_LONG
         sta uci_tmo
 .endif
-        ldx #0
-        ldy #0
-:       lda UCI_STATUS
+@s:     ldy #UCI_HALVES
+        ldx UCI_CTRL1
+@p:     lda UCI_STATUS
         and #UCI_STATE
+        beq @ok                 ; idle: either
+        bvs @t                  ; (uci_wait_idle: not yet)
         cmp #UCI_BUSY
         bne @ok
-        dex
-        bne :-
+@t:     txa                     ; bit 7 flipped: a half frame
+        eor UCI_CTRL1
+        bpl @p
+        ldx UCI_CTRL1
         dey
-        bne :-
+        bne @p
 .ifdef UCI_LONG
         dec uci_tmo
-        bne :-
+        bne @s
 .endif
         sec
         rts
 @ok:    clc
-        rts
-
-; uci_wait_idle: until the state is idle (as long as uci_wait)
-uci_wait_idle:
-.ifdef UCI_LONG
-        lda #UCI_LONG
-        sta uci_tmo
-.endif
-        ldx #0
-        ldy #0
-:       lda UCI_STATUS
-        and #UCI_STATE
-        beq @ok
-        dex
-        bne :-
-        dey
-        bne :-
-.ifdef UCI_LONG
-        dec uci_tmo
-        bne :-
-.endif
-        sec
-        rts
-@ok:    clc
-        rts
+uw_rts: rts
 
 uci_c_hwinfo: .byte $04, $28, $00       ; control: GET_HWINFO, product name
 
