@@ -40,17 +40,17 @@ What is being worked on, what has been talked about, and how far each thing has 
 | a partition tool, a RAM disk | – | idea | |
 | **SCREEN**, the console driver (the user: "a new improved console driver for run64") | 0.03 | built (2026-12-14): the 1351 for every program (the pointer, the buttons, clicks and double clicks, the wheel, the cell under it, shapes with a hot spot), standalone from CLI (`SCREEN`, `SCREEN OFF`, `SCREEN ?`) in DRIVER0-2; `SCREEN BITMAP`, the text on a hires bitmap under the KERNAL (ink and paper per cell, CHR$(2)/CHR$(130)), not with xdos64; SCRTEST; on the .d81s ([CONSOLE.md](CONSOLE.md)). 0.02 (2026-12-18): `SCREEN FULL`, a raster list in EDITOR in place of CINV (programs add theirs, `SF_LIST`), the pointer every frame, the screen dragged down by its top row (FLD); the guard: parked under the KERNAL for `#E` programs (CHECKLIST, MIDIPLAY, READ, txed64), back after. 0.03 (2026-12-18): `SCREEN MOUSE`, the mouse alone under the KERNAL (944 bytes, 19 in page 2, a copy in DRIVER0), no guard needed | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 
-## Three main disks (planned; the user, 2026-12-18)
+## Three main disks (built in 0.76; the user, 2026-12-18)
 
-"disks meant for weaker systems should omit programs which won't run or make sense there."
+"disks meant for weaker systems should omit programs which won't run or make sense there." `make` builds all three; `make plain`, `make c128` one; `make u64` uploads them (`run64-plain.d64`, `run64-main.d81`, `run64-c128.d81`) with the other disks. Each program's letters ([SYS.md](SYS.md#the-letters)) ask for no `!U` or `!R`: what an Ultimate or an REU only adds was left out by what it does (NETWORK, PALETTE, xdos64, SEND).
 
-| Disk | For | Format | What |
-| --- | --- | --- | --- |
-| **plain** | a real C64 with a 1541 (perhaps an REU, a 1351, a joystick) | .d64, 664 blocks | a nice demo: minimal builds, small files (no Ultimate, turbo, JiffyDOS or 1581 code); the small Bench, the sound apps, the demos, a few tunes, READ; no CLI, C128, U64 or test programs |
-| **improved** | the U64, VICE, a C128 in C64 mode, other "improved" C64s | .d81 | every C64 feature: the main disk as now, less the C128 programs |
-| **C128** | a C128 (in VICE) | .d81, C128 boot block | the C128 programs: CLI128, PREFS128, imon128, VI128, the languages' C128 builds, KICK128 |
+| Disk | For | Format | On it | Free |
+| --- | --- | --- | --- | --- |
+| **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; SONIDO64, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, RASTER, PLANETS, DEEPNOTE, KEYCAPS; SYSTEM: UBENCH, GM.IN64, UI.SN64 | 42 of 664 |
+| **improved**, `build/sonido64.d81` | the U64, VICE, a C128 in C64 mode | .d81 | everything, as before (the C128 programs too) | 926 |
+| **C128**, `build/c128.d81` | a C128 in its own mode (VICE) | .d81, C128 boot block | CLI128 (first: the boot runs it in C128 mode), PREFS128, IMON128, VI128, FORTRAN128, COBOL128, APL128, CLI.APP, README.TXT; HELP: the pages CLI128 types and the languages' manuals; each language's sources, PEOPLE.DAT, the benchmarks; HELLO, OOPS | 2417 |
 
-A draft for the plain disk (blocks as now, before the minimal builds): RUN64 7, BENCH or MB64 65-79, FBLINE 8, SONIDO64 91, KLANG 87, MIDIPLAY 79 with GM.IN64 25 and a few short tunes, the sounds 10, BOXES 30, LISSAJOUS 12, BALLS 45, RASTER 24, DEEPNOTE 45, PLANETS 47, KEYCAPS 21, ALARM CLOCK 36, the texts: about 650. Left out: XDOS64 (perhaps, with an REU), CLI and BIN, PIP, DUP, SCREEN, NETWORK, PALETTE, ISHOWSPEED, SYSINFO, REGEX, UILAB, CALC (120), CHECKLIST, TXED64, PUZZLE, TESTS, the C128 programs, the help for what is left out.
+**The plain disk is built small**: its programs again in `build/plain` (a make of its own) with `FEEDBACK=0` (no feedback line, no FBLINE: 1-2 blocks an app) and Bench as UBENCH (the name RUN64 starts and comes back to) with `MB_SMALL`, no TURBO, effects, SCAN or E (66 blocks, not 77). Its boot sector: TURBO OFF, xdos64 not loaded. Left out (no room, or needs what a plain C64 has not): READ and the texts, TXED64, ALARM CLOCK, CALC, CHECKLIST, the shells and BIN, xdos64, ISHOWSPEED, SYSINFO, NETWORK, PALETTE, REGEX, PREFS, UILAB, PUZZLE, GETINFO (Bench's GET INFO answers file not found), the tests, the C128 programs. MB64 (ROM font, 61 blocks) would be smaller still, but RUN64 starts only UBENCH, BENCH, CLI or IMON: a name in the boot sector's preferences would let it.
 
 ## The core (xdos64)
 

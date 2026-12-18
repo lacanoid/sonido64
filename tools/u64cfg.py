@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""u64cfg.py DISK OUT: the Ultimate's per-title .cfg for a run64 disk (make u64
+"""u64cfg.py NAME OUT: the Ultimate's per-title .cfg for a run64 disk (make u64
 puts OUT beside the disk, run64-main.d81 + run64-main.cfg: tools/u64name.py).
 
 The user, 2026-12-18: "add a .cfg file for the u64 used to start run64 disks.
@@ -34,20 +34,35 @@ COMMON = [
         ('CPU Speed', '1'),                    # speeds_u64 " 1": start at 1 MHz, as with Turbo Control off
     ]),
 ]
-PER_DISK = {}   # e.g. 'run64-midi': [('U64 Specific Settings', [(item, value)])]
+# a disk's own values, in place of COMMON's (or added)
+PER_DISK = {
+    # the plain disk (run64-plain.d64): the U64 as a stock C64, so what
+    # the disk is for is what is tried: no REU, no command interface, no
+    # turbo, a plain 1351 (u64_config.cc speed_regs "Off", mouse_modes)
+    'run64-plain': [
+        ('C64 and Cartridge Settings', [
+            ('RAM Expansion Unit', 'Disabled'),
+            ('Command Interface', 'Disabled'),
+        ]),
+        ('U64 Specific Settings', [
+            ('Mouse Mode', 'Mouse'),
+            ('Turbo Control', 'Off'),
+        ]),
+    ],
+}
 
 
 def settings(stem):
-    stores = {s: list(items) for s, items in COMMON}
+    stores = {s: dict(items) for s, items in COMMON}
     for s, items in PER_DISK.get(stem, []):
-        stores.setdefault(s, []).extend(items)
-    return stores
+        stores.setdefault(s, {}).update(items)
+    return {s: list(d.items()) for s, d in stores.items()}
 
 
 def main():
-    disk, out = sys.argv[1], sys.argv[2]
+    out = sys.argv[2]           # (argv[1]: the disk's name on the Ultimate, without .d64/.d81)
     stem = os.path.splitext(os.path.basename(out))[0]
-    lines = [f'; run64: {stem} (tools/u64cfg.py, for {os.path.basename(disk)}; docs/DEVICES.md)']
+    lines = [f'; run64: {stem} (tools/u64cfg.py; docs/DEVICES.md)']
     for store, items in settings(stem).items():
         lines.append(f'[{store}]')
         lines += [f'{k}={v}' for k, v in items]

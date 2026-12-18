@@ -90,7 +90,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
 
 all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
 
@@ -188,9 +188,10 @@ $(BUILD)/bench.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
 $(MB_PRG): $(BUILD)/bench.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/bench.map -Ln $(BUILD)/bench.lbl -o $@ $(BUILD)/bench.o
 
-# ubench: Minibench with the Ultimate library built in (MB_ULT_BUILTIN)
+# ubench: Minibench with the Ultimate library built in (MB_ULT_BUILTIN);
+# UBENCH_DEFS: more options (mb/config.inc), the plain disk's small one
 $(BUILD)/ubench.o: mb/mb64.s $(MB_INCS) $(FONTS) | $(BUILD)
-	$(AS) -I mb -I common --bin-include-dir data/fonts -D MB_ULT_BUILTIN=1 -g -o $@ -l $(BUILD)/ubench.lst $<
+	$(AS) -I mb -I common --bin-include-dir data/fonts -D MB_ULT_BUILTIN=1 $(UBENCH_DEFS) -g -o $@ -l $(BUILD)/ubench.lst $<
 
 $(MB_PRG_U): $(BUILD)/ubench.o $(MB_CFG)
 	$(LD) -C $(MB_CFG) -m $(BUILD)/ubench.map -Ln $(BUILD)/ubench.lbl -o $@ $(BUILD)/ubench.o
@@ -258,15 +259,10 @@ $(BUILD)/kick128.bin: $(BUILD)/kick128.o $(BUILD)/kick64c128.o cart/kick128.cfg
 $(KICK128_CRT): $(BUILD)/kick128.bin tools/crt.py
 	python3 tools/crt.py $< $@ KICK128 c128
 
-# C128 mode, a test (docs/C128.md): imon with the 128's names (c128/sys.inc
-# first on the include path); not on the disks yet
+# C128 mode (docs/C128.md): imon with the 128's names (c128/sys.inc
+# first on the include path), IMON128; make c128 also the C128 disk,
+# build/c128.d81 (below, after the languages' disk)
 c128: $(BUILD)/imon128.prg $(BUILD)/c128.d81
-# its test disk: no boot block (the 128 would boot it, into C64 mode)
-$(BUILD)/c128.d81: $(BUILD)/imon128.prg $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-	rm -f $@
-	$(C1541) -format "c128 test,28" d81 $@ -write $(BUILD)/imon128.prg imon128 \
-	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/tbuf.prg tbuf >/dev/null
 $(BUILD)/imon128.o: imon/imon.s $(UM_INCS) c128/sys.inc | $(BUILD)
 	$(AS) -I c128 -I imon -I common -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
 $(BUILD)/imon128.prg: $(BUILD)/imon128.o c128/imon.cfg
@@ -777,6 +773,93 @@ languages: $(LANG_D81)
 # make u64 uploads it too
 U64_DISKS += $(LANG_D81)
 
+# The three main disks (docs/ROADMAP.md, Three main disks; the user,
+# 2026-12-18: "one for "plain" c64, a real c64 with 1541 ... minimalistic
+# builds, small files. meant as a nice demo. d64", "one for "improved" c64
+# ... d81. all supported features", "one for c128 ... containing c128
+# stuff"; "disks meant for weaker systems should omit programs which won't
+# run or make sense there"): the improved one is the main disk, $(D81).
+#
+# The plain disk, build/plain.d64 (run64-plain.d64 on the Ultimate): a
+# stock C64 with a 1541 (an REU, a 1351, a joystick if there): no
+# Ultimate, turbo, JiffyDOS, xdos64, 1581, CLI or C128 programs. Its
+# programs are built again in build/plain (a make of its own: the apps
+# without the feedback line, FEEDBACK=0, so no FBLINE; Bench as UBENCH,
+# the name RUN64 starts, but small: no TURBO, effects, SCAN, BOOT or E,
+# which need what the disk has not). Its boot sector's preferences:
+# Bench, TURBO OFF, xdos64 not loaded (tools/bootprefs.py).
+PLAIN_D64 = $(BUILD)/plain.d64
+PLAIN_R64S = sonido64 midiplay klang keycaps deepnote
+PLAIN_DEMOS = boxes lissajous balls raster planets
+PLAIN_MID = tour nocturne chain
+PLAIN_SN = game arcade drums scifi
+PLAIN_BENCH = -D MB_SMALL=1 -D MB_TURBO=0 -D MB_FX=0 -D MB_PREFSCAN=0 -D MB_UPDATEDB=0 -D MB_EDIT=0
+.PHONY: plain plain-force
+plain: $(PLAIN_D64)
+ifdef PLAIN_SUB
+# (in the make of build/plain: $(BUILD) is build/plain, the disk PLAIN_OUT)
+$(BUILD)/appsplain.prg: $(PLAIN_R64S:%=data/apps/%.r64.txt) $(PLAIN_R64S:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appsplain.txt $(foreach a,$(PLAIN_R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
+	python3 tools/lines.py $(BUILD)/appsplain.txt $@
+$(BUILD)/bootplain.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 0 8
+$(BUILD)/ubench.o: Makefile        # (UBENCH_DEFS)
+$(PLAIN_OUT): Makefile $(BUILD)/bootplain.128 data/boot/autostart64.128 $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/appsplain.prg \
+	    $(PLAIN_R64S:%=$(BUILD)/%.prg) $(PLAIN_DEMOS:%=$(BUILD)/%.prg) $(PLAIN_MID:%=$(BUILD)/%.mid) \
+	    $(TBL_SN) $(BUILD)/gm.in64 $(BUILD)/empty tools/dirsep.py
+	rm -f $@
+	$(C1541) -format "$(VOLNAME)" d64 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
+	    -bwrite $(BUILD)/bootplain.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
+	    $(DISK_FIRST) \
+	    -write $(PRG) sonido64.r64 -write $(BUILD)/midiplay.prg midiplay.r64 \
+	    -write $(BUILD)/klang.prg klang.r64 -write $(BUILD)/appsplain.prg -apps \
+	    -write $(BUILD)/empty "----music----,s" $(foreach m,$(PLAIN_MID),-write $(BUILD)/$(m).mid "$(m).mid,u") \
+	    -write $(BUILD)/empty "----sounds----,s" $(foreach t,$(PLAIN_SN),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
+	    -write $(BUILD)/empty "----demos----,s" $(foreach d,$(PLAIN_DEMOS),-write $(BUILD)/$(d).prg $(d)) \
+	    -write $(BUILD)/deepnote.prg deepnote.r64 -write $(BUILD)/keycaps.prg keycaps.r64 \
+	    -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
+	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(BUILD)/ui.sn64 "ui.sn64,u" \
+	    -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----music---- ----sounds---- ----demos---- ----system---- --------
+	@$(C1541) -attach $@ -list 2>/dev/null | grep "blocks free"
+else
+$(PLAIN_D64): plain-force
+	+$(MAKE) PLAIN_SUB=1 BUILD=$(BUILD)/plain FEEDBACK=0 UBENCH_DEFS="$(PLAIN_BENCH)" PLAIN_OUT=$@ $@
+endif
+U64_DISKS += $(PLAIN_D64)
+
+# The C128 disk, build/c128.d81 (run64-c128.d81): C128 mode's programs.
+# run64's boot sector as on the main disk, which loads the first file and
+# RUNs it in C128 mode: here CLI128 (on the main disk RUN64, which goes on
+# into C64 mode); then PREFS128, IMON128, VI128 and the languages' C128
+# builds; CLI.APP (its DIR, TYPE ...); the help pages CLI128 types (HELP NAME: NAME.MD) and the
+# languages' manuals; each language's sources and the benchmarks; the
+# BASIC tests that run under BASIC 7 (not TBUF: the 128's tape buffer).
+# No C64 programs (on the main disk: a C128 boots it into C64 mode).
+C128_D81 = $(BUILD)/c128.d81
+C128_HELP = help cli128 cli commands imon vi128
+$(C128_D81): Makefile $(BUILD)/bootbench.128 data/boot/autostart64.128 $(DISK_C128_DEPS) $(AM_INFO) $(LANG_128) $(LANG_BENCH) $(C128_HELP:%=$(BUILD)/help_%.pet) $(BUILD)/read128.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
+	rm -f $@
+	$(C1541) -format "run64 c128,c8" d81 $@ $(BOOT_WRITE) \
+	    -write $(CLI128_PRG) cli128 -write $(BUILD)/read128.pet "readme.txt,s" \
+	    -write $(PREFS128_PRG) prefs128 -write $(BUILD)/imon128.prg imon128 -write $(VI128_PRG) vi128 \
+	    -write $(AM_INFO) cli.app $(foreach f,$(LANG_128),-write $(f) $(basename $(notdir $(f)))) \
+	    -write $(BUILD)/empty "----help----,s" $(foreach h,$(C128_HELP),-write $(BUILD)/help_$(h).pet "$(h).md,s") \
+	    $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
+	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) \
+	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) -write $(LANG_DIR)/cobol/people.dat "people.dat,s" \
+	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) \
+	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
+	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \
+	    -write $(BUILD)/empty "----tests----,s" -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
+	    -write $(BUILD)/empty "--------,s" >/dev/null
+	python3 tools/dirsep.py $@ ----help---- ----fortran---- ----cobol---- ----apl---- ---benchmarks--- ----tests---- --------
+	@$(C1541) -attach $@ -list 2>/dev/null | grep "blocks free"
+$(BUILD)/read128.pet: data/examples/readme128.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+U64_DISKS += $(C128_D81)
+all: $(PLAIN_D64) $(C128_D81)
+
 # (after every U64_DISKS +=: a rule's prerequisites are read where it stands)
 # and KICK64's .crt to the Ultimate's cartridges, /flash/carts (U64_CRT_DIR),
 # where its menu's Cartridge setting lists it
@@ -797,10 +880,10 @@ U64_CRT_DIR ?= /flash/carts
 # in tools/u64cfg.py, docs/DEVICES.md (The U64's .cfg)
 U64_CFG_DIR = $(BUILD)/u64cfg
 U64_CFG = $(U64_CFG_DIR)/$(basename $(shell python3 tools/u64name.py $(1))).cfg
-U64_CFGS = $(foreach d,$(U64_DISKS),$(call U64_CFG,$(d)))
+U64_CFGS = $(foreach d,$(filter-out $(C128_D81),$(U64_DISKS)),$(call U64_CFG,$(d)))   # (none for the C128 disk: the U64 is a C64)
 $(U64_CFG_DIR)/%.cfg: tools/u64cfg.py | $(BUILD)
 	mkdir -p $(U64_CFG_DIR)
-	python3 tools/u64cfg.py $*.d81 $@
+	python3 tools/u64cfg.py $* $@
 u64cfg: $(U64_CFGS)
 u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 	for d in $(U64_DISKS) $(KICK64_CRT); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
