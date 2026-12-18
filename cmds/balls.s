@@ -122,6 +122,10 @@ S_CLICK = 5
 RTH     = 12                    ; slower towards each other than this (1/16
 .endif                          ;  pixels a frame): resting, the push alone
 LEVEL   = 3                     ; (collide: dy of two balls level)
+SLP_X   = 8                     ; doze: slower than these (1/16 pixels a
+SLP_Y   = 16                    ;  frame) for SLEEP steps: asleep
+SLEEP   = 25
+WAKE_H  = 2                     ; (impulse: s from $200 wakes one asleep)
 REST_V  = 16                    ; slower onto the floor: at rest (a pixel a frame)
 HARD_W  = 40                    ; a bounce heard: 2.5 pixels a frame
 HARD_H  = 3                     ; (off a ball: s from $300)
@@ -262,6 +266,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         jsr snd_init
         jsr mouse_init
         jsr mux_init
+        jsr wake
         ldx #63                 ; the ball
 :       lda ball,x
         sta BALL_SPR,x
@@ -635,7 +640,9 @@ t_count:
 step:   ldx nb
         dex
         bmi @r
-@b:     lda vyl,x
+@b:     lda slp,x               ; (asleep: still)
+        bmi @n
+        lda vyl,x
         clc
         adc grav
         sta vyl,x
@@ -655,7 +662,7 @@ step:   ldx nb
         lda yh,x
         adc vyh,x
         sta yh,x
-        dex
+@n:     dex
         bpl @b
 @r:     rts
 
@@ -695,6 +702,9 @@ collide:
         sbc kx,x
         cmp kbr
         bcs @na
+        lda slp,x               ; both asleep: nothing to do
+        and slp,y
+        bmi @nb
         lda mux_xl,y               ; x apart (-1 at the least: the left one
         sec                     ;  the other, then)
         sbc mux_xl,x
@@ -812,7 +822,10 @@ walls:  ldx nb
         dex
         bpl @b
         rts
-@b:     lda xh,x                ; well inside (by the high bytes): only
+@b:     lda slp,x               ; (asleep: where it was)
+        bpl :+
+        jmp @nx
+:       lda xh,x                ; well inside (by the high bytes): only
         beq @sl                 ;  the speeds capped
         bmi @sl
         cmp xmax+1
@@ -883,7 +896,8 @@ walls:  ldx nb
         beq @cap
 @bv:    jsr bvy
 @cap:   jsr cap
-        dex
+        jsr doze
+@nx:    dex
         bmi :+
         jmp @b
 :       rts
@@ -1003,7 +1017,9 @@ slot:   ldx nb
         bcc :+
         ldx #0
 :       stx oldest
-@c:     ldy cidx
+@c:     lda #0                  ; (awake)
+        sta slp,x
+        ldy cidx
         lda ball_col,y
         sta mux_col,x
         iny
@@ -1315,40 +1331,39 @@ sx_t:   sta t0
         rts
 
 ; push_x, push_y: balls bi and bj t apart across, down
-push_x: ldx bi
+.macro pushax lo, hi
+        .local i2, j2, i, j
+        ldx bi
         ldy bj
-        lda xl,x                ; xi - , xj +
+        lda slp,y               ; one asleep: it stays (as a wall), the
+        bmi i2                  ;  other is moved the whole way
+        lda slp,x
+        bmi j2
+        jsr i
+        jmp j
+i2:     asl t0
+        rol t1
+i:      lda lo,x                ; i -
         sec
         sbc t0
-        sta xl,x
-        lda xh,x
+        sta lo,x
+        lda hi,x
         sbc t1
-        sta xh,x
-        lda xl,y
+        sta hi,x
+        rts
+j2:     asl t0
+        rol t1
+j:      lda lo,y                ; j +
         clc
         adc t0
-        sta xl,y
-        lda xh,y
+        sta lo,y
+        lda hi,y
         adc t1
-        sta xh,y
+        sta hi,y
         rts
-push_y: ldx bi
-        ldy bj
-        lda yl,x
-        sec
-        sbc t0
-        sta yl,x
-        lda yh,x
-        sbc t1
-        sta yh,x
-        lda yl,y
-        clc
-        adc t0
-        sta yl,y
-        lda yh,y
-        adc t1
-        sta yh,y
-        rts
+.endmacro
+push_x: pushax xl, xh
+push_y: pushax yl, yh
 
 ; pt_make: push's table for the small balls (d2, rr theirs): for each dx
 ; 0-20 a row (prl, prh), for each dy -20-20 the push across and down
@@ -1510,7 +1525,28 @@ impulse:
 @big:   lda #$FF                ; (more than 16 bits: the most)
         sta m0
         sta m1
-:       lda m1                  ; hard enough: heard
+:       ldx bi                  ; one asleep: woken by a hit of WAKE_H
+        ldy bj                  ;  256 or more, else the other stops
+        lda slp,x               ;  against it (and dozes)
+        ora slp,y
+        bpl @wk
+        lda m1
+        cmp #WAKE_H
+        bcs @wk
+        lda slp,x
+        bpl :+
+        tya
+        tax
+:       lda #0
+        sta vxl,x
+        sta vxh,x
+        sta vyl,x
+        sta vyh,x
+        rts
+@wk:    lda #0
+        sta slp,x
+        sta slp,y
+        lda m1                  ; hard enough: heard
         cmp #HARD_H
         bcc :+
         lda #S_HIT
@@ -1806,6 +1842,52 @@ fric:   lda vxh,x               ; (within a byte, as nearly always: by
         inc vxh,x
 :       rts
 
+; doze: ball X slower than SLP_X across and SLP_Y down for SLEEP steps
+; falls asleep (slp $80): no gravity, no step, no walls; pairs of two
+; asleep not looked at; pushed against, it stays. Woken by an impulse
+; (a ball hitting it) and by any key or click (wake)
+doze:   lda vxl,x
+        clc
+        adc #SLP_X
+        tay
+        lda vxh,x
+        adc #0
+        bne @aw
+        cpy #2*SLP_X
+        bcs @aw
+        lda vyl,x
+        clc
+        adc #SLP_Y
+        tay
+        lda vyh,x
+        adc #0
+        bne @aw
+        cpy #2*SLP_Y
+        bcs @aw
+        inc slp,x
+        lda slp,x
+        cmp #SLEEP
+        bcc @r
+        lda #0
+        sta vxl,x
+        sta vxh,x
+        sta vyl,x
+        sta vyh,x
+        lda #$80
+        sta slp,x
+@r:     rts
+@aw:    lda #0
+        sta slp,x
+        rts
+
+; wake: every ball awake
+wake:   ldx #MAXB-1
+        lda #0
+:       sta slp,x
+        dex
+        bpl :-
+        rts
+
 ; cap: ball X's speeds within -VMAX to VMAX
 .macro capv lo, hi
         .local neg, ok
@@ -2007,7 +2089,10 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         bcs :+
         clc
         rts
-:       cmp #'Q'
+:       pha                     ; (any key: every ball awake)
+        jsr wake
+        pla
+        cmp #'Q'
         beq @quit
         cmp #KEY_CBM_Q
         beq @quit
@@ -2547,6 +2632,7 @@ vxh:     .res MAXB
 vyl:     .res MAXB
 vyh:     .res MAXB
 cn:      .res 1                 ; (collide: the balls it sees)
+slp:     .res MAXB              ; (doze: the steps still; $80 asleep)
 ady:     .res 1                 ;  |dy|
 kx:      .res MAXB              ;  x / 2
 kbr:     .res 1                 ;  (dsz + 2) / 2

@@ -25,14 +25,15 @@ Before the include: `RS_SOON = 1` (and raster.inc), `MUX_N` (8-64), `MUX_HW0` an
 
 - **Bytes**: 1,141 of code and tables; 2,482 of BSS for `MUX_N` 64 with 7 hardware sprites. Of the BSS, 936 bytes are the two lists of 468 bytes each. raster.inc's `RS_SOON` adds 47 bytes of code and 2 of BSS.
 - **In the IRQ**, per group: about 3 lines for the IRQ and its overhead, then 55 cycles (under a line) per sprite. A full screen of 7 groups of 7 costs about 20 lines a frame.
-- **mux_build**, in the main loop, measured in VICE (PAL) on BALLS:
+- **mux_build**, in the main loop, measured in VICE (PAL, BALLS' test build, cycles a frame):
 
-  | Balls | Cycles | Lines |
-  | --- | --- | --- |
-  | 32 | about 18,000 | 285 |
-  | 64 | SORT64 | |
+  | Sprites | Sort | Assignment | List | Turns (when some are dropped) |
+  | --- | --- | --- | --- | --- |
+  | 16 | 1,100-2,450 | 4,300-5,000 | 2,200-2,650 | 2,250-2,550 |
+  | 32 | about 3,000 | about 9,200 | about 2,700 | about 3,200 |
+  | 64 | 8,700-9,900 | 11,700-23,000 | about 2,200 | 10,500-12,600 |
 
-  The sort alone: SORTC at 64. Most of the cost is the assignment (about 290 cycles a sprite) and the list's merge.
+  The sort at 64 is about 140 cycles a sprite, measured with the balls bunched at the start: on the last frame's order it is close to linear. At 16 sprites the whole build takes about 10,000 cycles, half a PAL frame. Most of that is the assignment (about 300 cycles a sprite) and the merge into the list.
 
 ## Limits
 
