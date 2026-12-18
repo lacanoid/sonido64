@@ -75,6 +75,9 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
 .define MIDIPLAY_VERSION "0.29"
+.ifndef MP_VIS                  ; (0.29) the visualizers (G, GFX): 1 BARS,
+MP_VIS = 1                      ;  ROLL, SPARKS, SCOPE; 0 none (the Makefile's
+.endif                          ;  MP_VIS: the plain disk's build)
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -218,7 +221,11 @@ tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 
         .segment "CODE"
 
-start:  lda #0                  ; the variables 0 (the BSS holds what the
+start:
+.if MP_VIS
+        jsr ov_keep             ; (0.29: the visualizers' overlay, loaded
+.endif                          ;  over the variables, kept under the I/O)
+        lda #0                  ; the variables 0 (the BSS holds what the
         sta cp                  ;  last program left): from __BSS_RUN__ to
         lda #>__BSS_RUN__       ;  its last page's end (0.28: into MBUF, empty)
         sta cp+1
@@ -403,6 +410,7 @@ k_none: lda #<txt_help
         jmp loop
 k_play: jsr play
         jmp loop
+.if MP_VIS
 k_vis:  inc vis                 ; (0.27) the next visualizer, or none
         lda vis
         cmp #VIS_N
@@ -411,6 +419,9 @@ k_vis:  inc vis                 ; (0.27) the next visualizer, or none
         sta vis
 :       jsr draw_screen
         jmp loop
+.else
+k_vis = loop                    ; (MP_VIS 0: G does nothing)
+.endif
 k_stop: jsr stop
         jmp loop
 k_toggle:
@@ -2836,6 +2847,9 @@ rq_head:
 ; ---------------------------------------------------------------------------
 ; Arithmetic (the main loop's)
 
+.if MP_VIS
+        .segment "VISOV"        ; (0.29: the overlay, ov_get below: BARS'
+                                ;  frame, SCOPE)
 ; BARS: a bar a channel (2 columns, from column 4), up to the top at its
 ; note on, falling a row every second frame (drawn then only: half the
 ; time)
@@ -2879,6 +2893,7 @@ bars_fr:
         bcs @r
         rts
 
+        .segment "CODE"         ; (SPARKS: in the program)
 ; SPARKS: a note on throws 3 sparks up from its pitch (the column), in
 ; its channel's colour; they fall back and fade (* then .)
 spk_on: lda #3
@@ -2976,6 +2991,226 @@ spk_at: lda sy,x                ; dp/lp its row, Y (and vf_t) its column
         jsr vrow
         ldy vf_t
         rts
+
+        .segment "VISOV"
+; SCOPE (0.29, docs/MIDI.md: Visualizers): an oscilloscope's trace a
+; voice, three rows high (rows 12-20; with two SIDs the second's on the
+; right, 19 columns each), drawn from what the engine wrote: the waveform
+; (sh_ctrl: noise, else pulse at its width, saw, triangle; none flat), its
+; period by the pitch (sh_fhi a column's phase step, a quarter past 16:
+; a low note wide, a high one narrow; moving on a column a frame), its
+; height by the envelope (a guess: up at the note on, down to the
+; sustain's at the decay's pace, to 0 at the release's; voice 3's the
+; SID's own, ENV3), in the channel's colour, grey when idle. The ROM
+; font's lines: 7 heights a row, 21 in three; a jump past the middle row
+; a vertical line there
+SC_AMAX  = 9                    ; the height's most, levels from the middle
+SC_IDLE  = 11                   ; (dark grey) a voice not playing
+SC_VLINE = $42                  ; the ROM font's vertical line
+SID_ENV3 = SID+$1C              ; voice 3's envelope (read)
+
+sc_on:  ldx vf_x                ; a note on: the height's most
+        lda #SC_AMAX
+        sta sa,x
+        rts
+
+sc_fr:  ldx vlast
+@v:     stx vf_x
+        lda #0                  ; the height: towards the sustain's while
+        ldy v_state,x           ;  held, 0 else
+        dey
+        bne :+
+        lda v_sr,x
+        jsr sc_lev
+:       cpx #2                  ; voice 3: the SID's own envelope
+        bne :+
+        lda SID_ENV3
+        jsr sc_lev
+        sta sa,x
+:       cmp sa,x                ; up at once; down a level every 1, 2, 4
+        bcs @st                 ;  or 8 frames (the decay's top 2 bits
+        ldy v_state,x           ;  while held, the release's after)
+        lda v_ad,x
+        dey
+        beq :+
+        lda v_sr,x
+:       and #$0C
+        lsr a
+        lsr a
+        tay
+        lda vf_n
+        and sc_rm,y
+        bne @c
+        dec sa,x
+        bpl @c                  ; (always: it was above the target)
+@st:    sta sa,x
+@c:     ldy v_ch,x              ; the colour
+        lda chcol,y
+        ldy v_state,x
+        bne :+
+        lda #SC_IDLE
+:       sta vcol
+        lda sh_ctrl,x           ; the waveform
+        sta sc_wv
+        lda v_pwh,x             ; the pulse width's top 4 bits
+        asl a
+        asl a
+        asl a
+        asl a
+        sta sc_pw
+        lda sh_fhi,x            ; the phase's step a column: the
+        cmp #16                 ;  frequency's high byte, past 16 a
+        bcc :+                  ;  quarter (a high note not too narrow)
+        sbc #16
+        lsr a
+        lsr a
+        adc #16
+:       sta sc_st
+        lda sp,x                ; (moving on: a period's step a frame)
+        clc
+        adc sc_st
+        sta sp,x
+        sta sc_ph
+        lda sa,x                ; the levels of the value's 16 steps:
+        sta vf_k                ;  10 + a - k (a + a/8) / 8, 0 the top
+        lsr a
+        lsr a
+        lsr a
+        adc vf_k
+        sta vf_c
+        ldy #0
+        sty sc_acc
+:       lda sc_acc
+        lsr a
+        lsr a
+        lsr a
+        eor #$FF
+        sec
+        adc vf_k
+        clc
+        adc #10
+        sta sc_tab,y
+        lda sc_acc
+        clc
+        adc vf_c
+        sta sc_acc
+        iny
+        cpy #16
+        bcc :-
+        txa                     ; the lane: its rows, its columns
+        ldy #1
+        cmp #3
+        bcc :+
+        sbc #3
+        ldy #21
+:       sty sc_c
+        sta vf_t
+        asl a
+        adc vf_t
+        adc #VS_ROW
+        tax
+        jsr vrow
+        lda #38
+        ldy nchips
+        dey
+        beq :+
+        lda #18
+:       clc
+        adc sc_c
+        sta sc_e
+        lda #$80                ; (no row before)
+        sta sc_p
+@col:   ldx #2                  ; the column's cells cleared
+:       lda sc_c
+        clc
+        adc sc_ro,x
+        tay
+        lda #CH_LIT
+        sta (dp),y
+        dex
+        bpl :-
+        lda sc_wv               ; the shape's value, 0-255 (high: the top)
+        bmi @nz
+        asl a
+        bmi @pu
+        asl a
+        bmi @sw
+        asl a
+        bmi @tr
+        lda #$80                ; (none: the middle)
+        bne @l
+@nz:    jsr vrnd
+        jmp @l
+@tr:    lda sc_ph
+        asl a
+        bcc @l
+        eor #$FF
+        bcs @l
+@sw:    lda sc_ph               ; (carry clear: no pulse bit)
+        bcc @l
+@pu:    lda sc_ph               ; $FF below the width, 0 above
+        cmp sc_pw
+        lda #0
+        sbc #0
+@l:     lsr a
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda sc_tab,x            ; its level, 0-20: the row, the height
+        ldx #0
+        cmp #7
+        bcc :+
+        sbc #7
+        inx
+        cmp #7
+        bcc :+
+        sbc #7
+        inx
+:       stx sc_r
+        tay
+        lda sc_ch,y
+        jsr sc_put
+        lda sc_p                ; a jump from the last column's row past
+        eor sc_r                ;  the middle one (rows 0 and 2): a
+        cmp #2                  ;  vertical line there ($80: no row before)
+        bne @n
+        ldx #1
+        lda #SC_VLINE
+        jsr sc_put
+@n:     lda sc_r
+        sta sc_p
+        lda sc_ph               ; the next column
+        clc
+        adc sc_st
+        sta sc_ph
+        inc sc_c
+        lda sc_c
+        cmp sc_e
+        beq :+
+        jmp @col
+:       ldx vf_x
+        dex
+        bmi :+
+        jmp @v
+:       rts
+
+; sc_lev: A's top 4 bits (a sustain, an envelope) a height, 0-SC_AMAX
+sc_lev: lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta vf_t
+        lsr a
+        adc vf_t
+        lsr a
+        cmp #SC_AMAX+1
+        bcc :+
+        lda #SC_AMAX
+:       rts
+
+sc_rm:  .byte 0, 1, 3, 7        ; (the frames between a level down)
+        .segment "CODE"
 vrnd:   lda vseed               ; (x 5 + 1 + the raster)
         asl a
         asl a
@@ -2983,6 +3218,98 @@ vrnd:   lda vseed               ; (x 5 + 1 + the raster)
         adc VIC_RASTER
         sta vseed
         rts
+
+; vrow: dp the screen's row X, lp its colours
+vrow:   lda row_lo,x
+        sta dp
+        sta lp
+        lda row_hi,x
+        sta dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta lp+1
+        rts
+
+; vput: A at column Y of dp's row, in vcol
+vput:   sta (dp),y
+        pha
+        lda vcol
+        sta (lp),y
+        pla
+        rts
+
+; The overlay (0.29): BARS, SPARKS and SCOPE run at $C200, over the
+; chooser's variables (dead while a visualizer is shown; FBLINE keeps
+; them); the program loads them after the tables, over the variables:
+; ov_keep (the start, before the variables are cleared) keeps them under
+; the I/O at OV_KEEP, ov_get (vis_init: after the chooser too) puts them
+; at their place, 16 bytes at a time with the interrupts off (all RAM)
+OV_KEEP  = $DB00                ; (the RAM under the I/O: $DB00-$DCFF,
+OV_PAGES = 2                    ;  past FBLINE's keep, below the clipboard's)
+OV_RAM   = $34                  ; (R6510: all RAM)
+        .import __VISOV_LOAD__, __VISOV_RUN__, __VISOV_SIZE__
+        .assert __VISOV_SIZE__ <= OV_PAGES*256, lderror, "the overlay: more than OV_PAGES"
+ov_get: ldx #3
+:       lda ov_ad,x             ; cp from, dp to
+        sta cp,x
+        dex
+        bpl :-
+        ldx #OV_PAGES*16
+        ldy #0
+@p:     php
+        sei
+        lda R6510
+        pha
+        lda #OV_RAM
+        sta R6510
+:       lda (cp),y
+        sta (dp),y
+        iny
+        tya
+        and #15
+        bne :-
+        pla
+        sta R6510
+        plp
+        tya
+        bne :+
+        inc cp+1
+        inc dp+1
+:       dex
+        bne @p
+        rts
+ov_ad:  .word OV_KEEP, __VISOV_RUN__
+
+; sc_put: (SCOPE) A at the lane's row X, column sc_c, in vcol. X kept
+sc_put: pha
+        lda sc_c
+        clc
+        adc sc_ro,x
+        tay
+        pla
+        jmp vput
+
+        .segment "OVINIT"       ; (run where it is loaded, once: the
+ov_keep: php                    ;  variables' place after)
+        sei
+        lda R6510
+        pha
+        lda #OV_RAM
+        sta R6510
+        ldx #0
+:       lda __VISOV_LOAD__,x
+        sta OV_KEEP,x
+        lda __VISOV_LOAD__+$100,x
+        sta OV_KEEP+$100,x
+        inx
+        bne :-
+        pla
+        sta R6510
+        plp
+        rts
+        .assert OV_PAGES = 2, error, "ov_keep: two pages"
+        .segment "CODE"
+.endif
 
 ; acc_add: acc += 4 bytes at tpq8 + X (0: tpq8, 1 us more; fstep - tpq8)
 acc_add:
@@ -3138,13 +3465,16 @@ draw_screen:
         dex
         bpl :-
         jsr draw_bar
+.if MP_VIS
         lda vis                 ; (0.27) GFX lit while a visualizer is on
         beq :+
         lda #COL_ON
         sta COLRAM+BAR_ROW*40+30
         sta COLRAM+BAR_ROW*40+31
         sta COLRAM+BAR_ROW*40+32
-:       jsr draw_tabs
+:
+.endif
+        jsr draw_tabs
         lda view                ; the tab: the track list, or the voices
         beq :+
         jsr tl_screen
@@ -3180,9 +3510,11 @@ draw_screen:
         jsr draw_info
         jsr draw_lib
         jsr kb_draw
+.if MP_VIS
         lda vis                 ; (0.27) a visualizer there instead
         beq @msg
         jsr vis_init
+.endif
 @msg:   inc tempo_new
         lda msg_len             ; the message again
         beq :+
@@ -3306,10 +3638,13 @@ draw_play:
         ldy #>txt_lays
         jsr puts
 @lay:   jsr draw_prog
+.if MP_VIS
         lda vis                 ; (0.27) a visualizer instead
         beq :+
         jmp vis_frame
-:       jsr draw_voices
+:
+.endif
+        jsr draw_voices
         jmp kb_update
 
 ; draw_prog: the bar: now x PROG_W / slen cells full (both made 16 bits)
@@ -4181,13 +4516,15 @@ ev_slot:
         rts
 
 ; ---------------------------------------------------------------------------
+.if MP_VIS
 ; The visualizers (0.27, docs/MIDI.md: Visualizers): G (or GFX) shows the
 ; next in the VOICES tab in place of the voices and the keyboard (rows
-; 11-21): OFF (the voices, the keyboard), BARS, ROLL, SPARKS. Drawn
+; 11-21): OFF (the voices, the keyboard), BARS, ROLL, SPARKS, SCOPE (0.29;
+; BARS', SPARKS' and SCOPE's frames in the overlay, ov_get). Drawn
 ; by the main loop from the voices' state (v_state, v_ch, v_key, v_age):
-; a voice held whose stamp changed is a note on (vis_on); the IRQ is not
+; a voice sounding whose stamp changed is a note on (vis_on); the IRQ is not
 ; touched. The stage: rows 12-21, columns 1-38, the ink's colour
-VIS_N   = 4
+VIS_N   = 5
 VS_ROW  = 12                    ; the stage's top row, its rows
 VS_N    = 10
 NSPK    = 16                    ; sparks
@@ -4195,6 +4532,7 @@ NSPK    = 16                    ; sparks
 ; vis_init: (draw_screen, VOICES, vis not 0) the head and the stage; the
 ; visualizers' variables 0 (they are over the chooser's)
 vis_init:
+        jsr ov_get              ; (0.29: the overlay at its place)
         ldx #vis_d_n
         lda #0
 :       sta vis_d-1,x
@@ -4236,9 +4574,8 @@ vis_init:
 vis_frame:
         inc vf_n
         ldx vlast
-@v:     lda v_state,x
-        cmp #1
-        bne @n
+@v:     lda v_state,x           ; (0.29: released too, a drum's short
+        beq @n                  ;  note seen)
         lda v_age,x
         cmp vl_age,x
         beq @n
@@ -4269,26 +4606,7 @@ vis_go: sta vf_t                ; A: 0 the frame, 2 a note on
 vis_rts:
         rts
 vis_t:  .word bars_fr-1, bars_on-1, roll_fr-1, vis_rts-1
-        .word spk_fr-1, spk_on-1
-
-; vrow: dp the screen's row X, lp its colours
-vrow:   lda row_lo,x
-        sta dp
-        sta lp
-        lda row_hi,x
-        sta dp+1
-        clc
-        adc #>(COLRAM-SCREEN)
-        sta lp+1
-        rts
-
-; vput: A at column Y of dp's row, in vcol
-vput:   sta (dp),y
-        pha
-        lda vcol
-        sta (lp),y
-        pla
-        rts
+        .word spk_fr-1, spk_on-1, sc_fr-1, sc_on-1
 
 bars_on:
         ldx vf_c
@@ -4357,7 +4675,10 @@ vpitch: sec
         jmp vrow
 
 chcol:  .byte 3, 5, 14, 7, 10, 13, 4, 8, 15, 12, 6, 2, 9, 11, 3, 5
-txt_vis: .byte "BARS   ", 0, "ROLL   ", 0, "SPARKS ", 0
+txt_vis: .byte "BARS   ", 0, "ROLL   ", 0, "SPARKS ", 0, "SCOPE  ", 0
+sc_ro:  .byte 0, 40, 80         ; (SCOPE) a lane's rows
+sc_ch:  .byte $77, $45, $44, $40, $46, $52, $6F ; a line at 7 heights, the top first
+.endif
 
 ; ---------------------------------------------------------------------------
 ; The tabs, and the track list (the TRACKS tab): a row a MIDI channel with
@@ -5157,7 +5478,11 @@ txt_none4:  .byte "    ", 0
 txt_title:  .byte "MIDIPLAY  V", MIDIPLAY_VERSION, " ", 0
 ch_t_title: .byte "MIDIPLAY  V", MIDIPLAY_VERSION, "               DRIVE", 0
         .assert .strlen("MIDIPLAY  V") + .strlen(MIDIPLAY_VERSION) + 15 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+.if MP_VIS
 bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT  ^GFX", 0
+.else
+bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT", 0
+.endif
 txt_help:   .byte "O OPEN  SPACE PLAY/STOP  Q QUIT", 0
 txt_l_file: .byte "FILE", 0
 txt_l_info: .byte "FORMAT", 0
@@ -5409,7 +5734,9 @@ tl_ch:     .res 16              ;  its rows' channels
 tl_n:      .res 1               ;  rows
 tl_sel:    .res 1               ;  the row chosen
 tl_dirty:  .res 1               ;  not 0: all drawn again
+.if MP_VIS
 vis:       .res 1               ; the visualizer shown (0.27; 0: none)
+.endif
 solo:      .res 1               ; 1 + the channel played alone (0: none)
 view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS, 2 the
                                 ;  list of sounds (in TRACKS)
@@ -5468,6 +5795,7 @@ rc_slot:   .res 1               ; the slot with the key ($FF: none)
 rc_empty:  .res 1               ; a slot never written ($FF: none)
 sm_v:      .res 1
 si_n:      .res 1
+.if MP_VIS
 vis_d:                          ; (the visualizers': vis_init clears them)
 vl_age:    .res INSTR_NV        ; each voice's stamp as last seen
 lev:       .res 16              ; BARS: each channel's bar
@@ -5484,4 +5812,21 @@ vf_c:      .res 1
 vf_t:      .res 1
 vseed:     .res 1
 vcol:      .res 1
+sa:        .res INSTR_NV        ; SCOPE: each voice's height, phase
+sp:        .res INSTR_NV
+sc_tab:    .res 16              ;  the levels of the value's 16 steps
+sc_acc:    .res 1
+sc_wv:     .res 1               ;  the voice's waveform, pulse width,
+sc_pw:     .res 1               ;  phase step, phase
+sc_st:     .res 1
+sc_ph:     .res 1
+sc_c:      .res 1               ;  the column, the lane's end
+sc_e:      .res 1
+sc_r:      .res 1               ;  the row, the last column's
+sc_p:      .res 1
 vis_d_n = * - vis_d
+        .import __OVBSS_RUN__, __OVBSS_SIZE__
+        .assert __OVBSS_RUN__ + __OVBSS_SIZE__ <= __VISOV_RUN__, lderror, "OVBSS runs into the overlay"
+.endif
+        .import __HICODE_RUN__, __HICODE_SIZE__
+        .assert __HICODE_RUN__ + __HICODE_SIZE__ <= __BSS_RUN__, lderror, "the tables run into the variables"
