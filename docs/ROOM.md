@@ -14,7 +14,7 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | | HICODE3 to $4CFF | 50 | |
 | | code to the pointer's sprite, $3700 (asserted) | 841 | drive U and the paths for firmware before 3.15 (dead on the user's U64): about 130 in the library, more in `mb64.s` |
 | **bench**, mb64 | BSS; HICODE; HIRUN2; HICODE3; code | 430; 10 (mb64 32); 200 (mb64 1556); 50 (84); 1547 | as ubench |
-| DEEPNOTE | $0801-$37FF | 1996 (plain 2425) | 0.07: the font loaded at $3800, BSS (179) in bank 1 from $54E8 (to $5FFF: 2659 left); the file is padded to $3EFF |
+| DEEPNOTE | $0801-$37FF | 1866 (plain 2296) | 0.07: the font loaded at $3800, BSS (181) in bank 1 from $54E8 (to $5FFF: 2659 left); the file is padded to $3EFF |
 | KLANG | TABLES to $667F | 2048 (plain 2398) | 0.27: LIB and HIGH 2 KB up: LIB $7800-$9FFF (10 KB, GM.IN64 6280) |
 | | MAIN to $373F; HIGH $6680-$77FF; the font page | 92; 55; 41 | |
 | **Sonido64** | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **10; 34; 12** (plain 21; 389) | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
@@ -64,7 +64,7 @@ By design, not conflicts: FBLINE's keep ($D000-$DAFF) and SCREEN BITMAP's bytes 
 | 1 | APL's tables | 1 | the arena's end (`ARENAEND`, `BSSORG`) a page down: done, APL 0.18 (254 left) | 256 |
 | 2 | the nucleus | 2 (7) | `CAP_DRV` for drives 8-15 only | 15 |
 | 3 | ubench's BSS | 4 | `nav_r` to HIBSS (HIRUN2); then drive U's code gone | 192; 130 |
-| 4 | DEEPNOTE | 4 | the font loaded in place at $3800, BSS to bank 1: done, DEEPNOTE 0.07 (1996 left) | 1992 |
+| 4 | DEEPNOTE | 4 | the font loaded in place at $3800, BSS to bank 1: done, DEEPNOTE 0.07 (1866 left after its shake, close box and 2-SID chord) | 1992 |
 | 5 | KLANG's TABLES | 0 | LIB 2 KB higher (GM.IN64 is 6 KB of its 12): done, KLANG 0.27 (2048 left) | 2048 |
 
 Next: Sonido64 (10, 34, 12: the chooser through CHOOSE, about 3 KB), MIDIPLAY's MAIN (44: code to HICODE, about 300), the exchange and the stub (0: what grows goes to the library, 1555 left).
