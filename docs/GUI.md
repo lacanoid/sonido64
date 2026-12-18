@@ -243,6 +243,8 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 
 ## Input devices
 
+**Planned**: mouse events through the keyboard buffer, one loop for keys and clicks ([CONSOLE.md](CONSOLE.md#mouse-events-through-the-keyboard-planned)).
+
 - **Keyboard**: the KERNAL's scan, read with GETIN; held keys repeat.
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers, read once a frame). A hardware sprite pointer, kept inside the screen. Left button clicks; right button opens a pop-up menu (Sonido64 0.49; before, it stopped the voices); a wheel scrolls ([below](#input-devices), Mouse: the wheel). It must not disturb a joystick in port 1 when no mouse is there.
 - **Joystick**: port 2, or port 1 until a mouse is seen. Directions repeat while held; fire is the main action. Two ways, which is better depending on the program (`common/ports.inc`, with `PORTS_JOY` set):

@@ -97,6 +97,23 @@ SCREEN MOUSE: leave $02AB-$02FF and $FB00-$FED8 under the KERNAL alone; DRIVER0 
 
 SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F200-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
 
+## Mouse events through the keyboard (planned)
+
+The user (2026-12-18): "perhaps mouse events should be chanelled to applications through the keyboard input buffer? with mouse position (char, so it's bytes) in some system variables, updated by mouse driver?"
+
+- **Events, not movement, in the buffer**: button down and up (left, right), wheel up and down, perhaps a double click the driver detects: one byte each, codes PETSCII leaves unused (to choose from every program's key table: $83, the F keys are taken), put into `KEYD` by the driver's IRQ. A program reads keys and the mouse in one loop, in the order they came, each click once (no latched state read twice: Bench's triangle bug).
+- **Asked for**: only while a program has set a flag (beside the mouse's bytes in `common/screen.inc`), cleared when it ends; a program that does not know the codes never gets them (they would be typed into BASIC, txed64, a field). For those, SCREEN may turn the wheel into CRSR up and down.
+- **The position**: the pointer's column and row (bytes) and its pixel place in fixed system bytes, kept by the driver; and with each event, the place it happened, in a queue of 4 (a click read late still has its place).
+- **Then**: Bench and the chooser first (where the click bugs are), the other programs as they come.
+
+## PETSCII extensions (planned)
+
+Codes SCREEN would add to the KERNAL's screen output (IBSOUT), so `PRINT` does them in BASIC too:
+
+- **Placing the cursor** (the user: "consider a code for positioning: this would be handy as an extension of petscii also, as now one has to call PLOT kernal function to move text cursor effectively"): **ESC `=` row col**, each byte the number + 32, as the ADM-3A and CP/M's terminals (`PRINT CHR$(27)"="CHR$(32+R)CHR$(32+C);`); bytes from 32 up, so none is a control code. Window-relative, as the C128's `PLOT`. The C128 editor has no such code (its ESC letters @-Z are all taken), so it does not clash.
+- **Screen colours from RVS ON + CLR** (the user; as the first run64's vdc64, `feature_bgcolor`, after the C128 editor): with reverse on, CLR first: the border becomes the old background colour, the background the text colour and the text colour the old background (a swap), and reverse goes off; then the screen is cleared in the new colours. So `PRINT CHR$(18)CHR$(5)CHR$(147)` and the like set all three from PRINT. Without RVS, CLR as now.
+- **The C128 editor's ESC codes** (from vdc64: Commodore's EDITOR 128, its behaviour only, not its code): windows (ESC T top, ESC B bottom; HOME twice the whole screen), insert and delete line (ESC I, ESC D), erase to the end of the line or screen (ESC Q, ESC @) and to its start (ESC P), scroll up and down (ESC V, ESC W), scrolling off and on (ESC L, ESC M), the line's start and end (ESC J, ESC K), the bell (CTRL G; ESC G, ESC H), TAB and tab stops. The same codes on both machines: a program printing them works in C64 mode under SCREEN and in C128 mode. With windows, the KERNAL's line links (one bit a row) kept right.
+
 ## Next
 
 **The bitmap where the C128 has it**: $2000-$3FFF, TXTTAB at $4001, found through `HIBASE` and a bitmap pointer of SCREEN's own, as the C128's `VM1`/`VM2` ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)); it would free BITMAP from the RAM under the KERNAL, so it works with xdos64. **Both layouts, one build** (decided, the user, 2026-12-18: "ok, one build with both layouts"): the bitmap's addresses (the bitmap, its colours, the VIC bank in $DD00, $D018) a few bytes set at install, not two builds; `SCREEN BITMAP` picks: LOW ($2000, TXTTAB to $4001) when the RAM under the KERNAL is taken (xdos64) or asked (`BITMAP LOW`), HIGH (bank 3, $E000, the TPA from $0801 whole) otherwise or asked (`BITMAP HIGH`); refused when neither is free (a large $0801 program with xdos64); the pointer says which, for programs.
