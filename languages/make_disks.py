@@ -77,6 +77,21 @@ def benchmarks():
         text = ''.join((enc(l) if ext == 'apl' else l) + '\r' for l in lines)
         open(os.path.join(d, os.path.basename(f)), 'wb').write(text.encode('latin-1'))
 
+def people():
+    """disk/cobol/people.dat: POLYSORT's input, 150 made-up records, a
+    line each: a name (10 characters) and a score (3 digits), as the
+    COBOL's FD reads them; the same every time (a fixed seed)"""
+    import random
+    rnd = random.Random(64)
+    first = ('ADA ALAN ANNA BORIS CARLA DARKO EMA FRANC GRACE HANS IDA IGOR '
+             'JANA JURE KARL LARA LUKA MAJA MARK MIA NIKO NINA OTO PIA ROK '
+             'SARA TIM TINA UROS VERA ZORA ZOE BOB EVA JAN LEA MAX NEJC SIMON TEA').split()
+    lines = ['%s %s.' % (rnd.choice(first), chr(65 + rnd.randrange(26))) for _ in range(150)]
+    text = ''.join('%03d %s\r' % (rnd.randrange(1000), n) for n in lines)
+    d = os.path.join(DISK, 'cobol')
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'people.dat'), 'wb').write(text.encode('latin-1'))
+
 os.makedirs(DISK, exist_ok=True)
 benchmarks()
 for tag, app, manual, pkl, ext in LANGS:
@@ -85,4 +100,5 @@ for tag, app, manual, pkl, ext in LANGS:
     open(os.path.join(DISK, tag.lower() + '.md'), 'wb').write(man)
     if PKL:
         refresh(tag, pkl, ext)
+people()
 print('disk/: the manuals, sources and made programs')
