@@ -186,7 +186,10 @@ start:
         jsr draw_all
         jsr ap_load             ; the apps table (-APPS), if there is one
         jsr ps_start            ; the place kept (persist.inc), read
-        lda back
+        jsr cr_tell             ; a program that did not come back
+        bcs :+
+        jmp main_loop
+:       lda back
         beq main_loop
         lda last_err            ; how the program ended
         cmp #$80
@@ -3710,6 +3713,57 @@ k_fold: lda #3
         .endif
 
         .segment "HICODE2"
+; cr_tell: xdos64's crash record (API 10; docs/XDOS.md, The crash record):
+; a program started from a shell that did not come back (a crash, a reset)
+; said once on the status line: LAST RUN: NAME DID NOT RETURN (INFO /C
+; lists them; logged by then: xdos64's start, or this start's own LOAD).
+; Carry clear when said
+cr_tell:
+        jsr xd_here
+        bne @no
+        lda #CRA_TELL
+        ldx #<cr_t
+        ldy #>cr_t
+        xcall "cr_ask"
+        bcs @r
+        jsr msg_row
+        lda #<txt_lost
+        ldx #>txt_lost
+        jsr print_txt
+        ldx cr_t+CR_NLEN        ; the name after its last ":" ("//:")
+:       dex
+        bmi :+
+        lda cr_t+CR_NAME,x
+        cmp #':'
+        bne :-
+:       inx
+        txa                     ; (14 letters at most: the row's 39)
+        clc
+        adc #14
+        cmp cr_t+CR_NLEN
+        bcc :+
+        lda cr_t+CR_NLEN
+:       sta cr_t+CR_COUNT       ; (the end: CR_COUNT not shown)
+:       cpx cr_t+CR_COUNT
+        bcs :+
+        lda cr_t+CR_NAME,x
+        jsr ascii_to_font
+        jsr put_char
+        inx
+        bne :-
+:       lda #<txt_dnr
+        ldx #>txt_dnr
+        jsr print_txt
+        jsr msg_end
+        lda #SFX_ALERT
+        jsr snd_play
+        clc
+@r:     rts
+@no:    sec
+        rts
+txt_lost: stext "LAST RUN: "
+txt_dnr:  stext " DID NOT RETURN"
+
 ; cs_put: KICK64's stay stub (common/cartstub.inc) written to $8000 when
 ; KEEP says KICK64 is there and staying (KD_KICK, valid with KEEP_MARK's
 ; "P"): at the start (a program before may have written over it; Bench
@@ -4006,6 +4060,7 @@ li:       .res 1
 fi:       .res 1
 bi:       .res 1
 msg_t:    .res 1
+cr_t:     .res 32               ; (cr_tell: the record's first 32 bytes)
 joy_now:  .res 1
 joy_prev: .res 1
 joy_dir:  .res 1

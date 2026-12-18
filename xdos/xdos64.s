@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.20"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.21"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -175,8 +175,67 @@ start:
         jsr reu                 ; the REU's partitions
         .if !XDOS_EMBED         ; (CLI's: no library, so no driver is
         jsr drv_back            ;  called: its slots stay empty)
+        jsr cr_boot             ; a start that did not come back?
         .endif
 @r:     rts
+
+        .if !XDOS_EMBED
+        .segment "BSS"
+cr_rec: .res 79                 ; (cr_boot: CR_N, asserted below)
+        .segment "CODE"
+; cr_boot: the crash record (docs/XDOS.md, The crash record) at the core's
+; start, at every boot by RUN64: a program still running there did not
+; come back (a crash, a reset): logged (Bench tells it), and said here.
+; Not xdos64 itself, run through the nucleus's launcher (its record says
+; running: it is this start)
+cr_boot:
+        lda #CRA_REC
+        ldx #<cr_rec
+        ldy #>cr_rec
+        jsr cr_call
+        bcs @r
+        lda a:cr_rec+CR_STATE
+        cmp #CRS_RUN
+        bne @r
+        ldx a:cr_rec+CR_NLEN      ; the name ends in XDOS64?
+        ldy #5
+:       dex
+        bmi @look
+        lda a:cr_rec+CR_NAME,x
+        cmp txt_x64,y
+        bne @look
+        dey
+        bpl :-
+        rts
+@look:  lda #CRA_LOOK
+        ldx #<cr_rec
+        ldy #>cr_rec
+        jsr cr_call
+        bcs @r
+        ldx #<txt_lost          ; LAST RUN: NAME DID NOT RETURN
+        ldy #>txt_lost
+        jsr say
+        ldx #0
+:       cpx a:cr_rec+CR_NLEN
+        beq :+
+        lda a:cr_rec+CR_NAME,x
+        jsr CHROUT
+        inx
+        bne :-
+:       ldx #<txt_dnr
+        ldy #>txt_dnr
+        jmp say
+@r:     rts
+cr_call:
+        pha
+        lda #uf_cr_ask
+        sta XFN
+        pla
+        jmp XSTUB
+txt_x64:  .byte "XDOS64"
+txt_lost: .byte "LAST RUN: ", 0
+txt_dnr:  .byte " DID NOT RETURN", $0D, 0
+        .endif
 
         .if !XDOS_EMBED
 ; drv_back: the drivers kept in the REU (the blocks DRIVER0-DRIVER3, each
@@ -1001,6 +1060,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word dv_find, dv_chg
         .word xs_swrun
         .word xs_fxq
+        .word xs_crask
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1084,6 +1144,7 @@ xs_fxq: ldx KEEP_MARK
         jmp xs_rx
 @no:    sec
         rts
+
 
 ; sw_w: carry clear when the caller's letters (the PI after its BASIC
 ; lines, common/proginfo.inc) have W among the + ones
@@ -1726,6 +1787,8 @@ rx_put: jsr rx_open
 ; ends); but a program waiting in a frame (sw_run) comes back first
 rx_shell:
         .if !XDOS_EMBED
+        ldx #2                  ; (0.21) the crash record: back
+        jsr cr_go
         jsr rx_open
         lda rx_ok
         beq :+
@@ -1765,6 +1828,14 @@ rx_get: jsr rx_open
         lda RX_EBR+E_PAGE+1,x
         sta rx_rp+1
         jsr rx_pages
+        lda rx_c64              ; (0.21) not into the zero page and the
+        cmp #2                  ;  stack, nor over the core or the window
+        bcc rx_no               ;  (an EBR spoilt by another program)
+        clc
+        adc rx_n
+        bcs rx_no
+        cmp #(>XCHG)+1
+        bcs rx_no
         lda #$91                ; REU -> C64
         jsr rx_dma
         ldx rx_end
@@ -1873,7 +1944,8 @@ rx_ebr: lda #$FF
 ;       directory the shell read there (xc_stamp)
 ;   32  7 entries of 32 bytes: the name (16), its length (0: none), the
 ;       drive, the end (as LOAD leaves it in EAL), its first page in the
-;       block, how many pages (from $0800)
+;       block, how many pages (from $0800), the sum of its bytes (xc_sum,
+;       2; xdos64 0.21: checked before it is run)
 XL_N     = 0
 XL_NEXT  = 1
 XL_SLOT  = 2
@@ -1884,28 +1956,80 @@ XE_DRV   = 17
 XE_END   = 18
 XE_PAGE  = 20
 XE_PAGES = 21
+XE_SUM   = 22
 
 ; xc_get: the file being loaded from the cache to $0801: X/Y its end,
 ; carry clear; carry set: not there (rx_no). Not in the cache: a block
 ; named "^" and the name, kept at $0801 (a program pinned: CHOOSE keeps
 ; itself so; xc_mount makes such blocks stale), brought back by rx_get
-xc_get: jsr xc_ok
+xc_get: ldx #0                  ; (0.21) the crash record: running
+        jsr cr_go
+        jsr xc_ok
         bcs xc_no
         jsr xc_disk             ; (another disk: its programs dropped)
         jsr xc_find
         bcs xc_pin
-        jsr xc_at
+        lda RX_LIST+XE_PAGE,x   ; (xdos64 0.21) its pages inside the block,
+        clc                     ;  or the list is not ours: dropped, so
+        adc RX_LIST+XE_PAGES,x  ;  no DMA lands over the core
+        bcs xc_bad
+        cmp RX_LIST+XL_N
+        beq :+
+        bcs xc_bad
+:       jsr xc_at
         lda #$91                ; REU -> C64
         jsr rx_dma
         ldy RX_LIST+XE_END+1,x  ; the end, as LOAD gives it
         lda RX_LIST+XE_END,x
         sta EAL
         sty EAL+1
-        tax
+        jsr xc_sum              ; (0.21) the bytes as they were kept, or
+        cmp RX_LIST+XE_SUM,x    ;  dropped and loaded from the disk
+        bne xc_bad
+        tya
+        cmp RX_LIST+XE_SUM+1,x
+        bne xc_bad
+        ldx EAL
+        ldy EAL+1
         clc
         rts
-
+xc_bad: lda #0
+        sta RX_LIST+XE_NLEN,x
+        jsr xc_save
 xc_no:  sec
+        rts
+
+; xc_sum: the sum of the bytes from $0801 to EAL (not included), as a
+; 16-bit A (low), Y (high): a carry-chained add, about 13 cycles a byte
+; (0.1 s for 8 KB). Keeps X
+xc_sum: stx rx_e
+        lda #0
+        sta rx_nf               ; (the high byte)
+        sta uci_ptr
+        lda #>MEM_TPA
+        sta uci_ptr+1
+        ldx EAL+1               ; the whole pages before EAL's
+        ldy #<MEM_TPA           ;  (from $0801)
+        lda #0
+        clc
+@p:     cpx uci_ptr+1
+        beq @last
+@b:     adc (uci_ptr),y
+        bcc :+
+        inc rx_nf
+:       iny
+        bne @b
+        inc uci_ptr+1
+        bne @p
+@last:  cpy EAL                 ; then up to EAL
+        beq @r
+        adc (uci_ptr),y
+        bcc :+
+        inc rx_nf
+:       iny
+        bne @last
+@r:     ldy rx_nf
+        ldx rx_e
         rts
 
 xc_pin: ldy FNLEN               ; rx_name: "^" and the name (1-15)
@@ -2008,6 +2132,12 @@ xc_put: jsr xc_ok
         sta RX_LIST+XE_PAGE,x
         lda rx_n
         sta RX_LIST+XE_PAGES,x
+        jsr xc_sum              ; (0.21: checked by xc_get)
+        sta RX_LIST+XE_SUM,x
+        tya
+        sta RX_LIST+XE_SUM+1,x
+        lda RX_LIST+XE_PAGE,x   ; (xc_sum used rx_nf)
+        sta rx_nf
         jsr xc_at
         lda #$90                ; C64 -> REU
         jsr rx_dma
@@ -2462,12 +2592,36 @@ rx_nf:    .byte 0
 rx_e:     .byte 0
 rx_free:  .byte 0
 
+; cr_go: the crash record's part in the library (X 0: cr_start, 2:
+; cr_back), when the library is there (a program may have overwritten it)
+cr_go:
+        .if !XDOS_EMBED
+        lda ULT_LIB
+        cmp #'X'
+        bne @r
+        lda ULT_LIB+1
+        cmp #'U'
+        bne @r
+        lda ULT_LIB+2
+        cmp #ULT_API
+        bne @r
+        lda cr_jt+1,x
+        pha
+        lda cr_jt,x
+        pha
+        .endif
+@r:     rts
+        .if !XDOS_EMBED
+cr_jt:  .word cr_start-1, cr_back-1
+        .endif
+
         .assert * - RXW <= RX_CODE * 256 - 256, error, "RXLIB: more than RX_CODE pages (and the list)"
 
 ; rx_mount and what only it uses are not in RXLIB: it runs once, at
 ; xdos64's start, from where xdos64 was loaded (with RXLIB already in its
 ; window, which it calls), and it is what keeps RXLIB in the REU; then
 ; it is not needed again, so the code kept in the REU is a page shorter
+
         .segment "CODE"
 
 ; rx_mount: the EBR read from the REU's last page, or a new one made. The
@@ -2731,6 +2885,326 @@ sv_next:  .res 3
 sv_idle:  .res 3
 tmp_sid:  .res 1
 tmp_sv:   .res 1
+
+; ---------------------------------------------------------------------------
+; The crash record (API 10; at the library's end, after the sound
+; driver's state: FBLINE's FB_KEEP, $E800-$F2FF, is not under the driver; docs/XDOS.md, The crash record; the user,
+; 2026-12-18: "when a program is started, it could store information about
+; that in the REU. if the system crashes or is reset, this can be found").
+; Two fixed pages in the REU after the REU's code and its window (RX_CR:
+; rxc_pg + 19, + 20): the record of the program started last (CR_..., in
+; ultapi.inc) and a log of 8 that did not come back (32 bytes each: the
+; record's first 32 as they were). Written by DMA straight from where the
+; bytes are (BUF, KEEP), a few bytes each time: no buffer but cr_buf.
+;
+; cr_start: from xc_get (cr_go: the nucleus's xl_load, the library there):
+; a program run (k_err $FF; FNADR FNLEN FA its name) is recorded as
+; running. Called from RXLIB, not through the stub: the cache works as
+; before when a program has overwritten the library. A record that says running already: a
+; program that ran another through the launcher (GETINFO's RUN), not
+; lost; but when the one run now is RUN64, XDOS64 or the shell (KEEP's
+; k_shname), a boot or a shell's start: the one before did not come back
+; (cr_look). The shell itself is not recorded (a reset in Bench or CLI is
+; no crash; and a program quits to it through xl_shell, with k_err set)
+cr_start:
+        lda k_err
+        cmp #$FF
+        bne @on
+        jsr cr_get
+        bcs @on
+        ldx #t_cr64-t_crn       ; RUN64, XDOS64: a boot
+        jsr cr_end
+        beq @boot
+        ldx #t_crx-t_crn
+        jsr cr_end
+        beq @boot
+        lda k_shlen             ; the shell
+        beq @rec
+        cmp #17
+        bcs @rec
+        sta cr_a
+        ldx #0
+        jsr cr_endx
+        bne @rec
+        jsr cr_look             ; (a shell: not recorded)
+        jmp @on
+@boot:  jsr cr_look
+@rec:   inc cr_buf+CR_COUNT
+        bne :+
+        inc cr_buf+CR_COUNT+1
+:       lda #CRS_RUN
+        sta cr_buf+CR_STATE
+        ldx #2
+:       lda TIME,x
+        sta cr_buf+CR_TIME,x
+        dex
+        bpl :-
+        lda FA
+        sta cr_buf+CR_DRIVE
+        ldy FNLEN
+        cpy #17
+        bcc :+
+        ldy #16
+:       sty cr_buf+CR_NLEN
+:       dey
+        bmi :+
+        lda (FNADR),y
+        sta cr_buf+CR_NAME,y
+        bne :-                  ; (always: a name has no $00)
+:       jsr cr_puth
+        lda #CR_KEEP            ; KEEP as it is now, after the header
+        ldx #<KEEP
+        ldy #>KEEP
+        jsr cr_at
+        lda #47
+        sta REU_LEN
+        lda #$90
+        sta REU_CMD
+@on:    rts
+
+; cr_back: from rx_shell (cr_go: the nucleus's xl_shell, a program has
+; ended): the record says so, with how (k_err)
+cr_back:
+        jsr cr_get
+        bcs @on
+        lda cr_buf+CR_STATE
+        cmp #CRS_RUN
+        bne @on
+        lda #CRS_BACK
+        sta cr_buf+CR_STATE
+        lda k_err
+        sta cr_buf+CR_HOW
+        jmp cr_puth
+@on:    rts
+
+; xs_crask: A = CRA_..., X/Y the caller's buffer. CRA_LOOK (xdos64's
+; start): a record that says running is a start that did not come back:
+; logged. Then (CRA_TELL too) carry clear when the last one logged is not
+; told yet, its 32 bytes to X/Y (CRA_TELL: now told: Bench's notice).
+; CRA_LOG: the log's page to X/Y; CRA_REC: the record (CR_N); CRA_CLEAR:
+; the log emptied; CRA_DONE: a running one marked back (a program that
+; leaves the shell on purpose: PREFS's REBOOT). Carry set: no record
+xs_crask:
+        sta cr_a
+        stx uci_ptr             ; (the stub keeps $FB-$FC)
+        sty uci_ptr+1
+        jsr cr_get
+        bcs @r
+        lda cr_a
+        cmp #CRA_LOG
+        bcs @more
+        cmp #CRA_LOOK           ; (CRA_TELL: told only, not looked: the
+        bne :+                  ;  shell's start is not recorded, the one
+        jsr cr_look             ;  before logged by then)
+:       lda cr_buf+CR_TELL
+        beq @no
+        ldy #31
+:       lda cr_buf,y
+        sta (uci_ptr),y
+        dey
+        bpl :-
+        lda cr_a                ; CRA_TELL: said
+        beq @ok
+        lda #0
+        sta cr_buf+CR_TELL
+        jsr cr_puth
+@ok:    clc
+@r:     rts
+@no:    sec
+        rts
+@more:  cmp #CRA_CLEAR
+        bcs @set
+        lsr a                   ; CRA_LOG (2): the log's page, 256 bytes;
+        lda #0                  ;  CRA_REC (3): the record, CR_N
+        ldx #CR_N
+        bcs :+
+        inc cr_pg
+        ldx #0
+:       pha
+        txa
+        pha
+        lda #0
+        ldx uci_ptr
+        ldy uci_ptr+1
+        jsr cr_at
+        pla
+        sta REU_LEN
+        bne :+
+        inc REU_LEN+1           ; (0: a whole page)
+:       pla
+        lda #$91
+        sta REU_CMD
+        clc
+        rts
+@set:   bne @done
+        lda #0                  ; CRA_CLEAR
+        sta cr_buf+CR_NEXT
+        sta cr_buf+CR_LOGN
+        sta cr_buf+CR_TELL
+        beq @put
+@done:  lda cr_buf+CR_STATE     ; CRA_DONE
+        cmp #CRS_RUN
+        bne @put
+        lda #CRS_BACK
+        sta cr_buf+CR_STATE
+        lda #$FE                ; (left on purpose)
+        sta cr_buf+CR_HOW
+@put:   jsr cr_puth
+        clc
+        rts
+
+; cr_look: a record that says running: lost (CRS_LOST, to be told), its
+; first 32 bytes to the log at CR_NEXT
+cr_look:
+        lda cr_buf+CR_STATE
+        cmp #CRS_RUN
+        bne cr_r
+        lda #CRS_LOST
+        sta cr_buf+CR_STATE
+        lda #1
+        sta cr_buf+CR_TELL
+        lda cr_buf+CR_NEXT
+        and #7
+        tax
+        inx
+        txa
+        and #7
+        sta cr_buf+CR_NEXT
+        dex
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        inc cr_pg               ; (the log's page)
+        jsr cr_buf32
+        lda #$90
+        sta REU_CMD
+        lda cr_buf+CR_LOGN
+        cmp #8
+        bcs cr_puth
+        inc cr_buf+CR_LOGN
+; cr_puth: cr_buf, the record's first 32 bytes, back to the REU
+cr_puth:
+        lda #0
+        jsr cr_buf32
+        lda #$90
+        sta REU_CMD
+cr_r:   rts
+
+; cr_get: the record's first 32 bytes to cr_buf, carry clear (made new
+; when it has no "CR": the first time, or after another layout); carry
+; set: no REU's code here (no REU, or not set up)
+cr_get: lda rxc_ok
+        beq @no
+        lda #0
+        sta cr_pg
+        jsr cr_buf32
+        lda #$91
+        sta REU_CMD
+        lda cr_buf
+        cmp #'C'
+        bne @new
+        lda cr_buf+1
+        cmp #'R'
+        beq @ok
+@new:   ldx #31
+        lda #0
+:       sta cr_buf,x
+        dex
+        bpl :-
+        lda #'C'
+        sta cr_buf
+        lda #'R'
+        sta cr_buf+1
+@ok:    clc
+        rts
+@no:    sec
+        rts
+
+; cr_buf32: the REU's registers for cr_buf and 32 bytes at A in the page
+; cr_pg (0 the record, 1 the log; set back to 0); cr_at: the same for the
+; C64's X/Y, the length not set (0, 1)
+cr_buf32:
+        ldx #<cr_buf
+        ldy #>cr_buf
+        jsr cr_at
+        lda #32
+        sta REU_LEN
+        rts
+cr_at:  sta REU_ADDR
+        stx REU_C64
+        sty REU_C64+1
+        lda rxc_pg
+        clc
+        adc #RX_CR
+        adc cr_pg
+        sta REU_ADDR+1
+        lda rxc_pg+1
+        sta REU_BANK
+        lda #0
+        sta cr_pg
+        sta REU_LEN+1
+        sta REU_ACR
+        rts
+
+; cr_end: Z set when the name run (FNADR, FNLEN) ends in t_crn's name X
+; (its length, then its letters); cr_endx: in cr_a letters at k_shname
+; (X 0), or at t_crn + X + 1 (X > 0 ... from cr_end)
+cr_end: lda t_crn,x
+        sta cr_a
+        inx
+        txa
+        clc
+        adc #<t_crn
+        sta uci_ptr
+        lda #>t_crn
+        adc #0
+        sta uci_ptr+1
+        bne cr_cmp
+cr_endx:
+        lda #<k_shname
+        sta uci_ptr
+        lda #>k_shname
+        sta uci_ptr+1
+cr_cmp: lda FNLEN               ; the name's last cr_a letters
+        sec
+        sbc cr_a
+        bcc @no
+        tax                     ; (where they start in the name)
+        ldy #0
+@c:     cpy cr_a
+        beq @r                  ; (Z set: all equal)
+        txa
+        pha
+        tya
+        pha
+        txa
+        tay
+        lda (FNADR),y
+        sta cr_c
+        pla
+        tay
+        pla
+        tax
+        lda (uci_ptr),y
+        cmp cr_c
+        bne @r
+        inx
+        iny
+        bne @c
+@no:    lda #1                  ; (Z clear)
+@r:     rts
+t_crn:
+t_cr64: .byte 5, "RUN64"
+t_crx:  .byte 6, "XDOS64"
+
+cr_c:   .byte 0
+cr_buf: .res 32                 ; the record's first 32 bytes
+        .assert CR_N = 79, error, "cr_rec: CR_N"
+cr_pg:  .byte 0
+cr_a:   .byte 0
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
         .endif
 

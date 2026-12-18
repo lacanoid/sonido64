@@ -621,7 +621,7 @@ def xdos_memory():
     y = memmap(d, 20, 50, 200, R)
     d.text(20 + 58 + 100, y + 30, '...', 'middle', 14, True, GREY)
     R2 = [(0xE000, 0xE01F, 'XU, API table', 'version, 11 addresses', 'rom', 34),
-          (0xE020, 0xE6AF, 'the library', 'Ultimate functions, sound driver', 'rom', 70)]
+          (0xE020, 0xEBC9, 'the library', 'Ultimate functions, sound driver', 'rom', 70)]
     memmap(d, 20, y + 46, 200, R2)
     def bracket(y1, y2, name):
         d.line([(560, y1 + 2), (568, y1 + 2), (568, y2 - 2), (560, y2 - 2)], SOFT, 1.4,
@@ -821,7 +821,7 @@ def xdos_reu():
     d.text(20, 222, "blocks in XDOS's partition: Minibench", 'start', 12)
     d.text(20, 240, 'keeps itself there; the launcher brings', 'start', 12)
     d.text(20, 258, 'it back when a program ends', 'start', 12)
-    d.text(20, 282, "Everything moves in whole pages. XDOS's first 17 pages: the REU's code and the program cache's list (run at $F600), and room for the window.", 'start', 11, color='#555')
+    d.text(20, 282, "Everything moves in whole pages. XDOS's first 21 pages: the REU's code and the program cache's list (run at $F500), room for the window, the crash record.", 'start', 11, color='#555')
     return d
 
 @diagram

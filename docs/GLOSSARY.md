@@ -48,6 +48,6 @@ The words these docs use for the system's parts, each with where it is explained
 | **title bar** | row 0: the close box, the program's name, stripes | [GUI.md](GUI.md#the-title-bar-row-0) |
 | **txed64** | the text and BASIC editor | [EDITOR.md](EDITOR.md) |
 | **Ultimate** | the Ultimate 64 / 1541 Ultimate: its drives, its file system, its command interface | [XDOS.md](XDOS.md#the-ultimate-library) |
-| **window** (REU) | $F600-$FEFF, lent to the REU's code for one call | [XDOS.md](XDOS.md#the-reus-code) |
+| **window** (REU) | $F500-$FEFF, lent to the REU's code for one call | [XDOS.md](XDOS.md#the-reus-code) |
 | **work area** | rows 2-22: the program's own view | [GUI.md](GUI.md#the-screen) |
 | **xdos64** | the core: nucleus, stub, the Ultimate library, sounds, the REU | [XDOS.md](XDOS.md) |
