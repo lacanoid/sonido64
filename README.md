@@ -117,6 +117,15 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **APL 0.18: `)LIST`, a function's line, edit in place** (the user: "add a )LIST command to APL", "typing a function name returns syntax error.", "can we print a function definition in such a way that user can edit it in place and submit new definition with enter?"): `)LIST` and `)LIST NAME` print `NAME←{...}` lines; a function's name alone shows its line; move the cursor onto it, change it, RETURN: redefined (two-row functions too; C64, C128 40 and 80 columns).
+- **APL 0.18: `)LOAD` says LOADING... at once** (the user: "APL takes a bit to start the program on c64 as well so it should display a message..."): `)LOAD LIFE` from a 1541 was 15 s of silence.
+- **APL 0.18: a page more for its tables**, 254 bytes left (was 1; [ROOM.md](docs/ROOM.md)'s first, the user: "tight places: 1. agreed").
+- **KLANG 0.27: LIB and HIGH 2 KB up**, 2048 bytes left in TABLES (was 0; ROOM.md's fifth, "5. agreed").
+- **DEEPNOTE 0.07: the font loaded in place, the variables in bank 1**, 1866 bytes left (was 4; "4. agreed").
+- **DEEPNOTE 0.07: the close box quits** (the user's feedback: "CLOSE BOX DOESNT CLOSE THE APP").
+- **DEEPNOTE 0.07: an earthquake** (the user: "not enough. more pronounced faster, like earthquake"): a new place every tick, up to 7 pixels across and 2 lines down at the peak (38 columns, no edge garbage); the title bar stays still.
+- **DEEPNOTE 0.07: 2 SIDs: F# A A D D D, no arpeggio** (the user: "i guess no arpeggio for 2 sids (thus shorter), certainly a note. voices: f#, a, a, d, d, d"): D1 D3 D5 A2 A4 F#6, about 29 s; the arpeggio with 1 SID only.
+- **ROOM.md: FBLINE's keep is no conflict** (the user: "fbline blocks or should block the main program anyway, perhaps this helps with conflicts."): it swaps, and both areas come back.
 - **CHECKLIST 0.27: the mouse wheel scrolls the list**, 3 lines a notch, with the scroll bar, the cursor staying where it was (the user, from CHECKLIST 0.26 on the U64: "MOUSEWHEEL SCROLL DESIRED"); the file chooser's list too.
 - **RELEASE.CHK: run lines** (the user: "and links to run programs directly from checklist where program name first appears"): the first item naming a program gets `^NAME` under it (CHECKLIST's run line: R or a click runs it, and back), only for programs on that disk.
 - **Each disk's RELEASE.CHK has only its own items** (the user: "put only relevant items into each disks release.chk"): `tools/chkdisk.py` puts each item on the one disk it is tried on (the languages' disk when it names FORTRAN, COBOL, APL or one of their programs; the CLI disk when it names a command; else the main disk); groups and sections left empty are left out; the title names the disk.
