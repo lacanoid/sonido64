@@ -158,10 +158,25 @@ ch_loop:
 ch_keys: .byte $11, $91, $1D, $9D, $86, $87, $13, $0D, $14, $5F
         .byte '8', '9', '0', '1', $03, $FF
 ch_nkeys = * - ch_keys
-ch_acts: .word ch_down-1, ch_up-1, ch_pgdn-1, ch_pgup-1, ch_pgup-1
+ch_acts: .word ch_down-1, ch_up-1, ch_into-1, ch_parent-1, ch_pgup-1
         .word ch_pgdn-1, ch_home-1, ch_return-1, ch_parent-1, ch_parent-1
         .word ch_d8-1, ch_d9-1, ch_d10-1, ch_d11-1, ch_cancel-1, ch_loop-1
                                 ; ($FF: the mouse chose another: draw)
+
+; ch_into: CRSR right: a folder, a fake folder or a disk image gone into
+; (as RETURN), as the Ultimate's menu (the user, 2026-12-18); a file:
+; nothing. CRSR left: the parent (ch_parent). Pages: F1/F7
+ch_into: lda ch_n
+        beq @no
+.ifndef CH_NOFAKE
+        ldx ch_sel
+        lda ch_elen,x
+        bmi @go
+.endif
+        jsr ch_enterable
+        bcs @no
+@go:    jmp ch_return
+@no:    jmp ch_loop
 
 ch_down: ldx ch_sel
         inx

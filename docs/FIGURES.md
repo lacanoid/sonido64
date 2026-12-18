@@ -74,7 +74,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 11 | Shells, commands and files | Item, Status, Notes | 19 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 12 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 13 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
-| 14 | Use | Key, What it does | 14 | [MINIBENCH](MINIBENCH.md#use) |
+| 14 | Use | Key, What it does | 16 | [MINIBENCH](MINIBENCH.md#use) |
 | 15 | The disks' folders | Where, .d81, .d64 | 10 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 16 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
 | 17 | Our shells | Shell, What, Status | 5 | [SHELL](SHELL.md#our-shells) |

@@ -120,9 +120,9 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $5100                ; ($4F00 before 0.05, the swap's chooser;
+R_BASE   = $5200                ; ($5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
                                 ;  $4E00 before 0.03, the wheel)
-TXT      = R_BASE + 3*MAXR      ; $6200: 26.5 KB of text
+TXT      = R_BASE + 3*MAXR      ; $6300: 26.2 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
