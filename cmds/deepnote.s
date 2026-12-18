@@ -17,7 +17,7 @@
 ; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 F#6 in this order, the last voice (up
 ; to 11) the one F#6 on top, static: D major, only slightly (the user:
 ; "d major, with static f# at the top"; 3 voices: D1 D3 F#6; 6: D1 D3
-; D5 D2 D4 F#6; 9: D1-D6 A2 A3 F#6); the copies after the eleventh
+; D5 A2 A4 F#6, 0.07; 9: D1-D6 A2 A3 F#6); the copies after the eleventh
 ; detuned a few cents up and down, never the F#; the top D a little
 ; sharp.
 ; A pitch becomes the SID's frequency through a table of the top octave
@@ -36,7 +36,7 @@
 ; the screen blanked. At most 8. An Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
 ; OSC3 is not emulated); left and right as the machine wires them.
-; With 1 or 2 SIDs, from T_SNAP for 6 s, D2-D6 jump through D and
+; With 1 SID (0.07; 1 or 2 before), from T_SNAP for 6 s, D2-D6 jump through D and
 ; A (arp; 0.06, the user: "If there are not many SIDs it could
 ; arpeggiate d and a notes a bit").
 ;
@@ -72,11 +72,11 @@
 ; SIDs, the drawing, the keys and the mouse) in the main loop, once a
 ; frame after the list's END.
 ;
-; Memory: the program $0801-$37FF, the font $3800-$3EFF, the pointer
-; $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
+; Memory: the program $0801-$37FF, the font $3800-$3EFF (loaded there),
+; the pointer $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
 ; BM_SCR $4400-$47E7 (sprite pointers $47F8-), the quit's TV $4800-$4DFF
 ; (lent), the frequency table FT $4E00-$53FF (copied: PAL or NTSC), the
-; voices' variables VARS $5400-$54E7, the bitmap $6000-$7F3F, the
+; voices' variables VARS $5400-$54E7, BSS from $54E8 (0.07), the bitmap $6000-$7F3F, the
 ; pointer's copy $7FC0.
 ; ===========================================================================
 
@@ -87,7 +87,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.06"
+.define DEEPNOTE_VERSION "0.07"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -108,7 +108,11 @@ vr_lo   = yprev + NV_MAX        ;  its SID's registers
 vr_hi   = vr_lo + NV_MAX
 colfg   = vr_hi + NV_MAX        ; each cell column's colour (* 16)
         .assert colfg + 40 <= BITMAP, error, "VARS: below the bitmap"
-FONT    = $3800                 ; chars14_mac, copied here (bank 0)
+        .import __BSS_RUN__, __BSS_SIZE__
+        .assert __BSS_RUN__ >= colfg + 40, lderror, "BSS: after VARS"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= BITMAP, lderror, "BSS: below the bitmap"
+        .assert font_src = FONT, lderror, "the font: loaded at FONT"
+FONT    = $3800                 ; chars14_mac, loaded here (bank 0; 0.07)
 SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 SPR_DATA1 = SPR_DATA + $4000    ;  its copy in bank 1
 SPR_PTRS1 = BM_SCR + $3F8       ;  bank 1's sprite pointers
@@ -185,7 +189,12 @@ T_SNAP   = 850                  ;  every voice on its tone exactly
 T_FADE   = 1400                 ; the voices let go (28 s: the chord held 5 s
                                 ;  after the arpeggio, so it is "inserted")
 T_END    = 1700                 ; silence (34 s)
-ARP_SID  = 3                    ;  (3 SIDs or more: none)
+ARP_SID  = 2                    ;  (2 SIDs or more: none, 0.07; the user: "i
+                                ;  guess no arpeggio for 2 sids (thus shorter)")
+T_SKIP   = 1125                 ; without the arpeggio, at T_SKIP the time jumps
+T_CUT    = 250                  ;  T_CUT ticks on: the hold 6 s as before the
+                                ;  arpeggio was "inserted" (29 s in all)
+X_STEP2  = 56                   ; (the picture's step then: 320 in T_END - T_CUT)
 VOL0     = 6                    ; the volume at the start, +1 every
 VOL_STEP = 80                   ;  so many ticks to 15
 BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
@@ -227,16 +236,6 @@ zf = tp                         ;  a SID found
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda #<font_src          ; the font to FONT, 7 pages
-        sta cp
-        lda #>font_src
-        sta cp+1
-        lda #<FONT
-        sta sp
-        lda #>FONT
-        sta sp+1
-        ldx #7
-        jsr copy_pages
         ldx #7                  ; CH_PLAIN solid (bank 0's font)
         lda #$FF
 :       sta FONT+CH_PLAIN*8,x
@@ -337,6 +336,7 @@ quit:   jsr silence
         sta l_pfb
         lda #CTRL_TXT
         sta l_pfc
+        sta l_guic
         lda #CTRL2_STD          ; (the shake off)
         sta l_pfx
         lda rs_frame            ; (a frame of it seen)
@@ -630,6 +630,16 @@ do_play:
         sta xacc
         sta fc
         sta shim_r
+        ldx #X_STEP             ; the picture's step, the shimmer's first
+        ldy #SHIM_COL           ;  column: with the arpeggio or without
+        lda nuse
+        cmp #ARP_SID
+        bcc :+
+        ldx #X_STEP2
+        ldy #SHIM_COL2
+:       stx x_step
+        sty shim_c
+        lda #0
         sta shim_p
         sta t_on
         lda #$FF
@@ -706,7 +716,11 @@ do_play:
         ldx sf_i
         sta vel,x
         ldy tone_of,x           ; the target: the tone, detuned
-        lda nv                  ;  (11 voices or fewer: the last the F#,
+        lda nv                  ; (6 voices, 2 SIDs: tone6's, 0.07)
+        cmp #6
+        bne :+
+        ldy tone6,x
+:       lda nv                  ;  (11 voices or fewer: the last the F#,
         cmp #TONE_FS+2          ;  the one on top; more: voice 10's)
         bcs @tn
         txa
@@ -766,6 +780,7 @@ do_stop:
         beq @r
         lda #CTRL2_STD          ; (the shake off)
         sta l_pfx
+        jsr sh_rest
         jsr let_go
         lda #0
         sta state
@@ -782,7 +797,20 @@ do_tick:
         inc tick
         bne :+
         inc tick+1
-:       ldx #0                  ; the phase, and the glide's k: the
+:       lda nuse                ; no arpeggio: the time cut short
+        cmp #ARP_SID
+        bcc @ks
+        lda tick
+        cmp #<T_SKIP
+        bne @ks
+        lda tick+1
+        cmp #>T_SKIP
+        bne @ks
+        lda #<(T_SKIP+T_CUT)
+        sta tick
+        lda #>(T_SKIP+T_CUT)
+        sta tick+1
+@ks:    ldx #0                  ; the phase, and the glide's k: the
 @kl:    lda tick                ;  stages begun
         cmp k_tl,x
         lda tick+1
@@ -854,7 +882,7 @@ do_tick:
         jsr title_col
         lda xacc                ; the picture: x on
         clc
-        adc #X_STEP
+        adc x_step
         sta xacc
         bcc :+
         lda xpos
@@ -996,15 +1024,18 @@ voice:  lda kshift
 
 sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 
-; shake: the screen shaken a little while the chord plays (the user:
-; "shake the screen a bit while the final part plays"): the bitmap's
-; fine scroll (dn_list's l_pfx) a random 0 to the amount, a new one
-; every 2 ticks: from the landing (16 s) 0-1, at the arpeggio's peak
-; (19-21.5 s) 0-2, then 0-1, still from 31 s (the fade quiet)
-shake:  lda tick
-        lsr a
-        bcs @r
-        ldx #SH_N
+; shake: the screen shaken while the chord plays (the user: "shake the
+; screen a bit while the final part plays"; 0.07: "not enough. more
+; pronounced faster, like earthquake"): every tick a new random place for
+; the bitmap, x by $D016 (dn_list's l_pfx, 0-7 pixels; 38 columns while
+; it shakes, so no edge shows) and y by $D011 (l_pfc's YSCROLL, written in
+; the plain row 2: 3 at rest, 4 or 5 the rows below 1 or 2 lines lower,
+; idle lines put in as FLD does; never less, which would start a bad line
+; in mid-row and repeat a row; l_guic the same in row 22, so the bottom
+; two rows follow the picture and none is lost; the title bar stays). The
+; amount rises from the landing (16 s) to the arpeggio's peak (19-21.5 s)
+; and dies away to the fade's end.
+shake:  ldx #SH_N
 @f:     dex
         bmi @z
         lda tick
@@ -1012,30 +1043,49 @@ shake:  lda tick
         lda tick+1
         sbc sh_th,x
         bcc @f
-        lda sh_r                ; (its own random: r * 5 + 1)
-        asl a
+        lda sh_xm,x             ; 0: still
+        beq @z
+        jsr sh_rnd              ; x: 0 to the mask
+        and sh_xm,x
+        ora #CTRL2_STD & $F7    ;  (38 columns)
+        sta l_pfx
+        jsr sh_rnd              ; y: 3 + (0 to the mask, at most 2)
+        and sh_ym,x
+        cmp #3
+        bcc :+
+        lda #2
+:       adc #3                  ;  (carry clear)
+        tax
+        ora #CTRL_BM & $F8
+        sta l_pfc
+        txa
+        ora #CTRL_TXT & $F8
+        sta l_guic
+        rts
+@z:     lda #CTRL2_STD          ; at rest
+        sta l_pfx
+sh_rest: lda #CTRL_BM           ; (do_stop's too)
+        sta l_pfc
+        lda #CTRL_TXT
+        sta l_guic
+        rts
+sh_rnd: lda sh_r                ; (its own random: r * 5 + 1, the top
+        asl a                   ;  bits: r / 32 in 0-7, or more bits)
         asl a
         adc sh_r
         adc #1
         sta sh_r
-        rol a                   ; (its top bits: 0-3)
-        rol a
-        rol a
-        and #3
-        cmp sh_a,x
-        bcc :+
-        lda sh_a,x
-:       .byte $2C
-@z:     lda #0
-        ora #CTRL2_STD
-        sta l_pfx
-@r:     rts
-sh_tl:  .lobytes T_HOLD, T_SNAP+100, T_SNAP+225, T_FADE+150
-sh_th:  .hibytes T_HOLD, T_SNAP+100, T_SNAP+225, T_FADE+150
+        lsr a
+        lsr a
+        lsr a
+        rts
+sh_tl:  .lobytes T_HOLD, T_HOLD+60, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
+sh_th:  .hibytes T_HOLD, T_HOLD+60, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
 SH_N = * - sh_th
-sh_a:   .byte 1, 2, 1, 0         ; (the most, pixels)
+sh_xm:  .byte 1, 3, 7, 3, 3, 1, 0       ; x: 0-1, 0-3, 0-7 pixels
+sh_ym:  .byte 1, 1, 3, 1, 1, 1, 0       ; y: 0-1 lines down, 0-2 at the peak
 
-; arp: with 1 or 2 SIDs, from T_SNAP: a step after arp_iv's ticks (the
+; arp: with 1 SID, from T_SNAP: a step after arp_iv's ticks (the
 ; rate rising from 3 steps a second to 12.5, held, falling back), then,
 ; at its 0, each voice on its tone again, held to the end (the fade: the
 ; plain chord). A step: each voice with an arpeggio (arp_x: its phase p)
@@ -1303,7 +1353,7 @@ shimmer:
         ldy col
 :       sta (bp),y
         dey
-        cpy #SHIM_COL
+        cpy shim_c
         bcs :-
         inc shim_r
         lda shim_r
@@ -1314,6 +1364,7 @@ shimmer:
         inc shim_p
 :       rts
 SHIM_COL = 760 * X_STEP / 256 / 8   ; from the glide's last stage on
+SHIM_COL2 = 760 * X_STEP2 / 256 / 8 ;  (without the arpeggio)
 glow:   .byte 1, 1, 7, 1, 15, 1, 7, 7
 
 ; shim_end: the chord's columns yellow (the fade)
@@ -1324,7 +1375,7 @@ shim_end:
         jsr col_paint
         ldy shim_r
         dey
-        cpy #SHIM_COL
+        cpy shim_c
         bcs :-
         lda #0
         sta shim_r
@@ -1688,7 +1739,8 @@ mouse:  jsr mouse_get
         lda mc_col              ; the close box
 .ifdef FEEDBACK
         cmp #FB_COL             ;  (the @: feedback)
-        bne :++
+        bne :+                  ; (0.07: was :++, past the close box: the
+                                ;  user, "CLOSE BOX DOESNT CLOSE THE APP")
         lda #FB_KEY
         sec
         rts
@@ -2081,6 +2133,10 @@ ph_hi:  .hibytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
 tones:  .byte 2, 26, 50, 14, 38, 62, 21, 33, 45, 57, 66
 TONE_FS = 10                    ; (tones: the F#)
 tone_dt: .byte 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0
+; 6 voices (2 SIDs, no arpeggio): D1 D3 D5 A2 A4, the last the F#6 (the
+; user: "voices: f#, a, a, d, d, d"); D the lowest, the D's and A's
+; alternating up
+tone6:  .byte 0, 1, 2, 6, 8, TONE_FS
 ; voice v: its tone and detune (in 256ths of a semitone): voices 0-9
 ; the D's and A's, voice 10 the F#, voices 11 on the D's and A's again,
 ; detuned up (11-20), then down (21-23); never another F#
@@ -2161,9 +2217,10 @@ l_pfb = * + 2
         RS_POKE CIA2_PRA, 0
 l_pfc = * + 2
         RS_POKE VIC_CTRL1, CTRL_TXT
-l_pfx = * + 2                   ; (shake: the bitmap 0-2 pixels right;
+l_pfx = * + 2                   ; (shake: the bitmap 0-7 pixels right;
         RS_POKE VIC_CTRL2, CTRL2_STD ;  late in the plain row 2)
         RS_WAIT GUI_LINE        ; (text first, bank 1's CH_PLAIN; then bank 0)
+l_guic = * + 2                  ; (shake: YSCROLL as l_pfc's)
         RS_POKE VIC_CTRL1, CTRL_TXT
 l_guib = * + 2
         RS_POKE CIA2_PRA, 0
@@ -2183,10 +2240,12 @@ fb_list:                        ; (do_fb: text, $DD00 left alone)
 ; the frequency tables (copied to FT: the machine's)
         .include "deepnote_tab.inc"
 
-; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
+; the font (chars14_mac's codes $00-$DF), loaded at FONT (0.07: was
+; copied there at the start)
         .segment "FONT"
 font_src: .incbin "chars14_mac.bin", 0, $E0*8
 
+; the variables: in bank 1 after VARS (0.07; deepnote.cfg's BSSMEM)
         .segment "BSS"
 pal:     .res 1                 ; not 0: PAL
 bank0:   .res 1                 ; $DD00: bank 0
@@ -2210,6 +2269,8 @@ seed:    .res 2                 ; the random numbers
 seed0:   .res 2                 ;  at the start (PLAY again)
 nv:      .res 1                 ; the voices used
 tick:    .res 2                 ; the time, in ticks
+x_step:  .res 1                 ; the picture's step (X_STEP, X_STEP2)
+shim_c:  .res 1                 ; the shimmer's first column
 st_ph:   .res 1                 ; the phase (PH_...)
 kshift:  .res 1                 ; the glide's k (0: wandering)
 vol:     .res 1                 ; the SIDs' volume
