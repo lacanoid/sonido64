@@ -82,7 +82,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 19 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 20 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 22 | Commands | Command, What | 16 | [CLI](CLI.md#commands) |
+| 22 | Commands | Command, What | 17 | [CLI](CLI.md#commands) |
 | 23 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 24 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 25 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
@@ -144,7 +144,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 81 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 82 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 83 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 46 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 84 | By program | Program, Routines, Zero page and low RAM | 31 | [ROM](ROM.md#by-program) |
+| 84 | By program | Program, Routines, Zero page and low RAM | 32 | [ROM](ROM.md#by-program) |
 | 85 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 86 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 87 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |

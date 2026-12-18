@@ -1,0 +1,2110 @@
+; ===========================================================================
+; deepnote - the "deep note": many voices from a cluster of random pitches
+; gliding together into a huge chord of D over six octaves; a demo on every
+; SID there is (docs/DEEPNOTE.md)
+;
+;   DEEPNOTE          plays at once, until Q
+;
+; The sound (the user: "make a demo using all u64 SIDs that plays
+; https://en.wikipedia.org/wiki/Deep_Note"): our own synthesis of the
+; technique. Every voice of every SID found (3 a SID: 1 SID 3 voices, 4
+; SIDs 12, 8 SIDs 24) plays a sawtooth. Its pitch, semitones from C1 in
+; 8.8 fixed point, starts at random between G3 and G4 (196-392 Hz) and
+; wanders (a random walk of its speed, kept in that band); from T_GLIDE
+; it moves towards its chord tone by (target - pitch) / 2^k a tick, k
+; going down from 9 to 2 (the glide speeding up, the cluster sweeping
+; apart into the chord), and is the tone exactly from T_SNAP. The tones:
+; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 in this order (3 voices: the D's an
+; octave apart and two; 6: all the D's; more: the A's; the copies after
+; the tenth detuned a few cents up and down, the top D a little sharp).
+; A pitch becomes the SID's frequency through a table of the top octave
+; in 1/64 semitones (tools/deepnote_tab.py, PAL or NTSC), shifted right
+; for the octaves below. Each SID: the low-pass filter, its cutoff swept
+; open as the chord comes and closed again as it fades; the volume up a
+; step every 80 ticks, 5 to 15; the voices' attack half a second, the
+; release (from T_FADE) 9 seconds. A tick is 1/50 s on PAL and NTSC (a
+; frame, NTSC one in six left out), 1/33 s with SLOW: about 29 s, or 44.
+;
+; The SIDs (sid_find): $D400 is the first; then every $20 of $D420-$D7E0
+; and $DE00-$DEE0 (not $DF00: the REU's and the Ultimate's registers;
+; not $D600 on a C128: its VDC) is tried: not a mirror of a SID found
+; (that one's voice 3 running, the place's test bit set: if the found
+; one's oscillator, OSC3, then stands still, the place is that SID
+; again), and a SID (its own OSC3 still under the test bit, then rising
+; by about 16 a raster line at frequency $4000). Read a raster line apart
+; (the same time with a U64's turbo on), the screen blanked (no bad line
+; delays a read). At most 8. An Ultimate 64's UltiSIDs and sockets
+; wherever its menu puts them, VICE's -sidextra (with sound on: else
+; OSC3 is not emulated); left and right as the machine wires them.
+;
+; In a window in the mac64 skin (docs/GUI.md): the title bar with the
+; close box, the button bar, the SIDs' row (row 23: each address, lit
+; when used; a click uses that many), the status line (N SIDS, M VOICES;
+; what is playing; PAL or NTSC). The button bar:
+;   PLAY    from the start, the same random start again (P or SPACE;
+;           lit while playing)
+;   STOP    the voices let go (S or SPACE)
+;   AGAIN   a new random start, played (A)
+;   SLOW    a toggle (L; lit when on): one and a half times as long
+;   SIDS n  how many SIDs are used, one more (I; shifted or the right
+;           button: one less); played again
+; Q, C= + Q, RUN/STOP or the close box quits. The mouse (1351, port 1):
+; the pointer (sprite 7) shows when it moves.
+;
+; The picture: a hires bitmap (VIC bank 1) in rows 3-21, time going right
+; (322 ticks to the 320 pixels), each voice's pitch drawn up (2 pixels a
+; semitone, C1 at the bottom): a line from where it was a tick before,
+; so the swarm draws itself and turns into straight lines, the chord.
+; The colour of each cell column as it is reached, by the time: blue,
+; purple, red, orange, yellow, white at the climax; then the chord's
+; columns shimmer (a row a tick recoloured, white and yellow), and fade
+; to brown and grey. At the climax "DEEP NOTE" in three expanded sprites
+; (bank 1, the letters from chars14_mac) glowing, fading with the sound.
+;
+; The split (common/raster.inc, dn_list): rows 0-1 and 23-24 text (bank
+; 0, chars14_mac), rows 3-21 the bitmap; rows 2 and 22 plain (CH_PLAIN
+; in both banks, as BOXES), so the stores at PF_LINE and GUI_LINE never
+; show. The KERNAL's IRQ below the picture. The work (the voices, the
+; SIDs, the drawing, the keys and the mouse) in the main loop, once a
+; frame after the list's END.
+;
+; Memory: the program $0801-$37FF, the font $3800-$3EFF, the pointer
+; $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
+; BM_SCR $4400-$47E7 (sprite pointers $47F8-), the quit's TV $4800-$4DFF
+; (lent), the frequency table FT $4E00-$53FF (copied: PAL or NTSC), the
+; bitmap $6000-$7F3F, the pointer's copy $7FC0.
+; ===========================================================================
+
+        .include "sys.inc"
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
+        .include "theme.inc"
+GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
+        .include "font.inc"     ;  (and glyphs.inc)
+
+.define DEEPNOTE_VERSION "0.01"
+
+SCREEN  = $0400                 ; the text screen (bank 0)
+COLRAM  = $D800
+TSPR    = $4000                 ; the title's three sprites (bank 1)
+BM_SCR  = $4400                 ; the bitmap's colours (bank 1: as SCREEN)
+FT      = $4E00                 ; the frequencies: lo 3 pages, hi 3 pages
+BITMAP  = $6000                 ;  the bitmap ($D018's bit 3: +$2000)
+FONT    = $3800                 ; chars14_mac, copied here (bank 0)
+SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
+SPR_DATA1 = SPR_DATA + $4000    ;  its copy in bank 1
+SPR_PTRS1 = BM_SCR + $3F8       ;  bank 1's sprite pointers
+VIC_SP0X   = $D000              ; sprite 0's x, y (1, 2 after it)
+VIC_SP0Y   = $D001
+VIC_CTRL1  = $D011              ; bit 5: bitmap
+VIC_RASTER = $D012
+VIC_SPYEXP = $D017
+VIC_MEMSETUP = $D018            ; the screen, font and bitmap's places
+VIC_SPPRI  = $D01B
+VIC_SPMC   = $D01C
+VIC_SPXEXP = $D01D
+VIC_SPXHI  = $D010              ; bit 8 of the sprites' x
+VIC_BORDER = $D020
+VIC_BG0    = $D021
+VIC_SP0COL = $D027
+CIA1_PRA = $DC00                ; (ports.inc)
+CIA2_PRA = $DD00                ; bits 0-1: the VIC's bank (3 - bank)
+FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018
+        .assert (FONT_MEM & $08) <> 0 && ((BITMAP & $3FFF) = $2000), error, "the bitmap at $2000 of its bank"
+        .assert (BM_SCR & $3FFF) = (SCREEN & $3FFF), error, "BM_SCR: SCREEN's place in bank 1"
+
+; a SID's registers, from its base (voice n: + 7n)
+SID_FLO  = $00                  ; the frequency
+SID_FHI  = $01
+SID_PWLO = $02
+SID_PWHI = $03
+SID_CTRL = $04                  ; the waveform, test, gate
+SID_AD   = $05
+SID_SR   = $06
+SID_V3FLO = $0E                 ; voice 3's (the tests)
+SID_V3FHI = $0F
+SID_V3CTRL = $12
+SID_FCLO = $15                  ; the filter's cutoff (bits 0-2)
+SID_FCHI = $16                  ;  (bits 3-10)
+SID_RESF = $17                  ; resonance, the voices filtered
+SID_MODE = $18                  ; the filter's mode, the volume
+SID_OSC3 = $1B                  ; voice 3's oscillator, read
+SW_SAW   = $20
+SW_TEST  = $08
+SW_GATE  = $01
+SF_CART  = $DE00                ; (a cartridge's register there: bit 7 off)
+
+CTRL_TXT = $1B                  ; $D011: text, 25 rows
+CTRL_BM  = $3B                  ;  hires bitmap
+CH_BLOCK = $A0                  ; a blank cell (all paper)
+CH_PLAIN = $F0 | COL_PAPER      ; solid: the plain rows (BOXES')
+        .assert COL_PAPER < 2, error, "CH_PLAIN: $F0-$F1"
+KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
+KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_SID   = $FE                 ; (an address in the SIDs' row clicked)
+BAR_ROW  = 1
+SID_ROW  = 23
+STA_ROW  = 24
+PF_TOP   = 3                    ; the picture's rows in the window
+PF_ROWS  = 19
+PF_H     = PF_ROWS * 8          ; 152 pixels
+TOP_LINE = 40                   ; above the picture
+PF_LINE  = 70                   ; in row 2 (67-74): the bitmap's
+GUI_LINE = 230                  ; in row 22 (227-234): text again
+LOW_LINE = 251                  ; below the picture: the KERNAL
+TITLE_Y  = 50 + 8*4 + 2         ; the title's sprites: row 4
+TITLE_X  = 24 + (320 - 144) / 2
+
+NSID_MAX = 8
+NV_MAX   = NSID_MAX * 3
+
+; the time, in ticks (1/50 s)
+T_GLIDE  = 200                  ; the glide begins (4 s)
+T_HOLD   = 800                  ; the chord (16 s)
+T_SNAP   = 850                  ;  every voice on its tone exactly
+T_FADE   = 1150                 ; the voices let go (23 s)
+T_END    = 1450                 ; silence (29 s)
+VOL0     = 6                    ; the volume at the start, +1 every
+VOL_STEP = 80                   ;  so many ticks to 15
+BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
+BAND_N   = 12
+X_STEP   = 57                   ; pixels a tick * 256 (320 in T_END)
+FC0      = 12                   ; the cutoff's start (its high byte)
+FILT     = $47                  ; resonance 4, voices 1-3 filtered
+LP       = $10                  ; the low-pass mode
+
+; the status line's what (st_ph)
+PH_STOP  = 0
+PH_WANDER = 1
+PH_GLIDE = 2
+PH_CHORD = 3
+PH_FADE  = 4
+PH_DONE  = 5
+
+APP_DETECT = 1                  ; the C128 too, without xdos64 (app.inc)
+
+        .segment "ZEROPAGE"
+cp:     .res 2                  ; (puts: the text)
+sp:     .res 2                  ; (puts: where)
+vp:     .res 2                  ; a voice's SID registers (sid_find: C)
+tp:     .res 2                  ; the frequency table (sid_find: F)
+        .segment "ZPFREE": zeropage ; ($FB: deepnote.cfg)
+RS_ZP:  .res 2                  ; (raster.inc)
+bp:     .res 2                  ; the bitmap (plot)
+det_p = bp                      ; (detect.inc, in sys_init only)
+zc = vp                         ; (sid_find: the place tried)
+zf = tp                         ;  a SID found
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .include "deepnote.r64.inc"   ; (its resource lines: DEEPNOTE.R64)
+        .segment "EXEHDR"
+        prog_info "+PNCEIDGKH #T"
+
+        .segment "CODE"
+
+start:  jsr sys_init            ; what quit gives back (app.inc)
+        lda #<font_src          ; the font to FONT, 7 pages
+        sta cp
+        lda #>font_src
+        sta cp+1
+        lda #<FONT
+        sta sp
+        lda #>FONT
+        sta sp+1
+        ldx #7
+        jsr copy_pages
+        ldx #7                  ; CH_PLAIN solid (bank 0's font)
+        lda #$FF
+:       sta FONT+CH_PLAIN*8,x
+        dex
+        bpl :-
+        lda app_caps            ; the frequencies for this machine to FT
+        and #CM_PAL
+        sta pal
+        lda #<ft_pal
+        ldy #>ft_pal
+        ldx pal
+        bne :+
+        lda #<ft_ntsc
+        ldy #>ft_ntsc
+:       sta cp
+        sty cp+1
+        lda #<FT
+        sta sp
+        lda #>FT
+        sta sp+1
+        ldx #6
+        jsr copy_pages
+        lda #$80                ; SHIFT + C= does not switch the font
+        sta MODE                ;  (sys_quit gives it back)
+        lda #FONT_MEM
+        sta VIC_MEMSETUP
+        lda #COL_INK
+        sta VIC_BG0
+        lda CIA2_PRA            ; the banks' values for $DD00
+        and #$FC
+        ora #3
+        sta bank0
+        and #$FC
+        ora #2
+        sta bank1
+        lda #0
+        sta slow
+        sta state
+        sta mb_prev
+        sta NDX
+        jsr sid_find            ; the SIDs (all used)
+        lda nsid
+        sta nuse
+        jsr set_rate
+        lda VIC_RASTER          ; the seed: never 0
+        ora #1
+        sta seed
+        lda TIME+2
+        sta seed+1
+        jsr bm_init
+        jsr title_init
+        jsr mouse_init
+        jsr draw_screen
+        jsr set_list
+        ldx #<dn_list
+        ldy #>dn_list
+        jsr rs_start
+        jsr do_again            ; playing at once
+        lda rs_frame
+        sta seen
+
+; the loop, once a frame (the list's END, below the picture)
+; the loop: the frames gone since it last looked (at most 2: a tick that
+; took longer than a frame is caught up, the time kept), each a tick or
+; none by the rate; then the keys and the mouse
+loop:   lda rs_frame
+        cmp seen
+        beq loop
+        tax
+        sec
+        sbc seen
+        stx seen
+        cmp #3
+        bcc :+
+        lda #2
+:       sta frames
+@f:     lda state
+        beq @poll
+        lda rate                ; a tick this frame? (0: every frame)
+        beq @tick
+        clc
+        adc acc
+        sta acc
+        bcc @next
+@tick:  jsr do_tick
+@next:  dec frames
+        bne @f
+@poll:  jsr poll
+        bcc loop
+        ; (on to quit)
+
+; quit: the voices silent, the picture text (for the TV), then the
+; machine as it was
+quit:   jsr silence
+        lda #0
+        sta t_on         ; (the title off)
+        lda bank0
+        sta l_pfb
+        lda #CTRL_TXT
+        sta l_pfc
+        lda rs_frame            ; (a frame of it seen)
+:       cmp rs_frame
+        beq :-
+        jmp sys_quit
+
+; copy_pages: X pages from (cp) to (sp)
+copy_pages:
+        ldy #0
+:       lda (cp),y
+        sta (sp),y
+        iny
+        bne :-
+        inc cp+1
+        inc sp+1
+        dex
+        bne :-
+        rts
+
+; set_rate: the ticks a frame (acc's step; 0 every frame): PAL 1, NTSC
+; 5/6; SLOW two thirds of that
+set_rate:
+        ldx #0
+        lda pal
+        bne :+
+        ldx #2
+:       lda slow
+        beq :+
+        inx
+:       lda rates,x
+        sta rate
+        lda #0
+        sta acc
+        rts
+rates:  .byte 0, 171, 213, 142
+
+; ---------------------------------------------------------------------------
+; The SIDs
+
+; sid_find: nsid and sid_lo/sid_hi: $D400, then each place of cand_lo/hi
+; that is not a mirror of one found and answers as a SID (at most 8)
+sid_find:
+        lda VIC_CTRL1           ; the screen blank (no bad lines to delay
+        pha                     ;  a read): from the next frame's start
+        and #$EF
+        sta VIC_CTRL1
+:       bit VIC_CTRL1           ; (lines 256 on, then line 0)
+        bpl :-
+:       bit VIC_CTRL1
+        bmi :-
+        jsr @find
+        pla
+        sta VIC_CTRL1
+        rts
+@find:  lda #<$D400
+        sta sid_lo
+        lda #>$D400
+        sta sid_hi
+        lda #1
+        sta nsid
+        ldx #0
+@next:  stx sf_i
+        lda cand_hi,x
+        cmp #$D6                ; a C128's VDC there: not tried
+        bne :+
+        lda app_caps
+        and #CM_C128
+        bne @skip
+        lda cand_hi,x
+:       sta zc+1
+        lda cand_lo,x
+        sta zc
+        php
+        sei
+        jsr sf_mirror
+        bcs :+
+        jsr sf_answers
+:       lda #0                  ; (carry: a mirror, or no SID)
+        rol a
+        sta sf_t
+        jsr sf_off
+        plp
+        lda sf_t
+        bne @skip
+        ldx nsid
+        lda zc
+        sta sid_lo,x
+        lda zc+1
+        sta sid_hi,x
+        inx
+        stx nsid
+        cpx #NSID_MAX
+        beq @r
+@skip:  ldx sf_i
+        inx
+        cpx #CAND_N
+        bne @next
+@r:     rts
+
+; The tests read voice 3's oscillator (OSC3) a raster line apart (63 or
+; 65 cycles of the SID's clock, whatever the CPU's speed: a U64's turbo
+; too), the voice at frequency $4000 (OSC3 a quarter a cycle: about 16
+; a line).
+
+; sf_mirror: carry set when the place zc is a SID found again: that
+; one's voice 3 running, the test bit set at zc: if it stands still, zc
+; stopped it
+sf_mirror:
+        ldx nsid
+@f:     dex
+        bmi @no
+        stx sf_m
+        lda sid_lo,x
+        sta zf
+        lda sid_hi,x
+        sta zf+1
+        jsr sf_run              ; the found one's voice 3 running
+        ldy #SID_V3CTRL         ; the place's test bit
+        lda #SW_SAW|SW_TEST
+        sta (zc),y
+        jsr sf_still
+        lda #0
+        ldy #SID_V3CTRL
+        sta (zc),y
+        sta (zf),y
+        ldx sf_m
+        bcc @f
+        rts                     ; (carry set: still, a mirror)
+@no:    clc
+        rts
+
+; sf_answers: carry clear when a SID is at zc: its voice 3 still under
+; the test bit, then let go rising by 8-24 a line, 7 times (open bus
+; neither)
+sf_answers:
+        lda zc
+        sta zf
+        lda zc+1
+        sta zf+1
+        ldy #SID_V3CTRL
+        lda #SW_SAW|SW_TEST
+        sta (zf),y
+        jsr sf_still
+        bcc @no
+        jsr sf_run
+        jsr sf_rising
+        lda #0
+        ldy #SID_V3CTRL
+        sta (zf),y
+        rts                     ; (carry clear: rising)
+@no:    lda #0
+        ldy #SID_V3CTRL
+        sta (zf),y
+        sec
+        rts
+
+; sf_run: zf's voice 3 running: a sawtooth at $4000
+sf_run: ldy #SID_V3FLO
+        lda #$00
+        sta (zf),y
+        iny
+        lda #$40
+        sta (zf),y
+        ldy #SID_V3CTRL
+        lda #SW_SAW
+        sta (zf),y
+        rts
+
+; sf_line: to the next raster line (A, the flags used)
+sf_line:
+        lda VIC_RASTER
+:       cmp VIC_RASTER
+        beq :-
+        rts
+
+; sf_rising: carry clear when zf's OSC3 goes up by 8-24 a line, 7 lines
+; running; X used
+sf_rising:
+        jsr sf_line
+        ldy #SID_OSC3
+        lda (zf),y
+        sta sf_t
+        ldx #7
+@l:     jsr sf_line
+        lda (zf),y
+        tay
+        sec
+        sbc sf_t
+        cmp #8
+        bcc @no
+        cmp #24+1
+        bcs @no
+        sty sf_t
+        ldy #SID_OSC3
+        dex
+        bne @l
+        clc
+        rts
+@no:    sec
+        rts
+
+; sf_still: carry set when zf's OSC3 reads the same 4 lines running; X
+; used
+sf_still:
+        jsr sf_line
+        ldy #SID_OSC3
+        lda (zf),y
+        sta sf_t
+        ldx #3
+:       jsr sf_line
+        lda (zf),y
+        cmp sf_t
+        bne @moves
+        dex
+        bne :-
+        sec
+        rts
+@moves: clc
+        rts
+
+; sf_off: after a test at $DE00, a cartridge there off again (as
+; sidfind.inc: bit 7 of its register); the flags kept
+sf_off: php
+        lda zc+1
+        cmp #>SF_CART
+        bne :+
+        lda #$80
+        sta SF_CART
+:       plp
+        rts
+
+; the places tried after $D400
+cand_lo:
+        .repeat 31, i
+        .byte <($D420 + i*$20)
+        .endrep
+        .repeat 8, i
+        .byte <($DE00 + i*$20)
+        .endrep
+cand_hi:
+        .repeat 31, i
+        .byte >($D420 + i*$20)
+        .endrep
+        .repeat 8, i
+        .byte >($DE00 + i*$20)
+        .endrep
+CAND_N = * - cand_hi
+
+; silence: every SID found: the gates off, released fast, the volume off
+silence:
+        ldx nsid
+@s:     dex
+        bmi @r
+        lda sid_lo,x
+        sta vp
+        lda sid_hi,x
+        sta vp+1
+        ldy #SID_CTRL
+        jsr @v
+        ldy #SID_CTRL+7
+        jsr @v
+        ldy #SID_CTRL+14
+        jsr @v
+        ldy #SID_MODE
+        lda #0
+        sta (vp),y
+        beq @s
+@v:     lda #0
+        sta (vp),y
+        iny
+        sta (vp),y              ; (AD, SR 0: released at once)
+        iny
+        sta (vp),y
+        rts
+@r:     rts
+
+; let_go: the voices used let go (STOP): a short release
+let_go: ldx nv
+@l:     dex
+        bmi @r
+        jsr voice_vp
+        ldy #SID_SR
+        lda #$F6
+        sta (vp),y
+        ldy #SID_CTRL
+        lda #SW_SAW
+        sta (vp),y
+        jmp @l
+@r:     rts
+
+; gates_off: the voices used let go (the fade: the release as set)
+gates_off:
+        ldx nv
+@l:     dex
+        bmi @r
+        jsr voice_vp
+        ldy #SID_CTRL
+        lda #SW_SAW
+        sta (vp),y
+        jmp @l
+@r:     rts
+
+; voice_vp: vp = voice X's registers
+voice_vp:
+        lda vr_lo,x
+        sta vp
+        lda vr_hi,x
+        sta vp+1
+        rts
+
+; sid_regs: every SID used: the filter (cutoff fc, mode, the volume)
+sid_regs:
+        lda fc                  ; (the cutoff's low 3 bits)
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta sf_t
+        lda vol
+        ora #LP
+        sta sf_m
+        ldx nuse
+@s:     dex
+        bmi @r
+        lda sid_lo,x
+        sta vp
+        lda sid_hi,x
+        sta vp+1
+        ldy #SID_FCLO
+        lda sf_t
+        sta (vp),y
+        iny
+        lda fc+1
+        sta (vp),y
+        iny
+        lda #FILT
+        sta (vp),y
+        iny
+        lda sf_m
+        sta (vp),y
+        jmp @s
+@r:     rts
+
+; ---------------------------------------------------------------------------
+; Playing
+
+; do_again: a new random start, played
+do_again:
+        jsr rnd
+        eor TIME+2
+        sta seed0
+        jsr rnd
+        eor VIC_RASTER
+        ora #1
+        sta seed0+1
+        ; (on to do_play)
+
+; do_play: from the start, the start's seed again
+do_play:
+        jsr silence
+        lda seed0
+        sta seed
+        lda seed0+1
+        sta seed+1
+        lda nuse                ; the voices: 3 a SID used
+        asl a
+        adc nuse
+        sta nv
+        lda #0                  ; voice v = SID v mod nuse, its voice v / nuse
+        sta tick
+        sta tick+1
+        sta xpos
+        sta xpos+1
+        sta xacc
+        sta fc
+        sta shim_r
+        sta shim_p
+        sta t_on
+        lda #$FF
+        sta col
+        lda #FC0
+        sta fc+1
+        lda #VOL0
+        sta vol
+        lda #VOL_STEP
+        sta vcnt
+        lda #9
+        sta kshift
+        ldx #0                  ; X the voice, Y its SID, sf_t its voice there
+        ldy #0
+        sty sf_t
+@v:     lda sid_lo,y
+        clc
+        adc sf_t
+        sta vr_lo,x
+        lda sid_hi,y
+        sta vr_hi,x
+        iny
+        cpy nuse
+        bcc :+
+        ldy #0
+        lda sf_t
+        adc #7-1                ; (carry set)
+        sta sf_t
+:       inx
+        cpx nv
+        bcc @v
+        ldx #0                  ; each voice: a start, a speed, a target
+@p:     stx sf_i
+        jsr rnd                 ; the start: BAND_LO + 0-12 semitones
+        sta sf_t
+        lda #0
+        sta sf_m
+        ldy #BAND_N             ; rnd * 12 (16 bits)
+        lda #0
+:       clc
+        adc sf_t
+        bcc :+
+        inc sf_m
+:       dey
+        bne :--
+        ldx sf_i
+        sta p_lo,x
+        lda sf_m
+        clc
+        adc #BAND_LO
+        sta p_hi,x
+        jsr rnd
+        and #15
+        sec
+        sbc #8
+        ldx sf_i
+        sta vel,x
+        ldy tone_of,x           ; the target: the tone, detuned
+        lda #0
+        sta t_lo,x
+        lda tones,y
+        sta t_hi,x
+        lda detune,x
+        clc
+        adc tone_dt,y
+        bpl :+
+        dec t_hi,x
+:       sta t_lo,x
+        jsr pitch_y
+        sta yprev,x
+        inx
+        cpx nv
+        bcc @p
+        jsr bm_clear
+        jsr sid_regs            ; the filter and volume, then the voices
+        ldx nv
+@g:     dex
+        bmi @on
+        jsr voice_vp
+        jsr freq
+        ldy #SID_AD
+        lda #$A0                ; attack 500 ms, decay none
+        sta (vp),y
+        iny
+        lda #$FD                ; sustain full, release 9 s
+        sta (vp),y
+        ldy #SID_PWLO
+        lda #0
+        sta (vp),y
+        iny
+        lda #8
+        sta (vp),y
+        ldy #SID_CTRL
+        lda #SW_SAW|SW_GATE
+        sta (vp),y
+        jmp @g
+@on:    lda #1
+        sta state
+        lda #PH_WANDER
+        sta st_ph
+        jsr draw_bar
+        jmp draw_status
+
+; do_stop: the voices let go, the picture kept
+do_stop:
+        lda state
+        beq @r
+        jsr let_go
+        lda #0
+        sta state
+        sta t_on
+        jsr title_show
+        lda #PH_STOP
+        sta st_ph
+        jsr draw_bar
+        jmp draw_status
+@r:     rts
+
+; do_tick: the time a tick on: the filter, the volume, the voices, the picture
+do_tick:
+        inc tick
+        bne :+
+        inc tick+1
+:       ldx #0                  ; the phase, and the glide's k: the
+@kl:    lda tick                ;  stages begun
+        cmp k_tl,x
+        lda tick+1
+        sbc k_th,x
+        bcc @k
+        inx
+        cpx #K_N
+        bne @kl
+@k:     lda k_k,x
+        sta kshift
+        lda k_ph,x
+        cmp st_ph
+        beq @same
+        sta st_ph
+        cmp #PH_FADE
+        bne :+
+        jsr gates_off
+        jsr shim_end
+:       lda st_ph
+        cmp #PH_DONE
+        bne :+
+        lda #0
+        sta state
+        sta t_on
+        jsr title_show
+        jsr draw_bar
+:       jsr draw_status
+@same:  lda st_ph               ; the volume, every VOL_STEP ticks to 15
+        cmp #PH_CHORD
+        bcs @fc
+        dec vcnt
+        bne @fc
+        lda #VOL_STEP
+        sta vcnt
+        lda vol
+        cmp #15
+        bcs @fc
+        inc vol
+@fc:    lda st_ph               ; the cutoff: up by 16 + tick / 8, then
+        cmp #PH_FADE            ;  down a step a tick from the fade
+        bcs @down
+        lda tick+1
+        sta sf_t
+        lda tick
+        lsr sf_t
+        ror a
+        lsr sf_t
+        ror a
+        lsr sf_t
+        ror a
+        clc
+        adc #16
+        bcc :+
+        lda #$FF
+:       adc fc
+        sta fc
+        bcc @regs
+        inc fc+1
+        bne @regs
+        lda #$FF
+        sta fc+1
+        bne @regs
+@down:  lda fc+1
+        cmp #FC0+4
+        bcc @regs
+        dec fc+1
+@regs:  jsr sid_regs
+        lda st_ph               ; the title's colour
+        jsr title_col
+        lda xacc                ; the picture: x on
+        clc
+        adc #X_STEP
+        sta xacc
+        bcc :+
+        lda xpos
+        cmp #<319
+        lda xpos+1
+        sbc #>319
+        bcs :+
+        inc xpos
+        bne :+
+        inc xpos+1
+:       jsr plot_x
+        ldx nv                  ; every voice
+@v:     dex
+        bmi @shim
+        jsr voice
+        jmp @v
+@shim:  lda st_ph
+        cmp #PH_CHORD
+        bne @r
+        jmp shimmer
+@r:     rts
+
+; the glide's stages: from tick (k_th, k_tl) on, k_k (the shift) and the
+; phase
+k_tl:   .lobytes T_GLIDE, 400, 520, 620, 700, 760, T_HOLD, T_FADE, T_END
+k_th:   .hibytes T_GLIDE, 400, 520, 620, 700, 760, T_HOLD, T_FADE, T_END
+K_N = * - k_th
+k_k:    .byte 0, 9, 8, 7, 6, 5, 4, 2, 2, 2
+k_ph:   .byte PH_WANDER, PH_GLIDE, PH_GLIDE, PH_GLIDE, PH_GLIDE, PH_GLIDE
+        .byte PH_GLIDE, PH_CHORD, PH_FADE, PH_DONE
+
+; voice: voice X a tick on: its pitch (wandering, or towards its tone),
+; its frequency, its line
+voice:  lda kshift
+        bne @glide
+        lda vel,x               ; wandering: the speed added
+        jsr add_vel
+        jsr rnd                 ; now and then a new speed
+        and #7
+        bne @band
+        jsr rnd
+        and #15
+        sec
+        sbc #8
+        clc
+        adc vel,x
+        cmp #<-12               ; (at most 12 either way)
+        bcs :+
+        cmp #12+1
+        bcc :+
+        lda vel,x
+:       sta vel,x
+@band:  lda p_hi,x              ; kept in the band
+        cmp #BAND_LO
+        bcs :+
+        lda vel,x
+        bpl @o1
+        eor #$FF
+        adc #1
+        sta vel,x
+        jmp @out
+:       cmp #BAND_LO+BAND_N
+        bcc @o1
+        lda vel,x
+        bmi @o1
+        eor #$FF
+        clc
+        adc #1
+        sta vel,x
+@o1:    jmp @out
+@glide: lda tick+1              ; exactly the tone from T_SNAP
+        cmp #>T_SNAP
+        bcc @g
+        bne @snap
+        lda tick
+        cmp #<T_SNAP
+        bcc @g
+@snap:  lda t_lo,x
+        sta p_lo,x
+        lda t_hi,x
+        sta p_hi,x
+        jmp @out
+@g:     lda t_lo,x              ; d = target - pitch
+        sec
+        sbc p_lo,x
+        sta d_lo
+        lda t_hi,x
+        sbc p_hi,x
+        sta d_hi
+        ldy #0                  ; d / 2^k: d (24 bits) * 2^(8-k), its
+        cmp #$80                ;  high two bytes (k 9: one right)
+        bcc :+
+        dey
+:       sty d_x
+        ldy kshift
+        cpy #9
+        bcc :+
+        cmp #$80                ; (k 9)
+        ror d_x
+        ror a
+        ror d_lo
+        jmp @fin
+:       sta d_hi
+        lda sh_n-2,y            ; 8 - k shifts left
+        tay
+        beq @w8
+:       asl d_lo
+        rol d_hi
+        rol d_x
+        dey
+        bne :-
+@w8:    lda d_hi
+@fin:   sta d_lo                ; (the result: d_x d_lo)
+        lda d_x
+        sta d_hi
+@add:   lda p_lo,x
+        clc
+        adc d_lo
+        sta p_lo,x
+        lda p_hi,x
+        adc d_hi
+        sta p_hi,x
+        lda tick                ; the wandering's speed dies away
+        and #3
+        bne @w
+        lda vel,x
+        beq @out
+        bmi :+
+        dec vel,x
+        bpl @w
+:       inc vel,x
+@w:     lda vel,x
+        jsr add_vel
+@out:   jsr voice_vp
+        jsr freq
+        jmp line
+
+sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
+
+; add_vel: A (signed) added to voice X's pitch, kept in 0-71.99
+add_vel:
+        ldy #0
+        cmp #$80
+        bcc :+
+        dey
+:       clc
+        adc p_lo,x
+        sta p_lo,x
+        tya
+        adc p_hi,x
+        bmi @lo
+        cmp #72
+        bcc :+
+        lda #71
+:       sta p_hi,x
+        rts
+@lo:    lda #0
+        sta p_hi,x
+        sta p_lo,x
+        rts
+
+; freq: voice X's pitch to its SID's frequency (at vp): the top octave's
+; value (FT: C6-B6 in 64ths of a semitone) shifted right an octave a time
+freq:   ldy p_hi,x
+        lda p_lo,x
+        lsr a
+        lsr a
+        ora n_lo,y
+        sta tp
+        lda n_hi,y
+        sta tp+1
+        lda n_sh,y
+        sta sf_t
+        ldy #0
+        lda (tp),y
+        sta f_lo
+        lda tp+1
+        clc
+        adc #3
+        sta tp+1
+        lda (tp),y
+        ldy sf_t
+        beq @w
+:       lsr a
+        ror f_lo
+        dey
+        bne :-
+@w:     ldy #SID_FHI
+        sta (vp),y
+        dey
+        lda f_lo
+        sta (vp),y
+        rts
+
+; pitch_y: A = the line for voice X's pitch: 147 - pitch * 2 (in
+; semitones), 4-147
+pitch_y:
+        lda p_lo,x
+        asl a
+        lda p_hi,x
+        rol a
+        eor #$FF
+        sec
+        adc #147
+        rts
+
+; ---------------------------------------------------------------------------
+; The picture
+
+; plot_x: the column's place (x_off, x_mask) for xpos; a new cell column
+; coloured by the time
+plot_x: lda xpos
+        and #$F8
+        sta x_off
+        lda xpos+1
+        sta x_off+1
+        lda xpos
+        and #7
+        tay
+        lda bits,y
+        sta x_mask
+        lda xpos+1              ; the cell column
+        lsr a
+        lda xpos
+        ror a
+        lsr a
+        lsr a
+        cmp col
+        bne :+
+        rts
+:       sta col
+        lda tick+1              ; its colour: tick / 64
+        sta sf_t
+        lda tick
+        asl a
+        rol sf_t
+        asl a
+        rol sf_t
+        ldy sf_t
+        cpy #COLS_N
+        bcc :+
+        ldy #COLS_N-1
+:       lda cols,y
+        ldy col
+        ; (on to col_paint)
+
+; col_paint: column Y of the picture's cells in colour A (on black)
+col_paint:
+        asl a
+        asl a
+        asl a
+        asl a
+        sta colfg,y
+        sta sf_m
+        tya
+        clc
+        adc #<(BM_SCR+PF_TOP*40)
+        sta bp
+        lda #>(BM_SCR+PF_TOP*40)
+        adc #0
+        sta bp+1
+        ldx #PF_ROWS
+        ldy #0
+:       lda sf_m
+        sta (bp),y
+        lda bp
+        clc
+        adc #40
+        sta bp
+        bcc :+
+        inc bp+1
+:       dex
+        bne :--
+@r:     rts
+
+; the columns' colours by the time (64 ticks each)
+cols:   .byte 6, 6, 6, 4, 4, 4, 2, 2, 10, 8, 8, 7, 7, 1, 1, 1, 1, 1
+        .byte 7, 8, 9, 11, 11, 11
+COLS_N = * - cols
+
+; line: voice X's line at x: from its last height to its new one
+line:   jsr pitch_y
+        ldy yprev,x
+        sta yprev,x
+        sty sf_t                ; from the lower to the higher
+        cmp sf_t
+        bcc :+
+        sta sf_t
+        tya
+:       tay                     ; Y the top, sf_t the bottom
+@px:    lda row_lo,y            ; a pixel at line Y
+        clc
+        adc x_off
+        sta bp
+        lda row_hi,y
+        adc x_off+1
+        sta bp+1
+        sty sf_m
+        ldy #0
+        lda (bp),y
+        ora x_mask
+        sta (bp),y
+        ldy sf_m
+        cpy sf_t
+        iny
+        bcc @px
+        rts
+
+; shimmer: the chord's columns, a row a tick, in a glowing colour
+shimmer:
+        ldy shim_r
+        lda mul40_lo,y
+        clc
+        adc #<(BM_SCR+PF_TOP*40)
+        sta bp
+        lda mul40_hi,y
+        adc #>(BM_SCR+PF_TOP*40)
+        sta bp+1
+        tya
+        clc
+        adc shim_p
+        and #7
+        tax
+        lda glow,x
+        asl a
+        asl a
+        asl a
+        asl a
+        ldy col
+:       sta (bp),y
+        dey
+        cpy #SHIM_COL
+        bcs :-
+        inc shim_r
+        lda shim_r
+        cmp #PF_ROWS
+        bcc :+
+        lda #0
+        sta shim_r
+        inc shim_p
+:       rts
+SHIM_COL = 760 * X_STEP / 256 / 8   ; from the glide's last stage on
+glow:   .byte 1, 1, 7, 1, 15, 1, 7, 7
+
+; shim_end: the chord's columns yellow (the fade)
+shim_end:
+        ldy col
+:       lda #7
+        sty shim_r
+        jsr col_paint
+        ldy shim_r
+        dey
+        cpy #SHIM_COL
+        bcs :-
+        lda #0
+        sta shim_r
+        rts
+
+; bm_clear: the picture black, empty; its colours blue
+bm_clear:
+        lda #<(BITMAP+PF_TOP*320)
+        sta bp
+        lda #>(BITMAP+PF_TOP*320)
+        sta bp+1
+        ldx #>(PF_ROWS*320+255)
+        lda #0
+        tay
+:       sta (bp),y
+        iny
+        bne :-
+        inc bp+1
+        dex
+        bne :-
+        ldy #39
+:       lda #6
+        sty sf_i
+        jsr col_paint
+        ldy sf_i
+        dey
+        bpl :-
+        rts
+        .assert (BITMAP+PF_TOP*320) + ((PF_ROWS*320+255)/256)*256 <= BITMAP+23*320, error, "bm_clear: rows 3-22"
+
+; bm_init: the bitmap empty; CH_PLAIN in bank 1's font place solid (the
+; split's first columns, before both stores)
+bm_init:
+        lda #<BITMAP
+        sta bp
+        lda #>BITMAP
+        sta bp+1
+        ldx #32
+        lda #0
+        tay
+:       sta (bp),y
+        iny
+        bne :-
+        inc bp+1
+        dex
+        bne :-
+        ldx #7
+        lda #$FF
+:       sta BITMAP+$1800+CH_PLAIN*8,x
+        dex
+        bpl :-
+        ldx #0                  ; bank 1's colours: plain
+        lda #CH_PLAIN
+:       sta BM_SCR,x
+        sta BM_SCR+$100,x
+        sta BM_SCR+$200,x
+        sta BM_SCR+$2E8,x
+        inx
+        bne :-
+        rts
+
+; title_init: "DEEP NOTE" in sprites 0-2 (bank 1): chars14_mac's letters
+; (a clear bit the ink: inverted), 3 a sprite, its rows 0-7; expanded
+title_init:
+        ldx #0
+:       lda #0
+        sta TSPR,x
+        sta TSPR+$40,x
+        sta TSPR+$80,x
+        inx
+        cpx #$40
+        bne :-
+        ldx #0                  ; X the letter (0-8)
+@l:     lda title_txt,x
+        sta sf_t                ; FONT + code * 8
+        lda #0
+        sta sf_m
+        asl sf_t
+        rol sf_m
+        asl sf_t
+        rol sf_m
+        asl sf_t
+        rol sf_m
+        lda sf_t
+        sta cp
+        lda sf_m
+        clc
+        adc #>FONT
+        sta cp+1
+        lda t_spr,x             ; its first byte in the sprites
+        sta sp
+        lda #>TSPR
+        sta sp+1
+        ldy #0
+@r:     lda (cp),y
+        eor #$FF
+        sty sf_i
+        pha
+        tya                     ; row Y: 3 bytes on
+        asl a
+        adc sf_i
+        tay
+        pla
+        sta (sp),y
+        ldy sf_i
+        iny
+        cpy #8
+        bcc @r
+        inx
+        cpx #9
+        bcc @l
+        ldx #2
+:       txa
+        sta SPR_PTRS1,x
+        dex
+        bpl :-
+        ldx #4
+        ldy #2
+:       lda #TITLE_Y
+        sta VIC_SP0Y,x
+        lda t_x,y
+        sta VIC_SP0X,x
+        dex
+        dex
+        dey
+        bpl :-
+        lda VIC_SPXHI
+        and #$F8
+        sta VIC_SPXHI
+        lda VIC_SPYEXP
+        ora #7
+        sta VIC_SPYEXP
+        lda VIC_SPXEXP
+        ora #7
+        sta VIC_SPXEXP
+        lda VIC_SPMC
+        and #$F8
+        sta VIC_SPMC
+        lda VIC_SPPRI
+        and #$F8
+        sta VIC_SPPRI
+        lda #0
+        sta t_on
+        ; (on to title_show)
+
+; title_show: sprites 0-2 on or off (t_on: 0 or 7)
+title_show:
+        lda VIC_SPREN
+        and #$F8
+        ora t_on
+        sta VIC_SPREN
+        rts
+
+; title_col: A = the phase: the title on and glowing in the chord, fading
+; with it
+title_col:
+        cmp #PH_CHORD
+        bcc @r
+        beq @glow
+        cmp #PH_FADE
+        bne @r
+        lda tick                ; (tick - T_FADE) / 32
+        sec
+        sbc #<T_FADE
+        sta sf_t
+        lda tick+1
+        sbc #>T_FADE
+        lsr a
+        ror sf_t
+        lsr a
+        ror sf_t
+        lsr a
+        ror sf_t
+        lsr a
+        ror sf_t
+        lsr a
+        ror sf_t
+        ldy sf_t
+        cpy #FADE_N
+        bcc :+
+        ldy #FADE_N-1
+:       lda fade,y
+        jmp @set
+@glow:  lda tick
+        lsr a
+        lsr a
+        and #7
+        tay
+        lda glow,y
+@set:   sta VIC_SP0COL
+        sta VIC_SP0COL+1
+        sta VIC_SP0COL+2
+        lda t_on
+        bne @r
+        lda #7
+        sta t_on
+        jmp title_show
+@r:     rts
+fade:   .byte 1, 7, 7, 15, 8, 8, 10, 9, 9, 11, 11, 11
+FADE_N = * - fade
+
+title_txt: fcode "DEEP NOTE"
+t_spr:  .byte 0, 1, 2, $40, $41, $42, $80, $81, $82
+t_x:    .byte TITLE_X, TITLE_X + 48, TITLE_X + 96
+
+; ---------------------------------------------------------------------------
+; Keys and the mouse
+
+; poll: once a frame: RUN/STOP, a click, a key; carry set: quit
+poll:   lda STKEY               ; RUN/STOP: quit
+        cmp #$7F
+        bne @in
+:       lda STKEY               ; (let go first)
+        cmp #$7F
+        beq :-
+@quit:  sec
+        rts
+@in:    jsr mouse
+        bcs @key
+        jsr GETIN
+        bne @key
+        clc
+        rts
+@key:   cmp #'Q'
+        beq @quit
+        cmp #KEY_CBM_Q
+        beq @quit
+        cmp #KEY_CLOSE
+        beq @quit
+        ldx #KEYS_N-1
+:       cmp key_tab,x
+        beq @do
+        dex
+        bpl :-
+        clc
+        rts
+@do:    jsr @call               ; the key's routine; then carry clear
+        clc
+        rts
+@call:  lda key_hi,x            ; (RTS: there)
+        pha
+        lda key_lo,x
+        pha
+        rts
+
+; the keys and their routines
+key_tab: .byte 'P', 'S', ' ', 'A', 'L', 'I', 'I'|$80, KEY_SID
+KEYS_N = * - key_tab
+key_lo: .lobytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
+        .lobytes do_sids-1, do_sidsb-1, do_sidat-1
+key_hi: .hibytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
+        .hibytes do_sids-1, do_sidsb-1, do_sidat-1
+
+; do_space: SPACE: play, or stop
+do_space:
+        lda state
+        bne :+
+        jmp do_play
+:       jmp do_stop
+
+; do_slow: L: one and a half times as long, or not
+do_slow:
+        lda slow
+        eor #1
+        sta slow
+        jsr set_rate
+        jmp draw_bar
+
+; do_sids: I: a SID more (round to 1); shifted or the right button: one
+; less; do_sidat: the address clicked (sid_click): so many. Played again
+do_sidsb:
+        ldx nuse
+        dex
+        bne sids_set
+        ldx nsid
+        bne sids_set
+do_sids:
+        ldx nuse
+        cpx nsid
+        bcc :+
+        ldx #0
+:       inx
+sids_set:
+        stx nuse
+        jsr draw_sids
+        jmp do_play
+do_sidat:
+        ldx sid_click
+        inx
+        bne sids_set
+
+; mouse: the pointer follows the mouse; a click: carry set, A its key
+; (shifted: the right button): a button's, the close box KEY_CLOSE, an
+; address in the SIDs' row KEY_SID (sid_click: which)
+mouse:  jsr read_ports
+        lda in_potx
+        ldy mx_old
+        jsr mdelta
+        sty mx_old
+        sta mdx
+        lda in_poty
+        ldy my_old
+        jsr mdelta
+        sty my_old
+        eor #$FF
+        clc
+        adc #1
+        sta mdy
+        ora mdx
+        beq @still
+        lda mouse_on
+        bne @move
+        inc mouse_on
+        jsr pointer_on
+        ldx #63                 ; the same in bank 1 (the bitmap's)
+:       lda SPR_DATA,x
+        sta SPR_DATA1,x
+        dex
+        bpl :-
+        lda #SPR_DATA/64 & $FF
+        sta SPR_PTRS1+PTR_SPR
+@move:  lda mdx
+        ldx #0
+        jsr move_axis
+        lda mdy
+        ldx #2
+        jsr move_axis
+        jsr pointer_pos
+@still: lda in_p1               ; the buttons pressed now (not before)
+        and #MB_LEFT|MB_RIGHT
+        tax
+        eor mb_prev
+        stx mb_prev
+        sta sf_t
+        txa
+        and sf_t
+        beq @no
+        sta sf_t                ; (the button)
+        lda mouse_on
+        beq @no
+        jsr mouse_cell
+        lda mc_row
+        bne :+
+        lda mc_col              ; the close box
+        bne @no
+        lda #KEY_CLOSE
+        sec
+        rts
+:       cmp #BAR_ROW
+        bne :+
+        ldx mc_col
+        lda bar_key,x           ; the button there (0: none)
+        bne @shift
+@no:    clc
+        rts
+:       cmp #SID_ROW
+        bne @no
+        lda mc_col              ; (column - 1) / 5: which address
+        sec
+        sbc #1
+        bcc @no
+        ldx #$FF
+:       inx
+        sbc #5
+        bcs :-
+        cpx nsid
+        bcs @no
+        stx sid_click
+        lda #KEY_SID
+        sec
+        rts
+@shift: ldx sf_t
+        cpx #MB_RIGHT
+        bne :+
+        ora #$80                ; the right button: as shifted
+:       sec
+        rts
+
+; set_list: the list's bytes: the bitmap in bank 1 between the plain rows
+set_list:
+        lda bank1
+        sta l_pfb
+        lda #CTRL_BM
+        sta l_pfc
+        lda bank0
+        sta l_topb
+        sta l_guib
+        rts
+
+; ---------------------------------------------------------------------------
+; Drawing
+
+; draw_screen: the window: the title bar, the button bar, the plain rows,
+; the picture's place (black as text too), the SIDs, the status line
+draw_screen:
+        ldx #0
+:       lda #CH_BLOCK
+        sta SCREEN,x
+        sta SCREEN+$100,x
+        sta SCREEN+$200,x
+        sta SCREEN+$2E8,x
+        lda #COL_PAPER
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2E8,x
+        inx
+        bne :-
+        ldx #0                  ; rows 3-21: plain, black (the TV's)
+:       lda #CH_PLAIN
+        sta SCREEN+PF_TOP*40,x
+        sta SCREEN+PF_TOP*40+PF_ROWS*40-256,x
+        lda #0
+        sta COLRAM+PF_TOP*40,x
+        sta COLRAM+PF_TOP*40+PF_ROWS*40-256,x
+        inx
+        bne :-
+        ldx #(PF_ROWS*40-512)
+:       lda #CH_PLAIN
+        sta SCREEN+PF_TOP*40+255,x
+        lda #0
+        sta COLRAM+PF_TOP*40+255,x
+        dex
+        bne :-
+        lda #COL_FRAME
+        sta VIC_BORDER
+        ldx #39
+:       lda #CH_STRIPES
+        sta SCREEN,x
+        lda #CH_PLAIN           ; the plain rows, in both banks
+        sta SCREEN+2*40,x
+        sta SCREEN+22*40,x
+        sta BM_SCR+2*40,x
+        sta BM_SCR+22*40,x
+        lda #COL_PAPER
+        sta COLRAM+2*40,x
+        sta COLRAM+22*40,x
+        dex
+        bpl :-
+        lda #CH_CLOSE
+        sta SCREEN
+        lda #CH_BLOCK
+        sta SCREEN+1
+        lda #<(SCREEN+2)
+        sta sp
+        lda #>(SCREEN+2)
+        sta sp+1
+        lda #<txt_title
+        ldy #>txt_title
+        jsr puts
+        jsr draw_sids
+        jsr draw_bar
+        ; (on to draw_status)
+
+; draw_status: the status line: N SIDS, M VOICES; what is playing; PAL
+; or NTSC at the right
+draw_status:
+        ldx #39
+:       lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        lda #COL_BTN
+        sta COLRAM+STA_ROW*40,x
+        dex
+        bpl :-
+        lda nuse
+        ldx #1
+        jsr put_num
+        lda #<txt_sid
+        ldy #>txt_sid
+        jsr puts_x
+        lda nuse
+        cmp #2
+        bcc :+
+        lda #fbyte 'S'
+        sta SCREEN+STA_ROW*40,x
+        inx
+:       lda #fbyte ','
+        sta SCREEN+STA_ROW*40,x
+        inx
+        inx
+        lda nv
+        jsr put_num
+        lda #<txt_voices
+        ldy #>txt_voices
+        jsr puts_x
+        ldy st_ph
+        lda ph_lo,y
+        pha
+        lda ph_hi,y
+        tay
+        pla
+        ldx #21
+        jsr puts_x
+        lda pal
+        bne :+
+        ldx #35
+        lda #<txt_ntsc
+        ldy #>txt_ntsc
+        jmp puts_x
+:       ldx #36
+        lda #<txt_pal
+        ldy #>txt_pal
+        ; (on to puts_x)
+
+; puts_x: the text at A/Y in the status line from column X; X after it
+puts_x: sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sta SCREEN+STA_ROW*40,x
+        inx
+        iny
+        bne :-
+:       rts
+
+; put_num: A (0-99) in the status line at column X; X after it
+put_num:
+        ldy #0
+:       cmp #10
+        bcc :+
+        sbc #10
+        iny
+        bne :-
+:       pha
+        tya
+        beq :+
+        ora #CH_0
+        sta SCREEN+STA_ROW*40,x
+        inx
+:       pla
+        ora #CH_0
+        sta SCREEN+STA_ROW*40,x
+        inx
+        rts
+
+; draw_sids: the SIDs' row: each address, lit when used
+draw_sids:
+        ldx #39
+:       lda #CH_BLOCK
+        sta SCREEN+SID_ROW*40,x
+        lda #COL_PAPER
+        sta COLRAM+SID_ROW*40,x
+        dex
+        bpl :-
+        ldx #1                  ; X the column, Y the SID
+        ldy #0
+@s:     sty sf_i
+        lda #COL_ON
+        cpy nuse
+        bcc :+
+        lda #COL_BTN
+:       sta sf_m
+        lda sid_hi,y
+        jsr @hex
+        ldy sf_i
+        lda sid_lo,y
+        jsr @hex
+        inx
+        ldy sf_i
+        iny
+        cpy nsid
+        bcc @s
+        rts
+@hex:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @dig
+        pla
+        and #$0F
+@dig:   cmp #10
+        bcc :+
+        adc #CH_A-10-1          ; (carry set) A-F
+        bne :++
+:       ora #CH_0
+:       sta SCREEN+SID_ROW*40,x
+        lda sf_m
+        sta COLRAM+SID_ROW*40,x
+        inx
+        rts
+
+; draw_bar: the button bar: ^ the next letter a key's (lit when on), a
+; space the paper, _ a space in the button; SIDS' number set first
+draw_bar:
+        lda nuse
+        ora #'0'
+        sta bar_n
+        ldx #0                  ; X: the text, Y: the column
+        ldy #0
+        stx key
+@n:     lda bar,x
+        beq @rest
+        inx
+        cmp #'^'
+        bne :+
+        lda bar,x               ; ^X: the button's key is X
+        sta key
+        jsr is_lit
+        sta bcol
+        lda #COL_KEY
+        sta kcol
+        bne @n
+:       cmp #' '
+        bne :+
+        lda #CH_BLOCK           ; between buttons: the paper, no key
+        sta SCREEN+BAR_ROW*40,y
+        lda #COL_PAPER
+        sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta key
+        sta bar_key,y
+        iny
+        bne @n
+:       cmp #'_'
+        bne :+
+        lda #' '
+:       jsr scr_rev
+        sta SCREEN+BAR_ROW*40,y
+        lda bcol                ; lit: all of it; else the key's letter
+        cmp #COL_BTN
+        bne :+
+        lda kcol
+        bne :+
+        lda bcol
+:       sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta kcol
+        lda key
+        sta bar_key,y
+        iny
+        bne @n
+@rest:  lda #CH_BLOCK           ; the rest of the row: paper
+        sta SCREEN+BAR_ROW*40,y
+        lda #COL_PAPER
+        sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta bar_key,y
+        iny
+        cpy #40
+        bcc @rest
+        rts
+
+; is_lit: A = a button's key: COL_ON when it is on, else COL_BTN (X, Y
+; kept)
+is_lit: cmp #'P'
+        bne :+
+        lda state
+        jmp @c
+:       cmp #'L'
+        bne @off
+        lda slow
+@c:     beq @off
+        lda #COL_ON
+        rts
+@off:   lda #COL_BTN
+        rts
+
+; puts: the text at A/Y (font codes, fcode; $00 at its end) at sp
+puts:   sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sta (sp),y
+        iny
+        bne :-
+:       rts
+
+; scr_rev: ASCII to a font code (the button bar's text)
+scr_rev:
+        cmp #$40
+        bcc :+
+        and #$3F
+:       ora #$80
+        rts
+
+; rnd: A = the next of a 16-bit xorshift (7, 9, 8) (BOXES')
+rnd:    lda seed+1
+        lsr a
+        lda seed
+        ror a
+        eor seed+1
+        sta seed+1
+        ror a
+        eor seed
+        sta seed
+        eor seed+1
+        sta seed+1
+        rts
+
+txt_title: fcode "DEEPNOTE  V", DEEPNOTE_VERSION, " "
+        .byte 0
+txt_sid: fcode " SID"
+        .byte 0
+txt_voices: fcode " VOICES"
+        .byte 0
+txt_pal: fcode "PAL"
+        .byte 0
+txt_ntsc: fcode "NTSC"
+        .byte 0
+ph_0:   fcode "STOPPED"
+        .byte 0
+ph_1:   fcode "WANDERING"
+        .byte 0
+ph_2:   fcode "GLIDING"
+        .byte 0
+ph_3:   fcode "THE CHORD: D"
+        .byte 0
+ph_4:   fcode "FADING"
+        .byte 0
+ph_5:   fcode "DONE: P OR A"
+        .byte 0
+ph_lo:  .lobytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
+ph_hi:  .hibytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
+
+; ---------------------------------------------------------------------------
+; Tables
+
+; the chord's tones (semitones from C1), in the order the voices take
+; them: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5; tone_dt the top D a little sharp
+tones:  .byte 2, 26, 50, 14, 38, 62, 21, 33, 45, 57
+tone_dt: .byte 0, 0, 0, 0, 0, 10, 0, 0, 0, 0
+; voice v: its tone (v mod 10) and detune (by v / 10: none, up, down;
+; in 256ths of a semitone)
+tone_of: .repeat NV_MAX, i
+        .byte i .mod 10
+        .endrep
+detune: .repeat NV_MAX, i
+        .byte <((i / 10 = 1) * 7 - (i / 10 = 2) * 7)
+        .endrep
+; a semitone s (0-71): its place in FT's top octave (n_lo the low byte
+; but for the 64ths, n_hi the page), the octaves to shift down
+n_lo:   .repeat 72, s
+        .byte <(((s .mod 12) * 64) & $C0)
+        .endrep
+n_hi:   .repeat 72, s
+        .byte >(FT + (s .mod 12) * 64)
+        .endrep
+n_sh:   .repeat 72, s
+        .byte 5 - s / 12
+        .endrep
+; line y (0-151) of the picture: its byte in column 0 of the bitmap
+row_lo: .repeat PF_H, yy
+        .byte <(BITMAP + (PF_TOP + yy / 8) * 320 + (yy .mod 8))
+        .endrep
+row_hi: .repeat PF_H, yy
+        .byte >(BITMAP + (PF_TOP + yy / 8) * 320 + (yy .mod 8))
+        .endrep
+mul40_lo: .repeat PF_ROWS, rr
+        .byte <(rr * 40)
+        .endrep
+mul40_hi: .repeat PF_ROWS, rr
+        .byte >(rr * 40)
+        .endrep
+bits:   .byte $80, $40, $20, $10, $08, $04, $02, $01
+
+; the button bar (in RAM: the number of SIDs written in)
+bar:    .byte " ^PLAY ^STOP ^AGAIN S^LOW S^IDS_"
+bar_n:  .byte "1", 0
+
+; ---------------------------------------------------------------------------
+; Quitting: the machine as it was (common/app.inc)
+
+APP_QUITFX = $4800              ; the TV off on quitting: 6 pages lent (bank 1)
+QUIT_HOOK = 1
+quit_hook:
+        jsr rs_stop             ; the IRQ (sys_back the VIC's registers)
+        lda bank0               ; bank 0 (the list may have left bank 1)
+        sta CIA2_PRA
+        lda #0
+        sta VIC_SPXHI
+        lda VIC_SPYEXP
+        and #$F8
+        sta VIC_SPYEXP
+        lda VIC_SPXEXP
+        and #$F8
+        sta VIC_SPXEXP
+        jmp silence
+        .include "app.inc"
+
+        .include "ports.inc"
+        .include "raster.inc"    ; the split (docs/RASTER.md)
+
+; dn_list: the frame: at TOP_LINE text in bank 0, at PF_LINE the bitmap
+; in bank 1, at GUI_LINE text in bank 0 again; at LOW_LINE the KERNAL.
+; The bytes set by set_list (quit: text throughout)
+dn_list:
+        RS_WAIT TOP_LINE
+        RS_POKE VIC_CTRL1, CTRL_TXT
+l_topb = * + 2
+        RS_POKE CIA2_PRA, 0
+        RS_WAIT PF_LINE         ; (the bank first: CH_PLAIN in bank 1 too)
+l_pfb = * + 2
+        RS_POKE CIA2_PRA, 0
+l_pfc = * + 2
+        RS_POKE VIC_CTRL1, CTRL_TXT
+        RS_WAIT GUI_LINE        ; (text first, bank 1's CH_PLAIN; then bank 0)
+        RS_POKE VIC_CTRL1, CTRL_TXT
+l_guib = * + 2
+        RS_POKE CIA2_PRA, 0
+        RS_WAIT LOW_LINE
+        RS_KERNAL
+        RS_END
+
+; the frequency tables (copied to FT: the machine's)
+        .include "deepnote_tab.inc"
+
+; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
+        .segment "FONT"
+font_src: .incbin "chars14_mac.bin", 0, $E0*8
+
+        .segment "BSS"
+pal:     .res 1                 ; not 0: PAL
+bank0:   .res 1                 ; $DD00: bank 0
+bank1:   .res 1                 ;  bank 1
+nsid:    .res 1                 ; the SIDs found
+nuse:    .res 1                 ;  used (the first so many)
+sid_lo:  .res NSID_MAX          ; their addresses
+sid_hi:  .res NSID_MAX
+sid_click: .res 1               ; (an address clicked)
+sf_i:    .res 1                 ; (sid_find; and as a temporary)
+sf_t:    .res 1
+sf_m:    .res 1
+state:   .res 1                 ; 1: playing
+slow:    .res 1                 ; SLOW on
+rate:    .res 1                 ; ticks a frame * 256 (0: every frame)
+acc:     .res 1
+seed:    .res 2                 ; the random numbers
+seed0:   .res 2                 ;  at the start (PLAY again)
+nv:      .res 1                 ; the voices used
+tick:    .res 2                 ; the time, in ticks
+st_ph:   .res 1                 ; the phase (PH_...)
+kshift:  .res 1                 ; the glide's k (0: wandering)
+vol:     .res 1                 ; the SIDs' volume
+vcnt:    .res 1                 ;  ticks to its next step
+fc:      .res 2                 ; the cutoff (high byte: the register)
+f_lo:    .res 1                 ; (freq)
+d_lo:    .res 1                 ; (voice: the distance)
+d_hi:    .res 1
+d_x:     .res 1                 ;  its sign, and the third byte
+seen:    .res 1                 ; rs_frame, as last seen
+frames:  .res 1                 ;  frames gone since
+xpos:    .res 2                 ; the picture's column now (0-319)
+xacc:    .res 1
+x_off:   .res 2                 ;  its byte's offset in a bitmap row
+x_mask:  .res 1                 ;  its bit
+col:     .res 1                 ;  its cell column
+colfg:   .res 40                ; each cell column's colour (* 16)
+shim_r:  .res 1                 ; the shimmer: the row next
+shim_p:  .res 1                 ;  its phase
+t_on: .res 1             ; the title's sprites: 0 off, 7 on
+p_lo:    .res NV_MAX            ; each voice: its pitch (8.8, from C1)
+p_hi:    .res NV_MAX
+t_lo:    .res NV_MAX            ;  its tone
+t_hi:    .res NV_MAX
+vel:     .res NV_MAX            ;  its wandering speed (signed)
+yprev:   .res NV_MAX            ;  its line, a tick before
+vr_lo:   .res NV_MAX            ;  its SID's registers
+vr_hi:   .res NV_MAX
+key:     .res 1                 ; (draw_bar)
+kcol:    .res 1
+bcol:    .res 1
+mb_prev: .res 1                 ; the buttons, as last seen
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
+bar_key: .res 40                ; the key of the button in each column
