@@ -92,6 +92,8 @@ CIA1_TALO  = $DC04              ; timer A: the slots (0.27), the KERNAL's
 CIA1_TAHI  = $DC05              ;  jiffy IRQ outside MIDIPLAY's own
 CIA1_CRA   = $DC0E
 INSTR_SLOTS = 1                 ; (instr.inc: the gates at their slots)
+INSTR_PCUT  = 1                 ; (instr.inc: a cut counted at the frame's end, cut_add)
+NCUTP       = 6                 ; the cuts waiting for their note off (cut_add)
 NT_PAL_ONLY = 1                 ; (notes_tab.inc: PAL's table, made NTSC's
                                 ;  at the start: nt_conv; 256 bytes less)
 NSLOTS     = 8                  ; slots a frame (the timer IRQ's)
@@ -907,7 +909,24 @@ es_tempo:
 es_end: lda #1
         sta teof
         rts
-es_off: ldx vlast               ; all notes off: the channel's held voices
+cut_add:                        ; (X kept: below, the cuts)
+        ldy #NCUTP-1
+:       lda cp_ch,y
+        bmi cut_put
+        dey
+        bpl :-
+cut_inc:
+        inc ncut                ; (all waiting: counted now)
+        bne :+
+        inc ncut+1
+:       rts
+cut_put: lda v_key,x
+        sta cp_key,y
+        lda v_ch,x
+        sta cp_ch,y
+        rts
+es_off: jsr cut_any             ; all notes off: the channel's held voices
+        ldx vlast
 @v:     lda v_state,x
         cmp #1
         bne @n
@@ -4824,6 +4843,7 @@ irq_play:
         lda playing
         beq :+
         jsr play_frame
+        jsr cut_end             ; (the cuts whose note off did not come)
 :       lda rt_on
         beq @r
 :       lda VIC_RASTER          ; the line now (its bit 8 with it)
@@ -4845,6 +4865,45 @@ irq_play:
 :       lda #COL_FRAME
         sta VIC_BORDER
 @r:     rts
+
+; A held note cut short (out of voices, instr.inc's note_play) is counted
+; (ncut) only if its note off does not come in the same frame: a file may
+; send a chord's next notes before the last one's offs, on the same tick
+; (EMPACOTATRON, AMERICAN); played in the file's order, a voice is taken
+; from a note ending anyway. cut_add (in CODE, by es_off) keeps voice X's channel
+; and key (cp_ch, cp_key; cp_ch $FF: none), or counts it now if NCUTP wait;
+; cut_drop (note_off: chan, d1) and cut_any (es_off: chan) take them back;
+; cut_end (the frame's events done) counts what is left. X: not kept
+cut_any:
+        ldx #0                  ; any key
+        .byte $2C
+cut_drop:
+        ldx #$FF                ; d1's
+        ldy #NCUTP-1
+@l:     lda cp_ch,y
+        cmp chan
+        bne @n
+        txa
+        beq @m
+        lda cp_key,y
+        cmp d1
+        bne @n
+@m:     lda #$FF
+        sta cp_ch,y
+@n:     dey
+        bpl @l
+        rts
+cut_end:
+        ldy #NCUTP-1
+@l:     lda #$FF
+        cmp cp_ch,y
+        beq @n
+        sta cp_ch,y
+        jsr cut_inc
+@n:     dey
+        bpl @l
+        rts
+cp_ch:  .res NCUTP, $FF         ; (loaded $FF: none; again at each frame's end)
 
 ; draw_all: once a frame (the main loop): the raster's lines, every 16
 ; frames, then draw_play
@@ -5186,6 +5245,23 @@ dname:     .res NAME_MAX        ; the default library (GM.IN64, or LIB's),
 dlen:      .res 1               ;  its drive
 ddrive:    .res 1
 lib_own:   .res 1               ; not 0: LIB holds a file's own (def_load)
+stbuf:     .res 40              ; (0.28: from BSS2, room for the cuts; set
+cmdbuf:    .res NAME_MAX+4      ;  before used, the main loop's)
+kb_v:      .res 1
+kb_c:      .res 1
+kb_y:      .res 1
+kb_wc:     .res 1
+kb_bc:     .res 1
+kb_t:      .res 1
+kb_tc:     .res 1
+pc_y:      .res 1
+pc_y2:     .res 1
+vi:        .res 1
+voct:      .res 1
+lab_i:     .res 1
+lab_p:     .res 2
+kcol:      .res 1
+tmp:       .res 1
         .import __CHBSS_RUN__, __CHBSS_SIZE__
         .assert __CHBSS_RUN__ + __CHBSS_SIZE__ <= MEM_EDITOR_END+1, lderror, "the chooser's variables run past EDITOR"
 BSS_PAGES = >(<__BSS_RUN__ + __BSS_SIZE__ - 1) + 1
@@ -5232,8 +5308,6 @@ frame_us:  .res 2               ; a frame in microseconds
 fname:     .res NAME_MAX        ; the MIDI file
 flen:      .res 1
 fname_ok:  .res 1
-lname:     .res NAME_MAX        ; the library (llen 0: built in)
-llen:      .res 1
 stlen:     .res 1
 st_y:      .res 1
 fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
@@ -5278,21 +5352,58 @@ sb0:       .res 1               ; the tick (low) at the frame's start, and
 sb:        .res NSLOTS          ;  after each eighth
 acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
-tempo_new: .res 1               ; (the screen: shown again)
 now:       .res 4               ; ticks played
 delta:     .res 2               ; (a wait)
-pframes:   .res 4               ; frames played (for tests)
 tus:       .res 3               ; microseconds into the second
 secs:      .res 2               ; seconds played
-cap_hit:   .res 1               ; (frames with more than MAX_TICKS)
 vcnt:      .res 1
 chan:      .res 1
 d1:        .res 1
 adrive:    .res 1               ; the file's drive from /Dn (0: none)
 d2:        .res 1
-non_count: .res 2               ; notes on played (for tests)
 ; the voices
         instr_vars
+
+        .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
+prog:      .res 16              ; the channels' programs
+bank_msb:  .res 16              ;  their banks (CC 0, CC 32)
+bank_lsb:  .res 16
+ch_ins:    .res 16              ;  their instruments (chan_resolve)
+msg_txt:   .res 40
+bar_key:   .res 40
+cp_key:    .res NCUTP           ; (cut_add's; cp_ch: HICODE)
+m1:        .res 2
+m2:        .res 2
+prod:      .res 4
+quot:      .res 4
+rem:       .res 4
+dvs:       .res 3
+dt:        .res 2
+nd:        .res 1
+
+key:       .res 1
+tl_i:      .res 1
+tl_c:      .res 1
+tl_d:      .res 1
+tl_k:      .res 1
+pk_k:      .res 1
+pk_r:      .res 1
+pk_cx:     .res 1
+
+pf_x:      .res 1               ; (play_frame, ev_slot)
+pf_y:      .res 1
+pf_n:      .res 1
+eslot:     .res 1               ; a note's slot (instr.inc)
+t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
+ffrac:     .res 1               ; the frame's fraction of a microsecond,
+
+; (0.28: from BSS, room for the cuts' code)
+pframes:   .res 4               ; frames played (for tests)
+non_count: .res 2               ; notes on played (for tests)
+lname:     .res NAME_MAX        ; the library (llen 0: built in)
+llen:      .res 1
+tempo_new: .res 1               ; (the screen: shown again)
+cap_hit:   .res 1               ; (frames with more than MAX_TICKS)
 ; the main loop's
 mb_prev:   .res 1
 msg_col:   .res 1
@@ -5314,55 +5425,6 @@ rt_on:     .res 1               ; the raster's lines (R): on,
 rt_peak:   .res 1               ;  the most since shown,
 rt_wrap:   .res 1               ;  the lines past IRQ_LINE in a frame
 rt_last:   .res 1               ;  the frames (/ 16) last shown
-
-        .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
-prog:      .res 16              ; the channels' programs
-bank_msb:  .res 16              ;  their banks (CC 0, CC 32)
-bank_lsb:  .res 16
-ch_ins:    .res 16              ;  their instruments (chan_resolve)
-msg_txt:   .res 40
-bar_key:   .res 40
-stbuf:     .res 40
-cmdbuf:    .res NAME_MAX+4
-m1:        .res 2
-m2:        .res 2
-prod:      .res 4
-quot:      .res 4
-rem:       .res 4
-dvs:       .res 3
-dt:        .res 2
-nd:        .res 1
-
-kb_v:      .res 1
-kb_c:      .res 1
-kb_y:      .res 1
-kb_wc:     .res 1
-kb_bc:     .res 1
-kb_t:      .res 1
-kb_tc:     .res 1
-pc_y:      .res 1
-pc_y2:     .res 1
-vi:        .res 1
-voct:      .res 1
-lab_i:     .res 1
-lab_p:     .res 2
-key:       .res 1
-kcol:      .res 1
-tmp:       .res 1
-tl_i:      .res 1
-tl_c:      .res 1
-tl_d:      .res 1
-tl_k:      .res 1
-pk_k:      .res 1
-pk_r:      .res 1
-pk_cx:     .res 1
-
-pf_x:      .res 1               ; (play_frame, ev_slot)
-pf_y:      .res 1
-pf_n:      .res 1
-eslot:     .res 1               ; a note's slot (instr.inc)
-t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
-ffrac:     .res 1               ; the frame's fraction of a microsecond,
 
         .segment "OVBSS"        ; (0.27: over the chooser's, at $C000: loading's, set before used)
 hbuf:      .res 8               ; a chunk's head; the header
