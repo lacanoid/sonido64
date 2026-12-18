@@ -1,7 +1,7 @@
 # KLING: specification
 
-<img src="img/screens/kling.png" alt="KLING 0.47: the effects list, the fields, the voices and the buttons" width="640">
-<img src="img/screens/kling_ideas.png" alt="KLING 0.47: the ideas page, SHORT" width="640">
+<img src="img/screens/kling.png" alt="KLING 0.55: the effects list, the fields, the voices and the buttons" width="640">
+<img src="img/screens/kling_ideas.png" alt="KLING 0.55: the ideas page, SHORT" width="640">
 
 KLING (until 0.54 Sonido64) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
 
