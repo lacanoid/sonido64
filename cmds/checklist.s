@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.25"
+.define CHECKLIST_VERSION "0.26"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -176,7 +176,7 @@ PU_ZP = pz
 
         .include "checklist.r64.inc"      ; (its resource lines: an app, CHECKLIST.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJH #T"
+        prog_info "+PNCEIDAGKJ #T"
 
         .segment "CODE"
 

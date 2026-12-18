@@ -231,6 +231,8 @@ With it set the GUI does the rest: the RASTER driver's two lists ([RASTER.md](RA
 
 ### Turbo (H): which programs
 
+**0.77: `H` taken off what reads files a byte at a time** (the user: "mark broken turbo programs as not turbo friendly for 0.77. mark the as turbo friendly again when fixed."): at 48 MHz such reads get single wrong bytes (FORTRAN, 0.76, a crash dump). Until xdos64's 1 MHz switch for files (0.78, [FILEAPI.md](FILEAPI.md)): Minibench, imon, CLI, txed64, READ, CHECKLIST, CHOOSE, GETINFO, UPDATEDB, PIP, DUP, PREFS, ALARM CLOCK, Sonido64, MIDIPLAY, KLANG. The table below says what each would be with that fix; put `H` back then.
+
 Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as turbo compatible"); not yet tried one by one on the U64. **How the U64's turbo works** (its documentation, *Turbo mode settings*): the CPU runs at up to 48 MHz and its accesses to the machine's own chips, the VIC, the SID and the CIAs, are not slowed down (only the cartridge port's bus, and SIDs in the sockets, go at 1 MHz); the CIAs' timers and the TOD clock still count at 1 MHz and 50/60 Hz, the VIC still draws 50 or 60 frames a second. So a loop that waits for a raster line, a frame, a timer or the jiffy clock lasts as long, and a loop that counts instructions is 48 times shorter. **The IEC bus at 48 MHz** (the KERNAL's serial routines, JiffyDOS, real drives) is not described there: uncertain. The user has run programs with TURBO on since Minibench 0.33, and the one fault seen was a directory read through OPEN and CHRIN in imon (fixed 2026-12-10 by reading the bus with ACPTR); the drives' I/O at full speed is still to be tried on purpose (TO TEST).
 
 | Program | `H` | Why |

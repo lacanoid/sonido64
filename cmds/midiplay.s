@@ -222,7 +222,7 @@ tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 
         .include "midiplay.r64.inc"      ; (its resource lines: an app, MIDIPLAY.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJH #TEBR"
+        prog_info "+PNCEIDAGKJ #TEBR"
 
         .segment "CODE"
 

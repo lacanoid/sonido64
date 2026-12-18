@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.03"
+.define GI_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -92,7 +92,7 @@ ap:     .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIDAGKH #T"
+        prog_info "+PNCEIDAGK #T"
 
         .segment "CODE"
 

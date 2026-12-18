@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.08"
+.define READ_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -169,7 +169,7 @@ qp:     .res 2                  ; (is_link, search)
 
         .include "read.r64.inc"           ; (its resource lines: an app, READ.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJHW #TBE"
+        prog_info "+PNCEIDAGKJW #TBE"
 
         .segment "CODE"
 

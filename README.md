@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **Not turbo-safe for now** (the user: "mark broken turbo programs as not turbo friendly for 0.77. mark the as turbo friendly again when fixed."): `H` off the 16 programs that read files a byte at a time, so the shell runs them at 1 MHz, until xdos64's fix (0.78): Minibench 0.77, imon 0.15, CLI 0.22, txed64 0.38, READ 0.09, CHECKLIST 0.26, CHOOSE 0.26, GETINFO 0.04, UPDATEDB 0.07, PIP 0.04, DUP 0.02, PREFS 0.13, ALARM CLOCK 0.32, Sonido64 0.53, MIDIPLAY 0.30, KLANG 0.26.
 - **Crash reports from the U64** (the user: "fix the makefile so you get crash reports"): `make u64` and `make release` build the development build (DEV=1), so a crash's dump goes to the Ultimate's RESULTS and `make u64get` reads it.
 - **MIDIPLAY 0.30: sprite oscilloscopes** (the user: "put oscilloscopes in MIDIPLAY. make visualizations build option.", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido"): KLANG's scopes, now shared (`common/scopes.inc`), one per voice at the right of the VOICES tab; `MP_VIS=0` builds it without visualizers or scopes (the plain disk's, 725 bytes smaller).
 - **0.76: the Game of Life in FORTRAN and APL** (the user: "fortran yes please", "for the next release, move APL higher"):
