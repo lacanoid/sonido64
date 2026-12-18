@@ -224,7 +224,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 161 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 35 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 162 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 5 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 163 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 164 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
+| 164 | Modules | Routine, Bytes, For, What it does | 37 | [SIZES](SIZES.md#modules) |
 | 165 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
 | 166 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 167 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |

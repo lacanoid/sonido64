@@ -3078,7 +3078,9 @@ tb_run: lda mk
         lda #0
         bit pi_h                ; (bit 7: H)
         bpl @r
-@fast:  ldx #TBS_N-1            ; the stub at the tape buffer's end
+@fast:  jsr tb_xd                ; xdos64's guard: its launcher sets the
+        beq @f15                ;  speed after the load (0.78)
+        ldx #TBS_N-1            ; the stub at the tape buffer's end
 :       lda tbs_img,x
         sta TBS_AT,x
         dex
@@ -3093,7 +3095,7 @@ tb_run: lda mk
         sta IGONE
         lda #>TBS_AT
         sta IGONE+1
-        lda #15
+@f15:   lda #15
 @r:     rts
 
 ; tbs_img: copied to TBS_AT for a program to run fast: at its first BASIC
@@ -3190,6 +3192,8 @@ tb_get: lda KEEP_PREFS
 ; quitting) puts the vectors back as they were. Only where the speed
 ; switches (tb_start)
 tb_hook:
+        jsr tb_xd               ; (xdos64 0.23 does it for every program)
+        beq tv_r
         lda tb_hk
         bne tv_r
         inc tb_hk
@@ -3207,6 +3211,12 @@ tb_hook:
         dex
         bpl :-
 tv_r:   rts
+
+; tb_xd: Z set when xdos64's turbo guard has the KERNAL's OPEN (its
+; entries in the stub's page, docs/XDOS.md, The turbo)
+tb_xd:  lda IOPEN+1
+        cmp #>XSTUB
+        rts
 
 tb_unhook:
         lda tb_hk

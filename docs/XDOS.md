@@ -56,6 +56,14 @@ A program calls a function with `ucall "name"`. With the library built in (UBENC
 ![A call through the stub: a sequence diagram](img/diagrams/xdos_call.svg)
 
 
+## The turbo
+
+On a U64 whose turbo registers switch (`tb_find`, `common/turbo.inc`), xdos64 0.23 runs **every serial-bus file call at 1 MHz** (at 48 MHz a file read a byte at a time gets single wrong bytes: [SYS.md](SYS.md#turbo-h-which-programs)). At its start it points the KERNAL's IOPEN, ICLOSE, ICHKIN, ICKOUT, ICLRCH, ICLALL, ILOAD and ISAVE at 8 entries of 5 bytes in the stub's page (`tg_e`, one page: `jmp ($xxFF)`), each chaining to the vector it found (SCREEN's and the others' hooks too; a vector already in RAM below $E000 is chained, not replaced). `tg` keeps the speed it finds in `$D031` (so UILAB, `sid_model` and the languages' `io_slow` still switch it themselves), writes 0, calls the old vector, and puts the speed back once no file is the input or output (`DFLTN`, `DFLTO` 0-3): CHRIN, CHROUT and GETIN between CHKIN and CLRCHN stay slow. Elsewhere (no U64, the registers off) nothing is hooked. The launcher puts the vectors back after its RESTOR (`tb_in`, in the library), so they last through program runs; xdos64 started again takes ours out first (`tg_out`).
+
+**The program's speed** (`tb_go`, after the launcher's LOAD and after a swap's `sw_run`): Bench and the program are loaded at 1 MHz, then `$D031` is set by the policy in `KEEP_PREFS` bits 0-1, the user's: "when disabled no turbo either in bench nor for programs. when auto then turbo in bench and in programs marked as turbo safe. when enabled turbo in all programs." OFF 0, ON 15, AUTO 15 for Bench (`KEEP_MARK` `P`) and for a program whose letters (`PI` after BASIC's end) have `H`, else 0. Not covered: a shell's own TALK and ACPTR (CLI's and imon's DIR), which do not go through the vectors.
+
+About 330 bytes: the entries and `tg` in the stub's page (19 bytes left there), `tb_in`, `tb_go` and `xr_call` in the library (it ends at $ED12, $EF1C in DEV builds; below $F200, asserted). The library growing past the MAIN area moved `XD_HIGH` to $3200 ($3600 with `DEV=1`). Tested in VICE with `tools/vicetest.py`'s `faketurbo` ([SYS.md](SYS.md#turbo-h-which-programs)).
+
 ## The sound driver
 
 Since xdos64 0.03 the core also carries Sonido64's sound driver (`src/sound.s`) and a built-in table, the 20 rows of `UI.SN64` (18 until 0.14: KEYUP and QUESTION added) (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes (API 2 brought them; it is 4 now).
@@ -148,7 +156,7 @@ Everything moves in **whole pages**: one DMA a block, the length register's high
 
 ### The REU's code
 
-The REU's functions (RXLIB, 1,950 bytes with the program cache and its checks, fx_get, the disk check, the swap and the pinned programs, in 8 pages; 1,772 in 7 in 0.20) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 9 pages (8 of code, then the program cache's list), then 10 where a call keeps the C64's memory it borrows, then the [crash record](#the-crash-record)'s 2 (21 in all, in one bank; XDOS's blocks start after them; 17 in 0.18-0.20). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD6).
+The REU's functions (RXLIB, 1,950 bytes with the program cache and its checks, fx_get, the disk check, the swap and the pinned programs, in 8 pages; 1,772 in 7 in 0.20) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 9 pages (8 of code, then the program cache's list), then 10 where a call keeps the C64's memory it borrows, then the [crash record](#the-crash-record)'s 2 (21 in all, in one bank; XDOS's blocks start after them; 17 in 0.18-0.20). The C64 keeps nothing of them but their dispatch, `xr_call` (in the library since 0.23, about 100 bytes; in the stub before, and still in UBENCH's embedded build), and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD6). Pages may be wasted for this, never leaked (the user: "it is ok to waste (but not leak!) some small amounts of REU space if that helps with whole page alignment and fitting various library functions onto pages.").
 
 A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F500-$FEFF** ($F600 in 0.18-0.20, $F800 in 0.15-0.17), with the KERNAL switched out and the interrupts off:
 

@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.22"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.23"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -131,6 +131,9 @@ start:
         lda #1
         sta was
 @put:   sei
+        .if !XDOS_EMBED
+        jsr tg_out              ; (the guard's page is put again)
+        .endif
         ldx #0                  ; the nucleus to $CF00
 :       lda __NUCHEAD_LOAD__,x
         sta NUC,x
@@ -211,6 +214,21 @@ start:
         .endif
         cli
         jsr caps                ; the capabilities: the machine's
+        .if !XDOS_EMBED
+        jsr tb_find             ; the turbo: the file calls at 1 MHz
+        lda #0                  ;  where the speed switches (a U64, its
+        rol a                   ;  turbo registers on)
+        sta tg_ok
+        lda R6510
+        pha
+        sei
+        lda #$35
+        sta R6510
+        jsr tb_in
+        pla
+        sta R6510
+        cli
+        .endif
         ldx #3                  ; the version, for INFO and others
 :       lda xd_vtxt,x
         sta XD_VER,x
@@ -237,6 +255,36 @@ dn_tr0: ror R6510
         .endif
 
         .if !XDOS_EMBED
+; tg_out: the vectors that go through the guard (xdos64 run again: its
+; page is about to be put again) back to the routines kept in its entries
+tg_out: ldx #0
+        ldy #0
+@l:     lda tg_vo-__ULTLIB_RUN__+__ULTLIB_LOAD__,y
+        sty px
+        tay
+        lda IOPEN+1,y
+        cmp #>tg_e
+        bne @n
+        txa
+        clc
+        adc #<tg_e
+        cmp IOPEN,y
+        bne @n
+        lda tg_e+3,x
+        sta IOPEN,y
+        lda tg_e+4,x
+        sta IOPEN+1,y
+@n:     txa
+        clc
+        adc #TG_L
+        tax
+        ldy px
+        iny
+        cpy #TG_N
+        bne @l
+        rts
+        .include "turbo.inc"    ; (tb_find)
+
         .segment "BSS"
 cr_rec: .res 79                 ; (cr_boot: CR_N, asserted below)
         .segment "CODE"
@@ -963,9 +1011,11 @@ xstub:  php
         sta xs_01
         lda #$35                ; the KERNAL and BASIC out, I/O in
         sta R6510
-        lda XFN                 ; the REU's functions: from the REU
-        cmp #uf_rx_mount
-        bcs @rx
+        .if XDOS_EMBED          ; (CLI's: no library, the REU's functions
+        lda XFN                 ;  from the REU here; xdos64's: through
+        cmp #uf_rx_mount        ;  the library's table, xr_call, so this
+        bcs @rx                 ;  page has room for the turbo guard)
+        .endif
 @lib:   lda ULT_LIB             ; the library still there?
         cmp #'X'
         bne @gone
@@ -1002,11 +1052,25 @@ xstub:  php
 @gone:  lda #0
         sec
         bcs @st
+        .if XDOS_EMBED
 @rx:    cmp #uf_dec16           ; (after the REU's: the library's again)
         bcs @lib
+        jsr xr_call
+        jmp @back
+        .endif
+
+; xr_call: the REU's function XFN (uf_rx_mount ... uf_fx_get): RXLIB's
+; code brought into its window, called with A (xs_a), the window put back;
+; carry, A, X and Y as it leaves them. In the stub's page for CLI's
+; (XDOS_EMBED), in the library for xdos64's (its table's entries)
+.macro xr_code
+xr_call:
         lda rxc_ok
-        beq @gone
-        ldx #RX_CODE            ; the window kept, after the code's pages
+        bne :+
+        lda #0                  ; (no REU code: X and Y kept)
+        sec
+        rts
+:       ldx #RX_CODE            ; the window kept, after the code's pages
         lda #$90
         jsr xs_dma
         ldx #0                  ; the code into the window
@@ -1017,11 +1081,11 @@ xstub:  php
         asl a
         tax
         lda RXW-2*uf_rx_mount,x
-        sta @k+1
+        sta xr_k+1
         lda RXW+1-2*uf_rx_mount,x
-        sta @k+2
+        sta xr_k+2
         lda xs_a                ; (A in; X and Y out: no REU function
-@k:     jsr $FFFF               ;  takes them)
+xr_k:   jsr $FFFF               ;  takes them)
         sta xs_a
         stx xs_x
         sty xs_y
@@ -1032,8 +1096,8 @@ xstub:  php
         plp
         ldx xs_x
         ldy xs_y
-        jmp @back
-xs_rx = @rx                     ; (the library's xs_swrun: sw_run there)
+        lda xs_a
+        rts
 
 ; xs_dma: A = the command ($90 C64 -> REU, $91 back), the window's pages
 ; (RX_WIN) at RXW and the REU's page rxc_pg + X; xs_dma2: Y pages
@@ -1057,6 +1121,10 @@ xs_dma2:
         pla
         sta REU_CMD             ; (runs now)
         rts
+.endmacro
+        .if XDOS_EMBED
+        xr_code
+        .endif
 
 ; xk_call: the KERNAL's routine at $FF00 + xk_j+1 (its jump table: the
 ; serial bus's LISTEN ... ACPTR), for the library under the KERNAL (the
@@ -1071,6 +1139,54 @@ xk_j:   jsr $FF00
         ldy #$35
         sty R6510
         rts
+
+; The turbo's guard (the library's tb_in hooks the vectors to it): an
+; entry a vector, JSR tg and the vector as it was; tg at 1 MHz (the speed
+; it found kept in tg_s, unless slow already: a file still the input or
+; output), the routine, then that speed again when DFLTN and DFLTO are
+; not the serial bus's (0-3: the keyboard, tape, RS-232, the screen). A,
+; X, Y and the flags as the routine leaves them; the speed a program set
+; itself is the one put back
+TG_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 48 MHz
+TG_KP  = $03                    ; (common/prefs.inc's KP_TURBO)
+tg_e:
+        .repeat 8
+        jsr tg
+        .word 0
+        .endrepeat
+TG_L = 5
+tg:     sta tg_a
+        pla                     ; the entry's word: our return + 1
+        sta tg_j+1
+        inc tg_j+1
+        pla
+        sta tg_j+2
+        bit tg_s                ; (bit 7: not slow yet)
+        bpl :+
+        lda TG_REG
+        and #$7F
+        sta tg_s
+        lda #0
+        sta TG_REG
+:       lda tg_a
+        jsr tg_j
+        php
+        pha
+        lda DFLTN
+        ora DFLTO
+        and #$FC
+        bne :+
+        lda tg_s
+        sta TG_REG
+        ora #$80
+        sta tg_s
+:       pla
+        plp
+        rts
+tg_j:   jmp ($0000)
+tg_a:   .byte 0
+tg_s:   .byte $80               ; the speed to put back; bit 7: not slow
+        .assert >tg_e = >(tg-1), error, "the turbo's entries: in one page"
         .endif
 
 ; xl_load: the nucleus's launcher's LOAD (l_load: the name and the drive
@@ -1109,10 +1225,11 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word ult_mount, ult_cd, ult_up, ult_nameat, ult_fatmnt
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
-        .word ult_nox, ult_nox, ult_nox, ult_nox, ult_nox
-        .word ult_nox, ult_nox, ult_nox, ult_nox
-                                ; (the REU's: the stub runs them, from
-                                ; the REU: RXLIB below)
+        .word xr_call, xr_call, xr_call, xw_shell, xr_call
+        .word xw_get, xw_put, xr_call, xr_call
+                                ; (the REU's: from the REU, RXLIB below,
+                                ; through xr_call; the launcher's three
+                                ; with the turbo's hooks and speed: xw_)
         .word xd_dec, xd_hex, xs_busy
         .word dv_find, dv_chg
         .word xs_swrun
@@ -1165,11 +1282,12 @@ xs_swrun:
         bcc @no
         lda #$FF                ; (a program run: the cache may keep it)
         sta k_err
-        pla                     ; on to the stub's REU part
-        pla
-        lda #uf_rx_mount
+        lda #uf_rx_mount        ; on to the REU's part (sw_run: SW_RET)
         sta XFN
-        jmp xs_rx
+        jsr xr_call
+        bcs :+
+        jmp tb_go               ; (back from the other: its own speed)
+:       rts
 @no:    sec
         rts
 
@@ -1194,21 +1312,22 @@ xs_fxq: ldx KEEP_MARK
         sta xs_i
         lda #FXE_QUIT
         sta fxp_eff
-        pla                     ; on to the stub's REU part: fx_get, A
-        pla                     ;  the page still in xs_a
-        lda #uf_fx_get
-        sta XFN
-        jmp xs_rx
+        lda #uf_fx_get          ; on to the REU's part: fx_get, A the
+        sta XFN                 ;  page still in xs_a
+        jmp xr_call
 @no:    sec
         rts
 
 
 ; sw_w: carry clear when the caller's letters (the PI after its BASIC
-; lines, common/proginfo.inc) have W among the + ones
+; lines, common/proginfo.inc) have W among the + ones; pi_has: the letter
+; A in the program at uci_ptr's
 sw_w:   lda TXTTAB
         sta uci_ptr
         lda TXTTAB+1
         sta uci_ptr+1
+        lda #'W'
+pi_has: sta pi_ch
         ldx #8                  ; lines at most (the SYS, 11, 20, an app's)
 @ln:    ldy #1
         lda (uci_ptr),y
@@ -1245,12 +1364,114 @@ sw_w:   lda TXTTAB
         beq @l
         ldx #0                  ; (a space, ! or #: another word)
         beq @l
-:       cmp #'W'
+:       cmp pi_ch
         bne @l
         txa
         beq @l
         clc
         rts
+pi_ch:  .byte 0
+
+; ---------------------------------------------------------------------------
+; The turbo (docs/XDOS.md, The turbo; docs/SYS.md, Turbo): at the U64's
+; 48 MHz a file read or written a byte at a time gets single wrong bytes.
+; Where the speed switches (tb_find at xdos64's start: tg_ok), the KERNAL's
+; OPEN, CLOSE, CHKIN, CHKOUT, CLRCHN, CLALL, LOAD and SAVE go through the
+; guard in the stub's page (tg_e, tg), at 1 MHz, the program's speed back
+; when no file is the input or output. The launcher's loads (xw_get,
+; xw_put, xw_shell: its xc_get, xc_put and rx_shell) put the hooks in
+; again first (a program may have RESTORed them) and set the speed of the
+; program loaded after (tb_go): TURBO in KEEP_PREFS, AUTO by its H
+
+xr_code                         ; (xr_call, xs_dma: the REU's functions)
+
+xw_get: jsr tb_in               ; the hooks: the LOAD after a miss slow
+        jsr xr_call
+        bcc tb_go
+        rts
+xw_shell:
+        jsr tb_in
+        jsr xr_call
+        bcc tb_go
+        rts
+xw_put: jsr xr_call             ; (X/Y the end, kept: no REU, no matter)
+
+; tb_go: the speed for the program just loaded at MEM_TPA: TURBO OFF
+; (KEEP_PREFS) 1 MHz, ON full, AUTO (or no preferences) full when its
+; letters have H. A, X, Y kept; carry clear
+tb_go:  sta tb_a
+        stx tb_x
+        sty tb_y
+        lda tg_ok
+        beq @r
+        ldx KEEP_MARK
+        cpx #'P'
+        bne @auto
+        lda KEEP_PREFS
+        and #TG_KP
+        beq @set                ; (OFF: 0)
+        cmp #2
+        beq @fast               ; (ON)
+@auto:  lda #<MEM_TPA
+        sta uci_ptr
+        lda #>MEM_TPA
+        sta uci_ptr+1
+        lda #'H'
+        jsr pi_has
+        lda #0
+        bcs @set
+@fast:  lda #15
+@set:   sta TG_REG
+@r:     lda tb_a
+        ldx tb_x
+        ldy tb_y
+        clc
+        rts
+
+; tb_in: the hooks, where the speed switches: each vector that is the
+; KERNAL ROM's ($E000 up: as RESTOR leaves it, the stock KERNAL's or
+; JiffyDOS's) kept in its entry and pointed at it; one that is a program's
+; (or the guard's already) left alone. The guard not slow (between
+; programs). X, Y lost
+tb_in:  lda tg_ok
+        beq @r
+        lda #$80
+        sta tg_s
+        ldx #0                  ; X: the entry's offset, tb_k the vector
+        stx tb_k
+@l:     ldy tb_k
+        lda tg_vo,y
+        tay
+        lda IOPEN+1,y
+        cmp #>TG_ROM
+        bcc @n
+        sta tg_e+4,x
+        lda IOPEN,y
+        sta tg_e+3,x
+        txa
+        clc
+        adc #<tg_e
+        sta IOPEN,y
+        lda #>tg_e              ; (the entries in one page: asserted)
+        sta IOPEN+1,y
+@n:     txa
+        clc
+        adc #TG_L
+        tax
+        inc tb_k
+        lda tb_k
+        cmp #TG_N
+        bne @l
+@r:     rts
+TG_ROM = $E000                  ; (the KERNAL ROM's start)
+tg_vo:  .byte IOPEN-IOPEN, ICLOSE-IOPEN, ICHKIN-IOPEN, ICKOUT-IOPEN
+        .byte ICLRCH-IOPEN, ICLALL-IOPEN, ILOAD-IOPEN, ISAVE-IOPEN
+TG_N = 8
+tg_ok:  .byte 0                 ; 1: the speed switches (xdos64's start)
+tb_k:   .byte 0
+tb_a:   .byte 0
+tb_x:   .byte 0
+tb_y:   .byte 0
         .include "ult.inc"
 
 ; ---------------------------------------------------------------------------
@@ -2478,6 +2699,8 @@ fx_bname: .byte "FX"
 ; VIC: what makes the screen look as it did (sw_regs); the rest of the
 ; VIC, the SID and the CIAs are as the caller left them for the other
 ; program (as on quitting), and it sets its own again.
+SW_RET  = $0107                 ; the caller's return at sw_run's TSX:
+                                ;  over xr_call's, xs_swrun's, the stub's
 SWH_SP  = 0                     ; the header: the stack pointer here
 SWH_01  = 1                     ;  the stub's xs_01, xs_i, xs_zp (2)
 SWH_PRV = 5                     ;  SW_BOT before it (page, bank)
@@ -2574,11 +2797,11 @@ sw_run: tsx
         sta xs_01               ;  a shell runs a program, xs_swrun set
         lda #0                  ;  KEEP): BASIC and the KERNAL in, the
         sta xs_i                ;  interrupts on
-        ldx sw_hdr+SWH_SP       ; (the caller's JSR, after the stub's)
-        lda #<(l_run-1)
-        sta $0103,x
+        ldx sw_hdr+SWH_SP       ; (the caller's JSR, after the stub's,
+        lda #<(l_run-1)         ;  xs_swrun's and xr_call's)
+        sta SW_RET,x
         lda #>(l_run-1)
-        sta $0104,x
+        sta SW_RET+1,x
         clc
         rts
 
@@ -3472,6 +3695,9 @@ dn_j:   .word 0
         .assert XLOAD + __XLOAD_SIZE__ <= XSIG, error, "xl_load: too long for its place before the stub"
         .import __RXLIB_LOAD__, __RXLIB_RUN__, __RXLIB_SIZE__
         .assert __XSTUB_RUN__ + 2 = XSTUB, error, "the stub's place"
+        .if !XDOS_EMBED
+        .assert __ULTLIB_RUN__ + __ULTLIB_SIZE__ <= $F200, error, "the library: past $F1FF (SCREEN's parked pages)"
+        .endif
 
         .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__
 NUC_SIZE = __NUCHEAD_SIZE__ + __LAUNCH_SIZE__

@@ -44,6 +44,18 @@ MODEL is pal or ntsc, then any further VICE options after commas;
 "rom" there: the program uses the ROM font (imon), waited for by its name;
 "boot": the disk attached, not autostarted (a C128 boots it: X64SC = x128).
 "nowait": the start not waited for (a program with no title: BOXES).
+"faketurbo": VICE as an Ultimate 64 with its turbo registers on, enough to
+test the 1 MHz switch for files (docs/SYS.md, Turbo: the test). At every
+BASIC SYS (a program's start; the emulator stopped there by a checkpoint)
+the RAM, under the ROMs too, is patched: each LDA/LDX/LDY/STA/STX/STY of
+$D031 to $0313 (unused; the speed's stand-in, 0 at the start), turbo.inc's
+tb_find to "the speed switches" (LDA $0313, LDX #0, SEC, RTS) and
+uci_detect to "a U64" (MK_U64 in uci_kind, RTS; its first command never
+sent). Serial bus bytes (the KERNAL's ACPTR and CIOUT, as its jump table
+says: CHRIN and CHROUT on a file, LOAD, SAVE, OPEN's name) are counted, and
+those while $0313 is not 0 (at speed) apart; so are the stores to $0313.
+    turbo         print them: "turbo bytes N at-speed M speed-writes W now V
+                  patched P"; "turbo 0": counted from 0 again
 The program has started when the title is on screen. The screen is read
 as text with the chars14_mac layout (UI pieces as symbols: o/* check box,
 (/@ radio button, ^ v arrows).
@@ -62,7 +74,7 @@ PORT = int(__import__('os').environ.get('VICETEST_PORT', 6510))  # another port:
 opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
 import os
 env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
-vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot', 'nowait')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
+vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot', 'nowait', 'faketurbo')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
                          '-remotemonitor', '-remotemonitoraddress', f'ip4://127.0.0.1:{PORT + 1}',
                          ] + (['-8', prg] if 'boot' in opts else ['-autostartprgmode', '1', '-autostart', prg])
@@ -106,6 +118,8 @@ def cmd(ctype, body=b''):
         data = b''
         while len(data) < blen:
             data += sock.recv(blen - len(data))
+        if resp_id == 0xFFFFFFFF and rtype == 0x11 and FAKETURBO:
+            PENDING.append(struct.unpack('<I', data[:4])[0])
         if resp_id == rid:
             if err:
                 sys.exit(f'monitor error {err:#x} for command {ctype:#x}')
@@ -140,11 +154,83 @@ def vdc2asc(c):
     if 0x41 <= c <= 0x5A: return chr(c)
     if 0x20 <= c <= 0x3F: return chr(c)
     return {0x1B: '[', 0x1D: ']', 0x1E: '^', 0x1F: '_'}.get(c, '#')
-def run():   cmd(0xAA)
+def run():
+    cmd(0xAA)
+    pump()
 def wait(s):
-    run(); time.sleep(s)
+    run()
+    end = time.time() + s
+    while FAKETURBO and time.time() < end:     # a SYS may stop it meanwhile:
+        import select                           #  its events read as they come
+        if select.select([sock], [], [], max(0, end - time.time()))[0]:
+            event()
+            pump()
+    time.sleep(max(0, end - time.time()))
+def event():                           # one message from VICE, unasked
+    hdr = b''
+    while len(hdr) < 12:
+        hdr += sock.recv(12 - len(hdr))
+    _, _, blen, rtype, err, resp_id = struct.unpack('<BBIBBI', hdr)
+    data = b''
+    while len(data) < blen:
+        data += sock.recv(blen - len(data))
+    if resp_id == 0xFFFFFFFF and rtype == 0x11:
+        PENDING.append(struct.unpack('<I', data[:4])[0])
+
+def cp_set(lo, hi, op, stop):          # a checkpoint: op 4 exec, 2 store
+    d = cmd(0x12, struct.pack('<HHBBBB', lo, hi, int(stop), 1, op, 0))
+    return struct.unpack('<I', d[:4])[0]
+def cp_hits(n):
+    return struct.unpack('<I', cmd(0x11, struct.pack('<I', n))[13:17])[0]
+def tb_patch():                        # (faketurbo) the RAM as a U64's
+    bank = ram_bank()
+    m = bytearray()
+    for a in range(0, 0x10000, 0x4000):
+        m += mem(a, 0x4000, bank)
+    w = {}
+    for i in range(0x0200, 0xFFF0):
+        b = m[i:i + 11]
+        if b[0] in (0xAD, 0xAE, 0xAC, 0x8D, 0x8E, 0x8C) and b[1:3] == b'\x31\xd0':
+            w[i + 1] = bytes([TB_STAND & 0xFF, TB_STAND >> 8])
+        elif b[:5] == b'\xad\x1d\xdf\xc9\xc9' and b[5] == 0xD0 and b[7] == 0x20 and b[10] == 0xD0:
+            w[i] = bytes([0xAD, TB_STAND & 0xFF, TB_STAND >> 8, 0xA2, 0, 0x38, 0x60])
+        elif (b[:3] == b'\xa9\x00\x8d' and m[i + 5:i + 11] == b'\xad\x1d\xdf\xc9\xc9\xd0'):
+            w[i + 5] = bytes([0xA9, 1, 0x8D, b[3], b[4], 0x60])
+    if os.environ.get("VICETEST_TBLOG"): print("patch", " ".join(f"{a:04X}" for a in sorted(w)), file=sys.stderr)
+    for a, d in w.items():
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(d) - 1, 0, bank) + d)
+    TB_PATCHED[0] += len(w)
+def pump():                            # checkpoints hit: a SYS, patched
+    while PENDING:
+        n = PENDING.pop(0)
+        if n == TB.get('sys'):
+            tb_patch()
+            cmd(0xAA)
+def tb_setup():
+    TB['sys'] = (lambda w: cp_set(w + 1, w + 1, 4, True))(
+        struct.unpack('<H', mem(0xA00C + 2 * (0x9E - 0x80), 2))[0])   # BASIC's SYS
+    tgt = [struct.unpack('<H', mem(v + 1, 2))[0] for v in (0xFFA5, 0xFFA8)]  # ACPTR, CIOUT
+    TB['bytes'] = [cp_set(t, t, 4, False) for t in tgt]
+    TB['fast'] = []
+    for t in tgt:
+        n = cp_set(t, t, 4, False)
+        e = f'@cpu:${TB_STAND:04x} != $00'.encode()
+        cmd(0x22, struct.pack('<IB', n, len(e)) + e)
+        TB['fast'].append(n)
+    TB['writes'] = cp_set(TB_STAND, TB_STAND, 2, False)
+    TB['base'] = [0, 0, 0]
+def tb_report():
+    v = [sum(cp_hits(n) for n in TB['bytes']), sum(cp_hits(n) for n in TB['fast']), cp_hits(TB['writes'])]
+    return [a - b for a, b in zip(v, TB['base'])], v
 
 ROMFONT = 'rom' in opts
+FAKETURBO = 'faketurbo' in opts
+TB_STAND = 0x0313             # the speed's stand-in ($D031's), unused RAM
+TB = {}                       # checkpoint numbers: sys, bytes, fast, writes
+TB_PATCHED = [0]
+PENDING = []                  # checkpoints hit (stopping): handled by pump()
+if FAKETURBO:
+    tb_setup()
 TEXTMON = []
 WATCH = []
 
@@ -167,7 +253,7 @@ def scr2asc(c):
             0x38: '(', 0x39: '@', 0x3A: '-'}.get(c, '#')
 
 # wait for the title bar ("S" of SONIDO64, "M" of MINIBENCH, "B" of BENCH or "U" of UBENCH in column 2)
-for _ in range(0 if 'nowait' in opts else 200):
+for _ in range(0 if 'nowait' in opts else 600 if FAKETURBO else 200):
     if ROMFONT:   # a ROM-font program: its name anywhere on the screen
         s = ''.join(scr2asc(c) for c in mem(0x0400, 1000))
         if 'IMON V' in s or 'CLI V' in s or 'INFO V' in s or 'BENCH' in s or 'TXED64 V' in s or 'XDOS' in s or 'CLOCK  V' in s or 'LISSAJOUS  V' in s or 'BALLS  V' in s or 'PUZZLE  V' in s or 'KEYCAPS  V' in s or 'MIDIPLAY  V' in s or 'KLANG  V' in s: break
@@ -298,6 +384,11 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
             cmd(0x13, struct.pack('<I', WATCH.pop()))
         d = cmd(0x12, struct.pack('<HHBBBB', lo, hi, 0, 1, 2, 0))
         WATCH.append(struct.unpack('<I', d[:4])[0])
+    elif op == 'turbo':       # (faketurbo) the bus's bytes, at speed
+        d, v = tb_report()
+        print(f'turbo bytes {d[0]} at-speed {d[1]} speed-writes {d[2]} now {mem(TB_STAND, 1)[0]} patched {TB_PATCHED[0]}')
+        if arg.strip() == '0':
+            TB['base'] = v
     elif op == 'hits':
         d = cmd(0x11, struct.pack('<I', WATCH[0]))
         print('stores', struct.unpack('<I', d[13:17])[0])
