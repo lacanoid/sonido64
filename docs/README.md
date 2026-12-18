@@ -46,7 +46,7 @@
 - **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts). The file API, a design: [FILEAPI.md](FILEAPI.md).
 - **Commands and shells, designed:** [COMMANDS.md](COMMANDS.md) (internal and defined commands, command sets, file specs, assigns, batch files) and [CMDSETS.md](CMDSETS.md) (AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side).
 - **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (Sonido64's effects and driver).
-- **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`).
+- **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`), [ROOM.md](ROOM.md) (what is left in each program and shared area, and where to win more).
 - **Notes and plans:** [INTERNALS.md](INTERNALS.md) (implementation details kept for reference), [C128.md](C128.md) (a port to C128 mode), [CARTRIDGE.md](CARTRIDGE.md) (run64 on a cartridge: a study), [FROM-RUN64.md](FROM-RUN64.md) (what the first run64 has and what to bring over).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
 

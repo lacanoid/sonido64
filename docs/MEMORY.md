@@ -2,6 +2,8 @@
 
 Where our programs live in the C64's memory, and what they may use: the map, the zero page, the named areas, kinds of programs and memory models, more memory (the RAM under the ROMs, the REU, the disk). Part of the [system abstractions](SYS.md).
 
+What is left in each area and program, and where to win more: [ROOM.md](ROOM.md).
+
 
 | Where | Who |
 | --- | --- |
