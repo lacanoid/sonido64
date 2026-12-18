@@ -214,10 +214,10 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 151 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
 | 152 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 153 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 154 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 33 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 154 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 34 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 155 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 156 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 157 | Modules | Routine, Bytes, For, What it does | 23 | [SIZES](SIZES.md#modules) |
+| 157 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
 | 158 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
 | 159 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 160 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
@@ -239,7 +239,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 176 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 177 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 178 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 179 | Our own extras | Extra, FORTRAN, COBOL, APL | 29 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 179 | Our own extras | Extra, FORTRAN, COBOL, APL | 30 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 180 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 181 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 182 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
