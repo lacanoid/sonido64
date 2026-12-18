@@ -72,11 +72,11 @@
 ; SIDs, the drawing, the keys and the mouse) in the main loop, once a
 ; frame after the list's END.
 ;
-; Memory: the program $0801-$37FF, the font $3800-$3EFF, the pointer
-; $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
+; Memory: the program $0801-$37FF, the font $3800-$3EFF (loaded there),
+; the pointer $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
 ; BM_SCR $4400-$47E7 (sprite pointers $47F8-), the quit's TV $4800-$4DFF
 ; (lent), the frequency table FT $4E00-$53FF (copied: PAL or NTSC), the
-; voices' variables VARS $5400-$54E7, the bitmap $6000-$7F3F, the
+; voices' variables VARS $5400-$54E7, BSS from $54E8 (0.07), the bitmap $6000-$7F3F, the
 ; pointer's copy $7FC0.
 ; ===========================================================================
 
@@ -87,7 +87,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.06"
+.define DEEPNOTE_VERSION "0.07"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -108,7 +108,11 @@ vr_lo   = yprev + NV_MAX        ;  its SID's registers
 vr_hi   = vr_lo + NV_MAX
 colfg   = vr_hi + NV_MAX        ; each cell column's colour (* 16)
         .assert colfg + 40 <= BITMAP, error, "VARS: below the bitmap"
-FONT    = $3800                 ; chars14_mac, copied here (bank 0)
+        .import __BSS_RUN__, __BSS_SIZE__
+        .assert __BSS_RUN__ >= colfg + 40, lderror, "BSS: after VARS"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= BITMAP, lderror, "BSS: below the bitmap"
+        .assert font_src = FONT, lderror, "the font: loaded at FONT"
+FONT    = $3800                 ; chars14_mac, loaded here (bank 0; 0.07)
 SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 SPR_DATA1 = SPR_DATA + $4000    ;  its copy in bank 1
 SPR_PTRS1 = BM_SCR + $3F8       ;  bank 1's sprite pointers
@@ -227,16 +231,6 @@ zf = tp                         ;  a SID found
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda #<font_src          ; the font to FONT, 7 pages
-        sta cp
-        lda #>font_src
-        sta cp+1
-        lda #<FONT
-        sta sp
-        lda #>FONT
-        sta sp+1
-        ldx #7
-        jsr copy_pages
         ldx #7                  ; CH_PLAIN solid (bank 0's font)
         lda #$FF
 :       sta FONT+CH_PLAIN*8,x
@@ -2183,10 +2177,12 @@ fb_list:                        ; (do_fb: text, $DD00 left alone)
 ; the frequency tables (copied to FT: the machine's)
         .include "deepnote_tab.inc"
 
-; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
+; the font (chars14_mac's codes $00-$DF), loaded at FONT (0.07: was
+; copied there at the start)
         .segment "FONT"
 font_src: .incbin "chars14_mac.bin", 0, $E0*8
 
+; the variables: in bank 1 after VARS (0.07; deepnote.cfg's BSSMEM)
         .segment "BSS"
 pal:     .res 1                 ; not 0: PAL
 bank0:   .res 1                 ; $DD00: bank 0

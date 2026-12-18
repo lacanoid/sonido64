@@ -35,4 +35,6 @@ A hires bitmap (VIC bank 1) in rows 3-21 between the GUI's text rows, split by a
 
 **Feedback** (development builds, [FEEDBACK.md](FEEDBACK.md)): the `@` in the title bar's corner, C= + B or C= + @: stopped, the screen text meanwhile (the display list's stores to $DD00, the VIC's bank, would also set the serial bus's lines and break FBLINE's LOAD: a list without them then).
 
+**Memory** (0.07, [ROOM.md](ROOM.md)): the program $0801-$37FF (about 2 KB left), the font loaded at $3800-$3EFF (copied there before: the file is padded to it, 8 blocks more), the variables in bank 1 after the voices' (`VARS`), from $54E8; the rest of bank 1 in `cmds/deepnote.s`.
+
 24 voices take a little over a frame at the glide's fastest: the main loop counts the frames gone (up to 2) and catches up, so the piece keeps its time (VICE: 50 ticks a second, PAL and NTSC).
