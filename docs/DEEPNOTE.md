@@ -8,7 +8,7 @@
 - **Pitch**: semitones from C1 in 8.8 fixed point, a tick (1/50 s, PAL and NTSC alike). The SID's frequency from a table of the top octave (C6-B6) in 1/64 semitones, shifted right an octave at a time (`tools/deepnote_tab.py`: PAL and NTSC tables, the machine's copied at the start).
 - **Start** (0-4 s): random pitches between G3 and G4 (196-392 Hz), each with a random-walk speed, kept in the band.
 - **Glide** (4-16 s): towards the voice's tone by (tone - pitch) / 2^k a tick, k from 9 down to 2 (the cluster first drifts, then sweeps apart); the wandering dies away; from 17 s each voice is exactly its tone.
-- **The chord**: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5, in the order the voices take them (3 voices: three D's two octaves apart; 6: all six D's; 12 and more: the fifths too, copies detuned a few cents up and down, the top D a little sharp).
+- **The chord**: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5, in the order the voices take them (3 voices: three D's two octaves apart; 6: all six D's; 12 and more: the fifths too, and one F#6, the highest note, above the top D; copies detuned a few cents up and down, never the F#; the top D a little sharp). The user: "main notes on the chord are d and a. there is only one f sharp which is the highest note in the final chord".
 - **Swell and fade**: each SID's low-pass filter swept open (the cutoff up faster and faster), the volume a step every 1.6 s from 6 to 15, the voices' attack 0.5 s; at 23 s the gates off (release 9 s) and the filter closing again.
 
 ## Finding the SIDs
