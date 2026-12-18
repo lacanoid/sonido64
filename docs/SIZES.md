@@ -51,7 +51,7 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12181 | 12200 | 12131 |  |  |  |
+| mb/mb64.s | 12200 | 12219 | 12150 |  |  |  |
 | mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1190 | 1190 | 130 |  |  |  |
 | common/ports.inc | 942 | 942 | 942 |  |  |  |
@@ -60,7 +60,7 @@ By file (bytes in the program file):
 | mb/menu.inc | 628 | 624 | 607 |  |  |  |
 | mb/boot.inc | 622 | 622 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
-| common/font.inc | 493 | 496 | 475 |  |  |  |
+| common/font.inc | 474 | 477 | 456 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
