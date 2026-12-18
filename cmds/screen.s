@@ -32,8 +32,9 @@
 ; SYS of line 10, at $0805: from any shell, the launcher, the REU's cache
 ; or RUN): its letters read there (g_let). With `#E` SCREEN parks: its
 ; parts off, its vectors as found, the pointer off, its slots free, its
-; pages kept under the KERNAL ($F300-$FDFF: past FBLINE's $E800-$F2FF,
-; and xdos64's REU window puts back what it borrows), and an 18-byte stub
+; pages kept under the KERNAL ($F200-$FCFF: below $FD30-$FD4F, which
+; RESTOR writes; xdos64's REU window puts back what it borrows), and an
+; 18-byte stub
 ; in IGONE (P2_STUB, $02AB). The next program start without `#E` (the shell coming
 ; back), or BASIC's direct mode, brings it back: the pages copied back and
 ; hooked again. The guard's code sits under the KERNAL too: $FF40-$FFF9
@@ -74,8 +75,8 @@
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.03"
-SC_VER   = $03                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
+.define SCREEN_VERSION "0.04"
+SC_VER   = $04                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
         .import __GACT_LOAD__, __GACT_RUN__, __GPK_LOAD__, __GPK_RUN__
@@ -98,7 +99,11 @@ SHADOW      = $D000             ; what the bitmap shows, as screen codes (under 
 BSPR        = $DC00             ; the pointer's picture in VIC bank 3
 BSPR_PTR    = MATRIX + $3FF     ; sprite 7's pointer there
 PRG_START   = MEM_TPA + 3       ; TXTPTR at a program's first statement
-ST_OFS      = $3300             ; the pages parked: $C000-$CAFF + this
+ST_OFS      = $3200             ; the pages parked: $C000-$CAFF + this
+                                ;  ($F200-$FCFF: at $3300 DRIVER2 sat on
+                                ;  $FD30-$FD4F, RESTOR's, and came back
+                                ;  with $CA30-$CA4F broken)
+        .assert $CAFF + ST_OFS < $FD30, error, "parked: on RESTOR's $FD30-$FD4F"
 SC_STUB     = P2_STUB           ; the stub in IGONE while parked (18 bytes)
 G_ACT       = $FE00             ; the guard's part for a program's start
 P_OFF       = MEM_EDITOR        ; a part's entries (FULL's, the bitmap's):
