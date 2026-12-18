@@ -13,6 +13,8 @@ CFG = [  # name, [LOAD, CHRIN, READ SEQ, SAVE, WRITE SEQ], colour
     ('1541 JiffyDOS (U64)', [3013, 526, 478, 358, 321], '#e3b23c'),
     ('1581 JiffyDOS (U64)', [6418, 582, 584, 511, 519], '#d9822b'),
     ('sd2iec JiffyDOS (U64)', [8241, 603, 603, 553, 564], '#b5482f'),
+    # to come: the U64's drive 10 by partition (ISHOWSPEED 0.17, "DRIVE 10 SD",
+    # "DRIVE 10 RAMDISK"): ('drive 10 SD (U64)', ...), ('drive 10 RAMDISK (U64)', ...)
 ]
 # Patching in place against rewriting (docs/SPEED.md, Patching in place):
 # seconds for 8 bytes changed in SPEEDTEST.SEQ (16 KB): FIND DIR (its first

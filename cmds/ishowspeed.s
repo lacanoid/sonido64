@@ -28,6 +28,7 @@
 ;
 ; Keys: CRSR up/down a test (the scroll bar with the mouse), SPACE checks it, RETURN or R runs the cursor's
 ; test alone, A runs the checked ones; 8 9 0 1 the drive (8 9 10 11);
+; P the drive's next partition (0.17: its RAMDISK; ishowspeed_pt.inc);
 ; S saves the results; Q, RUN/STOP, C= + Q or the close box quit (asking
 ; when the results are not saved). RUN/STOP stops a run.
 ; ===========================================================================
@@ -42,7 +43,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.16"
+.define IS_VERSION "0.17"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -244,10 +245,10 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         jsr uci_detect          ; an Ultimate? (for what is known)
         lda uci_kind
         sta is_ult
-        jsr drive_id
+        jsr drv_idp             ; (and its partitions)
         jsr set_checks          ; what is not known yet: checked
         jsr draw_screen
-        jsr known_msg
+        jsr kn_msg2
 
 ; the main loop, once a frame: the mouse, the keys
 loop:   jsr tick
@@ -281,12 +282,12 @@ do_key: ldx #NKEYS-1
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, ' ', KEY_RETURN, 'R', 'A'
         .byte 'S', 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte '8', '9', '0', '1', 'E'
+        .byte '8', '9', '0', '1', 'E', 'P'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_check-1, k_run-1, k_run-1
         .word k_all-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_send-1
+        .word k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_send-1, k_part-1
 
 k_down: ldx cur
         inx
@@ -371,12 +372,12 @@ k_d11:  lda #11
         lda #<txt_asking
         ldy #>txt_asking
         jsr prompt
-        jsr drive_id
+        jsr drv_idp             ; (and its partitions)
         jsr draw_drive
         jsr set_checks
         jsr draw_tests
         jsr status_back
-        jmp known_msg
+        jmp kn_msg2
 
 ; k_save: the results appended to SPEED.RES
 k_save: lda res_any
@@ -621,6 +622,9 @@ click:  lda mc_row
         lda bar_key,x           ; a button (0: none)
         beq @r
         jmp do_key
+:       cmp #DRV_ROW            ; the drive's row: the next partition
+        bne :+
+        jmp k_part
 :       cmp #T_ROW
         bcc @r
         cmp #T_ROW+VIS
@@ -842,7 +846,10 @@ run:    lda #0                  ; does it write?
         ldy #>txt_nodrv
         jmp msg_drv
 :       jsr read_status
-        lda need                ; the test files, if any, gone first
+        jsr pt_rgo              ; the partition picked (CP n)
+        bcc :+
+        rts
+:       lda need                ; the test files, if any, gone first
         beq @tests
         ldx drive
         lda perm,x
@@ -874,7 +881,8 @@ run:    lda #0                  ; does it write?
 @end:   lda wrote               ; the test files gone again
         beq :+
         jsr scratch
-:       jsr cmd_close
+:       jsr pt_back             ; the drive's own partition again
+        jsr cmd_close
         jsr irq_on
         lda #0
         sta NDX
@@ -1944,7 +1952,7 @@ dir_read:
 :       lda ds_keep             ; (need_last: the first and last files)
         beq :+
         lda ds_slot
-        jsr kl_line
+        jsr ds_line             ; (kl_line, or a partition: pt_line)
 :       inc ds_lines
         bne :+
         inc ds_lines+1
@@ -2639,27 +2647,8 @@ write_res:
         jsr mach_line
         jsr ln_out
         jsr ln_clr              ; DRIVE 9  CBM DOS V2.6 1541
-        lda #<txt_drive
-        ldy #>txt_drive
-        jsr ln_str
-        lda drive
-        jsr drv_digits
-        cmp #' '
-        beq :+
-        jsr ln_chr
-:       txa
-        jsr ln_chr
-        lda #' '
-        jsr ln_chr
-        jsr ln_chr
-        ldx #0
-:       cpx drv_len
-        beq :+
-        lda drv_txt,x
-        jsr ln_chr
-        inx
-        bne :-
-:       jsr ln_out
+        jsr drv_head            ; (and the partition: ishowspeed_pt.inc)
+        jsr ln_out
         lda #0
         sta wr_i
 @t:     ldx wr_i
@@ -3064,27 +3053,8 @@ draw_mach:
 ; draw_drive: "DRIVE 9  CBM DOS V2.6 1541" on its row
 draw_drive:
         jsr ln_clr
-        lda #<txt_drive
-        ldy #>txt_drive
-        jsr ln_str
-        lda drive
-        jsr drv_digits
-        cmp #' '
-        beq :+
-        jsr ln_chr
-:       txa
-        jsr ln_chr
-        lda #' '
-        jsr ln_chr
-        jsr ln_chr
-        ldx #0
-:       cpx drv_len
-        beq :+
-        lda drv_txt,x
-        jsr ln_chr
-        inx
-        bne :-
-:       ldx #DRV_ROW
+        jsr drv_head            ; (and the partition: ishowspeed_pt.inc)
+        ldx #DRV_ROW
         jmp ln_row
 
 ; draw_build: "BUILD RUN64 2612121530" (the disk's name)
@@ -4402,7 +4372,7 @@ set_checks:
         sta chk,x
         dex
         bpl @t
-        rts
+        jmp pt_chk              ; (another partition: all checked)
 
 ; known_of: test X's known figure: A its place in sk_pool, 0 none (X kept)
 known_of:
@@ -4648,6 +4618,7 @@ NKIND = 5
         .assert SK_NTESTS = NTESTS, error, "speedknown.inc: run make (tools/speedknown.py)"
 
         .segment "HICODE"
+        .include "ishowspeed_pt.inc"    ; the partitions (RAMDISK, SD)
 ; SEND: a file into the Ultimate's file system (the library built in)
 uci_ptr = wp_
         .include "usave.inc"
@@ -5486,4 +5457,4 @@ dvd2:      .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"
-        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= TB, lderror, "the variables (cleared by the page) run into TB"
+        .assert __BSS_RUN__ >= TB_END && __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= $9D00, lderror, "the variables (cleared by the page): past TB, below $9D00"

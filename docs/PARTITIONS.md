@@ -24,6 +24,10 @@ The firmware's software IEC drive (GideonZ/1541ultimate, `software/io/iec`, "com
 - **The cost** (ubench, 0.75): about 1 KB. Most of it in **HICODE3**, a new part run at $4900-$4CFF (free RAM between the menu's buffer, MN_RAM $4600-$48FF, and the BSS; its image the file's last part, copied after HICODE and HICODE2, whose images lie under it); `cd_cmd` in MAIN, `st_free` in HICODE2. HIRUN2 reaches $9EFF (the boot sector's 34 bytes read at the start went to $9F00, PS_BUF; with `MB_CFG_TEXT` an assert keeps HIBSS below $9D00). Room left in ubench: MAIN 186 bytes, HICODE 20, HICODE3 107, HIRUN2 478, BSS 57. All three builds keep everything (mb64 too).
 - Help: `DRIVES.TXT` on the disk.
 
+## ISHOWSPEED
+
+0.17 measures a partition: `P` picks one of the drive's `$=P` list, a run selects it with `CP n` and puts the drive's own back after; the results say `DRIVE 10 RAMDISK` ([ISHOWSPEED.md](ISHOWSPEED.md)). Its fake drive for VICE, `IS_FAKEPT = 1`, is `mb/fakept.inc`'s idea in small (`cmds/ishowspeed_pt.inc`).
+
 ## For a home (docs/INSTALL.md)
 
 `common/parts.inc` with `PT_PATHS` has the path pieces a `home_name` needs (not in Bench): `pt_rootnm` builds `//PATH/:NAME` (sd2iec, CMD, the Ultimate), `pt_cdseg` the `CD:PART` commands for a drive that takes no path in a name (VICE's host folder: there `CD//` is a syntax error, so first `CD←` to the top). A home is then a drive, a partition (`pt_cpstr`) and a path string; `home_name` picks `pt_rootnm` or the `CD` walk by the drive's kind (`KEEP_DRIVES`, `G-P`).
