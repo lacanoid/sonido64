@@ -324,9 +324,18 @@ rs_go:  lda (RS_ZP),y           ; the first: its address
         sec                     ;  (the low bytes' difference: the IRQ
         sbc rs_tn               ;  came a few lines before)
         bpl rs_f1
+.ifdef RS_SOON
+        lda rs_tn               ; at the line or past it: an exact wait
+        sta @tn+1               ;  can miss a line the CPU gets no cycle
+:       lda RS_RASTER           ;  of (a bad line with 7 sprites starting:
+        sec                     ;  BALLS), and wait a frame each time
+@tn:    sbc #0
+        bmi :-
+.else
         lda rs_tn
 :       cmp RS_RASTER
         bne :-
+.endif
 rs_f1:  stx rs_v2
 rs_f2:  sty rs_v2
         ldy rs_y
