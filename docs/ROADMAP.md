@@ -40,6 +40,18 @@ What is being worked on, what has been talked about, and how far each thing has 
 | a partition tool, a RAM disk | – | idea | |
 | **SCREEN**, the console driver (the user: "a new improved console driver for run64") | 0.02 | built (2026-12-14): the 1351 for every program (the pointer, the buttons, clicks and double clicks, the wheel, the cell under it, shapes with a hot spot), standalone from CLI (`SCREEN`, `SCREEN OFF`, `SCREEN ?`) in DRIVER0-2; `SCREEN BITMAP`, the text on a hires bitmap under the KERNAL (ink and paper per cell, CHR$(2)/CHR$(130)), not with xdos64; SCRTEST; on the .d81s ([CONSOLE.md](CONSOLE.md)). 0.02 (2026-12-18): `SCREEN FULL`, a raster list in EDITOR in place of CINV (programs add theirs, `SF_LIST`), the pointer every frame, the screen dragged down by its top row (FLD); the guard: parked under the KERNAL for `#E` programs (CHECKLIST, MIDIPLAY, READ, txed64), back after | Bench on it; FBLINE in the other programs; bitmap with FULL |
 
+## Three main disks (planned; the user, 2026-12-18)
+
+"disks meant for weaker systems should omit programs which won't run or make sense there."
+
+| Disk | For | Format | What |
+| --- | --- | --- | --- |
+| **plain** | a real C64 with a 1541 (perhaps an REU, a 1351, a joystick) | .d64, 664 blocks | a nice demo: minimal builds, small files (no Ultimate, turbo, JiffyDOS or 1581 code); the small Bench, the sound apps, the demos, a few tunes, READ; no CLI, C128, U64 or test programs |
+| **improved** | the U64, VICE, a C128 in C64 mode, other "improved" C64s | .d81 | every C64 feature: the main disk as now, less the C128 programs |
+| **C128** | a C128 (in VICE) | .d81, C128 boot block | the C128 programs: CLI128, PREFS128, imon128, VI128, the languages' C128 builds, KICK128 |
+
+A draft for the plain disk (blocks as now, before the minimal builds): RUN64 7, BENCH or MB64 65-79, FBLINE 8, SONIDO64 91, KLANG 87, MIDIPLAY 79 with GM.IN64 25 and a few short tunes, the sounds 10, BOXES 30, LISSAJOUS 12, BALLS 45, RASTER 24, DEEPNOTE 45, PLANETS 47, KEYCAPS 21, ALARM CLOCK 36, the texts: about 650. Left out: XDOS64 (perhaps, with an REU), CLI and BIN, PIP, DUP, SCREEN, NETWORK, PALETTE, ISHOWSPEED, SYSINFO, REGEX, UILAB, CALC (120), CHECKLIST, TXED64, PUZZLE, TESTS, the C128 programs, the help for what is left out.
+
 ## The core (xdos64)
 
 | Item | Status | Notes |
