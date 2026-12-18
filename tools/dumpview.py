@@ -171,7 +171,7 @@ def main():
     regs = None
     if h[0x8A] == ord('N'):     # $01 Y X A, the BRK's 3, then the NMI's P PCL PCH
         f = lost[0][0]
-        regs = dict(port=mem[f], Y=mem[f + 1], X=mem[f + 2], A=mem[f + 3], P=mem[f + 7],
+        regs = dict(port=mem[f] & 0x3F, Y=mem[f + 1], X=mem[f + 2], A=mem[f + 3], P=mem[f + 7],
                     PC=mem[f + 8] | mem[f + 9] << 8, SP=(f + 9) & 0xFF)
         p = regs['P']
         fl = ''.join(c if p & (0x80 >> i) else c.lower() for i, c in enumerate('NV-BDIZC'))
