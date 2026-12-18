@@ -47,7 +47,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.26"
+.define KLANG_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -66,7 +66,7 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $7000                ; the instrument library, up to LIB_END (0.22: $7000, 12 KB; 0.21: $6B00, 13.25 KB)
+LIB      = $7800                ; the instrument library, up to LIB_END (0.27: $7800, 10 KB, GM.IN64 6280 bytes; 0.22: $7000, 12 KB; 0.21: $6B00, 13.25 KB)
 LIB_END  = $A000                ;  (13.5 KB; 14.25 before the scopes, 14.75
                                 ;  before the line editor, 15.5 before the
                                 ;  feedback line)
@@ -676,7 +676,7 @@ QUIT_ZP_N  = 4
         .include "prefs.inc"    ;  is full
         .popseg
 APP_INIT_HI = 1                 ; (0.21: sys_init in HICODE, CODE full with the scopes)
-APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past HIGH)
+APP_QUITFX = LIB                ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
