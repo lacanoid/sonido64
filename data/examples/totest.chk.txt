@@ -151,31 +151,6 @@ By release, the newest first.
     THE NEW PROGRAM RUNS
 [ ] MAKE U64: FILES IN /SD/RUN64
 
-0.71:
-[ ] KICK64 set as cart: boot screen
-    shows; drive 8 boots Bench
-[ ] KICK64 U64 line: U64 <3.15, the
-    IEC drive's number
-[ ] KICK64: 9 + RETURN boots from
-    drive 9; D: list, RETURN runs
-[ ] KICK64 B: plain BASIC, JiffyDOS
-    banner; SYS 64738: no KICK64
-[ ] KICK64: RESTORE in Bench is not
-    KICK64; INFO: the cart stays off
-[ ] KICK64: C= held at power on:
-    plain BASIC; the REU size right
-[ ] KICK64: power-on to Bench: ___ s
-[ ] KICK64: FTP to /flash/carts
-    worked: y/n
-[ ] CLI.D81: boots RUN64 CLI 0.16;
-    UBENCH starts Bench
-[ ] PREFS: the shell says CLI
-[ ] BENCH: "." green = all files
-[ ] PREFS from Bench twice (REU):
-    2nd ___ s (1st ___ s), no LED
-[ ] MIDI.D81 BACH: OMENSCH plays on
-    PIPE ORGAN; FOLK: LASTROSE
-
 Fixed: you reported it
 ----------------------
 [ ] BENCH: FBLINE in BIN, RETURN:
