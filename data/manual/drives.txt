@@ -32,6 +32,18 @@ The software IEC drive (often 10)
 reads the SD card and USB sticks as
 a drive: folders, programs, images.
 
+Partitions: the drive's top shows
+them as folders (#SD, #RAMDISK);
+RETURN goes in, back at a
+partition's top lists them again.
+The top line shows where you are:
+SD/MUSIC/... "16 MB+ FREE": the
+drive can say no more than that.
+Names are cut to 16 letters; names
+alike are marked (1), (2): only the
+first opens. Set partitions in the
+Ultimate's menu (Software IEC).
+
 U in Minibench shows the Ultimate's
 own files directly, with long names:
 RETURN goes into a folder, mounts an

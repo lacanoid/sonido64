@@ -30,9 +30,13 @@
 
 PS_TXT  = $9D00                 ; MB64.CFG's text, read (2 pages)
 PS_TXTN = $200
+        .if MB_CFG_TEXT         ; (HIRUN2 reaches $9EFF: mb64.cfg)
+        .assert __HIBSS_RUN__ + __HIBSS_SIZE__ <= PS_TXT, lderror, "HIBSS: over MB64.CFG's text"
+        .endif
 PS_BUF  = $9F00                 ; the block (a page): fixed, as xdos64
                                 ; brings it back to where it was kept
-PS_VER  = 2                     ; (2: the open fake folders, 0.64)
+PS_VER  = 3                     ; (2: the open fake folders, 0.64; 3:
+                                ;  the partition, 0.74)
 PS_WAIT = 50                    ; frames the place is still: kept (REU)
 PS_DMIN = 140                   ; MB64.CFG again after 140 x 256 jiffies
                                 ; (10 minutes)
@@ -58,7 +62,10 @@ PB_NAVR  = PB_NAME+NAME_LEN     ; nav_r, nav_s, nav_n (the drive's)
 PB_NAVS  = PB_NAVR+NAMEW
 PB_NAVN  = PB_NAVS+NLEV
 PB_FOPN  = PB_NAVN+NLEV*NAMEW   ; the drive's open fake folders (fd_opn)
-PB_LEN   = PB_FOPN+2
+PB_PART  = PB_FOPN+2            ; the drive's partition (parts.inc: pt_cur,
+PB_PHAS  = PB_PART+1            ;  pt_has, pt_nm)
+PB_PNM   = PB_PHAS+1
+PB_LEN   = PB_PNM+NAMEW
         .assert PB_LEN <= 256, error, "persist.inc: the block is a page"
 
 ; ps_keep: back from a program, without the REU: into the fake folder it
@@ -137,6 +144,8 @@ ps_start:
         lda #1                  ; the place
         sta ps_dir
         jsr ps_xfer
+        sec
+        jsr pt_psnm
         .if MB_TURBO
         jsr tb_get              ; (TURBO: KEEP's, the system's, not the
         lda mk                  ;  file's: PREFS sets it)
@@ -255,6 +264,7 @@ ps_root:
         lda #1
         sta nav_rt,x
         sta cs_quiet
+        jsr pt_cpq              ; (a partition: CP n first, parts.inc)
         lda #4
         ldx #<ps_cdr
         ldy #>ps_cdr
@@ -263,9 +273,8 @@ ps_root:
         sta cs_quiet
         rts
 
-        .if MB_PERSIST
 ; ps_cd: down the drive's levels from the root (nav_n), quietly; carry
-; set when one fails
+; set when one fails (then at the root); also going up (parts.inc: cd_cmd)
 ps_cd:  jsr ps_root
         lda d_ok
         beq @f
@@ -311,6 +320,8 @@ ps_cd:  jsr ps_root
 @f:     jsr ps_root             ; (back to the root for the top)
         sec
         rts
+
+        .if MB_PERSIST
 
 .if MB_CFG_TEXT
 ; ps_view: the view MB64.CFG asked for (VIEW), if not the one shown
@@ -455,6 +466,8 @@ ps_fill:
         lda #0
         sta ps_dir
         jsr ps_xfer
+        clc                     ; (the partition's name: mbparts.inc)
+        jsr pt_psnm
         lda #0
         sta PS_BUF+PB_NLEN
         lda nfiles
@@ -580,6 +593,8 @@ ps_tab: ps_e sel,    PB_SEL,   1, $FF
         .if MB_TRIANGLES
         ps_e fd_opn, PB_FOPN,  2, 1
         .endif
+        ps_e pt_cur, PB_PART,  1, 0
+        ps_e pt_has, PB_PHAS,  1, 0
 PS_TABN = (* - ps_tab) / 5
         .assert NAMEW = 16 && NLEV = 8, error, "ps_tab: the shifts"
 

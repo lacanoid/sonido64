@@ -73,6 +73,9 @@ MB_EDIT = 1                     ;  (17 bytes: kept in mb64)
 .ifndef MB_FX
 MB_FX = 1
 .endif
+.ifndef MB_FAKEPT               ; a test build: drive 9 (VICE's host-folder
+MB_FAKEPT = 0                   ;  drive) as a partitioned one (mb/fakept.inc)
+.endif
 .ifndef MB_PERSIST              ; the place kept in the REU and MB64.CFG
 MB_PERSIST = !MB_SMALL          ;  (mb/persist.inc; KEEP's few bytes stay)
 .endif
