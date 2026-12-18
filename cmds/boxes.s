@@ -32,14 +32,18 @@
 ;   BITMAP  hires, in VIC bank 1: the bitmap at BITMAP drawn once at the
 ;           start ($AA and $55 lines), never changed; a cell's colours
 ;           in its byte at BM_SCR (ink * 16 + paper). The ground's cells
-;           hold INK * 16 + PAPER, a box's cells colour * $11: one store
-;           a cell (5 cycles)
+;           hold INK * 16 + PAPER, a box's its own two colours (0.17,
+;           the user: "differents colors for tile backgrounds and
+;           foregrounds should give illusion of more colors", "so make
+;           sure they are not always the same"): a checker seen as a new
+;           colour (pair): one store a cell (5 cycles)
 ;   TEXT    as BOXES always was, in bank 0: a box's cells a solid glyph
 ;           (CH_BOXC + colour: the same byte in the screen and the
-;           colour RAM, two stores a cell); the ground's CH_DITHER, the
+;           colour RAM, two stores a cell; one colour, the ink: the
+;           paper is one $D021 for all); the ground's CH_DITHER, the
 ;           checker as a glyph: its set bits PAPER (the colour RAM), its
 ;           clear ones INK ($D021, set for the playfield by the list)
-; A box: its corners, its colour from a 16-bit xorshift (7, 9, 8),
+; A box: its corners, its colours from a 16-bit xorshift (7, 9, 8),
 ; scaled to 40 columns and 20 rows (25 full screen) by tables; its
 ; columns filled one by one through 25 unrolled stores entered at its top
 ; row, an RTS put after its bottom row.
@@ -67,7 +71,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.16"
+.define BOXES_VERSION "0.17"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -246,9 +250,15 @@ box:    jsr rnd
         sta y1
         tya
 :       sta y2
-        jsr rnd
-        and #$0F
+        jsr rnd                 ; the colours: the ink its low nybble
         tax
+        and #$0F
+        sta bink
+        lda mode
+        beq :+
+        jsr pair                ; bitmap: and a paper, the box checkered
+        sta bpair
+:       ldx bink
         ldy y1
         lda mode
         beq @tx
@@ -267,7 +277,7 @@ box:    jsr rnd
         lda #>fill_bm
         adc #0
         sta pp+1
-        lda mul11,x             ; the colour as ink and paper
+        lda bpair               ; the cells' byte: ink * 16 + paper
         jmp @go
 @tx:    lda mul6,y              ; text: fill_tx + y1 * 6, two stores a row
         clc
@@ -319,6 +329,50 @@ box:    jsr rnd
         bcc :+
         jmp done
 :       jmp box
+
+; pair: X a random byte, bink (its low nybble) the ink: A = ink * 16 +
+; paper, the paper 3 times in 4 (X's top bits not 00) near the ink in
+; brightness, 1 or 2 steps either side in by_luma (X's bits 4-5), so
+; the checker is seen as a new colour; else any other colour
+pair:   txa
+        cmp #$40
+        bcc @any
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        tay
+        ldx bink
+        lda luma_pos,x
+        clc
+        adc l_off,y
+        cmp #16
+        bcc :+
+        lda luma_pos,x          ; (past an end: the other side)
+        sec
+        sbc l_off,y
+:       tax
+        lda by_luma,x
+        bpl @p                  ; (always)
+@any:   jsr rnd
+        and #$0F
+        cmp bink
+        bne @p
+        eor #1                  ; (never the ink itself)
+@p:     sta bpap
+        lda bink
+        asl a
+        asl a
+        asl a
+        asl a
+        ora bpap
+        rts
+; the 16 colours by brightness (the VIC-II's luma levels, darkest
+; first; pairs of a level side by side), and each colour's place there
+by_luma:  .byte 0, 6, 9, 2, 11, 4, 8, 12, 14, 5, 10, 3, 15, 7, 13, 1
+luma_pos: .byte 0, 15, 3, 11, 5, 9, 1, 13, 6, 2, 10, 4, 7, 14, 8, 12
+l_off:    .byte <-2, <-1, 1, 2
 
 ; row_of: A (random) -> a row: 0-24 full screen, else PF_TOP and the 19
 ; below it
@@ -1072,6 +1126,7 @@ tb_off: fcode "TURBO OFF"
 tb_onx: fcode "TURBO ON"
         .byte 0
 tb_none: fcode "NO TURBO"
+        .byte 0                 ; (0.15-0.16 ran on into tb_msg)
 tb_msg:  fcode "ENABLE TURBO REGS IN U64 MENU  "  ; (to column 31: the rate after)
 TB_ML = * - tb_msg
         .byte 0
@@ -1358,6 +1413,9 @@ x1:      .res 1
 xe:      .res 1                 ; the column after the box
 y1:      .res 1
 y2:      .res 1
+bink:    .res 1                 ; a box's ink, its paper (pair)
+bpap:    .res 1
+bpair:   .res 1                 ;  as a bitmap cell's byte
 fv:      .res 1                 ; the fill's byte
 pk:      .res 1                 ; the store the RTS replaced
 cnt:     .res 3                 ; boxes so far
