@@ -88,7 +88,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 25 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 26 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
 | 27 | Table file (USR) | Bytes, What | 6 | [FILES](FILES.md#table-file-usr) |
-| 28 | Memory (since 0.05) | Where, What | 9 | [MIDI](MIDI.md#memory-since-005) |
+| 28 | Memory (since 0.05) | Where, What | 10 | [MIDI](MIDI.md#memory-since-005) |
 | 29 | Memory (since 0.05) | Bytes, Meaning | 5 | [MIDI](MIDI.md#memory-since-005) |
 | 30 | Memory (since 0.05) | File, Raw, Compact | 5 | [MIDI](MIDI.md#memory-since-005) |
 | 31 | Timing (0.27) | 0.26 gate on, 0.26 gate off, 0.27 gate on, 0.27 gate off | 4 | [MIDI](MIDI.md#timing-027) |

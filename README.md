@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **MIDIPLAY 0.30: sprite oscilloscopes** (the user: "put oscilloscopes in MIDIPLAY. make visualizations build option.", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido"): KLANG's scopes, now shared (`common/scopes.inc`), one per voice at the right of the VOICES tab; `MP_VIS=0` builds it without visualizers or scopes (the plain disk's, 725 bytes smaller).
 - **0.76: the Game of Life in FORTRAN and APL** (the user: "fortran yes please", "for the next release, move APL higher"):
   - FORTRAN 0.18 (C128 0.19): 2-D arrays (`INTEGER B(40,25)`), `DATA`, `CALL NOTE(HZ)` that does not wait and `CALL QUIET`; LIFE.FOR plays its births and deaths as pentatonic notes.
   - APL 0.16 (C128 0.17): APL128's workspace in the C128's bank 1, 48 KB free; small numbers a byte each; LIFE and LIFESND ("the combined version of apl demo, sight and sound"); a tail call whose argument calls a function no longer hangs.
