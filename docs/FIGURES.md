@@ -67,7 +67,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
-| 7 | The programs | Program, Now, Status, Next | 28 | [ROADMAP](ROADMAP.md#the-programs) |
+| 7 | The programs | Program, Now, Status, Next | 11 | [ROADMAP](ROADMAP.md#the-programs) |
 | 8 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 9 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
 | 10 | Shells, commands and files | Item, Status, Notes | 19 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
@@ -82,7 +82,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 19 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 20 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 22 | Commands | Command, What | 17 | [CLI](CLI.md#commands) |
+| 22 | Commands | Command, What | 8 | [CLI](CLI.md#commands) |
 | 23 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 24 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 25 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
