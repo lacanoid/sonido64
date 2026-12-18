@@ -1034,6 +1034,7 @@ PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 1                ;  (its code in HICODE, BASIC's ROM out: MAIN is full)
 PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
 PORTS_BUSY_HI = 1               ;  (its code in HICODE: MAIN is full)
+PORTS_SHAPE_HI = 1              ;  (pointer_shape in HICODE too, 0.79)
 PORTS_BUSY_NOTICK = 1           ;  (the z's still: 45 bytes, HIGH is full)
         .include "ports.inc"
         .include "screen.inc"

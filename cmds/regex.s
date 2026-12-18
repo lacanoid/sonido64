@@ -20,7 +20,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define REGEX_VERSION "0.02"
+.define REGEX_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800

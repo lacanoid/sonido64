@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.27"
+.define CHECKLIST_VERSION "0.28"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -4381,6 +4381,7 @@ row_hi: .repeat 25, i
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
+PORTS_SHAPE_HI = 1              ;  (pointer_shape in HICODE too, 0.79)
 PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
 PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top; the
                                 ;  user, 0.26: "MOUSEWHEEL SCROLL DESIRED")

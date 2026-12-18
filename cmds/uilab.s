@@ -45,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.25"
+.define UILAB_VERSION "0.26"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2532,6 +2532,7 @@ txt_line:   .byte " LINE ", 0
 
         .segment "CODE"
 PORTS_JOY = 1                   ; the joystick as keys, or as the pointer
+PORTS_PAN = 1                   ; the pan hands (uidrag.inc)
         .include "ports.inc"
 PU_ZP = sp                      ; (sp, cp, sptr: not kept across a menu)
         .include "popup.inc"

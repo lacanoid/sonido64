@@ -94,7 +94,7 @@ ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand, 2 busy
 .ifdef PORTS_BUSY
 busy_prev: .res 1               ; the shape before busy_on
 busy_t:   .res 1                ; busy_tick's frames
-busy_f:   .res 1                ; busy_tick: the first byte drawn
+busy_f:   .res 1                ; busy_tick: the z's drawn
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
 .ifdef PORTS_IRQ
@@ -139,67 +139,133 @@ wt_max = md_new
 .endif
 .endif
 
-; srow: a sprite's row of 24 pixels drawn in the source, '#' a pixel set
-; (the busy cloud below; UILAB's pan hands, cmds/uidrag.inc)
+; srow: a pointer's row of 16 pixels drawn in the source, '#' a pixel set.
+; Every shape is 16 x 16, two bytes a row (32 bytes; pointer_shape puts
+; them in the sprite's 24 x 21): the user, 0.79, "if we limit pointer
+; sprites ... can we save some space?", then "16x16, keep the hand"
 .macro srow s
-        .assert .strlen(s) = 24, error, "srow: 24 pixels"
+        .assert .strlen(s) = 16, error, "srow: 16 pixels"
         .local v
         v .set 0
-        .repeat 24, i
+        .repeat 16, i
           .if .strat(s, i) = $23          ; '#'
-            v .set v | (1 << (23 - i))
+            v .set v | (1 << (15 - i))
           .endif
         .endrep
-        .byte ^v, >v, <v
+        .byte >v, <v
 .endmacro
 
         .segment "RODATA"
-arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
-        .byte $FE,0,0, $FF,0,0, $F8,0,0, $D8,0,0, $8C,0,0, $0C,0,0
-        .byte $06,0,0, $06,0,0
-        .res 64 - 42, 0
+arrow:  srow "#..............."   ;  0  (the hot spot: 0, 0)
+        srow "##.............."
+        srow "###............."
+        srow "####............"
+        srow "#####..........."
+        srow "######.........."   ;  5
+        srow "#######........."
+        srow "########........"
+        srow "#####..........."
+        srow "##.##..........."
+        srow "#...##.........."   ; 10
+        srow "....##.........."
+        srow ".....##........."
+        srow ".....##........."
+        srow "................"
+        srow "................"   ; 15
 ; the pointing hand: while picking a target (a slot to store into or
-; recall from, the next effect of a chain); the fingertip points
-hand:   .byte $06,$00,0, $0F,$00,0, $0F,$00,0, $0F,$00,0, $0F,$F0,0, $0F,$7C,0
-        .byte $0F,$6E,0, $6F,$6F,0, $FF,$FF,0, $FF,$FF,0, $7F,$FF,0, $3F,$FF,0
-        .byte $3F,$FE,0, $1F,$FE,0, $1F,$FC,0, $0F,$FC,0, $0F,$F8,0
-        .res 64 - 51, 0
+; recall from, the next effect of a chain); the fingertip points (5, 0).
+; 17 rows before 0.79: one of the two widest ones gone
+hand:   srow ".....##........."   ;  0
+        srow "....####........"
+        srow "....####........"
+        srow "....####........"
+        srow "....########...."
+        srow "....####.#####.."   ;  5
+        srow "....####.##.###."
+        srow ".##.####.##.####"
+        srow "################"
+        srow ".###############"
+        srow "..##############"   ; 10
+        srow "..#############."
+        srow "...############."
+        srow "...###########.."
+        srow "....##########.."
+        srow "....#########..."   ; 15
 .ifdef PORTS_BUSY
-; the busy pointer (busy_on): a sleeping cloud, "z Z" rising from it. One
-; row a line, '#' a pixel set: edit the picture, srow makes the bytes.
-; Rows 0-9 are only the z's (busy_tick draws them one by one).
-busy:   srow "..................######"   ;  0  the big Z
-        srow "......................#."
-        srow ".....................#.."
-        srow "....................#..."
-        srow "...................#...."
-        srow "..................######"   ;  5
-        srow ".............####......."   ;  6  the small z
-        srow "...............#........"
-        srow "..............#........."
-        srow ".............####......."   ;  9
-        srow ".......####............."   ; 10  the cloud
-        srow ".....########..........."
-        srow "....##########..###....."
-        srow "...###########.#####...."
-        srow ".###################...."
-        srow "#####################..."   ; 15
-        srow "#####################..."
-        srow "####.##.#####.##.####..."   ;     its eyes, closed
-        srow "#####..#######..#####..."
-        srow "#####################..."
-        srow ".###################...."   ; 20
-        .byte 0
+; the busy pointer (busy_on): a sleeping cloud, "z Z" rising from it.
+; Rows 0-7 are only the z's, the small one in the left byte, the big one
+; in the right (busy_tick draws them one by one)
+busy:   srow "..........######"   ;  0  the big Z
+        srow "..............#."
+        srow ".............#.."
+        srow "....####....#..."   ;     the small z
+        srow "......#....#...."
+        srow ".....#....######"   ;  5
+        srow "....####........"
+        srow "................"
+        srow "..####.........."   ;  8  the cloud
+        srow ".######.###....."
+        srow "########.####..."   ; 10
+        srow "###############."
+        srow "##.##.###.##.##."   ;     its eyes, closed
+        srow "###..#####..###."
+        srow "###############."
+        srow ".#############.."   ; 15
+.endif
+.ifdef PORTS_PAN
+        .assert .not .defined(PORTS_BUSY), error, "PORTS_PAN: shapes 2, 3"
+; UILAB's pan hands (cmds/uidrag.inc; MacPaint's grabber): open over the
+; screen below its title bar, closed while dragging it; the hot spot the
+; palm (8, 10: DG_HOTY moves the sprite up). 17 rows before 0.79: the
+; last, the wrist's second, gone
+pan:    srow "......##........"   ;  0
+        srow "...##.##.##....."
+        srow "...##.##.##....."
+        srow "...##.##.##.##.."
+        srow "...##.##.##.##.."
+        srow "...##.##.##.##.."   ;  5
+        srow "...##.##.##.##.."
+        srow "##.##.##.##.##.."
+        srow "##.###########.."
+        srow "##.###########.."
+        srow ".#.###########.."   ; 10  (the hot spot)
+        srow ".#############.."
+        srow "..############.."
+        srow "..###########..."
+        srow "...##########..."
+        srow "....########...."   ; 15
+grab:   srow "................"   ;  0
+        srow "................"
+        srow "................"
+        srow "................"
+        srow "................"
+        srow "...##.##.##.##.."   ;  5
+        srow "...##.##.##.##.."
+        srow "...###########.."
+        srow "..############.."
+        srow ".#############.."
+        srow ".#############.."   ; 10
+        srow "..############.."
+        srow "..############.."
+        srow "..###########..."
+        srow "...##########..."
+        srow "....########...."   ; 15
 .endif
 
-hot_x:  .byte 0, 5                ; arrow, hand (, busy): x of the hot spot
-.ifdef PORTS_BUSY
+hot_x:  .byte 0, 5                ; arrow, hand (, busy; pan, grab): x of
+.ifdef PORTS_BUSY                 ;  the hot spot
         .byte 0
+.endif
+.ifdef PORTS_PAN
+        .byte 8, 8
 .endif
 ptr_col: .byte COL_POINTER, COL_HAND
 .ifdef PORTS_BUSY
         .byte COL_BUSY
 .endif
+.ifdef PORTS_PAN
+        .byte COL_POINTER, COL_POINTER  ; (uidrag.inc: then KEEP's, as the
+.endif                                  ;  arrow's)
 
 
         .segment "CODE"
@@ -812,7 +878,14 @@ pointer_pos:
         rts
 
 ; pointer_shape: A = the shape: 0 the arrow (red), 1 the hand (orange,
-; while picking a target)
+; while picking a target), 2 the busy cloud (PORTS_BUSY) or UILAB's open
+; hand, 3 its closed one (PORTS_PAN). The sprite cleared, then the
+; shape's 16 rows of 2 bytes into its first 16 rows (0.79; 64 bytes each
+; before). PORTS_SHAPE_HI = 1: its code in HICODE (CODE is full)
+.ifdef PORTS_SHAPE_HI
+        .pushseg
+        .segment "HICODE"
+.endif
 pointer_shape:
         cmp ptr_shape
         beq @r
@@ -820,19 +893,28 @@ pointer_shape:
         tax
         lda hot_x,x
         sta ptr_hot
-        txa                     ; the shapes 64 bytes apart: its last byte
+        txa                     ; the shapes 32 bytes apart: its last byte
         asl a
         asl a
         asl a
         asl a
         asl a
-        asl a
-        ora #62
+        ora #31
         tay
         ldx #62
+        lda #0
+:       sta SPR_DATA,x
+        dex
+        bpl :-
+        ldx #15*3               ; row 15's first byte
 @c:     lda arrow,y
+        sta SPR_DATA+1,x
+        dey
+        lda arrow,y
         sta SPR_DATA,x
         dey
+        dex
+        dex
         dex
         bpl @c
         ldx ptr_shape
@@ -841,11 +923,14 @@ pointer_shape:
         sta VIC_SPRCOL
         jmp pointer_pos
 @r:     rts
-        .assert hand = arrow + 64, error, "pointer_shape: shapes 64 bytes apart"
+.ifdef PORTS_SHAPE_HI
+        .popseg
+.endif
+        .assert hand = arrow + 32, error, "pointer_shape: shapes 32 bytes apart"
         .include "prefs.inc"    ; (prefs_ptr; once)
 
 .ifdef PORTS_BUSY
-        .assert busy = arrow + 128, error, "pointer_shape: shapes 64 bytes apart"
+        .assert busy = arrow + 64, error, "pointer_shape: shapes 32 bytes apart"
 .ifdef PORTS_BUSY_HI            ; its code in 1 HICODE (Sonido64),
         .pushseg                ;  2 CHCODE (txed64: only the chooser's)
 .if PORTS_BUSY_HI = 2
@@ -883,7 +968,8 @@ busy_off:
 
 .ifndef PORTS_BUSY_NOTICK       ; (without: the z's always there)
 ; busy_tick: from the program's frame IRQ (optional): while busy, the z's
-; rise: none, z, z Z, z Z (16 frames each). It draws rows 0-9 only.
+; rise: none, z, z Z, z Z (16 frames each). It draws rows 0-7 only: their
+; left bytes from z on, their right ones from z Z on.
 busy_tick:
         lda ptr_shape
         cmp #2
@@ -892,25 +978,30 @@ busy_tick:
         lda busy_t
         and #$0F
         bne @r
-        lda busy_t
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        and #3
-        tax
-        lda bt_first,x          ; the first byte drawn, those before it
-        sta busy_f              ;  cleared
-        ldy #29                 ; rows 0-9: 30 bytes
+        lda busy_t              ; its bits 5-4 (0 none, 1 z, 2-3 z Z)
+        asl a                   ;  to 7-6: N z Z, V z (or z Z)
+        asl a
+        sta busy_f
+        ldx #7*3                ; row 7's first byte
+        ldy #7*2
 @l:     lda #0
-        cpy busy_f
-        bcc :+
-        lda busy,y
-:       sta SPR_DATA,y
+        sta SPR_DATA,x
+        sta SPR_DATA+1,x
+        bit busy_f
+        bmi @b                  ; z Z
+        bvc @n                  ; none
+        bvs @z                  ; z
+@b:     lda busy+1,y
+        sta SPR_DATA+1,x
+@z:     lda busy,y
+        sta SPR_DATA,x
+@n:     dey
         dey
+        dex
+        dex
+        dex
         bpl @l
 @r:     rts
-bt_first: .byte 30, 18, 0, 0    ; none, the small z (rows 6-9), both
 .endif
 .ifdef PORTS_BUSY_HI
         .popseg

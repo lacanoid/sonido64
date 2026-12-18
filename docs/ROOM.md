@@ -1,6 +1,6 @@
 # Room: what is left, and where to win more
 
-The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on main (6424d86): `make`, `make sizes` ([SIZES.md](SIZES.md)), the segment lists in `build/*.map` against each `.cfg`'s areas, the asserts, the languages' build banners (APL, DEEPNOTE and KLANG again after their wins, 1, 4 and 5 below). The map and the area names are in [MEMORY.md](MEMORY.md); this page lists only the room. "Left" is the bytes between a segment's end and its area's end, or the assert that stops it.
+The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on main (6424d86): `make`, `make sizes` ([SIZES.md](SIZES.md)), the segment lists in `build/*.map` against each `.cfg`'s areas, the asserts, the languages' build banners (APL, DEEPNOTE and KLANG again after their wins, 1, 4 and 5 below). Again after 0.79's pointer shapes (16 x 16, 32 bytes each: 46-68 bytes less in every program with a pointer, [GUI.md](GUI.md#input-devices), Pointer shapes) and KLANG's fast scopes: MIDIPLAY, Sonido64, the Benches, KLANG. The map and the area names are in [MEMORY.md](MEMORY.md); this page lists only the room. "Left" is the bytes between a segment's end and its area's end, or the assert that stops it.
 
 ## The programs
 
@@ -12,15 +12,15 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | | HICODE at $7400-$7FFF | 9 | |
 | | HICODE2 + HIBSS to $9EFF | **32** (was 200: `nav_r` there) | |
 | | HICODE3 to $4CFF | 50 | |
-| | code to the pointer's sprite, $3700 (asserted) | 1139 (was 841) | 0.78: SCAN, drive U and the pre-3.15 paths gone (library 131, `ULT_OLDFW = 0`) |
+| | code to the pointer's sprite, $3700 (asserted) | 1196 (0.79: 68 more, the pointer shapes; was 841) | 0.78: SCAN, drive U and the pre-3.15 paths gone (library 131, `ULT_OLDFW = 0`) |
 | **bench**, mb64 | BSS; HICODE; HIRUN2; HICODE3; code | 795; 10 (mb64 32); 32 (mb64 1364); 50 (84); 1714 | as ubench (0.78) |
 | DEEPNOTE | $0801-$37FF | 1866 (plain 2296) | 0.07: the font loaded at $3800, BSS (181) in bank 1 from $54E8 (to $5FFF: 2659 left); the file is padded to $3EFF |
-| KLANG | TABLES to $667F | 2048 (plain 2398) | 0.27: LIB and HIGH 2 KB up: LIB $7800-$9FFF (10 KB, GM.IN64 6280) |
-| | MAIN to $373F; HIGH $6680-$77FF; the font page | 92; 55; 41 | |
-| **Sonido64** | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **10; 34; 12** (plain 21; 389) | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
+| KLANG | TABLES to $657F | 1490 | 0.29: the fast scopes (366 bytes), HIGH $100 down; 0.27: LIB and HIGH 2 KB up: LIB $7800-$9FFF (10 KB, GM.IN64 6280) |
+| | MAIN to $373F; HIGH $6580-$77FF; the font page | 46; 139; 41 | |
+| **Sonido64** | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **63; 59; 12** (0.79: `pointer_shape` to HICODE, the shapes 32 bytes; were 10; 34) | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
 | **txed64** | HI $7400-$9FFF; UB (under BASIC); EDITOR | 42; 1343; 1468 | code to UB (1343) |
-| **MIDIPLAY** | MAIN to $3EFF | 44 (plain 201) | code used rarely (loading, the track list) to HICODE: TABLES has 332 to $56BF |
-| | the overlay $C200-$C8EF, up to `dname` $CBA1 (asserted) | 689 | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
+| **MIDIPLAY** | MAIN to $3EFF | 87 (0.31: 34; 0.79: `pointer_shape` to HICODE, 53 more) | code used rarely (loading, the track list) to HICODE: TABLES has 325 to $56BF |
+| | the overlay $C200-$CB62, up to `dname` $CBA1 (asserted); parked under the I/O at $D000-$D961 while the chooser runs (inside FBLINE's keep) | 63 (0.31: the fast scopes) | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
 | | VARS; VARS2 | 0; 4 | |
 | **CLI** (amon) | code to $2780; BSS to $28FF (CLI.APP at $2900) | 92; 77 | `xdosemb.bin` (2736) loaded only when xdos64 is not there |
 | **SCREEN** | DRIVER0-2 ($C800-$CAF4) | 11 | |
@@ -44,7 +44,7 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | the exchange $CC00-$CDD9 | 474 | 0 | full, with overlays in time: `rx_tab` on `uci_buf` (start only), `xd_num` on `uci_st`, CHOOSE's answer on `ult_name` ([XDOS.md](XDOS.md)) |
 | `xl_load` $CDDA-$CDFD; the stub $CDFE-$CEFF | 36; 258 | 3; 0 | the stub's page full: function 29 goes through the library |
 | the library under the KERNAL | $E000-$EBEC (3053) | 1555 to $F1FF | SCREEN's parked pages from $F200; the REU's window $F500-$FEFF lent during a call; RXLIB 98 left in its pages |
-| under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D6EF (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (planned, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
+| under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D961 (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (planned, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
 | the REU: `XDOS` | the top bank, 255 pages | about 136 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record 21; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): a READ frame (88) fits only without the shell's copy |
 | the REU: outside the EBR | | | MIDIPLAY's cache 00:00-00:AB; UILAB's slides 00:00-00:0F without an EBR |
 
