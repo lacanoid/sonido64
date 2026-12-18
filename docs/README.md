@@ -84,7 +84,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.76 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.14 | [CLI.md](CLI.md#imon) |
 | **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.21 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
-| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.05 | [C128.md](C128.md) |
+| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.06 | [C128.md](C128.md) |
 | [VI128](VI128.md) | vi for C128 mode, 80 columns on the VDC: command and insert modes, motions (`f t ; ,` too), operators with counts, undo, `.`, search, `:s` (plain text), `:w :q :e`; help on F7; SEQ files (ASCII with `/A`) | 0.03 | [VI128.md](VI128.md) |
 
 ### Commands: run from a shell's command line

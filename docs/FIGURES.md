@@ -246,7 +246,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 183 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
 | 184 | Our own extras | Extra, FORTRAN, COBOL, APL | 31 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 185 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 186 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 186 | Against their standards | COBOL-74, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 187 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 188 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
 | 189 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
