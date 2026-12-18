@@ -14,14 +14,14 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | MB64 | 16576 | 66 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22947 | 91 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
-| AMON | 7911 | 32 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 7830 | 31 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5135 | 21 | the file chooser command |
-| INFO | 6968 | 28 | the system report |
-| ALARMCLOCK | 9102 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| INFO | 6970 | 28 | the system report |
+| ALARMCLOCK | 9104 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 7410 | 30 | a demo: boxes as fast as possible |
 | UILAB | 22690 | 90 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11737 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 9951 | 40 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 9977 | 40 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14815 | 59 | the text and BASIC editor |
 | CHECKLIST | 18964 | 75 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14714 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
@@ -75,17 +75,17 @@ By file (bytes in the program file):
 | the font | 2048 | 2048 |  |  |  |  |
 | other | 23 | 23 | 23 | 24 | 24 |  |
 | xdosemb.bin |  |  |  | 2736 |  |  |
-| imon/amon.inc |  |  |  | 2484 |  |  |
+| imon/amon.inc |  |  |  | 2403 |  |  |
 | imon/imon.s |  |  |  | 1391 | 1224 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 7452 |
+| xdos/xdos64.s |  |  |  |  |  | 7478 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25695 | 25100 | 21577 | 8054 | 2006 | 9949 |
+| **in the file** | 25695 | 25100 | 21577 | 7973 | 2006 | 9975 |
 | BSS | 9960 | 9534 | 9534 | 306 | 102 | 86 |
 
 ## Minibench's build options
@@ -120,11 +120,11 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 3027 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| the Ultimate library (`common/ult.inc`) | 3053 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 258 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3027 bytes), from its labels and their source files (the debug information): the Ultimate library (995 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2032 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3053 bytes), from its labels and their source files (the debug information): the Ultimate library (995 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2058 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
@@ -187,7 +187,7 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `xd_hex` | 41 |  | A (high) |
 | `dv_find` | 61 |  | A = a drive: X = the page of its driver ($C8 + n, DRIVERn), carry clear: drives 8-11 the slot their nybble in KEEP_DRIVES names (bit 3 |
 | `dv_no` | 2 |  |  |
-| `dv_chg` | 213 |  |  |
+| `dv_chg` | 239 |  |  |
 | `dv_mr` | 117 |  | Y bytes of drive dv_dev's memory at A/X (M-R) |
 | `xk` | 6 |  | the KERNAL's routine $FF00+Y (a jump table entry), A in and out |
 | (variables) | 93 | variables | the driver's variables: 25 of them (`dv_cmd` ... `tmp_sv`) |
@@ -207,4 +207,4 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `t_crn` | 6 |  |  |
 | (variables) | 42 | variables | the driver's variables: 5 of them (`t_crx` ... `cr_a`) |
 
-By part: the sounds' table 240, the driver 458, variables 164, the API's entries 71,  1099 bytes.
+By part: the sounds' table 240, the driver 458, variables 164, the API's entries 71,  1125 bytes.
