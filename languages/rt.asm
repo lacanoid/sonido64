@@ -1001,7 +1001,7 @@ qzf5:   DEC IA+4
 qzf0:   RTS
 qzf8:   STX TXL                 ; then the colours of those written
         TXA
-        BEQ qzx9
+        BEQ qzf0
         JSR rt_coladr
         LDY #0
         LDA IA+6
@@ -1011,29 +1011,85 @@ qzf9:   STA (PTR),Y
         BNE qzf9
         RTS
 .ifdef C128
-qzx1:   LDA IA+4
+; 80 columns (the user: "can be sped up greatly by not changing VDCs
+; register and just write many bytes"): the address set once (registers
+; 18, 19), register 31 chosen once, the characters a stream to $D601 (the
+; VDC counts on); then the attributes the same way, one stream. Their top
+; bits (the character set, reverse ...) from the row's first cell.
+qzx8:   RTS
+qzx1:   LDA IA+1
+        ORA IA+3
+        BNE qzx8
+        LDA IA+2
+        LDY IA
+        JSR rt_scrad            ; PTR: the VDC's address
+        BCS qzx8
+        LDA PTR
+        STA M4
+        LDA PTR+1
+        STA M5
+        JSR rt_coladr           ; the attribute: the old top bits, the colour
+        JSR vdc_at
+        LDX #31
+        JSR vdc_get
+        AND #$F0
+        STA TXC
+        LDA IA+6
+        AND #15
+        TAX
+        LDA vdctab,X
+        ORA TXC
+        STA TXC
+        LDA M4
+        STA PTR
+        LDA M5
+        STA PTR+1
+        JSR vdc_at
+        LDA #31
+        STA VDC_A
+        SEC
+        LDA #80
+        SBC IA
+        STA TXL
+        LDX #0
+qzx2:   LDA IA+4
         ORA IA+5
-        BEQ qzx9
+        BEQ qzx6
+        CPX TXL
+        BCS qzx6
         LDY #0
         LDA (ARG),Y
         BIT TXM
-        BPL qzx2
+        BPL qzx3
         JSR pet2scr
-        BCS qzx3
-qzx2:   JSR plch
-        BCS qzx9
-        INC IA
-        BNE qzx3
-        INC IA+1
-qzx3:   JSR qztxinc
+        BCS qzx4
+qzx3:   BIT VDC_A
+        BPL qzx3
+        STA VDC_D
+        INX
+qzx4:   JSR qztxinc
         BIT TXM
-        BMI qzx4
+        BMI qzx5
         JSR qztxinc
-qzx4:   LDA IA+4
-        BNE qzx5
+qzx5:   LDA IA+4
+        BNE qzx5a
         DEC IA+5
-qzx5:   DEC IA+4
-        JMP qzx1
+qzx5a:  DEC IA+4
+        JMP qzx2
+qzx6:   STX TXL                 ; the attributes of those written
+        TXA
+        BEQ qzx9
+        JSR rt_coladr
+        JSR vdc_at
+        LDA #31
+        STA VDC_A
+        LDX TXL
+        LDA TXC
+qzx7:   BIT VDC_A
+        BPL qzx7
+        STA VDC_D
+        DEX
+        BNE qzx7
 .endif
 qzx9:   RTS
 qztxinc: INC ARG
@@ -1070,33 +1126,6 @@ qzps5:   LDA #$5E                ; (pi)
         RTS
 qzps9:   SEC
         RTS
-.ifdef C128
-; A at column IA, row IA+2, colour IA+6; carry set: off the screen
-plch:   STA TXC
-        LDA IA+1
-        ORA IA+3
-        BNE qzpc9
-        LDA IA+2
-        LDY IA
-        JSR rt_scrad
-        BCS qzpc9
-        LDA TXC
-.ifdef C128
-        JSR scr_st
-        JSR rt_coladr
-        LDA IA+6
-        JSR col_st
-.else
-        STA (PTR),Y
-        JSR rt_coladr
-        LDA IA+6
-        STA (PTR),Y
-.endif
-        CLC
-        RTS
-qzpc9:   SEC
-        RTS
-.endif
 .endif
 rt_wait:
 wt1:    LDA IA
