@@ -34,7 +34,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define LISSAJOUS_VERSION "0.06"
+.define LISSAJOUS_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -97,6 +97,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta NDX
         jsr defaults
         jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         ldx #63                 ; the ball
 :       lda ball,x
         sta BALL,x
@@ -318,33 +319,15 @@ defaults:
 
 ; mouse: the pointer follows the mouse; a click on a button: carry set, A
 ; its key (shifted: the right button), a click on the close box KEY_CLOSE
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
@@ -572,6 +555,8 @@ ball:   .byte $0F,$00,0, $3F,$C0,0, $7F,$E0,0, $7F,$E0,0, $FF,$F0,0, $FF,$F0,0
         .res 64 - 36, 0
 
         .include "lissajous_tab.inc"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 
         .segment "BSS"

@@ -118,7 +118,7 @@ main_loop:
         jsr scope
         jsr draw_voices
         jsr msg_tick
-        jsr read_ports
+        jsr mouse_get
         jsr joy_poll
         jsr mouse_poll
         lda mouse_on            ; the hand while picking a target
@@ -657,6 +657,7 @@ is_changed:
 irq:    lda #1
         sta VIC_IRR             ; acknowledge
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         lda ntsc
         beq @play
         inc ntsc_cnt            ; NTSC: skip every sixth call -> 50 a second
@@ -1028,6 +1029,8 @@ draw_voices:
         .segment "CHCODE"       ;  app.inc's sys_back): in HIGH, MAIN is full
         .include "prefs.inc"
         .popseg
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 1                ;  (its code in HICODE, BASIC's ROM out: MAIN is full)
         .include "ports.inc"
         .include "screen.inc"
         .include "fields.inc"

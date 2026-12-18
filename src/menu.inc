@@ -29,7 +29,7 @@ pu_tick:
 :       cmp frame
         beq :-
         jsr scope
-        jsr read_ports
+        jsr mouse_get
         jmp mouse_move
 
 ; rmenu: the right button pressed at mc_row, mc_col (mouse_poll)
