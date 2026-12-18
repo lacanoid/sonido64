@@ -96,8 +96,8 @@ INSTR_PCUT  = 1                 ; (instr.inc: a cut counted at the frame's end, 
 NCUTP       = 6                 ; the cuts waiting for their note off (cut_add)
 NT_PAL_ONLY = 1                 ; (notes_tab.inc: PAL's table, made NTSC's
                                 ;  at the start: nt_conv; 256 bytes less)
-NSLOT_SH   = 3                  ; slots a frame: 1 << NSLOT_SH (1-3: 2, 4, 8)
-NSLOTS     = 1 << NSLOT_SH      ;  (the timer IRQ's; 0.29: a build constant)
+NSLOT_SH   = 2                  ; slots a frame: 1 << NSLOT_SH (1-3: 2, 4, 8;
+NSLOTS     = 1 << NSLOT_SH      ;  0.29: 4, was 8: docs/MIDI.md, Timing)
         .assert NSLOT_SH >= 1 .and NSLOT_SH <= 3, error, "NSLOT_SH: 1-3"
 SLOT_PAL   = (19656-320)/NSLOTS ; a slot in cycles: the last underflow
 SLOT_NTSC  = (17095-320)/NSLOTS ;  well before the next frame's IRQ
