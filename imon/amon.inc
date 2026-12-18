@@ -855,6 +855,7 @@ bs_nxt  = bst+7                 ;  its number (the seek, with BS_REU)
 bs_flag = bst+9                 ; BS_REU, BS_ON
 bs_line = bst+10                ; the name and the words after it, a 0
 BS_N    = 10 + BL_MAX + 1
+        .assert <BAT_BUF = 0, error, "BAT_BUF: on a page"
 BS_REU  = $80                   ; the file kept in the REU (BATCH)
 BS_ON   = $40                   ; this line started with "-": on anyway
 P2_BAT  = MEM_P2FREE            ; bst's copy
@@ -936,6 +937,9 @@ bt_begin:
         sta bs_last
         sta bs_last+1
         sta cerr
+        sta bs_off              ; (no seek to the first line)
+        sta bs_off+1
+        lda #$FF
         sta bs_nxt+1
         jsr has_xd
         bne @ok
@@ -1090,9 +1094,7 @@ bt_step:
         beq :+
         bit bs_flag
         bvs :+
-        lda #<txt_bterr
-        ldy #>txt_bterr
-        jmp bt_msg
+        jmp bt_err
 :       jsr STOP
         bne @find
         lda #<txt_btbrk
@@ -1100,10 +1102,9 @@ bt_step:
         jmp bt_msg
 @find:  bit bs_flag             ; kept in the REU: the next line's place
         bpl @scan               ;  first (the seek), if it is that line
-        clc
-        lda #<BAT_BUF
-        adc bs_off
+        lda bs_off              ; (BAT_BUF on a page)
         sta p
+        clc
         lda #>BAT_BUF
         adc bs_off+1
         sta p+1
@@ -1183,11 +1184,10 @@ bt_step:
         jmp @c
 @ce:    jsr to_line             ; (X kept: put's)
         jsr adv                 ; the next line's place and number
-        sec
         lda p
-        sbc #<BAT_BUF
         sta bs_off
         lda p+1
+        sec
         sbc #>BAT_BUF
         sta bs_off+1
         ldy #2
@@ -1215,6 +1215,8 @@ bt_step:
         rts
 
 ; bt_msg: the text A/Y, NAME.BAT and the line's number: the batch stopped
+bt_err: lda #<txt_bterr
+        ldy #>txt_bterr
 bt_msg: jsr puts
         ldx #0
 :       lda bs_line,x
@@ -1294,8 +1296,7 @@ bs_r:   rts
 bt_nf:  lda ended
         cmp #$F4
         bne @no
-        lda #0                  ; (CLI's bst spoilt: bs_load takes page 2's)
-        sta bs_mark
+        sta bs_mark             ; (CLI's bst spoilt: bs_load takes page 2's)
         ldx #32
 :       lda P2_LINE,x
         sta bs_line,x
@@ -1319,9 +1320,7 @@ bt_back:
         beq @go
         bit bs_flag
         bvs @go
-        lda #<txt_bterr
-        ldy #>txt_bterr
-        jmp bt_msg
+        jmp bt_err
 @go:    bit bs_flag
         bpl @disk
         jsr has_xd

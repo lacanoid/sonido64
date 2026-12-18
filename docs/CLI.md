@@ -50,6 +50,7 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `?` | the help line, then the defined commands' names |
 | `NAME /?` | `HELP NAME`: NAME's help page in READ (HELP, below) |
 | `NAME ?` | NAME's template, not run (Switches, below) |
+| `EXECUTE NAME ARGS`, `. NAME ARGS` | the batch file `NAME.BAT`: its lines run one after another, on after each program (CLI 0.20, [COMMANDS.md](COMMANDS.md#batch-files)); `NAME` alone too when there is no program `NAME`. `STARTUP.BAT` at CLI's first start, unless C= is held |
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
 **Where the previous line is kept**: in CLI's file itself (`prev`, 89 bytes in its `DATA` segment), so it is in RAM while CLI runs and, as CLI keeps itself in the REU again before each program (`rx_keep`), it comes back with CLI from the REU. Without an REU CLI is loaded again from the disk after a program, as it was: `!` then works only until the next program (`?NO PREVIOUS COMMAND` after it). KEEP is full, and the tape buffer is the launcher's. `!` is no command name in `CLI.APP` (its commands start with a letter; `!` there begins a resource line, skipped) nor a file spec; a program named `!` runs as `"!"`, and `!X` is a name as any other.
