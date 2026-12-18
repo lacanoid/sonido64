@@ -116,7 +116,8 @@ Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RET
 | PERFORM THRU, TIMES, UNTIL, VARYING | Nucleus | yes | inline PERFORM (COBOL-85) too |
 | GO TO, GO TO DEPENDING, ALTER | Nucleus | partly | GO TO only |
 | DISPLAY, ACCEPT | Nucleus | yes | no ACCEPT FROM DATE/TIME |
-| OCCURS, subscripts (Table Handling) | 3 dimensions, INDEXED BY, SEARCH | partly | one dimension, up to 255 |
+| OCCURS, subscripts (Table Handling) | 3 dimensions, INDEXED BY, SEARCH | partly | one dimension, up to 255; 0.16: a subscript is an expression, `X(I + 1)` (COBOL-85) |
+| reference modification `X(3:2)` | no (COBOL-85) | yes | 0.16: of text items and their elements |
 | Sequential I-O: FD, OPEN, READ, WRITE, CLOSE | module | no | |
 | STRING, UNSTRING, INSPECT | COBOL-74 | no | |
 | CALL (Inter-Program Communication) | module | ours | our extras by name |

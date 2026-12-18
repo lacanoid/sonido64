@@ -46,6 +46,7 @@ TK_PARA = 5
 TK_PERIOD = 6
 T_ID    = 7
 TK_FILE = 8         ; a file (SELECT): its number 0-3
+TK_SNUM = 9         ; (0.16) a whole number 0-255: one byte, not five
 TK_LP   = $10
 TK_RP   = $11
 TK_PLUS = $12
@@ -58,6 +59,7 @@ TK_LT   = $18
 TK_GT   = $19
 TK_LE   = $1A
 TK_GE   = $1B
+TK_COLON = $1C       ; (0.16) reference modification, X(3:2)
 
 F_MODE  = 0         ; a PERFORM frame (24 bytes)
 F_INL   = 1
@@ -265,7 +267,7 @@ nx8:    LDY #1
 nx8a:   LDA #TK_GT
         JMP nxone
 opch:   .byte 40,41,43,45,47,61,58
-opcd:   .byte TK_LP,TK_RP,TK_PLUS,TK_MINUS,TK_SLASH,TK_EQ,TK_PERIOD
+opcd:   .byte TK_LP,TK_RP,TK_PLUS,TK_MINUS,TK_SLASH,TK_EQ,TK_COLON
 
 ; a run of digits, letters and hyphens: a word if it has a letter, else a number
 numorword: LDY #0
@@ -1866,7 +1868,17 @@ tk3:    CMP #T_ID
 tkper:  LDA #1
         STA SSTART
         JMP tkmem
-tknum:  LDA #TK_NUM
+tknum:  LDA TOKV+1               ; (0.16) 0-255, no decimals: TK_SNUM and a byte
+        ORA TOKV+2
+        ORA TOKV+3
+        ORA TOKS
+        BNE tkn0
+        LDA #TK_SNUM
+        JSR eb
+        LDA TOKV
+        JSR eb
+        JMP tknot
+tkn0:   LDA #TK_NUM
         JSR eb
         LDX #0
 tkn1:   LDA TOKV,X
@@ -2214,6 +2226,8 @@ xs1:    CMP #TK_STR
         JMP xsadd
 xs2:    CMP #TK_DATA
         BEQ xs2a
+        CMP #TK_SNUM
+        BEQ xs2a
         CMP #TK_FILE
         BEQ xs2a
         CMP #TK_PARA
@@ -2420,6 +2434,8 @@ stmttab: .word h_display,h_accept,h_move,h_add,h_subtract,h_multiply,h_divide,h_
 ; ---------------- operands ----------------
 isopnd: CMP #TK_NUM
         BEQ io1
+        CMP #TK_SNUM
+        BEQ io1
         CMP #TK_STR
         BEQ io1
         CMP #TK_DATA
@@ -2458,7 +2474,7 @@ getref: LDY #1
         PHA
         LDA DPTR+1
         PHA
-        JSR opnum
+        JSR expr                ; (0.16) an expression: X(I + 1)
         JSR toint
         PLA
         STA DPTR+1
@@ -2493,12 +2509,109 @@ gr2:    CPX #0
         INC DPTR+1
 gr3:    DEX
         JMP gr2
-gr9:    RTS
+gr9:    JMP refmod
 grbad:  JSR rterr
         .byte "SUBSCRIPT",0
+refmod: JSR xpeek               ; (0.16) a text item (or element) then
+        CMP #TK_LP              ; (START:LENGTH) or (START:): reference
+        BEQ rf0                 ; modification, its own descriptor RMD
+rf9:    RTS
+rf0:    LDY #0
+        LDA (IP),Y
+        CMP #2
+        BNE rf9
+        JSR xskip1
+        LDA IP
+        PHA
+        LDA IP+1
+        PHA
+        LDA DPTR
+        PHA
+        LDA DPTR+1
+        PHA
+        JSR rmexp               ; the start
+        PHA
+        LDA #TK_COLON
+        JSR xexpect
+        LDA #0                  ; no length: the rest
+        PHA
+        JSR xpeek
+        CMP #TK_RP
+        BEQ rf1
+        PLA
+        JSR rmexp
+        PHA
+rf1:    PLA
+        STA RML
+        PLA
+        STA RMS
+        PLA
+        STA DPTR+1
+        PLA
+        STA DPTR
+        PLA
+        STA IP+1
+        PLA
+        STA IP
+        LDA #TK_RP
+        JSR xexpect
+        LDY #15
+rf2:    LDA (IP),Y
+        STA RMD,Y
+        DEY
+        BPL rf2
+        LDA RMD+1               ; START up to the length; LENGTH what is left
+        CMP RMS
+        BCC rmbad
+        SBC RMS
+        TAX
+        INX
+        LDA RML
+        BNE rf3
+        STX RML
+rf3:    CPX RML
+        BCC rmbad
+        LDA RML
+        STA RMD+1
+        STA RMD+10
+        LDA #0
+        STA RMD+5
+        LDX RMS
+        DEX
+        TXA
+        CLC
+        ADC DPTR
+        STA DPTR
+        STA RMD+6
+        LDA DPTR+1
+        ADC #0
+        STA DPTR+1
+        STA RMD+7
+        LDA #<RMD
+        STA IP
+        LDA #>RMD
+        STA IP+1
+        RTS
+rmexp:  JSR expr                ; a whole number 1-255 -> A
+        JSR toint
+        LDA RA+3
+        ORA RA+2
+        ORA RA+1
+        BNE rmbad
+        LDA RA
+        BEQ rmbad
+        RTS
+rmbad:  JMP grbad
 ; a number: a literal, an item, ZERO, or -operand
 opnum:  JSR xpeek
-        CMP #TK_NUM
+        CMP #TK_SNUM
+        BNE on0
+        JSR rzero
+        LDY #1
+        LDA (XP),Y
+        STA RA
+        JMP xskip1
+on0:    CMP #TK_NUM
         BNE on2
         LDY #5
 on1:    LDA (XP),Y
@@ -2581,6 +2694,8 @@ os7:    JSR opnum
 ; is the operand at XP a number? (C set)
 isnumop: JSR xpeek
         CMP #TK_NUM
+        BEQ inu1
+        CMP #TK_SNUM
         BEQ inu1
         CMP #TK_MINUS
         BEQ inu1
@@ -3459,6 +3574,8 @@ hpv1:   LDA RA,X
         STA (PF),Y
         JMP hpgo
 hph3:   CMP #TK_NUM
+        BEQ hpt
+        CMP #TK_SNUM
         BEQ hpt
         CMP #TK_DATA
         BNE hpgo

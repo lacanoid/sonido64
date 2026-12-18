@@ -278,7 +278,10 @@ VSTK:   .res 200
 PSTK:   .res 240
 ITEMS:  .res 1024
 PARAS:  .res 512
-POOL:   .res 1180                ; (0.16: 20 less, for CURNM)
+RMD:    .res 16                  ; (0.16) a reference-modified item's descriptor
+RMS:    .res 1
+RML:    .res 1
+POOL:   .res 1160                ; (0.16: 40 less, for CURNM and RMD)
 POOLEND:
 BSSEND:
 '''

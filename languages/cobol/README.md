@@ -16,7 +16,7 @@ The manual for kids is `manual.md`, on the disk as `MANUAL.MD`.
 RUN works in three steps:
 
 1. It reads the DATA DIVISION into items, each with its picture, its place in memory and its starting VALUE.
-2. It turns the PROCEDURE DIVISION into tokens, as BASIC tokenizes its lines. Keywords become one byte, names become item or paragraph numbers, and literals are stored ready to use. Line marks are kept for error messages.
+2. It turns the PROCEDURE DIVISION into tokens, as BASIC tokenizes its lines. Keywords become one byte, names become item or paragraph numbers, and literals are stored ready to use: a number in 6 bytes, a whole number 0-255 in 2 (0.16, `TK_SNUM`; POLYSORT's tokens 768 bytes fewer). Line marks are kept for error messages.
 3. It interprets the tokens. PERFORM keeps a frame (where the paragraph ends, the count or condition, the VARYING item) and runs the paragraph's sentences until its end.
 
 Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 12345.67 exactly. Arithmetic lines up the scales, and division keeps up to 4 decimals. A store truncates to the item's digits, as COBOL does. The speed is about 300 simple statements a second at 1 MHz, roughly BASIC's.
@@ -39,7 +39,12 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
 - **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
 - **Files** (0.15): line sequential, up to 4. A file is a SEQ file of lines; a record is its FD's items side by side, each as wide as its PICTURE (a text its length; a number as DISPLAY shows it, right-aligned to its digits, sign and point), so the file is readable text and a READ cuts the line into the same columns (a number without a point gets its V's decimals). File f is the KERNAL's file f+2; OPEN sends `@0:NAME,S,W`, `NAME,S,R` or `NAME,S,A` (EXTEND of no file: OUTPUT) and reads the error channel (rt.asm's `rt_fopen`); a failed OPEN INPUT makes READ at its end at once. The end of the program, an error and BREAK close every file (`rt_fclall`).
+- **0.16**: a subscript is an expression (`X(I + 1)`, `X(I * 2 - 1)`); **reference modification**, a piece of a text item, `T(START:LENGTH)` or `T(START:)` (the rest), read and written, also of an element, `NM(2)(1:3)`, and in DISPLAY, MOVE, IF, CALL USING (outside the item: `?SUBSCRIPT ERROR`); a `:` is no longer read as a period.
 - **Not there**: groups and REDEFINES (a group in an FD only names the record), RELATIVE and INDEXED files, REWRITE, FILE STATUS, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
+
+## The plan (0.16, 0.17)
+
+COBOL 0.16 (release 0.76): (1) short number literals, a 2-byte token for a whole number 0-255, to save program space; (2) subscript expressions; (3) reference modification; then POLYSORT shortened with them. Bytes free after each step, C64 / C128: before 24768 / 19171; (1) 24713 / 19117; (2) the same; (3) 24528 / 18932 (the code 240 bytes bigger; POLYSORT's tokens 768 bytes smaller). For 0.17: EXIT PARAGRAPH, EVALUATE, STRING, ASSIGN TO an item, more than 64 items.
 
 ## run64
 
@@ -73,6 +78,8 @@ The user: "would it make sense to implement a polyphase merge sort as a more ela
 2. **Fibonacci**: 10 runs are made up to 13 = 8 + 5 with 3 dummy runs (empty, only counted), so T1 gets 8 (3 of them dummies), T2 5.
 3. **Phases**: runs from the two inputs are merged onto the third until one input is empty (8 + 5: 5 merges; a dummy's partner is only copied); that tape is rewound (closed and opened again) as the next output, the old output is read. 8+5, 5+3, 3+2, 2+1, 1+1: 5 phases, one run left. A balanced merge needs 4 tapes; the Fibonacci numbers make one input run out while the other still has runs, so 3 do.
 4. **Check**: the result is read back (all there, in order, the first and the last), renamed SORTED.DAT, the other tapes scratched.
+
+POLYSORT 1.1 (COBOL 0.16) builds its DOS commands with reference modification (`MOVE T TO SCR(8:1)`, `S0:TAPE1` ... and the rename) and shifts with `TN(J - 1)`.
 
 The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in words, the table in memory, the heads being compared and the record written, reads, writes and compares. A speed at the start (1 slow, 2 normal, 3 fast; the same keys while it runs); SPACE pauses, then RETURN does one step. The lines start with the score, so they compare as text as the scores do: one `PIC X(14)` a record, `READ ... INTO`, `WRITE ... FROM`. On a C128 in 80 columns it runs at 2 MHz, in the same 40-column layout: it fills the C128's room (19199 bytes free; about 400 left when it runs), so there is none for a wider one. `LOAD "POLYSORT"`, RUN. At speed 3, from a fast drive (VICE, no true drive): about 4 minutes on a C64, 2 on a C128 in 80 columns.
 
