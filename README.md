@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **The MIDI disk has PREFS** (the user: "put prefs on midi disk"): at its top after KLANG, as on the other disks, and in its -APPS.
 - **POLYSORT 1.2: the time as it runs** (the user: "print some timing information in polysort as it runs"): under the counts, the time since the start and the work in it (the pauses and the slow speeds' waits left out); each phase's time when it is done; at the end the runs' time and the merges'. And checked, as the user asked ("make sure cobol closes the files if you abort the program, so that id doesn't leave splat *SEQ files around"; "can be an interpreter built in feature"): COBOL already closes every file on RUN/STOP, on RUN/STOP + RESTORE, on a runtime error and at a made program's end; in VICE (a true drive) both aborts left TAPE1-3 closed, VICE stopped mid-run a splat TAPE3. Only a reset leaves one.
 - **FORTRAN 0.20 (C128 0.21) says COMPILING...** (the user: "language compilers should say \"compiling...\" when compiling"): on RUN and MAKE, before the compile; COBOL and APL interpret, so nothing there.
 - **Minibench 0.77: TURBO as the user put it** ("when disabled no turbo either in bench nor for programs. when auto then turbo in bench and in programs marked as turbo safe. when enabled turbo in all programs."): AUTO runs Bench itself at full speed; Bench's own disk I/O (its KERNAL file calls hooked while it runs) and a program's load at 1 MHz, the program's speed set at its first statement.

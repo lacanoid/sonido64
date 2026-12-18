@@ -732,7 +732,7 @@ ELEC_W = $(if $(filter $(1),$(MID_NEW)),-write $(BUILD)/$(1).mid "$(1).mid$(IN64
 $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
 	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
-MIDI_APPS = midiplay klang read     # KLANG too (0.76, the user: "put klang on midi disk")
+MIDI_APPS = midiplay klang read prefs  # KLANG too (0.76, the user: "put klang on midi disk"); PREFS (0.78: "put prefs on midi disk")
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
 # xdos64 too (2026-12-14, the user: "turn transition effects on in bench", "in default
 # preferences, etc": the effects need xdos64 and an REU)
@@ -753,12 +753,13 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/ui.sn64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/read.prg $(BUILD)/prefs.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/ui.sn64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
 	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/klang.prg klang.r64 \
+	    -write $(BUILD)/prefs.prg prefs.r64 \
 	    -write $(MIDI_APPS_PRG) -apps \
 	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
 	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
