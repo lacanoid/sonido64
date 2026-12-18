@@ -21,6 +21,7 @@
 ; the pointer itself (pointer_on) when the mouse first moves.
 ; ===========================================================================
 
+        .include "lines.inc"    ; (RS_TOP: MOUSE_LINE)
 PORTS_RASTER = $D012            ; the raster line (mouse_init's wait)
 SID_POTX = $D419
 SID_POTY = $D41A
@@ -42,7 +43,7 @@ PORTS_CTRL1 = $D011             ; (mouse_irq_on: the raster IRQ)
 PORTS_IRR = $D019
 PORTS_IMR = $D01A
 PORTS_ICR1 = $DC0D
-MOUSE_LINE = 0                  ; the top border (PAL, NTSC): from 251 the
+MOUSE_LINE = RS_TOP             ; the top border (PAL, NTSC): from 251 the
                                 ;  IRQ with the KERNAL's ran on past NTSC's
                                 ;  last line, and waits on lines 256 and up
                                 ;  (uci.inc's timeouts) never saw them

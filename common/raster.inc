@@ -86,11 +86,23 @@
 ;                                      line 2 or fewer ahead is spun for
 ; (RS_SOON line.)
 ;
+; Lines by name (lines.inc: RS_TOP, RS_BOTTOM, RS_LAST(n), RS_VBLANK).
+; RS_LASTS = 1 before the include (18 bytes, 21 with RS_TWO): a WAIT, AT or SOON for
+; RS_LAST(n) (the word $200 - n: bit 8 set, the low byte past PAL's last
+; line) is n lines before this machine's frame's end (rs_max + 1 + the
+; low byte), found as the IRQ reads it; in B a line of the frame, as AT.
+; RS_BUDGET = 1 (debug builds; 103 bytes, 5 of BSS): each IRQ's end line measured, the KERNAL's
+; part too; rs_over counts the IRQs that started before line 262 and ended
+; on or past it (or wrapped past the frame's end): too long for the old
+; NTSC; rs_bmax the latest end line seen.
+;
 ; The program gives RS_ZP (2 bytes of zero page: the list's address).
 ; Hardware by its own names (RS_...); CINV from sys.inc. The variables in
 ; BSS (17 bytes). The KERNAL's IRQ runs once a frame: TIME counts frames
 ; (50 a second on PAL), the keys are scanned then.
 ; ===========================================================================
+
+        .include "lines.inc"
 
 RS_CTRL1  = $D011               ; the VIC-II: control 1 (bit 7: raster bit 8)
 RS_RASTER = $D012
@@ -111,7 +123,7 @@ RSOP_LATE   = 5
 RSOP_SOON   = 6                 ; (RS_SOON)
 
 .macro RS_WAIT line
-        .assert (line) >= 0 && (line) < 312, error, "RS_WAIT: a line 0-311"
+        .assert ((line) >= 0 && (line) < 312) || (.defined(RS_LASTS) && (line) >= $138 && (line) < $200), error, "RS_WAIT: a line 0-311 (RS_LAST(n): RS_LASTS = 1)"
         .word line
 .endmacro
 .macro RS_POKE addr, value
@@ -164,7 +176,7 @@ RSOP_SOON   = 6                 ; (RS_SOON)
         .byte RSOP_END, 2
 .endmacro
 .macro RS_AT line
-        .assert (line) >= 0 && (line) < 312, error, "RS_AT: a line 0-311"
+        .assert ((line) >= 0 && (line) < 312) || (.defined(RS_LASTS) && (line) >= $138 && (line) < $200), error, "RS_AT: a line 0-311 (RS_LAST(n): RS_LASTS = 1)"
         .byte RSOP_AT, 2
         .word line
 .endmacro
@@ -173,7 +185,7 @@ RSOP_SOON   = 6                 ; (RS_SOON)
         .word routine
 .endmacro
 .macro RS_SOON line
-        .assert (line) >= 0 && (line) < 312, error, "RS_SOON: a line 0-311"
+        .assert ((line) >= 0 && (line) < 312) || (.defined(RS_LASTS) && (line) >= $138 && (line) < $200), error, "RS_SOON: a line 0-311 (RS_LAST(n): RS_LASTS = 1)"
         .byte RSOP_SOON, 2
         .word line
 .endmacro
@@ -182,6 +194,9 @@ RSOP_SOON   = 6                 ; (RS_SOON)
 rs_start:
         stx rs_sl
         sty rs_sh
+.ifdef RS_LASTS
+        sei                     ; (no IRQ hiding the last lines: RS_LAST)
+.endif
 :       bit RS_CTRL1            ; the last line: the highest seen while
         bpl :-                  ;  bit 8 is set (311 PAL, 261 or 262
 @max:   lda RS_RASTER           ;  NTSC; one less if read at the wrap)
@@ -203,6 +218,11 @@ rs_start:
 .endif
         sta rs_tn               ; (line 0: the list's start, no wait)
         sta rs_th
+.ifdef RS_BUDGET
+        sta rs_over
+        sta rs_bmax
+        sta rs_bmax+1
+.endif
 .ifdef RS_SOON
         jsr rs_lead
 .endif
@@ -278,6 +298,11 @@ rs_irq: lda RS_IRR
         sta RS_IRR
         lsr a
         bcc rs_oth
+.ifdef RS_BUDGET
+        jsr rs_bnow             ; the line it started on
+        stx rs_b0
+        sta rs_b0+1
+.endif
         ldy rs_y
 ; rs_go: Y the entry after a WAIT: up to two POKEs read, line rs_tn waited
 ; for, then stored at once
@@ -360,6 +385,22 @@ rs_pk:  sta $FFFF
 ; less, or past): waited for here; else the IRQ RS_LEAD lines before it
 rs_wait:
         sty rs_y
+.ifdef RS_LASTS
+        cmp #1                  ; RS_LAST(n), $200 - n: bit 8 and the low
+        bne @nl                 ;  byte $38 up (past PAL's 311): the
+        cpx #$38                ;  frame's lines - n = rs_max + 1 + the
+        bcc @nl                 ;  low byte, the carry its bit 8
+        txa
+        sec
+        adc rs_max
+        tax
+        lda #0
+        rol a
+  .ifdef RS_TWO
+        inc rs_ab               ; (a line of the frame, in B too)
+  .endif
+@nl:
+.endif
 .ifdef RS_TWO
         ldy rs_ph               ; B: its line + S (but AT's), past the
         beq @a                  ;  frame (511 at most): 511
@@ -626,7 +667,11 @@ rs_exit:
 .endif
         lda rs_kf
         bne :+
-rs_rti: pla
+rs_rti:
+.ifdef RS_BUDGET
+        jsr rs_bchk
+.endif
+        pla
         tay
         pla
         tax
@@ -635,7 +680,56 @@ rs_rti: pla
 :       lda #0
         sta rs_kf
         cli                     ; (the next raster IRQs come on time)
-rs_kj:  jmp (rs_cinv)
+rs_kj:
+.ifdef RS_BUDGET
+        lda #>rs_kbk            ; the KERNAL's IRQ ends with an RTI: to
+        pha                     ;  rs_kbk (a frame pushed, A X Y for its
+        lda #<rs_kbk            ;  PLAs), so its time is measured too
+        pha
+        php
+        pha
+        pha
+        pha
+        jmp (rs_cinv)
+rs_kbk: jmp rs_rti
+
+; rs_bnow: X the line now, A its bit 8 (0, 1)
+rs_bnow:
+        ldx RS_RASTER
+        lda RS_CTRL1
+        cpx RS_RASTER
+        bne rs_bnow
+        asl a
+        lda #0
+        rol a
+        rts
+; rs_bchk: the IRQ's end: rs_bmax, rs_over
+rs_bchk:
+        jsr rs_bnow
+        cmp rs_b0+1             ; before its start: wrapped past the end
+        bne :+
+        cpx rs_b0
+:       bcc @over
+        cmp rs_bmax+1
+        bne :+
+        cpx rs_bmax
+:       bcc :+
+        stx rs_bmax
+        sta rs_bmax+1
+:       cmp #1                  ; on or past 262, the old NTSC's frame end
+        bne @ok
+        cpx #<262
+        bcc @ok
+        lda rs_b0+1             ;  having started before it
+        beq @over
+        lda rs_b0
+        cmp #<262
+        bcs @ok
+@over:  inc rs_over
+@ok:    rts
+.else
+        jmp (rs_cinv)
+.endif
 
         .segment "BSS"
 rs_sl:    .res 1                ; the list (rs_start, rs_set)
@@ -655,6 +749,11 @@ rs_v2:    .res 1                ; (the second POKE's value; the stores'
 rs_frame: .res 1                ; ENDs (frames) counted
 rs_cinv:  .res 2                ; the IRQ as found
 rs_imr:   .res 1
+.ifdef RS_BUDGET
+rs_b0:    .res 2                ; the IRQ's start line
+rs_bmax:  .res 2                ; the latest end line seen
+rs_over:  .res 1                ; IRQs too long for the old NTSC
+.endif
 .ifdef RS_SOON
 rs_ld:    .res 1                ; the lead of this WAIT (RS_LEAD, SOON 0)
 rs_nr:    .res 1                ;  and its near (-RS_NEAR, SOON -2)

@@ -42,7 +42,8 @@ CIA1_ICR   = $DC0D
 SPR_DATA   = $27C0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a paper cell
 COL_MC     = COL_BUSY           ; MIDIPLAY's cache in the REU (not in the EBR)
-IRQ_LINE   = 0                  ; the top border: from line 251 the IRQ
+        .include "lines.inc"    ; (RS_TOP)
+IRQ_LINE   = RS_TOP             ; the top border: from line 251 the IRQ
                                 ;  (the pointer, the keys) ran on to line 0
                                 ;  on a 262-line NTSC with the mouse moved,
                                 ;  and vid_lines never saw 256 and up

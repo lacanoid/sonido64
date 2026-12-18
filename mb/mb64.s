@@ -44,7 +44,8 @@ VIC_BG0 = $D021
 U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
 CIA1_PRA = $DC00
 CIA1_ICR = $DC0D
-IRQ_LINE = 0                    ; the top border: the IRQ (about 1000
+        .include "lines.inc"    ; (RS_TOP)
+IRQ_LINE = RS_TOP               ; the top border: the IRQ (about 1000
                                 ;  cycles, with the pointer and the sounds)
                                 ;  leaves lines 256 and up free (the
                                 ;  effects wait for them: from line 251 it

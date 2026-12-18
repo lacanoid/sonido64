@@ -39,7 +39,7 @@ l_tail: RS_WAIT 252
         RS_END
 ```
 
-`RS_WAIT line` (0-311, checked), `RS_POKE addr, value` (a constant address from $D000 up makes a POKE, a lower one a POKES of one byte), `RS_POKES addr, v0 [, v1 ... v7]`, `RS_CALL routine` ($0300-$CFFF, checked), `RS_KERNAL`, `RS_JUMP list`, `RS_END`; with `RS_TWO`, `RS_AT line` and `RS_LATE routine`; with `RS_SOON`, `RS_SOON line`.
+`RS_WAIT line` (0-311, checked; or `RS_LAST(n)`, [by the machine](#lines-by-the-machine)), `RS_POKE addr, value` (a constant address from $D000 up makes a POKE, a lower one a POKES of one byte), `RS_POKES addr, v0 [, v1 ... v7]`, `RS_CALL routine` ($0300-$CFFF, checked), `RS_KERNAL`, `RS_JUMP list`, `RS_END`; with `RS_TWO`, `RS_AT line` and `RS_LATE routine`; with `RS_SOON`, `RS_SOON line`.
 
 ## Using it
 
@@ -49,7 +49,7 @@ l_tail: RS_WAIT 252
 - `jsr rs_stop`: the IRQ as found (CINV, the VIC's IRQ mask, CIA 1's timer IRQ on). The registers the lists poked are the program's to put back; `sys_quit` ([app.inc](APPS.md)) puts back $D011, $D015, $D018, $D01A, $D020, $D021 (RASTER calls `rs_stop` from its `quit_hook`).
 - With KERNAL once a frame in the list, TIME counts frames (50 a second on PAL, 60 on NTSC) and the keys are scanned as usual; without it, neither.
 - The hardware by its own names (`RS_CTRL1`, `RS_RASTER`, `RS_IRR`, `RS_IMR`, `RS_ICR1`), CINV from `sys.inc`.
-- Size: 623 bytes of code, 17 of BSS; with `RS_TWO` 818 and 27; with `RS_SOON` 670 and 19 (without it, the same bytes as before).
+- Size: 623 bytes of code, 17 of BSS; with `RS_TWO` 818 and 27; with `RS_SOON` 670 and 19 (without it, the same bytes as before); `RS_LASTS`, `RS_BUDGET`: [below](#lines-by-the-machine).
 
 ## Timing
 
@@ -63,17 +63,20 @@ No stable raster (to the cycle) yet: the colours change at the start of a line, 
 - A bad line (in the text, the first line of each row: 51 + 8r with YSCROLL 3) stops the CPU from cycle 12 for 40 cycles: a WAIT on one, or just below one, may come late. WAIT for 50 + 8r (the line above a row) for clean colour bars, and do a mode change (bitmap, font) on a row's last line.
 - The KERNAL's IRQ runs with interrupts on, so a raster IRQ due meanwhile still comes (put KERNAL where the list has room after it: the demo's at 252, or 249 before the open bottom border).
 
-## Lines by the machine (planned)
+## Lines by the machine
 
-The user (2026-12-18, after SYSINFO's and Bench's NTSC bugs): "in general programs should know from the type of the machine where bottom of screen interrupts go. perhaps a case/feature for RASTER?" A frame has 312 lines on PAL, 263 on NTSC, 262 on old NTSC (`vid_lines`, `common/video.inc`); an IRQ set at a fixed line near 251 runs past NTSC's last line when it is long, and a wait for lines 256 and up (bit 8 of $D011) then never ends. So:
+The user (2026-12-18, after SYSINFO's and Bench's NTSC bugs): "in general programs should know from the type of the machine where bottom of screen interrupts go. perhaps a case/feature for RASTER?" A frame has 312 lines on PAL, 263 on NTSC, 262 on old NTSC; an IRQ set near 251 runs past NTSC's last line when it is long, and a wait for lines 256 and up then never ends. Built in 0.76 (`common/lines.inc`, names only):
 
-- **Named places, not numbers**: `RS_TOP` (line 0, the top border: the safe place for a long IRQ, where Bench, SYSINFO and the mouse's IRQ are since 0.75), `RS_BOTTOM` (the first line under the text, 251), `RS_LAST n` (n lines before the frame's end, worked out at the start from the machine's count), `RS_VBLANK` (lines 256 and up on PAL; on NTSC there are none past 262: a program waits for `RS_LAST`, never bit 8).
-- **RASTER resolves them** when a list is installed (`rs_init`: one table of the machine's lines); a list's line written `RS_LAST 20` becomes 292 on PAL and 243 on NTSC. The mouse's IRQ (`ports.inc` `MOUSE_LINE`) and every program's own IRQ line come from the same names.
-- **A budget check** (debug builds): the IRQ's end line measured once, a warning when it ends past the frame on the slowest machine (old NTSC).
+- **`RS_TOP`** (0, the top border: where a long IRQ goes; ports.inc's `MOUSE_LINE`, Bench's and SYSINFO's IRQ lines), **`RS_BOTTOM`** (251, the first line under the text), **`RS_LAST(n)`** (n lines, 1-200, before the frame's end), **`RS_VBLANK`** (`RS_LAST(12)`: PAL 300, NTSC 251, old NTSC 250; never a line of 256 and up on NTSC).
+- **`RS_LAST(n)` in a list** (`RS_LASTS = 1` before the include; 18 bytes, 21 with `RS_TWO`): its word is $200 - n (bit 8 set, a low byte past PAL's 311, so no line of a frame), made the frame's lines - n as the IRQ reads the WAIT, AT or SOON, from `rs_max` (`rs_start`'s count of the lines, interrupts off for it with `RS_LASTS`); in B a line of the frame, as AT. No table, no pass over the list at install: lists swapped or built by CALLs work alike. The RASTER demo's BORDER ends with `RS_AT RS_LAST(11)` (PAL 301).
+- **The budget check** (`RS_BUDGET = 1`, debug builds; 103 bytes, 5 of BSS): each IRQ's start and end line, the KERNAL's part too (its RTI comes back to raster.inc through a pushed frame); `rs_over` counts the IRQs that started before line 262 and ended on or past it, or wrapped past the frame's end: too long for the old NTSC, seen on PAL. `rs_bmax` the latest end line.
+- Programs' own IRQs (not raster.inc) use the constants; their lines at 251 (CHECKLIST, KLANG, READ ...) are short IRQs and stay.
+
+VICE (x64sc 3.10, PAL, NTSC, old NTSC; a test list recording the line of each CALL): `RS_LAST(20)` on 293, 244, 244 (292, 243, 242 asked: the CALL a line or two after the WAIT), `RS_VBLANK` on 301, 252, 251; `rs_over` 0 for an IRQ at 230 spinning 25 lines on PAL, 50 a second for 40 lines (to 270), and on NTSC 30 a second already for 25 (the KERNAL's then past 262). The RASTER demo's five lists, PUZZLE, Bench with a fake mouse: as before on all three.
 
 ## The demo, RASTER
 
-`cmds/raster.s`, 0.03 (0.01 as DLIST), in DEMOS on the .d81 (not on the .d64). **A GUI app** since 0.03 (the user, 2026-12-14: "raster demo in GUI mode with gui64 font and screen dragging and mouse", "but try to not overcomplicate RASTER"): the GUI64 skin as PUZZLE's (chars14_mac, the theme's colours, the title bar with its close box, a button bar), the mouse (`common/ports.inc`, the pointer sprite), and its screen dragged. The bar: NEXT (N, SPACE: the next list; 1-5 one of them), METER (M), QUIT (the close box, Q, RUN/STOP, C= + Q: back to the shell, `APP_QUITFX`), and PAL or NTSC (from `app_caps`); the status line says what the list is.
+`cmds/raster.s`, 0.05 (0.01 as DLIST; 0.05 `RS_LAST`), in DEMOS on the .d81 (not on the .d64). **A GUI app** since 0.03 (the user, 2026-12-14: "raster demo in GUI mode with gui64 font and screen dragging and mouse", "but try to not overcomplicate RASTER"): the GUI64 skin as PUZZLE's (chars14_mac, the theme's colours, the title bar with its close box, a button bar), the mouse (`common/ports.inc`, the pointer sprite), and its screen dragged. The bar: NEXT (N, SPACE: the next list; 1-5 one of them), METER (M), QUIT (the close box, Q, RUN/STOP, C= + Q: back to the shell, `APP_QUITFX`), and PAL or NTSC (from `app_caps`); the status line says what the list is.
 
 **Two lists at once** (RS_TWO), always: list A, the same in every example, is the screen behind and the drag; list B, the example, is the window from its top down. A: the border and background at 14 (the frame colour, or black when dragged), KERNAL, then at 46 a CALL that sets B's line (`rs_split` = 48 + 8 x rows dragged) and, when dragged, **FLD** (flexible line distance): for each line above the window YSCROLL is set so no row starts (no bad line), the background a band of colour, so the window comes down without a byte of the screen copied; YSCROLL 3 again and the window's row 0 starts 8 lines a row lower. Its bottom rows fall off the frame. B's WAITs are relative to its top, so every example moves with it.
 
