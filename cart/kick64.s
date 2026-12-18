@@ -631,8 +631,8 @@ RB_RUN = kk_lrun
 .ifndef C128
 RB_FAIL = kk_fail
 .endif
-.define KICK64_VERSION  "0.03"  ; its own (0.73; the release before): 0.01 in
-.define KICK128_VERSION "0.02"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
+.define KICK64_VERSION  "0.04"  ; its own (0.74: uci.inc; 0.73 0.03): 0.01 in
+.define KICK128_VERSION "0.03"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
 .ifdef C128
 t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
 t_title: .byte "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 0

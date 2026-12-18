@@ -35,7 +35,7 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.14"
+.define INFO_VERSION "0.15"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
@@ -1149,7 +1149,26 @@ ultimate:
         lda #0
         jsr LINPRT
         jsr newline
-        jsr firmware
+        lda uci_kind            ; a U64: its turbo registers (turbo.inc,
+        cmp #MK_U64             ;  0.15)
+        bne @fw
+        lda #<t_turbo
+        ldy #>t_turbo
+        jsr puts
+        jsr tb_find
+        ldx #<t_tboff
+        ldy #>t_tboff
+        bcc :+
+        ldx #<t_tbslow
+        ldy #>t_tbslow
+        cmp #0
+        beq :+
+        ldx #<t_tbfast
+        ldy #>t_tbfast
+:       txa
+        jsr puts
+        jsr newline
+@fw:    jsr firmware
         ldx #0                  ; the commands, one by one
 @c:     stx ci
         lda uc_name_lo,x
@@ -1562,6 +1581,7 @@ args:   jsr args_mask           ; /F /D anywhere (common/args.inc)
 @r:     rts
 
         .include "uci.inc"
+        .include "turbo.inc"
 
         .segment "RODATA"
 ; CAP_TYPE's bits and CM_C128, printed from the last to the first
@@ -1618,6 +1638,9 @@ t_start:   .byte "AT START ", 0
 t_ddrive:  .byte "DRIVE    ", 0
 t_drives:  .byte "DRIVES   ", 0
 t_turbo:   .byte "TURBO    ", 0
+t_tboff:   .byte "ENABLE TURBO REGS IN U64 MENU", 0
+t_tbslow:  .byte "ON, 1 MHZ NOW", 0
+t_tbfast:  .byte "ON, FAST NOW", 0
 t_fx:      .byte "EFFECTS  ", 0
 t_kick:    .byte "KICK64   ", 0
 t_cols:    .byte "COLOURS  BORDER ", 0
