@@ -8,8 +8,8 @@ for f in sorted(glob.glob('examples/*.f')):
     keys = [0]*300 + [32]
     inp = {'GUESS': ['50', '25', '37', '43', '40', '41', '42', '38', '39', '44', '45', '46', '47', '48', '49'],
            'QUIZ': ['%d' % (i * 7) for i in range(10)]}.get(name, [])
-    # (BREAKOUT and FFT wait for the player: made, not run; tested in VICE)
-    run = [] if name in ('BREAKOUT', 'FFT') else ['RUN'] + inp
+    # (BREAKOUT, FFT and LIFE wait for the player: made, not run; tested in VICE)
+    run = [] if name in ('BREAKOUT', 'FFT', 'LIFE') else ['RUN'] + inp
     text, c = session(lines + ['SAVE "%s"' % name, 'MAKE "%s"' % name] + run + ['BYE'],
                       keys=keys, disk=disk)
     out = text.split('\nRUN\n')[-1].rsplit('READY.', 1)[0]

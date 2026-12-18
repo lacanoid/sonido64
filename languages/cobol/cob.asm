@@ -4397,6 +4397,42 @@ cbs5:   LDA CI
         ADC #1
         BNE cbs3
 cbs9:   RTS
+; CALL "TEXT" USING X Y T C: a text item or literal straight into the
+; screen at column X, row Y, colour C, as DISPLAY would show it (rt_txs)
+cb_text: JSR cbtn
+        STA CARG
+        STX CARG+1
+        JSR cbtn
+        STA CARG+2
+        STX CARG+3
+        JSR opstr
+        LDA SP1
+        STA CARG+4
+        LDA SP1+1
+        STA CARG+5
+        LDA SL1
+        STA CARG+6
+        JSR cbtn
+        STA IA+6
+        LDX #3
+cbt1:   LDA CARG,X
+        STA IA,X
+        DEX
+        BPL cbt1
+        LDA CARG+4
+        STA ARG
+        LDA CARG+5
+        STA ARG+1
+        LDA CARG+6
+        STA IA+4
+        LDA #0
+        STA IA+5
+        JMP rt_txs
+cbtn:   JSR opnum
+        JSR toint
+        LDA RA
+        LDX RA+1
+        RTS
 ; CALL "FRE" USING F: the bytes between the program's words and its items
 cb_fre: SEC
         LDA DTOP
@@ -4430,6 +4466,8 @@ calltab: .byte "CLS",0,0
         .word rt_locate
         .byte "PLOT",0,4
         .word rt_plot
+        .byte "TEXT",0,$20
+        .word cb_text
         .byte "WAIT",0,1
         .word rt_wait
         .byte "SOUND",0,2

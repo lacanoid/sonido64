@@ -119,6 +119,12 @@ SCORE(2) = SCORE(1) + 10
 
 The places are numbered from 1.
 
+A table has two numbers (0.18): `INTEGER BOARD(40,24)` is 40 across and 24 down, `BOARD(X,Y) = 1` a place in it. The first number can be up to 255.
+
+Starting values (0.18): `DATA SCORE /75, 85, 90/, N /3/` puts them in before the program starts (in a table, the first column first: down the X's, then the next Y).
+
+Watch out: nothing checks that a place is inside the list. `SCORE(11)` in a list of 10 changes something else.
+
 ## Your own subroutines and functions
 
 Write them after the END of the main program:
@@ -152,6 +158,8 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `CALL LOCATE(ROW, COL)`: where the next PRINT goes (row 0-24, column 0-39)
 - `CALL PLOT(X, Y, CH, C)`: put a character at column X, row Y in colour C (CH is a screen code: 81 a ball, 160 a block, 42 a star, 32 a space)
 - `CALL SOUND(HZ, T)`: play a note: `CALL SOUND(440, 30)` is the A of a tuning fork for half a second
+- `CALL NOTE(HZ)` (0.18): start a note and go on at once (the program does not wait); it plays until the next NOTE on its voice, `CALL NOTE(0)` (that voice stops) or `CALL QUIET` (all three stop). With `CALL VOICE(1)` to `VOICE(3)` before it, three notes at once
+- `CALL TEXT(X, Y, 'HELLO', C)` (0.18): put a text on the screen at column X, row Y in colour C, much faster than LOCATE and PRINT; `CALL PLOTS(X, Y, A, N, C)`: N screen codes from a list A (or a table's row: `B(1,Y)`), as N PLOTs but about 5 times faster. Both stop at the line's end
 - `CALL WAIT(T)`: wait T sixtieths of a second
 - `RND(6)`: a random number from 1 to 6
 - `KEY()`: the key pressed, 0 if none
@@ -234,6 +242,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. That's how pr
 - `LOAD "PRIMES"`: change 200 to 1000 and see how fast the C64 is.
 - `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). Draw your own level in PATTRN.
 - `LOAD "FFT"`: how a computer finds the notes in a sound, step by step. Change the loudness of the three tones (A(1) = 100), or leave the noise out (RND(9) - 5).
+- `LOAD "LIFE"`: the Game of Life, with music. G, R and N start a glider, the R-pentomino or a random board. Change the scale in P (DATA P /...), or the colour (the 13 in PLOTS).
 - `LOAD "CIRCLE"`: change R = 11 to R = 5. Use another character than 160 (try 81).
 
 Or start a program of your own:
@@ -273,7 +282,8 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - CATCH: a game: catch the falling stars
 - BREAKOUT: a game: knock out the bricks (mouse, joystick or keys)
 - FFT: the Fast Fourier Transform finds the tones in a sound
+- LIFE: Conway's Game of Life that plays its births and deaths as notes
 
 ## What it cannot do
 
-No numbers with a point (no REAL), no lists with two dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 16 KB once compiled.
+No numbers with a point (no REAL), no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 16 KB once compiled.

@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.17 (C128 0.18) | FORTRAN.R64 (59 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 FORTRAN 0.18 (C128 0.19) | FORTRAN.R64 (65 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
 | RUN64 COBOL 0.16 (C128 0.17) | COBOL.R64 (74 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
 | RUN64 APL 0.15 | APL.R64 (106 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**FORTRAN 0.18, FORTRAN128 0.19, COBOL's TEXT (2026-12-18, release 0.76)**: what a Game of Life with sound needed (examples/life.f, LIFE on the disk). 2-D arrays (comp.asm `declname`, `subscr`; column-major, the first dimension in the symbol's byte 9; a program's own 2-D array has a column table under it, `rt_tab2` at the start, `rt_ea2` per access; 2-D dummies multiply, `rt_ix2`); `DATA` (`h_data`: blocks jumped over where they stand, `cdata` calls `rt_data` for each before the main program, via OBJ+8); `NOTE`, `QUIET` (rt.asm under `FMOUSE`, FORTRAN only; SOUND shares NOTE's code there; `rt_stop` silences voices 2 and 3 too); `TEXT`, `PLOTS` (rt.asm under `FORTRAN`, so COBOL's `CALL "TEXT"` too: the row found once, then the characters, then the colours; 80 columns a character at a time). APL's builds unchanged, byte for byte. LIFE, VICE PAL (jiffies counted): C64 R-pentomino 1.8 generations a second early on, a glider 4.6, a random board (a fifth alive) 0.6; C128 40 columns 1.5, 4.3, 0.57. No subscript checks, as before.
 
 **COBOL 0.16, COBOL128 0.17, the language (2026-12-18, release 0.76)**: short number literals (`TK_SNUM`: a whole number 0-255 in 2 bytes of tokens, not 6), subscript expressions (getref: `expr`, not `opnum`), reference modification (`refmod`: `T(S:L)`, `T(S:)`, a copy of the descriptor in `RMD`; `:` is `TK_COLON`, no longer a period); POLYSORT 1.1 uses them. The plan and the bytes free after each step: cobol/README.md, The plan. tests.py has a test for each; run_examples.py's output is the same as before (sizes aside); POLYSORT checked in VICE x64sc and x128 (warp, virtual drive): sorted, renamed, tapes scratched.
 
