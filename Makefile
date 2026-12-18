@@ -222,12 +222,14 @@ FEEDBACK ?= 1
 FB_INC := $(shell python3 tools/setdef.py $(BUILD)/fbset.inc FEEDBACK "$(FEEDBACK)")
 FB_DEF = $(if $(filter 1,$(FEEDBACK)),-D FEEDBACK=1)
 $(BUILD)/main.o $(BUILD)/bench.o $(BUILD)/ubench.o $(BUILD)/mb64.o $(BUILD)/txed64.o $(CMD_PRGS:.prg=.o): $(FB_INC)
-# MP_VIS: MIDIPLAY's visualizers (G, GFX: BARS, ROLL, SPARKS, SCOPE), 1
-# (the default) or 0: none, smaller (the plain disk's; docs/MIDI.md)
+# MP_VIS: MIDIPLAY's visualizers (G, GFX: BARS, ROLL, SPARKS) and scopes,
+# 1 (the default) or 0: none, smaller (the plain disk's; docs/MIDI.md)
 MP_VIS ?= 1
 MPV_INC := $(shell python3 tools/setdef.py $(BUILD)/mpvis.inc MP_VIS "$(MP_VIS)")
 $(BUILD)/midiplay.o: $(MPV_INC)
 $(BUILD)/midiplay.o: AS += -D MP_VIS=$(MP_VIS)
+$(BUILD)/midiplay.prg: $(MPV_INC)
+$(BUILD)/midiplay.prg: LD += $(if $(filter 0,$(MP_VIS)),-D MP_SCOPES=0)
 
 # mb64: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)

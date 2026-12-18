@@ -8,9 +8,13 @@
 ; sbuf (24 bytes) holds the heights, lines 0-20 (0 at the top). The
 ; includer gives SCOPE_DATA and the variables sbuf, sc_prev, sc_to, sc_y;
 ; X and Y used. Included where the code is to be (Sonido64: inside its
-; scope routine, which goes on into it); its tables go to RODATA.
+; scope routine, which goes on into it); its tables go to RODATA (or,
+; with SC_SEGS = 1, the .define SCOPE_RODATA's).
 ; ===========================================================================
 
+.ifndef SC_SEGS                     ; (the tables' segment: RODATA, or
+.define SCOPE_RODATA "RODATA"       ;  with SC_SEGS SCOPE_RODATA's)
+.endif
 scope_trace:
         lda #0                      ; clear the sprite
         ldx #62
@@ -48,7 +52,7 @@ scope_trace:
         rts
 
         .pushseg
-        .segment "RODATA"
+        .segment SCOPE_RODATA
 scope_row3:
         .repeat 21, i
         .byte i * 3
