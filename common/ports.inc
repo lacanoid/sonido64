@@ -42,7 +42,10 @@ PORTS_CTRL1 = $D011             ; (mouse_irq_on: the raster IRQ)
 PORTS_IRR = $D019
 PORTS_IMR = $D01A
 PORTS_ICR1 = $DC0D
-MOUSE_LINE = 251                ; below the text, PAL and NTSC
+MOUSE_LINE = 0                  ; the top border (PAL, NTSC): from 251 the
+                                ;  IRQ with the KERNAL's ran on past NTSC's
+                                ;  last line, and waits on lines 256 and up
+                                ;  (uci.inc's timeouts) never saw them
 .endif
 
         .segment "BSS"

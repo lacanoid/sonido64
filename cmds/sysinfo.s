@@ -26,7 +26,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.06"
+.define SI_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -42,7 +42,10 @@ CIA1_ICR   = $DC0D
 SPR_DATA   = $27C0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a paper cell
 COL_MC     = COL_BUSY           ; MIDIPLAY's cache in the REU (not in the EBR)
-IRQ_LINE   = 251                ; below the text (PAL and NTSC)
+IRQ_LINE   = 0                  ; the top border: from line 251 the IRQ
+                                ;  (the pointer, the keys) ran on to line 0
+                                ;  on a 262-line NTSC with the mouse moved,
+                                ;  and vid_lines never saw 256 and up
 
 KEY_RETURN = $0D
 KEY_STOP  = $03

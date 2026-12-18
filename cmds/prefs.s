@@ -53,7 +53,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 0                    ; (ultapi.inc: the core's names, cr_ask)
         .include "ultapi.inc"
 
-.define PREFS_VERSION "0.11"
+.define PREFS_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800

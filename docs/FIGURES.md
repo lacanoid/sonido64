@@ -215,11 +215,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 152 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
 | 153 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 154 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 155 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 34 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 155 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 36 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 156 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 157 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 158 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
-| 159 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
+| 159 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
 | 160 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 161 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 162 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
