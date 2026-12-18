@@ -74,6 +74,9 @@ Each of these happened while building Sonido64 or the programs after it.
 14. **Tests.** Sonido64 is tested in VICE through `tools/vicetest.py`: keys, memory by label, screenshots, a fake mouse. That works for any program built with labels. The keyboard matrix (KEYCAPS) and RESTORE cannot be driven that way.
     *Need:* **could** a test hook in the frame routine (3 above): the events of 5 fed from memory, so a test can hold keys and press RESTORE.
 
+15. **A home.** Every program finds the system's files at the drive's root (`//:NAME`) or in the current directory; installed in a folder of a big drive (INSTALLER), neither is home.
+    *Need:* **should** a home (drive and path) set at boot and one routine that puts it before a name ([INSTALL.md](INSTALL.md#what-must-change)).
+
 The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUND.md)) are where these are built and tried first.
 
 ## Not yet met, but Sonido64 will need
