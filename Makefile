@@ -72,7 +72,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote
+R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote network
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -82,7 +82,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/network.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -90,7 +90,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
 all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
 
@@ -300,7 +300,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote network,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -376,6 +376,15 @@ $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
+$(BUILD)/network.o: $(FONTS)
+# NETWORK with a fake Ultimate in it (cmds/network_fake.inc), for VICE's
+# tests only (docs/NETWORK.md): not on the disk
+NETFAKE_PRG = $(BUILD)/networkfake.prg
+netfake: $(NETFAKE_PRG)
+$(BUILD)/networkfake.o: cmds/network.s $(wildcard cmds/network*.inc) $(wildcard common/*.inc) $(BUILD)/network.r64.inc $(FONTS) | $(BUILD)
+	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/networkfake.lst $<
+$(NETFAKE_PRG): $(BUILD)/networkfake.o cmds/network.cfg
+	$(LD) -C cmds/network.cfg -m $(BUILD)/networkfake.map -Ln $(BUILD)/networkfake.lbl -o $@ $<
 
 $(BUILD)/balls.o: src/sound.s                   # (its sound driver)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
@@ -573,6 +582,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
 	    -write $(BUILD)/prefs.prg prefs.r64 \
 	    -write $(BUILD)/regex.prg regex.r64 \
+	    -write $(BUILD)/network.prg network.r64 \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
