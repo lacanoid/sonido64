@@ -24,6 +24,17 @@ load_info:
         sta cmds+1
         lda #0
         sta info
+.ifdef BATCH
+        lda #.strlen(INFO_FILE)
+        ldx #<info_name
+        ldy #>info_name
+        jsr SETNAM
+        lda sh_drive
+        ldx #<INFO_BUF
+        ldy #>INFO_BUF
+        jsr fload
+        bcs @r
+.else
         lda sh_drive
         jsr there_a
         bcs @r
@@ -55,12 +66,14 @@ load_info:
         sta (p),y
         iny
         sta (p),y
+.endif
         lda #<INFO_BUF
         sta cmds
         lda #>INFO_BUF
         sta cmds+1
         inc info
 @r:     rts
+.ifndef BATCH
 @err:   lda #0                  ; the drive's error read, so its light stops
         jsr SETNAM
         lda #15
@@ -80,6 +93,7 @@ load_info:
 @c:     jsr CLRCHN
         lda #15
         jmp CLOSE
+.endif
 
 ; first: p at the first command (a REMX line whose text, after REMX and
 ; its space, starts with a letter: the others are the program file's
@@ -92,6 +106,9 @@ first:  lda cmds
         lda cmds+1
         sta p+1
         jmp at
+.ifdef BATCH
+next:   jsr adv                 ; (adv: a batch file's lines too)
+.else
 next:   ldy #4
 :       lda (p),y
         beq :+
@@ -104,6 +121,7 @@ next:   ldy #4
         sta p
         bcc at
         inc p+1
+.endif
 at:     ldy #1
         lda (p),y
         beq @r                  ; the end
@@ -267,7 +285,9 @@ define: sty wst
         lda #' '
         jsr put
         jsr put_args
-@done:  lda #0
+@done:
+to_line:
+        lda #0
         sta exp,x
         ldx #0                  ; the line it makes is the line
 :       lda exp,x
@@ -735,6 +755,11 @@ xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1
 ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1
+.ifdef BATCH
+cerr:   .res 1                  ; a command's error ("?", the drive's 20-69)
+cfirst: .res 1                  ; (open15: its first character)
+fdev:   .res 1                  ; (fload: the drive)
+.endif
 
         .segment "CODE"
 
@@ -747,6 +772,7 @@ nlen:   .res 1
 xd_put:
 rx_keep:
         rts
+        .include "help128.inc"  ; (CLI128's HELP: no READ in C128 mode)
 .else
 XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
 
@@ -754,13 +780,9 @@ XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
 ; XD_RUN and run: with an REU it puts the nucleus, the stub and the REU's
 ; code, says so, and returns; without one it puts nothing (the launcher
 ; then runs from the tape buffer)
-xd_put: lda XSIG
-        cmp #'X'
-        bne @put
-        lda XSIG+1
-        cmp #'U'
+xd_put: jsr has_xd
         beq @r
-@put:   lda #<xd_emb
+   lda #<xd_emb
         sta p
         lda #>xd_emb
         sta p+1
@@ -787,11 +809,7 @@ xd_put: lda XSIG
 ; start, and again before each program: the previous line (prev, for
 ; "!") is in the file, so it comes back with CLI
 rx_keep:
-        lda XSIG                ; (no xdos64: no REU, nothing put)
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
+        jsr has_xd              ; (no xdos64: no REU, nothing put)
         bne @r
         ldx #.strlen(SHELL_FILE)
         stx rx_nlen
@@ -800,9 +818,9 @@ rx_keep:
         sta rx_name,x
         dex
         bpl :-
-        lda #<prev_end          ; CLI and its prev (MEM_TPA, not TXTTAB:
-        sta rx_end              ;  a program may have moved it; CLI is
-        lda #>prev_end          ;  loaded there)
+        lda #<keep_end          ; CLI, its prev and bst (MEM_TPA, not
+        sta rx_end              ;  TXTTAB: a program may have moved it;
+        lda #>keep_end          ;  CLI is loaded there)
         sta rx_end+1
         lda #<MEM_TPA
         sta rx_start
@@ -810,6 +828,524 @@ rx_keep:
         sta rx_start+1
         xcall "rx_put"          ; (no REU: carry set, nothing kept)
 @r:     rts
+
+; has_xd: Z set when xdos64's stub is there ("XU")
+has_xd: lda XSIG
+        cmp #'X'
+        bne :+
+        lda XSIG+1
+        cmp #'U'
+:       rts
+
+; ---------------------------------------------------------------------------
+; Batch files (docs/COMMANDS.md, Batch files): NAME.BAT, numbered lines as
+; CLI.APP's, each a command line; ; a note, - before a line: on whatever
+; happens; %0-%9 the batch's name and its words. The file is loaded whole
+; at BAT_BUF (and kept in the REU as BATCH with xdos64); the line number
+; run last is the bookmark. Its state, bst, outlasts a program in two
+; places: in CLI's copy in the REU (rx_keep keeps it with CLI) and at
+; MEM_P2FREE (with a mark and a sum): what CLI finds when it is back
+
+BL_MAX  = 45                    ; "NAME ARGS" kept, at most (then a 0)
+bs_mark = bst                   ; "B"
+bs_sum  = bst+1                 ; the sum of the rest (bs_add)
+bs_dev  = bst+2                 ; the batch's drive; 0: none running
+bs_last = bst+3                 ; the number of the line run last
+bs_off  = bst+5                 ; the next line: its place in the file,
+bs_nxt  = bst+7                 ;  its number (the seek, with BS_REU)
+bs_flag = bst+9                 ; BS_REU, BS_ON
+bs_line = bst+10                ; the name and the words after it, a 0
+BS_N    = 10 + BL_MAX + 1
+        .assert <BAT_BUF = 0, error, "BAT_BUF: on a page"
+BS_REU  = $80                   ; the file kept in the REU (BATCH)
+BS_ON   = $40                   ; this line started with "-": on anyway
+P2_BAT  = MEM_P2FREE            ; bst's copy
+P2_LINE = MEM_P2FREE + BS_N     ; the last program's line, 32 bytes, a 0
+        .assert P2_LINE + 33 <= MEM_P2FREE_END + 1, error, "batch: page 2 full"
+k_batch = k_state+1             ; (KEEP, CLI's) a batch ran the program
+
+; bt_cmd: ". NAME ARGS" or "EXECUTE NAME ARGS" (Y, A at it): the batch
+; started, back to the loop; else back as it was
+bt_cmd: sty sv
+        cmp #'.'
+        beq @dot
+        ldx #0
+:       lda line,y
+        cmp txt_exec,x
+        bne @no
+        iny
+        inx
+        cpx #7
+        bne :-
+        lda line,y
+        beq @go
+        cmp #' '
+        beq @go
+@no:    ldy sv
+        lda line,y
+        rts
+@dot:   iny
+@go:    pla                     ; (back to the loop after it)
+        pla
+        jsr skip_sp
+        ldx #0                  ; NAME ARGS to bs_line
+:       lda line,y
+        sta bs_line,x
+        beq :+
+        iny
+        inx
+        cpx #BL_MAX
+        bcc :-
+        lda #0
+        sta bs_line,x
+:       lda #<txt_noname
+        ldy #>txt_noname
+        ldx bs_line
+        beq @msg
+        lda drive
+        jsr bt_begin
+        bcc @r
+        lda #<txt_nobat
+        ldy #>txt_nobat
+@msg:   jsr puts
+@r:     jmp loop
+
+; bt_startup: at CLI's first start, STARTUP.BAT from its drive, if there;
+; not with C= held
+bt_startup:
+        lda #0
+        sta bs_dev
+        lda SHFLAG
+        and #2                  ; (C=)
+        bne @r
+        ldx #7
+:       lda txt_st,x
+        sta bs_line,x
+        dex
+        bpl :-
+        lda sh_drive
+        jmp bt_begin
+@r:     rts
+
+; bt_begin: start the batch bs_line from drive A: its file loaded (and
+; kept in the REU); carry set when it is not there (no batch then)
+bt_begin:
+        sta bs_dev
+        jsr bt_file
+        bcs @no
+        lda #0
+        sta bs_flag
+        sta bs_last
+        sta bs_last+1
+        sta cerr
+        sta bs_off              ; (no seek to the first line)
+        sta bs_off+1
+        lda #$FF
+        sta bs_nxt+1
+        jsr has_xd
+        bne @ok
+        jsr rx_bat              ; kept as BATCH, the two 0s with it
+        clc
+        lda p
+        adc #2
+        sta rx_end
+        lda p+1
+        adc #0
+        sta rx_end+1
+        xcall "rx_put"
+        bcs @ok
+        lda #BS_REU
+        sta bs_flag
+@ok:    clc
+        rts
+@no:    lda #0
+        sta bs_dev
+        rts
+
+; bt_file: NAME.BAT (bs_line's first word) from bs_dev, loaded at BAT_BUF;
+; carry set when not
+bt_file:
+        ldx #0
+:       lda bs_line,x
+        beq :+
+        cmp #' '
+        beq :+
+        sta exp,x
+        inx
+        cpx #13
+        bcc :-
+        rts                     ; (too long: carry set)
+:       ldy #0
+:       lda bat_ext,y
+        sta exp,x
+        inx
+        iny
+        cpy #4
+        bne :-
+        txa
+        ldx #<exp
+        ldy #>exp
+        jsr SETNAM
+        lda bs_dev
+        ldx #<BAT_BUF
+        ldy #>BAT_BUF
+        ; (on into fload)
+
+; fload: the file named (SETNAM) from drive A to X/Y, not to its own
+; address; carry clear: p its end, two 0s put after it; set: not loaded
+; (the drive's error read, so its light stops)
+fload:  stx p
+        sty p+1
+        sta fdev
+        jsr there_a
+        bcs @r
+        lda #1
+        ldx fdev
+        ldy #0
+        jsr SETLFS
+        lda MSGFLG              ; no SEARCHING or LOADING
+        pha
+        lda #0
+        sta MSGFLG
+        ldx p
+        ldy p+1
+        jsr LOAD
+        stx p
+        sty p+1
+        pla                     ; (keeps the carry)
+        sta MSGFLG
+        bcs @err
+        lda STATUS
+        and #$BF
+        bne @err
+        tay                     ; two 0s after it: it ends even if cut
+        sta (p),y
+        iny
+        sta (p),y
+        clc
+@r:     rts
+@err:   lda #0
+        jsr SETNAM
+        lda #15
+        ldx fdev
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @c
+        ldx #15
+        jsr CHKIN
+        bcs @c
+:       jsr CHRIN
+        cmp #KEY_RETURN
+        beq @c
+        jsr READST
+        beq :-
+@c:     jsr CLRCHN
+        lda #15
+        jsr CLOSE
+        sec
+        rts
+
+; rx_bat: the REU's block BATCH, at BAT_BUF
+rx_bat: ldx #4
+:       lda txt_bt,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #5
+        sta rx_nlen
+        lda #<BAT_BUF
+        sta rx_start
+        lda #>BAT_BUF
+        sta rx_start+1
+        rts
+
+; adv: p at the next line (past this one's 0)
+adv:    ldy #4
+:       lda (p),y
+        beq :+
+        iny
+        bne :-
+:       iny
+        tya
+        clc
+        adc p
+        sta p
+        bcc :+
+        inc p+1
+:       rts
+
+; p_sp: Y past the spaces at (p)
+p_sp:   lda (p),y
+        cmp #' '
+        bne :+
+        iny
+        bne p_sp
+:       rts
+
+; bt_step: in the loop, a batch running: after a command's error (cerr,
+; unless its line started with -) or RUN/STOP, stopped (told); else its
+; next line (the first with a higher number than the one run last), its
+; %N put in, shown after the prompt, is the line: carry clear, Y = 0, A
+; its first character. Carry set: none (the end: the batch is done)
+bt_step:
+        lda bs_dev
+        beq @none
+        lda cerr
+        beq :+
+        bit bs_flag
+        bvs :+
+        jmp bt_err
+:       jsr STOP
+        bne @find
+        lda #<txt_btbrk
+        ldy #>txt_btbrk
+        jmp bt_msg
+@find:  bit bs_flag             ; kept in the REU: the next line's place
+        bpl @scan               ;  first (the seek), if it is that line
+        lda bs_off              ; (BAT_BUF on a page)
+        sta p
+        clc
+        lda #>BAT_BUF
+        adc bs_off+1
+        sta p+1
+        ldy #1
+        lda (p),y
+        beq @scan
+        iny
+        lda (p),y
+        cmp bs_nxt
+        bne @scan
+        iny
+        lda (p),y
+        cmp bs_nxt+1
+        beq @got
+@scan:  lda #<BAT_BUF           ; else from the start: the first line
+        sta p                   ;  with a higher number
+        lda #>BAT_BUF
+        sta p+1
+@sl:    ldy #1
+        lda (p),y
+        beq @end
+        iny
+        lda bs_last
+        cmp (p),y
+        iny
+        lda bs_last+1
+        sbc (p),y
+        bcc @got
+        jsr adv
+        jmp @sl
+@end:   lda #0                  ; the end: done
+        sta bs_dev
+@none:  sec
+        rts
+@got:   ldy #2
+        lda (p),y
+        sta bs_last
+        iny
+        lda (p),y
+        sta bs_last+1
+        ldx #BL_MAX             ; the words for %N: put_word's (line, ast)
+:       lda bs_line,x
+        sta line,x
+        dex
+        bpl :-
+        inx
+        stx ast
+        lda bs_flag
+        and #<~BS_ON
+        sta bs_flag
+        ldy #4
+        jsr p_sp
+        cmp #'-'
+        bne :+
+        lda bs_flag
+        ora #BS_ON
+        sta bs_flag
+        iny
+        jsr p_sp
+:       ldx #0                  ; X: in exp
+@c:     lda (p),y
+        beq @ce
+        iny
+        cmp #'%'
+        bne @put
+        lda (p),y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @pc
+        iny
+        sta wn
+        jsr put_word
+        jmp @c
+@pc:    lda #'%'
+@put:   jsr put
+        jmp @c
+@ce:    jsr to_line             ; (X kept: put's)
+        jsr adv                 ; the next line's place and number
+        lda p
+        sta bs_off
+        lda p+1
+        sec
+        sbc #>BAT_BUF
+        sta bs_off+1
+        ldy #2
+        lda (p),y
+        sta bs_nxt
+        iny
+        lda (p),y
+        sta bs_nxt+1
+        lda line
+        beq @nx                 ; an empty line, a note: the next
+        cmp #';'
+        bne :+
+@nx:    jmp @find
+:       jsr prompt              ; shown as if typed
+        lda #<line
+        ldy #>line
+        jsr puts
+        lda #KEY_RETURN
+        jsr CHROUT
+        lda #0
+        sta cerr
+        tay
+        lda line
+        clc
+        rts
+
+; bt_msg: the text A/Y, NAME.BAT and the line's number: the batch stopped
+bt_err: lda #<txt_bterr
+        ldy #>txt_bterr
+bt_msg: jsr puts
+        ldx #0
+:       lda bs_line,x
+        beq :+
+        cmp #' '
+        beq :+
+        jsr CHROUT
+        inx
+        bne :-
+:       lda #<bat_ext
+        ldy #>bat_ext
+        jsr puts
+        ldx bs_last
+        lda bs_last+1
+        jsr LINPRT
+        lda #KEY_RETURN
+        jsr CHROUT
+        lda #0
+        sta bs_dev
+        sec
+        rts
+
+; bs_add: A = the sum of bst's bytes after the mark and the sum
+bs_add: lda #0
+        ldx #BS_N-1
+        clc
+:       adc bst,x
+        dex
+        cpx #1
+        bne :-
+        rts
+
+; bt_prog: before a program: the state kept (bst, its copy in page 2), and
+; the line (for NAME.BAT when NAME is not there: bt_nf)
+bt_prog:
+        lda bs_dev
+        sta k_batch
+        beq :++
+        jsr bs_add
+        sta bs_sum
+        lda #'B'
+        sta bs_mark
+        ldx #BS_N-1
+:       lda bst,x
+        sta P2_BAT,x
+        dex
+        bpl :-
+:       lda #0
+        sta P2_LINE+32
+        ldx #31
+:       lda BUF,x
+        sta P2_LINE,x
+        dex
+        bpl :-
+        rts
+
+; bs_load: bst as kept, CLI's own (from the REU) or else page 2's; Z set
+; when it is valid
+bs_load:
+        jsr bs_ok
+        beq bs_r
+        ldx #BS_N-1
+:       lda P2_BAT,x
+        sta bst,x
+        dex
+        bpl :-
+bs_ok:  jsr bs_add
+        cmp bs_sum
+        bne bs_r
+        lda bs_mark
+        cmp #'B'
+bs_r:   rts
+
+; bt_nf: back from a program that was not there (FILE NOT FOUND): NAME.BAT,
+; when it is, runs instead (carry clear; a batch running is replaced);
+; else carry set
+bt_nf:  lda ended
+        cmp #$F4
+        bne @no
+        sta bs_mark             ; (CLI's bst spoilt: bs_load takes page 2's)
+        ldx #32
+:       lda P2_LINE,x
+        sta bs_line,x
+        dex
+        bpl :-
+        lda k_dev
+        jmp bt_begin
+@no:    sec
+        rts
+
+; bt_back: back from a program a batch ran: the state again, the file
+; again (from the REU, else the disk); a program's error stops it (told),
+; unless its line started with -
+bt_back:
+        lda k_batch
+        beq @off
+        jsr bs_load
+        bne @lost
+        lda ended
+        cmp #$80
+        beq @go
+        bit bs_flag
+        bvs @go
+        jmp bt_err
+@go:    bit bs_flag
+        bpl @disk
+        jsr has_xd
+        bne @disk
+        jsr rx_bat
+        xcall "rx_get"
+        bcc @r
+@disk:  jsr bt_file
+        bcc @r
+@lost:  lda #<txt_lost
+        ldy #>txt_lost
+        jsr puts
+        lda #0
+@off:   sta bs_dev
+@r:     rts
+
+txt_exec:  .byte "EXECUTE"
+txt_st:    .byte "STARTUP", 0
+txt_bt:    .byte "BATCH"
+bat_ext:   .byte ".BAT ", 0
+txt_bterr: .byte "-- ERROR IN ", 0
+txt_btbrk: .byte "-- BREAK IN ", 0
+txt_lost:  .byte "-- BATCH LOST", KEY_RETURN, 0
+txt_nobat: .byte "?NO BATCH FILE", KEY_RETURN, 0
 
 xd_emb: .incbin "xdosemb.bin"
 XD_EMB_N = * - xd_emb

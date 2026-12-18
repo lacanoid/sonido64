@@ -99,14 +99,14 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | Name | Where | Size | What |
 | --- | --- | --- | --- |
 | **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
-| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned), SCREEN's bitmap part (SCREEN BITMAP, [CONSOLE.md](CONSOLE.md)); $C000-$CBFF until drivers are loaded |
+| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned), SCREEN's FULL part or its bitmap part (SCREEN FULL, SCREEN BITMAP, [CONSOLE.md](CONSOLE.md)); $C000-$CBFF until drivers are loaded |
 | **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)); SCREEN takes DRIVER0-2 ([CONSOLE.md](CONSOLE.md)) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: the built-in driver's header, xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)); $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 

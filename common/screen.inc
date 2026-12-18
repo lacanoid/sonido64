@@ -12,21 +12,30 @@
 ;   SC_CLICK      what happened since the program last cleared it: bit 0
 ;                 a left click, bit 1 a double click, bit 2 a right click
 ;   SC_WHEEL      the wheel's notches since cleared (signed, + down)
-;   SC_COL, SC_ROW the text cell under the pointer
+;   SC_COL, SC_ROW the text cell under the pointer (FULL, dragged: the
+;                 screen's row; $FF above it)
 ;   SC_SEEN       1 once the mouse has moved
 ;   SC_MODE       0 text, 1 the bitmap (SCREEN BITMAP)
-;   SC_TICK       counts the IRQs (60 a second)
+;   SC_TICK       counts the IRQs (60 a second; FULL: once a frame)
 ;   SC_SHOW       1 the pointer shown (when the mouse is seen), 0 hidden
 ;   SC_HOT        the hot spot's x in the picture (SF_SHAPE's Y)
 ;   SC_FRAME      a routine JSR'd from SCREEN's IRQ (2 bytes; an RTS)
 ;   SC_OUT        the bitmap part's CHROUT (0: not loaded)
 ;   SC_PAPER      the paper for the bitmap's text (COLOR is the ink)
 ;   SC_GEN        counts the pictures set (SF_SHAPE)
+;   SC_PART       what is in EDITOR: 0 nothing, 1 the bitmap, 2 FULL
+;   SC_PAUSE      FULL: 1 while the raster list waits (a program with its
+;                 own IRQ: +G, or no letters)
+;   SC_DRAG       FULL: the rows the screen is dragged down
 ;
 ; The functions, by the header (DV_FN: an offset in the page), sc_call:
 ;   SF_HOOK   SCREEN's vectors in again (IRQ, NMI, KEYLOG, CHROUT)
 ;   SF_SHAPE  A/X = the picture: 63 bytes of a sprite, then its colour;
 ;             Y = the hot spot's x (SCREEN keeps a copy at $02C0)
+;   SF_LIST   (FULL) A/Y = the program's raster list (common/raster.inc's
+;             format), run from the screen's top each frame: its WAIT m
+;             is m lines below line 48 + 8 x SC_DRAG; 0/0 none. Carry
+;             set: no FULL. No RS_LATE; its RS_KERNAL is skipped
 ; Taken out by SCREEN OFF (the installer), not by a function.
 ;
 ; sc_find (in sc_code): carry clear when SCREEN is there (its "SC" and, with the core,
@@ -36,26 +45,30 @@
 ; ===========================================================================
 
 SC_PAGE  = DRIVER0
-SC_SIG   = SC_PAGE + 4          ; "SC", then the version (BCD, 0.01 $01)
-SC_X     = SC_PAGE + 7
-SC_Y     = SC_PAGE + 9
-SC_BTN   = SC_PAGE + 11
-SC_CLICK = SC_PAGE + 12
-SC_WHEEL = SC_PAGE + 13
-SC_COL   = SC_PAGE + 14
-SC_ROW   = SC_PAGE + 15
-SC_SEEN  = SC_PAGE + 16
-SC_MODE  = SC_PAGE + 17
-SC_TICK  = SC_PAGE + 18
-SC_SHOW  = SC_PAGE + 19
-SC_HOT   = SC_PAGE + 20
-SC_FRAME = SC_PAGE + 21
-SC_OUT   = SC_PAGE + 29
-SC_PAPER = SC_PAGE + 31
-SC_GEN   = SC_PAGE + 32
+SC_SIG   = SC_PAGE + 5          ; "SC", then the version (BCD, 0.02 $02)
+SC_X     = SC_SIG + 3
+SC_Y     = SC_SIG + 5
+SC_BTN   = SC_SIG + 7
+SC_CLICK = SC_SIG + 8
+SC_WHEEL = SC_SIG + 9
+SC_COL   = SC_SIG + 10
+SC_ROW   = SC_SIG + 11
+SC_SEEN  = SC_SIG + 12
+SC_MODE  = SC_SIG + 13
+SC_TICK  = SC_SIG + 14
+SC_SHOW  = SC_SIG + 15
+SC_HOT   = SC_SIG + 16
+SC_FRAME = SC_SIG + 17
+SC_PAPER = SC_SIG + 19
+SC_GEN   = SC_SIG + 20
+SC_PART  = SC_SIG + 21          ; in EDITOR: 0 nothing, 1 the bitmap, 2 FULL
+SC_PAUSE = SC_SIG + 22          ; FULL's raster list paused (a program of its own)
+SC_DRAG  = SC_SIG + 23          ; FULL: the screen dragged down this many rows
+SC_OUT   = SC_SIG + 32          ; the bitmap part's CHROUT (0: not loaded)
 
 SF_HOOK  = 0
 SF_SHAPE = 1
+SF_LIST  = 2                    ; FULL: A/Y = a raster list (0: none)
 
 SCK_1351 = 1                    ; DV_KIND's kind: the 1351
 SC_BMP_ON  = 2                  ; the bitmap's CHR$ codes
