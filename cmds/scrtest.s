@@ -8,6 +8,9 @@
 ;   SCRTEST C       first the bitmap's colours (SCREEN BITMAP loaded): all
 ;                   16 inks on 3 papers, reversed too, scrolled up from the
 ;                   screen's bottom
+;   SCRTEST S       (SCREEN FULL) a raster list of its own (SF_LIST): the
+;                   screen in two colours, the lower half from row 12; it
+;                   moves with the screen when it is dragged down
 ;
 ; Without SCREEN it says so and ends: a program uses its own mouse code
 ; then (ports.inc). Text only (CHROUT, PLOT, GETIN): the same in text mode
@@ -19,7 +22,8 @@
         .include "driver.inc"
         .include "screen.inc"
 
-.define SCRTEST_VERSION "0.01"
+.define SCRTEST_VERSION "0.02"
+VIC_BG0  = $D021
 
         .segment "LOADADDR"
         .word $0801
@@ -40,7 +44,12 @@ start:  jsr sc_find
         inx
         cmp #' '
         beq :-
-        cmp #'C'
+        cmp #'S'
+        bne :+
+        jsr split
+        bcc @clr
+        rts
+:       cmp #'C'
         bne @clr
         jsr colours
         jmp @loop0
@@ -102,8 +111,42 @@ start:  jsr sc_find
         jsr show
         jsr GETIN
         beq @loop
-        lda #13
+        lda l_bg                ; the split off (if on): no list, one colour
+        bmi :+
+        sta VIC_BG0
+        lda #0
+        tay
+        ldx #SF_LIST
+        jsr sc_call
+:       lda #13
         jmp CHROUT
+
+; split: list B, the screen's background at its top, another from row 12
+; (at 98, the line above it: no bad line); carry set: no FULL
+split:  lda #$FF
+        sta l_bg
+        lda SC_PART
+        cmp #2
+        beq :+
+        ldx #t_nofull-t
+        jsr msg
+        sec
+        rts
+:       lda VIC_BG0
+        and #$0F
+        sta l_bg
+        lda #<l_split
+        ldy #>l_split
+        ldx #SF_LIST
+        jsr sc_call
+        clc
+        rts
+l_split: .word VIC_BG0          ; at the screen's top: its colour
+l_bg:   .byte $FF               ;  ($FF: no split)
+        .word 98                ; WAIT: 12 rows down, the line above
+        .word VIC_BG0
+        .byte 11                ;  dark grey
+        .byte 0, 2              ; END
 
 ; show: A = a letter, X/Y = two bytes: "AXXYY " in hex; show1: Y alone
 show:   jsr CHROUT
@@ -212,6 +255,7 @@ t:
 t_title:  .byte $0D, "SCRTEST ", SCRTEST_VERSION, ": SCREEN'S MOUSE, A KEY ENDS", 0
 t_none:   .byte "?NO SCREEN (TYPE SCREEN FIRST)", 0
 t_nobmp:  .byte "?NO BITMAP (SCREEN BITMAP)", 0
+t_nofull: .byte "?NO FULL (SCREEN FULL)", 0
 
         .segment "BSS"
 n_left:   .res 1

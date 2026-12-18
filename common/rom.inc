@@ -446,6 +446,7 @@ FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
 CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
 TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
+ZP_FREE = $FB                   ; (our name) $FB-$FE, free for programs
 FACEXP  = $61                   ; BASIC's floating point accumulator FAC:
 FACHO   = $62                   ;  the exponent, the mantissa (4 bytes),
 FACSGN  = $66                   ;  the sign
@@ -496,6 +497,9 @@ SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
+PG2_FREE = $02A7                ; (our name) $02A7-$02BF, unused by the KERNAL
+                                ; and BASIC (vicetest's fake ports $02A7-$02AA,
+                                ; SCREEN's stub from $02AB)
 
 ; ---------------------------------------------------------------------------
 ; Memory areas (our names: docs/SYS.md, Named areas); _END is the last byte
