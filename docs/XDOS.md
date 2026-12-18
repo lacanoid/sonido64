@@ -238,6 +238,19 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **Found**: a record still saying running when RUN64, XDOS64 or the shell is started, or when xdos64 starts, did not come back (a freeze, a reset; the U64's reset keeps the REU): its first 32 bytes go to the log page, a ring of 8, and xdos64 prints `LAST RUN: NAME DID NOT RETURN`. Bench says the same once on its status line (`cr_ask` `CRA_TELL`).
 - **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver; FBLINE keeps a program's EDITOR under the I/O since 2026-12-18: from $E800 its load overwrote the library's last 1 KB), RXLIB 44; no REU or no xdos64: nothing.
 
+### The crash dump (planned, development builds only)
+
+The user (2026-12-18): "when c64 is reset it keeps most of it's memory. if crash was detected, memory dump can be saved like other feedback in your report to aid debugging. other relevant info, too. this is for development builds only, it is currently not planned for end users."
+
+- **What a reset keeps**: the KERNAL's reset zeroes $0002-$0101 and $0200-$03FF (`RAMTAS`; its RAM test from $0400 puts each byte back), clears the screen and colour RAM (`CINT`) and sets the CIAs, SID and VIC again (`IOINIT`). The rest of the RAM, the stack from $0102 (return addresses: where it was) and the REU stay. A power cycle keeps nothing.
+- **Taken** as early as possible, into the REU (a DMA, fast), when the crash record says running:
+  - **with KICK64**: the cartridge runs before `RAMTAS` and `IOINIT`, so everything is still there: the zero page, pages 2-3, the screen, the I/O registers (VIC, CIAs, SIDs read where readable), all the RAM but what the cartridge covers;
+  - **without it**: RUN64's development build, first thing, copies what its own load did not overwrite ($0801 up to its end is lost, as are the pages the reset cleared).
+  - **RESTORE first** on a freeze, when it still answers: a development build's NMI takes the dump with the CPU's registers and the PC, then resets.
+- **Saved** beside the feedback records, `DUMP-0.76-NNN` (the 64 KB, then a header: the crash record, KEEP, the version and build, the machine's line, what was taken and how), by xdos64 or Bench when they start, then the REU's copy freed. One at a time (the newest kept).
+- **Read** on the Mac: `tools/dumpview.py` with the build's label files (`build/*.lbl`): the program, the return addresses on the stack as names, a disassembly around them, the zero page by name, the program's variables.
+- **Built** only with `make DEV=1` (a flag in `common/`): end users' disks have none of it.
+
 ## Effects
 
 **Transitions for every program** (xdos64 0.16; the user, asked whether only Bench or any app may call them: "any app."). The grow (ZOOM) and the TV of `common/fx.inc`, and FADE ([GUI.md, Transitions](GUI.md#transitions-2026-12-12)), are a separately linked part, `xdos/fxpart.s`, that xdos64 keeps in the REU as the block `FX` when it starts. It is not run in the REU's window (the interrupts are off there, and 13-20 frames without them would freeze the pointer and the sounds): `fx_get` brings it by one DMA into memory **the caller lends** and makes it fit there, and the caller runs it there with its interrupts on.
