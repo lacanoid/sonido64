@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names
 
 VERSION = '0.15'
+VERSION128 = '0.16'                 # the C128 build's (0.16: 80 columns)
 COMPBASE = 0x6000
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
@@ -105,7 +106,7 @@ payload:
     rt = open(os.path.join(d, 'rt.asm')).read().replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
     if C128:
         comp = comp.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "FORTRAN128"')
-    comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' if C128 else 'RUN64 FORTRAN V') + VERSION)
+    comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' + VERSION128) if C128 else ('RUN64 FORTRAN V' + VERSION))
     return head + rt + boot + comp, entry
 
 
