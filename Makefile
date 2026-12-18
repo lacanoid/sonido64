@@ -235,6 +235,19 @@ $(BUILD)/imon.o: imon/imon.s $(UM_INCS) | $(BUILD)
 $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 	$(LD) -C $(UM_CFG) -m $(BUILD)/imon.map -Ln $(BUILD)/imon.lbl -o $@ $(BUILD)/imon.o
 
+# DEV=1: the development builds of RUN64 and KICK64, with the crash dump
+# (docs/XDOS.md, The crash dump; common/crashdump.inc): RUN64 saves it as
+# DUMP-REL-NNN, KICK64 takes it before the reset's work from a second
+# bank (cart/kick64d.s; the .crt 16 KB); 0 (the default): none of it
+DEV ?= 0
+DEV_INC := $(shell python3 tools/setdef.py $(BUILD)/devset.inc DEVBUILD "$(DEV)")
+$(BUILD)/run64.o $(BUILD)/kick64.o $(BUILD)/kick64c128.o: $(DEV_INC)
+KICK64_DEV = $(if $(filter 1,$(DEV)),$(BUILD)/kick64d.bin)
+$(BUILD)/kick64d.o: cart/kick64d.s common/crashdump.inc common/ultapi.inc common/sys.inc | $(BUILD)
+	$(AS) -I cart -I common -I $(BUILD) -g -o $@ -l $(BUILD)/kick64d.lst $<
+$(BUILD)/kick64d.bin: $(BUILD)/kick64d.o cart/kick64d.cfg
+	$(LD) -C cart/kick64d.cfg -m $(BUILD)/kick64d.map -Ln $(BUILD)/kick64d.lbl -o $@ $<
+
 # KICK64, the boot cartridge (docs/CARTRIDGE.md): 8 KB at $8000, a Magic
 # Desk (.crt type 19) that switches itself off; tools/crt.py writes the .crt
 kick64 cart: $(KICK64_CRT)
@@ -242,8 +255,8 @@ $(BUILD)/kick64.o: cart/kick64.s $(wildcard common/*.inc) $(BUILD)/release.inc $
 	$(AS) -I cart -I common -I $(BUILD) -g -o $@ -l $(BUILD)/kick64.lst $<
 $(BUILD)/kick64.bin: $(BUILD)/kick64.o cart/kick64.cfg
 	$(LD) -C cart/kick64.cfg -m $(BUILD)/kick64.map -Ln $(BUILD)/kick64.lbl -o $@ $<
-$(KICK64_CRT): $(BUILD)/kick64.bin tools/crt.py
-	python3 tools/crt.py $< $@ KICK64
+$(KICK64_CRT): $(BUILD)/kick64.bin $(KICK64_DEV) tools/crt.py $(DEV_INC)
+	python3 tools/crt.py $(BUILD)/kick64.bin$(if $(KICK64_DEV),+$(KICK64_DEV)) $@ KICK64
 
 # KICK128 (docs/CARTRIDGE.md): KICK64's image (kick64.bin) behind a C128
 # function ROM front; 32 KB, $8000-$FFFF; the .crt a C128 generic one
