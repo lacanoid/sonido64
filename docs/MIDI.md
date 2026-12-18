@@ -166,7 +166,7 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 | HOMEMADE | 191 | our own electronic pieces, composed for run64 by `tools/electro_midi.py` (2026-12-13, the user: "also, try with some electro music for the music disk"), for one SID (three notes at once at most), each track named: `TECHNO`, `ELECTRO` (the TR-808 kit), `ACID` (a 303-style line), `SYNTHPOP`, `TRANCE`, `ITALO` (octave bass), `AMBIENT` (pads, no drums); [data/midi/README.md](../data/midi/README.md) |
 | SYSTEM | 100 | `UBENCH` (Bench), `GM.IN64` (the instruments, read when MIDIPLAY starts), `FBLINE` (the feedback line, with `FEEDBACK=1`, the default), as on the main disks |
 
-282 blocks free (2026-12-18, with ELECTRO's new pieces, the four arranged and INVENT13; 523 before; 616 on 2026-12-13 with HOMEMADE; 816 before it, 1092 before the new selection). The groups are fake folders (separators, `tools/dirsep.py`). Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No xdos64 on it, so no REU cache ([above](#loading-and-the-cache-010)): every file is converted from the disk each time.
+278 blocks free (2026-12-18, with ELECTRO's new pieces, the four arranged and INVENT13; 523 before; 616 on 2026-12-13 with HOMEMADE; 816 before it, 1092 before the new selection). The groups are fake folders (separators, `tools/dirsep.py`). Not in `make` nor `make prebuilt` (it is quick to make: `make midi`). No xdos64 on it, so no REU cache ([above](#loading-and-the-cache-010)): every file is converted from the disk each time.
 
 
 ### ELECTRO: our own, in the spirit of Jarre and Kraftwerk

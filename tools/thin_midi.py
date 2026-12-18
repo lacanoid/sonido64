@@ -10,7 +10,9 @@ parts kept (by channel, or a track given a channel of its own), a chord
 on one channel cut to one note (its highest or lowest), the drums one at
 a time, and then at most three notes at once, drums included: a note
 that finds three sounding takes the place of a lower part's (cut short
-there), else it is left out. The parts' order in `keep` is their rank.
+there), else it is left out; each note ends a little early, so
+(a 16th of a quarter, about a frame or two) its voice is free for a note
+starting then in another track. The parts' order in `keep` is their rank.
 A program can be given to a part (a file that asks for none plays as a
 piano). The file written: type 1, the file's own ticks a quarter, the
 tempo track with the title (FF 03), a track a part, named; nothing but
@@ -169,6 +171,10 @@ def thin(spec, notes, progs, tempi, tpq):
             sounding.remove(low)
         sounding.append(n)
         kept.append(n)
+    gap = max(1, tpq // 16)                 # each note ends a little early:
+    for n in kept:                          #  MIDIPLAY then frees its voice
+        if n[2] != DRUM:                    #  before a note on at that tick
+            n[1] = max(n[0] + 1, n[1] - gap)    # in another track
     kept = [n for n in kept if n[1] > n[0]]
     tempo0 = [t for t in tempi if t[0] <= lo][-1:] or [(0, 500000)]
     tmp = [(0, tempo0[0][1])] + [(t - lo, u) for t, u in tempi if lo < t < hi]
