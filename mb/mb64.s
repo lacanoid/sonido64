@@ -203,10 +203,7 @@ main_loop:
         lda frame
 @w:     cmp frame
         beq @w
-        ldx #200                ; let the POT lines settle after the scan
-:       dex
-        bne :-
-        jsr read_ports
+        jsr mouse_get           ; (the IRQ reads the ports, moves the pointer)
         jsr msg_tick
         .if MB_PERSIST
         jsr ps_tick             ; the place kept, once it is still
@@ -384,6 +381,7 @@ irq_init:
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr busy_tick           ; the busy pointer's z's
         lda snd                 ; xdos64's sound driver: a frame
         beq @k
@@ -3146,32 +3144,14 @@ mouse_poll:
 :       jmp mp_btn
 ; mouse_move: the pointer follows the mouse (once a frame, the ports read)
 mouse_move:
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jmp pointer_pos
+@move:  rts
 @still: rts
 mp_btn: lda mouse_on
         beq @r
@@ -3322,21 +3302,11 @@ mouse_click:
 ; the button not read meanwhile): the left button let go is kept in
 ; mb_let (1), and pressed again after that (2), so a quick double click
 ; on a file not yet chosen (its first click draws the list) still has
-; its second press. The POT values are kept (read now they may not
-; have settled)
+; its second press. The button as the IRQ last read it (ir_p1)
 mb_watch:
         lda mouse_on
         beq @r
-        lda in_potx
-        pha
-        lda in_poty
-        pha
-        jsr read_ports
-        pla
-        sta in_poty
-        pla
-        sta in_potx
-        lda in_p1
+        lda ir_p1
         and #MB_LEFT
         bne @dn
         lda mb_let              ; let go (2, pressed again, stays)
@@ -3591,6 +3561,8 @@ sb_drag:
         .include "text.inc"
 PORTS_BUSY = 1                  ; the busy pointer (busy_on, busy_off)
 PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 1                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 SH_HICODE = 1                   ; (the shell's part in HICODE: MAIN is full;
         .include "launcher.inc" ;  copy_parts before sh_start)

@@ -51,7 +51,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define PREFS_VERSION "0.09"
+.define PREFS_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -172,6 +172,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         dex
         bpl :-
         jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         lda #0                  ; (no LOADING on the screen)
         jsr SETMSG
         lda BUF                 ; /APPS, /SCAN (docs/SHELL.md, Arguments;
@@ -888,33 +889,15 @@ mouse:  jsr mouse_move
 
 ; mouse_move: the pointer moved (shown at the first move)
 mouse_move:
-        jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jmp pointer_pos
+@move:  rts
 @still: rts
 
 m_btn:  lda in_p1
@@ -2074,6 +2057,8 @@ drive = drv                     ; (cmds/appscan.inc's)
         .include "appscan.inc"
         .segment "CODE"
 
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 SW_ZP   = cp                    ; (cp, dp: not kept across the chooser)
 SW_TICK = sw_tick

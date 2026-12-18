@@ -13,6 +13,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     poke ADDR B.. write hex bytes at a label or hex address
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
+                  (with PORTS_IRQ into ir_p2, ir_p1: the IRQ's read_ports)
     wheel N       N notches of a Micromys wheel (N < 0: up), as pulses on the
                   fake port 1 ($02A8, after fake_ports): $08 (down) or $04 (up)
                   low 50 ms, then 50 ms high, the other bits kept
@@ -204,7 +205,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'fake_ports':
         # read_ports -> copy $02A7 port 2, $02A8 port 1, $02A9 POT X, $02AA POT Y
         code = b''
-        for src, dst in ((0x2A7, 'in_p2'), (0x2A8, 'in_p1'), (0x2A9, 'in_potx'), (0x2AA, 'in_poty')):
+        # (PORTS_IRQ: read_ports is the IRQ's, into ir_p1, ir_p2)
+        for src, dst in ((0x2A7, 'p2'), (0x2A8, 'p1'), (0x2A9, 'potx'), (0x2AA, 'poty')):
+            dst = 'ir_' + dst if 'ir_' + dst in labels else 'in_' + dst
             code += bytes([0xAD]) + struct.pack('<H', src) + bytes([0x8D]) + struct.pack('<H', labels[dst])
         code += b'\x60'
         a = labels['read_ports']

@@ -47,7 +47,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
         .include "caps.inc"
 
-.define RASTER_VERSION "0.03"
+.define RASTER_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -487,33 +487,15 @@ choose: cmp cur
 ; follows it (dg_d its row); a click on a button: carry set, A its key,
 ; on the close box KEY_CLOSE. Its rows are the window's: the pointer's
 ; row - dg_d (above it: the screen behind, nothing)
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: jsr mouse_cell
         lda in_p1               ; the left button
         and #MB_LEFT
@@ -772,6 +754,7 @@ draw_bar:
 :       jmp puts
         .assert CM_PAL = $80, error, "draw_bar: CM_PAL in bit 7"
 
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "ports.inc"
 
         .segment "RODATA"
@@ -844,6 +827,7 @@ lists:  .word l_bars, l_split, l_border, 0, l_bars
 ; window held back 8d lines (fld); its END: B from S
 l_a:    RS_WAIT 14
         RS_CALL dg_top
+        RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
         RS_WAIT 46
         RS_CALL fld

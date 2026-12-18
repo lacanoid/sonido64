@@ -20,7 +20,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define REGEX_VERSION "0.01"
+.define REGEX_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -488,33 +488,15 @@ match_line:
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1
         and #MB_LEFT
         tax
@@ -615,6 +597,7 @@ irq_on: sei
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM
         lda #$FF                ; port 1 pressed: no keyboard scan
         sta CIA1_PRA
@@ -1340,6 +1323,7 @@ phex:   pha
         .include "lineed.inc"   ; typing a line (the fields)
 
 PORTS_JOY = 1
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "ports.inc"
 
         .segment "HICODE"

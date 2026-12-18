@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.22"
+.define CHECKLIST_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -130,7 +130,8 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6600                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+POOL     = $6700                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+                                ;  $6600 before the pointer in the IRQ,
                                 ;  $6500 before the line editor, 2026-12-12)
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
@@ -1274,34 +1275,16 @@ count:  lda #0
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons: pressed now, not before
         and #MB_LEFT|MB_RIGHT
         tax
@@ -1681,6 +1664,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
@@ -4175,6 +4159,8 @@ row_hi: .repeat 25, i
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
                                 ;  than popup.inc's buffer; nothing saved)

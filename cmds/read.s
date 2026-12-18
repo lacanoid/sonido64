@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.05"
+.define READ_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -959,34 +959,16 @@ cur_back:
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: jsr wheel_poll           ; (the wheel: the loop scrolls)
         lda in_p1               ; the buttons: pressed now, not before
         and #MB_LEFT|MB_RIGHT
@@ -3233,6 +3215,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
@@ -3342,6 +3325,8 @@ k_wheel:
 :       jmp k_home              ; (above the first row)
         .popseg
 PORTS_WHEEL_HI = 1              ;  (its code in HICODE)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font

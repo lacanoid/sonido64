@@ -322,10 +322,7 @@ pu_tick:
         lda frame
 :       cmp frame
         beq :-
-        ldx #200                ; (the POT lines settle, as main_loop)
-:       dex
-        bne :-
-        jsr read_ports
+        jsr mouse_get           ; (the IRQ reads the ports, moves the pointer)
         lda in_p1
         and #MB_LEFT|MB_RIGHT
         beq :+
