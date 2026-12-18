@@ -103,4 +103,22 @@ check('started with a file (FORTRAN HELLO): SAVE "" saves it there', d.files.get
 d = Disk({b'ONE.FOR': ('U', b'X\r'), b'TWO': ('P', b'\x01\x08\x00')})
 t, c, pat = run(['DIR', 'BYE'], disk=d)
 check('DIR lists the files on the disk', 'ONE.FOR' in t and 'TWO' in t, t[-300:])
+# --- (0.19) a U64 in turbo: the drive's bytes at 1 MHz ($D031 = 0), the speed back after (the
+# user: "breakout.for on c64 gives ?syntax error in 660"; "make should run fast while it's thinking")
+def turbo_run(lines, disk):
+    c = C64(lines, (), disk, None)
+    c.load_prg(prg)
+    c.mem[0xD031] = 15
+    t = c.run(sys_address(prg))
+    return t, c
+d = Disk({b'HELLO.FOR': ('U', hello)})
+t, c = turbo_run(['LOAD "HELLO"', 'SAVE "COPY"', 'DIR', 'BYE'], d)
+check('turbo: LOAD, SAVE, DIR read and write at 1 MHz', c.io_speeds == {0}, c.io_speeds)
+check('turbo: the speed back after (15)', c.mem[0xD031] == 15, c.mem[0xD031])
+src = b"PROGRAM T\rOPEN (2, FILE='TF', STATUS='REPLACE')\rWRITE (2, *) 1234\rCLOSE (2)\rOPEN (2, FILE='TF')\rREAD (2, *) K\rCLOSE (2)\rPRINT *, 'K=', K\rEND\r"
+d = Disk({b'T.FOR': ('U', src)})
+t, c = turbo_run(['LOAD "T"', 'RUN', 'BYE'], d)
+k = bytes(b for s, b in c.scr_speeds if s == 15)
+check('turbo: PRINT after CLOSE and the prompt at full speed', b'K= 1234' in k and b'READY.' in k[-12:], k[-60:])
+check('turbo: a program\'s WRITE and READ at 1 MHz, the speed back', c.io_speeds == {0} and c.mem[0xD031] == 15 and 'K= 1234' in t, (c.io_speeds, c.mem[0xD031], t[-200:]))
 print('FAILURES:', fails)

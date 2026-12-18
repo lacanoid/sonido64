@@ -72,7 +72,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.09 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.38 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.26 | [CHECKLIST.md](CHECKLIST.md) · runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
-| [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL` (RUN runs, OPEN loads) | FORTRAN 0.18 (C128 0.19), COBOL 0.16 (C128 0.17), APL 0.16 (C128 0.17) | [LANGUAGES.md](LANGUAGES.md) |
+| [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL` (RUN runs, OPEN loads) | FORTRAN 0.19 (C128 0.20), COBOL 0.17 (C128 0.18), APL 0.17 (C128 0.18) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
 

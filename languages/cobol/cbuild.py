@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.16'
-VERSION128 = '0.17'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name)
+VERSION = '0.17'
+VERSION128 = '0.18'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'

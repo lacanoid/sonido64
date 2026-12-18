@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.18 (C128 0.19) | FORTRAN.R64 (65 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.16 (C128 0.17) | COBOL.R64 (74 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.16 (C128 0.17) | APL.R64 (116 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 FORTRAN 0.19 (C128 0.20) | FORTRAN.R64 (66 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.17 (C128 0.18) | COBOL.R64 (76 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 APL 0.17 (C128 0.18) | APL.R64 (117 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**FORTRAN 0.19, FORTRAN128 0.20, COBOL 0.17, COBOL128 0.18, APL 0.17, APL128 0.18 (2026-12-18)**: the drives at 1 MHz. The user's U64 in turbo (JiffyDOS): "breakout.for on c64 gives ?syntax error in 660", then 740, 760, "?undefined pattrn"; "with turbo off it compiles fine". The user's crash dump showed the source in memory with single bytes wrong, one every 50-100 past ~1.5 KB (LOAD reads through OPEN + CHRIN, as imon's directory did before 0.08). rt.asm's `io_slow`/`io_fast` ($D031 kept, 0 written, put back; $FF there: nothing) around the drive calls only (the user: "make should run fast while it's thinking"): comp.asm's open15 and dstatus to close15 or the prompt (LOAD, SAVE, DIR, MAKE's writing; compiling stays fast), the runtime's rt_fopen, rt_dos, rt_dst, rt_fin/rt_fout to rt_fend, rt_fclose (FORTRAN's CLOSE, COBOL's, APL's), rt_fclall, sys_back. LIFE (FORTRAN, APL's LIFE and LIFESND): T tweaks the board (6 cells flipped; the user: "add to life and lifesnd a key to randomize the field slightly (invert just a few cells)").
 
 **APL 0.16, APL128 0.17 (2026-12-18, release 0.76)**: APL128's globals in bank 1 (48 KB, docs/C128.md's split; `fcopy` in the zero page), small numbers (type 3, a byte each, with byte-wise `+ - × ⌈ ⌊ = ≠ < ≤ > ≥ ∧ ∨ ⌽ ⍉ V[I] +/V`), LIFE and LIFESND, `X Y [C] ⎕PLOT M` (a whole vector or matrix onto the screen), the workspace's name ()SAVE alone, )WSID, )CLEAR NAME), a fix for `A ∇ B` tail calls whose B calls a function (they hung), BESCII's symbols (main). apl/README.md has the memory maps. Checked in VICE x64sc and x128 (warp, true drive): tests.py's cases typed through the binary monitor (`⎕PEEK` of VIC and ROM aside), Life matched a Python model at generation 200. tests.py has 10 new cases but was not run in sim.py (py65 not installed here).
 

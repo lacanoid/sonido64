@@ -107,7 +107,8 @@ co2:    LDA #0
         JMP mready
 warm:   JSR sys_init
         JSR basout
-mready: JSR rt_prs
+mready: JSR io_fast              ; (0.19) the speed back after a command
+        JSR rt_prs
         .byte 13,"READY.",13,0
 mloop:  LDA #0
         STA NMIRUN
@@ -809,7 +810,8 @@ ms2:    INY
 ; the drive's error channel: DSC = its number ($FF: no drive), STBUF its text.
 ; While a file is open the channel stays open (open15 .. close15): a drive
 ; closes all its files when its command channel is closed.
-open15: LDA C15
+open15: JSR io_slow              ; (0.19) the drives at 1 MHz (rt.asm)
+        LDA C15
         BNE o15x
         LDA #0
         JSR SETNAM
@@ -826,13 +828,14 @@ close15: LDA C15
         JSR CLOSE
         LDA #0
         STA C15
-c15x:   RTS
+c15x:   JMP io_fast
 dstat0: LDA C15
         BEQ ds0
         JMP dsread
 ds0:    LDA #0
         JSR SETNAM
-dstatus: LDA #15                ; a command (SETNAM) and its answer
+dstatus: JSR io_slow             ; a command (SETNAM) and its answer
+        LDA #15                 ; (1 MHz until close15 or the prompt)
         LDX DEV
         LDY #15
         JSR SETLFS
@@ -4811,8 +4814,8 @@ h_close: LDA #'('
         JSR e_or
         LDA #')'
         JSR expect
-        LDA #<CLOSE
-        LDX #>CLOSE
+        LDA #<rt_fclose          ; (0.19: at 1 MHz)
+        LDX #>rt_fclose
         JMP ejsr
 
 hcuser: LDA #1

@@ -242,7 +242,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. That's how pr
 - `LOAD "PRIMES"`: change 200 to 1000 and see how fast the C64 is.
 - `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). Draw your own level in PATTRN.
 - `LOAD "FFT"`: how a computer finds the notes in a sound, step by step. Change the loudness of the three tones (A(1) = 100), or leave the noise out (RND(9) - 5).
-- `LOAD "LIFE"`: the Game of Life, with music. G, R and N start a glider, the R-pentomino or a random board. Change the scale in P (DATA P /...), or the colour (the 13 in PLOTS).
+- `LOAD "LIFE"`: the Game of Life, with music. G, R and N start a glider, the R-pentomino or a random board; T tweaks it (6 cells flipped), and the run goes on. Change the scale in P (DATA P /...), or the colour (the 13 in PLOTS).
 - `LOAD "CIRCLE"`: change R = 11 to R = 5. Use another character than 160 (try 81).
 
 Or start a program of your own:

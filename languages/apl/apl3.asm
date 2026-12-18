@@ -2777,7 +2777,7 @@ f_fwrite: LDA #1                ; (its answer, the drive's number, not shown)
         STA FST
         JSR CLRCHN
         LDA #3
-        JSR CLOSE
+        JSR rt_fclose           ; (0.17: at 1 MHz, rt.asm)
         JSR rt_dst
         JMP fdone
 f_fread: LDX #0                 ; the text of "NAME,S,R" (no last RETURN);
@@ -2835,7 +2835,7 @@ fpost:  LDA C15
         JMP rt_fclall
 fp1:    JSR CLRCHN
         LDA #3
-        JMP CLOSE
+        JMP rt_fclose
 putc:   LDA FCNT
         STA (AV),Y
         INY

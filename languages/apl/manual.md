@@ -295,8 +295,8 @@ The workspaces on the disk run when they are loaded:
 - `)LOAD GUESS`: guess the computer's number from 1 to 100.
 - `)LOAD MUSIC`: plays Twinkle, Twinkle, Little Star. Change TUNE: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
 - `)LOAD STARS`: stars and sounds, until you press a key.
-- `)LOAD LIFE`: the Game of Life, a glider and an R-pentomino on a 20 by 38 board whose edges join, for 200 generations. Each step is one line, `NEXT←{⍵ {3=⍵-⍺×4=⍵} H H ⍵}`: H adds each cell's row neighbours, then (turned with ⍉) its column ones, so `H H ⍵` is the 3 by 3 sum. A cell lives with a sum of 3, or 4 if it was alive. Put your own shapes with PUT: rows on the left, columns on the right.
-- `)LOAD LIFESND`: Life in sight and sound: each generation plays a note, higher when more cells live, on a pentatonic scale so that it always sounds right.
+- `)LOAD LIFE`: the Game of Life, a glider and an R-pentomino on a 20 by 38 board whose edges join, for 200 generations. Each step is one line, `NEXT←{⍵ {3=⍵-⍺×4=⍵} H H ⍵}`: H adds each cell's row neighbours, then (turned with ⍉) its column ones, so `H H ⍵` is the 3 by 3 sum. A cell lives with a sum of 3, or 4 if it was alive. Put your own shapes with PUT: rows on the left, columns on the right. T tweaks the board (`TWEAK`: the 6 cells of E flipped, E rotated to a random place first).
+- `)LOAD LIFESND`: Life in sight and sound: each generation plays a note, higher when more cells live, on a pentatonic scale so that it always sounds right. T tweaks the board, as in LIFE.
 - `)LOAD HISCORE`: throws 10 dice and keeps the five best throws in the file HISCORES. `FORGET 0` deletes it.
 
 ## What it cannot do
