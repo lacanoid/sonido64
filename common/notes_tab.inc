@@ -16,6 +16,7 @@ nt_pal_hi:  .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $01, $0
             .byte $37, $3A, $3E, $41, $45, $49, $4E, $52, $57, $5C, $62, $68, $6E, $75, $7C, $83
             .byte $8B, $93, $9C, $A5, $AF, $B9, $C4, $D0, $DD, $EA, $F8, $FF, $FF, $FF, $FF, $FF
             .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF
+.ifndef NT_PAL_ONLY
 nt_ntsc_lo: .byte $86, $8E, $97, $9F, $A9, $B3, $BE, $C9, $D5, $E2, $EF, $FD, $0C, $1C, $2D, $3F
             .byte $52, $66, $7B, $92, $AA, $C3, $DE, $FA, $18, $38, $5A, $7E, $A4, $CC, $F7, $24
             .byte $54, $86, $BC, $F5, $31, $71, $B4, $FC, $48, $98, $ED, $48, $A7, $0C, $78, $E9
@@ -32,3 +33,4 @@ nt_ntsc_hi: .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $0
             .byte $35, $38, $3B, $3F, $43, $47, $4B, $4F, $54, $59, $5E, $64, $6A, $70, $77, $7E
             .byte $86, $8E, $96, $9F, $A8, $B3, $BD, $C8, $D4, $E1, $EE, $FD, $FF, $FF, $FF, $FF
             .byte $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF
+.endif

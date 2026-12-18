@@ -1,0 +1,324 @@
+; ===========================================================================
+; help128.inc - CLI128's HELP (docs/CLI.md, HELP; docs/C128.md): there
+; is no READ in C128 mode, so CLI128 shows the page itself. HELP NAME
+; (and NAME /?, which CLI makes HELP NAME) types NAME.MD from CLI128's
+; drive a screen at a time, HELP alone CLI128.MD. Words wrapped at the
+; screen's width (80 or 40), the Markdown marks dropped (` ** and a
+; link's (NAME.MD)), a # line reversed. SPACE or RETURN the next screen,
+; RUN/STOP or Q back to the prompt; at the end, the prompt below it.
+; Included in amon.inc (CLI with C128); uses line, exp, tmpl, sv, puts,
+; there_a, open15 and the drive's names of imon.s.
+; ===========================================================================
+
+H_ROWS = 24                     ; text rows a screen; the 25th: the prompt
+KEY_ESC = $1B
+
+; h_try: Y at the line's word, A its first letter. HELP (the whole word)
+; with a name or none: the page shown, carry set; else carry clear, A
+; and Y as they were
+h_try:  cmp #'H'
+        bne @no
+        sty sv
+        ldx #0
+:       lda line,y
+        cmp hl_txt,x            ; "HELP " (amon.inc), the space or the end
+        bne :+
+        iny
+        inx
+        cpx #hl_n
+        bne :-
+        beq @yes
+:       cpx #hl_n-1
+        bne @back
+        cmp #0
+        beq @yes
+@back:  ldy sv
+        lda line,y
+@no:    clc
+        rts
+@yes:   jsr skip_sp
+        ldx #0                  ; the name, CLI128 when there is none
+        lda line,y
+        bne @nm
+:       lda h_def,x
+        sta exp,x
+        inx
+        cpx #h_defn
+        bne :-
+        beq @md
+@nm:    lda line,y
+        beq @md
+        cmp #' '
+        beq @md
+        sta exp,x
+        iny
+        inx
+        cpx #16
+        bcc @nm
+@md:    ldy #0                  ; then .MD (txt_md)
+:       lda h_md,y
+        sta exp,x
+        inx
+        iny
+        cpy #3
+        bne :-
+        stx nlen
+        jsr h_show
+        sec
+        rts
+
+; h_show: the file exp (nlen) from sh_drive, a screen at a time
+h_show: lda nlen
+        ldx #<exp
+        ldy #>exp
+        jsr SETNAM
+        lda sh_drive
+        jsr there_a
+        bcs @nodrv
+        lda #2
+        ldx sh_drive
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @nodrv
+        ldx #2
+        jsr CHKIN
+        bcs @nodrv
+        jsr CHRIN               ; its first byte: there or not
+        sta h_un
+        jsr READST
+        and #$BF
+        beq @there
+        jsr h_close             ; not there: said, and the drive's status
+        lda #<h_none
+        ldy #>h_none
+        jsr puts
+        ldx #0
+:       lda exp,x
+        jsr CHROUT
+        inx
+        cpx nlen
+        bne :-
+        lda #KEY_RETURN
+        jsr CHROUT
+        lda drive
+        pha
+        lda sh_drive
+        sta drive
+        lda #0
+        jsr SETNAM
+        jsr open15
+        pla
+        sta drive
+        rts
+@nodrv: jsr h_close
+        lda #<txt_nodrv
+        ldy #>txt_nodrv
+        jmp puts
+@there: lda #0
+        sta h_end
+        sta wn                  ; (wn: the word's length)
+        tsx                     ; (h_get at the end: back to h_eof)
+        stx h_sp
+        lda COLOR               ; (80 columns: its bit 7 the letters' set)
+        sta h_col
+        ldx #80-1               ; a line's room: the width less one, so
+        bit MODE80              ;  a full line is not wrapped by the
+        bmi :+                  ;  screen editor too
+        ldx #40-1
+:       stx h_w
+        lda #$0E                ; the lower and upper case set (the pages
+        jsr CHROUT              ;  are mixed-case PETSCII)
+        jsr h_cls
+@c:     jsr h_get
+        cmp #$C0                ; ` (asc2pet's code mark): dropped
+        beq @c
+        cmp #'*'                ; ** dropped, a * alone kept
+        bne @lk
+        jsr h_get
+        cmp #'*'
+        beq @c
+        sta h_un
+        lda #'*'
+        bne @ch
+@lk:    cmp #']'                ; [TEXT](NAME.MD): the (NAME.MD) dropped
+        bne @hd
+        jsr h_put
+        jsr h_get
+        cmp #'('
+        beq :+
+        sta h_un
+        bne @c
+:       jsr h_get
+        cmp #')'
+        bne :-
+        beq @c
+@hd:    cmp #'#'                ; a # line, as the first thing on a line:
+        bne @ch                 ;  reversed, the #s and a space dropped
+        ldx cnt
+        bne @ch
+        ldx wn
+        bne @ch
+:       jsr h_get
+        cmp #'#'
+        beq :-
+        cmp #' '
+        beq :+
+        sta h_un
+:       lda #$12                ; (RVS on, until the line's RETURN)
+        jsr CHROUT
+        jmp @c
+@ch:    cmp #KEY_RETURN
+        bne @sp
+        jsr h_flush
+        jsr h_nl
+        jmp @c
+@sp:    cmp #' '
+        bne @w
+        jsr h_flush
+        lda cnt                 ; a space, when there is room for it
+        cmp h_w
+        bcs @c
+        jsr h_chk
+        lda #' '
+        jsr CHROUT
+        inc cnt
+        jmp @c
+@w:     jsr h_put
+        jmp @c
+
+; h_eof: the end of the file (from h_get): the last word, the prompt
+; on the next line
+h_eof:  ldx h_sp
+        txs
+        jsr h_flush
+        lda cnt
+        beq h_done
+        lda #KEY_RETURN
+        jsr CHROUT
+h_done: lda h_col               ; the letters' set as it was (80 columns)
+        sta COLOR
+h_close:
+        jsr CLRCHN
+        lda #2
+        jmp CLOSE
+
+; h_get: the next byte of the file; at its end (or an error) to h_eof
+h_get:  lda h_un                ; a byte given back
+        beq :+
+        ldx #0
+        stx h_un
+        rts
+:       lda h_end
+        bne h_eof
+        jsr CHRIN
+        pha
+        jsr READST
+        beq :+
+        sta h_end               ; (the last byte, then the end)
+        and #$BF
+        bne h_eof               ; (an error: the end now)
+:       pla
+        rts
+
+; h_put: a letter to the word (tmpl); a word as long as a line goes out
+h_put:  ldx wn
+        cpx h_w
+        bcc :+
+        pha
+        jsr h_flush
+        pla
+        ldx wn
+:       sta tmpl,x
+        inc wn
+        rts
+
+; h_flush: the word, on a new line when it does not fit on this one
+h_flush:
+        lda wn
+        beq @r
+        clc
+        adc cnt
+        bcs :+
+        cmp h_w
+        bcc @p
+        beq @p
+:       jsr h_nl
+@p:     jsr h_chk
+        ldx #0
+:       lda tmpl,x
+        jsr CHROUT
+        inc cnt
+        inx
+        cpx wn
+        bne :-
+        lda #0
+        sta wn
+@r:     rts
+
+; h_nl: a new line (none at a new screen's top)
+h_nl:   jsr h_chk
+        bcs :+
+        lda #KEY_RETURN
+        jsr CHROUT
+        inc num
+        lda #0
+        sta cnt
+:       rts
+
+; h_chk: at the screen's last row, the prompt: SPACE or RETURN a new
+; screen (carry set), RUN/STOP or Q back to CLI's prompt; else carry clear
+h_chk:  lda num
+        cmp #H_ROWS
+        bcc @r
+        lda #<h_more
+        ldy #>h_more
+        jsr puts
+        jsr CLRCHN              ; (GETIN from the keyboard, not the file)
+:       jsr GETIN
+        cmp #' '
+        beq :+
+        cmp #KEY_RETURN
+        bne :++
+:       ldx #2                  ; the next screen
+        jsr CHKIN
+        jmp h_cls
+:       cmp #'Q'
+        beq :+
+        cmp #MORE_STOPKEY
+        bne :---
+:       ldx h_sp                ; back: the prompt's line cleared
+        txs
+        sec
+        jsr PLOT
+        clc
+        ldy #0
+        jsr PLOT
+        lda #KEY_ESC            ; (ESC Q: the line cleared, from the cursor)
+        jsr CHROUT
+        lda #'Q'
+        jsr CHROUT
+        jmp h_done
+@r:     rts
+h_cls:  lda #$93                ; a clear screen, the cursor at its top
+        jsr CHROUT
+        lda #0
+        sta num                 ; (num: the row)
+        sta cnt                 ; (cnt: the column)
+        sec
+        rts
+
+h_def:  .byte "CLI128"          ; HELP alone: CLI128.MD
+h_defn = * - h_def
+h_md:   .byte ".MD"
+h_none: .byte "?NO HELP PAGE ", 0
+h_more: .byte $12, " ", $D3, $D0, $C1, $C3, $C5, ": MORE, ", $D1, ": BACK ", $92, 0
+                                ; (" SPACE: more, Q: back ", mixed case)
+
+        .segment "BSS"
+h_un:   .res 1                  ; a byte given back (0: none)
+h_end:  .res 1                  ; the file's end seen
+h_sp:   .res 1                  ; the stack at the start
+h_col:  .res 1                  ; COLOR at the start
+h_w:    .res 1                  ; a line's room
+        .segment "CODE"

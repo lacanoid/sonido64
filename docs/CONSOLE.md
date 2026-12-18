@@ -1,34 +1,41 @@
 # SCREEN, the console driver
 
-A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.01** is built (`cmds/screen.s`, the names `common/screen.inc`): the mouse and its pointer for every program, and the text on a hires bitmap as an option. Standalone, installed from CLI; xdos64 not needed. Raster lists and screen dragging are the next build.
+A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.02** (`cmds/screen.s`, the names `common/screen.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory. Standalone, installed from CLI; xdos64 not needed.
 
 ```
-SCREEN          install (again: its vectors hooked again)
+SCREEN          install, small: the mouse alone (again: its vectors hooked again)
+SCREEN FULL     install, the raster list too (EDITOR)
 SCREEN BITMAP   install, the bitmap part too, switched on
-SCREEN ?        what is there
+SCREEN ?        what is there (from BASIC: CLI's `NAME ?` is its help)
 SCREEN OFF      remove: the vectors as found, the slots free
-SCRTEST [C]     the test: the mouse on the top line; C the bitmap's colours first
+SCRTEST [C|S]   the test: the mouse on the top line; C the bitmap's colours, S a split (FULL)
 ```
+
+FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`); BITMAP is the 0.01 part, unchanged but for the guard.
 
 ## Where
 
 | Memory | What |
 | --- | --- |
-| DRIVER0-2, $C800-$CAFF | the driver, 650 bytes: a driver's header ([XDOS.md](XDOS.md#device-drivers): `DC_POINTER`, kind 1 the 1351), "SC" and the version, the mouse's bytes, the code. With the core: `DRV_MAP` bits 0-2 (refused when taken) |
-| $02C0-$02FF | the pointer's picture (sprite block 11), its colour in the 64th byte |
-| EDITOR, $C000-$C50A | the bitmap part, 1291 bytes (SCREEN BITMAP only) |
+| DRIVER0-2, $C800-$CAF4 | the driver, 757 bytes: a driver's header ([XDOS.md](XDOS.md#device-drivers): `DC_POINTER`, kind 1 the 1351, 3 functions), "SC" and the version, the mouse's bytes, the code. With the core: `DRV_MAP` bits 0-2 (refused when taken) |
+| $02C0-$02FF | the pointer's picture (sprite block 11, `P2_SPRITE`), its colour in the 64th byte |
+| $02AB-$02BC | the guard's stub, while a program that writes EDITOR runs (18 bytes at `P2_STUB`; page 2's map: [MEMORY.md](MEMORY.md#page-2)) |
+| $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
+| $F300-$FDFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part) |
+| EDITOR, $C000-$C55D, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD: 1374 bytes, 27 of raster.inc's variables |
+| EDITOR, $C000-$C5F8 | the bitmap part, 1529 bytes (the guard's copy in it) |
 | $E000-$FF3F, $D800-$DBE7, $D000-$D3E7, $DC00 | the bitmap (under the KERNAL), its colours, a copy of the text it shows, the pointer's picture (under I/O): VIC bank 3 |
 
-Two pages were the aim; 650 bytes take three (the vectors, RUN/STOP + RESTORE, the wheel and the double click cost about 140 of them).
+The file is 5084 bytes (0.01: 2697).
 
 ## The driver
 
-- **One IRQ**: CINV, the KERNAL's 60 a second, then the IRQ it found. Each: the 1351 in port 1 read (ports.inc's `mdelta`), the pointer moved, the buttons, the clicks, the wheel, the cell under the pointer, then `SC_FRAME` (an RTS; the bitmap's drawing, later the raster list).
-- **The fixed bytes** (`common/screen.inc`): `SC_X` `SC_Y` (16 bits), `SC_BTN` (`MB_LEFT` $10, `MB_RIGHT` $01), `SC_CLICK` (bit 0 a left click, 1 a double, 2 a right; the program clears it), `SC_WHEEL` (notches, signed), `SC_COL` `SC_ROW`, `SC_SEEN`, `SC_SHOW` (0 hides the pointer), `SC_HOT`, `SC_TICK`, `SC_MODE`, `SC_PAPER`. The functions by the header (`sc_call`): `SF_HOOK` (the vectors in again), `SF_SHAPE` (A/X a picture of 64 bytes, its colour last; Y the hot spot's x). `sc_find` says whether SCREEN is there; without it a program uses its own `ports.inc`.
+- **One IRQ**: CINV, the KERNAL's 60 a second (FULL: once a frame, below), then the IRQ it found. Each: the 1351 in port 1 read (ports.inc's `mdelta`), the pointer moved, the buttons, the clicks, the wheel, the cell under the pointer, then `SC_FRAME` (an RTS; the bitmap's drawing, FULL's row).
+- **The fixed bytes** (`common/screen.inc`): `SC_X` `SC_Y` (16 bits), `SC_BTN` (`MB_LEFT` $10, `MB_RIGHT` $01), `SC_CLICK` (bit 0 a left click, 1 a double, 2 a right; the program clears it), `SC_WHEEL` (notches, signed), `SC_COL` `SC_ROW`, `SC_SEEN`, `SC_SHOW` (0 hides the pointer), `SC_HOT`, `SC_TICK`, `SC_MODE`, `SC_PAPER`, `SC_PART` (EDITOR: 0, 1 the bitmap, 2 FULL), `SC_PAUSE`, `SC_DRAG`; 0.02 moved them (`SC_SIG` at +5: a third function). The functions by the header (`sc_call`): `SF_HOOK` (the vectors in again), `SF_SHAPE` (A/X a picture of 64 bytes, its colour last; Y the hot spot's x), `SF_LIST` (FULL: A/Y a raster list). `sc_find` says whether SCREEN is there; without it a program uses its own `ports.inc`.
 - **A joystick in port 1** is never a mouse: nothing counts until the POT lines have moved.
 - **Clicks type nothing**: while the mouse holds a line of port 1 low, KEYLOG makes the KERNAL's scan find no key (a 1351's left button reads as SHIFT and SPACE, the wheel's lines as CTRL).
 - **The pointer** is sprite 7, while the VIC shows the screen SCREEN draws on: taken when sprite 7 is off, left alone when a program has put its own pointer there (ports.inc's, at $07FF): a program with its own pointer goes on as before.
-- **RUN/STOP + RESTORE** is done as the KERNAL does it (RESTOR, IOINIT, CINT, BASIC's warm start), with SCREEN hooked again: it stays. The double click's time is PREFS' (`KEEP_PREFS2`).
+- **RUN/STOP + RESTORE** is done as the KERNAL does it (RESTOR, IOINIT, CINT, BASIC's warm start), with SCREEN hooked again: it stays (FULL's list started again). The double click's time is PREFS' (`KEEP_PREFS2`).
 
 ## The bitmap
 
@@ -42,10 +49,33 @@ The KERNAL's screen editor goes on at $0400 as ever (CHRIN, the cursor, LIST); t
 
 ![SCRTEST C: 16 inks on 4 papers, reversed, scrolled](img/screen_bitmap.png)
 
+## FULL: the raster list and the drag
+
+The user's plan, built: "a raster IRQ instead of CINV, running a display list so programs can split the screen". raster.inc ([RASTER.md](RASTER.md), unchanged) with two lists:
+
+- **A, SCREEN's**: at line 14 the split and the drag, CIA 1's timer IRQ kept off, then the KERNAL's IRQ with the mouse first, so the pointer moves **once a frame** (`SC_TICK` counts frames: 50 a second on PAL, 60 on NTSC, and so does TIME); at 46 FLD for a dragged screen.
+- **B, the program's** (`SF_LIST`, A/Y; 0/0 none): run from the split, 48 + 8 × `SC_DRAG`, so its `RS_WAIT m` is m lines below the screen's top and moves with it. No `RS_LATE`; its `RS_KERNAL` is skipped (A's ran). A list that changes $D021 sets it at its top: FLD leaves the background black for it.
+- **No zero page of its own**: raster.inc's pointer (`RS_ZP`, $FB-$FC) is swapped in at each IRQ and the caller's put back at its end (a frame pushed for the RTI, as RASTER's meter does).
+- **Paused** for a program with its own IRQ (+G in its letters, or none: a BASIC program, a game): CINV the mouse's IRQ again on CIA 1's 60 a second, as the small SCREEN; on again at the next program without, or in direct mode. A program that uses raster.inc itself is safe either way (its KERNAL call reaches SCREEN's mouse).
+
+**The drag**: the left button pressed on the screen's top row (the KERNAL's screen, SCREEN's pointer) and held brings that row to the pointer's row (24 at most); let go, the screen stays there; dragged back to row 0, it is home. FLD (RASTER's): for 8d lines no row starts and the background is black, so nothing is copied; the bottom rows go into the border. `SC_ROW` is then the screen's row ($FF above it). The cost is the CPU spinning those lines in the IRQ: about 8d/312 of the time while dragged.
+
+![SCREEN FULL: SCRTEST S's split (from row 12) dragged down 12 rows with the screen, the black band behind](img/screen_full_drag.png)
+
+## The guard
+
+CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there READ's text ran over its code. The mark is the letter they already carry, **`#E`** (EDITOR, $C000-$CBFF, [SYS.md](SYS.md#the-letters)), and SCREEN reads it itself: not the shells or the launcher (the launcher has 13 bytes to spare, each shell its own path, and xdos64 loads from the REU's cache without the KERNAL's LOAD).
+
+- **Where**: IGONE, BASIC's statement vector. Every program starts with its first statement (the `SYS` of line 10, TXTPTR at $0804), whoever ran it: CLI, Minibench, CHECKLIST, the launcher in the tape buffer or the nucleus, the REU's cache, RUN typed. The letters are in the file's first page (`PI+...` or line 20's `REMX +...`).
+- **Park** (`#E`): its part off (FULL's list, the bitmap), its vectors as found, the pointer off, its pages (and EDITOR's with a part) under the KERNAL at $F300-$FDFF, `SC_SIG` cleared (programs see no SCREEN), and an 18-byte stub in IGONE. The slots stay marked in `DRV_MAP`: they are SCREEN's, coming back.
+- **Back**: at the next program start without `#E` (the shell coming back), or BASIC's direct mode, the stub brings the pages back and hooks SCREEN again; a program with `#E` started meanwhile (READ's EDIT: txed64) keeps it parked. Pages not found intact: SCREEN stays off, IGONE as found.
+- **Why not "detect being overwritten"**: the code that would notice is the code overwritten, and an IRQ into it crashes before any check. The guard's own code is under the KERNAL (programs with `#E` leave UNDERKERNAL alone; xdos64's REU window there is put back after each call), checked by its marks before use.
+- **Not covered**: FBLINE, loaded by a program's C= + B into $C100-$CBFF (it keeps what was there under the KERNAL and puts it back, but SCREEN's IRQ runs meanwhile): safe in the `#E` programs (parked), not yet in the others; SCREEN's own letters are `#H`.
+
 ## What a program must do to keep SCREEN
 
-Leave DRIVER0-2 ($C800-$CAFF) and $02C0-$02FF alone (with the bitmap: EDITOR, $D000-$DFFF's RAM and $E000-$FFFF too), and chain the IRQ (restore CINV as found). **Not yet**: CHECKLIST ($C100-$CBFF), MIDIPLAY ($C000-$CBA0), READ (to $CBFF), FBLINE ($C100-$CBFF) write there: `SCREEN OFF` first (or they move, [XDOS.md](XDOS.md#device-drivers)); txed64 ($C000-$C613) clashes with the bitmap part only. A shell could do it by the `#E` letter.
+Leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F300-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
 
 ## Next
 
-The full build: the raster list ([RASTER.md](RASTER.md), raster.inc's 623 bytes) and the pull-down screen (Bench's) in EDITOR, with the raster IRQ in place of CINV. **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). Bitmap mode later: the chars14_mac font, 80 columns.
+**Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).

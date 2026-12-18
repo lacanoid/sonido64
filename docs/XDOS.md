@@ -17,7 +17,7 @@ The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the built-in driver's header ([Device drivers](#device-drivers)), the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$E6AF | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F600-$FEFF only lent for an REU call, put back after it |
+| UNDERKERNAL | $E000-$E6AF | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F600-$FEFF only lent for an REU call, put back after it (so SCREEN's guard, $F300-$FFEF, can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 

@@ -67,6 +67,17 @@
 ; v_chip_t; each chip its own filter (f_* by chip; its registers at
 ; chip_lo/chip_hi + F_*). sids_clear: every chip's registers 0, A the
 ; volume.
+;
+; Slots (INSTR_SLOTS, MIDIPLAY 0.27; docs/MIDI.md, Timing): the gates are
+; not written by the frame's code but at a slot of the frame (1-8: 1/8 of
+; a frame each) by the program's timer IRQ, from what is ready: a note on
+; or off says its slot in `eslot` (1-8, the part of the last frame its
+; tick came in); voice_take keeps it (v_qs), voice_off marks the gate off
+; for the next frame (v_qo); voices_frame then hands the gate on (v_qon:
+; AD, SR, the waveform and the gate) and off (v_qoff) to the timer IRQ,
+; which writes them at their slot. So a note sounds a constant two frames
+; after its time, to 1/8 of a frame, whatever the frame's work. Every
+; frame, on NTSC too (its sixth frame skips the engine, not the gates).
 ; ===========================================================================
 
 ; ---- the constants
@@ -206,6 +217,15 @@ vcf:       .res 1               ; (ch_go: the step's how)
 lss:       .res 1               ; (lib_sec: an entry's size)
 lib_c:     .res 1               ; the library's chain entries
 p_chn:     .res 2               ;  the first
+.ifdef INSTR_SLOTS
+v_qs:      .res INSTR_NV        ; the note on's slot (1-8)
+v_hrn:     .res INSTR_NV        ;  its frames before the gate (v_pend's)
+v_qo:      .res INSTR_NV        ; the gate off's slot, in v_qn frames (as
+v_qn:      .res INSTR_NV        ;  many as the gate on waited)
+v_qon:     .res INSTR_NV        ; this frame's: the gate on's slot (0 none)
+v_qoff:    .res INSTR_NV        ;  the gate off's
+vskip:     .res 1               ; (voices_frame: NTSC's frame without the engine)
+.endif
 .endmacro
 
 ; ---- the code
@@ -543,6 +563,14 @@ lib_sec:
 ; chain
 voice_take:
         stx vx
+.ifdef INSTR_SLOTS
+        lda #0                  ; what was ready for the voice: gone
+        sta v_qon,x
+        sta v_qoff,x
+        sta v_qo,x
+        lda eslot
+        sta v_qs,x
+.endif
         lda vleg
         beq @lay
         lda vrs
@@ -630,8 +658,14 @@ voice_take:
         bne :+                  ;  n frames; none: the gate next frame
         lda #1
         sta v_pend,x
+.ifdef INSTR_SLOTS
+        sta v_hrn,x             ; (its gate off as late: v_qn)
+.endif
         rts
 :       sta v_pend,x
+.ifdef INSTR_SLOTS
+        sta v_hrn,x
+.endif
         jsr vsid
         lda #$0F
         ldy #SID_AD
@@ -778,6 +812,12 @@ clamp_note:
 ; voice X's layer (v_det)
 note_freq:
         tay
+.ifdef NT_PAL_ONLY                      ; (the table made NTSC's at the start)
+        lda nt_pal_lo,y
+        sta vf
+        lda nt_pal_hi,y
+        sta vf+1
+.else
         lda ntsc
         bne :+
         lda nt_pal_lo,y
@@ -789,6 +829,7 @@ note_freq:
         sta vf
         lda nt_ntsc_hi,y
         sta vf+1
+.endif
 :       ldy #I_DETUNE           ; the instrument's detune, then the
         lda (zt),y              ;  layer's (X the voice)
         jsr add_det
@@ -1104,6 +1145,18 @@ voice_off:
 :       lda #2
         sta v_state,x
         jsr stamp
+.ifdef INSTR_SLOTS
+        lda v_drum,x            ; the gate off at its slot, as many
+        beq :+                  ;  frames on as its gate on came (a
+        rts                     ;  drum: none)
+:       lda v_hrn,x
+        bne :+
+        lda #1                  ; (none known: one)
+:       sta v_qn,x
+        lda eslot
+        sta v_qo,x
+        rts
+.endif
         lda v_pend,x
         bne :+
         lda v_drum,x
@@ -1122,6 +1175,10 @@ voice_off:
 ; drum), else off; then the filter's sweep; (each chip's). 50 times a
 ; second: on NTSC every sixth frame does nothing
 voices_frame:
+.ifdef INSTR_SLOTS
+        lda #0
+        sta vskip
+.endif
         lda ntsc                ; NTSC: every sixth frame skipped, so the
         beq :+                  ;  engine runs 50 times a second (as
         inc nt_skip             ;  Sonido64's driver)
@@ -1130,12 +1187,26 @@ voices_frame:
         bcc :+
         lda #0
         sta nt_skip
+.ifdef INSTR_SLOTS
+        inc vskip               ; (the gates still: every frame)
+.else
         rts
+.endif
 :       ldx vlast
 @v:     lda v_state,x
+.ifdef INSTR_SLOTS
+        bne :+
+        jmp @n
+:
+.else
         beq @n
+.endif
         lda v_dly,x             ; a layer's delay: counted
         beq :+
+.ifdef INSTR_SLOTS
+        ldy vskip
+        bne @n
+.endif
         dec v_dly,x
         jmp @n
 :       lda v_ipl,x             ; zt = its instrument
@@ -1148,6 +1219,11 @@ voices_frame:
         dec v_pend,x
         bne @n                  ; (still restarting)
         jsr eng_step            ; the first frame: its sound, then the
+.ifdef INSTR_SLOTS
+        lda v_qs,x              ;  envelope and the gate: at its slot
+        sta v_qon,x             ;  (the timer IRQ)
+        jmp @n
+.endif
         lda v_ad,x              ;  envelope and the gate
         ldy #SID_AD
         sta (sidp),y
@@ -1157,7 +1233,12 @@ voices_frame:
         lda v_wave,x
         ora #1
         bne @ctrl
-@run:   lda v_ci,x              ; a chain: its next sound due?
+@run:
+.ifdef INSTR_SLOTS
+        lda vskip               ; (NTSC: no engine this frame)
+        bne @qo
+.endif
+        lda v_ci,x              ; a chain: its next sound due?
         beq :+
         jsr ch_tick
         bcs @n                  ; (a new attack: the gate off this frame)
@@ -1167,14 +1248,34 @@ voices_frame:
         cpy #1
         beq :+
         ldy v_drum,x
+.ifdef INSTR_SLOTS
+        bne :+
+        ldy v_qo,x              ; (let go: held until its slot)
+.endif
         beq :++
 :       ora #1
 :
 @ctrl:  ldy #SID_CTRL
         sta (sidp),y
         sta sh_ctrl,x
+.ifdef INSTR_SLOTS
+@qo:    lda v_qo,x              ; the gate off: at its slot this frame
+        beq @n
+        dec v_qn,x              ;  (its frames counted)
+        bne @n
+        sta v_qoff,x
+        lda #0
+        sta v_qo,x
+.endif
 @n:     dex
-        bpl @v
+.ifdef INSTR_SLOTS
+        bmi :+
+        jmp @v
+:       lda vskip
+        beq :+
+        rts
+:
+.endif
         ldx nchips              ; each chip's cutoff sweep (0-255, held
         dex                     ;  at the ends)
 @f:     lda f_sw,x
@@ -1480,6 +1581,11 @@ gates_off:
 @v:     lda #0
         sta v_pend,x
         sta v_dly,x
+.ifdef INSTR_SLOTS
+        sta v_qon,x
+        sta v_qoff,x
+        sta v_qo,x
+.endif
         lda v_state,x
         beq @n
         lda #2
@@ -1524,6 +1630,11 @@ voices_reset:
         sta v_dly,x
         sta v_ci,x
         sta v_cs,x
+.ifdef INSTR_SLOTS
+        sta v_qon,x
+        sta v_qoff,x
+        sta v_qo,x
+.endif
         jsr vsid
         ldy #SID_CTRL
         sta (sidp),y

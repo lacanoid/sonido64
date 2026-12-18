@@ -11,6 +11,7 @@
 - [CHOOSE](CHOOSE.MD): a file, chosen
 - [UPDATEDB](UPDATEDB.MD): Bench's apps
 - [READ](READ.MD): this reader
+- [CLI128](CLI128.MD): CLI in C128 mode
 - [VI128](VI128.MD): vi in C128 mode
 - [REGEX](REGEX.MD): patterns, tested
 

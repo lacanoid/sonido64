@@ -34,6 +34,17 @@
 ; In the ROM font, light or dark (theme.inc): the keys' caps on the
 ; button colour's case, lit cyan; the text reversed, the colour RAM the
 ; paper, as the other ROM-font commands.
+;
+; Key repeat, live (0.07): the line below the hints says which keys the
+; system repeats (RPTFLG, as PREFS's KEY REPEAT set it: CRSR, SPACE and
+; DEL, all keys or none) and the KERNAL's timing: 16 jiffies before the
+; first repeat (267 ms), then one every 4 (67 ms): its jiffy is 1/60 s
+; on PAL and NTSC alike (its timer is set per PALNTS), so the same on
+; both. While a key is held, the status line shows its repeat: the delay
+; filling a bar of 8 cells (the KERNAL's own DELAY, 2 jiffies a cell),
+; a cell that flashes at the press and at each repeat, as the key's cap
+; does, and the repeats counted (a code that comes with DELAY run out is
+; a repeat); a key that does not repeat says NO REPEAT.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -43,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYCAPS_VERSION "0.06"
+.define KEYCAPS_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -62,7 +73,8 @@ F_COL    = 1
 F_LEN    = 38
 CASE_TOP = KB_TOP - 1           ; the keyboard's case: rows 6-16
 CASE_BOT = KB_TOP + (KB_ROWS-1)*KB_PITCH + 1
-HINT_ROW = 19
+HINT_ROW = 18
+REP_ROW  = 21                   ; the system's key repeat
 BTN_ROW  = 23
 STA_ROW  = 24
 M_SHIFT  = 1                    ; the modifiers, as SHFLAG's bits
@@ -74,6 +86,9 @@ KM_CBM   = 61
 KM_CTRL  = 58
 KM_RESTORE = $FF                ; (not in the matrix: the NMI)
 REST_T   = 12                   ; frames RESTORE stays lit
+FLASH_T  = 3                    ; frames a cap flashes (a press, a repeat)
+KR_DELAY = 16                   ; the KERNAL's DELAY at a press (jiffies)
+REP_COL  = 16                   ; the status line's repeat part
 SID_FREQ = $D400                ; voice 1: the frequency,
 SID_PW   = $D402                ;  the pulse width,
 SID_CTRL = $D404                ;  the waveform and gate,
@@ -125,6 +140,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mlit
         sta last_k
         sta shown_m             ; (the labels drawn at the first frame)
+        sta shown_r             ; (and the repeat's line)
+        sta rk
         lda #$08                ; the sound: a square wave, loud
         sta SID_PW+1
         lda #$0F
@@ -157,12 +174,13 @@ loop:   lda VIC_RASTER          ; below the screen
 :       jsr scan
         jsr mods
         jsr draw_labels
-        jsr draw_lit
         jsr new_key
         jsr GETIN
         beq :+
         jsr typed
-:       jsr mouse
+:       jsr rep_frame
+        jsr draw_lit
+        jsr mouse
         bcc loop
         cmp #KEY_CLOSE
         beq quit
@@ -445,13 +463,9 @@ draw_screen:
         sta COLRAM+BTN_ROW*40,x
 :       dex
         bpl :--
-        ldx #39                 ; the status line
-        lda #COL_BTN
-:       sta COLRAM+STA_ROW*40,x
-        dex
-        bpl :-
         jsr draw_sbtn
         jsr draw_field
+        jsr draw_rset
         jmp draw_status
 
 ; puts_at: the text at cp ($00 at its end, ASCII) at row X, column Y
@@ -561,7 +575,13 @@ draw_lit:
         bne @lit
         beq @mod
 :       jsr held
+        beq @mod
+        lda ki                  ; the key held: flashing at a press, a
+        cmp rk                  ;  repeat
         bne @lit
+        lda flash_t
+        bne @on
+        beq @lit
 @mod:   ldy ki                  ; a modifier held for the next key
         lda k_idx,y
         ldx #3
@@ -624,9 +644,214 @@ new_key:
         bne :-
         rts
 :       sty last_k
+        sty rk                  ; its repeat followed
+        lda #0
+        sta rk_n
+        sta rk_n+1
+        lda #FLASH_T
+        sta flash_t
+        jsr rep_ok
+        sta rk_rep
+        ldy last_k
         lda k_snd,y
         jsr snd_play
         jmp draw_status
+
+; rep_ok: A = 1 when key Y repeats (as SCNKEY decides: RPTFLG $80 all,
+; $40 none, else what it types, the top bit off, DEL, SPACE, CRSR right
+; or down: so INST, CRSR left and up too), else 0; the modifiers and
+; RESTORE type nothing
+rep_ok: lda k_idx,y
+        ldx #3
+:       cmp mod_idx,x
+        beq @no
+        dex
+        bpl :-
+        bit RPTFLG
+        bmi @yes
+        bvs @no
+        lda eff                 ; what it types with the modifiers held
+        pha
+        lda hmod
+        sta eff
+        jsr key_char
+        tax
+        pla
+        sta eff
+        txa
+        and #$7F
+        cmp #$14
+        beq @yes
+        cmp #$20
+        beq @yes
+        cmp #$1D
+        beq @yes
+        cmp #$11
+        beq @yes
+@no:    lda #0
+        rts
+@yes:   lda #1
+        rts
+
+; rep_frame: once a frame: the repeat's line when RPTFLG changed; the
+; flash; the key followed let go (the status line as before) or still
+; held (its repeat drawn)
+rep_frame:
+        lda RPTFLG
+        cmp shown_r
+        beq :+
+        jsr draw_rset
+:       lda flash_t
+        beq :+
+        dec flash_t
+:       ldy rk
+        bmi @r
+        lda k_idx,y
+        jsr held
+        beq :+
+        jmp draw_rep
+:       lda #$FF
+        sta rk
+        lda #0
+        sta flash_t
+        jmp draw_status
+@r:     rts
+
+; draw_rset: the system's key repeat, at REP_ROW
+draw_rset:
+        lda RPTFLG
+        sta shown_r
+        ldx #REP_ROW
+        ldy #0
+        jsr row_at
+        ldy #39
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+        ldx #0                  ; RPTFLG: $80 all, $40 none, else the
+        bit RPTFLG              ;  KERNAL's few
+        bmi :+
+        inx
+        bvc :+
+        inx
+:       lda rs_lo,x
+        sta cp
+        lda rs_hi,x
+        sta cp+1
+        ldx #REP_ROW
+        ldy #1
+        jmp puts_at
+rs_lo:  .byte <txt_rall, <txt_rcur, <txt_rnone
+rs_hi:  .byte >txt_rall, >txt_rcur, >txt_rnone
+txt_rall:  .byte "REPEAT ALL KEYS: 267MS THEN 67MS", 0
+txt_rcur:  .byte "REPEAT CRSR SPACE DEL: 267MS THEN 67MS", 0
+txt_rnone: .byte "REPEAT NONE (PREFS: KEY REPEAT)", 0
+
+; draw_rep: the key held's repeat, at the status line's right: NO
+; REPEAT, or the delay's bar (the KERNAL's DELAY counting down, once it
+; has the key: LSTX), the flash, the repeats counted
+draw_rep:
+        ldx #STA_ROW
+        ldy #REP_COL
+        jsr row_at
+        ldy #39-REP_COL
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_BTN
+        sta (ep),y
+        dey
+        bpl :-
+        lda rk_rep
+        bne @bar
+        ldx #<(txt_norep - txt_rep)
+        ldy #1
+        jmp @txt
+@bar:   ldy rk
+        lda k_idx,y
+        ldx #0
+        cmp LSTX
+        bne @n
+        lda #KR_DELAY
+        sec
+        sbc DELAY
+        bcc @n
+        lsr a
+        tax
+@n:     stx tmp                 ; the cells lit
+        ldy #1
+:       lda #COL_SEL
+        cpy tmp
+        bcc :+
+        beq :+
+        lda #COL_PAPER
+:       sta (ep),y
+        iny
+        cpy #9
+        bne :--
+        lda #COL_PAPER          ; the flash
+        ldx flash_t
+        beq :+
+        lda #COL_ON
+:       ldy #10
+        sta (ep),y
+        jsr num_rep
+        ldx #0
+        ldy #12
+@txt:   lda txt_rep,x
+        beq @r
+        jsr scr_rev
+        sta (dp),y
+        iny
+        inx
+        bne @txt
+@r:     rts
+txt_rep:   .byte "REPEATS", 0
+txt_norep: .byte "NO REPEAT", 0
+
+; num_rep: the repeats (rk_n, to 9999) at the status line's column
+; REP_COL+20, no leading zeros
+num_rep:
+        lda rk_n
+        sta nlo
+        lda rk_n+1
+        sta nhi
+        ldy #20
+        lda #0
+        sta tmp                 ; a digit shown yet
+        ldx #3
+@dig:   lda #'0'
+        sta kw
+@sub:   lda nlo
+        sec
+        sbc p10_lo,x
+        pha
+        lda nhi
+        sbc p10_hi,x
+        bcc @put
+        sta nhi
+        pla
+        sta nlo
+        inc kw
+        bne @sub
+@put:   pla
+        lda kw
+        cmp #'0'
+        bne @show               ; (a 0: the last digit, or after another)
+        cpx #0
+        beq @show
+        lda tmp
+        beq @skip
+        lda kw
+@show:  sta tmp
+        jsr scr_rev
+        sta (dp),y
+        iny
+@skip:  dex
+        bpl @dig
+        rts
+p10_lo: .byte <1, <10, <100, <1000
+p10_hi: .byte >1, >10, >100, >1000
 
 ; draw_status: the last key's name, the last code typed
 draw_status:
@@ -634,8 +859,10 @@ draw_status:
         ldy #0
         jsr row_at
         ldy #39
-        lda #CH_BLOCK
-:       sta (dp),y
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_BTN            ; (the repeat's bar gone)
+        sta (ep),y
         dey
         bpl :-
         ldy #1
@@ -670,7 +897,10 @@ draw_status:
         lda (cp),y
         ldy #5
         sta (dp),y
-@code:  lda got
+@code:  lda rk                  ; a key held: its repeat
+        bmi :+
+        jmp draw_rep
+:       lda got
         beq @r
         ldy #26                 ; the code: "CODE $41 65"
         ldx #0
@@ -769,7 +999,22 @@ draw_field:
 ; typed: A = a code from GETIN: into the line (a character), or DEL, CLR,
 ; the two sets; the status line shows it
 typed:  sta code
-        lda #1
+        ldx rk                  ; the key followed, DELAY run out: a repeat
+        bmi :+
+        ldx DELAY
+        bne :+
+        lda #FLASH_T
+        sta flash_t
+        lda rk_n+1              ; counted, to 9999
+        cmp #>9999
+        bne @inc
+        lda rk_n
+        cmp #<9999
+        beq :+
+@inc:   inc rk_n
+        bne :+
+        inc rk_n+1
+:       lda #1
         sta got
         lda code
         cmp #$14                ; DEL: the last one back
@@ -902,6 +1147,8 @@ mouse:  jsr read_ports
         clc
         rts
 @hit:   sty last_k
+        lda #$FF                ; (a key clicked: no repeat followed)
+        sta rk
         lda k_snd,y             ; its sound, as when it is pressed
         jsr snd_play
         ldy last_k
@@ -1095,7 +1342,14 @@ mb_prev: .res 1                 ; the left button, as last seen
 rest_new: .res 1                ; RESTORE pressed (the NMI), not yet heard
 snd_on:  .res 1                 ; 1: the sound on
 snd_t:   .res 1                 ; frames the gate is still held
+rk_n:    .res 2                 ; its repeats counted
+rk_rep:  .res 1                 ; 1: it repeats
+flash_t: .res 1                 ; frames its cap still flashes
 vars_end:
+rk:      .res 1                 ; the key held whose repeat is shown ($FF none)
+shown_r: .res 1                 ; the RPTFLG the repeat's line shows
+nlo:     .res 1
+nhi:     .res 1
 snd_hi:  .res 1                 ; the frequency's high byte (the sweep)
 snd_sw:  .res 1                 ; its step a frame
 snd_wv:  .res 1                 ; the waveform (the gate let go)
