@@ -19,6 +19,18 @@
 ; in_p2 (the lines held, and those pressed since, so a quick click is seen),
 ; mdx, mdy (the movement since, the pointer already moved). It still shows
 ; the pointer itself (pointer_on) when the mouse first moves.
+;
+; PORTS_KEYS = 1 (with PORTS_IRQ; docs/CONSOLE.md, Mouse events through the
+; keyboard): while mk_start has turned them on, the IRQ puts the mouse's
+; events into the keyboard buffer (KEYD), one byte each, in the order they
+; came with the keys: MK_LDOWN, MK_LUP, MK_RDOWN, MK_RUP, MK_WUP, MK_WDOWN
+; (a wheel notch), MK_DOUBLE (the left button pressed again soon, on the
+; same cell: in place of MK_LDOWN). Each event's cell goes into a queue of
+; 4 (an event dropped when the queue or KEYD is full); after GETIN gave
+; one, mk_pos puts its cell in mc_col, mc_row. While a mouse line is held
+; KEYLOG gives no key (the 1351's left button reads as SHIFT + SPACE, the
+; wheel's lines as keys too). mk_stop: off, KEYLOG as found (before the
+; program ends). The wheel's notches are events then, not wheel_poll's.
 ; ===========================================================================
 
         .include "lines.inc"    ; (RS_TOP: MOUSE_LINE)
@@ -38,6 +50,17 @@ VIC_SPREN = $D015
 VIC_SPRCOL = $D027 + PTR_SPR
 MB_LEFT = $10
 MB_RIGHT = $01
+MK_LDOWN  = $E0                 ; the mouse's events (PORTS_KEYS): codes
+MK_LUP    = $E1                 ;  the keyboard never gives ($E0-$FE are
+MK_RDOWN  = $E2                 ;  not in the KERNAL's tables) and no
+MK_RUP    = $E3                 ;  program's key table uses ($FE, $FF are
+MK_WUP    = $E4                 ;  the programs' own: a close box, a
+MK_WDOWN  = $E5                 ;  right click)
+MK_DOUBLE = $E6
+MK_LAST   = MK_DOUBLE
+.ifndef PORTS_DCLICK
+PORTS_DCLICK = 25               ; a double click: frames
+.endif
 .ifdef PORTS_IRQ_OWN
 PORTS_CTRL1 = $D011             ; (mouse_irq_on: the raster IRQ)
 PORTS_IRR = $D019
@@ -82,6 +105,22 @@ m_lat2:   .res 1
 m_ax:     .res 2                ; the movement since mouse_get (x, y)
 .ifdef PORTS_IRQ_OWN
 mi_cinv:  .res 2                ; the IRQ mouse_irq_on found
+.endif
+.ifdef PORTS_KEYS
+mk_on:    .res 1                ; 1: events into KEYD (mk_start)
+mk_btn:   .res 1                ; the buttons, as the IRQ saw them
+mk_hold:  .res 1                ; the mouse's lines held (KEYLOG's mk_key)
+mk_dt:    .res 1                ; frames since the last left press
+mk_col:   .res 1                ; the cell this frame, the last press's
+mk_row:   .res 1
+mk_lc:    .res 1
+mk_lr:    .res 1
+mq_col:   .res 4                ; the queue: each event's cell
+mq_row:   .res 4
+mq_w:     .res 1                ;  the next written, the next read, the
+mq_r:     .res 1                ;  events in it
+mq_n:     .res 1
+mk_kold:  .res 2                ; KEYLOG as mk_start found it
 .endif
 pp_t = md_old                   ; (pointer_pos: interrupts off, as mdelta)
 pp_w = md_new
@@ -231,6 +270,9 @@ mouse_frame:
         pla
         ldx #0
         jsr move_axis
+.ifdef PORTS_KEYS
+        jsr mk_frame
+.endif
         lda mouse_on
         beq :+
         jmp pp_set
@@ -245,6 +287,116 @@ mf_add: tay
         sta m_ax,x
 :       tya
         rts
+
+.ifdef PORTS_KEYS
+; mk_frame: (mouse_frame's) the buttons' and the wheel's events into KEYD,
+; while asked for (mk_on) and the mouse seen (mouse_on)
+mk_frame:
+        inc mk_dt               ; (at most 255)
+        bne :+
+        dec mk_dt
+:       lda px+1                ; the cell under the pointer
+        lsr a
+        lda px
+        ror a
+        lsr a
+        lsr a
+        sta mk_col
+        lda py
+        lsr a
+        lsr a
+        lsr a
+        sta mk_row
+        lda mouse_on
+        beq :+
+        lda ir_p1
+        and #$1D                ; (the buttons, the wheel's lines)
+:       sta mk_hold
+        and #MB_LEFT | MB_RIGHT
+        tay                     ; held now
+        eor mk_btn              ; changed
+        sty mk_btn
+        ldx mk_on
+        beq @r
+        ldx mouse_on
+        beq @r
+        tax
+        lsr a                   ; (MB_RIGHT, bit 0)
+        bcc @l
+        tya
+        lsr a
+        lda #MK_RUP
+        bcc :+
+        lda #MK_RDOWN
+:       jsr mk_put
+@l:     txa
+        and #MB_LEFT
+        beq @w
+        tya
+        and #MB_LEFT
+        bne @ld
+        lda #MK_LUP
+        bne @put                ; (always)
+@ld:    lda mk_dt               ; pressed: soon after the last, on its
+        cmp #PORTS_DCLICK       ;  cell: a double click
+        bcs @one
+        lda mk_col
+        cmp mk_lc
+        bne @one
+        lda mk_row
+        cmp mk_lr
+        bne @one
+        lda #$FF                ; (a third press: a first again)
+        sta mk_dt
+        lda #MK_DOUBLE
+        bne @put
+@one:   lda #0
+        sta mk_dt
+        lda mk_col
+        sta mk_lc
+        lda mk_row
+        sta mk_lr
+        lda #MK_LDOWN
+@put:   jsr mk_put
+@w:
+.ifdef PORTS_WHEEL
+        lda m_wh                ; a notch a frame (mf_wheel counts them)
+        beq @r
+        bmi :+
+        dec m_wh
+        lda #MK_WDOWN
+        bne mk_put
+:       inc m_wh
+        lda #MK_WUP
+        bne mk_put
+.endif
+@r:     rts
+; mk_put: A = an event: into KEYD, its cell into the queue (none when
+; either is full; KEYD empty: no event waits, the queue too)
+mk_put: ldx NDX
+        bne :+
+        stx mq_n
+        ldy mq_w
+        sty mq_r
+:       cpx XMAX
+        bcs @r
+        ldy mq_n
+        cpy #4
+        bcs @r
+        sta KEYD,x
+        inc NDX
+        inc mq_n
+        ldx mq_w
+        lda mk_col
+        sta mq_col,x
+        lda mk_row
+        sta mq_row,x
+        inx
+        txa
+        and #3
+        sta mq_w
+@r:     rts
+.endif
 
 .ifdef PORTS_IRQ_HI
 .if PORTS_IRQ_HI < 2
@@ -389,6 +541,9 @@ read_ports:
 mouse_init:
         lda #0
         sta mouse_on
+.ifdef PORTS_KEYS
+        sta mk_on               ; (no events until mk_start)
+.endif
 .ifdef PORTS_WHEEL
         sta m_seen
 .endif
@@ -769,6 +924,94 @@ mouse_cell:
         plp
 .endif
         rts
+
+.ifdef PORTS_KEYS
+; mk_start: the mouse's events into KEYD from now on (twice is once): the
+; queue empty, a button held now not seen as pressed, KEYLOG mk_key's
+mk_start:
+        php
+        sei
+        lda KEYLOG+1            ; (KEYLOG ours already: kept as it is)
+        cmp #>mk_key
+        bne :+
+        lda KEYLOG
+        cmp #<mk_key
+        beq :++
+:       lda KEYLOG
+        sta mk_kold
+        lda KEYLOG+1
+        sta mk_kold+1
+        lda #<mk_key
+        sta KEYLOG
+        lda #>mk_key
+        sta KEYLOG+1
+:       lda ir_p1
+        and #MB_LEFT | MB_RIGHT
+        sta mk_btn
+        lda #0
+        sta mq_n
+        sta mq_w
+        sta mq_r
+.ifdef PORTS_WHEEL
+        sta m_wh
+.endif
+        lda #$FF
+        sta mk_dt
+        lda #1
+        sta mk_on
+        plp
+        rts
+
+; mk_stop: no more events; KEYLOG as mk_start found it (before the program
+; ends: KEYLOG is not sys_back's)
+mk_stop:
+        php
+        sei
+        lda #0
+        sta mk_on
+        lda KEYLOG+1
+        cmp #>mk_key
+        bne :+
+        lda KEYLOG
+        cmp #<mk_key
+        bne :+
+        lda mk_kold
+        sta KEYLOG
+        lda mk_kold+1
+        sta KEYLOG+1
+:       plp
+        rts
+
+; mk_pos: after GETIN gave an event (MK_LDOWN ... MK_DOUBLE): the cell it
+; happened on in mc_col, mc_row (none queued: the pointer's now)
+mk_pos: php
+        sei
+        lda mq_n
+        beq @now
+        dec mq_n
+        ldx mq_r
+        lda mq_col,x
+        sta mc_col
+        lda mq_row,x
+        sta mc_row
+        inx
+        txa
+        and #3
+        sta mq_r
+        plp
+        rts
+@now:   plp
+        jmp mouse_cell
+
+; mk_key: KEYLOG's, while a mouse line is held: no key (SFDX $40), no SHIFT
+mk_key: lda mk_hold
+        beq :+
+        lda #$40
+        sta SFDX
+        lda #0
+        sta SHFLAG
+:       jmp (mk_kold)
+.endif
 
 
 .ifdef PORTS_JOY                 ; (a program that uses them sets it)

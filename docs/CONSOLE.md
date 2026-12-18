@@ -97,14 +97,24 @@ SCREEN MOUSE: leave $02AB-$02FF and $FB00-$FED8 under the KERNAL alone; DRIVER0 
 
 SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F200-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
 
-## Mouse events through the keyboard (planned)
+## Mouse events through the keyboard
 
-The user (2026-12-18): "perhaps mouse events should be chanelled to applications through the keyboard input buffer? with mouse position (char, so it's bytes) in some system variables, updated by mouse driver?"
+The user (2026-12-18): "perhaps mouse events should be chanelled to applications through the keyboard input buffer? with mouse position (char, so it's bytes) in some system variables, updated by mouse driver?" Built in `common/ports.inc` (`PORTS_KEYS = 1`, with `PORTS_IRQ`), the mouse driver every program carries; a program reads keys and the mouse in one loop, in the order they came, each click once (no latched state read twice: Bench's triangle bug).
 
-- **Events, not movement, in the buffer**: button down and up (left, right), wheel up and down, perhaps a double click the driver detects: one byte each, codes PETSCII leaves unused (to choose from every program's key table: $83, the F keys are taken), put into `KEYD` by the driver's IRQ. A program reads keys and the mouse in one loop, in the order they came, each click once (no latched state read twice: Bench's triangle bug).
-- **Asked for**: only while a program has set a flag (beside the mouse's bytes in `common/screen.inc`), cleared when it ends; a program that does not know the codes never gets them (they would be typed into BASIC, txed64, a field). For those, SCREEN may turn the wheel into CRSR up and down.
-- **The position**: the pointer's column and row (bytes) and its pixel place in fixed system bytes, kept by the driver; and with each event, the place it happened, in a queue of 4 (a click read late still has its place).
-- **Then**: Bench and the chooser first (where the click bugs are), the other programs as they come.
+| Code | Event |
+| --- | --- |
+| $E0 `MK_LDOWN`, $E1 `MK_LUP` | the left button pressed, let go |
+| $E2 `MK_RDOWN`, $E3 `MK_RUP` | the right button |
+| $E4 `MK_WUP`, $E5 `MK_WDOWN` | a wheel notch |
+| $E6 `MK_DOUBLE` | the left button pressed again within `PORTS_DCLICK` (25) frames, on the same cell: in place of `MK_LDOWN` |
+
+- **The codes**: $E0-$FE are in none of the KERNAL's key tables (the keyboard never gives them; $60-$7F, $80 $82 $84 $8E $8F neither), and no program's key table uses $E0-$E6 (grep of every `cmp #`/`KEY_` in the sources: $FE and $FF are the programs' own pseudo-keys, the close box, a right click).
+- **Asked for**: `mk_start` (the main loop) turns them on, `mk_stop` off; `mouse_init` clears the flag (`mk_on`). Only once the pointer shows (`mouse_on`). A program that does not ask never gets them, nor does BASIC.
+- **The place**: the pointer's pixel place (`px`, `py`) and its cell as always; each event's cell into a queue of 4 (`mq_col`, `mq_row`), so a click read late still has its place: after GETIN gave an event, `mk_pos` puts it in `mc_col`, `mc_row`. An event is dropped when KEYD or the queue is full; KEYD found empty empties the queue.
+- **No keys from the mouse**: while a mouse line is held, KEYLOG (`mk_key`, put in by `mk_start`, back by `mk_stop`: before the program ends) gives no key, as SCREEN's filter (the left button reads as SHIFT + SPACE).
+- **Size**: 385 bytes of code, 22 of BSS (`mk_frame` 167 of them, the IRQ's).
+- **Built in**: the file chooser (`chooser.inc` with `PORTS_KEYS`: the clicks, the double click, the wheel, the scroll bar's hold until `MK_LUP`; on while it runs, off at its end) and **CHOOSE 0.25** (with `PORTS_IRQ` now). VICE (a fake mouse): one click chooses one file; held a second, one; a double click on a folder goes into it; 2 notches down and 1 up scroll 6 and back 3; CRSR keys as before; KEYLOG back to $EB48 at the end. The other programs with the chooser build as before (the same bytes).
+- **Not yet**: Bench (full: it would need about 330 bytes more, `PORTS_KEYS` less its own `mb_watch` and `mp_btn` latching, about 120, and a dispatch of the codes; with the room [MINIBENCH.md](MINIBENCH.md#room) plans); SCREEN (its 3 pages have 11 bytes free: there, for BASIC, a flag and the queue beside `SC_COL`, `SC_ROW`).
 
 ## PETSCII extensions (planned)
 
