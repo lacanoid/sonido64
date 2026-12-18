@@ -39,9 +39,10 @@ Commands:
 
 - `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-`: show the program (SPACE pauses, RUN/STOP stops)
 - `RUN`: run it
-- `NEW`: forget it (save it first!)
+- `NEW`: forget it (save it first!); `NEW "NAME"`: a new program called NAME
 - `RENUM`: number the lines 10, 20, 30 again
 - `SAVE "NAME"`: save it as NAME.CBL, a text file (txed64 opens it too)
+- `SAVE`: save it again, under the name it was loaded or saved with (also a file opened from Bench); after `NEW`: `?NO NAME ERROR`
 - `LOAD "NAME"`: load NAME.CBL; its lines are numbered 10, 20, 30
 - `MAKE "NAME"`: save a program that runs without run64 COBOL
 - `DIR`: the files on the disk
@@ -49,7 +50,7 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE"`, F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
 
 **RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
 

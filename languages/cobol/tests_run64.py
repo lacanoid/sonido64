@@ -91,4 +91,13 @@ check('MAKE\'d text program: runs, output stays (no clear), RTS to SYS', 'TEXT S
 check('MAKE\'d program: stack and memory given back', c2.sp_end == 0xF7 and not untouched(c2, pat2), untouched(c2, pat2)[:5])
 t3, c3, pat3 = run([], prg=d.files[b'GFXPRG'][1])
 check('MAKE\'d program that took the screen: sys_quit (cleared, colours back)', t3.endswith('<CLR>') and c3.halt == 'returned' and not untouched(c3, pat3), t3)
+# --- (0.17) the file worked on: SAVE alone saves it again; NEW forgets it, NEW "NAME" names it
+d = Disk({b'HELLO.CBL': ('U', b'A\rB\r')})
+t, c, pat = run(['LOAD "HELLO"', '15 C', 'SAVE', 'NEW', 'SAVE', 'NEW "MINE"', '10 D', 'SAVE', 'BYE'], disk=d)
+check('SAVE alone after LOAD: HELLO.CBL written again', d.files.get(b'HELLO.CBL') == ('U', b'A\rC\rB\r'), d.files.get(b'HELLO.CBL'))
+check('SAVE alone says where: SAVING "HELLO.CBL" ON 8', 'SAVING "HELLO.CBL" ON 8' in t, t[-400:])
+check('SAVE alone after NEW: ?NO NAME ERROR', '?NO NAME ERROR' in t, t[-400:])
+check('NEW "MINE", then SAVE: MINE.CBL', d.files.get(b'MINE.CBL') == ('U', b'D\r'), d.files.get(b'MINE.CBL'))
+t, c, pat = run(['15 E', 'SAVE ""', 'BYE'], args='HELLO', disk=d)
+check('started with a file (COBOL HELLO): SAVE "" saves it there', d.files.get(b'HELLO.CBL') == ('U', b'A\rE\rC\rB\r'), d.files.get(b'HELLO.CBL'))
 print('FAILURES:', fails)

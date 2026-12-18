@@ -68,9 +68,9 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | --- | --- |
 | `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-` | list (SPACE pauses, RUN/STOP stops) |
 | `RUN` | compile and run |
-| `NEW` | forget the program |
+| `NEW`, `NEW "NAME"` | forget the program (and its name); with a name: the new one's, for `SAVE` |
 | `RENUM` | number the lines 10, 20, 30 ... |
-| `SAVE "NAME"` | save the source as text: `NAME.FOR`, a USR file, scratched first |
+| `SAVE "NAME"`, `SAVE` | save the source as text: `NAME.FOR`, a USR file, scratched first. `SAVE` alone (or `SAVE ""`, F8): the file worked on, the one last loaded, saved or named by `NEW "NAME"` (or opened from Bench), on its drive (shown: `SAVING "NAME" ON 8`; none: `?NO NAME ERROR`). 0.17, the user: "languages should remeber which file they are working on"; kept across `RUN "NAME"` |
 | `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too) |
 | `MAKE "NAME"` | compile and save a stand-alone program `NAME` (PRG) |
 | `DIR` | the directory (SPACE pauses) |
@@ -78,7 +78,7 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `HELP` | a short help |
 | `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |
 | `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
-| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE"` |
+| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: EXIT |
 
 ## The language
