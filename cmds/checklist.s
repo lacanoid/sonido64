@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.26"
+.define CHECKLIST_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -248,7 +248,8 @@ loop:   jsr ed_left         ; (a key or a click that left a field)
         bcc :+
         jsr click
         jmp loop
-:       lda redraw              ; (the scroll bar moved the list)
+:       jsr wh_scroll           ; the wheel (tick's wheel_poll)
+        lda redraw              ; (the scroll bar moved the list)
         beq :+
         jsr draw_list
 :       jsr msg_tick
@@ -1471,7 +1472,8 @@ tick:   lda frame
         inc mouse_on
         jsr pointer_on
 @move:
-@still: lda in_p1               ; the buttons: pressed now, not before
+@still: jsr wheel_poll          ; (the notches: wheel; the main loop's)
+        lda in_p1               ; the buttons: pressed now, not before
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -3473,6 +3475,20 @@ sb_set: cmp l_top
         jsr sb_geom
 :       rts
 
+; wh_scroll: the wheel's notches (wheel, from tick) scroll the list, 3
+; lines a notch (docs/GUI.md, Mouse: the wheel); as the scroll bar, the
+; cursor stays. Only in the main loop: a notch while a line is edited, a
+; menu or a question is open is let go
+wh_scroll:
+        lda wheel
+        beq @r
+        jsr sb_geom             ; (sb_max: the highest top)
+        lda l_top
+        ldx sb_max
+        jsr wheel_top
+        jmp sb_set
+@r:     rts
+
 ; sb_ptr: A = the pointer's cell in the track (carry set), or carry
 ; clear when it is not on it
 sb_ptr: lda mc_row
@@ -4366,6 +4382,10 @@ PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
 PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
+PORTS_WHEEL = 1                 ; the wheel (wheel_poll, wheel_top; the
+                                ;  user, 0.26: "MOUSEWHEEL SCROLL DESIRED")
+PORTS_WHEEL_HI = 1              ;  (in HICODE, the IRQ's part in HICODE2:
+PORTS_WHEEL_HI2 = 1             ;  CODE is full)
         .include "ports.inc"
 PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
                                 ;  than popup.inc's buffer; nothing saved)

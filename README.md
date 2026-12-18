@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **CHECKLIST 0.27: the mouse wheel scrolls the list**, 3 lines a notch, with the scroll bar, the cursor staying where it was (the user, from CHECKLIST 0.26 on the U64: "MOUSEWHEEL SCROLL DESIRED"); the file chooser's list too.
 - **RELEASE.CHK: run lines** (the user: "and links to run programs directly from checklist where program name first appears"): the first item naming a program gets `^NAME` under it (CHECKLIST's run line: R or a click runs it, and back), only for programs on that disk.
 - **Each disk's RELEASE.CHK has only its own items** (the user: "put only relevant items into each disks release.chk"): `tools/chkdisk.py` puts each item on the one disk it is tried on (the languages' disk when it names FORTRAN, COBOL, APL or one of their programs; the CLI disk when it names a command; else the main disk); groups and sections left empty are left out; the title names the disk.
 - **The MIDI disk has PREFS** (the user: "put prefs on midi disk"): at its top after KLANG, as on the other disks, and in its -APPS.
