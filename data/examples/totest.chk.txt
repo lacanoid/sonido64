@@ -158,56 +158,6 @@ By release, the newest first.
 [ ] MIDI.D81 BACH: OMENSCH plays on
     PIPE ORGAN; FOLK: LASTROSE
 
-0.70:
-[ ] RUN64 0.70, 2026-12-13 at the
-    top, then UBENCH 0.66
-[ ] MINIBENCH (MB64): small. List,
-    run, back; F7 scans, back with
-    the apps
-[ ] BENCH F7: PREFS opens on APPS,
-    scans, back in BENCH
-[ ] PREFS: RETURN on BORDER: the
-    swatches; CRSR, RETURN chooses
-[ ] PREFS: change one, then R: SAVE
-    CHANGES? Y saves and reboots
-[ ] UILAB: CONTROLS, COLOURS: click
-    BORDER: the swatches; move,
-    click one; RUN/STOP puts back
-    ^UILAB
-[ ] LANGUAGES.D81: boots BENCH;
-    RETURN on GUESS.FOR: FORTRAN
-[ ] PREFS T: RETURN picks the app;
-    SAVE; BENCH opens it in that app
-[ ] FORTRAN, COBOL, APL: bytes free
-    at start, after NEW, )CLEAR
-
-0.69:
-[ ] MIDI.D81 (one disk now): boots
-    into BENCH; RETURN on a .MID
-    plays it, README.TXT in READ
-[ ] MIDI.D81: ROMANTIC, BACH: the
-    big ones play. Best? ____
-[ ] UILAB 5 FX, OPEN and CLOSE: the
-    border turns first, then the
-    zoom; UILAB's grey after
-    ^UILAB
-[ ] UILAB D, drag the title bar
-    down: below it a hand, it drags
-    too; click the picture above,
-    then click or <- : UILAB back
-    ^UILAB
-[ ] BENCH: SPACE on BIN: its files
-    below it, indented; SPACE closes
-[ ] BENCH: SYSTEM folder at the end
-    (Bench, XDOS64 ...); no RUN64
-[ ] CALC: C= L FACT RETURN, 6 U A:
-    720; F5 shows the program
-    ^CALC
-[ ] CLI: UPDATEDB: a line per app
-    as it reads, then -APPS SAVED
-    ^CLI
-[ ] LOAD"-APPS",8 LIST: REMX lines
-
 Fixed: you reported it
 ----------------------
 [ ] BENCH: FBLINE in BIN, RETURN:
@@ -267,17 +217,3 @@ Only on the U64
     blocks) load time: ____ s
 [ ] UILAB FX slides, REU on, turbo
     on and off: smooth? ____
-
-Versions: check the title bars
-------------------------------
-Bench 0.68, MIDIPLAY 0.22, KLANG
-0.19, Sonido64 0.47, CHOOSE 0.20,
-txed64 0.34, ALARM CLOCK 0.27, CLI
-0.17, imon 0.13, UILAB 0.22,
-CHECKLIST 0.20, ISHOWSPEED 0.14,
-INFO 0.13, XDOS64 0.17, PUZZLE 0.06,
-READ 0.01, RASTER 0.02, KEYCAPS 0.05,
-PREFS 0.05, SYSINFO 0.03, CALC 0.05,
-UPDATEDB 0.05, BOXES 0.12, CLI128
-0.02, PREFS128 0.02, FORTRAN, COBOL
-and APL 0.12
