@@ -143,8 +143,8 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 - Click an effect in the list to choose it; arrows at the list's top and bottom scroll it.
 - Click a field to choose it, then drag left/right with the button held to change its value: small steps near the start of the drag, bigger the further you move.
 - Click a waveform name to switch it on or off.
-- Clickable buttons on screen: Play, Stop, Revert, store/recall slot A-D, Load, Save.
-- Left button plays (on the effect or the Play button); right button stops all voices.
+- Clickable buttons on screen: Play, Stop, Compare, Chain, store/recall slot A-D, Vary, Load, Save, Ideas.
+- Left button plays (on the effect or the Play button). The right button opens a pop-up menu at the pointer (V0.49, `src/menu.inc` with `common/popup.inc`; before: it stopped all voices): on an effect (chosen, not played) PLAY, COMPARE, COPY, PASTE, COPY TO..., RENAME..., REVERT, VARY, IDEAS; on an idea PLAY, USE, ADD, DELETE, MORE, KIND, CLEAR, EFFECTS; on a field (chosen) DEFAULT, AS LOADED, RANDOM, COPY, PASTE; elsewhere LOAD..., SAVE..., EXPORT..., IDEAS, CHAIN, STOP, QUIT. COPY keeps the effect's 12 bytes; PASTE on the list puts all of them into the chosen effect, on a field only that field. DEFAULT is a plain beep (any voice, triangle, $1C00, 25 frames, sustain 15 release 4, pulse 8); RANDOM any value the field allows (a slide within $200, not the next). SHIFT+RETURN opens the chosen effect's menu under it. REVERT, COPY (to a number), EXPORT and RENAME left the button rows for it; their keys are as before.
 - Keyboard and joystick keep working beside the mouse. The editor starts without a mouse and notices one when it moves.
 
 ### Files
@@ -159,7 +159,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 
 ## 5. Size
 
-The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of names, and the editor probably 4-8 KB. It fits easily as a single PRG.
+The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of names, and the editor probably 4-8 KB. It fits easily as a single PRG. (V0.49: the editor is 23 KB and its memory full to $BFFF; what only the start needs, the built-in table with it, is the segment INIT, whose bytes then are the first part of `filebuf`.)
 
 ## 6. The web editor, for reference
 

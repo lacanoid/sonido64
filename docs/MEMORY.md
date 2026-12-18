@@ -11,11 +11,13 @@ Where our programs live in the C64's memory, and what they may use: the map, the
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
+| $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
 | $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the KERNAL ($E800-$F2FF) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
+| $DFA7-$DFFF | under the I/O: CLI's batch state (`MEM_BATKEEP`, [COMMANDS.md](COMMANDS.md#batch-files)); the rest of the RAM under the I/O: SCREEN's bitmap part, UILAB's bank 3 |
 
 ## Free zero page
 
@@ -99,14 +101,14 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | Name | Where | Size | What |
 | --- | --- | --- | --- |
 | **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
-| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned); $C000-$CBFF until drivers are loaded |
-| **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)) |
+| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned), SCREEN's FULL part or its bitmap part (SCREEN FULL, SCREEN BITMAP, [CONSOLE.md](CONSOLE.md)); $C000-$CBFF until drivers are loaded |
+| **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)); SCREEN takes DRIVER0-2 ([CONSOLE.md](CONSOLE.md)) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: the built-in driver's header, xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)); $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 

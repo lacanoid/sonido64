@@ -10,8 +10,11 @@
 ;   NEW      shuffle: random moves from the picture put together (so it
 ;            can always be solved), shown as they are made
 ;   PICTURE  the next picture (shifted, or the right button: the one
-;            before): a sunset, a cat, a house, the C64's own screen and
-;            the numbers 1-15, as on the Mac
+;            before), 17 (puzzle_tab.inc): a sunset, a cat, a house, the
+;            C64's own screen, the numbers 1-15 as on the Mac; since 0.08
+;            peaks, a sailing boat, a rocket, a castle, a robot,
+;            flowers, a smile, the run64 logo, and four in multicolour:
+;            dusk, a balloon, a planet, a reef
 ;   SOLVE    the computer solves it, the moves shown one by one (a key
 ;            or a click stops it: the board the player's again)
 ;   QUIT
@@ -25,21 +28,28 @@
 ;
 ; In a window in the mac64 skin (docs/GUI.md; 0.06, the user: "convert
 ; puzzle to use mac64 skin"): the title bar, the button bar, the status
-; line in chars14_mac (font.inc, copied to FONT at the start), the board
+; line in chars14_mac (font.inc, loaded at FONT), the board
 ; in a grey tray. The mouse (1351, port 1): the pointer (sprite 7) shows
 ; when it moves. Once a frame, below the board (at the display list's
 ; END): the tiles moved, the sound driver, the keys and the mouse. A tile
 ; slides in steps of a frame (2 columns or a row).
 ;
-; The pictures (puzzle_tab.inc, made by tools/puzzle_tab.py) are block
-; graphics in the ROM's upper case set: each cell its own colour on the
-; picture's background colour. So the screen is split by a display list
-; (common/raster.inc, pz_list): at PIC_LINE (row 2, the tray's top edge)
-; $D018 the ROM's set and $D021 the picture's colour, at INK_LINE (row
-; 23, its bottom edge) our font and COL_INK again. Both rows are plain
-; cells ($A0: all paper in either font, whatever $D021), so the split
-; never shows. A picture is unpacked (its runs) into pic_chr and pic_col,
-; 32 x 20 cells, from which the tiles are drawn.
+; The pictures (puzzle_tab.inc, made by tools/puzzle_tab.py) are of two
+; kinds. PETSCII: block graphics in the ROM's upper case set, each cell
+; its own colour on the picture's background colour. Multicolour (0.08,
+; the user: "add a custom font for multicolor tiles and use that for some
+; pictures"): PUZZLE's tile font (MCFONT, data/fonts/tiles_mc.txt) in
+; multicolour text mode, each cell 4 x 8 pixels of four colours: the
+; picture's background, its two ($D022, $D023) and the cell's own (0-7).
+; So the screen is split by a display list (common/raster.inc, pz_list):
+; at PIC_LINE (row 2, the tray's top edge) $D018 the ROM's set or the
+; tile font, $D021 the picture's colour, $D016 multicolour or not, $D022
+; and $D023; at INK_LINE (row 23, its bottom edge) our font, COL_INK and
+; hires again. Both rows are plain cells ($A0: all colour in every font,
+; whatever $D021; in multicolour too while the cell's colour is below 8:
+; so a multicolour picture's tray is MC_TRAY, black, not COL_FRAME), so
+; the split never shows. A picture is unpacked (its runs) into pic_chr
+; and pic_col, 32 x 20 cells, from which the tiles are drawn.
 ;
 ; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
 ; in xdos64) built in, with PUZZLE's own table (sfx_tab): a slide, a move
@@ -67,22 +77,28 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.07"
+.define PUZZLE_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
 VIC_CTRL1  = $D011              ; bit 7: the raster's bit 8
 VIC_RASTER = $D012
                                 ; (VIC_SPREN, $D015: ports.inc's)
+VIC_CTRL2  = $D016              ; bit 4: multicolour
 VIC_MEMSETUP = $D018            ; the screen and character set's places
 VIC_BORDER = $D020
 VIC_BG0    = $D021
+VIC_BG1    = $D022              ; multicolour: the cells' colours 1 and 2
+VIC_BG2    = $D023
+VIC_MCM    = $10                ; (VIC_CTRL2's multicolour bit)
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 CIA1_PRA = $DC00                ; (ports.inc)
-FONT     = $3800                ; chars14_mac, copied here (VIC bank 0)
-SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
+MCFONT   = $2000                ; the tile font, loaded here (VIC bank 0;
+FONT     = $2800                ;  chars14_mac: puzzle.cfg)
+SPR_DATA = $2FC0                ; the pointer's sprite (ports.inc)
 FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018: ours
 ROM_MEM  = <(((SCREEN >> 6) & $F0) | $04)  ;  the ROM's upper case set
+MC_MEM   = <(((SCREEN >> 6) & $F0) | ((MCFONT >> 10) & $0E)) ; the tiles'
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_N = $AA                 ; C= + N
 KEY_CLOSE = $FF                 ; (the close box clicked)
@@ -100,7 +116,8 @@ TH = 5
 BX = 4                          ; the board's top left cell
 BY = 3
 HOLE = 15                       ; the piece taken out (bottom right)
-HOLE_COL = COL_FRAME             ; the hole: the tray seen through it
+MC_TRAY  = 0                    ; the tray of a multicolour picture (below 8:
+                                ;  hires; the hole the tray seen through it)
 PIC_LINE = 70                   ; the ROM's set: in row 2 (lines 67-74)
 INK_LINE = 238                  ;  ours again: in row 23 (235-242)
 SHUF_N = 120                    ; NEW's random moves, 2 a frame
@@ -135,27 +152,21 @@ RS_ZP:  .res 2                  ; (raster.inc)
         .segment "EXEHDR"               ; 10 SYS 2061
         prog_info "+PNCEIDJGKH #T"
 
+        .segment "STARTUP"              ; (the pictures after it, then
+        jmp start                       ;  the fonts: puzzle.cfg)
+
         .segment "CODE"
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda #<font_src          ; the font to FONT, 7 pages
-        sta sp
-        lda #>font_src
-        sta sp+1
-        lda #<FONT
-        sta dp
-        lda #>FONT
-        sta dp+1
-        ldx #7
-        ldy #0
-:       lda (sp),y
-        sta (dp),y
-        iny
-        bne :-
-        inc sp+1
-        inc dp+1
-        dex
-        bne :-
+        lda VIC_CTRL2           ; hires (multicolour: the list), kept
+        sta ctrl2
+        and #$FF-VIC_MCM
+        sta d016_lo
+        sta d016_hi
+        lda VIC_BG1
+        sta bg12
+        lda VIC_BG2
+        sta bg12+1
         lda #$80                ; SHIFT + C= does not switch the font
         sta MODE                ;  (sys_quit gives it back)
         lda #FONT_MEM           ; the screen at $0400, our font above the
@@ -183,6 +194,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         lda #ST_HINT
         sta status
         jsr unpack
+        jsr set_list
         jsr draw_screen
         ldx #<pz_list           ; the split: the display list
         ldy #>pz_list
@@ -202,9 +214,15 @@ loop:   lda rs_frame
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:
-        jsr rs_stop             ; the IRQ (sys_back the VIC's registers)
-        lda #0
+        jsr rs_stop             ; the IRQ (sys_back the VIC's registers;
+        lda #0                  ;  $D016, $D022, $D023 here)
         sta VIC_SPRXHI
+        lda ctrl2
+        sta VIC_CTRL2
+        lda bg12
+        sta VIC_BG1
+        lda bg12+1
+        sta VIC_BG2
         rts
 
 ; ---------------------------------------------------------------------------
@@ -878,7 +896,14 @@ new_pic:
         lda #0
 :       sta pic
         jsr unpack
-        jsr draw_board
+        lda n_mem               ; another font and mode: the tray first in
+        cmp mem_pic             ;  MC_TRAY (hires in either), then the list
+        beq :+
+        lda #MC_TRAY
+        jsr draw_tray_a
+        jsr set_list
+:       jsr draw_board
+        jsr draw_tray
         jsr draw_status
         lda #S_PICTURE
         jmp snd_play
@@ -982,33 +1007,15 @@ poll:   lda STKEY               ; RUN/STOP: quit
 ; mouse: the pointer follows the mouse; a click on a button: carry set, A
 ; its key (shifted: the right button), on the close box KEY_CLOSE, on the
 ; board KEY_TILE (click_pos the tile's place)
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
@@ -1073,10 +1080,31 @@ mouse:  jsr read_ports
 ; Drawing
 
 ; unpack: the picture pic into pic_chr and pic_col (its runs: (length - 1)
-; * 16 + colour, the screen code); bg its background colour
+; * 16 + colour, the screen code); the list's bytes its colours, n_mem
+; and n_d016 its font and mode (set_list), tray the tray's
 unpack: ldx pic
         lda pic_bg,x
         sta bg
+        lda pic_c1,x
+        sta mc12
+        lda pic_c2,x
+        sta mc12+1
+        ldy #ROM_MEM            ; PETSCII: the ROM's set, hires, the tray
+        lda d016_lo
+        sta u_col
+        lda #COL_FRAME
+        sta tray
+        lda pic_mc,x
+        beq :+
+        ldy #MC_MEM             ; multicolour: the tiles
+        lda d016_lo
+        ora #VIC_MCM
+        sta u_col
+        lda #MC_TRAY
+        sta tray
+:       sty n_mem
+        lda u_col
+        sta n_d016
         lda pic_lo,x
         sta sp
         lda pic_hi,x
@@ -1138,6 +1166,14 @@ unpack: ldx pic
 W_PIC = TW*4                    ; the picture: 32 x 20 cells
 H_PIC = TH*4
 
+; set_list: the picture's font and mode (unpack) into the display list
+set_list:
+        lda n_mem
+        sta mem_pic
+        lda n_d016
+        sta d016_hi
+        rts
+
 ; draw_board: the 16 places
 draw_board:
         ldx #15
@@ -1168,7 +1204,7 @@ draw_hole:
 @row:   ldy #TW-1
 :       lda #CH_BLOCK
         sta (dp),y
-        lda #HOLE_COL
+        lda tray                ; (the tray seen through it)
         sta (ep),y
         dey
         bpl :-
@@ -1286,8 +1322,18 @@ draw_screen:
 .ifdef FEEDBACK
         jsr fb_icon             ; the @ in the title bar's corner
 .endif
-        ldx #W_PIC+1            ; the tray: its top and bottom edges
-        lda #COL_FRAME
+        jsr draw_tray
+        jsr draw_board
+        jsr draw_status
+        jmp draw_bar
+
+; draw_tray: the tray round the board in its colour (tray: COL_FRAME, or
+; a multicolour picture's MC_TRAY); draw_tray_a: in colour A
+draw_tray:
+        lda tray
+draw_tray_a:
+        sta u_chr
+        ldx #W_PIC+1            ; its top and bottom edges
 :       sta COLRAM+(BY-1)*40+BX-1,x
         sta COLRAM+(BY+H_PIC)*40+BX-1,x
         dex
@@ -1297,7 +1343,7 @@ draw_screen:
         lda #>(COLRAM+BY*40+BX-1)
         sta ep+1
         ldx #H_PIC
-:       lda #COL_FRAME
+:       lda u_chr
         ldy #0
         sta (ep),y
         ldy #W_PIC+1
@@ -1310,9 +1356,7 @@ draw_screen:
         inc ep+1
 :       dex
         bne :--
-        jsr draw_board
-        jsr draw_status
-        ; (on to draw_bar)
+        rts
 
 ; draw_bar: the button bar: ^ the next letter a key's, a space the paper
 draw_bar:
@@ -1609,6 +1653,7 @@ sfx_tab:
 
         .include "puzzle_tab.inc"
 PORTS_JOY = 1                   ; (joy_keys)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (pz_list)
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "PUZZLE V", PUZZLE_VERSION
@@ -1616,23 +1661,37 @@ PORTS_JOY = 1                   ; (joy_keys)
 .endif
         .include "raster.inc"    ; the split (docs/RASTER.md)
 
-; pz_list: the board's rows in the ROM's set on the picture's colour (bg,
-; set by unpack), the rest in our font on COL_INK; the KERNAL's IRQ (the
-; keys, the clock) once a frame, below the board
+; pz_list: the board's rows in the picture's font (the ROM's set or the
+; tiles) and mode on its colours (set by unpack), the rest in our font,
+; hires, on COL_INK; the KERNAL's IRQ (the keys, the clock) once a frame,
+; below the board. (Row 2's lines 70-72: the first two at 70's start, the
+; rest later, all in the plain row)
 pz_list:
         RS_WAIT PIC_LINE
+mem_pic = * + 2                 ; (the picture's font)
         RS_POKE VIC_MEMSETUP, ROM_MEM
 bg = * + 2                      ; (the picture's background colour)
         RS_POKE VIC_BG0, 0
+d016_hi = * + 2                 ; (multicolour or not)
+        RS_POKE VIC_CTRL2, $C8
+mc12 = * + 5                    ; (its two colours, multicolour)
+        RS_POKES VIC_BG1, 0, 0
         RS_WAIT INK_LINE
         RS_POKE VIC_MEMSETUP, FONT_MEM
         RS_POKE VIC_BG0, COL_INK
+d016_lo = * + 2                 ; (hires)
+        RS_POKE VIC_CTRL2, $C8
+        RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
         RS_END
 
-; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
+; the fonts, where the VIC reads them (puzzle.cfg): the tiles (made by
+; tools/mcfont.py from data/fonts/tiles_mc.txt), chars14_mac's codes
+; $00-$DF
+        .segment "MCFONT"
+        .incbin "tiles_mc.bin"
         .segment "FONT"
-font_src: .incbin "chars14_mac.bin", 0, $E0*8
+        .incbin "chars14_mac.bin", 0, $E0*8
 
         .segment "BSS"
 board:   .res 16                ; the piece at each place (HOLE: the hole)
@@ -1684,6 +1743,11 @@ u_chr:   .res 1
 u_col:   .res 1
 digits:  .res 4
 tmp:     .res 1
+tray:    .res 1                 ; the tray's colour (unpack)
+n_mem:   .res 1                 ; the picture's $D018 and $D016 (unpack,
+n_d016:  .res 1                 ;  for set_list)
+ctrl2:   .res 1                 ; $D016, $D022, $D023 as found
+bg12:    .res 2
 key:     .res 1
 kcol:    .res 1
 mb_prev: .res 1                 ; the buttons, as last seen

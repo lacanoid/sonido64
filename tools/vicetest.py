@@ -13,6 +13,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     poke ADDR B.. write hex bytes at a label or hex address
     fake_ports    read_ports copies $02A7 (port 2), $02A8 (port 1), $02A9
                   (POT X), $02AA (POT Y) instead: tests set those bytes
+                  (with PORTS_IRQ into ir_p2, ir_p1: the IRQ's read_ports)
     wheel N       N notches of a Micromys wheel (N < 0: up), as pulses on the
                   fake port 1 ($02A8, after fake_ports): $08 (down) or $04 (up)
                   low 50 ms, then 50 ms high, the other bits kept
@@ -26,6 +27,8 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
+    pngb FILE     the same with the border: the whole frame VICE draws
+    pngv FILE     x128: the VDC's picture (80 columns), its border too
     attach FILE   another disk image in drive 8 (a disk swap: through VICE's
                   text monitor on VICETEST_PORT + 1)
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
@@ -202,7 +205,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'fake_ports':
         # read_ports -> copy $02A7 port 2, $02A8 port 1, $02A9 POT X, $02AA POT Y
         code = b''
-        for src, dst in ((0x2A7, 'in_p2'), (0x2A8, 'in_p1'), (0x2A9, 'in_potx'), (0x2AA, 'in_poty')):
+        # (PORTS_IRQ: read_ports is the IRQ's, into ir_p1, ir_p2)
+        for src, dst in ((0x2A7, 'p2'), (0x2A8, 'p1'), (0x2A9, 'potx'), (0x2AA, 'poty')):
+            dst = 'ir_' + dst if 'ir_' + dst in labels else 'in_' + dst
             code += bytes([0xAD]) + struct.pack('<H', src) + bytes([0x8D]) + struct.pack('<H', labels[dst])
         code += b'\x60'
         a = labels['read_ports']
@@ -232,24 +237,27 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         d = mem(int(arg, 16), 63)
         for r in range(21):
             print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
-    elif op == 'png':
+    elif op in ('png', 'pngb', 'pngv'):
         # the picture VICE shows (the VIC-II's display, border and sprites
         # included), from the binary monitor's display and palette commands
         import zlib
-        d = cmd(0x84, bytes([1, 0]))            # VIC-II, 8 bits per pixel
+        vic = 0 if op == 'pngv' else 1          # (pngv: the VDC)
+        d = cmd(0x84, bytes([vic, 0]))          # VIC-II, 8 bits per pixel
         flen = struct.unpack('<I', d[:4])[0]
         dw, dh, xo, yo, iw, ih, bpp = struct.unpack('<HHHHHHB', d[4:17])
         blen = struct.unpack('<I', d[17:21])[0]
         buf = d[4 + flen:4 + flen + blen]
-        pd = cmd(0x91, bytes([1]))
+        pd = cmd(0x91, bytes([vic]))
         n = struct.unpack('<H', pd[:2])[0]
         pal, k = [], 2
         for _ in range(n):
             sz = pd[k]; pal.append(bytes(pd[k + 1:k + 4])); k += 1 + sz
+        if op != 'png':                         # the whole frame, border too
+            xo, yo, iw, ih = 0, 0, dw, dh
         rows = []
         for y in range(yo, yo + ih):
             row = buf[y * dw + xo:y * dw + xo + iw]
-            rows.append(b'\0' + b''.join(pal[c] for c in row))
+            rows.append(b'\0' + b''.join(pal[c] if c < len(pal) else pal[0] for c in row))
         raw = b''.join(rows)
         def chunk(t, d):
             return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))

@@ -127,14 +127,18 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 - **From the shell: `UPDATEDB`** (a command in BIN, 2026-12-13; the user: "can you make a command line version of scan function from bench, for bin folder. call it updatedb. let it report what it finds as it goes along"): `UPDATEDB` scans the drive it was loaded from, `UPDATEDB /D9` (or `UPDATEDB 9`) another; every `.R64` (PRG) of the current directory, the whole directory (fake folders are only Bench's display, so the apps in TOOLS and DEMOS are found too), each told as it is read, a line an app (wrapped under its first word, 39 columns at most):
 
   ```
-  UPDATEDB 0.03 DRIVE 8
+  UPDATEDB 0.06 DRIVE 8
   13 .R64 FILES
   SONIDO64    +PNCEIDAJGK #TB .SN64
               .SON64
   MIDIPLAY    +PNCEIDAGKJ #TEBR .MID
   ...
-  13 APPS, -APPS SAVED
+  GONE: KLANG.R64, NOT ON THE DISK
+  13 APPS, 40 KINDS IN 9.2 SECONDS
+  -APPS SAVED
   ```
+
+  The end (0.06, 2026-12-14): the count of apps and of the kinds they claim (their `.` and `,` lines), and the time it took (TI, in tenths of a second); a `.R64` app of the old `-APPS` that is no longer on the disk is told (`GONE:`) and left out, as before. **`/Q`**, quiet: only errors, `GONE:` lines and the count (template `DRIVE/N,/D/N,/Q`). 2534 bytes (0.05: 2079).
 
   then `-APPS` written as SCAN writes it (scratched, then written; the same lines, at $A000), or `13 APPS, NOT SAVED` and the drive's answer on the next line; a drive that is not there, `?NO DRIVE` (asked as INFO asks: a file opened on a missing drive can hang); a `.R64` that is not a program (no `SYS` line) is told `NOT AN APP` and left out, one that cannot be read gets the drive's answer. RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). Its own code (`cmds/updatedb.s`, 1958 bytes, 8 blocks (0.02: 1523, 6); the reading and writing in `cmds/appscan.inc` since 0.02, shared with PREFS's SCAN, the telling through a hook), not Minibench's: built from `mb/apps.inc` (its reader, its table and `ap_save`) it came to 2.5 KB, 11 blocks, more than the .d64 had free; it makes `-APPS` in memory directly, without a table. Like SCAN it reads only `.R64` files: an app known only from a `.APP` (CLI's, `CLI.APP`, which the build puts in the disks' `-APPS`) is not in what it writes.
 

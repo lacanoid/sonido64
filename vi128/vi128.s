@@ -58,6 +58,8 @@ TOP     = $C000                 ; the RAM's end in that configuration
 ROWS    = 24                    ; text rows (row 24: the status line)
 NAME_MAX = 16
 LINE_MAX = 76                   ; the ex line and the search
+HALF    = 12                    ; CTRL-D, CTRL-U
+HIST_N  = 8                     ; the ex lines kept (CRSR UP on the : line)
 DOT_MAX = 120                   ; the keys of the last change
 QZP_AT  = $02                   ; BASIC's zero page kept and given back
 QZP_N   = 41                    ;  ($02-$2A, as the languages' C128 builds)
@@ -282,6 +284,11 @@ clear_vars:
         sta ftype
         lda #$FF
         sta ftyp
+        lda #0
+        sta icount
+        sta rmode
+        lda #2                  ; > and <: 2 spaces (:set sw=n)
+        sta sw
         rts
 
 ; parse_args: BUF from COUNT on: NAME (or "NAME"), then /A (ASCII) and
@@ -584,6 +591,7 @@ crcount:
 
 ; text_new: one empty line
 text_new:
+        jsr mk_clear
         ldi16 tend, tbeg
         lda #CR
         sta tbeg
@@ -844,6 +852,10 @@ change: lda #0
         ld16 mlen, chg_i
         jsr crcount
         add16 nlines, nlines, ncr
+        ld16 mk_at, chg_p
+        ld16 mk_old, chg_d
+        ld16 mk_new, chg_i
+        jsr mk_fix
         jsr gap_none
         lda #1
         sta dirty
@@ -921,7 +933,11 @@ do_undo:
         lda #<m_full
         ldy #>m_full
         jmp msg_set
-:       lda #0
+:       ld16 mk_at, u_pos
+        ld16 mk_old, u_ilen
+        ld16 mk_new, u_dlen
+        jsr mk_fix
+        lda #0
         sta ncr
         sta ncr+1
         ld16 p, u_pos
@@ -1276,6 +1292,10 @@ status: jsr sl_clear
 @nomsg: lda insmode
         beq @name
         ldi16 p, m_insert
+        lda rmode
+        beq :+
+        ldi16 p, m_replace
+:
         jsr sl_asc
         jmp @ruler
 @name:  lda flen
@@ -1458,6 +1478,7 @@ cmd_loop:
         jsr show
         lda #0
         sta chg
+        sta rmode
         jsr rec_start
         jsr read_count
         jsr dispatch
@@ -2156,6 +2177,13 @@ op:     sta opk
         lda mk_over             ; (; and , : the kind of the f t they repeat)
         bmi :+
         sta op_kind
+:       lda opk                 ; (> <: lines)
+        cmp #'>'
+        beq :+
+        cmp #'<'
+        bne :++
+:       lda #2
+        sta op_kind
 :
         ld16 cl1, cl
         lda op_kind
@@ -2216,6 +2244,11 @@ op:     sta opk
         cmp #LC('y')
         bne :+
         jmp op_y
+:       cmp #'>'
+        beq @sh
+        cmp #'<'
+        bne :+
+@sh:    jmp op_shift
 :       cmp #LC('c')
         bne :+
         jmp op_c
@@ -2228,7 +2261,7 @@ op:     sta opk
         rts
 :       lda op_lw
         beq op_curc
-        ld16 ls, op_a           ; lines: the cursor on the line after them
+op_dl:  ld16 ls, op_a           ; lines: the cursor on the line after them
         ld16 cl, op_cl
         cmp16 ls, tend
         bcc :+
@@ -2325,6 +2358,284 @@ do_delete:
         sta chg_rlen
         sta chg_rn
 @go:    jmp change
+
+; op_shift: > < on the lines [op_a, op_a + op_len): sw spaces put in or
+; taken out (not on empty lines), one change
+op_shift:
+        ld16 s_from, op_a
+        ld16 s_len, op_len
+        add16 s_end, op_a, op_len
+        jsr undo_drop
+        sub16 s_lim, ylo, s_len
+        ld16 q, tend
+        ld16 p, op_a
+@ln:    cmp16 p, s_end
+        bcs @built
+        ldy #0
+        lda (p),y
+        cmp #CR
+        beq @cp
+        lda opk
+        cmp #'>'
+        bne @left
+        ldx sw
+:       lda #' '
+        jsr s_put
+        dex
+        bne :-
+        beq @cp
+@left:  ldx sw
+:       ldy #0
+        lda (p),y
+        cmp #' '
+        bne @cp
+        inc16 p
+        dex
+        bne :-
+@cp:    ldy #0                  ; the line, its CR too
+        lda (p),y
+        pha
+        jsr s_put
+        inc16 p
+        pla
+        cmp #CR
+        bne @cp
+        beq @ln
+@built: jsr s_commit
+        bcs @r
+        ld16 ls, op_a
+        ld16 cl, op_cl
+        jmp first_nb
+@r:     rts
+
+; ---- marks, %, * # ---------------------------------------------------------
+
+; mk_clear: no marks (a new text)
+mk_clear:
+        lda #0
+        ldx #2*26-1
+:       sta marks,x
+        dex
+        bpl :-
+        rts
+
+; mk_fix: the marks after a change at mk_at of mk_old bytes into mk_new:
+; after it: moved with the text; in the old text past the new: at its end
+mk_fix: ldx #0
+@l:     lda marks+1,x
+        beq @nx
+        sta t+1
+        lda marks,x
+        sta t
+        add16 q, mk_at, mk_old
+        cmp16 t, q
+        bcc @in
+        clc
+        lda t
+        adc mk_new
+        sta t
+        lda t+1
+        adc mk_new+1
+        sta t+1
+        sec
+        lda t
+        sbc mk_old
+        sta marks,x
+        lda t+1
+        sbc mk_old+1
+        sta marks+1,x
+        jmp @nx
+@in:    add16 q, mk_at, mk_new
+        cmp16 t, q
+        bcc @nx
+        lda q
+        sta marks,x
+        lda q+1
+        sta marks+1,x
+@nx:    inx
+        inx
+        cpx #2*26
+        bne @l
+        rts
+
+; mk_idx: X = the mark A's place (a-z), carry set when A is not one
+mk_idx: sec
+        sbc #LC('a')
+        cmp #26
+        bcs @r
+        asl a
+        tax
+        clc
+@r:     rts
+
+cmd_m:  jsr getkey
+        jsr mk_idx
+        bcs :+
+        lda cp
+        sta marks,x
+        lda cp+1
+        sta marks+1,x
+:       rts
+
+; 'a: the mark's line; `a (SHIFT-*): its place
+mv_mk_l:
+        lda #0
+        beq mv_mk
+mv_mk_c:
+        lda #1
+mv_mk:  pha
+        jsr getkey
+        jsr mk_idx
+        bcs @no
+        lda marks+1,x
+        beq @no
+        sta cp+1
+        lda marks,x
+        sta cp
+        cmp16 cp, tend
+        bcc :+
+        ld16 cp, tend
+        dec16 cp
+:       jsr locate
+        pla
+        bne :+
+        jmp mv_fnb
+:       jsr norm
+        jsr getcol
+        sta want
+        clc
+        rts
+@no:    pla
+        sec
+        rts
+
+; mv_pct: %: the bracket matching the one under the cursor (or the line's
+; next one): ( ) [ ] { }
+mv_pct: ld16 p, cp
+@f:     ldy #0
+        lda (p),y
+        cmp #CR
+        beq @no
+        ldx #5
+:       cmp br_ch,x
+        beq @got
+        dex
+        bpl :-
+        inc16 p
+        jmp @f
+@got:   sta pc_c
+        lda br_mt,x
+        sta pc_m
+        lda #1
+        sta pc_d
+        txa
+        and #1
+        bne @bk
+@fl:    inc16 p
+        cmp16 p, tend
+        bcs @no
+        jsr @t
+        bne @fl
+        beq @ok
+@bk:    lda p
+        cmp #<tbeg
+        bne :+
+        lda p+1
+        cmp #>tbeg
+        beq @no
+:       dec16 p
+        jsr @t
+        bne @bk
+@ok:    ld16 cp, p
+        jsr locate
+        jsr getcol
+        sta want
+        clc
+        rts
+@no:    sec
+        rts
+@t:     ldy #0                  ; Z set: the match
+        lda (p),y
+        cmp pc_c
+        bne :+
+        inc pc_d
+:       cmp pc_m
+        bne :+
+        dec pc_d
+:       rts
+
+; * #: the word under the cursor searched for on, back (plain text: in
+; longer words too)
+cmd_star:
+        lda #0
+        beq star
+cmd_hash:
+        lda #1
+star:   sta sdir
+        ld16 p, cp
+        ldy #0
+        lda (p),y
+        jsr cls
+        cmp #1
+        bne @r
+@b:     lda p                   ; its start
+        cmp ls
+        bne :+
+        lda p+1
+        cmp ls+1
+        beq @s
+:       ld16 q, p
+        dec16 q
+        ldy #0
+        lda (q),y
+        jsr cls
+        cmp #1
+        bne @s
+        ld16 p, q
+        jmp @b
+@s:     ld16 cp, p
+        ldy #0
+@c:     lda (p),y
+        sta spat,y
+        jsr cls
+        cmp #1
+        bne @e
+        iny
+        cpy #LINE_MAX
+        bcc @c
+@e:     sty slen
+        lda sdir
+        sta sd_cur
+        jmp do_search
+@r:     rts
+
+; CTRL-D, CTRL-U: the cursor and the screen half a page on, back
+cmd_ctrld:
+        ldi16 count, HALF
+        jsr mv_down
+        jsr save_cur
+        add16 n, topln, c_half
+        cmp16 n, nlines
+        bcc :+
+        sub16 n, nlines, one
+:       jmp ctrl_du
+cmd_ctrlu:
+        ldi16 count, HALF
+        jsr mv_up
+        jsr save_cur
+        sub16 n, topln, c_half
+        bcs ctrl_du
+        lda #0
+        sta n
+        sta n+1
+ctrl_du:
+        jsr goto_line
+        ld16 top, ls
+        ld16 topln, cl
+        jsr rest_cur
+        lda #1
+        sta redraw
+        jmp mv_fnb
 
 ; ---- simple edits ----------------------------------------------------------
 
@@ -2477,30 +2788,47 @@ cmd_dot:
 :       rts
 
 cmd_Z:  jsr getkey
-        cmp #UC('Z')
+        ldx #0
+        stx hasr
+        cmp #UC('Q')
+        bne :+
+        inx
+        stx bang
+        jmp ex_q
+:       cmp #UC('Z')
         beq :+
         rts
-:       lda #0
-        sta bang
+:       stx bang
         jmp ex_x
 
 ; ===========================================================================
 ; Insert mode
 
-cmd_i:  jmp ins_begin
-cmd_a:  ld16 p, cp
+ic_set: jsr cnt8                ; (3ix: the text 3 times)
+        sta icount
+        rts
+cmd_R:  lda #1                  ; R: typed over
+        sta rmode
+        jmp ins_begin
+cmd_i:  jsr ic_set
+        jmp ins_begin
+cmd_a:  jsr ic_set
+        ld16 p, cp
         ldy #0
         lda (p),y
         cmp #CR
         beq :+
         inc16 cp
 :       jmp ins_begin
-cmd_I:  jsr first_nb
+cmd_I:  jsr ic_set
+        jsr first_nb
         jmp ins_begin
-cmd_A:  jsr le_of_cp
+cmd_A:  jsr ic_set
+        jsr le_of_cp
         ld16 cp, p
         jmp ins_begin
-cmd_o:  jsr le_of_cp
+cmd_o:  jsr ic_set
+        jsr le_of_cp
         ld16 cp, p
         jsr ins_open
         lda #CR
@@ -2509,7 +2837,8 @@ cmd_o:  jsr le_of_cp
         ld16 ls, gap_lo
         inc16 nlines
         jmp ins_loop
-cmd_O:  ld16 cp, ls
+cmd_O:  jsr ic_set
+        ld16 cp, ls
         jsr ins_open
         dec16 gap_hi
         ld16 p, gap_hi
@@ -2543,6 +2872,7 @@ ins_open:
 :       lda #0
         sta ins_cont
         sta ins_extra
+        sta rsp
         ld16 ins_start, cp
         jsr gap_open
         lda #1
@@ -2578,7 +2908,8 @@ ins_loop:
         cmp #CR
         beq @cr
         cmp #K_DEL
-        beq @del
+        bne *+5
+        jmp @del
         cmp #K_UP
         bne *+5
         jmp @arrow
@@ -2601,9 +2932,17 @@ ins_loop:
         jsr getcol
         cmp #255
         bcs @no
-        jsr gap_room
+        lda rmode
+        beq @in
+        jsr r_take              ; R: the letter under it out
+        bcc @pp
+@in:    jsr gap_room
         beq @no
-        pla
+        lda rmode
+        beq @pp
+        lda #CR                 ; (R past the line's end: none taken)
+        jsr r_push
+@pp:    pla
         jsr gput
         lda #1
         sta redraw1
@@ -2611,8 +2950,13 @@ ins_loop:
 @no:    pla
         jmp ins_loop
 @cr:    jsr gap_room
-        beq ins_loop
+        bne :+
+        jmp ins_loop
+:       lda rmode
+        beq :+
         lda #CR
+        jsr r_push
+:       lda #CR
         jsr gput
         inc16 cl
         ld16 ls, gap_lo
@@ -2624,7 +2968,10 @@ ins_loop:
         bcc *+5
         jmp ins_loop
         dec16 gap_lo
-        ld16 p, gap_lo
+        lda rmode
+        beq :+
+        jsr r_back
+:       ld16 p, gap_lo
         ldy #0
         lda (p),y
         cmp #CR
@@ -2639,8 +2986,15 @@ ins_loop:
 :       lda #1
         sta redraw1
         jmp ins_loop
-@esc:   jsr ins_end
-        jsr cp_at_ls
+@esc:   jsr ins_rep
+        lda icount
+        pha
+        jsr ins_end
+        pla
+        cmp #2
+        bcc :+
+        jsr locate
+:       jsr cp_at_ls
         beq :+
         dec16 cp
 :       jsr norm
@@ -2692,21 +3046,150 @@ ins_end:
         ld16 cp, gap_lo
         jsr gap_close
         lda #0
+        sta rk
+        lda rmode
+        beq @mk
+        ldx #0                  ; R: the letters typed over: the undo's old
+@k:     cpx rsp                 ;  text
+        beq :+
+        lda rstk,x
+        inx
+        cmp #CR
+        beq @k
+        inc rk
+        bne @k
+:       sec
+        lda ylo
+        sbc rk
+        sta ulo
+        lda ylo+1
+        sbc #0
+        sta ulo+1
+        cmp16 ulo, tend
+        bcs :+
+        ld16 ulo, ylo           ; (no room: no undo)
+        lda #0
+        sta u_ok
+        sta rk
+        beq @mk
+:       ld16 p, ulo
+        ldx #0
+        ldy #0
+@c:     cpx rsp
+        beq :+
+        lda rstk,x
+        inx
+        cmp #CR
+        beq @c
+        sta (p),y
+        iny
+        bne @c
+:       lda rk
+        sta u_dlen
+        lda #0
+        sta u_dlen+1
+@mk:    ld16 mk_at, ins_start
+        lda rk
+        sta mk_old
+        lda #0
+        sta mk_old+1
+        ld16 mk_new, t
+        jsr mk_fix
+        lda #0
         sta insmode
         sta ins_extra
+        sta icount
         lda #1
         sta redraw
         rts
+
+; ins_rep: the text typed again, the count - 1 times (O: each with a CR)
+ins_rep:
+        ldx icount
+        cpx #2
+        bcs *+5
+        jmp @r
+        dex
+        stx ic_n
+        sub16 ic_len, gap_lo, ins_start
+@c:     lda ins_extra
+        beq :+
+        jsr gap_room
+        bne *+5
+        jmp @r
+        lda #CR
+        jsr gput
+        inc16 nlines
+:       ld16 ic_p, ins_start
+        ld16 ic_k, ic_len
+@b:     lda ic_k
+        ora ic_k+1
+        beq @nx
+        jsr gap_room
+        bne *+5
+        jmp @r
+        ld16 q, ic_p
+        ldy #0
+        lda (q),y
+        cmp #CR
+        bne :+
+        inc16 nlines
+:       jsr gput
+        inc16 ic_p
+        dec16 ic_k
+        jmp @b
+@nx:    dec ic_n
+        bne @c
+@r:     rts
+
+; r_push: A onto rstk (R); r_take: the letter after the gap onto it and out
+; of the text, carry set when there is none (the line's end); r_back: DEL
+; in R: the letter typed over back
+r_push: ldx rsp
+        cpx #$FF
+        bcs :+
+        sta rstk,x
+        inc rsp
+:       rts
+r_take: cmp16 gap_hi, tend
+        bcs @n
+        ld16 p, gap_hi
+        ldy #0
+        lda (p),y
+        cmp #CR
+        beq @n
+        jsr r_push
+        inc16 gap_hi
+        clc
+        rts
+@n:     sec
+        rts
+r_back: ldx rsp
+        beq @r
+        dex
+        stx rsp
+        lda rstk,x
+        cmp #CR
+        beq @r
+        pha
+        dec16 gap_hi
+        ld16 p, gap_hi
+        pla
+        ldy #0
+        sta (p),y
+@r:     rts
 
 ; ===========================================================================
 ; The command line: ex commands and searches
 
 ; readline: a line typed on the bottom row after the prompt A, into lbuf
-; (llen, a 0 after it); carry set when left with ESC (or DEL on nothing)
+; (llen, a 0 after it); carry set when left with ESC (or DEL on nothing);
+; after ':' CRSR UP and DOWN step through the last ex lines (hist)
 readline:
         sta lprompt
         lda #0
         sta llen
+        sta hpos
 @l:     jsr sl_clear
         lda lprompt
         sta sline
@@ -2731,7 +3214,25 @@ readline:
         jsr getkey
         cmp #CR
         beq @ok
-        cmp #K_ESC
+        ldx lprompt
+        cpx #':'
+        bne @nh
+        cmp #K_UP
+        bne :+
+        ldx hpos                ; an older one
+        cpx hcount
+        bcs @l
+        inx
+        bne @hg
+:       cmp #K_DOWN
+        bne @nh
+        ldx hpos                ; a newer one (none: empty)
+        beq @l
+        dex
+@hg:    stx hpos
+        jsr h_get
+        jmp @l
+@nh:    cmp #K_ESC
         beq @no
         cmp #K_STOP
         beq @no
@@ -2744,17 +3245,17 @@ readline:
         dec llen
         jmp @l
 :       cmp #$20
-        bcc @l
+        bcc @l2
         cmp #$80
         bcc :+
         cmp #$A0
-        bcc @l
+        bcc @l2
 :       ldx llen
         cpx #LINE_MAX
-        bcs @l
+        bcs @l2
         sta lbuf,x
         inc llen
-        jmp @l
+@l2:    jmp @l
 @ok:    ldx llen
         lda #0
         sta lbuf,x
@@ -2768,13 +3269,100 @@ readline:
 cmd_colon:
         lda #':'
         jsr readline
-        bcs :+
-        jsr ex_run
-:       lda #0                  ; (not repeated with .)
+        bcs ex_done
+        jsr h_add
+ex_go:  jsr ex_run
+ex_done:
+        lda #0                  ; (not repeated with .)
         sta chg
         lda #1
         sta redraw
         rts
+
+; @: the last ex line again
+cmd_at: jsr getkey
+        cmp #':'
+        bne :+
+        ldx hcount
+        beq :+
+        ldx #1
+        jsr h_get
+        ldx llen
+        lda #0
+        sta lbuf,x
+        beq ex_go
+:       rts
+
+; h_slot: p at the X-th last ex line (1: the last); h_get: it into lbuf
+; (X 0: lbuf empty)
+h_slot: stx t
+        lda hhead
+        sec
+        sbc t
+        and #HIST_N-1
+        tax
+        lda hist_lo,x
+        sta p
+        lda hist_hi,x
+        sta p+1
+        rts
+h_get:  lda #0
+        sta llen
+        txa
+        beq @r
+        jsr h_slot
+        ldy #0
+        lda (p),y
+        sta llen
+        beq @r
+:       iny
+        lda (p),y
+        sta lbuf-1,y
+        cpy llen
+        bne :-
+@r:     rts
+
+; h_add: lbuf into the ring, not when empty or the same as the last one
+h_add:  ldx llen
+        beq @r
+        lda hcount
+        beq @new
+        ldx #1
+        jsr h_slot
+        ldy #0
+        lda (p),y
+        cmp llen
+        bne @new
+:       iny
+        lda lbuf-1,y
+        cmp (p),y
+        bne @new
+        cpy llen
+        bne :-
+@r:     rts
+@new:   ldx hhead
+        lda hist_lo,x
+        sta p
+        lda hist_hi,x
+        sta p+1
+        ldy #0
+        lda llen
+        sta (p),y
+:       lda lbuf,y
+        iny
+        sta (p),y
+        cpy llen
+        bne :-
+        lda hhead
+        clc
+        adc #1
+        and #HIST_N-1
+        sta hhead
+        lda hcount
+        cmp #HIST_N
+        bcs :+
+        inc hcount
+:       rts
 
 ; ex_skip: Y past spaces in lbuf
 ex_skip:
@@ -3013,7 +3601,30 @@ take_name:
 
 ex_w:   lda #0
         sta sv_cur
+        ldi16 w_from, tbeg
+        ld16 w_to, tend
+        lda hasr
+        beq @all
+        jsr save_cur            ; n,mw NAME: those lines only
+        ld16 n, ra
+        jsr goto_line
+        ld16 w_from, ls
+        ld16 n, rb
+        jsr goto_line
+        ld16 p, ls
+        jsr nextline
+        ld16 w_to, p
+        jsr rest_cur
         jsr arg_name
+        bcc :+
+        lda #<m_wpart
+        ldy #>m_wpart
+        jsr msg_set
+        sec
+        rts
+:       lda bang
+        jmp @sv
+@all:   jsr arg_name
         bcc @arg
         lda flen
         bne @cur
@@ -3108,6 +3719,8 @@ ex_set: ldy exarg
         beq @nu
         cmp #'A'
         beq @asc
+        cmp #'S'
+        beq @sw
         lda #<m_badset
         ldy #>m_badset
         jmp msg_set
@@ -3126,6 +3739,96 @@ ex_set: ldy exarg
 @asc:   lda sv_on
         sta ascii
         rts
+@sw:    lda lbuf+1,y            ; sw=n
+        cmp #'W'
+        bne @bad
+        lda lbuf+2,y
+        cmp #'='
+        bne @bad
+        iny
+        iny
+        iny
+        lda #0
+        sta t
+:       lda lbuf,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs :+
+        sta t+1
+        lda t
+        asl a
+        asl a
+        clc
+        adc t
+        asl a
+        clc
+        adc t+1
+        sta t
+        iny
+        bne :-
+:       lda t
+        beq @bad
+        cmp #41
+        bcs @bad
+        sta sw
+        rts
+@bad:   lda #<m_badset
+        ldy #>m_badset
+        jmp msg_set
+
+; :n,md: the lines deleted (into the yank)
+ex_d:   ld16 n, ra
+        jsr goto_line
+        ld16 op_a, ls
+        ld16 op_cl, cl
+        ld16 n, rb
+        jsr goto_line
+        ld16 p, ls
+        jsr nextline
+        sub16 op_len, p, op_a
+        lda #1
+        sta op_lw
+        jsr do_delete
+        bcc :+
+        rts
+:       jmp op_dl
+
+; :r NAME: the file read in under the cursor's line, one change
+ex_r:   jsr save_cur
+        jsr arg_name
+        bcc :+
+        lda #<m_nofile
+        ldy #>m_nofile
+        jmp msg_set
+:       lda ftype
+        pha
+        jsr undo_drop
+        ld16 p, tend
+        jsr f_load
+        pla
+        sta ftype
+        bcs @r
+        ld16 q, p
+        lda q
+        cmp tend
+        bne :+
+        lda q+1
+        cmp tend+1
+        beq @r
+:       ld16 p, ls
+        jsr nextline
+        ld16 s_from, p
+        lda #0
+        sta s_len
+        sta s_len+1
+        ld16 s_lim, ylo
+        jsr s_commit
+        bcs @r
+        ld16 ls, s_from
+        inc16 cl
+        jmp first_nb
+@r:     rts
 
 ; ---- :s ---------------------------------------------------------------------
 
@@ -3261,22 +3964,7 @@ ex_s:   jsr save_cur
         lda #<m_notfound
         ldy #>m_notfound
         jmp msg_set
-:       sub16 chg_rlen, q, tend ; the new text, moved up under the undo's
-        sub16 s_new, s_lim, chg_rlen    ;  room, so that the text's rest
-        sub16 t, tend, s_len    ;  can move over where it was
-        add16 t, t, chg_rlen
-        cmp16 s_new, t
-        bcs :+
-        jmp s_full
-:       ld16 s, tend
-        ld16 d, s_new
-        ld16 mlen, chg_rlen
-        jsr move
-        ld16 chg_p, s_from
-        ld16 chg_d, s_len
-        ld16 chg_src, s_new
-        ldi16 chg_rn, 1
-        jsr change
+:       jsr s_commit
         bcc :+
         jmp rest_cur
 :       ld16 n, s_last
@@ -3309,6 +3997,27 @@ ex_s:   jsr save_cur
         lda #<mbuf
         ldy #>mbuf
         jmp msg_set
+
+; s_commit: the new text [tend, q) in place of [s_from, s_from + s_len),
+; one change: moved up under the undo's room first, so that the text's
+; rest can move over where it was; carry set: not done
+s_commit:
+        sub16 chg_rlen, q, tend
+        sub16 s_new, s_lim, chg_rlen
+        sub16 t, tend, s_len
+        add16 t, t, chg_rlen
+        cmp16 s_new, t
+        bcs :+
+        jmp s_full
+:       ld16 s, tend
+        ld16 d, s_new
+        ld16 mlen, chg_rlen
+        jsr move
+        ld16 chg_p, s_from
+        ld16 chg_d, s_len
+        ld16 chg_src, s_new
+        ldi16 chg_rn, 1
+        jmp change
 
 ; s_put: A to the new text at q; no room: nothing changed, said
 s_put:  ldy #0
@@ -4036,10 +4745,46 @@ dos_cmd:
 ; new file
 file_load:
         jsr cur_name
-        lda #'S'
-        sta ftype
+        jsr mk_clear
         ldi16 tend, tbeg
         jsr undo_drop
+        ldi16 p, tbeg
+        jsr f_load
+        bcc @got
+        lda ecode
+        cmp #62
+        bne :+
+        lda #<m_newfile
+        ldy #>m_newfile
+        jsr msg_set
+:       jmp text_new
+@got:   ld16 tend, p
+        lda p                   ; empty: one line
+        cmp #<tbeg
+        bne :+
+        lda p+1
+        cmp #>tbeg
+        bne :+
+        lda #CR
+        ldy #0
+        sta (p),y
+        inc16 tend
+:       lda #0
+        sta ncr
+        sta ncr+1
+        sta dirty
+        ldi16 p, tbeg
+        sub16 mlen, tend, c_tbeg
+        jsr crcount
+        ld16 nlines, ncr
+        jmp gap_none
+
+; f_load: the file wname (SEQ, else USR) read to p on (to ylo - 1 at most),
+; p after it, a CR put at its end when it has none; carry set when it
+; could not be opened (ecode; ftype S)
+f_load: ld16 fl_at, p
+        lda #'S'
+        sta ftype
         lda #'R'
         jsr mkname
         jsr f_open
@@ -4055,16 +4800,11 @@ file_load:
         bcc @rd
 @nf:    lda #'S'
         sta ftype
-        lda ecode
-        cmp #62
-        bne :+
-        lda #<m_newfile
-        ldy #>m_newfile
-        jsr msg_set
-:       jmp text_new
+        sec
+        rts
 @rd:    ldx #2
         jsr CHKIN
-        ldi16 p, tbeg
+        ld16 p, fl_at
         sub16 q, ylo, one
         lda #0
         sta lastcr
@@ -4110,32 +4850,23 @@ file_load:
         jsr st_read
         lda #15
         jsr CLOSE
-        ld16 tend, p
-        lda p                   ; empty, or no CR at its end: one added
-        cmp #<tbeg
+        lda p                   ; no CR at its end: one put
+        cmp fl_at
         bne :+
         lda p+1
-        cmp #>tbeg
-        beq @cr
+        cmp fl_at+1
+        beq @ok
 :       ld16 q, p
         dec16 q
         ldy #0
         lda (q),y
         cmp #CR
-        beq :+
-@cr:    lda #CR
-        ldy #0
+        beq @ok
+        lda #CR
         sta (p),y
-        inc16 tend
-:       lda #0
-        sta ncr
-        sta ncr+1
-        sta dirty
-        ldi16 p, tbeg
-        sub16 mlen, tend, c_tbeg
-        jsr crcount
-        ld16 nlines, ncr
-        jmp gap_none
+        inc16 p
+@ok:    clc
+        rts
 
 ; file_save: the text into wname (A: scratched first); carry set when not
 ; written (the drive's answer said)
@@ -4166,8 +4897,8 @@ file_save:
         ldx #2
         jsr CHKOUT
         bcs @err
-        ldi16 p, tbeg
-@l:     cmp16 p, tend
+        ld16 p, w_from
+@l:     cmp16 p, w_to
         bcs @end
         ldy #0
         lda (p),y
@@ -4223,35 +4954,42 @@ ctab:   .byte LC('i'), LC('a'), UC('I'), UC('A'), LC('o'), UC('O')
         .byte LC('x'), UC('X'), UC('D'), UC('C'), UC('S'), UC('Y')
         .byte LC('d'), LC('c'), LC('y'), LC('p'), UC('P'), LC('r')
         .byte UC('J'), LC('u'), '.', ':', '/', '?', LC('n'), UC('N')
-        .byte K_CTRLF, K_CTRLB, UC('Z'), K_HELP, K_F1, K_F7, 0
+        .byte K_CTRLF, K_CTRLB, UC('Z'), K_HELP, K_F1, K_F7, '@', LC('m')
+        .byte '*', '#', UC('R'), K_CTRLD, K_CTRLU, '>', '<', 0
 cjmp:   .word cmd_i-1, cmd_a-1, cmd_I-1, cmd_A-1, cmd_o-1, cmd_O-1
         .word cmd_x-1, cmd_X-1, cmd_D-1, cmd_C-1, cmd_S-1, cmd_Y-1
         .word op-1, op-1, op-1, cmd_p-1, cmd_P-1, cmd_r-1
         .word cmd_J-1, cmd_u-1, cmd_dot-1, cmd_colon-1, cmd_slash-1, cmd_quest-1, cmd_n-1, cmd_N-1
-        .word cmd_ctrlf-1, cmd_ctrlb-1, cmd_Z-1, help-1, help-1, help-1
+        .word cmd_ctrlf-1, cmd_ctrlb-1, cmd_Z-1, help-1, help-1, help-1, cmd_at-1, cmd_m-1
+        .word cmd_star-1, cmd_hash-1, cmd_R-1, cmd_ctrld-1, cmd_ctrlu-1, op-1, op-1
 
 ; the motions: the key, the routine, the kind (0 up to the place, 1 the
 ; place too, 2 whole lines)
-.define MOTIONS mv_left, mv_left, mv_left, mv_right, mv_right, mv_right, mv_down, mv_down, mv_up, mv_up, mv_bol, mv_fnb, mv_eol, mv_w, mv_b, mv_e, mv_goto, mv_g, mv_H, mv_M, mv_L, mv_nextl, mv_nextl, mv_prevl, mv_f, mv_Fb, mv_t, mv_Tb, mv_semi, mv_comma
+.define MOTIONS mv_left, mv_left, mv_left, mv_right, mv_right, mv_right, mv_down, mv_down, mv_up, mv_up, mv_bol, mv_fnb, mv_eol, mv_w, mv_b, mv_e, mv_goto, mv_g, mv_H, mv_M, mv_L, mv_nextl, mv_nextl, mv_prevl, mv_f, mv_Fb, mv_t, mv_Tb, mv_semi, mv_comma, mv_pct, mv_mk_l, mv_mk_c
 mkeys:  .byte LC('h'), K_LEFT, K_DEL, LC('l'), K_RIGHT, ' ', LC('j'), K_DOWN
         .byte LC('k'), K_UP, '0', '^', '$', LC('w'), LC('b'), LC('e')
         .byte UC('G'), LC('g'), UC('H'), UC('M'), UC('L'), CR, '+', '-'
-        .byte LC('f'), UC('F'), LC('t'), UC('T'), ';', ',', 0
+        .byte LC('f'), UC('F'), LC('t'), UC('T'), ';', ',', '%', $27, $C0, 0
 mkind:  .byte 0, 0, 0, 0, 0, 0, 2, 2
         .byte 2, 2, 0, 0, 1, 0, 0, 1
         .byte 2, 2, 2, 2, 2, 2, 2, 2
-        .byte 1, 0, 1, 0, 0, 0
+        .byte 1, 0, 1, 0, 0, 0, 1, 2, 0
 mjmp_lo: .lobytes MOTIONS
 mjmp_hi: .hibytes MOTIONS
 
 ; the ex commands: their names' lengths (0 ends), where they are, the routines
-ex_len: .byte 1, 1, 2, 1, 1, 3, 2, 1, 4, 1, 0
-ex_at:  .byte 0, 1, 2, 4, 5, 6, 6, 9, 10, 10
-ex_names: .byte "WQWQXESETSHELP"
-ex_jmp: .word ex_w-1, ex_q-1, ex_wq-1, ex_x-1, ex_e-1, ex_set-1, ex_set-1, ex_s-1, help-1, help-1
+ex_len: .byte 1, 1, 2, 1, 1, 3, 2, 1, 4, 1, 1, 1, 0
+ex_at:  .byte 0, 1, 2, 4, 5, 6, 6, 9, 10, 10, 14, 15
+ex_names: .byte "WQWQXESETSHELPDR"
+ex_jmp: .word ex_w-1, ex_q-1, ex_wq-1, ex_x-1, ex_e-1, ex_set-1, ex_set-1, ex_s-1, help-1, help-1, ex_d-1, ex_r-1
 
 m_title:  .byte "VI128 ", VI128_VERSION, 0
 m_insert: .byte "-- INSERT --", 0
+m_replace: .byte "-- REPLACE --", 0
+m_wpart:  .byte "Use :n,mw NAME", 0
+br_ch:  .byte "(", ")", "[", "]", $7B, $7D
+br_mt:  .byte ")", "(", "]", "[", $7D, $7B
+c_half: .word HALF
 m_noname: .byte "[No Name]", 0
 m_plus:   .byte " [+]", 0
 m_lines:  .byte " lines", 0
@@ -4268,10 +5006,18 @@ m_written: .byte "Written", 0
 m_newfile: .byte "New file", 0
 m_toobig: .byte "File too big: cut short", 0
 m_badcmd: .byte "Not an editor command", 0
-m_badset: .byte "Unknown option (nu, ascii)", 0
+m_badset: .byte "Unknown option (nu, ascii, sw=n)", 0
 m_nodev:  .byte "Device not present", 0
 m_subst:  .byte " substitutions", 0
 m_badsub: .byte "Use :s/old/new/ (plain text)", 0
+hist_lo:
+        .repeat HIST_N, i
+        .byte <(hist+i*(LINE_MAX+1))
+        .endrepeat
+hist_hi:
+        .repeat HIST_N, i
+        .byte >(hist+i*(LINE_MAX+1))
+        .endrepeat
 h_keys: .byte K_ESC, K_STOP, K_LARR, K_HELP, K_F1, K_F7, LC('q'), ' ', K_CTRLF, K_CTRLB, LC('b')
         .byte LC('j'), K_DOWN, CR, LC('k'), K_UP, LC('g'), K_HOME, UC('G')
 h_keys_n = * - h_keys
@@ -4373,6 +5119,9 @@ nu:     .res 1
 ascii:  .res 1
 lprompt: .res 1
 llen:   .res 1
+hpos:   .res 1                  ; readline: the ex line recalled (0 none)
+hhead:  .res 1                  ; hist's next slot
+hcount: .res 1                  ; the lines in hist
 exwl:   .res 1
 bang:   .res 1
 exarg:  .res 1
@@ -4443,6 +5192,27 @@ wname:  .res NAME_MAX
 nbuf:   .res NAME_MAX+8
 sbuf:   .res 40
 lbuf:   .res LINE_MAX+1
+icount: .res 1                  ; an insert's count (3ix)
+ic_n:   .res 1
+ic_len: .res 2
+ic_p:   .res 2
+ic_k:   .res 2
+rmode:  .res 1                  ; R: replacing
+rsp:    .res 1                  ; R: rstk's length
+rk:     .res 1
+sw:     .res 1                  ; > <: the spaces
+mk_at:  .res 2                  ; mk_fix: a change at, its old and new length
+mk_old: .res 2
+mk_new: .res 2
+pc_c:   .res 1                  ; %: the bracket, its match, the depth
+pc_m:   .res 1
+pc_d:   .res 1
+w_from: .res 2                  ; file_save: the text written
+w_to:   .res 2
+fl_at:  .res 2                  ; f_load: where it reads to
+marks:  .res 2*26               ; m a-z: the places (0: none)
+rstk:   .res 256                ; R: the letters typed over (CR: none)
+hist:   .res HIST_N*(LINE_MAX+1) ; the last ex lines: a length, the letters
 spat:   .res LINE_MAX
 so_pat: .res LINE_MAX
 sn_pat: .res LINE_MAX

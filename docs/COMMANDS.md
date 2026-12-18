@@ -170,42 +170,34 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 
 ## Batch files
 
-**Designed (2026-12-11), for review; CLI only.** A batch file is a list of command lines that CLI runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`.
+**Built in CLI 0.20** (the user, 2026-12-14: "batch files for cli. i'm curious how you will pull this one off?"; designed 2026-12-11). A batch file is a list of command lines that CLI runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`. CLI only (not CLI128, not imon).
 
-**The file.** Numbered lines, as a BASIC program's but not tokenized: the same format as `CLI.APP` and the assigns (Settled, below), so CLI reads it with the line reader it already has, and it is written in txed64's LINES mode. A line is a command line as typed (`CLOCK`, `TYPE README`, `#9`, `SONIDO64 GAME`); a line starting with `;` is a comment. Its name ends in `.BAT`.
+**The file**, `NAME.BAT`: numbered lines, as a BASIC program's but not tokenized, the format of `CLI.APP` (txed64's LINES mode writes it). A line is a command line as typed; `;` starts a note; `-` before a line: go on whatever happens.
 
 ```
-10 ; STARTUP: run when CLI first starts
+10 ; STARTUP.BAT: run when CLI first starts
 20 #8
 30 INFO
-40 SONIDO64 GAME
+40 -OOPS
+50 HELLO %1 %2
 ```
 
-**Running one.** `EXECUTE NAME ARGS` (AmigaDOS's word), or `. NAME ARGS` (kmon's). A word that is no command and no program but has a `NAME.BAT` runs as a batch file too, so `STARTUP` alone runs `STARTUP.BAT`. On its first start (not on coming back from a program) CLI runs `STARTUP.BAT` from its own drive, if it is there.
+**Running one**: `EXECUTE NAME ARGS` or `. NAME ARGS` from the current drive; or `NAME ARGS` alone when there is no command or program `NAME` (nor `NAME.R64`) but there is a `NAME.BAT` (tried when the load came back `FILE NOT FOUND`, so it costs nothing otherwise). At its first start (not when coming back from a program) CLI runs `STARTUP.BAT` from its own drive, if it is there; **C= held** while CLI starts skips it. The name: up to 12 characters before the `.BAT`.
 
-**Coming back, the hard part.** A program run from a batch line takes the TPA and CLI with it; when it ends, CLI is loaded again (from the REU or the disk) and must go on with the next line. kmon could not do this (its TODO: batch files "interrupted by running programs"). So CLI keeps, outside its own memory, only:
+**Each line** is shown as if typed (`8> INFO`), then run. `%1`-`%9` are the words after the batch's name, `%0` the name, `%` before anything else itself; the name and the words are kept, 45 characters at most.
 
-| Bytes | What |
-| --- | --- |
-| 1 | the batch's drive (0: no batch running) |
-| 1 + 16 | the length of its name, the name |
-| 2 | the number of the line that ran last |
-| 1 | flags: echo, stop on errors |
-| 9 × 2 | where the arguments are (below), or the arguments copied, 32 bytes |
+**Endings**: after each line CLI looks at how it ended. A program's (the launcher's ending, [SHELL.md](SHELL.md#the-launcher)): `-- END` goes on; a BASIC error, or a program not loaded, stops the batch: `-- ERROR IN T.BAT 30`, the line's number. A command's: any `?` message (`?DRIVE 8-30`, `?WHICH ONE`) or a drive status 20-69 (`T NOFILE`) stops it the same way. A `-` line goes on in any case. RUN/STOP pressed (or still held) between lines stops it: `-- BREAK IN T.BAT 40`. The end of the file ends it, silently. A batch line that runs another batch **replaces** it (chained, one at a time); `X` leaves CLI and the batch.
 
-and on coming back opens the file again and goes on from the first line with a higher number. **The line numbers are the bookmark**: nothing about the file's bytes is kept, so a line added in the editor while a batch waits does not confuse it. With xdos64 and an REU the file is kept as a named block (`rx_put`, [XDOS.md](XDOS.md#the-reu)) when the batch starts, so going on needs no disk at all. KEEP is full (SHELL.md, The launcher), so these bytes go in the core: where, to settle with the core's other parts ([XDOS.md](XDOS.md#to-settle)). Without xdos64 there is no batch file across a program: CLI says so and runs the lines up to the first program.
+**Coming back, how.** A program run from a line takes the memory, CLI with it; when it ends CLI is loaded again and goes on. **The line number is the bookmark**: CLI keeps only the batch's state (56 bytes, `bst`: a mark, a sum, the drive, the number of the line run last, the next line's place and number, flags, the name and its words), and when back takes the first line with a higher number. The state lives in two places, checked by the mark and the sum, the first valid one taken:
 
-**Arguments.** `%1` to `%9` in a line are the words after the batch's name, `%0` its name (MS-DOS's form: `$` is CLI's directory command and hex). Kept with the batch, as above.
+1. **In CLI's own copy in the REU** (with xdos64 and an REU): `bst` lies after `prev` (the `!` line), in the part `rx_keep` keeps before each program, so it comes back with CLI. No byte of the core: the core has none to spare (CORE's exchange area is full to `XSIG`, the nucleus has 4 + 5 bytes), and its pages are xdos64's (other work on it at the time).
+2. **At `MEM_BATKEEP`, $DFA7-$DFFF**, in the RAM under the I/O (89 bytes; read and written with interrupts off, all RAM in), always: `bst`'s copy and the last program's line (33 bytes, for `NAME.BAT` when `NAME` was not there). Not page 2: SCREEN's stub and the pointer's picture are there ([MEMORY.md](MEMORY.md#page-2)). A program that writes the RAM under the I/O spoils it: then, without an REU, CLI says `-- BATCH LOST` and stops, never runs a wrong line. KEEP's `k_state+1` (CLI's own) says that a batch ran the program.
 
-**Endings.** After each line CLI looks at how it ended (the launcher's ending, [SHELL.md](SHELL.md#the-launcher)): READY goes on; a BASIC error, a program that could not be loaded, or a command's error stops the batch, with the line's number in the message (`-- ERROR IN STARTUP.BAT 30`). A line starting with `-` goes on whatever happens (as make does). RUN/STOP held when a program ends, or pressed between lines, stops the batch.
+**The file again**: CLI loads it whole at $3000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s. With xdos64 and an REU it is kept as the block `BATCH` when the batch starts (`rx_put`), and brought back after each program (`rx_get`): no disk at all, and **the seek** is used: the next line's place in the file (2 bytes) and number are kept, and CLI starts there when the line found has that number, else reads from the start. Without an REU it is loaded again from the disk after each program, so a line added meanwhile with a higher number is run, one with a lower number is not; with the REU the batch runs as it was when it started. No drive seek: CBM DOS's `P` is for REL files only, and the Ultimate's file seek (UCI, its DOS target) is not needed when the whole file is one LOAD.
 
-**Echo.** Each line is shown before it runs, as if typed (CLI's prompt, then the line), so the screen reads as a session; `ECHO OFF` and `ECHO ON` in a batch (later, not in the first build).
+**What it cost**: 972 bytes in CLI (6901 to 7873 bytes, 28 to 31 blocks; its `MAIN` to $2780, its BSS $2781-$28FF, `CLI.APP` from $2900, from $2800); nothing in the core or KEEP but CLI's own `k_state+1`.
 
-**Nesting.** A batch line that runs another batch replaces it (CP/M and MS-DOS without CALL): one batch at a time, so the state above stays fixed in size.
-
-**Typeahead** ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) is the other half: a batch line runs a program; typeahead gives that program its keys. Both use the same place in the core.
-
-**Size, roughly**: 300-400 bytes in CLI (opening and reading the file again, finding the line, `%n`, the endings), and the 40-60 bytes of state in the core.
+**Typeahead** ([CLI.md](CLI.md#typeahead-an-idea-from-kmon64)) is the other half, still to do: a batch line runs a program; typeahead would give that program its keys. `ECHO OFF` is not there (every line is shown).
 
 ## Settled
 
@@ -214,10 +206,10 @@ and on coming back opens the file again and goes on from the first line with a h
 - AmigaDOS is the preferred command set.
 - Assign names are 1 to 4 letters.
 - The spec is `8:` (not VMS's `8::`).
+- Batch files' state (2026-12-14, CLI 0.20): in CLI's copy in the REU and at $DFA7-$DFFF (under the I/O; until 2026-12-18 page 2, SCREEN's and the pointer's) with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
 
 ## To settle
 
-- Batch files: where the core keeps their state; whether a batch goes on across a program without xdos64 (KEEP is full).
 - Where the core keeps the definitions and the assigns: the REU, or the RAM under BASIC or the KERNAL.
 - The hooking build: which KERNAL calls it catches (OPEN, LOAD, SAVE; the drive commands sent on channel 15 too?), and how a search path is tried (each place, until the drive does not answer `62, FILE NOT FOUND`).
 - How a set is chosen: copied to `COMMANDS`, or named by a setting.

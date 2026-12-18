@@ -11,45 +11,35 @@ BTN_ROW2 = 23                   ; ... and files
 
 ; mouse_poll: once a frame, after read_ports and joy_poll
 mouse_poll:
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF                ; the POT counts up when the mouse goes up
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_move
+        lda mouse_on
+        bne :+
+        rts
+:       jmp mp_btn
+
+; mouse_move: the pointer moved as the mouse did (the pop-up menus too)
+mouse_move:
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on            ; a mouse: show the pointer
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
-@still: lda mouse_on
-        bne :+
-        rts
-:       lda in_p1
+@move:  rts
+@still: rts
+
+mp_btn: lda in_p1
         and #MB_LEFT|MB_RIGHT
         sta mb_now
         lda mb_prev
         eor #$FF
         and mb_now
         sta mb_edge
-        and #MB_RIGHT           ; right button: stop all voices
+        and #MB_RIGHT           ; right button: the pop-up menu (menu.inc)
         beq :+
-        jsr stop_all
+        jsr mouse_cell
+        jmp rmenu
 :       lda mb_edge
         and #MB_LEFT
         beq @held
@@ -364,7 +354,7 @@ draw_b1:
         sta pcolor
         rts
 
-IDEAS_COL = 23
+IDEAS_COL = 14
 PLAY_ROW = 19
 PLAY_COL = 34
 
@@ -440,9 +430,7 @@ btn_slots:
         .byte $FF
 btn_fx: button  0, " STOP ", stop_all, 1, 4
         button  7, " COMPARE ", play_orig, 2    ; (the key: O)
-        button 17, " REVERT ", k_revert, 1
-        button 26, " CHAIN ", k_chain, 5
-        button 34, " COPY ", k_copy, 3
+        button 17, " CHAIN ", k_chain, 5        ; (REVERT, COPY: in the menu, 0.49)
         .byte $FF
 btn_ideas:
         button  0, " USE ", idea_use, 1
@@ -463,9 +451,7 @@ btn_play:                       ; below the scope (row 19, beside voice 3)
 btn_files:
         button  0, " LOAD ", k_load, 1
         button  7, " SAVE ", k_save, 1
-        button 14, " EXPORT ", k_export, 2
-        button IDEAS_COL, " IDEAS ", k_ideas, 1
-        button 31, " RENAME ", k_rename, 5
+        button IDEAS_COL, " IDEAS ", k_ideas, 1 ; (EXPORT, RENAME: in the menu, 0.49)
         .byte $FF
         .segment "CODE"
 

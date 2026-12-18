@@ -80,6 +80,10 @@ RESETV  = $FFFC                 ; (our name) the reset vector: the KERNAL's
                                 ; start (a reset in software: JMP (RESETV))
 BCOLDV  = $A000                 ; (our name) BASIC's cold start vector (BASIC
                                 ; ROM): JMP (BCOLDV) as the KERNAL's reset ends
+BWARMV  = $A002                 ; (our name) BASIC's warm start vector (BASIC
+                                ; ROM): JMP (BWARMV) as RUN/STOP + RESTORE ends
+NMIV    = $FFFA                 ; (our name) the NMI vector (in the RAM under
+                                ; the KERNAL: used while the KERNAL is out)
 
 ; RAM vectors
 IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
@@ -442,6 +446,7 @@ FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
 CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
 TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
+ZP_FREE = $FB                   ; (our name) $FB-$FE, free for programs
 FACEXP  = $61                   ; BASIC's floating point accumulator FAC:
 FACHO   = $62                   ;  the exponent, the mantissa (4 bytes),
 FACSGN  = $66                   ;  the sign
@@ -467,6 +472,10 @@ BLNSW   = $CC                   ; cursor blink off when not 0
 BLNON   = $CF                   ; the blinking cursor shown now when not 0
 R6510   = $01                   ; the CPU port: ROMs in or out
 RVS     = $C7                   ; reverse on when not 0
+LSTX    = $C5                   ; the key the last scan found ($40: none), for key repeat
+SFDX    = $CB                   ; the key found by the scan ($40: none)
+PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)
+TBLX    = $D6                   ; the cursor's row (0-24)
 PNTR    = $D3                   ; the cursor's column in its (logical) line
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
@@ -482,7 +491,10 @@ GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
 HIBASE  = $0288                 ; the screen's page (4: $0400), for CINT
 RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
+KOUNT   = $028B                 ; key repeat: jiffies to the next repeat (4 each)
+DELAY   = $028C                 ; key repeat: jiffies before it starts (16 at a press)
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
+KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 
@@ -513,12 +525,20 @@ KEEP_COLS       = $013C         ; border (high nybble), background (low);
                                 ; +1: text colour (high), the pointer (low)
 KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, no xdos64,
                                 ; sounds off, dark, 80 columns, port 2
+MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC,
+MEM_P2FREE_END  = $02FF         ; shared (docs/MEMORY.md, Page 2): vicetest's
+                                ; fake ports, to P2_STUB
+P2_STUB         = $02AB         ; SCREEN's stub while parked, to P2_SPRITE
+P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11
+                                ; (txed64, SCREEN), to MEM_P2FREE_END
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03FB
 MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
 MEM_TPA_END     = $9FFF         ; as BASIC starts)
 MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM
 MEM_UNDERBASIC_END = $BFFF
+MEM_BATKEEP     = $DFA7         ; (our name) CLI's batch state kept, in the
+MEM_BATKEEP_END = $DFFF         ; RAM under the I/O (docs/MEMORY.md)
 MEM_EDITOR      = $C000         ; a resident program: the editor's resident
 MEM_EDITOR_END  = $CBFF         ; build
 MEM_DRIVERS     = $C800         ; loaded device drivers, a page each

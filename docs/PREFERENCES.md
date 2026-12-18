@@ -102,3 +102,7 @@ The user: "preferences go nicely together with machine capabilities, those are w
 **One block in memory for both**, kept where a reset does not wipe it: the nucleus's page (the capabilities are already there, $CFDF-$CFFA, [XDOS.md](XDOS.md#the-nucleus-cf00)), the preferences beside them, and the same block in the REU with xdos64 (survives a reset even when a program has written over $CF00). A mark and a sum on the block say it is whole. At a start a shell (or xdos64) looks for the block first: found and whole, it uses it and **skips the tests** (the slow part: the drives, the SIDs, the REU's size); not found, it tests, reads the preferences from the boot sector, and writes the block. After a power-off the REU and memory are empty, so everything is tested again, as it should be. A program or the user can ask for the tests again (SYSINFO's R, a key in PREFERENCES), for after a drive or a cartridge is changed with the power on.
 
 Open: which other settings are the system's and which each app's; whether drives without a boot sector (sd2iec's folders, drive U) keep them in a file at the root instead (sd2iec boots from a `bootsect.128` file there).
+
+## The palette (PALETTE, for PREFS later)
+
+The Ultimate 64's colours are set by PALETTE and kept in `PALETTE.DAT`. RUN64 could send them at the start with `pb_boot` (not wired in yet) (`common/palboot.inc`), and PREFS can take them over as a page: [PALETTE.md](PALETTE.md#into-prefs-later).

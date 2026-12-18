@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-45 of the 59 undocumented routines and tables are used, by 30 of the 36 programs.
+46 of the 59 undocumented routines and tables are used, by 34 of the 42 programs.
 
 ## The undocumented routines used
 
@@ -10,6 +10,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 |---|---|---|---|---|---|
 | RESLST | $A09E | the keywords, in token order; the last letter of each with bit 7 set |  | data, no RAM | txed64 |
 | ERRPTRS | $A328 | (our name) the error messages' addresses, a word each from error 1; each message's last letter with bit 7 set |  | data, no RAM | txed64 |
+| READY | $A474 | print READY. and go to the main loop |  | (no return) BASIC's main loop; first the string stack TEMPPT-LASTPT $16-$17 and TEMPST $19-$1B (the READY. text), MSGFLG $9D, then BUF, TXTPTR $7A-$7B, CURLIN+1 $3A and what is typed (traced in c64disasm) | kick64 |
 | NERROR | $E38B | (our name) IERROR's value after a reset: BASIC's own error handler |  | (a vector value for IERROR, not called) if called: CLRCHN, CHANNL $13, TEMPPT $16, the stack reset, the message, then READY (traced in c64disasm) | prefs |
 | LNKPRG | $A533 | set every line's link (linkprg in the 1994 map) | TXTTAB $2B-$2C, the program | INDEX $22-$23, the links (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, xdos64, kick64 |
 | RUNC | $A659 | clear the variables, as RUN | TXTTAB $2B-$2C, VARTAB $2D-$2E, MEMSIZ $37-$38 | TXTPTR $7A-$7B, ARYTAB-STREND $2F-$32, FRETOP $33-$34, TEMPPT $16, OLDTXT+1 $3E, DATPTR $41-$42, SUBFLG $10; CLALL (LDTND-DFLTO $98-$9A; to a serial device STATUS $90, C3PO-BSOUR $94-$95, $A3, $A5); the stack reset (S to $01FA), only the return address kept ($01F9-$01FA), the caller's frames gone (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, xdos64, txed64, kick64 |
@@ -46,7 +47,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMSTR-MEMSIZ $0281-$0284 (MEMBOT, MEMTOP) | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16, LASTPT+1 $18, TXTTAB $2B-$2C (MEMBOT + 1), FRETOP $33-$34, MEMSIZ $37-$38, FOUR6 $53, JMPER $54 (a JMP), BITS $68, CHRGET $73-$8A, RNDX $8B-$8F, $01FC-$01FD, USRPOK $0310-$0312, a 0 at MEMBOT ($0800); not VARTAB-STREND (traced in c64disasm) | mb64, kick64 |
 | INITMS | $E422 | the power-on message and BYTES FREE, then NEW (initms) | TXTTAB $2B-$2C, FRETOP $33-$34, MEMSIZ $37-$38 | as LINPRT (the BYTES FREE number); then NEW: a 0 link at TXTTAB, VARTAB $2D-$2E, and as RUNC (traced in c64disasm) | mb64 |
 | INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64, kick64 |
-| CLSR | $E544 | clear the screen, cursor home | HIBASE $0288; the VIC's background colour (KERNAL 3; KERNAL 2 takes COLOR) | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (traced in c64disasm) | sonido64, mb64, alarmclock, balls, boxes, calc, checklist, choose, getinfo, ishowspeed, keycaps, klang, lissajous, midiplay, planets, prefs, puzzle, raster, read, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
+| CLSR | $E544 | clear the screen, cursor home | HIBASE $0288; the VIC's background colour (KERNAL 3; KERNAL 2 takes COLOR) | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (traced in c64disasm) | sonido64, mb64, alarmclock, balls, boxes, calc, checklist, choose, deepnote, getinfo, ishowspeed, keycaps, klang, lissajous, midiplay, network, palette, planets, prefs, puzzle, raster, read, regex, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
 | KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, xdos64 |
 | KBD_NORM | $EB81 | the keys' codes by matrix place, 64 (KERNAL 3; our names) |  | data, no RAM | keycaps |
 | KBD_SHIFT | $EBC2 | the same, with SHIFT |  | data, no RAM | keycaps |
@@ -54,7 +55,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | KBD_CTRL | $EC78 | the same, with CTRL |  | data, no RAM | keycaps |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, kick64 |
 
-Not used: READY, CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, BASSFT, IRQ_END.
+Not used: CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, BASSFT, IRQ_END.
 
 ## By program
 
@@ -71,6 +72,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | calc | GIVAYF, SNGFLT, FSUB, FADD, LOG, FMULT, CONUPK, FDIV, MOVFM, MOVMF, ABS, FCOMP, QINT, INT, FIN, SQR, FPWRT, NEGOP, EXP, RND, COS, SIN, ATN, PIVAL, FONE, FHALF, PI2, CLSR | $07, $0D, $12, $22-$2A, $4E-$52, $56-$73, $7A-$7B, $8B-$8F, $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | checklist | LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | choose | LINPRT, CLSR | $07-$08, $0D, $16-$1B, $22-$25, $33-$34, $47, $56, $5D-$5E, $61-$66, $68-$72, $D1-$D3, $D5-$D6, $D9-$F4, $00FF-$0109, $0288 |
+| deepnote | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | getinfo | LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | info | LINPRT | $07-$08, $0D, $16-$1B, $22-$25, $33-$34, $47, $56, $5D-$5E, $61-$66, $68-$72, $00FF-$0109 |
 | ishowspeed | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
@@ -78,22 +80,25 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | klang | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | lissajous | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | midiplay | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
+| network | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
+| palette | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | planets | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | prefs | NERROR, LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $13, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | puzzle | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | raster | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | read | LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
+| regex | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | run64 | LNKPRG, RUNC, STXTPT, NEWSTT | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
 | sysinfo | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
-| kick64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16, $18, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
+| kick64 | READY, LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16-$1B, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $9D, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
 | FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 
-None: dup, fbline, pip, updatedb, fxpart, kick128.
+None: dup, fbline, pip, screen, scrtest, updatedb, fxpart, kick128.
 
 ## The KERNAL jump table, by program
 
@@ -106,6 +111,7 @@ None: dup, fbline, pip, updatedb, fxpart, kick128.
 - **calc**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **checklist**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **choose**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
+- **deepnote**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **dup**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT STOP GETIN
 - **fbline**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **getinfo**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN CLALL UDTIM
@@ -115,20 +121,25 @@ None: dup, fbline, pip, updatedb, fxpart, kick128.
 - **klang**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **lissajous**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **midiplay**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
-- **pip**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT STOP GETIN
+- **network**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
+- **palette**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD SAVE GETIN
+- **pip**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP GETIN
 - **planets**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **prefs**: SETMSG READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP GETIN
 - **puzzle**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **raster**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **read**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
-- **run64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
+- **regex**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN UDTIM
+- **run64**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD CLALL
+- **screen**: CINT IOINIT RESTOR READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT
+- **scrtest**: CHROUT GETIN PLOT
 - **sysinfo**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **uilab**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **updatedb**: SECOND UNLSN LISTEN SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP
 - **xdos64**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD
 - **txed64**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **kick128**: CHROUT
-- **kick64**: CINT IOINIT RAMTAS RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
+- **kick64**: CINT IOINIT RAMTAS RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN CLALL
 - **FORTRAN**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **COBOL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 - **APL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
@@ -137,6 +148,6 @@ None: dup, fbline, pip, updatedb, fxpart, kick128.
 
 Their assembler takes plain addresses; JSR and JMP into $A000-$BFFF, $E000-$E4FF or an undocumented routine of rom.inc:
 
-- **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:1409)
-- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:1409)
-- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm): CLSR $E544 (languages/rt.asm:1409)
+- **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:1609)
+- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:1609)
+- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm): CLSR $E544 (languages/rt.asm:1609)

@@ -20,7 +20,10 @@
 ; the next page of fields: the 16 bytes, the layers (more instruments on
 ; voices of their own), the chains (the next instruments on the same
 ; voice, 0.07). Below the list, a scope for each voice (0.20,
-; klang_scope.inc: Sonido64's trace, from the engine's state).
+; klang_scope.inc: Sonido64's trace, from the engine's state). The
+; layers and the chain drawn as bands, lit by the voices sounding them;
+; RETURN on a layer's or a step's sound picks it from the list (0.22,
+; klang_bands.inc).
 ;
 ; The keys (none of them in the piano's rows): + - the instrument (SHIFT:
 ; a page), HOME the first; F1/F7 the octave; F2 (F4) TEST: a tone on each
@@ -44,7 +47,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.21"
+.define KLANG_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -63,7 +66,7 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $6B00                ; the instrument library, up to LIB_END (0.21: $6B00, 13.25 KB)
+LIB      = $7000                ; the instrument library, up to LIB_END (0.22: $7000, 12 KB; 0.21: $6B00, 13.25 KB)
 LIB_END  = $A000                ;  (13.5 KB; 14.25 before the scopes, 14.75
                                 ;  before the line editor, 15.5 before the
                                 ;  feedback line)
@@ -88,6 +91,7 @@ KEY_F2    = $89
 KEY_F4    = $8A
 KEY_F8    = $8C
 KEY_F6    = $8B
+KEY_RETURN = $0D
 KEY_SPLUS = $DB                 ; SHIFT + +, SHIFT + -
 KEY_SMINUS = $DD
 
@@ -241,13 +245,14 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
 loop:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
         jsr kscan               ; the keyboard matrix
         jsr piano               ;  the notes from it
         jsr draw_voices
         jsr kb_update
         jsr sc_tick             ; the scopes (0.20)
+        jsr bd_tick             ; the bands lit by the voices (0.22)
         jsr mouse               ; a click: as its key
         bcs @key
         lda redraw              ; (the mouse chose: drawn again)
@@ -258,7 +263,10 @@ loop:   lda frame
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
         beq loop
-@key:   ldx #NKEYS-1
+@key:   ldx pick            ; picking a sound (0.22): its keys
+        beq kdisp
+        jmp pk_key
+kdisp:  ldx #NKEYS-1
 :       cmp keys,x
         beq @do
         dex
@@ -277,14 +285,14 @@ keys:   .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
         .byte KEY_F1, KEY_F7, KEY_F3, KEY_CBM_O, KEY_F5, KEY_CBM_S
         .byte KEY_F2, KEY_F4, KEY_STOP, KEY_F8, KEY_CBM_Q, KEY_CLOSE
-        .byte KEY_F6
+        .byte KEY_F6, KEY_RETURN
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1
         .word k_fnext-1, k_fprev-1, k_plus-1, k_minus-1
         .word k_octdn-1, k_octup-1, k_open-1, k_open-1, k_save-1, k_save-1
         .word k_test-1, k_test-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
-        .word k_page-1
+        .word k_page-1, k_pick-1
 
 k_down: ldx cur
         inx
@@ -658,6 +666,7 @@ SID_SECOND = 1
         .segment "HICODE"       ;  the start, and below $8000 as it must)
         .include "sidfind.inc"
         .include "klang_scope.inc"      ; the scopes (0.20)
+        .include "klang_bands.inc"      ; the bands, picking (0.22)
         .popseg
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
@@ -711,6 +720,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         lda testing             ; (the voice test plays the SIDs itself)
         bne :+
         jsr voices_frame
@@ -763,7 +773,7 @@ change: jsr fld_ipw
         sec
         sbc fstep
 @put:   sta (ip),y
-        jmp @done
+        jmp chg_done
 @pw:    lda #$10                ; the pulse width: $10, or $100
         ldx #0
         lda fbig
@@ -793,7 +803,7 @@ change: jsr fld_ipw
         sbc fstep+1
 @pend:  and #$0F
         sta (ip),y
-        jmp @done
+        jmp chg_done
 @lay:   lda f_small,x           ; a layer's sound: $FF (none), then 0 to
         ldx fbig                ;  the last instrument, and round
         beq :+
@@ -824,7 +834,9 @@ change: jsr fld_ipw
         sbc fstep
         bcc @loff
 @lput:  sta (ip),y
-@done:  lda #1
+        jsr pv_play             ; (heard at once, 0.22)
+chg_done:
+        lda #1
         sta dirty
         lda page                ; the layers, the chains: the marks too
         beq :+
@@ -855,10 +867,10 @@ f_dec:   .byte D_NONE, D_NONE, D_WAVE, D_OFF, D_PCT, D_SIGNED, D_VIB, D_DEC
 f_row:   .repeat NFIELDS, i     ; its row
          .byte L_ROW+i
          .endrep
-         .byte L_ROW+1, L_ROW+3, L_ROW+4, L_ROW+5  ; (the title above; a
-         .byte L_ROW+7, L_ROW+9, L_ROW+10, L_ROW+11 ;  sound's name the row
-         .byte L_ROW+1, L_ROW+3, L_ROW+4          ;  below it)
-         .byte L_ROW+6, L_ROW+8, L_ROW+9
+         .byte L_ROW+2, L_ROW+4, L_ROW+5, L_ROW+6  ; (the title above, the
+         .byte L_ROW+7, L_ROW+9, L_ROW+10, L_ROW+11 ;  sound's band; a sound's
+         .byte L_ROW+4, L_ROW+6, L_ROW+7          ;  name the row below it;
+         .byte L_ROW+8, L_ROW+10, L_ROW+11        ;  the chain's parts, 0.22)
 f_name:  .byte "AD     SR     WAVE   W.TABLEPULSE  P.SWEEPVIBRATO"
          .byte "V.DELAYGLIDE  TRANSP.DETUNE FILTER CUTOFF C.SWEEPRESTART"
          .byte "LAYER 1DETUNE TRANSP.DELAY  LAYER 2DETUNE TRANSP.DELAY  "
@@ -899,7 +911,11 @@ set_page:
         jsr at
         lda #<txt_help1
         ldy #>txt_help1
-        jsr puts
+        ldx page
+        beq :+
+        lda #<txt_help2         ; (the layers, the chain: RETURN picks)
+        ldy #>txt_help2
+:       jsr puts
         jmp draw_tabs
         .segment "HICODE"
 ; draw_tabs: the tab bar (row 23, docs/GUI.md): SOUND, LAYERS, CHAIN, the
@@ -942,9 +958,9 @@ pg_tt_hi:   .byte >txt_tlay, >txt_tchn, >txt_nolay, >txt_nochn
 draw_page:
         ldx #L_ROW
 @r:     stx fi
-        ldy #F_COL
+        ldy #F_COL-1            ; (column 19 too: the bands' strips)
         jsr at
-        ldy #F_W-1
+        ldy #F_W
 :       lda #CH_BLOCK
         sta (dp),y
         lda #COL_PAPER
@@ -1158,7 +1174,7 @@ ins_gap:
 
 ; cur_ip: ip = the chosen instrument (p_ins + 16 x cur)
 cur_ip: lda cur
-        ldx #0
+ins_ip: ldx #0                  ; (ins_ip: instrument A's)
         stx ip+1
         asl a
         rol ip+1
@@ -1352,7 +1368,7 @@ t_wait: sta tw
         beq :-
         jsr GETIN
         bne @stop
-        jsr read_ports
+        jsr mouse_get
         lda in_p1               ; the left button pressed (not held)
         and #MB_LEFT
         tax
@@ -1796,11 +1812,12 @@ put_name:
 ; draw_list: the instruments from l_top, the chosen one lit; after a key
 ; the chosen one on the screen (follow); the scroll bar
 draw_list:
+        jsr list_sel            ; (lsel: cur, or the sound picked)
         lda follow
         beq @rows
         lda #0
         sta follow
-        lda cur
+        lda lsel
         cmp l_top
         bcs :+
         sta l_top
@@ -1808,7 +1825,7 @@ draw_list:
         sbc l_top
         cmp #L_ROWS
         bcc @rows
-        lda cur
+        lda lsel
         sec
         sbc #L_ROWS-1
         sta l_top
@@ -1824,7 +1841,7 @@ draw_list:
         lda li
         clc
         adc l_top
-        cmp cur
+        cmp lsel
         bne :+
         ldx #COL_SEL
 :       txa
@@ -1856,7 +1873,12 @@ draw_list:
 ; draw_fields: the chosen instrument's fields (of the page), the chosen
 ; field lit
 draw_fields:
-        lda #0
+        jsr df_all
+        lda page                ; the layers, the chain: as bands (0.22)
+        bne :+
+        rts
+:       jmp bd_draw
+df_all: lda #0
         sta mseen
         lda fbase
         sta fi
@@ -2859,32 +2881,14 @@ v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
 ; its key (on the close box KEY_CLOSE); on the list, a field, the scroll
 ; bar or the piano: done here (redraw set when the screen is to be drawn
 ; again), carry clear. A note clicked sounds until the button is let go.
-mouse:  lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax
@@ -2915,6 +2919,7 @@ mouse:  lda in_potx
 @down:  lda mouse_on
         beq @no
         jsr mouse_cell
+        jsr pk_click            ; (picking: ended by a click elsewhere)
         lda mc_row
         bne :+
         lda mc_col              ; the close box
@@ -2989,24 +2994,10 @@ mouse:  lda in_potx
         adc l_top
         cmp lib_n
         bcs @no2
-        sta cur
-        inc redraw
+        jmp list_pick           ; (cur; picking: the sound)
 @no2:   clc
         rts
-@field: cpx #F_COL+F_W
-        bcs @no2
-        ldx fbase               ; the page's field on this row
-:       lda f_row,x
-        cmp mc_row
-        beq :+
-        inx
-        cpx fend
-        bcc :-
-        bcs @no2
-:       stx fsel
-        inc redraw
-        clc
-        rts
+@field: jmp fld_click
 
 ; ---------------------------------------------------------------------------
 ; The instrument library (docs/SOUND.md, Instrument libraries)
@@ -3916,6 +3907,8 @@ bar:        .byte " ~", KEY_F3, "OPEN  ~", KEY_F5, "SAVE  ~", KEY_F2, "TEST  ~",
 bar2:       .byte " ^-  ^+  ~", KEY_LEFT, "<  ~", KEY_RIGHT, "> ", 0
 txt_oct:    .byte "OCTAVE ", 0
 txt_help1:  .byte "+- SOUND  CRSR FIELD (C=: BIG)  F6 PAGE", 0
+txt_help2:  .byte "+- SOUND CRSR FIELD RETURN PICK F6 PAGE", 0
+txt_pick:   .byte "PICK: + - CRSR, A CLICK; RETURN, STOP", 0
 txt_tabs:   .byte " SOUND   ", CH_LAYERS, "LAYERS   ", CH_CHAIN, "CHAIN ", 0
 txt_tlay:   .byte CH_LAYERS, " LAYERS OF ", 0
 txt_tchn:   .byte CH_CHAIN, " CHAIN OF ", 0
@@ -3975,6 +3968,8 @@ row_hi: .repeat 25, i           ; (0.11-0.?: in RODATA, CODE was full
         .include "notes_tab.inc"
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,

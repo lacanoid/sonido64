@@ -16,7 +16,8 @@
 ; Files: calc.s (this: start, the loop, the keys, the screen),
 ; calc_tab.inc (the actions and the two keypads), calc_fp.inc (numbers:
 ; entry, display, the float functions), calc_int.inc (INTEGER mode),
-; calc_prg.inc (programs, SAVE and LOAD).
+; calc_prg.inc (programs, SAVE and LOAD), calc_ed.inc (the program
+; editor).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -30,10 +31,11 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.07"
+.define CALC_VERSION "0.09"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
-                                ; 4 programs, NAME.CAL (0.05)
+                                ; 4 programs, NAME.CAL (0.05); the
+                                ; program editor (0.08, calc_ed.inc)
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -111,6 +113,7 @@ G_RET   = 15                    ; RETURN
 G_F1    = 16                    ; a small 1, 3 (F1, F3)
 G_F3    = 17
 G_ELL   = 18                    ; an ellipsis
+G_TO    = 19                    ; -> (the editor: where a GTO goes)
 
         .segment "ZEROPAGE"     ; $FB-$FE
 zp:     .res 2                  ; pointers
@@ -215,6 +218,9 @@ loop:   lda running
         jsr click
         jsr show
         jmp loop
+:       lda wheel               ; the wheel: the editor's listing
+        beq :+
+        jsr ed_wheel
 :       jsr hover
         jsr GETIN
 .ifdef FEEDBACK
@@ -244,6 +250,7 @@ calc_err:
         sta err_on
         lda #0
         sta in_sto
+        sta usoff
         sta running
         sta pse_t
         sta pend
@@ -263,6 +270,8 @@ calc_err:
 key_char:
         sta kc
         jsr tip_off             ; (a tooltip goes away)
+        lda #0                  ; (the editor: pc shown again)
+        sta escr
         lda err_on              ; ERROR shown: a key clears it
         beq :+
         lda #0
@@ -294,7 +303,11 @@ key_char:
 :       ldx pend                ; an argument being typed
         beq :+
         jmp arg_key
-:       cmp #KEY_DEL            ; DEL: the back arrow
+:       jsr ed_key              ; the program editor's (calc_ed.inc)
+        bcc :+
+        rts
+:       lda kc
+        cmp #KEY_DEL            ; DEL: the back arrow
         bne :+
         lda #KEY_BACK
         sta kc
@@ -633,34 +646,17 @@ exec:   ldx act
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
-@still: lda in_p1
+@move:
+@still: jsr wheel_poll
+        lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -682,6 +678,9 @@ click:  lda mc_row
         lda mc_col
         bne @r
         jmp quit
+:       lda edit                ; the editor: its own
+        beq :+
+        jmp ed_click
 :       jsr cell_key
         bcs @r
         lda kp_ch,x
@@ -745,7 +744,9 @@ cell_key:
 ; the keys does: the keys' line and the status line come back.
 
 ; hover: once a frame, while idle
-hover:  lda mouse_on
+hover:  lda edit                ; (the editor: no keypad)
+        bne @r
+        lda mouse_on
         beq @r
         lda mdx                 ; moved: tips again
         ora mdy
@@ -932,6 +933,7 @@ irq_on: sei
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM
         lda #$FF                ; port 1 pressed: no keyboard scan
         sta CIA1_PRA
@@ -983,7 +985,8 @@ quit_hook:
 
 quit:   jmp sys_quit
 
-APP_QUITFX = $9000              ; the TV off on quitting: 6 pages lent (past the BSS)
+APP_QUITFX = $9A00              ; the TV off on quitting: 6 pages lent (past the BSS)
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= APP_QUITFX, lderror, "the BSS: below APP_QUITFX's pages"
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
@@ -1122,7 +1125,10 @@ draw_screen:
 .endif
         lda #0                  ; (no tooltip)
         sta tip_on
-        jsr draw_help
+        lda edit                ; the program editor's (calc_ed.inc)
+        beq :+
+        jmp ed_frame
+:       jsr draw_help
         jmp draw_keypad
 
 ; draw_help: the keys' line (rows 22, 23)
@@ -1387,16 +1393,27 @@ kg_glyph: .byte G_F1, G_F3, G_RET, G_BACK, G_DOWN, '/', '*'
 NKG = kg_glyph - kg_key
 
 ; show: the header, the stack (or the program), the status line
-show:   lda shift           ; f and g lit
+show:   lda quick               ; a name typed: the status line only
+        beq :+
+        lda #0
+        sta quick
+        jmp draw_status
+:       lda edit                ; (the editor: no keypad)
+        bne :+
+        lda shift               ; f and g lit
         cmp kp_shift
         beq :+
         jsr draw_keypad
 :       jsr draw_mode
         lda prgm
+        beq @stk
+        lda edit
         beq :+
-        jsr draw_prog
+        jsr draw_edit
         jmp @st
-:       jsr draw_stack
+:       jsr draw_prog
+        jmp @st
+@stk:   jsr draw_stack
 @st:    lda tip_on              ; (a tooltip there)
         bne :+
         jmp draw_status
@@ -1928,6 +1945,8 @@ pdec8:  ldx #0                  ; (a digit printed)
         rts
 
 PORTS_JOY = 1
+PORTS_WHEEL = 1                 ; (the editor's listing)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "ports.inc"
 .ifdef FEEDBACK
 .define FB_ID "CALC V", CALC_VERSION
@@ -1940,6 +1959,7 @@ PORTS_JOY = 1
         .include "calc_fp.inc"
         .include "calc_int.inc"
         .include "calc_prg.inc"
+        .include "calc_ed.inc"
         .include "calc_tab.inc"
 
 ; ---------------------------------------------------------------------------
@@ -1986,10 +2006,10 @@ txt_uns: .byte "UNSIGNED", 0
 big_set: .byte "0123456789ABCDEF-ROUNIG"
 BIG_N = * - big_set
 ; the symbols: their codes, their pictures (a set bit is ink here)
-sym_at:  .byte $E0, $E1, $E2, $E3, $E4, $E5, $E6, $E7, $EC, $ED, $EE, $EF, $E8, $E9, $EA
+sym_at:  .byte $E0, $E1, $E2, $E3, $E4, $E5, $E6, $E7, $EC, $ED, $EE, $EF, $E8, $E9, $EA, $EB
 NSYM = * - sym_at
 sym_code: .byte $E0, $E1, $E2, $E3, $E4, $E5, $E6, $E7, $EC, $ED, $EE, $EF
-          .byte $E9, $EA, $E8, $F1, $F3, $DE
+          .byte $E9, $EA, $E8, $F1, $F3, $DE, $EB
 sym_bits:
         .byte %00000000, %00110000, %01100000, %11111110, %01100000, %00110000, %00000000, %00000000 ; <-
         .byte %00000000, %00000111, %00000110, %00000110, %11001100, %01101100, %00111000, %00000000 ; sqrt
@@ -2006,6 +2026,7 @@ sym_bits:
         .byte %00000000, %00000011, %00110011, %01100011, %11111111, %01100000, %00110000, %00000000 ; return
         .byte %00000000, %00011000, %00011000, %00011000, %01111110, %00111100, %00011000, %00000000 ; down
         .byte %00000000, %00011000, %00111100, %01111110, %00011000, %00011000, %00011000, %00000000 ; up
+        .byte %00000000, %00011000, %00001100, %11111110, %00001100, %00011000, %00000000, %00000000 ; ->
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)

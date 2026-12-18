@@ -1,23 +1,24 @@
 # Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
-#   make        every program, and the disk as build/sonido64.d81 and .d64:
+#   make        every program, and the disk as build/sonido64.d81:
 #               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), ubench, then
 #               everything else: bench, mb64, Sonido64, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
-#   make d81, make d64   the disk only
+#   make d81    the disk only
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
 #               (cart/kick64.s, docs/CARTRIDGE.md); make cart the same
 #   make kick128 build/kick128.bin (32 KB) and .crt: KICK64 as a C128
 #               function ROM (cart/kick128.s, docs/CARTRIDGE.md)
-#   make u64    both disks to an Ultimate 64 (U64_HOST=...); make u64-d64, u64-d81 one
+#   make u64    the disks to an Ultimate 64 (U64_HOST=...); make u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
 #   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
 #   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
-#   make run-mb the .d81 in VICE (Minibench boots); make run-mb-d64
+#   make run-mb the .d81 in VICE (Minibench boots)
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
+#   make regextest  the regex engine's tests (tools/regex_test.py)
 #   make sizes  docs/SIZES.md: the programs', options' and modules' sizes
 #   make glyphs the character pictures in docs/GLYPHS.md (docs/img/glyphs)
 #   make clean
@@ -41,11 +42,12 @@ VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
 # list's first line
 RELEASE := $(strip $(shell cat RELEASE))
 PRG     = $(BUILD)/sonido64.prg
-D64     = $(BUILD)/sonido64.d64
+# the .d64 dropped (2026-12-14, the user: "drop the .d64 alltogether"):
+# the 1541 disk was full; everything is on the .d81s
 D81     = $(BUILD)/sonido64.d81
 CFG     = src/sonido64.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o) $(BUILD)/builtin.o
+OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
 INCS    = $(wildcard src/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
@@ -70,7 +72,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc
+R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -80,7 +82,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay sonido64 klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -88,27 +90,30 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: kick64 kick128 cart c128 docindex all d64 d81 midi languages release u64-d64 run-mb-d64 prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D64) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
+
+# the regular expression engine's tests (common/regex.inc, docs/REGEX.md):
+# the cases against Python's re, in a 6502 simulator (tools/regex_test.py;
+# --vice for VICE)
+regextest:
+	python3 tools/regex_test.py
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
-# make u64 only copies the disks by FTP to the Ultimate's /SD/RUN64: the .d64,
+# make u64 only copies the disks by FTP to the Ultimate's /SD/RUN64: the .d81,
 # the .d81 and the MIDI disk, midi.d81 (2026-12-13, the user: "make make
 # u64 upload all disk images, midi too"; the rule is after MIDI_D81's
 # definition); mount and run them from the Ultimate's menu; make
-# u64-d64 or u64-d81 copies one. make u64-run also mounts the .d64 on
+# u64-d81 copies one. make u64-run also mounts the .d81 on
 # drive A, resets the C64 and runs it.
-
-u64-d64: $(D64)
-	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D64))" $(D64)
 
 u64-d81: $(D81)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D81))" $(D81)
 
-u64-run: $(D64)
-	python3 tools/u64run.py $(D64)
+u64-run: $(D81)
+	python3 tools/u64run.py $(D81)
 
 # the results sent from the C64 (CHECKLIST's SEND, common/usave.inc) to the
 # Ultimate's /SD/RUN64/RESULTS: make u64get fetches the new ones by FTP
@@ -166,17 +171,14 @@ $(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
 	$(AS) -I src -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the built-in table, rows and names, from data/tables/game.s: the
-# effects without the ones with a digit in the name (except chain targets)
-$(BUILD)/builtin.s: data/tables/game.s tools/fxtable.py | $(BUILD)
-	python3 tools/fxtable.py --drop-digit-names $< bi > $@
-
-$(BUILD)/builtin.o: $(BUILD)/builtin.s
-	$(AS) -g -o $@ $<
+# effects without the ones with a digit in the name (except chain targets);
+# included by main.s in its INIT segment (copied at the start, then filebuf)
+$(BUILD)/builtin_init.s: data/tables/game.s tools/fxtable.py | $(BUILD)
+	python3 tools/fxtable.py --drop-digit-names $< bi | sed 's/"RODATA"/"INIT"/' > $@
 
 $(PRG): $(OBJS) $(CFG)
 	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
 
-d64: $(D64)
 
 d81: $(D81)
 
@@ -283,7 +285,7 @@ $(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
 	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
 CLI128_PRG = $(BUILD)/cli128.prg
-$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc $(BUILD)/amon_info.inc | $(BUILD)
+$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc c128/help128.inc $(BUILD)/amon_info.inc | $(BUILD)
 	$(AS) -I c128 -I imon -I common -I $(BUILD) -D AMON=1 -D C128=1 -g -o $@ -l $(BUILD)/cli128.lst $<
 $(CLI128_PRG): $(BUILD)/cli128.o c128/cli.cfg
 	$(LD) -C c128/cli.cfg -m $(BUILD)/cli128.map -Ln $(BUILD)/cli128.lbl -o $@ $<
@@ -296,9 +298,9 @@ $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 
 $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
-$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc
+$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -372,10 +374,23 @@ $(BUILD)/ishowspeed.o: $(BUILD)/speedknown.inc     # (what is known: docs/SPEED.
 $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 	python3 tools/speedknown.py $@
 $(BUILD)/sysinfo.o: $(FONTS)
+$(BUILD)/palette.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
+$(BUILD)/regex.o: $(FONTS)
+$(BUILD)/network.o: $(FONTS)
+# NETWORK with a fake Ultimate in it (cmds/network_fake.inc), for VICE's
+# tests only (docs/NETWORK.md): not on the disk
+NETFAKE_PRG = $(BUILD)/networkfake.prg
+netfake: $(NETFAKE_PRG)
+$(BUILD)/networkfake.o: cmds/network.s $(wildcard cmds/network*.inc) $(wildcard common/*.inc) $(BUILD)/network.r64.inc $(FONTS) | $(BUILD)
+	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/networkfake.lst $<
+$(NETFAKE_PRG): $(BUILD)/networkfake.o cmds/network.cfg
+	$(LD) -C cmds/network.cfg -m $(BUILD)/networkfake.map -Ln $(BUILD)/networkfake.lbl -o $@ $<
 
-$(BUILD)/balls.o: src/sound.s $(FONTS)           # (its sound driver, its font)
-$(BUILD)/puzzle.o: src/sound.s $(FONTS)
+$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc   # (its sound driver, its font; tools/balls_tab.py)
+$(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
+$(BUILD)/raster.o: $(FONTS)
+$(BUILD)/deepnote.o: $(FONTS) cmds/deepnote_tab.inc   # (tools/deepnote_tab.py)
 $(BUILD)/alarmclock.o: src/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
@@ -390,8 +405,9 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
 # the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
-# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read vi128
+# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD;
+# CLI128's types it a screen at a time (c128/help128.inc), alone CLI128.MD
+HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex cli128
 HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -432,7 +448,7 @@ $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 # example MIDI files (docs/MIDI.md): short pieces by J. S. Bach,
 # written from the scores by tools/bach_midi.py
 MIDIS   = prelude
-MID_DATA = invent4	# data/midi/, from the Mutopia Project (its README.md)
+MID_DATA = invent4 invent13	# data/midi/, from the Mutopia Project (its README.md)
 MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
 # pieces composed for run64 that show GM.IN64's instruments, by
 # tools/showcase_midi.py
@@ -475,9 +491,15 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 # LOAD"*",8 and RUN start it (it loads the shell, docs/RUN64.md), then
 # Minibench (ubench); the C128 boot block (run64's, data/boot) in
 # track 1, sectors 0 and 1, marked used, so a C128 starts RUN64 too
-BOOT = data/boot/bootsect.128 data/boot/autostart64.128
+# every disk's boot sector names its own shell (2026-12-14, the user: "yes,
+# configure disks so that they boot their appropriate shells"): Bench
+# (UBENCH) here, CLI on the CLI disk; so KEEP's shell from another disk
+# (CLI after the CLI disk) does not carry over
+BOOT = $(BUILD)/bootbench.128 data/boot/autostart64.128
 BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
-	-bwrite data/boot/bootsect.128 1 0 -bwrite data/boot/autostart64.128 1 1
+	-bwrite $(BUILD)/bootbench.128 1 0 -bwrite data/boot/autostart64.128 1 1
+$(BUILD)/bootbench.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 0
 DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
 DISK_FIRST = -write $(BUILD)/run64.prg run64
 BOOT_PRG = $(BUILD)/run64.prg
@@ -520,6 +542,7 @@ DISK_BIN_FILES = -write $(UM_PRG) imon \
 	    -write $(BUILD)/info.prg info \
 	    -write $(BUILD)/pip.prg pip \
 	    $(if $(DISK_NO_DUP),,-write $(BUILD)/dup.prg dup) \
+	    $(if $(DISK_NO_DUP),,-write $(BUILD)/screen.prg screen -write $(BUILD)/scrtest.prg scrtest) \
 	    -write $(BUILD)/updatedb.prg updatedb
 DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
 DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
@@ -559,6 +582,9 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
 	    -write $(BUILD)/keycaps.prg keycaps.r64 \
 	    -write $(BUILD)/prefs.prg prefs.r64 \
+	    -write $(BUILD)/palette.prg palette.r64 \
+	    -write $(BUILD)/regex.prg regex.r64 \
+	    -write $(BUILD)/network.prg network.r64 \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -567,6 +593,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    -write $(BUILD)/lissajous.prg lissajous \
 	    -write $(BUILD)/balls.prg balls \
 	    -write $(BUILD)/raster.prg raster \
+	    -write $(BUILD)/deepnote.prg deepnote.r64 \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \
@@ -576,32 +603,8 @@ DISK_D81 = $(DISK_TEXTS) \
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
-# (in parts, 0.64: the first part's separators made 0 blocks before the
-# rest is written, so the full .d64 has their blocks for it; since
-# UPDATEDB, 2026-12-13, each of the last three made 0 blocks at once:
-# the .d64 has 1 block to spare)
-$(D64): $(DISK_DEPS) $(BUILD)/empty tools/dirsep.py
-	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d64 $@ $(BOOT_WRITE) $(DISK_FIRST) $(DISK_FILES) $(DISK_TEXTS) \
-	    $(DISK_SOUNDS) >/dev/null
-	python3 tools/dirsep.py $@ $(SEPS_D64_1)
-	$(C1541) -attach $@ -write $(BUILD)/empty "----bin----,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bin----
-	$(C1541) -attach $@ $(DISK_BIN_FILES) -write $(BUILD)/empty "----system----,s" >/dev/null
-	python3 tools/dirsep.py $@ ----system----
-	$(C1541) -attach $@ $(DISK_SYSTEM_FILES) -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ --------
-
 $(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
 $(D81): APPS_DISK = $(APPS_PRG)
-$(D64): APPS_DISK = $(APPS64_PRG)
-# BENCH (the build without the Ultimate's library) is not on the .d64
-# (2026-12-13, the user: "leave bench off .d64"): RUN64 boots UBENCH there,
-# and the .d64 was full; BENCH stays on the .d81s
-$(D64): DISK_NO_BENCH = 1
-# DUP (the disk tool, docs/DUP.md) not on the .d64 either: it has 1 block
-# free, DUP needs more
-$(D64): DISK_NO_DUP = 1
 # TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
 # user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES
 # INTO TOOLS"); the .d64 has no TOOLS: TXED64 stays at its top
@@ -662,32 +665,52 @@ MIDI_D81 = $(BUILD)/midi.d81
 MID_TEST_BACH = cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
 MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
-MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
+# ELECTRO (2026-12-14, the user: "improve electro section of the midi
+# disk. add some tracks in the spirit of jean michel jarre and kraftwerk"):
+# our own new pieces first (MID_NEW, below), then the ones found, best on
+# one SID first; AIRPORT left out (organ, piano and guitar, 16 notes at once)
+MID_TEST_ELEC = quantum2 quantum3 empacotatron stranger elegy4096 funinfinite edenelectro rpgtitle elytra spacetune
+# found ones arranged for one SID by tools/thin_midi.py (2026-12-18, the
+# user: "also use tracks found on the internet"; the files as found in
+# data/midi/test, the arrangement built)
+MID_THIN = quantum3 stranger elegy4096 edenelectro
+$(MID_THIN:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/midi/test/%.mid tools/thin_midi.py | $(BUILD)
+	python3 tools/thin_midi.py $* $< $@
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
 # our own electronic pieces, composed for run64 by tools/electro_midi.py
 # (2026-12-13, the user: "also, try with some electro music for the music
 # disk"), in a folder of their own, HOMEMADE: made for one SID
 MID_TEST_ELECTRO = techno electro acid synthpop trance italo ambient
-MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid)
+# the new ones, for ELECTRO: each with its own library, data/instruments/NAME.s
+MID_NEW = nebula signalbox aurora telemetry assembly
+MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid) $(MID_NEW:%=$(BUILD)/%.mid)
 $(MID_ELECTRO): $(BUILD)/%.mid: tools/electro_midi.py tools/showcase_midi.py | $(BUILD)
 	python3 tools/electro_midi.py $* $@
 # their own instruments (MIDIPLAY 0.25, docs/MIDI.md: NAME.IN64 beside
 # NAME.MID, read in place of GM.IN64): variants of GM's sounds made for
 # the piece by tools/piece_in64.py, beside the .MID on midi.d81
-PIECE_IN64 = acid ambient
+PIECE_IN64 = acid ambient empacotatron spacetune
 IN64_U = ,u
+# NAME.IN64 as MIDIPLAY looks for it: NAME cut to 11 letters
+IN64_NAME = $(shell echo $(1) | cut -c1-11).in64
+# a file of ELECTRO: ours from the build, with its library; the others as
+# found, with theirs when piece_in64.py has one
+ELEC_W = $(if $(filter $(1),$(MID_NEW)),-write $(BUILD)/$(1).mid "$(1).mid$(IN64_U)" -write $(BUILD)/$(1).in64 "$(1).in64$(IN64_U)",-write $(if $(filter $(1),$(MID_THIN)),$(BUILD),data/midi/test)/$(1).mid "$(1).mid$(IN64_U)" $(if $(filter $(1),$(PIECE_IN64)),-write $(BUILD)/$(1).in64 "$(call IN64_NAME,$(1))$(IN64_U)"))
 $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
 	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
 MIDI_APPS = midiplay read
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
+# xdos64 too (2026-12-14, the user: "turn transition effects on in bench", "in default
+# preferences, etc": the effects need xdos64 and an REU)
 MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
+	    -write $(XD_PRG) xdos64 \
 	    -write $(BUILD)/gm.in64 "gm.in64,u" $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
 # "make u64 should upload all disks we build to u64"): a new disk is added
 # to U64_DISKS where it is defined
-U64_DISKS += $(D64) $(D81) $(MIDI_D81)
+U64_DISKS += $(D81) $(MIDI_D81)
 $(BUILD)/midicredits.pet: data/midi/test/credits.txt tools/asc2pet.py | $(BUILD)
 	tr A-Z a-z < $< > $(BUILD)/midicredits.txt
 	python3 tools/asc2pet.py $(BUILD)/midicredits.txt $@
@@ -696,7 +719,7 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
@@ -707,7 +730,7 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/midiplay.p
 	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
-	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
+	    -write $(BUILD)/empty "----electro----,s" $(foreach m,$(MID_NEW) $(MID_TEST_ELEC),$(call ELEC_W,$(m))) \
 	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u" $(if $(filter $(m),$(PIECE_IN64)),-write $(BUILD)/$(m).in64 "$(m).in64$(IN64_U)")) \
 	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null
@@ -800,9 +823,6 @@ run-ntsc: $(PRG)
 
 run-mb: $(D81)
 	$(X64) -pal -drive8type 1581 -autostart $(D81)
-
-run-mb-d64: $(D64)
-	$(X64) -pal -autostart $(D64)
 
 clean:
 	rm -rf $(BUILD)

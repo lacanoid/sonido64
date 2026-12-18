@@ -62,6 +62,9 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .export cold
 .endif
         .include "cartstub.inc" ; (MD_BANK, MD_OFF; the header and the stub)
+.ifndef C128
+        .import __BSS_RUN__     ; (kick64.cfg: $CA80, 384 bytes)
+.endif
 CIA1_PRA = $DC00                ; keyboard columns (CIA1_PRB: ports.inc)
 CIA2_PRA = $DD00                ; the serial bus: bit 7 DATA in (0: held)
 IEC_DATA = $80
@@ -165,6 +168,13 @@ cold:   sei
         bne :-
         inc zp_c+1
         dex
+        bne :-
+        lda #$FF                ; the variables ($CA80-$CBFF, kick64.cfg)
+        ldx #$BF                ;  as the ROM's padding left them before
+:       sta __BSS_RUN__,x
+        sta __BSS_RUN__+$C0,x
+        dex
+        cpx #$FF
         bne :-
         ldx #0                  ; a cartridge? (KICK128's C64 MODE: RAM)
         lda #$4C                ; the ROM's cs_jmp (JMP): a write goes to
@@ -498,6 +508,15 @@ kk_lrun:
         ldx #>l_run
         jmp wipe
 
+.ifndef C128
+; rb_go's RB_FAIL (the shell not on the drive, rb_check said why): the
+; wipe, then BASIC's READY under the lines
+kk_fail:
+        lda #<READY
+        ldx #>READY
+        jmp wipe
+.endif
+
 .ifdef C128
 ; basic: BASIC 7's READY (its warm start), no boot
 basic:  jsr leave
@@ -609,12 +628,17 @@ keep_ok:
 .endif
 
 RB_RUN = kk_lrun
+.ifndef C128
+RB_FAIL = kk_fail
+.endif
+.define KICK64_VERSION  "0.03"  ; its own (0.73; the release before): 0.01 in
+.define KICK128_VERSION "0.02"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
 .ifdef C128
-t_hello: .byte $93, "KICK128 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
-t_title: .byte "KICK128 ", RUN64_RELEASE, ", ", RUN64_DATE, 0
+t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
+t_title: .byte "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 0
 .else
-t_hello: .byte $93, "KICK64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
-t_title: .byte "KICK64 ", RUN64_RELEASE, ", ", RUN64_DATE, 0
+t_hello: .byte $93, "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 13, 0
+t_title: .byte "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 0
 .endif
 t_run64: .byte "RUN64"
 t_info:  .byte "INFO"

@@ -33,14 +33,18 @@
 ; and theme.inc included before, and glyphs.inc (the skin), with SCREEN, SPR_DATA (64 bytes for the
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
-; frame after the keyboard scan; it puts back the IRQ and the sprite.
+; frame after the keyboard scan (PORTS_IRQ: mouse_frame from that IRQ);
+; it puts back the IRQ and the sprite.
 ;
 ; Where it goes: its code where it is included; its variables in BSS, or
 ; with CH_SEGS in the segment CHBSS, or with CH_VARS = an address laid
 ; over memory there (Sonido64: its file buffer, idle while choosing).
 ; CH_MAX (entries kept) may be set smaller before. With CH_STAY a file
 ; chosen leaves the drive in its directory, and ch_out is its name alone
-; (txed64 and Sonido64: a save goes back where the file came from).
+; (txed64 and Sonido64: a save goes back where the file came from);
+; CH_STAYV = a byte's address: the same while that byte is not 0.
+; With CH_MASK the program's ch_mask is called for each entry read (ch_n,
+; its name at ch_p): carry set hides it (CHOOSE's /M).
 ;
 ; Its look is Minibench's (theme.inc, docs/GUI.md): the colour RAM as the
 ; paper (white, cyan for the chosen file, light grey bars), the ink black
@@ -109,6 +113,9 @@ ch_loop:
         cmp ch_last
         beq @key
         sta ch_last
+.ifdef PORTS_IRQ
+        jsr mouse_get           ; (ch_irq read it, moved the pointer)
+.else
         lda #$7F                ; port 1's POT lines, then two of the
         sta CH_CIA1_PRA         ;  SID's measures (512 cycles each) after
         ldx #17                 ;  the keyboard scan: 17 raster lines,
@@ -118,6 +125,7 @@ ch_loop:
         dex
         bne :--
         jsr read_ports
+.endif
         jsr ch_mouse            ; A: a key it stands for, or 0
         beq @key
         cmp #$FE                ; (the scroll bar moved the list: drawn
@@ -288,6 +296,13 @@ ch_return:
         lda #0                  ; CH_STAY: the drive stays in the file's
         sta ch_depth            ; directory, the answer is its name
 .endif
+.ifdef CH_STAYV
+        lda CH_STAYV            ; the same when the byte CH_STAYV is not 0
+        beq :+                  ;  (CHOOSE's /S)
+        lda #0
+        sta ch_depth
+:
+.endif
         jsr ch_result           ; the answer, from where it started
         jsr ch_restore
         jsr ch_irq_off
@@ -345,6 +360,15 @@ ch_say: jsr ch_msg_now          ; (a message, then the loop)
 ; moves); a left click gives A = the key it stands for (0: none, $FF:
 ; another file chosen)
 ch_mouse:
+.ifdef PORTS_IRQ
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
+        beq @still
+        lda mouse_on
+        bne @still
+        inc mouse_on
+        jsr pointer_on
+.else
         lda in_potx
         ldy mx_old
         jsr mdelta
@@ -371,6 +395,7 @@ ch_mouse:
         ldx #2
         jsr move_axis
         jsr pointer_pos
+.endif
 @still:
 .ifdef PORTS_WHEEL
         jsr ch_wheel            ; the wheel scrolls the list
@@ -540,6 +565,9 @@ ch_irq_off:
 ch_irq: lda #1
         sta CH_VIC_IRR
         inc ch_frame
+.ifdef PORTS_IRQ
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
+.endif
         jmp (ch_cinv)
 
 ; ch_restore: undo the directory changes, back to where it started
@@ -1006,6 +1034,10 @@ ch_parse:
 .ifndef CH_NOFAKE
         jsr ch_fake
         bcs @nk
+.endif
+.ifdef CH_MASK
+        jsr ch_mask             ; the program's mask (CHOOSE): carry set,
+        bcs @nk                 ;  hidden
 .endif
         inc ch_n
         lda ch_n                ; drawn as they come: each of the first
@@ -1779,4 +1811,5 @@ ch_vo   .set 0
         chvar fd_c, 1
 .endif
 CH_VARS_SIZE = ch_vo
+        .assert <ch_cinv <> $FF, lderror, "chooser.inc: ch_cinv on a page's last byte (JMP ($xxFF) reads $xx00): move the variables"
         .segment "CODE"

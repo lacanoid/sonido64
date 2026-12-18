@@ -69,7 +69,8 @@ prg_insert:
         bne :+
         ldx #4
         jmp calc_err
-:       lda plen                ; zp = the end; the steps after pc up 2
+:       jsr ed_snap             ; (undo: calc_ed.inc)
+        lda plen                ; zp = the end; the steps after pc up 2
         sta tt
         lda plen+1
         sta tt+1
@@ -108,6 +109,7 @@ prg_delete:
         lda pc
         ora pc+1
         beq @r
+        jsr ed_snap             ; (undo: calc_ed.inc)
         jsr pc_less
         lda tt                  ; zp = step pc's place
         sta pc
@@ -255,7 +257,13 @@ a_pr:   lda prgm
         sta prgm
         lda #0
         sta pend
-        rts
+        sta emark
+        lda edit                ; the editor shown: the keypad back
+        beq :+
+        lda #0
+        sta edit
+        jmp draw_screen
+:       rts
 
 ; a_sst: PRGM mode: the next step shown; else the step done (and the
 ; next shown)
@@ -300,6 +308,7 @@ a_bst:  lda pc
 ; a_clp: CLEAR PRGM: in PRGM mode the program cleared; both: to step 0
 a_clp:  lda prgm
         beq :+
+        jsr ed_snap             ; (undo: calc_ed.inc)
         lda #0
         sta plen
         sta plen+1
@@ -400,41 +409,16 @@ find_lbl:
         jsr i_small
         cmp #16
         bcs @bad
-:       sta lbl_n
-        lda pc                  ; tt: the index of step pc+1
-        sta tt
-        lda pc+1
-        sta tt+1
-        lda plen
-        sta mvn
-        lda plen+1
-        sta mvn+1
-@n:     lda mvn
-        ora mvn+1
-        beq @bad
-        lda tt                  ; past the last: the first
-        cmp plen
-        lda tt+1
-        sbc plen+1
-        bcc :+
+:       sta s_arg               ; (st_srch: calc_ed.inc)
+        lda #A_LBL
+        sta s_act
         lda #0
-        sta tt
-        sta tt+1
-:       jsr sp_tt
-        inc tt
-        bne :+
-        inc tt+1
-:       ldy #0
-        lda (zp),y
-        cmp #A_LBL
-        bne :+
-        iny
-        lda (zp),y
-        cmp lbl_n
-        beq @r
-:       jsr dec_mvn
-        jmp @n
-@r:     rts
+        sta s_wild
+        ldx pc
+        ldy pc+1
+        jsr st_srch
+        bcs @bad
+        rts
 @bad:   ldx #4
         jmp calc_err
 
@@ -668,7 +652,12 @@ a_dse:  lda #$FF
 ; PRGM mode on the screen: 6 steps (rows 2-7), step pc lit (the third)
 
 draw_prog:
+        lda #6                  ; pr_step's columns
+        sta ps_code
+        lda #17
+        sta ps_name
         lda #0
+        sta ps_out
         sta si
 @row:   lda si
         clc
@@ -740,11 +729,15 @@ pr_step:
         iny
         lda (zp),y
         sta parg2
-        lda #6
+        lda ps_code
         sta cx
         jsr pr_code
-        lda #17
-        sta cx
+        lda ps_name             ; (the editor: a label to the left)
+        ldx pact
+        cpx #A_LBL
+        bne :+
+        sbc ps_out
+:       sta cx
         lda pact
         jsr aname_ptr
         ldy #0
@@ -920,16 +913,13 @@ p3:     lda #1
 
 ; prg_status: PRGM mode's status line: the steps free
 prg_status:
-        lda #<txt_prgmmsg
+        lda edit
+        beq :+
+        jmp ed_status
+:       lda #<txt_prgmmsg
         ldy #>txt_prgmmsg
         jsr pr
-        lda #<MAXSTEP
-        sec
-        sbc plen
-        sta tt
-        lda #>MAXSTEP
-        sbc plen+1
-        sta tt+1
+        jsr free_tt
         jsr p3
         lda #<txt_free
         ldy #>txt_free
@@ -1026,7 +1016,11 @@ k_load: lda #2
 ; name_key: a key while the name is typed: RETURN saves or loads, STOP
 ; cancels, DEL and the back arrow take a character out
 name_key:
-        lda kc
+        lda nmode               ; a step's name, where to go: the editor's
+        cmp #3
+        bcc :+
+        jmp ed_nkey
+:       lda kc
         cmp #KEY_RETURN
         beq @go
         cmp #KEY_STOP
@@ -1058,8 +1052,10 @@ name_key:
         bcs @r
         sta nbuf,x
         inc nlen
+        inc quick               ; (show: the status line only)
 @r:     rts
-@del:   lda #0
+@del:   inc quick
+        lda #0
         sta nfresh
         lda nlen
         beq @r
@@ -1080,7 +1076,11 @@ name_key:
 
 ; name_status: the status line while the name is typed
 name_status:
-        lda #<txt_saveas
+        lda nmode               ; (the editor's: calc_ed.inc)
+        cmp #3
+        bcc :+
+        jmp ed_nstat
+:       lda #<txt_saveas
         ldy #>txt_saveas
         ldx nmode
         cpx #1
@@ -1319,9 +1319,15 @@ do_load:
         lda #0
         sta pc
         sta pc+1
-:       lda #0
-        sta ent
+:       lda edit                ; (the editor stays: PRGM mode)
         sta prgm
+        lda #0
+        sta ent
+        sta emark
+        sta uvalid
+        sta escr
+        sta etop
+        sta etop+1
         sta running
         sta rsp
         sta pend
@@ -1512,6 +1518,9 @@ nodev:  jsr cmd_close
 k_new:  jsr calc_reset
         lda #0
         sta prgm
+        sta edit
+        sta emark
+        sta uvalid
         sta running
         sta rsp
         jmp draw_screen
@@ -1519,7 +1528,7 @@ k_new:  jsr calc_reset
         .segment "RODATA"
 txt_ind:      .byte "(i)", 0
 txt_prgmmsg:  .byte "PRGM: ", 0
-txt_free:     .byte " STEPS FREE, F5 ENDS", 0
+txt_free:     .byte " FREE, F6 EDITOR, F5 ENDS", 0
 txt_saveas:   .byte "SAVE AS: ", 0
 txt_loadfrom: .byte "LOAD: ", 0
 txt_saved:    .byte "SAVED ", 0

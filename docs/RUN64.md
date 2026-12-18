@@ -37,7 +37,24 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes RUN64, small, instead o
 
 **The CLI disk** (`build/cli.d81`, `make cli`; the user, 2026-12-13: "make another .d81 for primary use with CLI, but include GUI essentials and ubench") boots into CLI this way: its boot sector carries our preferences with `K2_SHELL` 2 (`tools/bootprefs.py`, the rest as RUN64 fills them). On it: READ, PREFS, CHECKLIST, SYSINFO, the texts, BIN, TESTS and SYSTEM (UBENCH and BENCH, xdos64, FBLINE); `UBENCH` at CLI's prompt starts Bench. VICE: booted into CLI V0.15, UBENCH started Bench (2026-12-13).
 
-Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3. A shell that does not load: the launcher tries `//:NAME` and `NAME`, then READY (no loop back to RUN64).
+Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3.
+
+## When it does not boot
+
+Every disk's boot sector carries the tiny preferences, its shell among them (`tools/bootprefs.py`: Bench on the main disks, MIDI and languages; CLI on the CLI disk; since 0.73), and RUN64 takes them at each boot, so a shell left in KEEP by another disk does not carry over.
+
+The user, 2026-12-14: "sometime run64 doesn't boot and just drop back to basic. might be some drive configuration issue, but it gives no indication what went wrong." The case found: **KEEP outlives a reset**, so the shell the CLI disk chose (CLI) was still the shell when the MIDI disk, which has only UBENCH, was booted next: both of the launcher's tries failed and READY came under RUN64's line.
+
+Since 2026-12-14 RUN64 (and KICK64, `common/runboot.inc`'s `rb_find`) first opens the shell's file on the drive and reads the error channel (one OPEN, no byte read; a missing XDOS64 is still skipped without a word, the shell loaded after it). Under its line, before READY:
+
+| Message | What it means | What to do |
+| --- | --- | --- |
+| `NO CLI ON DRIVE 8:` `62,FILE NOT FOUND,00,00` `UBENCH INSTEAD` | the shell KEEP names is not on this disk; the first of UBENCH, BENCH, CLI, IMON that is there starts (KEEP's preference is kept) | nothing; PREFS to change the shell |
+| ... `NO OTHER SHELL`, READY | none of the four on the disk | another disk, or LOAD a program by hand |
+| `NO UBENCH ON DRIVE 8:` `74,DRIVE NOT READY,00,00` (or `21,READ ERROR`, ...) | the drive has no disk, or one it cannot read: a .d81 on a drive set as a 1541, a .d64 on a 1581 | on the Ultimate: the drive's type in its menu to match the image (1581 for run64-main.d81, 1541 for .d64), or the other image |
+| `NO DRIVE 8` | no drive 8 answers (RUN64 started from elsewhere: the Ultimate's menu, drive 8 off) | turn drive 8 on, or mount the image on the drive RUN64 is loaded from |
+
+Before RUN64 runs nothing of ours can speak: a disk the drive cannot read makes `LOAD"*",8` end in BASIC's own `?FILE NOT FOUND ERROR` (VICE: a .d81 on a 1541 and a .d64 on a 1581 both). A shell that loads and then breaks off (a read error in the middle) still ends at READY after the launcher's two tries (`//:NAME`, `NAME`; no loop back to RUN64).
 
 ## The fast loader
 

@@ -4,6 +4,7 @@ Files for trying a MIDI player ([docs/MIDI.md](../../docs/MIDI.md)). On the disk
 
 | File | Piece | From | Licence |
 | --- | --- | --- | --- |
+| `invent13.mid` | J. S. Bach, Invention 13 in A minor, BWV 784 (2026-12-18, the user: "a traditional commodore 64 song") | the [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=59) (piece 59), typeset by Allen Garvin from the Bach-Gesellschaft edition, 2008 | public domain |
 | `invent4.mid` | J. S. Bach, Invention 4 in D minor, BWV 775 | the [Mutopia Project](https://www.mutopiaproject.org/) (piece 67), typeset by Allen Garvin from the Bach-Gesellschaft edition, 2008 | public domain |
 | `kunst13r.mid`, `kunst13i.mid` | J. S. Bach, The Art of Fugue, BWV 1080: Contrapunctus 13 a 3, rectus and inversus (the three-voice mirror fugue: the second is the first turned upside down; Contrapunctus XVI in the Bach-Gesellschaft's numbering) | the [Mutopia Project](https://www.mutopiaproject.org/) (`BachJS/BWV1080/contrapunctusXVI`, `rectus.mid` and `inversus.mid` from its MIDI zip), typeset by Arnaud Gossart from Breitkopf & Härtel, 1885 | public domain |
 
@@ -22,3 +23,15 @@ On `midi.d81` in the folder HOMEMADE (the Makefile's `MID_TEST_ELECTRO`): pieces
 | `trance.mid` | trance, A minor: a 16th arpeggio, offbeat bass, a breakdown with a pad, a snare roll into the drop | 1:30 | 138 | ARP, BASS, KICK |
 | `italo.mid` | italo disco, D minor: an octave bass in eighths, kick and clap, a square lead | 1:13 | 120 | LEAD, OCTAVE BASS, KICK CLAP |
 | `ambient.mid` | ambient, F major: warm and halo pads, crystal bells, no drums | 1:47 | 76 | PAD LOW, PAD HIGH, CRYSTAL |
+
+## Our own: ELECTRO (in the spirit of Jarre and Kraftwerk)
+
+First in the folder ELECTRO on `midi.d81` (the Makefile's `MID_NEW`; 2026-12-14, the user: "improve electro section of the midi disk. add some tracks in the spirit of jean michel jarre and kraftwerk"): composed for run64 by `tools/electro_midi.py`, the notes written there as text, a token a 16th; no melody, quote or title of theirs. Each has its own instruments, `data/instruments/NAME.s` (NAME.IN64 beside it, read by MIDIPLAY in place of GM.IN64; KLANG opens it), with GM's nearest programs so GM.IN64 plays them too. One SID: never more than three notes at once, drums included (the generator refuses more); the third voice is taken in turn by a pad, an echo, the drums or a second line.
+
+| File | Style | Length | Tempo | Tracks (sounds) |
+| --- | --- | --- | --- | --- |
+| `nebula.mid` | Jarre-like, D minor, no drums: a wind rises, a pulsing sequence opens (12 %, 25 % pulse, a saw), a pad's filter opens on each chord, a lyrical lead, its echo a dotted eighth later, big chords | 1:55 | 100 | SEQUENCER, PAD AND WIND, LEAD, ECHO |
+| `signalbox.mid` | Kraftwerk-like, A minor: a square bass ostinato, plings, a clean square lead's motif and its variation, a vocoder hum (pulse PWM, resonant band-pass), drums with falling toms | 1:25 | 124 | BASS, LEAD, VOCODER, PLING, DRUMS |
+| `aurora.mid` | Jarre-like, E minor, a rhythm box: bells over an opening pad, a galloping plucked sequence, a chained lead (a breath, then a pulse with vibrato), a breakdown with echo and big chords, zaps | 1:52 | 116 | SEQUENCER, PAD CHORDS, LEAD, ECHO, RHYTHM BOX |
+| `telemetry.mid` | Kraftwerk-like, G minor: an electro bass, data bleeps (an octave trill in the wave table), a gliding square lead, a speaking voice (a chain: a hiss, then a vowel through the filter), claps and zaps | 1:39 | 108 | BASS, BLEEPS, LEAD, VOICE, DRUMS |
+| `assembly.mid` | Kraftwerk-like, cheerful and cold, C major: an octave bass, clanks (noise and pulse in turn), a staccato toy melody, big arpeggio chords, a hum through the filter | 1:13 | 128 | BASS, MELODY, CHORDS, HUM, MACHINES |

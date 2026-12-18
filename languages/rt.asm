@@ -4,7 +4,7 @@
 ; Calling convention: 16-bit value in A (low) / X (high); 2nd operand in ARG.
 ; System names as in run64's common/sys.inc; built with C128 (the C128
 ; mode's build: .ifdef C128), the names c128/sys.inc has take its values
-; (asm6502's names), and MMU_CR, SETBNK, SWAPPER, MODE80 come from there.
+; (asm6502's names), and MMU_CR, SETBNK, MODE80 come from there.
 ; ===================================================================
 CHROUT = $FFD2
 CHRIN  = $FFCF
@@ -91,6 +91,11 @@ CIA1_ICR = $DC0D
 SCREEN = $0400
 COLRAM = $D800
 COLOFF = COLRAM-SCREEN
+.ifdef C128
+VDC_A  = VIC+$600     ; (128) the VDC, $D600: its register (write), status
+VDC_D  = VDC_A+1      ;  (read), and the register's value (written so for
+                      ;  abuild.py's name scan, which would take D600 for one)
+.endif
 
 T      = $22          ; scratch (used by generated condition tests)
 IA     = $22          ; intrinsic subroutine arguments IA..IA+7
@@ -684,11 +689,31 @@ rt_color: JSR took
         STA PF_BORDER
         LDA IA+2
         STA PF_BG
+.ifdef C128
+        BIT qu_80               ; (80 columns: the VDC's background too)
+        BPL rco9
+        LDX #26
+        JSR vdc_get
+        AND #$F0
+        STA qu_t
+        LDA IA+2
+        AND #15
+        TAX
+        LDA vdctab,X
+        ORA qu_t
+        LDX #26
+        JMP vdc_set
+rco9:
+.endif
         RTS
 rt_ink: JSR took
         LDA IA
+.ifdef C128
+        JMP ink_set
+.else
         STA COLOR
         RTS
+.endif
 rt_locate: JSR took
         LDX IA
         LDY IA+2
@@ -703,10 +728,17 @@ rt_plot: JSR took
         JSR rt_scrad
         BCS pl9
         LDA IA+4
+.ifdef C128
+        JSR scr_st
+        JSR rt_coladr
+        LDA IA+6
+        JSR col_st
+.else
         STA (PTR),Y
         JSR rt_coladr
         LDA IA+6
         STA (PTR),Y
+.endif
 pl9:    RTS
 rt_wait:
 wt1:    LDA IA
@@ -777,6 +809,10 @@ sndinit: LDA #15               ; SOUND's: voice 1, volume 15, a triangle
 ; carry set when it is off the screen. rt_coladr: PTR to its colour.
 rt_scrad: CMP #25
         BCS qsa9
+.ifdef C128
+        BIT qu_80
+        BMI qsa80
+.endif
         CPY #40
         BCS qsa9
         STA PTR
@@ -802,11 +838,152 @@ rt_scrad: CMP #25
         LDY #0
         CLC
 qsa9:    RTS
-rt_coladr: LDA PTR+1
+.ifdef C128
+; (128) on 80 columns: the VDC's RAM, row * 80 + column on from its screen
+; (register 12); rt_coladr to the attributes (register 20). scr_ld,
+; scr_st, col_ld, col_st: the byte, the colour (the VIC's 0-15) at PTR,
+; on either screen; ink_set, ink_get, pap_get: COLOR and the paper as the
+; VIC's colours (the VDC's: vdctab, the editor's own table)
+qsa80:   CPY #80
+        BCS qsa9
+        STA M0
+        ASL
+        ASL
+        ADC M0
+        STA PTR
+        LDA #0
+        STA PTR+1
+        LDX #4
+qsa81:   ASL PTR
+        ROL PTR+1
+        DEX
+        BNE qsa81
+        TYA
+        CLC
+        ADC PTR
+        STA PTR
+        LDA PTR+1
+        ADC qu_vs
+        STA PTR+1
+        LDY #0
+        CLC
+        RTS
+rt_coladr: BIT qu_80
+        BPL qca40
+        LDA PTR+1
+        SEC
+        SBC qu_vs
+        CLC
+        ADC qu_va
+        STA PTR+1
+        RTS
+qca40:
+.else
+rt_coladr:
+.endif
+        LDA PTR+1
         CLC
         ADC #>COLOFF
         STA PTR+1
         RTS
+.ifdef C128
+scr_ld:  BIT qu_80
+        BMI sld80
+        LDA (PTR),Y
+        RTS
+sld80:   JSR vdc_at
+        LDX #31
+        JMP vdc_get
+scr_st:  BIT qu_80
+        BMI sst80
+        STA (PTR),Y
+        RTS
+sst80:   PHA
+        JSR vdc_at
+        PLA
+        LDX #31
+        JMP vdc_set
+col_ld:  JSR scr_ld
+        AND #15
+        BIT qu_80
+        BMI v2vic
+        RTS
+col_st:  BIT qu_80
+        BPL scr_st
+        AND #15
+        TAX
+        LDA vdctab,X
+        STA qu_t
+        JSR scr_ld
+        AND #$F0
+        ORA qu_t
+        JMP scr_st
+ink_set: BIT qu_80
+        BMI iks80
+        STA COLOR
+        RTS
+iks80:   AND #15
+        TAX
+        LDA COLOR
+        AND #$F0
+        ORA vdctab,X
+        STA COLOR
+        RTS
+ink_get: LDA COLOR
+        AND #15
+        BIT qu_80
+        BMI v2vic
+        RTS
+pap_get: LDA PF_BG
+        AND #15
+        BIT qu_80
+        BPL v2v9
+        LDX #26
+        JSR vdc_get
+        AND #15
+v2vic:   LDX #15                 ; the VDC's colour A -> the VIC's
+v2v1:    CMP vdctab,X
+        BEQ v2v2
+        DEX
+        BNE v2v1
+v2v2:    TXA
+v2v9:    RTS
+vdctab:  .byte 0,15,8,7,11,4,2,13,10,12,9,1,6,5,3,14
+; vdccur: on 80 columns the VDC's cursor on where the editor's is (PNT,
+; PNTR), as the editor's CHRIN turns it on (fkwait waits before it)
+vdccur:  BIT qu_80
+        BPL vcu9
+        CLC
+        LDA PNT
+        ADC PNTR
+        PHA
+        LDA PNT+1
+        ADC #0
+        LDX #14
+        JSR vdc_set
+        PLA
+        INX
+        JSR vdc_set
+        LDA CURMOD
+        LDX #10
+        JMP vdc_set
+vcu9:    RTS
+vdc_at:  LDA PTR+1               ; the VDC's address: PTR
+        LDX #18
+        JSR vdc_set
+        LDA PTR
+        INX
+vdc_set: STX VDC_A               ; register X = A
+vds1:    BIT VDC_A
+        BPL vds1
+        STA VDC_D
+        RTS
+vdc_get: STX VDC_A               ; A = register X
+vdg1:    BIT VDC_A
+        BPL vdg1
+        LDA VDC_D
+        RTS
+.endif
 ; rt_fopen: open file A (its secondary address the same) on drive FA, the
 ; name at PTR (0 at its end; ",S,W" and the like in it) -> A = the drive's
 ; error number (rt_dst)
@@ -1095,13 +1272,21 @@ ff_clk: PHA
         JMP qffa
 ff_scr: JSR qffsa
         BCS qffoff
+.ifdef C128
+        JSR scr_ld
+.else
         LDA (PTR),Y
+.endif
         JMP qffa
 ff_scol: JSR qffsa
         BCS qffoff
         JSR rt_coladr
+.ifdef C128
+        JSR col_ld
+.else
         LDA (PTR),Y
         AND #15
+.endif
         JMP qffa
 qffoff:  LDA #$FF
         TAX
@@ -1128,7 +1313,12 @@ ff_getk: JSR rt_brk
         JMP qffa
 ff_bord: LDA PF_BORDER
         JMP qffc
-ff_pap: LDA PF_BG
+ff_pap:
+.ifdef C128
+        JSR pap_get
+.else
+        LDA PF_BG
+.endif
 qffc:    AND #15
 qffa:    LDX #0
         RTS
@@ -1231,6 +1421,9 @@ qnc1:   LDY qu_regs,X
         BPL qnc1
         LDA qu_color
         STA COLOR
+.ifdef C128
+        JSR vdcback
+.endif
         JSR rt_fclall
         LDA #0
         STA RVS
@@ -1312,13 +1505,22 @@ qsn2:   LDA #<rt_nmi
         LDA #0                  ; LOAD, SAVE and the names: bank 0
         TAX
         JSR SETBNK
-        LDA #0                  ; 40 columns, the VIC (back at the end)
+        LDA #0                  ; (0.16) the screen it was started on: 80
+        STA qu_font             ;  columns, the VDC, when MODE80 says so
         STA qu_80
         BIT MODE80
         BPL sin40
-        JSR SWAPPER
         LDA #$80
         STA qu_80
+        LDX #26                 ; its colours, its screen's and attributes'
+        JSR vdc_get             ;  places
+        STA qu_r26
+        LDX #12
+        JSR vdc_get
+        STA qu_vs
+        LDX #20
+        JSR vdc_get
+        STA qu_va
 sin40:
 .else
         LDA R6510
@@ -1390,10 +1592,8 @@ sb3:    LDY qu_regs,X
         JSR CLRCHN
         LDA #147                ; (the 128's editor: its own cursor)
         JSR CHROUT
-        BIT qu_80
-        BPL sb80
-        JSR SWAPPER
-sb80:   LDA qu_vm1
+        JSR vdcback
+        LDA qu_vm1
         STA VM1
         LDA qu_r6510            ; the 128's configuration back
         STA MMU_CR
@@ -1439,8 +1639,25 @@ prefs_colours: LDY KEEP_MARK
         LSR
         LSR
         LSR
+.ifdef C128
+        BIT qu_80               ; (80 columns: the VDC's ink stays)
+        BMI pfc9
+.endif
         STA COLOR
 pfc9:   RTS
+.ifdef C128
+vdcback: BIT qu_80              ; (80 columns) the VDC's colours back,
+        BPL vdb9                ;  and its characters when APL's font
+        LDA qu_r26              ;  is there (qu_font, apl4.asm's vdcfont)
+        LDX #26
+        JSR vdc_set
+        BIT qu_font
+        BPL vdb9
+        LDA #0
+        STA qu_font
+        JSR DLCHR
+vdb9:   RTS
+.endif
 qu_regs: .byte $11,$15,$18,$1A,$20,$21
 took:   LDA #$80
         STA TOOK
@@ -1463,10 +1680,7 @@ rm1:    LDX qu_sp
         LDA #0
         STA SID+4
 .ifdef C128
-        BIT qu_80
-        BPL rm2
-        JSR SWAPPER
-rm2:    LDA qu_vm1
+        LDA qu_vm1
         STA VM1
         LDA qu_r6510
         STA MMU_CR
@@ -1499,7 +1713,13 @@ qu_color: .res 1
 qu_mode: .res 1
 qu_cinv: .res 2
 qu_r6510: .res 1             ; (C128: MMU_CR)
-qu_80:  .res 1                ; (C128: $80 started on 80 columns)
+qu_80:  .res 1                ; (C128: $80 started on 80 columns, the VDC)
+.ifdef C128
+qu_r26: .res 1                ; (C128, 80 columns) the VDC's colours,
+qu_vs:  .res 1                ;  its screen's page, its attributes'
+qu_va:  .res 1
+qu_font: .res 1               ; (C128) $80: APL's font in the VDC's RAM
+.endif
 qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
 SHHOW:  .res 1                ; (the shell) 1 back from a program, 2 started by a shell

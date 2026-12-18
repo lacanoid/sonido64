@@ -6,7 +6,9 @@
 ;
 ; Four tabs, as an iPhone's clock app (docs/GUI.md, the tab bar): the
 ; CLOCK (C), the STOPWATCH (W), the TIMER (T) and the ALARM (L), in a tab
-; bar at the bottom; each tab's buttons in the header. The stopwatch:
+; bar at the bottom; each tab's own buttons in the header (0.29: only
+; those; SET, SOUND, PLAY, ANALOG and QUIT in the pop-up menu of the
+; right button or SHIFT + RETURN, their keys as before). The stopwatch:
 ; SPACE starts and stops it, Z zeroes it. The timer: M a minute more, S
 ; ten seconds, SPACE starts and stops, Z zeroes; at 0 it rings, for a
 ; minute or until a key. Both go on counting while another tab is shown.
@@ -26,7 +28,7 @@
 ; xdos64 and BALLS), stepped once a frame from the main loop; the timer
 ; rings with the same sound.
 ;
-; Two faces: digital, and analog (A, the ANALOG toggle, lit when on): the numbers 1-12 round a
+; Two faces: digital, and analog (A, ANALOG FACE in the menu): the numbers 1-12 round a
 ; circle in the ROM font, and three circles (sprites) sliding round: the
 ; hour's a ring round its number, the minute's and the second's filled
 ; (smaller, the second's in front) on a track a little inside,
@@ -58,7 +60,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.28"
+.define CLOCK_VERSION "0.30"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -89,6 +91,8 @@ R_TIMER = 1                     ; alarm: what rings
 R_ALARM = 2
 KEY_CBM_F = $BB                 ; C= + F, as GETIN gives it
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_RMENU = $FE                 ; (the right button pressed)
+KEY_MENU  = $8D                 ; SHIFT + RETURN: the menu (docs/GUI.md)
 
 VIC_SP0X   = $D000              ; sprite 0's X (then Y, sprite 1's ...)
 VIC_SP0Y   = $D001
@@ -132,7 +136,8 @@ V_TIMER = 2
 V_ALARM = 3
 
         .segment "ZEROPAGE"
-ptr:    .res 2                  ; (uci.inc)
+ptr:    .res 2                  ; (uci.inc; popup.inc's 6 after it)
+        .segment "ZPFREE": zeropage ; ($FB-$FE: alarmclock.cfg)
 sp:     .res 2                  ; screen and colour pointers
 cp:     .res 2
 
@@ -156,7 +161,10 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         lda #0
         sta ptr_en
         sta mb_prev
+        sta rb_prev
+        sta pu_hook+1           ; (popup.inc: no hook)
         jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         lda #COL_FRAME
         sta VIC_BORDER
         lda #COL_INK
@@ -214,7 +222,12 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
 loop:   lda TIME+2              ; a frame
 :       cmp TIME+2
         beq :-
-        jsr snd_tick            ; the sounds' step
+        jsr frame
+        jmp keys
+
+; frame: a frame's work, the menu open too (pu_tick): the sounds, the
+; counting, the time drawn
+frame:  jsr snd_tick            ; the sounds' step
         jsr read_tod
 @tk:    lda tenths              ; each tenth of a second on: the
         cmp last_t              ;  stopwatch, the timer, the alarm (one
@@ -230,8 +243,7 @@ loop:   lda TIME+2              ; a frame
 :       jsr display
         lda analog
         beq :+
-        jsr face_tick
-        jmp @key
+        jmp face_tick
 :       lda #1                  ; the colon: blinking on the clock
         ldx view
         bne :+
@@ -257,20 +269,23 @@ loop:   lda TIME+2              ; a frame
         bne @hm
         lda b1
         cmp last_h
-        beq @key
+        beq @r
 @hm:    lda b2
         sta last_m
         lda b1
         sta last_h
-        jsr draw_hm
-@key:   jsr GETIN
+        jmp draw_hm
+@r:     rts
+
+keys:   jsr GETIN
 .ifdef FEEDBACK
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
-        bne :+
+        bne disp
         jsr mouse               ; a click: as its key
-        bcc @l
-:       ldx alarm               ; ringing: the timer's, any key stops it;
+        bcs disp
+        jmp loop
+disp:   ldx alarm               ; ringing: the timer's, any key stops it;
         beq @nr                 ;  the alarm's, SPACE or Z snooze, S,
         cpx #R_ALARM            ;  RETURN or RUN/STOP stop, Q quits; the
         beq @ra                 ;  rest are not used
@@ -291,13 +306,23 @@ loop:   lda TIME+2              ; a frame
 @off:   jsr alarm_off
         jmp loop
 :       cmp #'Q'
-        beq quit
+        beq @qt
         cmp #KEY_CLOSE
-        beq quit
+        beq @qt
         jmp loop
+@qt:    jmp quit
 @nr:    cmp #KEY_CLOSE          ; the close box
         beq quit
-        cmp #'C'                ; the tabs
+        cmp #KEY_RMENU          ; the menu: the right button, SHIFT +
+        bne :+                  ;  RETURN; what is chosen as its key
+        jsr menu_ptr
+        jmp @mn
+:       cmp #KEY_MENU
+        bne :+
+        jsr menu_key
+@mn:    bcs @l
+        jmp disp
+:        cmp #'C'                ; the tabs
         bne :+
         lda #V_CLOCK
         beq @view
@@ -351,25 +376,11 @@ APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the
 ; ---------------------------------------------------------------------------
 ; The time
 
-; mouse: the pointer follows the mouse (shown once it moves); a click:
-; carry set, A the key it stands for: a header button's (its key letter),
-; a tab's, the close box (KEY_CLOSE), the face SPACE; in full screen, any
-; click leaves it
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+; mouse_mv: the pointer follows the mouse (the main loop, pu_tick)
+mouse_mv:
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
@@ -377,14 +388,30 @@ mouse:  jsr read_ports
         lda #PTR_BIT
         sta ptr_en
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
-@still: lda in_p1
+@move:  rts
+@still: rts
+
+; mouse: the pointer follows the mouse (shown once it moves); a click:
+; carry set, A the key it stands for: a header button's (its key letter),
+; a tab's, the close box (KEY_CLOSE), the face SPACE; in full screen, any
+; click leaves it
+; (the right button: KEY_RMENU, the pop-up menu)
+mouse:  jsr mouse_mv
+        lda in_p1               ; the right button pressed: the menu
+        and #MB_RIGHT
+        tax
+        eor rb_prev
+        stx rb_prev
+        beq @lb
+        txa
+        beq @lb
+        lda mouse_on
+        beq @lb
+        jsr mouse_cell          ; (where: popup_ptr's mc_row, mc_col)
+        lda #KEY_RMENU
+        sec
+        rts
+@lb:    lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -1550,14 +1577,16 @@ txt_snext: .byte ": S NEXT SOUND, P PLAYS IT", 0
 txt_nofile: .byte ": NO ALARMS.SN64, BUILT IN", 0
 txt_load:  .byte "READING ALARMS.SN64", 0
 
-; the header: each tab's buttons; *ANALOG*, %SET% and %ON% toggles (lit
-; when on); the clock's in set mode and the ringing alarm's last (hdr_of)
-hdr_c:     .byte " %^SET%  *^ANALOG*  ^QUIT", 0
-hdr_w:     .byte " ^ZERO  *^ANALOG*  ^QUIT", 0
-hdr_t:     .byte " ^MIN+  ^SEC+  ^ZERO  *^ANALOG*  ^QUIT", 0
-hdr_a:     .byte " ^HOUR+ ^MIN+ %^ON% ^SOUND ^PLAY *^ANALOG* ^QUIT", 0
-hdr_cs:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  %^SET%  ^QUIT", 0
-hdr_ar:    .byte " SNOO^ZE 5 MIN  ^STOP  ^QUIT", 0
+; the header: each tab's buttons, only what it is used for (0.29: SET,
+; SOUND, PLAY, ANALOG and QUIT in the pop-up menu, their keys as before);
+; %SET% and %ON% toggles (lit when on); the clock's in set mode and the
+; ringing alarm's last (hdr_of). (*...*: a toggle lit with the analog face)
+hdr_c:     .byte 0
+hdr_w:     .byte " ^ZERO", 0
+hdr_t:     .byte " ^MIN+  ^SEC+  ^ZERO", 0
+hdr_a:     .byte " ^HOUR+  ^MIN+  %^ON%", 0
+hdr_cs:    .byte " ^HOUR+  ^MINUTE+  ^ZERO  %^SET%", 0
+hdr_ar:    .byte " SNOO^ZE 5 MIN  ^STOP", 0
 hdr_lo:    .byte <hdr_c, <hdr_w, <hdr_t, <hdr_a, <hdr_cs, <hdr_ar
 hdr_hi:    .byte >hdr_c, >hdr_w, >hdr_t, >hdr_a, >hdr_cs, >hdr_ar
 
@@ -2224,7 +2253,164 @@ spr_nbit: .byte $FE, $FD, $FB
         .include "uci.inc"
 
         .segment "CODE"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
+PU_REDRAW = draw_all            ; (nothing saved: the time is drawn while
+PU_MODE = PU_HYBRID             ;  it is open, the menu again over it)
+        .include "popup.inc"
+        .segment "CODE"
+
+; ---------------------------------------------------------------------------
+; The pop-up menu (0.29; the user: "hide top buttons which are not
+; important and put them on the right mouse button menu"): the right
+; button, at the pointer; SHIFT + RETURN, under the header, its first item
+; lit. The tab's items: SET THE TIME (the clock), NEXT SOUND and PLAY
+; SOUND (the alarm), then ANALOG FACE (DIGITAL FACE when analog), FULL
+; SCREEN, QUIT; each with its key, which does the same. Carry clear: A the
+; key of the item chosen; set: nothing.
+
+menu_ptr:
+        lda #MB_RIGHT
+        sta pu_btn
+        jsr mn_make
+        ldy #$FF
+        jsr popup_ptr
+        jmp mn_done
+menu_key:
+        lda #0
+        sta pu_btn
+        lda #HDR_ROW+1
+        sta pu_r
+        lda #1
+        sta pu_c
+        jsr mn_make
+        ldy #0
+        jsr popup
+mn_done:
+        php                     ; (the buttons as they are now: no click
+        tax                     ;  nor a menu again from the same press)
+        lda in_p1
+        and #MB_LEFT
+        sta mb_prev
+        lda in_p1
+        and #MB_RIGHT
+        sta rb_prev
+        txa
+        plp
+        bcc @ch
+        lda pu_why              ; the right button outside it: a new one
+        cmp #PU_OUT             ;  there
+        bne @no
+        lda rb_prev
+        bne menu_ptr
+@no:    sec
+        rts
+@ch:    tax
+        lda mn_act,x
+        clc
+        rts
+
+; mn_make: the tab's menu into mn_buf (N, W, the items), their keys in
+; mn_act; A/X mn_buf
+mn_make:
+        ldx view
+        ldy mn_vofs,x
+        lda #0
+        sta mn_n
+        lda #2
+        sta mn_d
+@it:    lda mn_ids,y
+        bmi @end
+        sty mn_y
+        tay
+        lda mn_keys,y
+        ldx mn_n
+        sta mn_act,x
+        cpy #I_FACE             ; analog: DIGITAL FACE
+        bne :+
+        lda analog
+        beq :+
+        ldy #I_DIGI
+:       tya                     ; its text: 16 codes
+        asl a
+        asl a
+        asl a
+        asl a
+        tay
+        ldx mn_d
+        lda #16
+        sta mn_c
+:       lda mn_str,y
+        sta mn_buf,x
+        inx
+        iny
+        dec mn_c
+        bne :-
+        lda #0
+        sta mn_buf,x
+        inx
+        stx mn_d
+        inc mn_n
+        ldy mn_y
+        iny
+        bne @it
+@end:   lda mn_n
+        sta mn_buf
+        lda #17
+        sta mn_buf+1
+        lda #<mn_buf
+        ldx #>mn_buf
+        rts
+
+; pu_tick: a frame while the menu is open: the time goes on (drawn), the
+; pointer follows the mouse, the menu drawn again over what changed; the
+; buttons (port 1's lines) read as keys by the KERNAL's scan: none
+pu_tick:
+        lda TIME+2
+:       cmp TIME+2
+        beq :-
+        jsr frame
+        jsr mouse_mv
+        lda in_p1
+        and #MB_LEFT|MB_RIGHT
+        beq :+
+        lda #0
+        sta NDX
+:       jmp pu_draw
+
+I_SET   = 0                     ; the items
+I_FACE  = 1
+I_FULL  = 2
+I_SOUND = 3
+I_PLAY  = 4
+I_QUIT  = 5
+I_DIGI  = 6                     ; (I_FACE's text with the analog face)
+mn_keys: .byte 'S', 'A', KEY_CBM_F, 'S', 'P', 'Q'
+mn_ids:  .byte I_SET, I_FACE, I_FULL, I_QUIT, $FF          ; the clock
+         .byte I_FACE, I_FULL, I_QUIT, $FF                 ; the stopwatch, the timer
+         .byte I_SOUND, I_PLAY, I_FACE, I_FULL, I_QUIT, $FF ; the alarm
+mn_vofs: .byte 0, 5, 5, 9
+MN_MAX  = 5
+
+; rtext: ASCII as reversed screen codes (scr_code's, when built)
+.macro rtext s
+        .assert .strlen(s) = 16, error, "rtext: 16 characters"
+        .repeat .strlen(s), i
+          .if .strat(s, i) >= $40
+            .byte (.strat(s, i) & $1F) | $80
+          .else
+            .byte .strat(s, i) | $80
+          .endif
+        .endrep
+.endmacro
+mn_str:  rtext "SET THE TIME   S"
+         rtext "ANALOG FACE    A"
+         rtext "FULL SCREEN  C=F"
+         rtext "NEXT SOUND     S"
+         rtext "PLAY SOUND     P"
+         rtext "QUIT           Q"
+         rtext "DIGITAL FACE   A"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "ALARM CLOCK V", CLOCK_VERSION
         .include "feedback.inc"
@@ -2233,6 +2419,13 @@ spr_nbit: .byte $FE, $FD, $FB
         .segment "BSS"
 ptr_en:  .res 1                 ; the pointer's sprite bit, when shown
 mb_prev: .res 1                 ; the left button, as last seen
+rb_prev: .res 1                 ; the right one
+mn_n:    .res 1                 ; mn_make: the items, where, the next id
+mn_d:    .res 1
+mn_y:    .res 1
+mn_c:    .res 1
+mn_act:  .res MN_MAX            ; each item's key
+mn_buf:  .res 2 + MN_MAX*17     ; the menu (popup.inc's form)
 mk_key:  .res 1                 ; (mouse: the button's key)
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

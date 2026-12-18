@@ -28,7 +28,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 
 SCREEN  = $0400
 COLRAM  = $D800
-SPR_DATA = $02C0                ; the pointer: block 11 (free to programs)
+SPR_DATA = P2_SPRITE             ; the pointer: block 11 (MEM_P2FREE)
 CIA1_PRA = $DC00
 TROW    = 1                     ; the text's first row
 NROWS   = 22                    ; text rows: 1-22

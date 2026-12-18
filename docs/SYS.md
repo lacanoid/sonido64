@@ -9,7 +9,7 @@ How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal wit
 - A new entry goes into rom.inc, then into sys.inc with the same name and value; `make` checks that they agree (`tools/syscheck.py`) and warns about unused entries.
 - **The languages keep their own subset** (FORTRAN, COBOL, APL: their own assembler, no includes; the user, 2026-12-13: "keep separate variations fo languages as they use more ROM"): each source names what it uses, more of BASIC's ROM than our programs need; `make` checks those names against rom.inc (`syscheck.py --subset`), so sys.inc stays the programs' and loses entries no program uses (SIGN and TAN, 2026-12-13).
 - No bare ROM or system address in the code. Hardware registers (VIC-II, SID, CIA) are named in each program.
-- Our own names in the memory areas' part (marked): `KEEP` and its parts, among them the **tiny preferences** (2026-12-12): `KEEP_TINY` $0136 (9 bytes), `KEEP_MARK` $0137, `KEEP_DRIVE` $013A, `KEEP_PREFS2` $013B, `KEEP_COLS` $013C (2 bytes), `KEEP_PREFS` $013E; their bits and the routines that read them in `common/prefs.inc` ([PREFERENCES.md](PREFERENCES.md#the-map)). `RPTFLG` ($028A, key repeat) joined sys.inc for them.
+- Our own names in the memory areas' part (marked): `KEEP` and its parts, among them the **tiny preferences** (2026-12-12): `KEEP_TINY` $0136 (9 bytes), `KEEP_MARK` $0137, `KEEP_DRIVE` $013A, `KEEP_PREFS2` $013B, `KEEP_COLS` $013C (2 bytes), `KEEP_PREFS` $013E; their bits and the routines that read them in `common/prefs.inc` ([PREFERENCES.md](PREFERENCES.md#the-map)). `RPTFLG` ($028A, key repeat) joined sys.inc for them. `KOUNT`, `DELAY` ($028B-$028C, the repeat's counters) and `LSTX` ($C5) joined it for KEYCAPS 0.07, which shows the repeat live.
 - Prefer the documented KERNAL calls; undocumented routines only where the KERNAL has nothing (relinking BASIC, running a program, the keyword table).
 
 ## Memory and devices
@@ -112,6 +112,22 @@ Memory is checked against what is resident now, not against a capability: `lda P
 **Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_BEHAVE`: reads the joystick where it is expected) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
 
 **Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written (below).
+
+### Drive capabilities
+
+How a drive's kind is told (SYSINFO 0.05, the user: "sysinfo: display drive capabilities"; `drive_id`, `classify`, `extras` in `cmds/sysinfo.s`). Read only: `M-R`, the directory, `T-RA`; no drive code, nothing written. A drive that does not answer the bus (LISTEN) is skipped at once.
+
+| Kind | Told by |
+| --- | --- |
+| the Ultimate's drive A or B | its number in GET_DRVINFO (the command interface), the kind it emulates with it |
+| the Ultimate's software IEC drive | its number at `UCI_IEC_ID` |
+| 1541, 1571 | `M-R` of 2 bytes at $E5C5 (`DOS_SIG`): "54", "57" (as xdos64's built-in driver and imon's `#`) |
+| 1581 | "1581" in its name: the power-on message, or CBM DOS's own at $A6DB read with `M-R` |
+| sd2iec, uIEC | "SD2IEC" or "UIEC" in the `73` message: the power-on one, else `UI`'s (on sd2iec `UI` only sets the message: its README says to tell it so, not by `M-R`, which it fakes) |
+| CMD FD, HD | "CMD FD", "CMD HD" in the message, or "FD", "HD" at $FEA4 (`CMD_SIG`, GEOS's test; not seen here) |
+| another | none of these (VICE's virtual drive: everything `?`) |
+
+`UI` is sent only when nothing above told the kind and no name was found (as ISHOWSPEED: a soft reset on a CBM drive). A 1571 on a C64 starts as a 1541: bit 5 (2 MHz) of its VIA 1 port A, $180F, read with `M-R`, says which; in its own mode the BAM's byte 3 (`M-R` $0703, after the directory is read) says a double-sided disk. Blocks free: the last line of a directory of no files (`$0:` and a name no file has). JiffyDOS in the drive: "JIFFY" in its name (none in a "CBM DOS" name). A clock: `T-RA` on sd2iec and CMD (an answer not starting with a number, or `31`: there). The rest is the kind's (REL files, partitions or subdirectories, burst with a C128, disk images, RAM, the disk's size); what is not known shows `?`. Not shared with INFO and imon: theirs stays the one `M-R` (imon) or the `UJ` answer (INFO).
 
 ### The letters
 

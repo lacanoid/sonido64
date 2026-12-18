@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.21"
+.define CHECKLIST_VERSION "0.23"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -130,7 +130,8 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6600                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+POOL     = $6700                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+                                ;  $6600 before the pointer in the IRQ,
                                 ;  $6500 before the line editor, 2026-12-12)
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
@@ -241,7 +242,8 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         jsr back_at             ; back from a program: where it was
 
 ; the main loop, once a frame: the mouse, the keys, the screen
-loop:   jsr tick
+loop:   jsr ed_left         ; (a key or a click that left a field)
+        jsr tick
         bcc :+
         jsr click
         jmp loop
@@ -648,6 +650,7 @@ note_ed:
         jmp changed
 @empty: ldx ed_line             ; nothing in it: the line gone
         jsr delete_line
+        jsr ed_gone
         jsr ed_back
         lda ed_new
         bne @drawn
@@ -670,8 +673,11 @@ ed_back:
 ; edit: line ed_line typed in ed_txt (ed_len), from ed_a (fixed before),
 ; to ed_e (what is after it moves along), with common/lineed.inc (CRSR
 ; left/right, C= + CRSR right, HOME, DEL, typing inserts); RETURN ends
-; (carry clear), RUN/STOP or a click cancels (carry set); ed_e, ed_len
-; then as typed
+; (carry clear), RUN/STOP cancels (carry set); leaving it keeps what was
+; typed (0.22, the user: "don't lose what was already typed if focus goes
+; elsewhere"): a click (ed_pclk) or CRSR up/down, F1, F7 (ed_pkey) end it
+; as RETURN does, then are done (ed_left, from the main loop); ed_e,
+; ed_len then as typed
 edit:   lda ed_e
         sta le_len
         lda #<ed_txt
@@ -701,13 +707,15 @@ edit:   lda ed_e
         tax
         jsr draw_row
 @w:     jsr tick
-        bcs @cancel
+        bcs @clk
         jsr GETIN
         beq @w
         cmp #KEY_RETURN
         beq @ok
         cmp #KEY_STOP
         beq @cancel
+        jsr ed_away             ; CRSR up/down, F1, F7: kept, then done
+        bcs @ok
         jsr le_key              ; CRSR, HOME, DEL
         bcc @draw
         cmp #$A0                ; SHIFT + SPACE: a space
@@ -719,6 +727,7 @@ edit:   lda ed_e
         bcs @ok
         jsr le_type
         jmp @draw
+@clk:   inc ed_pclk             ; a click: kept, then done
 @ok:    clc
         bcc :+
 @cancel:
@@ -794,6 +803,88 @@ store_ed:
 
         .pushseg
         .segment "HICODE"
+; ed_away: A a key typed in a field: carry set (ed_pkey = A) when it
+; leaves the field (CRSR up/down, F1, F7), A kept
+ed_away:
+        ldx #3
+:       cmp ed_akeys,x
+        beq :+
+        dex
+        bpl :-
+        clc
+        rts
+:       sta ed_pkey
+        sec
+        rts
+ed_akeys: .byte KEY_UP, KEY_DOWN, KEY_F1, KEY_F7
+
+; ed_left: the key or the click that ended a field (edit), done now
+ed_left:
+        lda ed_pkey
+        beq :+
+        ldx #0
+        stx ed_pkey
+        jmp do_key
+:       lda ed_pclk
+        beq :+
+        lda #0
+        sta ed_pclk
+        jmp click               ; (mc_row, mc_col as clicked)
+:       rts
+
+; ed_gone: line ed_line deleted (an empty note): a click waiting on a
+; line of the list below it moves up with its line; on it, dropped
+ed_gone:
+        lda ed_pclk
+        beq @r
+        lda mc_row
+        sec
+        sbc #L_ROW
+        cmp #L_ROWS
+        bcs @r                  ; (not on the list)
+        adc l_top               ; the line clicked
+        cmp ed_line
+        bcc @r                  ; above: as it is
+        bne :+
+        lda #0                  ; on the note itself: gone with it
+        sta ed_pclk
+        rts
+:       dec mc_row
+@r:     rts
+
+; draw_tick: the items ticked (any state but [ ]) and all of them, in the
+; title (0.22, the user: "a count of ticked items in the title"): c_st
+; as count left it
+draw_tick:
+        lda #0
+        ldx #NSTATES-1
+        clc
+:       adc c_st,x
+        dex
+        bne :-
+        sta tk_n
+        ldx #0
+        ldy #TK_COL
+        jsr at
+        ldy #TK_W-1             ; the stripes back (a shorter count)
+:       lda #CH_STRIPES
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        sta pcol
+        dey
+        bpl :-
+        lda tk_n
+        jsr put_dec
+        lda #fbyte('/')
+        jsr putc
+        lda tk_n
+        clc
+        adc c_st
+        jsr put_dec
+        lda #fbyte(' ')
+        jmp putc
+
 ; note_edit: edit, for a note (the prompt txt_note): a character typed
 ; at the end of a full line goes on a new note line under it, with the
 ; word it ends (as a screen editor wraps), the line before stored; the
@@ -1184,34 +1275,16 @@ count:  lda #0
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
+        jsr mouse_get
         jsr joy_keys
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons: pressed now, not before
         and #MB_LEFT|MB_RIGHT
         tax
@@ -1591,6 +1664,7 @@ irq_off:
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
@@ -2156,6 +2230,7 @@ cut_list:
 ; of the counts, until another list is opened (returns past draw_summary)
 count_t:
         jsr count
+        jsr draw_tick
         lda lcut
         bne :+
         rts
@@ -3943,6 +4018,8 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
 NKEYS = * - keys
 
 txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
+TK_COL = 2 + .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 1
+TK_W   = 8                      ; "250/250 "
              .byte 0
 ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST   DRIVE", 0
         .assert .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 14 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
@@ -4082,6 +4159,8 @@ row_hi: .repeat 25, i
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
                                 ;  than popup.inc's buffer; nothing saved)
@@ -4164,6 +4243,9 @@ ins_at:    .res 1               ; (insert_line)
 editing:   .res 1               ; 1: ed_line is being typed
 ed_line:   .res 1
 ed_new:    .res 1               ; 1: the note's line is new
+ed_pkey:   .res 1               ; a key that left a field (0: none)
+ed_pclk:   .res 1               ; 1: a click left it (mc_row, mc_col)
+tk_n:      .res 1               ; the items ticked (draw_tick)
 ed_a:      .res 1               ; the part typed: from
 ed_e:      .res 1               ;  to (lineed.inc: le_len)
 ed_len:    .res 1
