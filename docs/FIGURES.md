@@ -56,7 +56,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 48 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 49 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (194)
+## Tables (193)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 7 | The programs | Program, Now, Status, Next | 27 | [ROADMAP](ROADMAP.md#the-programs) |
 | 8 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 9 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
-| 10 | Shells, commands and files | Item, Status, Notes | 18 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
+| 10 | Shells, commands and files | Item, Status, Notes | 19 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 11 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 12 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
 | 13 | Use | Key, What it does | 14 | [MINIBENCH](MINIBENCH.md#use) |
@@ -79,7 +79,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 17 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
 | 18 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
 | 19 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
-| 20 | CLI | CLI's own, more than imon's, What | 8 | [CLI](CLI.md#cli) |
+| 20 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 21 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 22 | Commands | Command, What | 16 | [CLI](CLI.md#commands) |
 | 23 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
@@ -185,72 +185,71 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 123 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
 | 124 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 14 | [COMMANDS](COMMANDS.md#command-sets) |
 | 125 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
-| 126 | Batch files | Bytes, What | 5 | [COMMANDS](COMMANDS.md#batch-files) |
-| 127 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
-| 128 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
-| 129 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
-| 130 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
-| 131 | The family | App, Makes or plays, A sound is, Played by | 4 | [SOUND](SOUND.md#the-family) |
-| 132 | An effect and an instrument | Effect (Sonido64), Instrument | 6 | [SOUND](SOUND.md#an-effect-and-an-instrument) |
-| 133 | How other SID players do it | Player, Instrument, Changes over time, Hard restart | 6 | [SOUND](SOUND.md#how-other-sid-players-do-it) |
-| 134 | An instrument, the second proposal (16 bytes) | Byte, Name, Meaning | 13 | [SOUND](SOUND.md#an-instrument-the-second-proposal-16-bytes) |
-| 135 | Layers, as built (2026-12-11) | Bank 8 program, Instrument, Layers, Voices | 12 | [SOUND](SOUND.md#layers-as-built-2026-12-11) |
-| 136 | Chains, as built (2026-12-12) | Bank 8 program, Instrument, The chain, How | 5 | [SOUND](SOUND.md#chains-as-built-2026-12-12) |
-| 137 | For the MIDI disk (2026-12-13) | GM program (bank 0 → 8), Plain, Fat (2 voices), Chain (1 voice) | 6 | [SOUND](SOUND.md#for-the-midi-disk-2026-12-13) |
-| 138 | The file (`.IN64`, USR), version 4 | Bytes, What | 12 | [SOUND](SOUND.md#the-file-in64-usr-version-4) |
-| 139 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
-| 140 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
-| 141 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
-| 142 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
-| 143 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
-| 144 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
-| 145 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
-| 146 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
-| 147 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
-| 148 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
-| 149 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
-| 150 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
-| 151 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
-| 152 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 153 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 33 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
-| 154 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 155 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 156 | Modules | Routine, Bytes, For, What it does | 23 | [SIZES](SIZES.md#modules) |
-| 157 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
-| 158 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 159 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 160 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 161 | KICK64, the boot cartridge (built) | Key | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 162 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
-| 163 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
-| 164 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 165 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 166 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 167 | What it does | Typed, Does, Writes | 17 | [DUP](DUP.md#what-it-does) |
-| 168 | Waiting for a decision | Question, Proposal, Where | 13 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 169 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 170 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
-| 171 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
-| 172 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
-| 173 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 174 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 3 | [LANGUAGES](LANGUAGES.md#languages) |
-| 175 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
-| 176 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
-| 177 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 178 | Our own extras | Extra, FORTRAN, COBOL, APL | 29 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
-| 179 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 180 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 181 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 182 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
-| 183 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 184 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 185 | pip, the file tool | Typed, Does | 14 | [PIP](PIP.md#pip-the-file-tool) |
-| 186 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
-| 187 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
-| 188 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 189 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 190 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
-| 191 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
-| 192 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 193 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 194 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |
+| 126 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
+| 127 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
+| 128 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
+| 129 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
+| 130 | The family | App, Makes or plays, A sound is, Played by | 4 | [SOUND](SOUND.md#the-family) |
+| 131 | An effect and an instrument | Effect (Sonido64), Instrument | 6 | [SOUND](SOUND.md#an-effect-and-an-instrument) |
+| 132 | How other SID players do it | Player, Instrument, Changes over time, Hard restart | 6 | [SOUND](SOUND.md#how-other-sid-players-do-it) |
+| 133 | An instrument, the second proposal (16 bytes) | Byte, Name, Meaning | 13 | [SOUND](SOUND.md#an-instrument-the-second-proposal-16-bytes) |
+| 134 | Layers, as built (2026-12-11) | Bank 8 program, Instrument, Layers, Voices | 12 | [SOUND](SOUND.md#layers-as-built-2026-12-11) |
+| 135 | Chains, as built (2026-12-12) | Bank 8 program, Instrument, The chain, How | 5 | [SOUND](SOUND.md#chains-as-built-2026-12-12) |
+| 136 | For the MIDI disk (2026-12-13) | GM program (bank 0 → 8), Plain, Fat (2 voices), Chain (1 voice) | 6 | [SOUND](SOUND.md#for-the-midi-disk-2026-12-13) |
+| 137 | The file (`.IN64`, USR), version 4 | Bytes, What | 12 | [SOUND](SOUND.md#the-file-in64-usr-version-4) |
+| 138 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
+| 139 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
+| 140 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
+| 141 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
+| 142 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
+| 143 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
+| 144 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
+| 145 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
+| 146 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
+| 147 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
+| 148 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
+| 149 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
+| 150 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
+| 151 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
+| 152 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 33 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 153 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 154 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
+| 155 | Modules | Routine, Bytes, For, What it does | 23 | [SIZES](SIZES.md#modules) |
+| 156 | Modules | Routine, Bytes, For, What it does | 27 | [SIZES](SIZES.md#modules) |
+| 157 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 158 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 159 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 160 | KICK64, the boot cartridge (built) | Key | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 161 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
+| 162 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
+| 163 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 164 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 165 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
+| 166 | What it does | Typed, Does, Writes | 17 | [DUP](DUP.md#what-it-does) |
+| 167 | Waiting for a decision | Question, Proposal, Where | 13 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 168 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 169 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
+| 170 | Keys and the mouse | Key, Does | 17 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
+| 171 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
+| 172 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
+| 173 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 3 | [LANGUAGES](LANGUAGES.md#languages) |
+| 174 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 175 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
+| 176 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
+| 177 | Our own extras | Extra, FORTRAN, COBOL, APL | 29 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 178 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 179 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 180 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 181 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
+| 182 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 183 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 184 | pip, the file tool | Typed, Does | 14 | [PIP](PIP.md#pip-the-file-tool) |
+| 185 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
+| 186 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
+| 187 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 188 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 189 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
+| 190 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
+| 191 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 192 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 193 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |
