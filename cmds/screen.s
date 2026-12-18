@@ -10,6 +10,9 @@
 ;                   the screen pulled down by its top row
 ;   SCREEN BITMAP   install, the bitmap part too, and switch it on (only
 ;                   with the RAM under the KERNAL free: not with xdos64)
+;   SCREEN MOUSE    the mouse alone: under the KERNAL, a trampoline in page
+;                   2, a copy of the mouse's bytes in DRIVER0; no guard
+;                   needed (below, SCREEN MOUSE)
 ;   SCREEN OFF      remove (the vectors as found, the slots free)
 ;   SCREEN ?        what is there
 ;
@@ -71,33 +74,19 @@
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.02"
-SC_VER   = $02                  ; (BCD, in the driver)
+.define SCREEN_VERSION "0.03"
+SC_VER   = $03                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
         .import __GACT_LOAD__, __GACT_RUN__, __GPK_LOAD__, __GPK_RUN__
+        .import __MMT_LOAD__, __MMT_RUN__, __MMD_LOAD__, __MMD_RUN__
+        .import __MM_LOAD__, __MM_RUN__, __MMV_LOAD__, __MMV_RUN__
 
-VIC_SPR7X   = $D00E
-VIC_SPR7Y   = $D00F
-VIC_SPRXHI  = $D010
+        .include "scmouse.inc"  ; (the mouse's code, VIC_ SID_ CIA names)
 VIC_CTRL1   = $D011
 VIC_RASTER  = $D012
-VIC_SPREN   = $D015
-VIC_MEM     = $D018
 VIC_BG0     = $D021
-VIC_SPR7COL = $D02E
-SID_POTX    = $D419
-SID_POTY    = $D41A
-CIA1_PRA    = $DC00
-CIA1_PRB    = $DC01
-CIA2_PRA    = $DD00
 COLRAM      = $D800
-TEXT        = $0400             ; the KERNAL's screen
-SPR_PTR7    = TEXT + $3FF       ; sprite 7's pointer (text mode)
-SPR_DATA    = P2_SPRITE         ; its picture: block 11 (MEM_P2FREE)
-PTR_BIT     = $80
-MB_LEFT     = $10
-MB_RIGHT    = $01
 HK_BASE     = KEYLOG - $0F      ; the vectors as offsets from here
 P_ALLRAM    = $34               ; R6510: all RAM
 P_CHARROM   = $33               ;  the ROMs, the font at $D000 (writes: RAM)
@@ -128,6 +117,354 @@ D_MAX       = 24                ; rows dragged at most
         prog_info "+PNCEODAK #H"
 
 ; ===========================================================================
+; SCREEN MOUSE, the mouse alone: no part, no guard. Its code is under the
+; KERNAL (MM), which programs that write EDITOR leave alone (their letters
+; have no H); CINV and NMINV come to it through a trampoline of 19 bytes
+; in page 2 (MMT, at P2_STUB: SCREEN's stub, never needed with it), which
+; switches the KERNAL out and back. Each IRQ it copies its bytes for
+; programs (SC_X ... SC_DRAG) to DRIVER0 (MMD, common/screen.inc's places)
+; while the copy's mark and sum are there: a program that writes DRIVER0
+; ends the copy (SCREEN MOUSE again makes it), never the mouse.
+
+SC_CHK  = SC_SIG + 24           ; the sum of SC_PAGE ... SC_BTN (13 bytes)
+SUM_N   = SC_BTN - SC_PAGE + 1
+
+; ---------------------------------------------------------------------------
+; Under the KERNAL: run with the KERNAL out and interrupts off
+
+        .segment "MMV"
+.scope mm
+m_sig:    .byte "M", SC_VER     ; (mm_there)
+d0:       .byte 0               ; 1: DRIVER0's slot taken in DRV_MAP (the core)
+mv:                             ; SC_X ... SC_DRAG's own copy
+sc_x:     .word 160
+sc_y:     .word 100
+sc_btn:   .byte 0
+sc_click: .byte 0
+sc_wheel: .byte 0
+sc_col:   .byte 20
+sc_row:   .byte 12
+sc_seen:  .byte 0
+sc_mode:  .byte 0
+sc_tick:  .byte 0
+sc_show:  .byte 1
+sc_hot:   .byte 0
+sc_frame: .word mmd_f_rts
+sc_paper: .byte 6
+spr_gen:  .byte 0
+sc_part:  .byte 0
+sc_pause: .byte 0
+sc_drag:  .byte 0
+MV_N = * - mv
+        .assert MV_N = SC_DRAG - SC_X + 1 && sc_seen - mv = SC_SEEN - SC_X, error, "mm: screen.inc's order"
+in_potx:  .byte 0
+in_poty:  .byte 0
+in_p1:    .byte 0
+m_old:    .byte 0, 0
+md_old:   .byte 0
+in_p2:                          ; (vicetest's fake_ports)
+md_new:   .byte 0
+ma_d:     .byte 0
+kb_hold:  .byte 0
+wh_prev:  .byte 0
+dc_t:     .byte $FF
+dc_max:   .byte 24
+exp_mem:  .byte $10
+exp_bank: .byte 3
+old:      .word 0, 0, 0         ; CINV's (+0) and NMINV's (+4) as found, - 1
+ent:      .word tr_irq, 0, tr_nmi
+klog:     .word 0               ; KEYLOG as it was, while DRIVER0's key has it
+pend:     .byte 0               ; RUN/STOP + RESTORE: hooked again next
+nok:      .byte 0               ; bit 7: no copy in DRIVER0 this IRQ
+kw:       .byte 0               ; $80: DRIVER0's key wanted in KEYLOG
+fgn:      .byte 0               ; not 0: sprite 7 moved by a program (mm_upd)
+wr:       .byte 0, 0, 0         ; sprite 7 as SCREEN put it: x, y, bit 8
+st_i:     .byte 0
+st_t:     .word 0
+st_s:     .res 6
+chain:    .word RESTOR-1, IOINIT-1, CINT-1, tr_irq-1, BASSFT-1   ; RUN/STOP +
+                                ; RESTORE as the KERNAL's, hooked again, BASIC
+
+        sc_mouse_subs
+
+; hook: CINV and NMINV to the trampoline (those not yet; the ones found
+; kept, - 1)
+hook:   ldx #4
+@l:     lda CINV,x
+        cmp ent,x
+        bne @set
+        lda CINV+1,x
+        cmp ent+1,x
+        beq @n
+@set:   lda CINV,x
+        sec
+        sbc #1
+        sta old,x
+        lda CINV+1,x
+        sbc #0
+        sta old+1,x
+        lda ent,x
+        sta CINV,x
+        lda ent+1,x
+        sta CINV+1,x
+@n:     dex
+        dex
+        dex
+        dex
+        bpl @l
+        lda #0
+        sta pend
+        rts
+
+; mm_upd: ptr_upd, unless a program moves sprite 7 itself (txed64's
+; pointer is block 11 too, and SCREEN MOUSE does not park): then left to
+; it while it is on
+mm_upd: lda VIC_SPREN
+        and #PTR_BIT
+        beq @mine               ; off: SCREEN's to take
+        lda fgn
+        bne @r
+        lda VIC_SPR7X           ; where SCREEN put it?
+        cmp wr
+        bne @fgn
+        lda VIC_SPR7Y
+        cmp wr+1
+        bne @fgn
+        lda VIC_SPRXHI
+        and #PTR_BIT
+        cmp wr+2
+        bne @fgn
+@mine:  lda #0
+        sta fgn
+        jsr ptr_upd
+        lda VIC_SPR7X
+        sta wr
+        lda VIC_SPR7Y
+        sta wr+1
+        lda VIC_SPRXHI
+        and #PTR_BIT
+        sta wr+2
+@r:     rts
+@fgn:   lda #1
+        sta fgn
+        rts
+
+; mir_ok: carry clear when DRIVER0 holds the copy: its first 8 bytes as
+; MMD's and the sum of SC_PAGE ... SC_BTN as kept
+mir_ok: ldx #7
+:       lda SC_PAGE,x
+        cmp mark,x
+        bne @no
+        dex
+        bpl :-
+        jsr mir_sum
+        cmp SC_CHK
+        bne @no
+        clc
+        rts
+@no:    sec
+        rts
+mark:   drv_header DC_POINTER, SCK_1351, mmd_f_hook-mmd_pg, mmd_f_shape-mmd_pg, mmd_f_list-mmd_pg
+        .byte "SC", SC_VER | $80
+
+; mir_out: the bytes to DRIVER0 (KEYLOG's too), the sum
+mir_out:
+        ldx #MV_N-1
+:       lda mv,x
+        sta SC_X,x
+        dex
+        bpl :-
+        lda klog
+        sta mmd_kold
+        lda klog+1
+        sta mmd_kold+1
+        jsr mir_sum
+        sta SC_CHK
+        rts
+mir_sum:
+        lda #0
+        ldx #SUM_N-1
+:       eor SC_PAGE,x
+        dex
+        bpl :-
+        rts
+
+nrti:   rti                     ; (NMI under the KERNAL, without the core)
+MMV_END = *
+
+        .segment "MM"
+; go: from the trampoline. C clear: the IRQ (or, pend set, the chain's
+; hooking again); set: the NMI
+go:     bcc :+
+        jmp nmi
+:       lda pend
+        beq :+
+        jmp hook
+:       jsr mir_ok              ; DRIVER0's bytes in (a program's writes:
+        ror nok                 ;  clicks cleared, the shape, SC_SHOW)
+        bit nok
+        bmi :++
+        ldx #MV_N-1
+:       lda SC_X,x
+        sta mv,x
+        dex
+        bpl :-
+:       sc_mouse_irq mm_upd
+        lda kb_hold             ; KEYLOG: DRIVER0's key while a line is
+        beq :+                  ;  held and the copy is there, else as
+        lda nok                 ;  it was
+        eor #$80
+        and #$80
+:       sta kw
+        ldx KEYLOG
+        ldy KEYLOG+1
+        cpx #<mmd_key
+        bne @not
+        cpy #>mmd_key
+        bne @not
+        lda kw                  ; ours now: kept, or back
+        bne @kok
+        lda klog
+        sta KEYLOG
+        lda klog+1
+        sta KEYLOG+1
+        jmp @kok
+@not:   lda kw                  ; not ours: ours, or left
+        beq @kok
+        stx klog
+        sty klog+1
+        stx mmd_kold
+        sty mmd_kold+1
+        lda #<mmd_key
+        sta KEYLOG
+        lda #>mmd_key
+        sta KEYLOG+1
+@kok:   bit nok
+        bmi :+
+        jsr mir_out
+:       lda old
+        ldy old+1
+        jsr push_t              ; then the IRQ as found
+        rts
+
+; nmi: RUN/STOP held: the chain under the trampoline's bytes (RESTOR,
+; IOINIT, CINT as the KERNAL's NMI does, then the trampoline's IRQ entry
+; with pend set: hooked again; then BASIC's warm start); else the NMI as
+; found
+nmi:    lda #$7F                ; RUN/STOP held? (column 7, row 7)
+        sta CIA1_PRA
+        lda CIA1_PRB
+        bmi @pass
+        lda #1
+        sta pend
+        lda #8
+        sta st_i
+:       ldx st_i
+        lda chain,x
+        ldy chain+1,x
+        jsr push_t
+        dec st_i
+        dec st_i
+        bpl :-
+        rts
+@pass:  lda old+4
+        ldy old+5
+        jsr push_t
+        rts
+
+; push_t: A/Y (an address - 1) put under the trampoline's two bytes and
+; go's return, for the trampoline's RTS
+push_t: sta st_t
+        sty st_t+1
+        ldx #5
+:       pla
+        sta st_s,x
+        dex
+        bpl :-
+        lda st_t+1
+        pha
+        lda st_t
+        pha
+        ldx #0
+:       lda st_s,x
+        pha
+        inx
+        cpx #6
+        bne :-
+        rts
+
+.endscope
+MM_END = *
+        .assert MM_END <= $FFFA, error, "SCREEN MOUSE: into the CPU's vectors"
+
+        .segment "MMT"
+tr_irq: clc                     ; CINV: C clear
+        .byte $24               ; (BIT zp: the SEC skipped)
+tr_nmi: sec                     ; NMINV: C set
+        pha                     ; (the NMI's A, for the KERNAL's NMI)
+        lda R6510
+        pha
+        lda #P_KOFF
+        sta R6510
+        jsr mm::go              ; (it puts under these where to go next)
+        pla
+        sta R6510
+        pla
+        rts                     ; the IRQ, the NMI or the chain mm::go chose
+TR_END = *
+        .assert TR_END <= P2_SPRITE, error, "the trampoline: past P2_STUB's bytes"
+
+; ---------------------------------------------------------------------------
+; DRIVER0's copy: the header, "SC" and the version + $80, the bytes, the
+; sum, then what runs there: the functions, KEYLOG's while a button is held
+
+
+        .segment "MMD"
+mmd_pg:     drv_header DC_POINTER, SCK_1351, mmd_f_hook-mmd_pg, mmd_f_shape-mmd_pg, mmd_f_list-mmd_pg
+        .byte "SC", SC_VER | $80
+        .res SC_DRAG - SC_X + 1 ; (mm's bytes, copied here)
+        .res SC_CHK - SC_PAGE - (* - mmd_pg), 0
+        .byte 0                 ; the sum
+        .res SC_OUT - SC_PAGE - (* - mmd_pg), 0
+        .word 0                 ; no bitmap
+mmd_kold:   .word 0                 ; KEYLOG as it was (mmd_key)
+; mmd_key: KEYLOG while a mouse line is held: no mmd_key (SFDX $40, no SHIFT)
+mmd_key:    lda #$40
+        sta SFDX
+        lda #0
+        sta SHFLAG
+        jmp (mmd_kold)
+; mmd_f_hook: the vectors in again
+mmd_f_hook: php
+        sei
+        lda R6510
+        pha
+        lda #P_KOFF
+        sta R6510
+        jsr mm::hook
+        pla
+        sta R6510
+        plp
+        rts
+; mmd_f_shape: A/X a picture (63 bytes, its colour), Y its hot spot's x
+mmd_f_shape:
+        sta @s+1
+        stx @s+2
+        sty SC_HOT
+        ldy #63
+@s:     lda $FFFF,y
+        sta SPR_DATA,y
+        dey
+        bpl @s
+        inc SC_GEN
+mmd_f_rts:  rts
+mmd_f_list: sec                     ; (no FULL)
+        rts
+MMD_END = *
+        .assert MMD_END <= DRIVER0 + 256, error, "SCREEN MOUSE's copy: one page"
+
+
+; ===========================================================================
 ; The installer (not resident)
 
         .segment "CODE"
@@ -147,6 +484,9 @@ start:  lda BUF                 ; run from BASIC (a token): no word
 :       cmp #'O'
         bne :+
         jmp remove
+:       cmp #'M'
+        bne :+
+        jmp mouse
 :       cmp #'F'
         beq full
         cmp #'B'
@@ -214,7 +554,13 @@ part_free:
 
 ; install: SCREEN into its slots, or hooked again; carry set: not
 install:
-        jsr sc_there
+        jsr mm_there            ; SCREEN MOUSE there: off first
+        bcs :+
+        ldx #t_first-t
+        jsr msg
+        sec
+        rts
+:       jsr sc_there
         bcs :+
         jmp @again
 :       jsr core_up             ; with the core: its three slots free?
@@ -242,31 +588,11 @@ install:
         lda DRV_MAP
         ora #7
         sta DRV_MAP
-:       lda KEEP_PREFS2         ; the double click's time (PREFS)
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        and #3
-        tax
-        lda KEEP_MARK
-        cmp #'P'
-        beq :+
-        ldx #0
-:       lda dc_tab,x
+:       jsr dc_get
         sta dc_max
-        lda #$7F                ; the mouse: from where it is now (a whole
-        sta CIA1_PRA            ;  measure of the POT lines waited for)
-        ldx #10
-:       lda VIC_RASTER
-:       cmp VIC_RASTER
-        beq :-
-        dex
-        bne :--
-        lda SID_POTX
+        jsr pot_now
         sta m_old
-        lda SID_POTY
-        sta m_old+1
+        sty m_old+1
         ldx #0                  ; the arrow, its colour the system's
         lda #COL_POINTER
         jsr prefs_ptr
@@ -281,7 +607,50 @@ install:
         clc
         rts
 
+; dc_get: A = the double click's time in frames (PREFS' KEEP_PREFS2)
+dc_get: lda KEEP_PREFS2
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        tax
+        lda KEEP_MARK
+        cmp #'P'
+        beq :+
+        ldx #0
+:       lda dc_tab,x
+        rts
 dc_tab: .byte 24, 36, 50, 15    ; frames: normal, long, longer, short
+
+; pot_now: A/Y = the POT lines now: the mouse from where it is (a whole
+; measure of the POT lines waited for)
+pot_now:
+        lda #$7F
+        sta CIA1_PRA
+        ldx #10
+:       lda VIC_RASTER
+:       cmp VIC_RASTER
+        beq :-
+        dex
+        bne :--
+        lda SID_POTX
+        ldy SID_POTY
+        rts
+
+; arrow_put: the arrow as the pointer's picture, its colour the system's
+; (SCREEN MOUSE: its hot spot 0, mm's start)
+arrow_put:
+        ldx #0
+        lda #COL_POINTER
+        jsr prefs_ptr
+        sta arrow+63
+        ldx #63
+:       lda arrow,x
+        sta SPR_DATA,x
+        dex
+        bpl :-
+        rts
 
 ; the arrow (ports.inc's): 63 bytes, then its colour
 arrow:  .byte $80,0,0, $C0,0,0, $E0,0,0, $F0,0,0, $F8,0,0, $FC,0,0
@@ -355,7 +724,10 @@ bmp_load:
 
 ; remove: SCREEN out, if its IRQ is the first (else it is kept: another
 ; vector chained after it would be lost)
-remove: jsr sc_there
+remove: jsr mm_there
+        bcs :+
+        jmp mm_remove
+:       jsr sc_there
         bcs not_there
         lda CINV+1
         cmp hk_new+3
@@ -388,13 +760,8 @@ remove: jsr sc_there
 @n:     dex
         dex
         bpl @l
-        lda SPR_PTR7            ; the pointer off, if it is SCREEN's
-        cmp #SPR_DATA/64
-        bne :+
-        lda VIC_SPREN
-        and #<~PTR_BIT
-        sta VIC_SPREN
-:       lda #0
+        jsr ptr_off
+        lda #0
         sta SC_SIG              ; not there any more
         sta sc_part
         plp
@@ -407,7 +774,20 @@ not_there:
         ldx #t_off-t
         jmp msg
 
-status: jsr sc_there
+; ptr_off: the pointer off, if it is SCREEN's
+ptr_off:
+        lda SPR_PTR7
+        cmp #SPR_DATA/64
+        bne :+
+        lda VIC_SPREN
+        and #<~PTR_BIT
+        sta VIC_SPREN
+:       rts
+
+status: jsr mm_there
+        bcs :+
+        jmp mm_status
+:       jsr sc_there
         bcs not_there
         ldx #t_on-t
         jsr msg
@@ -439,6 +819,9 @@ sc_there:
         bne :+
         lda SC_SIG+1
         cmp #'C'
+        bne :+
+        lda SC_SIG+2            ; (SCREEN MOUSE's copy: SC_VER + $80)
+        cmp #SC_VER
         bne :+
         clc
         rts
@@ -480,8 +863,255 @@ t_first:  .byte "?SCREEN OFF FIRST", 0
 t_inuse:  .byte "?DRIVER0-2 IN USE", 0
 t_busy:   .byte "?IRQ CHAINED: KEPT", 0
 t_nobmp:  .byte "?NO BITMAP WITH XDOS64", 0
+t_mon:    .byte "SCREEN ", SCREEN_VERSION, " MOUSE ON", 0
+t_nocopy: .byte "DRIVER0 NOT COPIED", 0
         .assert * - t < 256, error, "msg: the texts in a page"
         .include "prefs.inc"    ; (prefs_ptr)
+
+; ===========================================================================
+; SCREEN MOUSE's installer: the trampoline in page 2, the code under the
+; KERNAL, the copy in DRIVER0 (MMD); again: hooked again, the copy again
+
+mouse:  jsr sc_there            ; the whole driver there: off first
+        bcs :+
+        ldx #t_first-t
+        jmp msg
+:       jsr mm_there
+        bcc @again
+        sei
+        ldx #TR_END-tr_irq-1    ; the trampoline
+:       lda __MMT_LOAD__,x
+        sta __MMT_RUN__,x
+        dex
+        bpl :-
+        lda #<mmv_cp            ; the code (writes reach the RAM under the
+        ldx #>mmv_cp            ;  KERNAL)
+        jsr copy
+        lda #<mm_cp
+        ldx #>mm_cp
+        jsr copy
+        cli
+        jsr dc_get              ; the double click's time (PREFS)
+        sta mm::dc_max
+        jsr pot_now
+        sta mm::m_old
+        sty mm::m_old+1
+        jsr arrow_put
+        jsr core_up             ; NMI under the KERNAL: an RTI (the core's
+        bcc @again              ;  is one already)
+        lda #<mm::nrti
+        sta NMIV
+        lda #>mm::nrti
+        sta NMIV+1
+@again: jsr core_up             ; DRIVER0's copy: with the core, its slot
+        bcs @copy               ;  free, or ours
+        lda #<mm::d0
+        ldx #>mm::d0
+        jsr kread
+        bne :+
+        lda DRV_MAP
+        lsr a
+        bcs @hook               ; (another driver's: no copy)
+        lda DRV_MAP
+        ora #1
+        sta DRV_MAP
+:       lda #1
+        sta mm::d0
+@copy:  sei
+        ldx #MMD_END-mmd_pg-1
+:       lda __MMD_LOAD__,x
+        sta __MMD_RUN__,x
+        dex
+        bpl :-
+        lda #<mm::mir_out       ; the bytes as they are now
+        ldx #>mm::mir_out
+        jsr kcall
+@hook:  lda #<mm::hook
+        ldx #>mm::hook
+        jsr kcall
+        ldx #t_mon-t
+        jsr msg
+        lda SC_SIG+2
+        cmp #SC_VER | $80
+        beq :+
+        ldx #t_nocopy-t
+        jmp msg
+:       rts
+
+; copy: A/X = 6 bytes: from, to, how many (sei: under the KERNAL)
+copy:   sta @p+1
+        stx @p+2
+        ldx #5
+@p:     lda $FFFF,x
+        sta cp_par,x
+        dex
+        bpl @p
+        lda cp_par
+        sta @s+1
+        lda cp_par+1
+        sta @s+2
+        lda cp_par+2
+        sta @d+1
+        lda cp_par+3
+        sta @d+2
+        ldx cp_par+4
+        ldy cp_par+5
+@s:     lda $FFFF
+@d:     sta $FFFF
+        inc @s+1
+        bne :+
+        inc @s+2
+:       inc @d+1
+        bne :+
+        inc @d+2
+:       cpx #0
+        bne :+
+        dey
+:       dex
+        bne @s
+        tya
+        bne @s
+        rts
+cp_par: .res 6
+mmv_cp: .word __MMV_LOAD__, __MMV_RUN__, mm::MMV_END - __MMV_RUN__
+mm_cp:  .word __MM_LOAD__, __MM_RUN__, MM_END - __MM_RUN__
+
+; mm_there: carry clear when SCREEN MOUSE is installed (its mark under
+; the KERNAL and its trampoline in page 2)
+mm_there:
+        ldx #TR_END-tr_irq-1
+:       lda __MMT_RUN__,x
+        cmp __MMT_LOAD__,x
+        bne @no
+        dex
+        bpl :-
+        lda #<mm::m_sig
+        ldx #>mm::m_sig
+        jsr kread
+        cmp #'M'
+        bne @no
+        lda #<(mm::m_sig+1)
+        ldx #>(mm::m_sig+1)
+        jsr kread
+        cmp #SC_VER
+        bne @no
+        clc
+        rts
+@no:    sec
+        rts
+
+mm_status:
+        ldx #t_mon-t
+        jsr msg
+        lda #<mm::sc_seen
+        ldx #>mm::sc_seen
+        jsr kread
+        ldx #t_mouse-t
+        tay
+        bne :+
+        ldx #t_nomouse-t
+:       jmp msg
+
+; mm_remove: out, if its IRQ is the first (as remove)
+mm_remove:
+        lda CINV+1
+        cmp #>tr_irq
+        bne :+
+        lda CINV
+        cmp #<tr_irq
+        beq :++
+:       ldx #t_busy-t
+        jmp msg
+:       lda #<mm_unhook
+        ldx #>mm_unhook
+        jsr kcall
+        jsr ptr_off
+        ldx #7                  ; DRIVER0's copy, if it is ours
+:       lda SC_PAGE,x
+        cmp __MMD_LOAD__,x
+        bne :+
+        dex
+        bpl :-
+        lda #0
+        sta SC_SIG
+:       jsr core_up
+        bcs :+
+        lda #<mm::d0
+        ldx #>mm::d0
+        jsr kread
+        beq :+
+        lda DRV_MAP
+        and #<~1
+        sta DRV_MAP
+:       ldx #t_off-t
+        jmp msg
+
+; mm_unhook (kcall, the KERNAL out): the vectors as found (those still
+; ours), KEYLOG too; the mark off
+mm_unhook:
+        ldx #4
+@l:     lda CINV,x
+        cmp mm::ent,x
+        bne @n
+        lda CINV+1,x
+        cmp mm::ent+1,x
+        bne @n
+        lda mm::old,x
+        clc
+        adc #1
+        sta CINV,x
+        lda mm::old+1,x
+        adc #0
+        sta CINV+1,x
+@n:     dex
+        dex
+        dex
+        dex
+        bpl @l
+        lda KEYLOG
+        cmp #<mmd_key
+        bne :+
+        lda KEYLOG+1
+        cmp #>mmd_key
+        bne :+
+        lda mm::klog
+        sta KEYLOG
+        lda mm::klog+1
+        sta KEYLOG+1
+:       lda #0
+        sta mm::m_sig
+        rts
+
+; kcall: JSR A/X with the KERNAL out, interrupts off
+kcall:  sta @j+1
+        stx @j+2
+        php
+        sei
+        lda R6510
+        pha
+        lda #P_KOFF
+        sta R6510
+@j:     jsr $FFFF
+        pla
+        sta R6510
+        plp
+        rts
+
+; kread: A = the byte at A/X in the RAM under the KERNAL (Z by it)
+kread:  sta @a+1
+        stx @a+2
+        php
+        sei
+        lda R6510
+        pha
+        lda #P_KOFF
+        sta R6510
+@a:     ldy $FFFF
+        pla
+        sta R6510
+        plp
+        tya
+        rts
 
 ; ===========================================================================
 ; The driver: DRIVER0-2
@@ -675,225 +1305,13 @@ sc_keylog:
 :       jmp (old_key)
 
 ; sc_irq: the KERNAL's IRQ comes here first (A X Y on the stack)
-sc_irq: inc sc_tick
-        jsr read_ports
-        ldx #1                  ; the mouse's movement: y, then x
-@ax:    lda in_potx,x
-        ldy m_old,x
-        jsr mdelta
-        pha
-        tya
-        sta m_old,x
-        pla
-        dex
-        bne :+
-        eor #$FF                ; (y: up is +)
-        clc
-        adc #1
-:       inx
-        pha
-        txa
-        asl a
-        tax
-        pla
-        jsr move_axis
-        txa
-        lsr a
-        tax
-        dex
-        bpl @ax
-        lda #0                  ; the lines: only once a mouse is seen
-        ldx sc_seen
-        beq :+
-        lda in_p1
-        and #$1D
-:       sta kb_hold
-        and #MB_LEFT | MB_RIGHT
-        tax                     ; the buttons just pressed
-        lda sc_btn
-        eor #$FF
-        stx sc_btn
-        and sc_btn
-        tay
-        and #MB_LEFT
-        beq @right
-        lda #1                  ; a click; a double one if soon after
-        ldx dc_t
-        cpx dc_max
-        bcs :+
-        ora #2
-:       ora sc_click
-        sta sc_click
-        lda #0
-        sta dc_t
-@right: tya
-        and #MB_RIGHT
-        beq :+
-        lda #4
-        ora sc_click
-        sta sc_click
-:       inc dc_t
-        bne :+
-        dec dc_t
-:       lda kb_hold             ; the wheel: $04 a notch up, $08 down
-        and #$0C
-        tax
-        eor wh_prev
-        stx wh_prev
-        and wh_prev
-        lsr a
-        lsr a
-        lsr a
-        bcc :+
-        dec sc_wheel
-:       lsr a
-        bcc :+
-        inc sc_wheel
-:       lda sc_x+1              ; the cell under it
-        lsr a
-        lda sc_x
-        ror a
-        lsr a
-        lsr a
-        sta sc_col
-        lda sc_y
-        lsr a
-        lsr a
-        lsr a
-        sta sc_row
-        jsr ptr_upd
+sc_irq:
+        sc_mouse_irq ptr_upd
         jsr @frame
         jmp (old_irq)
 @frame: jmp (sc_frame)
 
-; read_ports: the POT lines and port 1's (at least 25 bytes: vicetest's
-; fake_ports copies its bytes over it)
-read_ports:
-        lda SID_POTX
-        sta in_potx
-        lda SID_POTY
-        sta in_poty
-        lda #$FF                ; no keyboard column driven
-        sta CIA1_PRA
-        lda CIA1_PRB
-        eor #$FF
-        and #$1F
-        sta in_p1
-        lda #$7F                ; (port 1's POT lines, as the KERNAL leaves it)
-        sta CIA1_PRA
-        rts
-
-; mdelta: A = POT value, Y = the last -> A = movement (signed), Y = the
-; value to keep (ports.inc's); a movement: the mouse is seen
-mdelta: sty md_old
-        sta md_new
-        sec
-        sbc md_old
-        and #$7F
-        cmp #$40
-        bcs @neg
-        lsr a
-        beq @zero
-@mv:    ldy #1
-        sty sc_seen
-        ldy md_new
-        rts
-@neg:   ora #$C0
-        cmp #$FF
-        beq @zero
-        sec
-        ror a
-        bne @mv
-@zero:  lda #0
-        rts
-
-; move_axis: A = movement (signed), X = 0 x, 2 y: kept on the screen
-move_axis:
-        ldy #0
-        ora #0
-        bpl :+
-        dey
-:       clc
-        adc sc_x,x
-        sta sc_x,x
-        tya
-        adc sc_x+1,x
-        sta sc_x+1,x
-        bmi @zero
-        lda pos_maxl,x          ; past the edge: there
-        cmp sc_x,x
-        lda pos_maxh,x
-        sbc sc_x+1,x
-        bcs @ok
-        lda pos_maxl,x
-        sta sc_x,x
-        lda pos_maxh,x
-        bcc @hi
-@zero:  lda #0
-        sta sc_x,x
-@hi:    sta sc_x+1,x
-@ok:    rts
-pos_maxl: .byte <319, 0, 199
-pos_maxh: .byte >319, 0, 0
-
-; ptr_upd: the pointer, when the screen is the one SCREEN draws on: taken
-; (sprite 7 off), moved or hidden (its pointer SCREEN's); a program's own
-; pointer is left alone
-ptr_upd:
-        lda VIC_MEM
-        and #$F8
-        cmp exp_mem
-        bne @r
-        lda CIA2_PRA
-        and #3
-        cmp exp_bank
-        bne @r
-        lda VIC_SPREN
-        and #PTR_BIT
-        beq @off
-        lda sc_mode             ; on: SCREEN's? (the bitmap's always)
-        bne :+
-        lda SPR_PTR7
-        cmp #SPR_DATA/64
-        bne @r
-:       lda sc_seen
-        and sc_show
-        bne @pos
-        lda VIC_SPREN           ; hidden
-        and #<~PTR_BIT
-        sta VIC_SPREN
-@r:     rts
-@off:   lda sc_seen
-        and sc_show
-        beq @r
-        lda sc_mode
-        bne :+
-        lda #SPR_DATA/64
-        sta SPR_PTR7
-:       lda VIC_SPREN
-        ora #PTR_BIT
-        sta VIC_SPREN
-@pos:   lda SPR_DATA+63         ; its colour
-        sta VIC_SPR7COL
-        lda #24                 ; x + 24 - the hot spot
-        sec
-        sbc sc_hot
-        clc
-        adc sc_x
-        sta VIC_SPR7X
-        lda sc_x+1
-        adc #0
-        lsr a                   ; (bit 8: carry)
-        lda VIC_SPRXHI
-        and #<~PTR_BIT
-        bcc :+
-        ora #PTR_BIT
-:       sta VIC_SPRXHI
-        lda sc_y
-        clc
-        adc #50
-        sta VIC_SPR7Y
-        rts
+        sc_mouse_subs
 
 DRV_END = *
         .assert DRV_END <= DRIVER3, error, "the driver: past DRIVER2"
@@ -2104,3 +2522,4 @@ g_act_bm:
 
 BMP_END = *
         .assert BMP_END <= $C800, error, "the bitmap part: past EDITOR"
+
