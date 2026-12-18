@@ -77,7 +77,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.09"
+.define PUZZLE_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -150,7 +150,7 @@ RS_ZP:  .res 2                  ; (raster.inc)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDJGKH #T"
+        prog_info "+PNCEIDJGKH #TE"
 
         .segment "STARTUP"              ; (the pictures after it, then
         jmp start                       ;  the fonts: puzzle.cfg)

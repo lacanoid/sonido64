@@ -89,7 +89,7 @@ CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there RE
 - **Park** (`#E`): its part off (FULL's list, the bitmap), its vectors as found, the pointer off, its pages (and EDITOR's with a part) under the KERNAL at $F300-$FDFF, `SC_SIG` cleared (programs see no SCREEN), and an 18-byte stub in IGONE. The slots stay marked in `DRV_MAP`: they are SCREEN's, coming back.
 - **Back**: at the next program start without `#E` (the shell coming back), or BASIC's direct mode, the stub brings the pages back and hooks SCREEN again; a program with `#E` started meanwhile (READ's EDIT: txed64) keeps it parked. Pages not found intact: SCREEN stays off, IGONE as found.
 - **Why not "detect being overwritten"**: the code that would notice is the code overwritten, and an IRQ into it crashes before any check. The guard's own code is under the KERNAL (programs with `#E` leave UNDERKERNAL alone; xdos64's REU window there is put back after each call), checked by its marks before use.
-- **Not covered**: FBLINE, loaded by a program's C= + B into $C100-$CBFF (it keeps what was there under the KERNAL and puts it back, but SCREEN's IRQ runs meanwhile): safe in the `#E` programs (parked), not yet in the others; SCREEN's own letters are `#H`.
+- **FBLINE**, loaded by a program's C= + B into $C100-$CBFF: every program with the feedback line carries `#E` (2026-12-18), so SCREEN is parked while it runs (before, ALARM CLOCK's IRQ, chained to SCREEN's, ran into FBLINE and crashed to BASIC); what was there is kept in the RAM under the I/O ($D000-$DAFF, `common/feedback.inc`). Bench (`mb/`) not yet. SCREEN's own letters are `#H`.
 
 ## What a program must do to keep SCREEN
 
@@ -101,6 +101,6 @@ SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F300-$FFF9 
 
 **The bitmap where the C128 has it**: $2000-$3FFF, TXTTAB at $4001, found through `HIBASE` and a bitmap pointer of SCREEN's own, as the C128's `VM1`/`VM2` ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)); it would free BITMAP from the RAM under the KERNAL, so it works with xdos64.
 
-**Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
+**Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
 
-**RESTOR and the parked pages**: SCREEN parks DRIVER2 at $FD00-$FDFF, where RESTOR (RUN/STOP + RESTORE) writes $FD30-$FD4F, so $CA30-$CA4F come back broken (seen in VICE: the mouse stops); to move. **Plain SCREEN** could become SCREEN MOUSE when no part is asked for. **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
+**RESTOR and the parked pages**: SCREEN parks DRIVER2 at $FD00-$FDFF, where RESTOR (RUN/STOP + RESTORE) writes $FD30-$FD4F, so $CA30-$CA4F come back broken (seen in VICE: the mouse stops); to move. **Plain SCREEN** could become SCREEN MOUSE when no part is asked for. **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).

@@ -2903,7 +2903,7 @@ tmp_sv:   .res 1
 
 ; ---------------------------------------------------------------------------
 ; The crash record (API 10; at the library's end, after the sound
-; driver's state: FBLINE's FB_KEEP, $E800-$F2FF, is not under the driver; docs/XDOS.md, The crash record; the user,
+; driver's state; FBLINE's FB_KEEP is under the I/O now, it ran over $E800-; docs/XDOS.md, The crash record; the user,
 ; 2026-12-18: "when a program is started, it could store information about
 ; that in the REU. if the system crashes or is reset, this can be found").
 ; Two fixed pages in the REU after the REU's code and its window (RX_CR:

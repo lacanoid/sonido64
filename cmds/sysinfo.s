@@ -141,7 +141,7 @@ vp:     .res 2
 
         .include "sysinfo.r64.inc"      ; (its resource lines: an app, SYSINFO.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJ #T"
+        prog_info "+PNCEIDGKJ #TE"
 
         .segment "CODE"
 

@@ -236,7 +236,7 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 
 - **Written** when the launcher's `xl_load` asks the cache (`xc_get` calls the library's `cr_start`, when the library is there) for a program run (`k_err` $FF), and marked back when `xl_shell` asks for the shell (`rx_shell`: `cr_back`). The shell itself (`k_shname`) is not recorded: a reset in Bench or CLI is no crash. A program that runs another directly (GETINFO's RUN) is simply replaced.
 - **Found**: a record still saying running when RUN64, XDOS64 or the shell is started, or when xdos64 starts, did not come back (a freeze, a reset; the U64's reset keeps the REU): its first 32 bytes go to the log page, a ring of 8, and xdos64 prints `LAST RUN: NAME DID NOT RETURN`. Bench says the same once on its status line (`cr_ask` `CRA_TELL`).
-- **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver: FBLINE's `FB_KEEP` from $E800 is not under code an interrupt calls), RXLIB 44; no REU or no xdos64: nothing.
+- **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver; FBLINE keeps a program's EDITOR under the I/O since 2026-12-18: from $E800 its load overwrote the library's last 1 KB), RXLIB 44; no REU or no xdos64: nothing.
 
 ## Effects
 

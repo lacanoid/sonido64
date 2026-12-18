@@ -8,8 +8,10 @@
 ; corner, loads
 ; FBLINE (cmds/fbline.s, one copy on the disk for all programs) from the
 ; drive the program came from, at FB_MOD-$CBFF (EDITOR): what is there is
-; kept under the KERNAL meanwhile (FB_KEEP.., swapped with interrupts
-; off, twice about 70 ms) and put back. FBLINE does the rest: the five
+; kept in the RAM under the I/O meanwhile (FB_KEEP.., swapped with
+; interrupts off, twice about 70 ms) and put back. A program with this
+; file carries `#E` in its letters (it writes EDITOR): SCREEN parks for it
+; (docs/CONSOLE.md), so no IRQ chained to SCREEN runs into FBLINE. FBLINE does the rest: the five
 ; lowest rows become a field to type in (up to about 200 characters;
 ; RETURN sends, RUN/STOP cancels), it makes the record (the program, the
 ; build, the text, the screen as it was) and sends it to the Ultimate, or
@@ -51,9 +53,13 @@ FB_AT    = CH_FEEDBACK          ; the corner's @ (glyphs.inc)
 FB_KEY   = $BF                  ; C= + B (GETIN)
 FB_KEY2  = $A4                  ; C= + @ (the user: "C= @ IS A GOOD SHORTCUT")
 FB_MOD   = $C100                ; FBLINE, to $CBFF (cmds/fbline.s)
-FB_KEEP  = $E800                ; what was there, meanwhile (FB_KEEP +
-                                ;  FB_MOD's low byte, to $F2FF; free under
-                                ;  the KERNAL: xdos64's library ends $E6AF)
+FB_KEEP  = $D000                ; what was there, meanwhile (FB_KEEP +
+                                ;  FB_MOD's low byte, to $DAFF): the RAM
+                                ;  under the I/O. Not under the KERNAL any
+                                ;  more: xdos64's library ($E000-$EBD2 in
+                                ;  0.21) reached past $E800, and FBLINE's
+                                ;  load left its code there for good
+FB_RAM   = $34                  ; (R6510: all RAM, for the swap)
 FB_ROW   = SCREEN + 24*40       ; the status line
 FB_CROW  = $D800 + 24*40        ;  its colours
 FB_LF    = 13
@@ -186,13 +192,13 @@ fb_op2: sta fb_par+2
         rts
 
 ; fb_swap: FB_MOD-$CBFF and FB_KEEP.. swapped (interrupts off, the
-; RAM under the KERNAL in)
+; RAM under the I/O in)
 fb_swap:
         php
         sei
         lda R6510
         pha
-        lda #$35
+        lda #FB_RAM
         sta R6510
         lda #>FB_MOD
         sta @a+2
