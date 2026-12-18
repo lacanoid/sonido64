@@ -9,19 +9,19 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 20122 | 80 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 19415 | 77 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 15923 | 63 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 20138 | 80 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 19431 | 77 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 15939 | 63 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 23078 | 91 | the effect editor |
 | IMON | 2007 | 8 | the command-line shell |
-| AMON | 7829 | 31 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 7840 | 31 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5900 | 24 | the file chooser command |
 | INFO | 6995 | 28 | the system report |
 | ALARMCLOCK | 9102 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 7410 | 30 | a demo: boxes as fast as possible |
 | UILAB | 22690 | 90 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11737 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 9977 | 40 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 10475 | 42 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 14992 | 60 | the text and BASIC editor |
 | CHECKLIST | 19075 | 76 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14796 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
@@ -51,7 +51,7 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12416 | 12435 | 12416 |  |  |  |
+| mb/mb64.s | 12462 | 12481 | 12445 |  |  |  |
 | common/ports.inc | 1385 | 1385 | 1385 |  |  |  |
 | mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
 | mb/persist.inc | 1206 | 1206 | 231 |  |  |  |
@@ -63,28 +63,28 @@ By file (bytes in the program file):
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
-| common/font.inc | 386 | 381 | 347 |  |  |  |
+| common/font.inc | 356 | 351 | 334 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
 | common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
-| common/turbo.inc | 143 | 143 | 143 |  |  |  |
+| common/turbo.inc | 143 | 143 | 143 |  |  | 143 |
 | common/parts.inc | 127 | 127 | 127 |  |  |  |
 | common/fakedir.inc | 119 | 119 | 119 |  |  |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | other | 23 | 23 | 23 | 24 | 24 |  |
-| xdosemb.bin |  |  |  | 2736 |  |  |
+| xdosemb.bin |  |  |  | 2747 |  |  |
 | imon/amon.inc |  |  |  | 2403 |  |  |
 | imon/imon.s |  |  |  | 1390 | 1223 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 7478 |
+| xdos/xdos64.s |  |  |  |  |  | 7833 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25149 | 24442 | 20950 | 7972 | 2005 | 9975 |
+| **in the file** | 25165 | 24458 | 20966 | 7983 | 2005 | 10473 |
 | BSS | 9980 | 9554 | 9554 | 306 | 102 | 86 |
 
 ## Minibench's build options
@@ -93,11 +93,11 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 19757 | 78 | 11173 | 2048 | 9978 |
-| BENCH | 0 | 0 | 0 | 19050 | 75 | 10467 | 2048 | 9552 |
-| MB64 | 1 | 0 | 0 | 15558 | 62 | 10435 | 0 | 9552 |
-| — | 0 | 1 | 0 | 20390 | 81 | 11775 | 2048 | 9552 |
-| — | 1 | 1 | 0 | 16886 | 67 | 11743 | 0 | 9552 |
+| UBENCH | 0 | 0 | 1 | 19773 | 78 | 11184 | 2048 | 9978 |
+| BENCH | 0 | 0 | 0 | 19066 | 76 | 10478 | 2048 | 9552 |
+| MB64 | 1 | 0 | 0 | 15574 | 62 | 10446 | 0 | 9552 |
+| — | 0 | 1 | 0 | 20406 | 81 | 11786 | 2048 | 9552 |
+| — | 1 | 1 | 0 | 16902 | 67 | 11754 | 0 | 9552 |
 
 What each option costs in the file, from the table:
 
@@ -117,11 +117,11 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 3053 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
-| its stub (`XU` and the bank switch) | 258 | $CDFE | xdos64 |
+| the Ultimate library (`common/ult.inc`) | 3347 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| its stub (`XU` and the bank switch) | 239 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3053 bytes), from its labels and their source files (the debug information): the Ultimate library (995 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2058 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3347 bytes), from its labels and their source files (the debug information): the Ultimate library (1289 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2058 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
@@ -130,9 +130,21 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | (header, table) | 67 | interface | "XU", the API's version, the functions' addresses |
 | `ult_rti` | 1 | interface | an RTI for the NMI and IRQ vectors under the KERNAL |
 | `ult_nox` | 4 | interface | the empty entries of the table: "not there" |
-| `xs_swrun` | 78 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
-| `xs_fxq` | 41 |  |  |
-| `sw_w` | 80 | the swap | has the caller W among its + letters (its PI) |
+| `xs_swrun` | 82 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
+| `xs_fxq` | 39 |  |  |
+| `sw_w` | 10 | the swap | has the caller W among its + letters (its PI) |
+| `pi_has` | 76 |  |  |
+| (variables) | 1 | variables | the driver's variables: `pi_ch` |
+| `xr_call` | 45 |  | (xr_call, xs_dma: the REU's functions) |
+| `xr_k` | 31 |  | (xr_call, xs_dma: the REU's functions) |
+| `xs_dma` | 2 |  | (xr_call, xs_dma: the REU's functions) |
+| `xs_dma2` | 42 |  | (xr_call, xs_dma: the REU's functions) |
+| `xw_get` | 9 |  | the hooks: the LOAD after a miss slow |
+| `xw_shell` | 9 |  |  |
+| `xw_put` | 3 |  | (X/Y the end, kept: no REU, no matter) |
+| `tb_go` | 65 |  | the speed for the program just loaded at MEM_TPA: TURBO OFF (KEEP_PREFS) |
+| `tb_in` | 66 |  | the hooks, where the speed switches: each vector that is the KERNAL ROM's ($E000 up: as RESTOR leaves it, the stock KERNAL's or JiffyDOS's) |
+| (variables) | 13 | variables | the driver's variables: 6 of them (`tg_vo` ... `tb_y`) |
 | `uci_detect` | 118 | interface | is the command interface there, and which Ultimate |
 | `uci_cmd` | 27 | interface | sends a command and reads its answer and status |
 | `uci_answer` | 94 | interface | reads the answer and the status text |
@@ -153,7 +165,7 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_nameat` | 78 | drive U | the name of entry N of the folder |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 371, the swap 158,  75, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 371, the swap 92,  421, variables 14, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 

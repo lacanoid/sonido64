@@ -3,23 +3,23 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">CLI: imon with defined commands and xdos64's REU part</text>
-<text x="20" y="36" fill="#444444">By source file: 7972 bytes in the file, 306 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="67.0" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<text x="53.5" y="61.0" text-anchor="middle" fill="#111111">2736</text>
-<rect x="87.0" y="44" width="58.8" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<text x="116.4" y="61.0" text-anchor="middle" fill="#111111">amon.inc</text>
-<rect x="145.8" y="44" width="34.0" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="162.8" y="61.0" text-anchor="middle" fill="#111111">1390</text>
-<rect x="179.8" y="44" width="12.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="192.0" y="44" width="11.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="203.4" y="44" width="4.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="208.2" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="210.0" y="44" width="4.6" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="214.6" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="215.2" y="44" width="7.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="218.9" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
+<text x="20" y="36" fill="#444444">By source file: 7983 bytes in the file, 306 in BSS (hatched); to the scale of the overview</text>
+<rect x="20.0" y="44" width="67.2" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<text x="53.6" y="61.0" text-anchor="middle" fill="#111111">2747</text>
+<rect x="87.2" y="44" width="58.8" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<text x="116.6" y="61.0" text-anchor="middle" fill="#111111">amon.inc</text>
+<rect x="146.0" y="44" width="34.0" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="163.0" y="61.0" text-anchor="middle" fill="#111111">1390</text>
+<rect x="180.0" y="44" width="12.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="192.2" y="44" width="11.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="203.6" y="44" width="4.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="208.4" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="210.2" y="44" width="4.6" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="214.8" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="215.3" y="44" width="7.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="219.1" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
 <rect x="20.0" y="82" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="92" fill="#222222">xdosemb.bin 2736</text>
+<text x="36.0" y="92" fill="#222222">xdosemb.bin 2747</text>
 <rect x="155.6" y="82" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
 <text x="171.6" y="92" fill="#222222">amon.inc 2403</text>
 <rect x="271.4" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
@@ -40,21 +40,21 @@
 <text x="399.6" y="110" fill="#222222">BSS 306 (not in the file)</text>
 <text x="20" y="136" fill="#444444">In memory, $0800-$2BFF (the launcher also runs at $0334, the tape buffer)</text>
 <rect x="20" y="144" width="860" height="26" fill="#f7f7f7" stroke="#9a9a9a"/>
-<rect x="20.1" y="144" width="712.9" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="376.6" y="161.0" text-anchor="middle" fill="#ffffff">code and data 7640</text>
-<rect x="733.0" y="144" width="39.6" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
-<text x="752.8" y="161.0" text-anchor="middle" fill="#111111">free</text>
+<rect x="20.1" y="144" width="714.0" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<text x="377.1" y="161.0" text-anchor="middle" fill="#ffffff">code and data 7651</text>
+<rect x="734.1" y="144" width="38.5" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
+<text x="753.3" y="161.0" text-anchor="middle" fill="#111111">free</text>
 <rect x="772.6" y="144" width="28.6" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
 <text x="786.9" y="161.0" text-anchor="middle" fill="#111111">BSS</text>
 <rect x="784.4" y="144" width="95.6" height="26" fill="#e0e0e0" stroke="#666666" stroke-width="0.5"/>
 <text x="832.2" y="161.0" text-anchor="middle" fill="#111111">AMON.APP</text>
 <line x1="20.0" y1="170" x2="20.0" y2="174" stroke="#666666"/>
 <text x="20.0" y="185" text-anchor="start" font-size="10" fill="#444444">$0800</text>
-<line x1="733.0" y1="170" x2="733.0" y2="174" stroke="#666666"/>
-<text x="733.0" y="185" text-anchor="middle" font-size="10" fill="#444444">$25D9</text>
+<line x1="734.1" y1="170" x2="734.1" y2="174" stroke="#666666"/>
+<text x="734.1" y="185" text-anchor="middle" font-size="10" fill="#444444">$25E4</text>
 <line x1="784.4" y1="170" x2="784.4" y2="174" stroke="#666666"/>
 <text x="784.4" y="185" text-anchor="middle" font-size="10" fill="#444444">$2800</text>
 <line x1="880.0" y1="170" x2="880.0" y2="174" stroke="#666666"/>
 <text x="880.0" y="185" text-anchor="end" font-size="10" fill="#444444">$2C00</text>
-<text x="20" y="198" fill="#222222">Free: 424 at $25D9-$2780</text>
+<text x="20" y="198" fill="#222222">Free: 413 at $25E4-$2780</text>
 </svg>

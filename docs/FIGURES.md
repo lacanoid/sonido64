@@ -224,7 +224,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 161 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 35 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 162 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 5 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 163 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 164 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
+| 164 | Modules | Routine, Bytes, For, What it does | 37 | [SIZES](SIZES.md#modules) |
 | 165 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
 | 166 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
 | 167 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
