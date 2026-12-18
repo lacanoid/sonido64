@@ -67,7 +67,8 @@ k_boot: lda nfiles
 ; booted; the place already kept. Does not come back.
 boot_go:
         .if MB_TURBO
-        jsr tb_run              ; its speed (TURBO AUTO: its H)
+        jsr tb_run              ; its speed (TURBO AUTO: its H), set by the
+        pha                     ;  loader after its LOAD (bl_spd)
         .endif
         jsr sys_back            ; the screen and the IRQ as BASIC knows them
         jsr l_keys              ; the keys let go (SHIFT + RETURN)
@@ -93,6 +94,10 @@ boot_go:
         bpl :-
         lda k_dev
         sta BS_DEV
+        .if MB_TURBO
+        pla
+        sta BS_SPD
+        .endif
         jmp (RESETV)            ; (sys_back: the KERNAL in)
 
 txt_noboot: stext "BOOT: A PRG, NOT ON U"
@@ -141,6 +146,13 @@ bl_go:  lda #$80                ; SEARCHING FOR, LOADING, as typed
         ldy TXTTAB+1
         jsr LOAD
         bcs bl_err
+        .if MB_TURBO
+        lda bl_spd              ; the program's speed (tb_run: loaded at
+                                ;  1 MHz, set before the reset)
+        bmi :+
+        sta U64_TURBO
+:
+        .endif
         lda #$0D                ; (after LOADING)
         jsr CHROUT
         stx VARTAB              ; as RUN after a LOAD
@@ -176,6 +188,9 @@ bl_err: pha                     ; the drive's error channel read and shown
         ldx #30                 ; (0: BREAK)
 :       jmp (IERROR)
 bl_dev:  .byte 8
+        .if MB_TURBO
+bl_spd:  .byte $FF              ; the program's speed; $FF: not a U64
+        .endif
 bl_len:  .byte 0
 bl_name: .res BL_NAME
 bl_end:
@@ -184,6 +199,9 @@ BL_N = bl_end - bl_go           ; the loader, copied to the tape buffer
 BS_N = BL_N + bs_ld - CART_COLD ; the whole stub
 BS_DEV  = bs_ld + bl_dev - bl_go        ; (where they are at CART_COLD)
 BS_LEN  = bs_ld + bl_len - bl_go
+        .if MB_TURBO
+BS_SPD  = bs_ld + bl_spd - bl_go
+        .endif
 BS_NAME = bs_ld + bl_name - bl_go
         .assert BL_N <= 192, error, "the boot loader is longer than the tape buffer"
         .assert BS_N <= 256, error, "the boot stub is longer than a page"
