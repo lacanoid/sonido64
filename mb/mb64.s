@@ -44,7 +44,12 @@ VIC_BG0 = $D021
 U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
 CIA1_PRA = $DC00
 CIA1_ICR = $DC0D
-IRQ_LINE = 251
+IRQ_LINE = 0                    ; the top border: the IRQ (about 1000
+                                ;  cycles, with the pointer and the sounds)
+                                ;  leaves lines 256 and up free (the
+                                ;  effects wait for them: from line 251 it
+                                ;  ran past NTSC's last, 262, and RETURN
+                                ;  hung in the grow, 2026-12-18)
 
 KEY_RETURN = $0D
 KEY_SRETURN = $8D               ; SHIFT + RETURN

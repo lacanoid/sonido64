@@ -12,6 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.74:
+[ ] NTSC+REU: BENCH RETURN RUNS PUZZLE
 [ ] BREAKOUT: MOUSE MOVES BAT SMOOTHLY
 [ ] BREAKOUT: Z/X KEYS WORK
 [ ] FFT: BARS, TEXT READABLE

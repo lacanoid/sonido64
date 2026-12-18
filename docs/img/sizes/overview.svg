@@ -4,18 +4,18 @@
 <rect width="900" height="466" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">What the shells and the core are made of, in bytes, to one scale (hatched: BSS, not in the file)</text>
 <text x="20" y="42" font-weight="bold" fill="#111111">UBENCH</text><text x="90" y="42" fill="#444444">24302 bytes in the file, 9875 in BSS</text>
-<rect x="20.0" y="48" width="306.5" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="173.3" y="64.0" text-anchor="middle" fill="#111111">mb64.s 12181</text>
-<rect x="326.5" y="48" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<text x="343.4" y="64.0" text-anchor="middle" fill="#111111">1346</text>
-<rect x="360.4" y="48" width="29.9" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<rect x="390.3" y="48" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="414.0" y="48" width="22.5" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="436.5" y="48" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="458.5" y="48" width="15.8" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="474.3" y="48" width="15.7" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="489.9" y="48" width="12.6" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="502.5" y="48" width="12.4" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="20.0" y="48" width="307.0" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="173.5" y="64.0" text-anchor="middle" fill="#111111">mb64.s 12200</text>
+<rect x="327.0" y="48" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<text x="343.9" y="64.0" text-anchor="middle" fill="#111111">1346</text>
+<rect x="360.9" y="48" width="29.9" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<rect x="390.8" y="48" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="414.5" y="48" width="22.5" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="437.0" y="48" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="459.0" y="48" width="15.8" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="474.8" y="48" width="15.7" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="490.4" y="48" width="12.6" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="503.0" y="48" width="11.9" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="514.9" y="48" width="11.2" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
 <rect x="526.1" y="48" width="9.8" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
 <rect x="535.9" y="48" width="9.8" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
@@ -31,18 +31,18 @@
 <rect x="631.5" y="48" width="248.5" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="755.8" y="64.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 9875</text>
 <text x="20" y="98" font-weight="bold" fill="#111111">BENCH</text><text x="90" y="98" fill="#444444">23707 bytes in the file, 9449 in BSS</text>
-<rect x="20.0" y="104" width="307.0" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="173.5" y="120.0" text-anchor="middle" fill="#111111">mb64.s 12200</text>
-<rect x="327.0" y="104" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<text x="343.9" y="120.0" text-anchor="middle" fill="#111111">1346</text>
-<rect x="360.9" y="104" width="29.9" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<rect x="390.8" y="104" width="25.3" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="416.1" y="104" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="439.8" y="104" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="461.8" y="104" width="15.7" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="477.5" y="104" width="15.7" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="493.1" y="104" width="12.6" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="505.7" y="104" width="12.5" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="20.0" y="104" width="307.5" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="173.7" y="120.0" text-anchor="middle" fill="#111111">mb64.s 12219</text>
+<rect x="327.5" y="104" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<text x="344.4" y="120.0" text-anchor="middle" fill="#111111">1346</text>
+<rect x="361.3" y="104" width="29.9" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<rect x="391.3" y="104" width="25.3" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="416.6" y="104" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="440.3" y="104" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="462.3" y="104" width="15.7" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="478.0" y="104" width="15.7" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="493.6" y="104" width="12.6" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="506.2" y="104" width="12.0" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="518.2" y="104" width="9.8" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
 <rect x="528.0" y="104" width="9.8" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
 <rect x="537.7" y="104" width="8.6" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
@@ -56,16 +56,16 @@
 <rect x="616.5" y="104" width="237.8" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="735.4" y="120.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 9449</text>
 <text x="20" y="154" font-weight="bold" fill="#111111">MB64</text><text x="90" y="154" fill="#444444">20138 bytes in the file, 9449 in BSS</text>
-<rect x="20.0" y="160" width="305.3" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="172.6" y="176.0" text-anchor="middle" fill="#111111">mb64.s 12131</text>
-<rect x="325.3" y="160" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<text x="342.2" y="176.0" text-anchor="middle" fill="#111111">1346</text>
-<rect x="359.1" y="160" width="25.3" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="384.4" y="160" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="408.1" y="160" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="430.1" y="160" width="15.3" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="445.4" y="160" width="12.5" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="457.9" y="160" width="12.0" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="20.0" y="160" width="305.7" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="172.9" y="176.0" text-anchor="middle" fill="#111111">mb64.s 12150</text>
+<rect x="325.7" y="160" width="33.9" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<text x="342.7" y="176.0" text-anchor="middle" fill="#111111">1346</text>
+<rect x="359.6" y="160" width="25.3" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="384.9" y="160" width="23.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="408.6" y="160" width="22.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="430.6" y="160" width="15.3" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="445.9" y="160" width="12.5" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="458.4" y="160" width="11.5" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="469.9" y="160" width="9.8" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
 <rect x="479.7" y="160" width="9.8" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
 <rect x="489.4" y="160" width="8.6" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
