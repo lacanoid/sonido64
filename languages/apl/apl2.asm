@@ -294,6 +294,12 @@ if2:    CMP #TT_NAME
         STA NL
         JSR findsym
         BCC if0
+.ifdef C128
+        LDY #18                 ; in bank 1: data, not a function
+        LDA (SYMP),Y
+        CMP #2
+        BEQ if0
+.endif
         LDY #16
         LDA (SYMP),Y
         STA Z0

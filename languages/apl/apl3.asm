@@ -2116,7 +2116,15 @@ n_ts:   JSR rt_clk              ; QUAD-TS: hours, minutes, seconds
         LDY #>CLKH
         JMP bytvec
 n_wa:   JSR wafree
+.ifdef C128
+        JSR ldint               ; (bank 1: more than 32767, unsigned)
+        LDA #0
+        STA RA+2
+        STA RA+3
+        JMP scalara
+.else
         JMP sysret
+.endif
 n_pos:  SEC                     ; QUAD-POS: the cursor's row and column
         JSR PLOT
         STX OUTB

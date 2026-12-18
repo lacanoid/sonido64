@@ -21,8 +21,14 @@ ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
 # (the arena kept big enough for a 30 by 30 outer product and one more;
-# 0.16: $8D00, the workspace given back half of what 80 columns took)
-C128_VEND = 0x8D00
+# 0.16: $8D00, the workspace given back half of what 80 columns took;
+# 0.17: $8C00, the workspace near only for functions' texts: the data in
+# bank 1, $0400-$BFFF)
+C128_VEND = 0x8F00
+# (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
+# low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
+C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
+C128_ARENAEND = 0xBB00
 C128 = False
 
 def asm():
@@ -35,7 +41,7 @@ SPILLN = 1024
 # variables of more than 2 bytes
 SIZES = dict(NUMBUF=24, DIGBUF=12, IBUF=90, IBUF2=90, LBUF=256, FNAME=20, OPNBUF=24,
              STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=1024, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
-             FL1=5, ACC=5, qu_zp=142)
+             FL1=5, ACC=5, qu_zp=142, FHDR=4)
 ONE = set()
 
 def headers():
@@ -169,9 +175,16 @@ OBJ = autorun
     low = [u for u in need if u != u.upper()]
     if low:
         raise SystemExit('undefined routines: ' + ' '.join(low))
-    bss = '\n        .bss\n        .org $%04X\n' % BSSORG
+    bss = ''
+    if C128:
+        bss += '\n        .bss\n        .org $1300\n'
+        for n in C128_LOW:
+            bss += '%s: .res %d\n' % (n, SIZES[n])
+        bss += 'LOWEND:\n'
+    bss += '\n        .bss\n        .org $%04X\n' % BSSORG
     for n in need:
-        bss += '%s: .res %d\n' % (n, SIZES.get(n, 2))
+        if not (C128 and n in C128_LOW):
+            bss += '%s: .res %d\n' % (n, SIZES.get(n, 2))
     bss += 'BSSEND:\n'
     return chunks, eq, bss, entry, need
 
@@ -209,10 +222,11 @@ def assemble_with_hole(chunks, eq, bss):
     return src2, code, syms
 
 def setup(c128):
-    global C128, VEND, ARENA
+    global C128, VEND, ARENA, ARENAEND, BSSORG
     fbuild.setup(c128)
     C128 = c128
     VEND = ARENA = C128_VEND if c128 else 0x8400
+    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB200
 
 def build(outdir=D, c128=False):
     setup(c128)
@@ -234,4 +248,5 @@ if __name__ == '__main__':
     prg, s = build(c128=c128)
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; symbols $%04X; variables $%04X-$%04X; arena $%04X-$%04X; tables $%04X-$%04X' % (
         'APL128' if c128 else 'APL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
-    assert s['BSSEND'] <= 0xC000
+    assert s['BSSEND'] <= 0xC000 - 16          # (SHKEEP)
+    assert not c128 or s['LOWEND'] <= 0x1C00
