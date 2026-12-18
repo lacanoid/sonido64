@@ -445,36 +445,11 @@ pr_end: lda #0                  ; stop A; elapsed = $FFFFFFFF - B:A
 ; ---------------------------------------------------------------------------
 ; The frame: the IRQ's part (a CALL of the list at FRAME_LINE)
 
-; fr_irq: the pointer follows the mouse (in the IRQ, so every frame and
-; never while the multiplexer writes $D010 and $D015), the sounds' step
-fr_irq: jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
-        beq @snd
-        lda mouse_on
-        bne @move
-        inc mouse_on
-        jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
-@snd:   jmp snd_tick
+; fr_irq: the mouse read and the pointer moved (ports.inc's mouse_frame,
+; PORTS_IRQ: every frame, and never while the multiplexer writes $D010
+; and $D015), the sounds' step
+fr_irq: jsr mouse_frame
+        jmp snd_tick
 
 ; template: the list mux_build merges its IRQ points into (X/Y): the
 ; window's or full screen's, the shake's scroll written in
@@ -589,7 +564,11 @@ t_count:
         sta t1
         dey
         bne @f
-@add:   lda st_sum
+@add:   lda t1                  ; < 0: rs_frame counted before FRAME_LINE
+        bpl :+                  ;  (its IRQ a line early): a frame more
+        ldy #1
+        bne @f
+:       lda st_sum
         clc
         adc t0
         sta st_sum
@@ -2199,7 +2178,15 @@ value_key:
 ; mouse: a click (the pointer moves in fr_irq): on a button carry set, A
 ; its key (a letter's shifted with the right button), on the close box
 ; KEY_CLOSE, in the window (or anywhere in full screen) KEY_ADD
-mouse:  lda in_p1               ; the buttons pressed now (not before)
+mouse:  jsr mouse_get             ; (the IRQ moved the pointer: on once
+        lda mdx                 ;  the mouse moves, from here)
+        ora mdy
+        beq :+
+        lda mouse_on
+        bne :+
+        inc mouse_on
+        jsr pointer_on
+:       lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -2577,6 +2564,7 @@ ball_col: .byte 2, 7, 5, 14, 4, 8, 3, 10, 13, 6, 9, 15
 NCOL = * - ball_col
 
         .include "balls_tab.inc"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (fr_irq)
         .include "ports.inc"
 
 ; the lists (raster.inc, docs/RASTER.md): what mux_build merges the
