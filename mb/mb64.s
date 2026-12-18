@@ -3769,6 +3769,58 @@ cs_img:
         .reloc
         .assert CS_N <= $30, error, "the stub: past $802F (HICODE2)"
 
+        .segment "HICODE3"     ; (CRSR right/left: HICODE2 is the stub's)
+; k_into: CRSR right, as the Ultimate's menu (the user, 2026-12-18:
+; "CRSR right and left on file listings should behave like they do on
+; u64 firmware menu: enter and exit a directory"): a DIR, a partition
+; row, a disk image or a fake folder gone into (as RETURN); a file:
+; nothing. Drive U: a page down, as before
+k_into: lda nfiles
+        beq @r
+        .if MB_DRIVE_U
+        lda drive
+        cmp #UDRV
+        bne :+
+        jmp k_pgdn
+:
+        .endif
+        ldx sel
+        lda f_flag,x
+        cmp #FD_FLAG
+        beq @run
+        lda f_type,x            ; DIR (a partition row too)
+        cmp #'D'
+        bne :+
+        lda f_type1,x
+        cmp #'I'
+        beq @run
+:       jsr is_image
+        bcc @r
+@run:   jmp k_run
+@r:     rts
+
+; k_out: CRSR left: a file of an open fake folder, or the open folder:
+; it closed; else the parent (as <-). Drive U: a page up, as before
+k_out:
+        .if MB_DRIVE_U
+        lda drive
+        cmp #UDRV
+        bne :+
+        jmp k_pgup
+:
+        .endif
+        .if MB_TRIANGLES
+        lda nfiles
+        beq :+
+        ldx sel
+        lda f_ind,x
+        beq :+
+        jmp k_fclose
+:
+        .endif
+        jmp k_parent
+        .segment "HICODE2"
+
         .segment "CODE"
         .include "persist.inc"  ; the place kept (HICODE2)
         .include "mbparts.inc"  ; partitions as folders (HICODE2)
@@ -3805,7 +3857,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte 'Q', KEY_CBM_Q
         .endif
 NKEYS = * - keys
-acts:   .word k_down-1, k_up-1, k_pgdn-1, k_pgup-1, k_home-1, k_home-1
+acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
         .word k_pgdn-1, k_pgup-1
         .word k_run-1, k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .if MB_DRIVE_U

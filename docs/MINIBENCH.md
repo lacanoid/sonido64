@@ -18,7 +18,9 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | Key | What it does |
 | --- | --- |
 | CRSR up/down | choose a file |
-| CRSR left/right, F3/F5 | a page up/down |
+| CRSR right | into the chosen folder (a DIR, a partition, a disk image, a fake folder), as the Ultimate's menu; on a file nothing (0.75) |
+| CRSR left | out: the parent, as ←; in a folder opened in place, closes it (0.75) |
+| F3/F5 | a page up/down (CRSR left/right too on drive U) |
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
 | RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in Sonido64, `.IN64` in KLANG, `.TXT` in the editor), then by its type (SEQ, USR in the editor); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
