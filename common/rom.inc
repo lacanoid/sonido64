@@ -471,6 +471,7 @@ BLNSW   = $CC                   ; cursor blink off when not 0
 BLNON   = $CF                   ; the blinking cursor shown now when not 0
 R6510   = $01                   ; the CPU port: ROMs in or out
 RVS     = $C7                   ; reverse on when not 0
+LSTX    = $C5                   ; the key the last scan found ($40: none), for key repeat
 SFDX    = $CB                   ; the key found by the scan ($40: none)
 PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)
 TBLX    = $D6                   ; the cursor's row (0-24)
@@ -489,6 +490,8 @@ GDCOL   = $0287                 ; the colour under the blinking cursor
 XMAX    = $0289                 ; the keyboard buffer's size (10)
 HIBASE  = $0288                 ; the screen's page (4: $0400), for CINT
 RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
+KOUNT   = $028B                 ; key repeat: jiffies to the next repeat (4 each)
+DELAY   = $028C                 ; key repeat: jiffies before it starts (16 at a press)
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
