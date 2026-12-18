@@ -141,7 +141,7 @@ While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$
 
 CORE is the likeliest: xdos64 copies the stub there from the cartridge at the start, like the rest of the core.
 
-**The cartridge as a drive.** The launcher loads by drive and name (KEEP: the program's drive, the shell's drive). The cartridge can be one more "drive": a number that no real drive uses (0, or 31), and a small directory in bank 0: each file's name, its bank and offset, its length, its load address. The launcher's LOAD becomes "from the cartridge" when the drive is that number. The launcher is the same bytes in every shell, so this changes `common/launcher.inc` once, with its version (`LAUNCH_VERSION`). Programs that load their own files (MIDIPLAY's `GM.IN64`, Sonido64's tables) use the KERNAL's LOAD: xdos64's planned build with assigns hooks the LOAD vector ($0330, [XDOS.md](XDOS.md#builds-planned)), and the same hook could take a name from the cartridge. Read only: SAVE and OPEN for writing still go to a disk.
+**The cartridge as a drive.** The launcher loads by drive and name (KEEP: the program's drive, the shell's drive). The cartridge can be one more "drive": a number that no real drive uses (0, or 31), and a small directory in bank 0: each file's name, its bank and offset, its length, its load address. The launcher's LOAD becomes "from the cartridge" when the drive is that number. The launcher is the same bytes in every shell, so this changes `common/launcher.inc` once, with its version (`LAUNCH_VERSION`). Programs that load their own files (MIDIPLAY's `GM.IN64`, KLING's tables) use the KERNAL's LOAD: xdos64's planned build with assigns hooks the LOAD vector ($0330, [XDOS.md](XDOS.md#builds-planned)), and the same hook could take a name from the cartridge. Read only: SAVE and OPEN for writing still go to a disk.
 
 ## What would go on it
 
@@ -153,7 +153,7 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | XDOS64, the core | 4790 |
 | UBENCH, Minibench (or BENCH, MB64) | 14152 (13567, 11491) |
 | IMON, CLI | 1586, 5664 |
-| SONIDO64 | 21681 |
+| KLING | 21681 |
 | MIDIPLAY | 17852 |
 | KLANG | 19465 |
 | TXED64 | 13664 |

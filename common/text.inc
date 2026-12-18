@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; text.inc - text output and numbers on the 40 x 25 screen, in the
-; chars14_mac font (shared by Sonido64 and Minibench)
+; chars14_mac font (shared by KLING and Minibench)
 ;
 ; put_char and the routines built on it write at scr and keep X.
 ; Needs from the program: SCREEN, COLRAM; in zero page (declared before

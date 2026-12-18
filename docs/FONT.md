@@ -1,6 +1,6 @@
 # The font: chars14_mac
 
-`data/fonts/chars14_mac.bin` is a freeware C64 character set in the spirit of Apple's MouseText: letters plus the pieces of a Mac-style mouse interface (check boxes, radio buttons, arrows, frames, title-bar stripes). Sonido64 uses it from V0.06.
+`data/fonts/chars14_mac.bin` is a freeware C64 character set in the spirit of Apple's MouseText: letters plus the pieces of a Mac-style mouse interface (check boxes, radio buttons, arrows, frames, title-bar stripes). KLING uses it from V0.06.
 
 The file is 2048 bytes: 256 characters of 8 bytes, no load address.
 
@@ -23,15 +23,15 @@ So there is no reverse video (all 256 codes are used); a highlight is a cell wit
 | $80-$9F | ASCII $40-$5F: © A-Z [ \ ] ↑ _ |
 | $A0-$BF | ASCII $20-$3F: space ! " # $ % & ' ( ) * + , - . / 0-9 : ; < = > ? |
 | $C0-$DF | ASCII $60-$7F: @ a-z, then rounded corners ($DB-$DD, $DF) and an ellipsis ($DE) |
-| $E0-$FF | spare: repeated A ($E0-$E7, $EC-$EF), small digits ($F0-$F7), repeated R ($F8-$FF); $E8-$EB thin rounded corners (2026-12-12: `CH_ROUND_*`, a dialog's ROUND frame). Programs draw their own into $E0-$E4 (Sonido64's waves, Minibench's icons, KLANG's, CHECKLIST's run sign; CHECKLIST 0.19 also puts the `_` into $E5 and draws the ROM's ← over $9F, for PETSCII $5F; every program's own, with pictures: [GLYPHS.md](GLYPHS.md), Our own glyphs) |
+| $E0-$FF | spare: repeated A ($E0-$E7, $EC-$EF), small digits ($F0-$F7), repeated R ($F8-$FF); $E8-$EB thin rounded corners (2026-12-12: `CH_ROUND_*`, a dialog's ROUND frame). Programs draw their own into $E0-$E4 (KLING's waves, Minibench's icons, KLANG's, CHECKLIST's run sign; CHECKLIST 0.19 also puts the `_` into $E5 and draws the ROM's ← over $9F, for PETSCII $5F; every program's own, with pictures: [GLYPHS.md](GLYPHS.md), Our own glyphs) |
 
-Text in the source is ASCII; `fbyte` and `fcode` in `common/font.inc` give the codes: ASCII $20-$3F + $80, $40-$5F + $40, $60-$7F + $60. The block $40-$7F (letters with a line on top) is for text under a rule, as in a menu bar; Sonido64 uses $80-$DF.
+Text in the source is ASCII; `fbyte` and `fcode` in `common/font.inc` give the codes: ASCII $20-$3F + $80, $40-$5F + $40, $60-$7F + $60. The block $40-$7F (letters with a line on top) is for text under a rule, as in a menu bar; KLING uses $80-$DF.
 
 ## Interface pieces ($00-$3F)
 
 ![$00-$3F](img/chars14_mac_00-3F.png)
 
-Those Sonido64 uses (names in `common/glyphs.inc`, by function and for every font: [GLYPHS.md](GLYPHS.md)):
+Those KLING uses (names in `common/glyphs.inc`, by function and for every font: [GLYPHS.md](GLYPHS.md)):
 
 | Code | Name | Piece |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Those Sonido64 uses (names in `common/glyphs.inc`, by function and for every fon
 | $39 | CH_RADIO_ON | radio button, on |
 | $3A | CH_HLINE | line across the middle |
 | $34 | CH_CLOSE | the close box (the check box square), at the top left |
-| $E0-$E3 | CH_WAVES | triangle, sawtooth, pulse, noise: drawn by Sonido64 into codes chars14_mac leaves unused (main.s, the FONT segment) |
+| $E0-$E3 | CH_WAVES | triangle, sawtooth, pulse, noise: drawn by KLING into codes chars14_mac leaves unused (main.s, the FONT segment) |
 
 Others in the set: $00 solid ink; $01-$04 grey dither patterns; $07-$0C and $15-$2D frame and window pieces (edges, corners, a grow box at $2B); $0D a folder; $0E a close/zoom box; $0F an up/down arrow; $14 a command-key sign; $1B-$1C scroll-bar pieces; $2C and $31-$33 line patterns; $30 a rounded left end; $36 two overlapping windows; $37 a check mark; $3B an ellipsis; $3C-$3F parts of a logo.
 

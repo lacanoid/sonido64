@@ -1,6 +1,6 @@
 # System abstractions
 
-How our programs (Sonido64, Minibench, the [editor](EDITOR.md), xdos64) deal with the machine underneath the screen: the ROM, memory, starting and quitting, files and drives, the keyboard, the hardware they run on. The screen and the controls are in [GUI.md](GUI.md) (user interface abstractions); running programs from a shell in [SHELL.md](SHELL.md). Where something is only planned, it says so.
+How our programs (KLING, Minibench, the [editor](EDITOR.md), xdos64) deal with the machine underneath the screen: the ROM, memory, starting and quitting, files and drives, the keyboard, the hardware they run on. The screen and the controls are in [GUI.md](GUI.md) (user interface abstractions); running programs from a shell in [SHELL.md](SHELL.md). Where something is only planned, it says so.
 
 ## The ROM and system addresses
 
@@ -94,7 +94,7 @@ The machine, its devices and the user's settings have capabilities. **Programs h
 ![Capabilities against requirements: one AND](img/diagrams/sys_caps.svg)
 
 
-The **video standard** is the one where both sides have a set, not a single yes: the machine is PAL or NTSC (one of two bits in `CAP_MACH`), and a program runs on PAL, on NTSC, or on both (the same two bits in the program's `PC_MACH`: Sonido64 sets both, since it skips every sixth frame on NTSC; a game timed for PAL sets PAL alone). It fits when the two share a bit: `lda CAP_MACH` / `and PC_MACH` / `and #(CM_PAL|CM_NTSC)` / `beq @wrong`.
+The **video standard** is the one where both sides have a set, not a single yes: the machine is PAL or NTSC (one of two bits in `CAP_MACH`), and a program runs on PAL, on NTSC, or on both (the same two bits in the program's `PC_MACH`: KLING sets both, since it skips every sixth frame on NTSC; a game timed for PAL sets PAL alone). It fits when the two share a bit: `lda CAP_MACH` / `and PC_MACH` / `and #(CM_PAL|CM_NTSC)` / `beq @wrong`.
 
 A program's bytes:
 
@@ -105,7 +105,7 @@ A program's bytes:
 | `PR_INPUT` | requirement (as `CAP_INPUT`) | a mouse, a joystick, 80 columns, a keyboard |
 | `PR_MEM` | requirement: the memory it writes, so needs free | one bit per named area (Named areas, above): TPA (all programs), EDITOR, CORE, NUCLEUS, LAUNCH, UNDERBASIC, UNDERKERNAL, and the REU |
 | `PC_BEHAVE` | capability: what it promises | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it), reads the joystick where it is expected: port 2, or the port `CAP_PREFS` names (a program that wants it in port 1 misbehaves), **relocatable**: runs from any TXTTAB, loaded with `LOAD"NAME",8` wherever BASIC's program starts (BASIC programs without machine code; machine code that finds its own address, as Supermon64 does) |
-| `PC_UI` | capability: its user interface | text only (it prints through CHROUT and reads through GETIN: its output can be redirected, it runs in imon as well as anywhere), full-screen text (it writes the screen itself), graphical (its own font, sprites, raster interrupts: Minibench, Sonido64), can be used with the keyboard alone (every action has a key), can be used with a joystick alone (no keyboard: a console-like setup, a cabinet), works in lower case |
+| `PC_UI` | capability: its user interface | text only (it prints through CHROUT and reads through GETIN: its output can be redirected, it runs in imon as well as anywhere), full-screen text (it writes the screen itself), graphical (its own font, sprites, raster interrupts: Minibench, KLING), can be used with the keyboard alone (every action has a key), can be used with a joystick alone (no keyboard: a console-like setup, a cabinet), works in lower case |
 
 Memory is checked against what is resident now, not against a capability: `lda PR_MEM` / `and RES_MEM` / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. The resident parts declare theirs the same way: the editor's resident build uses EDITOR, xdos64 CORE, NUCLEUS and UNDERKERNAL. And their requirements are checked against the program's capabilities: output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
 
@@ -199,7 +199,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 | Program | `+` capabilities | `!` needs | `#` writes |
 | --- | --- | --- | --- |
-| Sonido64 | `PNCEIDAJGKH`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone, any CPU speed (0.52) | | `TB`: its data runs into the RAM under BASIC ($A000) |
+| KLING | `PNCEIDAJGKH`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone, any CPU speed (0.52) | | `TB`: its data runs into the RAM under BASIC ($A000) |
 | Minibench (all builds) | `PNCEIDXJGKS`: knows the core, joystick alone too (up, down, fire) | | `TKLR`: KEEP and LAUNCH (a shell), the REU (itself kept there, through the core) |
 | txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its variables, buffers and tables at $C000-$C613 |
 | imon | `PNCEIODATKL`: text only (CHROUT and GETIN), its output redirectable | | `TKL` |
@@ -231,7 +231,7 @@ With it set the GUI does the rest: the RASTER driver's two lists ([RASTER.md](RA
 
 ### Turbo (H): which programs
 
-**0.77: `H` taken off what reads files a byte at a time** (the user: "mark broken turbo programs as not turbo friendly for 0.77. mark the as turbo friendly again when fixed."): at 48 MHz such reads get single wrong bytes (FORTRAN, 0.76, a crash dump). Until xdos64's 1 MHz switch for files (0.78, [FILEAPI.md](FILEAPI.md)): Minibench, imon, CLI, txed64, READ, CHECKLIST, CHOOSE, GETINFO, UPDATEDB, PIP, DUP, PREFS, ALARM CLOCK, Sonido64, MIDIPLAY, KLANG. The table below says what each would be with that fix; put `H` back then. **0.78**: xdos64's guard is there ([XDOS.md](XDOS.md#the-turbo)); in VICE with `faketurbo` no bus byte moved at speed in Bench, txed64, READ, CHECKLIST, MIDIPLAY, FORTRAN's LOAD, PREFS, CHOOSE, ALARM CLOCK, Sonido64; CLI's and imon's DIR (TALK and ACPTR) still did, 3233 bytes; **0.79**: they run at 1 MHz themselves (imon 0.16, CLI 0.23: `bus_slow`), 0 at speed for `$`, `T`, `@`, `#` in VICE. `H` waits for the U64.
+**0.77: `H` taken off what reads files a byte at a time** (the user: "mark broken turbo programs as not turbo friendly for 0.77. mark the as turbo friendly again when fixed."): at 48 MHz such reads get single wrong bytes (FORTRAN, 0.76, a crash dump). Until xdos64's 1 MHz switch for files (0.78, [FILEAPI.md](FILEAPI.md)): Minibench, imon, CLI, txed64, READ, CHECKLIST, CHOOSE, GETINFO, UPDATEDB, PIP, DUP, PREFS, ALARM CLOCK, KLING, MIDIPLAY, KLANG. The table below says what each would be with that fix; put `H` back then. **0.78**: xdos64's guard is there ([XDOS.md](XDOS.md#the-turbo)); in VICE with `faketurbo` no bus byte moved at speed in Bench, txed64, READ, CHECKLIST, MIDIPLAY, FORTRAN's LOAD, PREFS, CHOOSE, ALARM CLOCK, KLING; CLI's and imon's DIR (TALK and ACPTR) still did, 3233 bytes; **0.79**: they run at 1 MHz themselves (imon 0.16, CLI 0.23: `bus_slow`), 0 at speed for `$`, `T`, `@`, `#` in VICE. `H` waits for the U64.
 
 **Testing it in VICE** (`tools/vicetest.py`, option `faketurbo`): VICE has no `$D031`, so every absolute access to it in RAM is rewritten to a stand-in at $0313 when a program starts (its SYS), `tb_find` answers "found" and `uci_detect` "a U64"; checkpoints on the KERNAL's ACPTR and CIOUT count the bus bytes, and those moved while the stand-in was not 0. The step `turbo` prints them (`turbo 0` resets the count).
 
@@ -252,14 +252,14 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | PUZZLE | yes | its split (font and colour) a display list (`raster.inc`), on lines in plain rows; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
-| Sonido64 | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
+| KLING | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
 | MIDIPLAY, KLANG | yes (0.29, 0.25) | the second SID by `sidfind.inc`, right at any speed since 2026-12-18: `sid_mirror` reads `$D41B` a raster line apart (was a counted loop), `sid_model` (its read 12 cycles after a write) runs at 1 MHz: `$D031` read, 0 written, put back (no U64, or its turbo registers off: `$FF`, writes do nothing; firmware whose `$D031` does not read back gets 15 back). The music plays from the raster IRQ |
 | INFO, SYSINFO | **no** | the SID tests are right since 2026-12-18 (`sidfind.inc`, above), but `video.inc`'s `vid_lines` counts 48 x 256 reads (about 6 frames at 1 MHz) and `machine.inc` times a frame by a counted loop: wrong at 48 MHz |
 | UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
 | ISHOWSPEED | **no** | it measures the disk as a stock C64 does: its CPU copy and the byte-by-byte tests would measure the turbo CPU, and its `cycles` would no longer be the CPU's (the CIA timers it times with run at 1 MHz anyway, so the times as such would be true) |
 | FBLINE, HELLO, OOPS, TBUF | no letters | tools and tests: 1 MHz |
 
-To make a **no** a yes: time the SID tests by raster lines or a CIA timer instead of counted reads (`sidfind.inc`, Sonido64's `detect_sid`): MIDIPLAY, KLANG, INFO and Sonido64 would then be `H`. Also counted, but long enough to matter less: the Ultimate's command interface waits up to 65536 loops for an answer (`uci_wait` in `common/uci.inc`: about a second at 1 MHz, 1/50 s at 48 MHz), so a slow command (a mount) could time out in turbo. Since 0.74 it is timed by the frames (bit 7 of the raster line, 50 frames), the same at any speed.
+To make a **no** a yes: time the SID tests by raster lines or a CIA timer instead of counted reads (`sidfind.inc`, KLING's `detect_sid`): MIDIPLAY, KLANG, INFO and KLING would then be `H`. Also counted, but long enough to matter less: the Ultimate's command interface waits up to 65536 loops for an answer (`uci_wait` in `common/uci.inc`: about a second at 1 MHz, 1/50 s at 48 MHz), so a slow command (a mount) could time out in turbo. Since 0.74 it is timed by the frames (bit 7 of the raster line, 50 frames), the same at any speed.
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 
@@ -289,5 +289,5 @@ The arguments say how too, but not reliably: a GUI passes a document's name, a C
 ## Versions and builds
 
 - Each program has a `version.inc`; the version is in the title bar and goes up with every build.
-- `make` builds everything (after `syscheck`); `make prebuilt` keeps `prebuilt/sonido64.prg` current; the disk image (`build/sonido64.d81`, and the same as `build/sonido64.d64`: the one disk with everything) is built, not kept in the repository.
+- `make` builds everything (after `syscheck`); `make prebuilt` keeps `prebuilt/kling.prg` current; the disk image (`build/sonido64.d81`, and the same as `build/sonido64.d64`: the one disk with everything) is built, not kept in the repository.
 - Tests run in VICE (`tools/vicetest.py`: keys, memory, screen text and pictures). Hardware VICE does not have (the Ultimate's command interface) is tried in a small 6502 interpreter with a stand-in for the device.

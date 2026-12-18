@@ -2,7 +2,7 @@
 
 **A draft (2026-12-11), for review.** The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) was "a disk operating system for commodore 64/128": a system disk that makes a Commodore work more like CP/M while keeping its old software. This repository is its next generation and takes its name. This page goes through what is there and says, for each part, what to bring over, what to do again in our way, and what to leave. Once a part is agreed it goes onto the [roadmap](ROADMAP.md) and into the page it belongs to.
 
-Everything stays in this one repository for now: the system, its shells and commands, and Sonido64 as its example app.
+Everything stays in this one repository for now: the system, its shells and commands, and KLING as its example app.
 
 ## What the first run64 has
 

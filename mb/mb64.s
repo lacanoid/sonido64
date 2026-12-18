@@ -1,12 +1,12 @@
 ; ===========================================================================
-; Minibench (bench) - a small shell for the C64, in the style of Sonido64
+; Minibench (bench) - a small shell for the C64, in the style of KLING
 ;
 ; Lists the files on the current drive and runs the one chosen. A
 ; resident launcher in the tape buffer (launcher.inc) loads and RUNs it
 ; and, when the program ends, loads Minibench again. Keyboard, joystick
 ; (port 2, or port 1 until a mouse is seen) and 1351 mouse (port 1).
 ; Shares the font, the colours, text output and the port and pointer code
-; with Sonido64 (common/).
+; with KLING (common/).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -766,7 +766,7 @@ k_run:  lda nfiles
         lda #<txt_noprg
         ldx #>txt_noprg
         jmp msg_bad
-@ed:    jsr is_sn64             ; (built in) a Sonido64 table: SONIDO64
+@ed:    jsr is_sn64             ; (built in) a .SN64 table: KLING.R64
         bcs @son
         ldx sel                 ; the table: the program that claims the
         lda f_type,x            ;  type (an extension outranks it)
@@ -4036,7 +4036,7 @@ txt_noedit:  stext "EDIT: A PRG, SEQ OR USR FILE"
         .if MB_EDIT
 txt_txed:    .byte "//:TXED64.R64", 0
         .endif
-txt_son:     .byte "//:SONIDO64.R64", 0
+txt_son:     .byte "//:KLING.R64", 0
 txt_mid:     .byte "//:MIDIPLAY.R64", 0
 ext_sn64:    .byte ".SN64", 0
 ext_son64:   .byte ".SON64", 0
@@ -4053,7 +4053,7 @@ txt_loading: .byte "LOADING ", 0
         .if !MB_ROMFONT
         .segment "FONT"
         .incbin "chars14_mac.bin", 0, $E0*8
-        ; ($E0-$E3: Sonido64's waveforms) the icons: a document, a disk
+        ; ($E0-$E3: KLING's waveforms) the icons: a document, a disk
         .byte $FF, $87, $B7, $B1, $BD, $BD, $81, $FF
         .byte $FF, $83, $99, $81, $BD, $BD, $81, $FF
         ; the disclosure triangles (0.64): closed (pointing right), open

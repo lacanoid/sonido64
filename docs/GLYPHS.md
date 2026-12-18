@@ -165,10 +165,10 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 
 | Program | Code | Name | What it is | Replaces | Picture | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sonido64 | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1268 |
-| Sonido64 | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1269 |
-| Sonido64 | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1270 |
-| Sonido64 | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1271 |
+| KLING | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1268 |
+| KLING | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1269 |
+| KLING | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1270 |
+| KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1271 |
 | Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:3371 |
 | Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:3372 |
 | Minibench | $E2, $E3 | — | blank paper (kept free) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
@@ -203,13 +203,13 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 
 81 codes in all: 35 from the sources' bytes (two of them chars14_mac's `_` moved, two Minibench's blanks), and CALC's 46 halves of its 23 large characters, computed.
 
-Shared through `common/`: no glyph bitmap is. The names are: `CH_WAVES` ($E0, Sonido64's) is in `common/font.inc`; `CH_DOC`, `CH_DISK`, `CH_LAYERS`, `CH_CHAIN` and `CH_HALF_INK_R`/`_L` are in `common/glyphs.inc` with stand-ins from the font (a window, a box, windows, `>`, solid ink), and the program that draws its own defines the name first (Minibench, KLANG). CHECKLIST and READ draw the same back arrow and move the `_` the same way, each in its own source. CALC draws over the thin rounded corners $E8-$EA (`CH_ROUND_*`), which only dialogs' ROUND frames use (`common/frame.inc`: UILAB); CALC's F1 and F3 keys use the font's small digits $F1, $F3 and its ellipsis $DE as they are.
+Shared through `common/`: no glyph bitmap is. The names are: `CH_WAVES` ($E0, KLING's) is in `common/font.inc`; `CH_DOC`, `CH_DISK`, `CH_LAYERS`, `CH_CHAIN` and `CH_HALF_INK_R`/`_L` are in `common/glyphs.inc` with stand-ins from the font (a window, a box, windows, `>`, solid ink), and the program that draws its own defines the name first (Minibench, KLANG). CHECKLIST and READ draw the same back arrow and move the `_` the same way, each in its own source. CALC draws over the thin rounded corners $E8-$EA (`CH_ROUND_*`), which only dialogs' ROUND frames use (`common/frame.inc`: UILAB); CALC's F1 and F3 keys use the font's small digits $F1, $F3 and its ellipsis $DE as they are.
 
 Where more can go (chars14_mac's spare codes, by program; $E8-$EB are the rounded corners, $F0-$F7 the small digits, $F8-$FF a repeated R):
 
 | Program | Its font | Free |
 | --- | --- | --- |
-| Sonido64 | $3800, all 256 | $E4-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
+| KLING | $3800, all 256 | $E4-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
 | Minibench | $3800, all 256 | $E2-$E7 ($E2-$E3 blank now), $EC-$EF, $F8-$FF (and $F0-$F7) |
 | KLANG | $3800, codes $00-$E3 only | $F3-$F7, while FONT2 stays as it is: $E4-$F2 hold code there (FONT2, fakedir.inc: $3F20-$3F96, 119 bytes, 2026-12-13), $F8-$FF the pointer's sprite ($3FC0) |
 | CHECKLIST, READ | $2000, $00-$F7 | $E6-$E7, $EC-$EF (and $F0-$F7); $F8-$FF are the pointer's sprite ($27C0) |

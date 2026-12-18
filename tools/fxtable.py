@@ -5,7 +5,7 @@ with the rows and the 8-character names (PETSCII upper case, space padded).
     fxtable.py [--drop-digit-names] data/tables/game.s LABEL > build/LABEL.s
     fxtable.py [--drop-digit-names] --prg data/tables/game.s OUT.prg
 
-The second form writes a Sonido64 table file (docs/FILES.md): load address
+The second form writes a KLING table file (docs/FILES.md): load address
 $C000, "SFX", format 1, the number of effects, the rows, the names.
 
 Exports LABEL_rows, LABEL_names and LABEL_count. A row is a `.byte` line of

@@ -6,7 +6,7 @@
 <text x="150.0" y="73.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">Minibench</text>
 <text x="150.0" y="90.0" font-size="13" text-anchor="middle" fill="#444">the desktop (GUI)</text>
 <rect x="500.0" y="50.0" width="220.0" height="54.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
-<text x="610.0" y="73.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">imon / amon</text>
+<text x="610.0" y="73.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">imon / CLI</text>
 <text x="610.0" y="90.0" font-size="13" text-anchor="middle" fill="#444">the command-line shells</text>
 <rect x="250.0" y="150.0" width="260.0" height="54.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
 <text x="380.0" y="173.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the launcher</text>
@@ -16,7 +16,7 @@
 <polyline points="610.0,104.0 460.0,150.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <text x="560.0" y="135.0" font-size="12" text-anchor="start" fill="#352879">LOAD + RUN</text>
 <rect x="40.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
-<text x="100.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SONIDO64</text>
+<text x="100.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">KLING</text>
 <polyline points="380.0,204.0 100.0,250.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
 <rect x="180.0" y="250.0" width="120.0" height="40.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
 <text x="240.0" y="274.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">TXED64</text>

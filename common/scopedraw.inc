@@ -1,13 +1,13 @@
 ; ===========================================================================
 ; scopedraw.inc - an oscilloscope's trace: 24 samples drawn as a line in a
-; sprite (24 x 21), as Sonido64 has it since its scope (src/scope.inc);
+; sprite (24 x 21), as KLING has it since its scope (src/scope.inc);
 ; shared with KLANG's scopes (0.20, cmds/klang.s).
 ;
 ; scope_trace: the sprite at SCOPE_DATA cleared, then each of the 24
 ; columns a vertical line from the last sample's height to this one's:
 ; sbuf (24 bytes) holds the heights, lines 0-20 (0 at the top). The
 ; includer gives SCOPE_DATA and the variables sbuf, sc_prev, sc_to, sc_y;
-; X and Y used. Included where the code is to be (Sonido64: inside its
+; X and Y used. Included where the code is to be (KLING: inside its
 ; scope routine, which goes on into it); its tables go to RODATA (or,
 ; with SC_SEGS = 1, the .define SCOPE_RODATA's).
 ; ===========================================================================

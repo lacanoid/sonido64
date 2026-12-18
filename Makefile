@@ -1,8 +1,8 @@
-# Sonido64 and Minibench build. Needs the cc65 suite (ca65, ld65) and
+# run64 build (KLING, Minibench and the rest). Needs the cc65 suite (ca65, ld65) and
 # c1541 (VICE).
 #   make        every program, and the disk as build/sonido64.d81:
 #               RUN64 first (LOAD"*",8 and RUN: it starts Minibench), ubench, then
-#               everything else: bench, mb64, Sonido64, imon, CHOOSE, INFO,
+#               everything else: bench, mb64, KLING, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
 #   make d81    the disk only
@@ -14,8 +14,8 @@
 #               function ROM (cart/kick128.s, docs/CARTRIDGE.md)
 #   make u64    the disks to an Ultimate 64 (U64_HOST=...); make u64-d81 one
 #   make u64get, u64watch  the results sent from the C64 (SEND), fetched
-#   make prebuilt  copy Sonido64's PRG to prebuilt/ (kept in the repository)
-#   make run    Sonido64 in VICE (x64sc, PAL);  make run-ntsc  for NTSC
+#   make prebuilt  copy KLING's PRG to prebuilt/ (kept in the repository)
+#   make run    KLING in VICE (x64sc, PAL);  make run-ntsc  for NTSC
 #   make run-mb the .d81 in VICE (Minibench boots)
 #   make syscheck  common/sys.inc agrees with common/rom.inc (part of make)
 #   make regextest  the regex engine's tests (tools/regex_test.py)
@@ -41,11 +41,11 @@ VOLNAME := run64 $(shell date +%y%m%d%H%M),s6
 # Ultimate (common/usave.inc: RELEASE-0.58-001.CHK) and in the TO TEST
 # list's first line
 RELEASE := $(strip $(shell cat RELEASE))
-PRG     = $(BUILD)/sonido64.prg
+PRG     = $(BUILD)/kling.prg
 # the .d64 dropped (2026-12-14, the user: "drop the .d64 alltogether"):
 # the 1541 disk was full; everything is on the .d81s
 D81     = $(BUILD)/sonido64.d81
-CFG     = src/sonido64.cfg
+CFG     = src/kling.cfg
 SRCS    = src/main.s src/sound.s src/sound_env.s
 OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
 INCS    = $(wildcard src/*.inc common/*.inc)
@@ -72,14 +72,14 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay sonido64 klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network
+R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
 # open in TXED64 there, Minibench's built-in rule for SEQ and USR files;
 # no PREFS, so Bench's F7 runs UPDATEDB there, mb/apps.inc)
 APPS64_PRG = $(BUILD)/apps64.prg
-R64S_D64 = midiplay sonido64 klang txed64
+R64S_D64 = midiplay kling klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
 CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg
@@ -177,7 +177,7 @@ $(BUILD)/builtin_init.s: data/tables/game.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --drop-digit-names $< bi | sed 's/"RODATA"/"INIT"/' > $@
 
 $(PRG): $(OBJS) $(CFG)
-	$(LD) -C $(CFG) -m $(BUILD)/sonido64.map -Ln $(BUILD)/sonido64.lbl -o $@ $(OBJS)
+	$(LD) -C $(CFG) -m $(BUILD)/kling.map -Ln $(BUILD)/kling.lbl -o $@ $(OBJS)
 
 
 d81: $(D81)
@@ -324,7 +324,7 @@ $(AM_INFO): data/amon/amon.app.txt tools/lines.py | $(BUILD)
 
 $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
-$(BUILD)/main.o: $(BUILD)/sonido64.r64.inc $(BUILD)/builtin_init.s
+$(BUILD)/main.o: $(BUILD)/kling.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
 $(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
@@ -464,7 +464,7 @@ $(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2p
 	python3 tools/asc2pet.py $(BUILD)/totest-$*.txt $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
-MANUAL  = manual minibench sonido64 txed64 imon drives
+MANUAL  = manual minibench kling txed64 imon drives
 MAN_PET = $(MANUAL:%=$(BUILD)/man_%.pet)
 $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
@@ -539,7 +539,7 @@ BOOT_PRG = $(BUILD)/run64.prg
 # folder"): at the top Minibench, the lists, README and the apps
 # (NAME.R64), Minibench's -APPS; then the groups, each after a separator
 # (an empty DEL file, tools/dirsep.py): TEXTS, MUSIC (GM.IN64 and the
-# MIDI files), SOUNDS (Sonido64's .SN64 tables), BIN (the shells and
+# MIDI files), SOUNDS (KLING's .SN64 tables), BIN (the shells and
 # commands, xdos64), TOOLS (small utility apps), DEMOS and TESTS (.d81
 # only). The last group ends with an empty separator (--------): files
 # written later, at the directory's end, show at the top (the user,
@@ -550,7 +550,7 @@ BOOT_PRG = $(BUILD)/run64.prg
 # FBLINE, CLI.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
 # the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
 DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
-	    -write $(PRG) sonido64.r64 \
+	    -write $(PRG) kling.r64 \
 	    -write $(BUILD)/midiplay.prg midiplay.r64 \
 	    -write $(BUILD)/klang.prg klang.r64 \
 	    $(if $(DISK_TOOLS_TXED),,-write $(TX_PRG) txed64.r64) \
@@ -829,7 +829,7 @@ U64_DISKS += $(LANG_D81)
 # which need what the disk has not). Its boot sector's preferences:
 # Bench, TURBO OFF, xdos64 not loaded (tools/bootprefs.py).
 PLAIN_D64 = $(BUILD)/plain.d64
-PLAIN_R64S = sonido64 midiplay klang keycaps deepnote
+PLAIN_R64S = kling midiplay klang keycaps deepnote
 PLAIN_DEMOS = boxes lissajous balls raster planets
 PLAIN_MID = tour nocturne chain
 PLAIN_SN = game arcade drums scifi
@@ -851,7 +851,7 @@ $(PLAIN_OUT): Makefile $(BUILD)/bootplain.128 data/boot/autostart64.128 $(BUILD)
 	$(C1541) -format "$(VOLNAME)" d64 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
 	    -bwrite $(BUILD)/bootplain.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
 	    $(DISK_FIRST) \
-	    -write $(PRG) sonido64.r64 -write $(BUILD)/midiplay.prg midiplay.r64 \
+	    -write $(PRG) kling.r64 -write $(BUILD)/midiplay.prg midiplay.r64 \
 	    -write $(BUILD)/klang.prg klang.r64 -write $(BUILD)/appsplain.prg -apps \
 	    -write $(BUILD)/empty "----music----,s" $(foreach m,$(PLAIN_MID),-write $(BUILD)/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----sounds----,s" $(foreach t,$(PLAIN_SN),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
@@ -956,7 +956,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt
-	cp $(PRG) prebuilt/sonido64.prg
+	cp $(PRG) prebuilt/kling.prg
 
 run: $(PRG)
 	$(X64) -pal -autostart $(PRG)

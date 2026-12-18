@@ -2,7 +2,7 @@
 
 **run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG; the boot cartridges KICK64 and KICK128; C128 mode's CLI128 and PREFS128; and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, RASTER; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
 
-**Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (Sonido64, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
+**Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (KLING, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
 
 **Latest release: 0.73** (2026-12-14): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
 
@@ -12,10 +12,10 @@
 
 ### For users: using run64
 
-- **Start here:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, Sonido64's keys, the changelog); on the disk, a short manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`), opened from Minibench.
+- **Start here:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, KLING's keys, the changelog); on the disk, a short manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`), opened from Minibench.
 - **The shells:** [MINIBENCH.md](MINIBENCH.md) (the file list, the short list, fake folders, the drives, TURBO), then [SHELL.md](SHELL.md) (what every shell shares) and [CLI.md](CLI.md) (imon, CLI, the commands); [RUNNING.md](RUNNING.md): running a program and coming back.
 - **The apps:**
-  - Sonido64, the sound effect editor: [SPEC.md](SPEC.md) section 1 (what the fields mean), [FILES.md](FILES.md) (its files).
+  - KLING, the sound effect editor: [SPEC.md](SPEC.md) section 1 (what the fields mean), [FILES.md](FILES.md) (its files).
   - [MIDIPLAY](MIDI.md), the MIDI player: MIDI files on one or two SIDs with an instrument library (`GM.IN64`).
   - [KLANG](KLANG.md), the instrument editor: browse a library, play it from the keyboard, change its bytes.
   - [txed64](EDITOR.md), the text and BASIC editor.
@@ -45,7 +45,7 @@
   - [RASTER.md](RASTER.md): RASTER, display lists, raster effects as data, two screens at once (`common/raster.inc`).
 - **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts). The file API, a design: [FILEAPI.md](FILEAPI.md).
 - **Commands and shells, designed:** [COMMANDS.md](COMMANDS.md) (internal and defined commands, command sets, file specs, assigns, batch files) and [CMDSETS.md](CMDSETS.md) (AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side).
-- **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (Sonido64's effects and driver).
+- **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (KLING's effects and driver).
 - **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`), [ROOM.md](ROOM.md) (what is left in each program and shared area, and where to win more).
 - **Notes and plans:** [INTERNALS.md](INTERNALS.md) (implementation details kept for reference), [C128.md](C128.md) (a port to C128 mode), [CARTRIDGE.md](CARTRIDGE.md) (run64 on a cartridge: a study), [FROM-RUN64.md](FROM-RUN64.md) (what the first run64 has and what to bring over).
 - **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
@@ -68,7 +68,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**Sonido64**](https://github.com/lacanoid/sonido64/blob/main/README.md), the sound effect editor | `.SN64` tables | 0.54 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.55 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.10 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.39 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.28 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
@@ -121,7 +121,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.03 | [REGEX.md](REGEX.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.39 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.10 | [READ.md](READ.md) |
-| [`SONIDO64 "NAME",U`](SPEC.md) | Sonido64, on a table | 0.54 | [FILES.md](FILES.md) |
+| [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.55 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
 
 ### The core: its parts
@@ -130,7 +130,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | --- | --- | --- |
 | [**xdos64**](XDOS.md) | the nucleus at $CF00 (the launcher, capabilities); under the KERNAL the Ultimate library and the sound driver; the REU functions kept in the REU | [XDOS.md](XDOS.md) |
 | [the nucleus and launcher](XDOS.md#the-nucleus-cf00) | runs programs and brings the shell back (from the REU when it can) | [SHELL.md](SHELL.md#the-launcher) |
-| [the sound driver](XDOS.md#the-sound-driver) | Sonido64's driver and the UI sounds, for every program | [XDOS.md](XDOS.md#the-sound-driver) |
+| [the sound driver](XDOS.md#the-sound-driver) | KLING's driver and the UI sounds, for every program | [XDOS.md](XDOS.md#the-sound-driver) |
 | [the REU](XDOS.md#the-reu) | partitions, the EBR, named blocks | [XDOS.md](XDOS.md#the-reu) |
 | [capabilities](SYS.md#capabilities) | what the machine has, as bits in the nucleus | [SYS.md](SYS.md#capabilities) |
 

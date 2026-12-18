@@ -1,6 +1,6 @@
 # Running programs from a shell, and coming back
 
-The shells in general, and arguments: [SHELL.md](SHELL.md). CHECKLIST runs programs the same way ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)), keeping its place in KEEP and the list's name past the command line in BUF. This file: how Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. Sonido64 is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
+The shells in general, and arguments: [SHELL.md](SHELL.md). CHECKLIST runs programs the same way ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)), keeping its place in KEEP and the list's name past the command line in BUF. This file: how Minibench (`mb/`) starts a program and gets the machine back when it ends, and what a program has to do (and leave alone) so that it returns nicely. KLING is written to these rules; run64's loader (`tools/loader.s` and `kmon.s` in the run64 repository) works the same way, and Minibench's launcher is modelled on it.
 
 ## The idea
 
@@ -36,7 +36,7 @@ When the program ends through BASIC, BASIC goes to READY through $0300, and so i
 
 1. It puts the old $0300 back, and keeps X: $80 for READY, a BASIC error number otherwise ($F0 + the KERNAL's error number when the program could not be loaded: $F4 file not found, $F5 no device).
 2. If RUN/STOP is held, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
-3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in Sonido64 for example, would be typed into BASIC's `READY.` line.
+3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in KLING for example, would be typed into BASIC's `READY.` line.
 4. It brings Minibench back. With xdos64 and an REU, the nucleus's launcher first asks xdos64 for the copy Minibench keeps in the REU (`rx_shell`, [XDOS.md](XDOS.md#the-reu)): a few milliseconds, no disk. Otherwise it loads it: `SHELL_FILE` (`//:BENCH`, `//:UBENCH` or `//:MB64` by the build, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `BENCH` from the current directory.
 
 With xdos64 and an REU the program itself (step 4 of starting) comes from the REU when it was loaded before: the nucleus's launcher asks the program cache first ([XDOS.md](XDOS.md#programs-loaded-from-the-reu)). Loading by a name with a path does not change the drive's current directory.
@@ -59,7 +59,7 @@ A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) canno
 
 **Leave alone:** $0300-$0301, $0110-$013E (KEEP), and $0334-$03FB.
 
-**Don't reset the machine's state when quitting:** no RESTOR ($FF8A), IOINIT ($FF84) or CINT ($FF81). They put the KERNAL's vectors ($0314-$0333), the I/O chips and the screen editor back to their power-on state, not to the state the shell left: a shell's own IRQ, vectors, colours and settings are lost. Give back what was kept instead (below). Sonido64 called them until V0.19 and did not come back to run64's loader (its sprites in the tape buffer did not help either).
+**Don't reset the machine's state when quitting:** no RESTOR ($FF8A), IOINIT ($FF84) or CINT ($FF81). They put the KERNAL's vectors ($0314-$0333), the I/O chips and the screen editor back to their power-on state, not to the state the shell left: a shell's own IRQ, vectors, colours and settings are lost. Give back what was kept instead (below). KLING called them until V0.19 and did not come back to run64's loader (its sprites in the tape buffer did not help either).
 
 **Give back what was changed**, and keep a copy at start so it can be:
 
@@ -75,7 +75,7 @@ A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) canno
 
 and **before returning**: wait until the keys are let go, empty the keyboard buffer ($C6) and clear the screen editor's modes (quotes $D4, inserts $D8, reverse $C7), so nothing stray is typed or printed.
 
-All of this is shared code: `sys_init` (at start) and `sys_quit` in `common/app.inc` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)), used by Sonido64, Minibench and the commands; it also leaves the KERNAL's cursor as new (not blinking, not shown, `GDCOL` = `COLOR`), else it comes back in a colour of the program's screen.
+All of this is shared code: `sys_init` (at start) and `sys_quit` in `common/app.inc` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)), used by KLING, Minibench and the commands; it also leaves the KERNAL's cursor as new (not blinking, not shown, `GDCOL` = `COLOR`), else it comes back in a colour of the program's screen.
 
 **What need not be given back:** the screen's contents and colour RAM (the shell draws its own), the memory from $0801 up (the program's own; the shell is loaded again), the SID's other registers.
 

@@ -34,7 +34,7 @@ sid_lo: .byte <$D400, <$D420, <$D500, <$DE00
 sid_hi: .byte >$D400, >$D420, >$D500, >$DE00
 
 ; sid_model: A = voice 3's output 12 cycles after it is let go at
-; frequency $FFFF with the sawtooth: $0B a 6581, $0A an 8580 (as Sonido64's
+; frequency $FFFF with the sawtooth: $0B a 6581, $0A an 8580 (as KLING's
 ; detect_sid). The addresses are patched in, so the timing is the same.
 sid_model:
         lda sid_at

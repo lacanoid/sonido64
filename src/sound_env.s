@@ -31,7 +31,7 @@ tmp_sv:   .res 1
 sp_lo:    .res 1
 sp_hi:    .res 1
 sp_h2:    .res 1
-sl_left:  .res 1        ; Sonido64: effects still to start together
+sl_left:  .res 1        ; KLING: effects still to start together
 sl_x:     .res 1        ; the voice that chains
-sl_tab:   .res 1        ; Sonido64: the table: 0 effects, 1 ideas
+sl_tab:   .res 1        ; KLING: the table: 0 effects, 1 ideas
 sv_tab:   .res 3        ; the table each voice's effect came from

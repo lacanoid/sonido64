@@ -2,7 +2,7 @@
 
 A design note (2026-12-18; the user: "important feature to start working on soon: copy/paste, clipboard"). Nothing is built. The keys and the selection are [GUI.md](GUI.md#selections-and-the-clipboard)'s (C= X, C= C, C= V; SHIFT + CRSR or a drag selects); this page is the shared part: where the clipboard lives, its format, the calls, and which programs come first.
 
-Today each program has its own, lost when it ends: Sonido64's `clip_row` (one effect's 12 bytes, `src/menu.inc`), CALC's `eclip` (program steps, `cmds/calc_ed.inc`). Programs are started and ended by the shells through the launcher ([RUNNING.md](RUNNING.md)), so a shared clipboard must outlive the TPA.
+Today each program has its own, lost when it ends: KLING's `clip_row` (one effect's 12 bytes, `src/menu.inc`), CALC's `eclip` (program steps, `cmds/calc_ed.inc`). Programs are started and ended by the shells through the launcher ([RUNNING.md](RUNNING.md)), so a shared clipboard must outlive the TPA.
 
 ## Where it lives
 
@@ -47,7 +47,7 @@ The same bytes in every store and in the file: a header, then one or more **flav
 | Type | What | Its text |
 | --- | --- | --- |
 | `T` | **PETSCII lines**, each ended by a CR, as txed64's SEQ files and CHRIN give it, lower/upper case as typed; no colours. Programs in chars14_mac turn font codes into PETSCII (lineed.inc's table read the other way) | itself |
-| `E` | Sonido64 effects: the 12-byte rows, a 16-byte name each | the SEQ export's line: `.byte ...` and the name as a comment ([FILES.md](FILES.md)) |
+| `E` | KLING effects: the 12-byte rows, a 16-byte name each | the SEQ export's line: `.byte ...` and the name as a comment ([FILES.md](FILES.md)) |
 | `S` | CALC steps, 2 bytes each | the listing's step names, one a line (`STO +.3`): CALC's "step by name" reads them back |
 | `I` | a KLANG instrument, its record | its name and values on a line |
 | `F` | file names from Bench and CHOOSE: drive, type, name (16) each; the partition and path when not home's | one name a line, `NAME` |
@@ -93,9 +93,9 @@ Each program selects in its own way, per GUI.md. **SCREEN** ([CONSOLE.md](CONSOL
 | # | Program | Copies | Pastes | Cost (beyond clip.inc) |
 | --- | --- | --- | --- | --- |
 | 1 | **the store**: the library's `cb_ask`, clip.inc, `MEM_CLIP`; CLI's **`CLIP`** (show it, `CLIP "TEXT"` puts, `CLIP OFF` empties, `CLIP SAVE`/`LOAD`) to see and test it | | | library 300, CLI 150 |
-| 2 | **lineed.inc**: C= V in every typed field (names, prompts, find, the feedback line: txed64, CHECKLIST, KLANG, READ, Sonido64's prompts, CHOOSE's name), the text's first line | | `T` | 40 in lineed.inc |
-| 3 | **Sonido64** (sound apps first): COPY and PASTE in its menu move to the shared clipboard | the chosen effect: `E` and its export line | `E` (PASTE grey without one) | 100 |
-| 4 | **txed64**: selections, cut, copy, paste ([EDITOR.md](EDITOR.md)); paste first, so Sonido64's effects arrive as text | the selection: `T` (LINES and BASIC modes as listed) | `T`, at the cursor (BASIC mode: tokenized as typed) | 1-1.5 KB with the selection itself, planned anyway |
+| 2 | **lineed.inc**: C= V in every typed field (names, prompts, find, the feedback line: txed64, CHECKLIST, KLANG, READ, KLING's prompts, CHOOSE's name), the text's first line | | `T` | 40 in lineed.inc |
+| 3 | **KLING** (sound apps first): COPY and PASTE in its menu move to the shared clipboard | the chosen effect: `E` and its export line | `E` (PASTE grey without one) | 100 |
+| 4 | **txed64**: selections, cut, copy, paste ([EDITOR.md](EDITOR.md)); paste first, so KLING's effects arrive as text | the selection: `T` (LINES and BASIC modes as listed) | `T`, at the cursor (BASIC mode: tokenized as typed) | 1-1.5 KB with the selection itself, planned anyway |
 | 5 | **CALC**: `eclip` becomes the shared one; and **X as a number** | steps: `S` and their names; in the calculator C= C copies X as text (`3.14159`) | `S`; text: a number into X, or step names in the editor | 200; `eclip` (800 bytes) goes |
 | 6 | **SCREEN**: the drag and the right button, above | the screen's cells: `T` | typed, `T` | 400 |
 | 7 | **KLANG** | an instrument: `I` and its line | `I` into another library | 150 |
@@ -114,7 +114,7 @@ All eight as recommended below, but **the RAM clip one page: 256 bytes, $DD00-$D
 5. **SCREEN's paste of CRs**: a CR is RETURN (lines entered, commands run), as typing them would. *Recommended*; the other way: the first line alone, no RETURN.
 6. **SCREEN's keys**: the mouse only (drag copies, right button pastes), C= + V left as a graphic character in BASIC. *Recommended*; or C= + V taken in direct mode only.
 7. **Text's case and colours**: PETSCII as typed, colours and reverse dropped. *Recommended*; colour codes kept would make PETSCII art paste whole, and junk elsewhere.
-8. **The order** above, Sonido64 and txed64's paste right after the store. *Recommended.*
+8. **The order** above, KLING and txed64's paste right after the store. *Recommended.*
 
 ## What only the U64 can tell
 

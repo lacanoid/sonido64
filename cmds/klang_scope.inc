@@ -2,7 +2,7 @@
 ; klang_scope.inc - KLANG's scopes (0.20, part of klang.s; docs/KLANG.md)
 ;
 ; The user: "add oscilloscopes from sonido to klang". One scope a voice,
-; below the list (rows 15-17), each Sonido64's trace (24 samples, about
+; below the list (rows 15-17), each KLING's trace (24 samples, about
 ; two periods, scaled by the envelope; common/scopedraw.inc draws it) in
 ; a sprite (4-6), the voice's number left of it in its colour. Two SIDs:
 ; each sprite two traces, half high: voice n above, voice n + 3 below.

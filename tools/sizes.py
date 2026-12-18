@@ -60,7 +60,7 @@ progs = [('run64', 'the boot program: the preferences, then the shell (the first
          ('ubench', 'Minibench, the Ultimate library built in (the second file on the disk, started by RUN64)'),
          ('bench', 'Minibench, the Ultimate library from xdos64'),
          ('mb64', 'Minibench in the ROM font, the library from xdos64'),
-         ('sonido64', 'the effect editor'),
+         ('kling', 'the effect editor'),
          ('imon', 'the command-line shell'),
          ('amon', 'CLI: imon with defined commands, and xdos64\'s REU part'),
          ('choose', 'the file chooser command'),
@@ -400,8 +400,8 @@ w('')
 w('| Module | Bytes | Where it runs | In |')
 w('| --- | ---: | --- | --- |')
 w(f'| the shells\' launcher (`common/launcher.inc`) | {x["LAUNCH"][1]} | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |')
-Q = labels(os.path.join(B, 'alarmclock.lbl')), labels(os.path.join(B, 'sonido64.lbl'))
-w(f'| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | {Q[0]["quit_end"] - Q[0]["sys_init"]} (16 in BSS); {Q[1]["quit_end"] - Q[1]["sys_init"]} with a zero-page range and a hook (Sonido64) | in the program | Sonido64, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |')
+Q = labels(os.path.join(B, 'alarmclock.lbl')), labels(os.path.join(B, 'kling.lbl'))
+w(f'| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | {Q[0]["quit_end"] - Q[0]["sys_init"]} (16 in BSS); {Q[1]["quit_end"] - Q[1]["sys_init"]} with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |')
 U = labels(os.path.join(B, 'uilab.lbl'))
 fxe = ', '.join(f'{e} {U["fx_" + e + "_end"] - U["fx_" + e]}' for e in ('zoom', 'fade', 'blinds', 'dissolve', 'tv'))
 fxe += f', the two slides {U["fx_skeep"] - U["fx_slide"]}, their REU part {U["fx_slide_end"] - U["fx_skeep"]} and its pages found {U["fx_reu_end"] - U["fx_reu"]}'
@@ -410,7 +410,7 @@ w(f'| pop-up menus, pull-downs, select controls (`common/popup.inc`) | {U["pu_en
 w(f'| a dialog\'s frame (`common/frame.inc`) | {U["fr_end"] - U["frame"]} | in the program | UILAB |')
 w(f'| an options dialog (`common/options.inc`) | {U["op_end"] - U["options"]} | in the program | UILAB |')
 w(f'| the nucleus\'s head (signature, jumps) | {x["NUCHEAD"][1]} | $CF00 | xdos64 |')
-w(f'| chars14_mac, the font | 2048 | $3800 | Sonido64, bench, ubench, CHOOSE |')
+w(f'| chars14_mac, the font | 2048 | $3800 | KLING, bench, ubench, CHOOSE |')
 w(f'| the Ultimate library (`common/ult.inc`) | {x["ULTLIB"][1]} | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |')
 w(f'| its stub (`XU` and the bank switch) | {x["XSTUB"][1]} | $CDFE | xdos64 |')
 w(f'| its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |')

@@ -1,12 +1,12 @@
 # Minibench (bench)
 
-A small shell for the C64 in the style of Sonido64: it lists the files on the current drive and runs the one chosen. When the program ends, Minibench comes back by itself.
+A small shell for the C64 in the style of KLING: it lists the files on the current drive and runs the one chosen. When the program ends, Minibench comes back by itself.
 
 <img src="img/screens/minibench.png" alt="Bench U 0.63: the top of the .d81, its apps and fake folders, the drive buttons, the blocks free" width="640">
 
 ## Starting
 
-`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): its first file is **RUN64** ([RUN64.md](RUN64.md), since 2026-12-12), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** comes after the lists, the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has Sonido64.
+`make` builds the one disk, `build/sonido64.d81` (and the same as `build/sonido64.d64`): its first file is **RUN64** ([RUN64.md](RUN64.md), since 2026-12-12), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** comes after the lists, the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it. The disk also has KLING.
 
 ## Use
 
@@ -22,7 +22,7 @@ A small shell for the C64 in the style of Sonido64: it lists the files on the cu
 | CRSR left | out: the parent, as ←; in a folder opened in place, closes it (0.75) |
 | F3/F5 | a page up/down |
 | HOME, SHIFT + CLR/HOME | the first file (the list back at the top) |
-| RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in Sonido64, `.IN64` in KLANG, `.TXT` in the editor), then by its type (SEQ, USR in the editor); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
+| RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in KLING, `.IN64` in KLANG, `.TXT` in the editor), then by its type (SEQ, USR in the editor); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a disk image (`NAME.D64`, `.D71`, `.D81`, `.DNP`), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
 | M | the chosen file's [menu](#the-file-menu) (the right button's) |
 | B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG): a reset, then it is loaded and run on the empty machine; Minibench does not come back |
@@ -107,10 +107,10 @@ Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "f
 
 | Where | .d81 | .d64 |
 | --- | --- | --- |
-| the top | RUN64 (first; hidden by Bench since 0.64), RELEASE.CHK, README.TXT, the apps SONIDO64, MIDIPLAY, KLANG (`NAME.R64`), -APPS | the same with TXED64, without RELEASE.CHK |
+| the top | RUN64 (first; hidden by Bench since 0.64), RELEASE.CHK, README.TXT, the apps KLING, MIDIPLAY, KLANG (`NAME.R64`), -APPS | the same with TXED64, without RELEASE.CHK |
 | TEXTS | the manual's texts | the same |
 | MUSIC | the MIDI files | TOUR, PRELUDE |
-| SOUNDS | Sonido64's tables (`.SN64`), but UI.SN64 | the same |
+| SOUNDS | KLING's tables (`.SN64`), but UI.SN64 | the same |
 | BIN | the shell commands: IMON, CLI, CHOOSE, INFO | the same |
 | MATH | CALC's .CAL examples | - |
 | TOOLS | TXED64, READ, SYSINFO, CALC, CHECKLIST, ISHOWSPEED, ALARM CLOCK, KEYCAPS, PREFS (apps, `NAME.R64`; the first three since 2026-12-13, the user: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES INTO TOOLS"; READ, SYSINFO, CALC since 2026-12-18: "READ GOES TO TOOLS"), still run by name (CLI's `HELP`, `NAME /?` and Bench's texts run `READ.R64`) | - |
@@ -149,7 +149,7 @@ Bench is full, and must slim down. Making room, in this order (the user, 2026-12
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in (there is no QUIT button either way).
-- `MB_ROMFONT`: 0 (the default) Sonido64's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **bench** and **mb64** (mb64 on the .d81 only since 2026-12-12: the .d64 is full) (ROM font, nothing at $3800; since 0.65 also `MB_SMALL`, below). mb64 comes back to `//:MB64`.
+- `MB_ROMFONT`: 0 (the default) KLING's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **bench** and **mb64** (mb64 on the .d81 only since 2026-12-12: the .d64 is full) (ROM font, nothing at $3800; since 0.65 also `MB_SMALL`, below). mb64 comes back to `//:MB64`.
 - `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, mounting): 1 built in, the build **ubench** (17.6 KB on disk, 70 blocks, the second file on the disk, which RUN64, the first, starts; it comes back to `//:UBENCH`); 0 (the default: **bench** and **mb64**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two do not mount images.
 - `MB_SMALL`: 1 for **mb64**, the small Bench (0.65; the user: "this bench is getting bigger. didn't we use to have a simpler version?"): 12.7 KB, 50 blocks (was 14.9 KB, 59; bench 17.0 KB, 67). It keeps drive U, the triangles and TURBO for now ("leave turbo, triangles and drive U for now"), the list, the keys, the mouse and the scroll bar, paging, drives 8-11, directories and disk images, fake folders, the short list, RETURN (a program run, a document opened through `-APPS` or the built-in rules, EDIT), coming back (KEEP's few bytes: the drive, the folder, the line). It leaves out, each an option of its own (`mb/config.inc`; drive U, the triangles and TURBO can go too: `MB_DRIVE_U`, `MB_TRIANGLES`, `MB_TURBO`, 1.3 KB, 0.3 KB, 0.6 KB): BOOT (`MB_BOOT`: B, SHIFT + RETURN, `!B` run as any program), and the place kept in the REU and MB64.CFG (`MB_PERSIST`). `!B` is not looked at (the program runs as any).
 - `MB_SCAN`, `MB_PREFSCAN`, `MB_UPDATEDB` (SCAN, F7) are gone since 0.78 (the user: "sliming down bench: get rid of scan"): PREFS's SCAN or `UPDATEDB` make `-APPS`, as since 0.65.
@@ -173,7 +173,7 @@ How: the whole directory is read as before; when the short list is wanted, the l
 
 ## Opening documents: the apps table
 
-**Since 0.45** a program claims its documents in its resource lines (since 0.51 in the app itself, `NAME.R64`: REMX lines after its `SYS` line, [RESOURCES.md](RESOURCES.md#program-files-app); before, a separate `NAME.APP`): `.MID` for MIDIPLAY, `.IN64` for KLANG, `.CHK` for CHECKLIST (`RELEASE.CHK`, the .d81's second file: [CHECKLIST.md](CHECKLIST.md)), `.CAL` for CALC (its programs, [CALC.md](CALC.md#cal-files)), `.TXT .MD ,S ,U` for READ (the .d81; [READ.md](READ.md)), `.CFG .BAT .CMD .BAS` for TXED64. Minibench keeps them in a small table in memory (32 programs, 64 document kinds), saved as one file, `-APPS`, in its home (`//:-APPS` on its drive) and read from there when it starts; PREFS's SCAN ([PREFERENCES.md](PREFERENCES.md#the-apps-page)) or `UPDATEDB` makes it again from every `.R64`. How it is filled, what RETURN looks at first (an extension before a type) and the format of `-APPS`: [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps). With no table at all the built-in rules hold: `.MID` in MIDIPLAY, `.SN64` in SONIDO64, SEQ and USR in TXED64, PRG run. A program is run from the drive its `.APP` was on (`//:NAME`, the root), with `/Dn` when the document is on another. Extensions are compared with their letters in any PETSCII case. An override line in `-APPS` (0.66, set on PREFS's TYPES page, [PREFERENCES.md](PREFERENCES.md#the-types-page)) names a kind's app and wins over the first claimer. E (edit) is TXED64 still, whatever the table says. A kind with a run switch (`.FOR/R`, 0.73, [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) gets RUN as its menu's first item (RETURN and a double click do it) and OPEN, without the switch, second.
+**Since 0.45** a program claims its documents in its resource lines (since 0.51 in the app itself, `NAME.R64`: REMX lines after its `SYS` line, [RESOURCES.md](RESOURCES.md#program-files-app); before, a separate `NAME.APP`): `.MID` for MIDIPLAY, `.IN64` for KLANG, `.CHK` for CHECKLIST (`RELEASE.CHK`, the .d81's second file: [CHECKLIST.md](CHECKLIST.md)), `.CAL` for CALC (its programs, [CALC.md](CALC.md#cal-files)), `.TXT .MD ,S ,U` for READ (the .d81; [READ.md](READ.md)), `.CFG .BAT .CMD .BAS` for TXED64. Minibench keeps them in a small table in memory (32 programs, 64 document kinds), saved as one file, `-APPS`, in its home (`//:-APPS` on its drive) and read from there when it starts; PREFS's SCAN ([PREFERENCES.md](PREFERENCES.md#the-apps-page)) or `UPDATEDB` makes it again from every `.R64`. How it is filled, what RETURN looks at first (an extension before a type) and the format of `-APPS`: [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps). With no table at all the built-in rules hold: `.MID` in MIDIPLAY, `.SN64` in KLING, SEQ and USR in TXED64, PRG run. A program is run from the drive its `.APP` was on (`//:NAME`, the root), with `/Dn` when the document is on another. Extensions are compared with their letters in any PETSCII case. An override line in `-APPS` (0.66, set on PREFS's TYPES page, [PREFERENCES.md](PREFERENCES.md#the-types-page)) names a kind's app and wins over the first claimer. E (edit) is TXED64 still, whatever the table says. A kind with a run switch (`.FOR/R`, 0.73, [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) gets RUN as its menu's first item (RETURN and a double click do it) and OPEN, without the switch, second.
 
 **An app, `NAME.R64`, is a program**: RETURN runs it as any PRG. **RETURN on a `.APP` runs its program** (since 0.48; for `.APP` files such as `CLI.APP`, the user: "clicking an .app prg file in minibench should just start its appropriate program"). On `NAME.APP` (a PRG, its name in any case) Minibench reads the file's lines (`READING`, no message: one block) and runs, with no arguments, as from the program's own icon: (1) **the file itself** when its first line is a `SYS` (a program with its resource lines as `REM` lines, [RESOURCES.md](RESOURCES.md#program-files-app); reading stops there, so a big one costs a block); (2) else the program of its **`^` line** (`^*:KLANG`: `//:KLANG` on the drive the `.APP` is on); (3) else **`NAME`** on the same drive, when a `$:NAME` listing finds it; else the status line says `NOPROG.APP NAMES NO PROGRAM`. The program comes back to Minibench on the `.APP`. A `NAME.R64` (an app made for run64, [RESOURCES.md](RESOURCES.md#program-files-app)) is a program and runs as itself. Both have the program icon (as before: the window). About 270 bytes.
 
@@ -184,7 +184,7 @@ The table costs about 1.4 KB of code and 1.4 KB of variables; it needs nothing b
 A text file, `APPS`, edited in the editor as the shell's commands are ([COMMANDS.md](COMMANDS.md)), in the same format:
 
     ; name     spec          opens                 bits
-    SONIDO64   *:SONIDO64    .SN64 .SON64 ,U       +PNEAJKG #TB
+    KLING      *:KLING       .SN64 .SON64 ,U       +PNEAJKG #TB
     TXED64     *:TXED64      .TXT .S ,S ,U ,P      +PNEAKLF #T
     SIDPLAY    U:/Usb0/c64/sidplay.prg .SID        !U #TL
 
@@ -234,6 +234,6 @@ The details, and what a program has to do (and leave alone) to come back, are in
 
 Limits: a directory name longer than 16 characters, or a path deeper than 8 levels, comes back to the top; `MB64.CFG` is a new file on the disk, so in a fake folder's list it is in the last folder (a 1541, 1581 or image puts it in the directory's first free entry); since 0.63 it is listed only in the whole list (`.`), as `-APPS`. Code: `mb/persist.inc`, in HICODE: about 0.95 KB (the REU, the path, the name; 0.1 KB of it the disk file), 1.1 KB more with the text format.
 
-## Shared with Sonido64
+## Shared with KLING
 
 `common/`: `theme.inc` (all the colours, in one place to change), `font.inc` (the chars14_mac codes and the `fcode`/`stext` macros), `text.inc` (text output and numbers), `ports.inc` (control ports, mouse movement, the pointer sprite).

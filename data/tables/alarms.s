@@ -1,10 +1,10 @@
 ; ALARMS.SN64: alarm sounds, for ALARM CLOCK's alarm (and its timer) and as
 ; examples. 12 bytes a row (docs/SPEC.md). First sketches, made without
-; listening: to shape in Sonido64.
+; listening: to shape in KLING.
 ;
 ; Every row is on voice 0, so a chain waits for the end of the row before
-; it (the same in Sonido64's driver and in the small one ALARM CLOCK uses;
-; a chain to "any voice" would start at once in Sonido64). A row that no
+; it (the same in KLING's driver and in the small one ALARM CLOCK uses;
+; a chain to "any voice" would start at once in KLING). A row that no
 ; other row chains to is a sound of its own: ALARM CLOCK offers those.
 ; The tricks: a re-gated loop (byte 10, bit 7) with a short decay and
 ; sustain 0 makes a row of beeps or strikes; a row with attack 15 (8 s)

@@ -58,7 +58,7 @@
 ;                     pointers. It may SEI. (With APP_QUITFX, sys_quit's
 ;                     hook comes after the TV: the IRQ off; don't wait for it.)
 ;   QUIT_ZP_AT, QUIT_ZP_N   a zero-page range kept and given back (1-255
-;                     bytes; Sonido64: BASIC's $02-$8F)
+;                     bytes; KLING: BASIC's $02-$8F)
 ;   QUIT_SID2 = $D420 a second SID silenced too (fixed address; one found
 ;                     at run time: in quit_hook)
 ;   QUIT_DATA = 1     the variables in DATA, not BSS (a program that clears

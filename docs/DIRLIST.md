@@ -7,7 +7,7 @@
 | Program | Reads | Kept in memory | State per entry, where | UI | Code |
 | --- | --- | --- | --- | --- | --- |
 | Bench (`mb/mb64.s`, 3 builds) | `"$"` OPEN 2 / CHRIN (`read_dir`, `getb`, `parse_line`); drive U by the UCI (`mb/ufs.inc`) | parallel arrays, 144 entries: `f_blk_lo/hi`, `f_len`, `f_type` ×3, `f_flag`, `f_names` (26 each): 33 B an entry, 4752 B, **twice** (`fd_all`, the whole list kept for fake folders, HIBSS) | the cursor `sel`/`top` (per drive `d_sel`/`d_top`, per level `nav_s`); `f_ind` (each row's folder, 144 B); open folders `fd_opn` (16 bits per drive); the view `vshort`/`vflip`; icons and `APP` worked out at each draw | CRSR, F3/F5, HOME, RETURN, E, M, B and SHIFT+RETURN (boot), P/DEL/← back, 8 9 0 1 U, `.`/A view, SPACE + - triangles; mouse: click, double click, triangle, right button menu, scroll bar, wheel (3 lines) | about 2.4 KB: `read_dir` 215, `parse_line` 239, `fd_*` 470 + `fd_sep` 106, `v_*` 370, `draw_list` 415, `sb_*` 500 |
-| `common/chooser.inc`: CHOOSE, READ, CHECKLIST (OPEN), KLANG, MIDIPLAY, txed64, Sonido64 (LOAD) | `"$"` OPEN 2 / CHRIN (`ch_read`, `ch_parse`) | arrays, `CH_MAX` 144 (MIDIPLAY 128): `ch_elen` (bit 7 a fake folder), `ch_t1..3`, `ch_names` (16): 20 B an entry, no blocks; variables 3.0-3.3 KB | `ch_sel`, `ch_top` only; a fake folder is **read again** from the drive | as Bench's keys minus E M B A . SPACE; mouse, scroll bar, wheel (`PORTS_WHEEL`), OK/CANCEL clickable | about 3.4 KB in each of the 7 (CHOOSE: $0E11-$1B71) |
+| `common/chooser.inc`: CHOOSE, READ, CHECKLIST (OPEN), KLANG, MIDIPLAY, txed64, KLING (LOAD) | `"$"` OPEN 2 / CHRIN (`ch_read`, `ch_parse`) | arrays, `CH_MAX` 144 (MIDIPLAY 128): `ch_elen` (bit 7 a fake folder), `ch_t1..3`, `ch_names` (16): 20 B an entry, no blocks; variables 3.0-3.3 KB | `ch_sel`, `ch_top` only; a fake folder is **read again** from the drive | as Bench's keys minus E M B A . SPACE; mouse, scroll bar, wheel (`PORTS_WHEEL`), OK/CANCEL clickable | about 3.4 KB in each of the 7 (CHOOSE: $0E11-$1B71) |
 | PIP `$` (`cmds/pip.s`) | TALK / ACPTR (`dir_read`) | one 32-byte record an entry at TAB (blocks, type, flags: `*`, $80 separator; label length; name 16) | none (printed once) | text, fake folders as Bench's, `FOLDER/` | about 0.6 KB |
 | DUP (`cmds/dup.s`) | the directory's **blocks** (U1) into ENT | the DOS's own 32-byte entries, in place | **flags in the entries' link bytes** (`R_FL`: `F_USED F_SEP F_MARK`; the real links kept aside in `lnk_t`/`lnk_s`) | text verbs (SORT, MOVE, FOLDER) | (edits the disk: stays its own) |
 | imon / CLI `$` | TALK / ACPTR, streamed to the screen | nothing | - | text | small |
@@ -114,7 +114,7 @@ Options per program: the blocks column, icons, the result path (the chooser's `c
 | --- | --- | --- | --- | ---: |
 | Bench | both, as sent | `fd_all` and the arrays (9.5 KB): exactly a full 1581 listing | 255 entries (today 144: a full 1581 is cut); one copy, not two; the REU cache per place; no `nav_s`, `fd_opn`, `f_ind` | -1.0 KB code, -0.4 KB BSS |
 | CHOOSE | both, packed | below $4000 (`/X`'s rule) | type-to-find, the menu, the mask by kinds | about -0.4 KB |
-| txed64, CHECKLIST, Sonido64, READ, KLANG | both, packed | where `CH_VARS`/`CH_SEGS` are now (under BASIC; $4E00; the file buffer; ...) | the same; fake folders from memory | -0.3 to -0.5 KB each |
+| txed64, CHECKLIST, KLING, READ, KLANG | both, packed | where `CH_VARS`/`CH_SEGS` are now (under BASIC; $4E00; the file buffer; ...) | the same; fake folders from memory | -0.3 to -0.5 KB each |
 | MIDIPLAY | both, packed, or only CHOOSE's swap | $C000-$CBFF: 128 packed entries fit (2.6 KB), as sent do not | the same | about -0.3 KB |
 | PIP `$` | `dl_read`, `dl_sort` (new: `PIP $ /S`) | TAB | sorting, big drives capped | -0.3 KB |
 | UPDATEDB, PREFS SCAN | `dl_read`, `dl_mask` (`.R64`, PRG) | IMG's room | the same reader | -0.1 KB |
@@ -128,7 +128,7 @@ In all about **3 KB of code less** across the disk, and one place to fix. The re
 | --- | --- | --- |
 | 1 | `dirlist.inc` with PIP `$` (text only: the read, the index, the folders, `/S`) | low: no UI; tests the LOAD/stream choice and the cap on sd2iec and the Ultimate |
 | 2 | `listview.inc` with CHOOSE | CHOOSE's memory below $4000 (READ swaps it in) |
-| 3 | the chooser programs, roomiest first: txed64, CHECKLIST, Sonido64, READ, KLANG; MIDIPLAY last, or on CHOOSE's swap only | KLANG and MIDIPLAY are full (KLANG's tables to $5407); `chooser.inc` stays until the last is moved |
+| 3 | the chooser programs, roomiest first: txed64, CHECKLIST, KLING, READ, KLANG; MIDIPLAY last, or on CHOOSE's swap only | KLANG and MIDIPLAY are full (KLANG's tables to $5407); `chooser.inc` stays until the last is moved |
 | 4 | UPDATEDB and PREFS SCAN | low |
 | 5 | Bench, **after `partitions` is merged** (it changes `read_dir`, `persist.inc`, `nav_*`) | the largest: views, the short list, drive U, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
 

@@ -1,5 +1,5 @@
 ; SCIFI.SN64: Science fiction: beams, alarms, engines. 12 bytes a row (docs/SPEC.md);
-; made for the Sonido64 disk as examples.
+; made for the run64 disk as examples.
 
 fx_tab:
 .byte $FF, $40, $00, $70, $00, $FB, $0F, $00, $F3, $04, $05, $FF   ; 0 PHASER

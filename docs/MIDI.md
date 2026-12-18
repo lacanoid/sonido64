@@ -1,6 +1,6 @@
 # MIDIPLAY, a MIDI player
 
-More sound apps beside Sonido64; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)); **0.09** (2026-12-12) plays chained instruments (a sound that goes on as another on the same voice, as Roland's D-50 joins an attack to a body: [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) and reads `.IN64` version 4; **0.10** (2026-12-12) loads faster (the conversion twice as fast), shows the KB read while it loads, and keeps the files it converted in the REU, so the next time they come back at once (below: [Loading](#loading-and-the-cache-010)). Below, what it does now; then the plan it came from, kept for what is next.
+More sound apps beside KLING; the first, a player for MIDI files that plays them on the SID, and later on several SIDs on an Ultimate 64. Built as an app of the system ([APPS.md](APPS.md)), so it also tests what [NEEDS.md](NEEDS.md) says an app needs. **MIDIPLAY 0.01** (2026-12-11) was the first build: one SID, type 0 and type 1 files; **0.05** (2026-12-11) reads files up to about 48 KB (below: Memory); **0.06** (2026-12-11) plays on a second SID too, 6 voices; **0.08** (2026-12-11) plays layered instruments ("fat" sounds: a note on 2 or 3 voices, [SOUND.md](SOUND.md#layers-as-built-2026-12-11)); **0.09** (2026-12-12) plays chained instruments (a sound that goes on as another on the same voice, as Roland's D-50 joins an attack to a body: [SOUND.md](SOUND.md#chains-as-built-2026-12-12)) and reads `.IN64` version 4; **0.10** (2026-12-12) loads faster (the conversion twice as fast), shows the KB read while it loads, and keeps the files it converted in the REU, so the next time they come back at once (below: [Loading](#loading-and-the-cache-010)). Below, what it does now; then the plan it came from, kept for what is next.
 
 ## What it does
 
@@ -138,7 +138,7 @@ Four halve the timer's IRQs and take about 1500 cycles a frame less (`play_frame
 
 ## The scopes (0.30)
 
-"put oscilloscopes in MIDIPLAY", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido" (the user, 2026-12-18). KLANG's scopes, now shared (`common/scopes.inc`; KLANG's own program unchanged, byte for byte): Sonido64's trace in a sprite, a voice each, from the engine's state (the waveform, the pulse width, noise, an envelope from AD/SR and the gate: [KLANG.md](KLANG.md)). In the VOICES tab only (the track list and the list of sounds use those rows), the three sprites (4-6, the pointer 7) stacked at the right of the information, rows 3-10, columns 35-37, in `COL_TRACE`; with two SIDs each holds two half-high traces, voice n above n + 3; the bar of how far ends at column 33. Over the visualizers too. The main loop's (`sc_tick` from `draw_all`: a voice sampled one frame, drawn the next, 4000-9500 cycles), nothing in the IRQ: the raster's peak the same range with and without (BOURREE, PAL and NTSC, VICE).
+"put oscilloscopes in MIDIPLAY", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido" (the user, 2026-12-18). KLANG's scopes, now shared (`common/scopes.inc`; KLANG's own program unchanged, byte for byte): KLING's trace in a sprite, a voice each, from the engine's state (the waveform, the pulse width, noise, an envelope from AD/SR and the gate: [KLANG.md](KLANG.md)). In the VOICES tab only (the track list and the list of sounds use those rows), the three sprites (4-6, the pointer 7) stacked at the right of the information, rows 3-10, columns 35-37, in `COL_TRACE`; with two SIDs each holds two half-high traces, voice n above n + 3; the bar of how far ends at column 33. Over the visualizers too. The main loop's (`sc_tick` from `draw_all`: a voice sampled one frame, drawn the next, 4000-9500 cycles), nothing in the IRQ: the raster's peak the same range with and without (BOURREE, PAL and NTSC, VICE).
 
 **Faster (0.31)**: "oscilloscopes in midiplay are slow. can we make something faster?", "if you can't draw oscilloscopes them exactly perhaps you can fake them a bit" (the user). Slow was the main loop (2-3 PAL frames a turn even without the scopes: the time's and the bar's sums, every voice row each frame) and a trace taking two turns: each voice's every 15-30 frames on one SID, 40-100 on two (VICE). Now (`SC_FAST`, [scopes.inc](../common/scopes.inc)) a trace only when it changed, in one turn (two with two SIDs): each voice's shape (waveform, the width's top 4 bits) made at the top level only when it changes and kept, a new level only scaling it (its lines ORed together, about 2500 cycles); fixed phases (it holds still, as a triggered scope), a new one now and then; noise turned by chance; two SIDs half high, not every other line. The loop: the time and the bar once a second, one voice row a turn, only a changed one. A trace every 3.5-8 frames on one SID, 3-10 on two. `MP_VIS=0` unchanged.
 
@@ -265,7 +265,7 @@ What the U64 gives (its documentation, below; to be tried on the user's machine,
 | Part | From | New |
 | --- | --- | --- |
 | the screen, the buttons, the chooser, quitting | the app conventions ([APPS.md](APPS.md)), `chooser.inc` with `.MID` shown first ([NEEDS.md](NEEDS.md), 7) | – |
-| the instruments | Sonido64's rows and driver (`src/sound.s`): a note is an effect with its pitch given | a call that plays a row at a given pitch on a given voice of a given SID |
+| the instruments | KLING's rows and driver (`src/sound.s`): a note is an effect with its pitch given | a call that plays a row at a given pitch on a given voice of a given SID |
 | the SIDs | – | finding them; the driver with more than three voices (the driver's voice numbers: "positive numbers stay free for more voices, e.g. 8 SIDs") |
 | the MIDI file | – | the reader (type 0, type 1 merged), the tempo, the voice allocation |
 | the keyboard on screen | KEYCAPS (`cmds/keycaps.s`) | 5 octaves, lit by the notes |
@@ -273,8 +273,8 @@ What the U64 gives (its documentation, below; to be tried on the user's machine,
 ## Questions
 
 - Its name: MIDIPLAY, or a name in Sonido64's family (Sonido's player)?
-- Instruments: one Sonido64 table for all 128 General MIDI programs (128 rows of 12 bytes, 1.5 KB), or a few sounds and a map?
-- Sonido64 itself: should it play a MIDI file's notes with the effect being edited, to hear an instrument in a tune?
+- Instruments: one KLING table for all 128 General MIDI programs (128 rows of 12 bytes, 1.5 KB), or a few sounds and a map?
+- KLING itself: should it play a MIDI file's notes with the effect being edited, to hear an instrument in a tune?
 - First build: one SID and type 0 files only, then more SIDs and type 1?
 
 Sources on the U64: the Ultimate documentation's [MultiSID setup](https://1541u-documentation.readthedocs.io/en/latest/config/multi_sid.html) and [Ultimate-64 guide](https://1541u-documentation.readthedocs.io/en/latest/ultimate64-manual.html).

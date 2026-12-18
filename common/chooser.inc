@@ -42,10 +42,10 @@
 ;
 ; Where it goes: its code where it is included; its variables in BSS, or
 ; with CH_SEGS in the segment CHBSS, or with CH_VARS = an address laid
-; over memory there (Sonido64: its file buffer, idle while choosing).
+; over memory there (KLING: its file buffer, idle while choosing).
 ; CH_MAX (entries kept) may be set smaller before. With CH_STAY a file
 ; chosen leaves the drive in its directory, and ch_out is its name alone
-; (txed64 and Sonido64: a save goes back where the file came from);
+; (txed64 and KLING: a save goes back where the file came from);
 ; CH_STAYV = a byte's address: the same while that byte is not 0.
 ; With CH_MASK the program's ch_mask is called for each entry read (ch_n,
 ; its name at ch_p): carry set hides it (CHOOSE's /M).

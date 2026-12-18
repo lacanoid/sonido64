@@ -1,5 +1,5 @@
 ; ===========================================================================
-; theme.inc - the colours of Sonido64 and Minibench, in one place
+; theme.inc - the colours of KLING and Minibench, in one place
 ;
 ; The font draws ink in the background colour ($D021, the same for the
 ; whole screen) and paper in each cell's colour (colour RAM). Change these
@@ -58,7 +58,7 @@ COL_ON      = 13                ; light green: a button that is on (a toggle, ar
 COL_POINTER = 2                 ; red: the mouse pointer (arrow)
 COL_HAND    = 8                 ; orange: the pointer while picking a target
 COL_BUSY    = 6                 ; blue: the pointer while busy (the cloud)
-COL_TRACE   = 6                 ; blue: the scope's traces (Sonido64)
+COL_TRACE   = 6                 ; blue: the scope's traces (KLING)
 COL_TITLE   = 14                ; light blue: the title bar (the ROM font)
 COL_CLOSE   = 7                 ; yellow: the close box (the ROM font)
 .else

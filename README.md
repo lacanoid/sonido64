@@ -4,11 +4,11 @@
 
 **run64** is a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): a core (**xdos64**), shells to start programs from and come back to (**Minibench**, a file list with the mouse; **imon** and **amon**, command lines that improve on the first run64's kmon64), commands (INFO, CHOOSE, ALARM CLOCK, PLANETS, ...) and apps, all with one interface and on one disk. On a plain C64 with a 1541, with an REU, or on an Ultimate 64.
 
-It began as **Sonido64**, the sound effect editor, still its first app and its example program (a whole program on the system's conventions: the interface, the mouse, files, sounds): it edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is, and loads and saves them on disk. The other app is **txed64**, the text and BASIC editor.
+It began as **Sonido64**, the sound effect editor (now **KLING**), still its first app and its example program (a whole program on the system's conventions: the interface, the mouse, files, sounds): it edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is, and loads and saves them on disk. The other app is **txed64**, the text and BASIC editor.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
-- The built-in effects, the table Sonido64 starts with: [data/tables/game.s](data/tables/game.s)
+- The built-in effects, the table KLING starts with: [data/tables/game.s](data/tables/game.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
 - imon, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
@@ -22,7 +22,7 @@ It began as **Sonido64**, the sound effect editor, still its first app and its e
 
 ## Download
 
-A ready program is in [prebuilt/sonido64.prg](prebuilt/sonido64.prg) (the latest version; `LOAD"SONIDO64.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make d64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
+A ready program is in [prebuilt/kling.prg](prebuilt/kling.prg) (the latest version; `LOAD"KLING.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make d64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
 
 ## Building
 
@@ -34,7 +34,7 @@ make d81      # the disk only
 make u64      # the .d81s copied by FTP to an Ultimate 64's /SD/RUN64 (U64_HOST=...), to mount from its menu (make u64-run: the main .d81 also mounted on drive A and run)
 make u64watch # stays running: the results sent from the C64 (CHECKLIST's SEND) fetched from the Ultimate's /SD/RUN64/RESULTS by FTP into build/results/ and read, as they arrive (U64_HOST=...; Ctrl-C stops it; make u64get: once) (docs/CHECKLIST.md)
 make prebuilt # copy the PRG to prebuilt/
-make run      # Sonido64 in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
+make run      # KLING in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
 ```
 
 `make run` uses the newest `/Applications/vice-*/bin/x64sc`; set `X64=...` to pick another.
@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **KLING 0.55: Sonido64 is now KLING** (the user: "rename sonido64 to kling"): KLING.R64, KLING.TXT, `prebuilt/kling.prg`; Bench, INFO and UILAB call it by its new name. `.SN64` files, the repository and `sonido64.d81` keep theirs.
 - **BOXES 0.17: boxes in two colours** (the user: "doesnt seem to mix colors like we intended on bitmap screen, with fine checkerboard tiles"; "differents colors for tile backgrounds and foregrounds should give illusion of more colors", "so make sure they are not always the same"): the boxes were solid, only the ground checkered. In bitmap each box is now a fine checker of its own random ink and paper (3 in 4 a paper close in brightness, read as a new colour on the U64's HDMI too; else any other): 38 pairs in the first 50 boxes. In text a box stays one colour. Without turbo the status line says just NO TURBO again. 572 boxes a second (583).
 - **imon 0.16, CLI 0.23: the bus at 1 MHz** (0.78's open point; the user: "start 0.79"): their own DIR and the drive check before every OPEN and LOAD talk to the bus directly, past xdos64's guard; now `bus_slow`/`bus_fast` around them on a U64 in turbo, the speed put back after. In VICE (faketurbo) no bus byte moves at speed for `$`, `T`, `@`, `#` (3233 did).
 - **MIDIPLAY 0.32: every sprite off while a file is read** (the .MID, GM.IN64, NAME.IN64), as KLANG 0.28, so the KERNAL misses no bit with the scopes on the badlines.

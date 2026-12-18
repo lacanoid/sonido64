@@ -164,7 +164,7 @@ As in [SYS.md](SYS.md):
 - **ASCII conversion** (an option): cases swapped, LF line ends.
 - The file name typed as in [GUI.md](GUI.md); the file chooser (`common/chooser.inc`) in the TPA build, a build setting leaves it out for a smaller version; the resident build has none (it would not fit). Opening from Minibench's list (above) is the other way.
 - Text files are saved as **USR** (a user file, [SYS.md](SYS.md)), BASIC programs as PRG; no extension is added: `.txt` only when the user types it.
-- **The type in the name**: `NOTES,S` opens or saves a SEQ file, `NOTES,U` a USR file, as the drive's own syntax, so both kinds can be worked with. Without one, saving makes USR, and opening tries the name as it is, then with `,U` (as Sonido64).
+- **The type in the name**: `NOTES,S` opens or saves a SEQ file, `NOTES,U` a USR file, as the drive's own syntax, so both kinds can be worked with. Without one, saving makes USR, and opening tries the name as it is, then with `,U` (as KLING).
 - **Options as arguments**, as pip takes them, after the file's name: `/A` ASCII (cases swapped, LF line ends), `/T` tokenization on (loading text as a BASIC program, saving it spelled out), `/N` line numbers on (the columns shown, automatic numbering). Example: `TXED64 NOTES,S /A`.
 - On the drive the editor came from ($BA), with the error channel read after every command; a file that exists is scratched first, then saved.
 

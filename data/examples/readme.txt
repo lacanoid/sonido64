@@ -2,18 +2,18 @@ Minibench disk
 ==============
 
 This disk holds the programs of the
-Sonido64 project, and some files to
+run64 project, and some files to
 try them with:
 
 BENCH      Minibench, the shell
 MB64     Minibench in the ROM font
-SONIDO64  the SID sound effect editor
+KLING     the SID sound effect editor
 IMON      a small command-line shell
 CHOOSE    choose a file, print its path
 HELLO     prints its arguments (BASIC)
 OOPS      ends with an error (BASIC)
 
-GAME.SN64      a Sonido64 table: 23
+GAME.SN64      a KLING table: 23
                effects for a game
 PRELUDE.MID    J. S. Bach: the Prelude
                in C, BWV 846 (MIDI)
@@ -27,7 +27,7 @@ KUNST13I.MID   ... and inversus
 README.TXT     this text: a user file
                (USR) for the editor
 
-Sonido64 loads GAME with L: it adds
+KLING loads GAME with L: it adds
 the .SN64 itself.
 
 The manual is in MANUAL.TXT and the

@@ -1,5 +1,5 @@
 ; ===========================================================================
-; ports.inc - control ports, 1351 mouse, pointer (shared by Sonido64 and
+; ports.inc - control ports, 1351 mouse, pointer (shared by KLING and
 ; Minibench)
 ;
 ; read_ports reads everything once a frame: the SID POT registers (the
@@ -931,7 +931,7 @@ pointer_shape:
 
 .ifdef PORTS_BUSY
         .assert busy = arrow + 64, error, "pointer_shape: shapes 32 bytes apart"
-.ifdef PORTS_BUSY_HI            ; its code in 1 HICODE (Sonido64),
+.ifdef PORTS_BUSY_HI            ; its code in 1 HICODE (KLING),
         .pushseg                ;  2 CHCODE (txed64: only the chooser's)
 .if PORTS_BUSY_HI = 2
         .segment "CHCODE"

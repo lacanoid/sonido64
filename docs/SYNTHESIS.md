@@ -1,6 +1,6 @@
 # How sounds are made: synthesis on the SID
 
-How run64 makes sound, from the chip up: the SID as a synthesizer, the frame that everything above it runs on, the two sound layers (Sonido64's effects and the instrument engine of MIDIPLAY and KLANG), an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, and pitch. Written for people who know synthesizers; the bytes and the code are named so the page can be checked against them. The formats themselves are in [SPEC.md](SPEC.md) (effects) and [SOUND.md](SOUND.md) (instruments, libraries); the players in [MIDI.md](MIDI.md) and [KLANG.md](KLANG.md).
+How run64 makes sound, from the chip up: the SID as a synthesizer, the frame that everything above it runs on, the two sound layers (KLING's effects and the instrument engine of MIDIPLAY and KLANG), an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, and pitch. Written for people who know synthesizers; the bytes and the code are named so the page can be checked against them. The formats themselves are in [SPEC.md](SPEC.md) (effects) and [SOUND.md](SOUND.md) (instruments, libraries); the players in [MIDI.md](MIDI.md) and [KLANG.md](KLANG.md).
 
 The figures are computed, not drawn: `tools/synth_figures.py` runs the rules of the code (`common/instr.inc`, `src/sound.s`) and of the chip's envelope on GM.IN64's real instruments (`data/instruments/gm.s`) and writes them to `docs/img/synth/`.
 
@@ -82,10 +82,10 @@ What it means musically:
 
 - **Modulation is stepped.** A vibrato, a sweep, a glide moves in steps of a frame. At 50 Hz that is smooth enough for a vibrato of 4-6 Hz (8-12 steps a cycle), audibly stepped for fast or deep moves (a glide over 3 frames is three jumps). The figures here are drawn as steps for that reason.
 - **Times are in frames.** A vibrato's speed, its delay, a glide, a hard restart and a wave table row are counted in frames, not in milliseconds: speed 13 is a 12-frame cycle, 4.2 Hz on PAL.
-- **PAL and NTSC.** Sonido64's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`, since MIDIPLAY 0.06 and KLANG 0.03): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
+- **PAL and NTSC.** KLING's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`, since MIDIPLAY 0.06 and KLANG 0.03): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
 - **Fast things are the chip's.** An attack of 2 ms or a 1 kHz tone are the SID's own; a filter envelope, an LFO, an arpeggio are the program's, and run at frame rate.
 
-**Why a hard restart.** The SID's envelope has a known fault, "the ADSR bug". Each rate is a period that a 15-bit counter counts to. When the rate changes to a faster one while the counter is already past the new period, the counter has to run all the way round (32768 cycles, up to 33 ms) before the envelope moves again. A new note on a voice whose release is still running often meets this: its attack starts late, and from the level the old note had, so the note sounds soft and a little late, and differently each time. The cure, used by every serious SID player, is the **hard restart**: a frame or two before the gate, set the envelope to its fastest release (ADSR $0F00, the gate off) and the test bit, so the counter is brought to the fast rates and the envelope empties; then the gate finds it at zero and the attack is full and on time. Sonido64's driver does the same thing differently: it zeros AD and SR after 12 idle frames ([SPEC.md](SPEC.md#2-the-sound-driver)).
+**Why a hard restart.** The SID's envelope has a known fault, "the ADSR bug". Each rate is a period that a 15-bit counter counts to. When the rate changes to a faster one while the counter is already past the new period, the counter has to run all the way round (32768 cycles, up to 33 ms) before the envelope moves again. A new note on a voice whose release is still running often meets this: its attack starts late, and from the level the old note had, so the note sounds soft and a little late, and differently each time. The cure, used by every serious SID player, is the **hard restart**: a frame or two before the gate, set the envelope to its fastest release (ADSR $0F00, the gate off) and the test bit, so the counter is brought to the fast rates and the envelope empties; then the gate finds it at zero and the attack is full and on time. KLING's driver does the same thing differently: it zeros AD and SR after 12 idle frames ([SPEC.md](SPEC.md#2-the-sound-driver)).
 
 ![A new note on a sounding voice: no hard restart, one frame, two frames](img/synth/hard_restart.svg)
 
@@ -109,7 +109,7 @@ flowchart TB
     EN --> SID
 ```
 
-### Effects: Sonido64's rows
+### Effects: KLING's rows
 
 An **effect** is one row of 12 bytes ([SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row)): a voice, a waveform, a start pitch, a **slide** added to the pitch every frame, a length in frames, the envelope, a pulse width, a **loop** (every n frames the pitch jumps back to the start, optionally with the envelope restarted) and a chained next effect. It has its own pitch and length: it is a sound, not a note. Games play effects (`sfx_play`), and the system plays its interface sounds the same way: TICK, SELECT, OPEN, CLOSE, ERROR and the others of [GUI.md](GUI.md#abstract-sounds), the rows of `UI.SN64`.
 
@@ -315,6 +315,6 @@ with the clock 985 248 Hz on PAL and 1 022 727 Hz on NTSC. A step of the value i
 
 The notes above A#7 on PAL (B7 on NTSC) are out of the chip's range and all get $FFFF. At the bottom the values are small (C-1 to A#-1, notes 0-10, are below 256), so rounding them puts those notes a few cents off.
 
-Sonido64's driver works in frequency values directly (the start pitch, the slide) and scales them by about 0.961 on NTSC (`sid_pitch`), so an effect has the same pitch on both.
+KLING's driver works in frequency values directly (the start pitch, the slide) and scales them by about 0.961 on NTSC (`sid_pitch`), so an effect has the same pitch on both.
 
 **From the note to the register**, for an instrument: the note + TRANSP. (clamped to 0-127), then the wave table's note when it has one, looked up in the table, + DETUNE (in values), then the glide's place and the vibrato's offset. The vibrato's depth is a share of the note's value (section 4), so it is the same interval at any pitch; the detune and the glide's steps are in values, so they are wider in pitch in the bass.

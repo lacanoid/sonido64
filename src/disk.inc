@@ -504,7 +504,7 @@ install:
 
         .pushseg                ; (only at the start: INIT, main.s)
         .segment "INIT"
-; take_args: the command line (SHELL.md, Arguments): SONIDO64 ["]NAME["]
+; take_args: the command line (SHELL.md, Arguments): KLING ["]NAME["]
 ; [,T] [/Dn] -> pname, plen (0: none), drive; as Minibench gives it
 take_args:
         lda #0
@@ -1375,7 +1375,7 @@ magic:        .byte "SFX", FMT
 pre_scratch:  .byte "S0:", 0
 pre_drive:    .byte "0:", 0
 sfx_none:     .byte 0
-ext_son:      .byte ".SN64"         ; Sonido64's tables (SYS.md, File names)
+ext_son:      .byte ".SN64"         ; KLING's tables (SYS.md, File names)
 EXT_LEN = * - ext_son
 sfx_usr:      .byte ",U,W", 0      ; tables: user files (SYS.md)
 sfx_usr_r:    .byte ",U", 0
@@ -1385,7 +1385,7 @@ name_bad_n = * - name_bad
 txt_nodrive:  .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 
-asc_head:     .byte "; Sonido64 export", $0D, $0A, "fx_tab:", $0D, $0A, 0
+asc_head:     .byte "; KLING export", $0D, $0A, "fx_tab:", $0D, $0A, 0
 asc_byte:     .byte "        .byte ", 0
 asc_cmt:      .byte "   ; ", 0
 
@@ -1403,7 +1403,7 @@ txt_saving:   stext "WRITING..."
 txt_loaded:   stext "LOADED"
 txt_saved:    stext "SAVED"
 txt_exported: stext "EXPORTED"
-txt_notable:  stext "NOT A SONIDO64 TABLE"
+txt_notable:  stext "NOT A KLING TABLE"
 txt_copied:   stext "COPIED"
 txt_savech:   stext "SAVE CHANGES? "
 txt_nonum:    stext "NO SUCH NUMBER: UP TO THE FIRST FREE ONE"

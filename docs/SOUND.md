@@ -2,20 +2,20 @@
 
 How the sounds are made, for synth people (the SID, the frame, an instrument as a patch, recipes, voices): [SYNTHESIS.md](SYNTHESIS.md).
 
-**A first sketch (2026-12-11), for discussion.** Sonido64 is the first of a family of sound apps. Beside it: an **instrument editor**, for the sounds that notes are played with, and the **MIDI player** ([MIDI.md](MIDI.md)). Around them, companion apps that are not about sound: txed64 for the exported sources, Minibench to open the files, KEYCAPS's keyboard. They share a sound layer and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)), which are being built and tested here, in the sound apps, before the system goes on as a project of its own.
+**A first sketch (2026-12-11), for discussion.** KLING is the first of a family of sound apps. Beside it: an **instrument editor**, for the sounds that notes are played with, and the **MIDI player** ([MIDI.md](MIDI.md)). Around them, companion apps that are not about sound: txed64 for the exported sources, Minibench to open the files, KEYCAPS's keyboard. They share a sound layer and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)), which are being built and tested here, in the sound apps, before the system goes on as a project of its own.
 
 ## The family
 
 | App | Makes or plays | A sound is | Played by |
 | --- | --- | --- | --- |
-| **Sonido64** | sound effects for games and the interface (`.SN64`) | an effect: a fixed length, a pitch slide, a chain | a call from a game (`sfx_play`) |
+| **KLING** | sound effects for games and the interface (`.SN64`) | an effect: a fixed length, a pitch slide, a chain | a call from a game (`sfx_play`) |
 | **the instrument editor** (a name to find) | instruments (a new file type) | an instrument: no pitch of its own, held as long as the note | notes: from the keyboard, a MIDI file, a tune |
 | **the MIDI player** | plays `.MID` files | – | the file's notes, on the instruments |
 | later: a tracker or a tune editor | tunes | – | – |
 
 ## An effect and an instrument
 
-| | Effect (Sonido64) | Instrument |
+| | Effect (KLING) | Instrument |
 | --- | --- | --- |
 | pitch | its own start pitch and slide | the note's; a transpose and a detune |
 | length | its own (1-255 frames) | the note's: the gate is on from note on to note off, then the release |
@@ -34,7 +34,7 @@ Looked at on 2026-12-11 (sources below): GoatTracker 2, SID-Wizard, Rob Hubbard'
 | --- | --- | --- | --- |
 | GoatTracker 2 | 9 bytes: AD, SR, pointers into a wave, a pulse and a filter table, vibrato, its delay, a hard restart timer, the first frame's waveform | step tables, 2-byte rows: set or move for N frames, `$FF` jumps; arpeggios in the wave table | gate off and ADSR `$0F00` a few frames before the next note; the first frame `$09` (test bit and gate) |
 | SID-Wizard | a 16-byte head with its three tables attached | the same kind of tables, 3-byte rows; chords | each instrument its own hard restart ADSR, timer and first waveform |
-| Rob Hubbard | 8 bytes: pulse width, waveform, AD, SR, vibrato depth, pulse speed, effect bits (drum, skydive, octave arpeggio) | in the code: the pulse width bounces between two limits; vibrato skipped on short notes | none: gate off and the ADSR zeroed at the note's end (as Sonido64's driver does after 12 idle frames) |
+| Rob Hubbard | 8 bytes: pulse width, waveform, AD, SR, vibrato depth, pulse speed, effect bits (drum, skydive, octave arpeggio) | in the code: the pulse width bounces between two limits; vibrato skipped on short notes | none: gate off and the ADSR zeroed at the note's end (as KLING's driver does after 12 idle frames) |
 | JCH NewPlayer, DMC | 8 bytes, pointers into tables | tables (DMC's made by "macros") | a player switch; gate off 2 frames before |
 | CheeseCutter | 8 bytes, pointers, chord and command tables | tables | four modes |
 | Cynthcart (MIDI) | – | – | – |
@@ -201,24 +201,24 @@ What the sound apps share, in `common/` (or `sound/`), each piece a module with 
 
 1. **Notes**: the frequency values of the 128 MIDI notes for PAL and NTSC (`common/notes_tab.inc`, made by `tools/notes_tab.py`); note names (`C-4`, `F#3`) for the screens.
 2. **The SIDs**: finding which SIDs answer and where (one on a C64; up to 8 on a U64, [MIDI.md](MIDI.md#on-an-ultimate-64)), and a voice number across them (0-23: SID = voice / 3).
-3. **The engine**: one routine a frame that moves every voice: effects as Sonido64's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and KLANG ([KLANG.md](KLANG.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, the layers (`note_play`) and the chains (`ch_tick`, `ch_go`), `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. **Two SIDs** (since MIDIPLAY 0.06): up to 6 voices, data-driven: `voices_setup` (the second SID's address, or none) sets `nvoices` (3 or 6), each voice's registers (`vb_lo`/`vb_hi`, written through the zero-page pointer `sidp`) and its chip; each chip has its own filter (`f_route`, `f_mode`, `f_res`, `f_cut`, `f_sw` by chip), and a filtered note takes its voice's chip's filter; `sids_clear` silences every chip. KLANG calls it with none (3 voices, as before). The second SID is found by `common/sidfind.inc` (INFO's test, shared: the first of $D420, $D500, $DE00 that is not a mirror of $D400 and answers as a 6581 or 8580). **NTSC**: `voices_frame` skips every sixth frame on NTSC, as Sonido64's driver, so the instruments' frames run 50 times a second on both (the notes' timing is MIDIPLAY's own, in real time). The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
+3. **The engine**: one routine a frame that moves every voice: effects as KLING's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and KLANG ([KLANG.md](KLANG.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, the layers (`note_play`) and the chains (`ch_tick`, `ch_go`), `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. **Two SIDs** (since MIDIPLAY 0.06): up to 6 voices, data-driven: `voices_setup` (the second SID's address, or none) sets `nvoices` (3 or 6), each voice's registers (`vb_lo`/`vb_hi`, written through the zero-page pointer `sidp`) and its chip; each chip has its own filter (`f_route`, `f_mode`, `f_res`, `f_cut`, `f_sw` by chip), and a filtered note takes its voice's chip's filter; `sids_clear` silences every chip. KLANG calls it with none (3 voices, as before). The second SID is found by `common/sidfind.inc` (INFO's test, shared: the first of $D420, $D500, $DE00 that is not a mirror of $D400 and answers as a 6581 or 8580). **NTSC**: `voices_frame` skips every sixth frame on NTSC, as KLING's driver, so the instruments' frames run 50 times a second on both (the notes' timing is MIDIPLAY's own, in real time). The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
 4. **Voice allocation**: a note on takes a free voice, else the oldest or the one in its release; a note off releases it. Used by the MIDI player and by playing from the keyboard.
 5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so this needs the keyboard matrix read directly, as KEYCAPS does (`cmds/keycaps.s`, with port 1 masked): that scan becomes a shared module.
 6. **Files**: `.SN64` effects ([FILES.md](FILES.md)), instruments in a file of their own of the same shape (a header, rows, names), MIDI files read ([MIDI.md](MIDI.md)); export as assembler source for all of them, so a game can take them.
-7. **On screen**: the scope (Sonido64's `scope.inc`), a voice monitor for many SIDs, a piano keyboard lit by the notes.
+7. **On screen**: the scope (KLING's `scope.inc`), a voice monitor for many SIDs, a piano keyboard lit by the notes.
 
 And from the app layer, which the sound apps are the first to use: the frame and input, the widgets, the chooser told the file types, the disk layer ([NEEDS.md](NEEDS.md#in-order)).
 
 ## In order
 
-1. Take out of Sonido64 and KEYCAPS what is already there: the note table, the matrix scan, the SID finder (new, small).
-2. Instruments: the engine and the library format (MIDIPLAY 0.01 plays with `GM.IN64`), then the instrument editor as an app of its own, started from Sonido64's sources.
+1. Take out of KLING and KEYCAPS what is already there: the note table, the matrix scan, the SID finder (new, small).
+2. Instruments: the engine and the library format (MIDIPLAY 0.01 plays with `GM.IN64`), then the instrument editor as an app of its own, started from KLING's sources.
 3. The MIDI player on one SID, type 0 files, with a table of instruments.
 4. More SIDs on the U64.
 
 ## Questions
 
-Decided (2026-12-11): the instrument editor is an app of its own, not a page of Sonido64 or of the player: the player only loads libraries, Sonido64 stays the effects editor, and they share the sound layer's code.
+Decided (2026-12-11): the instrument editor is an app of its own, not a page of KLING or of the player: the player only loads libraries, KLING stays the effects editor, and they share the sound layer's code.
 
 
 - The instrument editor's name, and its file's extension.

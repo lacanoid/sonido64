@@ -40,7 +40,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **RXLIB** | the REU's code, kept in the REU and run in a window under the KERNAL | [XDOS.md](XDOS.md#the-reus-code) |
 | **shell** | a program that starts other programs and comes back after them | [SHELL.md](SHELL.md#what-a-shell-is) |
 | **signature** | bytes that say a part is there (`XD` the nucleus, `XU` the stub) | [XDOS.md](XDOS.md#the-nucleus-cf00) |
-| **.SN64** | a Sonido64 sound table file | [FILES.md](FILES.md#table-file-usr) |
+| **.SN64** | a KLING sound table file | [FILES.md](FILES.md#table-file-usr) |
 | **status line** | row 24: status, messages, questions | [GUI.md](GUI.md#the-status-line-row-24-status-messages-questions) |
 | **stub** | the core's entry at $CE00: a call (`xcall`) goes through it | [XDOS.md](XDOS.md#memory) |
 | **tab bar** | row 23 of a program with views: one tab each | [GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views) |

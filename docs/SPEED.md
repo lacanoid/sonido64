@@ -20,7 +20,7 @@ The unit that matters for anything the user sees or hears is the frame: the scre
 | lost to the VIC with the screen on (badlines: 40 cycles every 8th line) | about 1000 a frame | about 1000 | known |
 | lost to each sprite on its lines | about 2 cycles a line | the same | known |
 
-So a program has about 18000 cycles a frame; the music (Sonido64's driver, MIDIPLAY's engine) takes a slice of it every frame, and what it takes cannot be taken by drawing.
+So a program has about 18000 cycles a frame; the music (KLING's driver, MIDIPLAY's engine) takes a slice of it every frame, and what it takes cannot be taken by drawing.
 
 ## The CPU and memory
 

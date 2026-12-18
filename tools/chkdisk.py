@@ -33,7 +33,7 @@ def disks(item):
 # directly from checklist where program name first appears"): the word
 # in the item, the program run, the disks it is on
 RUN = {
-    **{w: (w, {'main'}) for w in 'SONIDO64 MIDIPLAY KLANG TXED64 CALC ISHOWSPEED KEYCAPS '
+    **{w: (w, {'main'}) for w in 'KLING MIDIPLAY KLANG TXED64 CALC ISHOWSPEED KEYCAPS '
        'PALETTE REGEX NETWORK PUZZLE BOXES UILAB PLANETS LISSAJOUS BALLS DEEPNOTE'.split()},
     'CLOCK': ('ALARMCLOCK', {'main'}),
     'PREFS': ('PREFS', {'main', 'cli'}), 'SYSINFO': ('SYSINFO', {'main', 'cli'}),

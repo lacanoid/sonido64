@@ -1,11 +1,11 @@
-# Sonido64: specification
+# KLING: specification
 
-<img src="img/screens/sonido64.png" alt="Sonido64 0.47: the effects list, the fields, the voices and the buttons" width="640">
-<img src="img/screens/sonido64_ideas.png" alt="Sonido64 0.47: the ideas page, SHORT" width="640">
+<img src="img/screens/kling.png" alt="KLING 0.55: the effects list, the fields, the voices and the buttons" width="640">
+<img src="img/screens/kling_ideas.png" alt="KLING 0.55: the ideas page, SHORT" width="640">
 
-Sonido64 is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
+KLING (until 0.54 Sonido64) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
 
-It grew out of a web-based editor (`reference/web-editor/`). That editor plays effects through a software model of the SID; Sonido64 plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
+It grew out of a web-based editor (`reference/web-editor/`). That editor plays effects through a software model of the SID; KLING plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
 
 The design rests on three facts:
 
@@ -19,7 +19,7 @@ Effect *n* starts at byte *n* × 12 of the table. A table of more than 21 effect
 
 | Byte | Name | Range | Meaning |
 | --- | --- | --- | --- |
-| 0 | voice | 0-2, or -1 | SID voice that plays it (registers at $D400 + voice × 7); -1 ($FF) is any voice (Sonido64 V0.12, below). Positive numbers stay free for more voices (several SIDs). |
+| 0 | voice | 0-2, or -1 | SID voice that plays it (registers at $D400 + voice × 7); -1 ($FF) is any voice (KLING V0.12, below). Positive numbers stay free for more voices (several SIDs). |
 | 1 | waveform | $10 / $20 / $40 / $80 | SID control register without the gate bit: triangle $10, saw $20, pulse $40, noise $80 (combinations allowed, rarely useful) |
 | 2-3 | start pitch | $0000-$FFFF, low byte first | SID frequency value; Hz = value × 985248 / 16777216 on PAL |
 | 4-5 | slide | signed 16 bits, low byte first | added to the pitch every frame ($FFxx falls, $00xx rises) |
@@ -43,13 +43,13 @@ Voice 3, noise, start pitch $1800, slide -$0300 per frame, 4 frames, attack 0 de
 
 ## 2. The sound driver
 
-The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). Sonido64 plays effects with this driver, and its behaviour stays as it is, so an effect sounds the same in the editor and in a game that uses the driver.
+The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). KLING plays effects with this driver, and its behaviour stays as it is, so an effect sounds the same in the editor and in a game that uses the driver.
 
 **Per-voice state** (3 bytes each, one per voice): effect id, waveform, current pitch (16 bits), start pitch (for the loop), slide (16 bits), frames left, AD, SR, pulse width, loop byte, loop counter, next effect, start flag, idle counter.
 
 **Starting an effect** (`sfx_play`, A = effect number, from the main program; it disables interrupts while it works): the 12-byte row is copied into the state of the voice named in byte 0. The loop counter is set to the loop period and the start flag is set. Nothing is written to the SID yet.
 
-**Sonido64 V0.12 extensions** (the built-in table sounds the same with and without them):
+**KLING V0.12 extensions** (the built-in table sounds the same with and without them):
 
 - **Any voice:** a negative voice byte (-1, $FF) takes the third voice if it is free (its length is 0), else the second, else the first; with all three busy, the third.
 - **Ideas (V0.17):** `sfx_idea` plays a row of the ideas table (`idea_tab`) as `sfx_play` plays one of the effects table. Each voice keeps which table its effect came from (`sv_tab`), and its next effect is read from the same table, so ideas chain among ideas. `sfx_play` always uses the effects table: effects sound as before.
@@ -82,11 +82,11 @@ The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `
 - Zero page `sfx_x = $1E`, `sfx_y = $1F` (defined in sound.s).
 - Segments `CODE`, `CODE2` and `RODATA`. `sfx_load` in `CODE2` changes its own address operand, so it must be in RAM.
 
-For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it can grow (see 4). The driver reads it through a 16-bit address, so a table of up to 255 effects works.
+For KLING the table is not fixed: `fx_tab` is the table being edited, and it can grow (see 4). The driver reads it through a 16-bit address, so a table of up to 255 effects works.
 
 ## 3. The built-in table
 
-`data/tables/game.s` holds 23 effects for a game, with their names (`GAME.SN64` on the disk). It is the first table Sonido64 loads, and the reference for testing the driver: a change to the driver must leave these sounding the same. Effects 9-11 (a death chain) and 12 (HUM) are older versions, kept as examples.
+`data/tables/game.s` holds 23 effects for a game, with their names (`GAME.SN64` on the disk). It is the first table KLING loads, and the reference for testing the driver: a change to the driver must leave these sounding the same. Effects 9-11 (a death chain) and 12 (HUM) are older versions, kept as examples.
 
 ## 4. What the editor does
 
@@ -105,7 +105,7 @@ For Sonido64 the table is not fixed: `fx_tab` is the table being edited, and it 
   - Next effect: none, or any effect by name.
 - Bottom: the 12 raw bytes of the row, a help line and a status line (PAL/NTSC, free memory, the disk drive).
 - Optional: a simple live display while an effect plays (the envelope level of voice 3 from $D41C, or bars driven by the driver's state).
-  As built: the scope of voice 3 (`src/scope.inc`, OSC3 scaled by ENV3); its trace drawn by `common/scopedraw.inc`, shared with KLANG's scopes (2026-12-13; Sonido64 byte-identical).
+  As built: the scope of voice 3 (`src/scope.inc`, OSC3 scaled by ENV3); its trace drawn by `common/scopedraw.inc`, shared with KLANG's scopes (2026-12-13; KLING byte-identical).
 
 ### Available sounds
 
@@ -155,7 +155,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 
 ### Nice to have
 
-- A "play in context" key that plays two effects together (say STEP1 and FLAP), to hear how they share the three voices. (Sonido64 V0.12: a chain to an effect on another voice starts both at once, which does this.)
+- A "play in context" key that plays two effects together (say STEP1 and FLAP), to hear how they share the three voices. (KLING V0.12: a chain to an effect on another voice starts both at once, which does this.)
 
 ## 5. Size
 
