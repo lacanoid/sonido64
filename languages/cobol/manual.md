@@ -99,7 +99,9 @@ A number item keeps only the digits its PICTURE has: 1234 moved to PIC 99 become
 
 Names are made of letters, digits and hyphens, like TOTAL-SCORE. That is why a minus needs spaces around it: `A - B` subtracts, but `A-B` is a name.
 
-A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5).
+A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5). The number in brackets can be a sum: `SCORE(I + 1)` is the one after SCORE(I) (spaces around the minus or plus!).
+
+A piece of a text: if `NAME` is `"ADA LOVELACE"`, `NAME(5:4)` is `"LOVE"` (from letter 5, 4 letters) and `NAME(5:)` is `"LOVELACE"` (from 5 to the end). `MOVE "X" TO NAME(1:1)` changes just the first letter.
 
 ## Doing things
 
@@ -217,7 +219,7 @@ The C64 says what and where: `?SYNTAX ERROR IN 70` means line 70 has a mistake (
 - SYNTAX: a typing mistake, a missing period or word
 - PICTURE: a PIC it cannot understand
 - UNDEFINED NAME: PERFORM or GO TO a paragraph that is not there, or a name used but not in WORKING-STORAGE
-- SUBSCRIPT: SCORE(6) when there are only 5
+- SUBSCRIPT: SCORE(6) when there are only 5, or NAME(5:9) past its end
 - DIVIDE BY ZERO: something was divided by 0
 - NO PROCEDURE DIVISION: the program has no PROCEDURE DIVISION line
 - REDEFINED: the same name twice
@@ -261,4 +263,4 @@ Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY
 
 ## What it cannot do
 
-No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions. Numbers have at most 9 digits. A program can be about 16 KB of text.
+No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. Numbers have at most 9 digits. A program can be about 16 KB of text.

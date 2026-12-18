@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.16 (C128 0.17) | FORTRAN.R64 (58 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
-| RUN64 COBOL 0.15 | COBOL.R64 (73 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
+| RUN64 FORTRAN 0.17 (C128 0.18) | FORTRAN.R64 (59 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 COBOL 0.16 (C128 0.17) | COBOL.R64 (74 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
 | RUN64 APL 0.15 | APL.R64 (106 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**COBOL 0.16, COBOL128 0.17, the language (2026-12-18, release 0.76)**: short number literals (`TK_SNUM`: a whole number 0-255 in 2 bytes of tokens, not 6), subscript expressions (getref: `expr`, not `opnum`), reference modification (`refmod`: `T(S:L)`, `T(S:)`, a copy of the descriptor in `RMD`; `:` is `TK_COLON`, no longer a period); POLYSORT 1.1 uses them. The plan and the bytes free after each step: cobol/README.md, The plan. tests.py has a test for each; run_examples.py's output is the same as before (sizes aside); POLYSORT checked in VICE x64sc and x128 (warp, virtual drive): sorted, renamed, tapes scratched.
 
 **FORTRAN 0.17, FORTRAN128 0.18, COBOL 0.16, COBOL128 0.17 (2026-12-18, release 0.76)**: the file worked on (the user: "languages should remeber which file they are working on (loaded program), so one can just SAVE without specifying a filename again"; "with NEW you could specify the name also"). comp.asm's `setcur`: CURNM/CURLEN/CURDEV set by LOAD (so by a Bench or CLI argument too), SAVE and `NEW "NAME"`; NEW clears it; `SAVE` alone, `SAVE ""` or F8 (now `SAVE` + RETURN) saves there (scratch, then write, as SAVE does) on that drive, printing `SAVING "NAME" ON 8`, DRIVE kept; none: `?NO NAME ERROR`. Kept across `RUN "NAME"`: shsum sums the name too (a program that overwrote it loses the source's mark as well). SRC is no longer page-aligned (FORTRAN: 256 bytes not lost to the new tables; COBOL: POOL 20 bytes smaller for the BSS). APL takes none of this (its sections of comp.asm end before `; LOAD "NAME"`). Checked in VICE x64sc and x128 (virtual drive) and from Bench (languages.d81); tests.py and tests_run64.py (FORTRAN and COBOL, new checks for this) pass on a py65 stand-in over tools/sim6502.py that also sets NDX (fkwait waits for it; sim.py does not).
 
