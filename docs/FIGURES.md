@@ -244,7 +244,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 181 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 182 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 183 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 184 | Our own extras | Extra, FORTRAN, COBOL, APL | 30 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 184 | Our own extras | Extra, FORTRAN, COBOL, APL | 31 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 185 | Against their standards | FORTRAN 66 / IV, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 186 | Against their standards | COBOL-74, ours, notes | 12 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 187 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
