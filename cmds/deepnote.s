@@ -14,9 +14,11 @@
 ; it moves towards its chord tone by (target - pitch) / 2^k a tick, k
 ; going down from 9 to 2 (the glide speeding up, the cluster sweeping
 ; apart into the chord), and is the tone exactly from T_SNAP. The tones:
-; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 in this order (3 voices: the D's an
-; octave apart and two; 6: all the D's; more: the A's; the copies after
-; the tenth detuned a few cents up and down, the top D a little sharp).
+; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 F#6 in this order (3 voices: the D's an
+; octave apart and two; 6: all the D's; more: the A's; 11: the one F#,
+; the chord's highest note, above the top D; the copies after the
+; eleventh detuned a few cents up and down, never the F#; the top D a
+; little sharp).
 ; A pitch becomes the SID's frequency through a table of the top octave
 ; in 1/64 semitones (tools/deepnote_tab.py, PAL or NTSC), shifted right
 ; for the octaves below. Each SID: the low-pass filter, its cutoff swept
@@ -82,7 +84,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.02"
+.define DEEPNOTE_VERSION "0.03"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -1943,16 +1945,19 @@ ph_hi:  .hibytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
 ; Tables
 
 ; the chord's tones (semitones from C1), in the order the voices take
-; them: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5; tone_dt the top D a little sharp
-tones:  .byte 2, 26, 50, 14, 38, 62, 21, 33, 45, 57
-tone_dt: .byte 0, 0, 0, 0, 0, 10, 0, 0, 0, 0
-; voice v: its tone (v mod 10) and detune (by v / 10: none, up, down;
-; in 256ths of a semitone)
+; them: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5, then the one F# (F#6, the highest,
+; above the top D: the user's "only one f sharp"); tone_dt the top D a
+; little sharp
+tones:  .byte 2, 26, 50, 14, 38, 62, 21, 33, 45, 57, 66
+tone_dt: .byte 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0
+; voice v: its tone and detune (in 256ths of a semitone): voices 0-9
+; the D's and A's, voice 10 the F#, voices 11 on the D's and A's again,
+; detuned up (11-20), then down (21-23); never another F#
 tone_of: .repeat NV_MAX, i
-        .byte i .mod 10
+        .byte (i < 11) * i + (i >= 11) * ((i - 11) .mod 10)
         .endrep
 detune: .repeat NV_MAX, i
-        .byte <((i / 10 = 1) * 7 - (i / 10 = 2) * 7)
+        .byte <((i >= 11) * (i < 21) * 7 - (i >= 21) * 7)
         .endrep
 ; a semitone s (0-71): its place in FT's top octave (n_lo the low byte
 ; but for the 64ths, n_hi the page), the octaves to shift down

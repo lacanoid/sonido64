@@ -27,13 +27,13 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | --- | --- |
 | the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (46 blocks), and its C128-mode build (46 blocks) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (58 blocks), and its C128-mode build (60 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
-| `examples/*.f` | the 15 example programs (on the disk as NAME.FOR and NAME) |
+| `examples/*.f` | the 17 example programs (on the disk as NAME.FOR and NAME; BREAKOUT and FFT made and checked in VICE, not by run_examples.py) |
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
@@ -45,7 +45,7 @@ The user (2026-12-13): "start working on c128 versions of languages. no banking,
 
 - **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
 - **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. No RAM bank 1, nothing switched while it runs; $C000-$FFFF are the 128's ROMs, so the tops are the C64's; everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
-- **The screen it was started on** (0.16; the user: "the should use whatever screen they are started on"): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end. C128 builds 0.16 (the C64's stay 0.15, byte for byte).
+- **The screen it was started on** (0.16; the user: "the should use whatever screen they are started on"): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end. C128 builds 0.16 (the C64's stay 0.15, byte for byte); C64 0.16 and C128 0.17 add `MOUSE(N)`.
 - **What differs**: the IRQ is the 128's own (the VIC's raster: `sys_quit` leaves the CIA alone); the screen is cleared with CHR$(147), the editor keeping its own cursor; no R6510 switching. APL's font is at $3800 as on the C64, set through VM1 ($0A2C, which the editor's IRQ copies to $D018), the character ROM read through the MMU's bit 0.
 - **MAKE** writes C128-mode programs (the runtime's C128 build, at $1C01 with line 9).
 
@@ -131,6 +131,7 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 | `POS()`, `ROW()`: the cursor | `REVERS(ON)`: reverse text to the end of the line |
 | `GETKEY()`: a key, waited for | `DOS('S0:OLD')`: a command to the drive |
 | `BORDER()`, `PAPER()`: the colours | |
+| `MOUSE(N)`: a 1351 in port 1 (0.16, below) | |
 | `STATUS()`: ST; `IDOS()`: the drive's error from the last OPEN or DOS | |
 
 **Files** (SEQ, text: one number a line, as PRINT writes it):
@@ -140,6 +141,8 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
 Units 1-14; files left open are closed when the program ends.
 
 RUN/STOP breaks a running program (it's checked in every loop).
+
+**The mouse** (C64 0.16, C128 0.17; the user: "it would be nice if it supported mouse"): `MOUSE(1)`, `MOUSE(2)` the X and Y movement since last asked (in the 1351's steps, about a pixel; down is +), `MOUSE(3)` the buttons held or pressed since (1 left, 2 right), `MOUSE(0)` 1 once a mouse has moved. In the runtime, not in FORTRAN with PEEK, so the motion is smooth whatever the program does: the first `MOUSE()` puts a small reader in front of the IRQ (as run64's `common/ports.inc` does, docs/GUI.md "The pointer in the IRQ"): once a frame the SID's POT lines, the 1351's mod-64 deltas (bit 0 noise), the buttons latched; the program's end, BREAK and RUN/STOP + RESTORE put the IRQ back. A joystick in port 1 is not taken for a mouse (its POT lines do not move). The left button is also the KERNAL's SPACE, the right one `1` (port 1's lines are the keyboard's). 350 bytes of the runtime (rt.asm, `FMOUSE`: FORTRAN's builds only, COBOL's unchanged).
 
 ## Errors
 
@@ -167,7 +170,7 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$0FB8,
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1576,
   compiled programs (code and data) go up to $6000, the compiler is at
   $6000-$8873, its tables after that, and the source is up to $BF00;
   $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.

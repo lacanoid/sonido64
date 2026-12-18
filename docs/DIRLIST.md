@@ -132,11 +132,11 @@ In all about **3 KB of code less** across the disk, and one place to fix. The re
 | 4 | UPDATEDB and PREFS SCAN | low |
 | 5 | Bench, **after `partitions` is merged** (it changes `read_dir`, `persist.inc`, `nav_*`) | the largest: views, the short list, drive U, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
 
-## To decide
+## Decided (the user, 2026-12-18)
 
-1. **LOAD or stream per drive**: LOAD only where the largest listing fits (1541/1571/1581, from the drive's answer); a drive with partitions or unknown is streamed with the cap. Or always stream, LOAD never (simpler; loses JiffyDOS's speed, if it has any for `$`: TO TEST).
-2. **`DL_MAX` 255** (8-bit counts and cursor, a full 1581 cut at 255) or 296+ (16-bit everywhere, more code).
-3. **SHIFT+RETURN**: GUI.md gives it to the pop-up menu; Bench gives it to BOOT (B). One must move.
-4. **Type-to-find in Bench**: its letters are commands (R E M B P A U Q). With a prefix (C= + letter?), or `/` and a name typed on the status line, or not in Bench.
-5. **Packing in the choosers** (`DL_PACK`): memory against LIST-alike lines.
-6. **Trusting the REU cache**: shown at once and read again only when the stamp (`$:Q#Q`'s header and BLOCKS FREE, 0.2 s on a 1581, 1.3 s on a 1541) differs; or never re-read after a program that says it writes nothing (a new letter, e.g. `+V`).
+1. **Reading**: LOAD the whole listing; **`DL_MAX` 255**, and a listing cut there says so (`255 OF 296 SHOWN`).
+2. **SHIFT+RETURN** opens the pop-up menu, in Bench too; BOOT keeps B.
+3. **Finding**: `/` and a name, and C= F (again: the next). Not in the cheaper Bench builds.
+4. **Packing** in the choosers: yes, where it saves memory.
+5. **The REU cache**: no stamps; the disk is read again when the user asks (a click on the drive button, C= R), and Bench always reads it again when a program returns.
+6. **Fake folders** only where a drive has no real ones (a .d64/.d81); on a big drive, real folders.
