@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names
 import build as fbuild
 
-VERSION = '0.15'
-VERSION128 = '0.16'                 # the C128 build's (0.16: 80 columns)
+VERSION = '0.16'
+VERSION128 = '0.17'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -92,7 +92,7 @@ cm6:    LDA #MS
         .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
         .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR",13
-        .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .CBL)",13
+        .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .CBL)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
@@ -236,6 +236,11 @@ LISTHI: .res 2
 LLY:    .res 1
 FNLEN:  .res 1
 FNAME:  .res 20
+CURLEN: .res 1                  ; (0.17) the file worked on (setcur)
+CURDEV: .res 1
+CURNM:  .res 16
+CUREND:
+SVDEV:  .res 1
 CY:     .res 1
 DEV:    .res 1
 RUNF:   .res 1
@@ -273,7 +278,10 @@ VSTK:   .res 200
 PSTK:   .res 240
 ITEMS:  .res 1024
 PARAS:  .res 512
-POOL:   .res 1200
+RMD:    .res 16                  ; (0.16) a reference-modified item's descriptor
+RMS:    .res 1
+RML:    .res 1
+POOL:   .res 1160                ; (0.16: 40 less, for CURNM and RMD)
 POOLEND:
 BSSEND:
 '''
@@ -305,7 +313,7 @@ boot:   JSR sys_init
     cob = open(os.path.join(D, 'cob.asm')).read()
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
-    tail += 'codeend:\n        .align 256\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
+    tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D, c128=False):

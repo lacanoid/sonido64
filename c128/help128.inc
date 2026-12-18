@@ -5,13 +5,17 @@
 ; drive a screen at a time, HELP alone CLI128.MD. Words wrapped at the
 ; screen's width (80 or 40), the Markdown marks dropped (` ** and a
 ; link's (NAME.MD)), a # line reversed. SPACE or RETURN the next screen,
-; RUN/STOP or Q back to the prompt; at the end, the prompt below it.
+; DEL the one before, RUN/STOP or Q back to the prompt, as in less (the
+; user: "q should quit and backspace should go back, like on unix less");
+; at the end, the prompt below it. Back: the file opened again and the
+; pages before laid out unseen (h_out), so nothing kept but a count.
 ; Included in amon.inc (CLI with C128); uses line, exp, tmpl, sv, puts,
 ; there_a, open15 and the drive's names of imon.s.
 ; ===========================================================================
 
 H_ROWS = 24                     ; text rows a screen; the 25th: the prompt
 KEY_ESC = $1B
+H_DEL   = $14                   ; INST/DEL
 
 ; h_try: Y at the line's word, A its first letter. HELP (the whole word)
 ; with a name or none: the page shown, carry set; else carry clear, A
@@ -67,27 +71,34 @@ h_try:  cmp #'H'
         sec
         rts
 
-; h_show: the file exp (nlen) from sh_drive, a screen at a time
-h_show: lda nlen
+; h_open: the file exp (nlen) from sh_drive opened as 2, the input; its
+; first byte in h_un. Carry set: no drive; else Z clear: not there
+h_open: lda nlen
         ldx #<exp
         ldy #>exp
         jsr SETNAM
-        lda sh_drive
-        jsr there_a
-        bcs @nodrv
         lda #2
         ldx sh_drive
         tay
         jsr SETLFS
         jsr OPEN
-        bcs @nodrv
+        bcs @r
         ldx #2
         jsr CHKIN
-        bcs @nodrv
+        bcs @r
         jsr CHRIN               ; its first byte: there or not
         sta h_un
         jsr READST
         and #$BF
+        clc
+@r:     rts
+
+; h_show: the file exp (nlen) from sh_drive, a screen at a time
+h_show: lda sh_drive
+        jsr there_a
+        bcs @nodrv
+        jsr h_open
+        bcs @nodrv
         beq @there
         jsr h_close             ; not there: said, and the drive's status
         lda #<h_none
@@ -116,8 +127,7 @@ h_show: lda nlen
         ldy #>txt_nodrv
         jmp puts
 @there: lda #0
-        sta h_end
-        sta wn                  ; (wn: the word's length)
+        sta h_tgt               ; (from the first page)
         tsx                     ; (h_get at the end: back to h_eof)
         stx h_sp
         lda COLOR               ; (80 columns: its bit 7 the letters' set)
@@ -129,6 +139,10 @@ h_show: lda nlen
 :       stx h_w
         lda #$0E                ; the lower and upper case set (the pages
         jsr CHROUT              ;  are mixed-case PETSCII)
+h_top:  lda #0                  ; (again from h_chk's DEL, the file reopened)
+        sta h_end
+        sta wn                  ; (wn: the word's length)
+        sta h_pg
         jsr h_cls
 @c:     jsr h_get
         cmp #$C0                ; ` (asc2pet's code mark): dropped
@@ -166,7 +180,7 @@ h_show: lda nlen
         beq :+
         sta h_un
 :       lda #$12                ; (RVS on, until the line's RETURN)
-        jsr CHROUT
+        jsr h_out
         jmp @c
 @ch:    cmp #KEY_RETURN
         bne @sp
@@ -181,7 +195,7 @@ h_show: lda nlen
         bcs @c
         jsr h_chk
         lda #' '
-        jsr CHROUT
+        jsr h_out
         inc cnt
         jmp @c
 @w:     jsr h_put
@@ -247,7 +261,7 @@ h_flush:
 @p:     jsr h_chk
         ldx #0
 :       lda tmpl,x
-        jsr CHROUT
+        jsr h_out
         inc cnt
         inx
         cpx wn
@@ -260,18 +274,33 @@ h_flush:
 h_nl:   jsr h_chk
         bcs :+
         lda #KEY_RETURN
-        jsr CHROUT
+        jsr h_out
         inc num
         lda #0
         sta cnt
 :       rts
 
+; h_out: CHROUT, but nothing on a page before h_tgt (going back)
+h_out:  pha
+        lda h_pg
+        cmp h_tgt
+        pla
+        bcc :+
+        jmp CHROUT
+:       rts
+
 ; h_chk: at the screen's last row, the prompt: SPACE or RETURN a new
-; screen (carry set), RUN/STOP or Q back to CLI's prompt; else carry clear
+; screen (carry set), DEL the one before, RUN/STOP or Q back to CLI's
+; prompt; else carry clear. On a page before h_tgt: the next, unseen
 h_chk:  lda num
         cmp #H_ROWS
         bcc @r
-        lda #<h_more
+        lda h_pg
+        cmp h_tgt
+        bcs :+
+        inc h_pg
+        jmp h_cls
+:       lda #<h_more
         ldy #>h_more
         jsr puts
         jsr CLRCHN              ; (GETIN from the keyboard, not the file)
@@ -280,13 +309,27 @@ h_chk:  lda num
         beq :+
         cmp #KEY_RETURN
         bne :++
-:       ldx #2                  ; the next screen
+:       inc h_pg
+        ldx #2                  ; the next screen
         jsr CHKIN
         jmp h_cls
+:       cmp #H_DEL
+        bne :+
+        ldx h_pg                ; the screen before (none before the first)
+        beq :---
+        dex
+        stx h_tgt
+        ldx h_sp
+        txs
+        jsr h_close
+        jsr h_open              ; the file from its start again
+        bcs :++                 ; (gone meanwhile: back to the prompt)
+        bne :++
+        jmp h_top
 :       cmp #'Q'
         beq :+
         cmp #MORE_STOPKEY
-        bne :---
+        bne :----
 :       ldx h_sp                ; back: the prompt's line cleared
         txs
         sec
@@ -312,8 +355,9 @@ h_def:  .byte "CLI128"          ; HELP alone: CLI128.MD
 h_defn = * - h_def
 h_md:   .byte ".MD"
 h_none: .byte "?NO HELP PAGE ", 0
-h_more: .byte $12, " ", $D3, $D0, $C1, $C3, $C5, ": MORE, ", $D1, ": BACK ", $92, 0
-                                ; (" SPACE: more, Q: back ", mixed case)
+h_more: .byte $12, " ", $D3, $D0, $C1, $C3, $C5, ": MORE, ", $C4, $C5, $CC
+        .byte ": BACK, ", $D1, ": QUIT ", $92, 0
+                                ; (" SPACE: more, DEL: back, Q: quit ")
 
         .segment "BSS"
 h_un:   .res 1                  ; a byte given back (0: none)
@@ -321,4 +365,6 @@ h_end:  .res 1                  ; the file's end seen
 h_sp:   .res 1                  ; the stack at the start
 h_col:  .res 1                  ; COLOR at the start
 h_w:    .res 1                  ; a line's room
+h_pg:   .res 1                  ; the page on the screen (0 the first)
+h_tgt:  .res 1                  ; the page to show: those before unseen
         .segment "CODE"

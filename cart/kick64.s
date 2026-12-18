@@ -56,6 +56,15 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "caps.inc"
         .include "release.inc"  ; RUN64_RELEASE (the Makefile)
         .include "builddate.inc"  ; RUN64_DATE
+        .include "devset.inc"   ; DEVBUILD: make DEV=1 (the crash dump)
+CD_DEV .set 0
+.ifndef C128
+.if .xmatch(DEVBUILD, "1")
+CD_DEV .set 1                   ; bank 1, cart/kick64d.s: the crash dump
+CD_NAMES = 1                    ;  (docs/XDOS.md); RUN64 boots run64 disks
+        .include "crashdump.inc"
+.endif
+.endif
 
 .ifdef C128
         .import go64, stay      ; (kick128.s: to C64 mode; back to PHOENIX)
@@ -157,6 +166,12 @@ cold:   sei
         ldx #$FF
         txs
         cld
+.if CD_DEV
+kd_in:  lda #1                  ; to bank 1 (cart/kick64d.s): the crash
+        sta MD_BANK             ;  dump, then back at kd_in+13; without a
+        .res 8, $EA             ;  bank 1 (KICK128's copy in RAM): NOPs
+        .assert kd_in = KD_IN, error, "kick64: KD_IN"
+.endif
         ldy #<CART_COLD         ; the 8 KB to the RAM under the ROM
         sty zp_c
         lda #>CART_COLD
@@ -437,6 +452,10 @@ k_info: jsr cd_stop
 
 boot:   jsr seldrv
         lda plan
+.if CD_DEV
+        cmp #1                  ; (DEV: a run64 disk by its RUN64, which
+        beq @run64              ;  saves a crash dump)
+.endif
         cmp #1
         bne @plain
         ; a run64 disk: RUN64's work (runboot.inc), as on a fresh machine
@@ -464,7 +483,7 @@ boot:   jsr seldrv
         jmp plain
 @r64:   cmp #3
         bne @star
-        ldx #4
+@run64: ldx #4
 :       lda t_run64,x
         sta BUF,x
         dex
@@ -637,8 +656,13 @@ RB_FAIL = kk_fail
 t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
 t_title: .byte "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 0
 .else
+.if CD_DEV
+t_hello: .byte $93, "KICK64 ", KICK64_VERSION, " DEV, ", RUN64_DATE, 13, 0
+t_title: .byte "KICK64 ", KICK64_VERSION, " DEV, ", RUN64_DATE, 0
+.else
 t_hello: .byte $93, "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 13, 0
 t_title: .byte "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 0
+.endif
 .endif
 t_run64: .byte "RUN64"
 t_info:  .byte "INFO"

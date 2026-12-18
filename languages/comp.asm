@@ -86,6 +86,7 @@ co1:    STA DEV
         JMP mready
 co2:    LDA #0
         STA SRC
+        STA CURLEN              ; (0.17) no file yet
         JSR getargs             ; BUF and COUNT, before anything uses them
         LDA #147
         JSR CHROUT
@@ -521,7 +522,15 @@ mb9:    RTS
 ; ---------------- commands ----------------
 c_new:  LDA #0
         STA SRC
-        JSR pfree
+        STA CURLEN              ; NEW forgets the file's name,
+        LDA TOK                 ; NEW "NAME" names the new one
+        BEQ cnw1
+        JSR takename
+        LDA FNLEN
+        BEQ cnw1
+        JSR addext
+        JSR setcur
+cnw1:   JSR pfree
         JMP cmdok
 
 ; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
@@ -951,7 +960,8 @@ lnamed: JSR addext
         JSR ropen
         BCC lo_ok
 lo_er:  JMP derr
-lo_ok:  LDX #2
+lo_ok:  JSR setcur               ; the file worked on (SAVE alone saves it)
+        LDX #2
         JSR CHKIN
         LDA #0
         STA SRC
@@ -1039,10 +1049,57 @@ lsl2:   LDA #0
         STA TLEN
         RTS
 
-; SAVE "NAME": the text without line numbers, a USR file (scratched first)
-c_save: JSR takename
-        JSR addext
-        JSR mkscr
+; (0.17) the file worked on: CURNM (CURLEN, 0: none) on drive CURDEV, set by
+; LOAD (and a file from the shell), SAVE and NEW "NAME"; NEW clears it
+setcur: LDA DEV
+        STA CURDEV
+        LDX FNLEN
+        STX CURLEN
+        BEQ scu9
+scu1:   LDA FNAME-1,X
+        STA CURNM-1,X
+        DEX
+        BNE scu1
+scu9:   RTS
+; SAVE "NAME": the text without line numbers, a USR file (scratched first);
+; SAVE alone (or SAVE ""): the file worked on, on its drive
+c_save: LDA DEV
+        STA SVDEV
+        LDA TOK
+        BEQ csv0
+        JSR takename
+        LDA FNLEN
+        BNE csv1
+csv0:   LDX CURLEN
+        BNE csv3
+        JSR cerr
+        .byte "NO NAME",0
+csv3:   STX FNLEN
+csv4:   LDA CURNM-1,X
+        STA FNAME-1,X
+        DEX
+        BNE csv4
+        LDA CURDEV
+        STA DEV
+        JSR rt_prs
+        .byte "SAVING ",34,0
+csv5:   LDA FNAME,X
+        STX LLY
+        JSR CHROUT
+        LDX LLY
+        INX
+        CPX FNLEN
+        BNE csv5
+        JSR rt_prs
+        .byte 34," ON",0
+        LDA DEV
+        LDX #0
+        JSR rt_pri
+        LDA #13
+        JSR CHROUT
+        JMP csv2
+csv1:   JSR addext
+csv2:   JSR mkscr
         JSR dstatus
         LDA DSC
         CMP #20
@@ -1106,7 +1163,10 @@ sv6:    JSR CLRCHN
         CMP #20
         BCC sv7
         JMP derr
-sv7:    JMP cmdok
+sv7:    JSR setcur
+        LDA SVDEV               ; the drive as it was (SAVE alone)
+        STA DEV
+        JMP cmdok
 
 ; MAKE "NAME": compile, then save PRGSTART ($0801, C128 $1C01) up to the code's end as a program
 ; that runs by itself (its own header, entry rt_main)
@@ -1510,7 +1570,7 @@ c_help: JSR rt_prs
         .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
         .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR",13
-        .byte "      LOAD",34,"F",34," SAVE",34,"F",34," (TEXT, .FOR)",13
+        .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .FOR)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
@@ -1540,7 +1600,7 @@ fk4:    .byte 0
 fk5:    .byte "LOAD",34,0
 fk6:    .byte "MAKE",34,0
 fk7:    .byte "HELP",13,0
-fk8:    .byte "SAVE",34,0
+fk8:    .byte "SAVE",13,0          ; (0.17) the file worked on
 shname: .byte "FORTRAN.R64"
 shname_end:
 SHNLEN = shname_end-shname
@@ -1566,6 +1626,15 @@ shsum:  LDA #0
         STA ARG
         LDA Z2+1
         ADC #0
+        STA ARG+1
+        JSR shadd
+        LDA #<CURLEN            ; (0.17) and the file's name
+        STA PTR
+        LDA #>CURLEN
+        STA PTR+1
+        LDA #<CUREND
+        STA ARG
+        LDA #>CUREND
         STA ARG+1
         JSR shadd
         JMP shtrail
@@ -1605,6 +1674,7 @@ hsk9:   JSR shsum
         RTS
 hskbad: LDA #0
         STA SRC
+        STA CURLEN
         JSR rt_prs
         .byte "?SOURCE LOST",13,0
         RTS
@@ -4649,6 +4719,11 @@ LLY:    .res 1
 GLX:    .res 1
 FNLEN:  .res 1
 FNAME:  .res 20
+CURLEN: .res 1                  ; (0.17) the file worked on (setcur)
+CURDEV: .res 1
+CURNM:  .res 16
+CUREND:
+SVDEV:  .res 1
 CY:     .res 1
 PRC:    .res 1
 DEV:    .res 1
@@ -4681,8 +4756,7 @@ PFIX:   .res 192
 LABS:   .res 256
 LFIX:   .res 256
 CTLS:   .res 256
-        .align 256
-SRC:
+SRC:                            ; (0.17: not page-aligned, 256 bytes more)
 SRCTOP = SHKEEP-$F0                  ; (SHKEEP above: the shell's, rt.asm)
 FREETOP = SRCTOP
 CODEFREE = DATATOP-OBJ

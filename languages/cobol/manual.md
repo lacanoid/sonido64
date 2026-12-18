@@ -39,9 +39,10 @@ Commands:
 
 - `LIST`, `LIST 10-50`, `LIST -50`, `LIST 30-`: show the program (SPACE pauses, RUN/STOP stops)
 - `RUN`: run it
-- `NEW`: forget it (save it first!)
+- `NEW`: forget it (save it first!); `NEW "NAME"`: a new program called NAME
 - `RENUM`: number the lines 10, 20, 30 again
 - `SAVE "NAME"`: save it as NAME.CBL, a text file (txed64 opens it too)
+- `SAVE`: save it again, under the name it was loaded or saved with (also a file opened from Bench); after `NEW`: `?NO NAME ERROR`
 - `LOAD "NAME"`: load NAME.CBL; its lines are numbered 10, 20, 30
 - `MAKE "NAME"`: save a program that runs without run64 COBOL
 - `DIR`: the files on the disk
@@ -49,7 +50,7 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE"`, F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
 
 **RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
 
@@ -98,7 +99,9 @@ A number item keeps only the digits its PICTURE has: 1234 moved to PIC 99 become
 
 Names are made of letters, digits and hyphens, like TOTAL-SCORE. That is why a minus needs spaces around it: `A - B` subtracts, but `A-B` is a name.
 
-A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5).
+A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5). The number in brackets can be a sum: `SCORE(I + 1)` is the one after SCORE(I) (spaces around the minus or plus!).
+
+A piece of a text: if `NAME` is `"ADA LOVELACE"`, `NAME(5:4)` is `"LOVE"` (from letter 5, 4 letters) and `NAME(5:)` is `"LOVELACE"` (from 5 to the end). `MOVE "X" TO NAME(1:1)` changes just the first letter.
 
 ## Doing things
 
@@ -216,7 +219,7 @@ The C64 says what and where: `?SYNTAX ERROR IN 70` means line 70 has a mistake (
 - SYNTAX: a typing mistake, a missing period or word
 - PICTURE: a PIC it cannot understand
 - UNDEFINED NAME: PERFORM or GO TO a paragraph that is not there, or a name used but not in WORKING-STORAGE
-- SUBSCRIPT: SCORE(6) when there are only 5
+- SUBSCRIPT: SCORE(6) when there are only 5, or NAME(5:9) past its end
 - DIVIDE BY ZERO: something was divided by 0
 - NO PROCEDURE DIVISION: the program has no PROCEDURE DIVISION line
 - REDEFINED: the same name twice
@@ -260,4 +263,4 @@ Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY
 
 ## What it cannot do
 
-No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions. Numbers have at most 9 digits. A program can be about 16 KB of text.
+No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. Numbers have at most 9 digits. A program can be about 16 KB of text.

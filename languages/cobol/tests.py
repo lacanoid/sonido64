@@ -186,7 +186,37 @@ t('call extras 0.15', """
     CALL "FRE" USING F.
     IF F > 10000 DISPLAY A " " N.
     STOP RUN.""", "12345600 081\n042 006")
+t('short number literals 0.16', """
+01 A PIC 9(5).
+01 B PIC 9V9.
+""", """
+    MOVE 255 TO A. ADD 1 TO A. DISPLAY A " " 0 " " 256 " " 0.5.
+    COMPUTE B = 255 / 100. DISPLAY B.
+    PERFORM 3 TIMES DISPLAY "*" WITH NO ADVANCING END-PERFORM.
+    DISPLAY " " -7.
+    STOP RUN.""", "00256 0 256 0.5\n25\n*** -7")
+t('subscript expressions 0.16', """
+01 I PIC 99 VALUE 2.
+01 N PIC 999 OCCURS 5.
+""", """
+    MOVE 7 TO N(I + 1). MOVE 9 TO N(I - 1). MOVE 4 TO N(I * 2 + 1).
+    COMPUTE N(I) = N(I + 1) * 10 + N((I + 3) / 5).
+    DISPLAY N(1) " " N(2) " " N(3) " " N(5).
+    STOP RUN.""", "009 079 007 004")
+t('reference modification 0.16', """
+01 T PIC X(10) VALUE "ABCDEFGHIJ".
+01 W PIC X(5) VALUE "-----".
+01 I PIC 99 VALUE 2.
+01 NM PIC X(4) OCCURS 3.
+""", """
+    DISPLAY T(3:2) "|" T(I + 1:3) "|" T(8:).
+    MOVE T(1:3) TO W(2:3). DISPLAY W.
+    MOVE "XYZ" TO T(I * 2:2). DISPLAY T.
+    MOVE "WXYZ" TO NM(2). DISPLAY NM(2)(2:2).
+    IF T(1:2) = "AB" DISPLAY "EQ" END-IF.
+    STOP RUN.""", "CD|CDE|HIJ\n-ABC-\nABCXYFGHIJ\nXY\nEQ")
 ERR = [
+ ('reference modification', "01 T PIC X(4).\n", "    DISPLAY T(3:3).\n", "?SUBSCRIPT ERROR IN 70"),
  ('syntax', "01 A PIC 9.\n", "    MOVE TO A.\n", "?SYNTAX ERROR IN 70"),
  ('undefined paragraph', "", "    PERFORM NOWHERE.\n", "?UNDEFINED NOWHERE"),
  ('subscript', "01 T PIC 9 OCCURS 3.\n", "    MOVE 1 TO T(4).\n", "?SUBSCRIPT ERROR IN 70"),

@@ -54,6 +54,8 @@ A hardware reset starts it again. Memory while it runs: $8000-$9FFF (its copy), 
 
 **Size**: 8021 bytes of 8192 in the ROM, **171 free**; its variables (348 bytes) at $CA80 since 2026-12-14, when RUN64's shell check (`rb_find`, [RUN64.md](RUN64.md#when-it-does-not-boot): 360 bytes more here) no longer left room for them in the copy. A run64 disk whose shell (KEEP's) is not on it: the same lines as RUN64's under KICK64's, then the disk's own shell, or READY (after the wipe). Its screen still names KEEP's shell under BOOT.
 
+**`make DEV=1`**: KICK64 with the [crash dump](XDOS.md#the-crash-dump-development-builds-only): a second 8 KB bank (`cart/kick64d.s`, the `.crt` 16 KB) takes it at reset before the KERNAL's work; cold's 13 bytes go there and back (NOPs without it: KICK128's copy), and a run64 disk boots by its RUN64, which saves it. The release build is as before.
+
 **On the U64**: `U64_HOST=... make u64` copies `kick64.crt` by FTP to `/flash/carts` (`U64_CRT_DIR`); then F2, *C64 and Cartridge Settings*, *Cartridge*: `kick64.crt`, and a reset. Once: the REST API `POST /v1/runners:run_crt` (above) runs it until the next reboot. Untried on the hardware (pre-3.15 firmware, its JiffyDOS KERNAL's INITV and INITCZ): TO TEST.
 
 As an **external** cartridge on a C128, the .crt works as it is: the 128 sees a C64 cartridge and starts in C64 mode (KICK64 says "C128 IN C64 MODE"). For C128 mode, KICK128 (below).

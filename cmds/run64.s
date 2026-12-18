@@ -37,15 +37,30 @@
 ;    is taken; none, a disk not read, no drive: said, then READY.
 ; Steps 2-4 are common/runboot.inc, shared with KICK64 (cart/kick64.s).
 ; No fast loader yet (0.01).
+; make DEV=1, the development build (docs/XDOS.md, The crash dump;
+; common/crashdump.inc): first thing, when xdos64's crash record says a
+; program is still running, the 64 KB to an REU bank by DMA (but RUN64's
+; own file: what the reset and its load left), unless KICK64 took them
+; already; after the line, saved as DUMP-REL-NNN: to the Ultimate's
+; /SD/RUN64/RESULTS (usave.inc), else on the drive (the one before
+; scratched); then the REU's copy free (its header: saved).
 ; ===========================================================================
 
         .include "sys.inc"
 
         .include "release.inc"  ; RUN64_RELEASE: the build's release (the Makefile)
         .include "builddate.inc"  ; RUN64_DATE: the day it was built
+        .include "devset.inc"   ; DEVBUILD: make DEV=1 (the crash dump)
+CD_DEV .set 0
+.if .xmatch(DEVBUILD, "1")
+CD_DEV .set 1
+.endif
 
         .segment "ZEROPAGE"
 det_p:  .res 2                  ; (detect.inc)
+.if CD_DEV
+uci_ptr: .res 2                 ; (uci.inc, usave.inc)
+.endif
 
         .segment "LOADADDR"
         .word $0801
@@ -66,6 +81,9 @@ l2:     .word 0
 
 start:  .assert start = BT_START, error, "the SYS address is wrong"
         cld
+.if CD_DEV
+        jsr dv_take             ; the crash dump, before anything is written
+.endif
         lda FA                  ; the drive RUN64 came from (8 if lower)
         cmp #8
         bcs :+
@@ -78,13 +96,27 @@ start:  .assert start = BT_START, error, "the SYS address is wrong"
         jsr bb_read
         bcs :+
         jsr bb_take
-:       jmp rb_go               ; KEEP, the colours, the line, the shell
+:
+.if CD_DEV
+        lda dv_go               ; a dump to save: the line first, then it
+        beq :+
+        jsr dv_save
+:
+.endif
+        jmp rb_go               ; KEEP, the colours, the line, the shell
 
+.if CD_DEV
+t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, " DEV, ", RUN64_DATE, 13, 0
+.else
 t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
+.endif
 
         .include "caps.inc"
         .include "detect.inc"
         .include "runboot.inc"  ; (RUN64's work, shared with KICK64)
+.if CD_DEV
+        .include "run64dev.inc" ; (the crash dump)
+.endif
 
         .segment "BSS"
 drive:  .res 1

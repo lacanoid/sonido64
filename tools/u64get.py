@@ -9,6 +9,7 @@ FTP into build/results/ and read:
   .CHK  tools/checkread.py (a checklist: what to act on)
   .RES  tools/speedread.py (ISHOWSPEED's measurements), when it is there
   .FBK  tools/fbread.py (a feedback line and its screen, docs/FEEDBACK.md)
+  DUMP-REL-nnn  tools/dumpview.py (a crash dump: development builds, DEV=1)
   else  only fetched
 Each report is printed and kept next to its file (build/results/NAME.EXT.txt).
 Once fetched (its size checked), a file is deleted from the Ultimate (the
@@ -142,6 +143,8 @@ def read(path):
     time and kept as PATH.txt."""
     ext = os.path.splitext(path)[1].lower()
     tool = READERS.get(ext)
+    if os.path.basename(path).upper().startswith('DUMP-'):
+        tool = 'dumpview.py'             # (DUMP-0.76-001: no extension)
     head = f'== {time.strftime("%Y-%m-%d %H:%M:%S")}  {os.path.basename(path)}'
     if not tool:
         text = f'{head}\n(no reader for {ext or "files without an extension"}: only fetched)\n'

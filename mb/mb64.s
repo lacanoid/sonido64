@@ -287,14 +287,22 @@ copy_parts:
         lda #>__HICODE3_RUN__
         sta ptr3+1
         ldx #>__HICODE3_SIZE__+1
+        .if MB_SMALL
+        jsr cp_back             ; (the small build: its image below it,
+        .else                   ;  overlapping: copied from the end down)
         jsr cp_pages
+        .endif
         jsr cs_put              ; KICK64's stub at $8000 again (KD_KICK)
         .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__
         .import __HICODE2_LOAD__, __HICODE2_RUN__, __HICODE2_SIZE__
         .import __HICODE3_LOAD__, __HICODE3_RUN__, __HICODE3_SIZE__
         .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
         .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
+        .if MB_SMALL
+        .assert __HICODE3_LOAD__ <= __HICODE3_RUN__, error, "HICODE3: its image above it (cp_back copies upwards only)"
+        .else
         .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + __HICODE3_SIZE__ <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
+        .endif
         ; (its bytes all below $4900, none written before it is read: the
         ;  whole pages' rest, past its end, lands past its end too)
         .assert __HICODE_SIZE__ < $C00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
@@ -324,6 +332,33 @@ copy_parts:
         .assert __FONT_SIZE__ = $800, error, "copy_parts: 8 pages"
 .endif
 ; cp_pages: X pages from (ptr) to (ptr3)
+        .if MB_SMALL
+; cp_back: as cp_pages, from the last page down (each page from its end):
+; for an image moved up over itself (HICODE3 in the small build)
+cp_back:
+        dex
+        txa
+        clc
+        adc ptr+1
+        sta ptr+1
+        txa
+        clc
+        adc ptr3+1
+        sta ptr3+1
+        inx
+@p:     ldy #$FF
+@b:     lda (ptr),y
+        sta (ptr3),y
+        dey
+        cpy #$FF
+        bne @b
+        dec ptr+1
+        dec ptr3+1
+        dex
+        bne @p
+        rts
+        .endif
+
 cp_pages:
         ldy #0
 :       lda (ptr),y
