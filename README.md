@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **FORTRAN 0.21 (C128 0.22), COBOL 0.18 (C128 0.19): LOADING...** (the user: "languages should display a message when loading a program as this tends to take long."): at once on LOAD, from Bench, the command line and /R too (/R: LOADING..., then COMPILING...), a dot every 25 lines or so; BREAKOUT.FOR takes 22 s on a 1541 or a 1581, POLYSORT.CBL 36 s (the bus, about 3 ms a byte). 24 bytes each build.
 - **KLANG 0.28: no hang, no bad bytes opening GM.IN64** (found in VICE while checking 0.78): its three scope sprites, on the rows with badlines, took so many cycles that the KERNAL missed bits from the drive (a shifted byte, "A!OUSTIC", or ACPTR waiting for ever); now the sprites are off while a file is read or saved. Reproduced with a 30-line CHRIN loop and three sprites; docs/SPEED.md.
 - **Minibench 0.78: SCAN gone** (the user: "sliming down bench: get rid of scan."): no SCAN button, no F7; PREFS's SCAN or UPDATEDB makes `-APPS`, and Bench reads it when it starts again. The strip: ` RUN  [ 8 9 10 11 ]  TURBO              .`
 - **Minibench 0.78: ROOM.md's third** (the user: "3. agreed"): `nav_r` to HIRUN2, drive U and the code for firmware before 3.15 gone (`ULT_OLDFW = 0` for Bench; xdos64 keeps them): ubench 322 bytes smaller, its BSS 369 bytes free (was 4).

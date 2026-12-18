@@ -11,6 +11,11 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.79:
+[ ] FORTRAN LOAD: LOADING... + DOTS
+[ ] COBOL: BENCH RUN .CBL, LOADING...
+[ ] FORTRAN /R: LOADING, COMPILING
+
 0.78:
 [ ] TURBO ON: TXED64 LOAD/SAVE OK
 [ ] TURBO ON: READ, CHECKLIST OK
