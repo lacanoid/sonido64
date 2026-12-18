@@ -1,6 +1,6 @@
 # SCREEN, the console driver
 
-A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.03** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory. Standalone, installed from CLI; xdos64 not needed.
+A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.05** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory; with a part, [PETSCII extensions](#petscii-extensions) in PRINT. Standalone, installed from CLI; xdos64 not needed.
 
 ```
 SCREEN          install, small: the mouse alone (again: its vectors hooked again)
@@ -23,11 +23,11 @@ FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and
 | $02AB-$02BC | the guard's stub, while a program that writes EDITOR runs (18 bytes at `P2_STUB`; page 2's map: [MEMORY.md](MEMORY.md#page-2)) |
 | $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
 | $F200-$FCFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part; $F300-$FDFF until 0.04) |
-| EDITOR, $C000-$C55D, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD: 1374 bytes, 27 of raster.inc's variables |
-| EDITOR, $C000-$C5F8 | the bitmap part, 1529 bytes (the guard's copy in it) |
+| EDITOR, $C000-$C5EF, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD, the PETSCII codes: 1520 bytes, 27 of raster.inc's variables |
+| EDITOR, $C000-$C687 | the bitmap part, the PETSCII codes: 1672 bytes (the guard's copy in it) |
 | $E000-$FF3F, $D800-$DBE7, $D000-$D3E7, $DC00 | the bitmap (under the KERNAL), its colours, a copy of the text it shows, the pointer's picture (under I/O): VIC bank 3 |
 
-The file is 6765 bytes (0.02: 5084, 0.01: 2697).
+The file is 7067 bytes (0.04: 6765, 0.02: 5084, 0.01: 2697).
 
 ## The driver
 
@@ -116,12 +116,13 @@ The user (2026-12-18): "perhaps mouse events should be chanelled to applications
 - **Built in**: the file chooser (`chooser.inc` with `PORTS_KEYS`: the clicks, the double click, the wheel, the scroll bar's hold until `MK_LUP`; on while it runs, off at its end; its IRQ then at `RS_TOP`, longer by the events) and **CHOOSE 0.25** (with `PORTS_IRQ` now). VICE (a fake mouse): one click chooses one file; held a second, one; a double click on a folder goes into it, on a file (NTSC) prints it; 2 notches down and 1 up scroll 6 and back 3; CRSR keys as before; KEYLOG back to $EB48 at the end. The other programs with the chooser build as before (the same bytes).
 - **Not yet**: Bench (full: it would need about 330 bytes more, `PORTS_KEYS` less its own `mb_watch` and `mp_btn` latching, about 120, and a dispatch of the codes; with the room [MINIBENCH.md](MINIBENCH.md#room) plans); SCREEN (its 3 pages have 11 bytes free: there, for BASIC, a flag and the queue beside `SC_COL`, `SC_ROW`).
 
-## PETSCII extensions (planned)
+## PETSCII extensions
 
-Codes SCREEN would add to the KERNAL's screen output (IBSOUT), so `PRINT` does them in BASIC too:
+Codes SCREEN adds to the KERNAL's screen output (IBSOUT), so `PRINT` does them in BASIC too. Built in SCREEN 0.05, in its parts (**SCREEN FULL** and **SCREEN BITMAP**: `pet_out`, 143 bytes in each, before the bitmap's own codes); plain SCREEN has no room for them (DRIVER0-2: 11 bytes free) and SCREEN MOUSE, the mouse alone under the KERNAL, hooks no output (PLOT is the KERNAL's). To the screen only (`DFLTO` 3), not in quotes nor while inserting.
 
-- **Placing the cursor** (the user: "consider a code for positioning: this would be handy as an extension of petscii also, as now one has to call PLOT kernal function to move text cursor effectively"): **ESC `=` row col**, each byte the number + 32, as the ADM-3A and CP/M's terminals (`PRINT CHR$(27)"="CHR$(32+R)CHR$(32+C);`); bytes from 32 up, so none is a control code. Window-relative, as the C128's `PLOT`. The C128 editor has no such code (its ESC letters @-Z are all taken), so it does not clash.
-- **Screen colours from RVS ON + CLR** (the user's own hack in the first run64's vdc64, `feature_bgcolor`; not the C128 editor's): with reverse on, CLR first: the border becomes the old background colour, the background the text colour and the text colour the old background (a swap), and reverse goes off; then the screen is cleared in the new colours. So `PRINT CHR$(18)CHR$(5)CHR$(147)` and the like set all three from PRINT. Without RVS, CLR as now.
+- **Placing the cursor** (the user: "consider a code for positioning: this would be handy as an extension of petscii also, as now one has to call PLOT kernal function to move text cursor effectively"): **ESC `=` row col**, each byte the number + 32, as the ADM-3A and CP/M's terminals (`PRINT CHR$(27)"="CHR$(32+R)CHR$(32+C);`); bytes from 32 up, so none is a control code. A row past 24 is 24, a column past 39 is 39; ESC and another character: that character alone. Window-relative, as the C128's `PLOT`: the whole screen until there are windows. The C128 editor has no such code (its ESC letters @-Z are all taken), so it does not clash.
+- **Screen colours from RVS ON + CLR** (the user's own hack in the first run64's vdc64, `feature_bgcolor`; not the C128 editor's): with reverse on, CLR first: the border becomes the old background colour, the background the text colour and the text colour the old background (a swap), and reverse goes off; then the screen is cleared in the new colours. So `PRINT CHR$(18)CHR$(5)CHR$(147)` and the like set all three from PRINT. Without RVS, CLR as before.
+- VICE (x64sc 3.10, PAL; SCREEN FULL, then BITMAP, from BASIC): `PRINT CHR$(27)"="CHR$(32+5)CHR$(32+10)"X"` puts X at row 5, column 10 (bitmap: row 3, column 4 the same way); row 100 is 24, column 39 kept, `CHR$(27)"Z"` prints Z; `PRINT CHR$(18)CHR$(5)CHR$(147)` on the light blue and blue screen: border blue, background white, text blue, RVS off; CLR alone as before; SCREEN OFF: IBSOUT $F1CA again.
 - **Later, perhaps** (the user: "perhaps we'll consider other features later"): **the C128 editor's ESC codes** (from vdc64: Commodore's EDITOR 128, its behaviour only, not its code): windows (ESC T top, ESC B bottom; HOME twice the whole screen), insert and delete line (ESC I, ESC D), erase to the end of the line or screen (ESC Q, ESC @) and to its start (ESC P), scroll up and down (ESC V, ESC W), scrolling off and on (ESC L, ESC M), the line's start and end (ESC J, ESC K), the bell (CTRL G; ESC G, ESC H), TAB and tab stops. The same codes on both machines: a program printing them works in C64 mode under SCREEN and in C128 mode. With windows, the KERNAL's line links (one bit a row) kept right.
 
 ## Next
