@@ -74,7 +74,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.30"
+.define MIDIPLAY_VERSION "0.31"
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
 MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
 .endif                          ;  (the Makefile's MP_VIS: the plain disk's)
@@ -3072,9 +3072,14 @@ scope_on:
         sta sc_lh,x
         sta sc_st,x
         sta sc_flat,x
+        sta dv_ok,x             ; (0.31: the voices' rows drawn again)
         dex
         bpl :-
-        sta sc_half
+        lda #$FF                ; (0.31: no trace drawn yet, not even
+        ldx #INSTR_NV-1         ;  flat)
+:       sta sc_ke,x
+        dex
+        bpl :-
         lda frame
         sta sc_fr
         lda #$5A                ; (the noise's shift register: not 0)
@@ -3102,15 +3107,66 @@ scope_on:
         sta VIC_SPREN
         rts
 
+SC_FAST  = 1                    ; (0.31: the traces only as they change)
 SC_SEGS = 1                     ; (scopes.inc: the tables in the overlay,
 .define SC_RODATA "VISOV"       ;  the variables too)
 .define SC_BSS "OVVARS"
 .define SCOPE_RODATA "VISOV"
+SC_TSEG = 1                     ; (SCOPE_TIME builds: its timing in
+.define SC_TCODE "HICODE"       ;  HICODE)
         .macro sc_own_tables    ; (scopes.inc: ours, before its own)
 sc_top: .byte SC_Y, SC_Y+21, SC_Y+42            ; the sprites' tops
 sc_hb:  .byte 0, 64, 128, 33, 97, 161           ; each voice's place in sc_spr
         .endmacro
         .include "scopes.inc"
+
+; dv_next: (draw_voices, 0.31) the next voice whose row changed: X;
+; carry set: none. A row's sum: its state, note, channel, instrument,
+; layer and chain step, each turned a bit further (one of them changed:
+; the sum too)
+dv_next:
+        ldy nvoices
+@n:     ldx dv_i
+        inx
+        cpx nvoices
+        bcc :+
+        ldx #0
+:       stx dv_i
+        lda v_ins,x
+        cmp #$80
+        rol a
+        eor v_key,x
+        cmp #$80
+        rol a
+        eor v_ch,x
+        cmp #$80
+        rol a
+        eor v_state,x
+        cmp #$80
+        rol a
+        eor v_lay,x
+        cmp #$80
+        rol a
+        eor v_cs,x
+        cmp dv_h,x
+        sta dv_h,x              ; (kept: as drawn)
+        bne @ch
+        lda dv_ok,x
+        beq @ch
+        dey
+        bne @n
+        sec
+        rts
+@ch:    lda #1
+        sta dv_ok,x
+        clc
+        rts
+        .pushseg
+        .segment "OVVARS"
+dv_i:   .res 1
+dv_h:   .res INSTR_NV           ; the rows' sums as drawn
+dv_ok:  .res INSTR_NV           ; 0: to be drawn (scope_on)
+        .popseg
 
         .segment "SCOPES"       ; (midiplay.cfg: $3F00-$3FBF, below the
 sc_spr: .res 192                ;  pointer's) the three sprites
@@ -3419,8 +3475,15 @@ draw_play:
         jmp draw_tracks
 :       lda tempo_new           ; the tempo: 60000000 / tempo, rounded
         beq @time
+.if MP_VIS
+        ldx #0                  ; (0.31: the time and the bar again too)
+        stx tempo_new
+        dex
+        stx dp_secs
+.else
         lda #0
         sta tempo_new
+.endif
         ldx #R_TEMPO
         jsr clear_val
         lda loaded
@@ -3459,7 +3522,15 @@ draw_play:
         lda #<txt_bpm
         ldy #>txt_bpm
         jsr puts
-@time:  ldx #R_TIME             ; the time: mm:ss
+@time:
+.if MP_VIS
+        lda secs                ; (0.31) the time, the bar: only when a
+        cmp dp_secs             ;  second has gone (their sums cost the
+        bne :+                  ;  main loop a frame: the scopes', theirs)
+        jmp @vo
+:       sta dp_secs
+.endif
+        ldx #R_TIME             ; the time: mm:ss
         ldy #VAL_COL
         jsr at
         sei
@@ -3523,6 +3594,7 @@ draw_play:
         ldy #>txt_lays
         jsr puts
 @lay:   jsr draw_prog
+@vo:
 .if MP_VIS
         lda vis                 ; (0.27) a visualizer instead
         beq :+
@@ -3615,7 +3687,13 @@ draw_prog:
 ; draw_voices: a row each: the voice, its note, its channel, its state,
 ; its instrument's name
 draw_voices:
+.if MP_VIS
+        jsr dv_next             ; (0.31: a row a frame, one that changed:
+        bcc @v                  ;  three or six a frame cost the scopes
+        rts                     ;  theirs)
+.else
         ldx #0
+.endif
 @v:     stx vi
         txa
         clc
@@ -3716,12 +3794,17 @@ draw_voices:
 @nc:    lda #CH_BLOCK
         jsr putc
         jsr putc
-@nn:    ldx vi
+@nn:
+.if MP_VIS
+        rts
+.else
+        ldx vi
         inx
         cpx nvoices
         bcs :+
         jmp @v
 :       rts
+.endif
 
 ; put_iname: the name of instrument A (12 letters: p_names + 12 x A)
 put_iname:
@@ -5592,6 +5675,9 @@ pf_y:      .res 1
 pf_n:      .res 1
 eslot:     .res 1               ; a note's slot (instr.inc)
 t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
+.if MP_VIS
+dp_secs:   .res 1               ; (0.31) draw_play: the time drawn last
+.endif
 ffrac:     .res 1               ; the frame's fraction of a microsecond,
 
 ; (0.28: from BSS, room for the cuts' code and sidfind.inc's turbo)
