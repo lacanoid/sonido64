@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **BOXES 0.17: boxes in two colours** (the user: "doesnt seem to mix colors like we intended on bitmap screen, with fine checkerboard tiles"; "differents colors for tile backgrounds and foregrounds should give illusion of more colors", "so make sure they are not always the same"): the boxes were solid, only the ground checkered. In bitmap each box is now a fine checker of its own random ink and paper (3 in 4 a paper close in brightness, read as a new colour on the U64's HDMI too; else any other): 38 pairs in the first 50 boxes. In text a box stays one colour. Without turbo the status line says just NO TURBO again. 572 boxes a second (583).
 - **imon 0.16, CLI 0.23: the bus at 1 MHz** (0.78's open point; the user: "start 0.79"): their own DIR and the drive check before every OPEN and LOAD talk to the bus directly, past xdos64's guard; now `bus_slow`/`bus_fast` around them on a U64 in turbo, the speed put back after. In VICE (faketurbo) no bus byte moves at speed for `$`, `T`, `@`, `#` (3233 did).
 - **MIDIPLAY 0.32: every sprite off while a file is read** (the .MID, GM.IN64, NAME.IN64), as KLANG 0.28, so the KERNAL misses no bit with the scopes on the badlines.
 - **xdos64 0.24: the default partition is the REU's top two banks** (the top bank with 128 KB; an EBR holding 0.23's default gets it at the next boot): READ's EDIT now swaps, txed64 and back to READ at the same place (the swap frame needs 86 pages; 53 were left).
