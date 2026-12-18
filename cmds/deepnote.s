@@ -26,7 +26,7 @@
 ; open as the chord comes and closed again as it fades; the volume up a
 ; step every 80 ticks, 5 to 15; the voices' attack half a second, the
 ; release (from T_FADE) 9 seconds. A tick is 1/50 s on PAL and NTSC (a
-; frame, NTSC one in six left out), 1/33 s with SLOW: about 29 s, or 44.
+; frame, NTSC one in six left out), 1/33 s with SLOW: about 34 s, or 52.
 ;
 ; The SIDs (sid_find): $D400 is the first; then every $20 of $D420-$D7E0
 ; and $DE00-$DEE0 (not $DF00: the REU's and the Ultimate's registers;
@@ -182,14 +182,15 @@ NV_MAX   = NSID_MAX * 3
 T_GLIDE  = 200                  ; the glide begins (4 s)
 T_HOLD   = 800                  ; the chord (16 s)
 T_SNAP   = 850                  ;  every voice on its tone exactly
-T_FADE   = 1150                 ; the voices let go (23 s)
-T_END    = 1450                 ; silence (29 s)
+T_FADE   = 1400                 ; the voices let go (28 s: the chord held 5 s
+                                ;  after the arpeggio, so it is "inserted")
+T_END    = 1700                 ; silence (34 s)
 ARP_SID  = 3                    ;  (3 SIDs or more: none)
 VOL0     = 6                    ; the volume at the start, +1 every
 VOL_STEP = 80                   ;  so many ticks to 15
 BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
 BAND_N   = 12
-X_STEP   = 57                   ; pixels a tick * 256 (320 in T_END)
+X_STEP   = 48                   ; pixels a tick * 256 (320 in T_END)
 FC0      = 12                   ; the cutoff's start (its high byte)
 FILT     = $47                  ; resonance 4, voices 1-3 filtered
 LP       = $10                  ; the low-pass mode
@@ -999,7 +1000,7 @@ sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 ; "shake the screen a bit while the final part plays"): the bitmap's
 ; fine scroll (dn_list's l_pfx) a random 0 to the amount, a new one
 ; every 2 ticks: from the landing (16 s) 0-1, at the arpeggio's peak
-; (19-21 s) 0-2, then 0-1, still from 26 s (the fade quiet)
+; (19-21.5 s) 0-2, then 0-1, still from 31 s (the fade quiet)
 shake:  lda tick
         lsr a
         bcs @r
@@ -1029,8 +1030,8 @@ shake:  lda tick
         ora #CTRL2_STD
         sta l_pfx
 @r:     rts
-sh_tl:  .lobytes T_HOLD, T_SNAP+100, T_SNAP+200, T_FADE+150
-sh_th:  .hibytes T_HOLD, T_SNAP+100, T_SNAP+200, T_FADE+150
+sh_tl:  .lobytes T_HOLD, T_SNAP+100, T_SNAP+225, T_FADE+150
+sh_th:  .hibytes T_HOLD, T_SNAP+100, T_SNAP+225, T_FADE+150
 SH_N = * - sh_th
 sh_a:   .byte 1, 2, 1, 0         ; (the most, pixels)
 
@@ -1087,9 +1088,13 @@ arp:    lda nuse
 arp_w:  .byte 26, 33, 38, 45, 50, 57, 62, 57, 50, 45, 38, 33, 26, 21, 14, 21
 ; the waits (ticks) before each step: 3 steps a second rising to 12.5
 ; (17-19.7 s), held (to 20.6 s), falling (to 22.9 s); 0 the end
-arp_iv: .byte 16, 14, 12, 11, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4
-        .byte 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
-        .byte 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 14, 16, 0
+arp_iv: .byte 25, 21, 17, 14, 11, 9, 8, 7, 6, 5        ; (the rise; it and the fall start
+                                ;  and end slower, the user: "arp initial and final speed can be
+                                ;  somewhat lower")
+        .byte 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
+                                ; (the peak a little longer: "arps should go to the max speed
+                                ;  and stay there only slightly longer")
+        .byte 5, 6, 7, 8, 9, 11, 14, 17, 21, 25, 0  ; (the fall)
 ; each voice's arpeggio (1 or 2 SIDs): $FF none (D1: the root holds
 ; low), else its phase on arp_w, where it is its own tone (so step 0
 ; moves nothing): D3 0, D5 4, D2 14, D4 10 (spread over the wave); the
