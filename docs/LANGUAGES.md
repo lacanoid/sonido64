@@ -6,7 +6,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.18 (C128 0.19) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 65 blocks | FORTRAN128, 68 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.16 (C128 0.17) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 76 blocks | COBOL128, 78 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.15 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 106 blocks | APL128, 107 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 APL 0.16 (C128 0.17) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 116 blocks | APL128, 123 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -31,11 +31,11 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$6BC4 | $1C01-$8207 |
-| the names | $6BC4 | $8207 |
-| the workspace | $70C4-$8400 (4924 free) | $8707-$8D00 (1528) |
-| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8400-$B200 (11.8 KB) | $8D00-$B200 (9.25 KB) |
-| the tables | $B200-$BF9E | $B200-$BFA4 |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$75DA | $1C01-$907C |
+| the names | $75DA | $907C |
+| the workspace | $7ADA-$8C00 (4390) | bank 1 $0400-$C000 (48128), functions' text $957C-$9800 |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B200 (9.5 KB) | $9800-$BA00 (8.5 KB) |
+| the tables | $B200-$BFED | $BA00-$BEF3 (the stacks $1300-$1C00) |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -165,20 +165,20 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 
-Jiffies (1/60 s; fewer is faster), measured 2026-12-13 in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), measured 2026-12-13 (APL: 2026-12-18, 0.16; SIEVE 18% faster with small numbers) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | FORTRAN | COBOL | APL | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: |
-| LOOP | 175 | 3906 | 22256 | 2501 |
-| SIEVE | 23 | 665 | 4400 | 345 |
-| MULT | 109 | 1592 | 1032 | 868 |
-| FILL | 101 | 1857 | 11299 | 2438 |
+| LOOP | 175 | 3906 | 21213 | 2501 |
+| SIEVE | 23 | 665 | 3601 | 345 |
+| MULT | 109 | 1592 | 1022 | 868 |
+| FILL | 101 | 1857 | 11017 | 2438 |
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: |
-| LOOP | 182 | 4073 | 23215 | 3227 |
-| SIEVE | 25 | 702 | 4588 | 457 |
-| MULT | 114 | 1662 | 1077 | 1104 |
-| FILL | 106 | 1935 | 11786 | 2887 |
+| LOOP | 182 | 4073 | 22111 | 3227 |
+| SIEVE | 25 | 702 | 3832 | 457 |
+| MULT | 114 | 1662 | 1065 | 1104 |
+| FILL | 106 | 1935 | 11486 | 2887 |
 
 FORTRAN's compiled code is 8 to 25 times BASIC's speed; COBOL's interpreter is about BASIC's to half of it; APL is slow at loops (each call tokenizes the function's text again) and close to BASIC where whole arrays do the work (MULT). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).

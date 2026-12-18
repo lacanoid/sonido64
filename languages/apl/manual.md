@@ -210,6 +210,7 @@ These are system functions: `⎕` and a name.
 - `⎕INK 7`: the colour of the text
 - `⎕LOCATE 10 5`: where the next text goes, row and column
 - `⎕PLOT X Y CH C`: a character (a screen code: 81 a ball, 160 a block, 42 a star) at column X, row Y, in colour C
+- `X Y ⎕PLOT M` or `X Y C ⎕PLOT M`: many at once, straight onto the screen, much faster than `⎕←`: M a list of screen codes (one row), a table (its rows down) or text (`1 22 ⎕PLOT 'HELLO'`), from column X, row Y, in colour C (or the ink); what falls off the screen is left out
 - `⎕SOUND 440 30`: a note, its pitch and its length (30 is half a second)
 - `⎕WAIT 60`: wait, in sixtieths of a second
 - `⎕KEY`: the key pressed now, 0 if none
@@ -250,7 +251,9 @@ Your names and functions are your workspace.
 
 - `)SAVE GAME`: saves them as GAME.APL, a text file (txed64 opens it too)
 - `)LOAD GAME`: forgets the old ones and loads GAME.APL
-- `)CLEAR`: forget everything
+- `)SAVE` alone: saves again to the file last loaded or saved, on its drive
+- `)WSID`: shows that name; `)WSID GAME` changes it
+- `)CLEAR`: forget everything (the name too); `)CLEAR GAME`: start a new workspace called GAME
 - `)VARS` and `)FNS`: list your names and your functions
 - `)DIR`: the files on the disk; `)DRIVE 9`: use drive 9
 - `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
@@ -292,6 +295,8 @@ The workspaces on the disk run when they are loaded:
 - `)LOAD GUESS`: guess the computer's number from 1 to 100.
 - `)LOAD MUSIC`: plays Twinkle, Twinkle, Little Star. Change TUNE: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
 - `)LOAD STARS`: stars and sounds, until you press a key.
+- `)LOAD LIFE`: the Game of Life, a glider and an R-pentomino on a 20 by 38 board whose edges join, for 200 generations. Each step is one line, `NEXT←{⍵ {3=⍵-⍺×4=⍵} H H ⍵}`: H adds each cell's row neighbours, then (turned with ⍉) its column ones, so `H H ⍵` is the 3 by 3 sum. A cell lives with a sum of 3, or 4 if it was alive. Put your own shapes with PUT: rows on the left, columns on the right.
+- `)LOAD LIFESND`: Life in sight and sound: each generation plays a note, higher when more cells live, on a pentatonic scale so that it always sounds right.
 - `)LOAD HISCORE`: throws 10 dice and keeps the five best throws in the file HISCORES. `FORGET 0` deletes it.
 
 ## What it cannot do
