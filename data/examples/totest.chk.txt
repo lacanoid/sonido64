@@ -12,6 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.74:
+[ ] BALLS: NEW LOOK, 8 BALLS SMOOTH
 [ ] TOOLS: CALC, SYSINFO, READ RUN
 [ ] CHECKLIST: C= F FINDS, WRAPS
 [ ] FEEDBACK: INST, TYPE IN MIDDLE
