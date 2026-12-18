@@ -103,17 +103,21 @@ Measured in VICE (x64sc 3.8, PAL, one SID, CHASE.MID): about 17 lines stopped (3
 | CHASE (dense), PAL | ±10 (sd 5.8) | ±20 (sd 8.6) | ±2.0 (sd 0.73) | ±2.1 (sd 0.72) |
 | CHASE, NTSC | ±20 (sd 8.8) | ±20 (sd 10.9) | ±2.1 (sd 0.63) | ±1.2 (sd 0.61) |
 
-Drift: 0.26 PAL 0.9 ms a minute late, NTSC 3.2 ms a minute early; 0.27 none measurable (under 0.5 ms a minute in 20 s, the eighths' rounding). VIS_TIMING
+Drift: 0.26 PAL 0.9 ms a minute late, NTSC 3.2 ms a minute early; 0.27 none measurable (under 0.5 ms a minute in 20 s, the eighths' rounding).
+
+**With the visualizers on** (each, PAL and NTSC, both files): the same gate times to the cycle's rounding (CHASE PAL ±2.0 ms with each). **The IRQ's cost** grew with the eighths (ELECTRO, PAL, cycles a frame, mean/most): `play_frame` 1054/6310 in 0.26, 2750/5633 in 0.27; BOURREE (TPQ 384, many ticks a frame) 3163/8987, 6040/13289 (NTSC 5553/13143 of 17095): within the frame, but the dense files' peaks are higher (R: up to 160 lines PAL, 213 NTSC).
 
 ## Visualizers (0.27)
 
 "MIDIPLAY a few fun graphic visualizers" (the user, 2026-12-14). **G** (or the GFX button, lit while one is on) shows the next visualizer in the VOICES tab, in place of the voices and the keyboard (rows 11-21): **BARS**, **ROLL**, **SPARKS**, then off again (the voices and the keyboard back). The choice is kept while MIDIPLAY runs (chooser, LIB, TRACKS and back). Drawn by the main loop from the voices' state (a note on: a held voice whose stamp changed), in text cells (CH_BLOCK in the channel's colour on the ink), so nothing new in the IRQ; the same on PAL and NTSC.
 
 - **BARS**: a bar for each of the 16 channels, up to the top at a note on, falling a row every second frame.
-- **ROLL**: a piano roll scrolling left every second frame, each held note at its pitch (a row each 8 semitones), in its channel's colour.
+- **ROLL**: a piano roll scrolling left every second frame, each held note at its pitch (a row each 4 semitones, from C2: the bottom row lower, the top higher), in its channel's colour.
 - **SPARKS**: each note on throws 3 sparks up from its pitch (left to right), in its channel's colour; they fall back and fade (`*` then `.`).
 
-VIS_PNG
+<img src="img/screens/midiplay_bars.png" alt="MIDIPLAY 0.27: BARS, BOURREE on NTSC, channels 2 and 3" width="320"> <img src="img/screens/midiplay_roll.png" alt="MIDIPLAY 0.27: ROLL, ELECTRO on PAL" width="320"> <img src="img/screens/midiplay_sparks.png" alt="MIDIPLAY 0.27: SPARKS, BOURREE on NTSC" width="320">
+
+**Cost** (the main loop's drawing a frame, the IRQ's time inside it included, ELECTRO PAL, cycles mean): the voices and keyboard 28,700, BARS 26,300 (drawn every second frame), ROLL 24,500, SPARKS 14,000. About 690 bytes of code and tables (340 past the tables, 350 in the program), 125 bytes of variables (over the chooser's, at $C000: cleared when shown).
 
 ## Loading, and the cache (0.10)
 

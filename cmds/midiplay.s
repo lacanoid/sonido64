@@ -319,6 +319,7 @@ loop:   lda frame
         jsr read_ports
         jsr joy_keys
         jsr draw_all            ; (the raster's lines, then draw_play)
+da_back:                        ; (tests: draw_all's time)
         lda ended               ; the end reached: say so once
         beq :+
         lda end_shown
@@ -2827,17 +2828,14 @@ rq_head:
 ; Arithmetic (the main loop's)
 
 ; BARS: a bar a channel (2 columns, from column 4), up to the top at its
-; note on, falling a row every second frame
-bars_on:
-        ldx vf_c
-        lda #VS_N
-        sta lev,x
-        rts
+; note on, falling a row every second frame (drawn then only: half the
+; time)
 bars_fr:
-        lda vf_n
-        lsr a
-        bcc @d
-        ldx #15
+        lda vf_n                ; (every second frame: the bars fall a
+        lsr a                   ;  row, drawn)
+        bcs :+
+        rts
+:       ldx #15
 @f:     lda lev,x
         beq :+
         dec lev,x
@@ -2961,6 +2959,7 @@ spk_at: lda sy,x                ; dp/lp its row, Y (and vf_t) its column
         pha
         lda sx,x
         lsr a
+        clc
         adc #1
         sta vf_t
         pla
@@ -3133,6 +3132,7 @@ draw_screen:
         lda vis                 ; (0.27) GFX lit while a visualizer is on
         beq :+
         lda #COL_ON
+        sta COLRAM+BAR_ROW*40+30
         sta COLRAM+BAR_ROW*40+31
         sta COLRAM+BAR_ROW*40+32
 :       jsr draw_tabs
@@ -4297,8 +4297,13 @@ vput:   sta (dp),y
         pla
         rts
 
+bars_on:
+        ldx vf_c
+        lda #VS_N
+        sta lev,x
+        rts
 ; ROLL: every second frame the stage one column left, then in the last
-; column each voice held at its pitch (a row 8 semitones), its channel's
+; column each voice held at its pitch (a row 4 semitones, from C2), its channel's
 ; colour
 roll_fr:
         lda vf_n
@@ -4341,14 +4346,13 @@ roll_fr:
         bpl @v
 @r:     rts
 
-; vpitch: A the key: X its row on the stage (8 semitones a row, from
-; key 20), dp/lp set
+; vpitch: A the key: X its row on the stage (4 semitones a row, from
+; key 36), dp/lp set
 vpitch: sec
-        sbc #20
+        sbc #36
         bcs :+
         lda #0
 :       lsr a
-        lsr a
         lsr a
         cmp #VS_N
         bcc :+
@@ -5279,16 +5283,10 @@ end_shown: .res 1
 tpq8:      .res 4               ; 8 x TPQ (acc_add: fstep follows)
 fstep:     .res 4               ; FRAME_US x TPQ
 tempo8:    .res 4               ; 8 x tempo: a tick in eighths (0.27)
-ffrac:     .res 1               ; the frame's fraction of a microsecond,
 ffrac_c:   .res 1               ;  summed; a frame's (FRAC_PAL, FRAC_NTSC)
 slot_p:    .res 2               ; a slot in cycles (SLOT_PAL, SLOT_NTSC)
-t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
 sb0:       .res 1               ; the tick (low) at the frame's start, and
 sb:        .res NSLOTS          ;  after each eighth
-pf_x:      .res 1               ; (play_frame, ev_slot)
-pf_y:      .res 1
-pf_n:      .res 1
-eslot:     .res 1               ; a note's slot (instr.inc)
 acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
 tempo_new: .res 1               ; (the screen: shown again)
@@ -5371,6 +5369,13 @@ tl_k:      .res 1
 pk_k:      .res 1
 pk_r:      .res 1
 pk_cx:     .res 1
+
+pf_x:      .res 1               ; (play_frame, ev_slot)
+pf_y:      .res 1
+pf_n:      .res 1
+eslot:     .res 1               ; a note's slot (instr.inc)
+t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
+ffrac:     .res 1               ; the frame's fraction of a microsecond,
 
         .segment "OVBSS"        ; (0.27: over the chooser's, at $C000: loading's, set before used)
 hbuf:      .res 8               ; a chunk's head; the header
