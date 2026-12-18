@@ -100,6 +100,7 @@ KEY_F7    = $88
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9                 ; C= + O
 KEY_CBM_S = $AE                 ; C= + S
+KEY_CBM_F = $BB                 ; C= + F: find
 KEY_CLOSE = $FF                 ; (the close box clicked)
 KEY_LARR  = $5F                 ; the back arrow (as chooser.inc's)
 
@@ -130,9 +131,9 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6700                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
-                                ;  $6600 before the pointer in the IRQ,
-                                ;  $6500 before the line editor, 2026-12-12)
+POOL     = $6A00                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+                                ;  $6500 before the line editor, 2026-12-12,
+                                ;  $6600 before the pointer in the IRQ and find, 0.23)
 POOL_END = $9F00
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
@@ -281,7 +282,7 @@ key_acts:
         .word k_cycle-1, k_return-1, k_menu-1, k_note-1
         .word k_save-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
         .word k_open-1, k_open-1, k_send-1, k_run-1, k_huh-1, k_nvm-1, k_add-1, k_del-1
-        .word k_more-1, k_more-1
+        .word k_more-1, k_more-1, k_find-1
 
 ; ---------------------------------------------------------------------------
 ; Moving: the cursor is on an entry's head (head: an item, or a line with
@@ -817,6 +818,191 @@ ed_away:
         sec
         rts
 ed_akeys: .byte KEY_UP, KEY_DOWN, KEY_F1, KEY_F7
+
+; ---------------------------------------------------------------------------
+; Find (0.23; the user: "ADD SEARCH FEATURE TO CHECKLIST, C= F"): C= + F
+; opens a field on the status line; each change finds the text (case not
+; mattering) in the entries' lines from the entry the find started on,
+; going round past the end; RETURN or C= + F again the next match after
+; the cursor's entry. The match is the cursor's entry (lit, scrolled into
+; view). RUN/STOP closes it; CRSR up/down, F1, F7 and a click close it and
+; are done, as in a field (ed_pkey, ed_pclk). The text is kept for the
+; next find.
+FD_MAX = 20                     ; "FIND: " 20 " " "  NOT FOUND": 39
+k_find: ldx cur
+        cpx #$FF
+        bne :+
+        ldx #0
+:       stx fd_from
+        lda #0
+        sta fd_nf
+        lda fd_len              ; the last search, the cursor at its end
+        sta le_len
+        lda #FD_MAX
+        sta le_max
+        lda #<fd_txt
+        ldy #>fd_txt
+        jsr le_init
+@draw:  lda le_len
+        sta fd_len
+        jsr fd_show
+@w:     jsr tick
+        bcs @clk
+        jsr GETIN
+        beq @w
+        cmp #KEY_RETURN
+        beq @next
+        cmp #KEY_CBM_F
+        beq @next
+        cmp #KEY_STOP
+        beq @end
+        jsr ed_away             ; CRSR up/down, F1, F7: closed, then done
+        bcs @end
+        jsr le_key              ; CRSR, HOME, DEL
+        bcc @chg
+        cmp #$A0                ; SHIFT + SPACE: a space
+        bne :+
+        lda #' '
+:       jsr ed_ok
+        bcc @w
+        jsr le_type
+@chg:   lda le_len
+        sta fd_len
+        lda fd_from             ; found again from where it started
+        jsr fd_go
+        jmp @draw
+@next:  lda #0                  ; the next: after the cursor's entry
+        ldx cur                 ;  (none: from the top)
+        cpx #$FF
+        beq :+
+        jsr entry_end
+:       jsr fd_go
+        jmp @draw
+@clk:   inc ed_pclk             ; a click: closed, then done
+@end:   jmp status_back
+
+; fd_go: find from line A (round past the end): found, the cursor's entry
+; (fd_nf 0); else fd_nf 1. An empty text finds nothing and says nothing
+fd_go:  ldx #0
+        stx fd_nf
+        ldx fd_len
+        beq @r
+        sta fm_l
+        lda n
+        beq @no
+        sta fm_n
+@l:     ldx fm_l
+        cpx n
+        bcc :+
+        ldx #0
+:       stx fm_l
+        jsr fd_match
+        bcc @nx
+        jsr owner               ; in an entry: its head
+        bcs @hit
+@nx:    inc fm_l
+        dec fm_n
+        bne @l
+@no:    inc fd_nf
+@r:     rts
+@hit:   stx cur
+        inc follow
+        jmp draw_list
+
+; fd_match: X a line (kept): carry set when fd_txt (fd_len) is in it
+fd_match:
+        stx fm_x
+        jsr line                ; lp, A its length
+        sec
+        sbc fd_len
+        bcc @no
+        sta fm_last             ; the last place it may start
+        lda #0
+        sta fm_i
+@at:    ldx #0
+        ldy fm_i
+@c:     cpx fd_len
+        beq @yes
+        lda (lp),y
+        jsr fd_fold
+        sta fm_c
+        lda fd_txt,x
+        jsr fd_fold
+        cmp fm_c
+        bne @nx
+        inx
+        iny
+        bne @c
+@nx:    lda fm_i
+        cmp fm_last
+        bcs @no
+        inc fm_i
+        bne @at
+@yes:   ldx fm_x
+        sec
+        rts
+@no:    ldx fm_x
+        clc
+        rts
+
+; fd_fold: A a PETSCII character -> its capital letter's code ($41-$5A)
+; for a letter in either case (X, Y kept)
+fd_fold:
+        cmp #$C1
+        bcc @lo
+        cmp #$DB
+        bcs @r
+        and #$7F
+@r:     rts
+@lo:    cmp #$61                ; ($60-$7F: the capitals as typed)
+        bcc @r
+        cmp #$7B
+        bcs @r
+        sbc #$1F                ; (carry clear: $20 less)
+        rts
+
+; fd_show: the find field on the status line: FIND: text, the cursor a
+; white cell, NOT FOUND after it when nothing was found
+fd_show:
+        ldx #39
+:       lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        lda #COL_EDIT
+        sta COLRAM+STA_ROW*40,x
+        dex
+        bpl :-
+        ldx #STA_ROW
+        ldy #1
+        jsr at
+        lda #COL_EDIT
+        sta pcol
+        lda #<txt_find
+        ldy #>txt_find
+        jsr puts
+        ldx #0
+:       cpx fd_len
+        bcs :+
+        lda fd_txt,x
+        jsr pet2f
+        jsr putc
+        inx
+        bne :-
+:       lda cx                  ; the cursor
+        sec
+        sbc fd_len
+        clc
+        adc le_pos
+        tay
+        lda #COL_PAPER
+        sta (ep),y
+        lda fd_nf
+        beq :+
+        inc cx
+        inc cx
+        lda #<txt_nf
+        ldy #>txt_nf
+        jmp puts
+:       rts
 
 ; ed_left: the key or the click that ended a field (edit), done now
 ed_left:
@@ -4015,6 +4201,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, KEY_F1, KEY_F7
         .byte 'S', KEY_CBM_S, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
         .byte KEY_F3, KEY_CBM_O, 'E', 'R', '?', '-', 'A', KEY_DEL
         .byte KEY_LARR, '/'     ; (/: as in 0.18)
+        .byte KEY_CBM_F
 NKEYS = * - keys
 
 txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
@@ -4025,6 +4212,10 @@ ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST   DRIVE", 0
         .assert .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 14 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 bar:         .byte " ~", KEY_F3, "OPEN  {SSAVE  ~ES{EEND  {QQUIT", 0
 txt_reading: fcode "READING"
+             .byte 0
+txt_find:    fcode "FIND: "
+             .byte 0
+txt_nf:      fcode "NOT FOUND"
              .byte 0
 txt_saving:  fcode "SAVING"
              .byte 0
@@ -4328,6 +4519,16 @@ mc_btn:    .res 1               ;  the one pressed
 msg_col:   .res 1               ; the message
 msg_t:     .res 1               ;  its frames left (0: the counts)
 msg_txt:   .res 40
+fd_txt:    .res FD_MAX          ; find: the text (kept for the next)
+fd_len:    .res 1
+fd_from:   .res 1               ;  the entry it started on
+fd_nf:     .res 1               ;  1: not found
+fm_l:      .res 1               ; (fd_go, fd_match)
+fm_n:      .res 1
+fm_x:      .res 1
+fm_i:      .res 1
+fm_last:   .res 1
+fm_c:      .res 1
 sb_max:    .res 1               ; the scroll bar
 sb_size:   .res 1
 sb_room:   .res 1

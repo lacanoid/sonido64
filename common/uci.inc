@@ -41,6 +41,10 @@ uci_detect:
         bcs @no
 :       lda #UCI_CLR_ERR
         sta UCI_CTRL
+.ifdef UCI_SMALL                ; (FBLINE: which Ultimate is not asked; one
+        lda #MK_ULT             ;  that does not answer fails at the first
+        sta uci_kind            ;  command instead)
+.else
         lda #<uci_c_hwinfo      ; the control target: GET_HWINFO, which
         ldx #>uci_c_hwinfo      ; answers with the product's name
         ldy #3
@@ -71,6 +75,7 @@ uci_detect:
         cmp #'I'
         bne @no
 :       stx uci_kind
+.endif
 @no:    rts
 
 ; uci_cmd: A/X -> the command, Y = its length. Sends it, waits for the
@@ -189,7 +194,9 @@ uci_wait_idle:
 @ok:    clc
         rts
 
+.ifndef UCI_SMALL
 uci_c_hwinfo: .byte $04, $28, $00       ; control: GET_HWINFO, product name
+.endif
 
 .ifndef UCI_EXT
         .pushseg
