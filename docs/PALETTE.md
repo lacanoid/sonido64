@@ -40,4 +40,6 @@ These come to about 190 bytes. **The hook, for later**: RUN64, or BOOT64, would 
 
 ## Into PREFS later
 
+For now PALETTE stays an app of its own (the user, 2026-12-18).
+
 PREFS could take this over as a page of its own, PALETTE's swatches and three bars. Its SAVE would write `PALETTE.DAT` beside the boot sector's bytes, and the palette would become one more system preference that RUN64 applies at the start (above). A flag bit in KEEP could say "a palette was sent", so that a shell coming back knows the colours are not the machine's own. Two things stand in the way for now: PREFS' size, and a palette needing 48 bytes where the boot sector's preferences need a few.
