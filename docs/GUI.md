@@ -356,6 +356,8 @@ Where text or items can be chosen in a range (the editor's text, planned):
 - C= + X cuts the selection to the clipboard, C= + C copies it, C= + V pastes at the cursor: the way to move text around.
 - C= + Z undoes, as many steps back as memory allows.
 
+The shared clipboard (where it lives, its format, the calls, SCREEN's copy and paste for BASIC and CLI): [CLIPBOARD.md](CLIPBOARD.md), a design.
+
 ## Abstract sounds
 
 Programs name a sound by **what happened**, not by how it sounds: `SFX_TICK` means "the chosen item moved", whatever the table makes of it. The names are in `common/ultapi.inc`. They are numbers in the core's built-in table (`data/tables/ui.s`, `UI.SN64`, [XDOS.md](XDOS.md#the-sound-driver)); a program plays one with `xcall "sfx_play"`, and is quiet without xdos64. Another table with its rows in the same places (`sfx_init` with its address) is another set of sounds for the same events: a sound theme, as the colours are a theme.
