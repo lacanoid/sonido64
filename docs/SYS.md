@@ -242,7 +242,8 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | ALARM CLOCK | yes | the CIA's TOD clock, the Ultimate's time; ALARMS.SN64 from its drive |
 | BOXES | yes | only faster (more boxes a second) |
 | PLANETS | yes | the time from the Ultimate or the TOD clock; one frame a step |
-| LISSAJOUS, BALLS, KEYCAPS | yes | one step a frame, waited for by the raster; BALLS's sounds from the frame |
+| LISSAJOUS, KEYCAPS | yes | one step a frame, waited for by the raster |
+| BALLS | yes | at most one step a frame (fewer with many balls: slower, the status line says); the sprites, the pointer and the sounds from the frame's IRQ |
 | RASTER | yes | its display list waits for raster lines; the moving bar's step from the frame |
 | PUZZLE | yes | its split (font and colour) a display list (`raster.inc`), on lines in plain rows; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |

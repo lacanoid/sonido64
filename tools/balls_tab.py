@@ -5,7 +5,9 @@ ball: the ball's sprite, multicolour: 22 x 21 pixels (11 double-wide
 pixels a row) at the sprite's top left; 01 the highlight ($D025, white),
 10 the ball's own colour, 11 the shadow ($D026). Expanded, 44 x 42.
 sq_lo, sq_hi: n * n for n = 0-63 (the distance between two balls, squared,
-from its x and y)."""
+from its x and y).
+rc: 2^20 / dd for dd = 4i + 2, i = 0-441 (64 the least: dd up to 42^2),
+words: the impulse's division by dd as a multiplication."""
 import os
 
 R = 10.5
@@ -29,7 +31,7 @@ for r in range(21):
     rows.append(bits)
 
 lines = ['; made by tools/balls_tab.py: do not edit',
-         '; the ball (multicolour, 22 x 21) and the squares 0-63 (see the tool)',
+         '; the ball (multicolour, 22 x 21), the squares 0-63, rc (see the tool)',
          'ball:']
 for r in rows:
     lines.append('        .byte ' + ', '.join(f'${(r >> s) & 255:02X}' for s in (16, 8, 0)))
@@ -40,6 +42,10 @@ for i in range(0, 64, 16):
 lines.append('sq_hi:')
 for i in range(0, 64, 16):
     lines.append('        .byte ' + ', '.join(f'${(n * n) >> 8:02X}' for n in range(i, i + 16)))
+lines.append('rc:')
+rc = [round(2 ** 20 / max(4 * i + 2, 64)) for i in range(442)]
+for i in range(0, 442, 8):
+    lines.append('        .word ' + ', '.join(f'${v:04X}' for v in rc[i:i + 8]))
 out = os.path.join(os.path.dirname(__file__), '..', 'cmds', 'balls_tab.inc')
 open(out, 'w').write('\n'.join(lines) + '\n')
 for r in rows:

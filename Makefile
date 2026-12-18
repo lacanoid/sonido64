@@ -387,7 +387,7 @@ $(BUILD)/networkfake.o: cmds/network.s $(wildcard cmds/network*.inc) $(wildcard 
 $(NETFAKE_PRG): $(BUILD)/networkfake.o cmds/network.cfg
 	$(LD) -C cmds/network.cfg -m $(BUILD)/networkfake.map -Ln $(BUILD)/networkfake.lbl -o $@ $<
 
-$(BUILD)/balls.o: src/sound.s                   # (its sound driver)
+$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc   # (its sound driver, its font; tools/balls_tab.py)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/raster.o: $(FONTS)
 $(BUILD)/deepnote.o: $(FONTS) cmds/deepnote_tab.inc   # (tools/deepnote_tab.py)

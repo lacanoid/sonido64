@@ -26,7 +26,9 @@ SID_POTX = $D419
 SID_POTY = $D41A
 CIA1_PRB = $DC01
 SPR_PTRS = SCREEN + $3F8
-PTR_SPR = 7                     ; the pointer's sprite
+.ifndef PTR_SPR
+PTR_SPR = 7                     ; the pointer's sprite (a program may give
+.endif                          ;  another: BALLS 0, in front of the balls)
 PTR_BIT = 1 << PTR_SPR
 VIC_SPRX = $D000 + PTR_SPR*2
 VIC_SPRY = $D001 + PTR_SPR*2
