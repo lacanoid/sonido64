@@ -31,11 +31,12 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.23"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.24"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
-; top bank. The command line XDOS64 REU:... sets them too.
+; top two banks (0.24; the top bank with 128 KB). The command line
+; XDOS64 REU:... sets them too.
         .include "xdosreu.inc"          ; (made by make: XDOS_REU)
 
 ; XDOS_EMBED = 1: the REU's part alone (the nucleus, the stub, the REU's
@@ -463,7 +464,7 @@ bitof:  tya
         .endif
 
 ; reu: the partition table: from the command line (REU:...), else the
-; build's default (XDOS_REU), else XDOS = the top bank; given to rx_mount,
+; build's default (XDOS_REU), else XDOS = the top two banks; to rx_mount,
 ; which keeps the one in the EBR unless the command line gave one. Then
 ; the REU's size and the table in use, as they would be typed.
 reu:    lda CAP_MACH
@@ -516,15 +517,18 @@ reu:    lda CAP_MACH
         ldy #>txt_bad
         jsr say
 .endif
-        jsr p_clear             ; XDOS: the top bank
-        ldx #3
-:       lda txt_xdos,x
-        sta rx_tab,x
+        jsr p_clear             ; XDOS: the top two banks (0.24; the top
+        ldx #3                  ;  bank alone with 128 KB): room for the
+:       lda txt_xdos,x          ;  swap's frame (READ's EDIT) above the
+        sta rx_tab,x            ;  cache, FX and Bench's copy
         dex
         bpl :-
         lda CAP_REU
-        sta rx_tab+13
         sta rx_tab+15
+        cmp #3
+        bcc :+
+        sbc #1
+:       sta rx_tab+13
         lda #0
         sta rx_tab+12
         lda #$FE                ; (its last page: the EBR)
@@ -2956,7 +2960,14 @@ rx_mount:
         dex
         bpl :-
         lda rx_force            ; there: its table, unless one is given
+        .if XDOS_EMBED
         beq @keep
+        .else
+        bne :+                  ;  or it is the old default (0.23's: XDOS
+        jsr rx_old              ;  the top bank alone; the new one then)
+        bne @keep
+:
+        .endif
         jsr rx_xdos             ; XDOS where it was (none: $FFFF)
         bcc :+
         lda #$FF
@@ -3059,6 +3070,30 @@ rx_mount:
         lda rx_kept
         clc
         rts
+
+        .if !XDOS_EMBED         ; (CLI's core: xdos64's boot does it)
+; rx_old: Z set when the EBR's table is xdos64 0.23's default, XDOS the
+; top bank alone (CAP_REU:00 to CAP_REU:FE), no other partition
+rx_old: ldx #P_END-P_TAB-1
+@l:     lda #0
+        cpx #4
+        bcs :+
+        lda rx_xname,x
+:       cpx #13
+        beq @b
+        cpx #15
+        bne :+
+@b:     lda CAP_REU
+:       cpx #14
+        bne :+
+        lda #$FE
+:       cmp RX_EBR+P_TAB,x
+        bne @r
+        dex
+        bpl @l
+        lda #0
+@r:     rts
+        .endif
 
 ; rx_tabin: the caller's table into the EBR
 rx_tabin:
