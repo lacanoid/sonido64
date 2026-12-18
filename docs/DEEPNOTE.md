@@ -1,6 +1,6 @@
 # DEEPNOTE: the deep note on every SID
 
-**DEEPNOTE** (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81; 0.01, 2026-12-18; 0.04 with feedback) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note): many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading. The user: "make a demo using all u64 SIDs that plays https://en.wikipedia.org/wiki/Deep_Note . use GUI and mouse, make some graphics which goes along." Our own synthesis of the technique, about 29 seconds (44 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands).
+**DEEPNOTE** (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81; 0.01, 2026-12-18; 0.04 with feedback; 0.06 the arpeggio) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note): many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading. The user: "make a demo using all u64 SIDs that plays https://en.wikipedia.org/wiki/Deep_Note . use GUI and mouse, make some graphics which goes along." Our own synthesis of the technique, about 29 seconds (44 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands).
 
 ## The sound
 
@@ -9,16 +9,17 @@
 - **Start** (0-4 s): random pitches between G3 and G4 (196-392 Hz), each with a random-walk speed, kept in the band.
 - **Glide** (4-16 s): towards the voice's tone by (tone - pitch) / 2^k a tick, k from 9 down to 2 (the cluster first drifts, then sweeps apart); the wandering dies away; from 17 s each voice is exactly its tone.
 - **The chord**: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5, in the order the voices take them (3 voices: three D's two octaves apart; 6: all six D's; 12 and more: the fifths too, and one F#6, the highest note, above the top D; copies detuned a few cents up and down, never the F#; the top D a little sharp). The user: "main notes on the chord are d and a. there is only one f sharp which is the highest note in the final chord".
+- **The arpeggio** (0.06, 1 or 2 SIDs; the user: "If there are not many SIDs it could arpeggiate d and a notes a bit"): from 17 s, when the chord has landed, the bass D's (D1, D2) hold and the others step through D and A, a step every 12 ticks (about 4 a second; 20 in the fade): up D A D' A (D3, D4) or down D A, D, A below (D5, D6), each gliding there (half the way a tick). They join one a step (D3, then D5, D4, D6), a step apart in the pattern, so the chord keeps D's and A's sounding. Only D's and A's move, never the F# (the user: "do not arpegiate f#, only d and a"): it comes with 4 SIDs, and from 3 SIDs on there is no arpeggio (the A's are there).
 - **Swell and fade**: each SID's low-pass filter swept open (the cutoff up faster and faster), the volume a step every 1.6 s from 6 to 15, the voices' attack 0.5 s; at 23 s the gates off (release 9 s) and the filter closing again.
 
 ## Finding the SIDs
 
-$D400 is the first. Then every $20 of $D420-$D7E0 and $DE00-$DEE0 is tried (not $DF00-$DFFF, where the REU and the Ultimate's command interface are; not $D600 on a C128, its VDC), the screen blanked so no bad line delays a read, at most 8 found:
+$D400 is the first. Then every $20 of $D420-$D7E0 and $DE00-$DEE0 is tried (not $DF00-$DFFF, where the REU and the Ultimate's command interface are; not $D600 on a C128, its VDC), at most 8 found, with `common/sidfind.inc`'s tests, SYSINFO's and MIDIPLAY's (0.06):
 
-- **not a mirror**: a found SID's voice 3 runs (sawtooth, frequency $4000); the place's voice 3 gets the test bit; if the found one's OSC3 ($1B) then stands still for 4 raster lines, the place is that SID again;
-- **a SID**: the place's own OSC3 stands still under its test bit, then, let go at $4000, rises by 8-24 a raster line (about 16) for 7 lines. Open bus does neither. **Or** it answers SYSINFO's test (`common/sidfind.inc` `sid_model`: OSC3 read 12 cycles after it is let go at $FFFF, $0B a 6581, $0A an 8580): since 0.04, the user: "deepnote only shows one sid (sysinfo shows 2)". On their U64 the second SID passed SYSINFO's test and not the raster one; why is not known (in VICE both pass, every model, PAL and NTSC); with both, DEEPNOTE finds what SYSINFO finds, and more places.
+- **not a mirror** (`sid_mirror_of`, with `SID_ANY`): each found SID's voice 3 runs with noise; the place's voice 3 gets the test bit; if the found one's OSC3 ($1B) then stands still for 8 raster lines, the place is that SID again;
+- **a SID** (`sid_model`): OSC3 read 12 cycles after it is let go at $FFFF, $0B a 6581, $0A an 8580.
 
-A raster line is the same time whatever the CPU's speed, so the raster test works with the U64's turbo on (the 12-cycle one does not). An Ultimate 64 maps its sockets and UltiSIDs wherever its menu says; they are found there. The Ultimate's own configuration (through the command interface) is not read. In VICE the reads are only emulated with sound on (`-sounddev dummy` makes every place read as no SID).
+**All at 1 MHz** (0.06): the U64's turbo ($D031) off for the search, as SYSINFO (no `H`) runs, two raster lines for the speed to take, then put back; the screen blanked (no bad line delays a read). The user (0.05): "deepnote 0.05 still finds only one SID" (SYSINFO 2). 0.04-0.05 found a SID by its own test (OSC3 rising by about 16 a raster line) or `sid_model`, both run at the turbo's speed: the cause on the U64 is not known for sure (in VICE both pass), but SYSINFO's tests at 1 MHz are what find its second SID, so DEEPNOTE now does exactly that. An Ultimate 64 maps its sockets and UltiSIDs wherever its menu says; they are found there; its configuration (through the command interface) is not read. In VICE the reads are only emulated with sound on (`-sounddev dummy` makes every place read as no SID).
 
 ## The picture
 

@@ -29,16 +29,15 @@
 ;
 ; The SIDs (sid_find): $D400 is the first; then every $20 of $D420-$D7E0
 ; and $DE00-$DEE0 (not $DF00: the REU's and the Ultimate's registers;
-; not $D600 on a C128: its VDC) is tried: not a mirror of a SID found
-; (that one's voice 3 running, the place's test bit set: if the found
-; one's oscillator, OSC3, then stands still, the place is that SID
-; again), and a SID (its own OSC3 still under the test bit, then rising
-; by about 16 a raster line at frequency $4000; or, since 0.04, as
-; SYSINFO's sid_model: a U64's second SID passed only that). Read a raster line apart
-; (the same time with a U64's turbo on), the screen blanked (no bad line
-; delays a read). At most 8. An Ultimate 64's UltiSIDs and sockets
+; not $D600 on a C128: its VDC) is tried with sidfind.inc's tests
+; (SYSINFO's): not a mirror of a SID found (sid_mirror_of), and a SID
+; (sid_model), all at 1 MHz (0.06: a U64's turbo off for the search),
+; the screen blanked. At most 8. An Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
 ; OSC3 is not emulated); left and right as the machine wires them.
+; With 1 or 2 SIDs, from T_SNAP, the upper D's arpeggiate through D and
+; A (arp; 0.06, the user: "If there are not many SIDs it could
+; arpeggiate d and a notes a bit").
 ;
 ; In a window in the mac64 skin (docs/GUI.md): the title bar with the
 ; close box, the button bar, the SIDs' row (row 23: each address, lit
@@ -76,7 +75,8 @@
 ; $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
 ; BM_SCR $4400-$47E7 (sprite pointers $47F8-), the quit's TV $4800-$4DFF
 ; (lent), the frequency table FT $4E00-$53FF (copied: PAL or NTSC), the
-; bitmap $6000-$7F3F, the pointer's copy $7FC0.
+; voices' variables VARS $5400-$54BF, the bitmap $6000-$7F3F, the
+; pointer's copy $7FC0.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -86,7 +86,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.05"
+.define DEEPNOTE_VERSION "0.06"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -94,6 +94,18 @@ TSPR    = $4000                 ; the title's three sprites (bank 1)
 BM_SCR  = $4400                 ; the bitmap's colours (bank 1: as SCREEN)
 FT      = $4E00                 ; the frequencies: lo 3 pages, hi 3 pages
 BITMAP  = $6000                 ;  the bitmap ($D018's bit 3: +$2000)
+
+; each voice's variables, in bank 1 after FT (0.06: BSS was full)
+VARS    = FT + $600             ; $5400-$54BF
+p_lo    = VARS                  ; each voice: its pitch (8.8, from C1)
+p_hi    = p_lo + NV_MAX
+t_lo    = p_hi + NV_MAX         ;  its tone
+t_hi    = t_lo + NV_MAX
+vel     = t_hi + NV_MAX         ;  its wandering speed (signed)
+yprev   = vel + NV_MAX          ;  its line, a tick before
+vr_lo   = yprev + NV_MAX        ;  its SID's registers
+vr_hi   = vr_lo + NV_MAX
+        .assert vr_hi + NV_MAX <= BITMAP, error, "VARS: below the bitmap"
 FONT    = $3800                 ; chars14_mac, copied here (bank 0)
 SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 SPR_DATA1 = SPR_DATA + $4000    ;  its copy in bank 1
@@ -168,6 +180,9 @@ T_HOLD   = 800                  ; the chord (16 s)
 T_SNAP   = 850                  ;  every voice on its tone exactly
 T_FADE   = 1150                 ; the voices let go (23 s)
 T_END    = 1450                 ; silence (29 s)
+ARP_T    = 12                   ; with 1 or 2 SIDs: the arpeggio's step
+ARP_TF   = 20                   ;  (ticks), and in the fade
+ARP_SID  = 3                    ;  (3 SIDs or more: none)
 VOL0     = 6                    ; the volume at the start, +1 every
 VOL_STEP = 80                   ;  so many ticks to 15
 BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
@@ -357,18 +372,40 @@ rates:  .byte 0, 171, 213, 142
 ; ---------------------------------------------------------------------------
 ; The SIDs
 
+        .scope sidfind          ; (its sid_lo/hi its own)
+SID_ANY = 1                     ; (sid_mirror_of)
+        .include "sidfind.inc"
+        .endscope
+sid_at_z = zc                   ; (sidfind.inc: the place tried)
+sid_of_z = zf                   ;  a SID found
+
 ; sid_find: nsid and sid_lo/sid_hi: $D400, then each place of cand_lo/hi
-; that is not a mirror of one found and answers as a SID (at most 8)
+; that is not a mirror of one found and answers as a SID (at most 8).
+; The tests are sidfind.inc's (SYSINFO's, INFO's, MIDIPLAY's): a mirror
+; by sid_mirror_of (a found SID's noise stopped by the place's test bit,
+; read a raster line apart), a SID by sid_model (OSC3 read 12 cycles
+; after it is let go: $0B a 6581, $0A an 8580). All at 1 MHz (0.06: a
+; U64's turbo off for the search, as SYSINFO runs, a raster line or two
+; for the new speed to take; then put back), the screen blank (no bad
+; lines to delay a read)
 sid_find:
-        lda VIC_CTRL1           ; the screen blank (no bad lines to delay
-        pha                     ;  a read): from the next frame's start
+        lda VIC_CTRL1           ; the screen blank: from the next frame's
+        pha                     ;  start
         and #$EF
         sta VIC_CTRL1
 :       bit VIC_CTRL1           ; (lines 256 on, then line 0)
         bpl :-
 :       bit VIC_CTRL1
         bmi :-
+        lda sidfind::SF_TURBO   ; 1 MHz (no U64: $FF, nothing done)
+        sta sf_spd
+        lda #0
+        sta sidfind::SF_TURBO
+        jsr sf_line             ; (the new speed taken)
+        jsr sf_line
         jsr @find
+        lda sf_spd              ; the speed as it was
+        sta sidfind::SF_TURBO
         pla
         sta VIC_CTRL1
         rts
@@ -387,27 +424,25 @@ sid_find:
         and #CM_C128
         bne @skip
         lda cand_hi,x
-:       sta zc+1
+:       sta sid_at+1
         lda cand_lo,x
-        sta zc
+        sta sid_at
         php
         sei
         jsr sf_mirror
-        bcs :+
-        jsr sf_answers
-        bcc :+
-        jsr sf_model            ; (or as SYSINFO's test)
-:       lda #0                  ; (carry: a mirror, or no SID)
-        rol a
-        sta sf_t
-        jsr sf_off
-        plp
-        lda sf_t
-        bne @skip
+        bcs @no
+        jsr sidfind::sid_model
+        cmp #$0B                ; a 6581
+        beq @yes
+        cmp #$0A                ;  an 8580
+        beq @yes
+@no:    plp
+        jmp @skip
+@yes:   plp
         ldx nsid
-        lda zc
+        lda sid_at
         sta sid_lo,x
-        lda zc+1
+        lda sid_at+1
         sta sid_hi,x
         inx
         stx nsid
@@ -419,14 +454,8 @@ sid_find:
         bne @next
 @r:     rts
 
-; The tests read voice 3's oscillator (OSC3) a raster line apart (63 or
-; 65 cycles of the SID's clock, whatever the CPU's speed: a U64's turbo
-; too), the voice at frequency $4000 (OSC3 a quarter a cycle: about 16
-; a line).
-
-; sf_mirror: carry set when the place zc is a SID found again: that
-; one's voice 3 running, the test bit set at zc: if it stands still, zc
-; stopped it
+; sf_mirror: carry set when the place sid_at is a SID found again
+; (sidfind.inc's sid_mirror_of, against each found)
 sf_mirror:
         ldx nsid
 @f:     dex
@@ -436,56 +465,11 @@ sf_mirror:
         sta zf
         lda sid_hi,x
         sta zf+1
-        jsr sf_run              ; the found one's voice 3 running
-        ldy #SID_V3CTRL         ; the place's test bit
-        lda #SW_SAW|SW_TEST
-        sta (zc),y
-        jsr sf_still
-        lda #0
-        ldy #SID_V3CTRL
-        sta (zc),y
-        sta (zf),y
+        jsr sidfind::sid_mirror_of
         ldx sf_m
         bcc @f
         rts                     ; (carry set: still, a mirror)
 @no:    clc
-        rts
-
-; sf_answers: carry clear when a SID is at zc: its voice 3 still under
-; the test bit, then let go rising by 8-24 a line, 7 times (open bus
-; neither)
-sf_answers:
-        lda zc
-        sta zf
-        lda zc+1
-        sta zf+1
-        ldy #SID_V3CTRL
-        lda #SW_SAW|SW_TEST
-        sta (zf),y
-        jsr sf_still
-        bcc @no
-        jsr sf_run
-        jsr sf_rising
-        lda #0
-        ldy #SID_V3CTRL
-        sta (zf),y
-        rts                     ; (carry clear: rising)
-@no:    lda #0
-        ldy #SID_V3CTRL
-        sta (zf),y
-        sec
-        rts
-
-; sf_run: zf's voice 3 running: a sawtooth at $4000
-sf_run: ldy #SID_V3FLO
-        lda #$00
-        sta (zf),y
-        iny
-        lda #$40
-        sta (zf),y
-        ldy #SID_V3CTRL
-        lda #SW_SAW
-        sta (zf),y
         rts
 
 ; sf_line: to the next raster line (A, the flags used)
@@ -493,87 +477,6 @@ sf_line:
         lda VIC_RASTER
 :       cmp VIC_RASTER
         beq :-
-        rts
-
-; sf_rising: carry clear when zf's OSC3 goes up by 8-24 a line, 7 lines
-; running; X used
-sf_rising:
-        jsr sf_line
-        ldy #SID_OSC3
-        lda (zf),y
-        sta sf_t
-        ldx #7
-@l:     jsr sf_line
-        lda (zf),y
-        tay
-        sec
-        sbc sf_t
-        cmp #8
-        bcc @no
-        cmp #24+1
-        bcs @no
-        sty sf_t
-        ldy #SID_OSC3
-        dex
-        bne @l
-        clc
-        rts
-@no:    sec
-        rts
-
-; sf_still: carry set when zf's OSC3 reads the same 4 lines running; X
-; used
-sf_still:
-        jsr sf_line
-        ldy #SID_OSC3
-        lda (zf),y
-        sta sf_t
-        ldx #3
-:       jsr sf_line
-        lda (zf),y
-        cmp sf_t
-        bne @moves
-        dex
-        bne :-
-        sec
-        rts
-@moves: clc
-        rts
-
-; sf_off: after a test at $DE00, a cartridge there off again (as
-; sidfind.inc: bit 7 of its register); the flags kept
-sf_off: php
-        lda zc+1
-        cmp #>SF_CART
-        bne :+
-        lda #$80
-        sta SF_CART
-:       plp
-        rts
-
-        .scope sidfind          ; (its sid_lo/hi, sf_off its own)
-        .include "sidfind.inc"
-        .endscope
-sid_at_z = bp                   ; (sidfind.inc's sid_mirror: not used)
-
-; sf_model: carry clear when zc answers sidfind.inc's sid_model as a 6581
-; or an 8580 (voice 3 read 12 cycles after it is let go: as SYSINFO,
-; INFO). An Ultimate 64 found a second SID this way that sf_answers did
-; not (DEEPNOTE 0.03); sf_answers finds them with the turbo on, where 12
-; cycles are too short
-sf_model:
-        lda zc
-        sta sid_at
-        lda zc+1
-        sta sid_at+1
-        jsr sidfind::sid_model
-        cmp #$0B
-        beq :+
-        cmp #$0A
-        beq :+
-        sec
-        rts
-:       clc
         rts
 
 ; the places tried after $D400
@@ -753,6 +656,20 @@ do_play:
 :       inx
         cpx nv
         bcc @v
+        ldx #0                  ; each voice: its arpeggio (arp_v; none
+@a:     lda #$FF                ;  with 3 SIDs or more)
+        ldy nuse
+        cpy #ARP_SID
+        bcs :+
+        lda arp_v,x
+:       sta arp_x,x
+        inx
+        cpx nv
+        bcc @a
+        lda #ARP_T
+        sta arp_c
+        lda #0
+        sta arp_s
         ldx #0                  ; each voice: a start, a speed, a target
 @p:     stx sf_i
         jsr rnd                 ; the start: BAND_LO + 0-12 semitones
@@ -929,6 +846,7 @@ do_tick:
         bne :+
         inc xpos+1
 :       jsr plot_x
+        jsr arp                 ; (1 or 2 SIDs: the arpeggio's step)
         ldx nv                  ; every voice
 @v:     dex
         bmi @shim
@@ -995,12 +913,18 @@ voice:  lda kshift
         lda tick
         cmp #<T_SNAP
         bcc @g
-@snap:  lda t_lo,x
+@snap:  lda arp_x,x              ; arpeggiating: a quick glide (k 1)
+        bmi @sn
+        lda #1
+        bne @gk
+@sn:    lda t_lo,x
         sta p_lo,x
         lda t_hi,x
         sta p_hi,x
         jmp @out
-@g:     lda t_lo,x              ; d = target - pitch
+@g:     lda kshift
+@gk:    sta kv
+        lda t_lo,x              ; d = target - pitch
         sec
         sbc p_lo,x
         sta d_lo
@@ -1012,7 +936,7 @@ voice:  lda kshift
         bcc :+
         dey
 :       sty d_x
-        ldy kshift
+        ldy kv
         cpy #9
         bcc :+
         cmp #$80                ; (k 9)
@@ -1021,7 +945,7 @@ voice:  lda kshift
         ror d_lo
         jmp @fin
 :       sta d_hi
-        lda sh_n-2,y            ; 8 - k shifts left
+        lda sh_n-1,y            ; 8 - k shifts left
         tay
         beq @w8
 :       asl d_lo
@@ -1055,7 +979,63 @@ voice:  lda kshift
         jsr freq
         jmp line
 
-sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
+sh_n:   .byte 7, 6, 5, 4, 3, 2, 1, 0 ; (k 1-8: 8 - k)
+
+; arp: with 1 or 2 SIDs, from T_SNAP, every ARP_T ticks (ARP_TF in the
+; fade) a step: each voice with an arpeggio (arp_x: its pattern and its
+; phase p) to its tone + arp_off (up: D A D' A, or down: D A, D, A
+; below), the step s - p (s the steps since T_SNAP: voice p joins at
+; step p + 1); the voice glides there (voice, k 1)
+arp:    lda nuse
+        cmp #ARP_SID
+        bcs @r
+        lda tick
+        cmp #<T_SNAP
+        lda tick+1
+        sbc #>T_SNAP
+        bcc @r
+        dec arp_c
+        bne @r
+        ldy #ARP_T
+        lda st_ph
+        cmp #PH_FADE
+        bcc :+
+        ldy #ARP_TF
+:       sty arp_c
+        ldx nv
+@l:     dex
+        bmi @n
+        lda arp_x,x
+        bmi @l
+        and #3                  ; its phase p: s - p, none before
+        eor #$FF
+        sec
+        adc arp_s
+        bcc @l
+        and #3
+        sta sf_t
+        lda arp_x,x
+        and #4                  ; up or down
+        ora sf_t
+        tay
+        lda arp_off,y
+        ldy tone_of,x
+        clc
+        adc tones,y
+        sta t_hi,x
+        jmp @l
+@n:     inc arp_s
+@r:     rts
+
+; the arpeggio's steps (semitones): up D A D' A, down D A, D, A below
+arp_off: .byte 0, 7, 12, 7, 0, <-5, <-12, <-5
+; each voice's arpeggio (1 or 2 SIDs): $FF none (D1, D2: the bass
+; stays), else 4 down, and its phase (0-3): D3 up 0, D5 down 1, D4 up 2,
+; D6 down 3 (only D's and A's move, never the F#: the user, "do not
+; arpegiate f#, only d and a"; voices 6 on, the A's and the F#, only
+; with 3 SIDs and more, where none does)
+        .assert ARP_SID * 3 - 3 <= 6, error, "arp_v: D's only"
+arp_v:  .byte $FF, 0, 4|1, $FF, 2, 4|3
 
 ; add_vel: A (signed) added to voice X's pitch, kept in 0-71.99
 add_vel:
@@ -2142,6 +2122,7 @@ sf_t:    .res 1
 sf_m:    .res 1
 sid_at:  .res 2                 ; (sidfind.inc)
 sm_v:    .res 1
+sf_spd:  .res 1                 ; (sid_find: the turbo as found)
 state:   .res 1                 ; 1: playing
 slow:    .res 1                 ; SLOW on
 rate:    .res 1                 ; ticks a frame * 256 (0: every frame)
@@ -2170,14 +2151,10 @@ colfg:   .res 40                ; each cell column's colour (* 16)
 shim_r:  .res 1                 ; the shimmer: the row next
 shim_p:  .res 1                 ;  its phase
 t_on: .res 1             ; the title's sprites: 0 off, 7 on
-p_lo:    .res NV_MAX            ; each voice: its pitch (8.8, from C1)
-p_hi:    .res NV_MAX
-t_lo:    .res NV_MAX            ;  its tone
-t_hi:    .res NV_MAX
-vel:     .res NV_MAX            ;  its wandering speed (signed)
-yprev:   .res NV_MAX            ;  its line, a tick before
-vr_lo:   .res NV_MAX            ;  its SID's registers
-vr_hi:   .res NV_MAX
+kv:      .res 1                 ; (voice: the glide's k)
+arp_c:   .res 1                 ; the arpeggio: ticks to its next step
+arp_s:   .res 1                 ;  its steps
+arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
 key:     .res 1                 ; (draw_bar)
 kcol:    .res 1
 bcol:    .res 1

@@ -7,7 +7,8 @@
 ;
 ; The program gives: sid_at (2 bytes: the place tested), sm_v (a byte),
 ; sid_at_z (2 bytes of zero page, for (zp),y); with SID_SECOND defined,
-; also si_n (a byte) for sid_second.
+; also si_n (a byte) for sid_second; with SID_ANY (DEEPNOTE), sid_of_z
+; (2 bytes of zero page) for sid_mirror_of, a mirror of any SID found.
 ; ===========================================================================
 
 ; A test at $DE00 writes the I/O 1 area, where a bank-switching cartridge
@@ -133,6 +134,47 @@ sid_mirror:
         ldy #$12
         sta (sid_at_z),y
         jmp sf_off
+
+.ifdef SID_ANY
+; sid_mirror_of (with SID_ANY; DEEPNOTE's up to 8): as sid_mirror, but a
+; mirror of the SID at sid_of_z (2 bytes of zero page, its base) instead
+; of $D400's; X, Y used
+sid_mirror_of:
+        lda sid_at
+        sta sid_at_z
+        lda sid_at+1
+        sta sid_at_z+1
+        lda #$FF
+        ldy #$0E
+        sta (sid_of_z),y
+        iny
+        sta (sid_of_z),y
+        ldy #$12
+        lda #$80                ; noise, running
+        sta (sid_of_z),y
+        lda #$08                ; the test bit there
+        sta (sid_at_z),y
+        ldx #8
+        ldy #$1B
+@l:     lda (sid_of_z),y
+        sta sm_v
+        lda SF_RASTER           ; a line later: still?
+:       cmp SF_RASTER
+        beq :-
+        lda (sid_of_z),y
+        cmp sm_v
+        bne @runs
+        dex
+        bne @l
+        sec                     ; still: a mirror
+        bcs @r
+@runs:  clc
+@r:     lda #0
+        ldy #$12
+        sta (sid_at_z),y
+        sta (sid_of_z),y
+        jmp sf_off
+.endif
 
 .ifdef SID_SECOND
 ; sid_second: the second SID: A (low) Y (high) its address, Y = 0: none.
