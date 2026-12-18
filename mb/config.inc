@@ -30,9 +30,9 @@ MB_ROMFONT = 0
 ; system through the command interface's DOS target; folders, and disk
 ; images mounted on drive 8. It mounts with any firmware that has the
 ; command interface; the software IEC drive's mount (GET_FATNAME) needs
-; firmware 3.15. 1 (the default): with it; 0: without (1.3 KB smaller).
+; firmware 3.15. 0 (the default since 0.76; the user: "consider getting rid of the U drive if we don't need it anymore"): without (1.3 KB smaller); 1: with it, for firmware before 3.15.
 .ifndef MB_DRIVE_U
-MB_DRIVE_U = 1
+MB_DRIVE_U = 0
 .endif
 UDRV = 1                        ; drive U's number in `drive`
 

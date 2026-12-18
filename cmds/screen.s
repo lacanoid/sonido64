@@ -75,8 +75,8 @@
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.04"
-SC_VER   = $04                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
+.define SCREEN_VERSION "0.05"
+SC_VER   = $05                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
         .import __GACT_LOAD__, __GACT_RUN__, __GPK_LOAD__, __GPK_RUN__
@@ -540,6 +540,11 @@ full:   jsr install
         sta sc_frame
         lda #>ft_frame
         sta sc_frame+1
+        lda #<ft_pout        ; IBSOUT: the PETSCII codes
+        sta sc_out
+        lda #>ft_pout
+        sta sc_out+1
+        jsr f_hook
         jsr g_put
         jsr P_ON
 @on:    ldx #t_fon-t
@@ -713,9 +718,9 @@ bmp_load:
         bne :-
         lda #1
         sta sc_part
-        lda #<bm_out
+        lda #<bm_pout        ; (the PETSCII codes, then bm_out)
         sta sc_out
-        lda #>bm_out
+        lda #>bm_pout
         sta sc_out+1
         lda #<g_act_bm
         sta g_actm
@@ -1536,6 +1541,87 @@ g_act_fe:
         g_act_code
         .assert g_act_fe = G_ACT, error, "G_ACT"
 
+; pet_out next: IBSOUT with a part (FULL, the bitmap): SCREEN's PETSCII
+; codes (docs/CONSOLE.md, PETSCII extensions), to the screen and out of
+; quotes, then `next` (A the character, X and Y as given):
+;   ESC = row col  the cursor there (each + 32; row 0-24, col 0-39, kept
+;                  in), as the ADM-3A's; ESC and another: that other alone
+;   RVS ON + CLR   the border the old background, the background the text
+;                  colour, the text colour the old background, RVS off;
+;                  then CLR (the first run64's vdc64, feature_bgcolor)
+VIC_BORDER  = $D020
+.macro pet_out next
+px_out: pha
+        lda DFLTO
+        cmp #3
+        bne @pass
+        lda QTSW                ; (in quotes, inserting: as the KERNAL's)
+        ora INSRT
+        bne @pass
+        pla
+        stx px_x
+        ldx px_st               ; 0, or ESC (1), "=" (2), the row (3) seen
+        bne @seq
+        cmp #$1B
+        beq @more
+        cmp #$93
+        bne @nx
+        ldx RVS
+        beq @nx
+        lda VIC_BG0             ; the colours from RVS ON + CLR
+        and #$0F
+        tax
+        stx VIC_BORDER
+        lda COLOR
+        sta VIC_BG0
+        stx COLOR
+        ldx #0
+        stx RVS
+        lda #$93
+@nx:    ldx px_x
+        jmp next
+@more:  inc px_st
+@eat:   ldx px_x
+        clc
+        rts
+@pass:  pla
+        jmp next
+@seq:   dex
+        bne @rc
+        cmp #'='
+        beq @more
+        ldx #0                  ; ESC and another: that other
+        stx px_st
+        beq @nx
+@rc:    dex
+        bne @col
+        sec                     ; the row
+        sbc #32
+        cmp #25
+        bcc :+
+        lda #24
+:       sta px_r
+        jmp @more
+@col:   sty px_y                ; the column: there
+        sec
+        sbc #32
+        cmp #40
+        bcc :+
+        lda #39
+:       tay
+        ldx px_r
+        lda #0
+        sta px_st
+        clc
+        jsr PLOT
+        ldy px_y
+        jmp @eat
+px_st:  .byte 0
+px_r:   .byte 0
+px_x:   .byte 0
+px_y:   .byte 0
+.endmacro
+
 ; ===========================================================================
 ; FULL: EDITOR, $C000-$C77F (raster.inc's variables after it)
 
@@ -1845,6 +1931,11 @@ ft_prev: .byte 0                ; the left button last frame
 ft_bg:  .byte 0
 ft_c11: .byte 0
 ft_c11m: .byte 0
+ft_pout:                        ; (fx::px_out)
+.scope fx
+        pet_out ft_kout         ; (IBSOUT: the codes)
+.endscope
+ft_kout: jmp (old_out)
 FUL_END = *
         .assert FUL_END <= MEM_EDITOR + $780, error, "FULL: past $C77F"
 
@@ -1972,6 +2063,11 @@ bm_out: pha
         ldy bm_y
         clc
         rts
+
+bm_pout:                        ; (bx::px_out)
+.scope bx
+        pet_out bm_out          ; (IBSOUT: the codes, then the bitmap's)
+.endscope
 
 col_codes: .byte $90, $05, $1C, $9F, $9C, $1E, $1F, $9E
         .byte $81, $95, $96, $97, $98, $99, $9A, $9B

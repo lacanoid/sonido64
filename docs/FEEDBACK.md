@@ -18,6 +18,8 @@ A development aid (2026-12-12; the user: "build feedback/bug reporting into the 
 - **On an Ultimate** (the command interface on): `/SD/RUN64/RESULTS/FEEDBACK-REL-nnn.FBK` (`common/usave.inc`, as CHECKLIST's SEND; REL run64's release, the file `RELEASE`, e.g. `FEEDBACK-0.58-001.FBK`; nnn the next free number; the build itself, the disk's name, is in the record). `make u64get` / `make u64watch` fetch and read it (`tools/u64get.py`: `.FBK` read by `tools/fbread.py`).
 - **Else** (or when that fails), added at the end of the SEQ file **`FEEDBACK`** on the drive the app came from (made when not there; `,S,A`, `,S,W` after error 62). `tools/fbread.py build/x.d64` (or `.d81`, or the file itself) reads every record in it.
 
+**Planned, development builds only**: a crash dump beside the records ([XDOS.md](XDOS.md#the-crash-dump-planned-development-builds-only)).
+
 ## The record
 
 PETSCII, four lines ending in CR, then the screen:
