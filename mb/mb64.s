@@ -318,7 +318,8 @@ clear_bss:
 ; sys_init / sys_back: what Minibench changes, kept and given back
 ; (common/app.inc; sys_back also before a program is run)
 QUIT_HOOK = 1
-PREFS_SECTOR = $9D00            ; (persist.inc's PS_TXT, not used yet then)
+PREFS_SECTOR = $9F00            ; (persist.inc's PS_BUF, not used yet then;
+                                ;  $9D00 up is HIBSS since 0.74)
         .pushseg                ; the tiny preferences (sys_back's colours,
         .segment "HICODE"       ;  the pointer's, the boot sector's)
         .include "prefs.inc"
@@ -1182,7 +1183,7 @@ no_udrv:
         jmp msg_bad
 
 ; k_cd: into the chosen directory or disk image
-k_cd:   lda #'C'
+k_cd:   jsr pt_cdk              ; ('C'; a partition row: CP, parts.inc)
         sta cmdbuf
         lda #'D'
         sta cmdbuf+1
@@ -1238,17 +1239,19 @@ k_parent:
         lda #$5F                ; the left arrow (CMD: "CD_")
         sta cmdbuf+2
         ldx drive               ; at the top: nothing above it (no back
-        lda nav_d,x             ;  button either: nav_w0)
-        bne :+
-        rts
+        lda nav_d,x             ;  button either: nav_w0), but a
+        bne :+                  ;  partition's list (parts.inc)
+        jmp pt_up
 :       lda #$FF                ; (the navigation bar: a level up)
         sta nav_dir
         lda #3
 cd_send:
-        jsr busy_on             ; (off: read_dir's rd_done, or below)
-        ldx #<cmdbuf
+        pha                     ; (the length: busy_on changes A, so since
+        jsr busy_on             ;  0.59 the command went out as long as
+        pla                     ;  the pointer's Y: FEEDBACK-0.73-015's 71;
+        ldx #<cmdbuf            ;  off: read_dir's rd_done, or below)
         ldy #>cmdbuf
-        jsr cmd_status          ; the drive's answer, when not 00
+        jsr cd_cmd              ; the drive's answer (up: parts.inc)
         ldy nav_dir
         lda #0
         sta nav_dir
@@ -1398,9 +1401,7 @@ read_dir:
         bne :+                  ;  program, shows what the header says;
         jsr ps_root             ;  persist.inc)
 :       jsr CLALL
-        lda #1
-        ldx #<dollar
-        ldy #>dollar
+        jsr pt_dname            ; "$", or "$=P" (parts.inc)
         jsr SETNAM
         lda #2
         ldx drive
@@ -1448,7 +1449,7 @@ read_dir:
 @close: jsr CLRCHN
         lda #2
         jsr CLOSE
-        jsr read_status
+        jsr pt_after            ; its answer; partitions, names alike
         jsr xc_stamp            ; xdos64's program cache: this directory
         jsr fd_save             ; the whole list kept (fd_ff's view of it)
 rd_filt:
@@ -2117,6 +2118,9 @@ read_status:
         lda #0
 ; cmd_status: A = length, X/Y -> a command for the drive; then its answer
 cmd_status:
+        .if MB_FAKEPT
+        jsr fk_cmd              ; (a test build: mb/fakept.inc)
+        .endif
         sta cs_len
         stx cs_ptr
         sty cs_ptr+1
@@ -2152,13 +2156,10 @@ cmd_status:
         jsr CLOSE
         lda d_n
         beq @nodev
-        lda d_buf
-        cmp #'0'
-        bne @show
-        lda d_buf+1
-        cmp #'0'
-        beq rs_done
-@show:  lda #0
+        lda d_buf               ; 00-19: not errors (01 SCRATCHED,
+        cmp #'2'                ;  02 PARTITION SELECTED)
+        bcc rs_done
+        lda #0
         sta d_ok
         lda cs_quiet            ; (quiet: d_ok only)
         bne rs_done
@@ -2286,8 +2287,7 @@ draw_header:
         sta ptr3
         lda nt_hi
         sta ptr3+1
-        ldx #NAMEW
-        jsr put_nm
+        jsr hd_lvl              ; (in a partition: the path, parts.inc)
         lda #<(HDR+32)          ; the drive and the ID from column 32
         sec
         sbc scr
@@ -2361,8 +2361,8 @@ nav_w0: lda #1
         sta nt_lo
         lda #>dname
         sta nt_hi
-        lda #0                  ; above it: nothing (the root: read_dir
-        ldy mount_from          ;  makes sure), or the drive an image
+        jsr pt_nb               ; above it: nothing (the root: read_dir
+        ldy mount_from          ;  makes sure), the partitions, the image's
         beq :+                  ;  came from
         cpx ult_drv
         bne :+
@@ -2749,27 +2749,7 @@ draw_status:
         cmp #UDRV
         beq @nf
         .endif
-        lda free
-        sta num
-        lda free+1
-        sta num+1
-        ldx #3                  ; 3 digits, more on a 1581 or a CMD drive
-        lda num
-        cmp #<1000
-        lda num+1
-        sbc #>1000
-        bcc :+
-        inx
-        lda num
-        cmp #<10000
-        lda num+1
-        sbc #>10000
-        bcc :+
-        inx
-:       jsr print_u16w
-        lda #<txt_free
-        ldx #>txt_free
-        jsr print_txt
+        jsr st_free             ; (parts.inc)
 @nf:    lda vshort
         beq @all
         lda nfiles              ; the short list: "12 OF 59 FILES" (but
@@ -3737,6 +3717,7 @@ cs_img:
 
         .segment "CODE"
         .include "persist.inc"  ; the place kept (HICODE2)
+        .include "mbparts.inc"  ; partitions as folders (HICODE2)
         .include "boot.inc"     ; B: a program booted (HICODE2)
         .include "menu.inc"     ; the file menu (HICODE)
         .segment "CODE"
@@ -3922,7 +3903,6 @@ txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
 .else
 txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
 .endif
-txt_free:    stext " BLOCKS FREE  "
 txt_kind:    fcode "C64U64U2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
 txt_of:      stext " OF "
@@ -3944,7 +3924,6 @@ txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
 txt_noload:  stext "COULD NOT LOAD IT"
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
-dollar:      .byte "$"
 txt_loading: .byte "LOADING ", 0
 
 
