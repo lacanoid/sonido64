@@ -27,7 +27,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | --- | --- |
 | the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (65 blocks), and its C128-mode build (68 blocks) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (66 blocks), and its C128-mode build (68 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |

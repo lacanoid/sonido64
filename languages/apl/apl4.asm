@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.17 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.18 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.16 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.17 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -284,7 +284,8 @@ warm:   JSR sys_init
 mready: LDA #0
         STA LOADING
         STA ESP
-mloop:  JSR rt_prs
+mloop:  JSR io_fast              ; (0.17) the speed back after a command
+        JSR rt_prs
         .byte "      ",0
         LDA #0
         STA NMIRUN

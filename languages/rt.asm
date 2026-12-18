@@ -1542,17 +1542,52 @@ vdg1:    BIT VDC_A
         LDA VDC_D
         RTS
 .endif
+; io_slow: 1 MHz while the drives are used; io_fast: the speed back (0.19,
+; the user's U64: "breakout.for ... ?syntax error in 660", then 740, 760:
+; the source read through CHRIN at 48 MHz came in with wrong bytes, as
+; imon's directory did, README.md 2026-12-10). Only around the drive's
+; calls (the user: "make should run fast while it's thinking"): the
+; runtime's OPEN, DOS, READ and WRITE statements, CLOSE; the editors' LOAD,
+; SAVE, DIR and MAKE's writing (open15 .. close15 or the prompt). TB_REG
+; reads $FF without a U64's turbo registers (a C64, a C128, VICE): nothing
+; done. io_fast keeps A and the flags
+TB_REG = $D031
+io_slow: BIT IOSF
+        BMI ios9
+        LDA TB_REG
+        CMP #$FF
+        BEQ ios9
+        STA IOSV
+        LDA #0
+        STA TB_REG
+        LDA #$80
+        STA IOSF
+ios9:   RTS
+io_fast: PHP
+        BIT IOSF
+        BPL iof9
+        PHA
+        LDA IOSV
+        STA TB_REG
+        LDA #0
+        STA IOSF
+        PLA
+iof9:   PLP
+        RTS
 ; rt_fopen: open file A (its secondary address the same) on drive FA, the
 ; name at PTR (0 at its end; ",S,W" and the like in it) -> A = the drive's
 ; error number (rt_dst)
 rt_fopen: STA FLFN
+        JSR io_slow
+        LDA FLFN
         JSR CLOSE
         JSR qfnam
         LDA FLFN
         TAY
         JSR qfdev
         JSR OPEN
-        JMP rt_dst
+        JSR qdst
+        JMP io_fast
 ; qfnam: SETNAM with the name at PTR; qfdev: SETLFS A, FA (8 when lower), Y
 qfnam:   LDY #0
 qfn1:    LDA (PTR),Y
@@ -1571,15 +1606,18 @@ qfdev:   LDX FA
 qfd1:    JMP SETLFS
 ; rt_dos: a DOS command (at PTR, 0 at its end; "" sends none) to the
 ; command channel, 15, kept open while the program runs; then rt_dst
-rt_dos: BIT D15
+rt_dos: JSR io_slow
+        JSR qdos
+        JMP io_fast
+qdos:   BIT D15
         BMI qds5
         JSR qfnam
         JSR qo15
-        BCC rt_dst
+        BCC qdst
         BCS qdserr
 qds5:    LDY #0
         LDA (PTR),Y
-        BEQ rt_dst
+        BEQ qdst
         LDX #15
         JSR CHKOUT
         BCS qdserr
@@ -1591,9 +1629,13 @@ qds6:    LDA (PTR),Y
 qds7:    LDA #13
         JSR CHROUT
         JSR CLRCHN
+        JMP qdst
 ; rt_dst: the drive's error channel: A = its number (DOSMSG its line,
 ; "00, OK,00,00"); 255 when there is no drive
-rt_dst: BIT D15
+rt_dst: JSR io_slow
+        JSR qdst
+        JMP io_fast
+qdst:   BIT D15
         BMI qdt1
         LDA #0
         JSR SETNAM
@@ -1646,17 +1688,27 @@ qo9:     RTS
 ; the screen); ST cleared first
 rt_fin: TAX
         BEQ rt_fend
+        JSR io_slow             ; (0.19) 1 MHz until rt_fend
         LDA #0
         STA STATUS
         JMP CHKIN
 rt_fout: TAX
         BEQ rt_fend
+        JSR io_slow
         LDA #0
         STA STATUS
         JMP CHKOUT
-rt_fend: JMP CLRCHN
+rt_fend: JSR CLRCHN
+        JMP io_fast
+; rt_fclose: CLOSE A at 1 MHz
+rt_fclose: PHA
+        JSR io_slow
+        PLA
+        JSR CLOSE
+        JMP io_fast
 ; rt_fclall: every file closed (1-14, then the command channel)
 rt_fclall:
+        JSR io_slow
 .ifdef FMOUSE
         JSR ms_off              ; (MOUSE: the IRQ as it was)
 .endif
@@ -1674,7 +1726,7 @@ qfc1:    PHA
         JSR CLOSE
 qfc2:    LDA #0
         STA D15
-        RTS
+        JMP io_fast
 ; rt_clk: the jiffy clock (TIME, as BASIC's TI$) -> CLKH, CLKM, CLKS;
 ; rt_clkset: CLKH, CLKM, CLKS -> the clock
 rt_clk: PHP
@@ -2014,6 +2066,8 @@ sys_init: TSX
         INX
         INX
         STX qu_sp
+        LDA #0                  ; (0.19) no speed kept (io_slow)
+        STA IOSF
         LDX #0
 si1:    LDA QUIT_ZP_AT,X
         STA qu_zp,X
@@ -2111,7 +2165,8 @@ sq2:    LDA #$7F
         STA CIA1_PRA
         LDX qu_sp
         TXS
-sys_back: SEI
+sys_back: JSR io_fast            ; (0.19) the speed as it was
+        SEI
         LDA qu_nmi              ; (0.15) the system's NMI back
         STA NMINV
         LDA qu_nmi+1
@@ -2289,6 +2344,8 @@ qu_font: .res 1               ; (C128) $80: APL's font in the VDC's RAM
 .endif
 qu_vm1: .res 1                ; (C128: VM1)
 qu_t:   .res 1
+IOSF:   .res 1                ; (0.19) $80: the speed IOSV kept, io_slow
+IOSV:   .res 1
 SHHOW:  .res 1                ; (the shell) 1 back from a program, 2 started by a shell
 SHLRUN: .res 2                ; the launcher's l_run - 1, its l_hook
 SHLHOOK: .res 2

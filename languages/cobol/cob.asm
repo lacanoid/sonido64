@@ -4037,7 +4037,7 @@ hcs1:   JSR xpeek
         LDA #0
         STA FMODE,X
         JSR fchan
-        JSR CLOSE
+        JSR rt_fclose           ; (0.17: at 1 MHz)
         JSR rt_dst              ; (an error then; else OPEN's stays)
         TAY
         BEQ hcs2

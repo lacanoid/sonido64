@@ -39,6 +39,9 @@ class C64:
     def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000):
         self.mpu = MPU()
         self.mem = self.mpu.memory
+        self.io_speeds = set()                 # $D031 seen at each CHRIN/CHROUT on a file
+        self.scr_speeds = []                   # ... and at each CHROUT to the screen (with the byte)
+        self.mem[0xD031] = 0xFF                # (no U64: as VICE and a C64 read it)
         for a in K.values():
             self.mem[a] = 0x60
         self.lines = list(lines)
@@ -153,14 +156,17 @@ class C64:
         m = self.mpu
         if pc == K['CHROUT']:
             if self.outp is not None:
+                self.io_speeds.add(self.mem[0xD031])   # (0.19) a U64's turbo register while on the drive
                 f = self.files[self.outp]
                 if f['write'] and not f.get('bad') and not f.get('dead'):
                     f['data'].append(m.a)
             else:
                 self.out.append(m.a)
+                self.scr_speeds.append((self.mem[0xD031], m.a))
             self.flags(c=False)
         elif pc == K['CHRIN']:
             if self.inp is not None:
+                self.io_speeds.add(self.mem[0xD031])
                 m.a = self.chrin_file(self.files[self.inp])
             else:
                 if self.cur is None:

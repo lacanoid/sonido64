@@ -4,7 +4,10 @@ PUT←{1=(R,C)⍴(⍳R×C)∊(C×⍺-1)+⍵}
 B←(2 3 4 4 4,10 10 11 11 12) PUT 3 4 2 3 4,20 21 19 20 20
 H←{⍉⍵+(1⌽⍵)+¯1⌽⍵}
 NEXT←{⍵ {3=⍵-⍺×4=⍵} H H ⍵}
-SHOW←{1 1 ⎕PLOT 32+47×⍵ ⋄ 1 22 ⎕PLOT 'GENERATION ',(⍕⍺),'  CELLS ',(⍕+/,⍵),'  '}
-LIFE←{Z←⍺ SHOW ⍵ ⋄ ⍺=N:'' ⋄ (⍺+1) ∇ NEXT ⍵}
+⍝ T: THE 6 CELLS OF E FLIPPED, E MOVED TO A RANDOM PLACE FIRST
+E←3 7 11 14 17 19 PUT 5 31 12 24 2 36
+TWEAK←{⍵≠⍉(?R)⌽⍉(?C)⌽E}
+SHOW←{1 1 ⎕PLOT 32+47×⍵ ⋄ 1 22 ⎕PLOT 'GENERATION ',(⍕⍺),'  CELLS ',(⍕+/,⍵),'  T TWEAKS '}
+LIFE←{Z←⍺ SHOW ⍵ ⋄ ⍺=N:'' ⋄ 84=⎕KEY:⍺ ∇ TWEAK ⍵ ⋄ (⍺+1) ∇ NEXT ⍵}
 N←200
 ⎕LX←'⎕CLS ⋄ 0 LIFE B'

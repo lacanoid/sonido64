@@ -18,22 +18,22 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$1769 | $1C01-$2D8D |
-| a compiled program, its code and data | $1769-$6000 (18583 bytes) | $2D8D-$6800 (14963) |
-| the compiler, its tables | $6000-$99D9 | $6800-$A1F9 |
-| the source | $99D9-$BF00 (9510 free) | $A1F9-$BF00 (7430) |
+| the runtime | $0801-$17DB | $1C01-$2E4F |
+| a compiled program, its code and data | $17DB-$6000 (18469 bytes) | $2E4F-$6800 (14769) |
+| the compiler, its tables | $6000-$99E9 | $6800-$A209 |
+| the source | $99E9-$BF00 (9494 free) | $A209-$BF00 (7414) |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$526F | $1C01-$689B |
-| the source, its tokens, the items (down from the top) | $526F-$B100 (24208 free) | $689B-$B100 (18532) |
+| the interpreter | $0801-$52DC | $1C01-$6968 |
+| the source, its tokens, the items (down from the top) | $52DC-$B100 (24099 free) | $6968-$B100 (18327) |
 | the tables | $B100-$BFE3 | $B100-$BFE3 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$75DA | $1C01-$907C |
-| the names | $75DA | $907C |
-| the workspace | $7ADA-$8C00 (4390) | bank 1 $0400-$C000 (48128), functions' text $957C-$9800 |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$7640 | $1C01-$90F7 |
+| the names | $7640 | $90F7 |
+| the workspace | $7B40-$8C00 (4288) | bank 1 $0400-$C000 (48128), functions' text $95F7-$9800 |
 | the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B200 (9.5 KB) | $9800-$BA00 (8.5 KB) |
 | the tables | $B200-$BFED | $BA00-$BEF3 (the stacks $1300-$1C00) |
 
