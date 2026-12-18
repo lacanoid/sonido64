@@ -1782,8 +1782,17 @@ set_name:
         ldy #>cmdbuf
         jmp SETNAM
 
-; cmd_open: channel 15 opened (the name set before); carry set: no drive
+; cmd_open: channel 15 opened (the name set before); carry set: no drive.
+; The sprites off until cmd_close (0.32, as KLANG 0.28): three on a
+; badline (the scopes) take so many cycles that the KERNAL's ACPTR misses
+; a bit of the drive's (bad bytes, or a wait for ever: docs/SPEED.md).
+; Every file read goes through here: the .MID, GM.IN64, NAME.IN64
 cmd_open:
+        lda VIC_SPREN
+        ora spr_save
+        sta spr_save
+        lda #0
+        sta VIC_SPREN
         lda #LF_CMD
         ldx drive
         ldy #15
@@ -1797,6 +1806,11 @@ cmd_open:
 
 cmd_close:
         jsr CLRCHN
+        lda VIC_SPREN           ; the sprites back (the pointer may be on
+        ora spr_save            ;  again: the IRQ's)
+        sta VIC_SPREN
+        lda #0
+        sta spr_save
         lda #LF_CMD
         jmp CLOSE
 
@@ -5694,6 +5708,7 @@ adrive:    .res 1               ; the file's drive from /Dn (0: none)
 d2:        .res 1
 stlen:     .res 1
 st_y:      .res 1
+spr_save:  .res 1               ; (cmd_open: the sprites that were on)
 fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
 loaded:    .res 1               ; 1: tracks ready
 ndone:     .res 1               ; tracks ended

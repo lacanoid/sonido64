@@ -45,7 +45,7 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | `xl_load` $CDDA-$CDFD; the stub $CDFE-$CEFF | 36; 258 | 3; 0 | the stub's page full: function 29 goes through the library |
 | the library under the KERNAL | $E000-$EBEC (3053) | 1555 to $F1FF | SCREEN's parked pages from $F200; the REU's window $F500-$FEFF lent during a call; RXLIB 98 left in its pages |
 | under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D961 (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (planned, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
-| the REU: `XDOS` | the top bank, 255 pages | about 136 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record 21; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): a READ frame (88) fits only without the shell's copy |
+| the REU: `XDOS` | the top two banks, 511 pages (0.24; 255 with 128 KB) | about 392 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record 21; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): the frames in the top bank (a READ frame is 86) |
 | the REU: outside the EBR | | | MIDIPLAY's cache 00:00-00:AB; UILAB's slides 00:00-00:0F without an EBR |
 
 ## Conflicts

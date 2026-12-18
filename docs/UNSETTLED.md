@@ -34,7 +34,7 @@ Small choices made along the way, easy to change:
 | txed64 starts at $7F00 (was $8300), its small tables in the tape buffer | 1 KB more for the code (LINES mode, the buttons, faster drawing), as much less for the text; the tape buffer not free while it runs | [EDITOR.md](EDITOR.md) |
 | SHIFT+RETURN opens the focused item's pop-up menu | the right button acts as SHIFT elsewhere (BALLS, LISSAJOUS, PUZZLE) | [GUI.md](GUI.md#controls) |
 | A run-time skin is a 24-byte table read as `lda skin+N` (UILAB) | apps keep build-time skins; the table is for a piece shared by all (a chooser or menu in the core or REU) | [GUI.md](GUI.md#choosing-a-file) |
-| Without a table given, the core's REU partition, `XDOS`, is the REU's top bank (64 KB) | enough for Minibench and the other shells, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
+| Without a table given, the core's REU partition, `XDOS`, is the REU's top two banks (128 KB; the top bank with a 128 KB REU; xdos64 0.24) | enough for Minibench, the other shells and a swap frame, and leaves the rest of the REU to the user | [XDOS.md](XDOS.md#partitions) |
 
 ## The core (xdos64)
 
