@@ -436,7 +436,7 @@ $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 # example MIDI files (docs/MIDI.md): short pieces by J. S. Bach,
 # written from the scores by tools/bach_midi.py
 MIDIS   = prelude
-MID_DATA = invent4	# data/midi/, from the Mutopia Project (its README.md)
+MID_DATA = invent4 invent13	# data/midi/, from the Mutopia Project (its README.md)
 MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
 # pieces composed for run64 that show GM.IN64's instruments, by
 # tools/showcase_midi.py
@@ -650,20 +650,37 @@ MIDI_D81 = $(BUILD)/midi.d81
 MID_TEST_BACH = cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
 MID_TEST_FOLK = soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
 MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
-MID_TEST_ELEC = empacotatron rpgtitle quantum2 funinfinite elytra spacetune airport
+# ELECTRO (2026-12-14, the user: "improve electro section of the midi
+# disk. add some tracks in the spirit of jean michel jarre and kraftwerk"):
+# our own new pieces first (MID_NEW, below), then the ones found, best on
+# one SID first; AIRPORT left out (organ, piano and guitar, 16 notes at once)
+MID_TEST_ELEC = quantum2 quantum3 empacotatron stranger elegy4096 funinfinite edenelectro rpgtitle elytra spacetune
+# found ones arranged for one SID by tools/thin_midi.py (2026-12-18, the
+# user: "also use tracks found on the internet"; the files as found in
+# data/midi/test, the arrangement built)
+MID_THIN = quantum3 stranger elegy4096 edenelectro
+$(MID_THIN:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/midi/test/%.mid tools/thin_midi.py | $(BUILD)
+	python3 tools/thin_midi.py $* $< $@
 MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
 # our own electronic pieces, composed for run64 by tools/electro_midi.py
 # (2026-12-13, the user: "also, try with some electro music for the music
 # disk"), in a folder of their own, HOMEMADE: made for one SID
 MID_TEST_ELECTRO = techno electro acid synthpop trance italo ambient
-MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid)
+# the new ones, for ELECTRO: each with its own library, data/instruments/NAME.s
+MID_NEW = nebula signalbox aurora telemetry assembly
+MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid) $(MID_NEW:%=$(BUILD)/%.mid)
 $(MID_ELECTRO): $(BUILD)/%.mid: tools/electro_midi.py tools/showcase_midi.py | $(BUILD)
 	python3 tools/electro_midi.py $* $@
 # their own instruments (MIDIPLAY 0.25, docs/MIDI.md: NAME.IN64 beside
 # NAME.MID, read in place of GM.IN64): variants of GM's sounds made for
 # the piece by tools/piece_in64.py, beside the .MID on midi.d81
-PIECE_IN64 = acid ambient
+PIECE_IN64 = acid ambient empacotatron spacetune
 IN64_U = ,u
+# NAME.IN64 as MIDIPLAY looks for it: NAME cut to 11 letters
+IN64_NAME = $(shell echo $(1) | cut -c1-11).in64
+# a file of ELECTRO: ours from the build, with its library; the others as
+# found, with theirs when piece_in64.py has one
+ELEC_W = $(if $(filter $(1),$(MID_NEW)),-write $(BUILD)/$(1).mid "$(1).mid$(IN64_U)" -write $(BUILD)/$(1).in64 "$(1).in64$(IN64_U)",-write $(if $(filter $(1),$(MID_THIN)),$(BUILD),data/midi/test)/$(1).mid "$(1).mid$(IN64_U)" $(if $(filter $(1),$(PIECE_IN64)),-write $(BUILD)/$(1).in64 "$(call IN64_NAME,$(1))$(IN64_U)"))
 $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
 	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
@@ -687,7 +704,7 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64)
+$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/read.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
 	rm -f $@
 	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
 	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
@@ -698,7 +715,7 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/
 	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
 	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
 	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
-	    -write $(BUILD)/empty "----electro----,s" $(call MID_TEST_W,$(MID_TEST_ELEC)) \
+	    -write $(BUILD)/empty "----electro----,s" $(foreach m,$(MID_NEW) $(MID_TEST_ELEC),$(call ELEC_W,$(m))) \
 	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u" $(if $(filter $(m),$(PIECE_IN64)),-write $(BUILD)/$(m).in64 "$(m).in64$(IN64_U)")) \
 	    $(MIDI_SYSTEM) \
 	    -write $(BUILD)/empty "--------,s" >/dev/null

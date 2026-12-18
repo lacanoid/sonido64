@@ -4,8 +4,10 @@ run64 MIDI disk
 MIDI files found on the web, not
 written for run64, to play with
 MIDIPLAY. They are public domain,
-CC0, CC BY or CC BY-SA, unchanged:
-who made them, CREDITS.TXT.
+CC0, CC BY or CC BY-SA, unchanged
+but four arranged for one SID; and
+our own pieces. Who made them:
+CREDITS.TXT.
 
 LOAD"*",8,1 and RUN start RUN64,
 then Bench. Open a .MID file: it
@@ -29,7 +31,15 @@ FOLK      reels, a hornpipe, Scotch
           Japanese dances
 ROMANTIC  folk tunes and dances
           by Grieg and Dvorak
-ELECTRO   techno, chiptune, synth
+ELECTRO   our own first, in the
+          spirit of Jarre (NEBULA,
+          AURORA) and Kraftwerk
+          (SIGNALBOX, TELEMETRY,
+          ASSEMBLY), each with its
+          own sounds (NAME.IN64);
+          then techno, chiptune,
+          synth found on the web,
+          four arranged for one SID
 HOMEMADE  our own: techno, electro,
           acid, synth-pop, trance,
           italo, ambient (made for
