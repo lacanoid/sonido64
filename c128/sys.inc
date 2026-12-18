@@ -52,6 +52,7 @@ KSCREEN = $FFED                 ; SCREEN: columns and rows
 PLOT    = $FFF0                 ; read or set the cursor
 IOBASE  = $FFF3                 ; the address of the I/O block
 SWAPPER = $FF5F                 ; (128) the other screen (40/80 columns)
+DLCHR   = $FF62                 ; (128) the VDC's character sets from the ROM
 SETBNK  = $FF68                 ; (128) the banks of LOAD's data (A) and name (X)
 JRUN_A_PROGRAM = $AF99          ; (128) BASIC: RUN the program loaded
 
@@ -75,6 +76,9 @@ TIME    = $A0
 FA      = $BA
 NDX     = $D0                   ; keys in the buffer
 MODE80  = $D7                   ; (128) $80: the 80-column screen
+PNT     = $E0                   ; (128) the cursor's line on the screen (2
+                                ;  bytes; on 80 columns in the VDC's RAM)
+PNTR    = $EC                   ; (128) the cursor's column in its line
 KEEP    = $0BC8                 ; (our name) KEEP's launcher part (38 bytes): in
                                 ;  the tape buffer after the launcher's code,
                                 ;  as BASIC 7 uses $0110-$0136 (its DOS
@@ -96,6 +100,7 @@ INSRT   = $F5                   ; (128) inserts pending (the C64's $D8)
 MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
                                 ;  MODE, $0291)
 CINV    = $0314                 ; the IRQ vector, as on the C64
+CURMOD  = $0A2B                 ; (128) the VDC's cursor (its register 10)
 VM1     = $0A2C                 ; (128) the VIC's text screen and charset
                                 ;  ($D018), which the screen editor's IRQ
                                 ;  writes every frame

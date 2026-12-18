@@ -27,6 +27,7 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
     png FILE      save the screen as VICE shows it (320 x 200, sprites too)
     pngb FILE     the same with the border: the whole frame VICE draws
+    pngv FILE     x128: the VDC's picture (80 columns), its border too
     attach FILE   another disk image in drive 8 (a disk swap: through VICE's
                   text monitor on VICETEST_PORT + 1)
 PRG may be a .d64 or .d81 (a copy: the test writes to it); VICE then autostarts
@@ -233,21 +234,22 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         d = mem(int(arg, 16), 63)
         for r in range(21):
             print(''.join('#' if d[r*3 + b//8] & (0x80 >> (b % 8)) else '.' for b in range(24)))
-    elif op in ('png', 'pngb'):
+    elif op in ('png', 'pngb', 'pngv'):
         # the picture VICE shows (the VIC-II's display, border and sprites
         # included), from the binary monitor's display and palette commands
         import zlib
-        d = cmd(0x84, bytes([1, 0]))            # VIC-II, 8 bits per pixel
+        vic = 0 if op == 'pngv' else 1          # (pngv: the VDC)
+        d = cmd(0x84, bytes([vic, 0]))          # VIC-II, 8 bits per pixel
         flen = struct.unpack('<I', d[:4])[0]
         dw, dh, xo, yo, iw, ih, bpp = struct.unpack('<HHHHHHB', d[4:17])
         blen = struct.unpack('<I', d[17:21])[0]
         buf = d[4 + flen:4 + flen + blen]
-        pd = cmd(0x91, bytes([1]))
+        pd = cmd(0x91, bytes([vic]))
         n = struct.unpack('<H', pd[:2])[0]
         pal, k = [], 2
         for _ in range(n):
             sz = pd[k]; pal.append(bytes(pd[k + 1:k + 4])); k += 1 + sz
-        if op == 'pngb':                        # the whole frame, border too
+        if op != 'png':                         # the whole frame, border too
             xo, yo, iw, ih = 0, 0, dw, dh
         rows = []
         for y in range(yo, yo + ih):

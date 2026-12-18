@@ -8,6 +8,7 @@ from asm6502 import Assembler, c128names
 import build as fbuild
 
 VERSION = '0.15'
+VERSION128 = '0.16'                 # the C128 build's (0.16: 80 columns)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -37,7 +38,7 @@ def editor():
     c = open(os.path.join(D, '..', 'comp.asm')).read()
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
     if fbuild.C128:
-        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 COBOL128 V%s ****' % VERSION)
+        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 COBOL128 V%s ****' % VERSION128)
     else:
         ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
     ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
