@@ -750,7 +750,8 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/
 # manuals); TEXTS the manuals, a group per language (its sources and
 # made programs, from languages/disk: languages/make_disks.py), BIN the
 # shells and commands, SYSTEM Bench's files. COBOL's made GUESS and STARS
-# are left off (FORTRAN's have the names). C128 the C128 mode's builds
+# are left off (FORTRAN's have the names); PEOPLE.DAT is POLYSORT's
+# input (SEQ, from make_disks.py). C128 the C128 mode's builds
 # (the user, 2026-12-13: "start working on c128 versions of languages. no
 # banking, just straight ports of c64 versions"; languages/README.md):
 # fortran128 ..., with CLI128, PREFS128 and IMON128 to start them from
@@ -805,6 +806,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
+	    -write $(LANG_DIR)/cobol/people.dat "people.dat,s" \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
 	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
 	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \
