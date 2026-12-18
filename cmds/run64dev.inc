@@ -104,7 +104,7 @@ dv_save:
         bne :-
 :       lda #0
         sta t_hello
-        ldx #dv_tdump-dv_t      ; "CRASH DUMP: NAME"
+        ldx #dv_tdump-dv_t      ; "DUMP: NAME" (a reset is not necessarily a crash)
         jsr dv_px
         ldx #0
 :       cpx dv_rec+CR_NLEN
@@ -405,7 +405,7 @@ us_byte:
         rts
 
 dv_t:
-dv_tdump:  .byte "CRASH DUMP: ", 0
+dv_tdump:  .byte "DUMP: ", 0
 dv_tsent:  .byte "SENT ", 0
 dv_tsave:  .byte "SAVING ", 0
 dv_ton:    .byte " ON DRIVE ", 0

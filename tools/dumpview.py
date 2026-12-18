@@ -163,6 +163,11 @@ def main():
     name = petscii(rec[11:11 + min(rec[10], 16)])
     print(f'{os.path.basename(path)}: ' + ' / '.join(l for l in petscii(h[:0x80]).split('\r') if l))
     print(f'taken by {how}; {"saved" if h[0x89] == ord("S") else "taken"}; REU bank {h[0x90]}')
+    # (the user: "dump from reset is not necessarily a bug report. with restore beforehand it is more so.")
+    if h[0x8A] == ord('N'):
+        print('kind: a bug report: RESTORE pressed while the program ran (its registers and PC below)')
+    else:
+        print('kind: a reset while a program ran: not necessarily a bug (no registers; RESTORE first makes it a report)')
     print('lost: ' + ', '.join(f'${f:04X}-${t:04X} ({w})' for f, t, w in lost))
     t = rec[6] | rec[7] << 8 | rec[8] << 16
     print(f'the program: {name}, drive {rec[9]}, start number {rec[4] | rec[5] << 8}, '
