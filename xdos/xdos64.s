@@ -46,6 +46,17 @@
 XDOS_EMBED = 0
 .endif
 
+; DEV_NMI: make DEV=1 only (build/devset.inc; docs/XDOS.md, The crash
+; dump): RESTORE takes the crash dump with the registers. NMINV points at
+; a trampoline of 5 bytes in the nucleus (DN_TR, after the capabilities),
+; which switches the KERNAL out and BRKs to dn_brk in the library
+        .include "devset.inc"
+.if .xmatch(DEVBUILD, "1")
+DEV_NMI = !XDOS_EMBED
+.else
+DEV_NMI = 0
+.endif
+
         .segment "ZEROPAGE"
 ptr:    .res 2
 dst:    .res 2
@@ -63,6 +74,43 @@ SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
         .endif
 
         .segment "CODE"
+
+        .if DEV_NMI
+; RESTORE's trampoline (DEV_NMI), put at DN_TR: the CPU port rotated twice
+; (from $37 or $36: $x5, the KERNAL out, the I/O in; dn_nmi undoes it),
+; then BRK through the RAM's $FFFE to dn_brk (its return address DN_PC)
+DN_TR  = CAP_TYPE + 1           ; $CFFB-$CFFF: the nucleus's last 5 bytes
+DN_N   = 5
+DN_PC  = DN_TR + 6              ; ($D001: no code runs there)
+        .assert DN_TR + DN_N = MEM_NUCLEUS_END + 1, error, "DN_TR: the nucleus's end"
+
+; dn_put SRC: the trampoline from SRC to DN_TR, $FFFE (the RAM's) to
+; dn_brk, and NMINV to the trampoline when it is the KERNAL's (not a
+; program's or SCREEN's: they chain to it). A, X
+.macro dn_put src
+        .local l, n
+        ldx #DN_N-1
+l:      lda src,x
+        sta DN_TR,x
+        dex
+        bpl l
+        lda #<dn_brk
+        sta $FFFE
+        lda #>dn_brk
+        sta $FFFF
+        lda NMINV
+        cmp #<NMI_KERNAL
+        bne n
+        lda NMINV+1
+        cmp #>NMI_KERNAL
+        bne n
+        lda #<DN_TR
+        sta NMINV
+        lda #>DN_TR
+        sta NMINV+1
+n:
+.endmacro
+        .endif
 
 start:
         .if XDOS_EMBED
@@ -149,6 +197,9 @@ start:
         lda #>ult_rti
         sta $FFFB
         sta $FFFF
+        .if DEV_NMI
+        dn_put dn_tr0           ; RESTORE's trampoline, IRQ/BRK to dn_brk
+        .endif
         lda #0
         sta uci_kind
         sta rxc_ok              ; (no REU code until rx_mount keeps it)
@@ -178,6 +229,12 @@ start:
         jsr cr_boot             ; a start that did not come back?
         .endif
 @r:     rts
+        .if DEV_NMI
+dn_tr0: ror R6510
+        ror R6510
+        brk
+        .assert * - dn_tr0 = DN_N, error, "dn_tr0"
+        .endif
 
         .if !XDOS_EMBED
         .segment "BSS"
@@ -2934,6 +2991,9 @@ tmp_sv:   .res 1
 ; (cr_look). The shell itself is not recorded (a reset in Bench or CLI is
 ; no crash; and a program quits to it through xl_shell, with k_err set)
 cr_start:
+        .if DEV_NMI
+        jsr dn_arm              ; (RESTORE's dump: again after RESTOR)
+        .endif
         lda k_err
         cmp #$FF
         bne @on
@@ -3232,6 +3292,175 @@ cr_buf: .res 32                 ; the record's first 32 bytes
         .assert CR_N = 79, error, "cr_rec: CR_N"
 cr_pg:  .byte 0
 cr_a:   .byte 0
+
+; ---------------------------------------------------------------------------
+; RESTORE's crash dump (DEV_NMI: make DEV=1 only; docs/XDOS.md, The crash
+; dump; common/crashdump.inc). NMINV -> DN_TR (the nucleus) -> BRK ->
+; dn_brk, the KERNAL out. While the crash record says a program runs: the
+; I/O to $DBFF (bank B+1, pages 1-12), the 64 KB (bank B, the ROMs out),
+; the header "taken by RESTORE" (CDW_NMI); the registers are on the stack
+; at CDH_LOST's first byte. Then on to the KERNAL's NMI with A X Y and the
+; CPU port as they were (RUN/STOP + RESTORE as before), by ROR ROR RTI
+; written below the stack's top
+        .if DEV_NMI
+        .include "crashdump.inc"
+
+; dn_arm: from cr_start (a program starts): again after a RESTOR
+dn_arm: dn_put dn_tr1
+        rts
+dn_tr1: ror R6510
+        ror R6510
+        brk
+
+; dn_brk: the RAM's IRQ and BRK vector: the trampoline's BRK is dn_nmi,
+; anything else an RTI (as ult_rti)
+dn_brk: pha
+        txa
+        pha
+        tsx
+        lda STACK+5,x           ; (X, A, then the BRK's P, PCL, PCH)
+        cmp #>DN_PC
+        bne @rti
+        lda STACK+4,x
+        cmp #<DN_PC
+        beq dn_nmi
+@rti:   pla
+        tax
+        pla
+        rti
+
+dn_nmi: cld
+        tya
+        pha
+        lda R6510               ; the CPU port as it was: the RORs undone
+        asl a                   ;  (its bit 0 now bit 7; bit 1 set: the
+        asl a                   ;  KERNAL was in)
+        ora #2
+        bit R6510
+        bpl :+
+        ora #1
+:       pha                     ; the stack: $01 Y X A, the BRK's 3, the NMI's
+        sta dn_o
+        tsx
+        stx dn_s
+        lda #$35                ; the I/O in
+        sta R6510
+        jsr cd_ok               ; xdos64's REU code, an REU
+        bcs dn_out
+        ldx #DNT_REC            ; the record's first 9: running?
+        jsr cd_dma
+        lda dn_h
+        cmp #'C'
+        bne dn_out
+        lda dn_h+1
+        cmp #'R'
+        bne dn_out
+        lda dn_h+CR_STATE
+        cmp #CRS_RUN
+        bne dn_out
+        jsr cd_bank             ; Y: B
+        bcs dn_out
+        ldx #DNT_IO             ; the VIC, the SID, the colour RAM (not
+        jsr cd_dma              ;  the CIAs: read, they would change)
+        ldx #DNT_ALL            ; the 64 KB: armed, at the write to $FF00
+        jsr cd_dma
+        lda #$34                ; (RAM everywhere)
+        sta R6510
+        lda REU_FF00
+        sta REU_FF00
+        lda #$35
+        sta R6510
+        ldx #2                  ; the header: "DM", 0, the record's id,
+:       lda dn_dm,x             ;  taken by RESTORE, the I/O, the bytes
+        sta dn_h,x              ;  it pushed (the registers first)
+        dex
+        bpl :-
+        lda #CDS_TAKEN
+        sta dn_h+CDH_STATE
+        lda #CDW_NMI
+        sta dn_h+CDH_HOW
+        lda #CDF_IO
+        sta dn_h+CDH_FLAGS
+        ldx dn_s
+        inx
+        stx dn_h+CDH_LOST
+        txa
+        clc
+        adc #DN_PUSHED-1
+        sta dn_h+CDH_LOST+2
+        lda #>STACK
+        sta dn_h+CDH_LOST+1
+        sta dn_h+CDH_LOST+3
+        ldx #DNT_HDR
+        jsr cd_dma
+dn_out: pla                     ; ($01: dn_o)
+        pla
+        sta dn_y
+        pla
+        sta dn_x
+        pla
+        sta dn_a
+        pla                     ; (the BRK's 3)
+        pla
+        pla
+        lda #>NMI_KERNAL        ; an RTI's frame for the KERNAL's NMI
+        pha
+        lda #<NMI_KERNAL
+        pha
+        lda #$04                ; (I set)
+        pha
+        tsx                     ; below it: ROR $01, ROR $01, RTI
+        lda #$66
+        sta a:STACK-4,x          ; (a: not the zero page's ,X)
+        sta a:STACK-2,x
+        lda #R6510
+        sta a:STACK-3,x
+        sta a:STACK-1,x
+        lda #$40
+        sta STACK,x
+        dex
+        dex
+        dex
+        dex
+        stx dn_j
+        lda #>STACK
+        sta dn_j+1
+        lda dn_o                ; the port that rotated twice is dn_o
+        asl a                   ;  (bits 0-1 clear: the KERNAL out still)
+        asl a
+        sta R6510
+        clc
+        lda dn_a
+        ldx dn_x
+        ldy dn_y
+        jmp (dn_j)
+
+DN_PUSHED = 7                   ; $01 Y X A, the BRK's P PCL PCH
+DN_IOPG   = 12                  ; $D000-$DBFF
+.macro cdt c64, rb, rp, bank, len, cmd
+        .word c64
+        .byte rb, rp, bank
+        .word len
+        .byte cmd
+.endmacro
+cd_t:
+DNT_REC = * - cd_t
+        cdt dn_h, 0, 0, CD_REC, 9, $91
+DNT_IO  = * - cd_t
+        cdt SW_VIC, 0, 1, 1, DN_IOPG*256, $90
+DNT_ALL = * - cd_t
+        cdt 0, 0, 0, 0, 0, $80
+DNT_HDR = * - cd_t
+        cdt dn_h, 0, 0, 1, CDH_N, $90
+dn_dm:  .byte "DM", 0
+dn_h:   .res CDH_N
+dn_o:   .byte 0
+dn_s:   .byte 0
+dn_a:   .byte 0
+dn_x:   .byte 0
+dn_y:   .byte 0
+dn_j:   .word 0
+        .endif
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
         .endif
 

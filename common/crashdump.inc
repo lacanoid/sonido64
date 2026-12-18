@@ -3,7 +3,8 @@
 ; docs/XDOS.md, The crash dump): what RUN64 (cmds/run64.s) and KICK64's
 ; second bank (cart/kick64d.s) share. Taken when xdos64's crash record
 ; (common/ultapi.inc CR_) says a program is still running: the 64 KB
-; into an REU bank of no partition's, saved by RUN64 as DUMP-REL-NNN.
+; into an REU bank of no partition's, saved by RUN64 as DUMP-REL-NNN;
+; also by xdos64's development build at RESTORE (CDW_NMI).
 ;
 ; The REU: the dump's bank B (cd_bank) holds the C64's 64 KB; bank B+1's
 ; page 0 the dump's header (CDH_), its pages 1-14 the I/O ($D000-$DDFF:
@@ -52,6 +53,10 @@ CDS_TAKEN  = 'P'                ; to be saved
 CDS_SAVED  = 'S'                ; saved: the REU's copy free again
 CDW_KICK   = 'K'                ; by KICK64, before the KERNAL's reset work
 CDW_RUN    = 'R'                ; by RUN64, after it and RUN64's load
+CDW_NMI    = 'N'                ; by xdos64 at RESTORE (xdos/xdos64.s, DEV):
+                                ;  CDH_LOST's first byte the CPU port, then
+                                ;  Y X A, the BRK's P PCL PCH (7 bytes), then
+                                ;  the NMI's P PCL PCH; the I/O to $DBFF only
 CDF_IO     = 1
 CD_IOPG    = 14                 ; the I/O's pages ($D000-$DDFF)
 
