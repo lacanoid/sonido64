@@ -9,9 +9,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 20697 | 82 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20102 | 80 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16579 | 66 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 19477 | 77 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 18770 | 74 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 15259 | 61 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22958 | 91 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
 | AMON | 7830 | 31 | CLI: imon with defined commands, and xdos64's REU part |
@@ -51,20 +51,19 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12403 | 12422 | 12353 |  |  |  |
-| mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
-| mb/persist.inc | 1211 | 1211 | 231 |  |  |  |
-| mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
+| mb/mb64.s | 12167 | 12186 | 12117 |  |  |  |
+| mb/apps.inc | 1363 | 1346 | 1346 |  |  |  |
+| mb/persist.inc | 1206 | 1206 | 231 |  |  |  |
+| mb/mbparts.inc | 1019 | 1033 | 999 |  |  |  |
 | common/ports.inc | 968 | 968 | 968 |  |  |  |
-| mb/ufs.inc | 894 | 1006 | 1006 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
-| mb/menu.inc | 627 | 627 | 610 |  |  |  |
-| mb/boot.inc | 622 | 622 | 269 |  |  |  |
+| mb/menu.inc | 628 | 634 | 617 |  |  |  |
+| mb/boot.inc | 615 | 615 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
-| common/font.inc | 475 | 474 | 453 |  |  |  |
 | common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
+| common/font.inc | 379 | 375 | 354 |  |  |  |
 | common/feedback.inc | 343 | 343 | 343 |  |  |  |
 | common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
@@ -85,7 +84,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25698 | 25103 | 21580 | 7973 | 2006 | 9975 |
+| **in the file** | 24478 | 23771 | 20260 | 7973 | 2006 | 9975 |
 | BSS | 9960 | 9534 | 9534 | 306 | 102 | 86 |
 
 ## Minibench's build options
@@ -94,13 +93,13 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 1 | 1 | 20337 | 81 | 11832 | 2048 | 9958 |
-| BENCH | 0 | 1 | 0 | 19742 | 78 | 11238 | 2048 | 9532 |
-| MB64 | 1 | 1 | 0 | 17672 | 70 | 11217 | 0 | 9532 |
-| — | 0 | 0 | 1 | 19109 | 76 | 10636 | 2048 | 9958 |
-| — | 0 | 0 | 0 | 18402 | 73 | 9930 | 2048 | 9532 |
-| — | 1 | 0 | 0 | 16332 | 65 | 9909 | 0 | 9532 |
-| — | 1 | 1 | 1 | 18262 | 72 | 11807 | 0 | 9958 |
+| UBENCH | 0 | 1 | 1 | 20345 | 81 | 11840 | 2048 | 9958 |
+| BENCH | 0 | 1 | 0 | 19750 | 78 | 11246 | 2048 | 9532 |
+| MB64 | 1 | 1 | 0 | 17680 | 70 | 11225 | 0 | 9532 |
+| — | 0 | 0 | 1 | 19117 | 76 | 10644 | 2048 | 9958 |
+| — | 0 | 0 | 0 | 18410 | 73 | 9938 | 2048 | 9532 |
+| — | 1 | 0 | 0 | 16340 | 65 | 9917 | 0 | 9532 |
+| — | 1 | 1 | 1 | 18270 | 72 | 11815 | 0 | 9958 |
 
 What each option costs in the file, from the table:
 
