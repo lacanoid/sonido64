@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-47 of the 59 undocumented routines and tables are used, by 35 of the 42 programs.
+48 of the 60 undocumented routines and tables are used, by 35 of the 42 programs.
 
 ## The undocumented routines used
 
@@ -54,6 +54,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | KBD_SHIFT | $EBC2 | the same, with SHIFT |  | data, no RAM | keycaps |
 | KBD_CBM | $EC03 | the same, with C= |  | data, no RAM | keycaps |
 | KBD_CTRL | $EC78 | the same, with CTRL |  | data, no RAM | keycaps |
+| NMI_KERNAL | $FE47 | (our name) the KERNAL's NMI routine: NMINV as RESTOR sets it |  |  | xdos64 |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, kick64 |
 
 Not used: CRUNCH, FNDLIN, QPLOP, LINGET, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, IRQ_END.
@@ -93,7 +94,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | screen | BASSFT | $10, $13, $16, $3E, $80 |
 | sysinfo | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
-| xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
+| xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY, NMI_KERNAL | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | kick64 | READY, LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16-$1B, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $9D, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
 | FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |

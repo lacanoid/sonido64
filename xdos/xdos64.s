@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.21"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.22"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1383,10 +1383,18 @@ dv_chg:
         pha                     ;  ends with CLI): the KERNAL's own, no
         lda CINV+1              ;  raster's (the program's could call
         pha                     ;  the stub, which is busy)
+        lda NMINV               ; and an NMI (RESTORE): the KERNAL's, not
+        pha                     ;  SCREEN MOUSE's trampoline, whose code
+        lda NMINV+1             ;  under the KERNAL ($FB00-$FED8) is in
+        pha                     ;  the REU's window during xc_disk
         lda #<KEY
         sta CINV
         lda #>KEY
         sta CINV+1
+        lda #<NMI_KERNAL
+        sta NMINV
+        lda #>NMI_KERNAL
+        sta NMINV+1
         lda VIC_IRQEN
         pha
         lda #0
@@ -1459,6 +1467,10 @@ dv_chg:
 @not:   sec
 @out:   pla                     ; (carry kept)
         sta VIC_IRQEN
+        pla
+        sta NMINV+1
+        pla
+        sta NMINV
         pla
         sta CINV+1
         pla

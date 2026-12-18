@@ -419,6 +419,8 @@ IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
                                 ; reads: the stack: Y, X, A
                                 ; writes: (no return: RTI)
+NMI_KERNAL = $FE47              ; (our name) the KERNAL's NMI routine: NMINV
+                                ; as RESTOR sets it
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ; test: RUN/STOP + RESTORE
                                 ; reads: STKEY $91
