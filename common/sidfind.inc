@@ -19,6 +19,15 @@
 ; at $8000-$9FFF.
 SF_CART = $DE00                 ; (the cartridge's register: bit 7 off)
 SF_OFF  = $80
+SF_RASTER = $D012               ; (sid_mirror: a raster line apart)
+SF_TURBO  = $D031               ; the U64's speed (common/turbo.inc's TB_REG)
+
+; At any CPU speed (a U64's turbo, 2026-12-18): sid_mirror reads OSC3 a
+; raster line apart (the SID's clock counts on at 1 MHz); sid_model's
+; read is 12 cycles after the write, so it runs at 1 MHz: $D031 read,
+; 0 written, then put back (with the turbo registers off in the U64's
+; menu, or no U64, $D031 reads $FF and writes do nothing; firmware whose
+; $D031 does not read back gets 15, full speed, back)
 
 sid_lo: .byte <$D400, <$D420, <$D500, <$DE00
 sid_hi: .byte >$D400, >$D420, >$D500, >$DE00
@@ -52,6 +61,10 @@ sid_model:
         sta sm_o+2
         php
         sei
+        lda SF_TURBO            ; (1 MHz for the test: above)
+        sta sm_v
+        lda #0
+        sta SF_TURBO
         lda #$FF
 sm_c1:  sta $FFFF               ; test bit (and the rest) on
 sm_f1:  sta $FFFF
@@ -66,6 +79,8 @@ sm_o:   lda $FFFF
         tax
         lda #0
 sm_c3:  sta $FFFF
+        lda sm_v                ; the speed as it was
+        sta SF_TURBO
         jsr sf_off
         plp
         txa
@@ -84,7 +99,8 @@ sf_off: php
 
 ; sid_mirror: carry set when sid_at is $D400 again (a mirror): $D400's
 ; voice 3 runs with noise; the test bit is set at sid_at; if $D41B then
-; stays still, the test bit stopped $D400 itself
+; stays still (8 times a raster line apart), the test bit stopped $D400
+; itself
 sid_mirror:
         lda sid_at
         sta sid_at_z
@@ -99,13 +115,16 @@ sid_mirror:
         lda #$08                ; the test bit there
         sta (sid_at_z),y
         ldx #8
-        lda $D41B
+:       lda $D41B
         sta sm_v
-:       lda $D41B               ; still?
+        lda SF_RASTER           ; a line later: still?
+:       cmp SF_RASTER
+        beq :-
+        lda $D41B
         cmp sm_v
         bne @runs
         dex
-        bne :-
+        bne :--
         sec                     ; still: a mirror
         bcs @r
 @runs:  clc

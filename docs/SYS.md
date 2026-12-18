@@ -199,7 +199,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 | Program | `+` capabilities | `!` needs | `#` writes |
 | --- | --- | --- | --- |
-| Sonido64 | `PNCEIDAJGK`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone | | `TB`: its data runs into the RAM under BASIC ($A000) |
+| Sonido64 | `PNCEIDAJGKH`: PAL and NTSC, ends in the shell, IRQ put back, drives alone, takes a file name, joystick, graphical (own font, sprites, raster IRQ), keyboard alone, any CPU speed (0.52) | | `TB`: its data runs into the RAM under BASIC ($A000) |
 | Minibench (all builds) | `PNCEIDXJGKS`: knows the core, joystick alone too (up, down, fire) | | `TKLR`: KEEP and LAUNCH (a shell), the REU (itself kept there, through the core) |
 | txed64 | `PNCEIDAFKL`: full-screen text, works in lower case | | `TE`: its variables, buffers and tables at $C000-$C613 |
 | imon | `PNCEIODATKL`: text only (CHROUT and GETIN), its output redirectable | | `TKL` |
@@ -210,7 +210,7 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | BOXES | `PNCEIDGK`: the mouse's pointer | | `T` |
 | UILAB | `PNCEIDGK`: the mouse's pointer | | `T` |
 | PLANETS | `PNCEIDGK`: sprites (the planets, the mouse's pointer) | | `T` |
-| SYSINFO | `PNCEIDGKJ`: not `H` (the SID's model is timed in cycles) | | `T` |
+| SYSINFO | `PNCEIDGKJ`: not `H` (its line count and machine timing count loops: [below](#turbo-h-which-programs)) | | `T` |
 | XDOS64 | `PNCEIODAXT`: `REU:` as an argument | | `TCNHR` |
 
 **Turbo (`H`)**: the program does the same at any CPU speed. It times what it does by the raster, the jiffy clock, the CIAs' timers or the TOD clock, never by counting loops; its music and sounds play from an interrupt, not from the main loop; nothing in it is cycle-exact (a raster split timed by NOPs, a sprite multiplexer, a fast loader, a timing loop for the drives). A program only faster at a task is still `H` (BOXES draws more boxes a second); one that comes out wrong is not (a game twice as fast, a delay too short to see, a loader that fails).
@@ -248,9 +248,9 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | PUZZLE | yes | its split (font and colour) a display list (`raster.inc`), on lines in plain rows; the sounds from the frame |
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
-| Sonido64 | **no** | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: at 48 MHz the model shown would be wrong |
-| MIDIPLAY, KLANG | **no** | the second SID is found by `sidfind.inc`: `sid_mirror` reads `$D41B` eight times in a counted loop and `sid_model` reads 4 NOPs after a write; at 48 MHz a second SID would be taken for a mirror (or a wrong model), so one SID only. The music itself is fine (the raster IRQ) |
-| INFO | **no** | the same SID tests: its SIDS lines would be wrong |
+| Sonido64 | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
+| MIDIPLAY, KLANG | yes (0.29, 0.25) | the second SID by `sidfind.inc`, right at any speed since 2026-12-18: `sid_mirror` reads `$D41B` a raster line apart (was a counted loop), `sid_model` (its read 12 cycles after a write) runs at 1 MHz: `$D031` read, 0 written, put back (no U64, or its turbo registers off: `$FF`, writes do nothing; firmware whose `$D031` does not read back gets 15 back). The music plays from the raster IRQ |
+| INFO, SYSINFO | **no** | the SID tests are right since 2026-12-18 (`sidfind.inc`, above), but `video.inc`'s `vid_lines` counts 48 x 256 reads (about 6 frames at 1 MHz) and `machine.inc` times a frame by a counted loop: wrong at 48 MHz |
 | UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
 | ISHOWSPEED | **no** | it measures the disk as a stock C64 does: its CPU copy and the byte-by-byte tests would measure the turbo CPU, and its `cycles` would no longer be the CPU's (the CIA timers it times with run at 1 MHz anyway, so the times as such would be true) |
 | FBLINE, HELLO, OOPS, TBUF | no letters | tools and tests: 1 MHz |
