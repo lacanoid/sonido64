@@ -2241,7 +2241,9 @@ rx_ebr: lda #$FF
 ;   32  7 entries of 32 bytes: the name (16), its length (0: none), the
 ;       drive, the end (as LOAD leaves it in EAL), its first page in the
 ;       block, how many pages (from $0800), the sum of its bytes (xc_sum,
-;       2; xdos64 0.21: checked before it is run)
+;       2; xdos64 0.21: checked before it is run), the drive's stamp
+;       when it was kept (2; 0.24: found only under it, so a directory
+;       visited and left does not drop the programs of the one before)
 XL_N     = 0
 XL_NEXT  = 1
 XL_SLOT  = 2
@@ -2253,6 +2255,7 @@ XE_END   = 18
 XE_PAGE  = 20
 XE_PAGES = 21
 XE_SUM   = 22
+XE_DIR   = 24
 
 ; xc_get: the file being loaded from the cache to $0801: X/Y its end,
 ; carry clear; carry set: not there (rx_no). Not in the cache: a block
@@ -2434,6 +2437,11 @@ xc_put: jsr xc_ok
         sta RX_LIST+XE_NLEN,x
         lda FA
         sta RX_LIST+XE_DRV,x
+        jsr xc_dy               ; (0.24) the directory it came from
+        lda RX_LIST+XL_ID,y
+        sta RX_LIST+XE_DIR,x
+        lda RX_LIST+XL_ID+1,y
+        sta RX_LIST+XE_DIR+1,x
         lda EAL
         sta RX_LIST+XE_END,x
         lda EAL+1
@@ -2457,9 +2465,10 @@ xc_put: jsr xc_ok
         jmp xc_end
 
 ; xc_stamp: A = a drive, rx_start a stamp of its directory (Minibench:
-; of every byte of the listing it read): when it is not the one kept for
-; the drive, the drive's files are dropped (another disk, a file saved
-; or scratched, another directory) and it is kept
+; of every byte of the listing it read), kept as the drive's: its files
+; kept under another stamp are not found (xc_find) while it is not that
+; one (another directory, a file saved or scratched), and are found again
+; when it is (0.24: dropped before, so a folder visited lost them all)
 ;
 ; xc_disk: the same for the disk in the shell's drive (FA), asked from its
 ; driver, the library's built-in (dv_chg: a 1541's ID and change flag):
@@ -2493,6 +2502,7 @@ xc_stamp:
         sta RX_LIST+XL_ID,x
         lda rx_start+1
         sta RX_LIST+XL_ID+1,x
+        jmp @sv
 @drop:  ldx #32
 @d:     lda RX_LIST+XE_DRV,x
         and #7
@@ -2505,7 +2515,7 @@ xc_stamp:
         adc #32
         tax
         bne @d
-        jsr xc_save
+@sv:    jsr xc_save
 @r:     clc
 xc_r:   rts
 
@@ -2551,6 +2561,13 @@ xc_find:
         lda RX_LIST+XE_DRV,x
         cmp FA
         bne @nx
+        jsr xc_dy               ; (0.24) kept under the drive's stamp now
+        lda RX_LIST+XL_ID,y
+        cmp RX_LIST+XE_DIR,x
+        bne @nx
+        lda RX_LIST+XL_ID+1,y
+        cmp RX_LIST+XE_DIR+1,x
+        bne @nx
         stx rx_e
         ldy #0
 :       lda (FNADR),y
@@ -2570,6 +2587,13 @@ xc_find:
         tax
         bne @e
         sec
+        rts
+
+; xc_dy: Y = the shell drive's (FA) stamp in the list, less XL_ID
+xc_dy:  lda FA
+        and #7
+        asl a
+        tay
         rts
 
 ; xc_at: rx_rp, rx_n, rx_c64: entry X's pages in the REU and at $0800
