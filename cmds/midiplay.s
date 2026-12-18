@@ -67,14 +67,14 @@
 ; ===========================================================================
 
         .include "sys.inc"
-        .import __BSS_RUN__, __BSS_SIZE__
+        .import __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.26"
+.define MIDIPLAY_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -88,24 +88,39 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 CIA1_PRA   = $DC00              ; (ports.inc)
 CIA1_ICR   = $DC0D
+CIA1_TALO  = $DC04              ; timer A: the slots (0.27), the KERNAL's
+CIA1_TAHI  = $DC05              ;  jiffy IRQ outside MIDIPLAY's own
+CIA1_CRA   = $DC0E
+INSTR_SLOTS = 1                 ; (instr.inc: the gates at their slots)
+NT_PAL_ONLY = 1                 ; (notes_tab.inc: PAL's table, made NTSC's
+                                ;  at the start: nt_conv; 256 bytes less)
+NSLOTS     = 8                  ; slots a frame (the timer IRQ's)
+SLOT_PAL   = (19656-320)/8      ; a slot in cycles: the eighth underflow
+SLOT_NTSC  = (17095-320)/8      ;  well before the next frame's IRQ
+JIFFY_PAL  = $4025              ; the KERNAL's timer A (IOINIT's), PAL
+JIFFY_NTSC = $4295              ;  and NTSC
 SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5800                ; the compact events, up to MBUF_END (0.26: $5800, room for the TV off)
-MBUF_END = $A600                ;  (19.75 KB; $A000- under BASIC's ROM;
+MBUF     = $5A00                ; the compact events, up to MBUF_END (0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (19 KB, 19.75 in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
                                 ;  the library, the new sounds)
-LIB      = MBUF_END             ; the instrument library, up to LIB_END
-LIB_END  = MEM_UNDERBASIC_END+1 ;  (6.5 KB)
+LIB      = MBUF_END+$100        ; the instrument library, up to LIB_END
+LIB_END  = MEM_UNDERBASIC_END+1 ;  (6.25 KB; 6.5 before 0.27: a page
+                                ;  for variables, VARS2)
 P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
                                 ;  the KERNAL's; out: RAM at $A000-$BFFF)
 
 FRAME_PAL  = 19950              ; a frame in microseconds: 312 x 63 /
-FRAME_NTSC = 16716              ;  985248 Hz, 263 x 65 / 1022727 Hz
+FRAME_NTSC = 16715              ;  985248 Hz, 263 x 65 / 1022727 Hz (16716
+                                ;  before 0.27: 53 ppm fast)
+FRAC_PAL   = 79                 ; the rest, in 256ths of a microsecond
+FRAC_NTSC  = 30                 ;  (19950.307, 16715.116: 0.1 ppm left)
 MAX_TICKS  = 200                ; ticks counted in one frame, at most
 MAX_TRK    = 16                 ; tracks
 DRUM_CH    = 9                  ; MIDI channel 10
@@ -154,10 +169,11 @@ PK_N     = 3*PK_H
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B5                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B6                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
-                                ;  0.24: MBUF from $5700, its pointers)
+                                ;  0.24: MBUF from $5700, its pointers;
+                                ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -186,6 +202,7 @@ wp = rp                         ; (wt_row: the row; rp kept)
         .segment "ZPSID": zeropage ; $57-$58: BASIC's (its ROM is out)
 sidp:   .res 2                  ; (instr.inc: a voice's registers;
 sid_at_z = sidp                 ;  sidfind.inc before)
+tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 
         .segment "LOADADDR"
         .word $0801
@@ -208,6 +225,9 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         bne :-
         inc cp+1
         dex
+        bne :-
+:       sta __BSS2_RUN__,y      ; (0.27: VARS2's page too; written under
+        iny                     ;  BASIC's ROM: RAM)
         bne :-
         jsr sys_init            ; (app.inc: the machine kept, given back
                                 ;  by sys_quit)
@@ -242,6 +262,7 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         lda #0
         sta VIC_SPREN
         jsr detect_system
+        jsr nt_conv
         ldx #<FRAME_PAL
         ldy #>FRAME_PAL
         lda ntsc
@@ -250,6 +271,18 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         ldy #>FRAME_NTSC
 :       stx frame_us
         sty frame_us+1
+        ldx #<SLOT_PAL          ; (0.27: the slots, the fraction)
+        ldy #>SLOT_PAL
+        lda #FRAC_PAL
+        sta ffrac_c
+        lda ntsc
+        beq :+
+        ldx #<SLOT_NTSC
+        ldy #>SLOT_NTSC
+        lda #FRAC_NTSC
+        sta ffrac_c
+:       stx slot_p
+        sty slot_p+1
         jsr sid_second          ; a second SID? (sidfind.inc)
         sta sid2
         sty sid2+1
@@ -328,14 +361,14 @@ loop:   lda frame
         rts                     ; (the action returns to the loop)
 
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
-        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T'
+        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G'
 NK_ALL = * - keys
         .byte KEY_UP, KEY_DOWN, 'M', 'X', '+', '-', 'F'
 NKEYS = * - keys
 key_acts:
         .word k_open-1, k_open-1, k_play-1, k_stop-1, k_toggle-1
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
-        .word k_voices-1, k_tracks-1
+        .word k_voices-1, k_tracks-1, k_vis-1
         .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_plus-1, k_minus-1
         .word k_file-1
 
@@ -367,6 +400,14 @@ k_none: lda #<txt_help
         jsr msg
         jmp loop
 k_play: jsr play
+        jmp loop
+k_vis:  inc vis                 ; (0.27) the next visualizer, or none
+        lda vis
+        cmp #VIS_N
+        bcc :+
+        lda #0
+        sta vis
+:       jsr draw_screen
         jmp loop
 k_stop: jsr stop
         jmp loop
@@ -471,6 +512,7 @@ rewind: sei
         sta tempo+1
         lda #^500000
         sta tempo+2
+        jsr t8_set
         inc tempo_new
         jsr voices_reset
         ldx #0                  ; each track: its first wait
@@ -524,6 +566,7 @@ irq_on: sei
 ; irq_off: the KERNAL's IRQ from CIA 1's timer again
 irq_off:
         sei
+        jsr ta_jiffy
         lda #0
         sta VIC_IMR
         lda #$0F
@@ -537,8 +580,25 @@ irq_off:
         cli
         rts
 
-irq:    lda #1
+irq:    lda CIA1_ICR            ; timer A (a slot)? Else the raster's
+        bpl :+
+        jmp tirq
+:       lda #1
         sta VIC_IRR             ; acknowledged
+        jsr tflush              ; (the last frame's gates all written)
+        lda slot_p              ; (0.27) the slots from now: timer A
+        sta CIA1_TALO           ;  started anew, an underflow each eighth
+        lda slot_p+1            ;  of the frame
+        sta CIA1_TAHI
+        lda #$11                ; (started, loaded, continuous)
+        sta CIA1_CRA
+        lda CIA1_ICR            ; (the old count's last underflow: away)
+        lda #$81                ; its IRQ on
+        sta CIA1_ICR
+        lda #0
+        sta t_slot
+        sta VIC_IMR             ; (no raster IRQ inside this one; the
+        cli                     ;  timer's may come: its gates on time)
         inc frame
         jsr irq_play            ; the gates waiting, the frame's events
         jsr UDTIM               ; the clock (and the STOP flag)
@@ -550,7 +610,10 @@ irq:    lda #1
         jsr SCNKEY
 :       lda #$7F                ; port 1 for the POT registers
         sta CIA1_PRA
-        lda CIA1_ICR
+        sei
+        lda #1
+        sta VIC_IMR
+irq_end:
         pla                     ; as the KERNAL's IRQ ends
         tay
         pla
@@ -595,41 +658,40 @@ play_frame:
         inc secs
         bne :+
         inc secs+1
-:       lda acc                 ; acc += FRAME_US x TPQ
-        clc
-        adc fstep
-        sta acc
+:       lda ffrac               ; (0.27) the frame's fraction of a
+        clc                     ;  microsecond: one more now and then
+        adc ffrac_c             ;  (acc += 8 x TPQ)
+        sta ffrac
+        bcc :+
+        ldx #0
+        jsr acc_add
+:       lda now                 ; the ticks in eighths of the frame: each
+        sta sb0                 ;  eighth acc += FRAME_US x TPQ, a tick
+        ldx #MAX_TICKS          ;  each 8 x tempo (tempo8); sb the tick
+        stx pf_x                ;  reached by each (eslot)
+        ldy #0
+@sub:   sty pf_y
+        ldx #fstep-tpq8
+        jsr acc_add
+        ldx pf_x
+        beq @sd                 ; (too many ticks for one frame: the rest
+@tick:  lda acc                 ;  next frame) acc >= tempo8: a tick
+        cmp tempo8
         lda acc+1
-        adc fstep+1
-        sta acc+1
+        sbc tempo8+1
         lda acc+2
-        adc fstep+2
-        sta acc+2
+        sbc tempo8+2
         lda acc+3
-        adc fstep+3
-        sta acc+3
-        ldx #MAX_TICKS
-@tick:  lda acc                 ; acc >= tempo: a tick
-        cmp tempo
-        lda acc+1
-        sbc tempo+1
-        lda acc+2
-        sbc tempo+2
-        lda acc+3
-        sbc #0
-        bcc @trks
-        lda acc
-        sbc tempo
-        sta acc
-        lda acc+1
-        sbc tempo+1
-        sta acc+1
-        lda acc+2
-        sbc tempo+2
-        sta acc+2
-        lda acc+3
-        sbc #0
-        sta acc+3
+        sbc tempo8+3
+        bcc @sd
+        ldy #0
+        ldx #4
+:       lda acc,y
+        sbc tempo8,y
+        sta acc,y
+        iny
+        dex
+        bne :-
         inc now
         bne :+
         inc now+1
@@ -637,10 +699,15 @@ play_frame:
         inc now+2
         bne :+
         inc now+3
-:       dex
+:       dec pf_x
         bne @tick
-        inc cap_hit             ; (too many ticks for one frame: the rest
-                                ;  next frame)
+        inc cap_hit
+@sd:    ldy pf_y
+        lda now
+        sta sb,y
+        iny
+        cpy #NSLOTS
+        bcc @sub
 @trks:  ldx #0
 @trk:   stx trk
         lda t_done,x
@@ -779,6 +846,7 @@ read_delta:
 ; event: the item's event (kind); the track's end: teof
 event:  ldx kind
         bne @nn
+        jsr ev_slot             ; (0.27: the eighth of the frame it came in)
         jsr getb                ; a note: on, or off ($80 + the key)
         bmi @off
         sta d1
@@ -832,7 +900,7 @@ es_tempo:
         jsr getb
         sta tempo+2
         inc tempo_new
-        rts
+        jmp t8_set
 es_end: lda #1
         sta teof
         rts
@@ -1536,6 +1604,19 @@ load_file:
         sta fstep,x
         dex
         bpl :-
+        ldx #0                  ; (0.27) 8 x TPQ: a microsecond more
+        stx tpq8+2
+        stx tpq8+3
+        lda tpq
+        sta tpq8
+        lda tpq+1
+        ldx #3
+:       asl tpq8
+        rol a
+        rol tpq8+2
+        dex
+        bne :-
+        sta tpq8+1
         jsr rewind
         inc tempo_new
         lda #1
@@ -2745,6 +2826,199 @@ rq_head:
 ; ---------------------------------------------------------------------------
 ; Arithmetic (the main loop's)
 
+; BARS: a bar a channel (2 columns, from column 4), up to the top at its
+; note on, falling a row every second frame
+bars_on:
+        ldx vf_c
+        lda #VS_N
+        sta lev,x
+        rts
+bars_fr:
+        lda vf_n
+        lsr a
+        bcc @d
+        ldx #15
+@f:     lda lev,x
+        beq :+
+        dec lev,x
+:       dex
+        bpl @f
+@d:     lda #0                  ; vf_k: the row from the bottom
+        sta vf_k
+        ldx #VS_ROW+VS_N-1
+@r:     jsr vrow
+        ldy #4
+        ldx #0
+@c:     lda chcol,x
+        sta vcol
+        lda vf_k
+        cmp lev,x
+        lda #CH_BLOCK
+        bcc :+
+        lda #CH_LIT
+:       jsr vput
+        iny
+        jsr vput
+        iny
+        inx
+        cpx #16
+        bcc @c
+        inc vf_k
+        lda #VS_ROW+VS_N-1
+        sec
+        sbc vf_k
+        tax
+        cpx #VS_ROW
+        bcs @r
+        rts
+
+; SPARKS: a note on throws 3 sparks up from its pitch (the column), in
+; its channel's colour; they fall back and fade (* then .)
+spk_on: lda #3
+        sta vf_t
+@s:     ldx #NSPK-1             ; a free one
+:       lda sl,x
+        beq @f
+        dex
+        bpl :-
+        rts
+@f:     lda #20                 ; its life, in frames
+        sta sl,x
+        lda vf_k                ; x in half columns: the pitch
+        sec
+        sbc #22
+        bcs :+
+        lda #0
+:       cmp #74
+        bcc :+
+        lda #74
+:       sta sx,x
+        lda #VS_N*8-1           ; y in eighths of a row: the bottom
+        sta sy,x
+        jsr vrnd                ; up 2-5 eighths a frame, sideways -1..1
+        and #3
+        adc #2
+        eor #$FF
+        sta sdy,x
+        jsr vrnd
+        and #3
+        sbc #1
+        bpl :+
+        lda #$FF
+:       sta sdx,x
+        lda vcol
+        sta sc,x
+        dec vf_t
+        bne @s
+        rts
+spk_fr: ldx #NSPK-1
+@s:     lda sl,x
+        beq @n
+        stx vf_x
+        jsr spk_at              ; the old place cleared
+        lda #CH_LIT
+        sta (dp),y
+        ldx vf_x
+        dec sl,x
+        beq @n
+        lda sx,x                ; moved
+        clc
+        adc sdx,x
+        cmp #76
+        bcs @x
+        sta sx,x
+        lda sy,x
+        clc
+        adc sdy,x
+        cmp #VS_N*8
+        bcs @x
+        sta sy,x
+        inc sdy,x               ; (falling)
+        lda sc,x
+        sta vcol
+        jsr spk_at
+        lda #'*'
+        ldx vf_x
+        ldy sl,x
+        cpy #8
+        bcs :+
+        lda #'.'
+:       ldy vf_t
+        jsr vput
+        ldx vf_x
+        jmp @n
+@x:     lda #0
+        sta sl,x
+@n:     dex
+        bpl @s
+        rts
+spk_at: lda sy,x                ; dp/lp its row, Y (and vf_t) its column
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #VS_ROW
+        pha
+        lda sx,x
+        lsr a
+        adc #1
+        sta vf_t
+        pla
+        tax
+        jsr vrow
+        ldy vf_t
+        rts
+vrnd:   lda vseed               ; (x 5 + 1 + the raster)
+        asl a
+        asl a
+        adc vseed
+        adc VIC_RASTER
+        sta vseed
+        rts
+
+; acc_add: acc += 4 bytes at tpq8 + X (0: tpq8, 1 us more; fstep - tpq8)
+acc_add:
+        ldy #0
+        clc
+:       lda tpq8,x
+        adc acc,y
+        sta acc,y
+        inx
+        iny
+        tya                     ; (EOR: the carry kept)
+        eor #4
+        bne :-
+        rts
+
+; nt_conv: (0.27) on NTSC the note table (PAL's) made NTSC's: each x
+; 985248 / 1022727 (63134 / 65536), rounded: the same or one step off
+nt_conv:
+        lda ntsc
+        beq @r
+        ldy #127
+:       lda nt_pal_lo,y
+        sta m1
+        lda nt_pal_hi,y
+        sta m1+1
+        lda #<63134
+        sta m2
+        lda #>63134
+        sta m2+1
+        sty pf_y
+        jsr mul16
+        ldy pf_y
+        lda prod+1
+        asl a
+        lda prod+2
+        adc #0
+        sta nt_pal_lo,y
+        lda prod+3
+        adc #0
+        sta nt_pal_hi,y
+        dey
+        bpl :-
+@r:     rts
+
 ; mul16: prod (32 bits) = m1 x m2 (16 bits each; m2 is lost)
 mul16:  lda #0
         sta prod+2
@@ -2856,7 +3130,12 @@ draw_screen:
         dex
         bpl :-
         jsr draw_bar
-        jsr draw_tabs
+        lda vis                 ; (0.27) GFX lit while a visualizer is on
+        beq :+
+        lda #COL_ON
+        sta COLRAM+BAR_ROW*40+31
+        sta COLRAM+BAR_ROW*40+32
+:       jsr draw_tabs
         lda view                ; the tab: the track list, or the voices
         beq :+
         jsr tl_screen
@@ -2892,6 +3171,9 @@ draw_screen:
         jsr draw_info
         jsr draw_lib
         jsr kb_draw
+        lda vis                 ; (0.27) a visualizer there instead
+        beq @msg
+        jsr vis_init
 @msg:   inc tempo_new
         lda msg_len             ; the message again
         beq :+
@@ -2902,172 +3184,6 @@ NLABELS = 7
 lab_row: .byte R_FILE, R_INFO, R_TEMPO, R_TIME, R_LIB, R_SIDS, R_VHEAD
 lab_lo:  .byte <txt_l_file, <txt_l_info, <txt_l_tempo, <txt_l_time, <txt_l_lib, <txt_l_sids, <txt_l_voices
 lab_hi:  .byte >txt_l_file, >txt_l_info, >txt_l_tempo, >txt_l_time, >txt_l_lib, >txt_l_sids, >txt_l_voices
-
-; draw_sids: the SIDs found: "1 $D400", "2 $D400 $D420"
-draw_sids:
-        ldx #R_SIDS
-        jsr clear_val
-        lda nchips
-        ora #'0'
-        jsr putc
-        lda #>SID
-        ldx #<SID
-        jsr puthex4
-        lda nchips
-        cmp #2
-        bcc @r
-        lda sid2+1
-        ldx sid2
-        jmp puthex4
-@r:     rts
-
-; puthex4: a space and $ and A (high) X (low) in hex
-puthex4:
-        pha
-        lda #CH_BLOCK
-        jsr putc
-        lda #'$'
-        jsr putc
-        pla
-        jsr puthex2
-        txa
-puthex2:
-        pha
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr @dig
-        pla
-        and #$0F
-@dig:   cmp #10
-        bcc :+
-        adc #'A'-'0'-10-1
-:       adc #'0'
-        jmp putc
-
-; draw_bar: the buttons: ^ the next letter a key's, a space the paper
-draw_bar:
-        ldx #0                  ; X: the text, Y: the column
-        ldy #0
-        stx key
-        stx kcol
-@n:     lda bar,x
-        beq @rest
-        inx
-        cmp #'^'
-        bne :+
-        lda bar,x               ; ^X: the button's key is X
-        sta key
-        lda #COL_KEY
-        sta kcol
-        bne @n
-:       cmp #' '
-        bne :+
-        lda #CH_BLOCK           ; between buttons: the paper, no key
-        sta SCREEN+BAR_ROW*40,y
-        lda #COL_PAPER
-        sta COLRAM+BAR_ROW*40,y
-        lda #0
-        sta key
-        sta bar_key,y
-        iny
-        bne @n
-:       jsr scr_rev
-        sta SCREEN+BAR_ROW*40,y
-        lda kcol                ; a key's letter, or the button
-        bne :+
-        lda #COL_BTN
-:       sta COLRAM+BAR_ROW*40,y
-        lda #0
-        sta kcol
-        lda key
-        sta bar_key,y
-        iny
-        bne @n
-@rest:  lda #CH_BLOCK           ; the rest of the row: paper
-        sta SCREEN+BAR_ROW*40,y
-        lda #COL_PAPER
-        sta COLRAM+BAR_ROW*40,y
-        lda #0
-        sta bar_key,y
-        iny
-        cpy #40
-        bcc @rest
-        rts
-
-; clear_val: the row X from VAL_COL blank; dp there
-clear_val:
-        ldy #VAL_COL
-        jsr at
-        ldy #40-VAL_COL-1
-        lda #CH_BLOCK
-:       sta (dp),y
-        dey
-        bpl :-
-        rts
-
-; draw_info: the file's name, format, tracks, TPQ (as far as known)
-draw_info:
-        lda view                ; (the voices' tab only)
-        bne @r
-        ldx #R_FILE
-        jsr clear_val
-        ldy #0
-:       cpy flen
-        beq :+
-        lda fname,y
-        jsr scr_rev
-        sta (dp),y
-        iny
-        bne :-
-:       ldx #R_INFO
-        jsr clear_val
-        lda fmt_shown
-        beq @r
-        lda #<txt_fmt
-        ldy #>txt_fmt
-        jsr puts
-        lda fmt
-        ldx #0
-        jsr putnum
-        lda #<txt_trk
-        ldy #>txt_trk
-        jsr puts
-        lda ntrk
-        ldx ntrk+1
-        jsr putnum
-        lda #<txt_tpq
-        ldy #>txt_tpq
-        jsr puts
-        lda tpq+1
-        bmi @r
-        lda tpq
-        ldx tpq+1
-        jsr putnum
-@r:     rts
-
-; draw_lib: the library's name (none: built in)
-draw_lib:
-        lda view                ; (the voices' tab only)
-        bne dl_r
-        ldx #R_LIB
-        jsr clear_val
-        lda llen
-        bne :+
-        lda #<txt_builtin
-        ldy #>txt_builtin
-        jmp puts
-:       ldy #0
-:       cpy llen
-        beq :+
-        lda lname,y
-        jsr scr_rev
-        sta (dp),y
-        iny
-        bne :-
-dl_r:
-:       rts
 
 ; draw_play: what changes while playing: the tempo, the time, the bar,
 ; the voices, the keyboard
@@ -3181,7 +3297,10 @@ draw_play:
         ldy #>txt_lays
         jsr puts
 @lay:   jsr draw_prog
-        jsr draw_voices
+        lda vis                 ; (0.27) a visualizer instead
+        beq :+
+        jmp vis_frame
+:       jsr draw_voices
         jmp kb_update
 
 ; draw_prog: the bar: now x PROG_W / slen cells full (both made 16 bits)
@@ -3753,8 +3872,9 @@ mouse:  lda in_potx
 quit:   jmp sys_quit            ; (app.inc: the keys let go, the machine
                                 ;  given back, to the caller)
 
-; quit_hook: (sys_back) both SIDs silent
+; quit_hook: (sys_back) both SIDs silent, timer A the KERNAL's again
 quit_hook:
+        jsr ta_jiffy
         lda #0
         jmp sids_clear
 
@@ -3776,6 +3896,472 @@ detect_system:
 @pal:   rts
 
         .segment "HICODE"
+; ---------------------------------------------------------------------------
+; The timing (0.27, docs/MIDI.md: Timing): the timer IRQ, the slots
+
+; tirq: timer A's IRQ, a slot (0.27): the gates ready for it (or late)
+; written, AD and SR before the waveform and the gate; nothing else.
+; After the frame's last slot: timer A's IRQ off (the raster's IRQ turns
+; it on: on from the frame's start, so the slots are counted from there)
+tirq:   jsr tslots
+        jmp irq_end
+; tflush: (the raster's IRQ, before the new frame's slots) the gates of
+; the last frame not yet written (its last slot late: the IRQ held up)
+tflush: lda t_slot
+        cmp #NSLOTS
+        bcs :+
+        lda #NSLOTS-1
+        sta t_slot
+        jmp tslots
+:       rts
+tslots: inc t_slot
+        ldx vlast
+@v:     lda v_qon,x             ; a gate on: its slot come?
+        beq @f
+        cmp t_slot
+        beq :+
+        bcs @f
+:       jsr tvoice
+        ldy #SID_AD
+        lda v_ad,x
+        sta (tq),y
+        iny
+        lda v_sr,x
+        sta (tq),y
+        lda v_wave,x
+        ora #1
+        ldy #SID_CTRL
+        sta (tq),y
+        sta sh_ctrl,x
+        lda #0
+        sta v_qon,x
+@f:     lda v_qoff,x            ; a gate off
+        beq @n
+        cmp t_slot
+        beq :+
+        bcs @n
+:       jsr tvoice
+        lda v_wave,x
+        ldy #SID_CTRL
+        sta (tq),y
+        sta sh_ctrl,x
+        lda #0
+        sta v_qoff,x
+@n:     dex
+        bpl @v
+        lda t_slot              ; the last: no more
+        cmp #NSLOTS
+        bcc :+
+        lda #$01
+        sta CIA1_ICR
+:       rts
+tvoice: lda vb_lo,x
+        sta tq
+        lda vb_hi,x
+        sta tq+1
+        rts
+
+; ta_jiffy: timer A as the KERNAL's (IOINIT's), its IRQ off (irq_off,
+; quitting: CIA 1's IRQ is turned on after it)
+ta_jiffy:
+        lda #$01
+        sta CIA1_ICR
+        ldx #<JIFFY_PAL
+        ldy #>JIFFY_PAL
+        lda ntsc
+        beq :+
+        ldx #<JIFFY_NTSC
+        ldy #>JIFFY_NTSC
+:       stx CIA1_TALO
+        sty CIA1_TAHI
+        lda #$11
+        sta CIA1_CRA
+        rts
+
+; draw_sids: the SIDs found: "1 $D400", "2 $D400 $D420"
+draw_sids:
+        ldx #R_SIDS
+        jsr clear_val
+        lda nchips
+        ora #'0'
+        jsr putc
+        lda #>SID
+        ldx #<SID
+        jsr puthex4
+        lda nchips
+        cmp #2
+        bcc @r
+        lda sid2+1
+        ldx sid2
+        jmp puthex4
+@r:     rts
+
+; puthex4: a space and $ and A (high) X (low) in hex
+puthex4:
+        pha
+        lda #CH_BLOCK
+        jsr putc
+        lda #'$'
+        jsr putc
+        pla
+        jsr puthex2
+        txa
+puthex2:
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr @dig
+        pla
+        and #$0F
+@dig:   cmp #10
+        bcc :+
+        adc #'A'-'0'-10-1
+:       adc #'0'
+        jmp putc
+
+; draw_bar: the buttons: ^ the next letter a key's, a space the paper
+draw_bar:
+        ldx #0                  ; X: the text, Y: the column
+        ldy #0
+        stx key
+        stx kcol
+@n:     lda bar,x
+        beq @rest
+        inx
+        cmp #'^'
+        bne :+
+        lda bar,x               ; ^X: the button's key is X
+        sta key
+        lda #COL_KEY
+        sta kcol
+        bne @n
+:       cmp #' '
+        bne :+
+        lda #CH_BLOCK           ; between buttons: the paper, no key
+        sta SCREEN+BAR_ROW*40,y
+        lda #COL_PAPER
+        sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta key
+        sta bar_key,y
+        iny
+        bne @n
+:       jsr scr_rev
+        sta SCREEN+BAR_ROW*40,y
+        lda kcol                ; a key's letter, or the button
+        bne :+
+        lda #COL_BTN
+:       sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta kcol
+        lda key
+        sta bar_key,y
+        iny
+        bne @n
+@rest:  lda #CH_BLOCK           ; the rest of the row: paper
+        sta SCREEN+BAR_ROW*40,y
+        lda #COL_PAPER
+        sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta bar_key,y
+        iny
+        cpy #40
+        bcc @rest
+        rts
+
+; clear_val: the row X from VAL_COL blank; dp there
+clear_val:
+        ldy #VAL_COL
+        jsr at
+        ldy #40-VAL_COL-1
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+        rts
+
+; draw_info: the file's name, format, tracks, TPQ (as far as known)
+draw_info:
+        lda view                ; (the voices' tab only)
+        bne @r
+        ldx #R_FILE
+        jsr clear_val
+        ldy #0
+:       cpy flen
+        beq :+
+        lda fname,y
+        jsr scr_rev
+        sta (dp),y
+        iny
+        bne :-
+:       ldx #R_INFO
+        jsr clear_val
+        lda fmt_shown
+        beq @r
+        lda #<txt_fmt
+        ldy #>txt_fmt
+        jsr puts
+        lda fmt
+        ldx #0
+        jsr putnum
+        lda #<txt_trk
+        ldy #>txt_trk
+        jsr puts
+        lda ntrk
+        ldx ntrk+1
+        jsr putnum
+        lda #<txt_tpq
+        ldy #>txt_tpq
+        jsr puts
+        lda tpq+1
+        bmi @r
+        lda tpq
+        ldx tpq+1
+        jsr putnum
+@r:     rts
+
+; draw_lib: the library's name (none: built in)
+draw_lib:
+        lda view                ; (the voices' tab only)
+        bne dl_r
+        ldx #R_LIB
+        jsr clear_val
+        lda llen
+        bne :+
+        lda #<txt_builtin
+        ldy #>txt_builtin
+        jmp puts
+:       ldy #0
+:       cpy llen
+        beq :+
+        lda lname,y
+        jsr scr_rev
+        sta (dp),y
+        iny
+        bne :-
+dl_r:
+:       rts
+
+; t8_set: tempo8 = tempo x 8 (play_frame's ticks are in eighths)
+t8_set: lda tempo
+        asl a
+        sta tempo8
+        lda tempo+1
+        rol a
+        sta tempo8+1
+        lda tempo+2
+        rol a
+        sta tempo8+2
+        lda #0
+        rol a
+        sta tempo8+3
+        ldx #2
+:       asl tempo8
+        rol tempo8+1
+        rol tempo8+2
+        rol tempo8+3
+        dex
+        bne :-
+        rts
+
+; ev_slot: eslot = 1 + the eighth of the last frame in which track
+; trk's tick (t_next) came: the first whose ticks (sb) reach it
+ev_slot:
+        ldx trk
+        lda t_n0,x
+        sec
+        sbc sb0
+        sta pf_n                ; (its tick, from the frame's first)
+        ldy #0
+:       lda sb,y
+        sec
+        sbc sb0
+        cmp pf_n
+        bcs :+
+        iny
+        cpy #NSLOTS-1
+        bcc :-
+:       iny
+        sty eslot
+        rts
+
+; ---------------------------------------------------------------------------
+; The visualizers (0.27, docs/MIDI.md: Visualizers): G (or GFX) shows the
+; next in the VOICES tab in place of the voices and the keyboard (rows
+; 11-21): OFF (the voices, the keyboard), BARS, ROLL, SPARKS. Drawn
+; by the main loop from the voices' state (v_state, v_ch, v_key, v_age):
+; a voice held whose stamp changed is a note on (vis_on); the IRQ is not
+; touched. The stage: rows 12-21, columns 1-38, the ink's colour
+VIS_N   = 4
+VS_ROW  = 12                    ; the stage's top row, its rows
+VS_N    = 10
+NSPK    = 16                    ; sparks
+
+; vis_init: (draw_screen, VOICES, vis not 0) the head and the stage; the
+; visualizers' variables 0 (they are over the chooser's)
+vis_init:
+        ldx #vis_d_n
+        lda #0
+:       sta vis_d-1,x
+        dex
+        bne :-
+        ldx #R_VHEAD            ; the head: its name
+        jsr vrow
+        ldy #39
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+        ldx #R_VHEAD
+        ldy #1
+        jsr at
+        lda vis
+        asl a
+        asl a
+        asl a
+        adc #<(txt_vis-8)
+        ldy #>(txt_vis-8)
+        bcc :+
+        iny
+:       jsr puts
+        ldx #VS_ROW+VS_N-1      ; the stage
+@r:     jsr vrow
+        ldy #38
+:       lda #CH_LIT
+        sta (dp),y
+        dey
+        bne :-
+        dex
+        cpx #VS_ROW
+        bcs @r
+        rts
+
+; vis_frame: (draw_play, VOICES) the notes on since the last frame, then
+; the frame of the one shown
+vis_frame:
+        inc vf_n
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @n
+        lda v_age,x
+        cmp vl_age,x
+        beq @n
+        sta vl_age,x
+        stx vf_x
+        lda v_key,x
+        sta vf_k
+        ldy v_ch,x
+        sty vf_c
+        lda chcol,y
+        sta vcol
+        lda #2
+        jsr vis_go
+        ldx vf_x
+@n:     dex
+        bpl @v
+        lda #0
+vis_go: sta vf_t                ; A: 0 the frame, 2 a note on
+        lda vis
+        asl a
+        asl a
+        ora vf_t
+        tax
+        lda vis_t-3,x
+        pha
+        lda vis_t-4,x
+        pha
+vis_rts:
+        rts
+vis_t:  .word bars_fr-1, bars_on-1, roll_fr-1, vis_rts-1
+        .word spk_fr-1, spk_on-1
+
+; vrow: dp the screen's row X, lp its colours
+vrow:   lda row_lo,x
+        sta dp
+        sta lp
+        lda row_hi,x
+        sta dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta lp+1
+        rts
+
+; vput: A at column Y of dp's row, in vcol
+vput:   sta (dp),y
+        pha
+        lda vcol
+        sta (lp),y
+        pla
+        rts
+
+; ROLL: every second frame the stage one column left, then in the last
+; column each voice held at its pitch (a row 8 semitones), its channel's
+; colour
+roll_fr:
+        lda vf_n
+        lsr a
+        bcs @r
+        ldx #VS_ROW+VS_N-1
+@s:     jsr vrow
+        ldy #1
+:       iny
+        lda (dp),y
+        pha
+        lda (lp),y
+        dey
+        sta (lp),y
+        pla
+        sta (dp),y
+        iny
+        cpy #38
+        bcc :-
+        lda #CH_LIT
+        sta (dp),y
+        dex
+        cpx #VS_ROW
+        bcs @s
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @n
+        stx vf_x
+        ldy v_ch,x
+        lda chcol,y
+        sta vcol
+        lda v_key,x
+        jsr vpitch
+        ldy #38
+        lda #CH_BLOCK
+        jsr vput
+        ldx vf_x
+@n:     dex
+        bpl @v
+@r:     rts
+
+; vpitch: A the key: X its row on the stage (8 semitones a row, from
+; key 20), dp/lp set
+vpitch: sec
+        sbc #20
+        bcs :+
+        lda #0
+:       lsr a
+        lsr a
+        lsr a
+        cmp #VS_N
+        bcc :+
+        lda #VS_N-1
+:       eor #$FF                ; (the bottom row the lowest)
+        sec
+        adc #VS_ROW+VS_N-1
+        tax
+        jmp vrow
+
+chcol:  .byte 3, 5, 14, 7, 10, 13, 4, 8, 15, 12, 6, 2, 9, 11, 3, 5
+txt_vis: .byte "BARS   ", 0, "ROLL   ", 0, "SPARKS ", 0
+
 ; ---------------------------------------------------------------------------
 ; The tabs, and the track list (the TRACKS tab): a row a MIDI channel with
 ; notes in the file (a channel, not an SMF track: muting acts on what is
@@ -4516,7 +5102,7 @@ txt_none4:  .byte "    ", 0
 txt_title:  .byte "MIDIPLAY  V", MIDIPLAY_VERSION, " ", 0
 ch_t_title: .byte "MIDIPLAY  V", MIDIPLAY_VERSION, "               DRIVE", 0
         .assert .strlen("MIDIPLAY  V") + .strlen(MIDIPLAY_VERSION) + 15 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
-bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT", 0
+bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT  ^GFX", 0
 txt_help:   .byte "O OPEN  SPACE PLAY/STOP  Q QUIT", 0
 txt_l_file: .byte "FILE", 0
 txt_l_info: .byte "FORMAT", 0
@@ -4550,7 +5136,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 20 KB, ABOUT 5100 NOTES", 0
+txt_long:   .byte "TOO LONG: 19 KB, ABOUT 4800 NOTES", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0
@@ -4646,18 +5232,7 @@ rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
 rc_hit:    .res 1               ; 1: the file came from the REU
 rc_slot:   .res 1               ; the slot with the key ($FF: none)
 rc_empty:  .res 1               ; a slot never written ($FF: none)
-rc_s:      .res 1
-rc_n:      .res 1
-rc_taken:  .res 1
-rc_stamps: .res 2
-rq_bank:   .res 1               ; (rdma)
-rq_page:   .res 1
-rq_len:    .res 2
-fpos:      .res 1               ; 256 bytes read (the progress shown)
 sid2:      .res 2               ; the second SID (high 0: none)
-sid_at:    .res 2               ; (sidfind.inc)
-sm_v:      .res 1
-si_n:      .res 1
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
 frame_us:  .res 2               ; a frame in microseconds
@@ -4666,31 +5241,11 @@ flen:      .res 1
 fname_ok:  .res 1
 lname:     .res NAME_MAX        ; the library (llen 0: built in)
 llen:      .res 1
-lim:       .res 1
-cmdbuf:    .res NAME_MAX+4
-try_usr:   .res 1
-stbuf:     .res 40
 stlen:     .res 1
 st_y:      .res 1
 fmt_shown: .res 1               ; 1: fmt, ntrk, tpq known
 loaded:    .res 1               ; 1: tracks ready
 ; the conversion
-hbuf:      .res 8               ; a chunk's head; the header
-crem:      .res 4               ; the chunk's bytes left
-fend:      .res 1               ; 1: the file's end read
-ferr:      .res 1               ; 1: a read error
-fbyte:     .res 1
-toolong:   .res 1               ; not 0: MBUF full
-cv_x:      .res 1
-cv_msg:    .res 2
-vq:        .res 4               ; a number read (a delta, a length)
-wait:      .res 4               ; the wait before the next item
-tick:      .res 4               ; the track's ticks so far
-cur_ch:    .res 1               ; the track's channel as written ($FF none)
-nbyte:     .res 1
-tp:        .res 3               ; a tempo
-running:   .res 1               ; the running status (0: none)
-status:    .res 1
 ; the library
 lib_n:     .res 1
 p_ins:     .res 2
@@ -4700,7 +5255,6 @@ p_waves:   .res 2               ;  its first row
 lib_k:     .res 1               ; kits
 p_banks:   .res 2
 p_kits:    .res 2
-rcnt:      .res 1
 p_dins:    .res 2
 p_dnote:   .res 2
 p_names:   .res 2
@@ -4722,7 +5276,19 @@ teof:      .res 1               ;  1: ended (or broken, converting)
 playing:   .res 1
 ended:     .res 1               ; 1: the song's end
 end_shown: .res 1
+tpq8:      .res 4               ; 8 x TPQ (acc_add: fstep follows)
 fstep:     .res 4               ; FRAME_US x TPQ
+tempo8:    .res 4               ; 8 x tempo: a tick in eighths (0.27)
+ffrac:     .res 1               ; the frame's fraction of a microsecond,
+ffrac_c:   .res 1               ;  summed; a frame's (FRAC_PAL, FRAC_NTSC)
+slot_p:    .res 2               ; a slot in cycles (SLOT_PAL, SLOT_NTSC)
+t_slot:    .res 1               ; the timer IRQ: the slot now (1-8)
+sb0:       .res 1               ; the tick (low) at the frame's start, and
+sb:        .res NSLOTS          ;  after each eighth
+pf_x:      .res 1               ; (play_frame, ev_slot)
+pf_y:      .res 1
+pf_n:      .res 1
+eslot:     .res 1               ; a note's slot (instr.inc)
 acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
 tempo_new: .res 1               ; (the screen: shown again)
@@ -4738,13 +5304,41 @@ d1:        .res 1
 adrive:    .res 1               ; the file's drive from /Dn (0: none)
 d2:        .res 1
 non_count: .res 2               ; notes on played (for tests)
+; the voices
+        instr_vars
+; the main loop's
+mb_prev:   .res 1
+msg_col:   .res 1
+msg_len:   .res 1
+kb_lit:    .res INSTR_NV               ; each voice's key lit ($FF: none)
+tl_ch:     .res 16              ;  its rows' channels
+tl_n:      .res 1               ;  rows
+tl_sel:    .res 1               ;  the row chosen
+tl_dirty:  .res 1               ;  not 0: all drawn again
+vis:       .res 1               ; the visualizer shown (0.27; 0: none)
+solo:      .res 1               ; 1 + the channel played alone (0: none)
+view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS, 2 the
+                                ;  list of sounds (in TRACKS)
+pk_ch:     .res 1               ; the list of sounds: the channel,
+pk_old:    .res 1               ;  its ch_ovr before
+pk_i:      .res 1               ;  the instrument chosen
+pk_top:    .res 1               ;  the page's first
+rt_on:     .res 1               ; the raster's lines (R): on,
+rt_peak:   .res 1               ;  the most since shown,
+rt_wrap:   .res 1               ;  the lines past IRQ_LINE in a frame
+rt_last:   .res 1               ;  the frames (/ 16) last shown
+pc_t:      .res 1               ; (ports.inc)
+pc_w:      .res 1
+
+        .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
 prog:      .res 16              ; the channels' programs
 bank_msb:  .res 16              ;  their banks (CC 0, CC 32)
 bank_lsb:  .res 16
 ch_ins:    .res 16              ;  their instruments (chan_resolve)
-; the voices
-        instr_vars
-; the main loop's
+msg_txt:   .res 40
+bar_key:   .res 40
+stbuf:     .res 40
+cmdbuf:    .res NAME_MAX+4
 m1:        .res 2
 m2:        .res 2
 prod:      .res 4
@@ -4753,6 +5347,14 @@ rem:       .res 4
 dvs:       .res 3
 dt:        .res 2
 nd:        .res 1
+
+kb_v:      .res 1
+kb_c:      .res 1
+kb_y:      .res 1
+kb_wc:     .res 1
+kb_bc:     .res 1
+kb_t:      .res 1
+kb_tc:     .res 1
 pc_y:      .res 1
 pc_y2:     .res 1
 vi:        .res 1
@@ -4762,43 +5364,62 @@ lab_p:     .res 2
 key:       .res 1
 kcol:      .res 1
 tmp:       .res 1
-mb_prev:   .res 1
-msg_col:   .res 1
-msg_len:   .res 1
-msg_txt:   .res 40
-bar_key:   .res 40
-kb_lit:    .res INSTR_NV               ; each voice's key lit ($FF: none)
-kb_v:      .res 1
-kb_c:      .res 1
-kb_y:      .res 1
-kb_wc:     .res 1
-kb_bc:     .res 1
-kb_t:      .res 1
-kb_tc:     .res 1
-tname:     .res NM_LEN          ; the track's name (converting)
-tn_src:    .res 1               ;  (where tname is from: tn_rank's)
-tn_len:    .res 1               ;  its length ($FF: given to its channel)
-tl_ch:     .res 16              ;  its rows' channels
-tl_n:      .res 1               ;  rows
-tl_sel:    .res 1               ;  the row chosen
-tl_dirty:  .res 1               ;  not 0: all drawn again
 tl_i:      .res 1
 tl_c:      .res 1
 tl_d:      .res 1
-solo:      .res 1               ; 1 + the channel played alone (0: none)
-view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS, 2 the
-                                ;  list of sounds (in TRACKS)
 tl_k:      .res 1
-pk_ch:     .res 1               ; the list of sounds: the channel,
-pk_old:    .res 1               ;  its ch_ovr before
-pk_i:      .res 1               ;  the instrument chosen
-pk_top:    .res 1               ;  the page's first
 pk_k:      .res 1
 pk_r:      .res 1
 pk_cx:     .res 1
-rt_on:     .res 1               ; the raster's lines (R): on,
-rt_peak:   .res 1               ;  the most since shown,
-rt_wrap:   .res 1               ;  the lines past IRQ_LINE in a frame
-rt_last:   .res 1               ;  the frames (/ 16) last shown
-pc_t:      .res 1               ; (ports.inc)
-pc_w:      .res 1
+
+        .segment "OVBSS"        ; (0.27: over the chooser's, at $C000: loading's, set before used)
+hbuf:      .res 8               ; a chunk's head; the header
+crem:      .res 4               ; the chunk's bytes left
+fend:      .res 1               ; 1: the file's end read
+ferr:      .res 1               ; 1: a read error
+fbyte:     .res 1
+toolong:   .res 1               ; not 0: MBUF full
+cv_x:      .res 1
+cv_msg:    .res 2
+vq:        .res 4               ; a number read (a delta, a length)
+wait:      .res 4               ; the wait before the next item
+tick:      .res 4               ; the track's ticks so far
+cur_ch:    .res 1               ; the track's channel as written ($FF none)
+nbyte:     .res 1
+tp:        .res 3               ; a tempo
+running:   .res 1               ; the running status (0: none)
+status:    .res 1
+rcnt:      .res 1
+tname:     .res NM_LEN          ; the track's name (converting)
+tn_src:    .res 1               ;  (where tname is from: tn_rank's)
+tn_len:    .res 1               ;  its length ($FF: given to its channel)
+try_usr:   .res 1
+lim:       .res 1
+rc_s:      .res 1
+rc_n:      .res 1
+rc_taken:  .res 1
+rc_stamps: .res 2
+fpos:      .res 1               ; 256 bytes read (the progress shown)
+rq_bank:   .res 1               ; (rdma)
+rq_page:   .res 1
+rq_len:    .res 2
+sid_at:    .res 2               ; (sidfind.inc)
+sm_v:      .res 1
+si_n:      .res 1
+vis_d:                          ; (the visualizers': vis_init clears them)
+vl_age:    .res INSTR_NV        ; each voice's stamp as last seen
+lev:       .res 16              ; BARS: each channel's bar
+sx:        .res NSPK            ; SPARKS: x (half columns), y (eighths of
+sy:        .res NSPK            ;  a row), their steps, frames left, the
+sdx:       .res NSPK            ;  colour
+sdy:       .res NSPK
+sl:        .res NSPK
+sc:        .res NSPK
+vf_n:      .res 1               ; (frames)
+vf_x:      .res 1
+vf_k:      .res 1
+vf_c:      .res 1
+vf_t:      .res 1
+vseed:     .res 1
+vcol:      .res 1
+vis_d_n = * - vis_d
