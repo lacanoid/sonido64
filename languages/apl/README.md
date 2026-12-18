@@ -1,6 +1,6 @@
 # RUN64 APL
 
-A toy APL interpreter that runs on the Commodore 64: a run64 app (`APL.R64`), a sister of RUN64 FORTRAN and RUN64 COBOL. It has its own font with APL's symbols, and the symbols are typed with SHIFT and C= on the letter keys.
+A toy APL interpreter that runs on the Commodore 64: a run64 app (`APL.R64`), a sister of RUN64 FORTRAN and RUN64 COBOL. It has its own font with APL's symbols, and the symbols are typed with SHIFT and C= on the letter keys. APL symbols drawn from BESCII by Damian Vila (CC0) (`glyphs.py`; 0.76: the user, "our APL symbols are kind of ugly"): its glyph where it has the character (ρ ι ε α ω ○ ◊ × ÷ ≠ ≤ ≥ ↑ ↓ ~ { } | \\), the overstrikes made of its parts as APL terminals made them (⌽ = ○ + |), the rest drawn by hand in its strokes (two dots wide upright, one across, as the C64's own letters).
 
 ```
 8> APL                    an empty workspace
