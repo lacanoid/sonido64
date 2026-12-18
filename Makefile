@@ -829,7 +829,7 @@ PLAIN_R64S = sonido64 midiplay klang keycaps deepnote
 PLAIN_DEMOS = boxes lissajous balls raster planets
 PLAIN_MID = tour nocturne chain
 PLAIN_SN = game arcade drums scifi
-PLAIN_BENCH = -D MB_SMALL=1 -D MB_TURBO=0 -D MB_FX=0 -D MB_PREFSCAN=0 -D MB_UPDATEDB=0 -D MB_EDIT=0
+PLAIN_BENCH = -D MB_SMALL=1 -D MB_TURBO=0 -D MB_FX=0 -D MB_EDIT=0
 .PHONY: plain plain-force
 plain: $(PLAIN_D64)
 ifdef PLAIN_SUB

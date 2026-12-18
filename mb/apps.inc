@@ -7,10 +7,10 @@
 ; drive the file was found on, a name without a path in the root), and up
 ; to NDOCS document kinds, each an extension (".MID") or a CBM type (",U")
 ; and the program that claims it. Filled from -APPS, a resource file in
-; Minibench's home (//:-APPS on its drive), at the start; from the apps
+; Minibench's home (//:-APPS on its drive), at the start. -APPS is made
+; by PREFS's SCAN (its APPS page) or the command UPDATEDB, from the apps
 ; (NAME.R64: the program with its resource lines as REM lines after its
-; SYS line) of a directory read that it lacks (then -APPS written again);
-; or all over again from the folder's .R64 files (F7, the SCAN button).
+; SYS line); Bench reads it again when it starts after them.
 ; Without any of it the built-in rules of k_run hold.
 ;
 ; -APPS is a resource file as a .APP is (tools/lines.py): numbered lines,
@@ -125,9 +125,8 @@ st_quiet:
 ; ap_line: a line of a resource file (d_buf, d_n): ^ a program, + ! # its
 ; letters, . , its documents, = an override (PREFS's TYPES page); the
 ; other kinds passed over. A SYS line (a program, not a
-; resource file): ap_sys set; a NAME.R64 being scanned (ap_self, ap_i the
-; file): it is the program, its REM lines after the SYS line read on (to
-; BASIC's end); else the reading stopped
+; resource file): ap_sys set, the reading stopped (the table is made by
+; PREFS's SCAN or UPDATEDB: Bench's own scan is gone since 0.78)
 ap_line:
         lda d_n
         beq ap_r
@@ -135,10 +134,6 @@ ap_line:
         cmp #TOK_SYS
         bne :+
         sta ap_sys
-        .if MB_SCAN
-        lda ap_self
-        jne ap_me
-        .endif
         lda #$40                ; (as the file's end)
         sta d_st
         rts
@@ -213,10 +208,6 @@ ap_dy:  lda ap_cur
         bcs ap_r
         lda ap_cur
         sta doc_app,x
-        .if MB_SCAN             ; (a table made again in the session;
-        lda #0                  ;  else BSS starts cleared): no run
-        sta doc_opt,x           ;  switch yet
-        .endif
         sty ap_s
         txa
         jsr doc_addr
@@ -369,30 +360,6 @@ ap_spy: lda #$FF
         inc napps
         rts
 
-        .if MB_SCAN
-; ap_me: the NAME.R64 read (ap_i) is the program: as the line "^*:NAME.R64"
-ap_me:  lda ap_i
-        jsr name_addr
-        ldx ap_i
-        ldy f_len,x
-        sty ap_t
-        ldy #0
-:       lda (ptr3),y
-        sta d_buf+3,y
-        iny
-        cpy ap_t
-        bne :-
-        iny
-        iny
-        iny
-        sty d_n
-        ldy #2
-:       lda ap_star,y
-        sta d_buf,y
-        dey
-        bpl :-
-        jmp ap_spec
-        .endif
 
 ; app_addr: A = an app -> ptr = its name (app_spec + A x 24); X = 0
 app_addr:
@@ -622,139 +589,7 @@ ap_rd0: jsr SETNAM
         sta ap_lines
         jmp ap_read
 
-; ---------------------------------------------------------------------------
-; The apps (.R64 files) of a directory
-
-        .if MB_SCAN
-; k_apps: F7, the SCAN button: the table made again from every .R64 file
-; in the folder shown, and saved
-k_apps:
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        beq @r
-        .endif
-        lda #SFX_ACTIVATE
-        jsr snd_play
-        lda #0
-        sta napps
-        sta ndocs
-        inc ap_force
-        jsr busy_on
-        jsr ap_scan
-        dec ap_force
-        jmp busy_off
-@r:     rts
-
-; ap_scan: the list's .R64 files the table lacks, read
-; (the status line says how many); something added, -APPS written
-ap_scan:
-        lda #0
-        sta ap_n
-        jsr ap_each             ; (0: counted)
-        lda ap_n
-        ora ap_force
-        bne :+
-        rts
-:       jsr msg_row             ; READING n .R64 FILES...
-        lda #<txt_rdapp
-        ldx #>txt_rdapp
-        jsr print_txt
-        lda ap_n
-        jsr print_n2
-        lda #<txt_appf
-        ldx #>txt_appf
-        jsr print_txt
-        jsr msg_end
-        lda napps
-        sta ap_old
-        lda #1                  ; (1: read)
-        jsr ap_each
-        lda napps
-        cmp ap_old
-        bne :+
-        lda ap_force
-        bne :+
-        jmp msg_clear
-:       jsr draw_list           ; (the icons)
-        jsr ap_save
-        bcs @fail
-        lda ap_force
-        bne :+
-        jmp msg_clear
-:       jsr msg_row             ; n APPS, SAVED
-        lda napps
-        jsr print_n2
-        lda #<txt_saved
-        ldx #>txt_saved
-        jsr print_txt
-        jmp msg_end
-@fail:  lda #<txt_nosave
-        ldx #>txt_nosave
-        jmp msg
-
-        .elseif MB_PREFSCAN | MB_UPDATEDB
-; k_apps: F7, the SCAN button, in a Bench without its own SCAN (every
-; build now): PREFS /SCAN (cmds/prefs.s, its APPS page) from Bench's
-; drive when the apps table has PREFS.R64, else (or without MB_PREFSCAN)
-; the command UPDATEDB (cmds/updatedb.s; the .d64 has no PREFS); either
-; scans Bench's drive and writes //:-APPS there, and Bench, back, reads
-; it as at any start (ap_load; from the REU too: it starts again)
-k_apps:
-        lda #SFX_ACTIVATE
-        jsr snd_play
-        jsr busy_on
-        jsr keep_place
-        lda mb_drive            ; from Bench's drive
-        sta k_dev
-        jsr sh_self
-        .if MB_PREFSCAN
-        ldx #TP_KEY-1           ; PREFS.R64 in the table?
-        stx ap_klen
-:       lda txt_prefs+3,x
-        sta ap_key,x
-        dex
-        bpl :-
-        inc ap_klen
-        jsr app_find
-        ldx #0
-          .if MB_UPDATEDB
-        bcs :+
-        ldx #txt_updb-txt_prefs
-:
-          .endif
-        .else
-        ldx #0
-        .endif
-        ldy #0                  ; the command line: the name (k_len,
-@nm:    lda txt_prefs,x         ;  COUNT), then its argument
-        beq @e
-        cmp #' '
-        beq @e
-        sta BUF,y
-        inx
-        iny
-        bne @nm
-@e:     sty k_len
-        sty COUNT
-:       lda txt_prefs,x
-        sta BUF,y
-        beq :+
-        inx
-        iny
-        bne :-
-:       jmp run_go
-txt_prefs:
-        .if MB_PREFSCAN
-          .byte "//:PREFS.R64 /SCAN", 0
-TP_KEY = 9                      ; ("PREFS.R64")
-        .endif
-        .if MB_UPDATEDB
-txt_updb: .byte "//:UPDATEDB", 0
-        .endif
-        .endif
-; print_n2, print_n3: A (0-255), in as many digits as it needs
-print_n2:
+; print_n3: A (0-255), in as many digits as it needs
 print_n3:
         sta num
         ldx #0
@@ -768,201 +603,6 @@ print_n3:
         inx
 :       jmp print_u16w
 
-        .if MB_SCAN
-; ap_each: A = 0: ap_n counts the NAME.R64 files (PRG) the table lacks
-; (by the file's name, the key); 1: they are read, each the program
-ap_each:
-        sta ap_pass
-        ldx #0
-@f:     cpx nfiles
-        bcs @r
-        stx ap_i
-        lda f_type,x
-        cmp #'P'
-        bne @nx
-        lda f_len,x             ; NAME.R64: the key
-        cmp #KEY_LEN+1
-        bcs @nx
-        sta ap_klen
-        txa
-        ldx #<ext_r64
-        ldy #>ext_r64
-        jsr file_ends
-        bcc @nx
-        ldy #0
-:       lda (ptr3),y
-        sta ap_key,y
-        iny
-        cpy ap_klen
-        bne :-
-        jsr app_find
-        bcs @nx
-        lda ap_pass
-        bne @rd
-        inc ap_n
-        bne @nx
-@rd:    lda ap_i                ; read it
-        jsr name_addr
-        ldx ap_i
-        lda f_len,x
-        ldx ptr3
-        ldy ptr3+1
-        jsr SETNAM
-        lda drive
-        sta ap_drv
-        inc ap_self
-        jsr ap_read
-        dec ap_self
-@nx:    ldx ap_i
-        inx
-        bne @f
-@r:     rts
-
-; ap_save: the table written to -APPS in Minibench's home (scratched,
-; then written); carry set when the drive refused (write protected, full)
-ap_save:
-        lda drive
-        pha
-        lda mb_drive
-        sta drive
-        lda #1
-        sta cs_quiet
-        lda #ta_slen            ; S//:-APPS (its answer not looked at)
-        ldx #<txt_scr
-        ldy #>txt_scr
-        jsr cmd_status
-        jsr CLALL
-        lda #ta_wlen
-        ldx #<txt_apps
-        ldy #>txt_apps
-        jsr SETNAM
-        lda #2
-        ldx drive
-        ldy #2
-        jsr SETLFS
-        jsr OPEN
-        jcs @end
-        ldx #2
-        jsr CHKOUT
-        jcs @end
-        lda #<RES_AT            ; the address, and the first line's
-        sta wr_a
-        jsr CHROUT
-        lda #>RES_AT
-        sta wr_a+1
-        jsr CHROUT
-        lda #0                  ; line 0: PRINT"RUN64 RESOURCE":END, so
-        sta ln_num              ;  RUN says what it is (0.63; tools/
-        sta ln_num+1            ;  lines.py; ap_read passes it over:
-        tax                     ;  not REMX)
-:       lda ap_stub,x
-        sta d_buf,x
-        inx
-        cpx #AP_STUB_N
-        bne :-
-        lda #AP_STUB_N-3        ; (wr_line adds REMX's 3)
-        sta d_n
-        jsr wr_line
-        ldx #2                  ; then every line REMX and a space first,
-:       lda ap_remx,x           ;  the text from d_buf+3
-        sta d_buf,x
-        dex
-        bpl :-
-        lda #0
-        sta ln_base
-        sta ln_base+1
-        ldx #0
-@app:   cpx napps
-        jcs @fin
-        stx ap_j
-        lda ln_base             ; its lines from 100 x (n + 1)
-        clc
-        adc #100
-        sta ln_base
-        sta ln_num
-        lda ln_base+1
-        adc #0
-        sta ln_base+1
-        sta ln_num+1
-        lda #'^'                ; ^*://:NAME (* the drive -APPS is on), or
-        sta d_buf+3             ;  ^9://:NAME
-        ldy #1
-        lda apt_drv,x
-        cmp mb_drive
-        bne :+
-        lda #'*'
-        bne :++
-:       jsr dec_split
-        cpx #'0'
-        beq :+
-        pha
-        txa
-        sta d_buf+3,y
-        iny
-        pla
-:       sta d_buf+3,y
-        iny
-        lda #':'
-        sta d_buf+3,y
-        iny
-        sty ap_s
-        lda ap_j
-        jsr app_addr
-        ldx ap_s
-        ldy #0
-:       lda (ptr),y
-        beq :+
-        sta d_buf+3,x
-        inx
-        iny
-        bne :-
-:       stx d_n
-        jsr wr_line
-        jsr ap_wlet             ; its letters (HICODE)
-        ldx #0                  ; its documents, a line each
-@d:     cpx ndocs
-        bcs @na
-        lda doc_app,x
-        cmp ap_j
-        bne @dn
-        stx de_i
-        inc ln_num
-        bne :+
-        inc ln_num+1
-:       txa
-        jsr doc_addr
-        ldy #0
-:       lda (ptr),y
-        beq :+
-        sta d_buf+3,y
-        iny
-        bne :-
-:       sty d_n
-        jsr wr_line
-        ldx de_i
-@dn:    inx
-        bne @d
-@na:    ldx ap_j
-        inx
-        jne @app
-@fin:   lda #0                  ; the end: a 0 link
-        jsr CHROUT
-        lda #0
-        jsr CHROUT
-@end:   jsr CLRCHN
-        lda #2
-        jsr CLOSE
-        jsr st_quiet
-        pla
-        sta drive
-        lda d_ok                ; (saved: there is an -APPS)
-        ora ap_file
-        sta ap_file
-        lda d_ok                ; carry set: not saved
-        eor #1
-        lsr a
-        rts
-        .endif
 
         .segment "RODATA"
 ap_stub:  .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
@@ -978,13 +618,6 @@ ta_slen = * - txt_scr
 ta_wlen = * - txt_apps
 ext_app:  .byte ".APP", 0
 ext_r64:  .byte ".R64", 0
-        .if MB_SCAN
-ap_star:  .byte "^*:"
-txt_rdapp: stext "READING "
-txt_appf:  stext " .R64 FILES..."
-txt_saved: stext " APPS, SAVED"
-txt_nosave: stext "-APPS NOT SAVED"
-        .endif
 txt_noprog: stext " NAMES NO PROGRAM"
 
         .segment "BSS"
@@ -1008,15 +641,9 @@ ap_e:     .res 1
 ap_t:     .res 1
 ap_t2:    .res 1
 ap_j:     .res 1
-ap_i:     .res 1
 ap_y:     .res 1
-ap_n:     .res 1                ; .R64 files to read
-ap_old:   .res 1
-ap_pass:  .res 1
-ap_force: .res 1                ; 1: F7 (all again, saved even if none)
 ap_lines: .res 1                ; ap_read: the lines read
 ap_sys:   .res 1                ;  not 0: the file is a program (SYS)
-ap_self:  .res 1                ;  not 0: a NAME.R64 scanned (ap_each)
 ap_hit:   .res 1                ;  the place its ^ line's program went
 cs_quiet: .res 1                ; 1: cmd_status shows nothing
 op_drv:   .res 1                ; k_open_d: the program's drive
@@ -1029,7 +656,6 @@ de_o:     .res 1
 de_y:     .res 1
 ne_t:     .res 1                ; (name_ends, app_find)
 de_k:     .res 1                ; the kind looked for: . or ,
-wr_a:     .res 2                ; ap_save: the next line's address
 ln_num:   .res 2                ;  this line's number
 ln_base:  .res 2                ;  this app's first
 
@@ -1076,61 +702,6 @@ ap_lets:
         sta (ptr),y
 @r:     rts
 
-        .if MB_SCAN
-; ap_wlet: ap_save: the letters of app ap_j as the next line, if it has
-; any
-ap_wlet:
-        lda ap_j
-        jsr let_addr
-        ldy #0
-:       lda (ptr),y
-        beq :+
-        sta d_buf+3,y
-        iny
-        bne :-
-:       tya
-        beq @r
-        sty d_n
-        inc ln_num
-        bne :+
-        inc ln_num+1
-:       jmp wr_line
-@r:     rts
-
-; wr_line: d_buf (d_n characters after REMX and its space, its first 3)
-; as the line ln_num: the link (the next line's address), the number, the
-; text, 0 (HICODE)
-wr_line:
-        lda d_n
-        clc
-        adc #3
-        sta d_n
-        adc #5
-        adc wr_a
-        sta wr_a
-        lda wr_a+1
-        adc #0
-        sta wr_a+1
-        lda wr_a
-        jsr CHROUT
-        lda wr_a+1
-        jsr CHROUT
-        lda ln_num
-        jsr CHROUT
-        lda ln_num+1
-        jsr CHROUT
-        ldy #0
-:       cpy d_n
-        bcs :+
-        lda d_buf,y
-        sty ap_y
-        jsr CHROUT
-        ldy ap_y
-        iny
-        bne :-
-:       lda #0
-        jmp CHROUT
-        .endif
         .endif
 
         .segment "CODE"

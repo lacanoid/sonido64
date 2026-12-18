@@ -66,7 +66,6 @@ KEY_CLR = $93                   ; SHIFT + CLR/HOME
 KEY_DEL = $14
 KEY_F3  = $86
 KEY_F5  = $87
-KEY_F7  = $88
 KEY_CBM_Q = $AB
 
 LIST_TOP = 2                    ; the file list: rows 2-21
@@ -385,6 +384,10 @@ clear_bss:
         bne :-
         inc ptr+1
         dex
+        bne :-
+        ldy #NDRV*NAMEW         ; nav_r too (HIBSS, not cleared)
+:       sta nav_r-1,y
+        dey
         bne :-
         rts
 
@@ -723,15 +726,6 @@ k_run:  lda nfiles
         bne :+
         rts
 :
-        .if MB_DRIVE_U
-        lda drive               ; U: a folder or an image (ufs.inc)
-        cmp #UDRV
-        bne :+
-        lda #SFX_OPEN
-        jsr snd_play
-        jmp u_run
-:
-        .endif
         ldx sel                 ; a fake folder: its files
         lda f_flag,x
         cmp #FD_FLAG
@@ -878,11 +872,6 @@ k_open_d:
         bne :+
         rts
 :
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        beq @no
-        .endif
         ldx sel
         lda f_type,x
         cmp #'P'
@@ -1118,20 +1107,10 @@ is_img: sta ii
 ; a document)
 file_icon:
         tax
-        .if MB_DRIVE_U
-        lda drive               ; U: a disk image by its extension
-        cmp #UDRV
-        bne :+
-        jsr u_isimg
-        bcc :+
-        lda #CH_DISK
-        rts
-:
-        .endif
         txa                     ; a disk image by its extension, of any
         jsr is_img              ;  type (an Ultimate's IEC drive lists
         lda #CH_DISK            ;  them as PRG, SEQ ..., sd2iec as DIR):
-        bcs @r                  ;  the rule U's u_isimg follows
+        bcs @r
         ldx ii
         lda f_type,x
         cmp #'D'
@@ -1186,23 +1165,6 @@ k_image:
         sta mount_from
         jmp mounted
 @fail:
-        .if MB_DRIVE_U
-        lda ult_step            ; step 1 answered $01: firmware before
-        cmp #'1'                ; 3.15 (no GET_FATNAME): the same name
-        bne @f2                 ; in drive U's folder (ufs.inc)
-        lda uci_st
-        cmp #1
-        bne @f2
-        jsr u_mfind
-        bcc @ok
-        lda ult_step
-        cmp #'F'                ; not there
-        bne @f2
-        lda #<txt_notu
-        ldx #>txt_notu
-        jmp msg_bad
-@f2:
-        .endif
         lda ult_step            ; '0': no drive is on
         cmp #'0'
         bne :+
@@ -1217,19 +1179,9 @@ k_image:
         lda #' '
         jsr ascii_to_font
         jsr put_char
-        lda ult_step            ; step 1 answered $01: a firmware
-        cmp #'1'                ; before 3.15, which has no GET_FATNAME
-        bne :+                  ; (it answers any command it does not
-        lda uci_st              ; know so)
-        cmp #1
-        bne :+
-        lda #<txt_oldfw
-        ldx #>txt_oldfw
-        jsr print_txt
-        jmp @end
-:       lda uci_st
+        lda uci_st              ; (step 1's $01, firmware before 3.15
         cmp #'0'
-        bcc @end
+        bcc @end                ;  without GET_FATNAME: no text)
         ldx #0
 :       lda uci_st,x
         jsr ascii_to_font
@@ -1306,13 +1258,6 @@ k_parent:
         sta mount_from
         jmp set_drive
 @cd:
-        .if MB_DRIVE_U
-        lda drive               ; U: the folder above (ufs.inc)
-        cmp #UDRV
-        bne :+
-        jmp u_parent
-:
-        .endif
         lda #'C'
         sta cmdbuf
         lda #'D'
@@ -1469,13 +1414,6 @@ read_dir:
 :       sta dname,x
         dex
         bpl :-
-        .if MB_DRIVE_U
-        lda drive               ; U: the Ultimate's file system (ufs.inc)
-        cmp #UDRV
-        bne :+
-        jmp read_udir
-:
-        .endif
         ldx drive               ; the top, the first time this session:
         lda nav_d,x             ;  the drive's root really (CD//: a drive
         ora nav_rt,x            ;  left in a directory before, by a
@@ -1535,11 +1473,6 @@ read_dir:
         jsr fd_save             ; the whole list kept (fd_ff's view of it)
 rd_filt:
         jsr fd_filter           ; the fake folder's files (or the top's)
-        .if MB_SCAN
-        lda d_ok                ; read: its .R64 files not in the table yet
-        beq rd_done             ;  (before the view: the documents they
-        jsr ap_scan             ;  open are in the short list)
-        .endif
         jmp rd_done
 rd_nodev: jsr CLRCHN
         jsr no_drive
@@ -1577,7 +1510,7 @@ rd_done:
 ; rd_view: the list again from the one kept (fd_save), not read: into a
 ; fake folder and out, the whole list after the short one (0.59; the
 ; user: "you may not need to reread directory"). Read again only when the
-; directory may have changed: another drive or directory, SCAN, a start
+; directory may have changed: another drive or directory, a start
 ; (after a program)
 rd_view:
         jsr fd_load
@@ -2337,14 +2270,6 @@ draw_header:
         lda nb_k
         cmp #2
         bcc @nm
-        .if MB_DRIVE_U
-        lda mount_from          ; 3: the drive an image came from
-        cmp #UDRV
-        bne :+
-        lda #'U'
-        bne @c1
-:
-        .endif
         lda mount_from
         cmp #10
         bcc @c0
@@ -2379,16 +2304,6 @@ draw_header:
         beq :+
         jsr put_spaces
 :       lda drive
-        .if MB_DRIVE_U
-        cmp #UDRV
-        bne :+
-        lda #7
-        jsr put_spaces
-        lda #'U'
-        jsr ascii_to_font
-        jmp put_char
-:
-        .endif
         jsr print_dec2
         ldx #DISK_LEN           ; a space, the ID
 :       lda dname,x
@@ -2421,24 +2336,6 @@ nav_where:
 @r:     rts
 nav_w0: lda #1
         sta nb_k
-        .if MB_DRIVE_U
-        lda drive               ; U: from the folder's path (u_header)
-        cmp #UDRV
-        bne @c
-        lda #<nu_title
-        sta nt_lo
-        lda #>nu_title
-        sta nt_hi
-        lda #<nu_back
-        sta ptr3
-        lda #>nu_back
-        sta ptr3+1
-        lda nu_back
-        bne :+
-        sta nb_k
-:       rts
-@c:
-        .endif
         ldx drive
         lda nav_d,x
         bne @in
@@ -2654,11 +2551,6 @@ draw_list:
 :       jsr ascii_to_font
         jsr put_char
         ldx fi                  ; 35-38: the blocks
-        .if MB_DRIVE_U
-        lda drive               ; U: no blocks
-        cmp #UDRV
-        beq @nob
-        .endif
         lda f_type,x            ; a directory: no blocks (always 0)
         cmp #'D'
         bne :+
@@ -2833,11 +2725,6 @@ draw_status:
         ldx #24
         lda #1
         jsr set_pos
-        .if MB_DRIVE_U
-        lda drive               ; U: no blocks free
-        cmp #UDRV
-        beq @nf
-        .endif
         jsr st_free             ; (parts.inc)
 @nf:    lda vshort
         beq @all
@@ -3778,9 +3665,6 @@ ult_find:
         sta mk
 @r:     rts
 
-        .if MB_DRIVE_U
-        .include "ufs.inc"
-        .endif
         .include "apps.inc"
 
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
@@ -3951,16 +3835,9 @@ cs_img:
 ; "CRSR right and left on file listings should behave like they do on
 ; u64 firmware menu: enter and exit a directory"): a DIR, a partition
 ; row, a disk image or a fake folder gone into (as RETURN); a file:
-; nothing. Drive U: a page down, as before
+; nothing
 k_into: lda nfiles
         beq @r
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        bne :+
-        jmp k_pgdn
-:
-        .endif
         ldx sel
         lda f_flag,x
         cmp #FD_FLAG
@@ -3977,15 +3854,8 @@ k_into: lda nfiles
 @r:     rts
 
 ; k_out: CRSR left: a file of an open fake folder, or the open folder:
-; it closed; else the parent (as <-). Drive U: a page up, as before
+; it closed; else the parent (as <-)
 k_out:
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        bne :+
-        jmp k_pgup
-:
-        .endif
         .if MB_TRIANGLES
         lda nfiles
         beq :+
@@ -4010,18 +3880,12 @@ k_out:
 keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte KEY_F5, KEY_F3
         .byte KEY_RETURN, 'R', '8', '9', '0', '1'
-        .if MB_DRIVE_U
-        .byte 'U'
-        .endif
         .byte 'P', KEY_DEL, $5F
         .if MB_EDIT
         .byte 'E'
         .endif
         .if MB_TURBO
         .byte 'T'
-        .endif
-        .if MB_SCANBTN
-        .byte KEY_F7
         .endif
         .byte 'A', '.', 'M'
         .if MB_BOOT
@@ -4037,18 +3901,12 @@ NKEYS = * - keys
 acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
         .word k_pgdn-1, k_pgup-1
         .word k_run-1, k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
-        .if MB_DRIVE_U
-        .word k_du-1
-        .endif
         .word k_parent-1, k_parent-1, k_parent-1
         .if MB_EDIT
         .word k_edit-1
         .endif
         .if MB_TURBO
         .word k_turbo-1
-        .endif
-        .if MB_SCANBTN
-        .word k_apps-1
         .endif
         .word k_view-1, k_view-1, k_menu-1
         .if MB_BOOT
@@ -4074,20 +3932,16 @@ acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
 ; (No LIST button: the current drive's button, or its key, reads the
 ; directory again.)
 BTN_D8 = 1                      ; the drive buttons 8 9 10 11
-; (no U button: drive U, for Ultimate firmware before 3.15, is hidden; the
-; U key still goes there.) SCAN (F7: the apps table made again from
-; the .R64 files: "scan" said nicer than "rebuild", the user); TURBO (T)
-; after it, on a U64 only. "." (the key ".", or A): the short list or
-; the whole one, lit while the whole one shows (hidden files too).
-BTN_TURBO = 5 + MB_SCANBTN         ; (TURBO: not in the small Bench)
+; TURBO (T) after it, two cells of paper each side of the strip as RUN
+; (0.78: SCAN gone, the user: "sliming down bench: get rid of scan"),
+; on a U64 only. "." (the key ".", or A): the short list or the whole
+; one, lit while the whole one shows (hidden files too).
+BTN_TURBO = 5                   ; (TURBO: not in the small Bench)
 BTN_SHORT = BTN_TURBO + MB_TURBO
 NBTN = BTN_SHORT + 1 + MB_QUIT
 btn_col: .byte 0, BTN_DC, BTN_DC+3, BTN_DC+5, BTN_DC+8
-        .if MB_SCANBTN
-        .byte 20                ; SCAN
-        .endif
         .if MB_TURBO
-        .byte 29                ; TURBO
+        .byte BTN_DC+BTN_DW+2   ; TURBO (column 20)
         .endif
         .byte 39                ; "."
         .if MB_QUIT
@@ -4097,9 +3951,6 @@ btn_col: .byte 0, BTN_DC, BTN_DC+3, BTN_DC+5, BTN_DC+8
         .byte 40
         .endif
 btn_key: .byte 1, 0, 0, 1, 1
-        .if MB_SCANBTN
-        .byte $FF               ; (SCAN: its key F7, no letter)
-        .endif
         .if MB_TURBO
         .byte 1
         .endif
@@ -4108,9 +3959,6 @@ btn_key: .byte 1, 0, 0, 1, 1
         .byte 1
         .endif
 btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
-        .if MB_SCANBTN
-        .word k_apps-1
-        .endif
         .if MB_TURBO
         .word k_turbo-1
         .endif
@@ -4119,9 +3967,6 @@ btn_act: .word k_run-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .word k_quit-1
         .endif
 btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
-        .if MB_SCANBTN
-        .byte <b_apps
-        .endif
         .if MB_TURBO
         .byte <b_turbo
         .endif
@@ -4130,9 +3975,6 @@ btn_txt_lo: .byte <b_run, <b_d8, <b_d9, <b_d10, <b_d11
         .byte <b_quit
         .endif
 btn_txt_hi: .byte >b_run, >b_d8, >b_d9, >b_d10, >b_d11
-        .if MB_SCANBTN
-        .byte >b_apps
-        .endif
         .if MB_TURBO
         .byte >b_turbo
         .endif
@@ -4145,9 +3987,6 @@ b_d8:    stext "8"
 b_d9:    stext "9"
 b_d10:   stext "10"
 b_d11:   stext "11"
-        .if MB_SCANBTN
-b_apps:  stext " SCAN "
-        .endif
         .if MB_TURBO
 b_turbo: stext " TURBO "
 b_auto:  stext " T:AUTO"            ; (TURBO AUTO; as wide)
@@ -4177,15 +4016,6 @@ static: .byte 0, 2, COL_PAPER
 
 txt_nomount: stext "COULD NOT MOUNT "
 txt_nodrv:   stext "THE ULTIMATE'S DRIVES ARE OFF"
-.if MB_DRIVE_U
-txt_oldfw:   stext "OLD FIRMWARE: USE U"
-txt_nouci:   stext "NO ULTIMATE (COMMAND INTERFACE)"
-txt_notu:    stext "NOT IN U'S FOLDER: MOUNT IT FROM U"
-txt_noxdos:  stext "U NEEDS XDOS64 LOADED (OR UBENCH)"
-txt_uonly:   stext "ON U: FOLDERS, DISK IMAGES, PRG"
-.else
-txt_oldfw:   stext "NEEDS FIRMWARE 3.15"
-.endif
 txt_kind:    fcode "C64U64U2 ULT"   ; MK_C64, MK_U64, MK_U2, MK_ULT
 txt_files:   stext " FILES"
 txt_of:      stext " OF "
@@ -4311,7 +4141,6 @@ dl_n:     .res 1                ; draw_list: the name's letters shown
 ty_s:     .res 3                ;  and the type shown
 mk:       .res 1                ; the machine (MK_...): uci_kind, kept
 ulib:     .res 1                ; the Ultimate library is there (xdos64's)
-pbuf:     .res 3+UCI_BUF        ; "CD:" and a path (ufs.inc)
 cmdbuf:   .res 3+NAME_LEN       ; "CD:" and a name
 cs_len:   .res 1
 cs_ptr:   .res 2
@@ -4322,10 +4151,7 @@ BACK_LEN = 12                   ;  (on the back button)
 nav_d:    .res NDRV             ; each drive's levels gone down
 nav_rt:   .res NDRV             ; its root made sure of (ps_root)
 nav_s:    .res NDRV*NLEV        ; the line chosen at each
-nav_r:    .res NDRV*NAMEW       ; the top's name, when gone down from it
 nav_n:    .res NDRV*NLEV*NAMEW  ; each one's name
-nu_title: .res NAMEW+1          ; U: the folder, and the one above
-nu_back:  .res NAMEW+1
 nav_dir:  .res 1                ; cd_send: 1 in, $FF out
 nav_len:  .res 1
 nav_t:    .res 1
@@ -4372,3 +4198,5 @@ fd_all:   .res FD_ALL           ; the whole list read (fd_save)
 f_ind:    .res MAX_FILES        ; (fd_filter) a fake folder ($80 + its
                                 ;  number), a file of an open one (its
                                 ;  number), 0; cleared by read_dir
+nav_r:    .res NDRV*NAMEW       ; the top's name, when gone down from it
+                                ;  (0.78: from BSS, ubench's was full)

@@ -369,29 +369,27 @@ w('')
 w('## Minibench\'s build options')
 w('')
 w('The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1: the ROM font), '
-  '`MB_DRIVE_U` (0: no drive U), `MB_ULT_BUILTIN` (1: the Ultimate library built in). '
-  'The font is in the file and copied to $3800 at the start.')
+  '`MB_SMALL` (1: the small Bench), `MB_ULT_BUILTIN` (1: the Ultimate library built in); the plain disk\'s ubench '
+  'also without TURBO, the effects and EDIT. The font is in the file and copied to $3800 at the start.')
 w('')
-w('| Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |')
+w('| Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |')
 w('| --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |')
-# drive U out since 0.76 (MB_DRIVE_U 0); with the library built in it no longer fits
-variants = [('ubench', 0, 0, 1), ('bench', 0, 0, 0), ('mb64', 1, 0, 0),
-            ('', 0, 1, 0), ('', 1, 1, 0)]
+PLAIN = {'MB_SMALL': 1, 'MB_TURBO': 0, 'MB_FX': 0, 'MB_EDIT': 0}   # the Makefile's PLAIN_BENCH
+variants = [('ubench', 0, 0, 1, {}), ('bench', 0, 0, 0, {}), ('mb64', 1, 1, 0, {}),
+            ('ubench (plain disk)', 0, 1, 1, PLAIN)]
 res = {}
-for name, rf, du, ub in variants:
-    n, sg = mb(f'mb_{rf}{du}{ub}', {'MB_ROMFONT': rf, 'MB_DRIVE_U': du, 'MB_ULT_BUILTIN': ub, 'MB_SMALL': rf})  # as the Makefile builds mb64
-    res[(rf, du, ub)] = (n, sg)
+for name, rf, sm, ub, more in variants:
+    n, sg = mb(f'mb_{rf}{sm}{ub}', {'MB_ROMFONT': rf, 'MB_SMALL': sm, 'MB_ULT_BUILTIN': ub, **more})
+    res[name] = (n, sg)
     code = sum(sg[k][1] for k in ('EXEHDR', 'CODE', 'RODATA', 'DATA') if k in sg)
     font = sg.get('FONT', (0, 0))[1]
-    w(f'| {name.upper() or "—"} | {rf} | {du} | {ub} | {n} | {blocks(n)} | {code} | {font} | {sg["BSS"][1]} |')
+    w(f'| {name.upper()} | {rf} | {sm} | {ub} | {n} | {blocks(n)} | {code} | {font} | {sg["BSS"][1]} |')
 w('')
 d = lambda a, b: res[a][0] - res[b][0]
 w('What each option costs in the file, from the table:')
 w('')
-w(f'- The Ultimate library built in: {d((0,0,1),(0,0,0))} bytes (ubench against bench).')
-w(f'- Drive U (its screens, keys and commands, `mb/ufs.inc`): {d((0,1,0),(0,0,0))} bytes with the library from xdos64; '
-  'with it built in, Bench no longer fits below the pointer\'s sprite.')
-w(f'- Bench against mb64: {d((0,0,0),(1,0,0))} bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).')
+w(f'- The Ultimate library built in: {d("ubench","bench")} bytes (ubench against bench).')
+w(f'- Bench against mb64: {d("bench","mb64")} bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).')
 w('')
 
 # --- modules

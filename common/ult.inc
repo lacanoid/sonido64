@@ -11,6 +11,10 @@
 
         .include "uci.inc"
 
+.ifndef ULT_OLDFW               ; 1: drive U's functions too (opendir, cd,
+ULT_OLDFW = 1                   ;  up, mount, nameat: firmware before 3.15);
+.endif                          ;  0: fatmnt alone mounts (ubench, 0.78)
+
 ; ult_detect: A = uci_kind (MK_...), carry clear
 ult_detect:
         jsr uci_detect
@@ -51,6 +55,7 @@ ult_c:  lda #<ult_cbuf
         jmp ult_ok
 :       rts
 
+.if ULT_OLDFW
 ; ult_opendir: the DOS target's folder, opened (then READ_DIR)
 ult_opendir:
         lda #$01
@@ -59,6 +64,8 @@ ult_opendir:
         sta ult_cbuf+1
         ldy #2
         bne ult_c
+
+.endif
 
 ; ult_drive: ult_drv = the bus number of the Ultimate's emulated drive an
 ; image goes on: the first that is on (A, else B), from GET_DRVINFO (a
@@ -111,6 +118,7 @@ ult_with:
         iny
         jmp ult_c
 
+.if ULT_OLDFW
 ; ult_cd: into the folder ult_name
 ult_cd: lda #$11
         ldy #2
@@ -173,6 +181,8 @@ ult_nameat:
 @no:    jsr ult_stop
         sec
         rts
+
+.endif
 
 ; ult_fatmnt: the file ult_name on the software IEC drive, mounted: 1 its
 ; path on the Ultimate (GET_FATNAME, firmware 3.15; older firmware answers

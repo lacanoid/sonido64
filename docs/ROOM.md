@@ -8,12 +8,12 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | --- | --- | ---: | --- |
 | **APL** (C64) | tables to $BFEF, SHKEEP at $BFF0 (`abuild.py`) | **1** | the arena ($8C00-$B200, 9.7 KB) a page lower: 256 bytes; or tables into EDITOR with `#E` (2 KB) |
 | **xdos64** nucleus | $CF00-$CFFF: the launcher to $CFD8, `XD_VER` from $CFDB | **2** (+5: `DN_TR`, $CFFB-$CFFF, is a DEV build's only) | `CAP_DRV` holds drives 8-30 (23 bytes): 8-15 frees 15 |
-| **ubench** | BSS to $73FF | **4** | `nav_r` (192) to HIBSS in HIRUN2; its UCI buffers (about 426) are the BSS it has more than bench |
+| **ubench** | BSS to $73FF | 369 (was 4) | 0.78: `nav_r` (192) to HIBSS, drive U's BSS gone; its UCI buffers (about 426) are the BSS it has more than bench |
 | | HICODE at $7400-$7FFF | 9 | |
-| | HICODE2 + HIBSS to $9EFF | 200 | |
+| | HICODE2 + HIBSS to $9EFF | **32** (was 200: `nav_r` there) | |
 | | HICODE3 to $4CFF | 50 | |
-| | code to the pointer's sprite, $3700 (asserted) | 841 | drive U and the paths for firmware before 3.15 (dead on the user's U64): about 130 in the library, more in `mb64.s` |
-| **bench**, mb64 | BSS; HICODE; HIRUN2; HICODE3; code | 430; 10 (mb64 32); 200 (mb64 1556); 50 (84); 1547 | as ubench |
+| | code to the pointer's sprite, $3700 (asserted) | 1139 (was 841) | 0.78: SCAN, drive U and the pre-3.15 paths gone (library 131, `ULT_OLDFW = 0`) |
+| **bench**, mb64 | BSS; HICODE; HIRUN2; HICODE3; code | 795; 10 (mb64 32); 32 (mb64 1364); 50 (84); 1714 | as ubench (0.78) |
 | **DEEPNOTE** | $0801-$37FF | **4** (plain 436) | the font (1792) loaded at $3800 as KLANG's `FONTMEM`, not copied there; BSS (179) to bank 1 after `VARS` ($54E8-$5FFF free): about 2 KB |
 | **KLANG** | TABLES to $5E7F | **0** (plain 350) | LIB ($7000-$9FFF, 12 KB) holds GM.IN64's 6280 bytes: LIB and HIGH 2 KB up gives TABLES 2 KB |
 | | MAIN to $373F; HIGH to $6FFF; the font page | 92; 55; 41 | |
@@ -64,7 +64,7 @@ By design, not conflicts: the REU's window and SCREEN MOUSE or the guard under t
 | --- | --- | ---: | --- | ---: |
 | 1 | APL's tables | 1 | the arena's end (`ARENAEND`, `BSSORG`) a page down | 256 |
 | 2 | the nucleus | 2 (7) | `CAP_DRV` for drives 8-15 only | 15 |
-| 3 | ubench's BSS | 4 | `nav_r` to HIBSS (HIRUN2); then drive U's code gone | 192; 130 |
+| 3 | ubench's BSS | 369 (done, 0.78) | `nav_r` to HIBSS (HIRUN2), drive U and SCAN gone; HIRUN2 now 32 | 365 |
 | 4 | DEEPNOTE | 4 | the font loaded in place at $3800, BSS to bank 1 | 1970 |
 | 5 | KLANG's TABLES | 0 | LIB 2 KB higher (GM.IN64 is 6 KB of its 12) | 2048 |
 

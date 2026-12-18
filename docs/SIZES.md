@@ -9,9 +9,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 20122 | 80 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 19415 | 77 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 15923 | 63 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 19800 | 78 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 19224 | 76 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 15756 | 63 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 23078 | 91 | the effect editor |
 | IMON | 2007 | 8 | the command-line shell |
 | AMON | 7829 | 31 | CLI: imon with defined commands, and xdos64's REU part |
@@ -51,20 +51,20 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12416 | 12435 | 12416 |  |  |  |
+| mb/mb64.s | 12558 | 12590 | 12541 |  |  |  |
 | common/ports.inc | 1385 | 1385 | 1385 |  |  |  |
-| mb/apps.inc | 1346 | 1346 | 1346 |  |  |  |
-| mb/persist.inc | 1206 | 1206 | 231 |  |  |  |
+| mb/apps.inc | 1231 | 1231 | 1231 |  |  |  |
+| mb/persist.inc | 1192 | 1192 | 231 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
 | mb/boot.inc | 629 | 629 | 269 |  |  |  |
 | mb/menu.inc | 624 | 628 | 607 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
-| common/ult.inc | 445 |  |  |  |  | 445 |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
-| common/font.inc | 386 | 381 | 347 |  |  |  |
+| common/font.inc | 374 | 356 | 362 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
+| common/ult.inc | 314 |  |  |  |  | 445 |
 | common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
 | common/turbo.inc | 143 | 143 | 143 |  |  |  |
@@ -84,26 +84,24 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25149 | 24442 | 20950 | 7972 | 2005 | 9975 |
-| BSS | 9980 | 9554 | 9554 | 306 | 102 | 86 |
+| **in the file** | 25019 | 24443 | 20975 | 7972 | 2005 | 9975 |
+| BSS | 9615 | 9189 | 9189 | 306 | 102 | 86 |
 
 ## Minibench's build options
 
-The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1: the ROM font), `MB_DRIVE_U` (0: no drive U), `MB_ULT_BUILTIN` (1: the Ultimate library built in). The font is in the file and copied to $3800 at the start.
+The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1: the ROM font), `MB_SMALL` (1: the small Bench), `MB_ULT_BUILTIN` (1: the Ultimate library built in); the plain disk's ubench also without TURBO, the effects and EDIT. The font is in the file and copied to $3800 at the start.
 
-| Build | ROMFONT | DRIVE_U | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
+| Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 19757 | 78 | 11173 | 2048 | 9978 |
-| BENCH | 0 | 0 | 0 | 19050 | 75 | 10467 | 2048 | 9552 |
-| MB64 | 1 | 0 | 0 | 15558 | 62 | 10435 | 0 | 9552 |
-| — | 0 | 1 | 0 | 20390 | 81 | 11775 | 2048 | 9552 |
-| — | 1 | 1 | 0 | 16886 | 67 | 11743 | 0 | 9552 |
+| UBENCH | 0 | 0 | 1 | 19435 | 77 | 10875 | 2048 | 9613 |
+| BENCH | 0 | 0 | 0 | 18859 | 75 | 10300 | 2048 | 9187 |
+| MB64 | 1 | 1 | 0 | 15391 | 61 | 10268 | 0 | 9187 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 16773 | 67 | 10387 | 2048 | 9613 |
 
 What each option costs in the file, from the table:
 
-- The Ultimate library built in: 707 bytes (ubench against bench).
-- Drive U (its screens, keys and commands, `mb/ufs.inc`): 1340 bytes with the library from xdos64; with it built in, Bench no longer fits below the pointer's sprite.
-- Bench against mb64: 3492 bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).
+- The Ultimate library built in: 576 bytes (ubench against bench).
+- Bench against mb64: 3468 bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).
 
 ## Modules
 
