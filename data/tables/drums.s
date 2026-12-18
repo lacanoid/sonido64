@@ -1,5 +1,5 @@
 ; DRUMS.SN64: A drum kit. 12 bytes a row (docs/SPEC.md);
-; made for the Sonido64 disk as examples.
+; made for the run64 disk as examples.
 
 fx_tab:
 .byte $FF, $10, $00, $18, $80, $FD, $06, $00, $F5, $00, $00, $FF   ; 0 KICK

@@ -1,5 +1,5 @@
 ; UI.SN64: Short sounds for menus and buttons. 12 bytes a row (docs/SPEC.md);
-; made for the Sonido64 disk as examples. The rows are the abstract sounds
+; made for the run64 disk as examples. The rows are the abstract sounds
 ; (docs/GUI.md, Abstract sounds): their names in common/ultapi.inc.
 
 fx_tab:

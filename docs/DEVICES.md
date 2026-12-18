@@ -5,13 +5,13 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 ## Interrupts and timing
 
 - One raster IRQ per frame, below the text (line 250), which does the program's per-frame work and then goes on to the KERNAL's IRQ (`KEY`, $EA31: the clock, the keyboard, the cursor).
-- Work that must run 50 times a second (Sonido64's sound driver) skips every sixth frame on NTSC (60 Hz).
+- Work that must run 50 times a second (KLING's sound driver) skips every sixth frame on NTSC (60 Hz).
 - PAL or NTSC is found at start (the highest raster line) and shown where it matters.
 - Several raster effects a frame (colour bars, a font or bitmap from a line on, the open border): a display list, `common/raster.inc` ([RASTER.md](RASTER.md)): one raster IRQ runs a list of WAIT, POKE, CALL ... entries, CIA 1's timer IRQ off meanwhile, the KERNAL's IRQ once a frame where the list says, all put back by `rs_stop`.
 
 ## The machine
 
-- PAL or NTSC (above); the SID model where it matters (Sonido64: 6581 or 8580).
+- PAL or NTSC (above); the SID model where it matters (KLING: 6581 or 8580).
 - An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product (a `6` anywhere in it: a U64, as "Ultimate 64", "ULTIMATE 64", "Ultimate 64-II"; else 11 letters or more: a cartridge; not said, a `$D031` that reads back: a U64; 0.74). `common/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
 
 ## Files and drives
@@ -30,23 +30,23 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 | SEQ | data files: text, exports, lists | as the format asks (`.txt`, `.s`, ...) |
 | USR | user files: what the user makes and saves (a document, a table of effects) | by the program; **the default type for files a user saves** |
 
-**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: Sonido64's tables are `.SN64` (`.SON64` before V0.26; `GAME` is saved and loaded as `GAME.SN64`, a name with a dot is taken as typed, and a load that finds no `.SN64` file tries the bare name, so tables saved before still load; an old `NAME.SON64` loads by its whole name). Sonido64's export suggests `.S` (the file is assembler source).
+**No extension is added** to what the user types, as a rule: a text gets `.txt` (or any other) only when the user types it. Where a program's own data files should be told apart, the program adds its **extension** to a name typed without a dot: KLING's tables are `.SN64` (`.SON64` before V0.26; `GAME` is saved and loaded as `GAME.SN64`, a name with a dot is taken as typed, and a load that finds no `.SN64` file tries the bare name, so tables saved before still load; an old `NAME.SON64` loads by its whole name). KLING's export suggests `.S` (the file is assembler source).
 
 **Extensions decide the type, and the type the application.** Ultimately a file's extension (with its CBM type) says what kind of file it is, and so which programs can open it: a shell asked to open a file looks its extension up and runs that program with the file's name as the argument (SHELL.md, Arguments). The table, to grow:
 
 | Extension | CBM type | What | Opened with |
 | --- | --- | --- | --- |
 | `.C64`, none | PRG | a program | itself (run) |
-| `.SN64` (`.SON64` before) | USR | a Sonido64 table | SONIDO64 (Minibench's RETURN: `SONIDO64 "NAME",U`) |
-| `.S` | SEQ | assembler source (Sonido64's export) | TXED64 |
+| `.SN64` (`.SON64` before) | USR | a KLING table | KLING (Minibench's RETURN: `KLING "NAME",U`) |
+| `.S` | SEQ | assembler source (KLING's export) | TXED64 |
 | `.TXT`, none | USR, SEQ | text (the manual on the disk: `MANUAL.TXT` …) | TXED64 |
 | `.D64`, `.D71`, `.D81`, `.DNP` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
 
 Where it lives (a file on the boot disk, or built into the shells) and how a program gets the name it was asked to open (its first argument) are to settle; Minibench's RETURN on a non-program would then open it.
 
-A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (Sonido64 does this).
+A USR file must be opened by its type (`NAME,U`); a load that does not know the type opens the name as it is first, then with `,U` when the drive answers 64, FILE TYPE MISMATCH (KLING does this).
 
-A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). Sonido64's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`BENCH`, `SONIDO64`).
+A shell can then tell what matters: Minibench (and the file chooser) may hide files that are not important by type and extension (to settle: which, and a key to show them all). KLING's tables are USR files from V0.23 (PRG before, and those still load), named `.SON64` from V0.25, `.SN64` from V0.26. Program names stay as they are for now (`BENCH`, `KLING`).
 
 **Loading.**
 

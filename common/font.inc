@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; font.inc - the character set chars14_mac (data/fonts, see docs/FONT.md);
-; shared by Sonido64 and Minibench (the colours: theme.inc)
+; shared by KLING and Minibench (the colours: theme.inc)
 ;
 ; A set bit is paper: the cell's colour (colour RAM). A clear bit is ink:
 ; the background colour ($D021), black, the same for the whole screen.
@@ -45,7 +45,7 @@ CH_DOT     = $AE
 CH_QUEST   = $BF
 CH_UNDER   = $9F                ; "_"
 CH_WAVES   = $E0                ; triangle, sawtooth, pulse, noise ($E0-$E3),
-                                ; drawn by Sonido64
+                                ; drawn by KLING
 
 ; the interface's symbols (CH_UP, CH_BOX, CH_FOLDER ...): by function,
 ; for the font GLYPHS_FONT (0: this one)

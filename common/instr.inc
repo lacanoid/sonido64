@@ -1192,7 +1192,7 @@ voices_frame:
 .endif
         lda ntsc                ; NTSC: every sixth frame skipped, so the
         beq :+                  ;  engine runs 50 times a second (as
-        inc nt_skip             ;  Sonido64's driver)
+        inc nt_skip             ;  KLING's driver)
         lda nt_skip
         cmp #6
         bcc :+

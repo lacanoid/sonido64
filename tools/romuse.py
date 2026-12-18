@@ -7,7 +7,7 @@ lines) and the sources (the set tools/syscheck.py gets, *.s and *.inc,
 plus the languages' *.asm): per undocumented routine, the programs using
 it; per program, its routines and the zero page and low RAM they touch;
 the KERNAL jump table entries each program uses. A program is a *.s file
-(src/*.s together: Sonido64) with the *.inc files it includes, whatever
+(src/*.s together: KLING) with the *.inc files it includes, whatever
 .if around them (so a little more than any one build). The languages'
 own assembler takes plain addresses: there, JSR/JMP targets in the ROMs,
 written as a number or a name the file defines, are listed with the line.
@@ -106,7 +106,7 @@ def main():
 
     progs = {}
     if any(f.startswith('src/') and f.endswith('.s') for f in ca):
-        progs['sonido64'] = [f for f in ca if f.startswith('src/') and f.endswith('.s')]
+        progs['kling'] = [f for f in ca if f.startswith('src/') and f.endswith('.s')]
     for f in ca:
         if f.endswith('.s') and not f.startswith('src/'):
             progs[os.path.basename(f)[:-2]] = [f]

@@ -3,22 +3,22 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">xdos64: the core</text>
-<text x="20" y="36" fill="#444444">By source file: 10473 bytes in the file, 86 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="194.4" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="117.2" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 7833</text>
-<rect x="214.4" y="44" width="11.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="226.2" y="44" width="11.0" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
-<rect x="237.3" y="44" width="7.1" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="244.4" y="44" width="6.9" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="251.3" y="44" width="6.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="258.2" y="44" width="6.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="264.2" y="44" width="4.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="268.7" y="44" width="3.5" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="272.3" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="274.8" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="279.9" y="44" width="2.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="36" fill="#444444">By source file: 10567 bytes in the file, 86 in BSS (hatched); to the scale of the overview</text>
+<rect x="20.0" y="44" width="197.1" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="118.6" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 7927</text>
+<rect x="217.1" y="44" width="11.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="229.0" y="44" width="11.1" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="240.1" y="44" width="7.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="247.2" y="44" width="6.9" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="254.2" y="44" width="6.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="261.0" y="44" width="6.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="267.0" y="44" width="4.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="271.6" y="44" width="3.6" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="275.1" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="277.6" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="282.8" y="44" width="2.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="92" fill="#222222">xdos64.s 7833</text>
+<text x="36.0" y="92" fill="#222222">xdos64.s 7927</text>
 <rect x="135.8" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="151.8" y="92" fill="#222222">sound.s 476</text>
 <rect x="238.4" y="82" width="12" height="12" fill="#8cd17d" stroke="#777777" stroke-width="0.5"/>
@@ -58,8 +58,8 @@
 <text x="537.8" y="161.0" text-anchor="middle" fill="#ffffff">library 3347</text>
 <rect x="625.7" y="144" width="187.1" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
 <text x="719.2" y="161.0" text-anchor="middle" fill="#111111">free 3565</text>
-<rect x="812.8" y="144" width="21.7" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<rect x="834.5" y="144" width="18.6" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
+<rect x="812.8" y="144" width="24.0" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<rect x="836.9" y="144" width="16.3" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
 <rect x="853.1" y="144" width="26.9" height="26" fill="#e0e0e0" stroke="#666666" stroke-width="0.5"/>
 <line x1="20.0" y1="170" x2="20.0" y2="174" stroke="#666666"/>
 <text x="20.0" y="185" text-anchor="start" font-size="10" fill="#444444">$C000</text>
@@ -75,5 +75,5 @@
 <text x="812.8" y="185" text-anchor="middle" font-size="10" fill="#444444">$FB00</text>
 <line x1="853.1" y1="170" x2="853.1" y2="174" stroke="#666666"/>
 <text x="853.1" y="185" text-anchor="middle" font-size="10" fill="#444444">$FE00</text>
-<text x="20" y="198" fill="#222222">Free: 3072 at $C000-$CBFF, 36 at $CDDA-$CDFD, 2 at $CEFE-$CEFF, 2 at $CFD9-$CFDA, 3565 at $ED13-$FAFF, 354 at $FC9E-$FDFF</text>
+<text x="20" y="198" fill="#222222">Free: 3072 at $C000-$CBFF, 36 at $CDDA-$CDFD, 2 at $CEFE-$CEFF, 2 at $CFD9-$CFDA, 3565 at $ED13-$FAFF, 310 at $FCCA-$FDFF</text>
 </svg>

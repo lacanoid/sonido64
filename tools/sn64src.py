@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""sn64src.py FILE.SN64 OUT.s: a Sonido64 table file (docs/FILES.md) back
+"""sn64src.py FILE.SN64 OUT.s: a KLING table file (docs/FILES.md) back
 into a table source, as data/tables/*.s (the reverse of fxtable.py --prg).
 
-For the interface's sounds: edit UI.SN64 in Sonido64, save it, copy it off
+For the interface's sounds: edit UI.SN64 in KLING, save it, copy it off
 the disk (c1541 ... -read ui.sn64), then
 
     python3 tools/sn64src.py ui.sn64 data/tables/ui.s
@@ -14,7 +14,7 @@ import sys
 src, out = sys.argv[1:3]
 d = open(src, 'rb').read()
 if d[2:5] != b'SFX' or d[5] != 1:
-    sys.exit(f'{src}: not a Sonido64 table (format 1)')
+    sys.exit(f'{src}: not a KLING table (format 1)')
 n = d[6]
 rows = d[7:7 + 12 * n]
 names = d[7 + 12 * n:7 + 20 * n]

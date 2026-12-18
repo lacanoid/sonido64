@@ -59,7 +59,7 @@ RETURN on a file does what fits it:
 
 PRG          runs it
 SEQ, USR     opens it in TXED64
-.SN64        opens it in SONIDO64
+.SN64        opens it in KLING
 DIR          goes into the folder
 .D64 .D71    goes into the image,
 .D81 .DNP    or mounts it

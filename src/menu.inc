@@ -1,5 +1,5 @@
 ; ===========================================================================
-; menu.inc - Sonido64's pop-up menus (0.49; part of main.s)
+; menu.inc - KLING's pop-up menus (0.49; part of main.s)
 ;
 ; The right button opens a menu at the pointer (common/popup.inc, docs/
 ; GUI.md's pop-up menus) of what fits the place: on an effect of the list

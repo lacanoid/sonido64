@@ -27,7 +27,7 @@ Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when 
 
 | Block | Bytes | Labels | Free when | Who of ours uses it |
 | --- | ---: | --- | --- | --- |
-| $03-$8F | 141 | BASIC's: ADRAY1 ... RNDX (the full map below) | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | COUNT $0B: the shells leave the arguments' place in BUF there for the program they run ([SHELL.md](SHELL.md#arguments)), so a program reads it before using the byte; the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, Sonido64 $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
+| $03-$8F | 141 | BASIC's: ADRAY1 ... RNDX (the full map below) | BASIC is not running: saved at the program's start and given back on quitting (the rule above); a program that calls BASIC's ROM, or is SYSed from a BASIC program that goes on, must leave it | COUNT $0B: the shells leave the arguments' place in BUF there for the program they run ([SHELL.md](SHELL.md#arguments)), so a program reads it before using the byte; the chooser $22-$29 (lent), the pop-up menu $57-$5C, txed64 $57-$5A, KLING $22-$31; the sound driver $1E-$1F, from its interrupt, wherever it runs |
 | $A5-$AB | 7 | CNTDN, BUFPT, INBIT, BITCI, RINONE, RIDATA, RIPRTY | no tape and no RS-232 in use (tape sync and buffer pointer, RS-232 input bits) | – |
 | $B0-$B6 | 7 | CMP0 (2), TAPE1 (2), BITTS, NXTBIT, RODATA | no tape and no RS-232 (tape timing, the tape buffer's address, RS-232 output bits) | – |
 | $FB-$FE | 4 | FREKZP | always: free for programs (the KERNAL and BASIC never touch it) | txed64, CHECKLIST, KLANG, MIDIPLAY (`ZP2`) and others: taken by whichever program runs |
@@ -57,8 +57,8 @@ Only the bytes our programs use or may use: the free ones (**A** always, **B** w
 | $0C-$1D | DIMFLG ... TEMPST | BASIC's | B | – |
 | $1E-$1F | TEMPST | BASIC's temporary strings | B | the sound driver (`sfx_x`), from its interrupt |
 | $20-$21 | TEMPST | BASIC's temporary strings | B | – |
-| $22-$29 | INDEX, RESHO | BASIC's temporary pointers | B | the chooser's four pointers (lent by each app), most programs' `ZP`; Sonido64 $22-$31 |
-| $2A | RESHO | BASIC's | B | (Sonido64) |
+| $22-$29 | INDEX, RESHO | BASIC's temporary pointers | B | the chooser's four pointers (lent by each app), most programs' `ZP`; KLING $22-$31 |
+| $2A | RESHO | BASIC's | B | (KLING) |
 | $2B-$2C | TXTTAB | the start of the BASIC program | B | the launcher, txed64 (the text), the shells (the TPA's start) |
 | $2D-$2E | VARTAB | the start of the variables | B | the launcher, txed64 (the text's end) |
 | $2F-$30 | ARYTAB | the start of the arrays | B | set with VARTAB (txed64, the launcher) |
@@ -125,7 +125,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 
 A program is **transient** or **resident**:
 
-- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. Sonido64, Minibench, imon, CHOOSE, the editor's TPA build. Most programs are.
+- **Transient**: loaded into the TPA, run, and gone when the next program is loaded. KLING, Minibench, imon, CHOOSE, the editor's TPA build. Most programs are.
 - **Resident**: lives outside the TPA and stays in memory while BASIC programs run and the TPA changes hands. It is entered by a `SYS`, a hook (a vector such as IERROR or ICRNCH) or a key. The editor's resident build is one (planned, at $C000).
 
 The best-known resident program is the **DOS wedge** (DOS 5.1, from the 1541's test/demo disk), which lives at $CC00-$CFFF and gives BASIC the `@` and `/` commands. A JiffyDOS KERNAL has these built in, so with JiffyDOS the wedge is not needed and its place is free.
@@ -160,14 +160,14 @@ A program that does not know about the core may still overwrite $CC00-$CFFF (man
 | --- | --- | --- |
 | the shells' launcher, coming back | the launcher in LAUNCH, the nucleus | as now |
 | the Ultimate's library, the REU's blocks | xdos64 (under the KERNAL, through the stub at $CE00) | as now |
-| the sound driver and the interface's sounds | xdos64 (`SND_SMALL`); Sonido64, BALLS, PUZZLE carry their own | the core, the whole driver with instruments ([SOUND.md](SOUND.md)) |
+| the sound driver and the interface's sounds | xdos64 (`SND_SMALL`); KLING, BALLS, PUZZLE carry their own | the core, the whole driver with instruments ([SOUND.md](SOUND.md)) |
 | instrument libraries, note tables | – (MIDIPLAY loads `GM.IN64` itself) | the core keeps the library loaded, in the REU or under the KERNAL, for every sound app |
 | the file chooser, a save dialog, a question | `chooser.inc` built into each program (2.6 KB of code, 3.3 KB of data) | first: two sizes ([GUI.md](GUI.md#choosing-a-file)): the small one (a name typed) in the program, the big one (the list) in the REU, brought in fast when called |
 | the frame IRQ, input (keys, mouse, joystick) | each program its own | an include first, then the core ([NEEDS.md](NEEDS.md), 3 and 5) |
 | the mouse pointer | `ports.inc` in each program | with the frame |
 | the disk layer (commands, the error channel) | each program its own | an include, then the core ([NEEDS.md](NEEDS.md), 8) |
 | settings: the theme, the drive, the turbo | build options | a settings file the core reads |
-| the clipboard | – (Sonido64, CALC each their own) | the RAM under the I/O ($DD00-$DDFF, 256 bytes) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), a design) |
+| the clipboard | – (KLING, CALC each their own) | the RAM under the I/O ($DD00-$DDFF, 256 bytes) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), a design) |
 | file types and apps: which program opens which document | Minibench's own small table, from `-APPS` and the apps' resource lines (`NAME.R64`) ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) | the core, a fuller table kept in the REU: up to date across resets (the REU keeps its contents), so no program reads `-APPS` again after one |
 | assigns (`SYS:`, `=` lines of the `.APP` files) | – | the core only: for unaware programs the names they give OPEN, LOAD and SAVE have to be changed by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), which needs resident code; xdos64 hooks none of them yet (only READY's) |
 
@@ -182,7 +182,7 @@ Where a program sits while it runs is its **memory model**. Five are common on t
 | Model | Where | Starts with | Stays? | Examples |
 | --- | --- | --- | --- | --- |
 | **LOW** | the bottom of the TPA, at TXTTAB, wherever that is | RUN | no | BASIC programs; machine code that finds itself (relocatable: the `R` capability) |
-| **LOW8** | the bottom of the TPA, fixed at $0801 (loaded at $0801, its SYS line pointing at a fixed address) | RUN | no | most machine code with a SYS line: Sonido64, Minibench, imon |
+| **LOW8** | the bottom of the TPA, fixed at $0801 (loaded at $0801, its SYS line pointing at a fixed address) | RUN | no | most machine code with a SYS line: KLING, Minibench, imon |
 | **HIGH** | the top of the TPA, right below MEMSIZ | SYS | it can: by lowering MEMSIZ | Supermon, BASIC extensions, many cartridges' BASIC parts |
 | **EDITOR** | $C000-$CBFF, outside the TPA | SYS 49152 | yes | the classic "$C000 program"; the editor's resident build (planned) |
 | **CORE** | $CC00-$CFFF (and under the KERNAL) | the nucleus | yes | xdos64; the DOS wedge (in the same place) |

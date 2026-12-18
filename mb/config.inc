@@ -18,7 +18,7 @@ MB_QUIT = 0
 MB_SMALL = 0
 .endif
 
-; The font: 0 (the default) Sonido64's chars14_mac; 1 the ROM's own
+; The font: 0 (the default) KLING's chars14_mac; 1 the ROM's own
 ; (upper case and graphics), with PETSCII characters for the icons, the
 ; title stripes, the close box and the scroll arrows: the build mb64,
 ; 2 KB smaller in memory (no font at $3800). make sets it for mb64.

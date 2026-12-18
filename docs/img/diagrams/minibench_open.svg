@@ -32,7 +32,7 @@
 <rect x="230.0" y="230.0" width="160.0" height="36.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
 <text x="310.0" y="252.2" font-size="12" text-anchor="middle" fill="#352879" font-weight="bold">.SN64, .SON64</text>
 <rect x="430.0" y="230.0" width="310.0" height="36.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
-<text x="585.0" y="252.2" font-size="12" text-anchor="middle" fill="#352879">SONIDO64 &quot;NAME&quot;,U</text>
+<text x="585.0" y="252.2" font-size="12" text-anchor="middle" fill="#352879">KLING &quot;NAME&quot;,U</text>
 <polyline points="150.0,185.0 200.0,185.0 200.0,248.0 230.0,248.0" fill="none" stroke="#352879" stroke-width="1" marker-end="url(#a)"/>
 <polyline points="390.0,248.0 430.0,248.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <rect x="230.0" y="276.0" width="160.0" height="36.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>

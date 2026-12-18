@@ -1,5 +1,5 @@
 ; ARCADE.SN64: Classic arcade game sounds. 12 bytes a row (docs/SPEC.md);
-; made for the Sonido64 disk as examples.
+; made for the run64 disk as examples.
 
 fx_tab:
 .byte $FF, $40, $BE, $41, $00, $00, $04, $00, $A6, $08, $00, $01   ; 0 COIN

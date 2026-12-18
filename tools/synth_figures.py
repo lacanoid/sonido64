@@ -7,7 +7,7 @@ No dependencies. The curves are computed by the rules of the code, not
 drawn by hand: the SID's envelope (its rate periods and the exponential
 steps of the decay), the instrument engine of common/instr.inc (the pulse
 sweep, the vibrato triangle, the glide, the wave table, the cutoff sweep,
-the hard restart, the voice allocation), Sonido64's driver (src/sound.s:
+the hard restart, the voice allocation), KLING's driver (src/sound.s:
 a slide a frame, the loop) and the note table (tools/notes_tab.py). The
 instruments are GM.IN64's (data/instruments/gm.s), read from the source.
 """
@@ -625,7 +625,7 @@ def fig_filter_sweep():
 
 
 def sfx_run(row, frames):
-    """Sonido64's driver: the pitch a frame (None after the length)"""
+    """KLING's driver: the pitch a frame (None after the length)"""
     wave, start, slide, length, loop = row[1], row[2] | row[3] << 8, row[4] | row[5] << 8, row[6], row[10]
     if slide > 32767:
         slide -= 65536
@@ -662,7 +662,7 @@ def fx_rows(path):
 def fig_sfx():
     game = fx_rows(os.path.join(ROOT, 'data', 'tables', 'game.s'))
     ui = fx_rows(os.path.join(ROOT, 'data', 'tables', 'ui.s'))
-    f = Fig(780, 320, 'Sound effects: a start pitch and a slide a frame (Sonido64\'s driver)')
+    f = Fig(780, 320, 'Sound effects: a start pitch and a slide a frame (KLING\'s driver)')
     picks = [('DIE (game.s 5): noise, slide -1923, 12 frames', game['DIE'], GREY, 20),
              ('ESPAWN (game.s 8): pulse, slide -384, loop 4', game['ESPAWN'], ORANGE, 30),
              ('OPEN (ui.s 8): triangle, slide +768, 8 frames', ui['OPEN'], TEAL, 12)]

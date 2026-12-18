@@ -10,7 +10,7 @@ These files are kept as BASIC keeps a program: lines linked one to the next, eac
 
 - **Loading is the KERNAL's LOAD**: the file goes into memory as it is, with nothing to read line by line, split or convert; then the links are set for where it landed. Less code than reading a SEQ file, and faster.
 - **Less space**: no conversion buffer, and a line is found by following links, not by reading text.
-- **The text is stored as typed, not tokenized**: a shell compares the words byte by byte (no keyword tokens to undo: `SONIDO64` would otherwise hold the token for ON).
+- **The text is stored as typed, not tokenized**: a shell compares the words byte by byte (no keyword tokens to undo: `KLING` would otherwise hold the token for ON).
 - **The line numbers** give the order (the first matching line wins), and room to insert between.
 - **The load address says where it lives**: `$A000` for a list the core keeps under BASIC's ROM (a LOAD with `,1` writes it straight into that RAM: writes always go to the RAM under a ROM), or wherever the shell loads it.
 

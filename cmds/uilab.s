@@ -45,7 +45,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.26"
+.define UILAB_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2347,7 +2347,7 @@ dg_ask: .byte DG_TOP+2, DG_L+2, "THROW AWAY THE CHANGES", 0
 dg_about:
         .byte DG_TOP+2, DG_L+2, "UILAB V", UILAB_VERSION, 0
         .byte DG_TOP+3, DG_L+2, "A LABORATORY FOR GUI IDEAS", 0
-        .byte DG_TOP+4, DG_L+2, "OF SONIDO64 AND MINIBENCH", 0
+        .byte DG_TOP+4, DG_L+2, "OF KLING AND MINIBENCH", 0
         .byte $FF
 
 ; menus (common/popup.inc): N, W, then N strings in screen codes

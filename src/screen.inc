@@ -1,5 +1,5 @@
 ; ===========================================================================
-; screen.inc - Sonido64's own output: tenths, names, multiplication (part of
+; screen.inc - KLING's own output: tenths, names, multiplication (part of
 ; main.s; the shared text output is in common/text.inc)
 ; ===========================================================================
 

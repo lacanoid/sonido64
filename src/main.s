@@ -1,5 +1,5 @@
 ; ===========================================================================
-; main.s - Sonido64: SID sound effect editor for the Commodore 64
+; main.s - KLING (until 0.54 Sonido64): SID sound effect editor for the Commodore 64
 ;
 ; The sound driver plays the table being edited. A raster IRQ calls
 ; snd_frame 50 times a second (every frame on PAL; on NTSC every sixth call
@@ -63,7 +63,7 @@ QUIT_DATA = 1                   ;  its variables in DATA (BSS is cleared)
 QUIT_HOOK = 1                   ;  quit_hook: the driver silent
 APP_QUITFX = $8000              ;  the TV off on quitting: 6 pages lent (BSS, dead by then)
 KEY_SPACE = $20
-SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, sonido64.cfg)
+SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, kling.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q
 KEY_CBM_O = $B9                 ; C= + O: as L (GUI.md)
 KEY_CBM_S = $AE                 ; C= + S: as S
@@ -87,7 +87,7 @@ ptr3:   .res 2                  ; names, texts
         .segment "LOADADDR"
         .word $0801
 
-        .include "sonido64.r64.inc"      ; (its resource lines: an app, SONIDO64.R64)
+        .include "kling.r64.inc"      ; (its resource lines: an app, KLING.R64)
         .segment "EXEHDR"
         prog_info "+PNCEIDAJGK #TBE"
 
@@ -1053,7 +1053,7 @@ ch_q    = colp
 ch_t    = ptr
 ch_c    = ptr2
         .segment "CHCODE"
-ch_t_title: .byte "SONIDO64 V", VERSION, " LOAD           DRIVE", 0
+ch_t_title: .byte "KLING  V", VERSION, " LOAD             DRIVE", 0
 CH_VARS = filebuf
 CH_STAY = 1                     ; the drive left in the file's directory
         .include "chooser.inc"
@@ -1062,7 +1062,7 @@ CH_STAY = 1                     ; the drive left in the file's directory
         .segment "CHCODE"       ; (in HIGH: MAIN is full)
         .include "lineed.inc"   ; typing a name (disk.inc), the feedback line
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
-.define FB_ID "SONIDO64 V", VERSION
+.define FB_ID "KLING V", VERSION
         .include "feedback.inc"
 .endif
 
@@ -1083,7 +1083,7 @@ CH_STAY = 1                     ; the drive left in the file's directory
 .endmacro
 
 texts:
-        text  0, 2, .concat("SONIDO64  SID EFFECT EDITOR  V", VERSION, " ")
+        text  0, 2, .concat("KLING  SID EFFECT EDITOR  V", VERSION, " ")
         text 16, FCOL, "VOICE  PLAYING  LEFT"
         text 20, 0, "ROW"
         .byte $FF
@@ -1296,7 +1296,7 @@ pw_pct: .byte 0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 63, 69, 75, 81, 88, 94
         .res $40 - 16
         .assert * = $3800, error, "sprites must end at the font"
 
-; The font: at $3800 (sonido64.cfg), where the VIC-II sees RAM
+; The font: at $3800 (kling.cfg), where the VIC-II sees RAM
 
         .segment "FONT"
 font:   .incbin "chars14_mac.bin", 0, $E0*8

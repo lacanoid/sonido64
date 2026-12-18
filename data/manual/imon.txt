@@ -38,7 +38,7 @@ CHOOSE [DRIVE]
 TXED64 "NAME"
   edit a file
 
-SONIDO64 "NAME.SN64"
+KLING "NAME.SN64"
   open a sound table
 
 XDOS64

@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.05"
+.define GI_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1003,7 +1003,7 @@ ap_claim:
 :       rts
 
 ; builtin: a document no app in -APPS claims: Bench's own rules (.MID in
-; MIDIPLAY, .SN64 and .SON64 in SONIDO64, SEQ and USR in TXED64)
+; MIDIPLAY, .SN64 and .SON64 in KLING, SEQ and USR in TXED64)
 builtin:
         lda nap
         bne @r
@@ -2337,7 +2337,7 @@ e_mid:     .byte ".MID", 0
 e_sn64:    .byte ".SN64", 0
 e_son64:   .byte ".SON64", 0
 s_mid:     .byte "*://:MIDIPLAY.R64", 0
-s_son:     .byte "*://:SONIDO64.R64", 0
+s_son:     .byte "*://:KLING.R64", 0
 s_txed:    .byte "*://:TXED64.R64", 0
 t_loading: .byte "LOADING ", 0
 

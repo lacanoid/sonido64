@@ -1,5 +1,5 @@
 ; ===========================================================================
-; mouse.inc - Sonido64's mouse and buttons: clicks, dragging, scrolling,
+; mouse.inc - KLING's mouse and buttons: clicks, dragging, scrolling,
 ; the button rows (part of main.s; the ports and the pointer are in
 ; common/ports.inc)
 ; ===========================================================================

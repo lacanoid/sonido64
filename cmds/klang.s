@@ -20,7 +20,7 @@
 ; the next page of fields: the 16 bytes, the layers (more instruments on
 ; voices of their own), the chains (the next instruments on the same
 ; voice, 0.07). Below the list, a scope for each voice (0.20,
-; klang_scope.inc: Sonido64's trace, from the engine's state). The
+; klang_scope.inc: KLING's trace, from the engine's state). The
 ; layers and the chain drawn as bands, lit by the voices sounding them;
 ; RETURN on a layer's or a step's sound picks it from the list (0.22,
 ; klang_bands.inc).
@@ -3894,7 +3894,7 @@ quit_hook:
         jmp sids_clear
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
-; as Sonido64 finds it)
+; as KLING finds it)
 detect_system:
         lda #0
         sta ntsc

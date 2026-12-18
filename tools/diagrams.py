@@ -172,7 +172,7 @@ def overview():
     d.box(250, 150, 260, 54, ['the launcher', 'tape buffer, or the nucleus'], 'res')
     d.arrow(150, 104, 300, 150, 'LOAD + RUN', lx=180, ly=135, anchor='start')
     d.arrow(610, 104, 460, 150, 'LOAD + RUN', lx=560, ly=135, anchor='start')
-    progs = ['SONIDO64', 'TXED64', 'INFO', 'CHOOSE', 'any PRG']
+    progs = ['KLING', 'TXED64', 'INFO', 'CHOOSE', 'any PRG']
     for i, p in enumerate(progs):
         x = 40 + i * 140
         d.box(x, 250, 120, 40, p, 'tpa')
@@ -216,7 +216,7 @@ def components():
         return xs
 
     band(42, 104, 'programs', ['transient: in the', 'TPA, one at a time'])
-    row(52, 84, [['SONIDO64', 'the SID effect editor', 'its own sound driver',
+    row(52, 84, [['KLING', 'the SID effect editor', 'its own sound driver',
                   'tables, A/B, variations'],
                  ['TXED64', 'the text and BASIC', 'editor, any drive;',
                   "Minibench's EDIT"],
@@ -392,7 +392,7 @@ def minibench_screen():
         '= MINIBENCH  V0.24 =====================',
         ' DRIVE  8  SONIDO64         S6 2A       ',
         '  UBENCH                      # PRG   35^',
-        '  SONIDO64                   # PRG   70 ',
+        '  KLING                      # PRG   70 ',
         '* TXED64                     # PRG   21 ',
         '  ARCADE.SN64                # USR    2 ',
         '  MANUAL.TXT                 # SEQ    6 ',
@@ -440,7 +440,7 @@ def minibench_open():
         ('a disk image', '.D64 .D71 .D81 .DNP: go in, or mount'),
         ('DIR', 'CD into it'),
         ('PRG', 'run it (the launcher)'),
-        ('.SN64, .SON64', 'SONIDO64 "NAME",U'),
+        ('.SN64, .SON64', 'KLING "NAME",U'),
         ('SEQ, USR', 'TXED64 "NAME",T'),
         ('anything else', 'NOT A PROGRAM (PRG)'),
     ]
@@ -548,8 +548,8 @@ def commands_spec():
 def commands_line():
     d = D(900, 300)
     d.text(20, 22, 'A line of APPS, word by word', 'start', 15, True)
-    words = [('20', 'line number', 'box'), ('SONIDO64', 'name', 'sel'),
-             ('*:SONIDO64', 'spec', 'tpa'), ('.SN64', 'opens: extension', 'box'),
+    words = [('20', 'line number', 'box'), ('KLING', 'name', 'sel'),
+             ('*:KLING', 'spec', 'tpa'), ('.SN64', 'opens: extension', 'box'),
              (',U', 'opens: type', 'box'), ('+PNEAJKG', 'capabilities', 'ok'),
              ('#TB', 'memory written', 'res')]
     x = 20

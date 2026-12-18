@@ -1,13 +1,13 @@
 # CLAUDE.md: working on run64
 
-This repository began as Sonido64, a SID sound effect editor, and has grown into **run64**, a small system for the Commodore 64: the next generation of run64 (github.com/lacanoid/run64), whose name it takes. A core (xdos64), shells (Minibench, imon, CLI), commands (INFO, CHOOSE, CLOCK, ...) and apps (Sonido64, the example program, and txed64), sharing one interface, one set of system conventions and one disk. Start at `docs/README.md`: every program, its state and its documents.
+This repository began as Sonido64, a SID sound effect editor, and has grown into **run64**, a small system for the Commodore 64: the next generation of run64 (github.com/lacanoid/run64), whose name it takes. A core (xdos64), shells (Minibench, imon, CLI), commands (INFO, CHOOSE, CLOCK, ...) and apps (KLING, the example program, and txed64), sharing one interface, one set of system conventions and one disk. Start at `docs/README.md`: every program, its state and its documents.
 
 ## Aims
 
-- **Why: sound apps first, the system as their by-product** (the user, 2026-12-11). The project's purpose is a collection of nice, interoperable, user-friendly sound apps for the C64 (Sonido64, MIDIPLAY, KLANG, and more to come). Doing that well needs a common "OS", so run64 is built along the way: building the apps shows what the system really needs. A system feature earns its place by what the apps need from it (`docs/NEEDS.md`); when in doubt, the apps come first.
+- **Why: sound apps first, the system as their by-product** (the user, 2026-12-11). The project's purpose is a collection of nice, interoperable, user-friendly sound apps for the C64 (KLING, MIDIPLAY, KLANG, and more to come). Doing that well needs a common "OS", so run64 is built along the way: building the apps shows what the system really needs. A system feature earns its place by what the apps need from it (`docs/NEEDS.md`); when in doubt, the apps come first.
 - **The next generation of run64.** imon and CLI are improved versions of the first run64's kmon64 (github.com/lacanoid/run64, `tools/kmon.s`): smaller, more robust, more correct. Good parts of the first run64 are brought over, as `docs/FROM-RUN64.md` lists. Programs written for the first run64's shells keep working with ours: the argument convention (`docs/SHELL.md`, Arguments), the commands kmon64 users know.
 - **One system, not a set of programs.** Every program follows the same conventions: `docs/GUI.md` (the screen, keys, mouse, colours, sounds), `docs/SYS.md` (ROM names, capabilities; with `docs/MEMORY.md`, memory, and `docs/DEVICES.md`, files and drives, the keyboard), `docs/SHELL.md` (shells, running programs and coming back; `docs/CLI.md`, imon and CLI), `docs/XDOS.md` (the core). A new idea goes into these first, then into the programs.
-- **Apps can be written from the docs.** `docs/APPS.md` is how to write an app for run64, Sonido64 the worked example. What building an app teaches (a rule, a trap, a piece worth sharing) goes into the convention page that defines it and is summed up in APPS.md; what the system should give and does not yet goes into `docs/NEEDS.md`.
+- **Apps can be written from the docs.** `docs/APPS.md` is how to write an app for run64, KLING the worked example. What building an app teaches (a rule, a trap, a piece worth sharing) goes into the convention page that defines it and is summed up in APPS.md; what the system should give and does not yet goes into `docs/NEEDS.md`.
 - **Small, because memory is shared.** The nucleus ($CF00), the library under the KERNAL and the exchange area ($CC00) are shared by every program and scarce. Growing them needs a reason; `make sizes` (`docs/SIZES.md`) shows where the bytes are.
 - **Fast, by design.** Prefer the fast ways and avoid the slow ones (`docs/SPEED.md`: LOAD whole files rather than reading byte by byte, the REU for what is used again, ask the drive for less); add what is learnt or measured there.
 - **The real machine first.** The user's machine: an Ultimate 64 on firmware before 3.15, JiffyDOS, drives 8, 9 and 10. Also: a plain C64 with a 1541, PAL and NTSC, an REU or none, later the C128 (`docs/C128.md`).
@@ -15,14 +15,14 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 ## Rules
 
 - **ROM and system addresses by name only.** Programs include `common/sys.inc`, the subset of `common/rom.inc` they use; never a bare ROM or system address in the code. A new name goes into rom.inc first, then into sys.inc with the same name and value (`make` runs `tools/syscheck.py`). Names: as in pagetable.com's c64ref maps, else the 1994 C64 ROM map at zimmers.net, else our own, marked as such. Hardware registers (VIC, SID, CIA) are defined in the program that uses them.
-- **Sonido64's sound driver keeps its behaviour** (`docs/SPEC.md`): the same 12-byte rows, same per-frame steps, NTSC pitch scaling, AD/SR zeroing after 12 idle frames, `snd_frame` 50 times a second. `src/sound.s` built without `SND_SMALL` must stay byte-identical in what it does. The system's own sounds (xdos64, `SND_SMALL`) are ours to change: a smaller driver, the abstract sounds of `docs/GUI.md`.
+- **KLING's sound driver keeps its behaviour** (`docs/SPEC.md`): the same 12-byte rows, same per-frame steps, NTSC pitch scaling, AD/SR zeroing after 12 idle frames, `snd_frame` 50 times a second. `src/sound.s` built without `SND_SMALL` must stay byte-identical in what it does. The system's own sounds (xdos64, `SND_SMALL`) are ours to change: a smaller driver, the abstract sounds of `docs/GUI.md`.
 - **Disk**: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command, and after a failed load (so the drive LED stops flashing).
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers); it must not break a joystick in port 1 when no mouse is there. In every program that has a pointer.
 - **Text**: the chars14_mac font (`data/fonts`, `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`); colours by name from `common/theme.inc` (light and dark).
 
 ## Building and testing
 
-- ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` builds every program and the main disks: `build/sonido64.d81` (1581, everything), `build/plain.d64` (a stock C64 with a 1541, small builds) and `build/c128.d81` (C128 mode, boots CLI128); Minibench boots from the first two, on a C128 too. `make prebuilt` the ready Sonido64; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
+- ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` builds every program and the main disks: `build/sonido64.d81` (1581, everything), `build/plain.d64` (a stock C64 with a 1541, small builds) and `build/c128.d81` (C128 mode, boots CLI128); Minibench boots from the first two, on a C128 too. `make prebuilt` the ready KLING; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
 - Programs load at $0801 with a BASIC `SYS` line (the linker config per program in `cmds/NAME.cfg` when it needs its own). Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - **VICE** (`x64sc`, PAL and NTSC): `tools/vicetest.py` drives it through the binary monitor (keys, memory, the screen, PNGs, a fake mouse).
 - **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies the disks by FTP to the Ultimate's /SD/RUN64 as run64-main.d81, run64-main.d64, run64-midi.d81 ... (tools/u64name.py), without touching the C64 (`make release`: git pull, clean, make, u64, u64watch); the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
@@ -40,7 +40,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 
 ```
 docs/                     the documentation; docs/README.md is its home page
-src/                      Sonido64, the sound effect editor (docs/SPEC.md, docs/FILES.md)
+src/                      KLING, the sound effect editor (docs/SPEC.md, docs/FILES.md)
 mb/                       Minibench, the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, the command-line shell, and CLI built from it (docs/CLI.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
@@ -49,5 +49,5 @@ txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
 data/                     tables (sounds), fonts, the boot block
 tools/                    build and test tools (Python)
-reference/web-editor/     the web sound editor Sonido64 grew out of
+reference/web-editor/     the web sound editor KLING grew out of
 ```

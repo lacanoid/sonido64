@@ -11,7 +11,7 @@
 #     each character chars14_mac's own with every row twice, its top or
 #     bottom half; one picture for each, SET-XX, SET-XX+1 ...
 #
-# SET names the program (sn64 Sonido64, mb Minibench, klang, ckl CHECKLIST,
+# SET names the program (sn64 KLING, mb Minibench, klang, ckl CHECKLIST,
 # read READ, calc CALC, uilab UILAB); XX the code (hex) in its font.
 
 sn64-E0   src/main.s           "\$E0: triangle"

@@ -1,5 +1,7 @@
-Sonido64, the sound editor
-==========================
+KLING, the sound editor
+=======================
+
+(until 0.54 Sonido64)
 
 Edits tables of SID sound effects,
 as a game plays them. Each effect is
@@ -48,7 +50,7 @@ DRUMS.SN64    a drum kit
 SCIFI.SN64    beams, alarms, engines
 
 From Minibench, RETURN on a .SN64
-file opens it in Sonido64.
+file opens it in KLING.
 
 Ideas
 -----

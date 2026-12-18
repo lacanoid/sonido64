@@ -8,13 +8,13 @@
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Sonido64: changes from the driver it began as, with no change in
+; KLING: changes from the driver it began as, with no change in
 ; behaviour for the built-in table: the line below brings in what the
 ; driver needs from outside (sound_env.inc); the built-in fx_tab at the end
 ; is left out (fx_tab is the editor's working table, main.s); and sfx_load
 ; computes id * 12 in 16 bits, so effects 86-255 work too.
 ;
-; Two extensions (Sonido64 V0.12):
+; Two extensions (Sonido64 V0.12, now KLING):
 ; - Voice -1 ($FF; any negative value) is "any voice": the third voice if
 ;   it is free, else the second, else the first, else the third anyway.
 ;   (Positive numbers stay free for more voices, e.g. 8 SIDs.)
@@ -27,10 +27,10 @@
 ; SND_SMALL (xdos64's, for the interface's sounds): smaller, as it needs
 ; no more: no NTSC pitch scaling (a note 4 % sharp there), one table (no
 ; ideas: tab_lo/tab_hi one byte each, no sl_tab, sv_tab), chains on the
-; same voice only (none started at once on another), no sv_id. Sonido64
+; same voice only (none started at once on another), no sv_id. KLING
 ; keeps all of it, the driver as it was.
 
-; Where it goes: Sonido64's segments, or (SND_CORE) all in one segment,
+; Where it goes: KLING's segments, or (SND_CORE) all in one segment,
 ; with the environment given by the includer: xdos64's under the KERNAL
 ; (ULTLIB), or with SND_IN_CODE the program's CODE (BALLS).
 .ifdef SND_CORE
@@ -69,7 +69,7 @@ sound_init:
         sta SIGVOL
         rts
 
-; A = effect id; keeps X and Y. sfx_idea: A = an idea (Sonido64: from
+; A = effect id; keeps X and Y. sfx_idea: A = an idea (KLING: from
 ; the ideas table, its chain within the ideas)
 sfx_play:
         stx sfx_x
@@ -220,7 +220,7 @@ fx_addr:
 tab_lo: .byte <fx_tab
 tab_hi: .byte >fx_tab
 .else
-        ldy sl_tab                  ; Sonido64: effects or ideas
+        ldy sl_tab                  ; KLING: effects or ideas
         lda fx_rd+1
         clc
         adc tab_lo,y

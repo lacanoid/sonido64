@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; scopes.inc - small oscilloscopes in sprites, one a voice of the engine
 ; (common/instr.inc): KLANG's (0.20, docs/KLANG.md: The scopes), shared
-; with MIDIPLAY (0.30). Sonido64's trace (common/scopedraw.inc) from the
+; with MIDIPLAY (0.30). KLING's trace (common/scopedraw.inc) from the
 ; engine's state, as KLANG's scopes have it: the waveform (sh_ctrl, two
 ; periods whatever the pitch), the pulse width, noise from a shift
 ; register, an envelope of their own from AD/SR and the gate (the SID's
@@ -457,7 +457,7 @@ sc_draw:
         jsr st_start
 .endif
         lda sc_lh,x                 ; the envelope: one of 16 levels, as
-        lsr a                       ;  Sonido64's (ENV3 / 16)
+        lsr a                       ;  KLING's (ENV3 / 16)
         lsr a
         lsr a
         lsr a
@@ -580,7 +580,7 @@ sc_draw:
         lda sc_ytab,y
         sta sbuf,x
         lda sc_ph                   ; the next: two periods over the 23
-        clc                         ;  steps, whatever the pitch (Sonido64
+        clc                         ;  steps, whatever the pitch (KLING
         adc #<SC_STEP               ;  shows less of a low note, as its
         sta sc_ph                   ;  samples can be at most 164 cycles
         lda sc_ph+1                 ;  apart)
@@ -792,7 +792,7 @@ st_stop:
 .endif
 .endif
 
-        .include "scopedraw.inc"    ; scope_trace (Sonido64's)
+        .include "scopedraw.inc"    ; scope_trace (KLING's)
 
         .pushseg
         .segment SC_RODATA
