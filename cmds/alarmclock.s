@@ -60,7 +60,7 @@ COL_TITLE_LIGHT = 1             ; the title bar white in light (its own)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define CLOCK_VERSION "0.29"
+.define CLOCK_VERSION "0.30"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -164,6 +164,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta rb_prev
         sta pu_hook+1           ; (popup.inc: no hook)
         jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         lda #COL_FRAME
         sta VIC_BORDER
         lda #COL_INK
@@ -377,21 +378,9 @@ APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the
 
 ; mouse_mv: the pointer follows the mouse (the main loop, pu_tick)
 mouse_mv:
-        jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
@@ -399,13 +388,7 @@ mouse_mv:
         lda #PTR_BIT
         sta ptr_en
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jmp pointer_pos
+@move:  rts
 @still: rts
 
 ; mouse: the pointer follows the mouse (shown once it moves); a click:
@@ -2270,6 +2253,8 @@ spr_nbit: .byte $FE, $FD, $FB
         .include "uci.inc"
 
         .segment "CODE"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 PU_REDRAW = draw_all            ; (nothing saved: the time is drawn while
 PU_MODE = PU_HYBRID             ;  it is open, the menu again over it)

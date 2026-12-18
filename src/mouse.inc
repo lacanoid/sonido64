@@ -19,32 +19,14 @@ mouse_poll:
 
 ; mouse_move: the pointer moved as the mouse did (the pop-up menus too)
 mouse_move:
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF                ; the POT counts up when the mouse goes up
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on            ; a mouse: show the pointer
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jmp pointer_pos
+@move:  rts
 @still: rts
 
 mp_btn: lda in_p1

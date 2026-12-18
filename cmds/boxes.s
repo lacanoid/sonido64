@@ -66,7 +66,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.14"
+.define BOXES_VERSION "0.15"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -512,21 +512,9 @@ redraw_bar:
 ; mouse: the pointer follows the mouse; a click: carry set, A its key
 ; (shifted: the right button): a button's, the close box KEY_CLOSE, the
 ; status line's colours P and I, its turbo T
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
@@ -539,13 +527,7 @@ mouse:  jsr read_ports
         bpl :-
         lda #SPR_DATA/64 & $FF
         sta SPR_PTRS1+PTR_SPR
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
@@ -1290,6 +1272,7 @@ tab20:  .repeat 256, i
         .byte i*20/256
         .endrepeat
 
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (bx_list)
         .include "ports.inc"
         .include "turbo.inc"
         .include "decimal.inc"   ; dec16, prt16: our own LINPRT
@@ -1327,6 +1310,7 @@ l_guii = * + 2
 l_clk2 = *
 l_clkv = * + 2
         RS_POKE VIC_NONE, 0
+        RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
         RS_END
 

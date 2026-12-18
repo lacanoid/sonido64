@@ -77,7 +77,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.08"
+.define PUZZLE_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1007,33 +1007,15 @@ poll:   lda STKEY               ; RUN/STOP: quit
 ; mouse: the pointer follows the mouse; a click on a button: carry set, A
 ; its key (shifted: the right button), on the close box KEY_CLOSE, on the
 ; board KEY_TILE (click_pos the tile's place)
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
@@ -1671,6 +1653,7 @@ sfx_tab:
 
         .include "puzzle_tab.inc"
 PORTS_JOY = 1                   ; (joy_keys)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (pz_list)
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "PUZZLE V", PUZZLE_VERSION
@@ -1698,6 +1681,7 @@ mc12 = * + 5                    ; (its two colours, multicolour)
         RS_POKE VIC_BG0, COL_INK
 d016_lo = * + 2                 ; (hires)
         RS_POKE VIC_CTRL2, $C8
+        RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
         RS_END
 

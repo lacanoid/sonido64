@@ -124,7 +124,10 @@ fo5:    LDA FONT,Y
         INY
         BNE fo5
 .ifdef C128
-        LDA VM1                 ; (C128: the editor's IRQ sets $D018 from VM1)
+        BIT qu_80               ; (C128, 0.16: on 80 columns into the VDC's
+        BPL fo40                ;  character RAM, both sets)
+        JSR vdcfont
+fo40:   LDA VM1                 ; (C128: the editor's IRQ sets $D018 from VM1)
         AND #$F1
         ORA #$0E
         STA VM1
@@ -137,6 +140,51 @@ fo5:    LDA FONT,Y
         LDA #$80                ; SHIFT + C= does not change the set
         STA MODE
         RTS
+.ifdef C128
+; vdcfont: the font (FONT, 256 characters of 8 bytes) to the VDC's
+; character RAM: its two sets, 16 bytes a character (the 8 rows below
+; blank), from the address in register 28
+FONTE = FONT+$800
+vdcfont: LDX #28
+        JSR vdc_get
+        AND #%11100000          ; (its bits 7-5)
+        STA PTR+1
+        LDA #0
+        STA PTR
+        JSR vdc_at
+        LDA #2
+        STA MD+1                ; the two sets
+vf1:    LDA #<FONT
+        STA MS
+        LDA #>FONT
+        STA MS+1
+vf2:    LDY #0
+        LDX #31
+vf3:    LDA (MS),Y
+        JSR vdc_set
+        INY
+        CPY #8
+        BNE vf3
+        LDA #0
+vf4:    JSR vdc_set
+        INY
+        CPY #16
+        BNE vf4
+        CLC
+        LDA MS
+        ADC #8
+        STA MS
+        BCC vf2
+        INC MS+1
+        LDA MS+1
+        CMP #>FONTE
+        BNE vf2
+        DEC MD+1
+        BNE vf1
+        LDA #$80                ; (sys_quit puts the ROM's back)
+        STA qu_font
+        RTS
+.endif
 ; BASIC's ROM out, the RAM under it ours (KERNAL and I/O stay in; nothing
 ; here calls BASIC). sys_quit and a made program's end put R6510 back; so
 ; does RUN/STOP + RESTORE (the KERNAL's NMI calls IOINIT).
@@ -152,6 +200,7 @@ fontoff:
 .ifdef C128
         LDA qu_vm1
         STA VM1
+        JSR vdcback             ; (80 columns: the VDC's sets from the ROM)
 .endif
         LDA qu_vic+2
         STA $D018
@@ -202,7 +251,7 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.15 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.16 ****",13,13,0
 .else
         .byte 13,"        **** RUN64 APL V0.15 ****",13,13,0
 .endif

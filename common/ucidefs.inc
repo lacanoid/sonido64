@@ -22,8 +22,10 @@ UCI_BUSY       = $10
 UCI_DATA_AV    = $80
 UCI_STAT_AV    = $40
 
+.ifndef UCI_BUF
 UCI_BUF = 128                   ; response bytes kept (the rest is read and
-                                ; dropped)
+                                ; dropped); a program may set more, up to
+.endif                          ; 255 (NETWORK: a socket's 250 bytes)
 
 UCI_ST = 30                     ; status text kept
 

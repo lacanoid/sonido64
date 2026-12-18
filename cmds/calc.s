@@ -31,7 +31,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.08"
+.define CALC_VERSION "0.09"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
                                 ; 4 programs, NAME.CAL (0.05); the
@@ -646,33 +646,15 @@ exec:   ldx act
 tick:   lda frame
 :       cmp frame
         beq :-
-        jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+        jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
         inc mouse_on
         jsr pointer_on
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: jsr wheel_poll
         lda in_p1
         and #MB_LEFT
@@ -951,6 +933,7 @@ irq_on: sei
 irq:    lda #1
         sta VIC_IRR
         inc frame
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         jsr UDTIM
         lda #$FF                ; port 1 pressed: no keyboard scan
         sta CIA1_PRA
@@ -1963,6 +1946,7 @@ pdec8:  ldx #0                  ; (a digit printed)
 
 PORTS_JOY = 1
 PORTS_WHEEL = 1                 ; (the editor's listing)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "ports.inc"
 .ifdef FEEDBACK
 .define FB_ID "CALC V", CALC_VERSION

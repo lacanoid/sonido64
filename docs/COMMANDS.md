@@ -191,7 +191,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 **Coming back, how.** A program run from a line takes the memory, CLI with it; when it ends CLI is loaded again and goes on. **The line number is the bookmark**: CLI keeps only the batch's state (56 bytes, `bst`: a mark, a sum, the drive, the number of the line run last, the next line's place and number, flags, the name and its words), and when back takes the first line with a higher number. The state lives in two places, checked by the mark and the sum, the first valid one taken:
 
 1. **In CLI's own copy in the REU** (with xdos64 and an REU): `bst` lies after `prev` (the `!` line), in the part `rx_keep` keeps before each program, so it comes back with CLI. No byte of the core: the core has none to spare (CORE's exchange area is full to `XSIG`, the nucleus has 4 + 5 bytes), and its pages are xdos64's (other work on it at the time).
-2. **At `MEM_P2FREE`, $02A7-$02FF** (89 bytes the KERNAL and BASIC leave unused), always: `bst`'s copy and the last program's line (33 bytes, for `NAME.BAT` when `NAME` was not there). A program may use them (txed64's and SCREEN's pointer is at $02C0, sprite block 11): then, without an REU, CLI says `-- BATCH LOST` and stops, never runs a wrong line. KEEP's `k_state+1` (CLI's own) says that a batch ran the program.
+2. **At `MEM_BATKEEP`, $DFA7-$DFFF**, in the RAM under the I/O (89 bytes; read and written with interrupts off, all RAM in), always: `bst`'s copy and the last program's line (33 bytes, for `NAME.BAT` when `NAME` was not there). Not page 2: SCREEN's stub and the pointer's picture are there ([MEMORY.md](MEMORY.md#page-2)). A program that writes the RAM under the I/O spoils it: then, without an REU, CLI says `-- BATCH LOST` and stops, never runs a wrong line. KEEP's `k_state+1` (CLI's own) says that a batch ran the program.
 
 **The file again**: CLI loads it whole at $3000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s. With xdos64 and an REU it is kept as the block `BATCH` when the batch starts (`rx_put`), and brought back after each program (`rx_get`): no disk at all, and **the seek** is used: the next line's place in the file (2 bytes) and number are kept, and CLI starts there when the line found has that number, else reads from the start. Without an REU it is loaded again from the disk after each program, so a line added meanwhile with a higher number is run, one with a lower number is not; with the REU the batch runs as it was when it started. No drive seek: CBM DOS's `P` is for REL files only, and the Ultimate's file seek (UCI, its DOS target) is not needed when the whole file is one LOAD.
 
@@ -206,7 +206,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 - AmigaDOS is the preferred command set.
 - Assign names are 1 to 4 letters.
 - The spec is `8:` (not VMS's `8::`).
-- Batch files' state (2026-12-14, CLI 0.20): in CLI's copy in the REU and at $02A7-$02FF with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
+- Batch files' state (2026-12-14, CLI 0.20): in CLI's copy in the REU and at $DFA7-$DFFF (under the I/O; until 2026-12-18 page 2, SCREEN's and the pointer's) with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
 
 ## To settle
 

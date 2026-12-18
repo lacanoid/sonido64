@@ -33,7 +33,8 @@
 ; and theme.inc included before, and glyphs.inc (the skin), with SCREEN, SPR_DATA (64 bytes for the
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
-; frame after the keyboard scan; it puts back the IRQ and the sprite.
+; frame after the keyboard scan (PORTS_IRQ: mouse_frame from that IRQ);
+; it puts back the IRQ and the sprite.
 ;
 ; Where it goes: its code where it is included; its variables in BSS, or
 ; with CH_SEGS in the segment CHBSS, or with CH_VARS = an address laid
@@ -112,6 +113,9 @@ ch_loop:
         cmp ch_last
         beq @key
         sta ch_last
+.ifdef PORTS_IRQ
+        jsr mouse_get           ; (ch_irq read it, moved the pointer)
+.else
         lda #$7F                ; port 1's POT lines, then two of the
         sta CH_CIA1_PRA         ;  SID's measures (512 cycles each) after
         ldx #17                 ;  the keyboard scan: 17 raster lines,
@@ -121,6 +125,7 @@ ch_loop:
         dex
         bne :--
         jsr read_ports
+.endif
         jsr ch_mouse            ; A: a key it stands for, or 0
         beq @key
         cmp #$FE                ; (the scroll bar moved the list: drawn
@@ -355,6 +360,15 @@ ch_say: jsr ch_msg_now          ; (a message, then the loop)
 ; moves); a left click gives A = the key it stands for (0: none, $FF:
 ; another file chosen)
 ch_mouse:
+.ifdef PORTS_IRQ
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
+        beq @still
+        lda mouse_on
+        bne @still
+        inc mouse_on
+        jsr pointer_on
+.else
         lda in_potx
         ldy mx_old
         jsr mdelta
@@ -381,6 +395,7 @@ ch_mouse:
         ldx #2
         jsr move_axis
         jsr pointer_pos
+.endif
 @still:
 .ifdef PORTS_WHEEL
         jsr ch_wheel            ; the wheel scrolls the list
@@ -550,6 +565,9 @@ ch_irq_off:
 ch_irq: lda #1
         sta CH_VIC_IRR
         inc ch_frame
+.ifdef PORTS_IRQ
+        jsr mouse_frame         ; the mouse, the pointer (ports.inc)
+.endif
         jmp (ch_cinv)
 
 ; ch_restore: undo the directory changes, back to where it started

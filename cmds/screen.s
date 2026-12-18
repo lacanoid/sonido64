@@ -30,8 +30,8 @@
 ; or RUN): its letters read there (g_let). With `#E` SCREEN parks: its
 ; parts off, its vectors as found, the pointer off, its slots free, its
 ; pages kept under the KERNAL ($F300-$FDFF: past FBLINE's $E800-$F2FF,
-; and xdos64's REU window puts back what it borrows), and a 14-byte stub
-; in IGONE ($02AB). The next program start without `#E` (the shell coming
+; and xdos64's REU window puts back what it borrows), and an 18-byte stub
+; in IGONE (P2_STUB, $02AB). The next program start without `#E` (the shell coming
 ; back), or BASIC's direct mode, brings it back: the pages copied back and
 ; hooked again. The guard's code sits under the KERNAL too: $FF40-$FFF9
 ; (always) and $FE00-$FF3F (the part run at a program start; with the
@@ -94,7 +94,7 @@ CIA2_PRA    = $DD00
 COLRAM      = $D800
 TEXT        = $0400             ; the KERNAL's screen
 SPR_PTR7    = TEXT + $3FF       ; sprite 7's pointer (text mode)
-SPR_DATA    = $02C0             ; its picture: block 11 (free to programs)
+SPR_DATA    = P2_SPRITE         ; its picture: block 11 (MEM_P2FREE)
 PTR_BIT     = $80
 MB_LEFT     = $10
 MB_RIGHT    = $01
@@ -110,7 +110,7 @@ BSPR        = $DC00             ; the pointer's picture in VIC bank 3
 BSPR_PTR    = MATRIX + $3FF     ; sprite 7's pointer there
 PRG_START   = MEM_TPA + 3       ; TXTPTR at a program's first statement
 ST_OFS      = $3300             ; the pages parked: $C000-$CAFF + this
-SC_STUB     = PG2_FREE + 4      ; the stub in IGONE while parked (14 bytes)
+SC_STUB     = P2_STUB           ; the stub in IGONE while parked (18 bytes)
 G_ACT       = $FE00             ; the guard's part for a program's start
 P_OFF       = MEM_EDITOR        ; a part's entries (FULL's, the bitmap's):
 P_ON        = MEM_EDITOR + 3    ;  off (C set: could not), on again,
@@ -1002,7 +1002,7 @@ g_copy: ror g_dir
 ST_N     = 18                   ; the stub: 16 bytes of code, its vector
 st_tail  = SC_STUB + 8
 st_vec   = SC_STUB + 16
-        .assert SC_STUB + ST_N <= PG2_FREE + 25, error, "the stub"
+        .assert SC_STUB + ST_N <= P2_SPRITE, error, "the stub: page 2 (docs/MEMORY.md)"
 
 g_first: .byte 0                ; the first page parked
 g_dir:  .byte 0

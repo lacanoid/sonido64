@@ -2132,11 +2132,17 @@ n_getk: JSR rt_brk              ; QUAD-GETKEY: a key, waited for
 n_cols: LDA PF_BORDER           ; QUAD-COLORS: the border, the screen, the ink
         AND #15
         STA OUTB
+.ifdef C128
+        JSR pap_get             ; (as the VIC's colours on either screen)
+        STA OUTB+1
+        JSR ink_get
+.else
         LDA PF_BG
         AND #15
         STA OUTB+1
         LDA COLOR
         AND #15
+.endif
         STA OUTB+2
         LDA #3
 bvout:  LDX #<OUTB
@@ -2210,11 +2216,18 @@ lb_25:
         LDY IA
         JSR rt_scrad
         BCS m_bad
+.ifdef C128
+        JSR scr_ld              ; (either screen)
+        STA OUTB
+        JSR rt_coladr
+        JSR col_ld
+.else
         LDA (PTR),Y
         STA OUTB
         JSR rt_coladr
         LDA (PTR),Y
         AND #15
+.endif
         STA OUTB+1
         LDA #2
         BEQ lb_28

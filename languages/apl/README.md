@@ -60,7 +60,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$7F42 (the font's hole at $3800-$3FFF kept), the names $7F42, the workspace $8442-$8C00 (1982 bytes), the arena $8C00-$B200 (9.5 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64. The font: the VIC's charset at $3800 in bank 0, VM1 $1E. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$8207 (the font's hole at $3800-$3FFF kept), the names $8207, the workspace $8707-$8D00 (1528 bytes), the arena $8D00-$B200 (9.25 KB, room for a 30 by 30 outer product; the C64's 11.8), the tables $B200 as on the C64 (0.16). The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Not there
 

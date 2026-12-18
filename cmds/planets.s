@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.10"
+.define PLANETS_VERSION "0.11"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -160,6 +160,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mouse_on
         sta mb_prev
         jsr mouse_init
+        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
 redraw: jsr draw_all
 new:    jsr show
 
@@ -1161,21 +1162,9 @@ sun_pos:
 ; carry set, A the key it stands for: the close box Q, a tab its letter,
 ; on EARTH the globe's left or right half , or . (turn it); in full
 ; screen any click leaves it (F)
-mouse:  jsr read_ports
-        lda in_potx
-        ldy mx_old
-        jsr mdelta
-        sty mx_old
-        sta mdx
-        lda in_poty
-        ldy my_old
-        jsr mdelta
-        sty my_old
-        eor #$FF
-        clc
-        adc #1
-        sta mdy
-        ora mdx
+mouse:  jsr mouse_get
+        lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
         beq @still
         lda mouse_on
         bne @move
@@ -1184,13 +1173,7 @@ mouse:  jsr read_ports
         lda tab                 ; (Neptune a ball now)
         bne @move
         jsr place
-@move:  lda mdx
-        ldx #0
-        jsr move_axis
-        lda mdy
-        ldx #2
-        jsr move_axis
-        jsr pointer_pos
+@move:
 @still: lda in_p1
         and #MB_LEFT
         tax
@@ -1954,6 +1937,8 @@ txt_title: .byte "PLANETS  V", PLANETS_VERSION, " ", 0
         .include "uci.inc"
 
         .segment "CODE"
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 
         .segment "BSS"

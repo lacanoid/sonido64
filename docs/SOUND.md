@@ -157,7 +157,7 @@ Levels as the library's others (sustain $B-$D, pulse widths 12-37 %; no combined
 
 **Decided 2026-12-11:** the sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. Editing them is the instrument editor's work (a separate app, later); the player only loads and uses them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
 
-**A piece's own library** (MIDIPLAY 0.25, [MIDI.md](MIDI.md#what-it-does)): `NAME.IN64` beside `NAME.MID` (NAME cut to 11 letters) is read for that piece in place of `GM.IN64`; `tools/piece_in64.py` makes one as GM with some sounds changed (`ACID.IN64`, `AMBIENT.IN64` on the MIDI disk).
+**A piece's own library** (MIDIPLAY 0.25, [MIDI.md](MIDI.md#what-it-does)): `NAME.IN64` beside `NAME.MID` (NAME cut to 11 letters) is read for that piece in place of `GM.IN64`; `tools/piece_in64.py` makes one as GM with some sounds changed (`ACID.IN64`, `AMBIENT.IN64` on the MIDI disk); a small library of its own, only the piece's sounds, is a text in `data/instruments` (ELECTRO's `NEBULA.IN64` ... `ASSEMBLY.IN64`, 3-4 blocks each: 10-17 instruments, their wave table, chains, a program map and a kit, [MIDI.md](MIDI.md#electro-our-own-in-the-spirit-of-jarre-and-kraftwerk)).
 
 ### Banks and kits
 

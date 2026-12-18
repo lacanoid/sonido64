@@ -64,7 +64,7 @@ Small choices made along the way, easy to change:
 - Program files (`.APP`): the kinds of line beyond CLI's commands (`?` `^` `=` `.` `,` `+ ! #`) are designed, not read yet; whether `APPS` becomes an index made from them; whether a `.APP` folder may hold its program. ([RESOURCES.md](RESOURCES.md#program-files-app)) ([COMMANDS.md](COMMANDS.md#to-settle))
 - Which commands become internal to imon (TYPE, ASSIGN) and which stay programs. ([COMMANDS.md](COMMANDS.md#to-settle))
 - Whether `0:`, a CBM drive number, may follow the device in a file spec (`8:0:NAME`). ([COMMANDS.md](COMMANDS.md#to-settle))
-- Batch files in CLI: settled 2026-12-14 (CLI 0.20): their state in CLI's copy in the REU and at $02A7-$02FF (a mark and a sum), not in the core; they go on after a program without xdos64 too. ([COMMANDS.md](COMMANDS.md#batch-files))
+- Batch files in CLI: settled 2026-12-14 (CLI 0.20): their state in CLI's copy in the REU and at $DFA7-$DFFF, under the I/O (a mark and a sum), not in the core; they go on after a program without xdos64 too. ([COMMANDS.md](COMMANDS.md#batch-files))
 - What goes into CLI, beyond imon: requirement checks, history, wildcards, redirection. ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli))
 
 ## Apps and files

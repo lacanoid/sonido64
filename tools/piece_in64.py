@@ -34,6 +34,18 @@ PIECES = {
         98: ('$09, $0B, $10, $00, $00, $00, $00, $1D, $10, $00, $0C, $03,'
              ' $00, $00, $00, $82', 'LONG BELL'),
     },
+    # ELECTRO's found pieces whose files ask for a piano (no program
+    # change: program 0), 2026-12-14: EMPACOTATRON's "bleep-bloopy" line
+    # on a short pulse whose width moves; SPACETUNE's two parts on a saw
+    # with a slow attack and vibrato, a space synth
+    'empacotatron': {
+        0: ('$04, $96, $40, $00, $00, $06, $10, $00, $00, $00, $00, $00,'
+            ' $00, $00, $00, $82', 'BLEEP SYNTH'),
+    },
+    'spacetune': {
+        0: ('$28, $A8, $20, $00, $00, $00, $00, $2D, $14, $00, $00, $00,'
+            ' $00, $00, $00, $82', 'SPACE SYNTH'),
+    },
 }
 
 
