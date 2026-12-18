@@ -41,7 +41,7 @@
 ; arpeggiate d and a notes a bit").
 ;
 ; In a window in the mac64 skin (docs/GUI.md): the title bar with the
-; close box, the button bar, the SIDs' row (row 23: each address, lit
+; close box, the button bar, the SIDs' row (screen row 23: each address, lit
 ; when used; a click uses that many), the status line (N SIDS, M VOICES;
 ; what is playing; PAL or NTSC). The button bar:
 ;   PLAY    from the start, the same random start again (P or SPACE;
@@ -55,7 +55,7 @@
 ; corner, C= + B or C= + @: feedback (FEEDBACK builds: do_fb). The mouse (1351, port 1):
 ; the pointer (sprite 7) shows when it moves.
 ;
-; The picture: a hires bitmap (VIC bank 1) in rows 3-21, time going right
+; The picture: a hires bitmap (VIC bank 1) in rows 3-20, time going right
 ; (322 ticks to the 320 pixels), each voice's pitch drawn up (2 pixels a
 ; semitone, C1 at the bottom): a line from where it was a tick before,
 ; so the swarm draws itself and turns into straight lines, the chord.
@@ -65,11 +65,13 @@
 ; to brown and grey. At the climax "DEEP NOTE" in three expanded sprites
 ; (bank 1, the letters from chars14_mac) glowing, fading with the sound.
 ;
-; The split (common/raster.inc, dn_list): rows 0-1 and 23-24 text (bank
-; 0, chars14_mac), rows 3-21 the bitmap; rows 2 and 22 plain (CH_PLAIN
-; in both banks, as BOXES), so the stores at PF_LINE and GUI_LINE never
-; show. The KERNAL's IRQ below the picture. The work (the voices, the
-; SIDs, the drawing, the keys and the mouse) in the main loop, once a
+; The split (common/raster.inc, dn_list): rows 0-1 and 21-23 of SCREEN
+; text (bank 0, chars14_mac), rows 3-20 the bitmap, g lines lower (0-7;
+; the shake, sh_top, sh_bot: 8 lines of FLD above and below it, so the
+; text rows 21-23 show as the screen's rows 22-24); rows 2 and 21 plain
+; (row 2 CH_PLAIN in both banks, as BOXES), so the stores at PF_LINE
+; never show. The KERNAL's IRQ below the picture. The work (the voices,
+; the SIDs, the drawing, the keys and the mouse) in the main loop, once a
 ; frame after the list's END.
 ;
 ; Memory: the program $0801-$37FF, the font $3800-$3EFF (loaded there),
@@ -167,15 +169,19 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CLOSE = $FF                 ; (the close box clicked)
 KEY_SID   = $FE                 ; (an address in the SIDs' row clicked)
 BAR_ROW  = 1
-SID_ROW  = 23
-STA_ROW  = 24
-PF_TOP   = 3                    ; the picture's rows in the window
-PF_ROWS  = 19
-PF_H     = PF_ROWS * 8          ; 152 pixels
+PF_TOP   = 3                    ; the picture's rows in the screen
+PF_ROWS  = 18                   ;  (0.08: 18, and 8 lines for the shake)
+PF_H     = PF_ROWS * 8          ; 144 pixels
+PLAIN_ROW = PF_TOP + PF_ROWS    ; the plain row below (screen row 22)
+SID_ROW  = PLAIN_ROW + 1        ; (the screen's rows: shown a row lower,
+STA_ROW  = SID_ROW + 1          ;  as rows 23 and 24, after the 8 lines)
+SID_Y    = SID_ROW + 1          ; the SIDs' row on the screen (the mouse)
 TOP_LINE = 40                   ; above the picture
 PF_LINE  = 70                   ; in row 2 (67-74): the bitmap's
-GUI_LINE = 230                  ; in row 22 (227-234): text again
+BOT_LINE = 215                  ; + g: after row 20's first line (211 + g)
+GUI_LINE = 227                  ; row 21 (plain)
 LOW_LINE = 251                  ; below the picture: the KERNAL
+SH_G0    = 4                    ; the picture's lines down at rest (0-7)
 TITLE_Y  = 50 + 8*4 + 2         ; the title's sprites: row 4
 TITLE_X  = 24 + (320 - 144) / 2
 
@@ -285,6 +291,14 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta seed
         lda TIME+2
         sta seed+1
+        lda #$FF                ; the byte the VIC shows in idle lines
+        sta SPR_DATA+63         ;  ($3FFF, bank 0; bank 1's too):
+        sta SPR_DATA1+63
+        sta sh_r                ;  black, as text too (the shake's 8 lines)
+        lda #SH_G0
+        sta sh_g
+        lda #CTRL2_STD
+        sta sh_x16
         jsr bm_init
         jsr title_init
         jsr mouse_init
@@ -332,13 +346,11 @@ loop:   lda rs_frame
 quit:   jsr silence
         lda #0
         sta t_on         ; (the title off)
+        sta sh_lvl              ; (the shake off)
         lda bank0
         sta l_pfb
         lda #CTRL_TXT
         sta l_pfc
-        sta l_guic
-        lda #CTRL2_STD          ; (the shake off)
-        sta l_pfx
         lda rs_frame            ; (a frame of it seen)
 :       cmp rs_frame
         beq :-
@@ -778,12 +790,10 @@ do_play:
 do_stop:
         lda state
         beq @r
-        lda #CTRL2_STD          ; (the shake off)
-        sta l_pfx
-        jsr sh_rest
         jsr let_go
         lda #0
         sta state
+        sta sh_lvl              ; (the shake off)
         sta t_on
         jsr title_show
         lda #PH_STOP
@@ -1026,64 +1036,230 @@ sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 
 ; shake: the screen shaken while the chord plays (the user: "shake the
 ; screen a bit while the final part plays"; 0.07: "not enough. more
-; pronounced faster, like earthquake"): every tick a new random place for
-; the bitmap, x by $D016 (dn_list's l_pfx, 0-7 pixels; 38 columns while
-; it shakes, so no edge shows) and y by $D011 (l_pfc's YSCROLL, written in
-; the plain row 2: 3 at rest, 4 or 5 the rows below 1 or 2 lines lower,
-; idle lines put in as FLD does; never less, which would start a bad line
-; in mid-row and repeat a row; l_guic the same in row 22, so the bottom
-; two rows follow the picture and none is lost; the title bar stays). The
-; amount rises from the landing (16 s) to the arpeggio's peak (19-21.5 s)
-; and dies away to the fade's end.
-shake:  ldx #SH_N
+; pronounced faster, like earthquake"; 0.08: "too slow, too weak, doesn't
+; seem to move right, kind of seems to get stuck"). Here, a tick: only
+; how hard (sh_lvl 0-4), by the time: rising from the landing (16 s) to
+; the peak (19-21.5 s), dying away to the fade's end. The moves are the
+; IRQ's, a new place every frame (sh_frame; 0.07 moved it a tick, from
+; the main loop, which falls behind a frame at times: the place held, and
+; its random repeated in short cycles)
+shake:  ldy #0
+        ldx #SH_N
 @f:     dex
-        bmi @z
+        bmi @s
         lda tick
         cmp sh_tl,x
         lda tick+1
         sbc sh_th,x
         bcc @f
-        lda sh_xm,x             ; 0: still
-        beq @z
-        jsr sh_rnd              ; x: 0 to the mask
-        and sh_xm,x
-        ora #CTRL2_STD & $F7    ;  (38 columns)
-        sta l_pfx
-        jsr sh_rnd              ; y: 3 + (0 to the mask, at most 2)
-        and sh_ym,x
-        cmp #3
-        bcc :+
-        lda #2
-:       adc #3                  ;  (carry clear)
-        tax
-        ora #CTRL_BM & $F8
-        sta l_pfc
-        txa
-        ora #CTRL_TXT & $F8
-        sta l_guic
+        ldy sh_lv,x
+@s:     sty sh_lvl
         rts
-@z:     lda #CTRL2_STD          ; at rest
-        sta l_pfx
-sh_rest: lda #CTRL_BM           ; (do_stop's too)
-        sta l_pfc
-        lda #CTRL_TXT
-        sta l_guic
-        rts
-sh_rnd: lda sh_r                ; (its own random: r * 5 + 1, the top
-        asl a                   ;  bits: r / 32 in 0-7, or more bits)
-        asl a
-        adc sh_r
-        adc #1
-        sta sh_r
-        lsr a
-        lsr a
-        lsr a
-        rts
-sh_tl:  .lobytes T_HOLD, T_HOLD+60, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
-sh_th:  .hibytes T_HOLD, T_HOLD+60, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
+sh_tl:  .lobytes T_HOLD, T_HOLD+60, T_HOLD+110, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
+sh_th:  .hibytes T_HOLD, T_HOLD+60, T_HOLD+110, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
 SH_N = * - sh_th
-sh_xm:  .byte 1, 3, 7, 3, 3, 1, 0       ; x: 0-1, 0-3, 0-7 pixels
-sh_ym:  .byte 1, 1, 3, 1, 1, 1, 0       ; y: 0-1 lines down, 0-2 at the peak
+sh_lv:  .byte 1, 2, 3, 4, 3, 2, 1, 0
+
+; The moves (0.08). y: the picture (rows 3-20, 144 lines) g lines down in
+; the 152 between the plain rows 2 and 21, g 0-7 (SH_G0, 4, at rest; the
+; screen's rows 0-1 and 21-24 stay): above it g lines, below it 8 - g,
+; where the VIC has no bad line (FLD: YSCROLL changed a line at a time,
+; never the line's own) and shows its idle byte ($3FFF, $FF: black); so
+; the screen has 24 rows of text (the SIDs' row and the status line are
+; rows 22 and 23 of SCREEN; 25 rows of 8 lines leave none to spare: the
+; bottom ones would go into the border). Not more than 7 down: row 21
+; must start at 227, and the switch to text comes in a black line below
+; the picture. x: $D016's fine scroll, 0-7 pixels, 38 columns meanwhile.
+; The title's sprites move with it. Each frame: the direction turned (3
+; times in 4, y and x on their own), the amount the level's or one less,
+; and now and then a jolt (level in 32): as far as it goes, 4
+
+; sh_frame: (sh_bot's end, line 227) the next frame's place
+sh_frame:
+        ldx sh_lvl
+        bne @go
+        lda #SH_G0              ; still
+        sta sh_g
+        lda #CTRL2_STD
+        sta sh_x16
+        lda #0
+        jmp @spr
+@go:    jsr sh_rnd              ; (16 bits: sh_r, sh_r+1)
+        lda sh_am-1,x
+        sta sh_my
+        sta sh_mx
+        cpx #2
+        bcc @j
+        lda sh_r                ; one less: y by bit 2
+        and #4
+        beq :+
+        dec sh_my
+:       lda sh_r+1              ;  x by bit 7
+        bpl @j
+        dec sh_mx
+@j:     lda sh_r                ; a jolt: bits 3-7 below the level
+        lsr a
+        lsr a
+        lsr a
+        cmp sh_jc-1,x
+        bcs @d
+        lda #4
+        sta sh_my
+        sta sh_mx
+@d:     lda sh_r                ; the directions: turned unless bits 0-1
+        and #3                  ;  are 0 (y: sh_r's, x: sh_r+1's)
+        beq :+
+        lda sh_dir
+        eor #1
+        sta sh_dir
+:       lda sh_r+1
+        and #3
+        beq :+
+        lda sh_dir
+        eor #2
+        sta sh_dir
+:       lda sh_dir              ; y: SH_G0 + or - the amount (0-7)
+        and #1
+        beq @up
+        lda #SH_G0
+        clc
+        adc sh_my
+        cmp #8
+        bcc @y
+        lda #7
+        bne @y
+@up:    lda #SH_G0
+        sec
+        sbc sh_my
+@y:     sta sh_g
+        lda sh_dir              ; x: 4-7 or 3-0
+        and #2
+        beq @l
+        lda #3
+        clc
+        adc sh_mx
+        bne @x
+@l:     lda #4
+        sec
+        sbc sh_mx
+@x:     tay
+        ora #CTRL2_STD & $F7    ;  (38 columns)
+        sta sh_x16
+        tya
+@spr:   sta sh_t                ; the title with the picture: x + A, y
+        ldx #4                  ;  + g - SH_G0
+        ldy #2
+:       lda t_x,y
+        clc
+        adc sh_t
+        sta VIC_SP0X,x
+        lda sh_g
+        adc #TITLE_Y-SH_G0      ;  (C clear)
+        sta VIC_SP0Y,x
+        dex
+        dex
+        dey
+        bpl :-
+        lda sh_g                ; the list's WAIT below
+        clc
+        adc #BOT_LINE
+        sta l_botw
+        rts
+sh_am:  .byte 1, 2, 3, 4        ; the amount a level (one less, by chance)
+sh_jc:  .byte 1, 2, 3, 4        ; its jolts' chance in 32, a frame
+
+; sh_rnd: the shake's own random: a 16-bit xorshift (7, 9, 8: John
+; Metcalf's), all bits good (0.07's r * 5 + 1: its low bits short cycles)
+sh_rnd: lda sh_r+1
+        lsr a
+        lda sh_r
+        ror a
+        eor sh_r+1
+        sta sh_r+1
+        ror a
+        eor sh_r
+        sta sh_r
+        eor sh_r+1
+        sta sh_r+1
+        rts
+
+; sh_top: (the list, at PF_LINE, after the mode's store) row 3 at line
+; 75 + g: FLD to line 73; YSCROLL (3 + g) & 7 at 74 (g 7: in 75, 74 its
+; line); x at 74's end, in the horizontal blank (38 columns from the
+; 40's there: a store at cycles 56-57 would leave the right border open)
+sh_top: lda l_pfc               ; the mode (bitmap; quitting text)
+        and #$F8
+        sta sh_m
+        lda #PF_LINE+3
+        jsr sh_fld
+        lda sh_g                ; Y: row 3's YSCROLL
+        clc
+        adc #3
+        and #7
+        ora sh_m
+        tay
+        ldx sh_x16
+        lda #PF_LINE+4          ; 74's start
+        jsr sh_wt
+        lda sh_g
+        cmp #7
+        bcs :+
+        sty VIC_CTRL1           ; g 0-6: now
+:       lda #3                  ; (74's end: cycles 60-68; the pointer on
+        jsr sh_dly              ;  lines 71-75 makes it later, in VICE up
+                                ;  to a line: a line's left border open)
+        stx VIC_CTRL2
+:       lda VIC_RASTER          ; g 7: in 75 (YSCROLL 2 in 74 before its
+        cmp #PF_LINE+5          ;  cycle 55 would start a bad line there,
+        bcc :-                  ;  mid-row: seen in VICE)
+        sty VIC_CTRL1
+        rts
+
+; sh_bot: (the list, at BOT_LINE + g) FLD below row 20 (from 211 + g)
+; to line 225, black; at 226's start text, bank 0, YSCROLL 3: row 21 at
+; 227 (GUI_LINE); 40 columns at 226's end, in the horizontal blank (at
+; cycles 17-18 the left border would stay closed: a line of border, seen
+; in VICE)
+sh_bot: lda #GUI_LINE-2
+        jsr sh_fld
+        ldx #CTRL2_STD
+        lda #GUI_LINE-1         ; 226's start
+        jsr sh_wt
+        lda bank0
+        sta CIA2_PRA
+        lda #CTRL_TXT
+        sta VIC_CTRL1
+        lda #2                  ; (its end: cycles 57-65)
+        jsr sh_dly
+        stx VIC_CTRL2
+        jmp sh_frame            ; (here, not below the picture: there the
+                                ;  KERNAL's IRQ after it went past NTSC's
+                                ;  last line, and frames lost the split)
+
+; sh_fld: to line A (below 256): each line YSCROLL (line - 1) & 7, never
+; its own or the next's: no bad line
+sh_fld: sta sh_t
+@l:     lda VIC_RASTER
+        cmp sh_t
+        bcs @r
+        adc #7                  ; (C clear)
+        and #7
+        ora sh_m
+        sta VIC_CTRL1
+        bcc @l                  ; (always: the line below 249)
+@r:     rts
+
+; sh_wt: to line A's start (9 cycles at most late; past it: at once)
+sh_wt:  cmp VIC_RASTER
+        bcc @r
+        bne sh_wt
+@r:     rts
+
+; sh_dly: 7 * A + 11 cycles, the JSR's too
+sh_dly: sec
+        sbc #1
+        bne sh_dly
+        rts
 
 ; arp: with 1 SID, from T_SNAP: a step after arp_iv's ticks (the
 ; rate rising from 3 steps a second to 12.5, held, falling back), then,
@@ -1209,8 +1385,9 @@ freq:   ldy p_hi,x
         sta (vp),y
         rts
 
-; pitch_y: A = the line for voice X's pitch: 147 - pitch * 2 (in
-; semitones), 4-147
+; pitch_y: A = the line for voice X's pitch: 143 - pitch * 2 (in
+; semitones), 0-143 (0.08: the picture SH_G0 lines lower: on the screen
+; where it was)
 pitch_y:
         lda p_lo,x
         asl a
@@ -1218,7 +1395,7 @@ pitch_y:
         rol a
         eor #$FF
         sec
-        adc #147
+        adc #PF_H-1
         rts
 
 ; ---------------------------------------------------------------------------
@@ -1733,31 +1910,32 @@ mouse:  jsr mouse_get
         sta sf_t                ; (the button)
         lda mouse_on
         beq @no
-        jsr mouse_cell
-        lda mc_row
-        bne :+
-        lda mc_col              ; the close box
+        jsr mouse_cell          ; (0.08: named labels; 0.07's ":" for the
+        lda mc_row              ;  close box sent every click below the
+        bne @rows               ;  title bar to the @'s, the user: "buttons
+        lda mc_col              ;  are not clickable"); the close box
 .ifdef FEEDBACK
         cmp #FB_COL             ;  (the @: feedback)
-        bne :+                  ; (0.07: was :++, past the close box: the
-                                ;  user, "CLOSE BOX DOESNT CLOSE THE APP")
-        lda #FB_KEY
-        sec
-        rts
-:       lda mc_col
+        beq @fb
+        tax                     ;  (Z: column 0)
 .endif
         bne @no
         lda #KEY_CLOSE
         sec
         rts
-:       cmp #BAR_ROW
-        bne :+
+.ifdef FEEDBACK
+@fb:    lda #FB_KEY
+        sec
+        rts
+.endif
+@rows:  cmp #BAR_ROW
+        bne @sids
         ldx mc_col
         lda bar_key,x           ; the button there (0: none)
         bne @shift
 @no:    clc
         rts
-:       cmp #SID_ROW
+@sids:  cmp #SID_Y
         bne @no
         lda mc_col              ; (column - 1) / 5: which address
         sec
@@ -1788,7 +1966,6 @@ set_list:
         sta l_pfc
         lda bank0
         sta l_topb
-        sta l_guib
         rts
 
 ; ---------------------------------------------------------------------------
@@ -1810,7 +1987,7 @@ draw_screen:
         sta COLRAM+$2E8,x
         inx
         bne :-
-        ldx #0                  ; rows 3-21: plain, black (the TV's)
+        ldx #0                  ; rows 3-20: plain, black (the TV's)
 :       lda #CH_PLAIN
         sta SCREEN+PF_TOP*40,x
         sta SCREEN+PF_TOP*40+PF_ROWS*40-256,x
@@ -1831,14 +2008,13 @@ draw_screen:
         ldx #39
 :       lda #CH_STRIPES
         sta SCREEN,x
-        lda #CH_PLAIN           ; the plain rows, in both banks
+        lda #CH_PLAIN           ; the plain rows (row 2 in both banks)
         sta SCREEN+2*40,x
-        sta SCREEN+22*40,x
+        sta SCREEN+PLAIN_ROW*40,x
         sta BM_SCR+2*40,x
-        sta BM_SCR+22*40,x
         lda #COL_PAPER
         sta COLRAM+2*40,x
-        sta COLRAM+22*40,x
+        sta COLRAM+PLAIN_ROW*40,x
         dex
         bpl :-
         lda #CH_CLOSE
@@ -2205,8 +2381,9 @@ PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "raster.inc"    ; the split (docs/RASTER.md)
 
 ; dn_list: the frame: at TOP_LINE text in bank 0, at PF_LINE the bitmap
-; in bank 1, at GUI_LINE text in bank 0 again; at LOW_LINE the KERNAL.
-; The bytes set by set_list (quit: text throughout)
+; in bank 1 (sh_top: g lines lower), below it text in bank 0 again
+; (sh_bot, and the next frame's shake); at LOW_LINE the KERNAL. The bytes set
+; by set_list and sh_frame (quit: text throughout)
 dn_list:
         RS_WAIT TOP_LINE
         RS_POKE VIC_CTRL1, CTRL_TXT
@@ -2217,14 +2394,10 @@ l_pfb = * + 2
         RS_POKE CIA2_PRA, 0
 l_pfc = * + 2
         RS_POKE VIC_CTRL1, CTRL_TXT
-l_pfx = * + 2                   ; (shake: the bitmap 0-7 pixels right;
-        RS_POKE VIC_CTRL2, CTRL2_STD ;  late in the plain row 2)
-        RS_WAIT GUI_LINE        ; (text first, bank 1's CH_PLAIN; then bank 0)
-l_guic = * + 2                  ; (shake: YSCROLL as l_pfc's)
-        RS_POKE VIC_CTRL1, CTRL_TXT
-l_guib = * + 2
-        RS_POKE CIA2_PRA, 0
-        RS_POKE VIC_CTRL2, CTRL2_STD ; (the text still)
+        RS_CALL sh_top          ; (row 3 at 75 + g; x from line 75)
+l_botw = *                      ; (sh_frame: BOT_LINE + g)
+        RS_WAIT BOT_LINE+SH_G0
+        RS_CALL sh_bot          ; (text again, row 21 at 227)
         RS_WAIT LOW_LINE
         RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
@@ -2292,7 +2465,15 @@ shim_p:  .res 1                 ;  its phase
 t_on: .res 1             ; the title's sprites: 0 off, 7 on
 arp_c:   .res 1                 ; the arpeggio: ticks to its next step
 arp_s:   .res 1                 ;  its steps
-sh_r:    .res 1                 ; (shake: its random)
+sh_lvl:  .res 1                 ; the shake: 0 still, 1-4 (shake)
+sh_r:    .res 2                 ;  its random (sh_rnd)
+sh_g:    .res 1                 ;  the picture's lines down (0-7)
+sh_dir:  .res 1                 ;  bit 0 y down, bit 1 x right
+sh_my:   .res 1                 ;  (sh_frame: the amounts)
+sh_mx:   .res 1
+sh_t:    .res 1                 ;  (the IRQ's: a line, an x)
+sh_m:    .res 1                 ;  $D011's mode bits (sh_top)
+sh_x16:  .res 1                 ;  $D016: x, 38 or 40 columns
 arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
 arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
 key:     .res 1                 ; (draw_bar)
