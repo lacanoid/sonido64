@@ -1245,8 +1245,10 @@ k_parent:
         sta nav_dir
         lda #3
 cd_send:
-        jsr busy_on             ; (off: read_dir's rd_done, or below)
-        ldx #<cmdbuf
+        pha                     ; (the length: busy_on changes A, so since
+        jsr busy_on             ;  0.59 the command went out as long as
+        pla                     ;  the pointer's Y: FEEDBACK-0.73-015's 71;
+        ldx #<cmdbuf            ;  off: read_dir's rd_done, or below)
         ldy #>cmdbuf
         jsr cmd_status          ; the drive's answer, when not 00
         ldy nav_dir
