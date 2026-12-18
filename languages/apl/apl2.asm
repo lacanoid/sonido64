@@ -1222,7 +1222,15 @@ dyadw:  LDY #0
         LDA (FP),Y
         CMP #K_DFN
         BEQ dw9
-        CMP #0
+        CMP #K_SYS              ; X Y QUAD-PLOT M: M as it is
+        BNE dw0
+        INY
+        LDA (FP),Y
+        CMP #15
+        BEQ dw1
+        DEY
+        LDA (FP),Y
+dw0:    CMP #0
         BNE dw2
         INY
         LDA (FP),Y

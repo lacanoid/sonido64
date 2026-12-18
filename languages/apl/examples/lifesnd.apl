@@ -6,7 +6,7 @@ H←{⍉⍵+(1⌽⍵)+¯1⌽⍵}
 NEXT←{⍵ {3=⍵-⍺×4=⍵} H H ⍵}
 SCALE←262 294 330 392 440 523 587 659 784 880 1047 1175 1319 1568 1760
 NOTE←{SCALE[1+15|⌊⍵÷3]}
-SHOW←{⎕LOCATE 0 0 ⋄ ⎕←(⍴⍵)⍴' ○'[1+,⍵] ⋄ ⎕LOCATE 21 1 ⋄ ⎕←'GENERATION ',(⍕⍺),'  CELLS ',⍕+/,⍵}
+SHOW←{1 1 ⎕PLOT 32+47×⍵ ⋄ 1 22 ⎕PLOT 'GENERATION ',(⍕⍺),'  CELLS ',(⍕+/,⍵),'  '}
 BEEP←{⎕VOICE 1+3|⍺ ⋄ ⎕SOUND (NOTE ⍵),12 ⋄ 0}
 LIFE←{Z←⍺ SHOW ⍵ ⋄ Z←⍺ BEEP +/,⍵ ⋄ ⍺=N:'' ⋄ (⍺+1) ∇ NEXT ⍵}
 N←200

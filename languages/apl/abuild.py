@@ -16,19 +16,19 @@ LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
-VEND = 0x8400
-ARENA, ARENAEND = 0x8400, 0xB200      # the arena and the tables run under BASIC's ROM
+VEND = 0x8C00
+ARENA, ARENAEND = 0x8C00, 0xB200      # the arena and the tables run under BASIC's ROM
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
 # (the arena kept big enough for a 30 by 30 outer product and one more;
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x9400
+C128_VEND = 0x9800
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
 C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
-C128_ARENAEND = 0xBB00
+C128_ARENAEND = 0xBA00
 C128 = False
 
 def asm():
@@ -225,7 +225,7 @@ def setup(c128):
     global C128, VEND, ARENA, ARENAEND, BSSORG
     fbuild.setup(c128)
     C128 = c128
-    VEND = ARENA = C128_VEND if c128 else 0x8400
+    VEND = ARENA = C128_VEND if c128 else 0x8C00
     ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB200
 
 def build(outdir=D, c128=False):

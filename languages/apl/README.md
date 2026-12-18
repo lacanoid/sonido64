@@ -14,13 +14,13 @@ The manual for kids is `manual.md`. On the disk it is `MANUAL.MD`, with each APL
 
 ```
 python3 abuild.py         # apl.r64 (fixbr.py also fixes long branches, then builds)
-python3 tests.py          # the language: 115 cases
+python3 tests.py          # the language: 125 cases (0.16: also typed in VICE, x64sc and x128; all pass but `⎕PEEK 53280`, 240 there, and on the C128 `⎕PEEK 49152`, the KERNAL ROM)
 python3 tests_run64.py    # run64 conventions and the ) commands
 python3 run_examples.py   # loads and runs examples/*.apl, makes SKY, writes /tmp/adisk.pkl
 python3 ../make_disks.py --pkl /tmp  # disk/; the .d81: make languages
 ```
 
-The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Checked in VICE (0.11, true 1541 and 1581; 0.15's system functions, files included, on a true 1581, C64 and C128); not yet on a real C64.
+The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `atest.py` types APL as Unicode and turns the screen's PETSCII back into Unicode. Checked in VICE (0.11, true 1541 and 1581; 0.15's system functions, files included, on a true 1581, C64 and C128; 0.16 x64sc and x128 PAL); not yet on a real C64.
 
 ## The source
 
@@ -35,15 +35,16 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$72F1, with the font at $3800-$3FFF
-  - the names $72F1 (not page-aligned since 0.15)
-  - the workspace (global values) $77F1-$8400 (3087 bytes)
-  - the arena (values made while a line runs) $8400-$B200
-  - tables $B200-$BFD1 (BASIC's ROM is switched out while APL runs, made programs too)
+  - code $0801-$767D, with the font at $3800-$3FFF
+  - the names $767D (not page-aligned since 0.15)
+  - the workspace (global values) $7B7D-$8C00 (4227 bytes)
+  - the arena (values made while a line runs) $8C00-$B200 (9.5 KB, 11.8 before 0.16: small numbers need less)
+  - tables $B200-$BFEF (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
 - **Small numbers** (0.16): an array of 16 or more whole numbers 0-255 is kept a byte each (type 3), so Life's 20 by 38 board takes 768 bytes, not 3808. The scalar functions `+ - × ⌈ ⌊ = ≠ < ≤ > ≥ ∧ ∨` work on them a byte at a time (a result out of 0-255 goes the numbers' way), and so do `⌽ ⍉`, `V[I]` and `+/V`; the other functions see them widened to numbers first (`widenr`, `monadw`, `dyadw` in `apl2.asm`).
+- **`X Y [C] ⎕PLOT M`** (0.16): screen codes straight into the screen and colour RAM, a row at a time (`fpfast`: the columns seen worked out once; on the 128's 80 columns a cell at a time through `rt_scrad`/`scr_st`). Characters are turned from PETSCII into screen codes. Life's 20 by 38 board: 6 jiffies, against 42-52 through `⎕←` and about 10000 a cell at a time with `⎕PLOT X Y CH C` (C128); a generation of LIFE went from 113 to 90 jiffies on the C64, 129 to 93 on the C128.
 - **Functions in braces**:
   - They are kept as their text and tokenized at each call.
   - Calls save their context on a stack of their own, and spill the 6502's stack, so the depth is limited by the arena rather than by page 1.
@@ -62,7 +63,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$8D15 (the font's hole at $3800-$3FFF kept), the names $8D15, the near workspace $9215-$9400 (functions' text and small values), the arena $9400-$BB00 (9.9 KB), the tables $BB00-$BFD7; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$90A7 (the font's hole at $3800-$3FFF kept), the names $90A7, the near workspace $95A7-$9800 (functions' text), the arena $9800-$BA00 (8.5 KB), the tables $BA00-$BEF5; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
 
 - **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
 - **The C64's REU**: not used yet. On the C64 the arena (11 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).

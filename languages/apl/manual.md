@@ -210,6 +210,7 @@ These are system functions: `⎕` and a name.
 - `⎕INK 7`: the colour of the text
 - `⎕LOCATE 10 5`: where the next text goes, row and column
 - `⎕PLOT X Y CH C`: a character (a screen code: 81 a ball, 160 a block, 42 a star) at column X, row Y, in colour C
+- `X Y ⎕PLOT M` or `X Y C ⎕PLOT M`: many at once, straight onto the screen, much faster than `⎕←`: M a list of screen codes (one row), a table (its rows down) or text (`1 22 ⎕PLOT 'HELLO'`), from column X, row Y, in colour C (or the ink); what falls off the screen is left out
 - `⎕SOUND 440 30`: a note, its pitch and its length (30 is half a second)
 - `⎕WAIT 60`: wait, in sixtieths of a second
 - `⎕KEY`: the key pressed now, 0 if none
