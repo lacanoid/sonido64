@@ -68,7 +68,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 5 | What Sonido64 builds for itself | Part, In Sonido64, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-sonido64-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
 | 7 | The programs | Program, Now, Status, Next | 29 | [ROADMAP](ROADMAP.md#the-programs) |
-| 8 | Three main disks (planned; the user, 2026-12-18) | Disk, For, Format, What | 3 | [ROADMAP](ROADMAP.md#three-main-disks-planned-the-user-2026-12-18) |
+| 8 | Three main disks (built in 0.76; the user, 2026-12-18) | Disk, For, Format, On it, Free | 3 | [ROADMAP](ROADMAP.md#three-main-disks-built-in-076-the-user-2026-12-18) |
 | 9 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 10 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
 | 11 | Shells, commands and files | Item, Status, Notes | 19 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
