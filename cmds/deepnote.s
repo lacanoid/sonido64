@@ -14,11 +14,12 @@
 ; it moves towards its chord tone by (target - pitch) / 2^k a tick, k
 ; going down from 9 to 2 (the glide speeding up, the cluster sweeping
 ; apart into the chord), and is the tone exactly from T_SNAP. The tones:
-; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 F#6 in this order (3 voices: the D's an
-; octave apart and two; 6: all the D's; more: the A's; 11: the one F#,
-; the chord's highest note, above the top D; the copies after the
-; eleventh detuned a few cents up and down, never the F#; the top D a
-; little sharp).
+; D1 D3 D5 D2 D4 D6 A2 A3 A4 A5 F#6 in this order, the last voice (up
+; to 11) the one F#6 on top, static: D major, only slightly (the user:
+; "d major, with static f# at the top"; 3 voices: D1 D3 F#6; 6: D1 D3
+; D5 D2 D4 F#6; 9: D1-D6 A2 A3 F#6); the copies after the eleventh
+; detuned a few cents up and down, never the F#; the top D a little
+; sharp.
 ; A pitch becomes the SID's frequency through a table of the top octave
 ; in 1/64 semitones (tools/deepnote_tab.py, PAL or NTSC), shifted right
 ; for the octaves below. Each SID: the low-pass filter, its cutoff swept
@@ -35,7 +36,7 @@
 ; the screen blanked. At most 8. An Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
 ; OSC3 is not emulated); left and right as the machine wires them.
-; With 1 or 2 SIDs, from T_SNAP to ARP_END, the upper D's jump through D and
+; With 1 or 2 SIDs, from T_SNAP for 6 s, D2-D6 jump through D and
 ; A (arp; 0.06, the user: "If there are not many SIDs it could
 ; arpeggiate d and a notes a bit").
 ;
@@ -75,7 +76,7 @@
 ; $3FC0; bank 1: the title's sprites $4000-$40BF, the bitmap's colours
 ; BM_SCR $4400-$47E7 (sprite pointers $47F8-), the quit's TV $4800-$4DFF
 ; (lent), the frequency table FT $4E00-$53FF (copied: PAL or NTSC), the
-; voices' variables VARS $5400-$54BF, the bitmap $6000-$7F3F, the
+; voices' variables VARS $5400-$54E7, the bitmap $6000-$7F3F, the
 ; pointer's copy $7FC0.
 ; ===========================================================================
 
@@ -105,7 +106,8 @@ vel     = t_hi + NV_MAX         ;  its wandering speed (signed)
 yprev   = vel + NV_MAX          ;  its line, a tick before
 vr_lo   = yprev + NV_MAX        ;  its SID's registers
 vr_hi   = vr_lo + NV_MAX
-        .assert vr_hi + NV_MAX <= BITMAP, error, "VARS: below the bitmap"
+colfg   = vr_hi + NV_MAX        ; each cell column's colour (* 16)
+        .assert colfg + 40 <= BITMAP, error, "VARS: below the bitmap"
 FONT    = $3800                 ; chars14_mac, copied here (bank 0)
 SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 SPR_DATA1 = SPR_DATA + $4000    ;  its copy in bank 1
@@ -113,6 +115,8 @@ SPR_PTRS1 = BM_SCR + $3F8       ;  bank 1's sprite pointers
 VIC_SP0X   = $D000              ; sprite 0's x, y (1, 2 after it)
 VIC_SP0Y   = $D001
 VIC_CTRL1  = $D011              ; bit 5: bitmap
+VIC_CTRL2  = $D016              ; bits 0-2: the fine scroll (shake)
+CTRL2_STD  = $C8                ;  40 columns, still
 VIC_RASTER = $D012
 VIC_SPYEXP = $D017
 VIC_MEMSETUP = $D018            ; the screen, font and bitmap's places
@@ -180,8 +184,6 @@ T_HOLD   = 800                  ; the chord (16 s)
 T_SNAP   = 850                  ;  every voice on its tone exactly
 T_FADE   = 1150                 ; the voices let go (23 s)
 T_END    = 1450                 ; silence (29 s)
-ARP_T    = 5                    ; with 1 or 2 SIDs: the arpeggio's step
-ARP_END  = T_SNAP + 200         ;  (ticks: 10 a second), to 21 s
 ARP_SID  = 3                    ;  (3 SIDs or more: none)
 VOL0     = 6                    ; the volume at the start, +1 every
 VOL_STEP = 80                   ;  so many ticks to 15
@@ -334,6 +336,8 @@ quit:   jsr silence
         sta l_pfb
         lda #CTRL_TXT
         sta l_pfc
+        lda #CTRL2_STD          ; (the shake off)
+        sta l_pfx
         lda rs_frame            ; (a frame of it seen)
 :       cmp rs_frame
         beq :-
@@ -666,10 +670,14 @@ do_play:
         inx
         cpx nv
         bcc @a
-        lda #ARP_T
+        dex                     ; the last: the F#, static
+        lda #$FF
+        sta arp_x,x
+        lda arp_iv              ; (the first step's wait)
         sta arp_c
         lda #0
         sta arp_s
+        sta arp_d
         ldx #0                  ; each voice: a start, a speed, a target
 @p:     stx sf_i
         jsr rnd                 ; the start: BAND_LO + 0-12 semitones
@@ -697,7 +705,16 @@ do_play:
         ldx sf_i
         sta vel,x
         ldy tone_of,x           ; the target: the tone, detuned
-        lda #0
+        lda nv                  ;  (11 voices or fewer: the last the F#,
+        cmp #TONE_FS+2          ;  the one on top; more: voice 10's)
+        bcs @tn
+        txa
+        clc
+        adc #1
+        cmp nv
+        bne @tn
+        ldy #TONE_FS
+@tn:    lda #0
         sta t_lo,x
         lda tones,y
         sta t_hi,x
@@ -746,6 +763,8 @@ do_play:
 do_stop:
         lda state
         beq @r
+        lda #CTRL2_STD          ; (the shake off)
+        sta l_pfx
         jsr let_go
         lda #0
         sta state
@@ -847,6 +866,7 @@ do_tick:
         inc xpos+1
 :       jsr plot_x
         jsr arp                 ; (1 or 2 SIDs: the arpeggio's step)
+        jsr shake
         ldx nv                  ; every voice
 @v:     dex
         bmi @shim
@@ -975,12 +995,51 @@ voice:  lda kshift
 
 sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 
-; arp: with 1 or 2 SIDs, from T_SNAP to ARP_END, every ARP_T ticks a
-; step: each voice with an arpeggio (arp_x: its pattern and its phase p)
-; to its tone + arp_off (up: D A D' A, or down: D A, D, A below), the
-; step s - p (s the steps since T_SNAP: voice p joins at step p + 1); a
-; jump (voice: on its tone from T_SNAP). From ARP_END each back on its
-; tone, held: the fade is the plain chord
+; shake: the screen shaken a little while the chord plays (the user:
+; "shake the screen a bit while the final part plays"): the bitmap's
+; fine scroll (dn_list's l_pfx) a random 0 to the amount, a new one
+; every 2 ticks: from the landing (16 s) 0-1, at the arpeggio's peak
+; (19-21 s) 0-2, then 0-1, still from 26 s (the fade quiet)
+shake:  lda tick
+        lsr a
+        bcs @r
+        ldx #SH_N
+@f:     dex
+        bmi @z
+        lda tick
+        cmp sh_tl,x
+        lda tick+1
+        sbc sh_th,x
+        bcc @f
+        lda sh_r                ; (its own random: r * 5 + 1)
+        asl a
+        asl a
+        adc sh_r
+        adc #1
+        sta sh_r
+        rol a                   ; (its top bits: 0-3)
+        rol a
+        rol a
+        and #3
+        cmp sh_a,x
+        bcc :+
+        lda sh_a,x
+:       .byte $2C
+@z:     lda #0
+        ora #CTRL2_STD
+        sta l_pfx
+@r:     rts
+sh_tl:  .lobytes T_HOLD, T_SNAP+100, T_SNAP+200, T_FADE+150
+sh_th:  .hibytes T_HOLD, T_SNAP+100, T_SNAP+200, T_FADE+150
+SH_N = * - sh_th
+sh_a:   .byte 1, 2, 1, 0         ; (the most, pixels)
+
+; arp: with 1 or 2 SIDs, from T_SNAP: a step after arp_iv's ticks (the
+; rate rising from 3 steps a second to 12.5, held, falling back), then,
+; at its 0, each voice on its tone again, held to the end (the fade: the
+; plain chord). A step: each voice with an arpeggio (arp_x: its phase p)
+; to arp_w's note s + p (s the steps so far); a jump (voice: on its tone
+; from T_SNAP)
 arp:    lda nuse
         cmp #ARP_SID
         bcs @r
@@ -989,53 +1048,56 @@ arp:    lda nuse
         lda tick+1
         sbc #>T_SNAP
         bcc @r
+        lda #1                  ; (line: dots)
+        sta arp_d
         dec arp_c
         bne @r
-        lda #ARP_T
+        ldy arp_s               ; the next step's wait; 0: the end
+        lda arp_iv,y
         sta arp_c
-        lda tick                ; past ARP_END: sf_m 0, the tones
-        cmp #<ARP_END
-        lda tick+1
-        sbc #>ARP_END
-        lda #0
-        bcs :+
+        beq :+
         lda #$FF
-:       sta sf_m
-        ldx nv
+:       sta sf_m                ; (0: the tones, held)
+        bne :+
+        inc arp_c               ;  (each tick again: harmless)
+:       ldx nv
 @l:     dex
         bmi @n
         lda arp_x,x
         bmi @l
-        and #3                  ; its phase p: s - p, none before
-        eor #$FF
-        sec
+        ldy sf_m
+        beq @tone
+        clc                     ; its phase p: arp_w at s + p
         adc arp_s
-        bcc @l
-        and #3
-        sta sf_t
-        lda arp_x,x
-        and #4                  ; up or down
-        ora sf_t
+        and #15
         tay
-        lda arp_off,y
-        and sf_m
-        ldy tone_of,x
-        clc
-        adc tones,y
-        sta t_hi,x
+        lda arp_w,y
+        bne @st                 ; (never 0)
+@tone:  ldy tone_of,x           ; the end: its tone
+        lda tones,y
+@st:    sta t_hi,x
         jmp @l
-@n:     inc arp_s
+@n:     lda sf_m
+        beq @r
+        inc arp_s
 @r:     rts
 
-; the arpeggio's steps (semitones): up D A D' A, down D A, D, A below
-arp_off: .byte 0, 7, 12, 7, 0, <-5, <-12, <-5
-; each voice's arpeggio (1 or 2 SIDs): $FF none (D1, D2: the bass
-; stays), else 4 down, and its phase (0-3): D3 up 0, D5 down 1, D4 up 2,
-; D6 down 3 (only D's and A's move, never the F#: the user, "do not
-; arpegiate f#, only d and a"; voices 6 on, the A's and the F#, only
-; with 3 SIDs and more, where none does)
+; the arpeggio's wave (semitones from C1): D3 up to D6 and down to D2,
+; D's and A's only (16 steps); every voice on it, a phase apart
+arp_w:  .byte 26, 33, 38, 45, 50, 57, 62, 57, 50, 45, 38, 33, 26, 21, 14, 21
+; the waits (ticks) before each step: 3 steps a second rising to 12.5
+; (17-19.7 s), held (to 20.6 s), falling (to 22.9 s); 0 the end
+arp_iv: .byte 16, 14, 12, 11, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4
+        .byte 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
+        .byte 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 14, 16, 0
+; each voice's arpeggio (1 or 2 SIDs): $FF none (D1: the root holds
+; low), else its phase on arp_w, where it is its own tone (so step 0
+; moves nothing): D3 0, D5 4, D2 14, D4 10 (spread over the wave); the
+; last voice is the F# (do_play), static (the user: "d major, with
+; static f# at the top"). Only D's and A's move (the user: "do not
+; arpegiate f#, only d and a")
         .assert ARP_SID * 3 - 3 <= 6, error, "arp_v: D's only"
-arp_v:  .byte $FF, 0, 4|1, $FF, 2, 4|3
+arp_v:  .byte $FF, 0, 4, 14, 10, $FF
 
 ; add_vel: A (signed) added to voice X's pitch, kept in 0-71.99
 add_vel:
@@ -1178,9 +1240,16 @@ cols:   .byte 6, 6, 6, 4, 4, 4, 2, 2, 10, 8, 8, 7, 7, 1, 1, 1, 1, 1
         .byte 7, 8, 9, 11, 11, 11
 COLS_N = * - cols
 
-; line: voice X's line at x: from its last height to its new one
+; line: voice X's line at x: from its last height to its new one; an
+; arpeggiating voice's only a dot (arp_d; the user: "don't bother with
+; lines on the graphs, just do the dots")
 line:   jsr pitch_y
-        ldy yprev,x
+        ldy arp_d
+        beq :+
+        ldy arp_x,x
+        bmi :+
+        sta yprev,x             ; (from here: a dot)
+:       ldy yprev,x
         sta yprev,x
         sty sf_t                ; from the lower to the higher
         cmp sf_t
@@ -2001,9 +2070,11 @@ ph_hi:  .hibytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
 
 ; the chord's tones (semitones from C1), in the order the voices take
 ; them: D1 D3 D5 D2 D4 D6 A2 A3 A4 A5, then the one F# (F#6, the highest,
-; above the top D: the user's "only one f sharp"); tone_dt the top D a
-; little sharp
+; above the top D: the user's "only one f sharp"; with 11 voices or
+; fewer the last voice takes it, do_play); tone_dt the top D a little
+; sharp
 tones:  .byte 2, 26, 50, 14, 38, 62, 21, 33, 45, 57, 66
+TONE_FS = 10                    ; (tones: the F#)
 tone_dt: .byte 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0
 ; voice v: its tone and detune (in 256ths of a semitone): voices 0-9
 ; the D's and A's, voice 10 the F#, voices 11 on the D's and A's again,
@@ -2085,10 +2156,13 @@ l_pfb = * + 2
         RS_POKE CIA2_PRA, 0
 l_pfc = * + 2
         RS_POKE VIC_CTRL1, CTRL_TXT
+l_pfx = * + 2                   ; (shake: the bitmap 0-2 pixels right;
+        RS_POKE VIC_CTRL2, CTRL2_STD ;  late in the plain row 2)
         RS_WAIT GUI_LINE        ; (text first, bank 1's CH_PLAIN; then bank 0)
         RS_POKE VIC_CTRL1, CTRL_TXT
 l_guib = * + 2
         RS_POKE CIA2_PRA, 0
+        RS_POKE VIC_CTRL2, CTRL2_STD ; (the text still)
         RS_WAIT LOW_LINE
         RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
@@ -2147,12 +2221,13 @@ xacc:    .res 1
 x_off:   .res 2                 ;  its byte's offset in a bitmap row
 x_mask:  .res 1                 ;  its bit
 col:     .res 1                 ;  its cell column
-colfg:   .res 40                ; each cell column's colour (* 16)
 shim_r:  .res 1                 ; the shimmer: the row next
 shim_p:  .res 1                 ;  its phase
 t_on: .res 1             ; the title's sprites: 0 off, 7 on
 arp_c:   .res 1                 ; the arpeggio: ticks to its next step
 arp_s:   .res 1                 ;  its steps
+sh_r:    .res 1                 ; (shake: its random)
+arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
 arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
 key:     .res 1                 ; (draw_bar)
 kcol:    .res 1
