@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **Crash reports from the U64** (the user: "fix the makefile so you get crash reports"): `make u64` and `make release` build the development build (DEV=1), so a crash's dump goes to the Ultimate's RESULTS and `make u64get` reads it.
 - **MIDIPLAY 0.30: sprite oscilloscopes** (the user: "put oscilloscopes in MIDIPLAY. make visualizations build option.", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido"): KLANG's scopes, now shared (`common/scopes.inc`), one per voice at the right of the VOICES tab; `MP_VIS=0` builds it without visualizers or scopes (the plain disk's, 725 bytes smaller).
 - **0.76: the Game of Life in FORTRAN and APL** (the user: "fortran yes please", "for the next release, move APL higher"):
   - FORTRAN 0.18 (C128 0.19): 2-D arrays (`INTEGER B(40,25)`), `DATA`, `CALL NOTE(HZ)` that does not wait and `CALL QUIET`; LIFE.FOR plays its births and deaths as pentatonic notes.

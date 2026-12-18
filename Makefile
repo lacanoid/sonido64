@@ -137,8 +137,8 @@ release:
 	$(U64_NEEDS_HOST)
 	git pull
 	$(MAKE) clean
-	$(MAKE)
-	$(MAKE) u64
+	$(MAKE) DEV=$(DEV)
+	$(MAKE) DEV=$(DEV) u64
 	$(MAKE) u64watch
 
 # the documentation's diagrams (SVG): docs/img/diagrams/
@@ -248,7 +248,14 @@ $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 # (docs/XDOS.md, The crash dump; common/crashdump.inc): RUN64 saves it as
 # DUMP-REL-NNN, KICK64 takes it before the reset's work from a second
 # bank (cart/kick64d.s; the .crt 16 KB), xdos64 at RESTORE; 0 (the
-# default): none of it
+# default): none of it. What goes to the user's own Ultimate (make u64,
+# make release) is DEV=1 unless DEV is given (2026-12-18, the user: "fix
+# the makefile so you get crash reports"): RUN64 then sends the dump to
+# /SD/RUN64/RESULTS and make u64get / u64watch fetch it and run dumpview;
+# the files sent as a release (plain make) stay DEV=0
+ifneq ($(filter u64 release,$(MAKECMDGOALS)),)
+DEV ?= 1
+endif
 DEV ?= 0
 DEV_INC := $(shell python3 tools/setdef.py $(BUILD)/devset.inc DEVBUILD "$(DEV)")
 $(BUILD)/run64.o $(BUILD)/kick64.o $(BUILD)/kick64c128.o: $(DEV_INC)
