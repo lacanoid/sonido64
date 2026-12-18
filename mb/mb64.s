@@ -34,6 +34,9 @@ VIC_FONT = $10 | ((FONT_AT >> 10) & $0E)  ; screen $0400, the font
 .endif
 GLYPHS_FONT = MB_ROMFONT        ; (common/glyphs.inc)
         .include "font.inc"
+PORTS_DCLICK = DCLICK           ; (config.inc)
+PORTS_KEYS = 1                  ; the mouse's events through KEYD (0.76:
+                                ;  each click once, docs/CONSOLE.md)
 VIC_CTRL1 = $D011
 VIC_RASTER = $D012
 VIC_MEM = $D018
@@ -44,7 +47,8 @@ VIC_BG0 = $D021
 U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
 CIA1_PRA = $DC00
 CIA1_ICR = $DC0D
-IRQ_LINE = 0                    ; the top border: the IRQ (about 1000
+        .include "lines.inc"    ; (RS_TOP)
+IRQ_LINE = RS_TOP               ; the top border: the IRQ (about 1000
                                 ;  cycles, with the pointer and the sounds)
                                 ;  leaves lines 256 and up free (the
                                 ;  effects wait for them: from line 251 it
@@ -183,9 +187,8 @@ start:
         beq :-
         lda #0                  ; the pointer hidden until the mouse moves
         sta mouse_on            ;  (BSS: not cleared by the load)
-        sta mb_prev
-        sta mb_let
         jsr mouse_init
+        jsr mk_start            ; (mk_stop: quit_hook)
         .if MB_FX
         lda back                ; back from a program: the TV switched on
         beq :+
@@ -212,6 +215,8 @@ start:
 :       jsr msg_error
 
 main_loop:
+        lda #1                  ; the mouse's events: in the main loop
+        sta mk_on               ;  (not in the menu, the feedback line)
         lda frame
 @w:     cmp frame
         beq @w
@@ -227,6 +232,14 @@ main_loop:
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
         beq main_loop
+        cmp #MK_LDOWN           ; a mouse event (ports.inc's)
+        bcc :+
+        cmp #MK_LAST+1
+        bcs :+
+        jsr mb_mev
+        jmp main_loop
+:       ldx #0                  ; a key: no events while it is done (a
+        stx mk_on               ;  menu, SHIFT + RETURN's, reads keys)
         ldx sel                 ; a key that chooses another file: the
         stx sel_old             ; next click on it is a first one (not
         jsr do_key              ; any key: the 1351's button in port 1
@@ -354,6 +367,7 @@ PREFS_SECTOR = $9F00            ; (persist.inc's PS_BUF, not used yet then;
 ; quit_hook: KICK64's stub back (cs_put); the sounds: the last one heard,
 ; then quiet
 quit_hook:
+        jsr mk_stop             ; KEYLOG as found
         jsr cs_put
         lda snd
         beq @q
@@ -2485,7 +2499,7 @@ draw_list:
         sta pcolor
         lda #0
         sta li
-@row:   jsr mb_watch            ; (the button, while drawing)
+@row:
         lda li
         clc
         adc #LIST_TOP
@@ -3150,14 +3164,14 @@ joy_poll:
 
 mouse_poll:
         jsr mouse_move
-        jsr wheel_poll          ; the wheel scrolls the list (3 lines)
-        lda top
-        ldx sb_max
-        jsr wheel_top
-        beq :+
-        sta top
-        jsr draw_list
-:       jmp mp_btn
+        lda sb_mode             ; held on the scroll bar: on with it, each
+        beq @r                  ;  frame, until let go (MK_LUP)
+        lda ir_p1
+        and #MB_LEFT
+        beq @r
+        jsr mouse_cell
+        jmp sb_hold
+@r:     rts
 ; mouse_move: the pointer follows the mouse (once a frame, the ports read)
 mouse_move:
         lda mdx                 ; (mouse_get: the IRQ moved the pointer)
@@ -3169,48 +3183,41 @@ mouse_move:
         jsr pointer_on
 @move:  rts
 @still: rts
-mp_btn: lda mouse_on
-        beq @r
-        ldx mb_let              ; the button while the list was drawn
-        beq @nl                 ;  (mb_watch): let go, maybe pressed again
+
+; mb_mev: A = a mouse event, from GETIN (ports.inc, PORTS_KEYS): each
+; once, in order with the keys, the cell it was on (mk_pos). Before 0.76
+; the button's lines were latched and read each frame: a let-go seen
+; while drawing could make one press two (0.74's triangle)
+mb_mev: sta mb_ev
+        jsr mk_pos              ; mc_col, mc_row: where it happened
+        lda mb_ev
+        cmp #MK_LDOWN
+        beq mouse_click
+        cmp #MK_DOUBLE
+        beq mouse_click
+        cmp #MK_RDOWN           ; the right button: the file menu
+        bne :+                  ;  (menu.inc), no events while it is open
         lda #0
-        sta mb_let
-        sta sb_mode
-        lda #MB_LEFT            ; (1: let go: as held now, so the press
-        sta mb_prev             ;  still in mouse_get's latch, in_p1, is
-        dex                     ;  not a second one: one click toggled a
-        beq @nl                 ;  triangle twice, 0.74)
-        lda in_p1               ; (2: pressed again: a press now)
-        and #MB_LEFT
-        sta mb_prev
-        jsr mouse_cell
-        jmp mouse_click
-@nl:    lda in_p1               ; the right button pressed: the file menu
-        and #MB_RIGHT           ;  (menu.inc)
-        tax
-        eor rb_prev
-        stx rb_prev
-        and rb_prev
-        beq :+
+        sta mk_on
         jmp mb_right
-:       lda in_p1
-        and #MB_LEFT
-        tax
-        eor mb_prev
-        and #MB_LEFT
-        stx mb_prev
-        beq @held               ; no change
-        txa
-        beq @up                 ; let go
-        jsr mouse_cell
-        jmp mouse_click
-@held:  txa                     ; held on the scroll bar: on with it
+:       cmp #MK_LUP
+        bne :+
+        lda #0
+        sta sb_mode
+        rts
+:       ldx #<-WHEEL_LINES      ; the wheel scrolls the list (3 lines)
+        cmp #MK_WUP
+        beq :+
+        ldx #WHEEL_LINES
+        cmp #MK_WDOWN
+        bne @r
+:       stx wheel
+        lda top
+        ldx sb_max
+        jsr wheel_top
         beq @r
-        lda sb_mode
-        beq @r
-        jsr mouse_cell
-        jmp sb_hold
-@up:    sta sb_mode             ; (0)
+        sta top
+        jmp draw_list
 @r:     rts
 
 mouse_click:
@@ -3296,45 +3303,14 @@ mouse_click:
         .endif
 @nd:    cmp sel
         bne @ch
-        ldx click_ok            ; (chosen by a key: a first click)
-        beq @t
-        lda frame               ; the chosen one again, soon: run it
-        sec
-        sbc click_t
-        cmp #DCLICK
-        bcs @t
+        lda mb_ev               ; the chosen one double-clicked (ports.inc:
+        cmp #MK_DOUBLE          ;  soon, on the same cell): run it
+        bne @r
         jmp k_run
 @ch:    sta sel
-        jsr @t                  ; (the press's time, before the drawing)
         lda #SFX_SELECT         ; chosen by a click
         jsr snd_play
         jmp draw_list
-@t:     lda frame
-        sta click_t
-        lda #1
-        sta click_ok
-@r:     rts
-
-; mb_watch: once a row while the list is drawn (about 4 frames at 1 MHz,
-; the button not read meanwhile): the left button let go is kept in
-; mb_let (1), and pressed again after that (2), so a quick double click
-; on a file not yet chosen (its first click draws the list) still has
-; its second press. The button as the IRQ last read it (ir_p1)
-mb_watch:
-        lda mouse_on
-        beq @r
-        lda ir_p1
-        and #MB_LEFT
-        bne @dn
-        lda mb_let              ; let go (2, pressed again, stays)
-        bne @r
-        lda #1
-        sta mb_let
-        rts
-@dn:    lda mb_let              ; pressed again after a let-go
-        beq @r
-        lda #2
-        sta mb_let
 @r:     rts
 
 ; ---------------------------------------------------------------------------
@@ -4108,9 +4084,8 @@ joy_dir:  .res 1
 joy_rep:  .res 1
 mb_prev:  .res 1
 rb_prev:  .res 1                ; the right button, last frame (the file menu)
-click_t:  .res 1
 click_ok: .res 1                ; 1: the last choice was a click
-mb_let:   .res 1                ; the button while drawing: 1 let go, 2 again
+mb_ev:    .res 1                ; the mouse event (mb_mev)
 sb_mode:  .res 1                ; the scroll bar held: 0 not, 1 up arrow,
                                 ; 2 down arrow, 3-4 the track, 5 the thumb
 sb_rep:   .res 1                ; frames to the next step

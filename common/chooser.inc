@@ -34,7 +34,11 @@
 ; pointer) and pc_t, pc_w (a byte each). While the chooser runs it has
 ; its own raster IRQ (then the one there was), to read the mouse once a
 ; frame after the keyboard scan (PORTS_IRQ: mouse_frame from that IRQ);
-; it puts back the IRQ and the sprite.
+; it puts back the IRQ and the sprite. With PORTS_KEYS (ports.inc; needs
+; PORTS_IRQ) the clicks, the double click and the wheel come as events
+; through the keyboard buffer (mk_start while it runs, mk_stop at its end:
+; a program using them itself starts them again), each once, in the order
+; they came with the keys, the cell they were on with them (mk_pos).
 ;
 ; Where it goes: its code where it is included; its variables in BSS, or
 ; with CH_SEGS in the segment CHBSS, or with CH_VARS = an address laid
@@ -96,8 +100,16 @@ chooser:
         inc ch_nodrv            ; (for the caller)
         sec
         rts
-:       jsr ch_irq_on
+:
+.ifdef PORTS_KEYS
+        lda #0                  ; (no events before mk_start: the BSS's)
+        sta mk_on
+.endif
+        jsr ch_irq_on
         jsr mouse_init
+.ifdef PORTS_KEYS
+        jsr mk_start
+.endif
         lda #0
         sta mouse_on
         sta ch_mbprev
@@ -126,6 +138,10 @@ ch_loop:
         bne :--
         jsr read_ports
 .endif
+.ifdef PORTS_KEYS
+        lda #0                  ; (no event: the frame's part)
+        sta ch_ev
+.endif
         jsr ch_mouse            ; A: a key it stands for, or 0
         beq @key
         cmp #$FE                ; (the scroll bar moved the list: drawn
@@ -133,6 +149,18 @@ ch_loop:
         jmp ch_loop
 @key:   jsr GETIN
         beq @poll
+.ifdef PORTS_KEYS
+        cmp #MK_LDOWN           ; a mouse event: the key it stands for
+        bcc @do
+        cmp #MK_LAST+1
+        bcs @do
+        sta ch_ev
+        jsr ch_mouse
+        beq @poll
+        cmp #$FE
+        bne @do
+        jmp ch_loop
+.endif
 @do:    ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
@@ -373,8 +401,13 @@ ch_say: jsr ch_msg_now          ; (a message, then the loop)
 
 ; ch_mouse: the pointer follows the mouse (it shows when the mouse first
 ; moves); a left click gives A = the key it stands for (0: none, $FF:
-; another file chosen)
+; another file chosen). PORTS_KEYS: ch_ev a mouse event (GETIN's) to do,
+; or 0 (once a frame: the pointer, the scroll bar held)
 ch_mouse:
+.ifdef PORTS_KEYS
+        lda ch_ev
+        bne @ev
+.endif
 .ifdef PORTS_IRQ
         lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         ora mdy
@@ -412,6 +445,40 @@ ch_mouse:
         jsr pointer_pos
 .endif
 @still:
+.ifdef PORTS_KEYS
+        lda ch_sbm              ; held on the scroll bar (pressed: its
+        beq @n2                 ;  event, ch_mev): each frame, until let
+        lda ir_p1               ;  go (MK_LUP)
+        and #MB_LEFT
+        beq @n2
+        jsr mouse_cell
+        jsr ch_sbhold
+        jmp @moved
+@ev:    jsr mk_pos              ; its cell: mc_col, mc_row
+        lda ch_ev
+        cmp #MK_LUP             ; let go: the scroll bar's hold ends
+        bne :+
+        lda #0
+        sta ch_sbm
+        rts
+:
+.ifdef PORTS_WHEEL
+        ldx #<-WHEEL_LINES      ; a notch: the list scrolled
+        cmp #MK_WUP
+        beq :+
+        ldx #WHEEL_LINES
+        cmp #MK_WDOWN
+        bne :++
+:       stx wheel
+        jsr ch_wheel
+        jmp @moved
+:
+.endif
+        cmp #MK_LDOWN
+        beq @press
+        cmp #MK_DOUBLE
+        beq @press
+.else
 .ifdef PORTS_WHEEL
         jsr ch_wheel            ; the wheel scrolls the list
         bne @moved
@@ -432,11 +499,13 @@ ch_mouse:
         jsr ch_sbhold
         jmp @moved
 @chgd:  txa
-        bne :+                  ; (let go)
+        bne @pr0                ; (let go)
         sta ch_sbm
+.endif
 @n2:    jmp @none
-:
+@pr0:
         jsr mouse_cell
+@press:                         ; (an event: its cell in mc_col, mc_row)
         lda mc_row
         bne :+
         lda mc_col              ; the close box: cancel
@@ -479,6 +548,11 @@ ch_mouse:
         bcs @none
         cmp ch_sel
         bne @ch
+.ifdef PORTS_KEYS
+        lda ch_ev               ; the chosen one double-clicked: open it
+        cmp #MK_DOUBLE          ;  (the driver's: soon, on the same cell)
+        bne @none
+.else
         ldx ch_cok              ; (chosen by the keys: a first click)
         beq @ch
         lda ch_frame            ; the chosen one again, soon: open it
@@ -488,11 +562,14 @@ ch_mouse:
         stx ch_click
         cmp #CH_DCLICK
         bcs @none
+.endif
         lda #$0D
         rts
 @ch:    sta ch_sel
+.ifndef PORTS_KEYS
         lda ch_frame
         sta ch_click
+.endif
         lda #1
         sta ch_cok
         lda #$FF
@@ -544,7 +621,11 @@ ch_irq_on:
         sta CINV
         lda #>ch_irq
         sta CINV+1
-        lda #251
+.ifdef PORTS_KEYS
+        lda #RS_TOP             ; (the events too: the IRQ longer, so in
+.else                           ;  the top border, docs/RASTER.md)
+        lda #RS_BOTTOM
+.endif
         sta CH_VIC_RASTER
         lda CH_VIC_CTRL1
         and #$7F
@@ -555,6 +636,9 @@ ch_irq_on:
         cli
         rts
 ch_irq_off:
+.ifdef PORTS_KEYS
+        jsr mk_stop             ; (KEYLOG as found)
+.endif
         sei
         lda #0
         sta CH_VIC_IMR
@@ -1094,7 +1178,9 @@ ch_parse:
 ; ch_wheel: the wheel (ports.inc) scrolls the list when it is longer than
 ; the screen (ch_sbmax set); Z clear when it moved (ch_chg)
 ch_wheel:
-        jsr wheel_poll
+.ifndef PORTS_KEYS
+        jsr wheel_poll          ; (PORTS_KEYS: wheel set by ch_mev)
+.endif
         lda ch_n
         cmp #CH_ROWS+1
         bcc @no
@@ -1792,6 +1878,9 @@ ch_vo   .set 0
         chvar ch_last, 1
         chvar ch_click, 1                ; the frame of the last click
         chvar ch_mbprev, 1
+.ifdef PORTS_KEYS
+        chvar ch_ev, 1                 ; the mouse event (ch_mev)
+.endif
         chvar ch_cinv, 2
         chvar ch_vic, 2                ; the border and background colours
         chvar ch_col, 1                ; the colour of the row drawn (ch_row)

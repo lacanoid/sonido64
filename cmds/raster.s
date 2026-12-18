@@ -47,7 +47,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
         .include "caps.inc"
 
-.define RASTER_VERSION "0.04"
+.define RASTER_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -202,6 +202,7 @@ quit_hook:
 
         .include "app.inc"
 RS_TWO = 1                      ; (A and B)
+RS_LASTS = 1                    ; (RS_LAST(n): BORDER's end)
         .include "raster.inc"
 
 ; ---------------------------------------------------------------------------
@@ -875,7 +876,8 @@ l_split:
 
 ; 3: 24 rows between lines 247 and 251 (AT 249: the frame's line), 25
 ; again at the top (A's 14 and B's TOP): the VIC does not start the
-; bottom border; bars in it, 4 lines each (PAL: 253-300; NTSC 253-261)
+; bottom border; bars in it, 4 lines each (PAL: 253-300; NTSC 253-261),
+; then the colours again 11 lines before the frame's end (RS_LAST)
 .define BOTB "JCIKHBBHKICJ"
 l_border:
         TOP
@@ -891,7 +893,8 @@ rs_c    .set .strat(BOTB, i) - 'A'
         RS_POKE VIC_BORDER, rs_c
         RS_POKE VIC_BG0, rs_c
         .endrepeat
-        RS_AT 301                       ; (NTSC: the end at 262)
+        RS_AT RS_LAST(11)               ; PAL 301 (NTSC 252: the frame ends
+                                        ;  in the bars, at 263 or 262)
         RS_POKES VIC_BORDER, COL_FRAME, COL_INK ; ($D020 and $D021)
         RS_END
 

@@ -33,7 +33,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.24"
+.define CHOOSE_VERSION "0.25"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -372,6 +372,8 @@ ch_tdef_end = * - 1
         .assert ch_tdef_end - ch_tdef = 35, error, "ch_tdef: DRIVE not at 35"
 
 PORTS_WHEEL = 1                 ; the wheel scrolls the list
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (the chooser's)
+PORTS_KEYS = 1                  ; its clicks, the wheel: events in KEYD
 PORTS_BUSY = 1                  ; the busy cloud while it reads
         .include "ports.inc"
 CH_MASK = 1                     ; (ch_mask, above)

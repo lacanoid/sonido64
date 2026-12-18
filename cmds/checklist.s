@@ -3594,10 +3594,8 @@ load_list:
 @rd:    jsr CHRIN
         jsr add_byte
         bcs @big
-        inc act_n               ; each 256 bytes: the border (KP_ACT,
-        bne @na                 ;  common/prefs.inc; 0.25)
-        ACTIVITY
-@na:    jsr READST
+        jsr act_step            ; (0.25: the border, each 256 bytes)
+        jsr READST
         beq @rd
         and #$BF                ; anything but the end: an error
         beq @f3241
@@ -3678,6 +3676,14 @@ load_list:
         lda #<txt_none
         ldy #>txt_none
         jmp msg_drv
+
+; act_step: each 256th byte read, the border's colour up one when the
+; preference "activity on the border" is set (KP_ACT, common/prefs.inc)
+act_step:
+        inc act_n
+        bne @r
+        ACTIVITY
+@r:     rts
 
 ; add_byte: the byte A read into the line being read; carry set: too
 ; much (A: 0 too many lines, 1 a line too long)
