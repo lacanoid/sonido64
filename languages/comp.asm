@@ -3221,6 +3221,8 @@ fc5:    JMP ejsr
 ; ===================================================================
 compile: TSX
         STX CSP
+        JSR rt_prs              ; (0.20, the user: "language compilers should say
+        .byte "COMPILING...",13,0 ;  \"compiling...\" when compiling")
         LDA #0
         STA NPROC
         STA NPFIX
