@@ -31,11 +31,11 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$7640 | $1C01-$90F7 |
-| the names | $7640 | $90F7 |
-| the workspace | $7B40-$8C00 (4288) | bank 1 $0400-$C000 (48128), functions' text $95F7-$9800 |
-| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B200 (9.5 KB) | $9800-$BA00 (8.5 KB) |
-| the tables | $B200-$BFED | $BA00-$BEF3 (the stacks $1300-$1C00) |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$76DE | $1C01-$9181 |
+| the names | $76DE | $9181 |
+| the workspace | $7BDE-$8C00 (4130) | bank 1 $0400-$C000 (48128), functions' text $9681-$9800 |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B100 (9.25 KB; 0.18: a page to the tables) | $9800-$BA00 (8.5 KB) |
+| the tables | $B100-$BEF1 | $BA00-$BEF7 (the stacks $1300-$1C00) |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 

@@ -21,7 +21,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and 
 - With a workspace: `APL TABLES` (loads TABLES.APL and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 
-The screen changes to APL's own letters. Under APL's name is the room for your names' values, `7167 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
+The screen changes to APL's own letters. Under APL's name is the room for your names' values, `4129 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
 
 ## The keys
 
@@ -250,11 +250,13 @@ A file is read or written whole, as text on the disk (a SEQ file):
 Your names and functions are your workspace.
 
 - `)SAVE GAME`: saves them as GAME.APL, a text file (txed64 opens it too)
-- `)LOAD GAME`: forgets the old ones and loads GAME.APL
+- `)LOAD GAME`: forgets the old ones and loads GAME.APL (`LOADING...` while it reads)
 - `)SAVE` alone: saves again to the file last loaded or saved, on its drive
 - `)WSID`: shows that name; `)WSID GAME` changes it
 - `)CLEAR`: forget everything (the name too); `)CLEAR GAME`: start a new workspace called GAME
 - `)VARS` and `)FNS`: list your names and your functions
+- `)LIST`: every name as `NAME←VALUE` lines, as )SAVE writes them; `)LIST FACT`: that one. A function's name alone shows it too: `FACT` prints `FACT←{⍵≤1:1 ⋄ ⍵×∇ ⍵-1}`
+- To change a function, move the cursor up onto its line, edit it and press RETURN: the new definition is taken. A line of up to 80 characters (two rows on 40 columns) can be edited so; a longer one is shown but must be typed again
 - `)DIR`: the files on the disk; `)DRIVE 9`: use drive 9
 - `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
 - `)EXIT` (or `)QUIT`, `)OFF`): leave

@@ -256,7 +256,7 @@ co2:    JSR getargs
 .ifdef C128
         .byte 13,"      **** RUN64 APL128 V0.18 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.17 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.18 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -304,7 +304,9 @@ ml2:    CMP #')'
         STY CMDP
         JSR docmd
         JMP mloop
-ml3:    LDA #<IBUF
+ml3:    JSR barefn              ; (0.18) a function's name alone
+        BCS mloop               ;  its definition, as )LIST NAME
+        LDA #<IBUF
         STA XT
         LDA #>IBUF
         STA XT+1
@@ -313,6 +315,48 @@ ml3:    LDA #<IBUF
         JSR execline
         JSR CLRCHN
         JMP mloop
+; barefn: IBUF from Y a function's name alone (spaces after): C set, its
+; NAME<-{TEXT} printed (wrsym), a line to edit in place and enter again
+; (the user, 0.18: "typing a function name returns syntax error.")
+barefn: STY CMDA
+        LDX #0
+bf1:    LDA IBUF,Y
+        BEQ bf2
+        CMP #32
+        BEQ bf2
+        INX
+        INY
+        BNE bf1
+bf2:    LDA IBUF,Y              ; nothing but spaces after it
+        BEQ bf3
+        CMP #32
+        BNE bfno
+        INY
+        BNE bf2
+bf3:    TXA
+        BEQ bfno
+        JSR lsname
+        BCC bfno
+        JSR symval
+        LDY #0
+        LDA (Z0),Y
+        CMP #2
+        BNE bfno
+        JSR wrsym
+        SEC
+        RTS
+bfno:   CLC
+        RTS
+; lsname: the name of X characters at IBUF+CMDA found: C set, SYMI
+lsname: STX NL
+        CLC
+        LDA #<IBUF
+        ADC CMDA
+        STA NP
+        LDA #>IBUF
+        ADC #0
+        STA NP+1
+        JMP findsym
 seedrnd: LDA TIME+2
         ORA #1
         STA SEED
@@ -459,6 +503,8 @@ cmdtab: .byte "OFF",0
         .word c_keys
         .byte "MAKE",0
         .word c_make
+        .byte "LIST",0          ; (0.18, the user: "add a )LIST command
+        .word c_list            ;  to APL")
         .byte 0
 ; the argument: a name, maybe quoted
 cmdarg: LDY CMDP
@@ -622,7 +668,16 @@ pn_1:   CPY PNL
         JMP pn_1
 pn_9:   RTS
 ; ERASE A B C
-c_erase: LDY CMDA
+; )LIST: every name as NAME<-VALUE lines (as )SAVE writes them, so each
+; can be edited in place and entered again); )LIST A B: those names
+c_list: LDY CMDA
+        LDA IBUF,Y
+        BEQ cli1
+        LDA #1
+        .byte $2C               ; (BIT: past the LDA)
+c_erase: LDA #0
+        STA LSTF
+        LDY CMDA
 cer1:    LDA IBUF,Y
         BEQ cer9
         CMP #32
@@ -639,23 +694,27 @@ cer3:    LDA IBUF,Y
         INY
         BNE cer3
 cer4:    STY CMDP
-        STX NL
-        CLC
-        LDA #<IBUF
-        ADC CMDA
-        STA NP
-        LDA #>IBUF
-        ADC #0
-        STA NP+1
-        JSR findsym
+        JSR lsname
         BCC cer5
+        LDA LSTF
+        BNE cer4a
         JSR erasesym
+        JMP cer6
+cer4a:   JSR wrsym
         JMP cer6
 cer5:    JSR rt_prs
         .byte "NOT FOUND",13,0
 cer6:    LDY CMDP
         JMP cer1
 cer9:    RTS
+cli1:   LDA #0                  ; )LIST alone: all
+        STA SYMI
+cli2:   LDA SYMI
+        CMP SYMN
+        BEQ cer9
+        JSR wrsym
+        INC SYMI
+        JMP cli2
 c_drive: LDA #0
         STA GAD
         LDX #0
@@ -1017,7 +1076,9 @@ wd9:    RTS
 
 ; ---------------- )LOAD: each line run as typed, then QUAD-LX ----------------
 c_load: JSR needname
-wsload: JSR addext
+wsload: JSR rt_prs              ; (0.18; the user: "APL takes a bit to
+        .byte "LOADING...",13,0 ;  start the program on c64 as well so it
+        JSR addext              ;  should display a message...")
         JSR ropen
         BCC lo_ok
         LDA EXTF
@@ -1309,7 +1370,7 @@ c_help: JSR rt_prs
         .byte "TYPE AN EXPRESSION: 2+3",C_TIMES,"4",13
         .byte "NAMES: X",$5F,C_IOTA,"10   F",$5F,C_LBRACE,C_OMEGA,C_TIMES,"2",C_RBRACE,13
         .byte "COMMANDS:",13
-        .byte " )VARS )FNS )ERASE X )CLEAR [NAME]",13
+        .byte " )VARS )FNS )LIST [X] )ERASE X )CLEAR",13
         .byte " )SAVE [NAME] )LOAD NAME )WSID [NAME]",13
         .byte " )MAKE NAME (A PROGRAM: RUNS ",C_QUAD,"LX)",13
         .byte " )RUN (",C_QUAD,"LX) )RUN NAME (A PROGRAM)",13

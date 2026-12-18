@@ -10,14 +10,15 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.17'
+VERSION = '0.18'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
 VEND = 0x8C00
-ARENA, ARENAEND = 0x8C00, 0xB200      # the arena and the tables run under BASIC's ROM
+ARENA, ARENAEND = 0x8C00, 0xB100      # the arena and the tables run under BASIC's ROM
+# (0.18: the arena's end a page down, $B200 to $B100: 256 bytes more for the tables)
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
 # (the arena kept big enough for a 30 by 30 outer product and one more;
@@ -35,7 +36,7 @@ def asm():
     """the assembler for this build (C128: its names and .ifdef C128)"""
     base = fbuild.BASE
     return Assembler(base, defines={'C128'}, names=c128names()) if C128 else Assembler(base)
-BSSORG = 0xB200
+BSSORG = 0xB100
 SPILLN = 1024
 
 # variables of more than 2 bytes
@@ -226,7 +227,7 @@ def setup(c128):
     fbuild.setup(c128)
     C128 = c128
     VEND = ARENA = C128_VEND if c128 else 0x8C00
-    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB200
+    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB100
 
 def build(outdir=D, c128=False):
     setup(c128)
