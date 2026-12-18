@@ -57,7 +57,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 49 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 50 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (221)
+## Tables (224)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -226,59 +226,62 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 163 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 164 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
 | 165 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
-| 166 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 167 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 168 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 169 | KICK64, the boot cartridge (built) | Key | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 170 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
-| 171 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
-| 172 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 173 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 174 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 175 | What it does | Typed, Does, Writes | 17 | [DUP](DUP.md#what-it-does) |
-| 176 | Waiting for a decision | Question, Proposal, Where | 13 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 177 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 178 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
-| 179 | Keys and the mouse | Key, Does | 18 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
-| 180 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
-| 181 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 182 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 3 | [LANGUAGES](LANGUAGES.md#languages) |
-| 183 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
-| 184 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
-| 185 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 186 | Our own extras | Extra, FORTRAN, COBOL, APL | 33 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
-| 187 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 188 | Against their standards | COBOL-74, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 189 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 190 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
-| 191 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 192 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 193 | pip, the file tool | Typed, Does | 14 | [PIP](PIP.md#pip-the-file-tool) |
-| 194 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
-| 195 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
-| 196 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
-| 197 | The tabs | Tab (C= +), Does | 6 | [NETWORK](NETWORK.md#the-tabs) |
-| 198 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
-| 199 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
-| 200 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
-| 201 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
-| 202 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
-| 203 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 204 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 205 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc) | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
-| 206 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
-| 207 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 208 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 209 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 210 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 211 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
-| 212 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
-| 213 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
-| 214 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
-| 215 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 216 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 217 | Where run64 expects its home | What, Found as, In a folder | 7 | [INSTALL](INSTALL.md#where-run64-expects-its-home) |
-| 218 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
-| 219 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 220 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 221 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |
+| 166 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
+| 167 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
+| 168 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 5 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
+| 169 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 170 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 171 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 172 | KICK64, the boot cartridge (built) | Key | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 173 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
+| 174 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
+| 175 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 176 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 177 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
+| 178 | What it does | Typed, Does, Writes | 17 | [DUP](DUP.md#what-it-does) |
+| 179 | Waiting for a decision | Question, Proposal, Where | 13 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 180 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 181 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
+| 182 | Keys and the mouse | Key, Does | 18 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
+| 183 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
+| 184 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
+| 185 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 3 | [LANGUAGES](LANGUAGES.md#languages) |
+| 186 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 187 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
+| 188 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
+| 189 | Our own extras | Extra, FORTRAN, COBOL, APL | 33 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 190 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 191 | Against their standards | COBOL-74, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 192 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 193 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
+| 194 | Benchmarks | C64, FORTRAN, COBOL, APL, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 195 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 196 | pip, the file tool | Typed, Does | 14 | [PIP](PIP.md#pip-the-file-tool) |
+| 197 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
+| 198 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
+| 199 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
+| 200 | The tabs | Tab (C= +), Does | 6 | [NETWORK](NETWORK.md#the-tabs) |
+| 201 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
+| 202 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
+| 203 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
+| 204 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
+| 205 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
+| 206 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 207 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 208 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc) | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
+| 209 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
+| 210 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 211 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 212 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 213 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 214 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
+| 215 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
+| 216 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
+| 217 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
+| 218 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 219 | What to bring, and how | Part, Proposal, Why | 16 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 220 | Where run64 expects its home | What, Found as, In a folder | 7 | [INSTALL](INSTALL.md#where-run64-expects-its-home) |
+| 221 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
+| 222 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 223 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 224 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |

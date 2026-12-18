@@ -7,7 +7,8 @@
 release.chk"). An item ("[ ] ..." and the lines under it, indented or
 ^NAME) goes on one disk, the one it is tried on: the languages' when it
 names one (LANG), the CLI disk's when it names a command (CLI), else the
-main disk's. A release's group, or a section, left with no item is left
+main disk's; the first item naming a program gets a run line for it
+(RUN). A release's group, or a section, left with no item is left
 out. The first line gets the disk's name.
 """
 import re, sys
@@ -25,6 +26,40 @@ def disks(item):
     if words & CLI:
         return {'cli'}
     return {'main'}
+
+
+# a run line (`    ^NAME`, docs/CHECKLIST.md) under the first item that
+# names a program (the user, 2026-12-18: "and links to run programs
+# directly from checklist where program name first appears"): the word
+# in the item, the program run, the disks it is on
+RUN = {
+    **{w: (w, {'main'}) for w in 'SONIDO64 MIDIPLAY KLANG TXED64 CALC ISHOWSPEED KEYCAPS '
+       'PALETTE REGEX NETWORK PUZZLE BOXES UILAB PLANETS LISSAJOUS BALLS DEEPNOTE'.split()},
+    'CLOCK': ('ALARMCLOCK', {'main'}),
+    'PREFS': ('PREFS', {'main', 'cli'}), 'SYSINFO': ('SYSINFO', {'main', 'cli'}),
+    'READ': ('READ', {'main', 'cli', 'languages'}),
+    'CLI': ('CLI', {'main', 'cli', 'languages'}),
+    'FORTRAN': ('FORTRAN', {'languages'}), 'COBOL': ('COBOL', {'languages'}),
+    'APL': ('APL', {'languages'}),
+}
+
+
+def runline(item, disk, seen):
+    """the item, with a run line for the first program it names that has
+    none yet on this disk (none when the item has one already)"""
+    if any(l.startswith('    ^') or l.startswith('^') for l in item):
+        for l in item:
+            if '^' in l:
+                seen.add(l.split('^', 1)[1].split()[0].upper())
+        return item
+    for w in re.findall(r'[A-Z0-9]+', item[0][4:].upper()):
+        if w in RUN:
+            prog, ds = RUN[w]
+            if disk in ds and prog not in seen:
+                seen.add(prog)
+                return item + ['    ^' + prog]
+            return item
+    return item
 
 
 def main():
@@ -63,8 +98,11 @@ def main():
                         keep[x] = False
                 if k == 'group' and m < len(blocks) and blocks[m - 1][0] == 'text':
                     pass
+    seen = set()
     for n, (k, b) in enumerate(blocks):
         if keep[n]:
+            if k == 'item':
+                b = runline(b, disk, seen)
             res += b
     if res and disk != 'main':
         res[0] += ' (' + disk.upper() + ')'
