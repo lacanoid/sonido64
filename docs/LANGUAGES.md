@@ -4,7 +4,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.15 | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 57 blocks | FORTRAN128, 57 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 FORTRAN 0.16 (C128 0.17) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 58 blocks | FORTRAN128, 60 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.15 | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 73 blocks | COBOL128, 73 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.15 | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 106 blocks | APL128, 107 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
@@ -18,8 +18,8 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$1418 | $1C01-$29DC |
-| a compiled program, its code and data | $1418-$6000 (19432 bytes) | $29DC-$6800 (15908) |
+| the runtime | $0801-$1576 | $1C01-$2B3A |
+| a compiled program, its code and data | $1576-$6000 (19082 bytes) | $2B3A-$6800 (15558) |
 | the compiler, its tables | $6000-$9500 | $6800-$9D00 |
 | the source | $9500-$BF00 (10751 free) | $9D00-$BF00 (8703) |
 
@@ -55,6 +55,7 @@ The same set in each, spelt as the language spells things:
 | a random number 1..N | `RND(N)` | `CALL "RANDOM" USING N R` | `?N` (APL's own) |
 | the key pressed | `KEY()` | `CALL "KEY" USING K` | `⎕KEY` |
 | a joystick | `JOY(P)` | `CALL "JOY" USING P J` | `⎕JOY P` |
+| **the mouse** (FORTRAN 0.16; a 1351, read in the IRQ) | `MOUSE(N)`: 1, 2 X, Y moved, 3 buttons, 0 seen | - | - |
 | memory | `PEEK(A)`, `CALL POKE(A, V)` | `CALL "PEEK" USING A V`, `"POKE"` | `⎕PEEK A`, `⎕POKE A V` |
 | **the timer** (0.13): 1/60 s since the start, as BASIC's `TI` | `ITIME()` (since RUN; 16 bits, so 9 minutes) | `CALL "TIMER" USING T` (since RUN) | `⎕TI` (since APL started) |
 | **leave** (0.14) | `EXIT`, `QUIT`, `BYE` | `EXIT`, `QUIT`, `BYE` | `)EXIT`, `)QUIT`, `)OFF` |

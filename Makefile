@@ -387,7 +387,7 @@ $(BUILD)/networkfake.o: cmds/network.s $(wildcard cmds/network*.inc) $(wildcard 
 $(NETFAKE_PRG): $(BUILD)/networkfake.o cmds/network.cfg
 	$(LD) -C cmds/network.cfg -m $(BUILD)/networkfake.map -Ln $(BUILD)/networkfake.lbl -o $@ $<
 
-$(BUILD)/balls.o: src/sound.s                   # (its sound driver)
+$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc   # (its sound driver, its font; tools/balls_tab.py)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/raster.o: $(FONTS)
 $(BUILD)/deepnote.o: $(FONTS) cmds/deepnote_tab.inc   # (tools/deepnote_tab.py)
@@ -561,7 +561,10 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----sounds----   # no MUSIC: TOUR.MID off the .d64 since KLANG 0.21 (the user: "Yes, leave it off")
 SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
-DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
+# READ, SYSINFO and CALC in TOOLS since 2026-12-18 (the user's feedback
+# on 0.73: "CALC GOES TO TOOLS", "SYSINFO GOES TO TOOLS", "READ GOES TO
+# TOOLS"); still READ.R64 and so on by name (HELP, /?, Bench's texts)
+DISK_D81_TOOLS = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/calc.prg calc.r64
 DISK_D81 = $(DISK_TEXTS) \
@@ -577,6 +580,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" \
 	    -write $(TX_PRG) txed64.r64 \
+	    $(DISK_D81_TOOLS) \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
@@ -611,7 +615,7 @@ $(D81): APPS_DISK = $(APPS_PRG)
 $(D81): DISK_TOOLS_TXED = 1
 $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 # the CLI disk (2026-12-13, the user: "make another .d81 for primary use
@@ -746,7 +750,8 @@ $(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/
 # manuals); TEXTS the manuals, a group per language (its sources and
 # made programs, from languages/disk: languages/make_disks.py), BIN the
 # shells and commands, SYSTEM Bench's files. COBOL's made GUESS and STARS
-# are left off (FORTRAN's have the names). C128 the C128 mode's builds
+# are left off (FORTRAN's have the names); PEOPLE.DAT is POLYSORT's
+# input (SEQ, from make_disks.py). C128 the C128 mode's builds
 # (the user, 2026-12-13: "start working on c128 versions of languages. no
 # banking, just straight ports of c64 versions"; languages/README.md):
 # fortran128 ..., with CLI128, PREFS128 and IMON128 to start them from
@@ -801,6 +806,7 @@ $(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD
 	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
 	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
 	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
+	    -write $(LANG_DIR)/cobol/people.dat "people.dat,s" \
 	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
 	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
 	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \

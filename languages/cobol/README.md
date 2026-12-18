@@ -65,7 +65,17 @@ The memory, all in the TPA:
 
 MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 75 blocks, because the interpreter comes along.
 
-## C128 mode
+## POLYSORT, a polyphase merge sort to watch
+
+The user: "would it make sense to implement a polyphase merge sort as a more elaborate example for our cobol?" `examples/polysort.cbl` sorts `PEOPLE.DAT` (150 made-up lines, a score and a name, from `../make_disks.py`) into `SORTED.DAT`, high scores first, with three "tapes", the SEQ files TAPE1-3, and shows each step:
+
+1. **Runs**: 15 records at a time are read into an `OCCURS` table, kept in order as they come (an insertion sort, on screen), and written to T1 or T2 as a run, a sorted piece ended by a mark line (`==END RUN=`: clearer than spotting where the order breaks, and two runs that happen to follow in order stay two).
+2. **Fibonacci**: 10 runs are made up to 13 = 8 + 5 with 3 dummy runs (empty, only counted), so T1 gets 8 (3 of them dummies), T2 5.
+3. **Phases**: runs from the two inputs are merged onto the third until one input is empty (8 + 5: 5 merges; a dummy's partner is only copied); that tape is rewound (closed and opened again) as the next output, the old output is read. 8+5, 5+3, 3+2, 2+1, 1+1: 5 phases, one run left. A balanced merge needs 4 tapes; the Fibonacci numbers make one input run out while the other still has runs, so 3 do.
+4. **Check**: the result is read back (all there, in order, the first and the last), renamed SORTED.DAT, the other tapes scratched.
+
+The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in words, the table in memory, the heads being compared and the record written, reads, writes and compares. A speed at the start (1 slow, 2 normal, 3 fast; the same keys while it runs); SPACE pauses, then RETURN does one step. The lines start with the score, so they compare as text as the scores do: one `PIC X(14)` a record, `READ ... INTO`, `WRITE ... FROM`. On a C128 in 80 columns it runs at 2 MHz, in the same 40-column layout: it fills the C128's room (19199 bytes free; about 400 left when it runs), so there is none for a wider one. `LOAD "POLYSORT"`, RUN. At speed 3, from a fast drive (VICE, no true drive): about 4 minutes on a C64, 2 on a C128 in 80 columns.
+
 
 `python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $6300 (19967 bytes free, the C64's 25087), the tables at $B100 as on the C64. Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
@@ -73,7 +83,7 @@ MAKE saves $0801 up to the end of the source, with a program's own head. The pro
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): 11 examples as `.CBL`, and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/languages.d81` (`make languages` in the repo): 12 examples as `.CBL` (POLYSORT's PEOPLE.DAT beside them), and GUESS, SHOP, STARS made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |

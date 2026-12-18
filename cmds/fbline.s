@@ -15,8 +15,9 @@
 ; Returns carry set when the record was sent or saved.
 ; The lowest FB_NR rows (20-24) are kept, then become the field: "@" and
 ; up to FB_MAX characters over the five rows (common/lineed.inc: CRSR
-; left and right, HOME, DEL, typing inserts; RETURN sends, RUN/STOP
-; cancels). The answer on the status line ("SENT", "SAVED", "NOT SAVED:"
+; left and right, HOME, DEL, typing inserts; fb_more: INST, CLR, CRSR up
+; and down; RETURN sends, RUN/STOP cancels). The text always fits the
+; field (FB_MAX), so it never scrolls. The answer on the status line ("SENT", "SAVED", "NOT SAVED:"
 ; and the drive's words) for 2 seconds or until a key; then the rows are
 ; put back as they were and it returns; registers changed. Zero page:
 ; TAPE1 ($B2-$B3, the tape's), kept and given back, for usave.inc and
@@ -36,6 +37,9 @@
 ; ===========================================================================
 
         .include "sys.inc"
+
+.define FBLINE_VERSION "0.02"   ; (0.02: INST, CLR, CRSR up and down; in
+                                ;  the hint, the field still empty)
 
 FB_MOD   = $C100                ; (common/feedback.inc, fbline.cfg)
 FB_NR    = 5                    ; the rows of the field (the lowest)
@@ -197,6 +201,8 @@ fb_type:
         beq @r
         jsr le_key              ; CRSR, HOME, DEL
         bcc @draw
+        jsr fb_more             ; INST, CLR, CRSR up and down
+        bcc @draw
         cmp #$20                ; (PETSCII $20-$5F: what the drive and
         bcc @key                ;  the reader know)
         cmp #$60
@@ -214,6 +220,40 @@ fb_type:
         sta FB_CTOP+1,x
         clc
 @r:     rts
+
+; fb_more: A a key: INST a space at the cursor (the cursor stays), CLR
+; the cursor to the end, CRSR up and down a row (40) back and on (the
+; start, the end at most); carry clear when done, else set (A kept)
+fb_more:
+        ldx le_pos
+        cmp #$94                ; INST
+        bne @c
+        lda #' '
+        jsr le_type             ; (full: nothing)
+        stx le_pos
+        clc
+        rts
+@c:     cmp #$93                ; CLR
+        beq @e
+        cmp #$91                ; CRSR up
+        bne @d
+        txa
+        sbc #40                 ; (carry set)
+        bcs @set
+        lda #0
+        beq @set
+@d:     cmp #$11                ; CRSR down
+        bne @no
+        txa
+        adc #40-1               ; (carry set)
+        cmp le_len
+        bcc @set
+@e:     lda le_len
+@set:   sta le_pos
+        clc
+        rts
+@no:    sec
+        rts
 
 ; fb_wait: 2 seconds, or until a key
 fb_wait:
@@ -508,7 +548,7 @@ fb_elo:     .byte 0, 0, <FB_TOP, <(fb_rows+FB_NC)   ; (the first two: set
 fb_ehi:     .byte 0, 0, >FB_TOP, >(fb_rows+FB_NC)   ;  by fb_ends)
 
 fb_txt:
-fb_t_hint:  .byte "FEEDBACK: RETURN SENDS, STOP CANCELS", 0
+fb_t_hint:  .byte "FBLINE ", FBLINE_VERSION, " RETURN SENDS STOP CANCELS", 0
 fb_t_head:  .byte "RUN64 FEEDBACK 1", 13, 0
 fb_t_sent:  .byte "SENT", 0
 fb_t_saved: .byte "SAVED", 0
@@ -525,6 +565,7 @@ LE_BUF = fb_line                ; the line editor (one field)
 
 uci_ptr = TAPE1
 UCI_EXT = 1
+UCI_SMALL = 1                   ; (0.02: room for INST, CLR, CRSR up, down)
         .include "usave.inc"
         .segment "BSS"
 uci_kind: .res 1

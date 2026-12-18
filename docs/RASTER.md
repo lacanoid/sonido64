@@ -17,6 +17,7 @@ An entry starts with a word (low byte first); its high byte says what it is.
 | $0203 | **POKES** | a word (addr), a byte (n), n bytes | stored at addr, addr+1 ... addr+n-1 (any address) |
 | $0204 | **AT** | a word (line) | two lists: a WAIT for that line of the frame, not moved by the split |
 | $0205 | **LATE** | a word (routine) | two lists: that routine at this IRQ's end, interrupts on, before the KERNAL's |
+| $0206 | **SOON** | a word (line) | with `RS_SOON`: a WAIT with no lead, the IRQ at the line itself and nothing spun for (one 2 lines ahead or nearer is spun for): many IRQs a frame cost less ([SPRITES.md](SPRITES.md)'s multiplexer) |
 | $0300-$CFFF | **CALL** | – | that routine (JSR; it may use A, X, Y), then the list goes on |
 | $D000-$FFFF | **POKE** | a byte | stored there (the VIC, the SID, the CIAs, colour RAM) |
 
@@ -38,7 +39,7 @@ l_tail: RS_WAIT 252
         RS_END
 ```
 
-`RS_WAIT line` (0-311, checked), `RS_POKE addr, value` (a constant address from $D000 up makes a POKE, a lower one a POKES of one byte), `RS_POKES addr, v0 [, v1 ... v7]`, `RS_CALL routine` ($0300-$CFFF, checked), `RS_KERNAL`, `RS_JUMP list`, `RS_END`; with `RS_TWO`, `RS_AT line` and `RS_LATE routine`.
+`RS_WAIT line` (0-311, checked), `RS_POKE addr, value` (a constant address from $D000 up makes a POKE, a lower one a POKES of one byte), `RS_POKES addr, v0 [, v1 ... v7]`, `RS_CALL routine` ($0300-$CFFF, checked), `RS_KERNAL`, `RS_JUMP list`, `RS_END`; with `RS_TWO`, `RS_AT line` and `RS_LATE routine`; with `RS_SOON`, `RS_SOON line`.
 
 ## Using it
 
@@ -48,7 +49,7 @@ l_tail: RS_WAIT 252
 - `jsr rs_stop`: the IRQ as found (CINV, the VIC's IRQ mask, CIA 1's timer IRQ on). The registers the lists poked are the program's to put back; `sys_quit` ([app.inc](APPS.md)) puts back $D011, $D015, $D018, $D01A, $D020, $D021 (RASTER calls `rs_stop` from its `quit_hook`).
 - With KERNAL once a frame in the list, TIME counts frames (50 a second on PAL, 60 on NTSC) and the keys are scanned as usual; without it, neither.
 - The hardware by its own names (`RS_CTRL1`, `RS_RASTER`, `RS_IRR`, `RS_IMR`, `RS_ICR1`), CINV from `sys.inc`.
-- Size: 623 bytes of code, 17 of BSS; with `RS_TWO` 818 and 27.
+- Size: 623 bytes of code, 17 of BSS; with `RS_TWO` 818 and 27; with `RS_SOON` 670 and 19 (without it, the same bytes as before).
 
 ## Timing
 
@@ -58,6 +59,7 @@ No stable raster (to the cycle) yet: the colours change at the start of a line, 
 - Then up to two POKEs after the WAIT are read in advance, the line is waited for on the raster, and they are stored at about cycles 6-12 and 10-16 of it: in the horizontal blank and the left border's first pixels (the 40 columns start at cycle 17). A background colour changes cleanly at the line's start; a border colour may flicker a few pixels at the left edge.
 - Later entries take about 45 cycles each (a third POKE near the line's end, a fourth in the next line); a POKES about 50 and 20 a byte.
 - From one WAIT's stores to the next one's: about 3 lines on PAL with two POKEs each. So WAITs 4 lines apart come on time; nearer ones come late (measured in VICE, PAL and NTSC: every WAIT of the demo's lists on its line).
+- **A missed line**: the wait for a line compares the raster for equality, so a line the CPU gets no cycle of is missed, and the wait goes on a frame; each frame alike, it never ends. A bad line with 7 sprites starting on it is such a line (BALLS 0.10, 40 balls falling past its split at 67: frozen in VICE). With `RS_SOON` the wait is for the line or later (about 4 cycles later on the line); without it as before.
 - A bad line (in the text, the first line of each row: 51 + 8r with YSCROLL 3) stops the CPU from cycle 12 for 40 cycles: a WAIT on one, or just below one, may come late. WAIT for 50 + 8r (the line above a row) for clean colour bars, and do a mode change (bitmap, font) on a row's last line.
 - The KERNAL's IRQ runs with interrupts on, so a raster IRQ due meanwhile still comes (put KERNAL where the list has room after it: the demo's at 252, or 249 before the open bottom border).
 

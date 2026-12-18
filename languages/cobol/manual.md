@@ -240,6 +240,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "COUNTDOWN"`: a rocket. Count from 20, and change the sound.
 - `LOAD "STARS"`: twinkling stars. Use 81 (a ball) instead of 42, or only red stars (colour 2).
 - `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
+- `LOAD "POLYSORT"`: watch a big sort: PEOPLE.DAT is cut into sorted pieces, and the pieces are merged on three files, the way computers sorted on tapes. Press 1 to go slowly; SPACE stops it, RETURN does one step. Make it sort 10 records at a time: change each 15 to 10, and the 14 to 9. How many runs and phases now?
 
 Or start a program of your own:
 
@@ -255,7 +256,7 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS and HISCORE. GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE and POLYSORT (with its PEOPLE.DAT). GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 

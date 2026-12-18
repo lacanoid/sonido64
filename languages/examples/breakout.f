@@ -1,0 +1,322 @@
+PROGRAM BREAKOUT
+C MOUSE (PORT 1), JOYSTICK (PORT 2) OR Z AND X MOVE THE BAT.
+C FIRE, LEFT BUTTON OR SPACE SERVES. P PAUSES.
+C FIXED POINT: THE BALL IS IN CELL CX,CY PLUS FX,FY 16THS
+C (0-15), SO IT CAN MOVE LESS THAN A CELL A FRAME. THE LOOP
+C AVOIDS * / MOD: THEY ARE SLOW ON A 6502.
+INTEGER BR(114), RC(6), VXT(9), VYT(9), KX(80), JD(32)
+C 80 COLUMNS? (SCREEN() IS -1 OFF THE SCREEN)
+W = 40
+XS = 1
+IF (SCREEN(79, 0) .GE. 0) THEN
+  W = 80
+  XS = 2
+END IF
+C 19 BRICKS A ROW, BW WIDE; THE BAT PW WIDE, ON ROW 23
+BW = 2 * XS
+XOFF = (W - 19 * BW) / 2
+PW = 6 * XS
+C KX: THE BRICK AT COLUMN X: BR(KX(X+1)+ROW-4)
+DO X = 0, W - 1
+  KX(X + 1) = 0
+  K = (X - XOFF) / BW
+  IF (X .GE. XOFF .AND. K .LT. 19) KX(X + 1) = K * 6 + 1
+END DO
+C JD: THE BAT'S MOVE FOR EACH JOY() (4 LEFT, 8 RIGHT)
+DO J = 0, 31
+  JD(J + 1) = 0
+  IF (MOD(J / 4, 2) .EQ. 1) JD(J + 1) = -5 * XS
+  IF (MOD(J / 8, 2) .EQ. 1) JD(J + 1) = 5 * XS
+END DO
+C THE KEY HELD NOW (64: NONE) IS AT 203 (C128: 212)
+KB = 203
+IF (PEEK(65534) .EQ. 23) KB = 212
+RC(1) = 2
+RC(2) = 10
+RC(3) = 7
+RC(4) = 5
+RC(5) = 3
+RC(6) = 14
+OB = BORDER()
+OP = PAPER()
+HI = 0
+J = MOUSE(1)
+C ---- A NEW GAME ----
+10 SCORE = 0
+LIVES = 3
+LEVEL = 1
+C ---- A LEVEL ----
+20 CALL COLOR(0, 0)
+CALL CLS
+DO X = 0, W - 1
+  CALL PLOT(X, 1, 160, 11)
+END DO
+DO Y = 2, 24
+  CALL PLOT(0, Y, 160, 11)
+  CALL PLOT(W - 1, Y, 160, 11)
+END DO
+NB = 0
+DO K = 0, 18
+  DO R = 0, 5
+    I = K * 6 + R + 1
+    BR(I) = PATTRN(LEVEL, R, K)
+    IF (BR(I) .GT. 0) THEN
+      NB = NB + 1
+      CALL BRICK(XOFF + K * BW, R + 4, BW, RC(R + 1))
+    END IF
+  END DO
+END DO
+NHIT = 0
+S = MIN(LEVEL + 4, 9)
+CALL SPEED(S, XS, VXT, VYT)
+CALL SHOW(SCORE, LIVES, LEVEL, HI)
+PX = W / 2 - PW / 2
+PF = 0
+CALL BAT(-99, PX, PW)
+C ---- A BALL: ON THE BAT TILL SERVED ----
+30 SERVE = 1
+CX = 0
+CY = 0
+DO WHILE (LIVES .GT. 0 .AND. NB .GT. 0)
+  SND = 0
+  NB0 = NB
+  OX = CX
+  OY = CY
+C THE BAT, IN 8THS OF A CELL (MOUSE PIXELS)
+  DX = MOUSE(1)
+  IF (XS .EQ. 2) DX = DX + DX
+  J = JOY(2)
+  KC = PEEK(KB)
+  IF (KC .EQ. 12) DX = DX - 5 * XS
+  IF (KC .EQ. 23) DX = DX + 5 * XS
+  PF = PF + DX + JD(J + 1)
+  NPX = PX
+  DO WHILE (PF .GE. 8)
+    PF = PF - 8
+    NPX = NPX + 1
+  END DO
+  DO WHILE (PF .LT. 0)
+    PF = PF + 8
+    NPX = NPX - 1
+  END DO
+  IF (NPX .LT. 1) THEN
+    NPX = 1
+    PF = 0
+  END IF
+  IF (NPX .GT. W - 1 - PW) THEN
+    NPX = W - 1 - PW
+    PF = 0
+  END IF
+  IF (NPX .NE. PX) THEN
+    CALL BAT(PX, NPX, PW)
+    PX = NPX
+  END IF
+  K = KEY()
+  IF (K .EQ. 80) THEN
+    CALL LOCATE(15, W / 2 - 3)
+    PRINT *, 'PAUSED',
+    DO WHILE (GETKEY() .NE. 80)
+    END DO
+    CALL LOCATE(15, W / 2 - 3)
+    PRINT *, '      ',
+    J = MOUSE(1)
+    OX = -1
+  END IF
+  IF (SERVE .EQ. 1) THEN
+    CX = PX + PW / 2
+    FX = 0
+    CY = 22
+    FY = 8
+    MB = MOUSE(3)
+    IF (J .GE. 16 .OR. MB .EQ. 1 .OR. MB .EQ. 3 .OR. K .EQ. 32) THEN
+      SERVE = 0
+      VX = VXT(4 + 2 * RND(2) - 2)
+      VY = VYT(5)
+      SND = 440
+    END IF
+  ELSE
+C ACROSS: PAST 15 (OR 0) INTO THE NEXT CELL, OR A BOUNCE
+    FX = FX + VX
+    IF (FX .LT. 0 .OR. FX .GE. 16) THEN
+      NX = CX + 1
+      IF (FX .LT. 0) NX = CX - 1
+      HC = WHAT(BR, KX, NX, CY, W)
+      IF (HC .EQ. 0) THEN
+        IF (NX .GT. CX) FX = FX - 16
+        IF (NX .LT. CX) FX = FX + 16
+        CX = NX
+      ELSE
+        FX = FX - VX
+        VX = -VX
+        SND = 220
+        IF (HC .GT. 0) CALL HIT(BR, HC, BW, XOFF, SCORE, NB, SND)
+      END IF
+    END IF
+C THEN UP OR DOWN
+    FY = FY + VY
+    IF (FY .LT. 0 .OR. FY .GE. 16) THEN
+      NY = CY + 1
+      IF (FY .LT. 0) NY = CY - 1
+      IF (NY .EQ. 23 .AND. CX .GE. PX .AND. CX .LT. PX + PW) THEN
+C WHERE IT HITS THE BAT SETS THE ANGLE
+        Z = ((CX - PX) * 16 + FX - PF * 2 - PW * 8) * 9 / (PW * 16)
+        Z = MAX(-4, MIN(Z, 4)) + 5
+        FY = FY - VY
+        VX = VXT(Z)
+        VY = VYT(Z)
+        SND = 660
+      ELSE
+        HC = WHAT(BR, KX, CX, NY, W)
+        IF (HC .EQ. 0) THEN
+          IF (NY .GT. CY) FY = FY - 16
+          IF (NY .LT. CY) FY = FY + 16
+          CY = NY
+        ELSE
+          FY = FY - VY
+          VY = -VY
+          SND = 220
+          IF (HC .GT. 0) CALL HIT(BR, HC, BW, XOFF, SCORE, NB, SND)
+        END IF
+      END IF
+    END IF
+  END IF
+C THE BALL DRAWN WHEN IN ANOTHER CELL
+  IF (CX .NE. OX .OR. CY .NE. OY) THEN
+    CH = 32
+    IF (OY .EQ. 23 .AND. OX .GE. PX .AND. OX .LT. PX + PW) CH = 226
+    IF (OY .GT. 1) CALL PLOT(OX, OY, CH, 15)
+    IF (CY .LT. 24) CALL PLOT(CX, CY, 81, 1)
+  END IF
+  IF (CY .GE. 24) THEN
+    LIVES = LIVES - 1
+    CALL WAVE(128)
+    CALL SOUND(300, 25)
+    CALL WAVE(16)
+    CALL SHOW(SCORE, LIVES, LEVEL, HI)
+    IF (LIVES .GT. 0) GOTO 30
+  END IF
+C BRICKS HIT: THE SCORE; FASTER EVERY 10
+  IF (NB .LT. NB0) THEN
+    HI = MAX(HI, SCORE)
+    CALL SHOW(SCORE, LIVES, LEVEL, HI)
+    NHIT = NHIT + NB0 - NB
+    IF (NHIT .GE. 10 .AND. S .LT. 11) THEN
+      NHIT = 0
+      S = S + 1
+      CALL SPEED(S, XS, VXT, VYT)
+    END IF
+  END IF
+C A FRAME: A SOUND OR A WAIT
+  IF (SND .GT. 0) THEN
+    CALL SOUND(SND, 1)
+  ELSE
+    CALL WAIT(1)
+  END IF
+END DO
+IF (NB .EQ. 0) THEN
+  DO I = 1, 4
+    CALL SOUND(392 + 131 * I, 6)
+  END DO
+  LEVEL = LEVEL + 1
+  GOTO 20
+END IF
+C ---- GAME OVER ----
+CALL LOCATE(12, W / 2 - 5)
+PRINT *, 'GAME OVER',
+CALL LOCATE(14, W / 2 - 13)
+PRINT *, 'FIRE: PLAY AGAIN   Q: QUIT',
+CALL WAIT(60)
+J = MOUSE(3)
+DO WHILE (KEY() .NE. 0)
+END DO
+DO WHILE (.TRUE.)
+  K = KEY()
+  IF (K .EQ. 81) EXIT
+  MB = MOUSE(3)
+  IF (JOY(2) .GE. 16 .OR. MB .EQ. 1 .OR. MB .EQ. 3 .OR. K .EQ. 32) GOTO 10
+  CALL WAIT(1)
+END DO
+CALL COLOR(OB, OP)
+CALL CLS
+END
+
+C AT X,Y: 0 NOTHING, -1 A WALL, OR A BRICK'S NUMBER
+INTEGER FUNCTION WHAT(BR, KX, X, Y, W)
+INTEGER BR(*), KX(*)
+WHAT = 0
+IF (X .LE. 0 .OR. X .GE. W - 1 .OR. Y .LE. 1) THEN
+  WHAT = -1
+ELSE IF (Y .GE. 4 .AND. Y .LE. 9) THEN
+  I = KX(X + 1)
+  IF (I .GT. 0) THEN
+    I = I + Y - 4
+    IF (BR(I) .GT. 0) WHAT = I
+  END IF
+END IF
+END
+
+C BRICK N HIT: GONE, POINTS (MORE HIGHER UP)
+SUBROUTINE HIT(BR, N, BW, XOFF, SCORE, NB, SND)
+INTEGER BR(*)
+R = MOD(N - 1, 6)
+BR(N) = 0
+CALL BRICK(XOFF + (N - 1) / 6 * BW, R + 4, BW, 0)
+SCORE = SCORE + 6 - R
+NB = NB - 1
+SND = 1200 - 80 * R
+END
+
+C A BRICK AT X,Y IN COLOUR COL (0: RUBBED OUT)
+SUBROUTINE BRICK(X, Y, BW, COL)
+CH = 160
+IF (COL .EQ. 0) CH = 32
+DO I = 0, BW - 2
+  CALL PLOT(X + I, Y, CH, COL)
+END DO
+IF (COL .GT. 0) CH = 97
+CALL PLOT(X + BW - 1, Y, CH, COL)
+END
+
+C THE BAT MOVED: ONLY THE ENDS ARE DRAWN
+SUBROUTINE BAT(OLD, NEW, PW)
+DO X = OLD, OLD + PW - 1
+  IF (X .LT. NEW .OR. X .GE. NEW + PW) CALL PLOT(X, 23, 32, 0)
+END DO
+DO X = NEW, NEW + PW - 1
+  IF (X .LT. OLD .OR. X .GE. OLD + PW) CALL PLOT(X, 23, 226, 15)
+END DO
+END
+
+C THE LEVELS: 1 A BRICK AT ROW R, PLACE K
+INTEGER FUNCTION PATTRN(L, R, K)
+PATTRN = 1
+M = MOD(L - 1, 4)
+IF (M .EQ. 1 .AND. MOD(R + K, 2) .EQ. 1) PATTRN = 0
+IF (M .EQ. 2 .AND. ABS(K - 9) .GT. R + 3) PATTRN = 0
+IF (M .EQ. 3 .AND. MOD(K, 3) .EQ. 2) PATTRN = 0
+END
+
+C NINE ANGLES OFF THE BAT AT SPEED S (16THS A FRAME),
+C VX TIMES XS (80 COLUMNS ARE NARROW)
+SUBROUTINE SPEED(S, XS, VXT, VYT)
+INTEGER VXT(9), VYT(9)
+DO Z = -4, 4
+  VX = S * Z / 5
+  IF (VX .EQ. 0) VX = 1
+  VXT(Z + 5) = VX * XS
+  VYT(Z + 5) = -ISQRT(S * S - VX * VX)
+END DO
+END
+
+C THE SQUARE ROOT OF N, WHOLE
+INTEGER FUNCTION ISQRT(N)
+ISQRT = 0
+DO WHILE ((ISQRT + 1) * (ISQRT + 1) .LE. N)
+  ISQRT = ISQRT + 1
+END DO
+END
+
+SUBROUTINE SHOW(SCORE, LIVES, LEVEL, HI)
+CALL LOCATE(0, 1)
+PRINT *, 'SCORE', SCORE, ' BALLS', LIVES, ' LEVEL', LEVEL, ' HI', HI,
+END

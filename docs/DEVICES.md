@@ -12,7 +12,7 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 ## The machine
 
 - PAL or NTSC (above); the SID model where it matters (Sonido64: 6581 or 8580).
-- An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product. `common/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
+- An Ultimate's command interface (Ultimate 64, 1541 Ultimate II): $DF1D reads $C9 when it is enabled; the control target's GET_HWINFO names the product (a `6` anywhere in it: a U64, as "Ultimate 64", "ULTIMATE 64", "Ultimate 64-II"; else 11 letters or more: a cartridge; not said, a `$D031` that reads back: a U64; 0.74). `common/uci.inc` sends commands and reads the answers, with time-outs, so a missing or silent interface never hangs the program. Shown as `C64`, `64U`, `U2`, `ULT`.
 
 ## Files and drives
 

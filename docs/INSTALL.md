@@ -1,0 +1,66 @@
+# INSTALLER: run64 on a big drive
+
+The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to the big disk drive (u64 internal, etc), so we can run comfortably from there. mac classing has a cute nice installer app."
+
+**State: a design note (2026-12-18), nothing built.** INSTALLER 0.01 (`INSTALLER.R64`) waits for the partitions work (the drive, partition and path routines in `common/`) and will be built on them. This page says what running from a folder needs, then how the installer works.
+
+## Where run64 expects its home
+
+Its home today is **the root of the drive it booted from**: a .d81 has no folders, so "the root" and "the disk" are the same. On a big drive (the Ultimate's software IEC drive, sd2iec, CMD HD) it would be a folder, e.g. `10:/SD/RUN64/`.
+
+| What | Found as | In a folder |
+| --- | --- | --- |
+| RUN64, the shell, XDOS64 | RUN64 loads them by name from its drive's current directory (`common/runboot.inc`) | works: the current directory is where RUN64 was loaded from |
+| back to the shell after a program | the launcher: `//:UBENCH`, then `UBENCH` in the current directory (`common/launcher.inc`); xdos64 first takes it from the REU (`xl_shell`) | **breaks** without an REU once a program (or Bench) has gone into another folder: READY, no message |
+| Bench's `MB64.CFG`, `-APPS`; GETINFO, PREFS SCAN, UPDATEDB, CHOOSE, the apps opened with a document (`//:TXED64.R64`, `*://:MIDIPLAY.R64`) | `//:NAME`, the root (`mb/persist.inc`, `mb/apps.inc`, `cmds/getinfo.s`, `common/chooseswap.inc`) | the drive's root, not home: sd2iec writes `MB64.CFG` at the card's root, the Ultimate's root (its devices) takes no files |
+| HELP pages (`HELP PIP` runs `READ.R64 PIP.MD`), `GM.IN64`, `ALARMS.SN64`, `RELEASE.CHK`, `FBLINE`, `UI.SN64` | the bare name, the current directory | found only while the current directory is home |
+| the fake folders (TEXTS, HELP, ... ) | DEL separators in the directory (`tools/dirsep.py`) | a FAT folder has no DEL entries: the files are one long list, or real folders (below) |
+| KEEP's shell, `k_shdev` | the drive and a name of 12 characters at most (`common/keep.inc`) | no room for a path |
+| the REU cache | the shell by name, from where it was loaded | works, and hides the launcher's problem (above) |
+
+**Tried in VICE 3.10** (2026-12-18): the .d81's files extracted into a host folder, drive 10 that folder (`-drive10type 0 -devicebackend10 1 -busdevice10 -fs10 DIR`), `CD:RUN64` and `LOAD"RUN64",10`: RUN64, XDOS64 and UBENCH 0.73 started, Bench in `10:RUN64` with its 88 files. Then into a folder `DEMOS` and HELLO run: **without an REU, READY** (UBENCH not found in DEMOS); with one, back in Bench (from the REU). Bench wrote `MB64.CFG` into `DEMOS` (VICE drops the `//` path and uses the current directory). VICE's host-folder drive: `MD:`, `CD:NAME`, `CD←` work, `RUN64/A` opens a file in a folder; `CD//` answers 30 SYNTAX ERROR and `//RUN64/:A` ignores the path; `..` goes above the folder given to `-fs10`; the CBM file types are not kept (every file a PRG) unless `-fs10savep00` (P00/S00/U00 files).
+
+## Decided (the user, 2026-12-18)
+
+The home (below) it is, not the disk image ("not so nice"). Two helps to look at with it: **KICK64 finding the system** itself (the cartridge looks for RUN64 on the drives and partitions, then boots it from its home), and **assigns, logical names** (`SYS:`, `HELP:`, as AmigaDOS's), so a program names `SYS:UBENCH` and the home is said once. Fake folders only where a drive has no real ones.
+
+## What must change
+
+The one big change: **a home** (a drive and a path, `10` and `//SD/RUN64/`), set at boot and kept while programs run, and **every `//:` and bare system name read through it**. It belongs to the partitions work's path layer; the installer only writes it. Its parts:
+
+1. **Where it lives**: 20-40 bytes that outlive a program run and a reset, as KEEP does (KEEP is full: a page-1 or nucleus place to find, [MEMORY.md](MEMORY.md)), filled by RUN64 from a file beside it (`RUN64.HOM`, written by the installer: the path RUN64 was installed in; no drive tells its current path in a common form).
+2. **One routine, `home_name`**: NAME in, the name with the home's path out (`//SD/RUN64/:NAME` on CMD and sd2iec; on the Ultimate, the form its firmware takes, to test), used where `//:` is written now: the launcher, `MB64.CFG`, `-APPS`, GETINFO, CHOOSE, the apps opened with a document, HELP, `GM.IN64`, `FBLINE`. A drive that takes no path in a name gets `CD` to home before, and back after (VICE).
+3. **The launcher's way back**: home's path before the shell's name (or `CD` home), and a message when the shell is not found (`NO UBENCH IN 10:/SD/RUN64`), as RUN64 has.
+4. **KEEP's shell name**: stays 12 characters; the path is home's, not the name's.
+
+Small, done here: none yet. Every one of the places above is the path layer's (they wait for its routine rather than each getting its own `//SD/RUN64/:` now).
+
+### Folders on a real drive
+
+Programs look their files up by name, so **home holds every file a program names** (the programs of the root, BIN, TOOLS, SYSTEM; HELP's pages; `GM.IN64`, `ALARMS.SN64`, `UI.SN64`, `RELEASE.CHK`, `-APPS`). Real folders for what is only browsed: TEXTS, MUSIC, SOUNDS (but `ALARMS.SN64`), MATH, DEMOS, TESTS, LANGUAGES. A program run from a folder comes back through home (3 above). Bench's short list still groups home's files by kind (APP, PRG, document).
+
+### The disk image instead
+
+**Copying the .d81 itself** to `/SD/RUN64/` and mounting it on the Ultimate's drive 8 (the command interface, `MOUNT_DISK`): everything as on the disk, nothing in the system to change, 3200 blocks at most. `make u64` already puts `run64-main.d81` there, so for the Ultimate this mode needs no installer: Bench mounts it from drive 10 (RETURN on the image). What it does not give: a big drive's space and speed, the files usable by other programs, an update file by file. Copying an image from the C64 costs reading 3200 blocks over the bus (minutes), so the installer offers it only as **"COPY THE DISK IMAGE"** on an Ultimate (the DOS target writes the file), after the main mode works.
+
+## The installer
+
+INSTALLER 0.01, `INSTALLER.R64`, the main .d81's first file after RUN64; mac64 skin, the mouse ([GUI.md](GUI.md)); the screens, each a window as the classic Mac Installer's:
+
+1. **Welcome**: what it does, the release it installs (`RUN64 0.73`), from which disk (`8: RUN64 2612180703`). CONTINUE, QUIT.
+2. **Easy Install / Custom Install** (a pop-up): Easy is everything; Custom a list with a check box and the blocks of each group (the main disk today: the system 321, the apps 533, BIN 265, TOOLS 384, MUSIC 154, DEMOS 330, HELP 55, TEXTS 49, SOUNDS 10, MATH 5, TESTS 3; 2109 in all; LANGUAGES when on the source). The system and the root's apps cannot be unticked.
+3. **The destination**: the drives present (8-11, their kind as SYSINFO's detection names it: `10 ULTIMATE`), the partition and folder (default `10:/SD/RUN64`, the Ultimate's SD), SWITCH DISK, NEW FOLDER; `NEEDS 2109 BLOCKS, 65535 FREE`, INSTALL lit only when it fits.
+4. **Installing**: a progress bar, the file (`CALC.R64`, 12 of 88), STOP. Copies as pip 0.03 does (`docs/PIP.md`: buffered, LOAD with JiffyDOS; its routines moved to `common/` for it), the type kept (PRG, SEQ, USR), the folders made (`MD:`). STOP finishes no file half: the one being copied is scratched, and the screen says what is there and that INSTALL again completes it (an update, below).
+5. **Finished**: `INSTALLATION WAS SUCCESSFUL`, and how to start: `LOAD"RUN64",10` in that folder; on an error, the drive's message (`72,DISK FULL,00,00`), what was copied, TRY AGAIN.
+
+**Updating**: the installer writes **`INSTALL.INF`** in home, a SEQ, one line a file: the folder, name, type, blocks, version (the program's, else the release) and a 16-bit checksum, made by the build from the disk's files. Finding one at the destination, the destination screen says `UPDATE 0.72 TO 0.73`, and only the lines that differ are copied (the old checksum against the new: two small files read, no file compared byte by byte). A file the installer did not write is never touched; one it wrote that is no longer on the disk stays, listed.
+
+**Kept, never written over** (written by the user or by the programs at run time): `MB64.CFG` and other `NAME.CFG`, `FEEDBACK` (FBLINE), `PALETTE.DAT`, `SPEED.RES` and `SPEEDTEST.*`, `INFO.TXT`, and the user's own documents (`.SN64`, `.CAL`, `.IN64`, `.CHK`, texts). Shipped files a user may change (`-APPS` by PREFS and UPDATEDB, `ALARMS.SN64`, `RELEASE.CHK` with the answers): changed since installed (checksum) means kept, and the finish screen names them (`KEPT: RELEASE.CHK, CHANGED`); a new `-APPS` is then made by PREFS SCAN.
+
+**Booting from it**: the installed `RUN64` loads from its folder; the installer writes `RUN64.HOM` beside it. On the U64: Bench or the Ultimate's menu into `/SD/RUN64`, then `LOAD"RUN64",10` and RUN. (The Ultimate's own start-up settings, to set a program run at power-on, are named on the finish screen as instructions only.)
+
+## To find out on the U64 (latest firmware)
+
+- `LOAD"//SD/RUN64/:UBENCH",10`: does the software IEC drive take a path in a name, and in which form; `CD//` and `MD:` there.
+- Its partitions (the command interface's `ADD_PARTITION`, a partition mapped to `/SD/RUN64`): with that partition current, is `//:` home? If so, every `//:` already works there.
+- Speed: copying 2109 blocks from the .d81 on 8 to drive 10, with JiffyDOS.

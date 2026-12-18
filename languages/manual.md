@@ -155,6 +155,7 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `RND(6)`: a random number from 1 to 6
 - `KEY()`: the key pressed, 0 if none
 - `JOY(2)`: the joystick in port 2: 1 up, 2 down, 4 left, 8 right, 16 fire (added together)
+- `MOUSE(1)`, `MOUSE(2)`: how far a mouse (a 1351, in port 1) has moved across and down since you last asked; `MOUSE(3)`: its buttons, 1 left, 2 right
 - `ITIME()`: the time since RUN, in sixtieths of a second (as BASIC's `TI`): `T = ITIME()`, then later `PRINT *, ITIME() - T`
 - `PEEK(A)` and `CALL POKE(A, V)`: read and write memory
 
@@ -230,6 +231,8 @@ Load an example, LIST it, RUN it, then change it and RUN it again. That's how pr
 - `LOAD "MUSIC"`: plays Twinkle, Twinkle, Little Star. Change the notes to play your own tune: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
 - `LOAD "CATCH"`: a game. Catch 10 falling stars with the joystick, or A and D. Make the stars fall faster: change WAIT(2) to WAIT(1). Give the stars another colour (the 7 in the first PLOT).
 - `LOAD "PRIMES"`: change 200 to 1000 and see how fast the C64 is.
+- `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). Draw your own level in PATTRN.
+- `LOAD "FFT"`: how a computer finds the notes in a sound, step by step. Change the loudness of the three tones (A(1) = 100), or leave the noise out (RND(9) - 5).
 - `LOAD "CIRCLE"`: change R = 11 to R = 5. Use another character than 160 (try 81).
 
 Or start a program of your own:
@@ -267,6 +270,8 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - QUIZ: a times-table quiz
 - MUSIC: a tune, note by note
 - CATCH: a game: catch the falling stars
+- BREAKOUT: a game: knock out the bricks (mouse, joystick or keys)
+- FFT: the Fast Fourier Transform finds the tones in a sound
 
 ## What it cannot do
 

@@ -1516,7 +1516,7 @@ c_help: JSR rt_prs
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
         .byte "  ITIME() FRE() STATUS() IDOS() IREG(N)",13
-        .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR(X,Y)",13
+        .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR MOUSE(N)",13
         .byte "  POS() ROW() GETKEY() BORDER() PAPER()",13
         .byte "CALL: CLS COLOR(B,S) INK(C) POKE(A,V)",13
         .byte "  LOCATE(R,C) PLOT(X,Y,CH,C) WAIT(T)",13
@@ -4481,6 +4481,8 @@ ifuntab: .byte "ABS",0,1
         .word rt_key
         .byte "JOY",0,1
         .word rt_joy
+        .byte "MOUSE",0,1
+        .word rt_mouse
         .byte "ITIME",0,0
         .word rt_ti
         .byte "FRE",0,0
