@@ -32,7 +32,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define DUP_VERSION "0.02"
+.define DUP_VERSION "0.03"
 
 HDR    = $3000                  ; the header block (1541: 18,0; 1581: 40,0)
 BAM    = $3100                  ; the BAM, 2 blocks (1541: 18,0 again;
@@ -72,7 +72,7 @@ oq:     .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKL #T", "VERB,NAME,TO,/A,/F,/N,/S,/T"
+        prog_info "+PNCEIODATKLH #T", "VERB,NAME,TO,/A,/F,/N,/S,/T"
 
         .segment "CODE"
 

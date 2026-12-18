@@ -176,7 +176,7 @@ PU_ZP = pz
 
         .include "checklist.r64.inc"      ; (its resource lines: an app, CHECKLIST.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #T"
+        prog_info "+PNCEIDAGKJH #T"
 
         .segment "CODE"
 

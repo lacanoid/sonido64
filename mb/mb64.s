@@ -95,7 +95,7 @@ ptr3:   .res 2
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIDXJGKS #TKLRE"    ; (#E: FBLINE in EDITOR, so
+        prog_info "+PNCEIDXJGKSH #TKLRE"    ; (#E: FBLINE in EDITOR, so
                                 ;  SCREEN parks while Bench runs, back for
                                 ;  the programs it runs: docs/CONSOLE.md)
 

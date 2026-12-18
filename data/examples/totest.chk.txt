@@ -12,6 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.79:
+[ ] AUTO: READ, TXED64 FAST, FILES OK
 [ ] KLING V0.55 TITLE, OPENS .SN64
 [ ] BENCH: .SN64 OPENS KLING
 [ ] BOXES B: BOXES IN MIXED COLOURS

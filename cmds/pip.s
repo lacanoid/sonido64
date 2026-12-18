@@ -41,7 +41,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.04"
+.define PIP_VERSION "0.05"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -75,7 +75,7 @@ FD_P = np
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKL #T", "FROM,TO,/A,/B,/F,/H,/L,/V"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/V"
 
         .segment "CODE"
 

@@ -115,7 +115,7 @@ ptr:    .res 2                  ; a file's name; a word
 
         .include "prefs.r64.inc"        ; (its resource lines: an app, PREFS.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGK #TE"
+        prog_info "+PNCEIDGKH #TE"
 
         .segment "CODE"
 

@@ -169,7 +169,7 @@ qp:     .res 2                  ; (is_link, search)
 
         .include "read.r64.inc"           ; (its resource lines: an app, READ.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJW #TBE"
+        prog_info "+PNCEIDAGKJHW #TBE"
 
         .segment "CODE"
 

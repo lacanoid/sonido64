@@ -146,7 +146,7 @@ cp:     .res 2
 
         .include "alarmclock.r64.inc"   ; (its resource lines: an app, ALARMCLOCK.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGK #TE"
+        prog_info "+PNCEIDGKH #TE"
 
         .segment "CODE"
 
