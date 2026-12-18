@@ -33,7 +33,8 @@
 ; (that one's voice 3 running, the place's test bit set: if the found
 ; one's oscillator, OSC3, then stands still, the place is that SID
 ; again), and a SID (its own OSC3 still under the test bit, then rising
-; by about 16 a raster line at frequency $4000). Read a raster line apart
+; by about 16 a raster line at frequency $4000; or, since 0.04, as
+; SYSINFO's sid_model: a U64's second SID passed only that). Read a raster line apart
 ; (the same time with a U64's turbo on), the screen blanked (no bad line
 ; delays a read). At most 8. An Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
@@ -50,7 +51,8 @@
 ;   SLOW    a toggle (L; lit when on): one and a half times as long
 ;   SIDS n  how many SIDs are used, one more (I; shifted or the right
 ;           button: one less); played again
-; Q, C= + Q, RUN/STOP or the close box quits. The mouse (1351, port 1):
+; Q, C= + Q, RUN/STOP or the close box quits. The @ in the title bar's
+; corner, C= + B or C= + @: feedback (FEEDBACK builds: do_fb). The mouse (1351, port 1):
 ; the pointer (sprite 7) shows when it moves.
 ;
 ; The picture: a hires bitmap (VIC bank 1) in rows 3-21, time going right
@@ -84,7 +86,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.03"
+.define DEEPNOTE_VERSION "0.04"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -393,6 +395,8 @@ sid_find:
         jsr sf_mirror
         bcs :+
         jsr sf_answers
+        bcc :+
+        jsr sf_model            ; (or as SYSINFO's test)
 :       lda #0                  ; (carry: a mirror, or no SID)
         rol a
         sta sf_t
@@ -545,6 +549,31 @@ sf_off: php
         lda #$80
         sta SF_CART
 :       plp
+        rts
+
+        .scope sidfind          ; (its sid_lo/hi, sf_off its own)
+        .include "sidfind.inc"
+        .endscope
+sid_at_z = bp                   ; (sidfind.inc's sid_mirror: not used)
+
+; sf_model: carry clear when zc answers sidfind.inc's sid_model as a 6581
+; or an 8580 (voice 3 read 12 cycles after it is let go: as SYSINFO,
+; INFO). An Ultimate 64 found a second SID this way that sf_answers did
+; not (DEEPNOTE 0.03); sf_answers finds them with the turbo on, where 12
+; cycles are too short
+sf_model:
+        lda zc
+        sta sid_at
+        lda zc+1
+        sta sid_at+1
+        jsr sidfind::sid_model
+        cmp #$0B
+        beq :+
+        cmp #$0A
+        beq :+
+        sec
+        rts
+:       clc
         rts
 
 ; the places tried after $D400
@@ -1489,11 +1518,46 @@ poll:   lda STKEY               ; RUN/STOP: quit
 
 ; the keys and their routines
 key_tab: .byte 'P', 'S', ' ', 'A', 'L', 'I', 'I'|$80, KEY_SID
+.ifdef FEEDBACK
+        .byte FB_KEY, FB_KEY2   ; C= + B, C= + @ (and the @ clicked)
+.endif
 KEYS_N = * - key_tab
 key_lo: .lobytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
         .lobytes do_sids-1, do_sidsb-1, do_sidat-1
+.ifdef FEEDBACK
+        .lobytes do_fb-1, do_fb-1
+.endif
 key_hi: .hibytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
         .hibytes do_sids-1, do_sidsb-1, do_sidat-1
+.ifdef FEEDBACK
+        .hibytes do_fb-1, do_fb-1
+.endif
+
+.ifdef FEEDBACK
+; do_fb: the feedback line (common/feedback.inc, FBLINE on rows 20-24):
+; stopped, the title off; meanwhile fb_list, text throughout: dn_list's
+; stores to $DD00 (the bank) would also set the serial bus's lines and
+; break FBLINE's LOAD and the drive's save
+do_fb:  jsr do_stop
+        lda #0
+        sta t_on
+        jsr title_show
+        ldx #<fb_list
+        ldy #>fb_list
+        jsr rs_set
+        lda rs_frame            ; (from the next frame)
+:       cmp rs_frame
+        beq :-
+        lda CIA2_PRA            ; bank 0 (the serial lines kept), text
+        ora #3
+        sta CIA2_PRA
+        lda #CTRL_TXT
+        sta VIC_CTRL1
+        jsr fb_open             ; (the screen as it was, in the record)
+        ldx #<dn_list
+        ldy #>dn_list
+        jmp rs_set
+.endif
 
 ; do_space: SPACE: play, or stop
 do_space:
@@ -1568,6 +1632,14 @@ mouse:  jsr mouse_get
         lda mc_row
         bne :+
         lda mc_col              ; the close box
+.ifdef FEEDBACK
+        cmp #FB_COL             ;  (the @: feedback)
+        bne :++
+        lda #FB_KEY
+        sec
+        rts
+:       lda mc_col
+.endif
         bne @no
         lda #KEY_CLOSE
         sec
@@ -1674,6 +1746,9 @@ draw_screen:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
+.ifdef FEEDBACK
+        jsr fb_icon             ; the @ in the title bar's corner
+.endif
         jsr draw_sids
         jsr draw_bar
         ; (on to draw_status)
@@ -2011,6 +2086,10 @@ quit_hook:
 
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .include "ports.inc"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "DEEPNOTE V", DEEPNOTE_VERSION
+        .include "feedback.inc"
+.endif
         .include "raster.inc"    ; the split (docs/RASTER.md)
 
 ; dn_list: the frame: at TOP_LINE text in bank 0, at PF_LINE the bitmap
@@ -2034,6 +2113,13 @@ l_guib = * + 2
         RS_CALL mouse_frame     ; the mouse, the pointer (ports.inc)
         RS_KERNAL
         RS_END
+.ifdef FEEDBACK
+fb_list:                        ; (do_fb: text, $DD00 left alone)
+        RS_WAIT LOW_LINE
+        RS_CALL mouse_frame
+        RS_KERNAL
+        RS_END
+.endif
 
 ; the frequency tables (copied to FT: the machine's)
         .include "deepnote_tab.inc"
@@ -2054,6 +2140,8 @@ sid_click: .res 1               ; (an address clicked)
 sf_i:    .res 1                 ; (sid_find; and as a temporary)
 sf_t:    .res 1
 sf_m:    .res 1
+sid_at:  .res 2                 ; (sidfind.inc)
+sm_v:    .res 1
 state:   .res 1                 ; 1: playing
 slow:    .res 1                 ; SLOW on
 rate:    .res 1                 ; ticks a frame * 256 (0: every frame)
