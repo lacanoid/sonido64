@@ -247,7 +247,7 @@ The user (2026-12-18): "when c64 is reset it keeps most of it's memory. if crash
   - **with KICK64**: the cartridge runs before `RAMTAS` and `IOINIT`, so everything is still there: the zero page, pages 2-3, the screen, the I/O registers (VIC, CIAs, SIDs read where readable), all the RAM but what the cartridge covers;
   - **without it**: RUN64's development build, first thing, copies what its own load did not overwrite ($0801 up to its end is lost, as are the pages the reset cleared).
   - **RESTORE first** on a freeze, when it still answers: a development build's NMI takes the dump with the CPU's registers and the PC, then resets.
-- **Saved** beside the feedback records, `DUMP-0.76-NNN` (the 64 KB, then a header: the crash record, KEEP, the version and build, the machine's line, what was taken and how), by xdos64 or Bench when they start, then the REU's copy freed. One at a time (the newest kept).
+- **Saved** beside the feedback records, `DUMP-0.76-NNN` (the 64 KB, then a header: the crash record, KEEP, the version and build, the machine's line, what was taken and how), by RUN64's development build, which runs once at boot (the user: "it is run only once and thus really doesn't belong in shell. shell is quite big already and we want to slim it down"): nothing of it in Bench, CLI or xdos64; then the REU's copy freed. One at a time (the newest kept).
 - **Read** on the Mac: `tools/dumpview.py` with the build's label files (`build/*.lbl`): the program, the return addresses on the stack as names, a disassembly around them, the zero page by name, the program's variables.
 - **Built** only with `make DEV=1` (a flag in `common/`): end users' disks have none of it.
 
