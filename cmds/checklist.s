@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.24"
+.define CHECKLIST_VERSION "0.25"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3594,7 +3594,10 @@ load_list:
 @rd:    jsr CHRIN
         jsr add_byte
         bcs @big
-        jsr READST
+        inc act_n               ; each 256 bytes: the border (KP_ACT,
+        bne @na                 ;  common/prefs.inc; 0.25)
+        ACTIVITY
+@na:    jsr READST
         beq @rd
         and #$BF                ; anything but the end: an error
         beq @f3241
@@ -3667,7 +3670,9 @@ load_list:
         lda #LF_FILE
         jsr CLOSE
         jsr cmd_close
-@drv:   lda #0
+@drv:   lda #COL_FRAME          ; (the border after ACTIVITY)
+        sta VIC_BORDER
+        lda #0
         sta n
         jsr draw_list
         lda #<txt_none
@@ -3975,6 +3980,8 @@ take_args:
 ; close_file: the file closed, the drive's answer read; carry set when
 ; it is an error
 close_file:
+        lda #COL_FRAME          ; (the border after ACTIVITY)
+        sta VIC_BORDER
         jsr CLRCHN
         lda #LF_FILE
         jsr CLOSE
@@ -4352,6 +4359,7 @@ row_hi: .repeat 25, i
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
+PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
         .include "ports.inc"
 PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
                                 ;  than popup.inc's buffer; nothing saved)
@@ -4392,6 +4400,7 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "BSS"
 drive:     .res 1
 adrive:    .res 1               ; the drive from /Dn (0: none)
+act_n:     .res 1               ; (the list read: its bytes, for ACTIVITY)
 ftype:     .res 1               ; the file's type when written: U or S
 ta_d:      .res 1               ; (take_args)
 ta_t:      .res 1

@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.07"
+.define READ_VERSION "0.08"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3327,6 +3327,7 @@ k_wheel:
 PORTS_WHEEL_HI = 1              ;  (its code in HICODE)
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
+PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
         .include "ports.inc"
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font

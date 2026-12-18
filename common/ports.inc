@@ -688,6 +688,14 @@ pointer_shape:
 
 .ifdef PORTS_BUSY
         .assert busy = arrow + 128, error, "pointer_shape: shapes 64 bytes apart"
+.ifdef PORTS_BUSY_HI            ; its code in 1 HICODE (Sonido64),
+        .pushseg                ;  2 CHCODE (txed64: only the chooser's)
+.if PORTS_BUSY_HI = 2
+        .segment "CHCODE"
+.else
+        .segment "HICODE"
+.endif
+.endif
 ; busy_on: the busy pointer (the cloud) in place of the arrow or the hand,
 ; around something slow (reading a directory, a disk command, loading).
 ; Only the sprite's picture changes: with the pointer off nothing shows,
@@ -715,6 +723,7 @@ busy_off:
 :       jmp pointer_shape
 @r:     rts
 
+.ifndef PORTS_BUSY_NOTICK       ; (without: the z's always there)
 ; busy_tick: from the program's frame IRQ (optional): while busy, the z's
 ; rise: none, z, z Z, z Z (16 frames each). It draws rows 0-9 only.
 busy_tick:
@@ -744,6 +753,10 @@ busy_tick:
         bpl @l
 @r:     rts
 bt_first: .byte 30, 18, 0, 0    ; none, the small z (rows 6-9), both
+.endif
+.ifdef PORTS_BUSY_HI
+        .popseg
+.endif
 .endif
 
 ; mouse_cell: mc_col, mc_row = the text cell under the pointer

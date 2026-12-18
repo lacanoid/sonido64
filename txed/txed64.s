@@ -4792,6 +4792,8 @@ txt_errin_len = * - txt_errin
         .segment "CODE"
         .include "lineed.inc"   ; typing a name (ask_name)
         .popseg
+PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
+PORTS_BUSY_HI = 2               ;  (its code with the chooser's, under BASIC)
         .include "ports.inc"
 
 ; choose: the file chooser (common/chooser.inc), under BASIC's ROM (out

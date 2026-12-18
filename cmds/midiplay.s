@@ -96,9 +96,11 @@ INSTR_PCUT  = 1                 ; (instr.inc: a cut counted at the frame's end, 
 NCUTP       = 6                 ; the cuts waiting for their note off (cut_add)
 NT_PAL_ONLY = 1                 ; (notes_tab.inc: PAL's table, made NTSC's
                                 ;  at the start: nt_conv; 256 bytes less)
-NSLOTS     = 8                  ; slots a frame (the timer IRQ's)
-SLOT_PAL   = (19656-320)/8      ; a slot in cycles: the eighth underflow
-SLOT_NTSC  = (17095-320)/8      ;  well before the next frame's IRQ
+NSLOT_SH   = 3                  ; slots a frame: 1 << NSLOT_SH (1-3: 2, 4, 8)
+NSLOTS     = 1 << NSLOT_SH      ;  (the timer IRQ's; 0.29: a build constant)
+        .assert NSLOT_SH >= 1 .and NSLOT_SH <= 3, error, "NSLOT_SH: 1-3"
+SLOT_PAL   = (19656-320)/NSLOTS ; a slot in cycles: the last underflow
+SLOT_NTSC  = (17095-320)/NSLOTS ;  well before the next frame's IRQ
 JIFFY_PAL  = $4025              ; the KERNAL's timer A (IOINIT's), PAL
 JIFFY_NTSC = $4295              ;  and NTSC
 SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
@@ -245,17 +247,8 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         jsr take_args           ; (BUF first: nothing else has used it)
         lda #$80                ; SHIFT + C= does not switch the font
         sta MODE
-        lda #0
+        lda #0                  ; (loaded, playing ... 0 with the BSS)
         sta NDX
-        sta loaded
-        sta playing
-        sta ended
-        sta end_shown
-        sta mb_prev
-        sta fmt_shown
-        sta msg_len
-        sta llen
-        sta ntracks
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
         and #$F1
         ora #$04
@@ -266,6 +259,11 @@ start:  lda #0                  ; the variables 0 (the BSS holds what the
         sta VIC_SPREN
         jsr detect_system
         jsr nt_conv
+        lda KEEP_PREFS          ; (0.29) "activity on the border": the
+        and #KP_ACT             ;  raster's lines (R) on from the start,
+        beq :+                  ;  the player's time a band on the border
+        jsr k_raster
+:
         ldx #<FRAME_PAL
         ldy #>FRAME_PAL
         lda ntsc
@@ -1123,14 +1121,6 @@ load_lib:
         lda #<txt_nolib
         ldy #>txt_nolib
         jmp msg_e
-; lib_rd: the file nbuf (nlen) read into LIB (read_file)
-lib_rd: lda #<LIB
-        sta lp
-        lda #>LIB
-        sta lp+1
-        lda #>LIB_END
-        sta lim
-        jmp read_file
 ; own_ok: own_lib's NAME.IN64 in LIB: its name shown (0.25)
 own_ok: ldx nlen
         stx llen
@@ -1610,13 +1600,13 @@ load_file:
         sta fstep,x
         dex
         bpl :-
-        ldx #0                  ; (0.27) 8 x TPQ: a microsecond more
+        ldx #0                  ; (0.27) NSLOTS x TPQ: a microsecond more
         stx tpq8+2
         stx tpq8+3
         lda tpq
         sta tpq8
         lda tpq+1
-        ldx #3
+        ldx #NSLOT_SH
 :       asl tpq8
         rol a
         rol tpq8+2
@@ -1638,6 +1628,13 @@ load_file:
         jmp msg_e
 @st:    jmp status_msg
 
+; lib_rd: the file nbuf (nlen) read into LIB (read_file, next)
+lib_rd: lda #<LIB
+        sta lp
+        lda #>LIB
+        sta lp+1
+        lda #>LIB_END
+        sta lim
 ; read_file: the file nbuf (nlen) read from lp up to the page lim; carry
 ; clear: read, lp past its end. Carry set: A = 0 the drive's error
 ; (stbuf), 1 too long
@@ -1655,6 +1652,7 @@ read_file:
         inc lp
         bne :+
         inc lp+1
+        jsr activity            ; (0.29) the border, each page
 :       jsr READST
         beq @rd
         and #$BF                ; anything but the end: an error
@@ -1713,6 +1711,7 @@ file_bad:
 ; close_file: the file closed, the drive's answer read; carry set when
 ; it is an error
 close_file:
+        jsr border_back         ; (0.29: after activity)
         jsr CLRCHN
         lda #LF_FILE
         jsr CLOSE
@@ -2075,22 +2074,26 @@ cv_page:
         inc fpos
         lda fpos
         and #3
-        bne @r
+        bne activity
         ldx #STA_ROW
         ldy #9                  ; (after " LOADING ")
         jsr at
         lda fpos
         lsr a
         lsr a
-        cmp #10                 ; (put2: two digits; under 10 one)
-        bcs :+
-        ora #'0'
-        jsr putc
-        jmp @kb
-:       jsr put2
-@kb:    lda #<txt_kb
+        ldx #0                  ; (one digit or two: 63 at most)
+        jsr putnum
+        lda #<txt_kb
         ldy #>txt_kb
-        jmp puts
+        jsr puts
+; activity: the border's colour up one when the preference "activity on
+; the border" is set (KEEP_PREFS's KP_ACT: common/prefs.inc's ACTIVITY,
+; here before it is included); 0.29, each page read. A lost
+activity:
+        lda KEEP_PREFS
+        and #KP_ACT
+        beq @r
+        inc VIC_BORDER
 @r:     rts
 
 ; cvlq: vq = a variable length number (up to 4 bytes) from the chunk;
@@ -4145,13 +4148,15 @@ t8_set: lda tempo
         lda #0
         rol a
         sta tempo8+3
-        ldx #2
+.if NSLOT_SH > 1                ; (NSLOTS x tempo)
+        ldx #NSLOT_SH-1
 :       asl tempo8
         rol tempo8+1
         rol tempo8+2
         rol tempo8+3
         dex
         bne :-
+.endif
         rts
 
 ; ev_slot: eslot = 1 + the eighth of the last frame in which track
@@ -4829,7 +4834,7 @@ irq_play:
         jsr play_frame
         jsr cut_end             ; (the cuts whose note off did not come)
 :       lda rt_on
-        beq @r
+        beq ip_r
 :       lda VIC_RASTER          ; the line now (its bit 8 with it)
         ldx VIC_CTRL1
         cmp VIC_RASTER
@@ -4846,9 +4851,11 @@ irq_play:
 @got:   cmp rt_peak
         bcc :+
         sta rt_peak
-:       lda #COL_FRAME
+:
+border_back:                    ; (0.29: the loading's border put back)
+        lda #COL_FRAME
         sta VIC_BORDER
-@r:     rts
+ip_r:   rts
 
 ; A held note cut short (out of voices, instr.inc's note_play) is counted
 ; (ncut) only if its note off does not come in the same frame: a file may

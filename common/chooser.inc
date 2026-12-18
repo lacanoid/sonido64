@@ -583,6 +583,11 @@ ch_irq: lda #1
 .ifdef PORTS_IRQ
         jsr mouse_frame         ; the mouse, the pointer (ports.inc)
 .endif
+.ifdef PORTS_BUSY
+.ifndef PORTS_BUSY_NOTICK
+        jsr busy_tick           ; the cloud's z's
+.endif
+.endif
         jmp (ch_cinv)
 
 ; ch_restore: undo the directory changes, back to where it started
@@ -822,6 +827,9 @@ ch_cd_up:
 ; on an error, then shown on row 23
 ch_command:
         pha
+.ifdef PORTS_BUSY
+        jsr busy_on             ; (A changed: the length on the stack;
+.endif                          ;  ch_read keeps the cloud, an error ends it)
         lda #'C'
         sta ch_cmd
         lda #'D'
@@ -865,14 +873,22 @@ ch_command:
         lda #<ch_line
         ldy #>ch_line
         jsr ch_msg_now
+.ifdef PORTS_BUSY
+        jmp @fail2
+.else
         sec
         rts
+.endif
 @ok:    clc
         rts
 @fail:  jsr CLRCHN
         lda #15
         jsr CLOSE
-@fail2: sec
+@fail2:
+.ifdef PORTS_BUSY
+        jsr busy_off
+.endif
+        sec
         rts
 
 ; ch_there: carry set when the drive does not answer (the KERNAL would
