@@ -551,7 +551,10 @@ DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
 # them since 2026-12-12) and the test programs
 SEPS_D64_1 = ----texts---- ----sounds----   # no MUSIC: TOUR.MID off the .d64 since KLANG 0.21 (the user: "Yes, leave it off")
 SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
-DISK_D81_ROOT = -write $(BUILD)/read.prg read.r64 \
+# READ, SYSINFO and CALC in TOOLS since 2026-12-18 (the user's feedback
+# on 0.73: "CALC GOES TO TOOLS", "SYSINFO GOES TO TOOLS", "READ GOES TO
+# TOOLS"); still READ.R64 and so on by name (HELP, /?, Bench's texts)
+DISK_D81_TOOLS = -write $(BUILD)/read.prg read.r64 \
 	    -write $(BUILD)/sysinfo.prg sysinfo.r64 \
 	    -write $(BUILD)/calc.prg calc.r64
 DISK_D81 = $(DISK_TEXTS) \
@@ -567,6 +570,7 @@ DISK_D81 = $(DISK_TEXTS) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" \
 	    -write $(TX_PRG) txed64.r64 \
+	    $(DISK_D81_TOOLS) \
 	    -write $(BUILD)/checklist.prg checklist.r64 \
 	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
 	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
@@ -599,7 +603,7 @@ $(D81): APPS_DISK = $(APPS_PRG)
 $(D81): DISK_TOOLS_TXED = 1
 $(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
 	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81_ROOT) $(DISK_D81) >/dev/null
+	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest.pet "release.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
 	python3 tools/dirsep.py $@ $(SEPS)
 
 # the CLI disk (2026-12-13, the user: "make another .d81 for primary use
