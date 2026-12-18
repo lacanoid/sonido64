@@ -81,6 +81,7 @@ The sound apps (Sonido64, an instrument editor, the MIDI player, [SOUND.md](SOUN
 
 ## Not yet met, but Sonido64 will need
 
+- **Files read right at any speed, by one API** ([FILEAPI.md](FILEAPI.md)): every app has its own byte loop, wrong at the U64's turbo.
 - **Help on screen** (GUI.md, Aims): a key that shows the keys; the text kept as a resource ([RESOURCES.md](RESOURCES.md)), not in the program.
 - **A MIDI editor's data in the REU** (planned 2026-12-11, the user: "a full MIDI editor later ... will have to store the midi data in REU"): a song's events, kept in the REU and brought into C64 memory a piece at a time, for editing and playing. So the core's REU services are needed by an app: named blocks an app allocates and frees, fast copies in and out (the REU's DMA), the blocks surviving a reset (an editor's work not lost). The MIDI editor is a reason to build them, and to build them first for it. Without an REU it would edit what fits in memory, as MIDIPLAY plays it. MIDIPLAY can then use the same storage for files longer than its 23 KB of events (the user, 2026-12-11): the converted events in the REU, fetched a page at a time ahead of the player. **The REU is an extra, never a requirement** (the user): MIDIPLAY, and the MIDI editor's basic version, work on a C64 without one, with what fits in memory; with an REU (and the core) they do more. So no `!R` in their letters.
 - **Undo** beyond REVERT (the table as loaded): a few steps, kept in the REU when there is one ([XDOS.md](XDOS.md#the-reu), named blocks).

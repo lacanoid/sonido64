@@ -43,7 +43,7 @@
   - [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: apps (`NAME.R64`), settings (`NAME.CFG`), commands, assigns, icons.
   - [FONT.md](FONT.md) (chars14_mac: ink and paper, the interface pieces) and [GLYPHS.md](GLYPHS.md) (the interface symbols by function, across character sets, with a name for each).
   - [RASTER.md](RASTER.md): RASTER, display lists, raster effects as data, two screens at once (`common/raster.inc`).
-- **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts).
+- **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts). The file API, a design: [FILEAPI.md](FILEAPI.md).
 - **Commands and shells, designed:** [COMMANDS.md](COMMANDS.md) (internal and defined commands, command sets, file specs, assigns, batch files) and [CMDSETS.md](CMDSETS.md) (AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side).
 - **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (Sonido64's effects and driver).
 - **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`).
