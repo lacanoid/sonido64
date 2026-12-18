@@ -35,7 +35,7 @@
 ; the screen blanked. At most 8. An Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
 ; OSC3 is not emulated); left and right as the machine wires them.
-; With 1 or 2 SIDs, from T_SNAP, the upper D's arpeggiate through D and
+; With 1 or 2 SIDs, from T_SNAP to ARP_END, the upper D's jump through D and
 ; A (arp; 0.06, the user: "If there are not many SIDs it could
 ; arpeggiate d and a notes a bit").
 ;
@@ -180,8 +180,8 @@ T_HOLD   = 800                  ; the chord (16 s)
 T_SNAP   = 850                  ;  every voice on its tone exactly
 T_FADE   = 1150                 ; the voices let go (23 s)
 T_END    = 1450                 ; silence (29 s)
-ARP_T    = 12                   ; with 1 or 2 SIDs: the arpeggio's step
-ARP_TF   = 20                   ;  (ticks), and in the fade
+ARP_T    = 5                    ; with 1 or 2 SIDs: the arpeggio's step
+ARP_END  = T_SNAP + 200         ;  (ticks: 10 a second), to 21 s
 ARP_SID  = 3                    ;  (3 SIDs or more: none)
 VOL0     = 6                    ; the volume at the start, +1 every
 VOL_STEP = 80                   ;  so many ticks to 15
@@ -913,18 +913,12 @@ voice:  lda kshift
         lda tick
         cmp #<T_SNAP
         bcc @g
-@snap:  lda arp_x,x              ; arpeggiating: a quick glide (k 1)
-        bmi @sn
-        lda #1
-        bne @gk
-@sn:    lda t_lo,x
+@snap:  lda t_lo,x
         sta p_lo,x
         lda t_hi,x
         sta p_hi,x
         jmp @out
-@g:     lda kshift
-@gk:    sta kv
-        lda t_lo,x              ; d = target - pitch
+@g:     lda t_lo,x              ; d = target - pitch
         sec
         sbc p_lo,x
         sta d_lo
@@ -936,7 +930,7 @@ voice:  lda kshift
         bcc :+
         dey
 :       sty d_x
-        ldy kv
+        ldy kshift
         cpy #9
         bcc :+
         cmp #$80                ; (k 9)
@@ -945,7 +939,7 @@ voice:  lda kshift
         ror d_lo
         jmp @fin
 :       sta d_hi
-        lda sh_n-1,y            ; 8 - k shifts left
+        lda sh_n-2,y            ; 8 - k shifts left
         tay
         beq @w8
 :       asl d_lo
@@ -979,13 +973,14 @@ voice:  lda kshift
         jsr freq
         jmp line
 
-sh_n:   .byte 7, 6, 5, 4, 3, 2, 1, 0 ; (k 1-8: 8 - k)
+sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 
-; arp: with 1 or 2 SIDs, from T_SNAP, every ARP_T ticks (ARP_TF in the
-; fade) a step: each voice with an arpeggio (arp_x: its pattern and its
-; phase p) to its tone + arp_off (up: D A D' A, or down: D A, D, A
-; below), the step s - p (s the steps since T_SNAP: voice p joins at
-; step p + 1); the voice glides there (voice, k 1)
+; arp: with 1 or 2 SIDs, from T_SNAP to ARP_END, every ARP_T ticks a
+; step: each voice with an arpeggio (arp_x: its pattern and its phase p)
+; to its tone + arp_off (up: D A D' A, or down: D A, D, A below), the
+; step s - p (s the steps since T_SNAP: voice p joins at step p + 1); a
+; jump (voice: on its tone from T_SNAP). From ARP_END each back on its
+; tone, held: the fade is the plain chord
 arp:    lda nuse
         cmp #ARP_SID
         bcs @r
@@ -996,12 +991,16 @@ arp:    lda nuse
         bcc @r
         dec arp_c
         bne @r
-        ldy #ARP_T
-        lda st_ph
-        cmp #PH_FADE
-        bcc :+
-        ldy #ARP_TF
-:       sty arp_c
+        lda #ARP_T
+        sta arp_c
+        lda tick                ; past ARP_END: sf_m 0, the tones
+        cmp #<ARP_END
+        lda tick+1
+        sbc #>ARP_END
+        lda #0
+        bcs :+
+        lda #$FF
+:       sta sf_m
         ldx nv
 @l:     dex
         bmi @n
@@ -1019,6 +1018,7 @@ arp:    lda nuse
         ora sf_t
         tay
         lda arp_off,y
+        and sf_m
         ldy tone_of,x
         clc
         adc tones,y
@@ -2151,7 +2151,6 @@ colfg:   .res 40                ; each cell column's colour (* 16)
 shim_r:  .res 1                 ; the shimmer: the row next
 shim_p:  .res 1                 ;  its phase
 t_on: .res 1             ; the title's sprites: 0 off, 7 on
-kv:      .res 1                 ; (voice: the glide's k)
 arp_c:   .res 1                 ; the arpeggio: ticks to its next step
 arp_s:   .res 1                 ;  its steps
 arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
