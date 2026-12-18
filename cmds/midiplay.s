@@ -104,8 +104,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5A8E                ; the compact events, up to MBUF_END (0.28: $5A8E, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
-MBUF_END = $A600                ;  (19314 bytes, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
+MBUF     = $5A92                ; the compact events, up to MBUF_END (0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (19310 bytes, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
@@ -174,7 +174,7 @@ RC_SIG   = $B7                  ;  then MBUF's 85); the head's first byte
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers;
                                 ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00;
-                                ;  $B7, 0.28: $5A8E)
+                                ;  $B7, 0.28: $5A92)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
