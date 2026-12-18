@@ -6,7 +6,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.17 (C128 0.18) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 59 blocks | FORTRAN128, 61 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.16 (C128 0.17) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 73 blocks | COBOL128, 75 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.16 (C128 0.17) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 117 blocks | APL128, 123 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 APL 0.16 (C128 0.17) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 116 blocks | APL128, 123 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -31,11 +31,11 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$767D | $1C01-$90A7 |
-| the names | $767D | $90A7 |
-| the workspace | $7B7D-$8C00 (4227) | bank 1 $0400-$C000 (48128), functions' text $95A7-$9800 |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$75DA | $1C01-$907C |
+| the names | $75DA | $907C |
+| the workspace | $7ADA-$8C00 (4390) | bank 1 $0400-$C000 (48128), functions' text $957C-$9800 |
 | the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B200 (9.5 KB) | $9800-$BA00 (8.5 KB) |
-| the tables | $B200-$BFEF | $BA00-$BEF5 (the stacks $1300-$1C00) |
+| the tables | $B200-$BFED | $BA00-$BEF3 (the stacks $1300-$1C00) |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 

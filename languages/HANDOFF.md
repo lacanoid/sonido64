@@ -10,7 +10,7 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.17 (C128 0.18) | FORTRAN.R64 (59 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
 | RUN64 COBOL 0.16 (C128 0.17) | COBOL.R64 (74 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
-| RUN64 APL 0.16 (C128 0.17) | APL.R64 (117 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+| RUN64 APL 0.16 (C128 0.17) | APL.R64 (116 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
 
 **APL 0.16, APL128 0.17 (2026-12-18, release 0.76)**: APL128's globals in bank 1 (48 KB, docs/C128.md's split; `fcopy` in the zero page), small numbers (type 3, a byte each, with byte-wise `+ - × ⌈ ⌊ = ≠ < ≤ > ≥ ∧ ∨ ⌽ ⍉ V[I] +/V`), LIFE and LIFESND, `X Y [C] ⎕PLOT M` (a whole vector or matrix onto the screen), the workspace's name ()SAVE alone, )WSID, )CLEAR NAME), a fix for `A ∇ B` tail calls whose B calls a function (they hung), BESCII's symbols (main). apl/README.md has the memory maps. Checked in VICE x64sc and x128 (warp, true drive): tests.py's cases typed through the binary monitor (`⎕PEEK` of VIC and ROM aside), Life matched a Python model at generation 200. tests.py has 10 new cases but was not run in sim.py (py65 not installed here).
 

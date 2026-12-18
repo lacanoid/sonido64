@@ -35,11 +35,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$767D, with the font at $3800-$3FFF
-  - the names $767D (not page-aligned since 0.15)
-  - the workspace (global values) $7B7D-$8C00 (4227 bytes)
+  - code $0801-$75DA, with the font at $3800-$3FFF
+  - the names $75DA (not page-aligned since 0.15)
+  - the workspace (global values) $7ADA-$8C00 (4390 bytes)
   - the arena (values made while a line runs) $8C00-$B200 (9.5 KB, 11.8 before 0.16: small numbers need less)
-  - tables $B200-$BFEF (BASIC's ROM is switched out while APL runs, made programs too)
+  - tables $B200-$BFED (BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
@@ -63,7 +63,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$90A7 (the font's hole at $3800-$3FFF kept), the names $90A7, the near workspace $95A7-$9800 (functions' text), the arena $9800-$BA00 (8.5 KB), the tables $BA00-$BEF5; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$907C (the font's hole at $3800-$3FFF kept), the names $907C, the near workspace $957C-$9800 (functions' text), the arena $9800-$BA00 (8.5 KB), the tables $BA00-$BEF3; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
 
 - **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
 - **The C64's REU**: not used yet. On the C64 the arena (11 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
