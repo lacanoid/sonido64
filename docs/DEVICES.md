@@ -76,6 +76,17 @@ A shell can then tell what matters: Minibench (and the file chooser) may hide fi
 
 **The directory listing.** Read through a channel opened on `$` and parsed: a header (disk name, ID), one entry per file (blocks, name, type, flags), the blocks free. Minibench keeps up to 144 entries. It costs memory (23 bytes per entry, 3.3 KB for 144, and the code), so in other programs it is a build-time option: see the file chooser in [GUI.md](GUI.md).
 
+## The U64's .cfg
+
+The user, 2026-12-18: "add a .cfg file for the u64 used to start run64 disks". `make u64` puts one beside each disk in `/SD/RUN64`, the same name (`run64-main.cfg` for `run64-main.d81`), made by `tools/u64cfg.py` from one table (`make u64cfg`: `build/u64cfg/`).
+
+- **When**: firmware 3.15 and later, only on the menu's **Run Disk** on the image (mount, read `NAME.cfg`, apply, then `LOAD"*",8,1` and RUN; a PRG or CRT the same, a PRG also `NAME.usr`). Not on Mount Disk, nor Bench's UCI mount from drive 10.
+- **The format**: the menu's *Save to File* one: `[store]`, then `Item=Value`, the names as the menu shows them; `;` or `#` a comment; an unknown store or item is skipped (so it does no harm on an Ultimate II).
+- **Not put back**: the settings hold until power off or *Reset from Flash*. They are not written to flash, but leaving the menu's settings afterwards asks "Save changes to Flash?" (Auto Save Config: Ask; Yes saves them without asking).
+- **What it sets**: REU on, 16 MB; the command interface on (xdos64, SEND, NETWORK, PALETTE); Mouse + Wheel with wheel sensitivity 1 (the wheel as pulses, [GUI.md](GUI.md#input-devices)); Turbo Control: U64 Turbo Registers, CPU speed 1 MHz (TURBO switches it). Left out: the drive type (the mount sets 1581 for a .d81 already, and a changed type resets the drive), its bus ID (the user's own), anything not in the firmware's source.
+- **To change**: the table in `tools/u64cfg.py` (`PER_DISK` for one disk), the names from the sources below; or save one from the menu (Configuration, *Save to File*) and copy its lines.
+- Sources: [release notes 3.15](https://1541u-documentation.readthedocs.io/en/latest/howto/release_3.15.html#automatic-per-title-configuration); 1541ultimate v3.15a, `software/`: `filetypes/filetype_d64.cc` (runDisk_st), `userinterface/configio.cc` (S_load_associated_config, S_read_from_file), `userinterface/config_menu.cc` (on_exit), `io/c64/c64.cc`, `u64/u64_config.cc`, `drive/c1541.cc` (the stores and items).
+
 ## The keyboard
 
 - Keys through GETIN (the KERNAL's buffer and repeat).
