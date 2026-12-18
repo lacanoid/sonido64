@@ -12,6 +12,9 @@ New: have a look first
 By release, the newest first.
 
 0.79:
+[ ] POINTER: ARROW, HAND LOOK SAME
+[ ] BENCH: BUSY CLOUD, ZZZ RISE
+[ ] KLANG: SCOPES FASTER, GM LOADS
 [ ] FORTRAN LOAD: LOADING... + DOTS
 [ ] COBOL: BENCH RUN .CBL, LOADING...
 [ ] FORTRAN /R: LOADING, COMPILING
