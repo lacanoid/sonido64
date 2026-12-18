@@ -1,0 +1,1 @@
+Ã THE GAME OF LIFE: A GLIDER AND AN R-PENTOMINO ON A 20 BY 38 TORUSR_20 Â C_38PUT_¿1=(R,C)Ò(ÉRØC)Å(CØÁ-1)+×ªB_(2 3 4 4 4,10 10 11 11 12) PUT 3 4 2 3 4,20 21 19 20 20H_¿È×+(1Ð×)+Î1Ð×ªNEXT_¿× ¿3=×-ÁØ4=×ª H H ×ªSHOW_¿1 1 ÌPLOT 32+47Ø× Â 1 22 ÌPLOT 'GENERATION ',(ÆÁ),'  CELLS ',(Æ+/,×),'  'ªLIFE_¿Z_Á SHOW × Â Á=N:'' Â (Á+1) Ç NEXT ×ªN_200ÌLX_'ÌCLS Â 0 LIFE B'

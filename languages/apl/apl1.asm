@@ -568,6 +568,14 @@ gv1:    LDY #16
         INY
         LDA (SYMP),Y
         STA AV+1
+.ifdef C128
+        INY                     ; in bank 1: a copy in the arena
+        LDA (SYMP),Y
+        CMP #2
+        BNE gv9
+        JMP farget
+gv9:
+.endif
         RTS
 ; a new entry for NP/NL, value AV, flags A
 newsym: STA TFLG
@@ -628,7 +636,8 @@ droplocals: LDA SYMN
         JSR symptr
         LDY #18
         LDA (SYMP),Y
-        BEQ dl9
+        CMP #1
+        BNE dl9
         DEC SYMN
         JMP droplocals
 dl9:    RTS
@@ -642,9 +651,13 @@ setglobal: JSR findsym
         LDA (SYMP),Y
         STA Z0+1
         JSR blkof
+.ifdef C128
+        JSR blkfree
+.else
         LDY #0
         LDA #$FF
         STA (Z0),Y
+.endif
         LDA SYMI
         JMP sg3
 sg2:    LDA SYMN
@@ -653,6 +666,14 @@ sg2:    LDA SYMN
         JSR newsym
         PLA
 sg3:    STA SYMI
+.ifdef C128
+        LDY #0                  ; data goes to bank 1, a function's text stays
+        LDA (AV),Y
+        CMP #2
+        BEQ sg3a
+        JMP farset
+sg3a:
+.endif
         ; a block: owner, -, size (2), the array
         LDA AV
         STA Z0
@@ -709,7 +730,7 @@ sg4:    LDY #0
         LDA TSZ+1
         SBC #0
         STA MC+1
-        JSR movf
+        JSR bmove
         LDA SYMI
         JSR symptr
         LDY #16
@@ -718,6 +739,11 @@ sg4:    LDY #0
         INY
         LDA SGP+1
         STA (SYMP),Y
+.ifdef C128
+        INY                     ; (it may have been in bank 1)
+        LDA #0
+        STA (SYMP),Y
+.endif
         LDA Z1
         STA VTOP
         LDA Z1+1
@@ -789,7 +815,7 @@ cp2:    LDY #2
         PHA
         LDA MD+1
         PHA
-        JSR movf
+        JSR bmove
         PLA
         STA MD+1
         PLA
@@ -818,6 +844,302 @@ cp9:    LDA MD
         LDA MD+1
         STA VTOP+1
         RTS
+.ifdef C128
+; ---------------- the workspace's data in bank 1 (C128; docs/C128.md) ----------------
+; A global's array (not a function's text) lives in bank 1, $0400-$BFFF,
+; in blocks as the workspace's (owner, -, size, the array), its name's
+; flag 2. It is copied into the arena when it is used, so nothing points
+; into bank 1 but the names: it can be gathered at any time (fcompact).
+; The copying is a loop in the zero page (the common RAM both banks see).
+FZ   = $31              ; the copy loop's place (FZ+1 the source's
+FZN  = $4A              ;  configuration, FZ+8 the destination's); Y's end
+FBASE = $0400
+FEND  = $C000
+CR_RAM1 = $4E           ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+fzcode: LDX #CR_RAM0
+        STX MMU_CR
+        LDA (MS),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        STA (MD),Y
+        INY
+        CPY FZN
+        BNE fzcode
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+farinit: LDX #fzend-fzcode-1    ; (basout: at every start)
+fzi1:   LDA fzcode,X
+        STA FZ,X
+        DEX
+        BPL fzi1
+        RTS
+; MC bytes from MS (configuration A) to MD (configuration X), forward
+; (so a block may move down over itself); MS and MD move on by pages
+fcopy:  STA FZ+1
+        STX FZ+8
+        LDY #0
+        LDA MC+1
+        BEQ zfcp2
+        STY FZN
+zfcp1:   JSR FZ
+        INC MS+1
+        INC MD+1
+        DEC MC+1
+        BNE zfcp1
+zfcp2:   LDA MC
+        BEQ zfcp9
+        STA FZN
+        JSR FZ
+zfcp9:   RTS
+; the block at Z0 in bank 1: its 4 bytes' head -> FHDR
+fgethdr: LDA Z0
+        STA MS
+        LDA Z0+1
+        STA MS+1
+        LDA #<FHDR
+        STA MD
+        LDA #>FHDR
+        STA MD+1
+        LDA #4
+        STA MC
+        LDA #0
+        STA MC+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JMP fcopy
+; the block at Z0 freed (blkfree) or given the owner A (blkown), in the
+; bank SYMP's flag says
+blkfree: LDA #$FF
+blkown: PHA
+        LDY #18
+        LDA (SYMP),Y
+        CMP #2
+        BEQ bkf1
+        PLA
+        LDY #0
+        STA (Z0),Y
+        RTS
+bkf1:   PLA
+        STA FHDR
+        LDA Z0
+        STA MD
+        LDA Z0+1
+        STA MD+1
+        LDA #<FHDR
+        STA MS
+        LDA #>FHDR
+        STA MS+1
+        LDA #1
+        STA MC
+        LDA #0
+        STA MC+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JMP fcopy
+; AV, an array in bank 1 -> AV, its copy in the arena
+farget: SEC
+        LDA AV
+        SBC #4
+        STA Z0
+        LDA AV+1
+        SBC #0
+        STA Z0+1
+        JSR fgethdr
+        SEC
+        LDA FHDR+2
+        SBC #4
+        STA FSZ
+        LDA FHDR+3
+        SBC #0
+        STA FSZ+1
+        TAX
+        LDA FSZ
+        JSR talloc
+        LDA AV
+        STA MS
+        LDA AV+1
+        STA MS+1
+        LDA AP
+        STA MD
+        STA AV
+        LDA AP+1
+        STA MD+1
+        STA AV+1
+        LDA FSZ
+        STA MC
+        LDA FSZ+1
+        STA MC+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JMP fcopy
+; setglobal's end for data: AV copied to bank 1 as SYMI's value
+farset: LDA AV
+        STA Z0
+        LDA AV+1
+        STA Z0+1
+        JSR arrsize
+        CLC
+        ADC #4
+        STA FSZ
+        TXA
+        ADC #0
+        STA FSZ+1
+        JSR froom
+        BCC fs_1
+        JSR fcompact
+        JSR froom
+        BCC fs_1
+        JMP wsfull
+fs_1:   LDA SYMI
+        STA FHDR
+        LDA #0
+        STA FHDR+1
+        LDA FSZ
+        STA FHDR+2
+        LDA FSZ+1
+        STA FHDR+3
+        LDA #<FHDR
+        STA MS
+        LDA #>FHDR
+        STA MS+1
+        LDA FVTOP
+        STA MD
+        LDA FVTOP+1
+        STA MD+1
+        LDA #4
+        STA MC
+        LDA #0
+        STA MC+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JSR fcopy
+        LDA AV
+        STA MS
+        LDA AV+1
+        STA MS+1
+        CLC
+        LDA FVTOP
+        ADC #4
+        STA MD
+        STA FTMP
+        LDA FVTOP+1
+        ADC #0
+        STA MD+1
+        STA FTMP+1
+        SEC
+        LDA FSZ
+        SBC #4
+        STA MC
+        LDA FSZ+1
+        SBC #0
+        STA MC+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JSR fcopy
+        LDA SYMI
+        JSR symptr
+        LDY #16
+        LDA FTMP
+        STA (SYMP),Y
+        INY
+        LDA FTMP+1
+        STA (SYMP),Y
+        INY
+        LDA #2
+        STA (SYMP),Y
+        CLC
+        LDA FVTOP
+        ADC FSZ
+        STA FVTOP
+        LDA FVTOP+1
+        ADC FSZ+1
+        STA FVTOP+1
+        RTS
+; room for FSZ more bytes in bank 1? (C clear)
+froom:  CLC
+        LDA FVTOP
+        ADC FSZ
+        LDA FVTOP+1
+        ADC FSZ+1
+        BCS fr9
+        CMP #>FEND
+fr9:    RTS
+; bank 1's blocks gathered (at any time: nothing points there but the names)
+fcompact: LDA #<FBASE
+        STA FCS
+        STA FCD
+        LDA #>FBASE
+        STA FCS+1
+        STA FCD+1
+zfk1:    LDA FCS
+        CMP FVTOP
+        BNE zfk2
+        LDA FCS+1
+        CMP FVTOP+1
+        BNE zfk2
+        JMP zfk9
+zfk2:    LDA FCS
+        STA Z0
+        LDA FCS+1
+        STA Z0+1
+        JSR fgethdr
+        LDA FHDR
+        CMP #$FF
+        BEQ zfk5
+        JSR symptr
+        CLC
+        LDA FCD
+        ADC #4
+        LDY #16
+        STA (SYMP),Y
+        LDA FCD+1
+        ADC #0
+        INY
+        STA (SYMP),Y
+        LDA FCS
+        CMP FCD
+        BNE zfk3
+        LDA FCS+1
+        CMP FCD+1
+        BEQ zfk4
+zfk3:    LDA FCS
+        STA MS
+        LDA FCS+1
+        STA MS+1
+        LDA FCD
+        STA MD
+        LDA FCD+1
+        STA MD+1
+        LDA FHDR+2
+        STA MC
+        LDA FHDR+3
+        STA MC+1
+        LDA #CR_RAM1
+        TAX
+        JSR fcopy
+zfk4:    CLC
+        LDA FCD
+        ADC FHDR+2
+        STA FCD
+        LDA FCD+1
+        ADC FHDR+3
+        STA FCD+1
+zfk5:    CLC
+        LDA FCS
+        ADC FHDR+2
+        STA FCS
+        LDA FCS+1
+        ADC FHDR+3
+        STA FCS+1
+        JMP zfk1
+zfk9:    LDA FCD
+        STA FVTOP
+        LDA FCD+1
+        STA FVTOP+1
+        RTS
+.endif
 ; a global's name removed (and its block freed): SYMI
 erasesym: LDA SYMI
         JSR symptr
@@ -828,9 +1150,13 @@ erasesym: LDA SYMI
         LDA (SYMP),Y
         STA Z0+1
         JSR blkof
+.ifdef C128
+        JSR blkfree
+.else
         LDY #0
         LDA #$FF
         STA (Z0),Y
+.endif
         ; the entries above it move down one; their blocks' owners too
         LDA SYMI
         STA SYMJ
@@ -858,9 +1184,14 @@ er2:    LDA (Z1),Y
         LDA (SYMP),Y
         STA Z0+1
         JSR blkof
+.ifdef C128
+        LDA SYMJ
+        JSR blkown
+.else
         LDY #0
         LDA SYMJ
         STA (Z0),Y
+.endif
         INC SYMJ
         JMP er1
 er9:    DEC SYMN
@@ -1364,7 +1695,8 @@ fm2:    LDA NUMBUF
 fm9:    RTS
 
 ; ---------------- printing a value AV ----------------
-pvalue: LDA AV
+pvalue: JSR widenav             ; (small numbers shown as numbers)
+        LDA AV
         STA PV
         LDA AV+1
         STA PV+1

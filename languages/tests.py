@@ -181,6 +181,73 @@ PRINT *, PEEK(50152)
 CALL PLOT(1, 2, 81, 5)
 PRINT *, PEEK(1024+81), PEEK(55296+81)
 END""", " 77\n 81 5")
+t('2-d arrays (0.18)', """
+INTEGER B(4,3), V(12)
+DIMENSION C(40,25)
+DO J = 1, 3
+DO I = 1, 4
+B(I,J) = 10*I + J
+END DO
+END DO
+PRINT *, B(1,1), B(4,1), B(1,3), B(4,3), B(2+1,J-2)
+C(40,25) = 7
+C(1,1) = C(40,25) + B(2,2)
+PRINT *, C(1,1), C(40,25)
+CALL FLAT(B, V)
+PRINT *, V(1), V(2), V(5), V(12)
+CALL TWO(B)
+PRINT *, B(3,2)
+END
+SUBROUTINE FLAT(A, W)
+INTEGER A(12), W(12)
+DO K = 1, 12
+W(K) = A(K)
+END DO
+END
+SUBROUTINE TWO(A)
+INTEGER A(4,*)
+A(3,2) = A(3,2) + A(4,3)
+END""", " 11 41 13 43 32\n 29 7\n 11 21 12 43\n 75")
+t('data (0.18)', """
+INTEGER P(5), Q(3,2)
+DATA P /262, 294, -330/, N /7/
+DATA Q /1,2,3,4,5,6/
+PRINT *, P(1), P(3), P(4), N, Q(3,1), Q(1,2)
+P(1) = 0
+CALL S
+CALL S
+END
+SUBROUTINE S
+DATA K /100/
+K = K + 1
+PRINT *, K
+END""", " 262 -330 0 7 3 4\n 101\n 102")
+t('note quiet (0.18)', """
+CALL NOTE(440)
+PRINT *, PEEK(54272) + 256*PEEK(54273), PEEK(54276)
+CALL VOICE(2)
+CALL WAVE(64)
+CALL NOTE(100)
+PRINT *, PEEK(54279) + 256*PEEK(54280), PEEK(54283)
+CALL NOTE(0)
+PRINT *, PEEK(54283), PEEK(54276)
+CALL NOTE(200)
+CALL QUIET
+PRINT *, PEEK(54276), PEEK(54283), PEEK(54290)
+END""", " 7480 17\n 1700 65\n 64 17\n 64 64 64")
+t('text plots (0.18)', """
+INTEGER B(3,2)
+CALL TEXT(38, 0, 'HI@ABC', 2)
+PRINT *, PEEK(1024+38), PEEK(1024+39), PEEK(1064), PEEK(55296+39)
+CALL TEXT(0, 1, "A[ -Z", 5)
+PRINT *, PEEK(1064), PEEK(1065), PEEK(1066), PEEK(1067), PEEK(1068)
+B(1,2) = 81
+B(2,2) = 1
+B(3,2) = 160
+CALL PLOTS(10, 24, B(1,2), 3, 7)
+CALL PLOTS(0, 3, B, 0, 7)
+PRINT *, PEEK(1984+10), PEEK(1985+10), PEEK(1986+10), PEEK(56256+12)
+END""", " 8 9 0 2\n 1 27 32 45 26\n 81 1 160 7")
 
 ERRS = [
  ('syntax', "X = (1+\nEND", "?SYNTAX ERROR IN 10"),
@@ -189,6 +256,10 @@ ERRS = [
  ('undefined sub', "CALL NOPE(1)\nEND", "?UNDEFINED NOPE"),
  ('argcount', "CALL S(1)\nCALL S(1,2)\nEND\nSUBROUTINE S(A)\nEND", "?ARGUMENT COUNT ERROR IN 20"),
  ('divzero', "K = 0\nPRINT *, 5/K\nEND", "?DIVISION BY ZERO"),
+ ('2-d, one subscript', "INTEGER B(3,3)\nB(1) = 2\nEND", "?SYNTAX ERROR IN 20"),
+ ('1-d, two subscripts', "INTEGER B(9)\nX = B(1,2)\nEND", "?SYNTAX ERROR IN 20"),
+ ('2-d, too big', "INTEGER B(300,2)\nEND", "?OUT OF MEMORY ERROR IN 10"),
+ ('data, a dummy', "CALL S(X)\nEND\nSUBROUTINE S(A)\nDATA A /1/\nEND", "?REDEFINED ERROR IN 40"),
 ]
 
 fails = 0

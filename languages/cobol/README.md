@@ -37,7 +37,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
   - CALL "name" USING ...
   - OPEN INPUT / OUTPUT / EXTEND, READ [INTO] [AT END] [NOT AT END] [END-READ], WRITE [FROM], CLOSE
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
-- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
+- **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, TEXT (0.16: a text straight onto the screen), WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
 - **Files** (0.15): line sequential, up to 4. A file is a SEQ file of lines; a record is its FD's items side by side, each as wide as its PICTURE (a text its length; a number as DISPLAY shows it, right-aligned to its digits, sign and point), so the file is readable text and a READ cuts the line into the same columns (a number without a point gets its V's decimals). File f is the KERNAL's file f+2; OPEN sends `@0:NAME,S,W`, `NAME,S,R` or `NAME,S,A` (EXTEND of no file: OUTPUT) and reads the error channel (rt.asm's `rt_fopen`); a failed OPEN INPUT makes READ at its end at once. The end of the program, an error and BREAK close every file (`rt_fclall`).
 - **0.16**: a subscript is an expression (`X(I + 1)`, `X(I * 2 - 1)`); **reference modification**, a piece of a text item, `T(START:LENGTH)` or `T(START:)` (the rest), read and written, also of an element, `NM(2)(1:3)`, and in DISPLAY, MOVE, IF, CALL USING (outside the item: `?SUBSCRIPT ERROR`); a `:` is no longer read as a period.
 - **Not there**: groups and REDEFINES (a group in an FD only names the record), RELATIVE and INDEXED files, REWRITE, FILE STATUS, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
@@ -97,3 +97,9 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 | `examples/*.cbl`, `run_examples.py` | the examples and the disk |
 
 Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 ../make_disks.py --pkl /tmp`.
+
+### Forms (queued, the user 2026-12-18: "does cobol support on-screen entry forms?")
+
+1. `DISPLAY ... AT LINE L COL C` and `ACCEPT item AT LINE L COL C`: the field as wide as its PIC, typing kept inside it, digits only for a numeric PIC, the old value shown and editable.
+2. A `SCREEN SECTION`: a form of `LINE`/`COL`/`VALUE` and `PIC ... USING item` entries; `DISPLAY form` draws it, `ACCEPT form` fills it (RETURN or CRSR down to the next field, CRSR up back, the last RETURN done); REVERSE marks the fields.
+3. An example: a card file for `PEOPLE.DAT` (enter, browse, edit).
