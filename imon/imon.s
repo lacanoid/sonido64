@@ -663,20 +663,52 @@ there:  lda drive
 there_a:                        ; (the drive in A)
         ldx #0
         stx STATUS
+.ifndef C128
+        jsr bus_slow
+.endif
         jsr LISTEN
         lda #$6F                ; channel 15
         jsr SECOND
         jsr UNLSN
+.ifndef C128
+        jsr bus_fast
+.endif
         lda STATUS
         asl a                   ; bit 7: no device
         rts
+
+; bus_slow, bus_fast: imon's own TALK and LISTEN (there, cmd_dir) at
+; 1 MHz on a U64 in turbo, the speed found put back after (at 48 MHz a
+; byte read from the bus at a time comes in wrong now and then; xdos64's
+; guard slows only the KERNAL's file vectors: docs/XDOS.md, The turbo).
+; $D031 reads $FF without a U64's turbo registers (a C64, a C128, VICE):
+; nothing written. A kept. (Not in C128 mode: no $D031 there.)
+.ifndef C128
+TB_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 48 MHz
+bus_slow:
+        pha
+        lda TB_REG
+        sta bus_v
+        cmp #$FF
+        beq :+
+        lda #0
+        sta TB_REG
+:       pla
+        rts
+bus_fast:
+        lda bus_v
+        cmp #$FF
+        beq :+
+        sta TB_REG
+:       rts
+.endif
 
 ; cmd_dir: "$": the directory, as LIST shows it. Talked to on the serial
 ; bus directly (TALK, ACPTR), as run64's kmon64 does, the status checked
 ; after every byte: stops at the first error instead of printing what
 ; came after it. Through OPEN and CHRIN, and with the drive first asked
-; whether it is there, the listing came out wrong on a U64 in turbo mode;
-; kmon64's way works there. A drive that is not there: STATUS bit 7 after
+; whether it is there, the listing came out wrong on a U64 in turbo mode
+; (the 48 MHz bus reads: now at 1 MHz, bus_slow). A drive that is not there: STATUS bit 7 after
 ; LISTEN.
 cmd_dir:
 .ifdef AMON
@@ -684,6 +716,9 @@ cmd_dir:
 .endif
         lda #0
         sta STATUS
+.ifndef C128
+        jsr bus_slow            ; (at 1 MHz: bus_fast at the end)
+.endif
         lda drive               ; the name, to the drive's channel 0
         jsr LISTEN
         lda #$F0
@@ -741,8 +776,15 @@ cmd_dir:
         jsr LISTEN
         lda #$E0
         jsr SECOND
+.ifdef C128
         jmp UNLSN
 @nodrv: jsr UNLSN
+.else
+        jsr UNLSN
+        jmp bus_fast
+@nodrv: jsr UNLSN
+        jsr bus_fast
+.endif
         lda #<txt_nodrv
         ldy #>txt_nodrv
         jmp puts
@@ -820,6 +862,9 @@ sp_save:  .res 1
 drive:    .res 1
 sh_drive: .res 1
 ended:    .res 1
+.ifndef C128
+bus_v:    .res 1                ; (bus_slow: the speed found)
+.endif
 num:      .res 2
 line:     .res LINE_MAX+1
 .ifdef AMON
