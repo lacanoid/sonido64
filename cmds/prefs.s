@@ -50,8 +50,10 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
+ULT_XDOS = 0                    ; (ultapi.inc: the core's names, cr_ask)
+        .include "ultapi.inc"
 
-.define PREFS_VERSION "0.10"
+.define PREFS_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -297,6 +299,17 @@ k_reboot:
         rts
 reboot: jsr use
         jsr sys_back
+        lda XSIG                ; xdos64's crash record (API 10): PREFS
+        cmp #'X'                ;  left on purpose, no crash (RUN64 next
+        bne :+                  ;  would log it: docs/XDOS.md, The crash
+        lda XSIG+1              ;  record)
+        cmp #'U'
+        bne :+
+        lda #uf_cr_ask
+        sta XFN
+        lda #CRA_DONE
+        jsr XSTUB
+:
         lda #<NERROR
         sta IERROR
         sta k_old

@@ -108,7 +108,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$E6AF (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)); $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F300-$FFEF (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)); $F500-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 
@@ -213,6 +213,8 @@ Our programs use the TPA; xdos64 also uses the core ($CC00-$CFFF), the RAM under
   | --- | --- | --- | --- |
   | `//:BENCH`, `//:UBENCH`, `//:MB64` | about 60 each | $0801 up (as loaded) | the shell, brought back when a program ends ([MINIBENCH.md](MINIBENCH.md)) |
   | `MB64.STATE` | 1 | $9F00-$9FFF (fixed: a block comes back to where it was kept) | Minibench's place: the drive, the path, the fake folder, the chosen file by name, the scroll, the view, TURBO, the disk's name and ID, the drive's open fake folders (0.64); a mark (`MBS`, version 2 since 0.64) and a sum ([MINIBENCH.md](MINIBENCH.md#coming-back-to-the-same-place), `mb/persist.inc`). Its REU address is given by xdos64 the first time (the next free page of `XDOS`) and stays the same after; the EBR's block table says where |
+
+  Not a block: **the crash record** (xdos64 0.21), 2 fixed pages after the REU's code and its window (XDOS's first page + 19, + 20): the program started last and a log of 8 that did not come back ([XDOS.md](XDOS.md#the-crash-record)).
 
   The REU keeps its contents through a reset (not a power-off), and so does the EBR's table: what is kept is found again after a reset. Minibench's $9D00-$9FFF (the block, and `MB64.CFG`'s text with `MB_CFG_TEXT`) is free RAM only while Minibench runs.
 - **On disk**: data that should last, such as the editor's clipboard, saved as a file on the current drive, so it is still there next time.

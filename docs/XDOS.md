@@ -1,6 +1,6 @@
 # xdos64, the core
 
-xdos64 (`xdos/xdos64.s`, V0.20) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
+xdos64 (`xdos/xdos64.s`, V0.21) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
 
 Without it everything still works; with it:
 
@@ -17,7 +17,7 @@ The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the built-in driver's header ([Device drivers](#device-drivers)), the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$E6AF | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F600-$FEFF only lent for an REU call, put back after it (so SCREEN's guard, $F300-$FFEF, can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
+| UNDERKERNAL | $E000-$EBC9 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F500-$FEFF only lent for an REU call, put back after it (so SCREEN's guard, $F300-$FFEF, can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 
@@ -126,7 +126,7 @@ xdos64 shows the table at its start, as it would be typed: `REU: 512 KB, THE EBR
 | --- | --- |
 | 0 | `XEBR`, the version (3; 2 before xdos64 0.07: an EBR of version 2 is made new) |
 | 5 | the next free page in XDOS's partition (2 bytes: page, bank) |
-| 7 | the pages before the blocks (`RX_RES`, 17 since xdos64 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
+| 7 | the pages before the blocks (`RX_RES`, 21 since xdos64 0.21, 17 since 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
 | 8 | the swap's frames: how many, the lowest's first page (2 bytes: page, bank) ([below](#swapping-a-program-out-to-the-reu); 0.18) |
 | 16 | 4 partitions of 16 bytes: a name (12 bytes, a 0 after it if shorter; 0: none), its first page and its last (2 bytes each: page, bank, as the REU's address registers take them) |
 | 80 | 7 blocks of 24 bytes: a name (16 bytes) and its length, where it goes in the C64's memory (start, end), its first page in the REU (page, bank), how many pages |
@@ -148,16 +148,16 @@ Everything moves in **whole pages**: one DMA a block, the length register's high
 
 ### The REU's code
 
-The REU's functions (RXLIB, 1,772 bytes with the program cache, fx_get, the disk check, the swap and the pinned programs, in 7 pages; 1,724 in 0.18-0.19, 1,280 in 0.17) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 8 pages (7 of code, then the program cache's list), then 9 pages where a call keeps the C64's memory it borrows (17 in all, in one bank; XDOS's blocks start after them; 13 in 0.15-0.17, 7 before). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD6).
+The REU's functions (RXLIB, 1,950 bytes with the program cache and its checks, fx_get, the disk check, the swap and the pinned programs, in 8 pages; 1,772 in 7 in 0.20) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 9 pages (8 of code, then the program cache's list), then 10 where a call keeps the C64's memory it borrows, then the [crash record](#the-crash-record)'s 2 (21 in all, in one bank; XDOS's blocks start after them; 17 in 0.18-0.20). The C64 keeps nothing of them but the stub's part (in the core, about 60 bytes) and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD6).
 
-A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F600-$FEFF** ($F800 in 0.15-0.17, $FB00 before), with the KERNAL switched out and the interrupts off:
+A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F500-$FEFF** ($F600 in 0.18-0.20, $F800 in 0.15-0.17), with the KERNAL switched out and the interrupts off:
 
-1. the window's 9 pages are kept in the REU;
-2. the code's 8 pages come to $F600;
+1. the window's 10 pages are kept in the REU;
+2. the code's 9 pages come to $F500;
 3. the function runs; the EBR is read into the window's last page ($FE00) and written back after a change;
 4. the window's pages are put back, as they were.
 
-So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 26 pages, 6,656 bytes moved, about 7 ms (20 in 0.15-0.17, 11 before).
+So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 29 pages, 7,424 bytes moved, about 7.5 ms (26 in 0.18-0.20).
 
 What made it smaller (xdos64 0.08, from 896 bytes in 4 pages): `rx_mount` and what only it uses (264 bytes) left out of the code kept; `rx_put` copies its parameters into a block's entry in one loop, since they lie in the entry's order (`rx_name`, `rx_nlen`, `rx_start`, `rx_end`; an `.assert` keeps them so).
 
@@ -196,6 +196,7 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **Which**: programs run by name (not the shell coming back: it keeps itself, `rx_shell`), from the shell's drive (`k_shdev`), names of 1-16 characters without `*` or `?`, not `$`. Keyed by the drive and the name as given (`//:PREFS.R64` and `PREFS.R64` are two). Not documents, nor what programs load themselves. CLI's built-in core has no cache.
 - **Where**: the block `CACHE` in XDOS's partition, 80 pages (20 KB: a program up to 79 pages from $0800), its pages a ring; the list (7 entries: name, drive, end, first page, pages) is RXLIB's last page, so it comes in with the code. When full, the oldest goes.
 - **Not stale**: a fresh xdos64 starts it empty (running `XDOS64` clears it; RUN64 with the core does at every boot). Minibench gives every directory it reads a stamp (`xc_stamp`: every byte of the listing); another stamp for that drive (another disk, a file saved or scratched, another directory) drops the drive's programs. A SAVE has no hook (it would mean hooking the KERNAL's vectors, which RUN/STOP + RESTORE puts back): it is seen at Bench's next listing. Since 0.17 `xc_get` also asks the drive's driver whether its disk changed (`dv_chg`, [Device drivers](#device-drivers): on a 1541 or 1571 one `M-R`), so a disk swapped under imon or CLI is seen at the next load; on other drives the stamps alone, as before. A file replaced by one of the same name and blocks is not told apart.
+- **Checked** (0.21; the user, 2026-12-18: "there are sometimes crashes (freezes) on the blue loading screen when starting programs from bench"): `xc_put` keeps a 16-bit sum of the program's bytes ($0801 to its end) in its entry (bytes 22-23); `xc_get` takes an entry only when its pages lie inside the block, and after the DMA sums the bytes again: another sum drops the entry and the launcher loads from the disk (and keeps it again). The sum costs about 13 cycles a byte (0.15 s for DEEPNOTE's 11 KB: a start from the cache stays far quicker than a disk's). `rx_get` (the shell, pinned programs) refuses a block whose place is in the zero page or the stack, or reaches the core ($CC00): an EBR another program spoilt cannot write over the system.
 - **The swap** ([below](#swapping-a-program-out-to-the-reu)) shares XDOS's partition and RXLIB: a waiting program comes back to its return address instead of starting fresh.
 - **Pinned programs** (xdos64 0.20; the user, 2026-12-14: "make choose stay in reu once loaded"): the cache's ring and its stamps drop programs (another directory listed by Bench drops all of a drive's), so a program that should stay keeps itself as an EBR block named `^` and the name it was run as (CHOOSE: `^//:CHOOSE`, $0801 to its end, `rx_put`, every time it runs with `/X`: in its place again). `xc_get` looks for that block when the cache has not the file (the same conditions: from the shell's drive) and brings it with `rx_get`: no disk. A fresh xdos64 makes such blocks stale (their start 0: `xc_mount`), so a new disk's CHOOSE is loaded once, then kept again in the same pages. 50 bytes in RXLIB (20 left), 21 in `xc_mount`.
 
@@ -219,6 +220,23 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **Not listed**: the frames are not EBR blocks (a frame lives only while another program runs, and the 7 entries are the shells', the cache's, FX's, the drivers'), so `common/reulist.inc` and SYSINFO's free space leave them out; byte 8 says how many there are. A fresh xdos64 drops them; a program left with RUN/STOP held (BASIC) leaves its frame, and the next program to end brings it back. The other program should not be a shell: a program that shell runs would bring the frame back when it ends.
 - **CHOOSE through the swap** (2026-12-14; the user: "make CHOOSE use our REU swapping magic"): `common/chooseswap.inc`'s `choose_swap` runs `//:CHOOSE D /S /X /T"TITLE" /M"MASK"` with `sw_run`; CHOOSE 0.23 writes its answer to the exchange area's name buffer (`CS_ANS`, $CCB3, ult_name's: nothing between CHOOSE's end and `sw_back` uses it) and ends; the caller comes back with it. CHOOSE uses $0801-$3FFF only (asserted), so a caller keeps only what is below $4000 and its own (READ: to R_BASE, 84 pages, which fits the default partition); above that its memory is not touched. The caller puts its IRQ and sprites away before (not `sys_back`: its screen is kept as it is), and sets them again after. [GUI.md](GUI.md#choosing-a-file).
 - **Costs**: the library 160 bytes (`xs_swrun`, the letters' reader `sw_w`), RXLIB 444 (7 pages of code, so the window grew by 2 pages), the stub and the nucleus none: the stub's page is full, so number 29 goes to the library, which sends it to RXLIB in `rx_mount`'s place (never called through the stub). XDOS64 on disk 35 blocks (33).
+
+### The crash record
+
+**What was running when the machine froze** (xdos64 0.21, API 10; the user, 2026-12-18: "when a program is started, it could store information about that in the REU. if the system crashes or is reset, this can be found and thus deduced that the system has crashed."). Two fixed pages after the window's (`RX_CR`: XDOS's partition's first page + 19, + 20), written by small DMAs straight from where the bytes are:
+
+| Offset | What (`CR_` in `common/ultapi.inc`) |
+| --- | --- |
+| 0 | `CR`; then the state: 1 running, 2 back, 3 lost (logged) |
+| 3 | how it ended (`k_err`, when back; $FE: left on purpose, PREFS's REBOOT) |
+| 4 | the starts counted (2 bytes), the jiffy clock at the start (3, `TIME`), the drive |
+| 10 | the name as run (length, 16 bytes) |
+| 27 | the log: its next entry, how many (0-8), 1 when the last lost one is not told yet |
+| 32 | KEEP at the start ($0110-$013E, 47 bytes: the shell, the drive, the preferences) |
+
+- **Written** when the launcher's `xl_load` asks the cache (`xc_get` calls the library's `cr_start`, when the library is there) for a program run (`k_err` $FF), and marked back when `xl_shell` asks for the shell (`rx_shell`: `cr_back`). The shell itself (`k_shname`) is not recorded: a reset in Bench or CLI is no crash. A program that runs another directly (GETINFO's RUN) is simply replaced.
+- **Found**: a record still saying running when RUN64, XDOS64 or the shell is started, or when xdos64 starts, did not come back (a freeze, a reset; the U64's reset keeps the REU): its first 32 bytes go to the log page, a ring of 8, and xdos64 prints `LAST RUN: NAME DID NOT RETURN`. Bench says the same once on its status line (`cr_ask` `CRA_TELL`).
+- **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver: FBLINE's `FB_KEEP` from $E800 is not under code an interrupt calls), RXLIB 44; no REU or no xdos64: nothing.
 
 ## Effects
 

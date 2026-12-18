@@ -5,6 +5,7 @@ The machine: what it is, the KERNAL and JiffyDOS, PAL or NTSC, the SIDs, an REU,
 - `INFO` the report
 - `INFO /D` each drive reset first, so it names its DOS
 - `INFO /F` saved as `INFO.TXT` too, plain text for a PC
+- `INFO /C` the crash log: the last program started, the last 8 that did not return (`/C/F`: CRASHLOG.TXT, `/C/E`: emptied)
 - `INFO /K` what KEEP holds: the shell, the preferences, the drivers, what the REU keeps
 - `INFO NAME` the image NAME mounted on drive 8 (an Ultimate)
 

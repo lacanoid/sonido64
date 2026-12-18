@@ -13,10 +13,10 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 9                     ; up with every change below (7: the
+ULT_API = 10                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
-                                ; 9: fx_quit)
+                                ; 9: fx_quit; 10: the crash record, cr_ask)
 
         .include "ucidefs.inc"
 
@@ -89,7 +89,39 @@ uf_fx_quit = 30                 ; A = the lent buffer's page: fx_get of the
                                 ; part for FXE_QUIT (the TV off, SFX_CLOSE),
                                 ; the sprites off, the IRQs off after; carry
                                 ; set: off (KD_NOFX) or not there
-UF_N       = 31                 ; how many
+; the crash record (API 10; docs/XDOS.md, The crash record): what runs,
+; kept in the REU (written by xc_get and rx_shell); the starts that did
+; not come back, a log of 8
+uf_cr_ask  = 31                 ; A = CRA_...; X/Y a buffer: carry clear and
+                                ; the answer there; carry set: no record
+                                ; (no REU, an older xdos64)
+UF_N       = 32                 ; how many
+CRA_LOOK   = 0                  ; a start that did not come back: logged;
+                                ;  carry clear when one is still to be told
+                                ;  (its 32 bytes to X/Y), else carry set
+CRA_TELL   = 1                  ; the one to be told, and told (said once;
+                                ;  not looked: a shell's start)
+CRA_LOG    = 2                  ; the log's page (256 bytes) to X/Y
+CRA_REC    = 3                  ; the record (CR_N bytes) to X/Y
+CRA_CLEAR  = 4                  ; the log emptied
+CRA_DONE   = 5                  ; the one running marked back (left on
+                                ;  purpose: PREFS's REBOOT; CR_HOW $FE)
+; the record (CR_N bytes; a log entry: its first 32, as it was)
+CR_STATE   = 2                  ; CRS_RUN, CRS_BACK, CRS_LOST
+CR_HOW     = 3                  ; how it ended (k_err), when back
+CR_COUNT   = 4                  ; the starts counted (2 bytes)
+CR_TIME    = 6                  ; the jiffy clock at its start (TIME, 3)
+CR_DRIVE   = 9                  ; its drive
+CR_NLEN    = 10                 ; its name (BUF): the length, the name (16)
+CR_NAME    = 11
+CR_NEXT    = 27                 ; the log's next entry (0-7)
+CR_LOGN    = 28                 ; the log's entries (0-8)
+CR_TELL    = 29                 ; 1: the last lost one not told yet
+CR_KEEP    = 32                 ; KEEP at the start ($0110-$013E, 47)
+CR_N       = CR_KEEP + 47
+CRS_RUN    = 1                  ; started (not back yet)
+CRS_BACK   = 2                  ; came back (the shell, a frame)
+CRS_LOST   = 3                  ; did not: logged
 SWE_REU    = 0                  ; no REU's code (no REU, CLI's core, older)
 SWE_W      = 1                  ; the caller's letters have no +W
 SWE_ROOM   = 2                  ; no room in XDOS's partition
@@ -138,11 +170,12 @@ rxc_ok   = XCHG+$1D8            ;  the REU (page, bank); 1 when it is there
 xs_y     = XCHG+$1D9            ; (the stub: Y)
 XLOAD    = XCHG+$1DA            ; xdos64's LOAD for the nucleus's launcher
                                 ; (xl_load: the program cache), up to XSIG
-RXW      = $F600                ; the window it runs in, under the KERNAL:
-RX_CODE  = 8                    ;  its code's pages (the last: the program
+RXW      = $F500                ; the window it runs in, under the KERNAL:
+RX_CODE  = 9                    ;  its code's pages (the last: the program
                                 ;  cache's list),
 RX_WIN   = RX_CODE + 1          ;  the window's (the code, the EBR's page)
-RX_RES   = RX_CODE + RX_WIN     ; the REU's pages for them, XDOS's first
+RX_CR    = RX_CODE + RX_WIN     ; then the crash record's page and its log's
+RX_RES   = RX_CR + 2            ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)

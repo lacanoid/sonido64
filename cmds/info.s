@@ -11,12 +11,17 @@
 ;                     reset (a file left open on one, as an output
 ;                     redirection would, stays open), and the status line
 ;                     is the drive's last answer
+;   INFO /C           the crash log (xdos64 0.21, API 10; docs/XDOS.md,
+;                     The crash record): the program started last, how
+;                     it ended, KEEP at its start, and the last 8 that did
+;                     not come back; /C/F saves it as CRASHLOG.TXT, /C/E
+;                     empties the log after
 ;   INFO /K           only what is kept: KEEP (the shell, the tiny
 ;                     preferences), the core's driver slots, the REU's
 ;                     kept blocks and the program cache (for a boot that
 ;                     went wrong: a shell left over from another disk)
 ; The switches go anywhere, in any order (/F /D NAME, NAME /F/D); a name
-; with spaces in quotes. Its template (common/args.inc): IMAGE,/F,/D,/K.
+; with spaces in quotes. Its template (common/args.inc): IMAGE,/F,/D,/K,/C,/E.
 ;
 ; The machine (C64, C128, SX-64, Ultimate 64 or II, MEGA65, Turbo
 ; Chameleon: common/machine.inc; the KERNAL), the video (PAL or NTSC, by
@@ -35,8 +40,8 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.15"
-.define ARGS_TEMPLATE "IMAGE,/F,/D,/K" ; (CLI's INFO ?, HELP)
+.define INFO_VERSION "0.16"
+.define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -74,7 +79,11 @@ start:  tsx
         jsr CHROUT
         jsr putsi
         .byte "INFO V", INFO_VERSION, 13, 0
-        lda keepf               ; /K: only what is kept
+        lda crashf              ; /C: the crash log
+        beq :+
+        jsr crash
+        jmp @end
+:       lda keepf               ; /K: only what is kept
         beq :+
         jsr keep_rep
         jsr core_up
@@ -156,13 +165,43 @@ cap_save:
         lda cap_old+1
         sta IBSOUT+1
         plp
+        ldx #0                  ; INFO.TXT, or (/C) CRASHLOG.TXT
+        lda crashf
+        beq :+
+        ldx #t_crf-t_inf
+:       stx ai
         jsr putsi
-        .byte "SAVING INFO.TXT: ", 0
+        .byte "SAVING ", 0
+        jsr cap_name
+        jsr putsi
+        .byte ": ", 0
         lda home
         sta dv
-        lda #NSCR               ; S0:INFO.TXT
-        ldx #<t_scr
-        ldy #>t_scr
+        ldx ai                  ; S0:NAME
+        lda t_inf,x
+        sta tp
+        lda t_inf+1,x
+        sta tp+1
+        lda t_inf+2,x
+        sta ci
+        ldy #0
+        lda #'S'
+        sta m_name
+        lda #'0'
+        sta m_name+1
+        lda #':'
+        sta m_name+2
+:       lda (tp),y
+        sta m_name+3,y
+        iny
+        cpy ci
+        bne :-
+        tya
+        clc
+        adc #3
+        sta m_len
+        ldx #<m_name
+        ldy #>m_name
         jsr SETNAM
         lda #15
         ldx home
@@ -171,9 +210,19 @@ cap_save:
         jsr OPEN
         lda #15
         jsr CLOSE
-        lda #NWR                ; INFO.TXT,S,W
-        ldx #<t_wr
-        ldy #>t_wr
+        ldx m_len               ; NAME,S,W
+        ldy #0
+:       lda t_sw,y
+        sta m_name,x
+        inx
+        iny
+        cpy #4
+        bne :-
+        txa
+        sec
+        sbc #3
+        ldx #<(m_name+3)
+        ldy #>(m_name+3)
         jsr SETNAM
         lda #2
         ldx home
@@ -1554,6 +1603,207 @@ hex2:   pha
 :       adc #'0'
         jmp CHROUT
 
+; cap_name: the saved file's name (ai: t_inf's or t_crf's offset)
+cap_name:
+        ldx ai
+        lda t_inf,x
+        sta tp
+        lda t_inf+1,x
+        sta tp+1
+        lda t_inf+2,x
+        sta ci
+        ldy #0
+:       lda (tp),y
+        jsr CHROUT
+        iny
+        cpy ci
+        bne :-
+        rts
+
+; ---------------------------------------------------------------------------
+; /C: the crash log (xdos64's crash record, two pages in the REU: cr_ask)
+
+crash:  jsr putsi
+        .byte "CRASH LOG", 13, 0
+        jsr core_up
+        bcs @none
+        cmp #10                 ; API 10: xdos64 0.21
+        bcc @none
+        lda #CRA_REC
+        ldx #<crec
+        ldy #>crec
+        jsr cr_call
+        bcc :+
+@none:  jsr putsi
+        .byte "NONE (XDOS64 0.21 AND AN REU)", 13, 0
+        rts
+:       jsr putsi               ; LAST     HELLO, 8, START 12, 0:01:02
+        .byte "LAST     ", 0
+        ldx #0
+        jsr c_one
+        jsr putsi               ;          BACK $80 / RUNNING / LOST
+        .byte "         ", 0
+        lda crec+CR_STATE
+        cmp #CRS_BACK
+        bne @nb
+        jsr putsi
+        .byte "BACK, ", 0
+        lda crec+CR_HOW
+        jsr hex8
+        jmp @kp
+@nb:    ldx #<t_run
+        ldy #>t_run
+        cmp #CRS_RUN
+        beq :+
+        ldx #<t_lost
+        ldy #>t_lost
+        cmp #CRS_LOST
+        beq :+
+        ldx #<t_none
+        ldy #>t_none
+:       txa
+        jsr puts
+@kp:    jsr newline
+        ldx #0                  ; KEEP at its start ($0110, 47 bytes)
+@k:     txa
+        and #15
+        bne :+
+        lda #'K'                ; K10 0123... (36 columns)
+        jsr CHROUT
+        txa
+        clc
+        adc #<KEEP
+        jsr hex2
+        lda #' '
+        jsr CHROUT
+:       lda crec+CR_KEEP,x
+        jsr hex2
+        inx
+        txa
+        and #15
+        bne :+
+        jsr newline
+:       cpx #47
+        bne @k
+        jsr newline
+        lda #CRA_LOG            ; the log: the newest first
+        ldx #<clog
+        ldy #>clog
+        jsr cr_call
+        jsr putsi
+        .byte "DID NOT RETURN: ", 0
+        lda crec+CR_LOGN
+        jsr pdec
+        jsr newline
+        lda crec+CR_LOGN
+        beq @e
+        sta si
+        ldx crec+CR_NEXT
+@l:     dex
+        txa
+        and #7
+        sta ci
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+:       lda clog,x
+        sta crec,y
+        inx
+        iny
+        cpy #32
+        bne :-
+        lda #' '
+        jsr CHROUT
+        ldx #0
+        jsr c_one
+        ldx ci
+        dec si
+        bne @l
+@e:     lda erasef
+        beq @r
+        lda #CRA_CLEAR
+        jsr cr_call
+        jsr putsi
+        .byte "LOG EMPTIED", 13, 0
+@r:     rts
+
+; c_one: crec's name, drive, start number, time: NAME, 8, START 12, 1:02:03
+c_one:  ldx #0
+:       cpx crec+CR_NLEN
+        beq :+
+        lda crec+CR_NAME,x
+        jsr CHROUT
+        inx
+        bne :-
+:       lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        lda crec+CR_DRIVE
+        jsr pdec
+        jsr putsi
+        .byte ", START ", 0
+        lda crec+CR_COUNT+1
+        ldx crec+CR_COUNT
+        jsr LINPRT
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        ldx #2                  ; the jiffy clock as H:MM:SS
+:       lda crec+CR_TIME,x
+        sta cdiv,x
+        dex
+        bpl :-
+        jsr c_div               ; (the jiffies)
+        jsr c_div
+        pha                     ; the seconds
+        jsr c_div
+        pha                     ; the minutes
+        lda cdiv+2
+        jsr pdec                ; the hours (under 24)
+        pla
+        jsr c_two
+        pla
+        jsr c_two
+        jmp newline
+c_two:  pha
+        lda #':'
+        jsr CHROUT
+        pla
+        cmp #10
+        bcs :+
+        pha
+        lda #'0'
+        jsr CHROUT
+        pla
+:       jmp pdec
+
+; c_div: cdiv (3 bytes, high first) / 60, the remainder in A
+c_div:  lda #0
+        ldy #24
+@b:     asl cdiv+2
+        rol cdiv+1
+        rol cdiv
+        rol a
+        cmp #60
+        bcc :+
+        sbc #60
+        inc cdiv+2
+:       dey
+        bne @b
+        rts
+
+; cr_call: xdos64's cr_ask (A, X/Y) through the stub
+cr_call:
+        pha
+        lda #uf_cr_ask
+        sta XFN
+        pla
+        jmp XSTUB
+
         .include "args.inc"
         .include "prefs.inc"    ; (the KP_ KD_ K2_ names)
 
@@ -1567,6 +1817,10 @@ args:   jsr args_mask           ; /F /D anywhere (common/args.inc)
         sta dreset
         arg_test 'K'
         sta keepf
+        arg_test 'C'
+        sta crashf
+        arg_test 'E'
+        sta erasef
         lda #0
         sta a_at
         bit BUF                 ; a token: run from BASIC, no arguments
@@ -1590,6 +1844,8 @@ NMT = * - mt_bit
 mt_lo:     .byte <t_fast, <t_tc64, <t_ult2, <t_sx64, <t_c128, <t_u64, <t_m65
 mt_hi:     .byte >t_fast, >t_tc64, >t_ult2, >t_sx64, >t_c128, >t_u64, >t_m65
 t_comma:   .byte ", ", 0
+t_run:     .byte "RUNNING (OR NOT BACK YET)", 0
+t_lost:    .byte "DID NOT RETURN", 0
 t_c128:    .byte "C128 IN C64 MODE", 0
 t_sx64:    .byte "SX-64", 0
 t_u64:     .byte "ULTIMATE 64", 0
@@ -1724,10 +1980,11 @@ n_80col:   .byte "80 COL", 0
 n_dark:    .byte "DARK", 0
 n_quiet:   .byte "QUIET", 0
 n_busy:    .byte "BUSY", 0
-t_scr:     .byte "S0:INFO.TXT"
-NSCR = * - t_scr
-t_wr:      .byte "INFO.TXT,S,W"
-NWR = * - t_wr
+t_inf:     .byte <t_inn, >t_inn, 8      ; (cap_save: the name, its length)
+t_crf:     .byte <t_crn, >t_crn, 12
+t_inn:     .byte "INFO.TXT"
+t_crn:     .byte "CRASHLOG.TXT"
+t_sw:      .byte ",S,W"
 
         .segment "BSS"
 sp_save: .res 1
@@ -1735,6 +1992,11 @@ home:    .res 1
 cap:     .res 1
 dreset:  .res 1                 ; /D: reset each drive (UJ)
 keepf:   .res 1                 ; /K: only what is kept
+crashf:  .res 1                 ; /C: the crash log
+erasef:  .res 1                 ; /E: (with /C) the log emptied
+crec:    .res 79                ; (crash: the record, CR_N)
+clog = xlist                    ; (crash: the log's page)
+cdiv:    .res 3
 api:     .res 1                 ; the library's API (0: no xdos64)
 xlist:   .res 256           ; the program cache's list (RX_LIST's copy)
 a_at:    .res 1
