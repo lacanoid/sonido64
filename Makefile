@@ -285,7 +285,7 @@ $(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
 	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
 CLI128_PRG = $(BUILD)/cli128.prg
-$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc $(BUILD)/amon_info.inc | $(BUILD)
+$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc c128/help128.inc $(BUILD)/amon_info.inc | $(BUILD)
 	$(AS) -I c128 -I imon -I common -I $(BUILD) -D AMON=1 -D C128=1 -g -o $@ -l $(BUILD)/cli128.lst $<
 $(CLI128_PRG): $(BUILD)/cli128.o c128/cli.cfg
 	$(LD) -C c128/cli.cfg -m $(BUILD)/cli128.map -Ln $(BUILD)/cli128.lbl -o $@ $<
@@ -394,8 +394,9 @@ $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
 # the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
-# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex
+# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD;
+# CLI128's types it a screen at a time (c128/help128.inc), alone CLI128.MD
+HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex cli128
 HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@

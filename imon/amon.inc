@@ -772,6 +772,7 @@ fdev:   .res 1                  ; (fload: the drive)
 xd_put:
 rx_keep:
         rts
+        .include "help128.inc"  ; (CLI128's HELP: no READ in C128 mode)
 .else
 XD_RUN = $4000                  ; where xdosemb.bin runs (xdosemb.cfg)
 
