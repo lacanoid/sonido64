@@ -4,17 +4,17 @@
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">imon: the command-line shell</text>
 <text x="20" y="36" fill="#444444">By source file: 2005 bytes in the file, 102 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="29.9" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<rect x="49.9" y="44" width="12.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="62.1" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="63.9" y="44" width="4.6" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="68.5" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="69.1" y="44" width="2.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="20.0" y="44" width="30.4" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<rect x="50.4" y="44" width="12.4" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="62.7" y="44" width="1.8" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="64.6" y="44" width="4.6" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="69.2" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="69.8" y="44" width="2.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">imon.s 1223</text>
 <rect x="122.6" y="82" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
 <text x="138.6" y="92" fill="#222222">launcher.inc 498</text>
-<rect x="258.2" y="82" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
+<rect x="258.2" y="82" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
 <text x="274.2" y="92" fill="#222222">prefs.inc 74</text>
 <rect x="367.4" y="82" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>
 <text x="383.4" y="92" fill="#222222">LAUNCH (the launcher, copied away) 186</text>
