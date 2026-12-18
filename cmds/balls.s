@@ -4,9 +4,10 @@
 ;
 ;   BALLS             the balls until Q
 ;
-; Up to 64 balls (24 big), on 7 hardware sprites (1-7, multicolour: a
-; highlight, a shadow) by the sprite multiplexer (common/spritemux.inc);
-; the pointer on sprite 0, in front of them, not multiplexed. + (or N)
+; Up to 8 balls (MAXB: as many as take a step every frame, PAL and
+; NTSC), on 7 hardware sprites (1-7, multicolour: a highlight, a
+; shadow) by the sprite multiplexer (common/spritemux.inc); the
+; pointer on sprite 0, in front of them, not multiplexed. + (or N)
 ; adds a ball at a random place, - takes the last one away; a click in
 ; the window adds one where the pointer is (when full: the oldest moved
 ; there). In the button bar, each with its value:
@@ -90,8 +91,12 @@ SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018: ours
 PTR_SPR  = 0                    ; the pointer: sprite 0, in front (ports.inc)
 BALL_HW  = $FE                  ; the balls: sprites 1-7
-MAXB     = 64                   ; balls at most (MUX_N)
-MAXB_BIG = 24                   ;  big ones
+.ifndef MAXB
+MAXB     = 8                    ; balls at most (MUX_N): those that take a
+.endif                          ;  step every frame, PAL and NTSC (a test
+.ifndef MAXB_BIG                ;  build: -D MAXB=64, the multiplexer's
+MAXB_BIG = MAXB                 ;  most; slower then, never torn)
+.endif
 .ifndef START_N
 START_N  = 8                    ; at the start
 .endif

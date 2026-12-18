@@ -1,6 +1,6 @@
 # Sprites: the multiplexer
 
-`common/spritemux.inc`: up to 64 **virtual sprites** on the VIC-II's 8 (or fewer) hardware sprites, each hardware sprite used again further down the frame. It runs inside [RASTER](RASTER.md)'s display list, not an IRQ of its own. First user: BALLS 0.10 (the user: "build a sprite multiplexer and make it possible to have many more balls").
+`common/spritemux.inc`: up to 64 **virtual sprites** on the VIC-II's 8 (or fewer) hardware sprites, each hardware sprite used again further down the frame. It runs inside [RASTER](RASTER.md)'s display list, not an IRQ of its own. First user: BALLS 0.10 (the user: "build a sprite multiplexer and make it possible to have many more balls"), which keeps to 8: as many as its physics move every frame on PAL and NTSC (built with `MAXB` 64, it goes to 64).
 
 ## Using it
 
@@ -25,7 +25,7 @@ Before the include: `RS_SOON = 1` (and raster.inc), `MUX_N` (8-64), `MUX_HW0` an
 
 - **Bytes**: 1,141 of code and tables; 2,482 of BSS for `MUX_N` 64 with 7 hardware sprites. Of the BSS, 936 bytes are the two lists of 468 bytes each. raster.inc's `RS_SOON` adds 47 bytes of code and 2 of BSS.
 - **In the IRQ**, per group: about 3 lines for the IRQ and its overhead, then 55 cycles (under a line) per sprite. A full screen of 7 groups of 7 costs about 20 lines a frame.
-- **mux_build**, in the main loop, measured in VICE (PAL, BALLS' test build, cycles a frame):
+- **mux_build**, in the main loop, measured in VICE (PAL, BALLS built with `MAXB` 64, cycles a frame):
 
   | Sprites | Sort | Assignment | List | Turns (when some are dropped) |
   | --- | --- | --- | --- | --- |
