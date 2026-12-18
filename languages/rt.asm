@@ -674,6 +674,176 @@ jy3:    EOR #$FF
         AND #$1F
         LDX #0
         RTS
+.ifdef FMOUSE
+; ---------------- MOUSE(N) (FORTRAN 0.16): a 1351 in port 1 ----------------
+; The first MOUSE() puts ms_irq in front of the IRQ (CINV), as run64's
+; ports.inc does (docs/GUI.md, The pointer in the IRQ): once a frame, first
+; thing, the SID's POT lines (port 1's: the keyboard scan leaves CIA 1's
+; port A at $7F) and the buttons; the movement is added up until asked
+; for. MOUSE(1), MOUSE(2): X, Y moved since last asked (down is +);
+; MOUSE(3): buttons held or pressed since, 1 left, 2 right; MOUSE(0): 1
+; once a mouse has moved. rt_fclall (the program's end, BREAK) and
+; sys_back, rt_nmi (qu_cinv) put CINV back.
+SID_POTX = SID+25
+SID_POTY = SID+26
+rt_mouse: PHA
+        JSR ms_on
+        PLA
+        CPX #0
+        BNE mq_msz
+        TAY
+        PHP
+        SEI
+        LDX #0
+        DEY
+        BEQ mq_msx
+        DEY
+        BEQ mq_msy
+        DEY
+        BEQ mq_msb
+        LDA MS_SEEN             ; MOUSE(0)
+        PLP
+        RTS
+mq_msx:    LDA MS_AX
+        STX MS_AX
+        JMP mq_mss
+mq_msy:    LDA MS_AY
+        STX MS_AY
+mq_mss:    PLP
+        CMP #$80                ; (signed: X the high byte)
+        BCC mq_ms9
+        DEX
+mq_ms9:    RTS
+mq_msb:    LDA MS_LAT              ; $10 left (fire), $01 right (up)
+        LSR
+        STA M0
+        LDA MS_HELD
+        STA MS_LAT
+        LDA #0
+        ROL                     ; (the right one: 2)
+        ASL
+        LDY M0
+        CPY #8
+        BCC mq_msb1
+        ORA #1
+mq_msb1:   PLP
+        RTS
+mq_msz:    LDA #0
+        TAX
+        RTS
+ms_on:  LDA CINV+1
+        CMP #>ms_irq
+        BNE mq_mo1
+        LDA CINV
+        CMP #<ms_irq
+        BEQ mq_mo9
+mq_mo1:    PHP
+        SEI
+        LDA CINV
+        STA MS_OLD
+        LDA CINV+1
+        STA MS_OLD+1
+        LDA #<ms_irq
+        STA CINV
+        LDA #>ms_irq
+        STA CINV+1
+        LDA #2                  ; two frames' lines taken as they are
+        STA MS_SKIP
+        LDA #0
+        STA MS_AX
+        STA MS_AY
+        STA MS_LAT
+        STA MS_HELD
+        STA MS_SEEN
+        PLP
+mq_mo9:    RTS
+ms_off: LDA CINV+1
+        CMP #>ms_irq
+        BNE mq_mf9
+        LDA CINV
+        CMP #<ms_irq
+        BNE mq_mf9
+        PHP
+        SEI
+        LDA MS_OLD
+        STA CINV
+        LDA MS_OLD+1
+        STA CINV+1
+        PLP
+mq_mf9:    RTS
+ms_irq: LDA SID_POTX             ; the POT lines first (then port 1's
+        STA MS_PX               ;  no more: $DC00 changes)
+        LDA SID_POTY
+        STA MS_PY
+        LDA #$FF                ; the buttons: the keyboard's lines high
+        STA CIA1_PRA
+        LDA CIA1_PRB
+        EOR #$FF
+        AND #$11
+        STA MS_HELD
+        ORA MS_LAT
+        STA MS_LAT
+        LDA MS_SKIP
+        BEQ mq_msi1
+        DEC MS_SKIP             ; (the first: where the mouse is)
+        LDA MS_PX
+        STA MS_X
+        LDA MS_PY
+        STA MS_Y
+        JMP mq_msi9
+mq_msi1:   LDA MS_PX
+        LDY MS_X
+        JSR ms_d
+        STY MS_X
+        LDX #0
+        JSR ms_add
+        LDA MS_PY
+        LDY MS_Y
+        JSR ms_d
+        STY MS_Y
+        EOR #$FF                ; (the 1351's y counts up: down is +)
+        CLC
+        ADC #1
+        LDX #1
+        JSR ms_add
+mq_msi9:   LDA #$7F                ; port 1's POT lines again
+        STA CIA1_PRA
+        JMP (MS_OLD)
+; ms_add: A = a frame's movement, added to MS_AX,X (not past 127)
+ms_add: TAY
+        BEQ mq_ma9
+        LDA #1
+        STA MS_SEEN
+        TYA
+        CLC
+        ADC MS_AX,X
+        BVS mq_ma9
+        STA MS_AX,X
+mq_ma9:    RTS
+; ms_d: A = a POT line, Y = the last -> A = the movement, Y = the one to
+; keep: the 1351 counts in bits 1-6 (mod 64), bit 0 is noise (ports.inc's
+; mdelta, the 1351's manual)
+ms_d:   STY MS_T1
+        STA MS_T2
+        SEC
+        SBC MS_T1
+        AND #$7F
+        CMP #$40
+        BCS mq_msd1
+        LSR
+        BEQ mq_msd0
+        LDY MS_T2
+        RTS
+mq_msd1:   ORA #$C0
+        CMP #$FF
+        BEQ mq_msd0
+        SEC
+        ROR
+        LDY MS_T2
+        RTS
+mq_msd0:   LDA #0
+        RTS
+.endif
 
 ; ---------------- intrinsic subroutines (args in IA) ----------------
 rt_poke: JSR took
@@ -1098,7 +1268,11 @@ rt_fout: TAX
         JMP CHKOUT
 rt_fend: JMP CLRCHN
 ; rt_fclall: every file closed (1-14, then the command channel)
-rt_fclall: JSR CLRCHN
+rt_fclall:
+.ifdef FMOUSE
+        JSR ms_off              ; (MOUSE: the IRQ as it was)
+.endif
+        JSR CLRCHN
         LDA #14
 qfc1:    PHA
         JSR CLOSE
@@ -1746,5 +1920,20 @@ CLKM:   .res 1
 CLKS:   .res 1
 SYSAD:  .res 2                ; rt_sys: the address
 SYSR:   .res 4                ;  A, X, Y in; A, X, Y, P out
+.ifdef FMOUSE
+MS_OLD: .res 2                ; (MOUSE) the IRQ before ms_irq
+MS_AX:  .res 1                ;  the movement since asked: x, y
+MS_AY:  .res 1
+MS_X:   .res 1                ;  the POT lines kept: x, y
+MS_Y:   .res 1
+MS_PX:  .res 1                ;  as read this frame
+MS_PY:  .res 1
+MS_T1:  .res 1                ;  ms_d's
+MS_T2:  .res 1
+MS_HELD: .res 1               ;  the buttons held ($10 left, $01 right)
+MS_LAT: .res 1                ;  and pressed since MOUSE(3)
+MS_SEEN: .res 1               ;  1: it has moved
+MS_SKIP: .res 1               ;  frames to take the lines as they are
+.endif
 qu_zp:  .res QUIT_ZP_N
 rt_end:

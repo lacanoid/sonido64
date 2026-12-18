@@ -1,0 +1,219 @@
+PROGRAM FFT
+C THE FAST FOURIER TRANSFORM: WHICH TONES ARE IN A SOUND?
+C 64 SAMPLES OF 3 SINES AND SOME NOISE GO IN; OUT COME 64
+C BINS, ONE PER FREQUENCY. WHOLE NUMBERS ONLY: SINES ARE
+C TIMES 1024, AND EACH STAGE HALVES ITS NUMBERS.
+INTEGER RE(64), IM(64), ST(64), F(3), A(3), M(64)
+W = 40
+IF (SCREEN(79, 0) .GE. 0) W = 80
+C THE SINE TABLE: ST(K+1) = 1024 * SIN(K/64 OF A CIRCLE).
+C A QUARTER IS WRITTEN OUT; THE REST IS ITS MIRROR IMAGE.
+ST(1) = 0
+ST(2) = 100
+ST(3) = 200
+ST(4) = 297
+ST(5) = 392
+ST(6) = 483
+ST(7) = 569
+ST(8) = 650
+ST(9) = 724
+ST(10) = 792
+ST(11) = 851
+ST(12) = 903
+ST(13) = 946
+ST(14) = 980
+ST(15) = 1004
+ST(16) = 1019
+ST(17) = 1024
+DO K = 17, 32
+  ST(K + 1) = ST(33 - K)
+END DO
+DO K = 33, 63
+  ST(K + 1) = -ST(K - 31)
+END DO
+A(1) = 100
+A(2) = 60
+A(3) = 35
+OB = BORDER()
+OP = PAPER()
+CALL COLOR(0, 0)
+C ---- A MIX: 3 DIFFERENT FREQUENCIES, 1-31 WAVES IN 64 ----
+10 F(1) = RND(31)
+F(2) = F(1)
+DO WHILE (F(2) .EQ. F(1))
+  F(2) = RND(31)
+END DO
+F(3) = F(1)
+DO WHILE (F(3) .EQ. F(1) .OR. F(3) .EQ. F(2))
+  F(3) = RND(31)
+END DO
+DO N = 0, 63
+  V = RND(9) - 5
+  DO I = 1, 3
+    V = V + MULQ(A(I), ST(MOD(F(I) * N, 64) + 1))
+  END DO
+  RE(N + 1) = V
+  IM(N + 1) = 0
+END DO
+CALL CLS
+CALL LOCATE(0, 0)
+PRINT *, 'FFT: 64 SAMPLES OF', F(1), ',', F(2), ',', F(3),
+PRINT *, ' WAVES'
+CALL BARS(RE, 0, W, 14)
+CALL LOCATE(24, 0)
+PRINT *, 'THE SOUND: SINES 100, 60, 35 + NOISE   ',
+DO I = 1, 3
+  CALL SOUND(200 + 40 * F(I), 20)
+END DO
+CALL NEXT
+C ---- THE SHUFFLE: SAMPLE N GOES TO PLACE N, BITS REVERSED ----
+DO N = 0, 63
+  J = 0
+  K = N
+  DO I = 1, 6
+    J = J * 2 + MOD(K, 2)
+    K = K / 2
+  END DO
+  IF (J .GT. N) THEN
+    V = RE(N + 1)
+    RE(N + 1) = RE(J + 1)
+    RE(J + 1) = V
+  END IF
+END DO
+CALL BARS(RE, 0, W, 10)
+CALL LOCATE(24, 0)
+PRINT *, 'SHUFFLE BY BITS BACKWARDS: 1>32, 3>48  ',
+CALL NEXT
+C ---- 6 STAGES OF BUTTERFLIES: P AND Q, H APART, BECOME
+C P + Q*T AND P - Q*T (HALVED), T A POINT ON THE CIRCLE
+C (K = 0: T IS 1, NOTHING TO MULTIPLY)
+H = 1
+DO IS = 1, 6
+  DO I0 = 0, 63
+    IF (MOD(I0, 2 * H) .LT. H) THEN
+      K = MOD(I0, H) * 32 / H
+      CW = ST(MOD(K + 16, 64) + 1)
+      SW = ST(K + 1)
+      P = I0 + 1
+      Q = P + H
+      TR = RE(Q)
+      TI = IM(Q)
+      IF (K .GT. 0) THEN
+        TR = MULQ(RE(Q), CW) + MULQ(IM(Q), SW)
+        TI = MULQ(IM(Q), CW) - MULQ(RE(Q), SW)
+      END IF
+      RE(Q) = (RE(P) - TR) / 2
+      IM(Q) = (IM(P) - TI) / 2
+      RE(P) = (RE(P) + TR) / 2
+      IM(P) = (IM(P) + TI) / 2
+    END IF
+  END DO
+  CALL BARS(RE, 0, W, 3 + MOD(IS, 2) * 4)
+  CALL LOCATE(23, 0)
+  PRINT *, 'STAGE', IS, ': BUTTERFLIES', H, 'APART      '
+  CALL LOCATE(24, 0)
+  PRINT *, 'EACH STAGE HALVES ALL: THEY FIT 16 BITS',
+  CALL NEXT
+  H = H * 2
+END DO
+C ---- THE SPECTRUM: HOW LONG EACH BIN'S ARROW (RE, IM) IS ----
+DO K = 1, 64
+  M(K) = ISQRT(RE(K) * RE(K) + IM(K) * IM(K))
+END DO
+CALL BARS(M, 1, W, 13)
+CALL LOCATE(23, 0)
+PRINT *, '                                       '
+CALL LOCATE(23, 0)
+PRINT *, 'PEAKS AT',
+DO K = 2, 32
+  IF (M(K) .GT. 8 .AND. M(K) .GE. M(K - 1) .AND. M(K) .GT. M(K + 1)) THEN
+    PRINT *, K - 1,
+    X = 7 + K
+    IF (W .EQ. 40) X = 4 + (K - 1) / 2
+    CALL PLOT(X, 22, 30, 1)
+    CALL SOUND(200 + 40 * (K - 1), 20)
+  END IF
+END DO
+CALL LOCATE(24, 0)
+PRINT *, 'BINS 33-63 MIRROR. SPACE: NEW, Q: QUIT ',
+K = GETKEY()
+IF (K .NE. 81) GOTO 10
+CALL COLOR(OB, OP)
+CALL CLS
+END
+
+C X * W / 1024 WITHOUT GOING PAST 32767: W IN TWO PARTS
+INTEGER FUNCTION MULQ(X, W)
+WH = W / 32
+MULQ = X * WH / 32 + X * (W - WH * 32) / 1024
+END
+
+C THE SQUARE ROOT OF N, WHOLE
+INTEGER FUNCTION ISQRT(N)
+ISQRT = 0
+DO WHILE ((ISQRT + 1) * (ISQRT + 1) .LE. N)
+  ISQRT = ISQRT + 1
+END DO
+END
+
+C WAIT FOR A KEY, OR 2.5 SECONDS
+SUBROUTINE NEXT
+DO I = 1, 150
+  IF (KEY() .NE. 0) RETURN
+  CALL WAIT(1)
+END DO
+END
+
+C THE 64 NUMBERS V AS BARS IN COLOUR COL, SCALED TO FIT:
+C MODE 0 UP AND DOWN FROM ROW 12, MODE 1 UP FROM ROW 21.
+C 40 COLUMNS: TWO BARS A CELL (HALF BLOCKS); 80: ONE A CELL.
+C ONLY THE ROWS THE BARS COVER, NOW OR LAST TIME, ARE DRAWN
+C (VARIABLES KEEP THEIR VALUES FROM CALL TO CALL)
+SUBROUTINE BARS(V, MODE, W, COL)
+INTEGER V(64), TOP(64), BOT(64), OT(64), OB(64)
+MX = 1
+DO N = 1, 64
+  MX = MAX(MX, ABS(V(N)))
+  OT(N) = TOP(N)
+  OB(N) = BOT(N)
+  TOP(N) = 13
+  BOT(N) = 12
+  IF (MODE .EQ. 1) BOT(N) = 21
+END DO
+DO N = 1, 64
+  HT = V(N) * 9 / MX
+  IF (HT .GT. 0) TOP(N) = 12 - HT
+  IF (HT .LT. 0) THEN
+    TOP(N) = 12
+    BOT(N) = 12 - HT
+  END IF
+  IF (MODE .EQ. 1) TOP(N) = 22 - V(N) * 18 / MX
+END DO
+DO N = 1, 63, 2
+  Y1 = MAX(3, MIN(MIN(TOP(N), TOP(N + 1)), MIN(OT(N), OT(N + 1))))
+  Y2 = MIN(21, MAX(MAX(BOT(N), BOT(N + 1)), MAX(OB(N), OB(N + 1))))
+  IF (MODE .EQ. 0 .OR. LASTM .NE. MODE) THEN
+    Y1 = MIN(Y1, 12)
+    Y2 = MAX(Y2, 12)
+  END IF
+  DO Y = Y1, Y2
+    CL = 0
+    CR = 0
+    IF (Y .GE. TOP(N) .AND. Y .LE. BOT(N)) CL = 1
+    IF (Y .GE. TOP(N + 1) .AND. Y .LE. BOT(N + 1)) CR = 1
+    E = 32
+    IF (MODE .EQ. 0 .AND. Y .EQ. 12) E = 64
+    IF (W .EQ. 80) THEN
+      CALL PLOT(7 + N, Y, E + CL * (160 - E), COL)
+      CALL PLOT(8 + N, Y, E + CR * (160 - E), COL)
+    ELSE
+      CH = E
+      IF (CL .EQ. 1) CH = 97
+      IF (CR .EQ. 1) CH = 225
+      IF (CL + CR .EQ. 2) CH = 160
+      CALL PLOT(4 + N / 2, Y, CH, COL)
+    END IF
+  END DO
+END DO
+LASTM = MODE
+END

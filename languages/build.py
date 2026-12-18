@@ -12,8 +12,8 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names
 
-VERSION = '0.15'
-VERSION128 = '0.16'                 # the C128 build's (0.16: 80 columns)
+VERSION = '0.16'
+VERSION128 = '0.17'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE)
 COMPBASE = 0x6000
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
@@ -120,9 +120,9 @@ def build(outdir='.', c128=False):
     setup(c128)
     src, entry = source()
     if C128:
-        asm = Assembler(BASE, defines={'C128', 'FORTRAN'}, names=c128names())
+        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE'}, names=c128names())
     else:
-        asm = Assembler(BASE, defines={'FORTRAN'})
+        asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE'})
     code, syms = asm.assemble(src)
     prg = bytes([BASE & 255, BASE >> 8]) + code
     open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)

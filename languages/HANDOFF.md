@@ -8,9 +8,11 @@ Toy programming languages that run **on the C64 itself**, for kids, made as run6
 
 | Language | App | Kind | Dir | Status |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.15 | FORTRAN.R64 (57 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
+| RUN64 FORTRAN 0.16 (C128 0.17) | FORTRAN.R64 (58 blocks) | WATFOR-style one-pass compiler to 6502 code in RAM, line editor | `/` | done, tests pass |
 | RUN64 COBOL 0.15 | COBOL.R64 (73 blocks) | tokenizer + interpreter, the same editor | `cobol/` | done, tests pass |
 | RUN64 APL 0.15 | APL.R64 (106 blocks) | interpreter, its own font (APL symbols on SHIFT/C= + letter), ) commands | `apl/` | done, tests pass |
+
+**FORTRAN 0.16, FORTRAN128 0.17 (2026-12-18)**: `MOUSE(N)` (README.md, the mouse; rt.asm under `FMOUSE`, which only build.py defines: COBOL's and APL's builds are unchanged), and two examples, BREAKOUT (character graphics, mouse, joystick, keys) and FFT (a 64-point fixed-point FFT, stage by stage). Checked in VICE x128 (40 and 80 columns) and x64sc with a fake 1351 (the POT reads patched to RAM); FFT's RE/IM dumped to a file and matched a Python model of the same integer steps. Their PRGs in disk/ were made in VICE; run_examples.py makes them but does not run them (they wait for a player). py65 is still not installed here: tests.py not rerun.
 
 **C128 builds 0.16 (2026-12-18)**: the screen they were started on, 40 or 80 columns (the user: "the should use whatever screen they are started on"; languages/README.md, C128 mode); the C64 builds unchanged, byte for byte. Checked in VICE x128 PAL from both screens.
 
