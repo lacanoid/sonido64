@@ -90,7 +90,7 @@ XD_PRG = $(BUILD)/xdos64.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
 
 all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
 
@@ -790,8 +790,21 @@ U64_DISKS += $(LANG_D81)
 # /flash/carts, where the Ultimate's cartridge list looks
 U64_DIR ?= /SD/RUN64
 U64_CRT_DIR ?= /flash/carts
-u64: $(U64_DISKS) $(KICK64_CRT)
+# each disk's .cfg beside it, the same name (run64-main.cfg; the user,
+# 2026-12-18: "add a .cfg file for the u64 used to start run64 disks"):
+# the Ultimate's Run Disk applies it (firmware 3.15 and later): the REU,
+# the mouse's wheel, the turbo registers, the command interface; one table
+# in tools/u64cfg.py, docs/DEVICES.md (The U64's .cfg)
+U64_CFG_DIR = $(BUILD)/u64cfg
+U64_CFG = $(U64_CFG_DIR)/$(basename $(shell python3 tools/u64name.py $(1))).cfg
+U64_CFGS = $(foreach d,$(U64_DISKS),$(call U64_CFG,$(d)))
+$(U64_CFG_DIR)/%.cfg: tools/u64cfg.py | $(BUILD)
+	mkdir -p $(U64_CFG_DIR)
+	python3 tools/u64cfg.py $*.d81 $@
+u64cfg: $(U64_CFGS)
+u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 	for d in $(U64_DISKS) $(KICK64_CRT); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
+	for c in $(U64_CFGS); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$c || exit 1; done
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
