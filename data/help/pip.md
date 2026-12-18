@@ -6,12 +6,15 @@ The file tool, on its own drive unless a name says `9:`.
 - `/A` an ASCII file, `/H` its bytes in hex
 - `PIP A TO B`, `PIP B=A` a copy
 - `PIP 9:=A` A to drive 9, the same name
+- `PIP A B 9:`, `PIP 9:=A,B` each to drive 9
+- `PIP A=B+C` B and C joined into A
 - `PIP 9:=*.R64` every file that matches
 - `/A` on a copy: ASCII to PETSCII, or back
 - `PIP $` the directory, by folders
 - `PIP $ 9:A*`, `PIP $ TEXTS/` a part
 - `/L` with `$`: load addresses, `/B` sizes
 - `/F` a copy onto a file of that name replaces it
+- `/V` the copy read back and compared
 - `PIP` alone: `PIP>`, a command a line
 
 RETURN alone ends `PIP>`. SPACE pauses, RUN/STOP stops (a half copy is scratched). CLI's `COPY` is pip, `DIR /B` its listing. The disk itself: [DUP](DUP.MD).

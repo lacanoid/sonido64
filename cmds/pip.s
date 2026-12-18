@@ -13,7 +13,11 @@
 ;                       DEST a drive alone (9:): the same name; SRC with
 ;                       * or ? copies each file it matches; /A converts;
 ;                       /F (force): a file of DEST's name scratched first
-;                       (without it the drive's 63, FILE EXISTS, as before)
+;                       (without it the drive's 63, FILE EXISTS, as before);
+;                       /V: the copy read back and compared
+;   PIP A=B+C+D         B, C, D joined into A (or B,C,D; PIP B C D A): a
+;                       PRG's load address kept from the first file only
+;   PIP 9:=A,B, PIP A B 9:  several sources to a drive: each copied
 ;   PIP $ [N:][PATTERN] the directory, the fake folders (separators,
 ;   PIP $ [N:]FOLDER/    common/fakedir.inc) as Bench shows them: the
 ;                       files in no folder, then each folder's line, its
@@ -29,18 +33,21 @@
 ; (common/more.inc). The error channel is read after every open and
 ; command: an answer of 20 or more is shown and the command ends (a copy's
 ; half-written file scratched). The directory is read once into memory
-; (TAB, 400 entries), a copy goes through CBUF (15.5 KB) a piece at a time.
+; (TAB, after the variables); a copy goes through CBUF, from TAB's end to
+; $BFFF (BASIC's ROM switched out while it copies: 41.5 KB), read
+; with CHRIN a buffer at a time (with JiffyDOS: LOADed whole when it fits).
 ; ===========================================================================
 
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.02"
+.define PIP_VERSION "0.03"
 
-TAB      = $3000                ; the directory read: 32 bytes an entry
-TAB_END  = $6200                ;  (400)
-CBUF     = $6200                ; a copy's piece
-CBUF_END = $A000                ; (a page's start)
+.import __TABLE_RUN__
+TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
+                                ;  from a page's start (pip.cfg)
+CBUF_END = MEM_UNDERBASIC_END + 1 ; a copy's buffer: from TAB's end (cbuf)
+TAB_MAX  = >CBUF_END - 8        ;  (the table's last page + 1, at most)
 
 E_BLK  = 0                      ; an entry: its blocks (2 bytes),
 E_TYP  = 2                      ;  its type (3 letters),
@@ -53,6 +60,8 @@ LF_OUT = 3                      ; the file written
 LF_C1  = 15                     ; the command channel: the source's drive
 LF_C2  = 14                     ;  the destination's, another drive
 NM     = 17                     ; a name's place in nm (2 of them)
+WMAX   = 8                      ; words on a line
+SMAX   = 8                      ; sources of a copy
 COLS   = 39                     ; a line's last column + 1 (no wrap)
 
         .segment "ZEROPAGE"
@@ -66,7 +75,7 @@ FD_P = np
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/V"
 
         .segment "CODE"
 
@@ -77,6 +86,7 @@ start:  tsx
         bcs :+
         lda #8
 :       sta drive
+        jsr jiffy               ; LOAD only when it is faster (fast)
         lda BUF                 ; a token: run from BASIC, the loop
         bmi repl
         jsr do_line
@@ -92,18 +102,25 @@ start:  tsx
 do_line:
         tsx
         stx cmd_sp
+        lda R6510               ; (a copy switches BASIC's ROM out)
+        sta r01
         lda #0
         sta nw
+        sta ns
+        sta pat
         sta dst_open
         sta col
+        lda #TAB_MAX
+        sta tab_end
         lda #LF_C1
         sta dcl
+        sta dch
         jsr args_mask           ; the switches
         ldy COUNT
-@w:     jsr args_word           ; the words, 3 at most; "TO" left out
+@w:     jsr args_word           ; the words, WMAX at most; "TO" left out
         beq @wd
         ldx nw
-        cpx #3
+        cpx #WMAX
         bcs @w
         lda ag_we
         sec
@@ -122,6 +139,8 @@ do_line:
         sta w_at,x
         lda ag_we
         sta w_end,x
+        lda ag_q
+        sta w_q,x
         inc nw
         bne @w
 @wd:    lda nw
@@ -137,34 +156,95 @@ do_line:
         beq :+
         jsr do_hex
         jmp done
-:       lda #0                  ; SRC DEST
-        sta w_src
-        lda #1
-        sta w_dst
-        lda nw
-        cmp #2
-        bcs @cp
-        ldx w_at                ; DEST=SRC
-:       lda BUF,x
+:       ldx w_at                ; DEST=SRC...: "=" in the first word
+:       lda w_q
+        bne @nq
+        lda BUF,x
         cmp #'='
         beq @eq
         inx
         cpx w_end
         bcc :-
-        jsr do_print            ; neither: printed
+@nq:    lda nw                  ; one word: printed
+        cmp #2
+        bcs :+
+        jsr do_print
         jmp done
-@eq:    lda w_end               ; DEST the word up to "=", SRC after it
-        sta w_end+1
-        stx w_end
+:       tax                     ; SRC ... DEST: DEST the last word
+        dex
+        stx tmp4
+        lda w_at,x
+        sta d_at
+        lda w_end,x
+        sta d_end
+        ldx #0
+        beq @ws
+@eq:    lda w_at                ; DEST up to "=", the sources after it
+        sta d_at
+        stx d_end
         inx
-        stx w_at+1
-        lda #1
-        sta w_src
+        ldy w_end
         lda #0
-        sta w_dst
-@cp:    jsr do_copy
+        jsr add_srcs
+        lda nw
+        sta tmp4
+        ldx #1
+@ws:    stx wi                  ; the words before tmp4: sources
+        cpx tmp4
+        bcs @cp
+        lda w_q,x
+        pha
+        ldy w_end,x
+        lda w_at,x
+        tax
+        pla
+        jsr add_srcs
+        ldx wi
+        inx
+        bne @ws
+@cp:    lda ns
+        bne :+
+        ldx #t_nofile-t_msg
+        jsr msg
+        jmp done
+:       jsr do_copy
 done:   jsr close_all
+        lda r01
+        sta R6510
         lda #1                  ; (Z clear)
+        rts
+
+; add_srcs: BUF[X..Y) (A not 0: quoted, one name) split at "+" and ","
+; into the sources (s_at, s_end; ns); empty parts left out
+add_srcs:
+        sty wend
+        sta tmp
+@n:     stx wst
+@c:     cpx wend
+        bcs @e
+        lda tmp
+        bne :+
+        lda BUF,x
+        cmp #'+'
+        beq @e
+        cmp #','
+        beq @e
+:       inx
+        bne @c
+@e:     cpx wst
+        beq @nx
+        ldy ns
+        cpy #SMAX
+        bcs @nx
+        lda wst
+        sta s_at,y
+        txa
+        sta s_end,y
+        inc ns
+@nx:    inx
+        cpx wend
+        bcc @n
+        beq @n
         rts
 
 ; abort: back from do_line, everything closed (a half-written file
@@ -334,6 +414,8 @@ ob_ch:  ldx obl
 
 ; dir_set: the directory's name, "$:" and name 0 (the pattern), or "$"
 dir_set:
+        lda ln                  ; (g_match: the pattern)
+        sta pat
         lda #'$'
         sta dnm
         lda #':'
@@ -452,7 +534,7 @@ d_parse:
         cmp #'"'
         bne :--
         lda ep+1                ; TAB full: no more
-        cmp #>TAB_END
+        cmp tab_end
         bcc :+
         rts
 :
@@ -554,6 +636,68 @@ first_ep:
         lda #>TAB
         sta ep+1
         jmp ep_end
+
+; g_match: carry set when the entry's name matches the pattern (name 0,
+; pat its length; 0: every name): * any characters, ? one. The drives'
+; own matching is not enough: a 1541 takes nothing after a * ($:*.MD
+; lists every file)
+g_match:
+        lda pat
+        beq @y
+        ldy #E_LEN
+        lda (ep),y
+        sta gn
+        lda #0
+        sta gi
+        sta gj
+        lda #$FF
+        sta gs
+@l:     ldx gi
+        lda gj
+        cmp gn
+        bcs @end
+        cpx pat
+        bcs @bk
+        lda nm,x
+        cmp #'*'
+        beq @st
+        cmp #'?'
+        beq @one
+        pha
+        lda gj
+        clc
+        adc #E_NAME
+        tay
+        pla
+        cmp (ep),y
+        bne @bk
+@one:   inc gi
+        inc gj
+        bne @l
+@st:    stx gs                  ; a *: try it empty first, then longer
+        inc gi
+        lda gj
+        sta gm
+        jmp @l
+@bk:    ldx gs
+        bmi @no
+        inx
+        stx gi
+        inc gm
+        lda gm
+        sta gj
+        jmp @l
+@end:   cpx pat                 ; the name used up: only *s left?
+        bcs @y
+        lda nm,x
+        cmp #'*'
+        bne @no
+        inx
+        bne @end
+@y:     sec
+        rts
+@no:    clc
+        rts
 
 ; is_file: carry set when the entry is a file to read (PRG, SEQ, USR, not
 ; a separator); A its type's letter
@@ -725,6 +869,8 @@ walk:   sta pass
         beq @pf
 @in:    lda #2                  ; (under its folder's line)
 @pf:    sta ind
+        jsr g_match
+        bcc @nx
         jsr e_read
         jsr pr_file
 @nx:    jsr next_ep
@@ -1139,39 +1285,68 @@ do_hex: lda drive
 ; Copying
 
 do_copy:
+        lda R6510               ; BASIC's ROM out: the buffer to $BFFF
+        and #$FE                ;  (done puts it back)
+        sta R6510
+        arg_test 'A'
+        sta conv_on
         lda drive
         sta defdrv
-        lda #0                  ; SRC: name 0
+        lda #1                  ; DEST: name 1
         sta tgt
-        ldx w_src
-        lda w_end,x
-        tay
-        lda w_at,x
+        ldx d_at
+        ldy d_end
+        jsr spec
+        lda #0
+        sta si
+        lda ln+1                ; a drive alone, or one source: each
+        beq @each               ;  source copied by itself
+        lda ns
+        cmp #2
+        bcc @each
+        jmp do_cat
+@each:  jsr src_spec
+        jsr c_sep
+        jsr close_all
+        inc si
+        lda si
+        cmp ns
+        bcc @each
+        rts
+
+; src_spec: source si into name 0 (its drive drv); carry set when the
+; name has * or ?
+src_spec:
+        lda #0
+        sta tgt
+        ldx si
+        ldy s_end,x
+        lda s_at,x
         tax
         jsr spec
-        inc tgt                 ; DEST: name 1
-        ldx w_dst
-        lda w_end,x
-        tay
-        lda w_at,x
-        tax
-        jsr spec
-        ldx ln                  ; wildcards: to a drive only
-        beq @nw
+        ldx ln
+        beq @n
 :       lda nm-1,x
         cmp #'*'
-        beq :+
+        beq @y
         cmp #'?'
-        beq :+
+        beq @y
         dex
         bne :-
-        beq @nw
-:       lda ln+1
-        beq @nw
+@n:     clc
+        rts
+@y:     lda ln+1                ; wildcards: to a drive only
+        beq :+
         ldx #t_todrv-t_msg
         jsr msg
         jmp abort
-@nw:    lda drv                 ; the command channels: one for each drive
+:       sec
+        rts
+
+; chans: the command channels, one for each drive (dcl the destination's)
+chans:  lda #LF_C1
+        sta dcl
+        lda drv
         sta ddrv
         ldy #LF_C1
         jsr copen
@@ -1181,36 +1356,87 @@ do_copy:
         ldy #LF_C2
         sty dcl
         jsr copen
-:       jsr dir_set             ; the files SRC names
+:       rts
+
+; src_dir: the directory entries name 0 names (TAB, up to page tab_end);
+; ?NO FILE and abort when none
+src_dir:
+        jsr dir_set
         jsr dir_read
         jsr first_ep
-        bne @f
+        bne :+
         ldx #t_nofile-t_msg
         jsr msg
         jmp abort
-@f:     jsr is_file
+:       rts
+
+; c_sep: name 0's files, each copied to drive drv+1 (its name, or name 1)
+c_sep:  jsr chans
+        jsr src_dir
+        ldx eend+1              ; the buffer: after the table
+        inx
+        stx cbuf
+@f:     jsr g_match
+        bcc :+
+        jsr is_file
         bcc :+
         jsr c_one
 :       jsr next_ep
         bne @f
         rts
 
+; do_cat: the sources joined into name 1, in order; one drive for them all
+do_cat: jsr src_spec
+        lda drv
+        sta cdrv
+        lda #>TAB + 1           ; one entry each: the buffer from TAB's
+        sta tab_end             ;  next page
+        sta cbuf
+@s:     lda drv
+        cmp cdrv
+        beq :+
+        ldx #t_onedrv-t_msg
+        jsr msg
+        jmp abort
+:       lda si
+        bne :+
+        jsr chans
+:       jsr src_dir
+        jsr is_file
+        bcs :+
+        ldx #t_nofile-t_msg
+        jsr msg
+        jmp abort
+:       ldx si
+        bne :+
+        jsr c_dst               ; the first: DEST opened, its type
+        jmp @r
+:       sta ftype
+        ldx #0                  ; a PRG after a PRG: its load address
+        cmp #'P'                ;  left out
+        bne :+
+        cmp ftype0
+        bne :+
+        inx
+:       stx skip2
+        jsr c_src
+@r:     inc si
+        lda si
+        cmp ns
+        bcs :+
+        jsr src_spec
+        jmp @s
+:       jmp c_end
+
 ; c_one: the entry copied to drive drv+1 (its name, or name 1)
-c_one:  sta ftype
-        jsr ob_ep               ; NAME,P read
-        lda #','
-        jsr ob_ch
-        lda ftype
-        jsr ob_ch
-        lda #LF_IN
-        ldx drv
-        ldy #LF_C1
-        jsr f_open
-        jsr st_chk1
-        jsr pr_name             ; NAME
-        lda #' '
-        jsr out
-        ldx #1                  ; DEST,P,W
+c_one:  jsr c_dst
+        jmp c_end
+
+; c_dst: the destination opened to write: name 1 (or the entry's name),
+; the entry's type (A); then the entry read into the buffer (c_src)
+c_dst:  sta ftype
+        sta ftype0
+        ldx #1                  ; DEST,T,W
         lda ln+1
         bne :+
         jsr ob_ep
@@ -1226,14 +1452,7 @@ c_one:  sta ftype
         arg_test 'F'            ; /F: one of that name scratched first
         beq :+
         jsr scr_x
-:       lda #','
-        jsr ob_ch
-        lda ftype
-        jsr ob_ch
-        lda #','
-        jsr ob_ch
-        lda #'W'
-        jsr ob_ch
+:       jsr ob_tw
         lda #LF_OUT
         ldx drv+1
         ldy dcl
@@ -1244,72 +1463,418 @@ c_one:  sta ftype
         sta n24
         sta n24+1
         sta n24+2
-        sta fst
-@piece: ldx #LF_IN              ; a piece read into CBUF
-        jsr CHKIN
-        lda #<CBUF
+        sta pieces
+        sta skip2
         sta bp
-        lda #>CBUF
+        lda cbuf
         sta bp+1
-@rd:    jsr CHRIN
-        jsr conv_a
+        ; (falls into c_src)
+
+; c_src: the entry's file read into the buffer from bp, written out a
+; buffer at a time when it does not fit; skip2: its first two bytes left
+; out. LOADed when it fits (and no /A): bytes 2 on with LOAD to bp + 2,
+; the first two read first (CHRIN); else read with CHRIN
+c_src:  lda bp                  ; (c_one1: where this file starts)
+        sta np
+        lda bp+1
+        sta np+1
+        jsr c_rd
+        ; (falls into c_one1)
+
+; c_one1: a file of one block read as X 00 02 X is one byte, X: a CBM
+; drive sends a block holding one byte so (its link, 00 02, between two
+; copies of the byte; the empty file the DOS writes, a CR, is one)
+c_one1: ldy #E_BLK+1
+        lda (ep),y
+        bne @r
+        dey
+        lda (ep),y
+        cmp #1
+        bne @r
+        lda bp
+        sec
+        sbc np
+        cmp #4
+        bne @r
+        lda bp+1
+        sbc np+1
+        bne @r
+        ldy #1
+        lda (np),y
+        bne @r
+        iny
+        lda (np),y
+        cmp #2
+        bne @r
+        iny
+        lda (np),y
         ldy #0
+        cmp (np),y
+        bne @r
+        lda np
+        ldx np+1
+        clc
+        adc #1
+        bcc :+
+        inx
+:       sta bp
+        stx bp+1
+@r:     rts
+
+c_rd:   jsr pr_name             ; NAME
+        lda #' '
+        jsr out
+        jsr ob_ep               ; NAME,T
+        lda #','
+        jsr ob_ch
+        lda ftype
+        jsr ob_ch
+        lda fast                ; LOADed? (JiffyDOS: a stock KERNAL's
+        beq @chr                ;  LOAD is no faster than CHRIN, and
+        arg_test 'A'            ;  the second open would cost more)
+        bne @chr
+        ldy #E_FL
+        lda (ep),y              ; (not closed: its size not known)
+        bne @chr
+        ldy #E_BLK+1
+        lda (ep),y
+        bne @chr
+        dey
+        lda #>CBUF_END - 1      ; its blocks against the pages left
+        sec
+        sbc bp+1
+        cmp (ep),y
+        bcc @chr
+        beq @chr
+        lda skip2
+        bne @ld
+        jsr rd2                 ; the first two bytes
+        ldy #0
+:       cpy hn
+        bcs :+
+        lda hb,y
+        sta (bp),y
+        iny
+        bne :-
+:       tya
+        jsr bp_add
+        lda fst                 ; all of it?
+        bne @r
+@ld:    lda #0                  ; the rest: LOAD
+        jsr ld_bp
+        stx bp
+        sty bp+1
+@r:     rts
+@chr:   lda #LF_IN
+        ldx drv
+        ldy #LF_C1
+        jsr f_open
+        jsr st_chk1
+        lda #0
+        sta fst
+        lda skip2
+        beq @fl
+        ldx #LF_IN              ; (two bytes left out)
+        jsr CHKIN
+        jsr CHRIN
+        jsr CHRIN
+        lda STATUS
+        sta fst
+        bne @end
+@fl:    jsr fill
+        lda fst
+        bne @end
+        jsr flush
+        jmp @fl
+@end:   jsr CLRCHN
+        lda #LF_IN
+        jsr CLOSE
+        ldx #LF_C1
+        jmp st_chk
+
+; jiffy: fast 1 when the KERNAL is JiffyDOS's ("JIFFY" in $E000-$FFFF,
+; as common/detect.inc's det_jiffy), else 0
+jiffy:  ldy #0
+        sty np
+        sty fast
+        lda #>MEM_UNDERKERNAL
+        sta np+1
+@at:    ldy #4
+:       lda (np),y
+        cmp t_jiffy,y
+        bne @nx
+        dey
+        bpl :-
+        inc fast
+        rts
+@nx:    inc np
+        bne @at
+        inc np+1
+        bne @at
+        rts
+
+; bp_add: bp + A
+bp_add: clc
+        adc bp
+        sta bp
+        bcc :+
+        inc bp+1
+:       rts
+
+; rd2: the file obuf read on drive ddrv (channel dch): its first two bytes
+; at most into hb (hn of them), fst set at its end; closed
+rd2:    lda #LF_IN
+        ldx ddrv
+        ldy dch
+        jsr f_open
+        jsr st_chk1
+        ldx #LF_IN
+        jsr CHKIN
+        ldx #0
+        stx fst
+:       stx hn
+        jsr CHRIN
+        ldx hn
+        sta hb,x
+        inx
+        lda STATUS
+        sta fst
+        bne :+
+        cpx #2
+        bcc :-
+:       stx hn
+        jsr CLRCHN
+        lda #LF_IN
+        jmp CLOSE
+
+; ld_bp: the file obuf LOADed (A 0) or VERIFYed (A 1) on drive ddrv at
+; bp (secondary 0: its first two bytes not stored); X/Y its end; an error
+; (the drive's answer on channel dch) shown, then abort
+ld_bp:  pha
+        lda obl
+        ldx #<obuf
+        ldy #>obuf
+        jsr SETNAM
+        lda #0
+        ldx ddrv
+        ldy #0
+        jsr SETLFS
+        lda MSGFLG              ; no SEARCHING, LOADING
+        sta tmp
+        lda #0
+        sta MSGFLG
+        pla
+        ldx bp
+        ldy bp+1
+        jsr LOAD
+        php
+        lda tmp
+        sta MSGFLG
+        plp
+        bcc :+
+        ldx dch
+        jsr st_chk
+        jmp stopped             ; (no error: RUN/STOP)
+:       rts
+
+; fill: the file LF_IN read into the buffer from bp until it is full or
+; the file ends (fst set); RUN/STOP checked a page at a time
+fill:   ldx #LF_IN
+        jsr CHKIN
+        ldy #0
+@rd:    jsr CHRIN
+        ldx conv_on
+        beq :+
+        jsr conv
+:       ldy #0
         sta (bp),y
         inc bp
         bne :+
         inc bp+1
-:       inc n24
-        bne :+
-        inc n24+1
-        bne :+
-        inc n24+2
-:       lda STATUS
-        sta fst
-        bne :+
-        jsr STOP
-        bne @more
-        jmp stopped
-@more:  lda bp+1
+        lda bp+1
         cmp #>CBUF_END
-        bcc @rd
-:       jsr CLRCHN              ; then written
+        bcs @x
+        jsr STOP
+        beq @st
+:       lda STATUS
+        beq @rd
+        sta fst
+        jmp CLRCHN
+@x:     lda STATUS
+        sta fst
+        jmp CLRCHN
+@st:    jmp stopped
+
+; flush: the buffer (cbuf to bp) written to LF_OUT, the destination's
+; answer read (a full disk: shown, abort)
+flush:  lda bp+1
+        cmp cbuf
+        bne :+
+        lda bp
+        beq @r
+:       inc pieces
         ldx #LF_OUT
         jsr CHKOUT
-        lda #<CBUF
+        lda #0
         sta wp
-        lda #>CBUF
-        sta wp+1
-@wr:    lda wp
-        cmp bp
-        bne :+
-        lda wp+1
-        cmp bp+1
-        beq @wd
-:       ldy #0
-        lda (wp),y
+        ldx cbuf
+        stx wp+1
+        tay
+@wr:    lda (wp),y
         jsr CHROUT
         inc wp
         bne :+
         inc wp+1
-:       jsr STOP
+        jsr STOP
+        beq @st
+:       lda wp
+        cmp bp
         bne @wr
-        jmp stopped
-@wd:    jsr CLRCHN
-        lda fst
-        beq @piece
-        lda #LF_OUT             ; the end: closed, both drives' answers
+        lda wp+1
+        cmp bp+1
+        bne @wr
+        jsr CLRCHN
+        lda bp+1                ; the bytes counted
+        sec
+        sbc cbuf
+        sta tmp
+        lda n24
+        clc
+        adc bp
+        sta n24
+        lda n24+1
+        adc tmp
+        sta n24+1
+        bcc :+
+        inc n24+2
+:       lda #0
+        sta bp
+        lda cbuf
+        sta bp+1
+        ldx dcl
+        jsr st_get
+        bcs :+
+@r:     rts
+:       jsr pr_st               ; 72, DISK FULL: the DOS keeps the half
+        lda sbuf                ;  file's blocks when it is scratched:
+        cmp #'7'                ;  VALIDATE gives them back
+        bne :+
+        lda sbuf+1
+        cmp #'2'
+        bne :+
+        ldx #t_lost-t_msg
+        jsr msg
+:       jmp abort
+@st:    jmp stopped
+
+; c_end: the rest written, the destination closed (both drives' answers),
+; NNNN BYTES; /V: read back and compared
+c_end:  lda pieces
+        sta one                 ; (0: all of it in the buffer)
+        lda bp
+        sta vend
+        lda bp+1
+        sta vend+1
+        jsr flush
+        lda #LF_OUT
         jsr CLOSE
         ldx dcl
         jsr st_chk
-        lda #0
-        sta dst_open
-        lda #LF_IN
-        jsr CLOSE
-        ldx #LF_C1
-        jsr st_chk
         jsr pr24                ; 1234 BYTES
         ldx #t_bytes-t_msg
-        jmp msg
+        jsr msg
+        lda #0
+        sta dst_open
+        arg_test 'V'
+        bne :+
+        jmp @cr
+:       lda one
+        beq :+
+        ldx #t_vbig-t_msg       ; more than the buffer: not compared
+        jmp @m
+:       ldx xln                 ; DEST,T read back
+        stx obl
+        dex
+:       lda xnm,x
+        sta obuf,x
+        dex
+        bpl :-
+        lda #','
+        jsr ob_ch
+        lda ftype0
+        jsr ob_ch
+        lda drv+1
+        sta ddrv
+        lda dcl
+        sta dch
+        jsr rd2
+        lda #0                  ; its first two bytes
+        sta bp
+        lda cbuf
+        sta bp+1
+        ldy #0
+        lda vend                ; one byte: the drive sends X 00 02 X
+        cmp #1                  ;  (c_one1)
+        bne :+
+        lda vend+1
+        cmp cbuf
+        bne :+
+        lda hb+1
+        bne @bad
+        lda hb
+        cmp (bp),y
+        bne @bad
+        beq @vok
+:       cpy hn
+        bcs :+
+        lda hb,y
+        cmp (bp),y
+        bne @bad
+        iny
+        bne :-
+:       tya
+        jsr bp_add
+        lda fst
+        beq @vr
+        lda bp                  ; it ended: here too?
+        cmp vend
+        bne @bad
+        lda bp+1
+        cmp vend+1
+        bne @bad
+        beq @vok
+@vr:    lda #1                  ; the rest: VERIFY
+        jsr ld_bp
+        lda STATUS
+        and #$10
+        bne @bad
+        cpx vend
+        bne @bad
+        cpy vend+1
+        bne @bad
+@vok:   ldx #t_vok-t_msg
+@m:     jsr msg
+@cr:    jsr crlf
+        lda drv
+        sta ddrv
+        lda #LF_C1
+        sta dch
+        rts
+@bad:   ldx #t_vbad-t_msg       ; a bad copy: scratched (close_all)
+        jsr msg
+        jsr crlf
+        inc dst_open
+        jmp abort
+
+; ob_tw: ",T,W" after the name in obuf (T: ftype)
+ob_tw:  lda #','
+        jsr ob_ch
+        lda ftype
+        jsr ob_ch
+        lda #','
+        jsr ob_ch
+        lda #'W'
+        jmp ob_ch
 
 ; ---------------------------------------------------------------------------
 ; Output
@@ -1328,11 +1893,20 @@ t_nodrv:  .byte "?NO DRIVE", $0D, 0
 t_nofile: .byte "?NO FILE", $0D, 0
 t_todrv:  .byte "?TO A DRIVE (9:)", $0D, 0
 t_stop:   .byte "STOPPED", $0D, 0
-t_bytes:  .byte " BYTES", $0D, 0
+t_bytes:  .byte " BYTES", 0
+t_vok:    .byte " VERIFIED", 0
+t_vbig:   .byte " ?TOO BIG FOR /V", 0
+t_vbad:   .byte " ?VERIFY ERROR", 0
+t_lost:   .byte "?BLOCKS LOST: DUP VALIDATE", $0D, 0
+t_onedrv: .byte "?SOURCES ON ONE DRIVE", $0D, 0
 t_dir:    .byte "DIR", $0D, 0
         .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
+t_jiffy: .byte $4A, $49, $46, $46, $59 ; "JIFFY" (PETSCII)
 cv_a:   .byte $5C, $5F, $7B, $7C, $7D   ; \ _ { | } in ASCII
 cv_p:   .byte $BF, $A4, $B3, $DD, $AB   ;  and in PETSCII (run64's pip)
+
+        .segment "TABLE"
+        .res 1                  ; (TAB: here, from a page's start)
 
         .segment "BSS"
 sp_save: .res 1
@@ -1343,10 +1917,33 @@ ddrv:    .res 1                 ; the drive read (the directory, a file)
 dcl:     .res 1                 ; the destination's command channel
 dst_open: .res 1                ; a file being written (scratched if broken)
 nw:      .res 1                 ; the words: how many, where in BUF
-w_at:    .res 3
-w_end:   .res 3
-w_src:   .res 1
-w_dst:   .res 1
+w_at:    .res WMAX
+w_end:   .res WMAX
+w_q:     .res WMAX              ;  (quoted)
+ns:      .res 1                 ; the sources: how many, where in BUF
+s_at:    .res SMAX
+s_end:   .res SMAX
+si:      .res 1                 ;  (the one copied)
+d_at:    .res 1                 ; the destination, where in BUF
+d_end:   .res 1
+r01:     .res 1                 ; R6510 as it was
+dch:     .res 1                 ; the channel of the drive ddrv
+tab_end: .res 1                 ; TAB's end (a page)
+cbuf:    .res 1                 ; the buffer's first page
+cdrv:    .res 1                 ; (joined: the sources' drive)
+ftype0:  .res 1                 ; the destination's type
+skip2:   .res 1                 ; a file's first two bytes left out
+pieces:  .res 1                 ; buffers written before the last
+one:     .res 1
+vend:    .res 2                 ; /V: the buffer's end
+conv_on: .res 1                 ; /A on a copy
+fast:    .res 1
+pat:     .res 1                 ; g_match: the pattern's length, its
+gn:      .res 1                 ;  name's, where in each, the last *
+gi:      .res 1
+gj:      .res 1
+gs:      .res 1
+gm:      .res 1                 ; JiffyDOS: files that fit are LOADed
 wi:      .res 1
 wst:     .res 1
 wend:    .res 1
