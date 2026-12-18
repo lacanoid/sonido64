@@ -6,7 +6,7 @@
 <text x="20" y="36" fill="#444444">By source file: 2006 bytes in the file, 102 in BSS (hatched); to the scale of the overview</text>
 <rect x="20.0" y="44" width="29.6" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
 <rect x="49.6" y="44" width="12.0" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="61.7" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="61.6" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
 <rect x="63.4" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="67.9" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
 <rect x="68.5" y="44" width="2.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>

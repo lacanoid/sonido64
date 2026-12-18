@@ -4,20 +4,20 @@
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">CLI: imon with defined commands and xdos64's REU part</text>
 <text x="20" y="36" fill="#444444">By source file: 8054 bytes in the file, 306 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="66.2" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="20.0" y="44" width="66.1" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
 <text x="53.1" y="61.0" text-anchor="middle" fill="#111111">2736</text>
-<rect x="86.2" y="44" width="60.1" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="86.1" y="44" width="60.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <text x="116.2" y="61.0" text-anchor="middle" fill="#111111">amon.inc</text>
-<rect x="146.3" y="44" width="33.6" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="163.1" y="61.0" text-anchor="middle" fill="#111111">1391</text>
-<rect x="179.9" y="44" width="12.0" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="191.9" y="44" width="11.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="203.2" y="44" width="4.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="208.0" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="209.8" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="214.3" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="214.8" y="44" width="7.4" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="218.5" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
+<rect x="146.2" y="44" width="33.6" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="163.0" y="61.0" text-anchor="middle" fill="#111111">1391</text>
+<rect x="179.8" y="44" width="12.0" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="191.8" y="44" width="11.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="203.1" y="44" width="4.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="207.8" y="44" width="1.8" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="209.6" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="214.1" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="214.7" y="44" width="7.4" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="218.4" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
 <rect x="20.0" y="82" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">xdosemb.bin 2736</text>
 <rect x="155.6" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
