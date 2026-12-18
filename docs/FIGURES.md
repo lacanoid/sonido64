@@ -221,7 +221,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 158 | To measure: ISHOWSPEED | To measure, How (ISHOWSPEED 0.17), In the results | 1 | [SPEED](SPEED.md#to-measure-ishowspeed) |
 | 159 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
 | 160 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 35 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
-| 161 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 7 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 161 | Minibench's build options | Build, ROMFONT, DRIVE_U, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 5 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 162 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 163 | Modules | Routine, Bytes, For, What it does | 25 | [SIZES](SIZES.md#modules) |
 | 164 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
