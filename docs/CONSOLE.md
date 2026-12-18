@@ -18,8 +18,8 @@ FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`); BIT
 | Memory | What |
 | --- | --- |
 | DRIVER0-2, $C800-$CAF4 | the driver, 757 bytes: a driver's header ([XDOS.md](XDOS.md#device-drivers): `DC_POINTER`, kind 1 the 1351, 3 functions), "SC" and the version, the mouse's bytes, the code. With the core: `DRV_MAP` bits 0-2 (refused when taken) |
-| $02C0-$02FF | the pointer's picture (sprite block 11), its colour in the 64th byte |
-| $02AB-$02BC | the guard's stub, while a program that writes EDITOR runs (18 bytes of `PG2_FREE`, $02A7-$02BF) |
+| $02C0-$02FF | the pointer's picture (sprite block 11, `P2_SPRITE`), its colour in the 64th byte |
+| $02AB-$02BC | the guard's stub, while a program that writes EDITOR runs (18 bytes at `P2_STUB`; page 2's map: [MEMORY.md](MEMORY.md#page-2)) |
 | $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
 | $F300-$FDFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part) |
 | EDITOR, $C000-$C55D, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD: 1374 bytes, 27 of raster.inc's variables |

@@ -844,7 +844,8 @@ has_xd: lda XSIG
 ; at BAT_BUF (and kept in the REU as BATCH with xdos64); the line number
 ; run last is the bookmark. Its state, bst, outlasts a program in two
 ; places: in CLI's copy in the REU (rx_keep keeps it with CLI) and at
-; MEM_P2FREE (with a mark and a sum): what CLI finds when it is back
+; MEM_BATKEEP, under the I/O (with a mark and a sum; page 2 is SCREEN's
+; and the pointer's, docs/MEMORY.md): what CLI finds when it is back
 
 BL_MAX  = 45                    ; "NAME ARGS" kept, at most (then a 0)
 bs_mark = bst                   ; "B"
@@ -859,9 +860,10 @@ BS_N    = 10 + BL_MAX + 1
         .assert <BAT_BUF = 0, error, "BAT_BUF: on a page"
 BS_REU  = $80                   ; the file kept in the REU (BATCH)
 BS_ON   = $40                   ; this line started with "-": on anyway
-P2_BAT  = MEM_P2FREE            ; bst's copy
-P2_LINE = MEM_P2FREE + BS_N     ; the last program's line, 32 bytes, a 0
-        .assert P2_LINE + 33 <= MEM_P2FREE_END + 1, error, "batch: page 2 full"
+BK_BAT  = MEM_BATKEEP           ; bst's copy (under the I/O: bk_on)
+BK_LINE = MEM_BATKEEP + BS_N    ; the last program's line, 32 bytes, a 0
+        .assert BK_LINE + 33 = MEM_BATKEEP_END + 1, error, "batch: MEM_BATKEEP"
+P_IORAM = $34                   ; R6510: all RAM (the RAM under the I/O)
 k_batch = k_state+1             ; (KEEP, CLI's) a batch ran the program
 
 ; bt_cmd: ". NAME ARGS" or "EXECUTE NAME ARGS" (Y, A at it): the batch
@@ -1250,9 +1252,23 @@ bs_add: lda #0
         bne :-
         rts
 
-; bt_prog: before a program: the state kept (bst, its copy in page 2), and
+; bk_on: the RAM under the I/O in (interrupts off) for BK_BAT, BK_LINE;
+; bk_off: back as it was
+bk_on:  sei
+        lda R6510
+        sta bk_p
+        lda #P_IORAM
+        sta R6510
+        rts
+bk_off: lda bk_p
+        sta R6510
+        cli
+        rts
+
+; bt_prog: before a program: the state kept (bst, its copy at BK_BAT), and
 ; the line (for NAME.BAT when NAME is not there: bt_nf)
 bt_prog:
+        jsr bk_on
         lda bs_dev
         sta k_batch
         beq :++
@@ -1262,28 +1278,30 @@ bt_prog:
         sta bs_mark
         ldx #BS_N-1
 :       lda bst,x
-        sta P2_BAT,x
+        sta BK_BAT,x
         dex
         bpl :-
 :       lda #0
-        sta P2_LINE+32
+        sta BK_LINE+32
         ldx #31
 :       lda BUF,x
-        sta P2_LINE,x
+        sta BK_LINE,x
         dex
         bpl :-
-        rts
+        jmp bk_off
 
-; bs_load: bst as kept, CLI's own (from the REU) or else page 2's; Z set
+; bs_load: bst as kept, CLI's own (from the REU) or else BK_BAT's; Z set
 ; when it is valid
 bs_load:
         jsr bs_ok
         beq bs_r
+        jsr bk_on
         ldx #BS_N-1
-:       lda P2_BAT,x
+:       lda BK_BAT,x
         sta bst,x
         dex
         bpl :-
+        jsr bk_off
 bs_ok:  jsr bs_add
         cmp bs_sum
         bne bs_r
@@ -1293,16 +1311,21 @@ bs_r:   rts
 
 ; bt_nf: back from a program that was not there (FILE NOT FOUND): NAME.BAT,
 ; when it is, runs instead (carry clear; a batch running is replaced);
-; else carry set
-bt_nf:  lda ended
+; else carry set. First cerr cleared: in BSS, past what rx_keep keeps, so
+; after a program it holds what the program left there
+bt_nf:  lda #0
+        sta cerr
+        lda ended
         cmp #$F4
         bne @no
-        sta bs_mark             ; (CLI's bst spoilt: bs_load takes page 2's)
+        sta bs_mark             ; (CLI's bst spoilt: bs_load takes BK_BAT's)
+        jsr bk_on
         ldx #32
-:       lda P2_LINE,x
+:       lda BK_LINE,x
         sta bs_line,x
         dex
         bpl :-
+        jsr bk_off
         lda k_dev
         jmp bt_begin
 @no:    sec

@@ -835,6 +835,7 @@ prev_end:                       ;  end (PREVX, bss), 88 bytes less to load
         .assert prev_end - prev = LINE_MAX+1, error, "prev: not in one piece"
 .ifdef BATCH
 bst:      .res BS_N             ; the batch's state: kept with CLI (amon.inc)
+bk_p:     .res 1                ; R6510 while BK_BAT is read (bk_on)
 .endif
 keep_end:                       ; (rx_keep: CLI kept up to here)
 .endif

@@ -207,9 +207,6 @@ SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
-PG2_FREE = $02A7                ; (our name) $02A7-$02BF, unused by the KERNAL
-                                ; and BASIC (vicetest's fake ports $02A7-$02AA,
-                                ; SCREEN's stub from $02AB)
 
 ; ---------------------------------------------------------------------------
 ; Memory areas (our names: docs/SYS.md, Named areas); _END is the last byte
@@ -238,14 +235,20 @@ KEEP_COLS       = $013C         ; border (high nybble), background (low);
                                 ; +1: text colour (high), the pointer (low)
 KEEP_PREFS      = $013E         ; turbo (bits 0-1), activity, no xdos64,
                                 ; sounds off, dark, 80 columns, port 2
-MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC:
-MEM_P2FREE_END  = $02FF         ; CLI's batch state (docs/COMMANDS.md)
+MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC,
+MEM_P2FREE_END  = $02FF         ; shared (docs/MEMORY.md, Page 2): vicetest's
+                                ; fake ports, to P2_STUB
+P2_STUB         = $02AB         ; SCREEN's stub while parked, to P2_SPRITE
+P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11
+                                ; (txed64, SCREEN), to MEM_P2FREE_END
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03FB
 MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
 MEM_TPA_END     = $9FFF         ; as BASIC starts)
 MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM
 MEM_UNDERBASIC_END = $BFFF
+MEM_BATKEEP     = $DFA7         ; (our name) CLI's batch state kept, in the
+MEM_BATKEEP_END = $DFFF         ; RAM under the I/O (docs/MEMORY.md)
 MEM_EDITOR      = $C000         ; a resident program: the editor's resident
 MEM_EDITOR_END  = $CBFF         ; build
 MEM_DRIVERS     = $C800         ; loaded device drivers, a page each

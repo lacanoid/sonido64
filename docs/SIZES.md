@@ -14,7 +14,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | MB64 | 14895 | 59 | Minibench in the ROM font, the library from xdos64 |
 | SONIDO64 | 22853 | 90 | the effect editor |
 | IMON | 2008 | 8 | the command-line shell |
-| AMON | 7871 | 31 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 7911 | 32 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5111 | 21 | the file chooser command |
 | INFO | 6047 | 24 | the system report |
 | ALARMCLOCK | 8890 | 35 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
@@ -71,8 +71,8 @@ By file (bytes in the program file):
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | xdosemb.bin |  |  |  | 2736 |  |  |
-| imon/amon.inc |  |  |  | 2444 |  |  |
-| imon/imon.s |  |  |  | 1390 | 1224 |  |
+| imon/amon.inc |  |  |  | 2484 |  |  |
+| imon/imon.s |  |  |  | 1391 | 1224 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | other |  |  |  | 24 | 24 |  |
@@ -82,7 +82,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 23987 | 23401 | 19832 | 8013 | 2006 | 9041 |
+| **in the file** | 23987 | 23401 | 19832 | 8054 | 2006 | 9041 |
 | BSS | 9866 | 9440 | 9440 | 306 | 102 | 7 |
 
 ## Minibench's build options

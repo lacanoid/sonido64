@@ -137,7 +137,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 74 | The letters | Program, +` capabilities, !` needs, #` writes | 13 | [SYS](SYS.md#the-letters) |
 | 75 | The background screen (planned) | Bits, Says | 3 | [SYS](SYS.md#the-background-screen-planned) |
 | 76 | Turbo (H): which programs | Program, H, Why | 18 | [SYS](SYS.md#turbo-h-which-programs) |
-| 77 | Memory | Where, Who | 11 | [MEMORY](MEMORY.md#memory) |
+| 77 | Memory | Where, Who | 13 | [MEMORY](MEMORY.md#memory) |
 | 78 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
 | 79 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |
 | 80 | Named areas | Name, Where, Size, What | 9 | [MEMORY](MEMORY.md#named-areas) |
