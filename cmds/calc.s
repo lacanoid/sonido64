@@ -31,7 +31,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.08"
+.define CALC_VERSION "0.09"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
                                 ; 4 programs, NAME.CAL (0.05); the
@@ -73,6 +73,8 @@ KEY_PI    = $DE                 ; SHIFT + up arrow (the pi key)
 KEY_PI2   = $FF                 ; (pi as CHR$(255) gives it)
 TIP_WAIT  = 20                  ; frames the pointer rests before a tip
 ERR_OVERFLOW = 15               ; BASIC's error number for OVERFLOW
+FL_9      = $02                 ; flags+1: flag 9, the overflow (X blinks)
+BL_FRAMES = 12                  ; frames X is shown, then hidden: about 2 Hz
 
 ; the screen
 ROW_MODE = 1                    ; the header: the modes
@@ -222,6 +224,7 @@ loop:   lda running
         beq :+
         jsr ed_wheel
 :       jsr hover
+        jsr blink               ; flag 9: X blinks
         jsr GETIN
 .ifdef FEEDBACK
         jsr fb_key
@@ -232,15 +235,21 @@ loop:   lda running
         jmp loop
 
 ; err_trap: BASIC's floating point found an error (X its number): the
-; operation is not done (nothing was stored yet), ERROR 0
+; operation is not done (nothing was stored yet), ERROR 0. An overflow in
+; an action (0.09, as the HP-15C) is no error: its result is the largest
+; number (+ - x / with the sign it would have, else +), as a function of X or
+; of Y and X (the stack drops), LAST X kept, flag 9 set (X blinks); a
+; program goes on
 err_trap:
         cpx #ERR_OVERFLOW       ; an overflow in STO or RCL arithmetic:
-        bne :+                  ;  ERROR 1 (a register)
+        bne @err                ;  ERROR 1 (a register)
         lda in_sto
         beq :+
         ldx #1
         bne calc_err
-:       ldx #0
+:       lda in_act
+        bne ovf
+@err:   ldx #0
 ; calc_err: ERROR X (0 improper math, 1 overflow of a register, 2
 ; statistics, 3 a register, 4 a label or step, 5 subroutines, 6 a flag),
 ; from any depth: back to the main loop
@@ -262,6 +271,91 @@ calc_err:
         cli
         jsr show
         jmp loop
+
+; ovf: an action's result too large
+ovf:    lda #0                  ; (the sign: + by default)
+        sta tt
+        ldx act
+        ldy #NOVF-1             ; of Y and X?
+:       lda act_lo,x
+        cmp ovf_lo,y
+        bne @n
+        lda act_hi,x
+        cmp ovf_hi,y
+        beq @two
+@n:     dey
+        bpl :-
+        jsr save_lx             ; of X
+        jmp @max
+@two:   cpy #4                  ; + -: Y's sign (they overflow only
+        bcs @d                  ;  towards it), x /: Y's and X's
+        lda SY+1
+        cpy #2
+        bcc :+
+        eor SX+1
+:       sta tt
+@d:     jsr save_lx
+        jsr drop
+@max:   ldx #SLOT-1             ; X = +-1.70141183E38
+:       lda ovf_max,x
+        sta SX,x
+        dex
+        bpl :-
+        lda tt
+        and #$80
+        ora SX+1
+        sta SX+1
+        lda flags+1
+        ora #FL_9
+        sta flags+1
+        lda #0
+        sta in_act
+        jsr lift_on
+        ldx main_sp             ; back to the main loop (a program goes
+        txs                     ;  on)
+        cli
+        jsr show
+        jmp loop
+ovf_lo:  .byte <a_add, <a_sub, <a_mul, <a_div, <a_pow, <a_pyx, <a_cyx
+ovf_hi:  .byte >a_add, >a_sub, >a_mul, >a_div, >a_pow, >a_pyx, >a_cyx
+NOVF = * - ovf_hi
+ovf_max: .byte $FF, $7F, $FF, $FF, $FF, 0, 0, 0
+        .assert SLOT = 8, error, "ovf_max: a slot of 8"
+
+; blink: once a frame while idle: with flag 9 set X is hidden and shown
+; again, BL_FRAMES each (not in PRGM mode, the editor or an ERROR)
+blink:  lda flags+1
+        and #FL_9
+        beq @on
+        lda prgm
+        ora edit
+        ora err_on
+        bne @on
+        dec bl_t
+        bpl @r
+        lda #BL_FRAMES-1
+        sta bl_t
+        lda bl_off
+        eor #1
+        sta bl_off
+        beq @draw
+        ldx #ROW_X              ; hidden: the rows blank, the X there
+        jsr clear_row
+        ldx #ROW_X+1
+        jsr clear_row
+        ldx #ROW_X
+        ldy #1
+        jsr at
+        lda c_paper
+        sta pcol
+        lda #'X'
+        jmp putch
+@on:    lda bl_off
+        beq @r
+@draw:  lda #0
+        sta bl_off
+        jmp show
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; The keys
@@ -311,7 +405,22 @@ key_char:
         bne :+
         lda #KEY_BACK
         sta kc
-:       cmp #KEY_F5
+:       cmp #KEY_BACK           ; <- with flag 9 set, not typing: flag 9
+        bne :+                  ;  cleared, X kept (the HP-15C's way: the
+        ldx ent                 ;  blinking stops; CF 9 too)
+        bne :+
+        ldx prgm
+        bne :+
+        ldx flags+1
+        txa
+        and #FL_9
+        beq :+
+        txa
+        eor #FL_9
+        sta flags+1
+        rts
+:       lda kc
+        cmp #KEY_F5
         bne :+
         lda #A_PR
         jmp act0
@@ -633,6 +742,8 @@ do_act: sta act
         bne exec
         jsr end_entry
 exec:   ldx act
+        lda #1                  ; (an overflow from here on: ovf)
+        sta in_act
         lda act_lo,x
         sta jv
         lda act_hi,x
@@ -1410,7 +1521,9 @@ kg_glyph: .byte G_F1, G_F3, G_RET, G_BACK, G_DOWN, '/', '*'
 NKG = kg_glyph - kg_key
 
 ; show: the header, the stack (or the program), the status line
-show:   lda quick               ; a name typed: the status line only
+show:   lda #0                  ; (an overflow in the display: ERROR 0)
+        sta in_act
+        lda quick               ; a name typed: the status line only
         beq :+
         lda #0
         sta quick
@@ -2145,6 +2258,9 @@ kpos:      .res 1
 kins:      .res 1
 kchr:      .res 1
 in_sto:    .res 1
+in_act:    .res 1               ; 1: an action being done (err_trap: ovf)
+bl_t:      .res 1               ; blink: frames to the next change
+bl_off:    .res 1               ;  1: X hidden
 cx:        .res 1
 acol:      .res 1
 clip:      .res 1

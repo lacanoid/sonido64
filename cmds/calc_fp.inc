@@ -323,6 +323,8 @@ a_back: lda prgm
 
 ; end_entry: a number typed is put into X (FLOAT: by BASIC's FIN)
 end_entry:
+        lda #0                  ; (a typed number too large: ERROR 0)
+        sta in_act
         lda ent
         bne :+
         rts

@@ -2,7 +2,7 @@
 
 CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
-It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key. 0.08: [the program editor](#the-program-editor).
+It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key. 0.08: [the program editor](#the-program-editor). 0.09: flag 9, the overflow: X blinks ([Programs](#programs)).
 
     CALC [NAME.CAL] [/Dn]     a program file named: loaded (from drive n)
 
@@ -96,7 +96,7 @@ o CALC  V0.06 ==========================@   the title bar
 
 | | |
 | --- | --- |
-| ERROR 0 | an impossible operation: a division by 0, √ or LN of a negative, a result too large (over about 1.7E38), x! of a negative integer or over 33 |
+| ERROR 0 | an impossible operation: a division by 0, √ or LN of a negative, x! of a negative integer or over 33, a number typed too large (over about 1.7E38); a result too large is no error since 0.09: flag 9 ([Programs](#programs)) |
 | ERROR 1 | a register's arithmetic out of range (STO + ... too large) |
 | ERROR 2 | statistics with too few points (n 0; s with n 1) |
 | ERROR 3 | no such register (RCL (i) with I out of 0-20) |
@@ -170,7 +170,7 @@ As the models: a program is the keys pressed, recorded as steps, then run. Up to
 - **R/S** (P) runs the program from the current step; in a program it stops (R/S again goes on). Any key stops a program that runs. **PSE** (f P) shows X for about a second and goes on.
 - **SST** (↓): in PRGM mode the next step shown; else the current step done and the next one current (a GSB goes into the subroutine, a step at a time). **BST** (g ↓, or ↑): the step before, in both modes, nothing done.
 - **The tests** do the next step only when they are true (else it is left out): `x≤y x<0 x>y x>0 x≠y x≠0 x=y x=0` (f and g on the column `/ * - +`; INTEGER: g 4 5 6, 1 2 3, 0 .), **F? n** (flag n set), **B?** (INTEGER: bit X of Y set). From the keys they say TRUE or FALSE on the status line. The stack is left as it is.
-- **The flags**: SF n, CF n, F? n for flags 0-9 (g S C T; INTEGER g H K T); 4 is the carry C and 5 out of range G of INTEGER mode (in the header). The others are the program's.
+- **The flags**: SF n, CF n, F? n for flags 0-9 (g S C T; INTEGER g H K T); 4 is the carry C and 5 out of range G of INTEGER mode (in the header); **9 the overflow** (0.09; the user: "NUMBER ON DISPLAY SHOULD BLINK WHEN FLAG 9 IS SET"): as on the HP-15C, a result too large (over about 1.7E38) is the largest number, ±1.7014E38 (+ − its sign, × ÷ Y's and X's, else +), with LAST X and the stack as for any result, and sets flag 9 (a program goes on); while flag 9 is set, by that or SF 9, X blinks (12 frames shown, 12 hidden: about 2 Hz on PAL) until CF 9 or ← (DEL; not while typing: flag 9 cleared, X kept), the HP-15C's rule; other keys leave it blinking. Register arithmetic out of range is still ERROR 1. The others are the program's.
 - **Loops on I**: **DSZ**, **ISZ** (INTEGER, f J and g J; FLOAT programs can have them too, from a `.CAL`): I - 1, I + 1, and the next step left out when I is then 0. **DSE**, **ISG** (FLOAT, f J and g J, as the 11C): I is a counter `nnnnn.xxxyy`: DSE takes yy (1 when 00) from nnnnn and leaves the next step out when nnnnn is then xxx or less; ISG adds yy and leaves it out when nnnnn is then over xxx. `5` in I counts 5, 4 ... 1 with DSE; `0.01001` counts up 1 ... 10 with ISG.
 - **x⇄I** (g 5; INTEGER g I), STO I, RCL I, STO (i), RCL (i) (the register numbered by I: 0-9, 10-19 for .0-.9, 20 I), as the registers.
 - **Numbers in a program** are their digits, a step each: a number right after another needs ENTER between them, as on the models. A number typed and an operation work as from the keys (the stack lift as there).
