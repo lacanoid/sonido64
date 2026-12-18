@@ -78,4 +78,6 @@ Leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F300-$FFF9 under th
 
 ## Next
 
+**The bitmap where the C128 has it**: $2000-$3FFF, TXTTAB at $4001, found through `HIBASE` and a bitmap pointer of SCREEN's own, as the C128's `VM1`/`VM2` ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)); it would free BITMAP from the RAM under the KERNAL, so it works with xdos64.
+
 **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). FBLINE: feedback.inc could park SCREEN around it. Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
