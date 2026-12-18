@@ -97,3 +97,9 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 | `examples/*.cbl`, `run_examples.py` | the examples and the disk |
 
 Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 ../make_disks.py --pkl /tmp`.
+
+### Forms (queued, the user 2026-12-18: "does cobol support on-screen entry forms?")
+
+1. `DISPLAY ... AT LINE L COL C` and `ACCEPT item AT LINE L COL C`: the field as wide as its PIC, typing kept inside it, digits only for a numeric PIC, the old value shown and editable.
+2. A `SCREEN SECTION`: a form of `LINE`/`COL`/`VALUE` and `PIC ... USING item` entries; `DISPLAY form` draws it, `ACCEPT form` fills it (RETURN or CRSR down to the next field, CRSR up back, the last RETURN done); REVERSE marks the fields.
+3. An example: a card file for `PEOPLE.DAT` (enter, browse, edit).
