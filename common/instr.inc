@@ -43,7 +43,9 @@
 ; voice: the voice of this channel and key, else the one let go longest
 ; ago, else a held layer's (dropped: ldrop), else the oldest held note's
 ; (cut: ncut). A layer's voice: only one let go or free (none: dropped,
-; ldrop): a layer never cuts a held note. Legato: the held layers go on
+; ldrop): a layer never cuts a held note. With INSTR_PCUT (MIDIPLAY 0.28)
+; a cut is the program's (cut_add, X the voice; note_off calls cut_drop):
+; counted only if its note off does not follow in the same frame. Legato: the held layers go on
 ; with their note (its glide, its restart).
 ;
 ; Chains (since MIDIPLAY 0.09, KLANG 0.07; docs/SOUND.md): an instrument
@@ -288,11 +290,17 @@ note_play:
         bmi :+
         jsr drop
         jmp @take
+.ifdef INSTR_PCUT
+:       lda #1                  ; else held: the oldest, cut short (out
+        jsr oldest              ;  of voices: counted at the frame's end
+        jsr cut_add             ;  unless its note off comes: the program's)
+.else
 :       inc ncut                ; else held: the oldest, cut short (out
         bne :+                  ;  of voices: counted)
         inc ncut+1
 :       lda #1
         jsr oldest
+.endif
         jmp @take
 @same:  jsr lay_off             ; (the same note again: its layers let go)
 @take:  jsr voice_take
@@ -1116,6 +1124,9 @@ stamp:  inc age
 
 ; note_off: chan, d1 the key: its voices let go (the note's, its layers')
 note_off:
+.ifdef INSTR_PCUT
+        jsr cut_drop            ; (a note cut this frame: not counted)
+.endif
         ldx vlast
 :       lda v_state,x
         cmp #1
