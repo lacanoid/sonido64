@@ -12,6 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.75:
+[ ] EMPACOTATRON: NO OUT OF VOICES
 [ ] 10 TOP: #SD #RAMDISK, OPEN, BACK
 [ ] 10: HEADER SAYS SD/MUSIC/...
 [ ] CRSR RIGHT INTO A FOLDER, LEFT OUT
