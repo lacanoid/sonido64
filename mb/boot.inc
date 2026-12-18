@@ -26,11 +26,6 @@
 ; booted
 k_boot: lda nfiles
         beq @r
-        .if MB_DRIVE_U
-        lda drive
-        cmp #UDRV
-        beq @no
-        .endif
         ldx sel
         lda f_flag,x
         cmp #FD_FLAG            ; (a fake folder)
@@ -100,7 +95,7 @@ boot_go:
         .endif
         jmp (RESETV)            ; (sys_back: the KERNAL in)
 
-txt_noboot: stext "BOOT: A PRG, NOT ON U"
+txt_noboot: stext "BOOT: A PRG"
 
 ; ---------------------------------------------------------------------------
 ; The stub, at CART_COLD on the fresh machine; its loader in the tape buffer
@@ -213,7 +208,7 @@ BS_NAME = bs_ld + bl_name - bl_go
 ; k_dev), once (pi_ok): pi_h bit 7 with `+H`, pi_b bit 7 with `!B`. With
 ; an -APPS (ap_file, 0.62) from the apps table alone, by the program's
 ; name (after its last ":"): a program not in it has none, and nothing is
-; read from the disk (F7, SCAN, is what finds the letters of new apps);
+; read from the disk (PREFS's SCAN finds the letters of new apps);
 ; without one, from the program's first block (pi_scan)
 pi_get: lda pi_ok
         bne @r

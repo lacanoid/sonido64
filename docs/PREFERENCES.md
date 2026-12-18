@@ -81,7 +81,7 @@ PREFS 0.03 (the user: "we could perhaps move the a lot scan stuff to preferences
 
 SCAN keeps `-APPS`'s override lines (below) whose app is still there and claims the kind; the others go.
 
-- `PREFS /APPS` opens on the APPS page, `PREFS /TYPES` on the TYPES page; `PREFS /SCAN` on the APPS page with SCAN started at once ([SHELL.md](SHELL.md#arguments)). Minibench's F7 and SCAN run `//:PREFS.R64 /SCAN` ([MINIBENCH.md](MINIBENCH.md#settings)); back in Bench, it reads the new `-APPS`.
+- `PREFS /APPS` opens on the APPS page, `PREFS /TYPES` on the TYPES page; `PREFS /SCAN` on the APPS page with SCAN started at once ([SHELL.md](SHELL.md#arguments)). Back in Bench (run from it), the new `-APPS` is read (Bench's own SCAN button, which ran `PREFS /SCAN`, is gone since 0.78).
 
 ### The TYPES page
 

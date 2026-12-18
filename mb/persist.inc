@@ -44,7 +44,7 @@ PS_DMIN = 140                   ; MB64.CFG again after 140 x 256 jiffies
 ; the block's bytes
 PB_SIG   = 0                    ; "MBS" and PS_VER
 PB_SUM   = 4                    ; the sum of the bytes after it (ps_sum)
-PB_DRV   = 5                    ; drive (UDRV, 8-11)
+PB_DRV   = 5                    ; drive (8-11)
 PB_SEL   = 6                    ; sel, top, vflip
 PB_TOP   = 7
 PB_VF    = 8
@@ -129,18 +129,11 @@ ps_start:
         bne @have
 @pj:    jmp @plain
 @have:  ldx PS_BUF+PB_DRV       ; a drive Minibench shows, and there
-        cpx #UDRV
-        bne @iec
-        .if MB_DRIVE_U
-        lda mk                  ; (U: an Ultimate's command interface)
-        bne @dok
-        .endif
-        beq @pj
-@iec:   cpx #8
+        cpx #8
         bcc @pj
         cpx #NDRV
         bcs @pj
-@dok:   stx drive
+        stx drive
         lda #1                  ; the place
         sta ps_dir
         jsr ps_xfer
@@ -160,14 +153,12 @@ ps_start:
         bcs @top                ; (deeper than is kept)
         cmp #0
         beq @read
-        cpx #UDRV               ; down the path again, from the root:
-        beq @read               ;  after a program too (0.61: the drive
+        jsr ps_cd               ; down the path again, from the root:
+                                ;  after a program too (0.61: the drive
                                 ;  may have been left elsewhere, as the
                                 ;  Ultimate's IEC drive was: the header
                                 ;  said MUSIC over its root's list, a
-                                ;  71,DIRECTORY ERROR after); U keeps its
-                                ;  own folder
-        jsr ps_cd
+                                ;  71,DIRECTORY ERROR after)
         bcs @top
 @read:  jsr read_dir
         lda d_ok
@@ -188,8 +179,6 @@ ps_start:
         pha
         jsr ps_clr
         pla
-        beq @rd
-        cpx #UDRV
         beq @rd
         jsr ps_root
 @rd:    jsr read_dir
@@ -655,13 +644,8 @@ ps_text:
         ldx #pw_drive-ps_w
         jsr ps_word
         lda PS_BUF+PB_DRV
-        cmp #UDRV
-        bne :+
-        lda #'U'
-        jsr ps_out
-        jmp @d
-:       jsr ps_num
-@d:     jsr ps_eol
+        jsr ps_num
+        jsr ps_eol
         ldx #pw_disk-ps_w
         jsr ps_word
         ldx #0
@@ -947,14 +931,9 @@ ps_fsig:
 
 ; the words' values: at (ptr),Y (ps_y); each ends at the line's end
 pr_drive:
-        lda (ptr),y
-        cmp #'U'
-        bne :+
-        lda #UDRV
-        bne @s
-:       jsr ps_rnum
+        jsr ps_rnum
         bcs pr_r
-@s:     sta PS_BUF+PB_DRV
+        sta PS_BUF+PB_DRV
         lda ps_got
         ora #1
         sta ps_got

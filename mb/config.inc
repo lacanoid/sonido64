@@ -10,9 +10,9 @@ MB_QUIT = 0
 
 ; The small Bench (mb64: make sets MB_SMALL): without the extras marked
 ; !MB_SMALL below (BOOT, the place kept), each also an option
-; of its own (-D MB_BOOT=1 ...). Drive U, the triangles and TURBO stay in it
-; for now (the user, 2026-12-13: "leave turbo, triangles and drive U for
-; now"); they can be left out too (-D MB_TURBO=0 ...).
+; of its own (-D MB_BOOT=1 ...). The triangles and TURBO stay in it
+; (the user, 2026-12-13: "leave turbo, triangles and drive U for now");
+; they can be left out too (-D MB_TURBO=0 ...).
 ; docs/MINIBENCH.md, Build options.
 .ifndef MB_SMALL
 MB_SMALL = 0
@@ -26,19 +26,14 @@ MB_SMALL = 0
 MB_ROMFONT = 0
 .endif
 
-; Drive U (the U button and key, mb/ufs.inc): an Ultimate's own file
-; system through the command interface's DOS target; folders, and disk
-; images mounted on drive 8. It mounts with any firmware that has the
-; command interface; the software IEC drive's mount (GET_FATNAME) needs
-; firmware 3.15. 0 (the default since 0.76; the user: "consider getting rid of the U drive if we don't need it anymore"): without (1.3 KB smaller); 1: with it, for firmware before 3.15.
-.ifndef MB_DRIVE_U
-MB_DRIVE_U = 0
-.endif
-UDRV = 1                        ; drive U's number in `drive`
+; Drive U (mb/ufs.inc, the Ultimate's file system for firmware before
+; 3.15) is gone since 0.78; ULT_OLDFW = 0 leaves its library functions out
+; of ubench (common/ult.inc; xdos64 keeps them).
+ULT_OLDFW = 0
 
-; The Ultimate library (common/ult.inc: drive U, mounting): 1 built in
+; The Ultimate library (common/ult.inc: mounting): 1 built in
 ; (ubench, about 0.7 KB more); 0 (the default) xdos64's, under the KERNAL,
-; used when xdos64 is loaded (otherwise no U, no mounting). make sets it
+; used when xdos64 is loaded (otherwise no mounting). make sets it
 ; for ubench.
 .ifndef MB_ULT_BUILTIN
 MB_ULT_BUILTIN = 0
@@ -54,16 +49,6 @@ MB_TURBO = 1
 .ifndef MB_BOOT                 ; B, SHIFT + RETURN, `!B`: booted
 MB_BOOT = !MB_SMALL             ;  (mb/boot.inc)
 .endif
-.ifndef MB_SCAN                 ; Bench's own scan, the apps table made
-MB_SCAN = 0                     ;  from .R64 files: F7, SCAN, and as a
-.endif                          ;  directory is read (off: -APPS still read)
-.ifndef MB_PREFSCAN             ; without MB_SCAN: F7 and SCAN run PREFS
-MB_PREFSCAN = !MB_SCAN          ;  /SCAN (its APPS page) from Bench's
-.endif                          ;  drive when -APPS names PREFS.R64,
-.ifndef MB_UPDATEDB             ;  else the command UPDATEDB
-MB_UPDATEDB = !MB_SCAN          ;  (cmds/updatedb.s; the .d64 has no
-.endif                          ;  PREFS); both 0: no SCAN at all
-MB_SCANBTN = MB_SCAN | MB_PREFSCAN | MB_UPDATEDB
 .ifndef MB_EDIT                 ; E (and RETURN on SEQ, USR): txed64
 MB_EDIT = 1                     ;  (17 bytes: kept in mb64)
 .endif
@@ -79,7 +64,7 @@ MB_FAKEPT = 0                   ;  drive) as a partitioned one (mb/fakept.inc)
 .ifndef MB_PERSIST              ; the place kept in the REU and MB64.CFG
 MB_PERSIST = !MB_SMALL          ;  (mb/persist.inc; KEEP's few bytes stay)
 .endif
-MB_LETTERS = MB_TURBO | MB_BOOT | MB_SCAN ; the letters (+H, !B) kept
+MB_LETTERS = MB_TURBO | MB_BOOT ; the letters (+H, !B) kept
 
 ; MB64.CFG (mb/persist.inc: the place, kept for after a power-off): 0
 ; (the default) the place's block as it is, a PRG (about 0.1 KB of code);
