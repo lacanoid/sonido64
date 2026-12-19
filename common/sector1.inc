@@ -3,45 +3,93 @@
 ; place, written back (GETINFO's letters, docs/MINIBENCH.md, GET INFO).
 ; The file's length and its chain of blocks stay as they are: only the
 ; bytes of the one block change. With the DOS's block commands, so on a
-; 1541, 1571, 1581 and their images (sd2iec's, VICE's); a drive without
-; them (sd2iec on its card's files, the Ultimate's IEC drive) answers with
-; an error, which is told.
+; 1541, 1571, 1581 (its partitions too) and their images (sd2iec's,
+; VICE's, the Ultimate's); in a folder of files (sd2iec's card, the
+; Ultimate's IEC drive, VICE's host folder) there are no blocks: S1_NOBLK.
 ;
 ;   s1_find   the file S1_NAME (s1_len characters, its name as the
 ;             directory has it) on drive s1_drv: its first block's track
-;             and sector (s1_t, s1_s), from the directory (the header at
-;             40/0, a 1581's, else 18/0)
+;             and sector (s1_t, s1_s), from the drive's current directory
+;             (its header: 40/0, a 1581's root; 18/0, a 1541's or 1571's;
+;             else a 1581 partition's, /0:NAME, at its first track: the
+;             first of the tracks the drive lets be read). None found (a
+;             host folder, sd2iec or the Ultimate on their files): s1_err
+;             S1_NOBLK
 ;   s1_read   that block into S1_BUF (256 bytes; 0-1 the link to the next)
 ;   s1_write  S1_BUF written back to it (then a block of another track
 ;             read, so a 1581's track cache is written out; S1_BUF lost)
 ; Each: carry set on an error, s1_err the drive's answer's number (0-99;
-; 62 for a file not found), the error channel read after every command.
+; 62 for a file not found, S1_NOBLK no blocks), the error channel read
+; after every command.
 ; Needs: S1_BUF (256 bytes), S1_NAME; the channels 5 (the buffer) and 15
 ; (commands), kept open only while one of them runs. No zero page.
 ; ===========================================================================
 
 S1_LF  = 5                      ; the block's channel (and secondary)
+S1_NOBLK = $FF                  ; s1_err: no directory of blocks here
 
         .segment "CODE"
 
-; s1_find: the file's first block (s1_t, s1_s)
+; s1_find: the file's first block (s1_t, s1_s), in the drive's current
+; directory: its header (s1_ht, sector 0) found first
 s1_find:
-        lda #40                 ; the header: a 1581's at 40/0, else 18/0
-        sta s1_t
-        lda #0
-        sta s1_s
-        jsr s1_rd
-        bcs @old
+        lda #40                 ; a 1581's root: 40/0, "D"
+        jsr s1_rt0
+        bcs @no40
         lda S1_BUF+2
         cmp #'D'
         beq @dir
-@old:   lda #18
-        sta s1_t
-        lda #0
-        sta s1_s
-        jsr s1_rd
-        bcs @r
-@dir:   lda S1_BUF              ; the directory's first block
+        bne @t18                ; (a block, not a header: on to 18/0)
+@no40:  jsr s1_hard             ; (66, ILLEGAL TRACK: a 1541, or a 1581
+        bne @r                  ;  in a partition)
+@t18:   lda #18                 ; a 1541's or 1571's: 18/0, "A"
+        jsr s1_rt0
+        bcs :+
+        lda S1_BUF+2
+        cmp #'A'
+        bne @prt
+        lda S1_BUF
+        cmp #18
+        beq @dir
+        bne @prt
+:       jsr s1_hard
+        bne @r
+@prt:   lda #1                  ; a 1581's partition (/0:NAME): the only
+@p3:    jsr s1_rt0              ;  tracks it can read are its own, whole,
+        bcc @in                 ;  3 at least: every 3rd tried, then the
+        jsr s1_hard             ;  first of them that reads; its sector 0
+        bne @r                  ;  the header: "D", linked to its 3
+        lda s1_t
+        adc #2                  ; (carry set: 3)
+        cmp #81
+        bcc @p3
+        bcs @nob
+@in:    lda s1_t
+        cmp #3
+        bcc @hd
+        sbc #2
+        sta s1_ht
+:       lda s1_ht
+        jsr s1_rt0
+        bcc @hd
+        inc s1_ht
+        bne :-                  ; (the last one read before)
+@hd:    lda S1_BUF+2
+        cmp #'D'
+        bne @nob
+        lda S1_BUF+1
+        cmp #3
+        bne @nob
+        lda S1_BUF
+        cmp s1_t
+        beq @dir
+@nob:   lda #S1_NOBLK           ; no header found: no blocks here
+        sta s1_err
+        sec
+@r:     rts
+@dir:   lda s1_t                ; the header's track (s1_write's)
+        sta s1_ht
+        lda S1_BUF              ; the directory's first block
         ldx S1_BUF+1
 @blk:   sta s1_t
         stx s1_s
@@ -83,7 +131,31 @@ s1_find:
 @nf:    lda #62                 ; FILE NOT FOUND
         sta s1_err
         sec
-@r:     rts
+        rts
+
+; s1_rt0: block A/0 read (s1_t, s1_s set)
+s1_rt0: sta s1_t
+        lda #0
+        sta s1_s
+        jmp s1_rd
+
+; s1_hard: Z clear (and carry set) on an error that is the disk's (20-29,
+; 74 no drive): told as it is; Z set on any other (66 too: looked further;
+; the rest, a drive without blocks, S1_NOBLK in the end); carry set
+s1_hard:
+        lda s1_err
+        cmp #74
+        beq @t
+        cmp #30
+        bcs @z
+        cmp #20
+        bcs @t
+@z:     lda #0
+        sec
+        rts
+@t:     lda #1
+        sec
+        rts
 
 ; s1_read: the block s1_t, s1_s into S1_BUF
 s1_read:
@@ -132,16 +204,16 @@ s1_write:
         bcs @r
         lda s1_t                ; a block of another track read: a 1581
         pha                     ;  writes its track's cache out then
-        ldx #40                 ;  (not at once after U2: lost at a reset)
-        cmp #40
-        bne :+
-        dex
+        ldx s1_ht               ;  (not at once after U2: lost at a reset):
+        cmp s1_ht               ;  the header's, else the one after it (in
+        bne :+                  ;  the directory's partition too)
+        inx
 :       stx s1_t
         lda s1_s
         pha
         lda #0
         sta s1_s
-        jsr s1_rd               ; (its answer not looked at: 66 on a 1541)
+        jsr s1_rd               ; (its answer not looked at)
         pla
         sta s1_s
         pla
@@ -275,5 +347,6 @@ s1_len:  .res 1
 s1_t:    .res 1
 s1_s:    .res 1
 s1_err:  .res 1
+s1_ht:   .res 1
 s1_tmp:  .res 1
 s1_cmd:  .res 16

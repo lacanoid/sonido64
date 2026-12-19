@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.05"
+.define GI_VERSION "0.06"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1707,8 +1707,9 @@ status: pha
 ; it and SPACE) flips its bit 5 in the letters shown and in the file's
 ; bytes read (FILE_BUF), in the line it came from and in the PI block when
 ; that holds the same letters; APPLY writes the file's first block back
-; (sector1.inc), asked first. Only what is in the file's first block can
-; be switched; nothing is added, moved or taken out.
+; (sector1.inc, in the drive's current directory: a 1581's partition
+; too), asked first. Only what is in the file's first block can be
+; switched; nothing is added, moved or taken out.
 
 ; tg_flip: toggle X (tg_ix's index) switched
 tg_flip:
@@ -1839,7 +1840,13 @@ k_apply:
 @chg:   lda #<t_changed
         ldx #>t_changed
         jmp status
-@err:   lda #<t_blkerr          ; "THE DRIVE SAYS nn"
+@err:   lda s1_err              ; a folder of files: no blocks to write
+        cmp #S1_NOBLK
+        bne :+
+        lda #<t_noblk
+        ldx #>t_noblk
+        jmp status
+:       lda #<t_blkerr          ; "THE DRIVE SAYS nn"
         ldx #>t_blkerr
         jsr status
         lda s1_err
@@ -2247,6 +2254,8 @@ t_saved:   fcode "WRITTEN"
 t_far:     fcode "PAST THE FILE'S FIRST BLOCK: NOT HERE"
            .byte 0
 t_changed: fcode "THE FILE CHANGED: NOT WRITTEN"
+           .byte 0
+t_noblk:   fcode "THIS DRIVE HAS NO BLOCKS HERE"
            .byte 0
 t_blkerr:  fcode "THE DRIVE SAYS "
            .byte 0
