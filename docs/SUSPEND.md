@@ -17,7 +17,7 @@ RESTORE is the only key that gives an NMI, so it is the only key that reaches a 
 
 | Pressed | What happens |
 | --- | --- |
-| **CTRL + RESTORE** | **suspend** (the user, 2026-12-19: "CTRL + RESTORE is not good as it is already used for u64 firmware menu. let's use ctrl-restore."). The handler reads CTRL from the keyboard matrix itself (CIA 1 port A $7F, port B bit 2; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick drives bit 2 too (left), so the handler reads port B once more with port A $FF (no column): bit 2 low then is the joystick, not CTRL, and the NMI goes on as RESTORE alone |
+| **CTRL + RESTORE** | **suspend** (the user, 2026-12-19: "CTRL + RESTORE is not good as it is already used for u64 firmware menu. let's use ctrl-restore."). The handler reads CTRL from the keyboard matrix itself (CIA 1 port A $7F, port B bit 2; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick pushed left also reads as CTRL; not guarded (the user: "nobody ever does joy left + restore.") |
 | RESTORE alone | as now: nothing (release builds), the dump (DEV) |
 | RUN/STOP + RESTORE | as now: the program is left, the shell comes |
 | CTRL + RESTORE in Bench or a shell, or no program running (the crash record not `CRS_RUN`) | nothing |
@@ -180,11 +180,11 @@ Each step is one release.
 
 | Question | Recommended |
 | --- | --- |
-| The key | **decided: CTRL + RESTORE** (CTRL + RESTORE opens the U64's firmware menu) |
+| The key | **decided: CTRL + RESTORE** (C= + RESTORE opens the U64's firmware menu) |
 | Arm NMINV for programs without letters, which may overwrite the trampoline? | **yes** (the user asked for any program; the worst case is a crash the crash record catches). Not for `#C`, `#N` or `#H` |
 | A `SUSPEND` partition in the default table? | **yes**, banks 2 up to XDOS's (256 KB: 0-1) |
 | The TOD clocks: put back, or left running? | **left running** |
-| The SID: silence, or a shadow kept by programs that want one (a letter)? | **silence**. A shadow for our own apps later, if a resumed KLING or MIDIPLAY sounds wrong |
-| A forced suspend past a refusal? | **no** in the first steps: an open channel or a busy bus cannot be put back |
-| The list's name: TASKS, WAITING, SUSPENDED? | **TASKS** |
-| A key inside an xdos64 call: refuse, or take it when the call returns? | **refuse** first; deferring is a could (step 6) |
+| The SID: silence, or a shadow kept by programs that want one (a letter)? | **decided: silence** (the user, 2026-12-19). A shadow for our own apps later, if a resumed KLING or MIDIPLAY sounds wrong |
+| A forced suspend past a refusal? | **decided: no** (the user, 2026-12-19): an open channel or a busy bus cannot be put back |
+| The list's name: TASKS, WAITING, SUSPENDED? | **decided: TASKS**, kept in the REU's program cache so Bench opens it at once after the key (the user: "this probably needs to be cache in the REU."): pinned as Bench's copy is, put there when xdos64 starts or the first time it runs |
+| A key inside an xdos64 call: refuse, or take it when the call returns? | **decided: refuse** (the user, 2026-12-19); deferring is a could (step 6) |
