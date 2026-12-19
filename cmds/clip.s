@@ -128,9 +128,9 @@ show:   lda #0
         jsr CHROUT
         ldx cb_hdr+1,y
         lda cb_hdr+2,y
-        sty pp
+        sty ty                  ; (LINPRT: BASIC's temporaries, pp's)
         jsr LINPRT
-        lda pp
+        lda ty
         clc
         adc #3
         tay
@@ -434,6 +434,7 @@ t_notclp: .byte "?NOT A CLIPBOARD FILE", 0
         .segment "BSS"
 drive:  .res 1
 hlen:   .res 1
+ty:     .res 1                  ; show: the table's place
 ip:     .res 2
 stbuf:  .res 40
 stlen:  .res 1

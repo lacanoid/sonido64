@@ -30,8 +30,20 @@
 ;             when not (A as it was)
 ;   le_type   A a character (the program's filter passed): typed at the
 ;             cursor (inserted); nothing when the field is full
+;
+; With LE_CLIP = 1 (the program includes clip.inc before, docs/CLIPBOARD.md):
+;   C= V               the clipboard's text pasted at the cursor, its first
+;                      line: put in the keyboard's buffer 10 at a time, so
+;                      the program's own loop takes them as typed, through
+;                      its filter; at each key after, while NDX is 0, the
+;                      next 10 (the field full, a control character or the
+;                      end: done). le_init stops a paste.
+;                      LE_CLIP = 2: the first 10 alone (KLING's names
+;                      of 8): about 40 bytes less.
+;
 ; X and Y are changed. About 120 bytes of code
-; (LE_FIXED about 30 more), 3 of variables (5).
+; (LE_FIXED about 30 more, LE_CLIP about 75 and clip.inc's get), 3 of
+; variables (5; LE_CLIP 3 more).
 ; ===========================================================================
 
 LE_KRIGHT = $1D
@@ -47,6 +59,12 @@ le_max:  .res 1
 .ifdef LE_FIXED
 le_min:  .res 1
 le_tail: .res 1
+.endif
+.ifdef LE_CLIP
+  .if LE_CLIP <> 2
+le_cgo:  .res 1                 ; a paste going on: not 0
+le_coff: .res 2                 ; where in the text the next 10 come from
+  .endif
 .endif
         .popseg
 
@@ -74,14 +92,113 @@ le_init:
 .endif
         lda le_len
         sta le_pos
+.if .defined(LE_FIXED) .or .defined(LE_CLIP)
+        lda #0                  ; (LE_CLIP 2: not needed, 2 bytes)
+.endif
 .ifdef LE_FIXED
-        lda #0
         sta le_min
         sta le_tail
 .endif
+.ifdef LE_CLIP
+  .if LE_CLIP <> 2
+        sta le_cgo
+  .endif
+.endif
         rts
 
-le_key: ldx le_pos
+.ifdef LE_CLIP
+LE_KPASTE = $BE                 ; C= V
+  .if LE_CLIP = 2
+; le_fill: a paste's keys, its first 10 at most (LE_CLIP = 2: fields of
+; up to 10, KLING's names), into the keyboard's buffer (clip.inc's
+; clip_g0: CLIP_GET0 = 1)
+le_fill:
+        lda #10
+        jsr clip_g0
+  .else
+; le_fill: the next keys of a paste, up to 10, into the keyboard's buffer
+; (when it is empty); A kept
+le_fill:
+        pha
+        lda le_cgo
+        beq @x
+        lda NDX
+        bne @x
+    .ifdef LE_FIXED
+        jsr le_end
+    .endif
+        lda le_e
+        cmp le_max
+        bcs @stop               ; the field full: done
+        lda le_coff
+        sta cb_off
+        lda le_coff+1
+        sta cb_off+1
+        lda #10
+        sta cb_max
+        lda #0
+        sta cb_max+1
+  .endif
+        lda #'T'
+        ldx #<KEYD
+        ldy #>KEYD
+        jsr clip_get
+        bcs @stop               ; no text
+        ldx #0
+:       cpx cb_len
+        beq @n
+        lda KEYD,x
+        and #$7F                ; a control character: the line's end
+        cmp #$20
+        bcc @end
+        inx
+        bne :-
+@end:
+  .if LE_CLIP = 2
+@n:     stx NDX
+@stop:  rts
+  .else
+        lda #0                  ; done after these
+        sta le_cgo
+@n:     stx NDX
+        txa
+        clc
+        adc le_coff
+        sta le_coff
+        bcc :+
+        inc le_coff+1
+:       cpx #10                 ; fewer: the end
+        beq @x
+@stop:  lda #0
+        sta le_cgo
+@x:     pla
+        rts
+  .endif
+.endif
+
+le_key:
+.ifdef LE_CLIP
+        cmp #LE_KPASTE
+        bne :+
+  .if LE_CLIP = 2
+        jsr le_fill
+  .else
+        lda #0
+        sta NDX                 ; (anything typed before: dropped)
+        sta le_coff
+        sta le_coff+1
+        lda #1
+        sta le_cgo
+        jsr le_fill
+  .endif
+        clc
+        rts
+:
+  .if LE_CLIP <> 2
+        jsr le_fill
+  .endif
+.endif
+        ldx le_pos
         cmp #LE_KLEFT
         bne @r
 .ifdef LE_FIXED

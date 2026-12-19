@@ -20,15 +20,16 @@
 ;              set: not there (cb_len 0). The header read (cb_hdr: CH_N
 ;              flavours, CH_TAB their types and lengths, CH_FLAG) whether
 ;              or not the type is there; cb_max 0: only that
+;   clip_g0    (CLIP_GET0 = 1) A: cb_max = A, cb_off = 0, before a get
 ;
 ; With xdos64 there ("XU" at XSIG) and an REU, its cb_ask does it (both
 ; stores, in the REU's window: RXLIB); without them (carry set, A = 0),
 ; this file's own copy of the same code (the RAM clip alone) unless
 ; CLIP_XDOS_ONLY = 1 (then: carry set, no clipboard). CLIP_PUT = 1 for
 ; the put calls (a program that only pastes leaves them out). The
-; includer gives CB_ZP (2 bytes of zero page it may lose during a call)
+; includer may give CB_ZP (2 bytes of zero page, kept: ZP_FREE by default)
 ; and may give CB_BLK_AT, where the block is (else BSS). Needs sys.inc
-; and, for xdos64, ultapi.inc. Buffers anywhere in RAM but under the I/O.
+; ultapi.inc's names when there (else its own copy). Buffers anywhere in RAM but under the I/O.
 ;
 ; xdos64 (CLIP_LIB = 1, in RXLIB): cbc, the core, with the REU clip
 ; (CB_REU), on its own copy of the caller's block; cb_ask.
@@ -70,6 +71,21 @@ CLIP_PUT = CLIP_LIB
 CLIP_XDOS_ONLY = 0
 .endif
 CB_REU = CLIP_LIB
+.ifdef ULT_API                  ; xdos64's names (ultapi.inc), else ours
+CB_XSTUB  = XSTUB               ;  (as turbo.inc's TB_XSIG: a program
+CB_XSIG   = XSIG                ;  without ultapi.inc, whose names may
+CB_XFN    = XFN                 ;  clash with its own)
+CB_FN     = uf_cb_ask
+        .assert XSTUB = $CE00 .and XSIG = $CDFE .and XFN = $CC0E .and uf_cb_ask = 36, error, "clip.inc: its copy of ultapi.inc's names"
+.else
+CB_XSTUB  = $CE00               ; ultapi.inc's XSTUB
+CB_XSIG   = $CDFE               ;  XSIG
+CB_XFN    = $CC0E               ;  XFN
+CB_FN     = 36                  ;  uf_cb_ask
+.endif
+.ifndef CB_ZP
+CB_ZP = ZP_FREE                 ; (kept by the program's copy; the library
+.endif                          ;  gives its own)
         .assert <MEM_CLIP = 0, error, "MEM_CLIP: on a page"
 
 ; ---------------------------------------------------------------------------
@@ -81,7 +97,11 @@ cb_blk  = CB_BLK_AT
   .else
         .pushseg
         .segment "BSS"
+  .if CLIP_PUT
 cb_blk: .res CB_BLK
+  .else
+cb_blk: .res CB_TAB             ; (no put list)
+  .endif
         .popseg
   .endif
 cb_type = cb_blk + CB_TYPE
@@ -127,6 +147,17 @@ clip_done:
         bne clip_call
   .endif
 
+  .ifdef CLIP_GET0
+; clip_g0: cb_max = A, cb_off = 0: a get from the start (a program that
+; never reads from the middle, CLIP_GET0 = 1)
+clip_g0:
+        sta cb_max
+        lda #0
+        sta cb_max+1
+        sta cb_off
+        sta cb_off+1
+        rts
+  .endif
 clip_get:
         sta cb_type
         stx cb_blk+CB_ADR
@@ -134,20 +165,20 @@ clip_get:
         lda #CBA_GET
 ; clip_call: A the action, on cb_blk: the library's, else our own
 clip_call:
-        ldx XSIG
+        ldx CB_XSIG
         cpx #'X'
         bne @own
-        ldx XSIG+1
+        ldx CB_XSIG+1
         cpx #'U'
         bne @own
         pha
-        lda #uf_cb_ask
-        sta XFN
+        lda #CB_FN
+        sta CB_XFN
         pla
         pha
         ldx #<cb_blk
         ldy #>cb_blk
-        jsr XSTUB
+        jsr CB_XSTUB
         tax                     ; (0: no library there, or an older one)
         pla
         bcc @r
@@ -185,20 +216,24 @@ cb_ask: pha
         plp
         lda #CBE_NONE           ; (for carry set: not 0, the stub's)
         rts
-; cb_cp: carry clear the caller's block to cbk, set back to the caller
+; cb_cp: carry clear the caller's block to cbk; set its answers back
+; (up to CB_TAB: a program that only pastes has no more)
 cb_cp:  ldx cb_bp
         stx CB_ZP
         ldx cb_bp+1
         stx CB_ZP+1
+        bcs @o
         ldy #CB_BLK-1
-@l:     bcs @o
-        lda (CB_ZP),y
+:       lda (CB_ZP),y
         sta cbk,y
-        bcc @n
-@o:     lda cbk,y
+        dey
+        bpl :-
+        rts
+@o:     ldy #CB_TAB-1
+:       lda cbk,y
         sta (CB_ZP),y
-@n:     dey
-        bpl @l
+        dey
+        bpl :-
         rts
 .endif
 
@@ -208,7 +243,7 @@ cb_cp:  ldx cb_bp
 ; between the C64's memory and the store cb_st (0 the RAM clip, a CPU
 ; copy with $01 = $34; 1 the REU clip, a DMA, the library's only)
 
-.if CLIP_LIB .or (.not CLIP_XDOS_ONLY)
+.if CLIP_LIB .or (CLIP_PUT .and (.not CLIP_XDOS_ONLY))
 cb_h = cbk + CB_HDR
 
 cbc:    sta cb_a
@@ -219,6 +254,10 @@ cbc:    sta cb_a
         sei
         lda R6510
         sta cb_01
+        lda CB_ZP               ; CB_ZP kept for the program
+        sta cb_z
+        lda CB_ZP+1
+        sta cb_z+1
   .endif
         jsr cbc_pick
         lda cb_a
@@ -289,7 +328,11 @@ cbc_hit:
         clc
 cbc_end:
   .if !CLIP_LIB
-        lda cb_p                ; (carry kept)
+        lda cb_z                ; (carry kept)
+        sta CB_ZP
+        lda cb_z+1
+        sta CB_ZP+1
+        lda cb_p
         and #$04
         bne :+
         cli
@@ -672,6 +715,132 @@ cb_s:   .res 2                  ;  its serial
   .else
 cb_p:   .res 1                  ; the flags at the call (I)
 cb_01:  .res 1                  ; $01 at the call
+cb_z:   .res 2                  ; CB_ZP at the call
   .endif
+        .popseg
+
+.elseif .not CLIP_XDOS_ONLY
+; ---------------------------------------------------------------------------
+; The small core: a program that only pastes (no CLIP_PUT), without an REU
+; clip: the RAM clip's get alone, in 8 bits (it is a page). The same
+; checks as the core's: the mark, 1-3 flavours, the length, the sum.
+cb_h = cbk + CB_HDR
+
+cbc:    php
+        sei
+        lda R6510
+        pha
+        lda cbk+CB_ADR          ; the buffer (in the code: no zero page)
+        sta @st+1
+        lda cbk+CB_ADR+1
+        sta @st+2
+        lda #$34                ; all RAM: the clip seen
+        sta R6510
+        ldx #CB_TYPE-CB_HDR-1   ; the header (its most) to cb_hdr
+:       lda MEM_CLIP,x
+        sta cb_h,x
+        dex
+        bpl :-
+        ldx #2                  ; the mark
+:       lda cb_h,x
+        cmp cb_sig,x
+        bne @no
+        dex
+        bpl :-
+        lda cb_h+CH_N           ; 1-3 flavours
+        tax
+        dex
+        cpx #3
+        bcs @no
+        sta cb_n
+        asl a                   ; the header's length, 11 + 3n
+        adc cb_n
+        adc #CH_TAB
+        sta cb_n                ; (now: where the flavours start)
+        ldy cb_h+CH_LEN+1       ; and all of it in the page
+        bne @no
+        adc cb_h+CH_LEN
+        bcs @no
+        sta cb_e
+        lda #0                  ; the sum
+        sta cb_s
+        sta cb_s+1
+        ldx cb_n
+:       cpx cb_e
+        beq :+
+        clc
+        lda MEM_CLIP,x
+        adc cb_s
+        sta cb_s
+        bcc @s
+        inc cb_s+1
+@s:     inx
+        bne :-
+:       lda cb_s
+        cmp cb_h+CH_SUM
+        bne @no
+        lda cb_s+1
+        cmp cb_h+CH_SUM+1
+        bne @no
+        ldx cb_n                ; the type: its place
+        ldy #CH_TAB
+@f:     lda cb_h,y
+        cmp cbk+CB_TYPE
+        beq @hit
+        txa
+        clc
+        adc cb_h+1,y
+        tax
+        iny
+        iny
+        iny
+        cpy cb_n
+        bcc @f
+@no:    lda #0
+        sta cbk+CB_LEN
+        sta cbk+CB_LEN+1
+        sec
+        bcs @end
+@hit:   lda cbk+CB_OFF+1        ; from cb_off: the rest, at most cb_max
+        bne @no0
+        lda cb_h+1,y
+        sec
+        sbc cbk+CB_OFF
+        bcs :+
+@no0:   lda #0
+:       ldy cbk+CB_MAX+1
+        bne :+
+        cmp cbk+CB_MAX
+        bcc :+
+        lda cbk+CB_MAX
+:       sta cbk+CB_LEN
+        lda #0
+        sta cbk+CB_LEN+1
+        txa
+        clc
+        adc cbk+CB_OFF
+        tax
+        ldy #0
+:       cpy cbk+CB_LEN
+        beq :+
+        lda MEM_CLIP,x
+@st:    sta $FFFF,y
+        inx
+        iny
+        bne :-
+:       clc
+@end:   pla
+        sta R6510
+        ror cb_n                ; (the carry through plp)
+        plp
+        rol cb_n
+        rts
+
+cb_sig: .byte "CB", CB_VER
+        .pushseg
+        .segment "BSS"
+cb_n:   .res 1
+cb_e:   .res 1
+cb_s:   .res 2
         .popseg
 .endif
