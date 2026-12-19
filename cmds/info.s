@@ -40,7 +40,7 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.18"
+.define INFO_VERSION "0.19"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
@@ -102,6 +102,7 @@ start:  tsx
         jsr reu
         jsr ultimate
         jsr xdos
+        jsr clip_rep
         jsr drives
         jsr mount_test
 @end:   lda cap
@@ -572,8 +573,8 @@ xdos:   lda #<t_xdos
 :       lda XD_VER+1            ; 4 characters ("0.12"); before 0.12 two
         cmp #'.'                ; BCD bytes elsewhere: not shown
         bne @lnch
-        lda #'V'
-        jsr CHROUT
+        jsr putsi               ; the build's name: one build so far (no
+        .byte "XDOS64 ", 0      ;  build letter kept: docs/XDOS.md, Builds)
         ldx #0
 :       lda XD_VER,x
         jsr CHROUT
@@ -585,19 +586,157 @@ xdos:   lda #<t_xdos
         lda XN_VER
         ora #'0'
         jsr CHROUT
-        jsr core_up             ; the library
+        jsr newline
+        jsr putsi               ; LIBRARY  API 12, RXLIB IN THE REU
+        .byte "LIBRARY  ", 0
+        jsr core_up
         sta api
         bcs @gone
         jsr putsi
-        .byte ", API ", 0
+        .byte "API ", 0
         lda api
-        ora #'0'
+        jsr pdec
+        lda api                 ; RXLIB, the REU's part (API 5 on)
+        cmp #5
+        bcc @nl
+        jsr putsi
+        .byte ", ", 0
+        jsr rx_up
+        beq :+
+        jsr putsi
+        .byte "NO ", 0
+:       jsr putsi
+        .byte "RXLIB IN THE REU", 0
+@nl:    jsr newline
+        jmp drv_rep
+@gone:  lda #<t_none
+        ldy #>t_none
+        jsr puts
+        jmp newline
+
+; rx_up: Z set when RXLIB (the library's REU part) is in the REU
+rx_up:  lda rxc_ok
+        cmp #1
+        rts
+
+; ---------------------------------------------------------------------------
+; the clipboard (docs/CLIPBOARD.md; clip.inc, the get alone): its flavours
+; and lengths, CUT, the store that answers (REU: xdos64's cb_ask, API 12
+; with RXLIB; else the RAM clip), then its text's first line, 20 at most:
+;   CLIPBOARD T 6, E 12 (REU)
+;            "HELLO"
+CB_SHOW = 20
+CLIP_PUT = 0                    ; (only the get: the small copy)
+        .include "clip.inc"
+
+clip_rep:
+        jsr putsi
+        .byte "CLIPBOARD ", 0
+        lda #CB_SHOW            ; the text: valid and there
+        ldx #'T'
+        jsr cl_get
+        bcc @ok
+        lda cb_hdr+CH_N         ; else the first flavour's (none: empty)
+        beq @emp
+        cmp #4
+        bcs @emp
+        lda #0
+        ldx cb_hdr+CH_TAB
+        jsr cl_get
+        bcc @ok
+@emp:   lda #<t_empty
+        ldy #>t_empty
+        jsr puts
+        jmp newline
+@ok:    ldx #0                  ; T 6, E 12
+        ldy #CH_TAB
+@f:     stx ci
+        sty ai
+        cpx #0
+        beq :+
+        lda #<t_comma
+        ldy #>t_comma
+        jsr puts
+        ldy ai
+:       lda cb_hdr,y
+        jsr CHROUT
+        lda #' '
+        jsr CHROUT
+        ldy ai
+        ldx cb_hdr+1,y
+        lda cb_hdr+2,y
+        jsr LINPRT
+        ldy ai
+        iny
+        iny
+        iny
+        ldx ci
+        inx
+        cpx cb_hdr+CH_N
+        bne @f
+        lda cb_hdr+CH_FLAG
+        and #CHF_CUT
+        beq :+
+        jsr putsi
+        .byte " CUT", 0
+:       jsr putsi
+        .byte " (", 0
+        lda api                 ; the store: xdos64's cb_ask answers with
+        cmp #12                 ;  an REU (API 12, RXLIB up)
+        bcc @ram
+        jsr rx_up
+        bne @ram
+        lda #<t_reu
+        ldy #>t_reu
+        bne :+
+@ram:   lda #<t_ram
+        ldy #>t_ram
+:       jsr puts
+        lda #')'
         jsr CHROUT
         jsr newline
-        jmp drv_rep
-@gone:  jsr putsi
-        .byte ", NO LIBRARY", 0
+        lda cb_type             ; the text, when it was T
+        cmp #'T'
+        bne @r
+        lda cb_len
+        beq @r
+        jsr putsi
+        .byte "         ", $22, 0
+        ldx #0
+:       lda cb_txt,x
+        cmp #$0D                ; its first line
+        beq :+
+        cmp #$C0                ; a shifted letter: as the letter (upper
+        bcc @c                  ;  case, as the report's)
+        and #$7F
+@c:     cmp #$20                ; control characters: a dot
+        bcc @dot
+        cmp #$80
+        bcc @p
+        cmp #$A0
+        bcs @p
+@dot:   lda #'.'
+@p:     jsr CHROUT
+        inx
+        cpx cb_len
+        bne :-
+:       lda #$22
+        jsr CHROUT
         jmp newline
+@r:     rts
+
+; cl_get: the flavour X, A bytes at most, from its start, to cb_txt
+cl_get: sta cb_max
+        lda #0
+        sta cb_max+1
+        sta cb_off
+        sta cb_off+1
+        txa
+        ldx #<cb_txt
+        ldy #>cb_txt
+        jmp clip_get
+
+
 
 ; core_up: carry clear when xdos64's nucleus ("XD") and library ("XU" at
 ; XU_SIG and at XU_LIB, under the KERNAL) are there: A = the library's
@@ -1869,6 +2008,9 @@ t_ntsc:    .byte "NTSC, ", 0
 t_6581:    .byte "6581", 0
 t_8580:    .byte "8580", 0
 t_none:    .byte "NONE", 0
+t_empty:   .byte "EMPTY", 0
+t_reu:     .byte "REU", 0
+t_ram:     .byte "RAM", 0
 t_ebr:     .byte "XEBR"
 t_xdos:    .byte "XDOS64   ", 0
 t_nouci:   .byte "NO COMMAND INTERFACE", 0
@@ -1998,6 +2140,7 @@ crec:    .res 79                ; (crash: the record, CR_N)
 clog = xlist                    ; (crash: the log's page)
 cdiv:    .res 3
 api:     .res 1                 ; the library's API (0: no xdos64)
+cb_txt:  .res CB_SHOW           ; (clip_rep: the text's start)
 xlist:   .res 256           ; the program cache's list (RX_LIST's copy)
 a_at:    .res 1
 cap_old: .res 2

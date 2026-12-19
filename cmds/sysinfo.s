@@ -24,9 +24,11 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
+ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
+        .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.09"
+.define SI_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -417,6 +419,7 @@ detect: jsr uci_detect          ; (an Ultimate 64 says so)
 :       jsr find_sids
         jsr find_reu
         jsr find_xdos
+        jsr find_clip
         jsr find_ult
         jsr find_mem
         jsr find_caps
@@ -567,6 +570,52 @@ find_xdos:
         bne @r
         inc xd_lib
 @r:     rts
+
+; find_clip: the clipboard (clip.inc, the get alone): cl_ok when there
+; (its header in cb_hdr; its text's start in cb_txt, cb_len, when cb_type
+; is 'T'), cl_reu when xdos64's cb_ask answers (API 12, RXLIB in the REU)
+CB_SHOW = 20
+CLIP_PUT = 0
+        .include "clip.inc"
+        .segment "HICODE"
+find_clip:
+        lda #0
+        sta cl_ok
+        sta cl_reu
+        lda #CB_SHOW            ; the text: valid and there
+        ldx #'T'
+        jsr cl_get
+        bcc @ok
+        lda cb_hdr+CH_N         ; else the first flavour's (none: empty)
+        beq @r
+        cmp #4
+        bcs @r
+        lda #0
+        ldx cb_hdr+CH_TAB
+        jsr cl_get
+        bcs @r
+@ok:    inc cl_ok
+        lda xd_lib
+        beq @r
+        lda xd_api
+        cmp #12
+        bcc @r
+        lda rxc_ok
+        cmp #1
+        bne @r
+        inc cl_reu
+@r:     rts
+; cl_get: the flavour X, A bytes at most, from its start, to cb_txt
+cl_get: sta cb_max
+        lda #0
+        sta cb_max+1
+        sta cb_off
+        sta cb_off+1
+        txa
+        ldx #<cb_txt
+        ldy #>cb_txt
+        jmp clip_get
+        .segment "CODE"
 
 ; find_ult: u_ok (the command interface), u_iec (the software IEC drive),
 ; u_fw (0 unknown, 1 before 3.15, 2 3.15 or later), the drives A and B
@@ -1841,7 +1890,92 @@ pg_machine:
         jsr at
         lda #<txt_legend2
         ldy #>txt_legend2
+        jsr pr
+; the clipboard (0.10): its flavours and lengths lit, CUT, the store that
+; answers; below, its text's first line (20 at most)
+        ldx #21
+        lda #<txt_l_clip
+        ldy #>txt_l_clip
+        jsr label
+        lda cl_ok
+        bne :+
+        lda #<txt_empty
+        ldy #>txt_empty
         jmp pr
+:       ldx #0
+        ldy #CH_TAB
+@cf:    stx bi
+        sty cl_y
+        jsr paper
+        lda #COL_ON
+        sta pcol
+        lda #' '
+        jsr putch
+        lda cb_hdr,y            ; the type, its length
+        jsr putch
+        lda #' '
+        jsr putch
+        lda cb_hdr+1,y
+        sta num
+        lda cb_hdr+2,y
+        sta num+1
+        jsr pdec
+        lda #' '
+        jsr putch
+        jsr paper
+        inc cx
+        ldy cl_y
+        iny
+        iny
+        iny
+        ldx bi
+        inx
+        cpx cb_hdr+CH_N
+        bne @cf
+        lda cb_hdr+CH_FLAG
+        and #CHF_CUT
+        beq :+
+        lda #<txt_cut
+        ldy #>txt_cut
+        jsr pr
+:       lda #<txt_inram
+        ldy #>txt_inram
+        ldx cl_reu
+        beq :+
+        lda #<txt_inreu
+        ldy #>txt_inreu
+:       jsr pr
+        lda cb_type             ; the text, when it was T
+        cmp #'T'
+        bne @cr
+        lda cb_len
+        beq @cr
+        ldx #22
+        ldy #VAL_COL
+        jsr at
+        lda #$22
+        jsr putch
+        ldx #0
+:       lda cb_txt,x
+        cmp #$0D                ; its first line
+        beq :+
+        cmp #$C0                ; a shifted letter: as the letter
+        bcc @c
+        and #$7F
+@c:     cmp #$20                ; control characters: a dot
+        bcc @dot
+        cmp #$80
+        bcc @p
+        cmp #$A0
+        bcs @p
+@dot:   lda #'.'
+@p:     jsr putch
+        inx
+        cpx cb_len
+        bne :-
+:       lda #$22
+        jmp putch
+@cr:    rts
 
 ; letters: CAP_MACH's letters (P N C R S V F U), those of A's bits lit
 letters:
@@ -2295,11 +2429,9 @@ pg_memory:
         lda #<txt_xdos
         ldy #>txt_xdos
         jsr pr
-        lda xd_vok
-        beq @nov
-        lda #' '
-        jsr putch
-        lda #'V'
+        lda xd_vok              ; XDOS64 0.27: the build's name (one build
+        beq @nov                ;  so far, no build letter kept) and its
+        lda #' '                ;  version
         jsr putch
         ldx #0
 :       lda xd_ver,x
@@ -2340,6 +2472,17 @@ pg_memory:
         jsr pr
         lda xd_api
         jsr pdec8
+        ldx #0                  ; RXLIB, the library's REU part: lit when
+        lda xd_api              ;  it is in the REU (API 5 on)
+        cmp #5
+        bcc :+
+        lda rxc_ok
+        cmp #1
+        bne :+
+        inx
+:       lda #<txt_rxlib
+        ldy #>txt_rxlib
+        jsr onoff
 @reu:   ldx #15
         lda #<txt_h_reu
         ldy #>txt_h_reu
@@ -3407,6 +3550,12 @@ txt_xdos:    .byte "XDOS64", 0
 txt_lnch:    .byte "LAUNCHER ", 0
 txt_lib:     .byte "XDOS64'S", 0
 txt_api:     .byte "API ", 0
+txt_rxlib:   .byte "RXLIB", 0
+txt_l_clip:  .byte "CLIPBOARD", 0
+txt_empty:   .byte "EMPTY", 0
+txt_cut:     .byte "CUT ", 0
+txt_inreu:   .byte "(REU)", 0
+txt_inram:   .byte "(RAM)", 0
 txt_h_reu:   .byte "REU", 0
 txt_l_size:  .byte "SIZE", 0
 txt_noreu:   .byte "NONE", 0
@@ -3574,6 +3723,10 @@ xd_ver:    .res 4
 xd_stub:   .res 1
 xd_lib:    .res 1
 xd_api:    .res 1
+cl_ok:     .res 1               ; (find_clip) the clipboard there
+cl_reu:    .res 1               ;  xdos64's cb_ask answers (the REU's)
+cl_y:      .res 1
+cb_txt:    .res CB_SHOW         ;  its text's start
 u_ok:      .res 1
 tb_st:     .res 1               ; TURBO: 0 none, 1 off in the menu, 2 slow, 3 fast
 u_iec:     .res 1
