@@ -19,6 +19,7 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY 0.30: its visualizers' overlay at $C200-$C8F0 ([MIDI.md](MIDI.md)) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
+| $DD00-$DDFF | under the I/O: **the clipboard's RAM clip** (`MEM_CLIP`, [CLIPBOARD.md](CLIPBOARD.md)), a page: a reset keeps it, power-off loses it |
 | $DFA7-$DFFF | under the I/O: CLI's batch state (`MEM_BATKEEP`, [COMMANDS.md](COMMANDS.md#batch-files)); the rest of the RAM under the I/O: SCREEN's bitmap part, UILAB's bank 3, FBLINE's keep ($D000-$DAFF while the feedback line is open); MIDIPLAY 0.30 parks its overlay at $D000 while its chooser runs |
 
 ## Free zero page
@@ -110,7 +111,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03FB | 200 bytes | the shells' launcher (the tape buffer) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F600-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F100-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 
@@ -167,7 +168,7 @@ A program that does not know about the core may still overwrite $CC00-$CFFF (man
 | the mouse pointer | `ports.inc` in each program | with the frame |
 | the disk layer (commands, the error channel) | each program its own | an include, then the core ([NEEDS.md](NEEDS.md), 8) |
 | settings: the theme, the drive, the turbo | build options | a settings file the core reads |
-| the clipboard | – (KLING, CALC each their own) | the RAM under the I/O ($DD00-$DDFF, 256 bytes) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), a design) |
+| the clipboard | – (KLING, CALC each their own) | the RAM under the I/O ($DD00-$DDFF, 256 bytes) on every machine, the REU with xdos64 ([CLIPBOARD.md](CLIPBOARD.md), 0.81) |
 | file types and apps: which program opens which document | Minibench's own small table, from `-APPS` and the apps' resource lines (`NAME.R64`) ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)) | the core, a fuller table kept in the REU: up to date across resets (the REU keeps its contents), so no program reads `-APPS` again after one |
 | assigns (`SYS:`, `=` lines of the `.APP` files) | – | the core only: for unaware programs the names they give OPEN, LOAD and SAVE have to be changed by hooking the KERNAL's vectors (IOPEN, ILOAD, ISAVE), which needs resident code; xdos64 hooks none of them yet (only READY's) |
 

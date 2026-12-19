@@ -20,7 +20,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define REGEX_VERSION "0.03"
+.define REGEX_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1320,6 +1320,8 @@ phex:   pha
 :       adc #'0'
         jmp putch
 
+        .include "clip.inc"     ; the clipboard: C= V in the fields
+LE_CLIP = 1
         .include "lineed.inc"   ; typing a line (the fields)
 
 PORTS_JOY = 1

@@ -13,11 +13,12 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 11                    ; up with every change below (7: the
+ULT_API = 12                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
                                 ; 9: fx_quit; 10: the crash record, cr_ask;
-                                ; 11: the files, f_open ... f_close)
+                                ; 11: the files, f_open ... f_close;
+                                ; 12: the clipboard, cb_ask)
 
         .include "ucidefs.inc"
 
@@ -103,7 +104,10 @@ uf_f_open  = 32
 uf_f_read  = 33
 uf_f_write = 34
 uf_f_close = 35
-UF_N       = 36                 ; how many
+; the clipboard (API 12; docs/CLIPBOARD.md, common/clip.inc): A = CBA_...,
+; X/Y clip.inc's block (CB_BLK bytes); both stores, the newer read
+uf_cb_ask  = 36
+UF_N       = 37                 ; how many
 CRA_LOOK   = 0                  ; a start that did not come back: logged;
                                 ;  carry clear when one is still to be told
                                 ;  (its 32 bytes to X/Y), else carry set
@@ -178,12 +182,15 @@ rxc_ok   = XCHG+$1D8            ;  the REU (page, bank); 1 when it is there
 xs_y     = XCHG+$1D9            ; (the stub: Y)
 XLOAD    = XCHG+$1DA            ; xdos64's LOAD for the nucleus's launcher
                                 ; (xl_load: the program cache), up to XSIG
-RXW      = $F500                ; the window it runs in, under the KERNAL:
-RX_CODE  = 9                    ;  its code's pages (the last: the program
+RXW      = $F100                ; the window it runs in, under the KERNAL
+                                ;  (0.27: $F500 before the clipboard):
+RX_CODE  = 13                   ;  its code's pages (the last: the program
                                 ;  cache's list),
 RX_WIN   = RX_CODE + 1          ;  the window's (the code, the EBR's page)
-RX_CR    = RX_CODE + RX_WIN     ; then the crash record's page and its log's
-RX_RES   = RX_CR + 2            ; the REU's pages for them, XDOS's first
+RX_CR    = RX_CODE + RX_WIN     ; then the crash record's page and its log's,
+RX_CLIP  = RX_CR + 2            ;  the clipboard's REU clip (CB_PAGES),
+CB_PAGES = 16
+RX_RES   = RX_CLIP + CB_PAGES   ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)

@@ -131,7 +131,8 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6A00                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+POOL     = $6B00                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+                                ;  $6A00 before the clipboard, 0.81,
                                 ;  $6500 before the line editor, 2026-12-12,
                                 ;  $6600 before the pointer in the IRQ and find, 0.23)
 POOL_END = $9F00
@@ -4394,7 +4395,9 @@ PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font
         .segment "HICODE"
+        .include "clip.inc"     ; the clipboard (C= V in the line editor)
 LE_FIXED = 1                    ; (a fixed start, the rest of the line)
+LE_CLIP = 1
         .include "lineed.inc"   ; typing a line (answers, notes)
 CH_STAY = 1                     ; the drive left in the list's directory:
         .include "chooser.inc"  ;  SAVE writes it back there

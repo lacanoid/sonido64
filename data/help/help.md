@@ -9,6 +9,7 @@
 - [DUP](DUP.MD): the disk and its folders
 - [INFO](INFO.MD): the machine, the drives
 - [CHOOSE](CHOOSE.MD): a file, chosen
+- [CLIP](CLIP.MD): the clipboard
 - [UPDATEDB](UPDATEDB.MD): Bench's apps
 - [READ](READ.MD): this reader
 - [CLI128](CLI128.MD): CLI in C128 mode

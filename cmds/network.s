@@ -1914,7 +1914,10 @@ PORTS_WHEEL = 1                 ; a Micromys wheel scrolls the results
         .segment "CODE"
 PU_MODE = PU_HYBRID
         .include "popup.inc"
+        .segment "HICODE"
+        .include "clip.inc"     ; the clipboard: C= V in the fields
         .segment "CODE"
+LE_CLIP = 1
         .include "lineed.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "NETWORK V", NET_VERSION
