@@ -73,7 +73,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network
+R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -84,7 +84,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/cedit.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/cedit.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -329,7 +329,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/kling.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette network,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -416,15 +416,15 @@ $(BUILD)/sysinfo.o: $(FONTS)
 $(BUILD)/palette.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
-$(BUILD)/network.o: $(FONTS)
-# NETWORK with a fake Ultimate in it (cmds/network_fake.inc), for VICE's
-# tests only (docs/NETWORK.md): not on the disk
-NETFAKE_PRG = $(BUILD)/networkfake.prg
+$(BUILD)/netutil.o: $(FONTS)
+# NETUTIL with a fake Ultimate in it (cmds/netutil_fake.inc), for VICE's
+# tests only (docs/NETUTIL.md): not on the disk
+NETFAKE_PRG = $(BUILD)/netutilfake.prg
 netfake: $(NETFAKE_PRG)
-$(BUILD)/networkfake.o: cmds/network.s $(wildcard cmds/network*.inc) $(wildcard common/*.inc) $(BUILD)/network.r64.inc $(FONTS) | $(BUILD)
-	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/networkfake.lst $<
-$(NETFAKE_PRG): $(BUILD)/networkfake.o cmds/network.cfg
-	$(LD) -C cmds/network.cfg -m $(BUILD)/networkfake.map -Ln $(BUILD)/networkfake.lbl -o $@ $<
+$(BUILD)/netutilfake.o: cmds/netutil.s $(wildcard cmds/netutil*.inc) $(wildcard common/*.inc) $(BUILD)/netutil.r64.inc $(FONTS) | $(BUILD)
+	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/netutilfake.lst $<
+$(NETFAKE_PRG): $(BUILD)/netutilfake.o cmds/netutil.cfg
+	$(LD) -C cmds/netutil.cfg -m $(BUILD)/netutilfake.map -Ln $(BUILD)/netutilfake.lbl -o $@ $<
 
 $(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc   # (its sound driver, its font; tools/balls_tab.py)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)

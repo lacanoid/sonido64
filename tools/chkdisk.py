@@ -34,7 +34,7 @@ def disks(item):
 # in the item, the program run, the disks it is on
 RUN = {
     **{w: (w, {'main'}) for w in 'KLING MIDIPLAY KLANG TXED64 CALC ISHOWSPEED KEYCAPS '
-       'PALETTE REGEX NETWORK PUZZLE BOXES UILAB PLANETS LISSAJOUS BALLS DEEPNOTE'.split()},
+       'PALETTE REGEX NETUTIL PUZZLE BOXES UILAB PLANETS LISSAJOUS BALLS DEEPNOTE'.split()},
     'CLOCK': ('ALARMCLOCK', {'main'}),
     'PREFS': ('PREFS', {'main', 'cli'}), 'SYSINFO': ('SYSINFO', {'main', 'cli'}),
     'READ': ('READ', {'main', 'cli', 'languages'}),

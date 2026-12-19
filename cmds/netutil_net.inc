@@ -1,6 +1,6 @@
 ; ===========================================================================
-; network_net.inc - NETWORK's tabs' work: the Ultimate's network target
-; (target 3 of the command interface, common/uci.inc; docs/NETWORK.md)
+; netutil_net.inc - NETUTIL's tabs' work: the Ultimate's network target
+; (target 3 of the command interface, common/uci.inc; docs/NETUTIL.md)
 ;
 ; The commands (the firmware's software/io/network/network_target.h):
 ;   $01 IDENTIFY            -> "ULTIMATE-II NETWORK INTERFACE V1.0"
@@ -21,7 +21,7 @@
 ; net_cmd sends nc_buf and waits for the answer, polling the interface
 ; and the user (poll: STOP), timing it with CIA 2 (ms_start, ms_stop).
 ; The interface's handshake is hw_send, hw_busy, hw_answer, hw_abort:
-; here the real one, in network_fake.inc a fake Ultimate (NET_FAKE).
+; here the real one, in netutil_fake.inc a fake Ultimate (NET_FAKE).
 ; ===========================================================================
 
 NT       = $03                  ; the network target
@@ -1815,7 +1815,7 @@ tw1:        .byte "NO ULTIMATE COMMAND INTERFACE", 0
 tw2:        .byte "THE ULTIMATE HAS NO NETWORK TARGET:", 0
 tw3:        .byte "THE ULTIMATE HAS NO NETWORK INTERFACE", 0
 tw4:        .byte "THE ULTIMATE DID NOT ANSWER", 0
-ti_needs:   .byte "NETWORK NEEDS AN ULTIMATE 64 OR", $0A
+ti_needs:   .byte "NETUTIL NEEDS AN ULTIMATE 64 OR", $0A
             .byte "ULTIMATE II+, ITS COMMAND INTERFACE ON", $0A
             .byte "(MENU: C64 AND CARTRIDGE SETTINGS)", $0A, 0
 ti_ifs:     .byte "INTERFACES ", 0

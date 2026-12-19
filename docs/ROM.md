@@ -52,7 +52,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMSTR-MEMSIZ $0281-$0284 (MEMBOT, MEMTOP) | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16, LASTPT+1 $18, TXTTAB $2B-$2C (MEMBOT + 1), FRETOP $33-$34, MEMSIZ $37-$38, FOUR6 $53, JMPER $54 (a JMP), BITS $68, CHRGET $73-$8A, RNDX $8B-$8F, $01FC-$01FD, USRPOK $0310-$0312, a 0 at MEMBOT ($0800); not VARTAB-STREND (traced in c64disasm) | mb64, kick64 |
 | INITMS | $E422 | the power-on message and BYTES FREE, then NEW (initms) | TXTTAB $2B-$2C, FRETOP $33-$34, MEMSIZ $37-$38 | as LINPRT (the BYTES FREE number); then NEW: a 0 link at TXTTAB, VARTAB $2D-$2E, and as RUNC (traced in c64disasm) | mb64 |
 | INITV | $E453 | BASIC's vectors $0300-$030B to start (initv) |  | IERROR-IEVAL $0300-$030B | mb64, kick64 |
-| CLSR | $E544 | clear the screen, cursor home | HIBASE $0288; the VIC's background colour (KERNAL 3; KERNAL 2 takes COLOR) | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (traced in c64disasm) | kling, mb64, alarmclock, balls, boxes, calc, checklist, choose, deepnote, getinfo, ishowspeed, keycaps, klang, lissajous, midiplay, network, palette, planets, prefs, puzzle, raster, read, regex, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
+| CLSR | $E544 | clear the screen, cursor home | HIBASE $0288; the VIC's background colour (KERNAL 3; KERNAL 2 takes COLOR) | PNT $D1-$D2, PNTR $D3, LNMX $D5, TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the screen and colours (traced in c64disasm) | kling, mb64, alarmclock, balls, boxes, calc, checklist, choose, deepnote, getinfo, ishowspeed, keycaps, klang, lissajous, midiplay, netutil, palette, planets, prefs, puzzle, raster, read, regex, sysinfo, uilab, txed64, FORTRAN, COBOL, APL |
 | KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, xdos64 |
 | LP2 | $E5B4 | the first key out of the keyboard buffer (A), interrupts on | KEYD $0277-$0280, NDX $C6 | KEYD, NDX (traced in the ROM) | cedit |
 | MOVLIN | $E9C8 | (our name) a screen row copied, colours too: from SAL $AC (low) and A (its LDTB1 byte) to the row at PNT | SAL $AC, HIBASE $0288, PNT $D1-$D2 | SAL+1-EAL+1 $AD-$AF, USER $F3-$F4, the row (traced in the ROM) | cedit |
@@ -93,7 +93,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | klang | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | lissajous | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | midiplay | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
-| network | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
+| netutil | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | palette | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | planets | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | prefs | NERROR, LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $13, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
@@ -137,7 +137,7 @@ None: dup, fbline, pip, scrtest, u64probe, updatedb, fxpart, kick128, kick64d.
 - **klang**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **lissajous**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN
 - **midiplay**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
-- **network**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
+- **netutil**: SCNKEY READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **palette**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD SAVE GETIN
 - **pip**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP GETIN
 - **planets**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT GETIN

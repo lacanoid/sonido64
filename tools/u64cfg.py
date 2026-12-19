@@ -24,7 +24,7 @@ COMMON = [
     ('C64 and Cartridge Settings', [
         ('RAM Expansion Unit', 'Enabled'),     # en_dis_geo: Disabled/Enabled/GeoRAM Mode
         ('REU Size', '16 MB'),                 # reu_size: 128 KB ... 16 MB
-        ('Command Interface', 'Enabled'),      # en_dis: UCI ($DF1C), xdos64, SEND, NETWORK, PALETTE
+        ('Command Interface', 'Enabled'),      # en_dis: UCI ($DF1C), xdos64, SEND, NETUTIL, PALETTE
     ]),
     # u64/u64_config.cc: u64_cfg, store "U64 Specific Settings" (U64 only)
     ('U64 Specific Settings', [

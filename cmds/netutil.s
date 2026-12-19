@@ -1,8 +1,8 @@
 ; ===========================================================================
-; network - a network utility, as the old Mac's Network Utility (and
-; GNOME's), through the Ultimate's command interface (docs/NETWORK.md)
+; netutil - a network utility, as the old Mac's Network Utility (and
+; GNOME's), through the Ultimate's command interface (docs/NETUTIL.md)
 ;
-;   NETWORK               from a shell or BASIC; no arguments
+;   NETUTIL               from a shell or BASIC; no arguments
 ;
 ; Six tabs (the tab bar, docs/GUI.md): INFO (the Ultimate's interfaces:
 ; MAC, IP, netmask, gateway), LOOKUP (a name to its addresses, an
@@ -19,8 +19,8 @@
 ; run, else quits; CLR clears the results; F5/F7 scroll a page; SHIFT +
 ; RETURN or the right button the menu; C= + Q or the close box quit.
 ;
-; Built with NET_FAKE (build/networkfake.prg, not on the disk): a fake
-; Ultimate in the program (cmds/network_fake.inc) answers its commands
+; Built with NET_FAKE (build/netutilfake.prg, not on the disk): a fake
+; Ultimate in the program (cmds/netutil_fake.inc) answers its commands
 ; with made-up replies, so each tab's code runs in VICE.
 ; ===========================================================================
 
@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the mac64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 UCI_BUF = 255                   ; (uci.inc: a socket's read, 250 bytes)
 
-.define NET_VERSION "0.04"
+.define NET_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -118,13 +118,13 @@ PU_ZP = pu_zp
 sp:     .res 2                  ; a second pointer
 xp:     .res 2
 .ifdef NET_FAKE
-fk_p:   .res 2                  ; (network_fake.inc)
+fk_p:   .res 2                  ; (netutil_fake.inc)
 .endif
 
         .segment "LOADADDR"
         .word $0801
 
-        .include "network.r64.inc"      ; (its resource lines: an app, NETWORK.R64)
+        .include "netutil.r64.inc"      ; (its resource lines: an app, NETUTIL.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDGKJ #TE"
 
@@ -1894,12 +1894,12 @@ p10_lo: .byte <10, <100, <1000, <10000
 p10_hi: .byte >10, >100, >1000, >10000
 
 ; ---------------------------------------------------------------------------
-; The tabs' work: the network, through the Ultimate (network_net.inc)
+; The tabs' work: the network, through the Ultimate (netutil_net.inc)
 
         .segment "HICODE"
-        .include "network_net.inc"
+        .include "netutil_net.inc"
 .ifdef NET_FAKE
-        .include "network_fake.inc"
+        .include "netutil_fake.inc"
 .endif
         .include "uci.inc"
         .segment "CODE"
@@ -1920,7 +1920,7 @@ PU_MODE = PU_HYBRID
 LE_CLIP = 1
         .include "lineed.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
-.define FB_ID "NETWORK V", NET_VERSION
+.define FB_ID "NETUTIL V", NET_VERSION
         .segment "HICODE"
         .include "feedback.inc"
         .segment "CODE"
@@ -1932,9 +1932,9 @@ LE_CLIP = 1
         .segment "RODATA"
 
 .ifdef NET_FAKE
-txt_title:   fcode "NETWORK  V", NET_VERSION, " FAKE "
+txt_title:   fcode "NETUTIL  V", NET_VERSION, " FAKE "
 .else
-txt_title:   fcode "NETWORK  V", NET_VERSION, " "
+txt_title:   fcode "NETUTIL  V", NET_VERSION, " "
 .endif
              .byte 0
 txt_asking:  .byte "ASKING THE ULTIMATE", 0
@@ -2028,7 +2028,7 @@ row_hi: .repeat 25, i
         .endrep
 
 ; ---------------------------------------------------------------------------
-; The font: chars14_mac at $2000 (network.cfg), where the VIC sees RAM
+; The font: chars14_mac at $2000 (netutil.cfg), where the VIC sees RAM
         .segment "FONT"
 font:   .incbin "chars14_mac.bin", 0, $7C0
         .assert font = $2000, error, "the font must be at $2000"

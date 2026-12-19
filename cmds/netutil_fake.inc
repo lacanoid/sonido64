@@ -1,6 +1,6 @@
 ; ===========================================================================
-; network_fake.inc - a fake Ultimate for NETWORK's tests (NET_FAKE,
-; build/networkfake.prg): hw_send, hw_busy, hw_answer, hw_abort answer
+; netutil_fake.inc - a fake Ultimate for NETUTIL's tests (NET_FAKE,
+; build/netutilfake.prg): hw_send, hw_busy, hw_answer, hw_abort answer
 ; the network target's commands with made-up replies, after a few frames,
 ; so each tab's code runs in VICE (which has no command interface).
 ;
@@ -418,7 +418,7 @@ fk_finger:
         .byte "On since Fri Dec 18 10:00 (CET) on tty1", $0D, $0A
         .byte "No mail.", $0D, $0A
         .byte "Plan:", $0D, $0A
-        .byte 9, "To see NETWORK's FINGER tab work", $0D, $0A
+        .byte 9, "To see NETUTIL's FINGER tab work", $0D, $0A
         .byte 9, "on a C64 (this is a fake answer).", $0D, $0A
 fk_finger_n = * - fk_finger
 fk_whois:

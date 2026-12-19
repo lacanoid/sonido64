@@ -284,7 +284,7 @@ The shared code for all three is in `common/ports.inc`.
 | a character | **inserted** at the cursor, the rest moved right; refused when the field is full |
 | DEL | the character left of the cursor out, the rest closing up |
 | HOME | the cursor to the field's start |
-| C= + V | (0.81) the clipboard's text pasted at the cursor, its first line, as if typed: the field's own filter takes or drops each character ([CLIPBOARD.md](CLIPBOARD.md#as-built-081)); CHECKLIST, NETWORK, REGEX, KLING's names (with xdos64 and an REU) |
+| C= + V | (0.81) the clipboard's text pasted at the cursor, its first line, as if typed: the field's own filter takes or drops each character ([CLIPBOARD.md](CLIPBOARD.md#as-built-081)); CHECKLIST, NETUTIL, REGEX, KLING's names (with xdos64 and an REU) |
 | RETURN | accepts (each field as before) |
 | RUN/STOP | cancels (each field as before) |
 

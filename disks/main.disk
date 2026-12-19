@@ -33,7 +33,7 @@ include c128.group
 # TOOLS (the user's feedback on 0.73: "CALC GOES TO TOOLS", "READ GOES TO
 # TOOLS", and 2026-12-13: "TXED GOES INTO TOOLS")
 folder tools
-r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex network
+r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex netutil
 # DRVPROBE on the DEV disks only (make u64; the user, 2026-12-19: "so we
 # have less tools"), until DISK UTILITY's DEV build has it as PROBE
 if DEV

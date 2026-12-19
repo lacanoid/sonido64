@@ -16,5 +16,6 @@
 - [CLI128](CLI128.MD): CLI in C128 mode
 - [VI128](VI128.MD): vi in C128 mode
 - [REGEX](REGEX.MD): patterns, tested
+- [NETUTIL](NETUTIL.MD): the network, on an Ultimate
 
 A page is NAME.MD in HELP on the disk: add one for a program of yours.
