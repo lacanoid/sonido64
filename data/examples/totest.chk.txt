@@ -11,6 +11,8 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.82:
+
 0.81:
 [ ] DEV DISK: RUN DRVPROBE, RETURN, Y
 [ ] COBOL: LOAD "POLYSORT" LOADS
