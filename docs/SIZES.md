@@ -16,17 +16,17 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | IMON | 2052 | 9 | the command-line shell |
 | AMON | 7891 | 32 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5759 | 23 | the file chooser command |
-| INFO | 7629 | 31 | the system report |
+| INFO | 7647 | 31 | the system report |
 | ALARMCLOCK | 9058 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8638 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11691 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 11852 | 47 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 15381 | 61 | the text and BASIC editor |
-| CHECKLIST | 19646 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
+| XDOS64 | 11492 | 46 | the core: the nucleus, the Ultimate library and its stub |
+| TXED64 | 15561 | 62 | the text and BASIC editor |
+| CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14888 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 14325 | 57 | what is this machine: INFO as an app (font at $2000 included) |
+| SYSINFO | 14333 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
@@ -59,12 +59,12 @@ By file (bytes in the program file):
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
 | mb/boot.inc | 629 | 629 | 269 |  |  |  |
 | mb/menu.inc | 624 | 628 | 607 |  |  |  |
-| common/launcher.inc | 500 | 499 | 498 | 497 | 498 | 288 |
+| common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
 | common/font.inc | 398 | 393 | 386 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
-| common/ult.inc | 314 |  |  |  |  | 445 |
+| common/ult.inc | 314 |  |  |  |  | 314 |
 | common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
 | common/turbo.inc | 143 | 143 | 143 |  |  | 143 |
@@ -78,16 +78,16 @@ By file (bytes in the program file):
 | imon/imon.s |  |  |  | 1435 | 1268 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 8087 |
+| xdos/xdos64.s |  |  |  |  |  | 8127 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
+| common/fstub.inc |  |  |  |  |  | 254 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
-| common/fstub.inc |  |  |  |  |  | 235 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 24891 | 24315 | 20847 | 8034 | 2050 | 11913 |
-| BSS | 9613 | 9187 | 9187 | 307 | 103 | 86 |
+| **in the file** | 24891 | 24315 | 20847 | 8034 | 2050 | 11553 |
+| BSS | 9613 | 9187 | 9187 | 307 | 103 | 79 |
 
 ## Minibench's build options
 
@@ -117,17 +117,17 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | KLING, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 3740 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| the Ultimate library (`common/ult.inc`) | 3655 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 239 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3740 bytes), from its labels and their source files (the debug information): the Ultimate library (1299 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2441 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3655 bytes), from its labels and their source files (the debug information): the Ultimate library (1170 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2485 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
 | Routine | Bytes | For | What it does |
 | --- | ---: | --- | --- |
-| (header, table) | 77 | interface | "XU", the API's version, the functions' addresses |
+| (header, table) | 79 | interface | "XU", the API's version, the functions' addresses |
 | `ult_rti` | 1 | interface | an RTI for the NMI and IRQ vectors under the KERNAL |
 | `ult_nox` | 4 | interface | the empty entries of the table: "not there" |
 | `xs_swrun` | 82 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
@@ -156,16 +156,11 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_stop` | 15 | interface | the rest of a long answer is not wanted |
 | `ult_ok` | 18 | interface | is the status text "00" |
 | `ult_c` | 13 | interface | sends the command in ult_cbuf |
-| `ult_opendir` | 14 | drive U | opens the DOS target's folder |
 | `ult_drive` | 56 | mounting | finds the emulated drive an image goes on |
 | `ult_with` | 34 | mounting | a DOS command with a file name |
-| `ult_cd` | 6 | drive U | into a folder |
-| `ult_up` | 15 | drive U | the folder above |
-| `ult_mount` | 18 | drive U | mounts an image on the emulated drive |
-| `ult_nameat` | 78 | drive U | the name of entry N of the folder |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 381, the swap 92,  421, variables 14, drive U 131, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 383, the swap 92,  421, variables 14, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 
@@ -213,11 +208,12 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `fs_c1` | 15 |  |  |
 | `fs_c2` | 2 |  |  |
 | `fs_go` | 5 |  |  |
-| `fs_o1` | 23 |  |  |
+| `fs_o1` | 25 |  |  |
 | `fs_op` | 3 |  |  |
 | `fs_rw` | 2 |  | f_read, f_write: the length, the stop byte, the buffer (into fs_m, the byte after fs_stop: FC_SRC's place there is the opcode's) |
 | `fs_r1` | 38 |  |  |
-| `fs_rl` | 25 |  |  |
+| `fs_rl` | 32 |  |  |
+| `fs_r2` | 10 |  |  |
 | `fs_ok` | 4 |  |  |
 | `fs_dn` | 6 |  |  |
 | `fs_x` | 1 |  |  |
@@ -233,7 +229,7 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `fs_m1` | 8 |  |  |
 | `fs_m2` | 1 |  |  |
 | (variables) | 46 | variables | the driver's variables: 18 of them (`xs_six` ... `tmp_sv`) |
-| `cr_start` | 126 |  | The crash record (API 10 |
+| `cr_start` | 150 |  | The crash record (API 10 |
 | `cr_back` | 27 |  | from rx_shell (cr_go: the nucleus's xl_shell, a program has ended): the record says so, with how (k_err) |
 | `xs_crask` | 140 |  | A = CRA_..., X/Y the caller's buffer |
 | `cr_look` | 58 |  | a record that says running: lost (CRS_LOST, to be told), its first 32 bytes to the log at CR_NEXT |
@@ -247,7 +243,7 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `cr_cmp` | 45 |  | the name's last cr_a letters |
 | (variables) | 0 | variables | the driver's variables: `t_cr64` |
 | `t_crn` | 6 |  |  |
-| (variables) | 42 | variables | the driver's variables: 5 of them (`t_crx` ... `cr_a`) |
+| (variables) | 43 | variables | the driver's variables: 6 of them (`t_crx` ... `cr_l`) |
 | `xb_ask` | 14 |  | the clipboard (API 12): X/Y kept for it (the REU's functions take A alone), then RXLIB's cb_ask in the window |
 
-By part: the sounds' table 240, the driver 458, variables 179, the API's entries 71,  1493 bytes.
+By part: the sounds' table 240, the driver 458, variables 180, the API's entries 71,  1536 bytes.

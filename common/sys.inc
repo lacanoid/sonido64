@@ -98,6 +98,7 @@ ERRPTRS = $A328                 ; (our name) the error messages' addresses,
                                 ; a word each from error 1; each message's
                                 ; last letter with bit 7 set
 READY   = $A474                 ; print READY. and go to the main loop
+INSLIN  = $A4A2                 ; (our name) the main loop's line insert
 NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
                                 ; BASIC's own error handler
 BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map)
@@ -107,6 +108,8 @@ RUNC    = $A659                 ; clear the variables, as RUN
 STXTPT  = $A68E                 ; the text pointer to the program's start
 NEWSTT  = $A7AE                 ; run the next statement
 LINPRT  = $BDCD                 ; print the number X (low) A (high)
+LINGET  = $A96B                 ; read a line number into LINNUM
+LISTCH  = $A6F3                 ; (our name) LIST: print A, go on
 ; BASIC's floating point (names as in c64ref's c64disasm, Microsoft's
 ; source). FAC is the accumulator ($61-$66), ARG the second ($69-$6E); a
 ; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
@@ -148,6 +151,11 @@ INITMS  = $E422                 ; the power-on message and BYTES FREE, then
 INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
 CLSR    = $E544                 ; clear the screen, cursor home
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
+LP2     = $E5B4                 ; the first key out of the keyboard buffer
+MOVLIN  = $E9C8                 ; (our name) a screen row copied, colours too
+SETPNT  = $E9F0                 ; (our name) PNT to row X's start
+CLRLN   = $E9FF                 ; clear row X
+LDTB2   = $ECF0                 ; the screen rows' addresses, low bytes
 KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
 KBD_SHIFT = $EBC2               ; the same, with SHIFT
 KBD_CBM = $EC03                 ; the same, with C=
@@ -186,10 +194,12 @@ MSGFLG  = $9D                   ; the KERNAL's messages: $80 shown (direct mode)
 STKEY   = $91                   ; $7F while RUN/STOP is held
 TIME    = $A0                   ; the jiffy clock, 3 bytes (high first):
                                 ; 60 a second
+LDTND   = $98                   ; the number of open files (the KERNAL's table)
 DFLTN   = $99                   ; the input device (0 the keyboard)
 DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
 EAL     = $AE                   ; the end of a LOAD (2 bytes: the byte after it)
+SAL     = $AC                   ; the start of a LOAD or SAVE (2 bytes)
 FNLEN   = $B7                   ; the file name's length (SETNAM)
 FNADR   = $BB                   ; the file name's address (2 bytes, SETNAM)
 TAPE1   = $B2                   ; the tape buffer's address (2 bytes; tape only)
@@ -202,8 +212,12 @@ TBLX    = $D6                   ; the cursor's row (0-24)
 PNTR    = $D3                   ; the cursor's column in its (logical) line
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
+LDTB1   = $D9                   ; the screen line link table (bit 7: a start)
+USER    = $F3                   ; the cursor's colour RAM line (2 bytes)
+LINNUM  = $14                   ; a line number (FNDLIN, LINGET)
 BLNSW   = $CC                   ; cursor blink off when not 0
 BLNON   = $CF                   ; the blinking cursor shown now when not 0
+GDBLN   = $CE                   ; the character under the blinking cursor
 KEEP    = $0110                 ; (our name) $0110-$013E, the bottom of the
                                 ; stack page: BASIC's number output ends at
                                 ; $010F, its stack stops at $013F, the
@@ -213,6 +227,7 @@ BUF     = $0200                 ; BASIC's input buffer, 89 bytes
 KEYD    = $0277                 ; the keyboard buffer, 10 keys (NDX of them)
 COLOR   = $0286                 ; the cursor's colour
 GDCOL   = $0287                 ; the colour under the blinking cursor
+AUTODN  = $0292                 ; not 0: a wrapping line pushes the rows down
 XMAX    = $0289                 ; the keyboard buffer's size (10)
 HIBASE  = $0288                 ; the screen's page (4: $0400), for CINT
 RPTFLG  = $028A                 ; key repeat: $80 all keys, $40 none, 0 the usual
