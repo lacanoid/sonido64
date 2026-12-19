@@ -12,6 +12,8 @@ New: have a look first
 By release, the newest first.
 
 0.80:
+[ ] EDITDAT: A, Q, RUN, F FINDS IT
+[ ] EDITDAT THEN POLYSORT SORTS IT
 [ ] XDOS64 0.25: FORTRAN LOAD/SAVE
 [ ] FORTRAN LOAD BREAKOUT, TURBO ON
 [ ] COBOL POLYSORT, TURBO ON
