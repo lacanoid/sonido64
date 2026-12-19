@@ -469,7 +469,6 @@ irq:    lda #1
         sta VIC_IRR
         inc frame
         jsr mouse_frame         ; the mouse, the pointer (ports.inc)
-        jsr busy_tick           ; the busy pointer's z's
         lda snd                 ; xdos64's sound driver: a frame
         beq @k
         lda XFN                 ; (the main program may be setting it)

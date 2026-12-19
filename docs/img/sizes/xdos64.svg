@@ -4,20 +4,20 @@
 <rect width="900" height="236" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">xdos64: the core</text>
 <text x="20" y="36" fill="#444444">By source file: 10944 bytes in the file, 86 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="200.7" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="120.3" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 8069</text>
-<rect x="220.7" y="44" width="11.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="232.5" y="44" width="11.1" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
-<rect x="243.6" y="44" width="7.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="250.7" y="44" width="6.9" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="257.7" y="44" width="6.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="264.5" y="44" width="6.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="270.5" y="44" width="5.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="276.4" y="44" width="4.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="281.0" y="44" width="3.6" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="284.5" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="287.0" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="292.2" y="44" width="2.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="20.0" y="44" width="201.1" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="120.6" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 8069</text>
+<rect x="221.1" y="44" width="11.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="233.0" y="44" width="11.1" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="244.1" y="44" width="7.2" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="251.3" y="44" width="7.0" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="258.2" y="44" width="6.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="265.1" y="44" width="6.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="271.1" y="44" width="5.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="276.9" y="44" width="4.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="281.5" y="44" width="3.6" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="285.1" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="287.6" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="292.8" y="44" width="2.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">xdos64.s 8069</text>
 <rect x="135.8" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>

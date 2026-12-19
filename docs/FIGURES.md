@@ -254,11 +254,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 190 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 191 | To measure: ISHOWSPEED | To measure, How (ISHOWSPEED 0.17), In the results | 1 | [SPEED](SPEED.md#to-measure-ishowspeed) |
 | 192 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 193 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 35 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 193 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 36 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 194 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 195 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 196 | Modules | Routine, Bytes, For, What it does | 37 | [SIZES](SIZES.md#modules) |
-| 197 | Modules | Routine, Bytes, For, What it does | 42 | [SIZES](SIZES.md#modules) |
+| 197 | Modules | Routine, Bytes, For, What it does | 75 | [SIZES](SIZES.md#modules) |
 | 198 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
 | 199 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
 | 200 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 5 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |

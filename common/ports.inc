@@ -93,8 +93,6 @@ mc_row:   .res 1
 ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand, 2 busy
 .ifdef PORTS_BUSY
 busy_prev: .res 1               ; the shape before busy_on
-busy_t:   .res 1                ; busy_tick's frames
-busy_f:   .res 1                ; busy_tick: the z's drawn
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
 .ifdef PORTS_IRQ
@@ -193,8 +191,8 @@ hand:   srow ".....##........."   ;  0
         srow "....#########..."   ; 15
 .ifdef PORTS_BUSY
 ; the busy pointer (busy_on): a sleeping cloud, "z Z" rising from it.
-; Rows 0-7 are only the z's, the small one in the left byte, the big one
-; in the right (busy_tick draws them one by one)
+; (still: the user, 2026-12-19: "sleepy mouse pointer really doesn't
+; need to be animated.")
 busy:   srow "..........######"   ;  0  the big Z
         srow "..............#."
         srow ".............#.."
@@ -948,8 +946,6 @@ busy_on:
         cmp #2
         beq @r
         sta busy_prev
-        lda #0
-        sta busy_t
         lda #2
         jmp pointer_shape
 @r:     rts
@@ -966,43 +962,6 @@ busy_off:
 :       jmp pointer_shape
 @r:     rts
 
-.ifndef PORTS_BUSY_NOTICK       ; (without: the z's always there)
-; busy_tick: from the program's frame IRQ (optional): while busy, the z's
-; rise: none, z, z Z, z Z (16 frames each). It draws rows 0-7 only: their
-; left bytes from z on, their right ones from z Z on.
-busy_tick:
-        lda ptr_shape
-        cmp #2
-        bne @r
-        inc busy_t
-        lda busy_t
-        and #$0F
-        bne @r
-        lda busy_t              ; its bits 5-4 (0 none, 1 z, 2-3 z Z)
-        asl a                   ;  to 7-6: N z Z, V z (or z Z)
-        asl a
-        sta busy_f
-        ldx #7*3                ; row 7's first byte
-        ldy #7*2
-@l:     lda #0
-        sta SPR_DATA,x
-        sta SPR_DATA+1,x
-        bit busy_f
-        bmi @b                  ; z Z
-        bvc @n                  ; none
-        bvs @z                  ; z
-@b:     lda busy+1,y
-        sta SPR_DATA+1,x
-@z:     lda busy,y
-        sta SPR_DATA,x
-@n:     dey
-        dey
-        dex
-        dex
-        dex
-        bpl @l
-@r:     rts
-.endif
 .ifdef PORTS_BUSY_HI
         .popseg
 .endif

@@ -383,10 +383,7 @@ mouse_mv:
 
 ui_frame:
         jsr mouse_mv
-        lda running                ; (running: the pointer's cloud turns)
-        beq :+
-        jsr busy_tick
-:       jsr wheel_poll          ; the wheel: lines
+        jsr wheel_poll          ; the wheel: lines
         lda wheel
         beq @btn
         ldx #0

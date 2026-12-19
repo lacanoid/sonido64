@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **The busy cloud stays still** (the user: "sleepy mouse pointer really doesn't need to be animated. might save a few bytes."): `busy_tick` gone; 74 bytes back in Minibench, CHOOSE and txed64, 3-5 in KLING, READ and CHECKLIST.
 - **FORTRAN and COBOL scroll the listing** (the user: "some c64 programs, especially monitors have a feature where one can "scroll" the listing by using CRSR up/down when on the top or bottom screen line. the display would scroll and a previous/next line would appear."; "scrolling yes for 0.80"): CRSR up on the top row brings in the line before, CRSR down on the bottom row the line after, printed as LIST prints them so RETURN edits them; long lines whole; C64 and C128 40/80. APL next release ("delay scrolling in APL for the next release.").
 - **RUN/STOP at the prompt silences the SID** in FORTRAN, COBOL and APL 0.19 (the user: "languages: if run/stop is pressed at the toplevel REPL silence the sounds.").
 - **COBOL: .DBF files** (the user: "cool, .dbf support in cobol!"): a SELECT named `.DBF` reads and writes dBase III tables, the record's items its fields (by name, else by place; deleted records skipped; text ASCII in the file); the header written at CLOSE through a temporary file, as CBM drives can't seek. `languages/dbf.inc` (1570 bytes, for xBase later too), `tools/dbf.py` on the PC (make, check, to and from CSV). 5 files, 80 items.

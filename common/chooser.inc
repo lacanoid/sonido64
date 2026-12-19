@@ -667,11 +667,6 @@ ch_irq: lda #1
 .ifdef PORTS_IRQ
         jsr mouse_frame         ; the mouse, the pointer (ports.inc)
 .endif
-.ifdef PORTS_BUSY
-.ifndef PORTS_BUSY_NOTICK
-        jsr busy_tick           ; the cloud's z's
-.endif
-.endif
         jmp (ch_cinv)
 
 ; ch_restore: undo the directory changes, back to where it started
