@@ -13,6 +13,8 @@ By release, the newest first.
 
 0.81:
 [ ] COBOL: LOAD "POLYSORT" LOADS
+[ ] POLYSORT TIME: ____ S
+[ ] POLYDBF TIME: ____ S
 
 0.80:
 [ ] FORTRAN: CRSR UP/DOWN SCROLLS LIST
