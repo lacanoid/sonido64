@@ -9,7 +9,9 @@ The user (2026-12-19): "our own version of this, with scrolling and load/save (r
 | Key or command | What |
 | --- | --- |
 | CRSR UP on the top row | the line before the first one on the screen, listed at the top (the screen moves down) |
-| CRSR DOWN on the bottom row | the line after the last one on the screen, at the bottom (the screen scrolls); no numbered line on the screen: the key as usual |
+| CRSR DOWN on the bottom row | the line after the last one on the screen, at the bottom (the screen scrolls); past the last line, or no numbered line on the screen: the key as usual (an empty row comes in) |
+| C= + CRSR DOWN | the cursor to the bottom row |
+| C= + CRSR RIGHT | the cursor after the last character of its line (two rows: the whole line) |
 | `LOAD "NAME"[,DRIVE]` | the name and drive kept; a SEQ or USR file is read as text: text mode |
 | `LOAD` | the file kept, again |
 | `SAVE "NAME"[,DRIVE]` | as BASIC's (text mode: the text, as SEQ); the name kept |
@@ -24,16 +26,18 @@ The drive is the one last used, at first the one CEDIT was loaded from (8 if low
 
 **RENUM in BASIC mode** renumbers the lines but not the numbers in them. The user (2026-12-19): "no need to fix the goto targets, perhaps...". So it first looks for a line that uses a line number: GOTO, GOSUB, THEN, RUN, LIST or GO TO followed (after spaces, TO, `-`) by a digit, not in quotes or after REM (ON ... GOTO 10,20 is a GOTO with a digit). If there is one, nothing is changed and that line is shown: `?GOTO IN 20 GOTO 40`. A program with no such line (straight code, `GOTO A`) is renumbered as a text is. Fixing the targets did not fit in 2 KB (about 430 bytes in the first build); the check takes about 85, made room for by sharing code.
 
+**The C= keys.** The user (2026-12-20): "it should continue scrolling up empty lines", "a key combination to quickly go to the bottom line, perhaps C=DOWN? C=RIGHT could mean end of line". The KERNAL's C= table gives CRSR UP ($91) for C= + CRSR DOWN and CRSR LEFT ($9D) for C= + CRSR RIGHT; CEDIT takes those with C= alone held (SHFLAG 2). C= + CRSR UP is not done: CRSR UP is SHIFT + CRSR DOWN, and C= + SHIFT is the case switch (HOME is the top row). The 58 bytes were made by trimming, no behaviour lost: the quote flag of a listed line is the KERNAL's own (QTSW), the key loop returns through a pushed address, shared tails (the IERROR jump, TXTPTR after the line, a VAL/FIX reset), MERGE and RENUM matched from their last letter, `?TEXT` one message.
+
 ## Memory and hooks
 
 | Where | What |
 | --- | --- |
-| $C000-$C7FA | CEDIT (2043 bytes of 2048: code 2013, variables 30); $C800 up (DRIVERS) untouched, tested |
+| $C000-$C7FC | CEDIT (2045 bytes of 2048: code 2015, variables 30); $C800 up (DRIVERS) untouched, tested |
 | $0302-$0309 | BASIC's vectors IMAIN, ICRNCH, IQPLOP, IGONE, the old ones kept and put back by `SYS 49155` (if IMAIN is still CEDIT's); RESTORE leaves these vectors |
 | $0200-$0258 | BUF: the name in hand at BUF+2 (where BASIC's LOAD and SAVE find it), the drive's answer at BUF+48 |
 | zero page | FREKZP $FB-$FE; BASIC's $03-$06, $09-$0A, $0C-$0D, $10-$11, $14-$15 (LINNUM), $22-$23, $2A, between BASIC's statements; the tape's $AA-$AB, $B0-$B1, $B4, $B6; TXTPTR while a command or the screen is read |
 
-- **IMAIN**: BASIC's direct mode waits for its line here: CEDIT reads the keys as the KERNAL's input loop does (the cursor blinking, the key taken out of the buffer with LP2) and does the two scrolling keys itself (not in quote mode); RETURN and SHIFT + RUN/STOP go on to BASIC's INLIN. While a program is merged, each of its lines in turn.
+- **IMAIN**: BASIC's direct mode waits for its line here: CEDIT reads the keys as the KERNAL's input loop does (the cursor blinking, the key taken out of the buffer with LP2) and does the scrolling and C= keys itself (not in quote mode; C= from SHFLAG, the line's end from PNT and LNMX); RETURN and SHIFT + RUN/STOP go on to BASIC's INLIN. While a program is merged, each of its lines in turn.
 - **ICRNCH**: a direct line is tokenized by BASIC, then checked for LOAD, SAVE, NEW, RUN, the back arrow, MERGE, RENUM; a bare LOAD or SAVE is rewritten (`LOAD"NAME",08`) for BASIC to run. In text mode a numbered line is copied as typed.
 - **IQPLOP**: in text mode LIST prints every byte as it is.
 - **IGONE**: at a program's first statement, if its letters ([SYS.md](SYS.md), the letters) have a space, `#` and an E (it writes EDITOR: txed64, SCREEN's programs), CEDIT turns itself off first. SCREEN FULL or BITMAP (their part in EDITOR): CEDIT does not start (`CEDIT: SCREEN USES $C000`). FBLINE keeps what it lends ($C100-$CBFF) and puts it back.
