@@ -176,14 +176,14 @@ Each step is one release.
 5. **`sw_run`'s frames carried** (READ's EDIT suspended).
 6. **Bench's button and Z, CLI's TASKS and RESUME.** Could: TASKS' screen preview; a key pressed inside an xdos64 call taken when the call returns rather than refused.
 
-## Open questions
+## Decisions (all taken, the user, 2026-12-19: "the other three are fine too")
 
-| Question | Recommended |
+| Question | Decided |
 | --- | --- |
 | The key | **decided: CTRL + RESTORE** (C= + RESTORE opens the U64's firmware menu) |
-| Arm NMINV for programs without letters, which may overwrite the trampoline? | **yes** (the user asked for any program; the worst case is a crash the crash record catches). Not for `#C`, `#N` or `#H` |
-| A `SUSPEND` partition in the default table? | **yes**, banks 2 up to XDOS's (256 KB: 0-1) |
-| The TOD clocks: put back, or left running? | **left running** |
+| Arm NMINV for programs without letters, which may overwrite the trampoline? | **decided: yes** (the user asked for any program; the worst case is a crash the crash record catches). Not for `#C`, `#N` or `#H` |
+| A `SUSPEND` partition in the default table? | **decided: yes**, banks 2 up to XDOS's (256 KB: 0-1) |
+| The TOD clocks: put back, or left running? | **decided: left running** |
 | The SID: silence, or a shadow kept by programs that want one (a letter)? | **decided: silence** (the user, 2026-12-19). A shadow for our own apps later, if a resumed KLING or MIDIPLAY sounds wrong |
 | A forced suspend past a refusal? | **decided: no** (the user, 2026-12-19): an open channel or a busy bus cannot be put back |
 | The list's name: TASKS, WAITING, SUSPENDED? | **decided: TASKS**, kept in the REU's program cache so Bench opens it at once after the key (the user: "this probably needs to be cache in the REU."): pinned as Bench's copy is, put there when xdos64 starts or the first time it runs |

@@ -287,7 +287,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 223 | Costs (estimates) | Where, Bytes, Left after | 8 | [SUSPEND](SUSPEND.md#costs-estimates) |
 | 224 | The builds | Build, Suspend | 4 | [SUSPEND](SUSPEND.md#the-builds) |
 | 225 | Testing | What, VICE (`x64sc`, REU 512 KB and 16 MB), Only the U64 | 5 | [SUSPEND](SUSPEND.md#testing) |
-| 226 | Open questions | Question, Recommended | 8 | [SUSPEND](SUSPEND.md#open-questions) |
+| 226 | Decisions (all taken, the user, 2026-12-19: "the other three are fine too") | Question, Decided | 8 | [SUSPEND](SUSPEND.md#decisions-all-taken-the-user-2026-12-19-the-other-three-are-fine-too) |
 | 227 | Waiting for a decision | Question, Proposal, Where | 13 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 228 | Chosen while building, to confirm | Choice, Made, Where | 7 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
 | 229 | The file | A line, Is | 15 | [CHECKLIST](CHECKLIST.md#the-file) |
