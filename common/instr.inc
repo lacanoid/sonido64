@@ -1004,6 +1004,7 @@ filt_write:
         sta (sidp),y
         ldy #F_VOL
         lda f_mode,x
+instr_vol = * + 1               ; (the volume, 0-15: MIDIPLAY's VOL sets it)
         ora #$0F
         sta (sidp),y
         ldy #F_CHI

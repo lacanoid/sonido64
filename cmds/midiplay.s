@@ -77,6 +77,17 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
 .define MIDIPLAY_VERSION "0.33"
+.macro ov_init_seg              ; (0.33) code run once at the start: with
+.if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
+        .pushseg                ;  it is
+        .segment "OVINIT"
+.endif
+.endmacro
+.macro ov_init_end
+.if MP_VIS
+        .popseg
+.endif
+.endmacro
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
 MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
 .endif                          ;  (the Makefile's MP_VIS: the plain disk's)
@@ -128,6 +139,7 @@ P_LORAM  = $01                  ; R6510: BASIC's ROM in (with HIRAM, $02:
 FRAME_PAL  = 19950              ; a frame in microseconds: 312 x 63 /
 FRAME_NTSC = 16715              ;  985248 Hz, 263 x 65 / 1022727 Hz (16716
                                 ;  before 0.27: 53 ppm fast)
+.assert FRAME_PAL .mod 5 = 0 .and FRAME_NTSC .mod 5 = 0, error, "frame5"
 FRAC_PAL   = 79                 ; the rest, in 256ths of a microsecond
 FRAC_NTSC  = 30                 ;  (19950.307, 16715.116: 0.1 ppm left)
 MAX_TICKS  = 200                ; ticks counted in one frame, at most
@@ -232,6 +244,17 @@ start:
 .if MP_VIS
         jsr ov_put              ; (0.30: the overlay at its place: the
 .endif                          ;  visualizers, the scopes)
+        jsr st_init
+        lda flen                ; a name given: load it and play
+        beq :+
+        jsr load_file
+:       jmp loop
+
+; st_init: the start, once (0.33: with MP_VIS in OVINIT, run where it is
+; loaded, past the overlay's image: over MBUF, empty until the first
+; file; so the CODE has room for VOL and SPEED)
+        ov_init_seg
+st_init:
         lda #0                  ; the variables 0 (the BSS holds what the
         sta cp                  ;  last program left): from __BSS_RUN__ to
         lda #>__BSS_RUN__       ;  its last page's end (0.28: into MBUF, empty)
@@ -284,14 +307,14 @@ start:
         beq :+                  ;  the player's time a band on the border
         jsr k_raster
 :
-        ldx #<FRAME_PAL
-        ldy #>FRAME_PAL
+        ldx #<(FRAME_PAL/5)     ; (0.33, the speed: a fifth of the frame,
+        ldy #>(FRAME_PAL/5)     ;  spd_apply)
         lda ntsc
         beq :+
-        ldx #<FRAME_NTSC
-        ldy #>FRAME_NTSC
-:       stx frame_us
-        sty frame_us+1
+        ldx #<(FRAME_NTSC/5)
+        ldy #>(FRAME_NTSC/5)
+:       stx frame5
+        sty frame5+1
         ldx #<SLOT_PAL          ; (0.27: the slots, the fraction)
         ldy #>SLOT_PAL
         lda #FRAC_PAL
@@ -329,9 +352,8 @@ start:
         lda adrive              ; /Dn given: the file's drive
         beq :+
         sta drive
-:       lda flen                ; a name given: load it and play
-        beq loop
-        jsr load_file
+:       rts
+        ov_init_end
 
 ; the main loop, once a frame: the screen, the mouse, the keys
 loop:   lda frame
@@ -384,15 +406,16 @@ da_back:                        ; (tests: draw_all's time)
 
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
         .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G'
+        .byte '+', '-', ',', '.', '<', '>'      ; (0.33: VOL, SPEED)
 NK_ALL = * - keys
-        .byte KEY_UP, KEY_DOWN, 'M', 'X', '+', '-', 'F'
+        .byte KEY_UP, KEY_DOWN, 'M', 'X', 'F'
 NKEYS = * - keys
 key_acts:
         .word k_open-1, k_open-1, k_play-1, k_stop-1, k_toggle-1
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
         .word k_voices-1, k_tracks-1, k_vis-1
-        .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_plus-1, k_minus-1
-        .word k_file-1
+        .word k_plus-1, k_minus-1, k_slow-1, k_fast-1, k_slow-1, k_fast-1
+        .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_file-1
 
 k_open: jsr choose
         bcs k_none
@@ -445,24 +468,6 @@ k_toggle:
         bne k_stop
         beq k_play
 
-; chosen_name: the chooser's answer as fname (fname_ok 0: too long)
-chosen_name:
-        lda #0
-        sta fname_ok
-        ldx ch_olen
-        cpx #NAME_MAX+1
-        bcs @r
-        inc fname_ok
-        stx flen
-:       dex
-        bmi :+
-        lda ch_out,x
-        sta fname,x
-        jmp :-
-:       lda ch_drive
-        sta drive
-@r:     rts
-
 ; ---------------------------------------------------------------------------
 ; Playing and stopping (the main loop's side)
 
@@ -502,14 +507,6 @@ stop:   lda loaded
         ldy #>txt_stopped
         jmp msg
 @r:     rts
-
-; halt: playing stopped, the gates off (before the chooser, a load)
-halt:   sei
-        lda #0
-        sta playing
-        jsr gates_off
-        cli
-        rts
 
 ; rewind: every track from its start, the tempo 120 bpm, the time 0
 rewind: sei
@@ -657,11 +654,13 @@ play_frame:
         bne :+
         inc pframes+2
 :       lda tus                 ; the time: microseconds to a second
-        clc
-        adc frame_us
+        clc                     ;  (0.33: the piece's, fus, a frame x the
+pf_fus = * + 1                  ;  speed: spd_apply)
+        adc #0
         sta tus
         lda tus+1
-        adc frame_us+1
+pf_fus_hi = * + 1
+        adc #0
         sta tus+1
         lda tus+2
         adc #0
@@ -779,6 +778,10 @@ play_frame:
         sta ended
         jmp gates_off
 @r:     rts
+        .assert >@tick = >@sd, ldwarning, "play_frame: the tick loop crosses a page (a cycle more a tick)"
+.if MP_VIS                      ; (the plain build's crossed before 0.33 too)
+        .assert >@trk = >@next, ldwarning, "play_frame: the tracks' loop crosses a page"
+.endif
 
 ; due: carry set when track trk's next event is due (t_next <= now)
 due:    ldx trk
@@ -1084,7 +1087,7 @@ chan_resolve:
 
 ; sid_init: the SIDs' registers 0, the volume up
 sid_init:
-        lda #$0F
+        lda instr_vol           ; (0.33: VOL's)
         jmp sids_clear
 
 
@@ -1473,6 +1476,7 @@ bi_names:
 ; take_args: the command line (SHELL.md, Arguments): MIDIPLAY ["]NAME["]
 ; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive (Minibench gives it
 ; for a file on another drive than its own)
+        ov_init_seg             ; (0.33: once, at the start)
 take_args:
         lda #0
         sta flen
@@ -1544,6 +1548,7 @@ take_args:
         sta fname,x
         inx
 :       rts
+        ov_init_end
 
 ; choose: the file chooser (playing stopped: it has its own IRQ); carry
 ; set: cancelled. The screen drawn again
@@ -1616,20 +1621,7 @@ load_file:
         jsr own_lib             ; (0.25: NAME.IN64, else the default)
         jsr tl_build
         jsr draw_info
-        lda frame_us            ; FRAME_US x TPQ
-        sta m1
-        lda frame_us+1
-        sta m1+1
-        lda tpq
-        sta m2
-        lda tpq+1
-        sta m2+1
-        jsr mul16
-        ldx #3
-:       lda prod,x
-        sta fstep,x
-        dex
-        bpl :-
+        jsr spd_apply           ; FRAME_US x TPQ x the speed (0.33)
         ldx #0                  ; (0.27) NSLOTS x TPQ: a microsecond more
         stx tpq8+2
         stx tpq8+3
@@ -3287,6 +3279,34 @@ ov_put: ldx #>(__VISOV_SIZE__+255)      ;  variables' place after)
 
 .endif
 
+; (0.33: chosen_name and halt here, after play_frame: its tick loop and
+; its tracks' loop each in a page, as before, no branch a page off)
+; chosen_name: the chooser's answer as fname (fname_ok 0: too long)
+chosen_name:
+        lda #0
+        sta fname_ok
+        ldx ch_olen
+        cpx #NAME_MAX+1
+        bcs @r
+        inc fname_ok
+        stx flen
+:       dex
+        bmi :+
+        lda ch_out,x
+        sta fname,x
+        jmp :-
+:       lda ch_drive
+        sta drive
+@r:     rts
+
+; halt: playing stopped, the gates off (before the chooser, a load)
+halt:   sei
+        lda #0
+        sta playing
+        jsr gates_off
+        cli
+        rts
+
 ; acc_add: acc += 4 bytes at tpq8 + X (0: tpq8, 1 us more; fstep - tpq8)
 acc_add:
         ldy #0
@@ -3303,6 +3323,7 @@ acc_add:
 
 ; nt_conv: (0.27) on NTSC the note table (PAL's) made NTSC's: each x
 ; 985248 / 1022727 (63134 / 65536), rounded: the same or one step off
+        ov_init_seg             ; (0.33: once, at the start)
 nt_conv:
         lda ntsc
         beq @r
@@ -3329,6 +3350,7 @@ nt_conv:
         dey
         bpl :-
 @r:     rts
+        ov_init_end
 
 ; mul16: prod (32 bits) = m1 x m2 (16 bits each; m2 is lost)
 mul16:  lda #0
@@ -3523,8 +3545,7 @@ draw_play:
         lda #0
         sta tempo_new
 .endif
-        ldx #R_TEMPO
-        jsr clear_val
+        jsr draw_ctl            ; (0.33: SPEED, VOL; the row cleared)
         lda loaded
         beq @time
         sei
@@ -4191,9 +4212,28 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         sec
         rts
 :       cmp #BAR_ROW
-        beq :+
-        jmp tl_click            ; (the tabs, the track list's rows)
-:       ldx mc_col
+        beq @bar
+        ldx view                ; (0.33) the voices' tab: VOL's and
+        bne @tl                 ;  SPEED's - and + (the cell after too)
+        cmp #R_SIDS
+        beq @ctl
+        ldx #2
+        cmp #R_TEMPO
+        beq @ctl
+@tl:    jmp tl_click            ; (the tabs, the track list's rows)
+@ctl:   lda mc_col
+        sec
+        sbc #CTL_COL+6
+        cmp #2
+        bcc :+
+        inx
+        sbc #7                  ; (carry set)
+        cmp #2
+        bcs @no
+:       lda ctl_keys,x
+        sec
+        rts
+@bar:   ldx mc_col
         lda bar_key,x           ; the button there (0: none)
         beq @no
         sec
@@ -4216,6 +4256,7 @@ quit_hook:
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
 ; as KLING finds it)
+        ov_init_seg             ; (0.33: once, at the start)
 detect_system:
         lda #0
         sta ntsc
@@ -4230,6 +4271,7 @@ detect_system:
         bmi @w3
         inc ntsc
 @pal:   rts
+        ov_init_end
 
         .segment "HICODE"
 ; ---------------------------------------------------------------------------
@@ -5119,6 +5161,8 @@ k_minus:
         .byte $2C
 k_plus: lda #1
         sta tl_d
+        ldx view                ; (0.33) the voices' tab: the volume
+        beq k_vol
         jsr tl_cur
         bcs k_back
         cpx #DRUM_CH            ; (the drums: their kit's, not chosen here)
@@ -5144,6 +5188,162 @@ k_file: jsr tl_cur              ; the file's own instrument again
         bcs k_back
         lda #0
         beq k_ovr
+
+; ---------------------------------------------------------------------------
+; VOL and SPEED (0.33; the user: "two controls to midiplay, one for volume
+; and one for playback speed (0.5 - 2.0)"): + and - (the voices' tab), and
+; , and . (< >) the speed, or a click on their - and +. Kept while
+; MIDIPLAY runs (in the code: instr_vol, spd_i)
+
+; k_vol: the volume A (+1 or -1) further, 0-15: every SID's at once
+k_vol:  clc
+        adc instr_vol
+        cmp #16
+        bcs k_back              ; (below 0, past 15: as it is)
+        sta instr_vol
+        jsr vol_put
+        jmp k_ctl
+k_slow: lda #$FF                ; the speed a step down, or up
+        .byte $2C
+k_fast: lda #1
+        clc
+        adc spd_i
+        cmp #NSPD
+        bcs k_back
+        sta spd_i
+        jsr spd_apply
+k_ctl:  inc tempo_new           ; (drawn again: draw_ctl)
+        jmp loop
+
+; vol_put: the volume (instr_vol) to the SIDs now, their filters' bits
+; kept (instr.inc's filt_write, as the engine writes it)
+vol_put:
+        sei
+        ldy #0
+        jsr filt_write
+        lda nchips
+        lsr a
+        bcs :+                  ; (one SID)
+        tay
+        jsr filt_write
+:       cli
+        rts
+
+        .pushseg                ; (CODE: room since st_init's move)
+        .segment "CODE"
+NSPD    = 11                    ; the speeds: 0.50 to 2.00, in twentieths
+SPD_ONE = 5                     ;  (1.00: as before, to the bit)
+spd_m:  .byte 10, 12, 14, 16, 18, 20, 22, 25, 30, 35, 40
+        .assert spd_m+SPD_ONE < spd_m+NSPD, error, "SPD_ONE"
+
+; spd_apply: the speed (step spd_i: m twentieths) to the timing: fus,
+; the piece's microseconds a frame (FRAME_US x m / 20 = frame5 x m / 4:
+; the time shown is the piece's), and fstep = fus x TPQ, the ticks'
+; sum a slot (play_frame). The ticks' remainder (acc) is kept: a new
+; speed goes on from where it is, no jump. (m2's high byte is 0 after
+; every mul16)
+spd_apply:
+spd_i = * + 1
+        ldx #SPD_ONE
+        lda spd_m,x
+        sta m2
+        lda frame5
+        sta m1
+        lda frame5+1
+        sta m1+1
+        jsr mul16               ; frame5 x m (at most 18 bits)
+        ldx #2
+:       lsr prod+2              ; / 4: fus
+        ror prod+1
+        ror prod
+        dex
+        bne :-
+        lda prod
+        sta m1
+        lda prod+1
+        sta m1+1
+        lda tpq
+        sta m2
+        lda tpq+1
+        sta m2+1
+        jsr mul16               ; fus x TPQ
+        sei
+        lda m1
+        sta pf_fus
+        lda m1+1
+        sta pf_fus_hi
+        ldx #3
+:       lda prod,x
+        sta fstep,x
+        dex
+        bpl :-
+        cli
+        rts
+
+; draw_ctl: SPEED - 1.00 + on the tempo's row (the row cleared first),
+; VOL - 15 + on the SIDs'; dp then at the tempo's value
+CTL_COL = 20                    ; SPEED's column: its - 6 on, its + 13 on
+draw_ctl:
+        lda #COL_BTN            ; the buttons - and +
+        sta COLRAM+R_TEMPO*40+CTL_COL+6
+        sta COLRAM+R_TEMPO*40+CTL_COL+13
+        sta COLRAM+R_SIDS*40+CTL_COL+6
+        sta COLRAM+R_SIDS*40+CTL_COL+13
+        ldx #R_SIDS
+        ldy #CTL_COL+2
+        jsr at
+        lda #<txt_vol
+        ldy #>txt_vol
+        jsr puts
+        lda instr_vol           ; (0-9: a blank, the digit)
+        cmp #10
+        bcs :+
+        pha
+        lda #CH_BLOCK
+        jsr putc
+        pla
+        ora #'0'
+        jsr putc
+        bcc @vp                 ; (putc: carry clear)
+:       jsr put2
+@vp:    jsr @plus
+        ldx #R_TEMPO
+        jsr clear_val
+        ldy #CTL_COL
+        jsr at
+        lda #<txt_spd
+        ldy #>txt_spd
+        jsr puts
+        ldx spd_i               ; the speed: m x 5 hundredths
+        lda spd_m,x
+        asl a
+        asl a
+        adc spd_m,x
+        ldx #'0'-1
+        sec
+:       inx
+        sbc #100
+        bcs :-
+        adc #100
+        pha
+        txa
+        jsr putc
+        lda #'.'
+        jsr putc
+        pla
+        jsr put2
+        jsr @plus
+        ldx #R_TEMPO
+        ldy #VAL_COL
+        jmp at
+@plus:  lda #<txt_plus
+        ldy #>txt_plus
+        jmp puts
+txt_vol:  .byte "VOL -   ", 0
+txt_spd:  .byte "SPEED - ", 0
+txt_plus: .byte " +", 0
+ctl_keys: .byte '-', '+', ',', '.'      ; (mouse: VOL's - +, SPEED's)
+        .popseg
 
 ; ---------------------------------------------------------------------------
 ; The raster's lines (R, 0.19): the player's time in a frame, seen. While
@@ -5681,7 +5881,7 @@ playing:   .res 1
 ended:     .res 1               ; 1: the song's end
 end_shown: .res 1
 tpq8:      .res 4               ; 8 x TPQ (acc_add: fstep follows)
-fstep:     .res 4               ; FRAME_US x TPQ
+fstep:     .res 4               ; FRAME_US x TPQ (x the speed: spd_apply)
 tempo8:    .res 4               ; 8 x tempo: a tick in eighths (0.27)
 acc:       .res 4               ; microseconds x TPQ, not yet ticks
 tempo:     .res 3               ; microseconds a quarter note
@@ -5725,7 +5925,7 @@ sb0:       .res 1               ; the tick (low) at the frame's start, and
 sb:        .res NSLOTS          ;  after each eighth
 slot_p:    .res 2               ; a slot in cycles (SLOT_PAL, SLOT_NTSC)
 ffrac_c:   .res 1               ;  summed; a frame's (FRAC_PAL, FRAC_NTSC)
-frame_us:  .res 2               ; a frame in microseconds
+frame5:    .res 2               ; a frame in microseconds / 5 (spd_apply)
 tus:       .res 3               ; microseconds into the second
 secs:      .res 2               ; seconds played
 vcnt:      .res 1
