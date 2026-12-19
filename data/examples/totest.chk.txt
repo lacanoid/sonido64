@@ -11,6 +11,9 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.81:
+[ ] COBOL: LOAD "POLYSORT" LOADS
+
 0.80:
 [ ] FORTRAN: CRSR UP/DOWN SCROLLS LIST
 [ ] COBOL128 80 COL: SCROLL, EDIT LINE

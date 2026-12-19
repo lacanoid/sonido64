@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **xdos64 0.26: COBOL loads again** (the user: "cobol 0.20 on run64 0.80 doesn't load a file but says 62, file not found"): the file library (0.25) called the KERNAL with BASIC's ROM in, so a name kept under it (COBOL's, at $B356) went to the drive as ROM bytes; now BASIC stays out ($36). FORTRAN's names are below $A000, so it was not hit. Checked in VICE with and without the REU (UBENCH's built-in library): LOAD "POLYSORT", a .CBL from Bench, SAVE.
 - **The busy cloud stays still** (the user: "sleepy mouse pointer really doesn't need to be animated. might save a few bytes."): `busy_tick` gone; 74 bytes back in Minibench, CHOOSE and txed64, 3-5 in KLING, READ and CHECKLIST.
 - **FORTRAN and COBOL scroll the listing** (the user: "some c64 programs, especially monitors have a feature where one can "scroll" the listing by using CRSR up/down when on the top or bottom screen line. the display would scroll and a previous/next line would appear."; "scrolling yes for 0.80"): CRSR up on the top row brings in the line before, CRSR down on the bottom row the line after, printed as LIST prints them so RETURN edits them; long lines whole; C64 and C128 40/80. APL next release ("delay scrolling in APL for the next release.").
 - **RUN/STOP at the prompt silences the SID** in FORTRAN, COBOL and APL 0.19 (the user: "languages: if run/stop is pressed at the toplevel REPL silence the sounds.").

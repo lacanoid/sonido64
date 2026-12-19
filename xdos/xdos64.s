@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.25"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.26"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1132,12 +1132,12 @@ xs_dma2:
 
 ; xk_call: the KERNAL's routine at $FF00 + xk_j+1 (its jump table: the
 ; serial bus's LISTEN ... ACPTR), for the library under the KERNAL (the
-; built-in driver, dv_chg): the KERNAL in for it, out again, the
+; built-in driver, dv_chg): the KERNAL in for it (BASIC stays out), out again, the
 ; interrupts off again (ACPTR and TKSA end with CLI). A in and out; Y lost
         .if !XDOS_EMBED
 xk_call:
-        ldy #$37
-        sty R6510
+        ldy #$36                ; (0.26: BASIC out, the RAM under it read:
+        sty R6510               ;  COBOL's names there; the KERNAL needs no BASIC)
 xk_j:   jsr $FF00
         sei
         ldy #$35
