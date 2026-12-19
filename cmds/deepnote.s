@@ -41,16 +41,19 @@
 ; arpeggiate d and a notes a bit").
 ;
 ; In a window in the mac64 skin (docs/GUI.md): the title bar with the
-; close box, the button bar, the SIDs' row (screen row 23: each address, lit
-; when used; a click uses that many), the status line (N SIDS, M VOICES;
-; what is playing; PAL or NTSC). The button bar:
-;   PLAY    from the start, the same random start again (P or SPACE;
-;           lit while playing)
-;   STOP    the voices let go (S or SPACE)
-;   AGAIN   a new random start, played (A)
+; close box, the button bar, the SIDs' row (screen row 23: each address a
+; toggle, lit when it plays, 0.11, the user: "make those toggles, so the
+; user can select which sids to play": a click or keys 1-8; one stays lit;
+; playing, played again at once with the new set), the status line (N
+; SIDS, M VOICES; what is playing; PAL or NTSC). The button bar:
+;   PLAY    one toggle (0.11; the user: "deepnote has "play", "stop"
+;           and "again" buttons. one should be enough, lit up when
+;           playing"): stopped, a play glyph and PLAY: a click, P or SPACE
+;           plays a new random start; playing, lit, a stop glyph and
+;           STOP: the voices let go (S too); the right button, SHIFT+P or
+;           R: the same start again (REPLAY); A a new start (a key only)
 ;   SLOW    a toggle (L; lit when on): one and a half times as long
-;   SIDS n  how many SIDs are used, one more (I; shifted or the right
-;           button: one less); played again
+; (0.11: no SIDS button, no I: the SIDs' row instead)
 ; Q, C= + Q, RUN/STOP or the close box quits. The @ in the title bar's
 ; corner, C= + B or C= + @: feedback (FEEDBACK builds: do_fb). The mouse (1351, port 1):
 ; the pointer (sprite 7) shows when it moves.
@@ -89,7 +92,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.10"
+.define DEEPNOTE_VERSION "0.11"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -164,6 +167,8 @@ CTRL_TXT = $1B                  ; $D011: text, 25 rows
 CTRL_BM  = $3B                  ;  hires bitmap
 CH_BLOCK = $A0                  ; a blank cell (all paper)
 CH_PLAIN = $F0 | COL_PAPER      ; solid: the plain rows (BOXES')
+CH_PLAY  = $E0                  ; a play triangle (ours: font_src, 0.11)
+CH_STOP  = $E1                  ; a stop square
         .assert COL_PAPER < 2, error, "CH_PLAIN: $F0-$F1"
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CLOSE = $FF                 ; (the close box clicked)
@@ -283,8 +288,9 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mb_prev
         sta NDX
         jsr sid_find            ; the SIDs (all used)
-        lda nsid
-        sta nuse
+        lda #$FF                ; (all the SIDs lit)
+        sta smask
+        jsr sids_use
         jsr set_rate
         lda VIC_RASTER          ; the seed: never 0
         ora #1
@@ -590,9 +596,9 @@ sid_regs:
         ldx nuse
 @s:     dex
         bmi @r
-        lda sid_lo,x
+        lda u_lo,x
         sta vp
-        lda sid_hi,x
+        lda u_hi,x
         sta vp+1
         ldy #SID_FCLO
         lda sf_t
@@ -630,10 +636,7 @@ do_play:
         sta seed
         lda seed0+1
         sta seed+1
-        lda nuse                ; the voices: 3 a SID used
-        asl a
-        adc nuse
-        sta nv
+        jsr sids_use            ; the voices: 3 a SID used (lit)
         lda #0                  ; voice v = SID v mod nuse, its voice v / nuse
         sta tick
         sta tick+1
@@ -667,11 +670,11 @@ do_play:
         ldx #0                  ; X the voice, Y its SID, sf_t its voice there
         ldy #0
         sty sf_t
-@v:     lda sid_lo,y
+@v:     lda u_lo,y
         clc
         adc sf_t
         sta vr_lo,x
-        lda sid_hi,y
+        lda u_hi,y
         sta vr_hi,x
         iny
         cpy nuse
@@ -1810,7 +1813,14 @@ poll:   lda STKEY               ; RUN/STOP: quit
         beq @quit
         cmp #KEY_CLOSE
         beq @quit
-        ldx #KEYS_N-1
+        cmp #'1'                ; 1-8: that SID on or off (0.11)
+        bcc :+
+        cmp #'9'
+        bcs :+
+        sbc #'1'-1              ; (carry clear)
+        sta sid_click
+        lda #KEY_SID
+:       ldx #KEYS_N-1
 :       cmp key_tab,x
         beq @do
         dex
@@ -1827,18 +1837,18 @@ poll:   lda STKEY               ; RUN/STOP: quit
         rts
 
 ; the keys and their routines
-key_tab: .byte 'P', 'S', ' ', 'A', 'L', 'I', 'I'|$80, KEY_SID
+key_tab: .byte 'P', 'S', ' ', 'A', 'L', KEY_SID, 'R', 'P'|$80
 .ifdef FEEDBACK
         .byte FB_KEY, FB_KEY2   ; C= + B, C= + @ (and the @ clicked)
 .endif
 KEYS_N = * - key_tab
-key_lo: .lobytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
-        .lobytes do_sids-1, do_sidsb-1, do_sidat-1
+key_lo: .lobytes do_space-1, do_stop-1, do_space-1, do_again-1, do_slow-1
+        .lobytes do_sidat-1, do_play-1, do_play-1
 .ifdef FEEDBACK
         .lobytes do_fb-1, do_fb-1
 .endif
-key_hi: .hibytes do_play-1, do_stop-1, do_space-1, do_again-1, do_slow-1
-        .hibytes do_sids-1, do_sidsb-1, do_sidat-1
+key_hi: .hibytes do_space-1, do_stop-1, do_space-1, do_again-1, do_slow-1
+        .hibytes do_sidat-1, do_play-1, do_play-1
 .ifdef FEEDBACK
         .hibytes do_fb-1, do_fb-1
 .endif
@@ -1869,11 +1879,11 @@ do_fb:  jsr do_stop
         jmp rs_set
 .endif
 
-; do_space: SPACE: play, or stop
+; do_space: PLAY, P, SPACE: a new start played, or stop
 do_space:
         lda state
         bne :+
-        jmp do_play
+        jmp do_again
 :       jmp do_stop
 
 ; do_slow: L: one and a half times as long, or not
@@ -1884,28 +1894,54 @@ do_slow:
         jsr set_rate
         jmp draw_bar
 
-; do_sids: I: a SID more (round to 1); shifted or the right button: one
-; less; do_sidat: the address clicked (sid_click): so many. Played again
-do_sidsb:
-        ldx nuse
-        dex
-        bne sids_set
-        ldx nsid
-        bne sids_set
-do_sids:
-        ldx nuse
-        cpx nsid
-        bcc :+
-        ldx #0
-:       inx
-sids_set:
-        stx nuse
-        jsr draw_sids
-        jmp do_play
+; do_sidat: SID sid_click (clicked, or keys 1-8) on or off (0.11); the
+; last one lit stays (said in the status line); playing: played again
+; at once (the same start) with the new set, else from the next PLAY
 do_sidat:
         ldx sid_click
-        inx
-        bne sids_set
+        cpx nsid
+        bcs sids_r
+        jsr @flip
+        bne @ok                 ; (nv: 0 when none lit)
+        jsr @flip               ; none: as it was
+        jsr draw_status
+        lda #<txt_one
+        ldy #>txt_one
+        ldx #21
+        jmp puts_x
+@ok:    jsr draw_sids
+        lda state
+        beq :+
+        jmp do_play
+:       jmp draw_status
+@flip:  ldx sid_click
+        lda bits,x
+        eor smask
+        sta smask
+        ; (on to sids_use)
+
+; sids_use: u_lo/u_hi the SIDs lit (smask), nuse so many, nv 3 a SID
+; (Z: nv 0)
+sids_use:
+        ldx #0                  ; X the SID found, Y the ones lit
+        ldy #0
+@l:     lda smask
+        and bits,x
+        beq :+
+        lda sid_lo,x
+        sta u_lo,y
+        lda sid_hi,x
+        sta u_hi,y
+        iny
+:       inx
+        cpx nsid
+        bcc @l
+        sty nuse
+        tya
+        asl a
+        adc nuse
+        sta nv
+sids_r: rts
 
 ; mouse: the pointer follows the mouse; a click: carry set, A its key
 ; (shifted: the right button): a button's, the close box KEY_CLOSE, an
@@ -2157,11 +2193,14 @@ draw_sids:
         ldx #1                  ; X the column, Y the SID
         ldy #0
 @s:     sty sf_i
-        lda #COL_ON
-        cpy nuse
-        bcc :+
+        lda #COL_ON             ; lit: it plays (smask)
+        sta sf_m
+        lda bits,y
+        and smask
+        bne :+
         lda #COL_BTN
-:       sta sf_m
+        sta sf_m
+:
         lda sid_hi,y
         jsr @hex
         ldy sf_i
@@ -2193,11 +2232,20 @@ draw_sids:
         rts
 
 ; draw_bar: the button bar: ^ the next letter a key's (lit when on), a
-; space the paper, _ a space in the button; SIDS' number set first
+; space the paper, _ a space in the button; { PLAY's start (its key P, no
+; letter coloured), ~ the next letter the key's colour; SIDS' number and
+; PLAY's glyph and word (STOP while playing) set first
 draw_bar:
-        lda nuse
-        ora #'0'
-        sta bar_n
+        ldx #6                  ; PLAY's glyph and word, or STOP's
+        ldy state
+        beq :+
+        ldx #13
+:       ldy #6
+:       lda pl_txt,x
+        sta bar_pl,y
+        dex
+        dey
+        bpl :-
         ldx #0                  ; X: the text, Y: the column
         ldy #0
         stx key
@@ -2207,13 +2255,18 @@ draw_bar:
         cmp #'^'
         bne :+
         lda bar,x               ; ^X: the button's key is X
-        sta key
-        jsr is_lit
-        sta bcol
-        lda #COL_KEY
+        jsr bar_key1
+@kc:    lda #COL_KEY
         sta kcol
         bne @n
-:       cmp #' '
+:       cmp #'{'                ; PLAY's start: its key P
+        bne :+
+        lda #'P'
+        jsr bar_key1
+        jmp @n
+:       cmp #'~'                ; the next letter: the key's colour
+        beq @kc
+        cmp #' '
         bne :+
         lda #CH_BLOCK           ; between buttons: the paper, no key
         sta SCREEN+BAR_ROW*40,y
@@ -2222,6 +2275,8 @@ draw_bar:
         lda #0
         sta key
         sta bar_key,y
+        lda #COL_BTN            ; (the next button's letters before its ^)
+        sta bcol
         iny
         bne @n
 :       cmp #'_'
@@ -2241,7 +2296,7 @@ draw_bar:
         lda key
         sta bar_key,y
         iny
-        bne @n
+        jmp @n
 @rest:  lda #CH_BLOCK           ; the rest of the row: paper
         sta SCREEN+BAR_ROW*40,y
         lda #COL_PAPER
@@ -2252,6 +2307,22 @@ draw_bar:
         cpy #40
         bcc @rest
         rts
+
+; bar_key1: A = the button's key (draw_bar's ^, X after it): key, bcol
+; (lit or not); a letter before the ^ (S^LOW) its key and colour too
+; (0.11: clickable, lit)
+bar_key1:
+        sta key
+        jsr is_lit
+        sta bcol
+        lda bar-2,x
+        cmp #' '
+        beq :+
+        lda key
+        sta bar_key-1,y
+        lda bcol
+        sta COLRAM+BAR_ROW*40-1,y
+:       rts
 
 ; is_lit: A = a button's key: COL_ON when it is on, else COL_BTN (X, Y
 ; kept)
@@ -2281,11 +2352,13 @@ puts:   sta cp
 
 ; scr_rev: ASCII to a font code (the button bar's text)
 scr_rev:
+        cmp #CH_PLAY            ; (our glyphs: as they are)
+        bcs :++
         cmp #$40
         bcc :+
         and #$3F
 :       ora #$80
-        rts
+:       rts
 
 ; rnd: A = the next of a 16-bit xorshift (7, 9, 8) (BOXES')
 rnd:    lda seed+1
@@ -2307,6 +2380,8 @@ txt_sid: fcode " SID"
         .byte 0
 txt_voices: fcode " VOICES"
         .byte 0
+txt_one: fcode "KEEP ONE SID"
+        .byte 0
 txt_pal: fcode "PAL"
         .byte 0
 txt_ntsc: fcode "NTSC"
@@ -2321,7 +2396,7 @@ ph_3:   fcode "THE CHORD: D"
         .byte 0
 ph_4:   fcode "FADING"
         .byte 0
-ph_5:   fcode "DONE: P OR A"
+ph_5:   fcode "DONE: P OR R"
         .byte 0
 ph_lo:  .lobytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
 ph_hi:  .hibytes ph_0, ph_1, ph_2, ph_3, ph_4, ph_5
@@ -2377,8 +2452,9 @@ mul40_hi: .repeat PF_ROWS, rr
 bits:   .byte $80, $40, $20, $10, $08, $04, $02, $01
 
 ; the button bar (in RAM: the number of SIDs written in)
-bar:    .byte " ^PLAY ^STOP ^AGAIN S^LOW S^IDS_"
-bar_n:  .byte "1", 0
+bar:    .byte "  {"
+bar_pl: .byte CH_PLAY, "_~PLAY   S^LOW", 0
+pl_txt: .byte CH_PLAY, "_~PLAY", CH_STOP, "_~STOP" ; (bar_pl's first 7)
 
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
@@ -2445,6 +2521,11 @@ fb_list:                        ; (do_fb: text, $DD00 left alone)
 ; copied there at the start)
         .segment "FONT"
 font_src: .incbin "chars14_mac.bin", 0, $E0*8
+; 0.11: two glyphs of our own at its spare $E0-$E1 (a clear bit the ink),
+; PLAY's: a play triangle and a stop square, the letters' height (rows 1-6)
+        .assert * = FONT + CH_PLAY*8, lderror, "the glyphs at CH_PLAY"
+        .byte $FF, $9F, $87, $81, $81, $87, $9F, $FF   ; CH_PLAY
+        .byte $FF, $81, $81, $81, $81, $81, $81, $FF   ; CH_STOP
 
 ; the variables: in bank 1 after VARS (0.07; deepnote.cfg's BSSMEM)
         .segment "BSS"
@@ -2452,7 +2533,10 @@ pal:     .res 1                 ; not 0: PAL
 bank0:   .res 1                 ; $DD00: bank 0
 bank1:   .res 1                 ;  bank 1
 nsid:    .res 1                 ; the SIDs found
-nuse:    .res 1                 ;  used (the first so many)
+nuse:    .res 1                 ;  used (lit; 0.11: any of them)
+smask:   .res 1                 ;  lit: bit 7 SID 0 ... (bits)
+u_lo:    .res NSID_MAX          ;  the lit ones' addresses (sids_use)
+u_hi:    .res NSID_MAX
 sid_lo:  .res NSID_MAX          ; their addresses
 sid_hi:  .res NSID_MAX
 sid_click: .res 1               ; (an address clicked)
@@ -2505,7 +2589,8 @@ sh_x16:  .res 1                 ;  $D016: x (40 columns)
 sh_s:    .res 1                 ;  (sh_hb: bit 7, the pointer on the line)
 sh_bk:   .res 1                 ;  (sh_hb: $DD00)
 arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
-arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
+arp_x:   .res NV_MAX            ;  each voice's (arp_v; $FF none; 0.11: all
+                                ;   NV_MAX, 6 overran into key ... bar_key)
 key:     .res 1                 ; (draw_bar)
 kcol:    .res 1
 bcol:    .res 1
