@@ -17,11 +17,11 @@ RESTORE is the only key that gives an NMI, so it is the only key that reaches a 
 
 | Pressed | What happens |
 | --- | --- |
-| **C= + RESTORE** | **suspend** (recommended). The handler reads the C= key from the keyboard matrix itself (CIA 1 port A $7F, port B bit 5; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick and the 1351 only drive bits 0-4, so they cannot fake a C= |
+| **CTRL + RESTORE** | **suspend** (the user, 2026-12-19: "CTRL + RESTORE is not good as it is already used for u64 firmware menu. let's use ctrl-restore."). The handler reads CTRL from the keyboard matrix itself (CIA 1 port A $7F, port B bit 2; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick drives bit 2 too (left), so the handler reads port B once more with port A $FF (no column): bit 2 low then is the joystick, not CTRL, and the NMI goes on as RESTORE alone |
 | RESTORE alone | as now: nothing (release builds), the dump (DEV) |
 | RUN/STOP + RESTORE | as now: the program is left, the shell comes |
-| C= + RESTORE in Bench or a shell, or no program running (the crash record not `CRS_RUN`) | nothing |
-| C= + RESTORE without an REU, or with no room | one red border frame, then as RESTORE alone |
+| CTRL + RESTORE in Bench or a shell, or no program running (the crash record not `CRS_RUN`) | nothing |
+| CTRL + RESTORE without an REU, or with no room | one red border frame, then as RESTORE alone |
 
 Why not a double RESTORE: the RESTORE line is debounced in hardware, one NMI a press, but telling two presses from one needs a clock, and the jiffy clock stops when the program runs without the KERNAL's IRQ.
 
@@ -169,7 +169,7 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 
 Each step is one release.
 
-1. **Take, list, drop**: C= + RESTORE takes the frame (the dump's path made general), the refusals, Bench comes. TASKS lists and drops, with no resume yet. The `SUSPEND` default partition. Tested: frames listed, kept across a reset.
+1. **Take, list, drop**: CTRL + RESTORE takes the frame (the dump's path made general), the refusals, Bench comes. TASKS lists and drops, with no resume yet. The `SUSPEND` default partition. Tested: frames listed, kept across a reset.
 2. **Resume, plainly**: memory, CPU, VIC, colour RAM, the CIAs' ports, DDRs and CRs, the tail. Programs without timers of their own (BASIC programs, READ, txed64) resume.
 3. **The hard I/O**: the raster line, latch and mask probes; the SIDs; `$D030`/`$D031`; the REU's registers (the tail's long form). SUSTEST in VICE, then on the U64.
 4. **The core patched at resume**, `KEEP_TINY`; resume after a reset and after a new xdos64.
@@ -180,7 +180,7 @@ Each step is one release.
 
 | Question | Recommended |
 | --- | --- |
-| The key: C= + RESTORE, CTRL + RESTORE, or a double RESTORE? | **C= + RESTORE**: one NMI, the matrix read directly, no clock needed |
+| The key | **decided: CTRL + RESTORE** (CTRL + RESTORE opens the U64's firmware menu) |
 | Arm NMINV for programs without letters, which may overwrite the trampoline? | **yes** (the user asked for any program; the worst case is a crash the crash record catches). Not for `#C`, `#N` or `#H` |
 | A `SUSPEND` partition in the default table? | **yes**, banks 2 up to XDOS's (256 KB: 0-1) |
 | The TOD clocks: put back, or left running? | **left running** |

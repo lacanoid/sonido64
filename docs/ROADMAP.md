@@ -94,7 +94,7 @@ MB64 (ROM font, 61 blocks) would be smaller still, but RUN64 starts only UBENCH,
 | imon kept the same way | idea | a few lines in imon |
 | The core itself kept in the REU, put back when a program overwrote it | idea | |
 | Reusing the pages of replaced blocks; deleting a block | open | now only a new EBR frees them |
-| **Suspending a whole program to the REU and back** (the user, 2026-12-19: "this seems important and useful."): C= + RESTORE in any program saves the machine to the REU (a bank and 5 pages a frame, a `SUSPEND` partition), Bench comes, TASKS lists the frames with RESUME and DROP; the program resumes where it was. Builds on the swap and the DEV build's RESTORE dump; the write-only I/O probed | designed, **important** | [SUSPEND.md](SUSPEND.md) |
+| **Suspending a whole program to the REU and back** (the user, 2026-12-19: "this seems important and useful."): CTRL + RESTORE in any program saves the machine to the REU (a bank and 5 pages a frame, a `SUSPEND` partition), Bench comes, TASKS lists the frames with RESUME and DROP; the program resumes where it was. Builds on the swap and the DEV build's RESTORE dump; the write-only I/O probed | designed, **important** | [SUSPEND.md](SUSPEND.md) |
 | DISK UTILITY (the partition tool), the RAM disk | designed | [DISKUTIL.md](DISKUTIL.md); the RAM disk as in XDOS.md |
 
 ## Shells, commands and files
