@@ -1013,6 +1013,20 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         lda #<ch_t_read         ; row 23: reading
         ldy #>ch_t_read
         jsr ch_msg_now          ; (A = 0 after it)
+.ifdef CH_FDIR
+        lda ch_drive            ; (the file API: common/fdir.inc)
+        sta fdr_fcb+FC_DEV
+        lda #1
+        ldx #<ch_dollar
+        ldy #>ch_dollar
+        jsr fdr_open
+        bcs @done
+@line:  jsr fdr_next
+        bcs @done
+        jsr ch_parse
+        jmp @line
+@done:  jsr fdr_close
+.else
         sta ch_i                ; 0: the header line next
         lda #1
         ldx #<ch_dollar
@@ -1050,6 +1064,7 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
 @done:  jsr CLRCHN
         lda #2
         jsr CLOSE
+.endif
 .ifdef PORTS_BUSY
         jsr busy_off
 .endif
@@ -1057,6 +1072,56 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         ldy #>ch_t_none
         jmp ch_msg_now
 
+.ifdef CH_FDIR
+; ch_parse: one record (fdir.inc's fdr_rec): the header, or an entry (a
+; separator's label as its name, fakedir.inc's rule in fdir.inc)
+ch_parse:
+        ldx fdr_rec+DE_NLEN
+        lda fdr_rec+DE_KIND
+        beq @entry
+        lsr a                   ; (DEK_HEAD 1: carry)
+        bcc @r
+        stx ch_hlen             ; the header: the disk's or directory's name
+:       dex
+        bmi @r
+        lda fdr_rec+DE_NAME,x
+        sta ch_head,x
+        bcs :-
+@entry: lda ch_n
+        cmp #CH_MAX
+        bcs @r
+        jsr ch_name_at          ; ch_p: its place
+        ldy fdr_rec+DE_NLEN
+        ldx #0
+.ifndef CH_NOFAKE
+        lda fdr_rec+DE_FLAG
+        and #DEF_SEP
+        beq :+
+        ldy fdr_rec+DE_LLEN
+        ldx fdr_rec+DE_LOFF
+:
+.endif
+        sty ch_len
+        ldy #0
+:       cpy ch_len
+        beq :+
+        lda fdr_rec+DE_NAME,x
+        sta (ch_p),y
+        inx
+        iny
+        bne :-
+:       ldx ch_n
+        lda ch_len
+        sta ch_elen,x
+        lda fdr_rec+DE_TEXT
+        sta ch_t1,x
+        lda fdr_rec+DE_TEXT+1
+        sta ch_t2,x
+        lda fdr_rec+DE_TEXT+2
+        sta ch_t3,x
+        jmp ch_kept
+@r:     rts
+.else
 ; ch_parse: one line (ch_line, ch_j bytes): the header, or an entry
 ch_parse:
         ldy #0                  ; the first quote
@@ -1141,6 +1206,8 @@ ch_parse:
         sta ch_t2,x
         lda ch_line+2,y
         sta ch_t3,x
+.endif
+ch_kept:                        ; (the entry stored: kept, or not)
 .ifndef CH_NOFAKE
         jsr ch_fake
         bcs @nk
@@ -1198,11 +1265,19 @@ ch_wheel:
         .segment "HICODE"
 .endif
 ch_fake:
+.ifdef CH_FDIR
+        lda fdr_rec+DE_FLAG     ; (the label already the name: ch_parse)
+        and #DEF_SEP
+        beq @file
+        lda ch_len
+        beq @end                ; (no label: the end of a folder)
+.else
         lda ch_len
         jsr fd_sep
         sta ch_len
         bcc @file
         beq @end                ; (no label: the end of a folder)
+.endif
         inc ch_fcnt
         lda ch_fcnt
         sta ch_fin
@@ -1243,6 +1318,7 @@ ch_fake:
         cmp #1
         rts
 
+.ifndef CH_FDIR
 FD_P = ch_p
 .ifdef CH_FDFONT                ; (fakedir.inc's code in FONT2: KLANG)
         .pushseg
@@ -1251,6 +1327,7 @@ FD_P = ch_p
         .include "fakedir.inc"
 .ifdef CH_FDFONT
         .popseg
+.endif
 .endif
 .ifdef CH_FAKEHI
         .popseg

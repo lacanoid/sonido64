@@ -1298,6 +1298,12 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word ult_nox, ult_nox, ult_nox, ult_nox
         .endif
         .word xb_ask
+        .if XD_FULL
+        .word xf_call           ; (f_dir: uf_f_open + FN_DIR)
+        .assert uf_f_dir = uf_f_open + FN_DIR, error, "uf_f_dir: uf_f_open + FN_DIR"
+        .else
+        .word ult_nox
+        .endif
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1985,6 +1991,7 @@ xf_y:   .byte 0
 xf_v:   .res 7
         .assert NMINV = CINV + 4, error, "xf_call: CINV, CBINV, NMINV"
 FS_LIB = 1
+FS_DIR = 1
 FS_FNLEN = FNLEN
 fk_open   = xf_open
 fk_close  = xf_close
