@@ -12,7 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.82:
-[ ] DUP SORT 8, RESET, DUP UNDO 8: AS WAS
+[ ] DUP SORT 8, RESET, UNDO 8: AS WAS
 [ ] DUP UNDO ON DRIVE 10 (U64 IEC)
 [ ] FORTH: 2 3 + . SHOWS 5 OK
 [ ] FORTH: STOP+RESTORE IN A WORD: OK
