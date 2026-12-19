@@ -23,6 +23,7 @@
   - [ISHOWSPEED](ISHOWSPEED.md): how fast is the disk?
   - [SYSINFO](SYSINFO.md): what is this machine? INFO's report in a window with tabs.
   - [CALC](CALC.md), an RPN calculator in the way of the classic scientific and programmer's pocket calculators (0.05: the RPN core, the scientific functions and statistics, INTEGER mode, keystroke programs and NAME.CAL files; light and dark).
+  - The languages, FORTRAN, COBOL and APL: [LANGUAGES.md](LANGUAGES.md); a fourth, xBase (a dot prompt, dBase III's language, `.DBF` tables shared with COBOL), designed: [XBASE.md](XBASE.md).
   - The commands and demos (ALARM CLOCK, INFO, CHOOSE, KEYCAPS, PREFS (PREFERENCES.md), BOXES, PLANETS, LISSAJOUS, BALLS, PUZZLE, UILAB): [CLI.md](CLI.md#commands); RASTER, raster effects from display lists: [RASTER.md](RASTER.md); every program with its version: [the programs](#the-programs), below.
 - **How sounds are made:** [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer, effects and instruments, an instrument's 16 bytes as a synth patch with recipes; figures computed from the engine.
 - **The words used:** [GLOSSARY.md](GLOSSARY.md).
