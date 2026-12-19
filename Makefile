@@ -82,7 +82,7 @@ APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay kling klang txed64
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg $(BUILD)/u64probe.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -383,7 +383,7 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
-$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o: $(BUILD)/release.inc
+$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o $(BUILD)/u64probe.o: $(BUILD)/release.inc
 # the build's date, for RUN64's line (the user, 2026-12-13: "put also a
 # build date in run64 booter"): rewritten only when the day changes
 BUILD_DATE := $(shell date +%Y-%m-%d)
@@ -620,6 +620,7 @@ DISK_D81 = $(DISK_TOP) $(DISK_TEXTS) \
 	    -write $(BUILD)/palette.prg palette.r64 \
 	    -write $(BUILD)/regex.prg regex.r64 \
 	    -write $(BUILD)/network.prg network.r64 \
+	    $(DISK_PROBE) \
 	    -write $(BUILD)/empty "----demos----,s" \
 	    -write $(BUILD)/puzzle.prg puzzle \
 	    -write $(BUILD)/boxes.prg boxes \
@@ -677,12 +678,19 @@ $(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli
 	    $(DISK_TEXTS) $(DISK_HELP) \
 	    $(DISK_BIN) $(DISK_C128) \
 	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
+	    $(DISK_PROBE) \
 	    -write $(BUILD)/empty "----tests----,s" \
 	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
 	    -write $(BUILD)/tbuf.prg tbuf \
 	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
 	python3 tools/dirsep.py $@ ----texts---- ----help---- ----bin---- ----tools---- ----tests---- ----system---- --------
 U64_DISKS += $(CLI_D81)
+# DRVPROBE (cmds/u64probe.s, common/drvprobe.inc: what a drive answers,
+# for docs/INSTALL.md and docs/DISKUTIL.md) in TOOLS on the DEV disks only
+# (make u64; the user, 2026-12-19: "so we have less tools"), until DISK
+# UTILITY's DEV build has it as PROBE
+DISK_PROBE = $(if $(filter 1,$(DEV)),-write $(BUILD)/u64probe.prg drvprobe)
+$(D81) $(CLI_D81): $(DEV_INC)
 
 # the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
 # and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
