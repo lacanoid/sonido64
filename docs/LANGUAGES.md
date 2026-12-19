@@ -4,7 +4,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.21 (C128 0.22) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 66 blocks | FORTRAN128, 69 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 FORTRAN 0.22 (C128 0.24) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 71 blocks | FORTRAN128, 75 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
@@ -18,10 +18,10 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$17DB | $1C01-$2E4F |
-| a compiled program, its code and data | $17DB-$6000 (18469 bytes) | $2E4F-$6800 (14769) |
-| the compiler, its tables | $6000-$99E9 | $6800-$A209 |
-| the source | $99E9-$BF00 (9494 free) | $A209-$BF00 (7414) |
+| the runtime | $0801-$1AA4 | $1C01-$30EE |
+| a compiled program, its code and data | $1AA4-$6000 (17756 bytes) | $30EE-$8100 (20498) |
+| the source | $9C59-$BF00 (8870 free) | $30EE-$8100 too (20497); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
+| the compiler, its tables | $6000-$9C59 | $8100-$BEE9; LOAD's and SAVE's buffer $1300-$1C00 |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
