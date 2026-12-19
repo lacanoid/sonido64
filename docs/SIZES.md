@@ -16,7 +16,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | IMON | 2052 | 9 | the command-line shell |
 | AMON | 7891 | 32 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 5759 | 23 | the file chooser command |
-| INFO | 6995 | 28 | the system report |
+| INFO | 7629 | 31 | the system report |
 | ALARMCLOCK | 9058 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8638 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
@@ -26,7 +26,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | CHECKLIST | 19646 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14888 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 14183 | 56 | what is this machine: INFO as an app (font at $2000 included) |
+| SYSINFO | 14325 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
