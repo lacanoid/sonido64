@@ -94,7 +94,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.26 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.27 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`ALARM CLOCK`](CLI.md#commands) | a clock, a stopwatch, a timer and an alarm (its sounds from `ALARMS.SN64`, snooze), as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one; an app, `ALARMCLOCK.R64`, in TOOLS (CLOCK until 0.26; CLI's `CLOCK` runs it) | 0.33 | [CLI.md](CLI.md#commands) |
 | [`BOXES`](CLI.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 400 a second in text), in a window or full screen (in bitmap each box two colours in one of 5 halftones, 155 a second); SPACE: a box a frame; then how many a second | 0.18 | [CLI.md](CLI.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, toggle buttons (lit when on, greyed, a focus ring), DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.27 | (none: a demo) |
@@ -121,7 +121,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`PALETTE`](PALETTE.md) | the Ultimate 64's colours: swatches, R G B bars, presets, LIVE on firmware 3.15+, a TEST picture, SAVE/LOAD PALETTE.DAT; in TOOLS | 0.02 | [PALETTE.md](PALETTE.md) |
 | [`NETWORK`](NETWORK.md) | a network utility, as the old Mac's: INFO, LOOKUP, PING (TCP), SCAN, FINGER, WHOIS through the Ultimate's network target; in TOOLS | 0.04 | [NETWORK.md](NETWORK.md) |
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP LOW ($2000, BASIC from $4001: with xdos64) or HIGH ($E000); parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.06 | [CONSOLE.md](CONSOLE.md) |
-| [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.03 | [REGEX.md](REGEX.md) |
+| [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.04 | [REGEX.md](REGEX.md) |
+| [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.01 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.40 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.11 | [READ.md](READ.md) |
 | [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.56 | [FILES.md](FILES.md) |

@@ -64,7 +64,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 32 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 33 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -84,7 +84,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 20 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 21 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 22 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 23 | Commands | Command, What | 17 | [CLI](CLI.md#commands) |
+| 23 | Commands | Command, What | 18 | [CLI](CLI.md#commands) |
 | 24 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 25 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 26 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
@@ -139,7 +139,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 75 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 76 | Memory (guesses) | C64 | 4 | [FORTH](FORTH.md#memory-guesses) |
 | 77 | In order | Step, What, Size | 5 | [FORTH](FORTH.md#in-order) |
-| 78 | Open questions | Question, Recommended | 11 | [FORTH](FORTH.md#open-questions) |
+| 78 | Decisions (the user, 2026-12-19: "yes, take forth recommendations.") | Question, Decided | 11 | [FORTH](FORTH.md#decisions-the-user-2026-12-19-yes-take-forth-recommendations) |
 | 79 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
 | 80 | 1. The SID, for synth people | Bit, Waveform, Sound | 4 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
 | 81 | 1. The SID, for synth people | Value, Attack, Decay, release, Value, Attack, Decay, release | 8 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
@@ -151,7 +151,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 87 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
 | 88 | Keys used everywhere | Key, Meaning | 8 | [GUI](GUI.md#keys-used-everywhere) |
 | 89 | C= + key: the program-wide commands | Keys, Command | 12 | [GUI](GUI.md#c--key-the-program-wide-commands) |
-| 90 | Typing text | Key, In a text field | 6 | [GUI](GUI.md#typing-text) |
+| 90 | Typing text | Key, In a text field | 7 | [GUI](GUI.md#typing-text) |
 | 91 | Choosing a file | Byte, What, ROM skin, chars14_mac skin | 8 | [GUI](GUI.md#choosing-a-file) |
 | 92 | Abstract sounds | Sound, Row, It means, Minibench plays it | 17 | [GUI](GUI.md#abstract-sounds) |
 | 93 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 7 | [GUI](GUI.md#transitions-2026-12-12) |
@@ -169,7 +169,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 105 | The letters | Program, +` capabilities, !` needs, #` writes | 13 | [SYS](SYS.md#the-letters) |
 | 106 | The background screen (planned) | Bits, Says | 3 | [SYS](SYS.md#the-background-screen-planned) |
 | 107 | Turbo (H): which programs | Program, H, Why | 19 | [SYS](SYS.md#turbo-h-which-programs) |
-| 108 | Memory | Where, Who | 13 | [MEMORY](MEMORY.md#memory) |
+| 108 | Memory | Where, Who | 14 | [MEMORY](MEMORY.md#memory) |
 | 109 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
 | 110 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |
 | 111 | Named areas | Name, Where, Size, What | 9 | [MEMORY](MEMORY.md#named-areas) |
@@ -177,7 +177,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 113 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 114 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 115 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 49 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 116 | By program | Program, Routines, Zero page and low RAM | 35 | [ROM](ROM.md#by-program) |
+| 116 | By program | Program, Routines, Zero page and low RAM | 36 | [ROM](ROM.md#by-program) |
 | 117 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 118 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 119 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
@@ -262,11 +262,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 198 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 199 | To measure: ISHOWSPEED | To measure, How (ISHOWSPEED 0.17), In the results | 1 | [SPEED](SPEED.md#to-measure-ishowspeed) |
 | 200 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 201 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 36 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 201 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 37 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 202 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 203 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 204 | Modules | Routine, Bytes, For, What it does | 37 | [SIZES](SIZES.md#modules) |
-| 205 | Modules | Routine, Bytes, For, What it does | 75 | [SIZES](SIZES.md#modules) |
+| 205 | Modules | Routine, Bytes, For, What it does | 76 | [SIZES](SIZES.md#modules) |
 | 206 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
 | 207 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
 | 208 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 5 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
@@ -308,12 +308,12 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 244 | The tabs | Tab (C= +), Does | 6 | [NETWORK](NETWORK.md#the-tabs) |
 | 245 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
 | 246 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
-| 247 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
-| 248 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
-| 249 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
-| 250 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 251 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 252 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc) | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
+| 247 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
+| 248 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
+| 249 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 250 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 251 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc), Release | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
+| 252 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
 | 253 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
 | 254 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
 | 255 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |

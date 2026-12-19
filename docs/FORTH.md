@@ -112,9 +112,9 @@ On the disk's FORTH folder as `.FTH`, each showing one thing:
 - **Medium**: **HANOI** (recursive, `RECURSE`, each move shown and the discs drawn); **LIFE** (on the text screen with `TEXT`: speed against FORTRAN's and APL's LIFE); **JUKEBOX** (a word set for the SID and KLING's effects: `C4 E4 G4 CHORD`, `SFX` by name); **RPN** (a calculator that extends Forth itself: new words for `SQRT`, `%`, a memory, the prompt as the display); **MANDEL** (a mandelbrot in text with 16-bit fixed point and `*/`); **SORT** (an insertion sort and a quicksort on an array, the steps drawn).
 - **Elaborate**: **CAVE** (a text adventure where the player's words are Forth words in their own vocabulary: `TAKE LAMP` runs `LAMP` then `TAKE`, the dictionary is the parser); **TURTLE** (turtle graphics on the bitmap: `FORWARD RIGHT PENUP`, `: SQUARE 4 0 DO 50 FORWARD 90 RIGHT LOOP ;`); **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, the step-5 `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
 
-## Open questions
+## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")
 
-| Question | Recommended |
+| Question | Decided |
 | --- | --- |
 | The name | **FORTH** (`FORTH.R64`, `FORTH128`, "RUN64 FORTH"), files `.FTH` |
 | The standard: Forth-79, Forth-83 or 2012 | **a subset of 2012's CORE**: today's names; nothing else to choose, the subset grows by need |
