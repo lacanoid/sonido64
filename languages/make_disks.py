@@ -79,7 +79,7 @@ def benchmarks():
 
 def people():
     """disk/cobol/people.dat and people.dbf: POLYSORT's and EDITDAT's input,
-    the same 180 made-up records (tools/dbf.py's people(): a score, a name,
+    the same 150 made-up records (tools/dbf.py's people(): a score, a name,
     a city, a year; a fixed seed), as a line file and as a dBase III file"""
     import datetime
     sys.path.insert(0, os.path.join(R, 'tools'))

@@ -310,9 +310,9 @@ ed = open('examples/editdat.cbl').read()
 ADD = K('NNPA777') + [13] + K('TESTER') + [13] + K('KRANJ') + [13] + K('1999') + [13] + K('Q')
 out, c = run(ed, keys=ADD, disk=d, max_steps=600_000_000)
 new = d.files[b'PEOPLE.DAT'][1]
-ok = '181 RECORDS SAVED' in out and new.endswith(b'\r777 TESTER     KRANJ        1999\r') and new.startswith(dat.split(b'\r')[0] + b'\r')
+ok = '151 RECORDS SAVED' in out and new.endswith(b'\r777 TESTER     KRANJ        1999\r') and new.startswith(dat.split(b'\r')[0] + b'\r')
 out, c = run(ed, keys=K('FTES') + [13] + K('X'), disk=d, max_steps=600_000_000)
-ok = ok and 'RECORD181OF181' in out.replace(' ', '') and d.files[b'PEOPLE.DAT'][1] == new
+ok = ok and 'RECORD151OF151' in out.replace(' ', '') and d.files[b'PEOPLE.DAT'][1] == new
 fails += not ok
 print('%-26s %s' % ('editdat: add, save, find', 'ok' if ok else 'FAIL'))
 # (0.20, .DBF) the .DBF twins are the .DAT programs with the files' names changed
@@ -331,11 +331,11 @@ nb = d.files[b'PEOPLE.DBF'][1]
 f0, r0, _ = dbf.read(pdbf)
 f1, r1, _ = dbf.read(nb)
 hl, rl = 32 + 32 * 4 + 1, 30
-recs0 = [pdbf[hl + i * rl: hl + (i + 1) * rl] for i in range(180)]
-recs1 = [nb[hl + i * rl: hl + (i + 1) * rl] for i in range(180)]
-ok = (dbf.check(nb) == [] and f1 == f0 and len(r1) == 180 and r1[-1] == (False, ['777', 'TESTER', 'KRANJ', '1999'])
-      and recs1[:2] + recs1[2:179] == recs0[:2] + recs0[3:] and nb[32:hl] == pdbf[32:hl]
-      and b'DBFTMP0' not in d.files and '180 RECORDS SAVED IN PEOPLE.DBF' in out)
+recs0 = [pdbf[hl + i * rl: hl + (i + 1) * rl] for i in range(150)]
+recs1 = [nb[hl + i * rl: hl + (i + 1) * rl] for i in range(150)]
+ok = (dbf.check(nb) == [] and f1 == f0 and len(r1) == 150 and r1[-1] == (False, ['777', 'TESTER', 'KRANJ', '1999'])
+      and recs1[:2] + recs1[2:149] == recs0[:2] + recs0[3:] and nb[32:hl] == pdbf[32:hl]
+      and b'DBFTMP0' not in d.files and '150 RECORDS SAVED IN PEOPLE.DBF' in out)
 fails += not ok
 print('%-26s %s' % ('editdbf: add, delete, save', 'ok' if ok else 'FAIL'))
 if not ok: print(dbf.check(nb), len(r1), r1[-1:], sorted(d.files), out[-200:])

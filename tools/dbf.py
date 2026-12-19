@@ -109,7 +109,7 @@ def spec(s):
         out.append((p[0].upper(), p[1].upper(), int(p[2]), int(p[3]) if len(p) > 3 else 0))
     return out
 
-def people(n=180, seed=64):
+def people(n=150, seed=64):
     """the COBOL examples' table (PEOPLE.DAT, PEOPLE.DBF): invented people,
     a score, a name, a city, a year; the same every time"""
     import random
