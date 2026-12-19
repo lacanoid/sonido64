@@ -6,7 +6,8 @@
 disk/: what goes on the disk from here, for the
    repo's `make languages` (build/languages.d81, the Makefile): the
    manuals in PETSCII (disk/fortran.md, cobol.md, apl.md, SEQ) and per
-   language the examples' sources (USR: disk/fortran/guess.for ...) and
+   language the examples' sources (FORTH's: disk/forth/*.fth from
+   forth/examples) (USR: disk/fortran/guess.for ...) and
    the made programs (PRG: disk/fortran/guess.prg ...). With --pkl, the
    sources and programs are taken fresh from run_examples.py's pickles
    (disk.pkl, cdisk.pkl, adisk.pkl in DIR; apl/sky.prg); without, the
@@ -71,11 +72,20 @@ def benchmarks():
     os.makedirs(d, exist_ok=True)
     for f in sorted(glob.glob(os.path.join(D, 'benchmarks', '*.*'))):
         ext = f.rsplit('.', 1)[1]
-        if ext not in ('for', 'cbl', 'apl'):
+        if ext not in ('for', 'cbl', 'apl', 'fth'):
             continue
         lines = open(f, encoding='utf-8').read().strip('\n').split('\n')
         text = ''.join((enc(l) if ext == 'apl' else l) + '\r' for l in lines)
         open(os.path.join(d, os.path.basename(f)), 'wb').write(text.encode('latin-1'))
+
+def forth():
+    """disk/forth/: FORTH's demos (forth/examples/*.fth), PETSCII lines
+    (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\)"""
+    d = os.path.join(DISK, 'forth')
+    os.makedirs(d, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, 'forth', 'examples', '*.fth'))):
+        lines = open(f, encoding='ascii').read().strip('\n').split('\n')
+        open(os.path.join(d, os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
 
 def people():
     """disk/cobol/people.dat and people.dbf: POLYSORT's and EDITDAT's input,
@@ -100,4 +110,5 @@ for tag, app, manual, pkl, ext in LANGS:
     if PKL:
         refresh(tag, pkl, ext)
 people()
+forth()
 print('disk/: the manuals, sources and made programs')
