@@ -6,6 +6,8 @@ What is being worked on, what has been talked about, and how far each thing has 
 
 ## The programs
 
+**Without an REU, the essentials** (the user, 2026-12-19: "plain c64 can run less stuff if there is no REU. just the essentials."). A plain C64 (one drive, no REU) runs the essentials: Bench, the CLI, the editor, the reader, the file chooser, KLING, MIDIPLAY, the languages, and loading and saving files. Bigger features may need the REU (xdos64's library and partition): the clipboard past its 256-byte page, the program cache, MML's app, parts of the file API's later steps (directories, assigns, the RAM disk). Without one they are left out or say so; they do not crash. Shared code may move into xdos64 for room, with only a small fallback in each program.
+
 **Consolidating the specs** (2026-12-10, 2026-12-11). The project is **run64**, the next generation of [run64](https://github.com/lacanoid/run64): CLAUDE.md, the project page and this roadmap are rewritten around the system (the aims, the rules as they hold now), with KLING as one of its apps. Open: the repository may later move to another one on GitHub (then the links, the documentation's address and the disk's name, `sonido64.d81`, follow). KLING stays in the system as its example program, and work on it goes on: what it shows an app needs is in [NEEDS.md](NEEDS.md), how to write one in [APPS.md](APPS.md). Everything stays in this one repository for now: first something that works well here, then the system (the OS part) may be forked into a project of its own. What to bring over from the first run64: [FROM-RUN64.md](FROM-RUN64.md).
 
 | Program | Now | Status | Next |
