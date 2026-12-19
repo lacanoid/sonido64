@@ -59,10 +59,22 @@ INSTALLER 0.01, `INSTALLER.R64`, the main .d81's first file after RUN64; mac64 s
 
 **Booting from it**: the installed `RUN64` loads from its folder; the installer writes `RUN64.HOM` beside it. On the U64: Bench or the Ultimate's menu into `/SD/RUN64`, then `LOAD"RUN64",10` and RUN. (The Ultimate's own start-up settings, to set a program run at power-on, are named on the finish screen as instructions only.)
 
-## To find out on the U64 (latest firmware)
+## Answered on the U64 (DRVPROBE 0.01, 2026-12-19: PROBE-0.81-001)
 
-- `LOAD"//SD/RUN64/:UBENCH",10`: does the software IEC drive take a path in a name, and in which form; `CD//` and `MD:` there.
-- Its partitions (the command interface's `ADD_PARTITION`, a partition mapped to `/SD/RUN64`): with that partition current, is `//:` home? If so, every `//:` already works there.
-- Speed: copying 2109 blocks from the .d81 on 8 to drive 10, with JiffyDOS.
+The user's machine answers `GET_HWINFO` with **C64 ULTIMATE**; drive 10 is the software IEC target (`IEC IDENTIFY`: SOFTWARE IEC TARGET V1.0; `UI`: `73,U64HD ULTIMATE DOS V2.0`), with JiffyDOS on the C64.
+
+| Asked | Answer |
+| --- | --- |
+| A path in a name | **yes, CMD's form**: `//DIR/:NAME` from the partition's root, `/DIR/:NAME` and `/DIR:NAME` from the current folder all opened `PROBE.TMP`; `DIR/:NAME` is `30,SYNTAX ERROR` |
+| `//SD/RUN64/:UBENCH` | `77,SELECTED PARTITION ILLEGAL`: `//` is partition 1's root, which **is** `/SD`; so `/SD/RUN64` is `//RUN64/:` (UBENCH was not there: `/SD/RUN64` holds the disk images, not the files) |
+| Folders | `MD:`, `RD:`, `CD:NAME`, `CD←` (up) and `CD//` (to the root) work; `CD:..` is `71,DIRECTORY ERROR`; `G-P` stays on the partition in a folder (no folder in its answer) |
+| Partitions | CMD's: `$=P` lists **1 "U64 SD"** and **2 "RAMDISK"** (8175 blocks free, about 2 MB), both type $01 (native); `G-P` gives 31 bytes; `CP1`, `CP2` answer `02,PARTITION SELECTED`; in partition 1 `//:BOING` and `BOING` open the same file |
+| Speed, JiffyDOS, at 1 MHz | LOAD **35 blocks/s** (63 blocks in 1.7 s); SAVE **11.7 blocks/s** (64 in 5.4 s) |
+
+**What it means for home and the installer:**
+- **Home can be a folder on drive 10 named with a path**: `//RUN64/:UBENCH` (partition 1, `/SD/RUN64`), so the launcher's `//:UBENCH` becomes home's path plus the name (`home_name`, [FILEAPI.md](FILEAPI.md) step 4) and works from any folder. KEEP's 12 characters are too few for `//RUN64/:UBENCH` (15): home's path needs its own few bytes.
+- **The copy**: 2109 blocks written at 11.7 blocks/s is about **3 minutes** for the writes, plus the reads from the .d81 on 8 (that drive's speed not measured: a second probe on drive 8 would tell); STOP and a progress bar are worth having.
+- **The RAMDISK partition** (`CP2`, 2 MB) is a fast scratch drive for nothing: a place for DISK UTILITY's copies and an installer's staging, gone at power-off.
+- Not asked: whether a partition can be **made** from the C64 (the command interface's partition calls); DISK UTILITY keeps the Ultimate's partitions list-only until then.
 
 **DRVPROBE asks these** (0.01, on the DEV disks' TOOLS, `make u64`; the code `common/drvprobe.inc`, for DISK UTILITY's PROBE later, [DISKUTIL.md](DISKUTIL.md#what-only-the-u64-can-tell-probe)): RUN it, RETURN takes the Ultimate's IEC drive, Y allows `MD:PROBE` and a 64-block `PROBE.TMP` (scratched, `RD` after). It tries the path forms with `OPEN`, `CD:NAME` `CD←` `CD:..` `CD//`, `G-P` in hex, `$=P` and `CP n` for each partition (with `//:NAME` there), `LOAD`/`SAVE` timed in blocks a second, `UI` and the command interface's answers; every command and its answer go to the report `PROBE-0.81-nnn`, sent to `/SD/RUN64/RESULTS` (`make u64watch`) or saved on its own drive. In VICE (host folder on 10) it gives what is above: `G-P` 30, no path form found, `CD//` 30; `MD`, `CD`, `RD` work; 3.4 blocks a second SAVE, 2.8 LOAD (the bus emulated, no JiffyDOS).
