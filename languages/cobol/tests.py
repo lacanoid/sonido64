@@ -229,6 +229,40 @@ t('reference modification 0.16', """
     MOVE "WXYZ" TO NM(2). DISPLAY NM(2)(2:2).
     IF T(1:2) = "AB" DISPLAY "EQ" END-IF.
     STOP RUN.""", "CD|CDE|HIJ\n-ABC-\nABCXYFGHIJ\nXY\nEQ")
+# (0.20) forms: {@row,col} a PLOT (from 0), {R} {r} reverse on and off
+K = lambda s: [ord(c) for c in s]
+FORMS = [
+ ('display at', "01 A PIC 999 VALUE 7.\n", """
+    DISPLAY "HI" AT LINE 5 COL 7.
+    DISPLAY "X" AT 1012 WITH REVERSE-VIDEO. DISPLAY "Y".
+    DISPLAY A AT LINE 3 COLUMN 1 WITH HIGHLIGHT.
+    DISPLAY "Z" WITH BLANK SCREEN AT COL 2.
+    STOP RUN.""", [], "{@4,6}HI{@9,11}{R}X{r}Y\n{@2,0}{R}007{r}<CLR>{@2,1}Z"),
+ ('accept at', "01 N PIC 999 VALUE 42.\n01 T PIC X(4) VALUE \"ABCD\".\n01 C PIC X.\n", """
+    ACCEPT N AT 0102. DISPLAY N.
+    ACCEPT N AT 0102. DISPLAY N.
+    ACCEPT T AT 0201. DISPLAY T.
+    ACCEPT T AT 0201. DISPLAY T.
+    ACCEPT C AT 0301 WITH AUTO. DISPLAY C.
+    STOP RUN.""", K('9X1') + [13] + [0x1D] + K('5') + [13] + [0x1D, 0x1D, 0x14, 0x94] + K('Z') + [13] + [0x93] + K('Q') + [13] + K('Y'),
+  "{@0,1}{@0,1}0{R}42{@0,1}9{r} {R} {@0,1}91{r} {@0,1}091091\n"   # 9, X (not a digit), 1
+  "{@0,1}{@0,1}0{R}91{@0,1}0{r}9{R}1{@0,1}05{r}1{@0,1}051051\n"     # CRSR right, 5: edited
+  "{@1,0}{@1,0}A{R}BCD{@1,0}A{r}B{R}CD{@1,0}AB{r}C{R}D{@1,0}A{r}C{R}D {@1,0}A{r} {R}CD{@1,0}AZ{r}C{R}D{@1,0}{r}AZCDAZCD\n"  # DEL, INST, Z
+  "{@1,0}{@1,0}A{R}ZCD{@1,0}{r} {R}   {@1,0}Q{r} {R}  {@1,0}{r}Q   Q   \n"   # CLR, Q
+  "{@2,0}{@2,0} {@2,0}YY"),
+ ('screen section', "01 NM PIC X(3) VALUE \"ADA\".\n01 N PIC 99 VALUE 5.\n"
+  "SCREEN SECTION.\n01 FORM BLANK SCREEN.\n 05 LINE 2 COL 3 VALUE \"NAME:\".\n"
+  " 05 F1 COL 10 PIC X(3) USING NM REVERSE-VIDEO.\n 05 LINE 3 COL 3 VALUE \"N:\". 05 COL 10 USING N.\n"
+  " 05 VALUE \"!\". 05 FILLER LINE 4 COL 1 TO N.\n", """
+    DISPLAY FORM. ACCEPT FORM.
+    DISPLAY NM N.
+    STOP RUN.""", K('BO') + [0x11] + K('7') + [0x91, 0x1D] + K('B') + [13, 13] + K('3') + [13],
+  "<CLR>{@0,0}{@1,2}NAME:{@1,9}{R}ADA{@2,2}{r}N:{@2,9}05{@2,11}!{@3,0}"
+  "{@1,9}{@1,9}A{R}DA{@1,9}B{r} {R} {@1,9}BO{r} {@1,9}{R}BO "          # BO, CRSR down
+  "{@2,9}{@2,9}{r}0{R}5{@2,9}7{r} {@2,9}07"                           # 7, CRSR up
+  "{@1,9}{@1,9}B{R}O {@1,9}B{r}O{R} {@1,9}BB{r} {@1,9}{R}BB "          # CRSR right, B, RETURN
+  "{@2,9}{@2,9}{r}0{R}7{@2,9}{r}07{@3,0}{@3,0}0{R}7{@3,0}3{r} {@3,0}03BB 03"),  # RETURN; the TO field: 3
+]
 ERR = [
  ('reference modification', "01 T PIC X(4).\n", "    DISPLAY T(3:3).\n", "?SUBSCRIPT ERROR IN 70"),
  ('syntax', "01 A PIC 9.\n", "    MOVE TO A.\n", "?SYNTAX ERROR IN 70"),
@@ -246,6 +280,13 @@ for name, data, proc, expect, inp in T:
     fails += not ok
     print('%-26s %s (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
     if not ok: print('  expected', repr(expect)); print('  got     ', repr(out[:400]))
+for name, data, proc, keys, expect in FORMS:
+    src = HEAD + data.strip('\n') + "\nPROCEDURE DIVISION.\n" + proc.strip('\n')
+    out, c = run(src, keys=keys, plot_marks=True)
+    ok = out.strip('\n') == expect
+    fails += not ok
+    print('%-26s %s (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
+    if not ok: print('  expected', repr(expect)); print('  got     ', repr(out))
 for name, data, proc, expect in ERR:
     src = HEAD + data + ("PROCEDURE DIVISION.\n" + proc if proc else "")
     out, c = run(src)
@@ -257,4 +298,17 @@ out, c = run('ENVIRONMENT DIVISION.\n    SELECT F ASSIGN TO "T".\nPROCEDURE DIVI
 ok = '?FILE NOT OPEN ERROR IN 50' in out
 fails += not ok
 print('%-26s %s' % ('error: file not open', 'ok' if ok else 'FAIL'))
+# (0.20) EDITDAT: PEOPLE.DAT read, a card added and saved; run again, found
+import os
+from sim import Disk
+dat = open(os.path.join('..', 'disk', 'cobol', 'people.dat'), 'rb').read()
+d = Disk({b'PEOPLE.DAT': ('S', dat)})
+ed = open('examples/editdat.cbl').read()
+out, c = run(ed, keys=K('NNPA777') + [13] + K('TESTER') + [13] + K('Q'), disk=d, max_steps=400_000_000)
+new = d.files[b'PEOPLE.DAT'][1]
+ok = '151 RECORDS SAVED' in out and new.endswith(b'\r777 TESTER    \r') and new.startswith(dat.split(b'\r')[0] + b'   \r')
+out, c = run(ed, keys=K('FTES') + [13] + K('X'), disk=d, max_steps=400_000_000)
+ok = ok and 'RECORD151OF151' in out.replace(' ', '') and d.files[b'PEOPLE.DAT'][1] == new
+fails += not ok
+print('%-26s %s' % ('editdat: add, save, find', 'ok' if ok else 'FAIL'))
 print('FAILURES:', fails)

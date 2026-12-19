@@ -37,8 +37,11 @@ class Disk:
 
 
 class C64:
-    def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000):
+    def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000, plot_marks=False):
         self.mpu = MPU()
+        self.plot_marks = plot_marks           # (COBOL 0.20) {@row,col} in the output at each PLOT,
+        self.row = self.col = 0                #  {R} and {r} where reverse goes on and off
+        self.rvs = 0
         self.mem = self.mpu.memory
         self.io_speeds = set()                 # $D031 seen at each CHRIN/CHROUT on a file
         self.scr_speeds = []                   # ... and at each CHROUT to the screen (with the byte)
@@ -124,6 +127,8 @@ class C64:
         typ = parts[1].decode() if len(parts) > 1 else None
         mode = parts[2].decode() if len(parts) > 2 else 'R'
         if mode == 'W':
+            if self.name[:1] == b'@':          # (COBOL 0.20's test) save with replace: the old one goes
+                d.files.pop(nm, None)
             if nm in d.files:
                 d.set(63, b'FILE EXISTS'); f['bad'] = True; return
             f['write'], f['nm'], f['typ'] = True, nm, typ or 'S'
@@ -174,6 +179,9 @@ class C64:
                 if f['write'] and not f.get('bad') and not f.get('dead'):
                     f['data'].append(m.a)
             else:
+                if self.plot_marks and bool(self.mem[0xC7]) != self.rvs:
+                    self.rvs = bool(self.mem[0xC7])
+                    self.out.extend(b'{R}' if self.rvs else b'{r}')
                 self.out.append(m.a)
                 self.scr_speeds.append((self.mem[0xD031], m.a))
             self.flags(c=False)
@@ -192,6 +200,13 @@ class C64:
                 m.a = self.cur.pop(0)
                 if not self.cur:
                     self.cur = None
+        elif pc == K['PLOT']:
+            if m.p & m.CARRY:
+                m.x, m.y = self.row, self.col
+            else:
+                self.row, self.col = m.x, m.y
+                if self.plot_marks:
+                    self.out.extend(b'{@%d,%d}' % (m.x, m.y))
         elif pc == K['GETIN']:      # as the KERNAL's: from the input channel when one is set
             if self.inp is not None:
                 m.a = self.chrin_file(self.files[self.inp])
