@@ -9,7 +9,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.02 | an interactive Forth, subroutine threaded (steps 1-2 of [FORTH.md](FORTH.md): 148 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE`, Bench's `.FTH/R`) | FORTH.R64, 59 blocks | (step 4) | [README](../languages/forth/README.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's later steps (our words, the FILE words, MAKE of a small stand-alone program: [FORTH.md](FORTH.md)).
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's later steps (our words, the FILE words, MAKE of a small stand-alone program: [FORTH.md](FORTH.md)); ALJABR64, symbolic math on a small Lisp core ([ALJABR64.md](ALJABR64.md)).
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
