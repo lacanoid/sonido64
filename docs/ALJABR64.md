@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (a draft design)
+# ALJABR64: symbolic math, interactive (designed, decided; nothing built)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
@@ -90,9 +90,9 @@ A **copying** collector (Cheney's) is simpler and compacts, but keeps half the h
 
 The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alone. **The library built in**: the build runs `LIB.ALJ` through the simulator and saves the heap into the PRG, so ALJABR64 starts at once; the text is on the disk too. **C128 mode** (later): the same build at $1C01; then the cells in bank 1 (about 15,000), the core in bank 0 reaching them through the MMU (each access a bank switch: to measure). **The REU** (later): history and big results kept by name ([XDOS.md](XDOS.md#the-reu)), seldom-used rule sets (integrate's table) brought in when first called, and the compacting copy above.
 
-## Decisions (recommended; for the user)
+## Decisions (the user, 2026-12-19: "Take both")
 
-| Question | Recommended |
+| Question | Decided |
 | --- | --- |
 | The program and its files | `ALJABR.R64` (`ALJABR128`), "RUN64 ALJABR64" on screen; files **`.ALJ`** |
 | Infix only, or Lisp's s-expressions visible too | **infix only**, the library too; `tree(e)` shows the internal list for the curious |

@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "SNOBOL with regex might be interesting as well", then "Yes, draft SNOBOL".
 
-**A draft, nothing built.** **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like FORTRAN, COBOL, APL and FORTH ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Designed and decided, nothing built.** **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like FORTRAN, COBOL, APL and FORTH ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -160,9 +160,9 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 - The word count above on a 10 KB text (about 2000 words, 250 lines): some 4 ms a word, 8-10 s, against perhaps 2 minutes in BASIC V2 with `MID$`. Reading the file: 30 s on a 1541 (3 ms a byte, [languages/README.md](../languages/README.md#the-editor)), a few with JiffyDOS: the disk is the slow part, as for FORTRAN.
 - Measured, when built, beside the others' benchmarks ([LANGUAGES.md](LANGUAGES.md#benchmarks)); a text benchmark (WORDS on a fixed file) added for all.
 
-## Decisions for the user
+## Decisions (the user, 2026-12-19: "Take both")
 
-| Question | Recommended |
+| Question | Decided |
 | --- | --- |
 | The name | **SNOBOL** (`SNOBOL.R64`, "RUN64 SNOBOL"), files `.SNO`: no clash on our disks |
 | Integers: 16, 24 or 32 bits | **24 bits**: big enough for file sizes, a 4-byte descriptor |
