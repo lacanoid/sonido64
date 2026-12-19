@@ -89,7 +89,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.08"
+.define DEEPNOTE_VERSION "0.09"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -1184,57 +1184,98 @@ sh_rnd: lda sh_r+1
         rts
 
 ; sh_top: (the list, at PF_LINE, after the mode's store) row 3 at line
-; 75 + g: FLD to line 73; YSCROLL (3 + g) & 7 at 74 (g 7: in 75, 74 its
-; line); x at 74's end, in the horizontal blank (38 columns from the
-; 40's there: a store at cycles 56-57 would leave the right border open)
+; 75 + g: FLD to line 73; at 74's start YSCROLL (3 + g) & 7 (g 7: an FLD
+; one, the real one in 75: 2 in 74 would start a bad line there), at its
+; end 38 columns (sh_hb)
 sh_top: lda l_pfc               ; the mode (bitmap; quitting text)
         and #$F8
         sta sh_m
-        lda #PF_LINE+3
-        jsr sh_fld
-        lda sh_g                ; Y: row 3's YSCROLL
+        lda sh_g                ; row 3's YSCROLL
         clc
         adc #3
         and #7
         ora sh_m
+        pha
+        ldy sh_g                ; Y: 74's
+        cpy #7
         tay
+        bcc :+
+        lda #(PF_LINE+3) & 7    ;  (g 7: an FLD one)
+        ora sh_m
+        tay
+:       lda bank1
+        sta sh_bk
         ldx sh_x16
-        lda #PF_LINE+4          ; 74's start
-        jsr sh_wt
-        lda sh_g
-        cmp #7
-        bcs :+
-        sty VIC_CTRL1           ; g 0-6: now
-:       lda #3                  ; (74's end: cycles 60-68; the pointer on
-        jsr sh_dly              ;  lines 71-75 makes it later, in VICE up
-                                ;  to a line: a line's left border open)
-        stx VIC_CTRL2
-:       lda VIC_RASTER          ; g 7: in 75 (YSCROLL 2 in 74 before its
-        cmp #PF_LINE+5          ;  cycle 55 would start a bad line there,
-        bcc :-                  ;  mid-row: seen in VICE)
+        lda #PF_LINE+4          ; 74
+        jsr sh_spr
+        lda #PF_LINE+3
+        jsr sh_fld
+        lda #PF_LINE+4
+        jsr sh_hb
+        pla                     ; (g 0-6: again, harmless)
+        tay
+:       lda VIC_RASTER          ; g 7: in 75
+        cmp #PF_LINE+5
+        bcc :-
         sty VIC_CTRL1
         rts
 
 ; sh_bot: (the list, at BOT_LINE + g) FLD below row 20 (from 211 + g)
 ; to line 225, black; at 226's start text, bank 0, YSCROLL 3: row 21 at
-; 227 (GUI_LINE); 40 columns at 226's end, in the horizontal blank (at
-; cycles 17-18 the left border would stay closed: a line of border, seen
-; in VICE)
-sh_bot: lda #GUI_LINE-2
-        jsr sh_fld
+; 227 (GUI_LINE); at its end 40 columns (sh_hb)
+sh_bot: lda bank0
+        sta sh_bk
+        ldy #CTRL_TXT
         ldx #CTRL2_STD
-        lda #GUI_LINE-1         ; 226's start
-        jsr sh_wt
-        lda bank0
-        sta CIA2_PRA
-        lda #CTRL_TXT
-        sta VIC_CTRL1
-        lda #2                  ; (its end: cycles 57-65)
-        jsr sh_dly
-        stx VIC_CTRL2
+        lda #GUI_LINE-1         ; 226
+        jsr sh_spr
+        lda #GUI_LINE-2
+        jsr sh_fld
+        lda #GUI_LINE-1
+        jsr sh_hb
         jmp sh_frame            ; (here, not below the picture: there the
                                 ;  KERNAL's IRQ after it went past NTSC's
                                 ;  last line, and frames lost the split)
+
+; sh_hb: at line A's start Y to $D011 and sh_bk to $DD00; at its end, in
+; the horizontal blank, X to $D016 (38 or 40 columns: the switch between
+; the right border's test, cycle 57, and the left's, 17 of the next line).
+; 0.09: the bad line. The next line (75 at g 0, 227) is one, and the
+; pointer's sprite DMA (lines 71-75, 226-227) took cycles: the store a few
+; cycles later came in the bad line, the CPU stopped to its cycle 55, and
+; the left border opened at the 40 columns' place: 7 pixels. Now a tight
+; wait (7 cycles), the sprite's 5 cycles taken off when it is on the line,
+; the store at cycles 59-65 (PAL and NTSC): before the next line's DMA
+sh_hb:  cmp VIC_RASTER
+        bcc @go                 ; (past it: at once)
+@w:     cmp VIC_RASTER
+        bne @w                  ; 0-6 cycles into the line
+@go:    sty VIC_CTRL1
+        lda sh_bk
+        sta CIA2_PRA
+        bit sh_s                ; the sprite's DMA in this line: 5 less
+        bmi :+
+        nop
+        nop
+        nop
+:       nop
+        lda #SH_HB
+        jsr sh_dly
+        stx VIC_CTRL2
+        rts
+SH_HB = 2
+
+; sh_spr: sh_s bit 7 set when the pointer's sprite has its DMA in line A
+; (5 cycles; lines y + 1 to y + 21, as it shows); X, Y kept
+sh_spr: clc                     ; (A - y - 1)
+        sbc VIC_SPRY
+        cmp #21
+        lda #0
+        bcs :+
+        lda VIC_SPREN           ;  (bit 7: on)
+:       sta sh_s
+        rts
+        .assert PTR_BIT = $80, error, "sh_spr: the pointer is sprite 7"
 
 ; sh_fld: to line A (below 256): each line YSCROLL (line - 1) & 7, never
 ; its own or the next's: no bad line
@@ -1247,12 +1288,6 @@ sh_fld: sta sh_t
         ora sh_m
         sta VIC_CTRL1
         bcc @l                  ; (always: the line below 249)
-@r:     rts
-
-; sh_wt: to line A's start (9 cycles at most late; past it: at once)
-sh_wt:  cmp VIC_RASTER
-        bcc @r
-        bne sh_wt
 @r:     rts
 
 ; sh_dly: 7 * A + 11 cycles, the JSR's too
@@ -2474,6 +2509,8 @@ sh_mx:   .res 1
 sh_t:    .res 1                 ;  (the IRQ's: a line, an x)
 sh_m:    .res 1                 ;  $D011's mode bits (sh_top)
 sh_x16:  .res 1                 ;  $D016: x, 38 or 40 columns
+sh_s:    .res 1                 ;  (sh_hb: bit 7, the pointer on the line)
+sh_bk:   .res 1                 ;  (sh_hb: $DD00)
 arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
 arp_x:   .res 6                 ;  each voice's (arp_v; $FF none)
 key:     .res 1                 ; (draw_bar)

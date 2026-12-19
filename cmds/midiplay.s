@@ -3045,10 +3045,10 @@ vput:   sta (dp),y
 
 ; The scopes (0.30, docs/MIDI.md: The scopes; the user: "put oscilloscopes
 ; in MIDIPLAY", "small, sprite based oscilloscopes like the ones in klang
-; and sonido"): KLANG's, common/scopes.inc, in sprites 4-6 at the right of
-; the information (rows 3-10, columns 35-37), stacked, in COL_TRACE as
-; KLANG's; two SIDs: voice n above, n + 3 below. The main loop's (sc_tick
-; from draw_all), nothing in the IRQ
+; and sonido" (KLING now)): KLANG's, common/scopes.inc, in sprites 4-6 at
+; the right of the information (rows 3-10, columns 35-37), stacked, in
+; COL_TRACE as KLANG's; two SIDs: voice n above, n + 3 below. The main
+; loop's (sc_tick from draw_all), nothing in the IRQ
 SC_SPR   = 4                    ; sprites 4-6 (the pointer: 7)
 SC_BITS  = 7 << SC_SPR
 SC_X     = 24 + 35*8            ; (past 255: the 9th bits set)
@@ -4190,7 +4190,7 @@ quit_hook:
         jmp sids_clear
 
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
-; as Sonido64 finds it)
+; as KLING finds it)
 detect_system:
         lda #0
         sta ntsc

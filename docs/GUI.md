@@ -54,11 +54,11 @@ Nothing else goes there, so it reads the same in every program. (One exception, 
 A program that goes **down into levels** (Minibench: a drive, a directory, a disk image in it; a list, then one of its items) shows where it is in the header as a **navigation bar**, as an iPhone's apps do (Settings: `< General`, `About`):
 
 ```
- ←SONIDO64     GAMES             8 S6
- ^ back: the level above   ^ here       ^ buttons, or what this is
+ ←RUN64 2612191200  GAMES        8 S6
+ ^ back: the level above ^ here ^ buttons, or what this is
 ```
 
-- **The back button**, at the left: `←` (the C64's own key, top left, which is the way back everywhere) and **the name of the level above**, cut to fit (`←GAMES`, `←SONIDO64` for a disk's root); a grey button with the arrow in the key colour (yellow), as a key. At the top level there is none.
+- **The back button**, at the left: `←` (the C64's own key, top left, which is the way back everywhere) and **the name of the level above**, cut to fit (`←GAMES`, `←RUN64 2612191200` for a disk's root: its name, RUN64 and the build's date and time, YYMMDDHHMM); a grey button with the arrow in the key colour (yellow), as a key. At the top level there is none.
 - **The title**: the level shown (a directory's name, the item being edited), in black on white, after the back button or in the middle.
 - **At the right**, optional: one or two buttons for this level (`EDIT`, `NEW`), or what it is (the drive, the disk's ID).
 - **The keys**: ← goes back (DEL too, where DEL deletes nothing); a click on the back button the same. Going in is the list's own RETURN or a double click.
