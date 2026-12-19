@@ -12,10 +12,14 @@ New: have a look first
 By release, the newest first.
 
 0.82:
+[ ] FTH: STOP IN DO LOOP: ?BREAK
+[ ] FTH: SAVE "TABLES" ASKS Y/N
 [ ] TXED64 C= O: DRIVE 10 LISTS FILES
 [ ] DUP SORT 8, RESET, UNDO 8: AS WAS
 [ ] DUP UNDO ON DRIVE 10 (U64 IEC)
-[ ] FORTH: 2 3 + . SHOWS 5 OK
+[ ] FTH: RETURN ON HELLO RUNS IT
+[ ] FTH: EDIT A LINE, SAVE, LOAD
+[ ] FTH: INCLUDE LOOP: 110 JIFFIES?
 [ ] FORTH: STOP+RESTORE IN A WORD: OK
 [ ] XDOS64 0.28 IN INFO AND SYSINFO
 [ ] PLAIN.D64: XDOS64S, BENCH, SOUNDS
@@ -216,9 +220,6 @@ Only on the U64
     a second (B: 155 now)? ___; loads
     fine at 48 MHz? ____
     ^BOXES
-[ ] CHECKLIST E: SENT: RELEASE-
-    @RELEASE@-001.CHK; feedback
-    SENT: FEEDBACK-@RELEASE@-nnn.FBK
 [ ] SYSINFO: ULTIMATE U64, FAST,
     JIFFYDOS YES, the SIDs right
 [ ] PREFS SAVE, power off and on:
