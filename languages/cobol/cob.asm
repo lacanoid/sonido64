@@ -77,15 +77,39 @@ F_RES   = 19
 ; ===================================================================
 ; the lexer: a command line (LXMODE 0) or the program (1, across lines)
 ; ===================================================================
+.ifdef C128
+lxinit: JSR srcout              ; (0.22) the source read from bank 1
+        LDA #<SRC1
+        STA LP
+        LDA #>SRC1
+        STA LP+1
+.else
 lxinit: LDA #<SRC
         STA LP
         LDA #>SRC
         STA LP+1
+.endif
         LDA #1
         STA LXMODE
         LDA #0
         STA PUSHED
         STA LXEOF
+.ifdef C128
+lxline: JSR farline             ; (0.22) the line at LP, in bank 1, to LBUF
+        LDA LBUF
+        BNE lxl1
+        LDA #1
+        STA LXEOF
+        RTS
+lxl1:   LDA LBUF+1
+        STA SRCLN
+        LDA LBUF+2
+        STA SRCLN+1
+        LDA #<LBUF+3
+        STA TP
+        LDA #>LBUF+3
+        STA TP+1
+.else
 lxline: LDY #0
         LDA (LP),Y
         BNE lxl1
@@ -105,6 +129,7 @@ lxl1:   INY
         LDA LP+1
         ADC #0
         STA TP+1
+.endif
         LDY #0
 lxl2:   LDA (TP),Y
         CMP #32
@@ -117,11 +142,139 @@ lxl3:   CMP #'*'
 lxnl:   LDY #0
         CLC
         LDA LP
+.ifdef C128
+        ADC LBUF
+.else
         ADC (LP),Y
+.endif
         STA LP
         BCC lxline
         INC LP+1
         JMP lxline
+.ifdef C128
+; ---------------- (0.22) the source in bank 1 while RUN reads it ----------------
+; The user: "see, if you can make cobol128 use extra c128 ram." RUN copies
+; the source to bank 1 at $0400 (srcout; docs/C128.md's split: blocks
+; through the common RAM), the lexer takes it a line at a time from there
+; into LBUF (farline), so its room in bank 0 takes the tokens and the
+; items. The prompt (mready) and MAKE copy it back (srcback): after an
+; error, RUN/STOP + RESTORE and a warm start too, while SRCOUT says so.
+FZ   = $30              ; the copy loop, in the zero page (both banks see
+FZS  = $4A              ;  it; $02-$8F are given back at the end): FZ+1
+FZD  = $4C              ;  the source's configuration, FZ+8 the
+FZN  = $4E              ;  destination's; FZN Y's end, FZC the count
+FZC  = $4F
+SRC1 = $0400            ; the source's copy in bank 1
+CR_RAM1 = $4E           ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+fzcode: LDX #CR_RAM0
+        STX MMU_CR
+        LDA (FZS),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        STA (FZD),Y
+        INY
+        CPY FZN
+        BNE fzcode
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+fzinit: LDX #fzend-fzcode-1
+fzi1:   LDA fzcode,X
+        STA FZ,X
+        DEX
+        BPL fzi1
+        RTS
+; FZC bytes from FZS (configuration A) to FZD (X)
+b1copy:  STA FZ+1
+        STX FZ+8
+        LDY #0
+        LDA FZC+1
+        BEQ b1c2
+        STY FZN
+b1c1:    JSR FZ
+        INC FZS+1
+        INC FZD+1
+        DEC FZC+1
+        BNE b1c1
+b1c2:    LDA FZC
+        BEQ b1c9
+        STA FZN
+        JMP FZ
+b1c9:    RTS
+fzsrc:  STA FZS                 ; FZS = A/X, FZD = SRC1 or SRC
+        STX FZS+1
+        LDA SRCN
+        STA FZC
+        LDA SRCN+1
+        STA FZC+1
+        RTS
+srcout: JSR fzinit
+        LDA SRCOUT
+        BNE so9                 ; (out already: bank 0 has tokens)
+        JSR srcend              ; its length, the last 0 too
+        SEC
+        LDA Z2
+        SBC #<SRC-1
+        STA SRCN
+        LDA Z2+1
+        SBC #>SRC-1
+        STA SRCN+1
+        LDA #<SRC
+        LDX #>SRC
+        JSR fzsrc
+        LDA #<SRC1
+        STA FZD
+        LDA #>SRC1
+        STA FZD+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JSR b1copy
+        INC SRCOUT
+so9:    RTS
+srcback: LDA SRCOUT
+        BEQ sb9
+        JSR fzinit
+        LDA #<SRC1
+        LDX #>SRC1
+        JSR fzsrc
+        LDA #<SRC
+        STA FZD
+        LDA #>SRC
+        STA FZD+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR b1copy
+        LDA #0
+        STA SRCOUT
+sb9:    RTS
+; the line at LP in bank 1 -> LBUF: its length byte, then the line
+farline: LDA LP
+        STA FZS
+        LDA LP+1
+        STA FZS+1
+        LDA #<LBUF
+        STA FZD
+        LDA #>LBUF
+        STA FZD+1
+        LDA #0
+        STA FZC+1
+        LDA #1
+        STA FZC
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR b1copy
+        LDA LBUF
+        CMP #LBUFN+1
+        BCC xfl1
+        LDA #LBUFN              ; (none is: 92 at most)
+xfl1:   STA FZC
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JMP b1copy
+SRCOUT: .byte 0                 ; 1: the source is in bank 1 (in the file:
+SRCN:   .word 0                 ;  0 at every start), its length
+.endif
 cmdmode: LDA #0
         STA LXMODE
         STA LXEOF
@@ -1321,6 +1474,12 @@ s2tos1: LDA SP2
 ; RUN, step 1: the DATA DIVISION
 ; ===================================================================
 prep:   JSR lxinit
+.ifdef C128
+        LDA #<SRC               ; (0.22) the tokens where the source was
+        STA CP
+        LDA #>SRC
+        STA CP+1
+.else
         JSR srcend
         CLC
         LDA Z2
@@ -1329,6 +1488,7 @@ prep:   JSR lxinit
         LDA Z2+1
         ADC #0
         STA CP+1
+.endif
         LDA #0
         STA NITEMS
         STA NPARA

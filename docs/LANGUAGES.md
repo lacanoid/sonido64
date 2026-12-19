@@ -5,7 +5,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.21 (C128 0.22) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 66 blocks | FORTRAN128, 69 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.20 (C128 0.21) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 94 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.18 (C128 0.18) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 117 blocks | APL128, 124 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
@@ -25,9 +25,9 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$52DC | $1C01-$6968 |
-| the source, its tokens, the items (down from the top) | $52DC-$B100 (24099 free) | $6968-$B100 (18327) |
-| the tables | $B100-$BFE3 | $B100-$BFE3 |
+| the interpreter | $0801-$52DC | $1C01-$7BC8 |
+| the source, its tokens, the items (down from the top) | $52DC-$B100 (24099 free) | the source $7BC8-$B900 (15671); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (15672: 0.22, [cobol/README.md](../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
+| the tables | $B100-$BFE3 | $B900-$BFEB, RUN's big ones $1300-$1B70 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 | data | levels 01-10 and 77, groups; OCCURS up to 3 subscripts, INDEXED BY | 01 and 77; one subscript | groups, perhaps |
 | numbers | up to 18 digits | up to 9 digits, 4 decimals in division | |
 | files | SEQUENTIAL and RELATIVE (random by key), the printer | line sequential files (0.15) and dBase III `.DBF` tables (release 0.80) | RELATIVE, perhaps |
-| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on), 5 KB less room | |
+| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on); 0.22: the source in bank 1 while it runs, 15.6 KB for the source and 15.6 KB to run in | |
 | extras | ACCEPT of one key, a numeric filter | the CALLs above | |
 
 ## Benchmarks
