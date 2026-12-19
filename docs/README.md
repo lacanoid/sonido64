@@ -72,7 +72,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.10 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.39 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.28 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
-| [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL` (RUN runs, OPEN loads) | FORTRAN 0.21 (C128 0.22), COBOL 0.18 (C128 0.19), APL 0.18 (C128 0.18) | [LANGUAGES.md](LANGUAGES.md) |
+| [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL` (RUN runs, OPEN loads) | FORTRAN 0.22 (C128 0.23), COBOL 0.19 (C128 0.20), APL 0.18 (C128 0.18) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
 
@@ -91,7 +91,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.24 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions | 0.25 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`ALARM CLOCK`](CLI.md#commands) | a clock, a stopwatch, a timer and an alarm (its sounds from `ALARMS.SN64`, snooze), as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one; an app, `ALARMCLOCK.R64`, in TOOLS (CLOCK until 0.26; CLI's `CLOCK` runs it) | 0.33 | [CLI.md](CLI.md#commands) |
 | [`BOXES`](CLI.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 650 a second), in a window or full screen (in bitmap each box a checker of two colours); SPACE: a box a frame; then how many a second | 0.17 | [CLI.md](CLI.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.26 | (none: a demo) |
