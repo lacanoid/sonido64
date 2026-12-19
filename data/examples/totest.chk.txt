@@ -11,6 +11,10 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.80:
+[ ] SCREEN BITMAP L: BASIC AT $4001
+[ ] XDOS64+BITMAP: LOW, LOAD, RUN
+
 0.79:
 [ ] DEEPNOTE: BUTTONS CLICK
 [ ] DEEPNOTE: SHAKE FAST AND STRONG
