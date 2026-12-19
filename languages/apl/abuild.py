@@ -27,7 +27,7 @@ ARENA, ARENAEND = 0x8D00, 0xB200      # the arena and the tables run under BASIC
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x9900                  # (0.20: $9800, a page to the scrolling)
+C128_VEND = 0x9A00                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page")
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
 C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
