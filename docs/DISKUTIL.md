@@ -158,3 +158,5 @@ The roadmap said "after the file API's directories and assigns". Only step 6 wai
 ## What only the U64 can tell (PROBE)
 
 PROBE/DRVPROBE (being written) tells which of `U1`/`U2`, `B-P`, `N0:`, `$=P`, `G-P` and `/0:` the software IEC drive and the emulated drives A and B take, and how they answer. It also tells whether the command interface can make partitions. Until then those rows stay list-only or greyed out.
+
+**PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Until DISK UTILITY is built, a thin PROBE program carries the same include on the DEV disks only (`make u64`), not on the release disks; it goes away when DISK UTILITY comes.
