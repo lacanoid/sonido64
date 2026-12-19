@@ -7,3 +7,5 @@ build/
 .DS_Store
 languages/*/build.asm
 languages/*/build128.asm
+__pycache__/
+*.pyc
