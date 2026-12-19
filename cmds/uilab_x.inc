@@ -5,9 +5,10 @@
 ;
 ;   X UILAB  V0.17 = TURBO REU ===  H X ? !  @
 ;
-;   TURBO (T)  the U64's turbo off and on (common/turbo.inc): only shown
-;              where it can be switched (dimmed on a U64 whose turbo
-;              registers are off in its menu: T or a click says so, 0.24);
+;   TURBO (T)  the U64's turbo off and on (common/turbo.inc): dimmed
+;              where it cannot be switched (none, 0.27: it was hidden; on
+;              a U64 whose turbo registers are off in its menu, 0.24): T
+;              or a click says why;
 ;              the speed found is put back on
 ;              quitting. Switching it sets REU's default: in turbo the
 ;              CPU's paths (the REU moves a byte a 1 MHz cycle whatever the
@@ -26,6 +27,18 @@
 ;              LIKE/DISLIKE BUTTONS YOU PUT IN THE HEADER"): the pointer
 ;              resting on one (and on the @) says on the status line what
 ;              it does (lab_hover)
+;
+;
+; Toggle buttons (BARS, row 22; docs/GUI.md, Toggle buttons; UILAB 0.27,
+; the user: "do the UILAB suggestion"): TURBO MOVE WRAP GRID, each one
+; button lit (COL_ON) when on, its key letter yellow when off; a click or
+; its key (T, M, W, G) flips it and the status line says "MOVE: OFF".
+; TURBO is the title bar's, greyed (the word on the paper) where there
+; is none (a plain C64, VICE) or it is off in the U64's menu: then the
+; status line says why. MOVE the bars moving or still, WRAP the list
+; round at its ends, GRID the meters' empty rows striped. The focus ring
+; (CRSR left/right, RETURN or SPACE flips): the focused button's padding
+; cyan with a line down each side, |TURBO|. Tooltips on them (lab_hover).
 ;
 ; DECEL (a slider on FX): the pointer's small moves scaled down, (16 - n)
 ; / 16 of the first DC_T counts of a frame's move, the rest as it is (so
@@ -70,6 +83,12 @@ lab_init:
         beq :+
         lda #1
 :       sta tb_on
+        lda #1                  ; the toggles: MOVE on, the others off
+        sta tg_val+TG_MOVE
+        lsr a
+        sta tg_val+TG_WRAP
+        sta tg_val+TG_GRID
+        sta tg_f
 ; reu_dflt: REU on at 1 MHz (where there is one), off in turbo
 reu_dflt:
         lda tb_on
@@ -209,7 +228,9 @@ lab_key:
         cmp #'T'
         beq tb_toggle
         cmp #'R'
-        beq reu_toggle
+        bne :+
+        jmp reu_toggle
+:
 .ifdef FEEDBACK
         ldx #3
 :       cmp lk_keys,x
@@ -226,9 +247,7 @@ lab_click:
         bcc lc_no
         cmp #RU_COL+1
         bcs :+
-        ldx tb_have
-        bne tb_toggle
-        beq lc_no
+        jmp tb_toggle           ; (dimmed: says why)
 :       cmp #RU_COL+5
         bcs :+
         ldx reu_have
@@ -249,12 +268,14 @@ lc_no:    clc
 
 tb_toggle:
         lda tb_have
-        beq lab_r
-        cmp #2                  ; off in the U64's menu: said so
-        bne :+
-        lda #<lk_t_tbmenu
+        cmp #1
+        beq :++
+        lda #<lk_t_tbmenu       ; off in the U64's menu: said so
         ldx #>lk_t_tbmenu
-        jsr status
+        bcs :+                  ; (2)
+        lda #<lk_t_tbnone       ; none (0.27)
+        ldx #>lk_t_tbnone
+:       jsr status
         sec
         rts
 :
@@ -335,9 +356,9 @@ lab_hover:
 :       lda lt_blk
         bne lt_r
         jsr mouse_cell
-        ldx #0                  ; X: the tip, 1-5 (0: none)
+        ldx #0                  ; X: the tip, 1-9 (0: none)
         lda mc_row
-        bne @at
+        bne @tg
         lda mc_col
         sec
         sbc #LK_COL+1           ; 31, 33, 35, 37, 39: 0, 2, 4, 6, 8
@@ -348,6 +369,12 @@ lab_hover:
         bcs @at
         tax
         inx
+        bne @at
+@tg:    jsr tg_at               ; BARS' toggles: 6-9
+        ldx #0
+        bcs @at
+        adc #6
+        tax
 @at:    cpx lt_on
         beq lt_r                ; (shown)
         txa
@@ -378,7 +405,7 @@ lt_clear:
         lda #0
         sta lt_on
 lt_r:   rts
-; lt_show: tip X (1-5) on the status line (the line kept first)
+; lt_show: tip X (1-9) on the status line (the line kept first)
 lt_show:
         lda lt_on
         bne :++
@@ -397,27 +424,30 @@ lt_show:
         pla
         jmp status
 
-lt_lo:  .byte <lt_t1, <lt_t2, <lt_t3, <lt_t4, <lt_t5
-lt_hi:  .byte >lt_t1, >lt_t2, >lt_t3, >lt_t4, >lt_t5
+lt_lo:  .byte <lt_t1, <lt_t2, <lt_t3, <lt_t4, <lt_t5, <lt_t6, <lt_t7, <lt_t8, <lt_t9
+lt_hi:  .byte >lt_t1, >lt_t2, >lt_t3, >lt_t4, >lt_t5, >lt_t6, >lt_t7, >lt_t8, >lt_t9
 lt_t1:  .byte "LIKE: SENDS A THUMBS UP (C= + 1)", 0
 lt_t2:  .byte "DISLIKE: SENDS A THUMBS DOWN (C= + 2)", 0
 lt_t3:  .byte "UNCLEAR: SENDS I DON'T GET IT (C= + 3)", 0
 lt_t4:  .byte "MORE OF THIS: SENDS A WISH (C= + 4)", 0
 lt_t5:  .byte "FEEDBACK: TYPE A NOTE, A BUG (C= + B)", 0
+lt_t6:  .byte "TURBO: THE U64'S FAST CPU (T)", 0
+lt_t7:  .byte "MOVE: THE BARS MOVE OR STAND STILL (M)", 0
+lt_t8:  .byte "WRAP: THE LIST GOES ROUND (W)", 0
+lt_t9:  .byte "GRID: STRIPES ON THE LEVELS (G)", 0
 .endif
 
 ; lab_bar: the title bar's buttons (draw_all, after the title)
 lab_bar:
-        lda tb_have
-        beq :+
         ldy #TB_COL
         ldx tb_on
-        cmp #2                  ; (dimmed: 2)
-        bne :+
-        tax
-:       lda #(lk_t_turbo-lk_t)
+        lda tb_have
+        cmp #1
+        beq :+
+        ldx #2                  ; dimmed: none (0.27: drawn so, it was
+:       lda #(lk_t_turbo-lk_t)  ;  hidden), or off in the U64's menu
         jsr lb_btn
-:       lda reu_have
+        lda reu_have
         beq :+
         ldy #RU_COL
         ldx fx_ru
@@ -488,6 +518,214 @@ lb_btn: stx tmp5
         ldy #1
         sta (cp),y
 :       rts
+
+;---------------------------------------------------------------------------
+; Toggle buttons (BARS; above)
+
+; bars_key: BARS' keys: the toggles, CRSR up/down the list
+bars_key:
+        jsr tg_key
+        bcs @r
+        cmp #KEY_DOWN
+        bne :+
+        jmp list_down
+:       cmp #KEY_UP
+        bne @r
+        jmp list_up
+@r:     rts
+
+; tg_draw: the row; each lit (COL_ON), off (COL_BTN, its key yellow) or
+; greyed (COL_PAPER: the word alone); the focused one's padding cyan with its lines
+tg_draw:
+        ldx #TG_N-1
+@b:     stx tmp5
+        ldy tg_col,x
+        ldx #TG_ROW
+        jsr at
+        ldx tmp5
+        jsr tg_colr
+        sta tmp6
+        ldx #SK_EDGE_L
+        jsr @pad
+        ldx tmp5
+        lda tg_lbl_lo,x
+        pha
+        lda tg_lbl_hi,x
+        tax
+        pla
+        jsr puts
+        ldx #SK_EDGE_R
+        jsr @pad
+        lda tmp6                ; off: the key's letter
+        cmp #COL_BTN
+        bne :+
+        lda #COL_KEY
+        ldy #1
+        sta (cp),y
+:       ldx tmp5
+        dex
+        bpl @b
+        rts
+; @pad: a padding cell: blank, or (focused) skin+X in COL_SEL; pcol: the
+; button's colour after it
+@pad:   lda tmp5
+        cmp tg_f
+        bne :+
+        lda #COL_SEL
+        sta pcol
+        lda skin,x              ; (never 0)
+        bne :++
+:       lda tmp6
+        sta pcol
+        lda #CH_BLOCK
+:       jsr putc
+        lda tmp6
+        sta pcol
+        rts
+
+; tg_colr: A = toggle X's colour (keeps X)
+tg_colr:
+        txa
+        bne @v
+        lda tb_have
+        cmp #1
+        beq :+
+        lda #COL_PAPER          ; (greyed: no button, as BOXES')
+        rts
+:       lda tb_on
+        .byte $2C               ; (skips the next)
+@v:     lda tg_val,x
+        beq :+
+        lda #COL_ON
+        rts
+:       lda #COL_BTN
+        rts
+
+; tg_at: the toggle under the pointer (BARS, mc_row, mc_col): carry
+; clear, A it; carry set: none
+tg_at:  lda tab
+        cmp #1
+        bne @no
+        lda mc_row
+        cmp #TG_ROW
+        bne @no
+        ldx #TG_N-1
+:       lda mc_col
+        sec
+        sbc tg_col,x
+        bcc @n
+        cmp tg_w,x
+        bcc @y
+@n:     dex
+        bpl :-
+@no:    sec
+        rts
+@y:     txa
+        clc
+        rts
+
+; tg_key: BARS' keys: CRSR left/right the ring, RETURN or SPACE flips the
+; one in it, M W G theirs (T: lab_key's); carry set when taken (else A
+; kept)
+tg_key: ldx tg_f
+        cmp #KEY_RIGHT
+        beq @r
+        cmp #KEY_LEFT
+        beq @l
+        cmp #KEY_RET
+        beq @do
+        cmp #' '
+        beq @do
+        ldx #TG_N-1
+:       cmp tg_keys,x
+        beq @do
+        dex
+        bne :-                  ; (0, TURBO: T, taken before)
+        clc
+        rts
+@r:     inx
+        cpx #TG_N
+        bcc @f
+        ldx #0
+        beq @f
+@l:     dex
+        bpl @f
+        ldx #TG_N-1
+@f:     stx tg_f
+        jsr tg_draw
+        sec
+        rts
+@do:    txa
+        jsr tg_flip
+        sec
+        rts
+
+; tg_flip: toggle A flipped (it takes the ring): drawn, "MOVE: ON" on the
+; status line; TURBO by tb_toggle. Carry clear (a click's: no quit)
+tg_flip:
+        sta tg_f
+        tax
+        bne :+
+        jsr tb_toggle           ; (draws all when switched)
+        jsr tg_draw
+        clc
+        rts
+:       lda tg_val,x
+        eor #1
+        sta tg_val,x
+        pha
+        jsr tg_draw
+        jsr levels_draw         ; (GRID)
+        ldx tg_f
+        lda tg_lbl_lo,x
+        pha
+        lda tg_lbl_hi,x
+        tax
+        pla
+        jsr status
+        pla
+        beq :+
+        lda #<txt_on
+        ldx #>txt_on
+        bne :++
+:       lda #<txt_off
+        ldx #>txt_off
+:       jsr puts
+        clc
+        rts
+
+; tg_grid: A = an empty meter cell's colour at row tmp6: COL_BTN; GRID:
+; every other row COL_FRAME
+tg_grid:
+        lda tg_val+TG_GRID
+        beq :+
+        lda tmp6
+        lsr a
+        bcc :+
+        lda #COL_FRAME
+        rts
+:       lda #COL_BTN
+        rts
+
+; tg_wdn, tg_wup: the list at its end, CRSR down or up: WRAP: round
+tg_wdn: ldx #0
+        .byte $2C
+tg_wup: ldx #TOP_MAX
+        lda tg_val+TG_WRAP
+        beq :+
+        stx top
+        jmp list_draw
+:       rts
+
+tg_col:    .byte 1, 9, 16, 23   ; " TURBO " " MOVE " " WRAP " " GRID ",
+tg_w:      .byte 7, 6, 6, 6     ;  a paper cell between
+tg_keys:   .byte 'T', 'M', 'W', 'G'
+tg_lbl_lo: .byte <tg_l0, <tg_l1, <tg_l2, <tg_l3
+tg_lbl_hi: .byte >tg_l0, >tg_l1, >tg_l2, >tg_l3
+tg_l0:     .byte "TURBO", 0
+tg_l1:     .byte "MOVE", 0
+tg_l2:     .byte "WRAP", 0
+tg_l3:     .byte "GRID", 0
 
 ; decel: A a frame's move (signed), X the axis (0, 2; kept): DECEL's
 ; (val+DEC_ITEM, n) scaling: (16 - n) / 16 of the first DC_T counts, in
@@ -766,12 +1004,15 @@ lk_t_not:   .byte "NOT SENT: ", 0
         .assert * - lk_t < 256, error, "uilab_x.inc: lk_t past a page"
 txt_roff:   .byte "SLIDES: CPU (REU OFF)", 0
 lk_t_tbmenu: .byte TB_MSG, 0
+lk_t_tbnone: .byte "NO TURBO HERE: A U64'S", 0
 
         .segment "BSS"
 LK_MAX = 159                    ; the record's text, at most
 tb_have:  .res 1                ; 1: the U64's turbo can be switched
 tb_on:    .res 1                ; 1: on
 tb_orig:  .res 1                ; the speed found (0, 15)
+tg_val:   .res TG_N             ; the toggles: 1 on (TURBO's: tb_on)
+tg_f:     .res 1                ;  the one in the focus ring
 reu_have: .res 1                ; 1: a REU, its pages found (fx_reu)
 dc_acc:   .res 3                ; DECEL's sixteenths left (x, -, y)
 dc_d:     .res 1
@@ -782,7 +1023,7 @@ lk_k:     .res 1                ; the like button
 lk_n:     .res 1
 lk_buf:   .res LK_MAX+1
 .ifdef FEEDBACK
-lt_on:    .res 1                ; the tip shown (1-5; 0 none)
+lt_on:    .res 1                ; the tip shown (1-9; 0 none)
 lt_cand:  .res 1                ;  the one the pointer rests on
 lt_t:     .res 1                ;  its frames to wait
 lt_blk:   .res 1                ;  none until the pointer moves

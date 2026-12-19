@@ -11,7 +11,8 @@
 ;   1 CONTROLS  check boxes, radio buttons, a slider, buttons, select
 ;               controls, colour fields (common/swatch.inc: BORDER,
 ;               POINTER, STATUS, UILAB's own, changed live)
-;   2 BARS      a progress bar, level meters, a list with a scroll bar
+;   2 BARS      a progress bar, level meters, a list with a scroll bar;
+;               toggle buttons (uilab_x.inc: TURBO, MOVE, WRAP, GRID)
 ;   3 DIALOGS   buttons that open dialogs: an alert, a question, about,
 ;               options (common/options.inc); three frames (frame.inc)
 ;   4 MENUS     a menu bar with pull-down menus
@@ -24,7 +25,8 @@
 ;               are 32 at most)
 ;
 ; Keys: 1-5 or F1/F3/F5/F7 the tabs; CRSR up/down the focus (on BARS:
-; the list), CRSR left/right the slider (in a menu: the next menu);
+; the list; CRSR left/right there the toggles' focus ring, RETURN flips,
+; T M W G theirs), CRSR left/right the slider (in a menu: the next menu);
 ; RETURN or SPACE does it; SHIFT+RETURN the focused item's pop-up menu;
 ; RUN/STOP or <- closes a dialog or a menu; Q, C= + Q or RUN/STOP quits.
 ; The mouse (1351, port 1): click anything; press on a menu's title and
@@ -45,7 +47,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.26"
+.define UILAB_VERSION "0.27"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -100,6 +102,12 @@ SK_EDGE_R    = 21
 SK_N         = 22               ; (a dialog's frame: frst, frame.inc)
 PU_SKIN = skin                  ; (popup.inc reads its three)
 PU_MODE_VAR = pu_mode           ; the click rule, chosen by MENUS
+
+TG_N    = 4                     ; BARS' toggle buttons (uilab_x.inc)
+TG_ROW  = 22
+TG_MOVE = 1                     ;  tg_val's (0: TURBO, tb_on)
+TG_WRAP = 2
+TG_GRID = 3
 
 ROW_TABS   = 1
 ROW_STATUS = 24
@@ -265,6 +273,8 @@ tick:   lda TIME+2
         bne :+
         lda still               ; (not under a menu)
         bne :+
+        lda tg_val+TG_MOVE      ; (MOVE off: still; uilab_x.inc)
+        beq :+
         jsr bars_move
 :       jsr read_ports
         lda in_p1               ; port 1 pressed, now or last frame? The
@@ -404,14 +414,7 @@ key:    jsr lab_key             ; T, R, C= + 1-4 (uilab_x.inc)
 @tab:   jsr set_tab
         clc
         rts
-@bars:  cmp #KEY_DOWN           ; BARS: the list
-        bne :+
-        jsr list_down
-        clc
-        rts
-:       cmp #KEY_UP
-        bne @none
-        jsr list_up
+@bars:  jsr bars_key            ; BARS: the toggles, the list (uilab_x.inc)
         clc
         rts
 @next:  lda focus
@@ -1368,6 +1371,7 @@ LN_W    = 9                     ; a line's width (" LINE 12 ")
 bars_draw:
         jsr prog_draw
         jsr levels_draw
+        jsr tg_draw             ; the toggle buttons (uilab_x.inc)
         jmp list_draw
 
 ; bars_move: a jiffy: the progress (as fast as CONTROLS' SPEED says), the
@@ -1479,9 +1483,10 @@ levels_draw:
         ldx tmp5
         lda level,x
         cmp tmp7
-        lda #COL_BTN            ; empty
-        bcc :+
-        lda #COL_EDIT           ; the top three: the loud
+        bcs :+
+        jsr tg_grid             ; empty (GRID: every other row darker)
+        jmp :++
+:       lda #COL_EDIT           ; the top three: the loud
         ldx tmp6
         cpx #3
         bcc :+
@@ -1569,21 +1574,25 @@ thumb:  .repeat TOP_MAX+1, i    ; the thumb's row in the track (0-9)
 list_down:
         lda top
         cmp #TOP_MAX
-        bcs :+
-        inc top
-        jsr list_draw
-:       rts
+        bcc :+
+        jmp tg_wdn              ; (WRAP: round; uilab_x.inc)
+:       inc top
+        jmp list_draw
 
 list_up:
         lda top
-        beq :+
-        dec top
-        jsr list_draw
-:       rts
+        bne :+
+        jmp tg_wup
+:       dec top
+        jmp list_draw
 
-; bars_click: the scroll bar's arrows a line, its track a page
+; bars_click: a toggle button; the scroll bar's arrows a line, its track
+; a page
 bars_click:
-        lda mc_col
+        jsr tg_at               ; (uilab_x.inc)
+        bcs :+
+        jmp tg_flip
+:       lda mc_col
         cmp #SB_COL
         bne @no
         lda mc_row
@@ -2307,11 +2316,6 @@ tx0:    .byte 3, 1, "CHECK BOXES", 0
         .byte 22, 1, "CRSR TO MOVE, RETURN OR CLICK TO USE", 0
         .byte 23, 1, "RIGHT BUTTON OR SHIFT+RETURN: A MENU", 0
         .byte $FF
-tx1:    .byte 3, 1, "A PROGRESS BAR", 0
-        .byte 7, 1, "LEVELS", 0
-        .byte 7, 20, "A LIST: CRSR UP/DOWN", 0
-        .byte 22, 1, "RIGHT BUTTON ON A LINE: ITS MENU", 0
-        .byte $FF
 tx2:    .byte 3, 1, "BUTTONS THAT OPEN A DIALOG", 0
         .byte 13, 1, "THE FRAMES: FRAME CHOOSES THE DIALOGS'", 0
         .byte 22, 1, "RETURN: THE BUTTON, RUN/STOP: CANCEL", 0
@@ -2323,6 +2327,12 @@ tx3:    .byte 9, 1, "RETURN OR A CLICK OPENS A MENU,", 0
         .byte $FF
         .pushseg
         .segment "HICODE"       ; (past the font: room)
+tx1:    .byte 3, 1, "A PROGRESS BAR", 0
+        .byte 7, 1, "LEVELS", 0
+        .byte 7, 20, "A LIST: CRSR UP/DOWN", 0
+        .byte 21, 1, "TOGGLES (LIT: ON): CRSR L/R AND RETURN", 0
+        .byte 23, 1, "RIGHT BUTTON ON A LINE: ITS MENU", 0
+        .byte $FF
 tx4:    .byte 3, 1, "TRANSITIONS: AN APP OPENED, CLOSED", 0
         .byte 4, 1, "200-800 MS, 400 THE STANDARD", 0
         .byte 13, 1, "OPEN: FROM THE BUTTON (RETURN) OR", 0
@@ -2626,6 +2636,7 @@ col_w:   .res 1                 ; the colour field open (its I_ACT)
 fx_t0:   .res 1                 ; the jiffy clock when a transition began
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
+        .assert * <= APP_QUITFX, lderror, "uilab: the BSS past APP_QUITFX's pages"
 
 ; the font last, copied to FONT_RAM at the start: what is loaded from
 ; SPR_DATA on is only the font (uilab.cfg)
