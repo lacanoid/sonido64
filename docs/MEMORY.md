@@ -16,7 +16,7 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF), or SCREEN MOUSE's trampoline ($02AB-$02BD, never both); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
 | $0334-$03FB | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program (the editor's resident build, planned); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY 0.30: its visualizers' overlay at $C200-$C8F0 ([MIDI.md](MIDI.md)) |
+| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY 0.30: its visualizers' overlay at $C200-$C8F0 ([MIDI.md](MIDI.md)) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
 | $DD00-$DDFF | under the I/O: **the clipboard's RAM clip** (`MEM_CLIP`, [CLIPBOARD.md](CLIPBOARD.md)), a page: a reset keeps it, power-off loses it |
@@ -104,7 +104,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | Name | Where | Size | What |
 | --- | --- | --- | --- |
 | **TPA** | TXTTAB-MEMSIZ ($0801-$9FFF) | 38 KB | the transient program area: the program that runs now |
-| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: the editor's resident build (planned), SCREEN's FULL part or its bitmap part (SCREEN FULL, SCREEN BITMAP, [CONSOLE.md](CONSOLE.md); its bitmap LOW at $2000-$3F3F and $0C00, TXTTAB $4001, or HIGH at $E000); $C000-$CBFF until drivers are loaded |
+| **EDITOR** | $C000-$C7FF | 2 KB | a resident program: [CEDIT](CEDIT.md) (0.82; it turns itself off for a program whose letters have E, and does not start beside SCREEN FULL or BITMAP), the editor's resident build (planned), SCREEN's FULL part or its bitmap part (SCREEN FULL, SCREEN BITMAP, [CONSOLE.md](CONSOLE.md); its bitmap LOW at $2000-$3F3F and $0C00, TXTTAB $4001, or HIGH at $E000); $C000-$CBFF until drivers are loaded |
 | **DRIVERS** | $C800-$CBFF | 4 pages | loaded device drivers, DRIVER0-DRIVER3, one page each ([XDOS.md](XDOS.md#device-drivers)); SCREEN takes DRIVER0-2, SCREEN MOUSE 96 bytes of DRIVER0 (a copy) ([CONSOLE.md](CONSOLE.md)) |
 | **CORE** | $CC00-$CEFF | 3 pages | the resident parts the nucleus keeps: the built-in driver's header, xdos64's exchange area and the Ultimate library's stub |
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |

@@ -1,0 +1,14 @@
+# CEDIT
+
+BASIC's editor made better, resident at $C000 (2 KB). Start it once; it stays till SYS 49155 or a reset.
+
+- CRSR UP on the top row, CRSR DOWN on the bottom row: the line before or after, the screen scrolling
+- `LOAD "NAME"[,8]` keeps the name and drive; a SEQ or USR file loads as text (lines 10, 20, ...)
+- `SAVE` saves over the file kept (it asks); `LOAD` alone loads it again
+- `MERGE "NAME"` a program's lines by number; a text after the last line
+- `RENUM [START[,STEP]]` a text's lines (10,10)
+- `_T` text mode, `_B` BASIC mode, `_` what is kept (`_` the back arrow)
+
+Text mode: lines are kept as typed, LIST shows them so, SAVE writes them back without the numbers. RUN is refused; NEW leaves it.
+
+[All the help](HELP.MD)
