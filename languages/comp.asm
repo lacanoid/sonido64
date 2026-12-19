@@ -178,14 +178,25 @@ ll6:    RTS
 ; especially monitors have a feature where one can "scroll" the listing by
 ; using CRSR up/down when on the top or bottom screen line." A, a key from
 ; edwait: CRSR up on the top row brings in the line before the first one
-; on the screen (a row that begins with a line's number and a space, that
-; line in the program), CRSR down on the bottom row the line after the
+; on the screen (a row that begins a line with its number and a space,
+; that line in the program), CRSR down on the bottom row the line after the
 ; last one; none on the screen: the program's last, its first. C set: not
-; ours (in quotes or inserting too), A kept for the echo
-EDK = LISTHI                    ; (the key, the column, a row, digits: LIST's)
+; ours (in quotes or inserting too), A kept for the echo. (0.82, the user
+; on a long line's blank row: "Fix it") a line takes all its rows: the
+; rows made first, then it is printed in them; the screen kept full (the
+; C64's scroll takes a top line's two rows: lines after it fill the room)
+; and whole (a line's first row left at the bottom: the line before
+; brought in too; none: the row blank), so the rows' links (LDTB1) stay
+; right and RETURN on either row of a line edits all of it
+EDK = LISTHI                    ; (the key, the column: LIST's)
 EDC = LISTHI+1
-EDR = TLEN
-EDN = LISTLO
+EDR = TLEN                      ; (a row; the first free one; the rows put in)
+EDN = LISTLO                    ; (digits; a line's rows)
+EDP = LISTLO+1                  ; (the cursor's row; $80: a line cut)
+EDG = MVN                       ; (the rows printing a line goes over)
+qsno:   LDA EDK
+        SEC
+        RTS
 edscrl: STA EDK
         SEC
         JSR PLOT                ; X the row, Y the column
@@ -193,32 +204,104 @@ edscrl: STA EDK
         LDA QTSW
         ORA INSRT
         BNE qsno
-        LDA EDK
-        CMP #145                ; CRSR up
-        BEQ qsup
+        LDA SHFLAG              ; (0.82) C= held: the user's "a key
+        AND #2                  ;  combination to quickly go to the bottom
+        BEQ qs3                 ;  line, perhaps C=DOWN? C=RIGHT could mean
+        LDA EDK                 ;  end of line." (the KERNAL's C= + CRSR
+        AND #$7F                ;  keys are SHIFT's: $91, $9D)
+        CMP #29
+        BNE qs2c
+        JMP edend
+qs2c:   CMP #17
+        BNE qs3
+        LDX #24                 ; C= + CRSR down: the bottom row, column 0
+        LDY #0
+        JMP qs8a
+qs3:    LDA EDK
         CMP #17                 ; CRSR down
+        BEQ qs4
+        CMP #145                ; CRSR up
         BNE qsno
-        CPX #24
+        TXA
+        BNE qsno
+        JMP qs1
+qs4:    CPX #24
         BNE qsno
 qs5:    STX EDR                 ; the last line on the screen, from the bottom
+        JSR edcont
+        BCS qs5b
         TXA
         JSR edrow
         BCS qs6
-        LDX EDR
+qs5b:   LDX EDR
         DEX
         BPL qs5
 qs6:    INC LNUM                ; the line after it (none: $FFFF + 1, the
         BNE qs7                 ;  first)
         INC LNUM+1
 qs7:    JSR findline
+        LDA #25                 ; no free row at the bottom yet
+        STA EDR
+        STA EDP
         LDY #0
         LDA (Z1),Y
-        BEQ qs9
-        LDA #13                 ; a new row at the bottom
+        BNE qw1
+        LDA #1                  ; (0.82) past the end, the user: "it should
+        STA EDG                 ;  continue scrolling up empty lines": a row
+        BNE qw2                 ;  made, empty, the cursor on it
+qw1:    JSR edlen
+qw2:    LDA EDR                 ; room for the rows it goes over?
+        CLC
+        ADC EDG
+        CMP #26
+        BCC qw4
+qw3:
+.ifdef C128
+        LDX #1                  ; (128: its scroll takes a row: a top line's
+        JSR edcont              ;  second row goes after it)
+        PHP
+.endif
+        LDX #24                 ; no: the screen up, a RETURN on the bottom
+        LDY #0                  ;  row (the C64's: the top line's rows all)
+        CLC
+        JSR PLOT
+        LDA #13
         JSR CHROUT
-        LDX #24
+        SEC
+        JSR PLOT                ; X: 25 - the rows gone
+qw7:    DEC EDR
+        DEC EDP
+        INX
+        CPX #25
+        BCC qw7
+.ifdef C128
+        PLP
+        BCS qw3
+.endif
+        JMP qw2
+qw4:    LDY #0
+        LDA (Z1),Y
+        BEQ qw8
+        LDX EDR
         JSR esline
-        LDX #24
+        LDA EDR
+        CLC
+        ADC EDN
+        STA EDR
+        CMP #25
+        BCS qw6
+        LDY #0                  ; rows left: the next line in them
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC qw5
+        INC Z1+1
+qw5:    LDA (Z1),Y
+        BNE qw1
+qw6:    LDX EDP                 ; the cursor: the first new line's row
+        .byte $2C               ; (BIT abs: the LDX skipped)
+qw8:    LDX #24                 ; (past the end: the bottom row)
 .ifndef C128
         LDA EDC                 ; (a line's second row: its column there)
         CMP #40
@@ -227,25 +310,172 @@ qs7:    JSR findline
         STA EDC
 .endif
 qs8:    LDY EDC                 ; the cursor back on its column
-        CLC
+qs8a:   CLC
         JSR PLOT
 qs9:    CLC
         RTS
-qsno:   LDA EDK
-        SEC
-        RTS
-qsup:   TXA
-        BNE qsno
 qs1:    STX EDR                 ; the first line on the screen, from the top
+        JSR edcont
+        BCS qs1b
         TXA
         JSR edrow
         BCS qs2
-        LDX EDR
+qs1b:   LDX EDR
         INX
         CPX #25
         BCC qs1
 qs2:    JSR findline            ; (none: LNUM $FFFF, the end)
-        LDA Z1                  ; the line before it
+        JSR edprev              ; the line before it
+        BCS qs9
+        LDA #0                  ; the rows put in at the top
+        STA EDR
+qv1:    JSR edlen
+        LDA EDR
+        CLC
+        ADC EDN
+        STA EDR
+        LDA #25                 ; the rows that go at the bottom: a line's
+        SEC                     ;  first row left there?
+        SBC EDN
+        TAX
+        LDA #0
+        STA EDP
+        JSR edcont
+        ROR EDP
+.ifdef C128
+        LDA #27                 ; (128) the editor's ESC W: the screen down
+        JSR CHROUT              ;  a row (the VDC's block copy on 80
+        LDA #'W'                ;  columns; a long line's second row: the
+        JSR CHROUT              ;  editor's own, as it is printed)
+.else
+qv5:    JSR edsdn
+        DEC EDN
+        BNE qv5
+.endif
+        LDX #0
+        JSR esline
+        BIT EDP
+        BPL qv8
+        JSR edprev              ; a line cut: the line before too
+        BCC qv1
+.ifdef C128
+        LDX #24                 ; none: the row blank (128: ESC Q)
+        LDY #0
+        CLC
+        JSR PLOT
+        LDA #27
+        JSR CHROUT
+        LDA #'Q'
+        JSR CHROUT
+.else
+        LDY #39                 ; none: the row blank
+qv6:    LDA #32
+        STA SCREEN+960,Y          ; (row 24: 24 * 40)
+        LDA COLOR
+        STA COLRAM+960,Y
+        DEY
+        BPL qv6
+.endif
+qv8:    LDX EDR                 ; the cursor: the row above the old top one
+        DEX
+        JMP qs8
+; edend: (0.82) C= + CRSR right: the cursor after the last character of
+; its line (its two rows one; the spaces after it not counted), as
+; txed64's END
+edend:  TXA                     ; (X the cursor's row) up to the line's first
+        BEQ qn2
+        JSR edcont
+        BCC qn2
+        DEX
+        BPL edend
+qn2:    STX EDR
+        LDA #0                  ; its rows: a second (bit 7)?
+        STA EDN
+        INX
+        CPX #25
+        BCS qn1
+        JSR edcont
+        ROR EDN
+qn1:
+.ifdef C128
+        LDA #40                 ; (128: 80 a row on 80 columns)
+        BIT qu_80
+        BPL qn1a
+        ASL
+qn1a:   STA EDG
+        BIT EDN
+        BPL qn1b
+        ASL
+qn1b:   TAY
+.else
+        LDY #40
+        BIT EDN
+        BPL qn1b
+        LDY #80
+qn1b:
+.endif
+        DEY                     ; its last column
+qn3:    STY EDN
+        LDA EDR
+        LDY #0
+        JSR rt_scrad
+        LDY EDN
+qn4:
+.ifdef C128
+        JSR edld
+.else
+        LDA (PTR),Y
+.endif
+        CMP #32
+        BNE qn5
+        DEY
+        CPY #$FF
+        BNE qn4
+qn5:    INY                     ; the column after it (a full line: its last)
+        CPY EDN
+        BCC qn6
+        LDY EDN
+qn6:    TYA
+        LDX EDR
+.ifdef C128
+        CMP EDG
+        BCC qn7
+        SBC EDG
+.else
+        CMP #40
+        BCC qn7
+        SBC #40
+.endif
+        INX
+qn7:    TAY
+        JMP qs8a
+.ifdef C128
+; edld: (128) A the character Y on from PTR (80 columns: the VDC's)
+edld:   BIT qu_80
+        BMI qy1
+        LDA (PTR),Y
+        RTS
+qy1:    LDA PTR+1
+        PHA
+        LDA PTR
+        PHA
+        TYA
+        CLC
+        ADC PTR
+        STA PTR
+        BCC qy2
+        INC PTR+1
+qy2:    JSR scr_ld
+        STA EDK
+        PLA
+        STA PTR
+        PLA
+        STA PTR+1
+        LDA EDK
+        RTS
+.endif
+; edprev: Z1 the line before Z1's (C set: none, Z1 the first)
+edprev: LDA Z1
         STA Z2
         LDA Z1+1
         STA Z2+1
@@ -253,12 +483,12 @@ qs2:    JSR findline            ; (none: LNUM $FFFF, the end)
         STA Z1
         LDA #>SRC
         STA Z1+1
-        CMP Z2+1                ; the first line: nothing before it
-        BNE qs3
+        CMP Z2+1
+        BNE qp1
         LDA Z1
         CMP Z2
-        BEQ qs9
-qs3:    LDA Z1
+        BEQ qp9
+qp1:    LDA Z1
         STA Z3
         LDA Z1+1
         STA Z3+1
@@ -267,31 +497,101 @@ qs3:    LDA Z1
         LDA Z1
         ADC (Z1),Y
         STA Z1
-        BCC qs3a
+        BCC qp2
         INC Z1+1
-qs3a:   CMP Z2
-        BNE qs3
+qp2:    CMP Z2
+        BNE qp1
         LDA Z1+1
         CMP Z2+1
-        BNE qs3
+        BNE qp1
         LDA Z3
         STA Z1
         LDA Z3+1
         STA Z1+1
+        CLC
+qp9:    RTS
+; edlen: EDN the rows the line Z1 takes as prline prints it (its number, a
+; space, its text; 40 characters a row, 80 on the 128's 80 columns; a
+; line two rows at most, then another one), EDG the rows the cursor goes
+; over while it is printed (the row after a line of 80 too)
+edlen:  LDY #3
+qe1:    LDA (Z1),Y
+        BEQ qe2
+        INY
+        BNE qe1
+qe2:    DEY                     ; the text's length + 2, a digit more for
+        STY EDG                 ;  each of 10 100 1000 10000 the number
+        LDX #3                  ;  reaches: its characters
+qe3:    LDY #1
+        LDA (Z1),Y
+        CMP p10lo,X
+        INY
+        LDA (Z1),Y
+        SBC p10hi,X
+        BCC qe4
+        INC EDG
+qe4:    DEX
+        BPL qe3
+        LDA EDG
+        LDX #0
 .ifdef C128
-        LDA #27                 ; (128) the editor's ESC W: the screen down
-        JSR CHROUT              ;  a row (the VDC's block copy on 80
-        LDA #'W'                ;  columns)
-        JSR CHROUT
+        LDY #40
+        BIT qu_80
+        BPL qe5
+        LDY #80
+qe5:    STY EDN
+qe6:    CMP EDN
+        BCC qe7
+        SBC EDN
 .else
-        JSR edsdn
+qe6:    CMP #40
+        BCC qe7
+        SBC #40
 .endif
-        LDX #0
-        JSR esline
-        LDX #0
-        JMP qs8
-; esline: the line Z1 printed on row X, from its start
-esline: LDY #0
+        INX
+        BNE qe6
+qe7:    INX
+        STX EDG
+        STX EDN
+        TAY                     ; (a line of 80, 160: the cursor's row after
+        BNE qe9                 ;  it is not its)
+        TXA
+        LSR
+        BCC qe9
+        DEC EDN
+qe9:    RTS
+; edcont: C set: row X goes on from the row above, a line's second (X kept)
+edcont:
+.ifdef C128
+        TXA                     ; (128) its bit in BITABL
+        LSR
+        LSR
+        LSR
+        TAY
+        LDA BITABL,Y
+        PHA
+        TXA
+        AND #7
+        TAY
+        PLA
+qt1:    ASL
+        DEY
+        BPL qt1
+        RTS
+.else
+        LDA LDTB1,X             ; (bit 7 clear)
+        EOR #$80
+        ASL
+        RTS
+.endif
+; esline: the line Z1 printed on row X, from its start (the C64's AUTODN
+; off: a line's second row is the one made for it; curoff puts it back)
+esline:
+.ifndef C128
+        LDA #0
+        STA AUTODN
+.endif
+        LDY #0
         CLC
         JSR PLOT
         JSR prline

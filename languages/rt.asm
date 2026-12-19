@@ -75,12 +75,14 @@ GDBLN  = $0A29        ;  character and colour under it (the editor's)
 GDCOL  = $0A2A
 USER   = $E2          ; (128) the cursor's line's colours
 BITABL = $035E        ; (128) the rows that go on from the row above (a bit each)
+SHFLAG = $D3          ; (128) SHIFT (1), C= (2), CTRL (4) held
 .else
 BLNON  = $CF          ; the blinking cursor shown now when not 0
 GDBLN  = $CE          ; the character under it
 GDCOL  = $0287        ; its colour
 USER   = $F3          ; the cursor's line's colours (2 bytes)
 LDTB1  = $D9          ; the rows' line links: bit 7, a line starts there
+SHFLAG = $028D        ; SHIFT (1), C= (2), CTRL (4) held
 AUTODN = $0292        ; not 0: a line grown to a second row pushes the rows below down
 PNT    = $D1          ; the cursor's (logical) line on the screen
 PNTR   = $D3          ; the cursor's column in it
