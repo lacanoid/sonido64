@@ -25,6 +25,7 @@ prg = open(os.path.join(D, 'forth.r64'), 'rb').read()
 def run(lines):
     c = C64(lines, max_steps=20_000_000)
     c.load_prg(prg)
+    c.mem[0x91] = 0xFF
     pat = fill(c)
     text = c.run(sys_address(prg))
     return text, c, pat
@@ -35,7 +36,8 @@ while True:
     end = prg.index(b'\0', p + 4)
     lines.append((prg[p+2] | prg[p+3] << 8, prg[p+4:end]))
     p = nxt - 0x0801 + 2
-check('BASIC lines 10 SYS, 20 REMX letters, 21 REMX title', [n for n, _ in lines] == [10, 20, 21], lines)
+check('BASIC lines 10 SYS, 20 REMX letters, 21 title, 22 .FTH/R', [n for n, _ in lines] == [10, 20, 21, 22], lines)
+check('line 22 claims .FTH/R (Bench: RUN runs, OPEN loads)', lines[3][1] == b'\x8fX .FTH/R', lines[3:])
 check('line 20 is REMX +letters #TB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1][1])
 check('line 21 ?RUN64 FORTH', b'?RUN64 FORTH' in lines[2][1], lines[2])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
