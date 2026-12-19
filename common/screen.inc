@@ -27,6 +27,10 @@
 ;   SC_PAUSE      FULL: 1 while the raster list waits (a program with its
 ;                 own IRQ: +G, or no letters)
 ;   SC_DRAG       FULL: the rows the screen is dragged down
+;   SC_BMP        the bitmap's page (SCREEN BITMAP, as the C128's VM2):
+;                 $E0 HIGH (VIC bank 3, under the KERNAL), $20 LOW (bank
+;                 0, TXTTAB at $4001); read it with SC_PART 1
+;   SC_MTX        its colours' page: $D8 HIGH (under I/O), $0C LOW
 ;
 ; The functions, by the header (DV_FN: an offset in the page), sc_call:
 ;   SF_HOOK   SCREEN's vectors in again (IRQ, NMI, KEYLOG, CHROUT)
@@ -70,6 +74,8 @@ SC_PART  = SC_SIG + 21          ; in EDITOR: 0 nothing, 1 the bitmap, 2 FULL
 SC_PAUSE = SC_SIG + 22          ; FULL's raster list paused (a program of its own)
 SC_DRAG  = SC_SIG + 23          ; FULL: the screen dragged down this many rows
 SC_OUT   = SC_SIG + 32          ; the bitmap part's CHROUT (0: not loaded)
+SC_BMP   = SC_SIG + 36          ; the bitmap's page: $E0 HIGH, $20 LOW
+SC_MTX   = SC_SIG + 37          ; its colours' page: $D8 HIGH, $0C LOW
 
 SF_HOOK  = 0
 SF_SHAPE = 1

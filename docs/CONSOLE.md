@@ -1,33 +1,36 @@
 # SCREEN, the console driver
 
-A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.05** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory; with a part, [PETSCII extensions](#petscii-extensions) in PRINT. Standalone, installed from CLI; xdos64 not needed.
+A console for run64 "with the fancy stuff we are developing" (the user). **SCREEN 0.06** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory; with a part, [PETSCII extensions](#petscii-extensions) in PRINT. Standalone, installed from CLI; xdos64 not needed.
 
 ```
 SCREEN          install, small: the mouse alone (again: its vectors hooked again)
 SCREEN FULL     install, the raster list too (EDITOR)
-SCREEN BITMAP   install, the bitmap part too, switched on
+SCREEN BITMAP   install, the bitmap part too, switched on: LOW with xdos64, else HIGH
+SCREEN BITMAP LOW|HIGH  the layout asked for: LOW ($2000, BASIC from $4001), HIGH ($E000)
 SCREEN MOUSE    the mouse alone, much smaller and out of the way: no guard needed
 SCREEN ?        what is there (from BASIC: CLI's `NAME ?` is its help)
 SCREEN OFF      remove: the vectors as found, the slots free
 SCRTEST [C|S]   the test: the mouse on the top line; C the bitmap's colours, S a split (FULL)
 ```
 
-FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and SCREEN MOUSE refuses SCREEN and is refused by it the same way; BITMAP is the 0.01 part, unchanged but for the guard.
+FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and SCREEN MOUSE refuses SCREEN and is refused by it the same way; BITMAP is the 0.01 part, with the guard and, since 0.06, two layouts.
 
 ## Where
 
 | Memory | What |
 | --- | --- |
-| DRIVER0-2, $C800-$CAF4 | the driver, 757 bytes: a driver's header ([XDOS.md](XDOS.md#device-drivers): `DC_POINTER`, kind 1 the 1351, 3 functions), "SC" and the version, the mouse's bytes, the code. With the core: `DRV_MAP` bits 0-2 (refused when taken) |
+| DRIVER0-2, $C800-$CAFB | the driver, 764 bytes: a driver's header ([XDOS.md](XDOS.md#device-drivers): `DC_POINTER`, kind 1 the 1351, 3 functions), "SC" and the version, the mouse's bytes, the code. With the core: `DRV_MAP` bits 0-2 (refused when taken) |
 | $02C0-$02FF | the pointer's picture (sprite block 11, `P2_SPRITE`), its colour in the 64th byte |
 | $02AB-$02BC | the guard's stub, while a program that writes EDITOR runs (18 bytes at `P2_STUB`; page 2's map: [MEMORY.md](MEMORY.md#page-2)) |
 | $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
 | $F200-$FCFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part; $F300-$FDFF until 0.04) |
 | EDITOR, $C000-$C5EF, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD, the PETSCII codes: 1520 bytes, 27 of raster.inc's variables |
-| EDITOR, $C000-$C687 | the bitmap part, the PETSCII codes: 1672 bytes (the guard's copy in it) |
-| $E000-$FF3F, $D800-$DBE7, $D000-$D3E7, $DC00 | the bitmap (under the KERNAL), its colours, a copy of the text it shows, the pointer's picture (under I/O): VIC bank 3 |
+| EDITOR, $C000-$C7BE | the bitmap part, the PETSCII codes, both layouts: 1983 bytes (the guard's copy in it) |
+| HIGH: $E000-$FF3F, $D800-$DBE7, $DC00 | the bitmap (under the KERNAL), its colours, the pointer's picture (under I/O): VIC bank 3 |
+| LOW: $2000-$3F3F, $0C00-$0FE7, $0801-$0804 | the bitmap, its colours (sprite 7's pointer at $0FFF, its picture at $02C0 as in text), the mark: VIC bank 0; TXTTAB $4001 |
+| $D000-$D3E7 | (both) a copy of the text the bitmap shows (under I/O) |
 
-The file is 7067 bytes (0.04: 6765, 0.02: 5084, 0.01: 2697).
+The file is 7487 bytes (0.05: 7067, 0.04: 6765, 0.01: 2697).
 
 ## The driver
 
@@ -43,10 +46,19 @@ The file is 7067 bytes (0.04: 6765, 0.02: 5084, 0.01: 2697).
 The KERNAL's screen editor goes on at $0400 as ever (CHRIN, the cursor, LIST); the IRQ compares 5 rows an IRQ with the copy and draws what changed into the bitmap, in the ROM's font (the case as $D018 says). A scroll is seen at once (the screen's row 0 found in the copy) and the bitmap, colours and copy moved up. Each cell's colours: ink (the colour RAM) high, paper low; printing sets the cell's paper (`SC_PAPER`), typing keeps it, CLR clears to it.
 
 - **CHR$(2)** on, **CHR$(130)** off, **CHR$(1)** and a colour's code: the paper (as the ink's codes).
-- **Only with the RAM under the KERNAL free**: with xdos64's nucleus SCREEN BITMAP says `?NO BITMAP WITH XDOS64`.
+- **Two layouts, one build** (0.06; the user, 2026-12-18: "ok, one build with both layouts"): HIGH under the KERNAL as before; LOW where the C128 has it ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)). Not asked: LOW with xdos64 (its library under the KERNAL), else HIGH; `SCREEN BITMAP H` with xdos64: `?NO BITMAP HIGH WITH XDOS64`. Programs find it by `SC_BMP` (the bitmap's page, $E0 or $20, as the C128's `VM2`) and `SC_MTX` (its colours', $D8 or $0C), with `SC_PART` 1; `SCREEN ?` says `BITMAP LOW ON`.
 - A program that sets the VIC itself takes the screen: SCREEN goes back to text, unwritten.
 - Slow parts: a scroll moves the bitmap's 7.7 KB (about 0.1 s a line: LIST runs at about 8 lines a second), and the comparing costs about 15% of the CPU while it is on.
 - A new line's cells take the paper set when it scrolled in: set the paper, then RETURN, for a bar the whole width (as SCRTEST does).
+
+**LOW**, as the C128's `GRAPHIC`: the bitmap at $2000-$3F3F, its colours at $0C00, BASIC from $4001. It is BASIC's bitmap: it comes on at BASIC's READY (IMAIN), from CLI when it is left for BASIC.
+
+- **At READY, asked** (`SCREEN BITMAP`, CHR$(2) with TXTTAB low): NEW at $4001 when the program at TXTTAB is none or starts with SYS (SCREEN itself, a shell); a BASIC program there is kept and `?OUT OF MEMORY` said (NEW, then CHR$(2)). Then the mark at $0801-$0804, and on. CHR$(2) with TXTTAB at $4001 and the mark there: on at once.
+- **A program loaded at $0801** (`LOAD"X",8,1`, a shell, the REU's cache or swap): its first bytes go over the mark, so the IRQ and CHROUT draw no more (text again), and at READY TXTTAB is put back at $0801 (`LNKPRG`), as for any load there. So SCREEN, SCRTEST and every $0801 program end LOW; `LOAD"X",8` (a BASIC program) goes to $4001 and runs there.
+- RUN/STOP + RESTORE: text, TXTTAB and the program kept; CHR$(2) on again. BASIC's routines used: `LNKPRG`, `RUNC` (CLR at the move; [ROM.md](ROM.md)).
+- VICE (x64sc 3.10, PAL and NTSC; HIGH without xdos64, LOW forced and with xdos64 V0.24): `SCREEN BITMAP` picks HIGH alone and LOW with xdos64 (its library at $E000 unchanged), `H` refused with it; LOW: a program typed and RUN at $4001, `LOAD"HELLO",8` to $4001 and RUN, ESC `=` places X at row 5 column 10, papers; `LOAD"SCRTEST",8,1`: text, TXTTAB $0801, SCRTEST runs; a BASIC program at $0801: `?OUT OF MEMORY`, kept; RUN/STOP + RESTORE (sc_stop) and CHR$(2) again; HIGH: SCRTEST C as before, a `#E` program parks it (IMAIN as found) and it comes back; FULL after OFF hooks no IMAIN.
+
+![SCREEN BITMAP LOW with xdos64: BASIC from $4001, LOAD and RUN, a green paper](img/screen_bitmap_low.png)
 
 ![SCRTEST C: 16 inks on 4 papers, reversed, scrolled](img/screen_bitmap.png)
 
@@ -95,7 +107,7 @@ CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there RE
 
 SCREEN MOUSE: leave $02AB-$02FF and $FB00-$FED8 under the KERNAL alone; DRIVER0 may go.
 
-SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F200-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM and $E000-$FFFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
+SCREEN: leave DRIVER0-2 ($C800-$CAFF), $02AB-$02BF, $02C0-$02FF and $F200-$FFF9 under the KERNAL alone (with a part: EDITOR too; with the bitmap: $D000-$DFFF's RAM, and HIGH $E000-$FFFF, LOW $0800-$3FFF), and chain the IRQ (restore CINV as found); or carry `#E` and SCREEN parks for it. txed64 ($C000-$C613) is `#E` too.
 
 ## Mouse events through the keyboard
 
@@ -119,7 +131,7 @@ The user (2026-12-18): "perhaps mouse events should be chanelled to applications
 
 ## PETSCII extensions
 
-Codes SCREEN adds to the KERNAL's screen output (IBSOUT), so `PRINT` does them in BASIC too. Built in SCREEN 0.05, in its parts (**SCREEN FULL** and **SCREEN BITMAP**: `pet_out`, 143 bytes in each, before the bitmap's own codes); plain SCREEN has no room for them (DRIVER0-2: 11 bytes free) and SCREEN MOUSE, the mouse alone under the KERNAL, hooks no output (PLOT is the KERNAL's). To the screen only (`DFLTO` 3), not in quotes nor while inserting.
+Codes SCREEN adds to the KERNAL's screen output (IBSOUT), so `PRINT` does them in BASIC too. Built in SCREEN 0.05, in its parts (**SCREEN FULL** and **SCREEN BITMAP**: `pet_out`, 143 bytes in each, before the bitmap's own codes); plain SCREEN has no room for them (DRIVER0-2: 4 bytes free) and SCREEN MOUSE, the mouse alone under the KERNAL, hooks no output (PLOT is the KERNAL's). To the screen only (`DFLTO` 3), not in quotes nor while inserting.
 
 - **Placing the cursor** (the user: "consider a code for positioning: this would be handy as an extension of petscii also, as now one has to call PLOT kernal function to move text cursor effectively"): **ESC `=` row col**, each byte the number + 32, as the ADM-3A and CP/M's terminals (`PRINT CHR$(27)"="CHR$(32+R)CHR$(32+C);`); bytes from 32 up, so none is a control code. A row past 24 is 24, a column past 39 is 39; ESC and another character: that character alone. Window-relative, as the C128's `PLOT`: the whole screen until there are windows. The C128 editor has no such code (its ESC letters @-Z are all taken), so it does not clash.
 - **Screen colours from RVS ON + CLR** (the user's own hack in the first run64's vdc64, `feature_bgcolor`; not the C128 editor's): with reverse on, CLR first: the border becomes the old background colour, the background the text colour and the text colour the old background (a swap), and reverse goes off; then the screen is cleared in the new colours. So `PRINT CHR$(18)CHR$(5)CHR$(147)` and the like set all three from PRINT. Without RVS, CLR as before.
@@ -128,7 +140,7 @@ Codes SCREEN adds to the KERNAL's screen output (IBSOUT), so `PRINT` does them i
 
 ## Next
 
-**The bitmap where the C128 has it**: $2000-$3FFF, TXTTAB at $4001, found through `HIBASE` and a bitmap pointer of SCREEN's own, as the C128's `VM1`/`VM2` ([MEMORY.md](MEMORY.md#memory-models-where-a-program-runs)); it would free BITMAP from the RAM under the KERNAL, so it works with xdos64. **Both layouts, one build** (decided, the user, 2026-12-18: "ok, one build with both layouts"): the bitmap's addresses (the bitmap, its colours, the VIC bank in $DD00, $D018) a few bytes set at install, not two builds; `SCREEN BITMAP` picks: LOW ($2000, TXTTAB to $4001) when the RAM under the KERNAL is taken (xdos64) or asked (`BITMAP LOW`), HIGH (bank 3, $E000, the TPA from $0801 whole) otherwise or asked (`BITMAP HIGH`); refused when neither is free (a large $0801 program with xdos64); the pointer says which, for programs.
+**LOW, perhaps**: SCRTEST (and other small commands) built to run from $4001 too, so LOW can be tried without leaving it.
 
 **Bench** would drop its own `ports.inc` pointer and its dragging for SCREEN's (not yet converted). Bitmap mode later: the chars14_mac font, 80 columns; with FULL (both in EDITOR: 2.9 KB together).
 

@@ -8,8 +8,10 @@
 ;   SCREEN FULL     install, the raster part too: the IRQ a raster list
 ;                   once a frame, programs' lists below the split (SF_LIST),
 ;                   the screen pulled down by its top row
-;   SCREEN BITMAP   install, the bitmap part too, and switch it on (only
-;                   with the RAM under the KERNAL free: not with xdos64)
+;   SCREEN BITMAP [LOW|HIGH]  install, the bitmap part too, and switch it
+;                   on: HIGH under the KERNAL (VIC bank 3), LOW at $2000
+;                   (bank 0, TXTTAB at $4001, on at BASIC's READY); not
+;                   asked: LOW with xdos64, else HIGH
 ;   SCREEN MOUSE    the mouse alone: under the KERNAL, a trampoline in page
 ;                   2, a copy of the mouse's bytes in DRIVER0; no guard
 ;                   needed (below, SCREEN MOUSE)
@@ -24,7 +26,7 @@
 ; button or the wheel holds a line of port 1 low, the KERNAL's scan finds
 ; no key: a click types nothing), NMINV (RUN/STOP + RESTORE as the KERNAL
 ; does it, then SCREEN hooked again and BASIC's warm start: it stays),
-; IGONE (the guard, below), IBSOUT with the bitmap part.
+; IGONE (the guard, below), IBSOUT with a part, IMAIN with the bitmap's.
 ;
 ; The guard: CHECKLIST, MIDIPLAY, READ, txed64 ... write EDITOR ($C000-
 ; $CBFF, the `#E` of their letters, docs/SYS.md) and would overwrite
@@ -60,13 +62,18 @@
 ; The bitmap part (segment BMP, copied to $C000-$C7FF, EDITOR): the
 ; KERNAL's screen editor goes on as ever at $0400 (CHRIN, the cursor, LIST
 ; all as they are), and SCREEN's IRQ draws what changed there into the
-; bitmap at $E000 (VIC bank 3), in the ROM's font: 5 rows an IRQ compared
-; with a copy ($D000-$D3E7, the RAM under I/O), a scroll seen and moved at once. Each cell's
-; colours in the matrix at $D800 (the RAM under I/O): ink (from the
-; colour RAM) high, paper (SC_PAPER) low; printing sets the cell's paper,
-; typing keeps it. CHR$(2) on, CHR$(130) off, CHR$(1) and a colour's code
-; the paper. The pointer's picture copied to $DC00 (under I/O), its
-; pointer at $DBFF.
+; bitmap, in the ROM's font: 5 rows an IRQ compared with a copy ($D000-
+; $D3E7, the RAM under I/O), a scroll seen and moved at once. Each cell's
+; colours in the matrix: ink (from the colour RAM) high, paper (SC_PAPER)
+; low; printing sets the cell's paper, typing keeps it. CHR$(2) on,
+; CHR$(130) off, CHR$(1) and a colour's code the paper. Two layouts, set
+; at install (bm_lay; SC_BMP, SC_MTX say which, as the C128's VM2):
+; HIGH, the bitmap at $E000 (under the KERNAL), the matrix at $D800 (under
+; I/O), the pointer's picture copied to $DC00, VIC bank 3; LOW, the bitmap
+; at $2000, the matrix at $0C00, the picture at $02C0 as in text, VIC bank
+; 0, BASIC from $4001 (TXTTAB): IMAIN (bm_main) makes the move at READY
+; and sees a program loaded at $0801 (its first bytes over LOW's mark
+; there: TXTTAB back, text again).
 ; ===========================================================================
 
         .include "sys.inc"
@@ -75,8 +82,8 @@
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.05"
-SC_VER   = $05                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
+.define SCREEN_VERSION "0.06"
+SC_VER   = $06                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
         .import __GACT_LOAD__, __GACT_RUN__, __GPK_LOAD__, __GPK_RUN__
@@ -93,8 +100,11 @@ P_ALLRAM    = $34               ; R6510: all RAM
 P_CHARROM   = $33               ;  the ROMs, the font at $D000 (writes: RAM)
 P_KOFF      = $35               ;  the KERNAL and BASIC out, I/O in
 P_BASIC     = $37               ;  as BASIC has it
-BMP         = $E000             ; the bitmap (under the KERNAL)
-MATRIX      = $D800             ; its colours (under I/O)
+BMP         = $E000             ; HIGH: the bitmap (under the KERNAL),
+MATRIX      = $D800             ;  its colours (under I/O): VIC bank 3
+BMP_LO      = $2000             ; LOW: the bitmap, its colours, VIC bank 0
+MATRIX_LO   = $0C00             ;  (TXTTAB at $4001; MEM_TPA its mark)
+TXT_LO      = $4001             ; LOW's TXTTAB, as the C128's GRAPHIC
 SHADOW      = $D000             ; what the bitmap shows, as screen codes (under I/O)
 BSPR        = $DC00             ; the pointer's picture in VIC bank 3
 BSPR_PTR    = MATRIX + $3FF     ; sprite 7's pointer there
@@ -496,11 +506,30 @@ start:  lda BUF                 ; run from BASIC (a token): no word
         beq full
         cmp #'B'
         bne small
-        jsr core_up             ; the bitmap: the RAM under the KERNAL free?
+:       lda BUF,x               ; BITMAP: to its word's end,
+        beq @auto
+        inx
+        cmp #' '
+        bne :-
+:       lda BUF,x               ;  then the next word's letter
+        inx
+        cmp #' '
+        beq :-
+        cmp #'L'
+        beq @low
+        cmp #'H'
+        beq @high
+@auto:  jsr core_up             ; the layout: LOW with xdos64 (its library
+        bcc @low                ;  under the KERNAL), else HIGH
+@high:  jsr core_up             ; HIGH: the RAM under the KERNAL free?
         bcs :+
         ldx #t_nobmp-t
         jmp msg
-:       jsr install
+:       lda #0
+        .byte $2C               ; (BIT abs: the LDA skipped)
+@low:   lda #1
+        sta lay
+        jsr install
         bcs @r
         lda sc_part
         cmp #1
@@ -508,12 +537,20 @@ start:  lda BUF                 ; run from BASIC (a token): no word
         jsr part_free
         bcs @r
         jsr bmp_load
-:       jsr g_put
+:       lda #SC_BMP_OFF         ; (on in another layout: off first)
+        jsr CHROUT
+        lda lay
+        jsr bm_lay
+        jsr g_put
         lda #SC_BMP_ON
         jsr CHROUT
         ldx #t_bmon-t
-        jsr msg
+        lda lay
+        beq :+
+        ldx #t_bmlow-t
+:       jsr msg
 @r:     rts
+lay:    .byte 0                 ; 0 HIGH, 1 LOW
 
 small:  jsr install
         bcs :+
@@ -544,6 +581,9 @@ full:   jsr install
         sta sc_out
         lda #>ft_pout
         sta sc_out+1
+        lda #0                  ; (no IMAIN: the bitmap's)
+        sta sc_main
+        sta sc_main+1
         jsr f_hook
         jsr g_put
         jsr P_ON
@@ -722,6 +762,10 @@ bmp_load:
         sta sc_out
         lda #>bm_pout
         sta sc_out+1
+        lda #<bm_main        ; (IMAIN: LOW's work at READY)
+        sta sc_main
+        lda #>bm_main
+        sta sc_main+1
         lda #<g_act_bm
         sta g_actm
         lda #>g_act_bm
@@ -754,7 +798,7 @@ remove: jsr mm_there
 :       jsr P_OFF
 @vec:   php
         sei
-        ldx #8
+        ldx #HK_N
 @l:     txa
         lsr a
         tay
@@ -819,6 +863,9 @@ status: jsr mm_there
         lda sc_mode
         beq :+
         ldx #t_bmon-t
+        lda sc_bmp
+        bmi :+
+        ldx #t_bmlow-t
 :       jmp msg
 @r:     rts
 
@@ -866,13 +913,14 @@ t_off:    .byte "SCREEN OFF", 0
 t_mouse:  .byte "MOUSE SEEN", 0
 t_nomouse: .byte "NO MOUSE YET", 0
 t_bmon:   .byte "BITMAP ON", 0
+t_bmlow:  .byte "BITMAP LOW ON", 0
 t_bmoff:  .byte "BITMAP OFF", 0
 t_fon:    .byte "FULL ON", 0
 t_fpause: .byte "FULL PAUSED", 0
 t_first:  .byte "?SCREEN OFF FIRST", 0
 t_inuse:  .byte "?DRIVER0-2 IN USE", 0
 t_busy:   .byte "?IRQ CHAINED: KEPT", 0
-t_nobmp:  .byte "?NO BITMAP WITH XDOS64", 0
+t_nobmp:  .byte "?NO BITMAP HIGH WITH XDOS64", 0
 t_mon:    .byte "SCREEN ", SCREEN_VERSION, " MOUSE ON", 0
 t_nocopy: .byte "DRIVER0 NOT COPIED", 0
         .assert * - t < 256, error, "msg: the texts in a page"
@@ -1151,19 +1199,25 @@ sc_pause: .byte 0               ; FULL's list paused
 sc_drag:  .byte 0               ; FULL: rows dragged
 hk_new:   .word sc_keylog, sc_irq, sc_nmi, sc_gone
 sc_out:   .word 0               ; (the 5th vector: IBSOUT, the bitmap's)
+sc_main:  .word 0               ; (the 6th: IMAIN, the bitmap's: LOW at READY)
+sc_bmp:   .byte 0               ; the bitmap's page: $E0 HIGH, $20 LOW
+sc_mtx:   .byte 0               ;  its colours' page: $D8 HIGH, $0C LOW
         .assert sc_x = SC_X && sc_btn = SC_BTN && sc_wheel = SC_WHEEL && sc_col = SC_COL, error, "screen.inc"
         .assert sc_seen = SC_SEEN && sc_mode = SC_MODE && sc_show = SC_SHOW && sc_hot = SC_HOT, error, "screen.inc"
         .assert sc_frame = SC_FRAME && sc_out = SC_OUT && sc_paper = SC_PAPER && spr_gen = SC_GEN, error, "screen.inc"
         .assert sc_part = SC_PART && sc_pause = SC_PAUSE && sc_drag = SC_DRAG && sc_page+5 = SC_SIG, error, "screen.inc"
+        .assert sc_bmp = SC_BMP && sc_mtx = SC_MTX, error, "screen.inc"
 
-hk_old:   .word 0, 0, 0, 0, 0   ; the vectors as found (KEYLOG, CINV, NMINV, IGONE, IBSOUT)
+hk_old:   .word 0, 0, 0, 0, 0, 0 ; the vectors as found (KEYLOG, CINV, NMINV, IGONE, IBSOUT, IMAIN)
 old_key = hk_old
 old_irq = hk_old+2
 old_nmi = hk_old+4
 old_gone = hk_old+6
 old_out = hk_old+8
-hk_off:   .byte <(KEYLOG-HK_BASE), <(CINV-HK_BASE), <(NMINV-HK_BASE), <(IGONE-HK_BASE), <(IBSOUT-HK_BASE)
-        .assert IBSOUT-HK_BASE < 255 && KEYLOG >= HK_BASE && IGONE > HK_BASE, error, "hk_off"
+old_main = hk_old+10
+hk_off:   .byte <(KEYLOG-HK_BASE), <(CINV-HK_BASE), <(NMINV-HK_BASE), <(IGONE-HK_BASE), <(IBSOUT-HK_BASE), <(IMAIN-HK_BASE)
+        .assert IBSOUT-HK_BASE < 255 && KEYLOG >= HK_BASE && IGONE > HK_BASE && IMAIN > HK_BASE, error, "hk_off"
+HK_N = 2 * 5                    ; (the last vector's offset in hk_new)
 in_potx:  .byte 0               ; read_ports: the POT lines,
 in_poty:  .byte 0
 in_p1:    .byte 0               ;  port 1's lines (bits set: pressed)
@@ -1182,7 +1236,7 @@ exp_bank: .byte 3               ;  and the VIC's bank ($DD00 AND 3)
 ; f_hook: SCREEN's vectors in (those not yet), the ones found kept
 f_hook: php
         sei
-        ldx #8
+        ldx #HK_N
 @l:     lda hk_new+1,x
         beq @n                  ; (no bitmap part)
         txa
@@ -1478,7 +1532,7 @@ g_rti:  rti                     ; (NMI under the KERNAL, without the core)
         jsr P_OFF
 @vec:   lda #0
         sta sc_pause
-        ldx #8                  ; the vectors as found (those still ours)
+        ldx #HK_N               ; the vectors as found (those still ours)
 @l:     txa
         lsr a
         tay
@@ -1954,6 +2008,7 @@ FUL_END = *
 ; on again if it was
 bm_poff:
         lda sc_mode
+        ora bm_pend
         sta bm_was
         jsr bm_off
         clc
@@ -1971,6 +2026,7 @@ bm_text:
         lda #0
         sta sc_mode
         sta bm_busy
+        sta bm_pend
         lda #$10
         sta exp_mem
         lda #3
@@ -1993,6 +2049,13 @@ bm_y:     .byte 0
 bm_ink:   .byte 0
 bm_k:     .byte 0
 bm_n:     .word 0               ; region's length
+bm_low:   .byte 0               ; the layout: 0 HIGH, 1 LOW (bm_lay)
+bm_vm:    .byte $68             ; $D018 for it (the matrix, the bitmap)
+bm_bk:    .byte 0               ; $DD00 AND 3 for it (0: bank 3)
+bm_sp:    .byte <(BSPR/64)      ; sprite 7's pointer there
+bm_mt:    .byte >(MATRIX-TEXT)  ; the matrix's page - the text's
+bm_pend:  .byte 0               ; LOW: on at the next READY (bm_main)
+bm_tt:    .byte 0               ; LOW: TXTTAB moved to TXT_LO by SCREEN
 
 ; bm_out: CHROUT (IBSOUT): the bitmap's codes; while on, a printed
 ; character's cell gets the colours (COLOR, SC_PAPER) first, CLR clears
@@ -2024,8 +2087,8 @@ bm_out: pha
         bne :+
         jsr bm_off
         jmp @done
-:       ldx sc_mode
-        beq @text
+:       jsr bm_ok               ; (LOW: a program over it: text)
+        bcs @text
         cmp #$93                ; CLR
         bne :+
         jsr @kernal             ; the KERNAL's first: the text, the cursor
@@ -2131,7 +2194,7 @@ bm_cell:
         adc PNTR
         sta @w+1
         lda PNT+1
-        adc #>(MATRIX-TEXT)
+        adc bm_mt
         sta @w+2
         jsr bm_colour
         php
@@ -2153,8 +2216,20 @@ bm_clr: php
         pha
         lda #P_ALLRAM
         sta R6510
-        lda #>BMP               ; (8000 bytes: the guard from $FF40)
+        lda sc_bmp              ; (8000 bytes: HIGH's guard from $FF40)
         sta @b+2
+        clc
+        adc #31
+        sta @e+2
+        ldx sc_mtx              ; (the matrix's four pages)
+        stx @m0+2
+        inx
+        stx @m1+2
+        inx
+        stx @m2+2
+        stx @m3+2
+        inx
+        stx @sp+2
         lda #0
         tay
         ldx #31
@@ -2165,21 +2240,21 @@ bm_clr: php
         dex
         bne @b
         ldy #$3F
-:       sta BMP+31*256,y
+@e:     sta BMP+31*256,y
         dey
-        bpl :-
+        bpl @e
         lda #<bm_rti            ; the NMI while the KERNAL is out: an RTI
         sta NMIV
         lda #>bm_rti
         sta NMIV+1
         jsr bm_colour
         ldx #0
-:       sta MATRIX,x
-        sta MATRIX+$100,x
-        sta MATRIX+$200,x
-        sta MATRIX+$2E8,x
+@m0:    sta MATRIX,x
+@m1:    sta MATRIX+$100,x
+@m2:    sta MATRIX+$200,x
+@m3:    sta MATRIX+$2E8,x
         inx
-        bne :-
+        bne @m0
         lda #$20
 :       sta SHADOW,x
         sta SHADOW+$100,x
@@ -2187,8 +2262,8 @@ bm_clr: php
         sta SHADOW+$2E8,x
         inx
         bne :-
-        lda #<(BSPR/64)         ; sprite 7's pointer (after the matrix)
-        sta BSPR_PTR
+        lda bm_sp               ; sprite 7's pointer (after the matrix)
+@sp:    sta BSPR_PTR
         pla
         sta R6510
         plp
@@ -2199,7 +2274,14 @@ bm_rti: rti
 ; $D800; cleared, then drawn by the IRQ
 bm_on:  lda sc_mode
         bne @r
-        lda VIC_MEM
+        lda bm_low              ; LOW: TXTTAB up and its mark there? else
+        beq @go                 ;  at the next READY (bm_main)
+        jsr bm_mk
+        bcc @go
+        lda #1
+        sta bm_pend
+@r:     rts
+@go:    lda VIC_MEM
         sta bm_save
         jsr bm_clr
         lda #0
@@ -2211,16 +2293,17 @@ bm_on:  lda sc_mode
         sta bm_gen
         lda #1
         sta sc_mode
-        lda #$68
+        lda bm_vm
         sta exp_mem
-        lda #0
+        lda bm_bk
         sta exp_bank
-        lda CIA2_PRA            ; VIC bank 3
+        lda CIA2_PRA            ; VIC bank 3 (LOW: 0)
         and #$FC
+        ora bm_bk
         sta CIA2_PRA
         lda bm_save
         and #2                  ; (the case kept)
-        ora #$68
+        ora bm_vm
         sta VIC_MEM
         lda VIC_CTRL1
         ora #$20
@@ -2230,10 +2313,12 @@ bm_on:  lda sc_mode
         lda #>bm_frame
         sta sc_frame+1
         plp
-@r:     rts
+        rts
 
-; bm_off: text again (the VIC as before bm_on)
-bm_off: lda sc_mode
+; bm_off: text again (the VIC as before bm_on); LOW's wait ended
+bm_off: lda #0
+        sta bm_pend
+        lda sc_mode
         beq @r
         php
         sei
@@ -2260,15 +2345,18 @@ bm_off: lda sc_mode
 bm_frame:
         lda VIC_MEM
         and #$F8
-        cmp #$68
+        cmp bm_vm
         bne :+
         lda CIA2_PRA
         and #3
+        cmp bm_bk
         beq @mine
 :       jmp bm_text
-@mine:  lda bm_busy
-        beq :+
-        rts
+@mine:  jsr bm_ok               ; (LOW: a program loaded over it: text)
+        bcs :+
+        lda bm_busy
+        beq :++
+:       rts
 :       lda VIC_MEM             ; the font: upper case or lower
         and #2
         asl a
@@ -2365,12 +2453,14 @@ bm_line:
         lda bm_t+1
         ora #>COLRAM
         sta cl_c+1
+        lda bm_t+1
+        ora sc_mtx
         sta cl_m+1
         sta cl_m2+1
         lda bm_u
         sta cl_b
         lda bm_u+1
-        ora #>BMP
+        ora sc_bmp
         sta cl_b+1
         ldy #39
 @s:     lda TEXT,y
@@ -2504,7 +2594,7 @@ bm_up:  lda i_k
         lda bm_u+1
         sta r_m+1
         lda #0
-        ldx #>BMP
+        ldx sc_bmp
         jsr region
         lda kt                  ; the matrix and the copy: (kt, t)
         sta r_o
@@ -2515,7 +2605,7 @@ bm_up:  lda i_k
         lda bm_t+1
         sta r_m+1
         jsr bm_colour
-        ldx #>MATRIX
+        ldx sc_mtx
         jsr region
         lda #$20
         ldx #>SHADOW
@@ -2616,6 +2706,127 @@ fl_d2:  sta $FFFF,y
         dex
         bne fl_d2
 rg_r:     rts
+
+; bm_lay: A = the layout (0 HIGH, 1 LOW): the bitmap's places, the VIC's
+; values for them (the bitmap off)
+bm_lay: tax
+        stx bm_low
+        lda ly_bmp,x
+        sta sc_bmp
+        lda ly_mtx,x
+        sta sc_mtx
+        sec
+        sbc #>TEXT
+        sta bm_mt
+        lda ly_vm,x
+        sta bm_vm
+        lda ly_bk,x
+        sta bm_bk
+        lda ly_sp,x
+        sta bm_sp
+        rts
+ly_bmp: .byte >BMP, >BMP_LO
+ly_mtx: .byte >MATRIX, >MATRIX_LO
+ly_vm:  .byte $68, ((MATRIX_LO & $3C00) >> 6) | 8
+ly_bk:  .byte 0, 3
+ly_sp:  .byte <(BSPR/64), SPR_DATA/64
+        .assert (BMP_LO & $3FFF) = $2000 && MATRIX_LO < $1000, error, "LOW: VIC bank 0"
+
+; bm_ok: carry clear when the bitmap is on and still SCREEN's (LOW: bm_mk),
+; else carry set (LOW's memory taken: text again, bm_off); A kept
+bm_ok:  ldx sc_mode
+        beq @no
+        ldx bm_low
+        beq @yes
+        pha
+        jsr bm_mk
+        bcc @ok
+        jsr bm_off
+        pla
+@no:    sec
+        rts
+@ok:    pla
+@yes:   clc
+        rts
+
+; bm_mk: carry clear when LOW's memory is its own: TXTTAB above it and the
+; mark at MEM_TPA (a program loaded there, a shell come back, writes it
+; first: from the disk, the REU's cache, the REU's swap)
+bm_mk:  lda TXTTAB+1
+        cmp #>TXT_LO
+        bcc @no
+        ldx #3
+:       lda MEM_TPA,x
+        cmp bm_sig,x
+        bne @no
+        dex
+        bpl :-
+        clc
+        rts
+@no:    sec
+        rts
+bm_sig: .byte "SC", $C2, $CD
+
+; bm_main: IMAIN, BASIC's direct mode (READY, each line typed). LOW: a
+; program loaded over the bitmap (its mark gone): TXTTAB back at MEM_TPA,
+; as for any load there. The bitmap asked for (bm_pend) with TXTTAB below
+; TXT_LO: NEW there, as the C128's GRAPHIC moves it, when the program at
+; TXTTAB is none or machine code (its first statement SYS: SCREEN itself,
+; a shell); a BASIC program there: ?OUT OF MEMORY, it is kept. Then the
+; mark written, the bitmap on
+TK_SYS = $9E                    ; (BASIC's token)
+bm_main:
+        lda bm_tt
+        beq @pend
+        jsr bm_mk
+        bcc @pend
+        lda #0                  ; TXTTAB back
+        sta bm_tt
+        sta MEM_TPA-1
+        lda #<MEM_TPA
+        sta TXTTAB
+        lda #>MEM_TPA
+        sta TXTTAB+1
+        jsr LNKPRG
+        jsr bm_off
+@pend:  lda bm_pend
+        and bm_low
+        beq @r
+        lda #0
+        sta bm_pend
+        lda TXTTAB+1
+        cmp #>TXT_LO
+        bcs @mark               ; (above already: kept)
+        ldy #1                  ; none (a 0 link), or SYS first?
+        lda (TXTTAB),y
+        beq @new
+        ldy #4
+        lda (TXTTAB),y
+        cmp #TK_SYS
+        beq @new
+        ldx #$10                ; ?OUT OF MEMORY (READY again: not asked)
+        jmp (IERROR)
+@new:   lda #0                  ; NEW at TXT_LO
+        sta TXT_LO-1
+        sta TXT_LO
+        sta TXT_LO+1
+        lda #<TXT_LO
+        sta TXTTAB
+        lda #>TXT_LO
+        sta TXTTAB+1
+        lda #<(TXT_LO+2)
+        sta VARTAB
+        lda #>(TXT_LO+2)
+        sta VARTAB+1
+        jsr RUNC                ; (CLR: the stack reset, so no RTS after)
+        inc bm_tt
+@mark:  ldx #3
+:       lda bm_sig,x
+        sta MEM_TPA,x
+        dex
+        bpl :-
+        jsr bm_on
+@r:     jmp (old_main)
 
 ; the guard's start part, its copy for the bitmap's mode
 g_act_bm:
