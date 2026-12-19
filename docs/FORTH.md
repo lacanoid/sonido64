@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "another important language would be forth, indeed. perhaps we can start a design doc. some ideas: * start small * similar user interface as other interpreters * suport nice loading and saving of programs, from bench also... demo program suggestions, also for more elaborate ones?"
 
-Nothing is built. **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
+**Step 1 is built** (FORTH 0.01, release 0.82: [As built](#as-built-step-1-forth-001); the user: "start forth"). **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -98,11 +98,22 @@ The zero page: rt.asm's and the stacks' bytes in $02-$8F (BASIC's, its ROM switc
 
 | Step | What | Size |
 | --- | --- | --- |
-| **1** | the kernel: the stacks, the primitives, the dictionary, the outer interpreter and numbers (`BASE`), `: ;` `CONSTANT VARIABLE`, the console (`OK`, `.S`, `WORDS`, errors, RUN/STOP + RESTORE, BYE); the head and arguments | 6 KB |
+| **1** (built, 0.01) | the kernel: the stacks, the primitives, the dictionary, the outer interpreter and numbers (`BASE`), `: ;` `CONSTANT VARIABLE`, the console (`OK`, `.S`, `WORDS`, errors, RUN/STOP + RESTORE, BYE); the head (arguments: step 2, with LOAD) | 6 KB (5.9 KB built) |
 | 2 | the control words, `CREATE DOES>`, strings, `SEE FORGET`; the editor (`EDIT`, `LIST`, `RUN`), `LOAD`/`SAVE`/`INCLUDE` through the file API; `.FTH/R` from Bench; the test suite | 3 KB |
 | 3 | our words (screen, keys, sound and `SFX`, time, mouse, turbo), the FILE words; the small and medium demos; the benchmarks | 2 KB |
 | 4 | `SAVE-SYSTEM`, `TURNKEY`; **MAKE** (the user's words shaken, every primitive kept); FORTH128 with the source in bank 1 | 2 KB |
 | 5 | more: MAKE shaking the primitives too, `PAUSE` and tasks, `BLOCK`, far data in bank 1, the F words, headers stripped from turnkeys, the elaborate demos | |
+
+## As built (step 1, FORTH 0.01)
+
+The code and its map: [languages/forth/README.md](../languages/forth/README.md).
+
+- **FORTH.R64, 6005 bytes (24 blocks)**: rt.asm's start, end, NMI and print ($0801-$0C8F, the rest of it cut by `fthbuild.py`), the kernel and 102 words ($0C8F-$1F74, 4837 bytes); the dictionary $1F74-$BF00, **40844 bytes free**. rt.asm and comp.asm are read, not changed (FORTRAN's, COBOL's, APL's builds as they were).
+- **48 cells** of data stack ($30-$5F, $60-$8F): rt.asm's bytes are $22-$2A only. An overflow is seen after the word typed (`?STACK FULL`); more than 96 cells inside one word would reach $00-$01, as in any Forth on the 6502.
+- **Inline**: literals (9 bytes), `CONSTANT`s and `VARIABLE`s as literals, and 30 short primitives (`DUP DROP SWAP OVER + - 1+ @ ! AND ...`); `>R R> R@` are always inline (`PHA`, `PLA`), compile only. A `JSR` last in a word becomes a `JMP` (step 2's `THEN` must clear `LASTJ`, the place of the last `JSR`).
+- **Not in step 1**: `RECURSE` and the control words (step 2: a word is hidden until its `;`, so `: X X ;` is `?UNDEFINED WORD X`), the editor, files, arguments and `.FTH/R` (claimed with LOAD, not before: a double click would start FORTH without the file). F7 is `HELP`; the others' F keys come with their commands.
+- **Speed** (VICE x64sc, PAL): 1,000,000 `1+` in nested words (10 levels of 10 calls, 111,111 calls) took 678 jiffies (NTSC 658), 6.8 per 10,000 with 1,111 calls; BASIC's LOOP (10,000 times round a `FOR`) takes 2501, FORTRAN's 175. Not the same program: the LOOP benchmark in Forth waits for `DO LOOP`.
+- **Tests**: `languages/forth/tests.py` (172: stack effects, negatives, `/ MOD */ */MOD FM/MOD SM/REM UM/MOD`, comparisons, `BASE`, `HEX`, the prefixes, definitions, `CONSTANT VARIABLE`, errors), `tests_run64.py` (the head, `BYE EXIT QUIT` giving back KEEP and $02-$8F); VICE PAL and NTSC from Bench on the languages' disk: `2 3 + .`, a word, `WORDS`, errors, RUN/STOP + RESTORE in a long word (`OK`, the words kept), `BYE` to Bench.
 
 ## Demos
 
