@@ -7,8 +7,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | RUN64 FORTRAN 0.22 (C128 0.24) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 71 blocks | FORTRAN128, 75 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTH 0.01 | an interactive Forth, subroutine threaded (step 1 of [FORTH.md](FORTH.md): the kernel, 102 words, `OK`; no editor or files yet) | FORTH.R64, 24 blocks | (step 4) | [README](../languages/forth/README.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)), and FORTH, an interactive Forth (a subset of 2012's CORE; `.FTH` text files, MAKE of a small stand-alone program, Bench's double click: [FORTH.md](FORTH.md)).
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's later steps (`.FTH` text files, the editor, MAKE of a small stand-alone program, Bench's double click: [FORTH.md](FORTH.md)).
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -38,6 +39,12 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | the workspace | $7DB8-$8D00 (3912) | bank 1 $0400-$C000 (48128), functions' text $9848-$9A00 (440) |
 | the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8D00-$B200 (9.25 KB; 0.20: a page up, with the tables) | $9A00-$BB00 (8.25 KB) |
 | the tables | $B200-$BF4B | $BB00-$BF4B (the stacks $1300-$1C00) |
+
+| FORTH | C64 |
+| --- | --- |
+| the runtime, the kernel and its 102 words | $0801-$1F74 |
+| the dictionary, up from `HERE` | $1F74-$BF00 (40844 free) |
+| the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
