@@ -29,24 +29,32 @@
 ;
 ; The ground: a fine checker (alternate pixels, the Mac desktop's dither)
 ; of INK on PAPER. Both modes look alike, cell for cell:
-;   BITMAP  hires, in VIC bank 1: the bitmap at BITMAP drawn once at the
-;           start ($AA and $55 lines), never changed; a cell's colours
-;           in its byte at BM_SCR (ink * 16 + paper). The ground's cells
-;           hold INK * 16 + PAPER, a box's its own two colours (0.17,
-;           the user: "differents colors for tile backgrounds and
-;           foregrounds should give illusion of more colors", "so make
-;           sure they are not always the same"): a checker seen as a new
-;           colour (pair): one store a cell (5 cycles)
-;   TEXT    as BOXES always was, in bank 0: a box's cells a solid glyph
-;           (CH_BOXC + colour: the same byte in the screen and the
-;           colour RAM, two stores a cell; one colour, the ink: the
-;           paper is one $D021 for all); the ground's CH_DITHER, the
-;           checker as a glyph: its set bits PAPER (the colour RAM), its
-;           clear ones INK ($D021, set for the playfield by the list)
+;   BITMAP  hires, in VIC bank 1: a cell's 8 bytes at BITMAP, its
+;           colours in its byte at BM_SCR (ink * 16 + paper). The ground:
+;           $AA and $55 lines, INK * 16 + PAPER (CLEAR draws both). A box
+;           its own two colours (0.17, the user: "differents colors for
+;           tile backgrounds and foregrounds should give illusion of more
+;           colors": pair) and a halftone (0.18, the user: "for more
+;           colors in bitmap mode, try using some halftoning pattens
+;           (like 5 for 2x2 pixel blocks)"): of each 2 x 2 pixels 0-4
+;           ink (pat_e, pat_o: two bytes, the even lines' and the odd,
+;           so the patterns tile), a level from lv_tab: 1-3 three in
+;           four, 0 and 4 (solid paper, solid ink) one in four; those
+;           two the colour byte alone (paper * $11, ink * $11: one store
+;           a cell, 5 cycles), the others 8 bytes and the colours (45)
+;   TEXT    in bank 0: a box's cells a glyph CH_LV + (level - 1) * 16 +
+;           colour, levels 1-4 (0: 4), the same byte in the screen and
+;           the colour RAM (two stores a cell): its set bits the box's
+;           colour, the clear ones $D021, the ground's INK; the ground's
+;           CH_DITHER, the checker as a glyph: its set bits PAPER (the
+;           colour RAM), its clear ones INK ($D021, set for the
+;           playfield by the list). B redraws the boxes in the other
+;           mode, their levels kept: in text a box's paper is INK
 ; A box: its corners, its colours from a 16-bit xorshift (7, 9, 8),
 ; scaled to 40 columns and 20 rows (25 full screen) by tables; its
 ; columns filled one by one through 25 unrolled stores entered at its top
-; row, an RTS put after its bottom row.
+; row, an RTS put after its bottom row (the bitmap's halftone: fill_lo,
+; fill_hi, 4 stores a row, twice).
 ;
 ; The split (common/raster.inc, bx_list): rows 0-1 and 24 the GUI (text,
 ; bank 0, COL_INK), rows 3-22 the playfield; rows 2 and 23 plain (all
@@ -71,7 +79,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.17"
+.define BOXES_VERSION "0.18"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -96,7 +104,9 @@ FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018
 CTRL_TXT = $1B                  ; $D011: text, 25 rows
 CTRL_BM  = $3B                  ;  hires bitmap
 CH_BLOCK = $A0                  ; a blank cell (all paper)
-CH_BOXC = $E0                  ; $E0-$EF: solid (all paper), our own
+CH_LV   = $40                  ; $40-$7F: a box's glyphs, our own (the
+                                ;  font's lined letters, not used here):
+                                ;  levels 1-4, a colour each (its low nybble)
 CH_PLAIN = $F0 | COL_PAPER      ; solid too: the plain rows
 CH_DITHER = $F2                  ; the checker (set bits PAPER)
         .assert COL_PAPER < 2, error, "CH_PLAIN: $F0-$F1"
@@ -148,17 +158,37 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         inc sp+1
         dex
         bne :-
-        ldx #0                  ; our glyphs: solid, then the checker
-        lda #$FF
-:       sta FONT+CH_BOXC*8,x
-        inx
-        cpx #(CH_DITHER-CH_BOXC)*8
-        bne :-
-        ldx #7
-:       lda #$AA                ; (the bitmap's lines inverted: set = paper)
+        lda #<(FONT+CH_LV*8)    ; the boxes' glyphs: levels 1-4, 16 each
+        sta sp
+        lda #>(FONT+CH_LV*8)
+        sta sp+1
+        ldx #1
+@lv:    ldy #0
+:       lda pat_e,x
+        sta (sp),y
+        iny
+        lda pat_o,x
+        sta (sp),y
+        iny
+        bpl :-
+        tya                     ; (128: the next level's)
+        clc
+        adc sp
+        sta sp
+        bcc :+
+        inc sp+1
+:       inx
+        cpx #5
+        bne @lv
+        ldx #7                  ; our own: CH_PLAIN solid, the checker
+:       lda #$FF
+        sta FONT+CH_PLAIN*8,x
+        lda #$AA                ; (the bitmap's lines inverted: set = paper)
         sta FONT+CH_DITHER*8,x
         lda #$55
         sta FONT+CH_DITHER*8-1,x
+        lda #$FF
+        sta FONT+CH_PLAIN*8-1,x
         dex
         dex
         bpl :-
@@ -256,30 +286,19 @@ box:    jsr rnd
         sta bink
         lda mode
         beq :+
-        jsr pair                ; bitmap: and a paper, the box checkered
+        jsr pair                ; bitmap: and a paper
         sta bpair
-:       ldx bink
+:       lda seed                ; the halftone level (lv_tab): the
+                                ;  generator's other byte
+        and #7
+        tax
+        lda lv_tab,x
+        sta blv
         ldy y1
         lda mode
-        beq @tx
-        lda mul3,y              ; bitmap: fill_bm + y1 * 3, a store a row
-        clc
-        adc #<fill_bm
-        sta @j+1
-        lda #>fill_bm
-        adc #0
-        sta @j+2
-        ldy y2
-        lda mul3+1,y
-        clc
-        adc #<fill_bm
-        sta pp
-        lda #>fill_bm
-        adc #0
-        sta pp+1
-        lda bpair               ; the cells' byte: ink * 16 + paper
-        jmp @go
-@tx:    lda mul6,y              ; text: fill_tx + y1 * 6, two stores a row
+        beq :+
+        jmp box_bm
+:       lda mul6,y              ; text: fill_tx + y1 * 6, two stores a row
         clc
         adc #<fill_tx
         sta @j+1
@@ -294,9 +313,10 @@ box:    jsr rnd
         lda #>fill_tx
         adc #0
         sta pp+1
-        txa
-        ora #CH_BOXC           ; the glyph, and the colour RAM's colour
-@go:    sta fv
+        ldx blv                 ; the glyph (its level), and the colour
+        lda tx_lv,x             ;  RAM's colour: its low nybble
+        ora bink
+        sta fv
         ldy #0                  ; an RTS after the bottom row's
         lda (pp),y
         sta pk
@@ -311,7 +331,7 @@ box:    jsr rnd
         lda pk                  ; the store there again
         ldy #0
         sta (pp),y
-        inc cnt                 ; counted
+box_n:  inc cnt                 ; counted
         bne :+
         inc cnt+1
         bne :+
@@ -329,6 +349,169 @@ box:    jsr rnd
         bcc :+
         jmp done
 :       jmp box
+
+; box_bm: a box in the bitmap, Y = y1: a column at a time, its colours
+; (fill_bm, X the column) and its 2x2 halftone (fill_lo, or fill_hi from
+; column 32: Y the column * 8, then + 1, the even lines' byte, then the
+; odd ones'); an RTS after the bottom row in all three. Levels 0 and 4
+; (solid paper, solid ink) are colours alone: the byte paper * $11 or
+; ink * $11 over any pattern, one store a cell (box_sol)
+box_bm: lda blv
+        beq @s0
+        cmp #4
+        bne @ht
+        lda bpair               ; solid ink
+        and #$F0
+        sta tmp
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        bpl @s                  ; (always)
+@s0:    lda bpair               ; solid paper
+        and #$0F
+        sta tmp
+        asl a
+        asl a
+        asl a
+        asl a
+@s:     ora tmp
+        sta bpair
+        jmp box_sol
+@ht:    lda mul3,y              ; fill_bm + y1 * 3
+        clc
+        adc #<fill_bm
+        sta @jc+1
+        lda #>fill_bm
+        adc #0
+        sta @jc+2
+        lda m12l,y              ; fill_lo + y1 * 12
+        clc
+        adc #<fill_lo
+        sta el
+        lda m12h,y
+        adc #>fill_lo
+        sta el+1
+        ldy y2                  ; the RTS's places: pp, sp (lo), dp (hi)
+        lda mul3+1,y
+        clc
+        adc #<fill_bm
+        sta pp
+        lda #>fill_bm
+        adc #0
+        sta pp+1
+        lda m12l+1,y
+        clc
+        adc #<fill_lo
+        sta sp
+        lda m12h+1,y
+        adc #>fill_lo
+        sta sp+1
+        lda sp
+        clc
+        adc #<FL_N
+        sta dp
+        lda sp+1
+        adc #>FL_N
+        sta dp+1
+        ldy #0
+        lda (pp),y
+        sta pk
+        lda (sp),y
+        sta pkl
+        lda (dp),y
+        sta pkh
+        lda #$60                ; (RTS)
+        sta (pp),y
+        sta (sp),y
+        sta (dp),y
+        ldx blv                 ; the values: the lines' bytes, the colours
+        lda pat_e,x
+        sta @pe+1
+        lda pat_o,x
+        sta @po+1
+        lda bpair
+        sta @pc+1
+        lda x1
+        cmp #32                 ; (from column 32: fill_hi)
+        jsr @half
+        ldx x1
+@c:
+@pc:    lda #0
+@jc:    jsr $FFFF
+        txa                     ; (columns 32-39: 0-56 in fill_hi)
+        asl a
+        asl a
+        asl a
+        tay
+@pe:    lda #0
+@j1:    jsr $FFFF
+        iny
+@po:    lda #0
+@j2:    jsr $FFFF
+        inx
+        cpx xe
+        beq @end
+        cpx #32
+        bne @c
+        jsr @half               ; (carry set: fill_hi)
+        jmp @c
+@end:   ldy #0                  ; the stores there again
+        lda pk
+        sta (pp),y
+        lda pkl
+        sta (sp),y
+        lda pkh
+        sta (dp),y
+        jmp box_n
+@half:  lda el                  ; carry clear: fill_lo's entry, set: fill_hi's
+        ldy el+1
+        bcc :+
+        adc #<(FL_N-1)          ; (carry set: + FL_N)
+        pha
+        tya
+        adc #>FL_N
+        tay
+        pla
+:       sta @j1+1
+        sta @j2+1
+        sty @j1+2
+        sty @j2+2
+        rts
+
+; box_sol: a box of one colour in the bitmap (bpair), Y = y1: as 0.17's
+; boxes, the cells' colours alone
+box_sol:
+        lda mul3,y
+        clc
+        adc #<fill_bm
+        sta @j+1
+        lda #>fill_bm
+        adc #0
+        sta @j+2
+        ldy y2
+        lda mul3+1,y
+        clc
+        adc #<fill_bm
+        sta pp
+        lda #>fill_bm
+        adc #0
+        sta pp+1
+        ldy #0
+        lda (pp),y
+        sta pk
+        lda #$60                ; (RTS)
+        sta (pp),y
+        lda bpair
+        ldx x1
+@j:     jsr $FFFF
+        inx
+        cpx xe
+        bne @j
+        lda pk
+        ldy #0
+        sta (pp),y
+        jmp box_n
 
 ; pair: X a random byte, bink (its low nybble) the ink: A = ink * 16 +
 ; paper, the paper 3 times in 4 (X's top bits not 00) near the ink in
@@ -774,13 +957,23 @@ pf_walk:
         lda sp+1
         adc #>(BM_SCR-SCREEN)
         sta dp+1
+        lda pf_bl,x             ; (cp: the cell's 8 bytes in the bitmap)
+        sta cp
+        lda pf_bh,x
+        sta cp+1
         lda pf_n,x
         sta wn
         lda pf_nh,x
         sta wn+1
         ldy #0
 @op:    jsr $FFFF
-        inc sp
+        lda cp
+        clc
+        adc #8
+        sta cp
+        bcc :+
+        inc cp+1
+:       inc sp
         inc ep
         inc dp
         bne :+
@@ -797,6 +990,8 @@ pf_walk:
         rts
 pf_off:  .byte <(PF_TOP*40), 0
 pf_offh: .byte >(PF_TOP*40), 0
+pf_bl:   .byte <(BITMAP+PF_TOP*320), <BITMAP
+pf_bh:   .byte >(BITMAP+PF_TOP*320), >BITMAP
 pf_n:    .byte <(PF_ROWS*40), <1000
 pf_nh:   .byte >(PF_ROWS*40), >1000
 
@@ -804,33 +999,87 @@ pf_nh:   .byte >(PF_ROWS*40), >1000
 op_clear:
         lda mode
         beq op_gtx
-        lda bg
+op_gbm: lda bg                  ; bitmap: the ground, level 2
         sta (dp),y
-        rts
+        lda #2
+        jmp cell_lv
 op_gtx: lda #CH_DITHER           ; text: the checker, paper
         sta (sp),y
         lda paper
         sta (ep),y
         rts
-op_tobm:                        ; text to bitmap
-        lda (sp),y
-        cmp #CH_DITHER
-        beq :+
-        and #$0F
-        tax
-        lda mul11,x
+op_tobm:                        ; text to bitmap: a box's ink its colour,
+        lda (sp),y              ;  its paper the ground's ink ($D021)
+        cmp #CH_LV
+        bcc op_gbm
+        cmp #CH_LV+$40
+        bcs op_gbm
+        asl a
+        asl a
+        asl a
+        asl a
+        ora ink
         sta (dp),y
-        rts
-:       lda bg
-        sta (dp),y
-        rts
-op_totx:                        ; bitmap to text
-        lda (dp),y
+        lda (sp),y              ; the level: the code's high nybble - 3
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sec
+        sbc #(CH_LV >> 4) - 1
+        jmp cell_lv
+op_totx:                        ; bitmap to text: the level and the ink
+        lda (dp),y              ;  kept (level 0: the paper, solid)
         cmp bg
+        bne @box
+        lda (cp),y
+        cmp #$AA
+        bne @box
+        iny
+        lda (cp),y
+        dey
+        cmp #$55
         beq op_gtx
+@box:   lda (dp),y              ; one colour (ink = paper): solid, level 4
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta tmp
+        lda (dp),y
         and #$0F
-        ora #CH_BOXC
-        sta (sp),y
+        cmp tmp
+        beq @sol
+        lda (cp),y              ; the even lines: $00 level 0, $AA 1-2,
+        beq @l0                 ;  $FF 3-4; the odd: the higher if $55
+        ldx #CH_LV              ;  ($AA) or $FF ($FF)
+        cmp #$AA
+        beq :+
+        ldx #CH_LV+$20
+        lda #$FF
+        .byte $2C
+:       lda #$55
+        sta tmp
+        iny
+        lda (cp),y
+        dey
+        cmp tmp
+        bne :+
+        txa
+        ora #$10
+        tax
+:       stx tmp
+        lda (dp),y
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora tmp
+        bne @st                 ; (always)
+@l0:    lda (dp),y
+        and #$0F
+@sol:   ora #CH_LV+$30
+@st:    sta (sp),y
         sta (ep),y
         rts
 op_recol:                       ; the ground's colours changed
@@ -847,6 +1096,23 @@ op_recol:                       ; the ground's colours changed
         bne @r
         lda bg
         sta (dp),y
+        rts
+
+; cell_lv: A = a level (0-4): the cell's 8 bytes at (cp) its pattern;
+; Y = 0 after
+cell_lv:
+        tax
+        ldy #6
+:       lda pat_e,x
+        sta (cp),y
+        iny
+        lda pat_o,x
+        sta (cp),y
+        dey
+        dey
+        dey
+        bpl :-
+        ldy #0
         rts
 
 ; bm_init: the bitmap: the checker ($AA on even lines, $55 on odd), all
@@ -1324,14 +1590,44 @@ fill_bm:
         .endrepeat
         rts
         .assert >fill_bm <> 0, error, "fill_bm"
+; bitmap: the halftone, the even lines (X the column * 8) or the odd
+; (+ 1) of rows 0-24, Y the column * 8 (20 cycles a row, 40 a cell);
+; fill_hi columns 32-39
+fill_lo:
+        .repeat 25, i
+        sta BITMAP + i*320 + 0,y
+        sta BITMAP + i*320 + 2,y
+        sta BITMAP + i*320 + 4,y
+        sta BITMAP + i*320 + 6,y
+        .endrepeat
+        rts
+FL_N = * - fill_lo
+fill_hi:
+        .repeat 25, i
+        sta BITMAP + i*320 + 256,y
+        sta BITMAP + i*320 + 258,y
+        sta BITMAP + i*320 + 260,y
+        sta BITMAP + i*320 + 262,y
+        .endrepeat
+        rts
 mul3:   .repeat 26, i
         .byte i*3
         .endrepeat
+; the 2x2 halftones: level 0-4 the pixels of a 2 x 2 block set (ink),
+; the even lines' byte and the odd lines'
+pat_e:  .byte $00, $AA, $AA, $FF, $FF
+pat_o:  .byte $00, $00, $55, $55, $FF
+lv_tab: .byte 0, 1, 1, 2, 2, 3, 3, 4 ; a box's level, from 3 random bits
+tx_lv:  .byte CH_LV+$30, CH_LV, CH_LV+$10, CH_LV+$20, CH_LV+$30 ; (text:
+                                ;  level 0 solid: 4)
+m12l:   .repeat 26, i
+        .byte <(i*12)
+        .endrepeat
+m12h:   .repeat 26, i
+        .byte >(i*12)
+        .endrepeat
 mul6:   .repeat 26, i
         .byte i*6
-        .endrepeat
-mul11:  .repeat 16, i
-        .byte i*$11
         .endrepeat
 ; a random byte scaled: to a column (0-39), to a row (0-24, 0-19)
 tab40:  .repeat 256, i
@@ -1416,6 +1712,10 @@ y2:      .res 1
 bink:    .res 1                 ; a box's ink, its paper (pair)
 bpap:    .res 1
 bpair:   .res 1                 ;  as a bitmap cell's byte
+blv:     .res 1                 ;  its halftone level, 0-4
+el:      .res 2                 ;  fill_lo's entry
+pkl:     .res 1                 ;  the stores the RTSs replaced
+pkh:     .res 1
 fv:      .res 1                 ; the fill's byte
 pk:      .res 1                 ; the store the RTS replaced
 cnt:     .res 3                 ; boxes so far
