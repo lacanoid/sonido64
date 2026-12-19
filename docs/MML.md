@@ -80,7 +80,7 @@ One voice, the PC speaker's square wave.
 | | BASIC 7 | GW-BASIC | run64 MML |
 | --- | --- | --- | --- |
 | voices | 3, interleaved in one string | 1 | tracks `A`-`P`, a line each; voices taken as needed from every SID (3 to 24) |
-| sounds | 10 envelopes | none | KLANG's instruments (`@n` GM.IN64, `@"NAME"`), layers and chains; KLING's effects (`*n`) |
+| sounds | 10 envelopes | none | KLANG's instruments whole (layers, chains, any field changed for a track, defined in the text); KLING's effects as shots or as notes; a drum kit of either, played as steps ([below](#5-sounds-klangs-instruments-klings-effects)) |
 | repeats | none | substrings | loops `[ : ]n`, macros `$NAME` |
 | lengths | W H Q I S, a dot | 1/n, dots | 1/n of 96 ticks a quarter (triplets, quintuplets), `{ }` tuplets, ties `^`, slurs `&`, `%n` |
 | tempo | 19.22/n s steps | 32-255 bpm | 20-300 bpm, exact on PAL and NTSC (MIDIPLAY's timing) |
@@ -113,15 +113,13 @@ Case does not matter; spaces and line ends are ignored except as below. A number
 | `Qn` | the gate: n/8 of the length sounds; `MN` `ML` `MS` mean Q7 Q8 Q6 | 7 |
 | `Vn` | the volume 0-15 (the note's sustain scaled: the SID has no level per voice) | 15 |
 | `Un` | the SID's master volume 0-15 | 15 |
-| `@n`, `@"NAME"` | the instrument: GM program 0-127 through the library's bank 0; or by its name in the library (the first that starts so) | 0 |
-| `@Bn`, `@Kn` | bank n (then `@n`); drum kit n (the notes are its keys) | |
-| `@Dn` `@Gn` `@Wn` `@Sn` | the instrument's detune, glide frames, vibrato (depth, speed), the SID it plays on (stereo on a U64), for this track | the instrument's |
-| `*n` | KLING effect n of the `#SFX` table, for the current length | |
+| `@...`, `*...` | the track's sound: an instrument, an effect ([below](#5-sounds-klangs-instruments-klings-effects)) | `@0` |
+| `'B.S.'` | drum steps, in a kit track (below) | |
 | `[ ... ]n` | repeat n times (2); `:` inside: the last pass ends there; nested 4 deep | |
 | `$NAME=...` (line start) | a macro, to the line's end; used as `$NAME` (ends at a space or a sign); from BASIC also a string variable (`$A`: A$) | |
 | `|` | a bar line: the bar must be `#TIME` long (the first may be a pickup) | |
 | `;` | a comment to the line's end | |
-| `#TITLE "..."`, `#TIME 3/4`, `#KEY G` / `#KEY -3`, `#LIB "NAME.IN64"`, `#SFX "NAME.SN64"` (line start) | the settings | 4/4, C, GM.IN64 (`NAME.IN64` beside `NAME.MML` first, as MIDIPLAY) |
+| `#TITLE "..."`, `#TIME 3/4`, `#KEY G` / `#KEY -3`, `#LIB "NAME.IN64"`, `#SFX "NAME.SN64"` (line start) | the settings; `#INST`, `#FX`, `#KIT` define sounds (below) | 4/4, C, GM.IN64 (`NAME.IN64` beside `NAME.MML` first, as MIDIPLAY), GAME.SN64 |
 | `!G`, `!7` (text start) | the rest of the text is GW-BASIC's or BASIC 7's (below) | |
 
 **Compatibility.** `!G`: GW-BASIC's letters as they are; `O` one higher if its middle C is in octave 3 (?), `N` 1-84 as GW's, `MF` `MB` taken, `X`+VARPTR$ read from BASIC's string. `!7`: `V1`-`V3` become tracks A-C, `T` an envelope (ENVELOPE's slots, as instruments made from their ADSR and waveform), `#` `$` and W H Q I S before the note, `U` `X`, `M` a sync of the three tracks (their ends padded with rests to the longest). Explicit, not guessed: `$A` is a macro here and A flat in BASIC 7, `T`, `V` and `Q` mean other things. Without a mark, plain GW strings mostly play right already (only the octave may differ).
@@ -139,7 +137,7 @@ Case does not matter; spaces and line ends are ignored except as below. A number
 
 ### Voices
 
-A track is a channel: its notes take voices as MIDIPLAY's do (`common/instr.inc`: the voice of the same channel and key, else the one released longest ago, else the oldest), on every voice of every SID found (`sidfind.inc`: 3 a SID, up to 8 SIDs, 24 voices, as DEEPNOTE). So chords, layered and chained instruments need no voice numbers; `@S` pins a track to a SID. A `*n` effect takes a free voice for its length, through `src/sound.s`'s driver, and the engine leaves that voice alone meanwhile. Up to 16 tracks: more than voices is fine (notes are cut as in MIDIPLAY, counted by its cut counter).
+A track is a channel: its notes take voices as MIDIPLAY's do (`common/instr.inc`: the voice of the same channel and key, else the one released longest ago, else the oldest), on every voice of every SID found (`sidfind.inc`: 3 a SID, up to 8 SIDs, 24 voices, as DEEPNOTE). So chords, layered and chained instruments need no voice numbers; `@S` pins a track to a SID. An effect borrows a voice from the engine ([below](#klings-effects)). Up to 16 tracks: more than voices is fine (notes are cut as in MIDIPLAY, counted by its cut counter).
 
 ### Compiled, not interpreted
 
@@ -151,12 +149,11 @@ The text is compiled once, then played. Why: errors before a note sounds, with t
 | --- | --- |
 | `$16 n` / `$17` / `$18` | a loop of n passes / leave on its last pass / its end (a stack of 4 a track: 3 bytes each) |
 | `$19 v` | the volume (V) |
-| `$1A i` | the library's instrument i itself (`@"NAME"`: one the banks do not reach) |
-| `$1B d`, `$1C g`, `$1D w`, `$1E s` | detune, glide, vibrato, the SID |
-| `$1F n` | KLING effect n |
+| `$1E s` | the track's SID |
+| `$1F n` | row n of the tune's effects, started on a voice the player lends ([below](#klings-effects)) |
 | `$20 u` | the master volume |
 
-Macros, ties, tuplets, transposes, the key and the gate are gone after the compile (unrolled into notes and waits). The bytes go to `.MID` (type 1, a track for each, TPQ 96, loops unrolled) in about 300 bytes of code.
+Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change (`$FF $10 P`), P the tune's library's instrument; a kit track's channel is 10 (`$FF $09`), its notes the kit's keys. Macros, ties, tuplets, transposes, the key, the gate, the variations and the effects' transposition are gone after the compile (into notes, waits, instruments and rows). The bytes go to `.MID` (type 1, a track for each, TPQ 96, loops unrolled) in about 300 bytes of code.
 
 ### Where it lives, and sizes (guesses)
 
@@ -164,9 +161,9 @@ Macros, ties, tuplets, transposes, the key and the gate are gone after the compi
 | --- | --- | --- | --- |
 | `tools/mml.py` | the compiler on the PC: `.MML` → `.MID` and the compact form; the tests | the host | 500 lines |
 | the compiler (`common/mml.inc`) | text → compact form, the errors | in the app; MIDIPLAY's overlay; the small player | 1.8 KB + 0.3 KB tables |
-| MIDIPLAY's escapes | loops, volume, instrument, detune ... | MIDIPLAY's TABLES (325 left: tight) | 250 + 144 BSS |
+| MIDIPLAY's escapes | loops, volume, the SID, the master volume (no instruments', no effects') | MIDIPLAY's TABLES (325 left: tight) | 150 + 144 BSS |
 | **the small player**, `MML64` | the compiler, a player, a cut instrument engine (no layers, chains or slots; 1-2 SIDs), the BASIC wedge | EDITOR $C000-$CBFF (3 KB; free under BASIC and the languages) | 3 KB |
-| its data | the compact form, the song's instruments (only those it uses, copied from the library: 16 bytes each and their wave rows) | the caller's: BASIC's under its ROM ($A000-$BFFF, the IRQ switches it out), a language's own memory | 2-6 KB |
+| its data | the compact form; the tune's library without its names and bank (16 bytes an instrument, 2 a wave row, 9 a layer entry, 7 a chain's, 2 a kit letter: 8 sounds, 20 rows, 12 letters about 200 bytes); its effects' rows (12 each); with effects, the driver (+0.4 KB) | the caller's: BASIC's under its ROM ($A000-$BFFF, the IRQ switches it out), a language's own memory | 2-6 KB |
 | the app | below | its own program | MIDIPLAY's size and an editor: 20-24 KB |
 
 **Not in xdos64's library**: it has 1555 bytes left ([ROOM.md](ROOM.md)), taken by the clipboard and the file API; a 3 KB part that only music programs need belongs on the disk (and in the REU once loaded, as CHOOSE is).
@@ -189,7 +186,7 @@ Macros, ties, tuplets, transposes, the key and the gate are gone after the compi
 | 2 | the 6502 compiler; MIDIPLAY opens `.MML` (overlay; its escapes); Bench claims `.MML` for it, E edits in txed64 | 2.4 KB overlay, 0.4 KB in MIDIPLAY |
 | 3 | the app: edit, hear, see, errors in place, `.MID` out | 20-24 KB |
 | 4 | `MML64`: the BASIC wedge, the languages' `PLAY`, the program API | 3 KB |
-| 5 | `!G` and `!7`; KLING effects `*n`; 24 voices (with MIDIPLAY's 8 SIDs) | 0.5 KB in the compiler |
+| 5 | `!G` and `!7`; the effects (`*n`, `@*n`, the voice lent); EDIT in KLANG and KLING; 24 voices (with MIDIPLAY's 8 SIDs) | 0.8 KB in the compiler; 30 bytes in instr.inc |
 
 ### Examples (public domain)
 
@@ -222,16 +219,92 @@ A: T120 @6 O5 D4 <G8A8B8>C8 | D4 <G4G4> | E4 C8D8E8F8 | G4 <G4G4> |
 B: @32 O3 Q8 (GB)2 A4 | B2. | >C2.< | B2. | A2. | G2. | D4 B4 G4 | D2. |
 ```
 
-A drum loop and a bass line, loops and a kit:
+A beat: the built-in kit's steps, a bass with its sustain changed, KLING's cowbell played as notes:
 
 ```
 #TITLE "BEAT"
-$K=N36 $S=N38 $H=N42
-J: T128 @K0 L8 [ $K$H$S$H $K$K$S$H | ]8
-A: @38 O2 L8 Q5 [ [C C >C< C]2 | [<A#> A# >A#< A#]2 | ]2
+#SFX "DRUMS.SN64"
+J: T128 L8 [ 'BHSHBBSH' | ]8
+A: @38 @{SR=F6} O2 L8 Q5 [ [C C >C< C]2 | [<A#> A# >A#< A#]2 | ]2
+B: @*"COWBELL" O5 L8 R1R1 [ C E G >C< ]4
 ```
 
-### Open questions
+## 5. Sounds: KLANG's instruments, KLING's effects
+
+The user (2026-12-19): "for MML, it would be nice if it would support kling sounds and klang instruments well." The two differ ([SOUND.md](SOUND.md#an-effect-and-an-instrument)): an instrument has no pitch or length of its own, a note gives both; an effect has its own (a start pitch, a slide, 1-255 frames, a loop, a chain, a voice). So instruments are played by notes, as MIDIPLAY plays them; effects as themselves or, transposed, as notes.
+
+**The tune's library.** The compiler gathers every sound a tune uses into a library of its own, in `.IN64` form: the instruments chosen, those their layers and chains name, the variations made by per-track changes, those defined in the text; numbered from 0, with their wave rows, layer and chain entries, names, one bank (program i → instrument i) and the kit. Its effects likewise: an `.SN64` table of the rows used. So MIDIPLAY needs nothing new for instruments: it plays a `.MML` with the tune's library in LIB as a file's own (0.25, [MIDI.md](MIDI.md#what-it-does)), chosen by its program changes; GM.IN64's 6280 bytes are not needed in memory (10 sounds: about 0.7 KB with the kit); and SAVE writes it beside the tune (`TUNE.IN64`, `TUNE.SN64`), for KLANG and KLING to open and for MIDIPLAY beside `TUNE.MID`. At most 128 sounds a tune (`?TOO MANY SOUNDS`).
+
+### KLANG's instruments
+
+| Text | The track's sound, from here |
+| --- | --- |
+| `@n`, `@Bn` | GM program n through `#LIB`'s bank 0, or bank n's (GM.IN64's bank 8: the fat and chained sounds) |
+| `@"NAME"` | a `#INST` of that name, else the library's first instrument whose name starts so |
+| `@#i` | the library's instrument i itself, as KLANG numbers it (`@#150` FAT STRINGS) |
+| `@L0` `@L1`, `@C0` `@C1` | its layers off (a voice a note: busy pieces on one SID) or on; its chain off (the head only) or on |
+| `@{FIELD=v ...}` | some of its fields changed, for this track (below) |
+| `@Dn` `@Gn` `@Wn` | short for `@{DETUNE=n}`, `@{GLIDE=n}`, `@{VIBRATO=n}` |
+| `@Sn`, `@Kn` | the SID the track plays on (not a sound's field: the voices'); kit n of `#LIB` |
+
+**The fields** are KLANG's names for the 16 bytes ([KLANG.md](KLANG.md#the-screen)), their values as its screen shows them: `AD` `SR` (hex; or `A` `D` `S` `R` 0-15), `WAVE` (`TRI` `SAW` `PUL` `NOI`, `+SYN` `+RNG`), `PULSE` (`25%` or 12 bits), `P.SWEEP`, `VIBRATO` (depth and speed, `23`), `V.DELAY`, `GLIDE`, `TRANSP.`, `DETUNE`, `FILTER` (`LR12`: modes and resonance, `OFF`), `CUTOFF`, `C.SWEEP`, `RESTART` (`HR2`, `L` legato, `T` the test bit); `WAVES` the rows (`N+24 P+0 STOP`: a waveform or `-` kept, a note offset or `=C4`; `STOP`, `LOOP n`); the layers' `LAYER1` `DETUNE1` `TRANSP1` `DELAY1` (and 2), the chain's `CHAIN1` `AFTER1` `MORPH1` (`ENV` or `ATK`, `P` or `G6`; and 2).
+
+**A change is a variation**, made by the compiler: the instrument copied, the fields changed, the copy given a number in the tune's library (the same changes twice: one copy). The player plays it as any instrument (the engine reads one through a pointer, `v_ipl`/`v_iph`): no code for it. What a change cannot do is move during a note; the sweeps, vibrato, the wave table and chains do that.
+
+**Defined in the text**, so a tune and its sounds are one file (to the closing brace, over lines; `FROM` an instrument to start from, else a plain triangle; the name, 12 letters, is its name in `TUNE.IN64`):
+
+```
+#INST "BLIP" FROM @#80 {AD=00 SR=A4 PULSE=12% P.SWEEP=+3 WAVES=N+24 P+0 STOP}
+#INST "WIDE" FROM @#81 {LAYER1=@#81 DETUNE1=+18 DELAY1=4 CHAIN1=@#89 AFTER1=30}
+```
+
+### KLING's effects
+
+`#SFX` names a table; `#FX "NAME" {WAVE=NOI PITCH=1800 SLIDE=-300 LEN=4 AD=00 SR=F2 PW=8 LOOP=0 NEXT="BANG"}` defines one in the text, in KLING's fields ([SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row)). An effect is `n` or `"NAME"` (a `#FX`, else the table's):
+
+| Text | Plays |
+| --- | --- |
+| `*n` | the effect as it is (its pitch, length, chain) over the music; the track waits the current length |
+| `@*n` | the track's sound: each note plays the effect transposed to it, its own length (a pluck, a zap, a tuned drum) |
+| `@*n,H` | the same, held: its length the note's gate (`Q`), its loop re-gating meanwhile, its release at the note's end |
+| `@*n=A3` | the note the effect is taken to be at (else the note nearest its start pitch) |
+
+**Transposed at compile time.** The pitch is a frequency value and the slide a step of it a frame, so d semitones up is the same row with both × 2^(d/12) (a sweep keeps its shape: an octave's drop stays one; noise, whose frequency is its colour, becomes a tuned drum); held, its length byte is the gate's frames (255 at most, 5.1 s: longer is clamped, warned). The compiler makes these rows (one for each effect, note and length used, its chain copied with it), so the driver plays plain rows and `src/sound.s` stays as it is. Cost: 12 bytes a row (a riff of 12 notes: 144), 255 rows a tune. (At play time instead: 12 ratios, 24 bytes, a 16 × 16 multiply in `sfx_load`, about 100 bytes as a build option: open question.)
+
+**A voice lent.** The player takes the voice the engine would give a note, writes it into the row's byte 0 and calls `sfx_play`. The voice is lent to the driver (a fourth `v_state` in `common/instr.inc`, skipped by the allocator) until the driver is done: its length out **and its 12 idle frames**, as their end writes 0 to AD and SR ([SPEC.md](SPEC.md#2-the-sound-driver), step 2) and would kill a note given that voice earlier. A chained row on another voice takes one as a layer does (free or let go only; none: the chain stops). KLING has no priorities (a new effect replaces the voice's own); here an effect is a held note: cut last, counted. One NTSC skip for both engines, so their frames stay together. `DRUMS.SN64` (KICK ... COWBELL, BASS) is a kit ready for this. Only the first SID's voices: the driver's are $D400 + voice × 7 (more need a table of voice bases in it, an option: open question).
+
+**Where the driver is**: in the app and in `MML64` (a build option, about 0.4 KB with its 45 bytes of state). Not in MIDIPLAY (325 bytes left): there the compiler makes an effect an instrument, near but not exact (its waveform, AD, SR, pulse; the pitch a note and a detune; the slide as wave rows of notes, a semitone a row at most, 32 rows; the loop a `LOOP`), and the track list marks it.
+
+### Drums: a kit, and steps
+
+GM's channel 10 maps a key to a drum ([SOUND.md](SOUND.md#banks-and-kits)); a tune's kit maps a letter, to a key of `#LIB`'s kit (its instrument at its note), an effect (at its pitch, or `:note`) or an instrument at a note:
+
+```
+#SFX "DRUMS.SN64"
+#KIT B=*"KICK" S=*"SNARE" H=42 X=*"CLAP" Q=*"COWBELL":A5 T=@#164:C2 s=*"RIM"
+```
+
+Without `#KIT`: B kick 36, S snare 38, H hat 42, O open hat 46, P pedal 44, C crash 49, R ride 51, X clap 39, K rim 37, L M T toms 45 47 50, W cowbell 56. **A lower-case letter** is an entry of its own, by default its capital's: the accent. `V` cannot do it, as it scales the sustain and a drum decays to sustain 0; a softer hit is another sound (a faster decay, a narrower pulse).
+
+**Steps**: in a kit track (J: channel 10, as GM's; or `@Kn`) a quoted pattern is a row of steps of the current length: a letter a hit, `.` none, `(BH)` two at once. Rows on lines one after another play together, a drum machine's grid, each as long as the first (`?ROW 2: 15 OF 16 STEPS`); `|` and loops as anywhere:
+
+```
+J: T128 L16 [
+'B..B..B...B.B...'
+'....S.......S..s'
+'H.H.H.H.H.H.H.HO'
+]4
+```
+
+They compile to the kit's notes (no note offs: channel 10 lets go at once), the rows merged into one stream; an effect's hit to `$1F n`. To `.MID`: channel 10, a letter's GM key (an effect or an instrument with `|n`, a key to stand for it; else left out, warned).
+
+### Hearing and editing
+
+- **Heard at once**: with the cursor on a sound (`@...`, `*...`, a kit letter, a `#INST` or `#FX`), the piano keys play it, not the track's (KLANG's piano; an effect transposed, as `@*`); PLAY in its pop-up plays it as it is.
+- **Picked**: SHIFT+RETURN on it ([GUI.md](GUI.md)): PLAY, PICK (MIDIPLAY's list of sounds over the screen, each heard as chosen; RETURN writes `@"NAME"`), EDIT, COPY HERE (the sound into the text as `#INST ... FROM`, to change by hand).
+- **EDIT**: the app writes `TUNE.IN64` and runs `KLANG "TUNE.IN64" /I=n` through xdos64's swap (`sw_run`, [XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu): the app waits in the REU); KLANG's SAVE and QUIT bring it back where it was; it reads `TUNE.IN64` again and writes what changed into the text as `#INST` (`FROM` the first, only the fields that differ). Effects the same: `TUNE.SN64`, `KLING "TUNE.SN64",U /E=n`, `#FX`. Without an REU: the tune saved, KLANG run through the launcher, the tune opened again after. New in KLANG and KLING for it: `/I=n`, `/E=n` (open at that sound) and the swap's `W` letter.
+
+## 6. Open questions
 
 | Question | Recommended |
 | --- | --- |
@@ -240,3 +313,9 @@ A: @38 O2 L8 Q5 [ [C C >C< C]2 | [<A#> A# >A#< A#]2 | ]2
 | Old strings: marked (`!G`, `!7`) or guessed | marked: `$`, `T`, `V`, `Q` mean different things, a guess would be wrong quietly |
 | Step 1 on the PC (`tools/mml.py`) before any 6502 code | yes: the grammar tried on real tunes first, the disk gets tunes at once |
 | A wrong bar: an error or a warning | a warning in the app and from BASIC; an error in `tools/mml.py --strict` |
+| Effects transposed at compile time (12 bytes a note used) or at play time (100 bytes in the driver, an option) | compile time: `src/sound.s` unchanged, MML64 smaller; play time only if tunes run out of rows |
+| Effects on more than the first SID | later: the driver given a table of voice bases (an option), when a tune needs it |
+| MIDIPLAY: effects as approximated instruments, or the driver in an overlay | approximated, marked; the exact sound in the app and MML64 |
+| Kit letters: the built-in set above, or GM's numbers only | the letters: a pattern stays readable; `#KIT` for the rest |
+| `@{...}` fields by KLANG's screen names (`P.SWEEP`) or shorter ones | KLANG's, so a field is found in both; `@D` `@G` `@W` for the common three |
+| Where the sounds are saved: `TUNE.IN64`/`.SN64` beside the tune, or only as `#INST`/`#FX` in it | both: the text the source, the files made from it at SAVE (KLANG, KLING, MIDIPLAY read them) |
