@@ -15,8 +15,10 @@
 ;            peaks, a sailing boat, a rocket, a castle, a robot,
 ;            flowers, a smile, the run64 logo, and four in multicolour:
 ;            dusk, a balloon, a planet, a reef
-;   SOLVE    the computer solves it, the moves shown one by one (a key
-;            or a click stops it: the board the player's again)
+;   HINT     the next move of the solution (SOLVE's), slid once
+;   SOLVE    the computer solves it to the end, each move slid in turn,
+;            a little faster as it goes, "SOLVING 37/122" (a key or a
+;            click stops it: the board the player's again)
 ;   QUIT
 ; The cursor keys move the tile beside the hole that way (CRSR right: the
 ; one on its left); a click on a tile in the hole's row or column slides
@@ -77,7 +79,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.11"
+.define PUZZLE_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -136,7 +138,9 @@ ST_HINT  = 0                    ; how to start
 ST_MOVES = 1                    ; the moves so far
 ST_SOLVED = 2                   ; solved, in so many moves
 ST_SHUF  = 3                    ; shuffling
-ST_SOLVING = 4                  ; SOLVE thinking
+ST_SOLVING = 4                  ; SOLVE or HINT thinking
+ST_PLAY  = 5                    ; SOLVE playing: the move of how many
+CH_SLASH = CH_0 - 1             ; "/" (chars14_mac: ASCII $20-$3F at $A0)
 
         .segment "ZEROPAGE"
 cp:     .res 2                  ; (puts; draw_piece: the colours)
@@ -274,7 +278,14 @@ step:   lda shuf
         inc sol_i
         lda sol_gap
         sta sol_wait
-        lda solb+1,x
+        txa                     ; every 16 moves a frame less between
+        and #15
+        cmp #15
+        bne :+
+        lda sol_gap
+        beq :+
+        dec sol_gap
+:       lda solb+1,x
         tax
         jmp slide_start
 @end:   lda #0
@@ -529,9 +540,14 @@ solved: ldx #15
         sta moves+1
         rts
 
-; solve: SOLVE: the moves found (solve_run, on a copy of the board), then
-; played by step, a pause between them (the more moves, the shorter)
-solve:  lda complete
+; hint: HINT: the solution's first move only; solve: SOLVE: all of them.
+; The moves found (solve_run, on a copy of the board), then played by
+; step, a pause between them (4 frames, a frame less every 16 moves)
+hint:   lda #1
+        .byte $2C               ; (BIT: the next two bytes skipped)
+solve:  lda #0
+        sta sol_hint
+        lda complete
         beq :+
         jmp denied              ; (the picture whole: nothing to do)
 :       lda #ST_SOLVING
@@ -549,27 +565,31 @@ solve:  lda complete
         sta board,x
         dex
         bpl :-
-        lda #ST_MOVES
-        sta status
-        jsr draw_status
+        ldx #ST_MOVES
+        stx status
         plp
-        bcc :+
-        jmp denied              ; (no way found: cannot happen)
-:       lda #0
+        bcs @no                 ; (no way found: cannot happen)
+        lda sol_n
+        beq @no
+        lda #0
         sta sol_i
         sta sol_wait
-        ldx #5                  ; a move in 9-10 frames: 5 a second
-        lda sol_n
-        cmp #100
-        bcc :+
-        ldx #2                  ;  100 or more: 7-8 a second
-        cmp #160
-        bcc :+
-        ldx #0                  ;  160 or more: 11 a second
-:       stx sol_gap
-        inc sol_on
+        lda #4
+        sta sol_gap
+        lda #1
+        sta sol_on
+        sta sol_hold            ; (the key or button that began it held)
+        lda sol_hint
+        beq :+
+        sta sol_n               ; HINT: one move
+        jmp draw_status
+:       lda #ST_PLAY
+        sta status
+        jsr draw_status
         lda #S_SOLVE
         jmp snd_play
+@no:    jsr draw_status
+        jmp denied
 
 ; solve_run: the moves that solve the board into solb (sol_n of them);
 ; carry set: none found. The board is changed (solve keeps it)
@@ -924,18 +944,41 @@ poll:   lda STKEY               ; RUN/STOP: quit
 @in:    jsr mouse               ; (it reads the ports)
         php
         pha
-        jsr joy_keys            ; the joystick in port 2: keys
+        lda in_p1               ; port 1 pressed, now or last frame? The
+        tax                     ;  KERNAL's key scan reads its lines as
+        ora p1_last             ;  keys (a 1351's buttons: F1, SPACE, 1
+        stx p1_last             ;  ...): none of them kept (GUI.md)
+        beq :+
+        lda #0
+        sta NDX
+:       jsr joy_keys            ; the joystick in port 2: keys
         pla
         plp
         ldx sol_on              ; SOLVE playing: a key or a click stops it
-        beq :+
+        beq @play
         bcs @halt
-        jsr GETIN
+        lda sol_hold            ; but not the key that began it, held
+        beq @get                ;  (its repeats; a button: its keys)
+        lda SFDX
+        cmp #$40                ; (no key down)
+        bne :+
+        lda #0
+        sta sol_hold
+:       lda #0
+        sta NDX
+        beq @none
+@get:   jsr GETIN
         beq @none
 @halt:  lda #0
         sta sol_on
-        beq @none
-:       bcs @click
+        lda complete            ; (solved this frame: SOLVED IN kept)
+        bne @none
+        lda #ST_MOVES
+        sta status
+        jsr draw_status
+        clc
+        rts
+@play:  bcs @click
         lda shuf                ; busy: the keys wait
         ora a_on
         ora s_cnt
@@ -978,6 +1021,11 @@ poll:   lda STKEY               ; RUN/STOP: quit
 :       cmp #'S'
         bne :+
         jsr solve
+        clc
+        rts
+:       cmp #'H'
+        bne :+
+        jsr hint
         clc
         rts
 :       cmp #KEY_TILE
@@ -1432,8 +1480,19 @@ draw_status:
         lda st_lo,x
         ldy st_hi,x
         jsr puts
-        lda status              ; the moves: after MOVES, and in SOLVED IN
-        cmp #ST_MOVES
+        lda status              ; SOLVING: the move, of how many
+        cmp #ST_PLAY
+        bne :+
+        lda sol_i
+        jsr put_num
+        lda #CH_SLASH
+        ldy #0
+        sta (dp),y
+        inc dp                  ; (row 24's cells: no carry)
+        lda sol_n
+        jsr put_num
+        jmp @name
+:       cmp #ST_MOVES           ; the moves: after MOVES, and in SOLVED IN
         beq :+
         cmp #ST_SOLVED
         bne @name
@@ -1487,10 +1546,17 @@ puts:   sta cp
 ; put_moves: the moves (BCD, 4 digits) at dp, without leading zeros; dp
 ; after them
 put_moves:
-        lda moves+1             ; the 4 digits, high first
+        lda moves
+        ldy moves+1
+        ; (on to put_bcd)
+
+; put_bcd: A/Y = 4 BCD digits (low, high) at dp, as put_moves
+put_bcd:
+        sta tmp
+        tya                     ; the 4 digits, high first
         ldx #0
         jsr @two
-        lda moves
+        lda tmp
         jsr @two
         ldx #0                  ; X: the first digit shown (the last
 :       lda digits,x            ;  always)
@@ -1526,6 +1592,28 @@ put_moves:
         inx
         rts
 
+; put_num: A = a number (0-255) at dp, as put_moves (to BCD first)
+put_num:
+        sta tmp
+        lda #0
+        sta bcd
+        sta bcd+1
+        ldx #8
+        sed
+:       asl tmp                 ; each bit, high first: bcd = 2 bcd + bit
+        lda bcd
+        adc bcd
+        sta bcd
+        lda bcd+1
+        adc bcd+1
+        sta bcd+1
+        dex
+        bne :-
+        cld
+        lda bcd
+        ldy bcd+1
+        jmp put_bcd
+
 ; scr_rev: ASCII to a font code (the button bar's text)
 scr_rev:
         cmp #$40
@@ -1546,13 +1634,15 @@ txt_moves2: fcode " MOVES!"
             .byte 0
 txt_shuf:   fcode "SHUFFLING ..."
             .byte 0
-txt_solving: fcode "SOLVING ..."
+txt_solving: fcode "THINKING ..."
             .byte 0
-st_lo:  .byte <txt_hint, <txt_moves, <txt_solved, <txt_shuf, <txt_solving
-st_hi:  .byte >txt_hint, >txt_moves, >txt_solved, >txt_shuf, >txt_solving
+txt_play:   fcode "SOLVING "
+            .byte 0
+st_lo:  .byte <txt_hint, <txt_moves, <txt_solved, <txt_shuf, <txt_solving, <txt_play
+st_hi:  .byte >txt_hint, >txt_moves, >txt_solved, >txt_shuf, >txt_solving, >txt_play
 
 ; the button bar
-bar:    .byte " ^NEW ^PICTURE ^SOLVE ^QUIT", 0
+bar:    .byte " ^NEW ^PICTURE ^HINT ^SOLVE ^QUIT", 0
 
 ; the cursor keys, by direction (can_move)
 crsr_key: .byte KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP
@@ -1716,6 +1806,10 @@ sol_i:   .res 1                 ;  the next one
 sol_wait: .res 1                ;  frames to it
 sol_gap: .res 1                 ;  frames between moves
 sol_n:   .res 1                 ;  how many
+sol_hint: .res 1                ;  1: HINT (one move)
+sol_hold: .res 1                ;  1: the key that began it still down
+p1_last: .res 1                 ; port 1's lines, last frame (poll)
+bcd:     .res 2                 ; (put_num)
 solb:    .res 1+255             ;  the hole at the start, then the moves
 z_sp:    .res 1                 ; the solver (solve_run): the stack
 z_bk:    .res 17                ;  the board and hole kept
