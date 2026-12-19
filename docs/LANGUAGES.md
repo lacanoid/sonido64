@@ -22,9 +22,9 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
 | the runtime | $0801-$1AA4 | $1C01-$30EE |
-| a compiled program, its code and data | $1AA4-$6000 (17756 bytes) | $30EE-$8100 (20498) |
-| the source | $9C59-$BF00 (8870 free) | $30EE-$8100 too (20497); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
-| the compiler, its tables | $6000-$9C59 | $8100-$BEE9; LOAD's and SAVE's buffer $1300-$1C00 |
+| a compiled program, its code and data | $1AA4-$6000 (17756 bytes) | $30EE-$7F00 (19986; 0.25) |
+| the source | $9DD9-$BF00 (8486 free; 0.23) | $30EE-$7F00 too (19985); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
+| the compiler, its tables | $6000-$9DD9 | $7F00-$BEB9; LOAD's and SAVE's buffer $1300-$1C00 |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ The same set in each, spelt as the language spells things:
 | **the file worked on** (FORTRAN 0.17, COBOL 0.16; the user: "languages should remeber which file they are working on") | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
 | **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
 | **RUN/STOP + RESTORE** (0.15; the user: "have run/stop restore return to the main REPL") | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
-| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80; the user: "this is very handy for editing so you don't have to list all the time") | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start ([apl/README.md](../languages/apl/README.md#how-it-works)) |
+| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80; the user: "this is very handy for editing so you don't have to list all the time") | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |
 | **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
 | **the file API** (FORTRAN 0.22, COBOL 0.19; [FILEAPI.md](FILEAPI.md)) | the files, LOAD and SAVE through `f_open` ... `f_close` (`common/fstub.inc`, xdos64's library when there): a line a call, LOAD and SAVE in one block; the bus at 1 MHz inside the calls only | the same | its own KERNAL calls (no room) |
