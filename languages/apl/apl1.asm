@@ -696,7 +696,8 @@ sg3a:
         BCS sg8
         CMP #>VEND
         BCC sg4
-sg8:    JMP wsfull
+sg8:    JSR erasesym            ; (0.20) the name gone, not left on a block
+        JMP wsfull              ;  freed or in the arena (later: garbage)
 sg4:    LDY #0
         LDA SYMI
         STA (VTOP),Y
@@ -991,7 +992,7 @@ farset: LDA AV
         JSR fcompact
         JSR froom
         BCC fs_1
-        JMP wsfull
+        JMP sg8
 fs_1:   LDA SYMI
         STA FHDR
         LDA #0

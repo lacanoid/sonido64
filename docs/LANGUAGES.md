@@ -6,7 +6,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.21 (C128 0.22) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 66 blocks | FORTRAN128, 69 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.20 (C128 0.21) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 94 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.18 (C128 0.18) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 117 blocks | APL128, 124 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -31,11 +31,11 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | APL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$76DE | $1C01-$9181 |
-| the names | $76DE | $9181 |
-| the workspace | $7BDE-$8C00 (4130) | bank 1 $0400-$C000 (48128), functions' text $9681-$9800 |
-| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8C00-$B100 (9.25 KB; 0.18: a page to the tables) | $9800-$BA00 (8.5 KB) |
-| the tables | $B100-$BEF1 | $BA00-$BEF7 (the stacks $1300-$1C00) |
+| the interpreter (the font's 2 KB hole at $3800 in it) | $0801-$78B8 | $1C01-$9348 |
+| the names | $78B8 | $9348 |
+| the workspace | $7DB8-$8D00 (3912) | bank 1 $0400-$C000 (48128), functions' text $9848-$9900 (184) |
+| the arena (a line's values; its top 1280 bytes keep the names while `)RUN NAME` runs) | $8D00-$B200 (9.25 KB; 0.20: a page up, with the tables) | $9900-$BB00 (8.5 KB) |
+| the tables | $B200-$BF4B | $BB00-$BF4B (the stacks $1300-$1C00) |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -65,7 +65,7 @@ The same set in each, spelt as the language spells things:
 | **the file worked on** (FORTRAN 0.17, COBOL 0.16; the user: "languages should remeber which file they are working on") | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
 | **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
 | **RUN/STOP + RESTORE** (0.15; the user: "have run/stop restore return to the main REPL") | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
-| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80; the user: "this is very handy for editing so you don't have to list all the time") | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen ([README.md](../languages/README.md#the-editor)) | the same | - (the user: "delay scrolling in APL for the next release.") |
+| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80; the user: "this is very handy for editing so you don't have to list all the time") | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |
 | **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
 | **the file API** (FORTRAN 0.22, COBOL 0.19; [FILEAPI.md](FILEAPI.md)) | the files, LOAD and SAVE through `f_open` ... `f_close` (`common/fstub.inc`, xdos64's library when there): a line a call, LOAD and SAVE in one block; the bus at 1 MHz inside the calls only | the same | its own KERNAL calls (no room) |

@@ -47,14 +47,14 @@ while True:
     p = nxt - 0x0801 + 2
 check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
 check('line 20 is REMX +letters #TB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1][1])
-check('line 21 ?RUN64 APL, line 22 .APL', b'RUN64 APL' in lines[2][1] and lines[3][1] == b'\x8fX .APL', lines[2:])
+check('line 21 ?RUN64 APL, line 22 .APL', b'RUN64 APL' in lines[2][1] and lines[3][1] == b'\x8fX .APL/R', lines[2:])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 
 ws = P("SQ←{⍵×⍵}\rN←1 2 3\r⎕LX←'SQ N'\r")
 d = Disk({b'DEMO.APL': ('U', ws)})
-t, c, pat = run([')OFF'], args='DEMO', disk=d)
+t, c, pat = run([')OFF'], args='DEMO /R', disk=d)
 t = ''.join(t)
-check('args: APL DEMO loads DEMO.APL and runs its QUAD-LX', '1 4 9' in t, t[-300:])
+check('args: APL DEMO /R loads DEMO.APL and runs its QUAD-LX', '1 4 9' in t, t[-300:])
 check(')OFF: back to whoever ran it (RTS from the SYS)', c.halt == 'returned', c.halt)
 check(')OFF: the stack pointer as at the SYS', c.sp_end == 0xF7, hex(c.sp_end))
 check('KEEP, $0300, LAUNCH, $C000-$CFFF, zero page $02-$8F given back', not untouched(c, pat), untouched(c, pat)[:8])

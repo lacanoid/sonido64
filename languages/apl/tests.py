@@ -128,6 +128,8 @@ T = [
  (['Z←200+(⍳20)>15', '+/Z+Z'], '8010'),
  (['Z←(⍳20)>15', 'Z∧Z+1'], 'DOMAIN ERROR'),
  (['F←{⍵+1}', 'A←{⍺=3:⍵ ⋄ (⍺+1) ∇ F ⍵}', '0 A 5'], '8'),
+ # 0.20: WS FULL leaves no name behind (it pointed into the arena)
+ (['B←1', 'A←⍳900', ')VARS'], 'WS FULL\nB '),
 ]
 fail = 0
 for lines, want in T:
