@@ -1,0 +1,2 @@
+# C128 mode's programs (KICK128 boots CLI128, or IMON128; docs/C128.md)
+prg cli128 prefs128 imon128 vi128

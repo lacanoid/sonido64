@@ -1,0 +1,4 @@
+# HELP: the help pages, data/help/NAME.md as NAME.MD (docs/CLI.md, HELP):
+# CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
+folder help
+each help_%.pet %.md,s help cli commands imon pip dup info choose updatedb read vi128 regex cli128

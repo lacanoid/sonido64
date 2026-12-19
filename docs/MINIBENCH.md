@@ -103,7 +103,7 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 
 ### The disks' folders
 
-Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "found gm.in64. put it into music", the commands "should go to bin folder (xdos and CLI tools)", CLOCK and KEYS "are apps" and "can go into tools folder") are laid out in fake folders, display only (everything is still loaded by its name; `DISK_FILES`, `DISK_D81` in the Makefile):
+Our disks (0.61's round, 2026-12-12; the user: "put .sn64 files in a folder", "found gm.in64. put it into music", the commands "should go to bin folder (xdos and CLI tools)", CLOCK and KEYS "are apps" and "can go into tools folder") are laid out in fake folders, display only (everything is still loaded by its name; `disks/main.disk`, [BUILD.md](BUILD.md)):
 
 | Where | .d81 | .d64 |
 | --- | --- | --- |

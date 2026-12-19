@@ -1,0 +1,21 @@
+# the C128 disk, build/c128.d81 (run64-c128.d81; docs/C128.md): C128 mode's
+# programs, CLI128 first (the boot block loads and RUNs it in C128 mode);
+# CLI.APP (its DIR, TYPE ...), the help pages CLI128 types, the languages'
+# manuals, sources and benchmarks, the BASIC tests that run under BASIC 7
+# (not TBUF: the 128's tape buffer). No C64 programs.
+label "run64 c128,c8"
+boot bootbench.128 data/boot/autostart64.128
+prg cli128
+file read128.pet readme.txt,s
+prg prefs128 imon128 vi128
+file cli.app.prg cli.app
+file languages/fortran128.prg fortran128
+file languages/cobol/cobol128.prg cobol128
+file languages/apl/apl128.prg apl128
+folder help
+each help_%.pet %.md,s help cli128 cli commands imon vi128
+each languages/disk/%.md %.md,s fortran cobol apl
+include langs.group
+folder tests
+prg hello oops
+folder

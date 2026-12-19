@@ -1,0 +1,15 @@
+# SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
+# containing system stuff, so it doesn't clutter"): Bench, xdos64, CLI.APP,
+# FBLINE, GM.IN64 and UI.SN64, all loaded by name
+folder system
+prg ubench bench
+if DISK=main
+prg mb64
+end
+prg getinfo xdos64
+file cli.app.prg cli.app
+if FEEDBACK
+prg fbline
+end
+file gm.in64 gm.in64,u
+file ui.sn64 ui.sn64,u

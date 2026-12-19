@@ -5,7 +5,8 @@
 #               everything else: bench, mb64, KLING, imon, CHOOSE, INFO,
 #               XDOS64, the table GAME.SN64, the text README, the manual (*.TXT), and the
 #               BASIC test programs HELLO, OOPS and TBUF
-#   make d81    the disk only
+#   make d81    the disk only; each disk's contents: disks/NAME.disk
+#               (tools/mkdisk.py, docs/BUILD.md)
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
@@ -80,6 +81,7 @@ APPS_PRG = $(BUILD)/apps.prg
 # no PREFS, so Bench's F7 runs UPDATEDB there, mb/apps.inc)
 APPS64_PRG = $(BUILD)/apps64.prg
 R64S_D64 = midiplay kling klang txed64
+all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
 CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/network.prg $(BUILD)/u64probe.prg
@@ -430,20 +432,13 @@ $(BUILD)/%.prg: imon/%.bas | $(BUILD)
 $(BUILD)/readme.pet: data/examples/readme.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 # the help pages (docs/CLI.md, HELP): data/help/NAME.md -> NAME.MD in
-# the HELP folder of the .d81 and the CLI disk (not the .d64: full, and
-# no READ there); CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD;
-# CLI128's types it a screen at a time (c128/help128.inc), alone CLI128.MD
-HELPS    = help cli commands imon pip dup info choose updatedb read vi128 regex cli128
-HELP_PET = $(HELPS:%=$(BUILD)/help_%.pet)
+# the HELP folder (disks/help.group); CLI128's types it a screen at a time
+# (c128/help128.inc), alone CLI128.MD
 $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
-DISK_HELP = -write $(BUILD)/empty "----help----,s" \
-	    $(foreach h,$(HELPS),-write $(BUILD)/help_$(h).pet "$(h).md,s")
 # CALC's example programs (docs/CALC.md, Programs), NAME.CAL in the
-# .d81's MATH folder (2026-12-13, the user: "put calculator example files
-# in math directory"; a fake folder, the same directory): made from their listings (data/calc) with the
+# .d81's MATH folder: made from their listings (data/calc) with the
 # action numbers of calc_tab.inc and the state's layout of calc.lbl
-CAL_PRGS = fact quad bits
 $(BUILD)/%.cal: data/calc/%.cal.txt tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.prg
 	python3 tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.lbl $< $@
 # CALC's help (docs/CALC.md), CALC.MD in TEXTS on the .d81
@@ -463,200 +458,68 @@ $(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2p
 	python3 tools/chkdisk.py $* $(BUILD)/totest.txt $(BUILD)/totest-$*.txt
 	python3 tools/asc2pet.py $(BUILD)/totest-$*.txt $@
 
-# the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file
-MANUAL  = manual minibench kling txed64 imon drives
-MAN_PET = $(MANUAL:%=$(BUILD)/man_%.pet)
+# the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file (disks/texts.group)
 $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 
 # more example tables: data/tables/NAME.s -> NAME.SN64 (ALARMS: ALARM CLOCK's)
-TABLES  = game arcade ui drums scifi alarms
-TBL_SN  = $(TABLES:%=$(BUILD)/%.sn64)
 $(BUILD)/%.sn64: data/tables/%.s tools/fxtable.py | $(BUILD)
 	python3 tools/fxtable.py --prg $< $@
 
-# example MIDI files (docs/MIDI.md): short pieces by J. S. Bach,
-# written from the scores by tools/bach_midi.py
-MIDIS   = prelude
-MID_DATA = invent4 invent13	# data/midi/, from the Mutopia Project (its README.md)
-MID_LONG = kunst13r kunst13i	# the same, longer: on the .d81 only
-# pieces composed for run64 that show GM.IN64's instruments, by
-# tools/showcase_midi.py
+# example MIDI files (docs/MIDI.md): short pieces by J. S. Bach (PRELUDE),
+# written from the scores by tools/bach_midi.py; pieces composed for run64
+# that show GM.IN64's instruments, by tools/showcase_midi.py (FAT for two
+# SIDs, CHAIN on one)
 SHOWCASE = tour groove nocturne
-SHOWCASE_2 = fat chain	# on the .d81 only (FAT for two SIDs, CHAIN on one)
-MID_OUT = $(MIDIS:%=$(BUILD)/%.mid) $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid)
+SHOWCASE_2 = fat chain
 $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
 	python3 tools/showcase_midi.py $* $@
 # CHASE: a fast piece in C64 game-music style, a test for MIDIPLAY
-SHOWCASE_X = chase
-MID_OUT += $(BUILD)/chase.mid
 $(BUILD)/chase.mid: tools/chase_midi.py tools/showcase_midi.py | $(BUILD)
 	python3 tools/chase_midi.py $@
 # the same piece as a classic SID tune, to compare (not on the disks: the
-# Ultimate and SID players play .sid files themselves)
-MID_OUT += $(BUILD)/chase.sid
+# Ultimate and SID players play .sid files themselves; made by make)
+all: $(BUILD)/chase.sid
 $(BUILD)/chase.sid: tools/chase_sid.py tools/chase_midi.py data/sid/chase.s data/sid/sid.cfg | $(BUILD)
 	python3 tools/chase_sid.py $@
 $(BUILD)/%.mid: tools/bach_midi.py | $(BUILD)
 	python3 tools/bach_midi.py $* $@
-# the MIDI files on the disks: on the .d81 after a separator, with the
-# long ones
-DISK_MID = $(foreach m,$(SHOWCASE) $(MIDIS),-write $(BUILD)/$(m).mid "$(m).mid,u")
-# the .d64 (full) has fewer: TOUR (GROOVE and INVENT4 on the .d81 only,
-# 2026-12-12; NOCTURNE too since 2026-12-13, for txed64 0.34's block).
-# The Bach from data/midi (INVENT4, KUNST13R, KUNST13I) and PRELUDE are on
-# midi.d81 instead (the user, 2026-12-13: "drop few more music files").
-# TOUR too since KLANG 0.20's scopes (4 blocks more; the .d64 had 1 free):
-# the MIDI files are on the .d81s
-MID_D64 =
-MIDI_MORE = $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
-	    -write $(BUILD)/prelude.mid "prelude.mid,u"
-DISK_MID_D64 = $(foreach m,$(MID_D64),-write $(BUILD)/$(m).mid "$(m).mid,u")
 
 # instrument libraries (docs/SOUND.md): data/instruments/NAME.s -> NAME.IN64
 $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 	python3 tools/instruments.py $< $@
 
-# the disk, as a .d64 (1541) and a .d81 (1581): RUN64 first, so
-# LOAD"*",8 and RUN start it (it loads the shell, docs/RUN64.md), then
-# Minibench (ubench); the C128 boot block (run64's, data/boot) in
-# track 1, sectors 0 and 1, marked used, so a C128 starts RUN64 too
-# every disk's boot sector names its own shell (2026-12-14, the user: "yes,
-# configure disks so that they boot their appropriate shells"): Bench
-# (UBENCH) here, CLI on the CLI disk; so KEEP's shell from another disk
-# (CLI after the CLI disk) does not carry over
-BOOT = $(BUILD)/bootbench.128 data/boot/autostart64.128
-BOOT_WRITE = -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
-	-bwrite $(BUILD)/bootbench.128 1 0 -bwrite data/boot/autostart64.128 1 1
+# The disks: what goes on each, in its directory's order, is its manifest,
+# disks/NAME.disk (shared groups in disks/*.group; docs/BUILD.md):
+# tools/mkdisk.py writes the image with c1541 and makes the folders'
+# separators (tools/dirsep.py); with --deps it names the files the disk
+# needs, its prerequisites here. DEV and FEEDBACK choose lines (DRVPROBE,
+# FBLINE); the disks' name VOLNAME. A file to add to a disk: a line in its
+# manifest (and its rule here, if it is a new file).
+MKDISK = python3 tools/mkdisk.py
+DISK_VARS = BUILD=$(BUILD) DEV=$(DEV) FEEDBACK=$(FEEDBACK) "VOLNAME=$(VOLNAME)" C1541=$(C1541)
+DISK_NEEDS = disks/$(1).disk $(shell $(MKDISK) --deps disks/$(1).disk $(DISK_VARS)) \
+	tools/mkdisk.py tools/dirsep.py $(DEV_INC) $(FB_INC)
+DISK_MAKE = $(MKDISK) disks/$(1).disk $@ $(DISK_VARS)
+# every disk's boot block (run64's, data/boot: track 1, sectors 0 and 1,
+# so a C128 starts RUN64 too) names its own shell (2026-12-14, the user:
+# "yes, configure disks so that they boot their appropriate shells"):
+# Bench (UBENCH) here, CLI on the CLI disk; so KEEP's shell from another
+# disk (CLI after the CLI disk) does not carry over
 $(BUILD)/bootbench.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 0
-DISK_DEPS = Makefile $(BOOT) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(APPS_PRG) $(APPS64_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(TBL_SN) $(BUILD)/gm.in64 $(MID_OUT) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(BUILD)/readme.pet $(HELP_PET) $(BUILD)/calc.pet $(CAL_PRGS:%=$(BUILD)/%.cal) $(BUILD)/totest-main.pet $(BUILD)/totest-cli.pet $(MAN_PET) $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/tbuf.prg
-DISK_FIRST = -write $(BUILD)/run64.prg run64
-BOOT_PRG = $(BUILD)/run64.prg
-# the disks' layout (2026-12-12, the user: "put .sn64 files in a folder",
-# "found gm.in64. put it into music", the commands and shells "should go
-# to bin folder", CLOCK and KEYS "are apps" and "can go into tools
-# folder"): at the top Minibench, the lists, README and the apps
-# (NAME.R64), Minibench's -APPS; then the groups, each after a separator
-# (an empty DEL file, tools/dirsep.py): TEXTS, MUSIC (GM.IN64 and the
-# MIDI files), SOUNDS (KLING's .SN64 tables), BIN (the shells and
-# commands, xdos64), TOOLS (small utility apps), DEMOS and TESTS (.d81
-# only). The last group ends with an empty separator (--------): files
-# written later, at the directory's end, show at the top (the user,
-# 2026-12-12). Display only: everything is loaded by its name as before.
-# SYSTEM (2026-12-13, the user: "a folder (or fake folder) called system
-# containing system stuff, so it doesn't clutter. separate "bin" folder for
-# shell commands is fine as it is now"): Bench (UBENCH, BENCH, MB64), xdos64,
-# FBLINE, CLI.APP, GM.IN64 and UI.SN64, all loaded by name; RUN64 stays
-# the first file (LOAD"*", autostart, the C128's boot), hidden by Bench.
-DISK_FILES = -write $(BUILD)/readme.pet "readme.txt,u" \
-	    -write $(PRG) kling.r64 \
-	    -write $(BUILD)/midiplay.prg midiplay.r64 \
-	    -write $(BUILD)/klang.prg klang.r64 \
-	    $(if $(DISK_TOOLS_TXED),,-write $(TX_PRG) txed64.r64) \
-	    -write $(APPS_DISK) -apps
-# the manual's texts: in TEXTS (the user: "make folder for text files",
-# 2026-12-12; README.TXT and the .CHK lists stay at the top)
-DISK_TEXTS = -write $(BUILD)/empty "----texts----,s" \
-	    $(foreach m,$(MANUAL),-write $(BUILD)/man_$(m).pet "$(m).txt,s")
-DISK_SOUNDS = -write $(BUILD)/empty "----sounds----,s" \
-	    $(foreach t,$(filter-out ui,$(TABLES)),-write $(BUILD)/$(t).sn64 "$(t).sn64,u")
-DISK_BIN = -write $(BUILD)/empty "----bin----,s" $(DISK_BIN_FILES)
-# the C128 mode's (the .d81s only: KICK128 boots CLI128, or IMON128)
-DISK_C128 = -write $(CLI128_PRG) cli128 -write $(PREFS128_PRG) prefs128 \
-	    -write $(BUILD)/imon128.prg imon128 -write $(VI128_PRG) vi128
-DISK_C128_DEPS = $(CLI128_PRG) $(PREFS128_PRG) $(BUILD)/imon128.prg $(VI128_PRG)
-DISK_BIN_FILES = -write $(UM_PRG) imon \
-	    -write $(AM_PRG) cli \
-	    -write $(BUILD)/choose.prg choose \
-	    -write $(BUILD)/info.prg info \
-	    -write $(BUILD)/pip.prg pip \
-	    $(if $(DISK_NO_DUP),,-write $(BUILD)/dup.prg dup) \
-	    $(if $(DISK_NO_DUP),,-write $(BUILD)/screen.prg screen -write $(BUILD)/scrtest.prg scrtest) \
-	    -write $(BUILD)/updatedb.prg updatedb
-DISK_SYSTEM = -write $(BUILD)/empty "----system----,s" $(DISK_SYSTEM_FILES)
-DISK_SYSTEM_FILES = -write $(MB_PRG_U) ubench \
-	    $(if $(DISK_NO_BENCH),,-write $(MB_PRG) bench) \
-	    $(if $(DISK_D81_BIN),-write $(MB_PRG_M) mb64) \
-	    -write $(BUILD)/getinfo.prg getinfo \
-	    -write $(XD_PRG) xdos64 \
-	    -write $(AM_INFO) cli.app \
-	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" \
-	    -write $(BUILD)/ui.sn64 "ui.sn64,u"
-DISK_MUSIC = -write $(BUILD)/empty "----music----,s"
-# the .d64 (full) keeps the sound apps and the system (2026-12-11); the
-# rest on the .d81 only: CHECKLIST, ISHOWSPEED, SYSINFO, MB64, all the
-# MIDI files (the long ones too), ALARM CLOCK and KEYCAPS, the demos (BALLS with
-# them since 2026-12-12) and the test programs
-SEPS_D64_1 = ----texts---- ----sounds----   # no MUSIC: TOUR.MID off the .d64 since KLANG 0.21 (the user: "Yes, leave it off")
-SEPS = ----texts---- ----help---- ----music---- ----sounds---- ----math---- ----bin---- ----tools---- ----demos---- ----tests---- ----system---- --------
-# READ, SYSINFO and CALC in TOOLS since 2026-12-18 (the user's feedback
-# on 0.73: "CALC GOES TO TOOLS", "SYSINFO GOES TO TOOLS", "READ GOES TO
-# TOOLS"); still READ.R64 and so on by name (HELP, /?, Bench's texts)
-DISK_D81_TOOLS = -write $(BUILD)/read.prg read.r64 \
-	    -write $(BUILD)/calc.prg calc.r64
-# PREFS and SYSINFO at the top of the disks (0.76, the user: "put prefs and
-# sysinfo in topmost folder on disks"); READ in TOOLS ("put read in tools")
-DISK_TOP = -write $(BUILD)/prefs.prg prefs.r64 -write $(BUILD)/sysinfo.prg sysinfo.r64
-DISK_D81 = $(DISK_TOP) $(DISK_TEXTS) \
-	    -write $(BUILD)/calc.pet "calc.md,s" \
-	    $(DISK_HELP) \
-	    $(DISK_MUSIC) \
-	    $(DISK_MID) \
-	    $(foreach m,$(SHOWCASE_2),-write $(BUILD)/$(m).mid "$(m).mid,u") \
-	    $(foreach m,$(SHOWCASE_X),-write $(BUILD)/$(m).mid "$(m).mid,u") \
-	    $(DISK_SOUNDS) \
-	    -write $(BUILD)/empty "----math----,s" \
-	    $(foreach c,$(CAL_PRGS),-write $(BUILD)/$(c).cal $(c).cal) \
-	    $(DISK_BIN) $(DISK_C128) \
-	    -write $(BUILD)/empty "----tools----,s" \
-	    -write $(TX_PRG) txed64.r64 \
-	    $(DISK_D81_TOOLS) \
-	    -write $(BUILD)/checklist.prg checklist.r64 \
-	    -write $(BUILD)/ishowspeed.prg ishowspeed.r64 \
-	    -write $(BUILD)/alarmclock.prg alarmclock.r64 \
-	    -write $(BUILD)/keycaps.prg keycaps.r64 \
-	    -write $(BUILD)/palette.prg palette.r64 \
-	    -write $(BUILD)/regex.prg regex.r64 \
-	    -write $(BUILD)/network.prg network.r64 \
-	    $(DISK_PROBE) \
-	    -write $(BUILD)/empty "----demos----,s" \
-	    -write $(BUILD)/puzzle.prg puzzle \
-	    -write $(BUILD)/boxes.prg boxes \
-	    -write $(BUILD)/uilab.prg uilab.r64 \
-	    -write $(BUILD)/planets.prg planets \
-	    -write $(BUILD)/lissajous.prg lissajous \
-	    -write $(BUILD)/balls.prg balls \
-	    -write $(BUILD)/raster.prg raster \
-	    -write $(BUILD)/deepnote.prg deepnote.r64 \
-	    -write $(BUILD)/empty "----tests----,s" \
-	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/tbuf.prg tbuf \
-	    $(DISK_SYSTEM) \
-	    -write $(BUILD)/empty "--------,s"
 
 $(BUILD)/empty: | $(BUILD)
 	: > $@
 
-$(D81): DISK_D81_BIN = 1          # (MB64 in BIN: the .d81 only)
-$(D81): APPS_DISK = $(APPS_PRG)
-# TXED64, CHECKLIST and ISHOWSPEED in the .d81's TOOLS (2026-12-13, the
-# user's feedback: "ISHOWSPEED, CHECKLIST GO TO TOOLS FOLDER", "TXED GOES
-# INTO TOOLS"); the .d64 has no TOOLS: TXED64 stays at its top
-$(D81): DISK_TOOLS_TXED = 1
-$(D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/empty tools/dirsep.py
-	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) -write $(BUILD)/totest-main.pet "release.chk,u" $(DISK_FILES) $(DISK_D81) >/dev/null
-	python3 tools/dirsep.py $@ $(SEPS)
+# the main disk (disks/main.disk): everything
+$(D81): $(call DISK_NEEDS,main)
+	$(call DISK_MAKE,main)
 
-# the CLI disk (2026-12-13, the user: "make another .d81 for primary use
-# with CLI, but include GUI essentials and ubench"): RUN64 first, its boot
-# sector's preferences saying CLI (tools/bootprefs.py; PREFS can change
-# them), then READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own,
-# the texts, BIN (the shells and commands), TESTS, and SYSTEM as on the
-# main disks (UBENCH and BENCH, xdos64, CLI.APP, FBLINE, UI.SN64): no
-# sound apps, music, demos or games
+# the CLI disk (disks/cli.disk; 2026-12-13, the user: "make another .d81
+# for primary use with CLI, but include GUI essentials and ubench"): its
+# boot sector's preferences say CLI (tools/bootprefs.py; PREFS can change
+# them); READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own
 CLI_D81 = $(BUILD)/cli.d81
 CLI_R64S = prefs sysinfo checklist   # at the top
 CLI_APPS = read $(CLI_R64S)          # READ in TOOLS, still an app
@@ -665,68 +528,30 @@ $(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 $(BUILD)/appscli.prg: $(CLI_APPS:%=data/apps/%.r64.txt) $(CLI_APPS:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appscli.txt $@
-$(CLI_D81): DISK_D81_BIN =
 cli: $(CLI_D81)
-$(CLI_D81): $(DISK_DEPS) $(DISK_C128_DEPS) $(BUILD)/bootcli.128 $(BUILD)/appscli.prg $(BUILD)/empty tools/dirsep.py
-	rm -f $@
-	$(C1541) -format "run64 cli,c1" d81 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
-	    -bwrite $(BUILD)/bootcli.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
-	    $(DISK_FIRST) -write $(BUILD)/readme.pet "readme.txt,u" \
-	    -write $(BUILD)/totest-cli.pet "release.chk,u" \
-	    $(foreach a,$(CLI_R64S),-write $(BUILD)/$(a).prg $(a).r64) \
-	    -write $(BUILD)/appscli.prg -apps \
-	    $(DISK_TEXTS) $(DISK_HELP) \
-	    $(DISK_BIN) $(DISK_C128) \
-	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
-	    $(DISK_PROBE) \
-	    -write $(BUILD)/empty "----tests----,s" \
-	    -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/tbuf.prg tbuf \
-	    $(DISK_SYSTEM) -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----help---- ----bin---- ----tools---- ----tests---- ----system---- --------
+$(CLI_D81): $(call DISK_NEEDS,cli)
+	$(call DISK_MAKE,cli)
 U64_DISKS += $(CLI_D81)
 # DRVPROBE (cmds/u64probe.s, common/drvprobe.inc: what a drive answers,
 # for docs/INSTALL.md and docs/DISKUTIL.md) in TOOLS on the DEV disks only
 # (make u64; the user, 2026-12-19: "so we have less tools"), until DISK
-# UTILITY's DEV build has it as PROBE
-DISK_PROBE = $(if $(filter 1,$(DEV)),-write $(BUILD)/u64probe.prg drvprobe)
-$(D81) $(CLI_D81): $(DEV_INC)
+# UTILITY's DEV build has it as PROBE: `if DEV` in disks/main.disk, cli.disk
 
-# the MIDI test disk (docs/MIDI.md, The test disk; the user, 2026-12-12,
-# and 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
-# everything there", "also add bench and view to the disk and start in
-# bench"): MIDI files found on the web, data/midi/test (its README.md: the
-# credits), the small ones and the large ones (up to the 20 KB of events
-# MIDIPLAY holds). It starts as the main disks do: RUN64 first (LOAD"*",8,1
-# and RUN, or the C128 boot block), which starts Bench (UBENCH); then the
-# texts (README.TXT, CREDITS.TXT), MIDIPLAY and READ, a -APPS of its own
-# (MIDIPLAY opens .MID, READ the texts); the files in four fake folders
-# (tools/dirsep.py); UBENCH, GM.IN64 and FBLINE in SYSTEM
+# the MIDI test disk (disks/midi.disk; docs/MIDI.md, The test disk): MIDI
+# files found on the web (data/midi/test, its README.md: the credits) and
+# our own; it starts in Bench, as the main disks do
 MIDI_D81 = $(BUILD)/midi.d81
-# (2026-12-13, the user: "for bach pieces, try a selection of slightly
-# less notorious pieces. a good mix of speedy and lively and more slow and
-# sonically rich pieces. improve folk music selection as well": in BWV
-# order, then data/midi's invent4 and the Art of Fugue's mirror fugue)
-MID_TEST_BACH = cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
-MID_TEST_FOLK = soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
-MID_TEST_ROM  = mountainking anitra troldtog troldhaugen american
-# ELECTRO (2026-12-14, the user: "improve electro section of the midi
-# disk. add some tracks in the spirit of jean michel jarre and kraftwerk"):
-# our own new pieces first (MID_NEW, below), then the ones found, best on
-# one SID first; AIRPORT left out (organ, piano and guitar, 16 notes at once)
-MID_TEST_ELEC = quantum2 quantum3 empacotatron stranger elegy4096 funinfinite edenelectro rpgtitle elytra spacetune
 # found ones arranged for one SID by tools/thin_midi.py (2026-12-18, the
 # user: "also use tracks found on the internet"; the files as found in
 # data/midi/test, the arrangement built)
 MID_THIN = quantum3 stranger elegy4096 edenelectro
 $(MID_THIN:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/midi/test/%.mid tools/thin_midi.py | $(BUILD)
 	python3 tools/thin_midi.py $* $< $@
-MID_TEST_W = $(foreach m,$(1),-write data/midi/test/$(m).mid "$(m).mid,u")
 # our own electronic pieces, composed for run64 by tools/electro_midi.py
 # (2026-12-13, the user: "also, try with some electro music for the music
-# disk"), in a folder of their own, HOMEMADE: made for one SID
+# disk"), HOMEMADE, and the new ones for ELECTRO, each with its own
+# library, data/instruments/NAME.s
 MID_TEST_ELECTRO = techno electro acid synthpop trance italo ambient
-# the new ones, for ELECTRO: each with its own library, data/instruments/NAME.s
 MID_NEW = nebula signalbox aurora telemetry assembly
 MID_ELECTRO = $(MID_TEST_ELECTRO:%=$(BUILD)/%.mid) $(MID_NEW:%=$(BUILD)/%.mid)
 $(MID_ELECTRO): $(BUILD)/%.mid: tools/electro_midi.py tools/showcase_midi.py | $(BUILD)
@@ -735,23 +560,11 @@ $(MID_ELECTRO): $(BUILD)/%.mid: tools/electro_midi.py tools/showcase_midi.py | $
 # NAME.MID, read in place of GM.IN64): variants of GM's sounds made for
 # the piece by tools/piece_in64.py, beside the .MID on midi.d81
 PIECE_IN64 = acid ambient empacotatron spacetune
-IN64_U = ,u
-# NAME.IN64 as MIDIPLAY looks for it: NAME cut to 11 letters
-IN64_NAME = $(shell echo $(1) | cut -c1-11).in64
-# a file of ELECTRO: ours from the build, with its library; the others as
-# found, with theirs when piece_in64.py has one
-ELEC_W = $(if $(filter $(1),$(MID_NEW)),-write $(BUILD)/$(1).mid "$(1).mid$(IN64_U)" -write $(BUILD)/$(1).in64 "$(1).in64$(IN64_U)",-write $(if $(filter $(1),$(MID_THIN)),$(BUILD),data/midi/test)/$(1).mid "$(1).mid$(IN64_U)" $(if $(filter $(1),$(PIECE_IN64)),-write $(BUILD)/$(1).in64 "$(call IN64_NAME,$(1))$(IN64_U)"))
 $(PIECE_IN64:%=$(BUILD)/%.in64): $(BUILD)/%.in64: tools/piece_in64.py tools/instruments.py data/instruments/gm.s | $(BUILD)
 	python3 tools/piece_in64.py $* data/instruments/gm.s $(BUILD)/$*.in64.s
 	python3 tools/instruments.py $(BUILD)/$*.in64.s $@
 MIDI_APPS = midiplay klang read prefs  # KLANG too (0.76, the user: "put klang on midi disk"); PREFS (0.78: "put prefs on midi disk")
 MIDI_APPS_PRG = $(BUILD)/appsmidi.prg
-# xdos64 too (2026-12-14, the user: "turn transition effects on in bench", "in default
-# preferences, etc": the effects need xdos64 and an REU)
-MIDI_SYSTEM = -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
-	    -write $(XD_PRG) xdos64 \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(BUILD)/ui.sn64 "ui.sn64,u" \
-	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline)
 midi: $(MIDI_D81)
 # every disk the build makes goes to the Ultimate (the user, 2026-12-13:
 # "make u64 should upload all disks we build to u64"): a new disk is added
@@ -765,59 +578,22 @@ $(BUILD)/midireadme.pet: data/midi/test/readme.txt tools/asc2pet.py | $(BUILD)
 $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsmidi.txt $(foreach a,$(MIDI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
-$(MIDI_D81): Makefile $(BOOT) $(BUILD)/run64.prg $(MB_PRG_U) $(XD_PRG) $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/read.prg $(BUILD)/prefs.prg $(BUILD)/fbline.prg $(MIDI_APPS_PRG) $(BUILD)/gm.in64 $(BUILD)/ui.sn64 $(BUILD)/midicredits.pet $(BUILD)/midireadme.pet $(BUILD)/empty tools/dirsep.py $(wildcard data/midi/test/*.mid) $(MID_DATA:%=data/midi/%.mid) $(MID_LONG:%=data/midi/%.mid) $(MID_ELECTRO) $(PIECE_IN64:%=$(BUILD)/%.in64) $(MID_NEW:%=$(BUILD)/%.in64) $(MID_THIN:%=$(BUILD)/%.mid)
-	rm -f $@
-	$(C1541) -format "run64 midi,mi" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
-	    -write $(BUILD)/midireadme.pet "readme.txt,u" \
-	    -write $(BUILD)/midicredits.pet "credits.txt,s" \
-	    -write $(BUILD)/midiplay.prg midiplay.r64 -write $(BUILD)/klang.prg klang.r64 \
-	    -write $(BUILD)/prefs.prg prefs.r64 \
-	    -write $(MIDI_APPS_PRG) -apps \
-	    -write $(BUILD)/empty "----bach----,s" $(call MID_TEST_W,$(MID_TEST_BACH)) \
-	    $(foreach m,$(MID_DATA) $(MID_LONG),-write data/midi/$(m).mid "$(m).mid,u") \
-	    -write $(BUILD)/empty "----folk----,s" $(call MID_TEST_W,$(MID_TEST_FOLK)) \
-	    -write $(BUILD)/empty "----romantic----,s" $(call MID_TEST_W,$(MID_TEST_ROM)) \
-	    -write $(BUILD)/empty "----electro----,s" $(foreach m,$(MID_NEW) $(MID_TEST_ELEC),$(call ELEC_W,$(m))) \
-	    -write $(BUILD)/empty "----homemade----,s" $(foreach m,$(MID_TEST_ELECTRO),-write $(BUILD)/$(m).mid "$(m).mid,u" $(if $(filter $(m),$(PIECE_IN64)),-write $(BUILD)/$(m).in64 "$(m).in64$(IN64_U)")) \
-	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
-	    $(MIDI_SYSTEM) \
-	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----bach---- ----folk---- ----romantic---- ----electro---- ----homemade---- ----tools---- ----system---- --------
+$(MIDI_D81): $(call DISK_NEEDS,midi)
+	$(call DISK_MAKE,midi)
 
-# the languages' disk (languages/, its README.md; the user, 2026-12-13:
-# "when making a languages disk, add basic gui and cli environment of
-# run64. shell, document viewer... so i can use it comfortably. nothing
-# fancy"): build/languages.d81 starts as the MIDI disk does (BOOT64, the
-# C128 boot block, then Bench); at the top the three languages' apps
-# (languages/*.r64, built by their own scripts there), READ and a -APPS
-# of their own (FORTRAN opens .FOR, COBOL .CBL, APL .APL, READ the
-# manuals); TEXTS the manuals, a group per language (its sources and
-# made programs, from languages/disk: languages/make_disks.py), BIN the
-# shells and commands, SYSTEM Bench's files. COBOL's made GUESS and STARS
-# are left off (FORTRAN's have the names); PEOPLE.DAT and PEOPLE.DBF are
-# POLYSORT's and EDITDAT's input (SEQ, from make_disks.py). C128 the C128 mode's builds
-# (the user, 2026-12-13: "start working on c128 versions of languages. no
-# banking, just straight ports of c64 versions"; languages/README.md):
-# fortran128 ..., with CLI128, PREFS128 and IMON128 to start them from
-# (no -APPS entry: CLI128 runs them by name).
+# the languages' disk (disks/languages.disk; languages/, its README.md):
+# Bench, the shells and READ with the three languages (their apps,
+# languages/*.r64, and C128 builds, *128.prg, built by their own scripts
+# there; their programs, languages/disk, by languages/make_disks.py)
 LANG_D81 = $(BUILD)/languages.d81
-LANG_DIR = languages/disk
 LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2
 # (NAME.BAS, a PRG tokenized here), docs/LANGUAGES.md
-LANG_BENCH = $(patsubst languages/benchmarks/%.bas,$(BUILD)/bench_%.prg,$(sort $(wildcard languages/benchmarks/*.bas)))
 $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
-LANG_128 = languages/fortran128.prg languages/cobol/cobol128.prg languages/apl/apl128.prg
 LANG_APPS_PRG = $(BUILD)/appslang.prg
-LANG_PRGS = $(sort $(wildcard $(LANG_DIR)/$(1)/*.prg))
-LANG_SRC = $(foreach f,$(sort $(wildcard $(LANG_DIR)/$(1)/*.$(2))),-write $(f) "$(notdir $(f)),u")
-LANG_PRG = $(foreach f,$(1),-write $(f) $(basename $(notdir $(f))))
-LANG_COBOL_PRGS = $(filter-out $(addprefix $(LANG_DIR)/cobol/,$(notdir $(call LANG_PRGS,fortran))),$(call LANG_PRGS,cobol))
 languages: $(LANG_D81)
-# (no BIN folder: its programs are in SYSTEM; the user, 2026-12-13: "on
-# languages disks, you can put bin stuff in system")
 # make u64 uploads it too
 U64_DISKS += $(LANG_D81)
 
@@ -828,19 +604,16 @@ U64_DISKS += $(LANG_D81)
 # stuff"; "disks meant for weaker systems should omit programs which won't
 # run or make sense there"): the improved one is the main disk, $(D81).
 #
-# The plain disk, build/plain.d64 (run64-plain.d64 on the Ultimate): a
-# stock C64 with a 1541 (an REU, a 1351, a joystick if there): no
-# Ultimate, turbo, JiffyDOS, xdos64, 1581, CLI or C128 programs. Its
-# programs are built again in build/plain (a make of its own: the apps
+# The plain disk, build/plain.d64 (disks/plain.disk; run64-plain.d64 on
+# the Ultimate): a stock C64 with a 1541 (an REU, a 1351, a joystick if
+# there): no Ultimate, turbo, JiffyDOS, xdos64, 1581, CLI or C128 programs.
+# Its programs are built again in build/plain (a make of its own: the apps
 # without the feedback line, FEEDBACK=0, so no FBLINE; Bench as UBENCH,
 # the name RUN64 starts, but small: no TURBO, effects, SCAN, BOOT or E,
 # which need what the disk has not). Its boot sector's preferences:
 # Bench, TURBO OFF, xdos64 not loaded (tools/bootprefs.py).
 PLAIN_D64 = $(BUILD)/plain.d64
 PLAIN_R64S = kling midiplay klang keycaps deepnote
-PLAIN_DEMOS = boxes lissajous balls raster planets
-PLAIN_MID = tour nocturne chain
-PLAIN_SN = game arcade drums scifi
 PLAIN_BENCH = -D MB_SMALL=1 -D MB_TURBO=0 -D MB_FX=0 -D MB_EDIT=0
 .PHONY: plain plain-force
 plain: $(PLAIN_D64)
@@ -852,57 +625,22 @@ $(BUILD)/appsplain.prg: $(PLAIN_R64S:%=data/apps/%.r64.txt) $(PLAIN_R64S:%=$(BUI
 $(BUILD)/bootplain.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 0 8
 $(BUILD)/ubench.o: Makefile        # (UBENCH_DEFS)
-$(PLAIN_OUT): Makefile $(BUILD)/bootplain.128 data/boot/autostart64.128 $(BUILD)/run64.prg $(MB_PRG_U) $(BUILD)/appsplain.prg \
-	    $(PLAIN_R64S:%=$(BUILD)/%.prg) $(PLAIN_DEMOS:%=$(BUILD)/%.prg) $(PLAIN_MID:%=$(BUILD)/%.mid) \
-	    $(TBL_SN) $(BUILD)/gm.in64 $(BUILD)/empty tools/dirsep.py
-	rm -f $@
-	$(C1541) -format "$(VOLNAME)" d64 $@ -@ "b-a 8 1 0" -@ "b-a 8 1 1" \
-	    -bwrite $(BUILD)/bootplain.128 1 0 -bwrite data/boot/autostart64.128 1 1 \
-	    $(DISK_FIRST) \
-	    -write $(PRG) kling.r64 -write $(BUILD)/midiplay.prg midiplay.r64 \
-	    -write $(BUILD)/klang.prg klang.r64 -write $(BUILD)/appsplain.prg -apps \
-	    -write $(BUILD)/empty "----music----,s" $(foreach m,$(PLAIN_MID),-write $(BUILD)/$(m).mid "$(m).mid,u") \
-	    -write $(BUILD)/empty "----sounds----,s" $(foreach t,$(PLAIN_SN),-write $(BUILD)/$(t).sn64 "$(t).sn64,u") \
-	    -write $(BUILD)/empty "----demos----,s" $(foreach d,$(PLAIN_DEMOS),-write $(BUILD)/$(d).prg $(d)) \
-	    -write $(BUILD)/deepnote.prg deepnote.r64 -write $(BUILD)/keycaps.prg keycaps.r64 \
-	    -write $(BUILD)/empty "----system----,s" -write $(MB_PRG_U) ubench \
-	    -write $(BUILD)/gm.in64 "gm.in64,u" -write $(BUILD)/ui.sn64 "ui.sn64,u" \
-	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----music---- ----sounds---- ----demos---- ----system---- --------
-	@$(C1541) -attach $@ -list 2>/dev/null | grep "blocks free"
+$(PLAIN_OUT): $(call DISK_NEEDS,plain)
+	$(call DISK_MAKE,plain)
 else
 $(PLAIN_D64): plain-force
 	+$(MAKE) PLAIN_SUB=1 BUILD=$(BUILD)/plain FEEDBACK=0 MP_VIS=0 UBENCH_DEFS="$(PLAIN_BENCH)" PLAIN_OUT=$@ $@
 endif
 U64_DISKS += $(PLAIN_D64)
 
-# The C128 disk, build/c128.d81 (run64-c128.d81): C128 mode's programs.
-# run64's boot sector as on the main disk, which loads the first file and
-# RUNs it in C128 mode: here CLI128 (on the main disk RUN64, which goes on
-# into C64 mode); then PREFS128, IMON128, VI128 and the languages' C128
-# builds; CLI.APP (its DIR, TYPE ...); the help pages CLI128 types (HELP NAME: NAME.MD) and the
-# languages' manuals; each language's sources and the benchmarks; the
-# BASIC tests that run under BASIC 7 (not TBUF: the 128's tape buffer).
-# No C64 programs (on the main disk: a C128 boots it into C64 mode).
+# The C128 disk, build/c128.d81 (disks/c128.disk; run64-c128.d81): C128
+# mode's programs, CLI128 first: run64's boot sector, as on the main disk,
+# loads the first file and RUNs it in C128 mode (on the main disk RUN64,
+# which goes on into C64 mode). No C64 programs (on the main disk: a C128
+# boots it into C64 mode).
 C128_D81 = $(BUILD)/c128.d81
-C128_HELP = help cli128 cli commands imon vi128
-$(C128_D81): Makefile $(BUILD)/bootbench.128 data/boot/autostart64.128 $(DISK_C128_DEPS) $(AM_INFO) $(LANG_128) $(LANG_BENCH) $(C128_HELP:%=$(BUILD)/help_%.pet) $(BUILD)/read128.pet $(BUILD)/hello.prg $(BUILD)/oops.prg $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
-	rm -f $@
-	$(C1541) -format "run64 c128,c8" d81 $@ $(BOOT_WRITE) \
-	    -write $(CLI128_PRG) cli128 -write $(BUILD)/read128.pet "readme.txt,s" \
-	    -write $(PREFS128_PRG) prefs128 -write $(BUILD)/imon128.prg imon128 -write $(VI128_PRG) vi128 \
-	    -write $(AM_INFO) cli.app $(foreach f,$(LANG_128),-write $(f) $(basename $(notdir $(f)))) \
-	    -write $(BUILD)/empty "----help----,s" $(foreach h,$(C128_HELP),-write $(BUILD)/help_$(h).pet "$(h).md,s") \
-	    $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
-	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) \
-	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) -write $(LANG_DIR)/cobol/people.dat "people.dat,s" -write $(LANG_DIR)/cobol/people.dbf "people.dbf,s" \
-	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) \
-	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
-	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \
-	    -write $(BUILD)/empty "----tests----,s" -write $(BUILD)/hello.prg hello -write $(BUILD)/oops.prg oops \
-	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----help---- ----fortran---- ----cobol---- ----apl---- ---benchmarks--- ----tests---- --------
-	@$(C1541) -attach $@ -list 2>/dev/null | grep "blocks free"
+$(C128_D81): $(call DISK_NEEDS,c128)
+	$(call DISK_MAKE,c128)
 $(BUILD)/read128.pet: data/examples/readme128.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 U64_DISKS += $(C128_D81)
@@ -940,27 +678,8 @@ u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/appslang.txt $@
-$(LANG_D81): Makefile $(BOOT) $(BOOT_PRG) $(MB_PRG_U) $(MB_PRG) $(MB_PRG_M) $(XD_PRG) $(UM_PRG) $(AM_PRG) $(AM_INFO) $(BUILD)/read.prg $(BUILD)/checklist.prg $(BUILD)/totest-languages.pet $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/updatedb.prg $(BUILD)/fbline.prg $(LANG_R64) $(LANG_128) $(LANG_BENCH) $(DISK_C128_DEPS) $(LANG_APPS_PRG) $(BUILD)/empty tools/dirsep.py $(wildcard $(LANG_DIR)/*.md $(LANG_DIR)/*/*)
-	rm -f $@
-	$(C1541) -format "run64 languages,la" d81 $@ $(BOOT_WRITE) $(DISK_FIRST) \
-	    -write $(BUILD)/totest-languages.pet "release.chk,u" \
-	    -write languages/fortran.r64 fortran.r64 -write languages/cobol/cobol.r64 cobol.r64 \
-	    -write languages/apl/apl.r64 apl.r64 \
-	    -write $(BUILD)/checklist.prg checklist.r64 -write $(LANG_APPS_PRG) -apps \
-	    -write $(BUILD)/empty "----texts----,s" $(foreach l,fortran cobol apl,-write $(LANG_DIR)/$(l).md "$(l).md,s") \
-	    -write $(BUILD)/empty "----fortran----,s" $(call LANG_SRC,fortran,for) $(call LANG_PRG,$(call LANG_PRGS,fortran)) \
-	    -write $(BUILD)/empty "----cobol----,s" $(call LANG_SRC,cobol,cbl) $(call LANG_PRG,$(LANG_COBOL_PRGS)) \
-	    -write $(LANG_DIR)/cobol/people.dat "people.dat,s" -write $(LANG_DIR)/cobol/people.dbf "people.dbf,s" \
-	    -write $(BUILD)/empty "----apl----,s" $(call LANG_SRC,apl,apl) $(call LANG_PRG,$(call LANG_PRGS,apl)) \
-	    -write $(BUILD)/empty "---benchmarks---,s" $(call LANG_SRC,benchmarks,for) $(call LANG_SRC,benchmarks,cbl) \
-	    $(call LANG_SRC,benchmarks,apl) $(foreach f,$(LANG_BENCH),-write $(f) $(patsubst bench_%,%.bas,$(basename $(notdir $(f))))) \
-	    -write $(BUILD)/empty "----c128----,s" $(foreach f,$(LANG_128),-write $(f) $(basename $(notdir $(f)))) $(DISK_C128) \
-	    -write $(BUILD)/empty "----tools----,s" -write $(BUILD)/read.prg read.r64 \
-	    -write $(BUILD)/empty "----system----,s" $(DISK_BIN_FILES) -write $(MB_PRG_U) ubench -write $(MB_PRG) bench \
-	    -write $(MB_PRG_M) mb64 -write $(XD_PRG) xdos64 -write $(AM_INFO) cli.app \
-	    $(if $(FB_DEF),-write $(BUILD)/fbline.prg fbline) \
-	    -write $(BUILD)/empty "--------,s" >/dev/null
-	python3 tools/dirsep.py $@ ----texts---- ----fortran---- ----cobol---- ----apl---- ---benchmarks--- ----c128---- ----tools---- ----system---- --------
+$(LANG_D81): $(call DISK_NEEDS,languages)
+	$(call DISK_MAKE,languages)
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt
