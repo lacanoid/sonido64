@@ -30,8 +30,10 @@ COMMON = [
     ('U64 Specific Settings', [
         ('Mouse Mode', 'Mouse + Wheel'),       # mouse_modes: Cursor/Mouse/Mouse + Cursor/Mouse + Wheel
         ('Mouse Wheel Sensitivity', '1'),      # CFG_SCROLL_FACTOR 1-16: one pulse a notch (GUI.md, the wheel)
-        ('Turbo Control', 'U64 Turbo Registers'),  # speed_regs: TURBO's $D031
-        ('CPU Speed', '1'),                    # speeds_u64 " 1": start at 1 MHz, as with Turbo Control off
+        # Turbo Control and CPU Speed left out (0.80): the user's firmware
+        # refused "U64 Turbo Registers" ("not a valid choice for item Turbo
+        # Control") and Run Disk then hung; without the .cfg it booted. The
+        # U64's own turbo settings stay as the user set them.
     ]),
 ]
 # a disk's own values, in place of COMMON's (or added)
@@ -46,7 +48,6 @@ PER_DISK = {
         ]),
         ('U64 Specific Settings', [
             ('Mouse Mode', 'Mouse'),
-            ('Turbo Control', 'Off'),
         ]),
     ],
 }
