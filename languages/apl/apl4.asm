@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.19 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.20 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.19 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.20 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -754,6 +754,299 @@ cdr3:   JSR rt_prs
         JSR rt_pri
         LDA #13
         JMP CHROUT
+
+; ---------------- the listing scrolled (0.20) ----------------
+; edscrl: comp.asm's edwait gives it a key (A; C clear: done with). The
+; user: "some c64 programs, especially monitors have a feature where one
+; can "scroll" the listing by using CRSR up/down when on the top or bottom
+; screen line." APL has no line numbers: a line is a name's, as )LIST
+; prints it, and a row is ours when a line begins there with a name and
+; its arrow (NAME<-...). CRSR up on the top row brings in the name before
+; the first one on the screen, down on the bottom row the one after the
+; last; none there: the last name, the first
+SKEY = $2B                      ; (zero page $2B-$2F: BASIC's, unused here)
+SCOL = $2C
+SROW = $2D
+SPEND = $2E
+SDIR = $2F                      ; +1 down, -1 up: the next name's step
+edscrl: STA SKEY
+        SEC
+        JSR PLOT                ; X the row, Y the column
+        STY SCOL
+        LDY #1
+        LDA SKEY
+        CMP #17                 ; CRSR down: on the bottom row
+        BNE qx1
+        CPX #24
+        BEQ qx2
+qx1:    LDY #$FF
+        CMP #145                ; CRSR up: on the top row
+        BNE qxno
+        TXA
+        BNE qxno
+qx2:    STY SDIR
+        LDA QTSW
+        ORA INSRT
+        BNE qxno
+qx3:    JSR aprow               ; the name of the row nearest the edge
+        BCS qx5
+        TXA                     ;  (rows towards the other edge)
+        SEC
+        SBC SDIR
+        TAX
+        CPX #25
+        BCC qx3
+        LDA SYMN                ; none: the last (up), the first (down)
+        BIT SDIR
+        BMI qx4
+        LDA #$FF
+qx4:    STA SYMI
+qx5:    CLC
+        LDA SYMI
+        ADC SDIR
+        STA SYMI
+        CMP SYMN
+        BCS qx9
+        LDA #13                 ; up: from the top row's start
+        BIT SDIR
+        BPL qx6
+        LDX #0
+        LDY #0
+        CLC
+        JSR PLOT
+        LDA #0                  ;  (down: a RETURN first, a new row)
+qx6:    STA SPEND
+        JSR aplist
+        LDX #24
+        BIT SDIR
+        BPL qx7
+        LDX #0
+qx7:
+.ifndef C128
+        LDA SCOL                ; (a line's second row: its column there)
+        CMP #40
+        BCC qx8
+        SBC #40
+        STA SCOL
+.endif
+qx8:    LDY SCOL                ; the cursor back on its column
+        CLC
+        JSR PLOT
+qx9:    CLC
+        RTS
+qxno:   LDA SKEY
+        SEC
+        RTS
+; aplist: SYMI's lines (wrsym) through afilt, the last RETURN left out
+aplist: LDA IBSOUT
+        STA SOUT
+        LDA IBSOUT+1
+        STA SOUT+1
+        LDA #<afilt
+        STA IBSOUT
+        LDA #>afilt
+        STA IBSOUT+1
+.ifdef C128
+        LDA #$FF                ; (128: no row before)
+        STA SROW
+.endif
+        JSR inrow               ; (up: a row put in)
+        JSR wrsym
+        LDA SOUT
+        STA IBSOUT
+        LDA SOUT+1
+        STA IBSOUT+1
+        LDA #0                  ; (quotes and reverse off)
+        STA QTSW
+        STA RVS
+        RTS
+; afilt: CHROUT's RETURN kept back until the next character (up: a row
+; put in for it, so that the rows under it are kept)
+afilt:  CMP #13
+        BNE qf1
+        STA SPEND
+        RTS
+qf1:    PHA
+        LDA SPEND
+        BEQ qf2
+.ifdef C128
+        JSR qfpos               ; (the row before the RETURN)
+        STA SROW
+.endif
+        LDA #13
+        JSR afout
+        JSR inrow
+qf2:    LDA #0
+        STA SPEND
+        PLA
+afout:  JMP (SOUT)
+; inrow: (up only) a blank row put in at the cursor's, the rows under it
+; down one (the bottom one lost); X and Y kept
+inrow:  BIT SDIR
+        BPL qi9
+.ifdef C128
+        JSR qfpos               ; (128) a RETURN right after a line of 40
+        CMP SROW                ;  stays on the row the editor opened for
+        BEQ qi9                 ;  it: that row is new already
+        LDA #27                 ; the editor's ESC I
+        JSR afout
+        LDA #'I'
+        JMP afout
+.else
+        TXA
+        PHA
+        TYA
+        PHA
+        SEC
+        JSR PLOT
+        STX SROW
+        LDX #23
+qi1:    CPX SROW                ; rows 23 to the cursor's: a row down
+        BCC qi2
+        TXA
+        PHA
+        LDY #0
+        JSR rt_scrad
+        JSR qirow
+        JSR rt_coladr
+        JSR qirow
+        PLA
+        TAX
+        DEX
+        BPL qi1
+qi2:    LDA SROW                ; the cursor's row blank, in the ink's colour
+        LDY #0
+        JSR rt_scrad
+        LDA #32
+        JSR qifill
+        JSR rt_coladr
+        LDA COLOR
+        JSR qifill
+        LDX #24
+qi3:    CPX SROW                ; the line links: bit 7 from the row above
+        BEQ qi4
+        LDA LDTB1-1,X
+        EOR LDTB1,X
+        AND #$80
+        EOR LDTB1,X
+        STA LDTB1,X
+        DEX
+        BNE qi3
+qi4:    LDA LDTB1,X             ; (a line begins on the cursor's row)
+        ORA #$80
+        STA LDTB1,X
+        PLA
+        TAY
+        PLA
+        TAX
+.endif
+qi9:    RTS
+.ifdef C128
+qfpos:  TXA                     ; A: the cursor's row; X and Y kept
+        PHA
+        TYA
+        PHA
+        SEC
+        JSR PLOT
+        STX SPEND
+        PLA
+        TAY
+        PLA
+        TAX
+        LDA SPEND
+        RTS
+.else
+qifill: LDY #39
+qif1:   STA (PTR),Y
+        DEY
+        BPL qif1
+        RTS
+qirow:  CLC                     ; the row at PTR copied to the one under it
+        LDA PTR
+        ADC #40
+        STA ARG
+        LDA PTR+1
+        ADC #0
+        STA ARG+1
+        LDY #39
+qir1:   LDA (PTR),Y
+        STA (ARG),Y
+        DEY
+        BPL qir1
+        RTS
+.endif
+; aprow: row X begins a line with a name and its arrow: C set, SYMI the
+; name's number; X kept
+aprow:  STX SROW
+.ifdef C128
+        TXA                     ; (128) a row that goes on from the one
+        AND #7                  ;  above: not
+        TAY
+        LDA #$80
+qa0:    DEY
+        BMI qa1
+        LSR
+        BNE qa0
+qa1:    PHA
+        TXA
+        LSR
+        LSR
+        LSR
+        TAY
+        PLA
+        AND BITABL,Y
+        BNE qano
+.else
+        LDA LDTB1,X             ; (a row that goes on from the one above: not)
+        BPL qano
+.endif
+        TXA
+        LDY #0
+        JSR rt_scrad
+.ifdef C128
+        STY NL
+qa2:    JSR scr_ld              ; (80 columns: the VDC's; Y 0, PTR on)
+.else
+qa2:    LDA (PTR),Y
+.endif
+        CMP #$1F                ; the arrow
+        BEQ qa4
+        CMP #64                 ; screen codes 0-63 (no name has others)
+        BCS qano
+        CMP #32
+        BCS qa3
+        ORA #64                 ; 0-31: @, the letters
+qa3:
+.ifdef C128
+        LDX NL
+        STA IBUF,X
+        INC NL
+        INC PTR
+        BNE qa3a
+        INC PTR+1
+qa3a:   CPX #39
+.else
+        STA IBUF,Y
+        INY
+        CPY #40
+.endif
+        BCC qa2
+        BCS qano
+qa4:
+.ifndef C128
+        STY NL
+.endif
+        LDA NL
+        BEQ qano
+        LDA #<IBUF
+        STA NP
+        LDA #>IBUF
+        STA NP+1
+        JSR findsym
+        .byte $24               ; (BIT: past the CLC)
+qano:   CLC
+        LDX SROW
+        RTS
 
 ; ---------------- the workspace's name (0.16) ----------------
 ; the file last loaded or saved (or named by )CLEAR / )WSID NAME), so

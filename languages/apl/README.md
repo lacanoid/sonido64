@@ -4,7 +4,7 @@ A toy APL interpreter that runs on the Commodore 64: a run64 app (`APL.R64`), a 
 
 ```
 8> APL                    an empty workspace
-8> APL TABLES             loads TABLES.APL and runs its QUAD-LX
+8> APL TABLES /R          loads TABLES.APL and runs its QUAD-LX (without /R: loaded)
 8> SKY                    a program made with )MAKE runs by itself
 ```
 
@@ -14,7 +14,7 @@ The manual for kids is `manual.md`. On the disk it is `MANUAL.MD`, with each APL
 
 ```
 python3 abuild.py         # apl.r64 (fixbr.py also fixes long branches, then builds)
-python3 tests.py          # the language: 125 cases (0.16: also typed in VICE, x64sc and x128; all pass but `⎕PEEK 53280`, 240 there, and on the C128 `⎕PEEK 49152`, the KERNAL ROM)
+python3 tests.py          # the language: 126 cases (0.16: also typed in VICE, x64sc and x128; all pass but `⎕PEEK 53280`, 240 there, and on the C128 `⎕PEEK 49152`, the KERNAL ROM)
 python3 tests_run64.py    # run64 conventions and the ) commands
 python3 run_examples.py   # loads and runs examples/*.apl, makes SKY, writes /tmp/adisk.pkl
 python3 ../make_disks.py --pkl /tmp  # disk/; the .d81: make languages
@@ -35,11 +35,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$76DE, with the font at $3800-$3FFF
-  - the names $76DE (not page-aligned since 0.15)
-  - the workspace (global values) $7BDE-$8C00 (4130 bytes; 0.18: 158 fewer for `)LIST`, a function's name alone and `LOADING...`)
-  - the arena (values made while a line runs) $8C00-$B100 (9.25 KB since 0.18, a page given to the tables; 9.5 KB to $B200 before, 11.8 before 0.16: small numbers need less)
-  - tables $B100-$BEF1 (254 bytes left; $B200-$BFEF, 1 left, before 0.18; BASIC's ROM is switched out while APL runs, made programs too)
+  - code $0801-$78B8, with the font at $3800-$3FFF
+  - the names $78B8 (not page-aligned since 0.15)
+  - the workspace (global values) $7DB8-$8D00 (3912 bytes; 0.20: 4049 before, the scrolling 393 bytes of code, the arena's page up given to it)
+  - the arena (values made while a line runs) $8D00-$B200 (9.25 KB since 0.18; 11.8 before 0.16: small numbers need less)
+  - tables $B200-$BF4B (164 bytes left; 0.80's BSS words 174 bytes fewer; BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
@@ -49,7 +49,8 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - They are kept as their text and tokenized at each call.
   - Calls save their context on a stack of their own, and spill the 6502's stack, so the depth is limited by the arena rather than by page 1.
   - A call in tail position (`∇ ⍵-1`, or another function's name) re-binds the arguments and jumps, so loops by recursion run for as long as they need.
-- **Listing** (0.18; the user: "add a )LIST command to APL", "can we print a function definition in such a way that user can edit it in place and submit new definition with enter?"): `)LIST [NAMES]` prints names through `wrsym`, the lines )SAVE writes (`NAME←{TEXT}`, `NAME←VALUE`), and a function's name alone at the prompt does the same (`barefn` in `mloop`; it was a SYNTAX ERROR). The input is the KERNAL's screen editor (`getline`: CHRIN; 0.19: comp.asm's `edwait` before it, RUN/STOP there silences the SID, no scrolling yet), so RETURN on a listed line reads it back from the screen and it is entered as typed: one logical line, 80 characters on the C64 and the C128 (`IBUF` takes 88). `)LOAD` prints `LOADING...` first (the user: "APL takes a bit to start the program on c64 as well so it should display a message..."; LIFE.APL takes about 15 s on a 1541 before its first output).
+- **Listing** (0.18; the user: "add a )LIST command to APL", "can we print a function definition in such a way that user can edit it in place and submit new definition with enter?"): `)LIST [NAMES]` prints names through `wrsym`, the lines )SAVE writes (`NAME←{TEXT}`, `NAME←VALUE`), and a function's name alone at the prompt does the same (`barefn` in `mloop`; it was a SYNTAX ERROR). The input is the KERNAL's screen editor (`getline`: CHRIN; 0.19: comp.asm's `edwait` before it, RUN/STOP there silences the SID, no scrolling yet), so RETURN on a listed line reads it back from the screen and it is entered as typed: one logical line, 80 characters on the C64 and the C128 (`IBUF` takes 88).
+- **Scrolling** (0.20; the user: "some c64 programs, especially monitors have a feature where one can "scroll" the listing by using CRSR up/down when on the top or bottom screen line"): CRSR up on the top row brings in the name before the first one on the screen, CRSR down on the bottom row the one after the last, in )LIST's order (none there: the last, the first). A row is a name's when a line begins there (C64: LDTB1, C128: BITABL) with the name and `←` (`aprow`, then `findsym`). A name's lines are `wrsym`'s, CHROUT hooked (`afilt`) so the last RETURN is left out and, going up, a blank row is put in at each RETURN (C64: `inrow`, the screen and colours a row down with LDTB1; C128: the editor's ESC I, on 80 columns too). RETURN on one enters it as typed: a function is defined again, a value assigned (a long vector's later lines are `V←V,...`: entered alone they add to V). `)LOAD` prints `LOADING...` first (the user: "APL takes a bit to start the program on c64 as well so it should display a message..."; LIFE.APL takes about 15 s on a 1541 before its first output).
 - **Files** (0.15): `⎕FREAD` and `⎕FWRITE` read and write a whole SEQ file as file 3 (`../rt.asm`'s `rt_fopen`), `⎕FWRITE` through the printing (`pvalue`), so a value is written as it is shown. Text read back keeps its RETURNs (the last one dropped); the tokenizer takes RETURN as a blank, so `⍎` reads numbers back. The command channel is rt.asm's, shared with APL's own (`C15`) while a workspace loads, closed after each function otherwise; an error closes the files properly (`rt_fclall`).
 - **Workspaces**:
   - The workspace's name (0.16): the file last loaded or saved, or named by `)CLEAR NAME` or `)WSID NAME`, with its drive; `)SAVE` alone saves there again, `)WSID` shows it, `)CLEAR` forgets it. (Not kept across `)RUN NAME`.)
@@ -64,7 +65,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$9181 (the font's hole at $3800-$3FFF kept), the names $9181, the near workspace $9681-$9800 (functions' text), the arena $9800-$BA00 (8.5 KB), the tables $BA00-$BEF7; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$9348 (the font's hole at $3800-$3FFF kept), the names $9348, the near workspace $9848-$9900 (functions' text: 184 bytes, about 10 short functions; 268 before 0.20), the arena $9900-$BB00 (8.5 KB), the tables $BB00-$BF4B; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
 
 - **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
 - **The C64's REU**: not used yet. On the C64 the arena (11 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).

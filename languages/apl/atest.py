@@ -25,7 +25,8 @@ def ev(*lines, **kw):
     """the lines' output, without the banner and the typed lines"""
     text, c = run(list(lines), **kw)
     body = text.split('FOR KEYS\n', 1)[-1]
-    out = [ln for ln in body.split('\n') if not ln.startswith('      ') and ln != '<CLR>']
+    out = [ln for ln in body.split('\n') if not ln.startswith('      ') and ln != '<CLR>'
+           and not ln.startswith('  F1 RUN')]      # (0.14's F-key help line)
     return '\n'.join(out).strip('\n'), c
 if __name__ == '__main__':
     t, c = run(sys.argv[1:])

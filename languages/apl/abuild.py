@@ -10,33 +10,35 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.19'                    # (0.19: RUN/STOP at the prompt, the sounds off)
+VERSION = '0.20'                    # (0.20: CRSR up/down scroll the listing)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
-VEND = 0x8C00
-ARENA, ARENAEND = 0x8C00, 0xB100      # the arena and the tables run under BASIC's ROM
-# (0.18: the arena's end a page down, $B200 to $B100: 256 bytes more for the tables)
+VEND = 0x8D00
+ARENA, ARENAEND = 0x8D00, 0xB200      # the arena and the tables run under BASIC's ROM
+# (0.18: the arena's end a page down, $B200 to $B100: 256 bytes more for the tables;
+# 0.20: both a page up again, the arena's 9.25 KB kept: the tables 174 bytes
+# smaller since 0.80, so the workspace takes the page the scrolling needs)
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
 # (the arena kept big enough for a 30 by 30 outer product and one more;
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x9800
+C128_VEND = 0x9900                  # (0.20: $9800, a page to the scrolling)
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
 C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
-C128_ARENAEND = 0xBA00
+C128_ARENAEND = 0xBB00              # (0.20: $BA00, the arena's 8.5 KB kept)
 C128 = False
 
 def asm():
     """the assembler for this build (C128: its names and .ifdef C128)"""
     base = fbuild.BASE
     return Assembler(base, defines={'C128', 'KFILES'}, names=c128names()) if C128 else Assembler(base, defines={'KFILES'})
-BSSORG = 0xB100
+BSSORG = 0xB200
 SPILLN = 1024
 
 # variables of more than 2 bytes
@@ -94,11 +96,7 @@ def borrowed():
     ed += section(c, 'hswap:  LDX #0', 'c_bye:')
     ed += section(c, '; lookup NAME in table at Z0', 'chkname:')
     ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".APL"')
-    # (0.80) edwait without edscrl: no scrolling in APL yet (the user:
-    # "delay scrolling in APL for the next release.")
-    old = 'ew1:    JSR edscrl              ; C clear: scrolled\n        BCC edwait\n'
-    assert old in ed
-    ed = ed.replace(old, 'ew1:\n')
+    # (0.20) edwait's edscrl: APL's own (apl4.asm), a name's lines
     cb = open(os.path.join(D, '..', 'cobol', 'cob.asm')).read()
     m = section(cb, 'add32:  CLC', 'oppow:')
     m += section(cb, 'p10t:   .word', '; the value stack')
@@ -258,8 +256,8 @@ def setup(c128):
     global C128, VEND, ARENA, ARENAEND, BSSORG
     fbuild.setup(c128)
     C128 = c128
-    VEND = ARENA = C128_VEND if c128 else 0x8C00
-    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB100
+    VEND = ARENA = C128_VEND if c128 else 0x8D00
+    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB200
 
 def build(outdir=D, c128=False):
     setup(c128)
