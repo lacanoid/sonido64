@@ -537,6 +537,7 @@ SFDX    = $CB                   ; the key found by the scan ($40: none)
 PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)
 TBLX    = $D6                   ; the cursor's row (0-24)
 PNTR    = $D3                   ; the cursor's column in its (logical) line
+LNMX    = $D5                   ; the cursor's logical line's last column (39 or 79)
 QTSW    = $D4                   ; in quotes when not 0
 INSRT   = $D8                   ; inserts pending
 LDTB1   = $D9                   ; the screen line link table, 25 bytes: bit 7

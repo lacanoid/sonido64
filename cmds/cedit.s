@@ -4,6 +4,8 @@
 ;
 ;   CRSR UP on the top row, CRSR DOWN on the bottom row: the line before
 ;   or after the ones on the screen is listed there, the screen scrolling
+;   (past the last line: an empty row); C= + CRSR DOWN: the bottom row;
+;   C= + CRSR RIGHT: the end of the logical line
 ;   LOAD"NAME"  the name and drive kept; a SEQ or USR file is read as text
 ;   SAVE        over the file kept (it asks); LOAD alone loads it again
 ;   MERGE"NAME" a PRG's lines put in by number; a text file's appended
@@ -67,7 +69,6 @@ NUM     = LINNUM                ; a number read (2)
 PREV    = $AA                   ; findge: the line before (2)
 ROW     = $B0                   ; scroll: 0 or 24
 COL     = $B1                   ;  and the cursor's column
-QF      = $B4                   ; prline: in quotes
 SX      = $B6
 
 .macro str s                    ; the last letter with bit 7 set (pmsg)
@@ -195,10 +196,8 @@ WORK    = BUF                   ; the name in hand: "S:" NAME ",S,W", at
 
         .segment "RESCODE"
 rs_on:  jmp status               ; $C000: what is kept
-rs_off: jmp off                  ; $C003: CEDIT off
-
-off:    lda IMAIN+1             ; still ours: the vectors as found
-        cmp #>main
+off:    lda IMAIN+1             ; $C003: CEDIT off (if still ours: the
+        cmp #>main              ;  vectors as found)
         bne @f2
         ldx #7
 :       lda oldv,x
@@ -273,10 +272,25 @@ main:   lda MFLAG
         beq @ret
         cmp #$83                ; SHIFT + RUN/STOP: the KERNAL's
         beq @pass
+        lda #>(@ml-1)           ; each key's handler returns to the loop
+        pha
+        lda #<(@ml-1)
+        pha
         jsr LP2                 ; the key out of the buffer
         ldx QTSW                ; (quote mode: the key a character)
         bne @prt
-        ldx TBLX
+        ldy SHFLAG              ; C= alone (C= + SHIFT: the case switch)
+        cpy #2
+        bne @k
+        cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
+        beq lnend
+        cmp #$91                ; C= + CRSR DOWN ($91): the bottom row
+        bne @k
+        ldx #24
+        ldy #0
+        clc
+        jmp PLOT
+@k:     ldx TBLX
         ldy #0
         cmp #$91                ; CRSR UP on the top row
         beq @up
@@ -286,18 +300,38 @@ main:   lda MFLAG
 @up:    sty ROW
         sta TYP                 ; (the key: scroll's when no line)
         cpx ROW
-        bne @prt
-        jsr scroll
-        jmp @ml
-@prt:   jsr CHROUT
-        jmp @ml
+        beq scroll
+@prt:   jmp CHROUT
 @ret:   lda #0                  ; the line read from its start
         sta PNTR
 @pass:  cli
 @old:   jmp (omain)
 
+; lnend: the cursor after the last non-blank of its logical line (its
+; last column if full)
+lnend:  ldy LNMX
+:       lda (PNT),y
+        cmp #' '
+        bne :+
+        dey
+        bpl :-
+:       iny
+        cpy LNMX
+        bcc :+
+        ldy LNMX
+:       ldx #39                 ; TBLX: the line's first row, + 1 past 39
+        cpx PNTR
+        lda TBLX
+        sbc #0
+        cpy #40
+        adc #0
+        sta TBLX
+        sty PNTR
+lnrts:  rts
+
 ; scroll: ROW 0: the line before the first on the screen, put at the top
-; (the screen down a row); ROW 24: the one after the last, at the bottom
+; (the screen down a row); ROW 24: the one after the last, at the bottom;
+; none after it: the key as it is (an empty row comes in)
 scroll: lda PNTR
         cmp #40
         bcc :+
@@ -324,18 +358,15 @@ scroll: lda PNTR
 @s3:    jsr findge
         ldx ROW
         bne @dn
-        lda PREV+1
-        beq @r
+        lda PREV+1              ; none before the first: nothing
+        beq lnrts
         sta P+1
         lda PREV
         sta P
         jsr shdn
         lda #1                  ; (a second row pushes the rest down)
         bne @pr
-@dn:    bcs @r
-        ldy #0
-        clc
-        jsr PLOT
+@dn:    bcs @s0
         lda #13
         jsr CHROUT
         lda #0
@@ -349,7 +380,6 @@ scroll: lda PNTR
         ldy COL
         clc
         jmp PLOT
-@r:     rts
 
 ; rownum: X a row. C clear: a logical line starts there with a number and
 ; a space (LINGET reads it, from the screen: TXTPTR is free here), NUM the
@@ -419,24 +449,17 @@ prline: ldy #2
         iny
         lda (P),y
         jsr LINPRT
-        lda #0
-        sta QF
-        ldy #3
+        ldy #3                  ; (QTSW 0 here; CHROUT turns it at a quote)
         lda #' '
 @p1:    jsr CHROUT
-        cmp #'"'
-        bne @p2
-        lda QF
-        eor #$FF
-        sta QF
 @p2:    iny
         lda (P),y
         beq @end
         bpl @p1
         bit TXMODE
         bmi @p1
-        bit QF
-        bmi @p1
+        ldx QTSW
+        bne @p1
         cmp #$FF
         beq @p1
         sty SX                  ; a keyword, from BASIC's table
@@ -496,7 +519,7 @@ crunch: ldx TXTPTR
         beq :-
         bit TXMODE              ; (X the number's last digit)
         bmi raw
-        jmp (ocrnch)
+@ocr:   jmp (ocrnch)
 @dir:   jsr @ocr
         lda BUF
         ldx #ncmd-1
@@ -504,23 +527,21 @@ crunch: ldx TXTPTR
         beq @go
         dex
         bpl :-
-        ldx #0                  ; MERGE, RENUM: as typed (no keywords in them)
-@w0:    ldy #0
+        ldx #9                  ; MERGE, RENUM: as typed (no keywords in
+@w0:    ldy #4                  ;  them), from their last letter
 @w1:    lda BUF,y
         cmp words,x
         bne @w2
-        inx
-        iny
-        cpy #5
-        bne @w1
-        cpx #6                  ; (X 5 or 10)
-        ldx #ncmd
-        bcc @go
-        inx
+        dex
+        dey
+        bpl @w1
+        inx                     ; MERGE: 5 (ncmd)
         bne @go
-@w2:    cpx #5
-        bcs @r
-        ldx #5
+        ldx #ncmd+1             ; RENUM
+        bne @go
+@w2:    cpx #5                  ; not MERGE: RENUM, else none
+        bcc @r
+        ldx #4
         bne @w0
 @go:    lda cmdhi,x
         pha
@@ -528,12 +549,11 @@ crunch: ldx TXTPTR
         pha
         ldx #1                  ; (the name's place: pname)
 @r:     rts
-@ocr:   jmp (ocrnch)
 ncmd    = 5
 cmdtk:  .byte TK_LOAD, TK_SAVE, TK_NEW, TK_RUN, '_'
 cmdlo:  .byte <(c_load-1), <(c_save-1), <(c_new-1), <(c_run-1), <(c_arrow-1), <(c_merge-1), <(c_renum-1)
 cmdhi:  .byte >(c_load-1), >(c_save-1), >(c_new-1), >(c_run-1), >(c_arrow-1), >(c_merge-1), >(c_renum-1)
-words:  .byte "MERGERENUM"
+words:  .byte "RENUMMERGE"
 
 raw:    inx                     ; one space after the number dropped
         lda BUF,x
@@ -548,7 +568,7 @@ raw:    inx                     ; one space after the number dropped
         iny
         bne :-
 :       sta BUF-3,y
-        lda #$FF
+bufend: lda #$FF                ; TXTPTR after the line (as BASIC's)
         sta TXTPTR
         dec TXTPTR+1
         rts
@@ -560,9 +580,7 @@ c_new:  lsr TXMODE
         rts
 c_run:  bit TXMODE
         bpl swret
-        lda #'?'
-        jsr CHROUT
-        ldx #m_text-msgs
+        ldx #m_qtext-msgs
         jsr pmsg
 crsw:   jsr prcr
 swal:   lda #0                  ; the line done: nothing for BASIC to run
@@ -582,11 +600,10 @@ c_save: jsr pname
         jsr pmsg
 :       jsr GETIN
         beq :-
-        pha
         jsr CHROUT
+        tax
         jsr prcr
-        pla
-        cmp #'Y'
+        cpx #'Y'
         bne swal
         lda #1                  ; scratched first, as the languages do
         jsr nam
@@ -611,10 +628,7 @@ c_load: jsr pname
 :       jsr plain
         bcs mkdev
         jsr commit
-        jsr qtop                ; a text, from the start, 10, 20 ...
-        lda #0
-        sta VAL
-        sta VAL+1
+        jsr qtop0               ; a text, from the start, 10, 20 ...
         jsr tload
         bcs @nt
         lda TYP
@@ -658,10 +672,7 @@ c_merge: ldx #5
         bcs @r
         bit TXMODE              ; (no name: the drive's, the KERNAL's error)
         bpl @prg
-        lda #0                  ; numbered on from the last line, P to
-        sta VAL                 ;  the end
-        sta VAL+1
-        jsr qtop
+        jsr qtop0               ; numbered on from the last line, P to
 @m0:    lda (P),y
         beq @t
         iny
@@ -833,12 +844,14 @@ rnum:   sta LINNUM              ; a number at BUF,X (A/Y), else A (0-255)
         bcs :+
         jsr LINGET
 :       ldx TXTPTR
-        lda #$FF                ; (BASIC's: after the line)
-        sta TXTPTR
-        dec TXTPTR+1
+        jsr bufend
         lda LINNUM
         ldy LINNUM+1
         rts
+qtop0:  lda #0                  ; (tload's: VAL 0, FIX 0)
+        sta VAL
+        sta VAL+1
+        sta FIX
 qtop:   lda TXTTAB              ; P the first line, or the next (Y 1)
         sta P
         lda TXTTAB+1
@@ -903,6 +916,7 @@ pmsg:   lda msgs,x
         rts
 msgs:
 m_basic: str "BASIC"
+m_qtext: .byte '?'
 m_text: str "TEXT"
 m_save: str "SAVE"
 m_q:    .byte ' ', '"'|$80
@@ -957,22 +971,6 @@ pname:  lda #0
         sta DEVX
 @ok:    clc
         lda WLEN
-        rts
-
-; getrem: the file kept to WORK (none: MISSING FILE NAME)
-getrem: ldx #E_NONAME
-        lda REMLEN
-        bne :+
-        jmp (IERROR)
-:
-grcopy: lda REMDEV
-        sta DEVX
-        ldy REMLEN
-        sty WLEN
-:       lda REM-1,y
-        sta WORK+1,y
-        dey
-        bne :-
         rts
 
 ; plain: C set for $, * or ? (a directory, a pattern: never kept)
@@ -1042,12 +1040,9 @@ open2:  jsr nam                 ; WORK opened, secondary address 2
         ldy #2
         jsr lfs
         jmp OPEN
-close:  php
-        jsr CLRCHN
+close:  jsr CLRCHN
         lda #LFN
-        jsr CLOSE
-        plp
-        rts
+        jmp CLOSE
 
 getc:   sty SY                  ; a byte; X the status (Z: 0)
         jsr CHRIN
@@ -1093,9 +1088,7 @@ cmd15:  ror QT
 ; tload: the text file WORK ("NAME,S,R") read into lines from P on,
 ; numbered from VAL + 10 by 10: CR ends a line, LF dropped, 250 bytes at most
 ; a line. C set: not opened (the drive's answer in STB, not printed)
-tload:  lda #0
-        sta FIX
-        lda #'S'                ; a SEQ, else a USR
+tload:  lda #'S'                ; a SEQ, else a USR (VAL, FIX: qtop0)
 @ty:    sta TYP
         lda #'R'
         jsr open2
@@ -1187,9 +1180,24 @@ tload:  lda #0
         ldx #E_OOM
         bit FIX
         bpl :+
-        jmp (IERROR)
+ierr:   jmp (IERROR)
 :       clc
         rts
+
+; getrem: the file kept to WORK (none: MISSING FILE NAME)
+getrem: ldx #E_NONAME
+        lda REMLEN
+        beq ierr
+grcopy: lda REMDEV
+        sta DEVX
+        ldy REMLEN
+        sty WLEN
+:       lda REM-1,y
+        sta WORK+1,y
+        dey
+        bne :-
+        rts
+
 
 ; tsave: the lines' text to WORK as REMTYPE (SEQ, USR), CR after each
 tsave:  lda REMTYPE
