@@ -786,6 +786,9 @@ mk3:    LDA MKL
         DEC MKL
         JMP mk3
 mk4:    TYA
+.ifndef KFILES
+        STA RTFCB+FC_NLEN       ; (0.80: fopen2's too)
+.endif
         LDX #<OPNBUF
         LDY #>OPNBUF
         JMP SETNAM
@@ -824,12 +827,19 @@ open15: JSR io_slow              ; (0.19) the drives at 1 MHz (rt.asm)
 o15x:   RTS
 close15: LDA C15
         BEQ c15x
+.ifndef KFILES
+        JSR io_slow             ; (0.80: LOAD and SAVE run fast between)
+.endif
         LDA #15
         JSR CLOSE
         LDA #0
         STA C15
 c15x:   JMP io_fast
-dstat0: LDA C15
+dstat0:
+.ifndef KFILES
+        JSR io_slow
+.endif
+        LDA C15
         BEQ ds0
         JMP dsread
 ds0:    LDA #0
@@ -891,6 +901,9 @@ dsnd:   JSR CLRCHN
         RTS
 ; show the drive's answer as it gives it, and abort the command
 derr:   JSR close15
+.ifndef KFILES
+        JSR rt_fend             ; (0.80)
+.endif
         JSR CLALL
         LDA #13
         JSR CHROUT
@@ -927,18 +940,26 @@ ro1:    LDA UTRY
         LDA #2
 ro2:    LDX #0
         JSR mkopn
+.ifdef KFILES
         LDA #2
         LDX DEV
         LDY #2
         JSR SETLFS
         JSR OPEN
+.else
+        JSR fopen2
+.endif
         JSR dstat0
         LDA DSC
         BNE ro4
         CLC
         RTS
 ro4:    LDA #2
+.ifdef KFILES
         JSR CLOSE
+.else
+        JSR rt_fclose
+.endif
         LDA DSC
         CMP #64
         BNE ro5
@@ -948,6 +969,33 @@ ro4:    LDA #2
         JMP ro1
 ro5:    SEC
         RTS
+.ifndef KFILES
+; fopen2: file 2 on DEV, the name mkopn made (OPNBUF): f_open (0.80)
+fopen2: LDA DEV
+        STA FA
+        LDA #2
+        JSR rt_fcb
+        LDA #<OPNBUF
+        STA RTFCB+FC_NAME
+        LDA #>OPNBUF
+        STA RTFCB+FC_NAME+1
+        LDY #FN_OPEN
+        JMP rt_fdo
+; ldbuf: the big buffer for LOAD and SAVE (LDBUF, LDBUFN: the build's
+; free room), no stop byte (0.80)
+ldbuf:  LDA #<LDBUF
+        STA RBP
+        LDA #>LDBUF
+        STA RBP+1
+        LDA #<LDBUFN
+        STA RBN
+        LDA #>LDBUFN
+        STA RBN+1
+        LDA #0
+        STA RSTOP
+        RTS
+
+.endif
 
 ; LOAD "NAME": a PETSCII text file, numbered 10, 20, 30 ...
 c_load: JSR takename
@@ -966,8 +1014,11 @@ lnamed: JSR rt_prs              ; (0.21; the user: "languages should display
         BCC lo_ok
 lo_er:  JMP derr
 lo_ok:  JSR setcur               ; the file worked on (SAVE alone saves it)
-        LDX #2
-        JSR CHKIN
+        LDA #2                  ; (0.80) in blocks, f_read: LDBUF
+        JSR rt_fin
+        JSR ldbuf
+        JSR rt_frst
+        JSR io_fast             ; (the bus at 1 MHz inside f_read only)
         LDA #0
         STA SRC
         STA TLEN
@@ -977,9 +1028,9 @@ lo_ok:  JSR setcur               ; the file worked on (SAVE alone saves it)
         STA LNUM+1
         LDA #10
         STA LNUM
-lo1:    JSR CHRIN
+lo1:    JSR rt_getc
         STA LCH
-        JSR READST
+        LDA RST
         STA LST
         AND #$BF
         BNE lo_ie
@@ -1007,14 +1058,14 @@ lo_nx:  LDA LST
         JMP lo_end
 lo_eol: JSR lstln
         JMP lo_nx
-lo_ie:  JSR CLRCHN
+lo_ie:  JSR rt_fend
         LDA #2
-        JSR CLOSE
+        JSR rt_fclose
         JSR dstat0
         JMP derr
-lo_end: JSR CLRCHN
+lo_end: JSR rt_fend
         LDA #2
-        JSR CLOSE
+        JSR rt_fclose
         JSR close15
         LDA #13                 ; LOADING...'s line ends
         JSR CHROUT
@@ -1118,19 +1169,18 @@ sv1:    JSR open15
         LDA #4
         LDX #0
         JSR mkopn
-        LDA #2
-        LDX DEV
-        LDY #2
-        JSR SETLFS
-        JSR OPEN
+        JSR fopen2
         JSR dstat0
         LDA DSC
         BEQ sv2
         LDA #2
-        JSR CLOSE
+        JSR rt_fclose
         JMP derr
-sv2:    LDX #2
-        JSR CHKOUT
+sv2:    LDA #2                  ; (0.80) collected in LDBUF, f_write
+        JSR rt_fout
+        JSR ldbuf
+        JSR rt_fwst
+        JSR io_fast
         LDA #<SRC
         STA Z1
         LDA #>SRC
@@ -1163,9 +1213,9 @@ sv5:    LDA #13
         BCC sv3
         INC Z1+1
         JMP sv3
-sv6:    JSR CLRCHN
+sv6:    JSR rt_fend
         LDA #2
-        JSR CLOSE
+        JSR rt_fclose
         JSR dstat0
         JSR close15
         LDA DSC
@@ -2007,6 +2057,11 @@ cerr:   PLA
         STA Z0
         PLA
         STA Z0+1
+.ifndef KFILES
+        JSR rt_fend             ; (0.80) the file runtime's input and output
+        LDA #0                  ;  back; the command channel gone with CLALL
+        STA C15                 ;  (DIR after LOAD's OUT OF MEMORY: NO DRIVE)
+.endif
         JSR CLALL
         LDA #13
         JSR CHROUT

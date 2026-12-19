@@ -1,0 +1,168 @@
+; ===========================================================================
+; fstub.inc - the file API's serial bus source (docs/FILEAPI.md): f_open,
+; f_read, f_write, f_close on the KERNAL, with the 1 MHz switch. The stub
+; a program carries to work without xdos64; xdos64's files library is the
+; same code (FS_LIB: the KERNAL through its own calls, the switch where
+; tb_find found the U64's turbo, tg_ok).
+;
+;   fs_call   Y = FN_OPEN, FN_READ, FN_WRITE or FN_CLOSE, A/X = the FCB:
+;             carry clear, or carry set and A = the error (FE_EOF, FE_IO,
+;             or the KERNAL's 1-9); f_read, f_write: X/Y the bytes done
+;
+; The FCB, 16 bytes in the program's memory (the core keeps nothing):
+;   FC_NLEN .. FC_NAME  f_open: as SETNAM and SETLFS take them (the
+;             KERNAL's FNLEN, LA, SA, FA, FNADR, in its order): the name's
+;             length, the file's number, its secondary address, the drive,
+;             the name's address; the type and mode in the name, as the
+;             drive takes them ("@0:NAME,S,W", ",S,A")
+;   FC_LEN    f_read, f_write: the length (2 bytes), FC_BUF the buffer
+;   FC_STOP   f_read: a byte that ends the read too (13: a line), or 0
+;   FC_SRC    the source: 0, the serial bus (the only one now)
+;
+; The program defines FS_FNLEN, the KERNAL's FNLEN (sys.inc's; the
+; languages have a variable of that name). Written in what both assemblers
+; take (ca65 and languages/asm6502.py): plain labels, no macros. The
+; switch: $D031 kept, 0 written, put back after (a C64, a C128 and VICE
+; read $FF there: nothing changes). About 190 bytes.
+; ===========================================================================
+
+FC_NLEN  = 0
+FC_LFN   = 1
+FC_SA    = 2
+FC_DEV   = 3
+FC_NAME  = 4
+FC_LEN   = 6
+FC_STOP  = 8
+FC_SRC   = 9
+FC_BUF   = 10
+FC_N     = 16
+FN_OPEN  = 0
+FN_READ  = 1
+FN_WRITE = 2
+FN_CLOSE = 3
+FE_EOF   = $40                  ; f_read: the file's end (X/Y: what came)
+FE_IO    = $80                  ; the bus's status says no (ST: STATUS)
+FS_TB    = $D031                ; the U64's speed (common/turbo.inc)
+
+.ifndef FS_NOCODE
+.ifndef FS_LIB
+fk_open   = OPEN
+fk_close  = CLOSE
+fk_chkin  = CHKIN
+fk_chkout = CHKOUT
+fk_clrchn = CLRCHN
+fk_chrin  = CHRIN
+fk_chrout = CHROUT
+.endif
+
+fs_call: STA fs_f+1
+        STX fs_f+2
+        LDA FS_TB               ; the speed kept, 1 MHz for the call
+        STA fs_sp
+.ifdef FS_LIB
+        LDA tg_ok               ; (xdos64: where the speed switches)
+        BEQ fs_c1
+.endif
+        LDA #0
+        STA FS_TB
+fs_c1:  JSR fs_go
+        PHA
+.ifdef FS_LIB
+        LDA tg_ok
+        BEQ fs_c2
+.endif
+        LDA fs_sp
+        STA FS_TB
+fs_c2:  PLA
+        RTS
+fs_go:  STY fs_k
+        LDY #FC_NAME+1          ; (f_open: SETNAM's and SETLFS's bytes)
+fs_o1:  JSR fs_f
+        STA FS_FNLEN,Y
+        DEY
+        BPL fs_o1
+        LDA fs_k
+        BEQ fs_op
+        CMP #FN_CLOSE
+        BCC fs_rw
+        LDA FS_FNLEN+FC_LFN
+        JMP fk_close
+fs_op:  JMP fk_open
+; f_read, f_write: the length, the stop byte, the buffer (into fs_m, the
+; byte after fs_stop: FC_SRC's place there is the opcode's)
+fs_rw:  LDY #FC_BUF+1
+fs_r1:  JSR fs_f
+        STA fs_n-FC_LEN,Y
+        DEY
+        CPY #FC_LEN
+        BCS fs_r1
+        LDX FS_FNLEN+FC_LFN
+        LDA #0
+        STA fs_d
+        STA fs_d+1
+        STA STATUS
+        LSR fs_k                ; (carry: FN_READ)
+        BCC fs_w
+        LDA #$8D                ; (fs_m: STA abs)
+        STA fs_m
+        JSR fk_chkin
+        BCS fs_x
+fs_rl:  JSR fs_end
+        BEQ fs_ok
+        JSR fk_chrin
+        JSR fs_m
+        LDX STATUS
+        BNE fs_st
+        LDX fs_stop
+        BEQ fs_rl
+        CMP fs_stop
+        BNE fs_rl
+fs_ok:  JSR fk_clrchn
+        CLC
+fs_dn:  LDX fs_d
+        LDY fs_d+1
+fs_x:   RTS
+fs_w:   LDA #$AD                ; (fs_m: LDA abs)
+        STA fs_m
+        JSR fk_chkout
+        BCS fs_x
+fs_wl:  JSR fs_end
+        BEQ fs_ok
+        JSR fs_m
+        JSR fk_chrout
+        LDX STATUS
+        BEQ fs_wl
+fs_st:  TXA                     ; the end, or the bus's error
+        AND #$BF
+        BEQ fs_eof
+        LDA #FE_IO
+        .byte $2C
+fs_eof: LDA #FE_EOF
+        PHA
+        JSR fk_clrchn
+        PLA
+        SEC
+        BCS fs_dn
+; fs_end: Z set when the length is done
+fs_end: LDX fs_d
+        CPX fs_n
+        BNE fs_e9
+        LDX fs_d+1
+        CPX fs_n+1
+fs_e9:  RTS
+fs_f:   LDA $FFFF,Y             ; (the FCB: fs_call)
+        RTS
+fs_k:   .byte 0                 ; the function
+fs_sp:  .byte 0                 ; the speed found
+fs_d:   .byte 0, 0              ; the bytes done
+fs_n:   .byte 0, 0              ; FC_LEN, FC_STOP, then fs_m's address
+fs_stop: .byte 0
+fs_m:   STA $FFFF               ; (STA or LDA: the buffer's byte; A kept)
+        INC fs_m+1              ; the buffer's place on, one byte more done
+        BNE fs_m1
+        INC fs_m+2
+fs_m1:  INC fs_d
+        BNE fs_m2
+        INC fs_d+1
+fs_m2:  RTS
+.endif

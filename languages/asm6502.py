@@ -12,10 +12,12 @@ Syntax (one statement per line):
     .res n                  n zero bytes
     .bss                    from here on, reserve space only (nothing emitted)
     .ifdef NAME / .ifndef NAME / .else / .endif   (NAME given in defines)
+    .include "FILE"         the file's text here (from languages/ or common/:
+                            expand(); common/fstub.inc, docs/FILEAPI.md)
 Expressions: [<|>] term {(+|-) term}; term = $hex | %bin | decimal | symbol
 Comments start with ';'.
 """
-import re
+import os, re
 
 OPS = {
     # mnemonic: {mode: opcode}
@@ -61,6 +63,29 @@ ZP2ABS = dict(zp='abs', zpx='absx', zpy='absy')
 
 class AsmError(Exception):
     pass
+
+
+INCLUDE_DIRS = [os.path.dirname(os.path.abspath(__file__)),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'common')]
+
+
+def expand(text):
+    """.include "FILE" lines replaced by the file's text (the build scripts
+    call it on rt.asm, so their own scans see the included labels too)."""
+    out = []
+    for ln in text.split('\n'):
+        m = re.match(r'^\s*\.include\s+"([^"]+)"', ln)
+        if not m:
+            out.append(ln)
+            continue
+        for d in INCLUDE_DIRS:
+            f = os.path.join(d, m.group(1))
+            if os.path.exists(f):
+                out.append(expand(open(f).read()))
+                break
+        else:
+            raise AsmError('no include file %s' % m.group(1))
+    return '\n'.join(out)
 
 
 def _split_operands(s):
@@ -220,7 +245,7 @@ class Assembler:
         return 'zp', o
 
     def assemble(self, source):
-        lines = self._cond(source.split('\n'))
+        lines = self._cond(expand(source).split('\n'))
         parsed = []
         for n, ln in enumerate(lines, 1):
             try:

@@ -22,7 +22,8 @@ def petscii_to_text(b):
 
 K = dict(CHROUT=0xFFD2, CHRIN=0xFFCF, GETIN=0xFFE4, STOP=0xFFE1, PLOT=0xFFF0, SETLFS=0xFFBA,
          SETNAM=0xFFBD, LOAD=0xFFD5, SAVE=0xFFD8, OPEN=0xFFC0, CLOSE=0xFFC3, CHKIN=0xFFC6,
-         CHKOUT=0xFFC9, CLRCHN=0xFFCC, CLALL=0xFFE7, READST=0xFFB7, CLSR=0xE544)
+         CHKOUT=0xFFC9, CLRCHN=0xFFCC, CLALL=0xFFE7, READST=0xFFB7, CLSR=0xE544,
+         BSOUT=0xF1CA)          # (0.80) CHROUT goes through IBSOUT ($0326), as the KERNAL's
 DONE = 0xFF00
 
 
@@ -152,8 +153,20 @@ class C64:
         self.st = 0x40 if f['pos'] >= len(f['data']) else 0
         return b
 
+    def zpname(self):
+        self.lfn, self.dev, self.sa = self.mem[0xB8], self.mem[0xBA], self.mem[0xB9]
+        a = self.mem[0xBB] | self.mem[0xBC] << 8
+        self.name = bytes(self.mem[a:a + self.mem[0xB7]])
+
     def trap(self, pc):
         m = self.mpu
+        if pc == K['CHROUT']:
+            v = self.mem[0x326] | self.mem[0x327] << 8
+            if v != K['BSOUT']:
+                m.pc = v                # hooked: JMP (IBSOUT)
+                return
+        elif pc == K['BSOUT']:
+            pc = K['CHROUT']
         if pc == K['CHROUT']:
             if self.outp is not None:
                 self.io_speeds.add(self.mem[0xD031])   # (0.19) a U64's turbo register while on the drive
@@ -187,12 +200,12 @@ class C64:
         elif pc == K['STOP']:
             m.a = 0xFF
             self.flags(z=False)
-        elif pc == K['SETLFS']:
-            self.lfn, self.dev, self.sa = m.a, m.x, m.y
-        elif pc == K['SETNAM']:
-            a = m.x | m.y << 8
-            self.name = bytes(self.mem[a:a + m.a])
+        elif pc == K['SETLFS']:         # (0.80) kept where the KERNAL keeps them: LA SA FA
+            self.mem[0xB8], self.mem[0xBA], self.mem[0xB9] = m.a, m.x, m.y
+        elif pc == K['SETNAM']:         # FNLEN FNADR (fstub.inc stores them itself)
+            self.mem[0xB7], self.mem[0xBB], self.mem[0xBC] = m.a, m.x, m.y
         elif pc == K['OPEN']:
+            self.zpname()
             self.do_open()
             self.flags(c=False)
         elif pc == K['CHKIN']:
@@ -235,6 +248,7 @@ class C64:
             m.a = self.st
             self.flags(z=(self.st == 0))
         elif pc == K['SAVE']:
+            self.zpname()
             zp = m.a
             start = self.mem[zp] | self.mem[zp + 1] << 8
             end = m.x | m.y << 8
@@ -247,6 +261,7 @@ class C64:
                 self.disk.set(0, b'OK')
                 self.flags(c=False)
         elif pc == K['LOAD']:
+            self.zpname()
             e = self.disk.files.get(self.name)
             if e is None:
                 self.disk.set(62, b'FILE NOT FOUND')
@@ -273,13 +288,17 @@ class C64:
         ret = DONE - 1                         # the SYS's caller: back to "BASIC"
         self.mem[0x1F7], self.mem[0x1F6] = ret >> 8, ret & 255
         traps = set(K.values()) | {DONE}
+        if not (self.mem[0x326] | self.mem[0x327]):
+            self.mem[0x326], self.mem[0x327] = K['BSOUT'] & 255, K['BSOUT'] >> 8
         cyc = 0
         self.halt = None
         try:
             while self.steps < self.max_steps:
                 pc = m.pc
                 if pc in traps:
+                    self.st = self.mem[0x90]    # (0.80) ST as the KERNAL keeps it: fstub.inc reads and clears it
                     self.trap(pc)
+                    self.mem[0x90] = self.st
                     continue
                 c0 = m.processorCycles
                 m.step()

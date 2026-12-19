@@ -10,10 +10,10 @@ MAKE swaps in a second header of the same length for the programs it makes
 (their own title and letters, entry rt_main) while it saves them."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from asm6502 import Assembler, c128names
+from asm6502 import Assembler, c128names, expand
 
-VERSION = '0.21'
-VERSION128 = '0.22'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...)
+VERSION = '0.22'
+VERSION128 = '0.23'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API)
 COMPBASE = 0x6000
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
@@ -75,6 +75,8 @@ def source():
     head += 'entry:  JMP boot\n'
     boot = '''
 OBJ = rt_end
+LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room
+LDBUFN = $%04X-rt_end
 HDRLEN = %d
 CSIZE = compend-$%04X
 boot:   JSR sys_init            ; first thing: what we change is kept
@@ -100,10 +102,10 @@ bt1:    LDA (PTR),Y
         JMP cold
 payload:
         .org $%04X
-''' % (len(fh), COMPBASE, COMPBASE, COMPBASE, COMPBASE)
+''' % (COMPBASE, len(fh), COMPBASE, COMPBASE, COMPBASE, COMPBASE)
     comp = open(os.path.join(d, 'comp.asm')).read()
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
-    rt = open(os.path.join(d, 'rt.asm')).read().replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
+    rt = expand(open(os.path.join(d, 'rt.asm')).read()).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
     if C128:
         comp = comp.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "FORTRAN128"')
     comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' + VERSION128) if C128 else ('RUN64 FORTRAN V' + VERSION))

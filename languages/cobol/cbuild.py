@@ -4,11 +4,11 @@ and its disk commands (from ../comp.asm), and the interpreter (cob.asm)."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, c128names
+from asm6502 import Assembler, c128names, expand
 import build as fbuild
 
-VERSION = '0.18'
-VERSION128 = '0.19'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...)
+VERSION = '0.19'
+VERSION128 = '0.20'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -300,7 +300,7 @@ def source():
     head = 'PRGSTART = $%04X\n' % fbuild.BASE
     head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
-    rt = open(os.path.join(D, '..', 'rt.asm')).read()
+    rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
     rt = basback(rt)
     kw = ''.join('KW_%s = $%02X\n' % (k.replace('-', '_'), 0x40 + i) for i, k in enumerate(KEYWORDS))
@@ -314,6 +314,7 @@ boot:   JSR sys_init
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
     tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
+    tail += 'LDBUF = SRCTOP\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D, c128=False):

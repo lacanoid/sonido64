@@ -13,10 +13,11 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 10                    ; up with every change below (7: the
+ULT_API = 11                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
-                                ; 9: fx_quit; 10: the crash record, cr_ask)
+                                ; 9: fx_quit; 10: the crash record, cr_ask;
+                                ; 11: the files, f_open ... f_close)
 
         .include "ucidefs.inc"
 
@@ -95,7 +96,14 @@ uf_fx_quit = 30                 ; A = the lent buffer's page: fx_get of the
 uf_cr_ask  = 31                 ; A = CRA_...; X/Y a buffer: carry clear and
                                 ; the answer there; carry set: no record
                                 ; (no REU, an older xdos64)
-UF_N       = 32                 ; how many
+; the files (API 11; docs/FILEAPI.md, common/fstub.inc): A/X an FCB; carry
+; clear, or set and A the error (FE_EOF, FE_IO, the KERNAL's 1-9); f_read,
+; f_write: X/Y the bytes done. Through the serial bus, at 1 MHz
+uf_f_open  = 32
+uf_f_read  = 33
+uf_f_write = 34
+uf_f_close = 35
+UF_N       = 36                 ; how many
 CRA_LOOK   = 0                  ; a start that did not come back: logged;
                                 ;  carry clear when one is still to be told
                                 ;  (its 32 bytes to X/Y), else carry set

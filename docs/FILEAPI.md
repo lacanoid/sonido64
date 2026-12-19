@@ -1,4 +1,4 @@
-# The file API (design, not built)
+# The file API (design; step 1 built, 0.80)
 
 The user (2026-12-18): "perhaps we could make some use of a more sophisticated api for file handling (which would fall back to kernal on small and simple xdos builds or without xdos). sort of like cp/m. this could also handle other stuff we considered, such as assigns and possibly other abstractions as well." And: "stub version would have to be very tiny."
 
@@ -47,6 +47,15 @@ Without xdos64, or with a small build that has no files library, a program uses 
 ## Sizes (guesses)
 
 The files library in xdos64: 1-1.5 KB with the serial bus and assigns (under the KERNAL or in the REU's part), the Ultimate's source about 0.5 KB more. The stub: 60-100 bytes a program, less where it replaces the program's own loop (`common/dosch.inc`).
+
+## As built (0.80): step 1
+
+- **The calls**: xdos64's library, [ultapi.inc](../common/ultapi.inc) API 11: `uf_f_open` 32, `uf_f_read` 33, `uf_f_write` 34, `uf_f_close` 35, through the stub (`XFN`, `JMP XSTUB`; not yet XCALL). One library entry, `xf_call`, guarded as `dv_chg` (the built-in driver busy, the KERNAL's IRQ and NMI, the VIC's interrupts off) around [fstub.inc](../common/fstub.inc) assembled with `FS_LIB` (its KERNAL calls through `xk_call`, the switch where `tg_ok`).
+- **The stub** is the same file without `FS_LIB`: Y the function, A/X the FCB; carry clear, or carry and A = `FE_EOF` ($40), `FE_IO` ($80) or the KERNAL's 1-9; read and write give the bytes done in X/Y. **225 bytes**, not 60-100: the block loops, the stop byte, the length and the switch kept. Both assemblers take it (ca65, `languages/asm6502.py`).
+- **The FCB** (16 bytes): `FC_NLEN`, `FC_LFN`, `FC_SA`, `FC_DEV`, `FC_NAME` in the KERNAL's order (`FNLEN` .. `FNADR`: one copy into zero page sets SETNAM's and SETLFS's), `FC_LEN` (2), `FC_STOP` (13: a line), `FC_SRC` (0: the bus), `FC_BUF` (2). No mode byte: the type and mode are in the name, as the drive takes them.
+- **The switch to the library**: on the first call (`fprobe`, `languages/rt.asm`): when "XU" is at `XSIG` and an `f_close` of file 0 answers, the one `JMP` points at the library, else at the stub. The C128 builds: the stub only.
+- **The languages** (FORTRAN, COBOL; C64 and C128): `rt_getc` and the CHROUT collector (IBSOUT hooked) put lines and LOAD/SAVE through `f_read` and `f_write`; LOAD and SAVE take the free memory as one buffer, the bus at 1 MHz only inside the calls. About 550 bytes of runtime more with the stub ([LANGUAGES.md](LANGUAGES.md)). **APL keeps its own KERNAL calls** (`KFILES`): its C128 build has 383 bytes free, the file runtime is 660 more.
+- **Speed** (VICE, true-drive 1541, PAL): FORTRAN's LOAD "BREAKOUT" 15.7 s, was 18.1 s; COBOL's POLYSORT 296.8 s, was 290.6 s (2% slower: 15-byte records, each one call).
 
 ## In order
 

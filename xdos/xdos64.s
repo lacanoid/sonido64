@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.24"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.25"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1239,6 +1239,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word xs_swrun
         .word xs_fxq
         .word xs_crask
+        .word xf_call, xf_call, xf_call, xf_call
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1828,6 +1829,84 @@ dv_buf: .res DOS_BAMN
 dv_s:   .res 2
 dv_id:  .res 16                 ; the disks' stamps, 2 bytes a drive (8-15;
                                 ;  0: none known)
+
+; xf_call: f_open ... f_close (XFN uf_f_open ...; docs/FILEAPI.md): the
+; serial bus source, common/fstub.inc, its KERNAL calls through xk_call;
+; guarded as dv_chg (the built-in driver busy, the KERNAL's IRQ and NMI,
+; the VIC's interrupts off), the speed as tg_ok says
+xf_call:
+        pha
+        lda XFN
+        sec
+        sbc #uf_f_open
+        sta xf_y
+        lda DRV_BUSY
+        ora #DRV_BUILTIN
+        sta DRV_BUSY
+        ldy #5
+:       lda CINV,y              ; (CINV, CBINV, NMINV: $0314 ... $0319)
+        sta xf_v,y
+        dey
+        bpl :-
+        lda VIC_IRQEN
+        sta xf_v+6
+        lda #0
+        sta VIC_IRQEN
+        lda #<KEY
+        sta CINV
+        lda #>KEY
+        sta CINV+1
+        lda #<NMI_KERNAL
+        sta NMINV
+        lda #>NMI_KERNAL
+        sta NMINV+1
+        pla
+        ldy xf_y
+        jsr fs_call
+        pha
+        php
+        lda xf_v+6
+        sta VIC_IRQEN
+        sty xf_y
+        ldy #5
+:       lda xf_v,y
+        sta CINV,y
+        dey
+        bpl :-
+        ldy xf_y
+        lda DRV_BUSY
+        and #<~DRV_BUILTIN
+        sta DRV_BUSY
+        plp
+        pla
+        rts
+xf_y:   .byte 0
+xf_v:   .res 7
+        .assert NMINV = CINV + 4, error, "xf_call: CINV, CBINV, NMINV"
+FS_LIB = 1
+FS_FNLEN = FNLEN
+fk_open   = xf_open
+fk_close  = xf_close
+fk_chkin  = xf_chkin
+fk_chkout = xf_chkout
+fk_clrchn = xf_clrchn
+fk_chrin  = xf_chrin
+fk_chrout = xf_chrout
+xf_open:   ldy #<OPEN
+        .byte $2C
+xf_close:  ldy #<CLOSE
+        .byte $2C
+xf_chkin:  ldy #<CHKIN
+        .byte $2C
+xf_chkout: ldy #<CHKOUT
+        .byte $2C
+xf_clrchn: ldy #<CLRCHN
+        .byte $2C
+xf_chrin:  ldy #<CHRIN
+        .byte $2C
+xf_chrout: ldy #<CHROUT
+        jmp xk
+        .include "fstub.inc"
         .endif                  ; (XDOS_EMBED: no library, no sounds)
 
 ; ---------------------------------------------------------------------------
