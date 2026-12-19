@@ -69,10 +69,10 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.55 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.10 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
-| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.39 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.28 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.56 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.11 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
+| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.40 | [EDITOR.md](EDITOR.md) |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.29 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 | [**FORTRAN, COBOL, APL**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF` (RUN runs, OPEN loads) | FORTRAN 0.22 (C128 0.23), COBOL 0.20 (C128 0.21) with .DBF and the listing scrolled, APL 0.19 (C128 0.19) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
@@ -82,7 +82,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**RUN64**](RUN64.md) | the disk's first file (`LOAD"*",8` and `RUN`; a C128 boots it): on anything but a C64 `RUN64 NEEDS A C64`; on a C64 the tiny preferences into KEEP (the boot sector's colours), then the shell (Minibench; xdos64 first when the preferences say), used once; no fast loader yet | the release (`RELEASE`) | [RUN64.md](RUN64.md) |
 | [**KICK64**](CARTRIDGE.md) | the boot cartridge (`build/kick64.crt`, 8 KB, Magic Desk): at power-on the machine, the REU, the SIDs, the Ultimate and drives 8-11, a 2 s countdown, then a run64 disk straight into its shell (RUN64's work, the boot sector's preferences), another disk's RUN64 or first file; keys: the drive, its directory, INFO, plain BASIC; off before anything runs | 0.05 | [CARTRIDGE.md](CARTRIDGE.md) |
 | [**KICK128**](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) | KICK64 as a C128 function ROM (`build/kick128.bin`, 32 KB, internal socket or external; `build/kick128.crt`, C128): a line at the 128's start, ALT keeps C128 mode and its BOOT, else KICK64 in C64 mode | 0.04 | [CARTRIDGE.md](CARTRIDGE.md) |
-| [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.79 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
+| [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG) | 0.80 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.16 | [CLI.md](CLI.md#imon) |
 | **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.23 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
 | [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.07 | [C128.md](C128.md) |
@@ -113,16 +113,16 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`GETINFO`](MINIBENCH.md#the-file-menu) | Bench's GET INFO...: a file's type, blocks, load address and machine, what it opens, its letters as toggles (APPLY writes them in place, a switched-off letter in lower case) | 0.05 | [MINIBENCH.md](MINIBENCH.md#the-file-menu) |
 | [`PIP`](PIP.md) | the file tool: copy (across drives, wildcards; CLI's COPY), print (`/A`), hex (`/H`, as Supermon's M), the directory with fake folders, load addresses (`/L`) and true sizes (`/B`), `/F` replaces; a `PIP>` loop | 0.05 | [PIP.md](PIP.md) |
 | [`DUP`](DUP.md) | the disk tool: INFO, CHECK, BLOCK, SORT, MOVE, FOLDER, TYPE, LOCK, LABEL, NEW, VALIDATE, SCRATCH, RENAME, `@`; Y/N, `/F`; CLI's FORMAT, RELABEL, VALIDATE | 0.03 | [DUP.md](DUP.md) |
-| [`CHOOSE [DRIVE]`](CLI.md#commands) | choose a file with the file chooser | 0.27 | [CLI.md](CLI.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
+| [`CHOOSE [DRIVE]`](CLI.md#commands) | choose a file with the file chooser | 0.28 | [CLI.md](CLI.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`UPDATEDB [/Dn]`](CLI.md#commands) | Bench's SCAN from the shell: the apps table, `-APPS`, made again, each app told as it is read | 0.07 | [CLI.md](CLI.md#commands) · [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps) |
 | [`DEEPNOTE`](DEEPNOTE.md) | a demo: the deep note on every SID found (up to 8, 24 voices), a random cluster gliding into a chord of D over six octaves, the voices' pitches drawn as they go; PLAY STOP AGAIN SLOW SIDS | 0.09 | [DEEPNOTE.md](DEEPNOTE.md) |
 | [`PALETTE`](PALETTE.md) | the Ultimate 64's colours: swatches, R G B bars, presets, LIVE on firmware 3.15+, a TEST picture, SAVE/LOAD PALETTE.DAT; in TOOLS | 0.02 | [PALETTE.md](PALETTE.md) |
-| [`NETWORK`](NETWORK.md) | a network utility, as the old Mac's: INFO, LOOKUP, PING (TCP), SCAN, FINGER, WHOIS through the Ultimate's network target; in TOOLS | 0.03 | [NETWORK.md](NETWORK.md) |
+| [`NETWORK`](NETWORK.md) | a network utility, as the old Mac's: INFO, LOOKUP, PING (TCP), SCAN, FINGER, WHOIS through the Ultimate's network target; in TOOLS | 0.04 | [NETWORK.md](NETWORK.md) |
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP LOW ($2000, BASIC from $4001: with xdos64) or HIGH ($E000); parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.06 | [CONSOLE.md](CONSOLE.md) |
 | [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.03 | [REGEX.md](REGEX.md) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.39 | [EDITOR.md](EDITOR.md) |
-| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.10 | [READ.md](READ.md) |
-| [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.55 | [FILES.md](FILES.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.40 | [EDITOR.md](EDITOR.md) |
+| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.11 | [READ.md](READ.md) |
+| [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.56 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
 
 ### The core: its parts

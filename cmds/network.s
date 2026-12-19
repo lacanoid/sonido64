@@ -33,7 +33,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the mac64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 UCI_BUF = 255                   ; (uci.inc: a socket's read, 250 bytes)
 
-.define NET_VERSION "0.03"
+.define NET_VERSION "0.04"
 
 SCREEN  = $0400
 COLRAM  = $D800
