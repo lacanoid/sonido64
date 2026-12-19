@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **xBase, a preliminary design** ([docs/XBASE.md](docs/XBASE.md); the user: "dbase language is a fun idea too, but do the preliminary design only for now"): dBase III's language at a dot prompt, .DBF tables shared with COBOL, BROWSE with the mouse, forms shared with COBOL's.
 - **MML, a design** ([docs/MML.md](docs/MML.md); the user: "MML is a good idea. please look into how this works in c128 basic 7 and also in gwbasic for IBM PC and do something better then that."): tracks on every SID with KLANG's instruments, loops, macros, errors at line:column, compiled to MIDIPLAY's form; GW-BASIC and BASIC 7 strings with `!G` / `!7`.
 - **xdos64 0.25: the file API, step 1** (the user: "perhaps we could make some use of a more sophisticated api for file handling (which would fall back to kernal on small and simple xdos builds or without xdos)"; "Merge it"): `f_open`, `f_read`, `f_write`, `f_close` in the library (API 11, functions 32-35) on the serial bus, the U64 at 1 MHz only inside the calls; `common/fstub.inc` the fallback through the KERNAL (225 bytes) without xdos64. XD_HIGH $3300.
 - **FORTRAN 0.22 (C128 0.23), COBOL 0.19 (C128 0.20): files through the file API**: LOAD "BREAKOUT" 15.7 s, was 18.1 s (POLYSORT 2% slower: one call a 15-byte record); about 700 bytes less room each; DIR after an OUT OF MEMORY in LOAD no longer says NO DRIVE 8. APL keeps its own file code (APL128 has no room for it).
