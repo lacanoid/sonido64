@@ -5,7 +5,7 @@ the FORTRAN editor (../comp.asm) and of COBOL's decimal arithmetic
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, c128names
+from asm6502 import Assembler, c128names, expand
 import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
@@ -35,7 +35,7 @@ C128 = False
 def asm():
     """the assembler for this build (C128: its names and .ifdef C128)"""
     base = fbuild.BASE
-    return Assembler(base, defines={'C128'}, names=c128names()) if C128 else Assembler(base)
+    return Assembler(base, defines={'C128', 'KFILES'}, names=c128names()) if C128 else Assembler(base, defines={'KFILES'})
 BSSORG = 0xB100
 SPILLN = 1024
 
@@ -60,6 +60,30 @@ EQU = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s*=', re.M)
 
 def labels(t):
     return set(LABEL.findall(t)) | set(EQU.findall(t))
+
+def kfiles(text):
+    """(KFILES) APL keeps its own KERNAL file calls: rt.asm's and comp.asm's
+    file API parts left out before the label scans (no room, docs/FILEAPI.md)"""
+    out, stack = [], []         # [this one KFILES's?, on]
+    for ln in expand(text).split('\n'):
+        w = ln.split(';', 1)[0].split()
+        d = w[0].lower() if w else ''
+        k = d in ('.ifdef', '.ifndef') and w[1] == 'KFILES'
+        if d in ('.ifdef', '.ifndef'):
+            stack.append([k, d == '.ifdef' if k else True])
+            if k:
+                continue
+        elif d in ('.else', '.endif') and stack and stack[-1][0]:
+            if d == '.else':
+                stack[-1][1] = not stack[-1][1]
+            else:
+                stack.pop()
+            continue
+        elif d == '.endif':
+            stack.pop()
+        if all(on for _, on in stack):
+            out.append(ln)
+    return '\n'.join(out)
 
 def borrowed():
     c = open(os.path.join(D, '..', 'comp.asm')).read()
@@ -143,6 +167,7 @@ def source():
     rt = open(os.path.join(D, '..', 'rt.asm')).read()
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
     rt = basback(rt)
+    rt = kfiles(rt)
     rt = rtstrip(rt)
     boot = '''
 HDRLEN = %d
@@ -153,6 +178,7 @@ boot:   JSR sys_init
     if C128:
         apl[3] = apl[3].replace('shname: .byte "APL.R64"', 'shname: .byte "APL128"')
     ed, m = borrowed()
+    ed = kfiles(ed)
     taken = labels(head + rt + boot + ''.join(apl))
     ed = rename(ed, taken, 'e_')
     m = rename(m, taken | labels(ed), 'k_')

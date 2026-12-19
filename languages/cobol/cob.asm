@@ -3103,15 +3103,15 @@ r1001:  STA RB,X
         LDA #0
         STA RB+1
         JMP add32
-; a line from the keyboard (or from a file, CHKIN: then no echo, and up
+; a line from the keyboard (or from a file, rt_fin: then no echo, and up
 ; to its end) -> IBUF, X its length
 rdline: LDX #0
 rdl1:   STX GLX
-        LDA DFLTN
+        LDA RDF
         BEQ rdl2
-        LDA STATUS
+        LDA RST
         BNE rdl9
-rdl2:   JSR CHRIN
+rdl2:   JSR rt_getc
         LDX GLX
         CMP #13
         BEQ rdl8
@@ -3120,7 +3120,7 @@ rdl2:   JSR CHRIN
         STA IBUF,X
         INX
         JMP rdl1
-rdl8:   LDA DFLTN
+rdl8:   LDA RDF
         BNE rdl9
         LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
         JSR CHROUT
@@ -4099,7 +4099,7 @@ hrd0a:  LDA FEOF,X
         JSR rt_fin
         JSR rdline
         STX RLEN
-        LDA STATUS
+        LDA RST
         PHA
         JSR rt_fend
         PLA

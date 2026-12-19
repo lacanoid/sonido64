@@ -21,6 +21,8 @@ RUN works in three steps:
 
 Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 12345.67 exactly. Arithmetic lines up the scales, and division keeps up to 4 decimals. A store truncates to the item's digits, as COBOL does. The speed is about 300 simple statements a second at 1 MHz, roughly BASIC's.
 
+0.19: the files, LOAD and SAVE through the file API (`f_open` ... `f_close`, the runtime's: [docs/FILEAPI.md](../../docs/FILEAPI.md)), a READ a call, the bus at 1 MHz inside it only.
+
 ## The language
 
 - **Divisions**: IDENTIFICATION (or ID) and PROGRAM-ID are skipped, and of ENVIRONMENT only `SELECT f ... "NAME" ...` is read. DATA DIVISION has a FILE SECTION (`FD f`, then its record) and a WORKING-STORAGE SECTION. PROCEDURE DIVISION holds paragraphs (`NAME.` or `NAME SECTION.`).

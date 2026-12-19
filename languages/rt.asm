@@ -38,6 +38,7 @@ INSRT  = $D8
 TIME   = $A0
 BUF    = $0200
 CINV   = $0314
+IBSOUT = $0326        ; CHROUT's vector (rt_fout's collector)
 COLOR  = $0286
 GDCOL  = $0287
 MODE   = $0291
@@ -418,7 +419,7 @@ rt_rdbeg: LDA #0
 rt_rdi: LDX IBPOS
 ri1:    CPX IBLEN
         BCC ri2
-        LDA DFLTN               ; (0.15) from a file (CHKIN): no "? ", no echo
+        LDA RDF                 ; (0.15) from a file (rt_fin): no "? ", no echo
         BNE qrf1
         LDA #63
         JSR CHROUT
@@ -426,11 +427,11 @@ ri1:    CPX IBLEN
         JSR CHROUT
 qrf1:    LDA #0
         STA IBLEN
-rl1:    LDA DFLTN
+rl1:    LDA RDF
         BEQ qrl1k
-        LDA STATUS              ; the file's end (or an error): what was read
+        LDA RST                 ; the file's end (or an error): what was read
         BNE qrleof
-qrl1k:   JSR CHRIN
+qrl1k:   JSR rt_getc
         CMP #13
         BEQ rl2
         LDX IBLEN
@@ -439,7 +440,7 @@ qrl1k:   JSR CHRIN
         STA IBUF,X
         INC IBLEN
         JMP rl1
-rl2:    LDA DFLTN
+rl2:    LDA RDF
         BNE qrl3
         LDA #13                 ; the KERNAL does not echo RETURN (BASIC prints it)
         JSR CHROUT
@@ -1574,6 +1575,8 @@ io_fast: PHP
         PLA
 iof9:   PLP
         RTS
+.ifdef KFILES
+; (APL: its own KERNAL calls still, docs/FILEAPI.md: no room for the stub)
 ; rt_fopen: open file A (its secondary address the same) on drive FA, the
 ; name at PTR (0 at its end; ",S,W" and the like in it) -> A = the drive's
 ; error number (rt_dst)
@@ -1588,6 +1591,101 @@ rt_fopen: STA FLFN
         JSR OPEN
         JSR qdst
         JMP io_fast
+.else
+; ---------------- files: the file API (0.80, docs/FILEAPI.md) ----------------
+; f_call: Y = FN_OPEN ... FN_CLOSE, A/X = the FCB: xdos64's files library
+; when the first call finds it there (fprobe: fx_call, the C64's builds),
+; else the stub (fs_call, common/fstub.inc: the KERNAL's, as on the C128).
+; One FCB for all (RTFCB): the serial bus keeps nothing in it between
+; calls, so rt_fcb fills it for the file at each call; its buffer, length
+; and stop byte are rt_getc's and rt_fout's (RBP, RBN, RSTOP)
+FS_FNLEN = $B7        ; the KERNAL's FNLEN (LA, SA, FA, FNADR after it)
+        .include "fstub.inc"
+RBP    = RTFCB+FC_BUF
+RBN    = RTFCB+FC_LEN
+RSTOP  = RTFCB+FC_STOP
+.ifdef C128
+f_call: JMP fs_call
+.else
+f_call: JMP fprobe
+XSIG   = $CDFE        ; xdos64's stub (common/ultapi.inc): "XU", the stub,
+XSTUB  = $CE00        ;  the function it calls
+XFN    = $CC0E
+UF_FOPEN = 32         ; uf_f_open (ultapi.inc; API 11, xdos64 0.25)
+fx_call: PHA
+        TYA
+        CLC
+        ADC #UF_FOPEN
+        STA XFN
+        PLA
+        JMP XSTUB
+; fprobe: f_call to xdos64's library when it answers (an f_close of file
+; 0: fpz, FA 8), else to the stub; then the call
+fprobe: PHA
+        TXA
+        PHA
+        TYA
+        PHA
+        LDA #<fs_call
+        LDX #>fs_call
+        JSR fap1
+        LDA XSIG
+        CMP #'X'
+        BNE fap9
+        LDA XSIG+1
+        CMP #'U'
+        BNE fap9
+        LDA #<fpz
+        LDX #>fpz
+        LDY #FN_CLOSE
+        JSR fx_call
+        BCS fap9
+        LDA #<fx_call
+        LDX #>fx_call
+        JSR fap1
+fap9:   PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        JMP f_call
+fap1:   STA f_call+1
+        STX f_call+2
+        RTS
+fpz:    .byte 0, 0, 0, 8, 0, 0
+.endif
+; rt_fcb: RTFCB for file A on drive FA (8 when lower); rt_fdo: f_call
+; with RTFCB, Y the function
+rt_fcb: STA RTFCB+FC_LFN
+        STA RTFCB+FC_SA
+        LDX FA
+        CPX #8
+        BCS rfc1
+        LDX #8
+        STX FA
+rfc1:   STX RTFCB+FC_DEV
+        RTS
+rt_fdo: LDA #<RTFCB
+        LDX #>RTFCB
+        JMP f_call
+; rt_fopen: open file A (its secondary address the same) on drive FA, the
+; name at PTR (0 at its end; ",S,W" and the like in it) -> A = the drive's
+; error number (rt_dst)
+rt_fopen: JSR rt_fclose
+        LDY #0
+qfo1:   LDA (PTR),Y
+        BEQ qfo2
+        INY
+        BNE qfo1
+qfo2:   STY RTFCB+FC_NLEN
+        LDA PTR
+        STA RTFCB+FC_NAME
+        LDA PTR+1
+        STA RTFCB+FC_NAME+1
+        LDY #FN_OPEN
+        JSR rt_fdo
+        JMP rt_dst
+.endif
 ; qfnam: SETNAM with the name at PTR; qfdev: SETLFS A, FA (8 when lower), Y
 qfnam:   LDY #0
 qfn1:    LDA (PTR),Y
@@ -1684,6 +1782,7 @@ qo15:    LDA #15
         LDA #$80
         STA D15
 qo9:     RTS
+.ifdef KFILES
 ; rt_fin, rt_fout: input from, output to file A (0: back to the keyboard and
 ; the screen); ST cleared first
 rt_fin: TAX
@@ -1727,6 +1826,210 @@ qfc1:    PHA
 qfc2:    LDA #0
         STA D15
         JMP io_fast
+.else
+; rt_fin: input from file A, read with rt_getc a line at a time (f_read up
+; to its RETURN into BUF: the bus as CHKIN .. CLRCHN had it); rt_fout:
+; output to file A, CHROUT collected in BUF (IBSOUT hooked) and written
+; (f_write) when full and at rt_fend; 0: back to the keyboard and the
+; screen. The editors give a bigger buffer for LOAD and SAVE (RBP, RBN,
+; RSTOP, then rt_frst or rt_fwst). rb_m: the buffer's byte (LDA for a
+; read, STA for a write: one at a time), RBE the end of what is there
+rt_fin: STA RDF
+        TAX
+        BNE rfi1
+        JMP rt_fend
+rfi1:   JSR rt_fcb
+        JSR rt_fdef
+rt_frst: LDA #0                  ; (nothing read yet)
+        STA REND
+        STA RST
+        LDA #$AD                ; (LDA abs)
+rb_set: STA rb_m
+        LDA RBP
+        STA rb_m+1
+        STA RBE
+        LDA RBP+1
+        STA rb_m+2
+        STA RBE+1
+        RTS
+rt_fdef: LDA #<BUF
+        STA RBP
+        LDA #>BUF
+        STA RBP+1
+        LDA #RBNDEF
+        STA RBN
+        LDA #0
+        STA RBN+1
+        LDA #13
+        STA RSTOP
+        RTS
+RBNDEF = 88
+; rt_getc: the next byte of the input (as CHRIN): of file RDF, RST as ST
+; then ($40 with the last byte, $42 past it), else the keyboard's
+rt_getc: LDX RDF
+        BNE rg0
+        JMP CHRIN
+rg0:    JSR rb_at
+        BNE rg4
+        LDA REND
+        BNE rg_x
+        LDY #FN_READ            ; more: f_read into the buffer
+        JSR rt_fdo
+        BCC rg3
+        CMP #FE_EOF
+        BEQ rg2
+        LDA #$42
+        .byte $2C
+rg2:    LDA #$40
+        .byte $2C
+rg3:    LDA #0
+        STA REND
+        LDA #$AD                ; from RBP, X/Y bytes: RBE
+        JSR rb_set
+        CLC
+        TXA
+        ADC RBE
+        STA RBE
+        TYA
+        ADC RBE+1
+        STA RBE+1
+        JMP rg0
+rg4:    JSR rb_m
+        PHA
+        JSR rb_at
+        BNE rg5
+        LDA REND
+        .byte $2C
+rg5:    LDA #0
+        STA RST
+        PLA
+        RTS
+rg_x:   LDA #$42
+        STA RST
+        LDA #13
+        RTS
+rb_at:  LDA rb_m+1               ; Z: at the end of what is there
+        CMP RBE
+        BNE rba9
+        LDA rb_m+2
+        CMP RBE+1
+rba9:   RTS
+rb_m:   LDA $FFFF                ; (or STA)
+        INC rb_m+1
+        BNE rbm1
+        INC rb_m+2
+rbm1:   RTS
+rt_fout: STA WRF
+        TAX
+        BNE rfo1
+        JMP rt_fend
+rfo1:   JSR rt_fcb
+        JSR rt_fdef
+rt_fwst: LDA #$8D                ; (nothing collected yet; STA abs)
+        JSR rb_set
+        CLC
+        LDA RBE
+        ADC RBN
+        STA RBE
+        LDA RBE+1
+        ADC RBN+1
+        STA RBE+1
+        LDA WHKD
+        BNE rfw9
+        INC WHKD
+        LDA #<rw_put
+        STA WHK
+        LDA #>rw_put
+        STA WHK+1
+        JMP rw_sw
+rfw9:   RTS
+; rw_put: CHROUT while hooked (A, X, Y kept, carry clear); not writing:
+; the vector it found
+rw_put: PHA
+        LDA WRF
+        BEQ rwp8
+        PLA
+        JSR rb_m
+        PHA
+        JSR rb_at
+        BNE rwp9
+        TXA
+        PHA
+        TYA
+        PHA
+        JSR rw_fl
+        PLA
+        TAY
+        PLA
+        TAX
+rwp9:   PLA
+        CLC
+        RTS
+rwp8:   PLA
+        JMP (WHK)
+; rw_fl: what was collected, written (the KERNAL's CHROUT meanwhile);
+; RBN then the next rt_fdef's
+rw_fl:  SEC
+        LDA rb_m+1
+        SBC RBP
+        STA RBN
+        LDA rb_m+2
+        SBC RBP+1
+        STA RBN+1
+        ORA RBN
+        BEQ rbm1
+        LDA RBP
+        STA rb_m+1
+        LDA RBP+1
+        STA rb_m+2
+        JSR rw_sw
+        LDY #FN_WRITE
+        JSR rt_fdo
+rw_sw:  LDX #1                  ; IBSOUT and WHK swapped
+rws1:   LDA IBSOUT,X
+        LDY WHK,X
+        STA WHK,X
+        TYA
+        STA IBSOUT,X
+        DEX
+        BPL rws1
+        RTS
+rt_fend: LDA WHKD
+        BEQ rfe1
+        JSR rw_fl
+        JSR rw_sw
+        LDA #0
+        STA WHKD
+rfe1:   LDA #0
+        STA WRF
+        STA RDF
+        JSR CLRCHN
+        JMP io_fast
+; rt_fclose: file A closed (f_close)
+rt_fclose: JSR rt_fcb
+        LDY #FN_CLOSE
+        JMP rt_fdo
+; rt_fclall: every file closed (1-14, then the command channel)
+rt_fclall:
+.ifdef FMOUSE
+        JSR ms_off              ; (MOUSE: the IRQ as it was)
+.endif
+        JSR rt_fend
+        LDA #14
+qfc1:    PHA
+        JSR rt_fclose
+        PLA
+        SEC
+        SBC #1
+        BNE qfc1
+        BIT D15
+        BPL qfc2
+        LDA #15
+        JSR rt_fclose
+qfc2:    LDA #0
+        STA D15
+        JMP io_fast
+.endif
 ; rt_clk: the jiffy clock (TIME, as BASIC's TI$) -> CLKH, CLKM, CLKS;
 ; rt_clkset: CLKH, CLKM, CLKS -> the clock
 rt_clk: PHP
@@ -2365,6 +2668,16 @@ FERR:   .res 1                ; the last OPEN's or DOS's drive error
 FLFN:   .res 1                ; (0.15) the file being opened; scratch
 D15:    .res 1                ; $80: the command channel is open
 DOSMSG: .res 40               ; the drive's last message (rt_dst)
+.ifndef KFILES
+RTFCB:  .res 16               ; (0.80) the FCB (FC_N) (rt_fcb; RBP, RBN, RSTOP in it)
+RDF:    .res 1                ;  the file read (rt_fin; 0: the keyboard)
+WRF:    .res 1                ;  the file written (rt_fout; 0: the screen)
+REND:   .res 1                ;  f_read's end: 0, $40 the file's, $42 an error
+RST:    .res 1                ;  rt_getc's status, as ST
+RBE:    .res 2                ;  the end of what is in the buffer
+WHK:    .res 2                ;  IBSOUT's vector, swapped with rw_put's
+WHKD:   .res 1                ;  1: hooked
+.endif
 CLKH:   .res 1                ; rt_clk, rt_clkset: hours, minutes, seconds
 CLKM:   .res 1
 CLKS:   .res 1
