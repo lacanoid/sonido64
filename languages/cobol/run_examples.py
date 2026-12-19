@@ -2,7 +2,7 @@ import glob, os, pickle, sys
 sys.path.insert(0, '..')
 from sim import session, Disk
 disk = Disk({})
-NORUN = {'POLYSORT', 'EDITDAT'}   # (they wait for keys and need PEOPLE.DAT: tests.py runs EDITDAT; VICE)
+NORUN = {'POLYSORT', 'EDITDAT', 'POLYDBF', 'EDITDBF'}   # (they wait for keys and need PEOPLE.DAT or .DBF: tests.py runs EDITDAT and EDITDBF; VICE)
 INP = {'HELLO': ['ADA'], 'SHOP': ['2.50', '3', '19.99', '1', '0'], 'GUESS': ['50', '25', '75', '12', '37', '62', '87', '6', '18', '31', '43', '56', '68', '81', '93'],
        'PIGGY': ['2.50', '4'], 'GRADES': ['80', '95', '72', '64', '88'], 'QUIZ': ['%d' % (i*7) for i in range(10)]}
 for f in sorted(glob.glob('examples/*.cbl')):

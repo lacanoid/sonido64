@@ -5,7 +5,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.21 (C128 0.22) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 66 blocks | FORTRAN128, 69 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.18 (C128 0.19) | a tokenizer and interpreter, decimal arithmetic | COBOL.R64, 76 blocks | COBOL128, 79 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 COBOL 0.20 (C128 0.21) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 94 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.18 (C128 0.18) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 117 blocks | APL128, 124 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
@@ -123,7 +123,8 @@ Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RET
 | forms: DISPLAY/ACCEPT AT, SCREEN SECTION | no (X/Open, COBOL 2002) | partly | 0.20: AT LINE/COL, WITH REVERSE-VIDEO ... AUTO, screens with VALUE/FROM/TO/USING ([cobol/README.md](../languages/cobol/README.md#forms-020)) |
 | OCCURS, subscripts (Table Handling) | 3 dimensions, INDEXED BY, SEARCH | partly | one dimension, up to 255; 0.16: a subscript is an expression, `X(I + 1)` (COBOL-85) |
 | reference modification `X(3:2)` | no (COBOL-85) | yes | 0.16: of text items and their elements |
-| Sequential I-O: FD, OPEN, READ, WRITE, CLOSE | module | no | |
+| Sequential I-O: FD, OPEN, READ, WRITE, CLOSE | module | partly | line sequential files (0.15), up to 5; no I-O, REWRITE, FILE STATUS |
+| dBase III `.DBF` files | no (a PC's format) | yes | release 0.80: a SELECT named `.DBF`, the items its fields, read by name or place, written whole at CLOSE ([cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)); xBase's first step ([XBASE.md](XBASE.md)) |
 | STRING, UNSTRING, INSPECT | COBOL-74 | no | |
 | CALL (Inter-Program Communication) | module | ours | our extras by name |
 
@@ -154,7 +155,7 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 | GO TO DEPENDING ON | yes | no | yes, cheap |
 | data | levels 01-10 and 77, groups; OCCURS up to 3 subscripts, INDEXED BY | 01 and 77; one subscript | groups, perhaps |
 | numbers | up to 18 digits | up to 9 digits, 4 decimals in division | |
-| files | SEQUENTIAL and RELATIVE (random by key), the printer | none | sequential files: the gap most worth closing |
+| files | SEQUENTIAL and RELATIVE (random by key), the printer | line sequential files (0.15) and dBase III `.DBF` tables (release 0.80) | RELATIVE, perhaps |
 | C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on), 5 KB less room | |
 | extras | ACCEPT of one key, a numeric filter | the CALLs above | |
 

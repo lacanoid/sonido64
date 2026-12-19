@@ -110,13 +110,7 @@ class C64:
         d = self.disk
         if self.sa == 15:
             f['cmd'] = True
-            nm = self.name
-            if nm[:2] == b'S:' or nm[:3] == b'S0:':
-                target = nm.split(b':', 1)[1]
-                n = 1 if d.files.pop(target, None) else 0
-                d.set(1, b'FILES SCRATCHED', n)
-            elif nm:
-                d.set(31, b'SYNTAX ERROR')
+            self.dos(self.name)
             return
         if self.name == b'$':
             f['data'] = self.dir_stream()
@@ -141,6 +135,20 @@ class C64:
             d.set(64, b'FILE TYPE MISMATCH'); f['bad'] = True; return
         f['data'] = bytearray(data)
         d.set(0, b'OK')
+
+    def dos(self, nm):
+        """a command to the drive: S (scratch, names by commas), R (rename)"""
+        d = self.disk
+        if nm[:2] == b'S:' or nm[:3] == b'S0:':
+            n = sum(1 for t in nm.split(b':', 1)[1].split(b',') if d.files.pop(t, None))
+            d.set(1, b'FILES SCRATCHED', n)
+        elif nm[:2] == b'R:' or nm[:3] == b'R0:':
+            new, old = nm.split(b':', 1)[1].split(b'=')
+            if old not in d.files: d.set(62, b'FILE NOT FOUND')
+            elif new in d.files: d.set(63, b'FILE EXISTS')
+            else: d.files[new] = d.files.pop(old); d.set(0, b'OK')
+        elif nm:
+            d.set(31, b'SYNTAX ERROR')
 
     def chrin_file(self, f):
         if f.get('cmd'):
@@ -178,6 +186,11 @@ class C64:
                 f = self.files[self.outp]
                 if f['write'] and not f.get('bad') and not f.get('dead'):
                     f['data'].append(m.a)
+                elif f.get('cmd'):              # (COBOL 0.20, .DBF) a command through the open channel
+                    if m.a == 13:
+                        self.dos(bytes(f.setdefault('cmdbuf', bytearray()))); f['cmdbuf'] = bytearray()
+                    else:
+                        f.setdefault('cmdbuf', bytearray()).append(m.a)
             else:
                 if self.plot_marks and bool(self.mem[0xC7]) != self.rvs:
                     self.rvs = bool(self.mem[0xC7])

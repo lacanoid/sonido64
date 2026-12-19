@@ -8,7 +8,8 @@ from asm6502 import Assembler, c128names, expand
 import build as fbuild
 
 VERSION = '0.20'                    # (0.20: forms, AT and the SCREEN SECTION)
-VERSION128 = '0.21'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms)
+VERSION128 = '0.21'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.20 .DBF: forms)
+DBF_DATE = (2026, 12, 19)           # a new .DBF's date when none was read (dbf.inc): this version's, kept so the build is the same every day
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -261,23 +262,23 @@ LST:    .res 1
 CUTN:   .res 1
 CUTF:   .res 1
 ZERN:   .res 1
-NFILE:  .res 1                  ; (0.15) files: SELECT's, up to 4
+NFILE:  .res 1                  ; (0.15) files: SELECT's, up to 4 (0.20, .DBF: 5)
 CURF:   .res 1                  ; the FD being read ($FF: none)
-FNAMLO: .res 4                  ; its name, the name on the disk, its record's (pool)
-FNAMHI: .res 4
-FCBLO:  .res 4
-FCBHI:  .res 4
-FRECLO: .res 4
-FRECHI: .res 4
-FIT1:   .res 4                  ; its record: items FIT1 to FIT2-1
-FIT2:   .res 4
-FMODE:  .res 4                  ; 0 closed, 1 INPUT, 2 OUTPUT, 3 EXTEND
-FEOF:   .res 4                  ; not 0: READ is at the end
+FNAMLO: .res 5                  ; its name, the name on the disk, its record's (pool)
+FNAMHI: .res 5
+FCBLO:  .res 5
+FCBHI:  .res 5
+FRECLO: .res 5
+FRECHI: .res 5
+FIT1:   .res 5                  ; its record: items FIT1 to FIT2-1
+FIT2:   .res 5
+FMODE:  .res 5                  ; 0 closed, 1 INPUT, 2 OUTPUT, 3 EXTEND
+FEOF:   .res 5                  ; not 0: READ is at the end
 OPNBUF: .res 24
 STBUF:  .res 42
 VSTK:   .res 200
 PSTK:   .res 240
-ITEMS:  .res 1024
+ITEMS:  .res 1280                ; (0.20, .DBF) 80 items (64 before)
 PARAS:  .res 512
 RMD:    .res 16                  ; (0.16) a reference-modified item's descriptor
 RMS:    .res 1
@@ -304,7 +305,14 @@ SN:     .res 1
 SCRP:   .res 2
 DSX:    .res 2
 DXE:    .res 2
-POOL:   .res 1128                ; (0.16: 40 less, for CURNM and RMD; 0.20: 32 less, forms)
+FDBF:   .res 5                  ; (0.20, .DBF) .DBF: the files that are, dbf.inc's
+HLEN:   .res 2
+DLFN:   .res 1
+DRQ:    .res 1
+DCN:    .res 2
+DTW:    .res 1
+DFLG:   .res 1
+POOL:   .res 849                 ; (0.16: 40 less, for CURNM and RMD; 0.20: 32 less, forms; 0.20 .DBF: 23 less for .DBF and a fifth file, 256 for 16 more items)
 POOLEND:
 BSSEND:
 '''
@@ -333,7 +341,8 @@ HDRLEN = %d
 boot:   JSR sys_init
         JMP cold
 ''' % len(fh)
-    cob = open(os.path.join(D, 'cob.asm')).read()
+    cob = expand(open(os.path.join(D, 'cob.asm')).read())
+    cob = 'DBF_Y = %d\nDBF_M = %d\nDBF_D = %d\n' % (DBF_DATE[0] - 1900, DBF_DATE[1], DBF_DATE[2]) + cob
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
     tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'

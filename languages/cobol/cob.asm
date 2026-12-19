@@ -32,6 +32,8 @@ TOKV = $73          ; a number from the lexer: 4 bytes, TOKS its scale
 TOKS = $77
 PF   = $79          ; the current PERFORM frame
 POOLP = $7B         ; the next free byte of the name pool
+DBP  = $7D          ; (0.20, .DBF) .DBF: the file's block, the record buffer (dbf.inc)
+DBR  = $7F
 
 ; lexer tokens (and token codes in the token stream)
 T_EOL   = 0
@@ -1158,9 +1160,11 @@ fd9:    CLC
 pooladd: CLC
         LDA POOLP
         ADC NLEN
+        TAX
         LDA POOLP+1
         ADC #0
-        CMP #>POOLEND
+        CPX #<POOLEND           ; (0.20, .DBF: to the byte, not the page)
+        SBC #>POOLEND
         BCC pl1
         JMP toomany
 pl1:    LDY #0
@@ -1662,7 +1666,7 @@ ps7:    INC PLEN
         RTS
 
 mkitem: LDA NITEMS
-        CMP #64
+        CMP #80                 ; (0.20, .DBF: 80 items, 64 before)
         BCC mi0
         JMP toomany
 mi0:    JSR en2n
@@ -4526,7 +4530,7 @@ FOM  = PINT             ; the mode of the file being opened
 ; else the file's own name)
 fsel:   JSR next
         LDX NFILE
-        CPX #4
+        CPX #5                  ; (0.20, .DBF: 5 files, 4 before)
         BCC fs1
         JMP toomany
 fs1:    JSR pooladd
@@ -4541,6 +4545,7 @@ fs1:    JSR pooladd
         STA FIT1,Y
         STA FIT2,Y
         STA FMODE,Y
+        STA FDBF,Y
 fs2:    JSR next
         LDA TOK
         BEQ fs9
@@ -4563,7 +4568,22 @@ fs4:    JSR pooladd
         STA FCBLO,Y
         TXA
         STA FCBHI,Y
-        JMP fs2
+        SEC                     ; (0.20, .DBF) a name ending .DBF: a dBase file
+        LDA NLEN
+        SBC #4
+        BCC fs6
+        TAX
+        LDY #0
+fs5:    LDA NAME,X
+        CMP dbext,Y
+        BNE fs6
+        INX
+        INY
+        CPY #4
+        BNE fs5
+        LDY NFILE
+        STA FDBF,Y
+fs6:    JMP fs2
 fs9:    INC NFILE
         RTS
 ; NAME a file's or its record's? C set, A its number
@@ -4648,11 +4668,31 @@ fopen1: LDX FX
         STA FMODE,X
         LDA #0
         STA FEOF,X
+        LDA FDBF,X
+        BEQ fo0a
+        JMP dbopen
+fo0a:   JSR fonm
+        JSR fchan
+        JSR rt_fopen
+        STA FERR
+        TAY
+        BEQ fo9
+        LDA FOM               ; EXTEND, and no such file: OUTPUT
+        CMP #3
+        BNE fo8
+        LDA #2
+        STA FOM
+        BNE fopen1
+fo8:    LDX FX                  ; not opened: READ is at its end at once
+        STA FEOF,X
+fo9:    RTS
+; the file FX's name for the drive -> OPNBUF, PTR (fonmz: the name at Z0)
+fonm:   LDX FX
         LDA FCBLO,X
         STA Z0
         LDA FCBHI,X
         STA Z0+1
-        LDX #0
+fonmz:  LDX #0
         LDA FOM
         CMP #2
         BNE fo1
@@ -4673,6 +4713,15 @@ fo2:    CPY FTMP
         INX
         BNE fo2
 fo3:    LDY FOM
+        DEY
+        BNE fo3a
+        LDY FX                  ; (0.20, .DBF) a .DBF read: no type (a PC's copy
+        LDA FDBF,Y              ;  may be PRG or USR)
+        BEQ fo3a
+        LDA #0
+        STA OPNBUF,X
+        BEQ fo5
+fo3a:   LDY FOM
         LDA fomc-1,Y
         STA OPNBUF+3,X
         LDY #2
@@ -4683,24 +4732,11 @@ fo4:    LDA fosq,Y
         BPL fo4
         LDA #0
         STA OPNBUF+1,X
-        LDA #<OPNBUF
+fo5:    LDA #<OPNBUF
         STA PTR
         LDA #>OPNBUF
         STA PTR+1
-        JSR fchan
-        JSR rt_fopen
-        STA FERR
-        TAY
-        BEQ fo9
-        LDA FOM               ; EXTEND, and no such file: OUTPUT
-        CMP #3
-        BNE fo8
-        LDA #2
-        STA FOM
-        BNE fopen1
-fo8:    LDX FX                  ; not opened: READ is at its end at once
-        STA FEOF,X
-fo9:    RTS
+        RTS
 forep:  .byte "@0:"
 fosq:   .byte ",S,"
 fomc:   .byte "RWA"
@@ -4714,7 +4750,14 @@ hcs1:   JSR xpeek
         LDA (XP),Y
         STA FX
         TAX
-        LDA #0
+        LDA FDBF,X              ; (0.20, .DBF) a .DBF written: made at CLOSE
+        BEQ hcs1a
+        LDA FMODE,X
+        CMP #2
+        BCC hcs1a
+        JSR dbclose
+        LDX FX
+hcs1a:  LDA #0
         STA FMODE,X
         JSR fchan
         JSR rt_fclose           ; (0.17: at 1 MHz)
@@ -4734,7 +4777,10 @@ h_write: JSR xskip1
         CMP #2
         BCS hwr0
         JMP fnop
-hwr0:   JSR xpeek
+hwr0:   LDA FDBF,X
+        BEQ hwr0a
+        JMP dbwrite
+hwr0a:  JSR xpeek
         CMP #KW_FROM
         BNE hwr1
         JSR xskip1
@@ -4775,7 +4821,15 @@ hrd0:   LDX FX
         JMP fnop
 hrd0a:  LDA FEOF,X
         BNE hrde
-        JSR fchan
+        LDA FDBF,X
+        BEQ hrd0b
+        JSR dbread              ; (0.20, .DBF) a .DBF's record
+        BCS hrde
+        LDA RINTO
+        BEQ hrd2
+        JSR dbline              ; INTO: the record as a line
+        JMP hrd1b
+hrd0b:  JSR fchan
         JSR rt_fin
         JSR rdline
         STX RLEN
@@ -4793,7 +4847,7 @@ hrd1:   LDA #1
         LDA #0
         STA RP
         JSR recio
-        LDA RINTO
+hrd1b:  LDA RINTO
         BEQ hrd2
         LDA XP+1
         PHA
@@ -4849,7 +4903,7 @@ hrb1:   LDA #2
         JMP skipbr
 
 ; each item (and element) of file FX's record: written (RWM 0) or read
-; from IBUF/RLEN (1)
+; from IBUF/RLEN (1); 2-5 a .DBF's (dbslot)
 recio:  LDX FX
         LDA FIT1,X
         STA RI
@@ -4872,7 +4926,12 @@ rio1a:  JSR itemptr
 rio2:   STA RCNT
 rio3:   JSR fldw
         STA RW
-        LDY #0
+        LDA RWM
+        CMP #2
+        BCC rio3a
+        JSR dbslot              ; (0.20, .DBF) 2-5: a .DBF's field (dbf.inc)
+        JMP rio8
+rio3a:  LDY #0
         LDA (IP),Y
         LDX RWM
         BNE rio5
@@ -4966,6 +5025,8 @@ fldw:   LDY #0
         LDA FTMP
         ADC #0
 fw9:    RTS
+
+        .include "dbf.inc"
 
 ; ---------------- the 0.15 CALLs that read their own USING ----------------
 ; CALL "DOS" USING "S0:OLD"

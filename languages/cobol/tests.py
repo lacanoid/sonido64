@@ -299,16 +299,81 @@ ok = '?FILE NOT OPEN ERROR IN 50' in out
 fails += not ok
 print('%-26s %s' % ('error: file not open', 'ok' if ok else 'FAIL'))
 # (0.20) EDITDAT: PEOPLE.DAT read, a card added and saved; run again, found
-import os
+# (0.20, .DBF: a city and a year too; EDITDBF the same on PEOPLE.DBF)
+import os, sys, datetime
 from sim import Disk
+sys.path.insert(0, os.path.join('..', '..', 'tools'))
+import dbf, twins
 dat = open(os.path.join('..', 'disk', 'cobol', 'people.dat'), 'rb').read()
 d = Disk({b'PEOPLE.DAT': ('S', dat)})
 ed = open('examples/editdat.cbl').read()
-out, c = run(ed, keys=K('NNPA777') + [13] + K('TESTER') + [13] + K('Q'), disk=d, max_steps=400_000_000)
+ADD = K('NNPA777') + [13] + K('TESTER') + [13] + K('KRANJ') + [13] + K('1999') + [13] + K('Q')
+out, c = run(ed, keys=ADD, disk=d, max_steps=600_000_000)
 new = d.files[b'PEOPLE.DAT'][1]
-ok = '151 RECORDS SAVED' in out and new.endswith(b'\r777 TESTER    \r') and new.startswith(dat.split(b'\r')[0] + b'   \r')
-out, c = run(ed, keys=K('FTES') + [13] + K('X'), disk=d, max_steps=400_000_000)
-ok = ok and 'RECORD151OF151' in out.replace(' ', '') and d.files[b'PEOPLE.DAT'][1] == new
+ok = '181 RECORDS SAVED' in out and new.endswith(b'\r777 TESTER     KRANJ        1999\r') and new.startswith(dat.split(b'\r')[0] + b'\r')
+out, c = run(ed, keys=K('FTES') + [13] + K('X'), disk=d, max_steps=600_000_000)
+ok = ok and 'RECORD181OF181' in out.replace(' ', '') and d.files[b'PEOPLE.DAT'][1] == new
 fails += not ok
 print('%-26s %s' % ('editdat: add, save, find', 'ok' if ok else 'FAIL'))
+# (0.20, .DBF) the .DBF twins are the .DAT programs with the files' names changed
+ok = all(twins.twin(open('examples/%s.cbl' % a).read()) == open('examples/%s.cbl' % b).read()
+         for a, b in (('polysort', 'polydbf'), ('editdat', 'editdbf')))
+fails += not ok
+print('%-26s %s' % ('dbf: twins in step', 'ok' if ok else 'FAIL'))
+# (0.20, .DBF) EDITDBF: PEOPLE.DBF (tools/dbf.py's) read, the 3rd card deleted,
+# one added, saved: a valid dBase III file, the other records byte for byte
+pdbf = open(os.path.join('..', 'disk', 'cobol', 'people.dbf'), 'rb').read()
+d = Disk({b'PEOPLE.DBF': ('S', pdbf)})
+eb = open('examples/editdbf.cbl').read()
+out, c = run(eb, keys=K('NNDYA777') + [13] + K('TESTER') + [13] + K('KRANJ') + [13] + K('1999') + [13]
+             + K('Q'), disk=d, max_steps=600_000_000)
+nb = d.files[b'PEOPLE.DBF'][1]
+f0, r0, _ = dbf.read(pdbf)
+f1, r1, _ = dbf.read(nb)
+hl, rl = 32 + 32 * 4 + 1, 30
+recs0 = [pdbf[hl + i * rl: hl + (i + 1) * rl] for i in range(180)]
+recs1 = [nb[hl + i * rl: hl + (i + 1) * rl] for i in range(180)]
+ok = (dbf.check(nb) == [] and f1 == f0 and len(r1) == 180 and r1[-1] == (False, ['777', 'TESTER', 'KRANJ', '1999'])
+      and recs1[:2] + recs1[2:179] == recs0[:2] + recs0[3:] and nb[32:hl] == pdbf[32:hl]
+      and b'DBFTMP0' not in d.files and '180 RECORDS SAVED IN PEOPLE.DBF' in out)
+fails += not ok
+print('%-26s %s' % ('editdbf: add, delete, save', 'ok' if ok else 'FAIL'))
+if not ok: print(dbf.check(nb), len(r1), r1[-1:], sorted(d.files), out[-200:])
+# (0.20, .DBF) .DBF read: fields by name in any order, else by place (P-X: the
+# 4th field), deleted records passed over, a-z as PETSCII; EXTEND; WRITE
+# FROM cut into the items; numbers with a sign and decimals
+src = dbf.write([('NR', 'N', 3, 0), ('WHO', 'C', 6, 0), ('PRICE', 'N', 7, 2), ('NOTE', 'C', 4, 0)],
+                [[1, 'Ada', 2.5, 'x'], (True, [2, 'GONE', 0, '']), [3, 'BOB', -12.25, 'yz']], datetime.date(2026, 1, 2))
+d = Disk({b'T.DBF': ('S', src)})
+P = """ENVIRONMENT DIVISION.
+ SELECT F ASSIGN TO "T.DBF".
+ SELECT G ASSIGN TO "U.DBF".
+DATA DIVISION.
+FILE SECTION.
+FD F. 01 R.
+ 05 PRICE PIC S999V99. 05 WHO PIC X(6). 05 NR PIC 99. 05 P-X PIC X(4).
+FD G. 01 S.
+ 05 G-N PIC 999. 05 FILLER PIC X. 05 G-T PIC X(5).
+WORKING-STORAGE SECTION.
+01 E PIC 9. 01 L PIC X(30).
+PROCEDURE DIVISION.
+ OPEN INPUT F.
+ PERFORM UNTIL E = 1 READ F INTO L AT END MOVE 1 TO E NOT AT END
+  DISPLAY NR "|" WHO "|" PRICE "|" P-X "|" L "|" END-PERFORM.
+ CLOSE F.
+ OPEN OUTPUT G. MOVE 7 TO G-N. MOVE "ONE" TO G-T. WRITE S. CLOSE G.
+ OPEN EXTEND G. WRITE S FROM "042 TWO  ". CLOSE G.
+ STOP RUN.
+"""
+out, c = run(HEAD.replace('DATA DIVISION.\nWORKING-STORAGE SECTION.\n', '') + P, disk=d, max_steps=40_000_000)
+u = d.files.get(b'U.DBF', ('', b''))[1]
+want = [(False, ['7', 'ONE']), (False, ['42', 'TWO'])]
+rd = dbf.read(u) if u else None
+ok = (out.strip('\n') == '01|A{196}{193}   |00250|{216}   | 00250A{196}{193}   01{216}               |\n'
+      '03|BOB   |-01225|{217}{218}  |-01225BOB   03{217}{218}              |'
+      and dbf.check(u) == [] and [(x, [v.strip() for v in y]) for x, y in rd[1]] == want
+      and rd[0] == [('G_N', 'N', 3, 0), ('G_T', 'C', 5, 0)] and rd[2] == datetime.date(2026, 1, 2) and b'DBFTMP1' not in d.files)
+fails += not ok
+print('%-26s %s' % ('dbf: read, extend, write', 'ok' if ok else 'FAIL'))
+if not ok: print(repr(out), rd, dbf.check(u) if u else None, sorted(d.files))
 print('FAILURES:', fails)

@@ -207,7 +207,11 @@ WORKING-STORAGE SECTION.
 - `CALL "DOS" USING "S0:SCORES".`: a command for the drive (S0: deletes a file, R0:NEW=OLD renames one)
 - `CALL "STATUS" USING S.`: the C64's ST after a READ (64: that was the last line)
 
-Up to 4 files. HISCORE shows them all.
+Up to 5 files. HISCORE shows them all.
+
+### dBase files (.DBF)
+
+A file whose name ends in `.DBF` is a dBase III table, the kind PCs have read since 1984 (LibreOffice and Excel still open them): `SELECT PEOPLE ASSIGN TO "PEOPLE.DBF".` and nothing else changes. Each item of the record is a field (FILLER is not): a PIC X is a text field, a PIC 9 a number field. READ fills each item from the field of the same name (`CITY` from CITY), or from the field in the same place when no name matches; records marked deleted are skipped. WRITE adds a record, and CLOSE writes the whole file (with a helper file, DBFTMP0 ... DBFTMP4, while it is open for writing). The letters are stored as a PC has them, so a name typed with SHIFT comes back as a small letter there.
 
 ## Forms on the screen
 
@@ -270,7 +274,8 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
 - `LOAD "POLYSORT"`: watch a big sort: PEOPLE.DAT is cut into sorted pieces, and the pieces are merged on three files, the way computers sorted on tapes. Press 1 to go slowly; SPACE stops it, RETURN does one step. Make it sort 10 records at a time: change each 15 to 10, and the 14 to 9. How many runs and phases now?
 
-- `LOAD "EDITDAT"`: POLYSORT's PEOPLE.DAT as cards on a form. N and P go through them, F finds a name, A adds one, C changes it, D deletes it, Q saves and quits. Add yourself with a score of 999, then run POLYSORT: are you first? Give the NAME field a colour of its own with FOREGROUND-COLOR.
+- `LOAD "EDITDAT"`: POLYSORT's PEOPLE.DAT as cards on a form (a score, a name, a city, a year). N and P go through them, F finds a name, A adds one, C changes it, D deletes it, Q saves and quits. Add yourself with a score of 999, then run POLYSORT: are you first? Give the NAME field a colour of its own with FOREGROUND-COLOR.
+- `LOAD "EDITDBF"` and `LOAD "POLYDBF"`: the same two programs on PEOPLE.DBF, a dBase file; POLYDBF writes SORTED.DBF. LIST them: only the files' names are different. Copy SORTED.DBF to a PC and open it in a spreadsheet.
 
 Or start a program of your own:
 
@@ -286,8 +291,8 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT and EDITDAT (with their PEOPLE.DAT). GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 
-No groups of items (a group's name in an FD names its record, nothing more), files only one line after another (no RELATIVE or INDEXED, no REWRITE), no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. Numbers have at most 9 digits. A program can be about 16 KB of text.
+No groups of items (a group's name in an FD names its record, nothing more), files only one record after another (no RELATIVE or INDEXED, no REWRITE, no I-O), no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. Numbers have at most 9 digits. A program can be about 16 KB of text.
