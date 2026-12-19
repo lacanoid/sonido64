@@ -55,7 +55,7 @@ What is being worked on, what has been talked about, and how far each thing has 
 
 | Disk | For | Format | On it | Free |
 | --- | --- | --- | --- | --- |
-| **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; KLING, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, RASTER, PLANETS, DEEPNOTE, KEYCAPS; SYSTEM: UBENCH, GM.IN64, UI.SN64 | 42 of 664 |
+| **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; KLING, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, RASTER, DEEPNOTE, KEYCAPS (PLANETS on the .d81s only since 0.82, for XDOS64S); SYSTEM: UBENCH, GM.IN64, UI.SN64 | 42 of 664 |
 | **improved**, `build/sonido64.d81` | the U64, VICE, a C128 in C64 mode | .d81 | everything, as before (the C128 programs too) | 926 |
 | **C128**, `build/c128.d81` | a C128 in its own mode (VICE) | .d81, C128 boot block | CLI128 (first: the boot runs it in C128 mode), PREFS128, IMON128, VI128, FORTRAN128, COBOL128, APL128, CLI.APP, README.TXT; HELP: the pages CLI128 types and the languages' manuals; each language's sources, PEOPLE.DAT, the benchmarks; HELLO, OOPS | 2417 |
 

@@ -12,7 +12,7 @@ each %.mid %.mid,u tour nocturne chain
 folder sounds
 each %.sn64 %.sn64,u game arcade drums scifi
 folder demos
-prg boxes lissajous balls raster planets
+prg boxes lissajous balls raster
 r64 deepnote keycaps
 folder system
 prg ubench
