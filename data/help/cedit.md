@@ -6,7 +6,7 @@ BASIC's editor made better, resident at $C000 (2 KB). Start it once; it stays ti
 - `LOAD "NAME"[,8]` keeps the name and drive; a SEQ or USR file loads as text (lines 10, 20, ...)
 - `SAVE` saves over the file kept (it asks); `LOAD` alone loads it again
 - `MERGE "NAME"` a program's lines by number; a text after the last line
-- `RENUM [START[,STEP]]` a text's lines (10,10)
+- `RENUM [START[,STEP]]` every line (10,10); a program with GOTO 40 and the like is refused (`?GOTO IN` the line): its numbers are not changed
 - `_T` text mode, `_B` BASIC mode, `_` what is kept (`_` the back arrow)
 
 Text mode: lines are kept as typed, LIST shows them so, SAVE writes them back without the numbers. RUN is refused; NEW leaves it.
