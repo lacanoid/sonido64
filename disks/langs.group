@@ -1,0 +1,27 @@
+# a folder per language: its sources (languages/disk, made by
+# languages/make_disks.py), on the languages' disk its made programs too
+# (COBOL's GUESS and STARS left off: FORTRAN's have the names); PEOPLE.DAT
+# and PEOPLE.DBF are POLYSORT's and EDITDAT's input; then the benchmarks,
+# each in FORTRAN, COBOL, APL and BASIC V2 (docs/LANGUAGES.md)
+folder fortran
+glob languages/disk/fortran/*.for %.for,u
+if DISK=languages
+glob languages/disk/fortran/*.prg %
+end
+folder cobol
+glob languages/disk/cobol/*.cbl %.cbl,u
+if DISK=languages
+glob languages/disk/cobol/*.prg %
+end
+file languages/disk/cobol/people.dat people.dat,s
+file languages/disk/cobol/people.dbf people.dbf,s
+folder apl
+glob languages/disk/apl/*.apl %.apl,u
+if DISK=languages
+glob languages/disk/apl/*.prg %
+end
+folder benchmarks
+glob languages/disk/benchmarks/*.for %.for,u
+glob languages/disk/benchmarks/*.cbl %.cbl,u
+glob languages/disk/benchmarks/*.apl %.apl,u
+each bench_%.prg %.bas languages/benchmarks/*.bas

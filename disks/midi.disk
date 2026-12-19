@@ -1,0 +1,54 @@
+# the MIDI disk, build/midi.d81 (docs/MIDI.md, The test disk; the user,
+# 2026-12-13: "perhaps you can make just 1 midi disk on .d81 and put
+# everything there"): MIDI files found on the web (data/midi/test, its
+# README.md: the credits) and our own; it starts in Bench
+label "run64 midi,mi"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+file midireadme.pet readme.txt,u
+file midicredits.pet credits.txt,s
+r64 midiplay klang prefs
+file appsmidi.prg -apps
+# (the user, 2026-12-13: "for bach pieces, try a selection of slightly less
+# notorious pieces"): in BWV order, then data/midi's inventions and the Art
+# of Fugue's mirror fugue
+folder bach
+each data/midi/test/%.mid %.mid,u cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
+each data/midi/%.mid %.mid,u invent4 invent13 kunst13r kunst13i
+folder folk
+each data/midi/test/%.mid %.mid,u soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
+folder romantic
+each data/midi/test/%.mid %.mid,u mountainking anitra troldtog troldhaugen american
+# ELECTRO (2026-12-14, the user: "add some tracks in the spirit of jean
+# michel jarre and kraftwerk"): our own new pieces first, each with its
+# library (tools/electro_midi.py); then the ones found, as found or
+# arranged for one SID (tools/thin_midi.py), with their own instruments
+# when tools/piece_in64.py has some (NAME.IN64: NAME cut to 11 letters,
+# as MIDIPLAY looks for it); AIRPORT left out (organ, piano and guitar,
+# 16 notes at once)
+folder electro
+each % %,u nebula.mid nebula.in64 signalbox.mid signalbox.in64 aurora.mid aurora.in64 telemetry.mid telemetry.in64 assembly.mid assembly.in64
+file data/midi/test/quantum2.mid quantum2.mid,u
+file quantum3.mid quantum3.mid,u
+file data/midi/test/empacotatron.mid empacotatron.mid,u
+file empacotatron.in64 empacotatro.in64,u
+file stranger.mid stranger.mid,u
+file elegy4096.mid elegy4096.mid,u
+file data/midi/test/funinfinite.mid funinfinite.mid,u
+file edenelectro.mid edenelectro.mid,u
+each data/midi/test/%.mid %.mid,u rpgtitle elytra spacetune
+file spacetune.in64 spacetune.in64,u
+# HOMEMADE: our electronic pieces for one SID (tools/electro_midi.py)
+folder homemade
+each % %,u techno.mid electro.mid acid.mid acid.in64 synthpop.mid trance.mid italo.mid ambient.mid ambient.in64
+folder tools
+r64 read
+# xdos64 too (2026-12-14, the user: "turn transition effects on in bench")
+folder system
+prg ubench xdos64
+file gm.in64 gm.in64,u
+file ui.sn64 ui.sn64,u
+if FEEDBACK
+prg fbline
+end
+folder

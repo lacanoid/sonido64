@@ -20,7 +20,7 @@ How to write a program that fits into run64: started from a shell, on the system
 | something that searches text with patterns | `common/regex.inc`, `cmds/regex.s` | the shared regular expression engine (compile once, match each line, a step limit) and its test app ([REGEX.md](REGEX.md)) |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
 
-A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS` and to `DISK_FILES` (the line that writes it on the disk). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as KLING (`src/`) and txed64 (`txed/`) have.
+A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS`, and a line to the disk's manifest, `disks/NAME.disk`, where it should show ([BUILD.md](BUILD.md)). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as KLING (`src/`) and txed64 (`txed/`) have.
 
 ## 2. The file's head
 

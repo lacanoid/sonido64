@@ -1,0 +1,4 @@
+# TEXTS: the manual, data/manual/NAME.txt as NAME.TXT (the user, 2026-12-12:
+# "make folder for text files"; README.TXT and RELEASE.CHK stay at the top)
+folder texts
+each man_%.pet %.txt,s manual minibench kling txed64 imon drives

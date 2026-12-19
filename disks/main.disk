@@ -1,0 +1,50 @@
+# the main disk, build/sonido64.d81 (run64-main.d81): everything (docs/BUILD.md)
+# RUN64 first, so LOAD"*",8 and RUN start it (docs/RUN64.md), then the
+# TO TEST list, README, the apps (NAME.R64) and Minibench's -APPS; then the
+# groups, each after a separator (fake folders, display only: everything is
+# loaded by its name); the last ends with an empty one, so files saved
+# later show at the top (the user, 2026-12-12)
+label "$(VOLNAME)"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+file totest-main.pet release.chk,u
+file readme.pet readme.txt,u
+r64 kling midiplay klang
+file apps.prg -apps
+# PREFS and SYSINFO at the top (0.76, the user: "put prefs and sysinfo in
+# topmost folder on disks")
+r64 prefs sysinfo
+include texts.group
+file calc.pet calc.md,s
+include help.group
+# MUSIC: the showcase pieces, PRELUDE, CHASE (the rest on midi.d81)
+folder music
+each %.mid %.mid,u tour groove nocturne prelude fat chain chase
+# SOUNDS: KLING's tables (UI.SN64 in SYSTEM)
+folder sounds
+each %.sn64 %.sn64,u game arcade drums scifi alarms
+# MATH: CALC's example programs (2026-12-13, the user: "put calculator
+# example files in math directory")
+folder math
+each %.cal %.cal fact quad bits
+folder bin
+include bin.group
+include c128.group
+# TOOLS (the user's feedback on 0.73: "CALC GOES TO TOOLS", "READ GOES TO
+# TOOLS", and 2026-12-13: "TXED GOES INTO TOOLS")
+folder tools
+r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex network
+# DRVPROBE on the DEV disks only (make u64; the user, 2026-12-19: "so we
+# have less tools"), until DISK UTILITY's DEV build has it as PROBE
+if DEV
+file u64probe.prg drvprobe
+end
+folder demos
+prg puzzle boxes
+r64 uilab
+prg planets lissajous balls raster
+r64 deepnote
+folder tests
+prg hello oops tbuf
+include system.group
+folder

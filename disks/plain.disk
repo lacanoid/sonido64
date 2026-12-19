@@ -1,0 +1,21 @@
+# the plain disk, build/plain.d64 (run64-plain.d64; docs/ROADMAP.md, Three
+# main disks): a stock C64 with a 1541; its programs built again in
+# build/plain (BUILD), small (the Makefile's PLAIN_SUB); its boot sector:
+# Bench, TURBO OFF, xdos64 not loaded
+label "$(VOLNAME)"
+boot bootplain.128 data/boot/autostart64.128
+prg run64
+r64 kling midiplay klang
+file appsplain.prg -apps
+folder music
+each %.mid %.mid,u tour nocturne chain
+folder sounds
+each %.sn64 %.sn64,u game arcade drums scifi
+folder demos
+prg boxes lissajous balls raster planets
+r64 deepnote keycaps
+folder system
+prg ubench
+file gm.in64 gm.in64,u
+file ui.sn64 ui.sn64,u
+folder

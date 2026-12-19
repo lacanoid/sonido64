@@ -1,0 +1,34 @@
+# the languages' disk, build/languages.d81 (languages/README.md; the user,
+# 2026-12-13: "add basic gui and cli environment of run64. shell, document
+# viewer... so i can use it comfortably. nothing fancy"): the languages'
+# apps (built by their own scripts in languages/), CHECKLIST and a -APPS
+# of their own; TEXTS the manuals; a folder per language; C128 the C128
+# mode's builds; no BIN: its programs in SYSTEM ("on languages disks, you
+# can put bin stuff in system")
+label "run64 languages,la"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+file totest-languages.pet release.chk,u
+file languages/fortran.r64 fortran.r64
+file languages/cobol/cobol.r64 cobol.r64
+file languages/apl/apl.r64 apl.r64
+r64 checklist
+file appslang.prg -apps
+folder texts
+each languages/disk/%.md %.md,s fortran cobol apl
+include langs.group
+folder c128
+file languages/fortran128.prg fortran128
+file languages/cobol/cobol128.prg cobol128
+file languages/apl/apl128.prg apl128
+include c128.group
+folder tools
+r64 read
+folder system
+include bin.group
+prg ubench bench mb64 xdos64
+file cli.app.prg cli.app
+if FEEDBACK
+prg fbline
+end
+folder
