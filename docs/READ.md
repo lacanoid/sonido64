@@ -58,7 +58,7 @@ A text in PETSCII (the lower and upper case set: as `tools/asc2pet.py` makes it 
 
 **A text longer than memory.** READ keeps the text as it was read, up to 26.75 KB (TXT, $6100-$CBFF: 27392 bytes; 27 KB before 0.03), and a table of its rows, up to 1536 rows (each row's start and its flags, 3 bytes). A text longer than that is read up to the room there is and cut at its last whole line; `TOO LONG: ONLY ITS FIRST PART` says so, and at the end the status line says `CUT` instead of `END`. Paging from the disk was not built: a text over 27 KB is rare on a C64 (`MANUAL.TXT` and the others are 1-2 KB, a full 1541 is 170 KB), and the reading would wait for the drive at every page; a later version could read the file again from the start to show the part after (a drive can skip forward, not back).
 
-The file is read byte by byte (as CHECKLIST and txed64 read text: LOAD cannot take a SEQ file at an address without losing its first two bytes), the rows made after it: about a second for 30 KB.
+The file is read 256 bytes a call (LOAD cannot take a SEQ file at an address without losing its first two bytes), each block's LFs left out, the rows made after it: about a second for 30 KB. **Release 0.81**: through xdos64's files library when it is there ([FILEAPI.md](FILEAPI.md), the bus at 1 MHz inside the call only), else READ's own CHRIN loop (`rd_kern`: no room for the stub).
 
 ## EDIT: on to txed64
 
@@ -78,7 +78,7 @@ E or EDIT runs txed64 on the same file, the way a shell runs a program with argu
 | $6300-$CBFF | the text (26.25 KB; 26.75 before 0.05, 27 before 0.03), BASIC's ROM switched out while READ runs (letters `#TBE`), a CR after it |
 | $22-$29, $57-$5C | zero page: BASIC's temporaries (lent to the chooser), its floating point scratch |
 
-`cmds/read.cfg`. The file is 58 blocks (14.2 KB: the code, the font, no gap): CHECKLIST's 72 less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBE` (turbo-OK: it waits for frames).
+`cmds/read.cfg`. The file is 59 blocks (14.5 KB, 0.81's file API 191 bytes more: the code, the font, no gap): CHECKLIST's 72 less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBE` (turbo-OK: it waits for frames).
 
 ## Inside
 

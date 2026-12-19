@@ -195,6 +195,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         lda #8
 :       sta drive
         sta mydrv
+        jsr fc_find             ; (0.81) the file API: the library or the stub
         lda adrive              ; /Dn given: the text's drive
         beq :+
         sta drive
@@ -1246,6 +1247,49 @@ exec:   lda IERROR+1
 quit:   jmp sys_quit
 
         .pushseg
+; The file API (0.81, docs/FILEAPI.md): xdos64's library when it answers
+; (fc_find at the start), else rd_kern: no room for the stub (fstub.inc,
+; 225 bytes), so READ's own f_read on the KERNAL, as before 0.81
+FS_FNLEN = FNLEN
+FS_NOCODE = 1
+        .include "fstub.inc"
+FC_NONE = rd_kern
+; rd_kern: f_read (rfcb's length) to tp from LF_FILE by CHRIN, STATUS
+; looked at before each byte (READ's loop before 0.81); the file stays
+; the input between calls (one TALK, as before: doc_read's CLRCHN ends it)
+rd_kern:
+        lda DFLTN
+        cmp drive
+        beq :+
+        ldx #LF_FILE
+        jsr CHKIN
+        bcs @x
+:       ldy #0                  ; (rd_n: the place; CHRIN keeps no Y)
+        sty rd_n
+@l:     lda STATUS
+        bne @end
+        jsr CHRIN
+        ldy rd_n
+        sta (tp),y
+        iny
+        sty rd_n
+        cpy rfcb+FC_LEN
+        bne @l
+        ldx rd_n                ; all: 256 (rd_n 0) or the length
+        ldy #1
+        txa
+        beq :+
+        dey
+:       clc
+        rts
+@end:   ldx rd_n
+        ldy #0
+        lda #FE_EOF
+        sec
+@x:     rts
+        .segment "HICODE"
+        .include "fcall.inc"
+
         .segment "HICODE"
 ; sw_edit: EDIT's line in BUF run while READ waits in the REU (xdos64's
 ; sw_run, +W): its code and variables kept ($0800 to the rows' tables:
@@ -2888,36 +2932,63 @@ doc_read:
         cmp #'D'
         bne @nmd
         inc md
-@nmd:   ldx #LF_FILE
-        jsr CHKIN
-        bcs @close
+@nmd:   lda #LF_FILE            ; (0.81) through the file API: the
+        sta rfcb+FC_LFN         ;  library's blocks, else the stub's
+        sta rfcb+FC_SA          ;  (docs/FILEAPI.md)
+        lda drive
+        sta rfcb+FC_DEV
         lda #<TXT
         sta tp
         lda #>TXT
         sta tp+1
-        lda ftype               ; a PRG: its load address left out
+        ldx #0                  ; a PRG: its load address left out
+        lda ftype               ;  (read to TXT, then overwritten)
         cmp #'P'
         bne @rd
-        jsr CHRIN
-        jsr CHRIN
-@rd:    jsr READST
-        bne @close
-        jsr CHRIN
-        cmp #$0A                ; (LF: from a PC, left out)
-        beq @rd
+        ldx #2
+        jsr rd_blk
+        bcc @rd
+        jmp @close
+@rd:    lda #<TXT_END           ; 256 bytes a call, as room is left
+        sec
+        sbc tp
+        tay
+        lda #>TXT_END
+        sbc tp+1
+        bne @blk
+        tya
+        beq @full               ; (the room's end: the rest not read)
+        tax
+        .byte $2C
+@blk:   ldx #0
+        jsr rd_blk
+        php
+        stx rd_n
+        lda tp                  ; LF (from a PC) left out: the bytes
+        sta qp                  ;  read moved down over them
+        lda tp+1
+        sta qp+1
+        ldy #0
+        txa
+        ora rd_h
+        beq @lf9
+@lf:    lda (qp),y
+        cmp #$0A
+        beq :+
+        sty st_y
         ldy #0
         sta (tp),y
         jsr inc_tp
-        lda tp                  ; each 256 bytes: the border (KP_ACT,
-        bne @na                 ;  common/prefs.inc)
-        ACTIVITY
-@na:    lda tp+1                ; the room's end: the rest not read
-        cmp #>TXT_END
-        bcc @rd
-        lda tp
-        cmp #<TXT_END
-        bcc @rd
-        inc tcut
+        ldy st_y
+:       iny
+        cpy rd_n
+        bne @lf
+@lf9:   ACTIVITY                ; the border, each block (KP_ACT,
+        plp                     ;  common/prefs.inc)
+        bcc @rd                 ; (carry: the end, or an error)
+        bcs @close
+@full:  inc tcut
+        ldy #0
         lda tp                  ; back to the last line's end
         sta qp
         lda tp+1
@@ -2977,6 +3048,31 @@ doc_read:
         lda #MSG_LONG
         sta msg_t
 :       rts
+
+; rd_blk: f_read of X bytes (0: 256) to tp, the file LF_FILE (rfcb);
+; X the bytes read (rd_h: 1 when 256), carry set at the end or an error
+rd_blk: stx rfcb+FC_LEN
+        ldy #0
+        txa
+        bne :+
+        iny
+:       sty rfcb+FC_LEN+1
+        lda tp
+        sta rfcb+FC_BUF
+        lda tp+1
+        sta rfcb+FC_BUF+1
+        lda #<rfcb
+        ldx #>rfcb
+        ldy #FN_READ
+        jsr f_call
+        bcc :+
+        cmp #FE_EOF             ; (the KERNAL's error: none read)
+        bcs :+
+        ldx #0
+        ldy #0
+        sec
+:       sty rd_h
+        rts
 
 ; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
 ; name, "," and the type tried (types,try_t)
@@ -3372,6 +3468,9 @@ flen:      .res 1
 cmdbuf:    .res NAME_MAX+LINK_MAX+6
 try_t:     .res 1               ; (doc_open: the type tried, how many)
 try_n:     .res 1
+rfcb:      .res 12              ; (0.81) the text's FCB (fstub.inc)
+rd_n:      .res 1               ; (doc_read: a block's bytes)
+rd_h:      .res 1
 stbuf:     .res 40
 stlen:     .res 1
 st_y:      .res 1

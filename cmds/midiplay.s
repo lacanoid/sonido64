@@ -67,6 +67,8 @@
 ; ===========================================================================
 
         .include "sys.inc"
+ULT_XDOS = 1                    ; (0.33: XSIG, XSTUB for the file API)
+        .include "ultapi.inc"
         .import __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
@@ -74,7 +76,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.32"
+.define MIDIPLAY_VERSION "0.33"
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
 MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
 .endif                          ;  (the Makefile's MP_VIS: the plain disk's)
@@ -256,7 +258,13 @@ start:
         bcs :+
         lda #8
 :       sta drive
-        jsr take_args           ; (BUF first: nothing else has used it)
+        jsr fc_find             ; (0.33) xdos64's files library: the reads
+        bcs :+                  ;  through it, 256 bytes a call (fb_get),
+        lda #<fb_get            ;  else by CHRIN as before
+        sta rd_b+1
+        lda #>fb_get
+        sta rd_b+2
+:       jsr take_args           ; (BUF first: nothing else has used it)
         lda #$80                ; SHIFT + C= does not switch the font
         sta MODE
         lda #0                  ; (loaded, playing ... 0 with the BSS)
@@ -1668,7 +1676,7 @@ read_file:
 @rd:    lda lp+1                ; full: too long
         cmp lim
         beq @long
-        jsr CHRIN
+        jsr rd_b
         ldy #0
         sta (lp),y
         inc lp
@@ -1715,10 +1723,14 @@ file_open:
         lda #LF_FILE
         jsr CLOSE
         jmp @open
-@found: ldx #LF_FILE
-        jsr CHKIN
+@found: bit fc_lib              ; (0.33) the library's calls take the
+        bmi @fb                 ;  input themselves (a CHKIN of ours
+        ldx #LF_FILE            ;  left open: the turbo's guard would
+        jsr CHKIN               ;  end slow)
         bcs file_err
-        rts
+@fb:    lda #LF_FILE            ; (rd_b's blocks: a new file)
+        ldx drive
+        jmp fb_init
 file_err:
         jsr read_status
 file_bad:
@@ -1876,6 +1888,19 @@ status_msg:
         jmp msg_e
 
         .segment "HICODE"       ; (0.10: past the tables, as the library's)
+
+; rd_b: CHRIN, or (0.33) fb_get when xdos64's files library is there
+; (docs/FILEAPI.md: the bus at 1 MHz inside its calls only; no room for
+; the stub, so without xdos64 CHRIN as before); fb_get's block FB_BUF in
+; LOADOV past OVBSS (over the chooser's answer, copied before loading)
+rd_b:   jmp CHRIN
+FS_FNLEN = FNLEN
+FS_NOCODE = 1
+        .include "fstub.inc"
+        .include "fcall.inc"
+FB_BUF  = $C100
+FB_NOPUT = 1
+        .include "fbuf.inc"
 
 ; ---------------------------------------------------------------------------
 ; Converting: the file read from the drive byte by byte (CHRIN), each MTrk
@@ -2050,7 +2075,7 @@ skip_chunk:
 ; than the rest of the byte's way)
 fgetb:  lda fend
         bne fg_none
-        jsr CHRIN
+        jsr rd_b
         ldx STATUS
         bne fg_st
         clc
@@ -2077,7 +2102,7 @@ cgetb:  lda crem
 @dec:   dec crem
         lda fend
         bne @end
-        jsr CHRIN
+        jsr rd_b
         ldx STATUS
         bne @st
         tay
@@ -5808,6 +5833,8 @@ vseed:     .res 1
 vcol:      .res 1
 vis_d_n = * - vis_d
         .import __OVBSS_RUN__, __OVBSS_SIZE__
+        .assert __OVBSS_RUN__ + __OVBSS_SIZE__ <= FB_BUF, lderror, "OVBSS runs into FB_BUF"
+        .assert FB_BUF + $100 <= $C200, error, "FB_BUF: LOADOV's"
         .assert __OVBSS_RUN__ + __OVBSS_SIZE__ <= ch_olen, lderror, "OVBSS runs into the chooser's answer (vis_init clears it before it is read)"
 .endif
         .import __HICODE_RUN__, __HICODE_SIZE__
