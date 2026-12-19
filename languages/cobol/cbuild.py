@@ -8,7 +8,7 @@ from asm6502 import Assembler, c128names, expand
 import build as fbuild
 
 VERSION = '0.20'                    # (0.20: forms, AT and the SCREEN SECTION)
-VERSION128 = '0.21'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.20 .DBF: forms)
+VERSION128 = '0.22'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs)
 DBF_DATE = (2026, 12, 19)           # a new .DBF's date when none was read (dbf.inc): this version's, kept so the build is the same every day
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
@@ -52,7 +52,18 @@ def editor():
         JSR rt_prs
         .byte " CODE BYTES FREE",13,0'''
     assert old in ed
-    ed = ed.replace(old, '        .byte " BYTES FREE",13,0')
+    if fbuild.C128:                     # (0.22) the room to RUN in too: the source is in bank 1 then
+        ed = ed.replace(old, '''        .byte " BYTES FREE, ",0
+        LDA #<DATAEND-SRC
+        LDX #>DATAEND-SRC
+        JSR rt_pru
+        JSR rt_prs
+        .byte " TO RUN",13,0''')
+        old = 'mready: JSR io_fast'
+        assert old in ed
+        ed = ed.replace(old, 'mready: JSR srcback             ; (0.22) the source back from bank 1\n        JSR io_fast')
+    else:
+        ed = ed.replace(old, '        .byte " BYTES FREE",13,0')
     ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
                     '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
     ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
@@ -77,7 +88,7 @@ edl0:   LDA TOKV''')
     a = ed.index('c_make: JSR takename'); b = ed.index('cm3:    JSR mkscr')
     ed = ed[:a] + '''c_make: JSR takename
         JSR prep                ; RUN's first two steps: the program checked
-''' + ed[b:]
+''' + ('        JSR srcback             ; (0.22) the source back from bank 1\n' if fbuild.C128 else '') + ed[b:]
     ed = ed.replace('''        LDA #MS
         LDX CP
         LDY CP+1
@@ -120,7 +131,40 @@ compend:''', '')
     cmdtab = section(c, 'cmdtab: .byte "LIST",0', 'proghdr: PROGHDR_BYTES')
     return ed + lex + look + errs + cmdtab
 
+LOW128 = '''
+        .bss
+        .org $1300              ; (C128 0.22) $1300-$1BFF: RUN's big tables, LOAD's and SAVE's buffer between
+ITEMS:  .res 1280                ; (0.20, .DBF) 80 items (64 before)
+PARAS:  .res 512
+PSTK:   .res 240
+LBUF:   .res 128                 ; (0.22) the source's line being read, from bank 1
+LOWEND:
+LBUFN = 128
+LDBUF = ITEMS
+LDBUFN = LOWEND-ITEMS
+'''
+
+def resbytes(text):
+    return sum(int(n) for n in re.findall(r'\.res (\d+)', text))
+
 def bss():
+    t = bss64()
+    if not fbuild.C128:
+        return t
+    for name in ('ITEMS', 'PARAS', 'PSTK'):     # (0.22) to $1300: the room under $C000 for the source
+        t, n = re.subn(r'\n%s: +\.res \d+[^\n]*' % name, '', t)
+        assert n == 1
+    t = t.replace('.org $B100', '.org DATAEND')
+    return LOW128 + t
+
+def dataend():
+    """where the items' room ends: $B100, or on the C128 the tables' page
+    below SHKEEP ($BFF0)"""
+    if not fbuild.C128:
+        return 0xB100
+    return (0xBFF0 - resbytes(bss().split('.org DATAEND')[1])) & 0xFF00
+
+def bss64():
     return '''
 ; ---------------- not in the file: tables and variables (under BASIC's ROM, $B100-$BFFF) ----------------
         .bss
@@ -345,8 +389,11 @@ boot:   JSR sys_init
     cob = 'DBF_Y = %d\nDBF_M = %d\nDBF_D = %d\n' % (DBF_DATE[0] - 1900, DBF_DATE[1], DBF_DATE[2]) + cob
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += '        .byte "RENUM",0\n        .word c_renum\n        .byte 0\n        .byte 0\n'
-    tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
-    tail += 'LDBUF = SRCTOP\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
+    if fbuild.C128:                     # (0.22) the source up to the tables; LOAD's buffer RUN's tables
+        tail += 'codeend:\nSRC:\nDATAEND = $%04X\nSRCTOP = DATAEND\nFREETOP = DATAEND\n' % dataend()
+    else:
+        tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
+        tail += 'LDBUF = SRCTOP\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
     return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D, c128=False):
@@ -369,3 +416,6 @@ if __name__ == '__main__':
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
         'COBOL128' if c128 else 'COBOL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
     assert s['BSSEND'] <= s['SHKEEP']
+    if c128:
+        assert s['LOWEND'] <= 0x1C00
+        print('  source room %d bytes; room to RUN (tokens, items) %d; $1300-$%04X RUN\'s tables' % (s['DATAEND'] - s['SRC'], s['DATAEND'] - s['SRC'], s['LOWEND']))
