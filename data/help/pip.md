@@ -15,6 +15,7 @@ The file tool, on its own drive unless a name says `9:`.
 - `/L` with `$`: load addresses, `/B` sizes
 - `/F` a copy onto a file of that name replaces it
 - `/V` the copy read back and compared
+- `/Q` each file asked: Y, N, A all, Q stop
 - `PIP` alone: `PIP>`, a command a line
 
 RETURN alone ends `PIP>`. SPACE pauses, RUN/STOP stops (a half copy is scratched). CLI's `COPY` is pip, `DIR /B` its listing. The disk itself: [DUP](DUP.MD).

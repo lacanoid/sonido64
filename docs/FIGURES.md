@@ -295,7 +295,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 231 | Keys and the mouse | Key, Does | 18 | [CHECKLIST](CHECKLIST.md#keys-and-the-mouse) |
 | 232 | The answers file | Line, Is | 2 | [CHECKLIST](CHECKLIST.md#the-answers-file) |
 | 233 | Bytes | Program, FEEDBACK=0, FEEDBACK=1, more | 8 | [FEEDBACK](FEEDBACK.md#bytes) |
-| 234 | pip, the file tool | Typed, Does | 14 | [PIP](PIP.md#pip-the-file-tool) |
+| 234 | pip, the file tool | Typed, Does | 15 | [PIP](PIP.md#pip-the-file-tool) |
 | 235 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
 | 236 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
 | 237 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |

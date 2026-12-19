@@ -15,6 +15,6 @@ The disk tool: the directory and the blocks ([PIP](PIP.MD) does files).
 - `DUP DRIVE` its DOS, `DUP @CMD`
 - `DUP` alone: `DUP>`, a verb a line
 
-`9:` another drive. A question asks Y or N; `/F` does it without asking. Copying a disk: later. In CLI: `FORMAT`, `RELABEL`, `VALIDATE` run DUP.
+`9:` another drive. Every verb that writes asks first, Y or N (RUN/STOP: N); `/F` does it without asking. Copying a disk: later. In CLI: `FORMAT`, `RELABEL`, `VALIDATE` run DUP.
 
 [All the help](HELP.MD)

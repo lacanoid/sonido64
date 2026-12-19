@@ -1,6 +1,6 @@
 # DUP, the disk tool
 
-DUP 0.01 (`cmds/dup.s`, `DUP` in BIN on the .d81 and the CLI disk; not on the .d64, which has no block for it): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there (the user, 2026-12-13: "call the disk tool DUP"). 6.4 KB, 26 blocks.
+DUP 0.04 (`cmds/dup.s`, `DUP` in BIN on the .d81 and the CLI disk; not on the .d64, which has no block for it): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there (the user, 2026-12-13: "call the disk tool DUP"). 6494 bytes, 26 blocks.
 
 ## What it does
 
@@ -18,15 +18,15 @@ The verbs (the user, 2026-12-13: "verb names for dup are ok"):
 | `DUP TYPE PAT PRG\|SEQ\|USR` | the file type (not REL, not DEL) | the entries |
 | `DUP LOCK PAT`, `UNLOCK PAT` | the type byte's lock bit (`<` in a listing) | the entries |
 | `DUP LABEL "NAME,ID"` | the disk renamed (the header block); `NAME` alone keeps the ID | the header |
-| `DUP NEW "NAME,ID"` | formats the disk (`N0:`), **asked first** | the disk |
-| `DUP VALIDATE` | the drive's `V0`, **asked first**; never run by DUP itself | the BAM |
+| `DUP NEW "NAME,ID"` | formats the disk (`N0:`) | the disk |
+| `DUP VALIDATE` | the drive's `V0`; never run by DUP itself | the BAM |
 | `DUP INIT` | `I0` | no |
-| `DUP SCRATCH PAT` | `S0:PAT`, **asked first** | the directory |
+| `DUP SCRATCH PAT` | `S0:PAT` | the directory |
 | `DUP RENAME OLD [TO] NEW` | `R0:NEW=OLD` | one entry |
 | `DUP DRIVE` | `UI`: the drive's DOS in its answer (`73,CBM DOS V2.6 1541`); the drive is reset | no |
-| `DUP @[CMD]` | the drive's answer, or the command sent and its answer (one starting with `N` or `S` asked first) | as the command |
+| `DUP @[CMD]` | the drive's answer, or the command sent and its answer (one starting with `N`, `S`, `R`, `C`, `V` or `B` asked) | as the command |
 
-`9:` before a word, or alone, means drive 9 (`DUP INFO 9:`, `DUP TYPE 9:NOTES SEQ`, `DUP @9:I0`); else DUP's own drive. `PAT` takes `*` and `?` as the DOS's do; a folder is named by its label (`TO GAMES`). The question names the drive and the disk: `FORMAT DRIVE 9, "OLD NAME" T9? (Y/N)`; Y goes on, any other key says `CANCELLED`. **`/F` (force) on any verb asks nothing** (the user: "you can add a switch /f to pip and dup to suppress questions and force things").
+`9:` before a word, or alone, means drive 9 (`DUP INFO 9:`, `DUP TYPE 9:NOTES SEQ`, `DUP @9:I0`); else DUP's own drive. `PAT` takes `*` and `?` as the DOS's do; a folder is named by its label (`TO GAMES`). **Every verb that writes asks first** (0.04; the user: "PIP,DUP,INFO/SYSINFO ok"), naming the drive and the disk as read from its header, as [DISKUTIL.md](DISKUTIL.md#safety) does: `SORT DRIVE 9, "OLD NAME" T9? (Y/N)` (NEW says `FORMAT`). Y goes on, any other key (RUN/STOP too) says `CANCELLED` and nothing is written. SORT, MOVE, FOLDER, TYPE, LOCK and UNLOCK ask before their first block is written (`NO CHANGE`: not asked); 0.03 asked only NEW, VALIDATE, SCRATCH and `@N`/`@S`. INFO, CHECK, BLOCK, INIT and DRIVE write nothing and ask nothing. (0.03 sent its own `U1` in place of an asked `@N...` or `@S...`: fixed.) **`/F` (force) on any verb asks nothing** (the user: "you can add a switch /f to pip and dup to suppress questions and force things").
 
 **From CLI**: `FORMAT` runs `*:DUP NEW %`, `RELABEL` `*:DUP LABEL %`, `VALIDATE` `*:DUP VALIDATE %` (CLI.APP, CLI 0.19), as COPY runs pip. DUP uses the drive it came from, so with CLI on another drive the drive is written: `FORMAT 9: "NAME,ID"`.
 

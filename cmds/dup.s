@@ -15,13 +15,15 @@
 ;   DUP FOLDER NAME [AFTER NAME]  a new separator, ----NAME----
 ;   DUP TYPE PAT PRG|SEQ|USR, LOCK PAT, UNLOCK PAT   an entry's type byte
 ;   DUP LABEL "NAME,ID"    the disk renamed (the header block)
-;   DUP NEW "NAME,ID"      formats (asks Y/N), DUP VALIDATE (asks), INIT
-;   DUP SCRATCH PAT (asks), RENAME OLD [TO] NEW
+;   DUP NEW "NAME,ID"      formats, DUP VALIDATE, INIT
+;   DUP SCRATCH PAT, RENAME OLD [TO] NEW
 ;   DUP DRIVE              the drive's DOS (UI: it is reset)
 ;   DUP @[N:][COMMAND]     the drive's answer, or a command sent to it
 ;
 ; N: before a word (or alone) chooses the drive; else DUP's own (FA, 8 if
-; lower). /F (force) on any verb: no Y/N question. The error channel is
+; lower). Every verb that writes asks first, naming the drive and the
+; disk ("SORT DRIVE 9, "NAME" ID? (Y/N)"; ask, confirm); /F (force): no
+; question. The error channel is
 ; read after every command; an error is shown and the verb ends. The
 ; directory's blocks are read by U1 into ENT, each block's 8 entries in
 ; place; a new order is a list of entries (ORD), written back by B-P and
@@ -32,7 +34,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define DUP_VERSION "0.03"
+.define DUP_VERSION "0.04"
 
 HDR    = $3000                  ; the header block (1541: 18,0; 1581: 40,0)
 BAM    = $3100                  ; the BAM, 2 blocks (1541: 18,0 again;
@@ -650,7 +652,9 @@ prep:   lda udrv
         ldx #0
         jsr open_dr
         jsr detect
-        jmp chk
+        jsr chk
+        lda #1
+        jmp cn_get
 prep_dir:
         jsr prep
         jsr dir_load
@@ -1065,7 +1069,11 @@ dir_save:
         sta BLK+1
         lda tmp
         beq @nx
-        lda dts_t,x
+        lda nwr                 ; the first block to write: asked
+        bne :+
+        jsr ask
+        ldx bk
+:       lda dts_t,x
         sta bt
         lda dts_s,x
         sta bs
@@ -1224,13 +1232,18 @@ pr_dname:
 
 ; dname: the disk in the chosen drive read for its name (dn_ok), then its
 ; data channel closed (the drive's commands want it free)
-dname:  jsr detect
-        lda #0
-        rol a
-        eor #1
+dname:  lda #0
         sta dn_ok
-        beq @c
-        ldx noff                ; its name and ID kept in cn
+        jsr detect
+        bcs @c
+        lda #1
+        jsr cn_get
+@c:     lda c_dat
+        jmp CLOSE
+
+; cn_get: the name and ID in HDR kept in cn (dn_ok), for the question
+cn_get: sta dn_ok               ; (A: 1)
+        ldx noff
         ldy #0
 :       lda HDR,x
         sta cn,y
@@ -1244,8 +1257,7 @@ dname:  jsr detect
         sta cn+16
         lda HDR+1,x
         sta cn+17
-@c:     lda c_dat
-        jmp CLOSE
+        rts
 
 ; pr_cn: the name and ID kept: "NAME" ID
 pr_cn:  lda #'"'
@@ -1270,6 +1282,8 @@ pr_cn:  lda #'"'
 ; confirm: " DRIVE 9, "NAME" ID? (Y/N)" (the name with dn_ok, from HDR);
 ; Y goes on, any other key: CANCELLED and abort. With /F: the line
 ; without the question, not asked
+ask:    ldx #0                  ; the verb as typed
+        jsr w_text
 confirm:
         ldx #t_drive-t_msg
         jsr msg
@@ -1600,7 +1614,8 @@ v_label:
         inx
         dec tmp
         bne :-
-@w:     lda dtrk
+@w:     jsr ask
+        lda dtrk
         sta bt
         lda #0
         sta bs
@@ -2397,8 +2412,6 @@ v_scratch:
         jsr w_text
         lda #'"'
         jsr out
-        ldx #t_on-t_msg
-        jsr msg
         jsr confirm
         jsr cb0
         ldx #c_s0-t_cmds
@@ -2412,7 +2425,7 @@ v_rename:
         lda #3
         jsr nwords
         lda #2
-        sta tmp4
+        sta vn
         ldx #2
         ldy #k_to-t_kw
         jsr w_is
@@ -2420,18 +2433,13 @@ v_rename:
         lda #4
         jsr nwords
         lda #3
-        sta tmp4
-:       lda udrv
-        sta s_drv
-        ldx #0
-        jsr sel
-        lda c_drv
-        ldy c_cmd
-        jsr copen
+        sta vn
+:       jsr prep_ask
+        jsr ask
         jsr cb0
         ldx #c_r0-t_cmds
         jsr cbt
-        ldx tmp4
+        ldx vn
         jsr cb_word
         lda #'='
         jsr cbc
@@ -2453,7 +2461,8 @@ v_drive:
         jmp pr_st
 
 ; @[COMMAND]: the drive's answer, or the command sent and its answer;
-; one that formats or scratches (N, S) asked first
+; one that writes (N S R C V B: format, scratch, rename, copy, validate,
+; blocks) asked first
 v_raw:  ldy raw                 ; @9:CMD: drive 9
         sty w_at
 :       lda BUF,y
@@ -2472,35 +2481,37 @@ v_raw:  ldy raw                 ; @9:CMD: drive 9
         lda c_drv
         ldy c_cmd
         jsr copen
-        jsr cb0
         ldy raw
-@c:     lda BUF,y
-        beq @e
-        jsr cbc
-        iny
-        bne @c
-@e:     lda cbl
+        lda BUF,y
         bne :+
         ldx c_cmd               ; the answer alone
         jsr st_get
         jmp pr_st
-:       lda cbuf
-        cmp #'N'
+:       ldx #5                  ; one that writes: asked
+:       cmp t_wcmd,x
         beq @ask
-        cmp #'S'
-        bne @go
+        dex
+        bpl :-
+        bmi @go
 @ask:   jsr open_dat
         jsr dname
         lda #'@'
         jsr out
-        ldx #0
-:       lda cbuf,x
+        ldy raw
+:       lda BUF,y
         jsr out
-        inx
-        cpx cbl
-        bcc :-
+        iny
+        lda BUF,y
+        bne :-
         jsr confirm
-@go:    jmp send_pr
+@go:    jsr cb0
+        ldy raw
+:       lda BUF,y
+        beq :+
+        jsr cbc
+        iny
+        bne :-
+:       jmp send_pr
 
 ; ---------------------------------------------------------------------------
 ; Output
@@ -2562,12 +2573,12 @@ t_verbsq: .byte "?VERBS: ", 0
 t_chain:  .byte "?DIRECTORY CHAIN AT", 0
 t_drive:  .byte " DRIVE ", 0
 t_yn:     .byte "? (Y/N) ", 0
+t_wcmd:   .byte "NSRCVB"            ; @: the commands that write, asked
 t_cancel: .byte "CANCELLED", $0D, 0
 t_notcbm: .byte "?NOT A 1541, 1571 OR 1581 DISK", 0
 t_format: .byte "FORMAT", 0
 t_valid:  .byte "VALIDATE", 0
 t_scr:    .byte "SCRATCH ", 0
-t_on:     .byte " ON", 0
         .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
 t_msg2:
 t_drv:    .byte "DRIVE ", 0

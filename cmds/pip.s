@@ -14,7 +14,8 @@
 ;                       * or ? copies each file it matches; /A converts;
 ;                       /F (force): a file of DEST's name scratched first
 ;                       (without it the drive's 63, FILE EXISTS, as before);
-;                       /V: the copy read back and compared
+;                       /V: the copy read back and compared;
+;                       /Q: each file asked first (Y, N, A all, Q stop)
 ;   PIP A=B+C+D         B, C, D joined into A (or B,C,D; PIP B C D A): a
 ;                       PRG's load address kept from the first file only
 ;   PIP 9:=A,B, PIP A B 9:  several sources to a drive: each copied
@@ -41,7 +42,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.05"
+.define PIP_VERSION "0.06"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -75,7 +76,7 @@ FD_P = np
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/V"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/Q,/V"
 
         .segment "CODE"
 
@@ -110,6 +111,7 @@ do_line:
         sta pat
         sta dst_open
         sta col
+        sta q_all
         lda #TAB_MAX
         sta tab_end
         lda #LF_C1
@@ -1380,10 +1382,47 @@ c_sep:  jsr chans
         bcc :+
         jsr is_file
         bcc :+
+        jsr ask_q
+        bcc :+
         jsr c_one
 :       jsr next_ep
         bne @f
         rts
+
+; ask_q: /Q: COPY NAME? (Y/N/A/Q), a key: Y (carry set) copies it, N
+; (carry clear) skips it, A copies it and the rest unasked, Q or RUN/STOP
+; stops; other keys ignored. Without /Q, or after A: carry set
+ask_q:  arg_test 'Q'
+        beq @y
+        lda q_all
+        bne @y
+        ldx #t_copyq-t_msg      ; COPY NAME? (Y/N/A/Q)
+        jsr msg
+        jsr pr_name
+        ldx #t_ynaq-t_msg
+        jsr msg
+        lda #0
+        sta NDX
+@k:     jsr GETIN
+        ldx #4
+:       cmp t_keys,x
+        beq :+
+        dex
+        bpl :-
+        bmi @k
+:       cpx #3                  ; Q, RUN/STOP
+        bcs @q
+        jsr out
+        jsr crlf
+        dex                     ; Y -1, N 0, A 1
+        beq @n
+        bmi @y
+        stx q_all
+@y:     sec
+        rts
+@n:     clc
+        rts
+@q:     jmp stopped
 
 ; do_cat: the sources joined into name 1, in order; one drive for them all
 do_cat: jsr src_spec
@@ -1900,6 +1939,9 @@ t_vbad:   .byte " ?VERIFY ERROR", 0
 t_lost:   .byte "?BLOCKS LOST: DUP VALIDATE", $0D, 0
 t_onedrv: .byte "?SOURCES ON ONE DRIVE", $0D, 0
 t_dir:    .byte "DIR", $0D, 0
+t_copyq:  .byte "COPY ", 0
+t_ynaq:   .byte "? (Y/N/A/Q) ", 0
+t_keys:   .byte "YNAQ", 3
         .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
 t_jiffy: .byte $4A, $49, $46, $46, $59 ; "JIFFY" (PETSCII)
 cv_a:   .byte $5C, $5F, $7B, $7C, $7D   ; \ _ { | } in ASCII
@@ -1938,6 +1980,7 @@ one:     .res 1
 vend:    .res 2                 ; /V: the buffer's end
 conv_on: .res 1                 ; /A on a copy
 fast:    .res 1
+q_all:   .res 1                 ; /Q: A typed, the rest unasked
 pat:     .res 1                 ; g_match: the pattern's length, its
 gn:      .res 1                 ;  name's, where in each, the last *
 gi:      .res 1
