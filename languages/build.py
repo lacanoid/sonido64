@@ -13,12 +13,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names, expand
 
 VERSION = '0.22'
-VERSION128 = '0.23'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API)
+VERSION128 = '0.24'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1)
 COMPBASE = 0x6000
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
-# $BFFF while it runs (rt.asm, sys_init): the compiler higher up, as the
-# programs start 5 KB later
+# $BFFF while it runs (rt.asm, sys_init). 0.24 (FBANK1): the compiler at
+# the top (COMPBASE worked out, build()), the source where the programs
+# go, in bank 1 while they are compiled and run (comp.asm, s1out)
 C128 = False
 BASE = 0x0801
 
@@ -75,8 +76,7 @@ def source():
     head += 'entry:  JMP boot\n'
     boot = '''
 OBJ = rt_end
-LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room
-LDBUFN = $%04X-rt_end
+%s
 HDRLEN = %d
 CSIZE = compend-$%04X
 boot:   JSR sys_init            ; first thing: what we change is kept
@@ -102,10 +102,14 @@ bt1:    LDA (PTR),Y
         JMP cold
 payload:
         .org $%04X
-''' % (COMPBASE, len(fh), COMPBASE, COMPBASE, COMPBASE, COMPBASE)
+''' % (("LDBUF = $1300                   ; (0.24) LOAD's and SAVE's buffer: the 128's free low RAM\nLDBUFN = $0900"
+        if C128 else "LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room\nLDBUFN = $%04X-rt_end" % COMPBASE),
+       len(fh), COMPBASE, COMPBASE, COMPBASE, COMPBASE)
     comp = open(os.path.join(d, 'comp.asm')).read()
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
     rt = expand(open(os.path.join(d, 'rt.asm')).read()).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
+    if C128:                            # (0.24) $30-$50 too: the bank copy's loop
+        rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 79')
     if C128:
         comp = comp.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "FORTRAN128"')
     comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' + VERSION128) if C128 else ('RUN64 FORTRAN V' + VERSION))
@@ -118,14 +122,23 @@ def setup(c128):
     C128, BASE, COMPBASE = c128, (0x1C01 if c128 else 0x0801), (0x6800 if c128 else 0x6000)
 
 
-def build(outdir='.', c128=False):
-    setup(c128)
+def assemble():
     src, entry = source()
     if C128:
-        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE'}, names=c128names())
+        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'FBANK1'}, names=c128names())
     else:
         asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE'})
-    code, syms = asm.assemble(src)
+    return asm.assemble(src)
+
+
+def build(outdir='.', c128=False):
+    global COMPBASE
+    setup(c128)
+    code, syms = assemble()
+    if C128:                            # (0.24) the compiler and its tables up to $BF00
+        COMPBASE = (0xBF00 - (syms['TBLEND'] - COMPBASE)) & 0xFF00
+        code, syms = assemble()
+        assert syms['TBLEND'] <= 0xBF00
     prg = bytes([BASE & 255, BASE >> 8]) + code
     open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)
     return prg, syms
@@ -133,6 +146,13 @@ def build(outdir='.', c128=False):
 
 if __name__ == '__main__':
     prg, s = build(c128='c128' in sys.argv[1:])
+    if C128:
+        print("FORTRAN128: %d bytes (%d blocks); runtime $%04X-$%04X; compiler $%04X-$%04X (%d bytes);"
+              " tables to $%04X; the source, then the programs, $%04X-$%04X (%d bytes; the source in"
+              " bank 1 at $%04X while they run)" % (len(prg), (len(prg) + 253) // 254, BASE, s['rt_end'],
+              COMPBASE, s['compend'], s['compend'] - COMPBASE, s['TBLEND'], s['rt_end'], COMPBASE,
+              COMPBASE - s['rt_end'], s['SRC1']))
+        sys.exit(0)
     print("%s: %d bytes (%d blocks); runtime $%04X-$%04X; compiler $%04X-$%04X (%d bytes);"
           " tables to $%04X; source $%04X-$BFFF (%d bytes); programs $%04X-$%04X" % (
               'FORTRAN128' if C128 else 'FORTRAN.R64',

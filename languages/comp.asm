@@ -81,6 +81,9 @@ co1:    STA DEV
         JSR shstart             ; KEEP: back from a program we ran?
         CMP #1
         BNE co2
+.ifdef FBANK1
+        JSR s1in                ; (0.24) the source back from bank 1
+.endif
         JSR shback              ; the source kept, if it is whole
         JSR shend
         JMP mready
@@ -108,6 +111,9 @@ co2:    LDA #0
 warm:   JSR sys_init
         JSR basout
 mready: JSR io_fast              ; (0.19) the speed back after a command
+.ifdef FBANK1
+        JSR s1back              ; (0.24) the source back from bank 1
+.endif
         JSR rt_prs
         .byte 13,"READY.",13,0
 mloop:  LDA #0
@@ -2000,7 +2006,11 @@ shsave: LDA SHUP
         JSR shsum
         STA SHKEEP
         STX SHKEEP+1
+.ifdef FBANK1
+        JMP s1out               ; (0.24) kept in bank 1 while it runs
+.else
         RTS
+.endif
 ; shsum: the source's lines and SHKEEP's state, summed (A/X)
 shsum:  LDA #0
         STA SHS1
@@ -2068,6 +2078,184 @@ hskbad: LDA #0
         JSR rt_prs
         .byte "?SOURCE LOST",13,0
         RTS
+.ifdef FBANK1
+; ---------------- (0.24) the source in bank 1 while programs run ----------------
+; The user: "FORTRAN128, yes, second bank". The source is kept where the
+; compiled programs go (SRC = OBJ); compiling copies it to bank 1 (s1out;
+; docs/C128.md's split: blocks through the common RAM, as COBOL128 does),
+; reads it a line at a time from there (s1line), and the program gets all
+; of bank 0's room. The prompt (mready: after the end, an error, RUN/STOP +
+; RESTORE) copies it back (s1back); RUN "NAME" leaves it there, with its
+; length first, for s1in when we are loaded again (shback checks its sum).
+FZ   = $30              ; the copy loop, in the zero page (both banks see
+FZS  = $4A              ;  it; QUIT_ZP_N gives $02-$50 back): FZ+1 the
+FZD  = $4C              ;  source's configuration, FZ+8 the destination's;
+FZN  = $4E              ;  FZN Y's end, FZC the count
+FZC  = $4F
+SRC1H = $4000           ; bank 1: the source's length, then the source (the
+                        ;  middle: a BASIC 7 program RUN "NAME" ran fills
+                        ;  bank 1 from $0400 up, its strings from $FF00 down)
+SRC1 = SRC1H+2
+CR_RAM1 = $4E           ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+fzcode: LDX #CR_RAM0
+        STX MMU_CR
+        LDA (FZS),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        STA (FZD),Y
+        INY
+        CPY FZN
+        BNE fzcode
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+fzinit: LDX #fzend-fzcode-1
+fzi1:   LDA fzcode,X
+        STA FZ,X
+        DEX
+        BPL fzi1
+        RTS
+; FZC bytes from FZS (configuration A) to FZD (X)
+b1copy: STA FZ+1
+        STX FZ+8
+        LDY #0
+        LDA FZC+1
+        BEQ b1c2
+        STY FZN
+b1c1:   JSR FZ
+        INC FZS+1
+        INC FZD+1
+        DEC FZC+1
+        BNE b1c1
+b1c2:   LDA FZC
+        BEQ b1c9
+        STA FZN
+        JMP FZ
+b1c9:   RTS
+; FZS = A/X, FZD = Z0, FZC = SRCN
+fzset:  STA FZS
+        STX FZS+1
+        LDA Z0
+        STA FZD
+        LDA Z0+1
+        STA FZD+1
+        LDA SRCN
+        STA FZC
+        LDA SRCN+1
+        STA FZC+1
+        RTS
+; the source's length (its last 0 too) to SRCN, then the two to bank 1
+s1out:  JSR fzinit
+        LDA SRCOUT
+        BNE so9                 ; (out already: the program has bank 0)
+        JSR srcend
+        SEC
+        LDA Z2
+        SBC #<SRCM1
+        STA SRCN
+        LDA Z2+1
+        SBC #>SRCM1
+        STA SRCN+1
+        LDA #<SRC1
+        STA Z0
+        LDA #>SRC1
+        STA Z0+1
+        LDA #<SRC
+        LDX #>SRC
+        JSR fzset
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JSR b1copy
+        LDA #<SRC1H
+        STA Z0
+        LDA #>SRC1H
+        STA Z0+1
+        LDA #<SRCN
+        LDX #>SRCN
+        JSR fzset
+        LDA #2
+        STA FZC
+        LDA #0
+        STA FZC+1
+        LDA #CR_RAM0
+        LDX #CR_RAM1
+        JSR b1copy
+        INC SRCOUT
+so9:    RTS
+s1back: LDA SRCOUT
+        BEQ sb9
+        JSR fzinit
+        LDA #<SRC
+        STA Z0
+        LDA #>SRC
+        STA Z0+1
+        LDA #<SRC1
+        LDX #>SRC1
+        JSR fzset
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR b1copy
+        LDA #0
+        STA SRCOUT
+sb9:    RTS
+; loaded again after RUN "NAME": the length from bank 1, then the source
+; (too long: none; shback says so)
+s1in:   JSR fzinit
+        LDA #<SRCN
+        STA Z0
+        LDA #>SRCN
+        STA Z0+1
+        LDA #2
+        STA SRCN
+        LDA #0
+        STA SRCN+1
+        LDA #<SRC1H
+        LDX #>SRC1H
+        JSR fzset
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR b1copy
+        LDA SRCN
+        CMP #<SRCMAX+1
+        LDA SRCN+1
+        SBC #>SRCMAX+1
+        BCS si9
+        INC SRCOUT
+        JMP s1back
+si9:    LDA #0
+        STA SRC
+        RTS
+; the line at LP in bank 1 -> FLBUF: its length byte, then the line
+s1line: LDA #<FLBUF
+        STA Z0
+        LDA #>FLBUF
+        STA Z0+1
+        LDA LP
+        LDX LP+1
+        JSR fzset
+        LDA #1
+        STA FZC
+        LDA #0
+        STA FZC+1
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JSR b1copy
+        LDA FLBUF
+        CMP #FLBUFN+1
+        BCC s1l1
+        LDA #FLBUFN             ; (none is: 92 at most)
+s1l1:   STA FZC
+        LDA #<FLBUF             ; (b1copy moved FZD on only by pages)
+        STA FZD
+        LDA LP
+        STA FZS
+        LDA #CR_RAM1
+        LDX #CR_RAM0
+        JMP b1copy
+SRCOUT: .byte 0                 ; 1: the source is in bank 1 (in the file:
+SRCN:   .word 0                 ;  0 at every start), its length
+.endif
 
 ; ===================================================================
 ; lexer
@@ -3612,6 +3800,9 @@ compile: TSX
         STX CSP
         JSR rt_prs              ; (0.20, the user: "language compilers should say
         .byte "COMPILING...",13,0 ;  \"compiling...\" when compiling")
+.ifdef FBANK1
+        JSR s1out               ; (0.24) the source to bank 1, the room ours
+.endif
         LDA #0
         STA NPROC
         STA NPFIX
@@ -3644,6 +3835,31 @@ compile: TSX
         LDA #0
         TAX
         JSR ejmp
+.ifdef FBANK1
+        LDA #<SRC1              ; (0.24) a line at a time from bank 1
+        STA LP
+        LDA #>SRC1
+        STA LP+1
+cp1:    JSR s1line
+        LDA FLBUF
+        BEQ cp9
+        LDA FLBUF+1
+        STA CURLINE
+        LDA FLBUF+2
+        STA CURLINE+1
+        LDA #<FLBUF+3
+        STA TP
+        LDA #>FLBUF+3
+        STA TP+1
+        JSR cline
+        CLC
+        LDA LP
+        ADC FLBUF
+        STA LP
+        BCC cp1
+        INC LP+1
+        JMP cp1
+.else
         LDA #<SRC
         STA LP
         LDA #>SRC
@@ -3673,6 +3889,7 @@ cp1:    LDY #0
         BCC cp1
         INC LP+1
         JMP cp1
+.endif
 cp9:    LDA UNIT
         BEQ cp10
         JSR endunit
@@ -5565,8 +5782,18 @@ PFIX:   .res 192
 LABS:   .res 256
 LFIX:   .res 256
 CTLS:   .res 256
+.ifdef FBANK1
+FLBUF:  .res 96                 ; (0.24) a line from bank 1
+FLBUFN = 96
+TBLEND:                         ; (build.py: COMPBASE so that this is $BF00 at most)
+SRC = OBJ                       ; the source where the programs go (s1out)
+SRCTOP = DATATOP                ; (page-aligned: el6's check)
+SRCM1 = SRC-1
+SRCMAX = SRCTOP-SRC
+.else
 SRC:                            ; (0.17: not page-aligned, 256 bytes more)
 SRCTOP = SHKEEP-$F0                  ; (SHKEEP above: the shell's, rt.asm)
+.endif
 FREETOP = SRCTOP
 CODEFREE = DATATOP-OBJ
 
