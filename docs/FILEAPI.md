@@ -1,4 +1,4 @@
-# The file API (design; step 1 built, 0.80)
+# The file API (design; steps 1 and 2 built, 0.80 and 0.81)
 
 The user (2026-12-18): "perhaps we could make some use of a more sophisticated api for file handling (which would fall back to kernal on small and simple xdos builds or without xdos). sort of like cp/m. this could also handle other stuff we considered, such as assigns and possibly other abstractions as well." And: "stub version would have to be very tiny."
 
@@ -57,10 +57,20 @@ The files library in xdos64: 1-1.5 KB with the serial bus and assigns (under the
 - **The languages** (FORTRAN, COBOL; C64 and C128): `rt_getc` and the CHROUT collector (IBSOUT hooked) put lines and LOAD/SAVE through `f_read` and `f_write`; LOAD and SAVE take the free memory as one buffer, the bus at 1 MHz only inside the calls. About 550 bytes of runtime more with the stub ([LANGUAGES.md](LANGUAGES.md)). **APL keeps its own KERNAL calls** (`KFILES`): its C128 build has 383 bytes free, the file runtime is 660 more.
 - **Speed** (VICE, true-drive 1541, PAL): FORTRAN's LOAD "BREAKOUT" 15.7 s, was 18.1 s; COBOL's POLYSORT 296.8 s, was 290.6 s (2% slower: 15-byte records, each one call).
 
+## As built (0.81): step 2
+
+- **The switch for ca65 programs**: [fcall.inc](../common/fcall.inc), `fc_find` once at the start (the languages' probe; its FCB the KERNAL's own FNLEN .. FNADR, so only LA changes), then `f_call` to the library, else to `FC_NONE`: the stub, the program's own small `f_read`, or nothing (carry). 93-97 bytes.
+- **Byte readers on blocks**: [fbuf.inc](../common/fbuf.inc), `fb_get` and `fb_put` in CHRIN's and CHROUT's places (STATUS as CHRIN leaves it), 256 bytes a call through a page of the program's (`FB_BUF`; not at $D000-$DFFF: the library runs with the I/O in). 181 bytes, 134 without `fb_put`.
+- **READ 0.11**: `f_read` straight into the text, 256 bytes a call, the LFs taken out of each block. No room for the stub: without xdos64 its own `rd_kern` (its loop before). +191 bytes (14697 to 14888).
+- **txed64 0.40**: loads and saves through `fb_get`/`fb_put`, the library or the stub; that code (499 bytes: the stub 225, the switch 93, the blocks 181) copied at the start to EDITOR after the variables ($C642), the block $CB00. +529 bytes on the disk (14852 to 15381), 4 less in HI.
+- **MIDIPLAY 0.33**: the .MID, GM.IN64 and NAME.IN64 through `rd_b`: `fb_get` (block at $C100, LOADOV) with the library, CHRIN without (91 bytes left in HICODE: no room for the stub). +234 bytes.
+- **Banking checked**: READ's text runs to $CBFF under BASIC's ROM ($36: READ's, the stub's, and the library's $35 all see RAM there); txed64's text is below $7400; MIDIPLAY's LIB is under BASIC, read through FB_BUF. No buffer or name under the KERNAL or at $D000.
+- **Speed** (VICE, true-drive 1581, PAL, CPU cycles from the read's start to its end; before → after, with xdos64 / without): READ, a 49-block text, 25.0 → 25.7 s / 25.0 → 25.6 s; a 26 KB .MD 54.0 → 55.5 / 54.0 → 55.2; txed64 the same text 25.7 → 29.2 / 25.7 → 28.8; MIDIPLAY AMERICAN.MID (49 KB) 113.5 → 120.5 / 113.5 → 112.9. The bus is the time, a byte the KERNAL's either way; the library's own way costs about 100 cycles a byte (xk_call's banking, the block loop), txed64 a little more (`fb_get` beside it). What the library changes is the turbo: before, xdos64's guard ran everything between CHKIN and CLRCHN at 1 MHz (MIDIPLAY's whole conversion); now only the calls, so on a U64 the work between them runs at speed.
+
 ## In order
 
 1. The serial bus with the switch, `f_open`/`f_read`/`f_write`/`f_close`, the stub; first users the languages (one shared file runtime, `languages/rt.asm`).
-2. READ, txed64, MIDIPLAY's loader.
+2. READ, txed64, MIDIPLAY's loader (0.81).
 3. `f_dir`: Bench, the chooser, imon and CLI.
 4. Assigns and ASSIGN in CLI.
 5. The Ultimate's source, then the REU RAM disk.

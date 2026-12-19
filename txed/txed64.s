@@ -101,6 +101,7 @@ top:    .res 2                  ; the first line on the screen
         .import __RODATA_LOAD__, __RODATA_RUN__, __RODATA_SIZE__
         .import __BSS_RUN__, __BSS_SIZE__
         .import __CHCODE_LOAD__, __CHCODE_RUN__, __CHCODE_SIZE__
+        .import __FCODE_LOAD__, __FCODE_RUN__, __FCODE_SIZE__
 ED_PAGES = >(__CODE_SIZE__ + __RODATA_SIZE__) + 1
 TEXT_END = __CODE_RUN__         ; the text stays below the editor
 
@@ -132,6 +133,24 @@ TEXT_END = __CODE_RUN__         ; the text stays below the editor
         lda #>__CHCODE_RUN__
         sta q+1
         ldx #>__CHCODE_SIZE__ + 1
+        ldy #0
+:       lda (p),y
+        sta (q),y
+        iny
+        bne :-
+        inc p+1
+        inc q+1
+        dex
+        bne :-
+        lda #<__FCODE_LOAD__    ; (0.81) the file API's code to EDITOR
+        sta p
+        lda #>__FCODE_LOAD__
+        sta p+1
+        lda #<__FCODE_RUN__
+        sta q
+        lda #>__FCODE_RUN__
+        sta q+1
+        ldx #>__FCODE_SIZE__ + 1
         ldy #0
 :       lda (p),y
         sta (q),y
@@ -183,6 +202,7 @@ main:   lda VIC_BORDER              ; Minibench's colours (theme.inc): grey
         lda #8
 :       sta dev
         sta app_drv             ; (feedback.inc: FBLINE from there)
+        jsr fc_find             ; (0.81) the file API: the library or the stub
         lda #0
         sta flen
         sta ftype
@@ -4273,8 +4293,9 @@ load_file:
         jsr fopen
         bcc :+
         rts
-:       ldx #2
-        jsr CHKIN
+:       lda #2                  ; (0.81) read through the file API,
+        ldx dev                 ;  256 bytes a call (common/fbuf.inc)
+        jsr fb_init
         lda #0
         sta STATUS              ; (the drive's answer left its EOI)
         sta eof
@@ -4483,7 +4504,7 @@ load_file:
         rts
 
 ; fget: a byte from the input; eof set after the last one (or an error)
-fget:   jsr CHRIN
+fget:   jsr fb_get
         pha
         jsr READST
         beq :+
@@ -4527,8 +4548,9 @@ save_file:
         bcc :+
         rts
 :
-        ldx #2
-        jsr CHKOUT
+        lda #2                  ; (0.81) written through the file API,
+        ldx dev                 ;  256 bytes a call (common/fbuf.inc)
+        jsr fb_init
         lda TXTTAB
         sta p
         lda TXTTAB+1
@@ -4609,7 +4631,8 @@ save_file:
         stx p
         sta p+1
         jmp @text
-@close: jsr CLRCHN
+@close: jsr fb_flush            ; (the last block)
+        jsr CLRCHN
         lda #2
         jsr CLOSE
         jsr dos_status          ; (the command channel still open)
@@ -4632,13 +4655,8 @@ fput_lk:
         pla
         ; (on to fput)
 
-; fput: A to the output, X and Y kept
-fput:   stx xsave
-        sty ysave
-        jsr CHROUT
-        ldx xsave
-        ldy ysave
-        rts
+; fput: A to the output, X and Y kept (fb_put: 256 bytes a block)
+fput = fb_put
 
 ; fopen: file A (2), secondary 2, nbuf: opened, with the command
 ; channel (15) open beside it, the drive's answer read; carry set (and the
@@ -5004,3 +5022,16 @@ dlt:     .res 2
 rsum:    .res 2
 eold:    .res 1
 enew:    .res 1
+
+; The file API (0.81, docs/FILEAPI.md): the stub, the switch and the
+; block reads and writes, copied to EDITOR after the variables at the
+; start (FCODE: no room in HI); FB_BUF, their block, EDITOR's last page
+; (QUIT_FX's too: lent only when quitting)
+        .segment "FCODE"
+FS_FNLEN = FNLEN
+        .include "fstub.inc"
+FC_NONE = fs_call
+        .include "fcall.inc"
+FB_BUF  = $CB00
+        .include "fbuf.inc"
+        .assert __FCODE_RUN__ + __FCODE_SIZE__ <= FB_BUF, lderror, "FCODE runs into FB_BUF"

@@ -167,6 +167,7 @@ As in [SYS.md](SYS.md):
 - **The type in the name**: `NOTES,S` opens or saves a SEQ file, `NOTES,U` a USR file, as the drive's own syntax, so both kinds can be worked with. Without one, saving makes USR, and opening tries the name as it is, then with `,U` (as KLING).
 - **Options as arguments**, as pip takes them, after the file's name: `/A` ASCII (cases swapped, LF line ends), `/T` tokenization on (loading text as a BASIC program, saving it spelled out), `/N` line numbers on (the columns shown, automatic numbering). Example: `TXED64 NOTES,S /A`.
 - On the drive the editor came from ($BA), with the error channel read after every command; a file that exists is scratched first, then saved.
+- **Through the file API** (release 0.81, [FILEAPI.md](FILEAPI.md)): reads and writes 256 bytes a call (`common/fbuf.inc`), xdos64's files library when it is there, else the stub (`common/fstub.inc`); that code (FCODE, 499 bytes) is copied to EDITOR after the variables ($C642) at the start, its block is EDITOR's last page ($CB00).
 
 ## Memory
 

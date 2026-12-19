@@ -22,9 +22,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | UILAB | 22529 | 89 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11691 | 47 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 10946 | 44 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 14852 | 59 | the text and BASIC editor |
+| TXED64 | 15381 | 61 | the text and BASIC editor |
 | CHECKLIST | 19218 | 76 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14697 | 58 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| READ | 14888 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14183 | 56 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
