@@ -49,7 +49,7 @@
 - **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (KLING's effects and driver), [MML.md](MML.md) (music as text, a design: BASIC 7's and GW-BASIC's PLAY, and run64's, better).
 - **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`), [ROOM.md](ROOM.md) (what is left in each program and shared area, and where to win more).
 - **Notes and plans:** [INTERNALS.md](INTERNALS.md) (implementation details kept for reference), [C128.md](C128.md) (a port to C128 mode), [CARTRIDGE.md](CARTRIDGE.md) (run64 on a cartridge: a study), [FROM-RUN64.md](FROM-RUN64.md) (what the first run64 has and what to bring over).
-- **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), then the file for the program.
+- **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), [BUILD.md](BUILD.md) (the Makefile and the disks' manifests, `disks/NAME.disk`, `tools/mkdisk.py`), then the file for the program.
 
 ### For us: the lists we work from
 
