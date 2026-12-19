@@ -48,7 +48,9 @@ class C64:
         self.mem[0xD031] = 0xFF                # (no U64: as VICE and a C64 read it)
         for a in K.values():
             self.mem[a] = 0x60
-        self.lines = list(lines)
+        self.lines = [l if isinstance(l, tuple) else ((), l) for l in lines]   # (0.80) (keys, text):
+        self.mem[0x0277] = 13                  #  keys edwait takes before the line's RETURN (KEYD)
+        self.keyd()
         self.cur = None
         self.keys = list(keys)
         self.out = []
@@ -68,6 +70,11 @@ class C64:
             for i, b in enumerate(line + b'\0'):
                 self.mem[0x0200 + i] = b
             self.mem[0x0B] = len(cmd)          # COUNT
+
+    def keyd(self):
+        """(0.80) KEYD as edwait sees it: the next line's next key, else RETURN"""
+        ks = self.lines[0][0] if self.lines else ()
+        self.mem[0x0277] = ks[0] if ks else 13
 
     def load_prg(self, data):
         addr = data[0] | data[1] << 8
@@ -206,7 +213,8 @@ class C64:
                 if self.cur is None:
                     if not self.lines:
                         raise Halt('input exhausted')
-                    ln = self.lines.pop(0)
+                    ln = self.lines.pop(0)[1]
+                    self.keyd()
                     self.cur = list(ln.encode('latin-1')) + [13]
                     self.out.extend(self.cur[:-1])     # the screen editor's echo; not the CR (the KERNAL
                                                        # leaves it to the program when input is the keyboard)
@@ -223,6 +231,10 @@ class C64:
         elif pc == K['GETIN']:      # as the KERNAL's: from the input channel when one is set
             if self.inp is not None:
                 m.a = self.chrin_file(self.files[self.inp])
+            elif self.lines and self.lines[0][0]:
+                ks, ln = self.lines[0]
+                m.a, self.lines[0] = ks[0], (ks[1:], ln)
+                self.keyd()
             else:
                 m.a = self.keys.pop(0) if self.keys else 0
         elif pc == K['STOP']:

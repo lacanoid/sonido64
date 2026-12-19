@@ -10,7 +10,7 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.18'
+VERSION = '0.19'                    # (0.19: RUN/STOP at the prompt, the sounds off)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -94,6 +94,11 @@ def borrowed():
     ed += section(c, 'hswap:  LDX #0', 'c_bye:')
     ed += section(c, '; lookup NAME in table at Z0', 'chkname:')
     ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".APL"')
+    # (0.80) edwait without edscrl: no scrolling in APL yet (the user:
+    # "delay scrolling in APL for the next release.")
+    old = 'ew1:    JSR edscrl              ; C clear: scrolled\n        BCC edwait\n'
+    assert old in ed
+    ed = ed.replace(old, 'ew1:\n')
     cb = open(os.path.join(D, '..', 'cobol', 'cob.asm')).read()
     m = section(cb, 'add32:  CLC', 'oppow:')
     m += section(cb, 'p10t:   .word', '; the value stack')
@@ -117,6 +122,7 @@ def ident_uses(t):
     for line in t.split('\n'):
         line = re.sub(r'"[^"]*"', '', line)
         line = re.sub(r"'.'", '', line)
+        line = re.sub(r'\$[0-9A-Fa-f]+', '', line)     # (0.80) $0A26 is no name A26
         line = line.split(';')[0]
         line = LABEL.sub('', line).strip()
         if not line or line.startswith('.byte') or line.startswith('.word') and False:

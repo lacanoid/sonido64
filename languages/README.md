@@ -53,6 +53,10 @@ The user (2026-12-13): "start working on c128 versions of languages. no banking,
 
 Like BASIC: a line with a number is stored, the number alone deletes it, and the
 screen editor works (cursor up to a listed line, change it, RETURN).
+0.80: the keys of a line go through `edwait` (comp.asm; APL's too), which echoes them as
+the KERNAL's CHRIN does and leaves it the RETURN; `edscrl` scrolls (C64: its own copy of
+the screen and colours a row down, LDTB1 moved with them, AUTODN on so a wrapped line
+pushes the rows below; C128: the editor's ESC W, its VDC block copy on 80 columns).
 
 ```
 10 PROGRAM HELLO
@@ -80,6 +84,8 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
 | F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: EXIT |
+| CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too; the user: "some c64 programs, especially monitors have a feature where one can "scroll" the listing by using CRSR up/down when on the top or bottom screen line") the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start or the end: nothing. A line LIST wraps over two rows comes in whole |
+| RUN/STOP at READY | (0.80, COBOL and APL too; the user: "languages: if run/stop is pressed at the toplevel REPL silence the sounds.") the sounds off: the SID's three gates, its volume (as at a program's end by RUN/STOP + RESTORE) |
 
 ## The language
 

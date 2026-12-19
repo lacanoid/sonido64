@@ -106,4 +106,16 @@ check('SAVE alone after NEW: ?NO NAME ERROR', '?NO NAME ERROR' in t, t[-400:])
 check('NEW "MINE", then SAVE: MINE.CBL', d.files.get(b'MINE.CBL') == ('U', b'D\r'), d.files.get(b'MINE.CBL'))
 t, c, pat = run(['15 E', 'SAVE ""', 'BYE'], args='HELLO', disk=d)
 check('started with a file (COBOL HELLO): SAVE "" saves it there', d.files.get(b'HELLO.CBL') == ('U', b'A\rE\rC\rB\r'), d.files.get(b'HELLO.CBL'))
+# --- (0.80) RUN/STOP at the prompt: the sounds off (the three gates, the volume), not echoed
+def hush(prg, stop):
+    c = C64([((3,) if stop else (), '')], (), Disk({}), None)
+    data = open(prg, 'rb').read()
+    c.load_prg(data)
+    for a, v in ((0xD404, 0x11), (0xD40B, 0x21), (0xD412, 0x41), (0xD418, 0x0F)):
+        c.mem[a] = v
+    t = c.run(sys_address(data))
+    return [c.mem[a] for a in (0xD404, 0xD40B, 0xD412, 0xD418)], t
+s0, _ = hush('cobol.r64', False)
+s1, t = hush('cobol.r64', True)
+check('RUN/STOP at the prompt: gates off, volume 0 (none: as they were)', s0 == [0x11, 0x21, 0x41, 15] and s1 == [0, 0, 0, 0] and '{3}' not in t, (s0, s1, t[-80:]))
 print('FAILURES:', fails)

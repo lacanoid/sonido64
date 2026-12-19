@@ -98,4 +98,16 @@ t3, c3, pat3 = run([], prg=d.files[b'GFX'][1])
 check('MAKE\'d program that took the screen: sys_quit', t3.endswith('<CLR>') and c3.halt == 'returned' and not untouched(c3, pat3), t3)
 t, c, pat = run([')MAKE X', ')OFF'], disk=Disk({}))
 check(')MAKE without QUAD-LX: says so', 'NOTHING TO RUN' in t, t[-200:])
+# --- (0.80) RUN/STOP at the prompt: the sounds off (the three gates, the volume), not echoed
+def hush(prg, stop):
+    c = C64([((3,) if stop else (), '')], (), Disk({}), None)
+    data = open(prg, 'rb').read()
+    c.load_prg(data)
+    for a, v in ((0xD404, 0x11), (0xD40B, 0x21), (0xD412, 0x41), (0xD418, 0x0F)):
+        c.mem[a] = v
+    t = c.run(sys_address(data))
+    return [c.mem[a] for a in (0xD404, 0xD40B, 0xD412, 0xD418)], t
+s0, _ = hush(os.path.join(D, 'apl.r64'), False)
+s1, t = hush(os.path.join(D, 'apl.r64'), True)
+check('RUN/STOP at the prompt: gates off, volume 0 (none: as they were)', s0 == [0x11, 0x21, 0x41, 15] and s1 == [0, 0, 0, 0] and '{3}' not in t, (s0, s1, t[-80:]))
 print('FAILURES:', fails)

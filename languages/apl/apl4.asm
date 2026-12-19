@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.18 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.19 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.18 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.19 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -375,7 +375,7 @@ nmrepl: LDX qu_sp
         JSR basout
         JSR fontinit
         JMP mready
-getline: JSR fkwait             ; a function key: its command
+getline: JSR edwait             ; (0.80) the line typed (RUN/STOP: the sounds off)
         LDX #0
 gl1:    STX GLX
         JSR CHRIN

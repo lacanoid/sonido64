@@ -32,7 +32,6 @@ NDX    = $C6
 KEYD   = $0277
 RVS    = $C7
 BLNSW  = $CC
-BLNON  = $CF
 QTSW   = $D4
 INSRT  = $D8
 TIME   = $A0
@@ -40,7 +39,6 @@ BUF    = $0200
 CINV   = $0314
 IBSOUT = $0326        ; CHROUT's vector (rt_fout's collector)
 COLOR  = $0286
-GDCOL  = $0287
 MODE   = $0291
 KEEP_MARK = $0137
 KEEP_COLS = $013C
@@ -71,6 +69,22 @@ L_HOOK = $034C
 MEM_NUCLEUS = $CF00   ; xdos64's nucleus: "XD", its LAUNCH_VERSION, JMP l_run, JMP l_hook
 .endif
 LAUNCH_V = 5
+.ifdef C128
+BLNON  = $0A26        ; (128) the 40 columns' cursor: shown (bit 7), the
+GDBLN  = $0A29        ;  character and colour under it (the editor's)
+GDCOL  = $0A2A
+USER   = $E2          ; (128) the cursor's line's colours
+BITABL = $035E        ; (128) the rows that go on from the row above (a bit each)
+.else
+BLNON  = $CF          ; the blinking cursor shown now when not 0
+GDBLN  = $CE          ; the character under it
+GDCOL  = $0287        ; its colour
+USER   = $F3          ; the cursor's line's colours (2 bytes)
+LDTB1  = $D9          ; the rows' line links: bit 7, a line starts there
+AUTODN = $0292        ; not 0: a line grown to a second row pushes the rows below down
+PNT    = $D1          ; the cursor's (logical) line on the screen
+PNTR   = $D3          ; the cursor's column in it
+.endif
 .ifdef C128
 KYNDX  = $D1          ; (128) a function key's text: its bytes left
 KEYIDX = $D2          ; (128) and where it is in PKYBUF
@@ -2283,6 +2297,14 @@ ff_rvs: LDA IA
         RTS
 .endif
 
+; rt_hush: (0.80) the sounds off, as sys_back ends them: the three voices'
+; gates, the volume (each sound statement sets it again); A = 0 after
+rt_hush: LDA #0
+        STA SID+4
+        STA SID+11
+        STA SID+18
+        STA SID+24
+        RTS
 ; ---------------- RUN/STOP + RESTORE (0.15) ----------------
 ; sys_init puts rt_nmi in NMINV, sys_back the system's back. RESTORE alone
 ; returns; with RUN/STOP: the screen, the SID, the IRQ as at the start,
@@ -2474,11 +2496,7 @@ sys_back: JSR io_fast            ; (0.19) the speed as it was
         STA NMINV
         LDA qu_nmi+1
         STA NMINV+1
-        LDA #0
-        STA SID+4
-        STA SID+11
-        STA SID+18
-        STA SID+24
+        JSR rt_hush             ; (A = 0)
         STA VIC_IMR
         LDA #$FF
         STA VIC_IRR

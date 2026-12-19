@@ -127,4 +127,16 @@ t, c = turbo_run(['LOAD "T"', 'RUN', 'BYE'], d)
 k = bytes(b for s, b in c.scr_speeds if s == 15)
 check('turbo: PRINT after CLOSE and the prompt at full speed', b'K= 1234' in k and b'READY.' in k[-12:], k[-60:])
 check('turbo: a program\'s WRITE and READ at 1 MHz, the speed back', c.io_speeds == {0} and c.mem[0xD031] == 15 and 'K= 1234' in t, (c.io_speeds, c.mem[0xD031], t[-200:]))
+# --- (0.80) RUN/STOP at the prompt: the sounds off (the three gates, the volume), not echoed
+def hush(prg, stop):
+    c = C64([((3,) if stop else (), '')], (), Disk({}), None)
+    data = open(prg, 'rb').read()
+    c.load_prg(data)
+    for a, v in ((0xD404, 0x11), (0xD40B, 0x21), (0xD412, 0x41), (0xD418, 0x0F)):
+        c.mem[a] = v
+    t = c.run(sys_address(data))
+    return [c.mem[a] for a in (0xD404, 0xD40B, 0xD412, 0xD418)], t
+s0, _ = hush('fortran.r64', False)
+s1, t = hush('fortran.r64', True)
+check('RUN/STOP at the prompt: gates off, volume 0 (none: as they were)', s0 == [0x11, 0x21, 0x41, 15] and s1 == [0, 0, 0, 0] and '{3}' not in t, (s0, s1, t[-80:]))
 print('FAILURES:', fails)
