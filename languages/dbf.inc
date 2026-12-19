@@ -23,8 +23,8 @@
 ;
 ; The program gives: FX (the file), fchan (its KERNAL file), recio (its
 ; record's items, RWM 2-5 calling dbslot for each), the item routines
-; (ldnum, fmtitem, parsestr, stnum, strmove, s1num, prsl), rterr, EOFPOS
-; and DTOP (the room between them is free while it runs), DBP and DBR in
+; (ldnum, fmtitem, parsestr, stnum, strmove, s1num, prsl), rterr, NFILE,
+; FDBF, FTMP, EOFPOS and DTOP (the room between them is free while it runs), DBP and DBR in
 ; the zero page, the scratch named below. About 1.6 KB.
 ; ===========================================================================
 B_CNT  = 0              ; a file's block (DBS bytes): the records (2)
@@ -48,43 +48,48 @@ scrnm:  .byte "S0:DBFTMP0",0
 dberr:  JSR rterr
         .byte "DBF",0
 
-; DBR the record buffer, then the files' blocks: above the tokens, in
-; the room the items leave (checked: up to the end of file FX's block)
-dbptr:  CLC
-        LDA EOFPOS
-        ADC #2
+; above the tokens, in the room the items leave: the files' blocks (file
+; FX's at EOFPOS+2 + DBS*FX), up to the last .DBF file's, then DBR, the
+; record buffer (0.21: as long as a read needs, checked in dbrd; it was
+; 256 bytes before the blocks, and POLYDBF did not fit: the user, 0.81,
+; "POLYDBF STARTS OK, BUT STOPS WITH ?DBF ERROR LINE 800"). No room: ?OUT
+; OF MEMORY ERROR (it was ?DBF ERROR)
+dbptr:  LDX FX
+        JSR dbpx
+        STA DBP
+        STY DBP+1
+        LDX NFILE
+dbq1:   DEX                     ; (FX's is one: the loop ends there)
+        LDA FDBF,X
+        BEQ dbq1
+        INX
+        JSR dbpx
         STA DBR
-        STA DBP
-        LDA EOFPOS+1
-        ADC #0
-        STA DBR+1
-        STA DBP+1
-        INC DBP+1
-        LDX FX
-        INX                     ; X+1 blocks on: the end of FX's
-dbp1:   CLC
-        LDA DBP
-        ADC #DBS
-        STA DBP
-        BCC dbp1a
-        INC DBP+1
-dbp1a:  DEX
-        BNE dbp1
+        STY DBR+1
         CMP DTOP                ; below the items?
-        LDA DBP+1
+        TYA
         SBC DTOP+1
         BCS dbp3
-        SEC
-        LDA DBP
-        SBC #DBS
-        STA DBP
-        BCS dbp2
-        DEC DBP+1
-dbp2:   RTS
-dbp3:   JMP dberr
+        RTS
+dbp3:   JSR rterr
+        .byte "OUT OF MEMORY",0
+; dbpx: EOFPOS + 2 + DBS * X -> A (low), Y (high)
+dbpx:   LDY EOFPOS+1
+        LDA EOFPOS
+        CLC
+        ADC #2
+        BCC dbx2
+dbx1:   INY
+dbx2:   DEX
+        BMI dbx9
+        CLC
+        ADC #DBS
+        BCC dbx2
+        BCS dbx1
+dbx9:   RTS
 
-; dbrd: A bytes of file DLFN into DBR (dbrdx: DBR + X); carry set when
-; they all came
+; dbrd: A bytes of file DLFN into DBR (dbrdx: DBR + X), the room checked
+; (they end at DTOP at most); carry set when they all came
 dbrd:   LDX #0
 dbrdx:  STA DRQ
         STA RBN
@@ -95,6 +100,18 @@ dbrdx:  STA DRQ
         LDA DBR+1
         ADC #0
         STA RBP+1
+        LDA RBP
+        CLC
+        ADC DRQ
+        STA FTMP
+        LDA RBP+1
+        ADC #0
+        STA RBN+1               ; (the end's high byte, a moment)
+        LDA DTOP
+        CMP FTMP
+        LDA DTOP+1
+        SBC RBN+1
+        BCC dbp3
         LDA #0
         STA RBN+1
         STA RSTOP
