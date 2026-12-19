@@ -171,11 +171,10 @@ By release, the newest first.
 
 Fixed: you reported it
 ----------------------
+[ ] COBOL: POLYDBF SORTS TO THE END
 [ ] CHECKLIST #PUZZLE, Q: LIST BACK
 [ ] #COBOL, POLYSORT, EXIT: LIST BACK
-[ ] PREFS: USE and SAVE close it;
-    REBOOT at the right; buttons
-    padded
+[ ] PREFS: USE/SAVE CLOSE; REBOOT OK
 [ ] CALC F7: the keys HX DC OC BN
     (DEC read DECK)
 [ ] ISHOWSPEED on 9 and 10: no row
