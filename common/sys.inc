@@ -100,6 +100,7 @@ ERRPTRS = $A328                 ; (our name) the error messages' addresses,
 READY   = $A474                 ; print READY. and go to the main loop
 NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
                                 ; BASIC's own error handler
+BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map)
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
 RUNC    = $A659                 ; clear the variables, as RUN
@@ -171,6 +172,9 @@ STREND  = $31                   ; the end of the arrays
 FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
 CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
+HIGHDS  = $58                   ; BLTU: the block's new end + 1
+HIGHTR  = $5A                   ; BLTU: the block's end + 1
+LOWTR   = $5F                   ; BLTU: the block's start
 TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
 ZP_FREE = $FB                   ; (our name) $FB-$FE, free for programs
 FACEXP  = $61                   ; BASIC's floating point accumulator FAC:

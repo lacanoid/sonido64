@@ -25,12 +25,12 @@ FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and
 | $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
 | $F200-$FCFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part; $F300-$FDFF until 0.04) |
 | EDITOR, $C000-$C5EF, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD, the PETSCII codes: 1520 bytes, 27 of raster.inc's variables |
-| EDITOR, $C000-$C7BE | the bitmap part, the PETSCII codes, both layouts: 1983 bytes (the guard's copy in it) |
+| EDITOR, $C000-$C7FB | the bitmap part, the PETSCII codes, both layouts: 2044 bytes (the guard's copy in it) |
 | HIGH: $E000-$FF3F, $D800-$DBE7, $DC00 | the bitmap (under the KERNAL), its colours, the pointer's picture (under I/O): VIC bank 3 |
 | LOW: $2000-$3F3F, $0C00-$0FE7, $0801-$0804 | the bitmap, its colours (sprite 7's pointer at $0FFF, its picture at $02C0 as in text), the mark: VIC bank 0; TXTTAB $4001 |
 | $D000-$D3E7 | (both) a copy of the text the bitmap shows (under I/O) |
 
-The file is 7487 bytes (0.05: 7067, 0.04: 6765, 0.01: 2697).
+The file is 7548 bytes (0.05: 7067, 0.04: 6765, 0.01: 2697).
 
 ## The driver
 
@@ -53,10 +53,10 @@ The KERNAL's screen editor goes on at $0400 as ever (CHRIN, the cursor, LIST); t
 
 **LOW**, as the C128's `GRAPHIC`: the bitmap at $2000-$3F3F, its colours at $0C00, BASIC from $4001. It is BASIC's bitmap: it comes on at BASIC's READY (IMAIN), from CLI when it is left for BASIC.
 
-- **At READY, asked** (`SCREEN BITMAP`, CHR$(2) with TXTTAB low): NEW at $4001 when the program at TXTTAB is none or starts with SYS (SCREEN itself, a shell); a BASIC program there is kept and `?OUT OF MEMORY` said (NEW, then CHR$(2)). Then the mark at $0801-$0804, and on. CHR$(2) with TXTTAB at $4001 and the mark there: on at once.
+- **At READY, asked** (`SCREEN BITMAP`, CHR$(2) with TXTTAB low): NEW at $4001 when the program at TXTTAB is none or starts with SYS (SCREEN itself, a shell); a BASIC program there is moved up to $4001, as the C128's `GRAPHIC` does (the user: "Move it up"): CLR, BASIC's `BLTU` (from the top down: the overlap), `LNKPRG`; `?OUT OF MEMORY`, the program kept, when its end would pass FRETOP. A program typed or loaded with `,8,1` and CHR$(2): it runs at $4001 (SCREEN and CLI themselves load at $0801, so a program there is gone before they run). Then the mark at $0801-$0804, and on. CHR$(2) with TXTTAB at $4001 and the mark there: on at once.
 - **A program loaded at $0801** (`LOAD"X",8,1`, a shell, the REU's cache or swap): its first bytes go over the mark, so the IRQ and CHROUT draw no more (text again), and at READY TXTTAB is put back at $0801 (`LNKPRG`), as for any load there. So SCREEN, SCRTEST and every $0801 program end LOW; `LOAD"X",8` (a BASIC program) goes to $4001 and runs there.
-- RUN/STOP + RESTORE: text, TXTTAB and the program kept; CHR$(2) on again. BASIC's routines used: `LNKPRG`, `RUNC` (CLR at the move; [ROM.md](ROM.md)).
-- VICE (x64sc 3.10, PAL and NTSC; HIGH without xdos64, LOW forced and with xdos64 V0.24): `SCREEN BITMAP` picks HIGH alone and LOW with xdos64 (its library at $E000 unchanged), `H` refused with it; LOW: a program typed and RUN at $4001, `LOAD"HELLO",8` to $4001 and RUN, ESC `=` places X at row 5 column 10, papers; `LOAD"SCRTEST",8,1`: text, TXTTAB $0801, SCRTEST runs; a BASIC program at $0801: `?OUT OF MEMORY`, kept; RUN/STOP + RESTORE (sc_stop) and CHR$(2) again; HIGH: SCRTEST C as before, a `#E` program parks it (IMAIN as found) and it comes back; FULL after OFF hooks no IMAIN.
+- RUN/STOP + RESTORE: text, TXTTAB and the program kept; CHR$(2) on again. BASIC's routines used: `BLTU`, `LNKPRG`, `RUNC` ([ROM.md](ROM.md)).
+- VICE (x64sc 3.10, PAL and NTSC; HIGH without xdos64, LOW forced and with xdos64 V0.24): `SCREEN BITMAP` picks HIGH alone and LOW with xdos64 (its library at $E000 unchanged), `H` refused with it; LOW: a program typed at $0801 (strings, variables, a GOTO) and CHR$(2): moved, LIST and RUN right at $4001, also with xdos64 on NTSC; one too big (VARTAB poked to $8C03): `?OUT OF MEMORY`, kept, TXTTAB $0801; NEW, then CHR$(2): on; a program typed and RUN at $4001, `LOAD"HELLO",8` to $4001 and RUN, ESC `=` places X at row 5 column 10, papers; `LOAD"SCRTEST",8,1`: text, TXTTAB $0801, SCRTEST runs; RUN/STOP + RESTORE (sc_stop) and CHR$(2) again; HIGH: SCRTEST C as before, a `#E` program parks it (IMAIN as found) and it comes back; FULL after OFF hooks no IMAIN.
 
 ![SCREEN BITMAP LOW with xdos64: BASIC from $4001, LOAD and RUN, a green paper](img/screen_bitmap_low.png)
 

@@ -2770,10 +2770,10 @@ bm_sig: .byte "SC", $C2, $CD
 ; bm_main: IMAIN, BASIC's direct mode (READY, each line typed). LOW: a
 ; program loaded over the bitmap (its mark gone): TXTTAB back at MEM_TPA,
 ; as for any load there. The bitmap asked for (bm_pend) with TXTTAB below
-; TXT_LO: NEW there, as the C128's GRAPHIC moves it, when the program at
-; TXTTAB is none or machine code (its first statement SYS: SCREEN itself,
-; a shell); a BASIC program there: ?OUT OF MEMORY, it is kept. Then the
-; mark written, the bitmap on
+; TXT_LO: NEW there when the program at TXTTAB is none or machine code
+; (its first statement SYS: SCREEN itself, a shell); a BASIC program moved
+; up there, as the C128's GRAPHIC does (BLTU; ?OUT OF MEMORY past FRETOP,
+; it is kept). Then the mark written, the bitmap on
 TK_SYS = $9E                    ; (BASIC's token)
 bm_main:
         lda bm_tt
@@ -2791,8 +2791,9 @@ bm_main:
         jsr bm_off
 @pend:  lda bm_pend
         and bm_low
-        beq @r
-        lda #0
+        bne :+
+        jmp (old_main)
+:       lda #0
         sta bm_pend
         lda TXTTAB+1
         cmp #>TXT_LO
@@ -2803,21 +2804,54 @@ bm_main:
         ldy #4
         lda (TXTTAB),y
         cmp #TK_SYS
-        beq @new
-        ldx #$10                ; ?OUT OF MEMORY (READY again: not asked)
-        jmp (IERROR)
+        bne @move
 @new:   lda #0                  ; NEW at TXT_LO
-        sta TXT_LO-1
         sta TXT_LO
         sta TXT_LO+1
+        lda #<(TXT_LO+2)
+        ldy #>(TXT_LO+2)
+        bne @set                ; (A: <(TXT_LO+2), not 0)
+@move:
+        jsr RUNC                ; a BASIC program: moved up, as the C128's
+        lda TXTTAB              ;  GRAPHIC does (CLR first: nothing for
+        sta LOWTR               ;  REASON's string collection; the stack
+        lda TXTTAB+1            ;  reset, so no RTS after)
+        sta LOWTR+1
+        lda VARTAB              ; BLTU: LOWTR-HIGHTR to end at HIGHDS,
+        sta HIGHTR              ;  VARTAB + TXT_LO - TXTTAB
+        lda VARTAB+1
+        sta HIGHTR+1
+        lda #<TXT_LO
+        sec
+        sbc TXTTAB
+        sta bm_n
+        lda #>TXT_LO
+        sbc TXTTAB+1
+        tay
+        lda bm_n
+        clc
+        adc VARTAB
+        sta HIGHDS
+        pha
+        tya
+        adc VARTAB+1
+        sta HIGHDS+1
+        tay
+        pha
+        lda HIGHDS
+        jsr BLTU                ; (no room under FRETOP: ?OUT OF MEMORY, kept)
+        pla
+        tay
+        pla
+@set:   sta VARTAB
+        sty VARTAB+1
+        lda #0
+        sta TXT_LO-1
         lda #<TXT_LO
         sta TXTTAB
         lda #>TXT_LO
         sta TXTTAB+1
-        lda #<(TXT_LO+2)
-        sta VARTAB
-        lda #>(TXT_LO+2)
-        sta VARTAB+1
+        jsr LNKPRG
         jsr RUNC                ; (CLR: the stack reset, so no RTS after)
         inc bm_tt
 @mark:  ldx #3

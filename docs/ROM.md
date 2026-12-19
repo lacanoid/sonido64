@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-48 of the 60 undocumented routines and tables are used, by 35 of the 43 programs.
+49 of the 61 undocumented routines and tables are used, by 35 of the 43 programs.
 
 ## The undocumented routines used
 
@@ -12,6 +12,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | ERRPTRS | $A328 | (our name) the error messages' addresses, a word each from error 1; each message's last letter with bit 7 set |  | data, no RAM | txed64 |
 | READY | $A474 | print READY. and go to the main loop |  | (no return) BASIC's main loop; first the string stack TEMPPT-LASTPT $16-$17 and TEMPST $19-$1B (the READY. text), MSGFLG $9D, then BUF, TXTPTR $7A-$7B, CURLIN+1 $3A and what is typed (traced in c64disasm) | kick64 |
 | NERROR | $E38B | (our name) IERROR's value after a reset: BASIC's own error handler |  | (a vector value for IERROR, not called) if called: CLRCHN, CHANNL $13, TEMPPT $16, the stack reset, the message, then READY (traced in c64disasm) | prefs |
+| BLTU | $A3B8 | move a block up (bltu in the 1994 map): LOWTR-HIGHTR (end + 1) to end at HIGHDS, from the top down; A/Y = the new STREND | LOWTR $5F-$60, HIGHTR $5A-$5B, HIGHDS $58-$59; REASON: A/Y against FRETOP $33-$34 (else the strings collected, then ?OUT OF MEMORY through IERROR) | STREND $31-$32, INDEX $22, LOWTR- HIGHTR, HIGHDS (traced in the ROM) | screen |
 | LNKPRG | $A533 | set every line's link (linkprg in the 1994 map) | TXTTAB $2B-$2C, the program | INDEX $22-$23, the links (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, screen, xdos64, kick64 |
 | RUNC | $A659 | clear the variables, as RUN | TXTTAB $2B-$2C, VARTAB $2D-$2E, MEMSIZ $37-$38 | TXTPTR $7A-$7B, ARYTAB-STREND $2F-$32, FRETOP $33-$34, TEMPPT $16, OLDTXT+1 $3E, DATPTR $41-$42, SUBFLG $10; CLALL (LDTND-DFLTO $98-$9A; to a serial device STATUS $90, C3PO-BSOUR $94-$95, $A3, $A5); the stack reset (S to $01FA), only the return address kept ($01F9-$01FA), the caller's frames gone (traced in c64disasm) | mb64, imon, checklist, getinfo, prefs, read, run64, screen, xdos64, txed64, kick64 |
 | STXTPT | $A68E | the text pointer to the program's start | TXTTAB $2B-$2C | TXTPTR $7A-$7B | mb64, imon, checklist, getinfo, prefs, read, run64, xdos64, txed64, kick64 |
@@ -91,7 +92,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | read | LNKPRG, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | regex | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | run64 | LNKPRG, RUNC, STXTPT, NEWSTT | $10, $16, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
-| screen | LNKPRG, RUNC, BASSFT | $10, $13, $16, $22-$23, $2B-$34, $37-$38, $3E, $41-$42, $7A-$7B, $80, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
+| screen | BLTU, LNKPRG, RUNC, BASSFT | $10, $13, $16, $22-$23, $2B-$34, $37-$38, $3E, $41-$42, $58-$5B, $5F-$60, $7A-$7B, $80, $90, $94-$95, $98-$9A, $A3, $A5, $01F9-$01FA |
 | sysinfo | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | uilab | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, KEY, NMI_KERNAL | $01, $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $0277-$0280, $0287, $028B-$028F |
@@ -153,4 +154,4 @@ Their assembler takes plain addresses; JSR and JMP into $A000-$BFFF, $E000-$E4FF
 
 - **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:2226)
 - **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:2226)
-- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:2226); CLSR $E544 (languages/apl/build.asm:1880)
+- **APL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT

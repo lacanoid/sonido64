@@ -130,6 +130,16 @@ NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
                                 ;   called) if called: CLRCHN, CHANNL $13,
                                 ;   TEMPPT $16, the stack reset, the message,
                                 ;   then READY (traced in c64disasm)
+BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map):
+                                ; LOWTR-HIGHTR (end + 1) to end at HIGHDS,
+                                ; from the top down; A/Y = the new STREND
+                                ; reads: LOWTR $5F-$60, HIGHTR $5A-$5B,
+                                ;   HIGHDS $58-$59; REASON: A/Y against
+                                ;   FRETOP $33-$34 (else the strings
+                                ;   collected, then ?OUT OF MEMORY through
+                                ;   IERROR)
+                                ; writes: STREND $31-$32, INDEX $22, LOWTR-
+                                ;   HIGHTR, HIGHDS (traced in the ROM)
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
                                 ; reads: TXTTAB $2B-$2C, the program
@@ -452,6 +462,9 @@ STREND  = $31                   ; the end of the arrays
 FRETOP  = $33                   ; the bottom of the strings
 MEMSIZ  = $37                   ; the top of BASIC's memory
 CURLIN  = $39                   ; the line number BASIC is running ($FF.. direct)
+HIGHDS  = $58                   ; BLTU: the block's new end + 1
+HIGHTR  = $5A                   ; BLTU: the block's end + 1
+LOWTR   = $5F                   ; BLTU: the block's start
 TXTPTR  = $7A                   ; the address BASIC is reading (CHRGET's)
 ZP_FREE = $FB                   ; (our name) $FB-$FE, free for programs
 FACEXP  = $61                   ; BASIC's floating point accumulator FAC:
