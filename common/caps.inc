@@ -3,6 +3,9 @@
 ; tests, common/detect.inc); a clear bit in CAP_KNOWN means "not tested
 ; yet", not "no".
 
+XD_BLD    = XD_VER - 1          ; xdos64's build (0.28): 0 XDOS64, 'O'
+                                ; XDOS64O, 'S' XDOS64S (docs/XDOS.md, Builds;
+                                ; before 0.28 not written: show A-Z only)
 XD_VER    = $CFDB               ; xdos64's version: 4 characters, as it
                                 ; shows it ("0.11")
 CAP_REU   = $CFDF               ; the REU's last bank of 64 KB: its size is

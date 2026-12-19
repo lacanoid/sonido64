@@ -6,7 +6,9 @@ prg ubench bench
 if DISK=main
 prg mb64
 end
-prg getinfo xdos64
+# XDOS64O beside XDOS64 (0.28, the user: "xdos64o for old firmware";
+# RUN64 and Bench load XDOS64 by name)
+prg getinfo xdos64 xdos64o
 file cli.app.prg cli.app
 if FEEDBACK
 prg fbline

@@ -16,6 +16,10 @@ prg boxes lissajous balls raster planets
 r64 deepnote keycaps
 folder system
 prg ubench
+# XDOS64S, the small core (0.28, the user: "XDOS64S for small."): not
+# loaded at start (KP_NOCORE; RUN64 and Bench would look for XDOS64):
+# run from Bench when wanted (sounds, with an REU the cache and the clip)
+prg xdos64s
 file gm.in64 gm.in64,u
 file ui.sn64 ui.sn64,u
 folder
