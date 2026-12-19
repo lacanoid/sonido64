@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **CHECKLIST 0.30** reads its arguments only from a command line meant for it: coming back from a program it took the list's name from what that program or the launcher left in BASIC's input buffer (the user on 0.81: "NO LOADED "UZZLE". WHERE IS "P"", and "IT LOST A FILE AFTER RETURNING FROM POLYSORT").
 - **DUP 0.05: the undo copy** (the user: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."): its engine is now `common/dupcore.inc`, DISK UTILITY's first step; before any write DUP keeps the directory's track in the REU, and `DUP UNDO` puts it back, asked, even after a reset (another disk refused, `/F` past the ID).
 - **FORTH 0.01** (the user: "start forth"): step 1 of [docs/FORTH.md](docs/FORTH.md), an interactive Forth on the languages disk: `2 3 + .` at OK shows 5, words defined with `:` and `;`; 102 words, 48 stack cells, 40 KB for the dictionary; errors in the other languages' style; RUN/STOP + RESTORE back to OK; BYE back to Bench.
 - **xdos64 0.28 in three builds** (the user: "the xdos64 should be default for new firmware. xdos64o for old firmware. perhaps also another smaller variation for a feeble plain c64?"; "XDOS64S for small."): XDOS64 for firmware 3.15 and later (46 blocks), XDOS64O for old firmware (46), XDOS64S for a plain C64 (22 blocks, on plain.d64). What a build leaves out answers carry set; INFO 0.20 and SYSINFO 0.11 show the build (`XDOS64O 0.28`).

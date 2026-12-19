@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.29"
+.define CHECKLIST_VERSION "0.30"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3923,9 +3923,28 @@ take_args:
         sta ftype
         lda BUF                 ; run from BASIC: none
         bpl :+
-        rts
-:
-        ldy COUNT
+@x:     rts
+:       ldx #0                  ; (0.30) a command line for CHECKLIST only:
+        ldy #0                  ;  "CHECKLIST" in the name before COUNT
+@cl:    cpx COUNT               ;  ("UZZLE", "T.": a launcher's return,
+        bcs @x                  ;  BUF another program's line or the
+        lda BUF,x               ;  shell's "//:CHECKLIST.R*", COUNT
+        inx                     ;  stale)
+        cmp sh_file,y
+        beq :+
+        ldy #0
+        cmp sh_file
+        bne @cl
+:       iny
+        cpy #9
+        bcc @cl
+        ldy COUNT               ; COUNT at the name's end: a space or $00
+        cpy #88
+        bcs @x
+        lda BUF,y
+        beq @x
+        cmp #' '
+        bne @x
 :       lda BUF,y               ; spaces
         cmp #' '
         bne :+

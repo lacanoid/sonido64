@@ -171,8 +171,8 @@ By release, the newest first.
 
 Fixed: you reported it
 ----------------------
-[ ] BENCH: FBLINE in BIN, RETURN:
-    back in BENCH (was a crash)
+[ ] CHECKLIST #PUZZLE, Q: LIST BACK
+[ ] #COBOL, POLYSORT, EXIT: LIST BACK
 [ ] PREFS: USE and SAVE close it;
     REBOOT at the right; buttons
     padded
