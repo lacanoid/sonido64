@@ -747,6 +747,20 @@ do_export:
 @row:   lda li
         cmp fx_count
         bcs @done
+        jsr ex_line
+        lda #$0A
+        jsr CHROUT
+        inc li
+        jmp @row
+@done:  jsr close_file
+        bcs @r
+        lda #<txt_exported
+        ldx #>txt_exported
+        jmp msg
+@r:     rts
+
+; ex_line: effect li's line, to its CR (COPY's text too, menu.inc)
+ex_line:
         lda #<asc_byte
         ldx #>asc_byte
         jsr out_str
@@ -784,17 +798,7 @@ do_export:
         jsr CHROUT
         jsr out_name
         lda #$0D
-        jsr CHROUT
-        lda #$0A
-        jsr CHROUT
-        inc li
-        jmp @row
-@done:  jsr close_file
-        bcs @r
-        lda #<txt_exported
-        ldx #>txt_exported
-        jmp msg
-@r:     rts
+        jmp CHROUT
 
 ; out_str: A/X -> ASCII text, 0-terminated
 out_str:

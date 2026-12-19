@@ -8,7 +8,10 @@
 ; RANDOM, COPY, PASTE; anywhere else the files and the rest. SHIFT+RETURN
 ; opens the chosen effect's (or idea's) menu under it, its first item lit.
 ; COPY keeps the effect's 12 bytes (clip_row); PASTE on the list puts them
-; all into the chosen effect, on a field only that field's.
+; all into the chosen effect, on a field only that field's. With xdos64
+; and an REU (0.81) the shared clipboard too (docs/CLIPBOARD.md): COPY
+; puts T, the export's line, and E, the 12 bytes; PASTE takes E from it
+; (another KLING's), else clip_row.
 ; The cells under a menu are kept in filebuf (idle while it is open).
 ; ===========================================================================
 
@@ -162,12 +165,14 @@ mn_copy:
         dey
         bpl :-
         sty clip_ok             ; ($FF)
+        jsr cl_put              ; the shared clipboard too
         lda #<txt_copied
         ldx #>txt_copied
         jmp msg
 
 ; PASTE on the list: all 12 bytes into the chosen effect
 mn_paste:
+        jsr cl_get
         lda clip_ok
         beq mn_no
         jsr sel_row
@@ -180,6 +185,7 @@ mn_paste:
 
 ; a field: PASTE (from clip_row), DEFAULT (def_row), AS LOADED, RANDOM
 fl_paste:
+        jsr cl_get
         lda clip_ok
         beq mn_no
         lda #<clip_row
@@ -312,6 +318,51 @@ mn_mhi: .byte >mn_fx, >mn_idea, >mn_fld, >mn_gen
 mn_alo: .byte <a_fx, <a_idea, <a_fld, <a_gen
 mn_ahi: .byte >a_fx, >a_idea, >a_fld, >a_gen
 
+; cl_put: the chosen effect on the shared clipboard: T, its export line
+; (ex_line through cl_cap: lower case letters as PETSCII's upper case),
+; then E, its 12 bytes; an idea: E alone. Nothing without xdos64 and an REU
+        .segment "CODE3"
+cl_put: lda #0
+        sta cl_n
+        sta cb_blk+CB_N         ; (clip_put's start: an idea has no T)
+        sta cb_len+1
+        lda IBSOUT              ; CHROUT to cl_cap: effect sel's line (an
+        pha                     ;  idea's: made, not used)
+        lda IBSOUT+1
+        pha
+        lda #<cl_cap
+        sta IBSOUT
+        lda #>cl_cap
+        sta IBSOUT+1
+        lda sel
+        sta li
+        jsr ex_line
+        pla
+        sta IBSOUT+1
+        pla
+        sta IBSOUT
+        jmp cl_pt
+        .segment "CHCODE"
+cl_pt:  ldx lmode
+        bne cl_pe
+        lda cl_n
+        sta cb_len
+        lda #'T'
+        ldx #<filebuf
+        ldy #>filebuf
+        jsr clip_add
+cl_pe:  jsr sel_row
+        lda #12
+        sta cb_len
+        lda #'E'
+        ldx ptr
+        ldy ptr+1
+        jsr clip_add
+        jmp clip_done
+
+        .segment "BSS2"         ; (EDMEM: HIGH is full)
+cl_n:     .res 1                ; cl_cap: the line's bytes
+cl_x:     .res 1
         .segment "BSS"
 mn_k:     .res 1                ; the menu open (MN_FX ...)
 clip_ok:  .res 1                ; COPY: clip_row holds an effect

@@ -70,6 +70,7 @@
 ;                     variables, the font, the screen; below $A000 or
 ;                     $C000-$CBFF). 20 bytes; nothing without xdos64 0.19
 ;                     and an REU, or with the effects off (KD_NOFX).
+;   APP_INIT_INIT = 1 sys_init in INIT (KLING: run once, then filebuf)
 ;   APP_INIT_HI = 1   sys_init (and the needs' check) in HICODE: a full CODE
 ;   APP_TVOFF = 1     with it, jsr sys_tvoff: the same alone (CHOOSE, before
 ;                     sys_back)
@@ -158,6 +159,9 @@ qu_zp:    .res QUIT_ZP_N
 .ifdef APP_INIT_HI
         .pushseg                ; (sys_init where there is room)
         .segment "HICODE"
+.elseif .defined(APP_INIT_INIT)
+        .pushseg                ; (run once, then the program's buffer)
+        .segment "INIT"
 .endif
 sys_init:
         tsx                     ; the caller's: before this JSR
@@ -311,7 +315,7 @@ ap_ult:   .byte "AN ULTIMATE", 0
 .ifdef APP_DETECT
         .include "detect.inc"
 .endif
-.ifdef APP_INIT_HI
+.if .defined(APP_INIT_HI) .or .defined(APP_INIT_INIT)
         .popseg
 .endif
 

@@ -62,6 +62,7 @@ QUIT_ZP_N = $8E                 ;  $22-$31, and the driver's, $1E-$1F, in it)
 QUIT_DATA = 1                   ;  its variables in DATA (BSS is cleared)
 QUIT_HOOK = 1                   ;  quit_hook: the driver silent
 APP_QUITFX = $8000              ;  the TV off on quitting: 6 pages lent (BSS, dead by then)
+APP_INIT_INIT = 1               ;  sys_init in INIT (then filebuf)
 KEY_SPACE = $20
 SPR_DATA = $3700                ; the pointer: block $DC (SPRITES, kling.cfg)
 KEY_CBM_Q = $AB                 ; C= + Q
@@ -1059,6 +1060,13 @@ CH_STAY = 1                     ; the drive left in the file's directory
         .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
 
         .segment "CHCODE"       ; (in HIGH: MAIN is full)
+CLIP_XDOS_ONLY = 1              ; the clipboard (docs/CLIPBOARD.md): xdos64's,
+CLIP_PUT = 1                    ;  with an REU, only (no room for the own
+CLIP_GET0 = 1                   ;  copy): COPY, PASTE (menu.inc), C= V
+CB_BLK_AT = filebuf + FILE_MAX - CB_BLK ; (its block: filebuf's end, idle
+                                ;  while a name is typed or a menu acts)
+        .include "clip.inc"
+LE_CLIP = 2                     ; (names of 8: one fill of 10)
         .include "lineed.inc"   ; typing a name (disk.inc), the feedback line
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "KLING V", VERSION
@@ -1282,7 +1290,11 @@ detect_sid:
         rts
 
         .include "builtin_init.s" ; (bi_rows, bi_names, bi_count: INIT)
-INIT_MAX = $52B                 ; INIT's bytes (filebuf's first part; FBUF the rest)
+.ifdef FEEDBACK                 ; INIT's bytes (sys_init's in them since 0.81;
+INIT_MAX = $5B2                 ;  the plain disk's, no feedback line: 11 less)
+.else
+INIT_MAX = $5A7
+.endif                          ; (filebuf's first part; FBUF the rest)
         .assert __INIT_SIZE__ >= INIT_MAX, lderror, "INIT: less than INIT_MAX (filebuf short)"
         .segment "FBUF"
         .res FILE_MAX - INIT_MAX
@@ -1292,8 +1304,32 @@ INIT_MAX = $52B                 ; INIT's bytes (filebuf's first part; FBUF the r
         .res $C0                ; the pointer, the scope, the envelope
 ; the fourth block is spare: a table here makes the file shorter (0.49)
 pw_pct: .byte 0, 6, 13, 19, 25, 31, 38, 44, 50, 56, 63, 69, 75, 81, 88, 94
-        .res $40 - 16
-        .assert * = $3800, error, "sprites must end at the font"
+spr_spare:
+; menu.inc's cl_cap and cl_get (0.81: the shared clipboard)
+; cl_get: E from the shared clipboard to clip_row (as a COPY there)
+cl_get: lda #12
+        jsr clip_g0
+        lda #'E'
+        ldx #<clip_row
+        ldy #>clip_row
+        jsr clip_get
+        bcs :+
+        lda #$FF
+        sta clip_ok
+:       rts
+; cl_cap: CHROUT's byte A to filebuf (X, Y kept)
+cl_cap: stx cl_x
+        ldx cl_n
+        cmp #'a'
+        bcc :+
+        and #$DF
+:       sta filebuf,x
+        inc cl_n
+        ldx cl_x
+        clc
+        rts
+        .res $40 - 16 - (* - spr_spare)
+        .assert * = $3800, error, "sprites must end at the font (cl_pe, cl_cap: in the spare block)"
 
 ; The font: at $3800 (kling.cfg), where the VIC-II sees RAM
 
