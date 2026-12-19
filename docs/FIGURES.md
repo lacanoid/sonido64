@@ -150,7 +150,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 86 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 87 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 88 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
-| 89 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 48 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 89 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 49 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 90 | By program | Program, Routines, Zero page and low RAM | 35 | [ROM](ROM.md#by-program) |
 | 91 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 92 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |

@@ -14,6 +14,7 @@ By release, the newest first.
 0.80:
 [ ] SCREEN BITMAP L: BASIC AT $4001
 [ ] XDOS64+BITMAP: LOW, LOAD, RUN
+[ ] LOW: CHR$(2) MOVES PROG TO $4001
 
 0.79:
 [ ] DEEPNOTE: BUTTONS CLICK
