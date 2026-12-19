@@ -189,6 +189,45 @@ BL WORD HI COUNT SWAP DROP -> 2
 CREATE CS 3 C, 65 C, 66 C, 67 C, | CS COUNT SWAP DROP -> 3
 : R1 10 0 DO I 5 = IF I UNLOOP EXIT THEN LOOP ; | R1 -> 5
 : Q1 1 ; | : Q2 2 ; | FORGET Q2 | Q1 -> 1
+CREATE A 1 , 2 , 3 , A A 2 + 4 MOVE A @ A 2 + @ A 4 + @ -> 1 1 2
+CREATE A 1 , 2 , 3 , A 2 + A 4 MOVE A @ A 2 + @ A 4 + @ -> 2 3 3
+CREATE A 9 , A HERE 0 MOVE A @ -> 9
+5 VALUE V V -> 5
+5 VALUE V 7 TO V V -> 7
+0 VALUE V : INC V 1+ TO V ; INC INC INC V -> 3
+-1 VALUE V : G V ; G -> -1
+: ENDIF POSTPONE THEN ; IMMEDIATE : T IF 1 ENDIF 2 ; 0 T 1 T -> 2 1 2
+: D2 POSTPONE DUP ; IMMEDIATE : T D2 * ; 7 T -> 49
+CREATE B 20 ALLOT B 20 ACCEPT | HELLO -> 5
+CREATE B 20 ALLOT B 3 ACCEPT | HELLO | B C@ B 2 + C@ -> 3 72 76
+1 2 81 5 PLOT 1 2 SCREEN@ -> 81 5
+39 24 1 2 PLOT 39 24 SCREEN@ -> 1 2
+40 0 1 2 PLOT 40 0 SCREEN@ -> 0 0
+0 3 S" AZ@1" 7 TEXT 0 3 SCREEN@ 1 3 SCREEN@ 2 3 SCREEN@ 3 3 SCREEN@ -> 1 7 26 7 0 7 49 7
+38 1 S" ABC" 2 TEXT 39 1 SCREEN@ 0 2 SCREEN@ -> 2 2 0 0
+2 6 COLOR 53280 C@ 15 AND 53281 C@ 15 AND -> 2 6
+5 INK 646 C@ -> 5
+1 REVERS 199 C@ 0 REVERS 199 C@ -> 1 0
+1 198 C! KEY? 0 198 C! GETKEY? -> -1 0
+K-F1 K-F2 K-F7 K-F8 -> 133 137 136 140
+0 MOUSE 3 MOUSE -> 0 0
+440 NOTE 54272 C@ 54273 C@ 54276 C@ 54296 C@ -> 56 29 17 15
+32 WAVE 2 VOICE 440 NOTE 54279 C@ 54283 C@ 0 NOTE 54283 C@ -> 56 33 32
+440 NOTE QUIET 54276 C@ -> 16
+7 VOLUME 54296 C@ -> 7
+5 SFX 0 SFX-TABLE DEPTH -> 0
+TICKS 100 MS TICKS SWAP - DUP 5 > SWAP 9 < AND -> -1
+TIME&DATE + + -> 0 0 0 0
+1 TURBO TURBO? 0 TURBO TURBO? -> 0 0
+FREE 25000 U> -> -1
+FREE 100 ALLOT FREE - -> 100
+DS -> 0
+10 RANDOM DUP 0< SWAP 9 > OR -> 0
+0 RANDOM -> 0
+: R6 0 100 0 DO 6 RANDOM 5 = - LOOP ; R6 5 > -> -1
+R/O W/O R/W R/O BIN -> 0 1 2 4
+S" X" R/O OPEN-FILE -> 0 62
+DEPTH 0 CLOSE-FILE -> 0 61
 '''
 
 TEXT = '''
@@ -258,6 +297,9 @@ VARIABLE V | SEE V => OK|VARIABLE V|OK
 CREATE B 2 ALLOT | SEE B => OK|CREATE B|OK
 SEE DUP => CODE DUP|OK
 SEE NOSUCH => ?UNDEFINED WORD NOSUCH|OK
+65 0 0 65490 SYS DROP DROP DROP DROP => AOK
+1 TO DUP => ?NOT A VALUE|OK
+POSTPONE DUP => ?COMPILE ONLY|OK
 '''
 
 
@@ -319,7 +361,33 @@ FILES = [
     (['EDIT', '10 1 .', '20 : TWO 2 ;', '30 TWO .', 'EDIT TWO'], {}, None, (), ['<CLR>20 : TWO 2 ;\n30 TWO .\nEDIT'], None),
     (['EDIT NOPE'], {}, None, (), ['?NOT IN THE SOURCE'], None),
     (['DRIVE 9', 'LOAD "X"', 'DRIVE 8'], {}, None, (), ['NO DRIVE 9'], None),
-    (['NEW', 'LIST'], {}, None, (), ['BYTES FREE, 9983 FOR SOURCE\nOK\nLIST\nEDIT'], None),
+    (['NEW', 'LIST'], {}, None, (), [' BYTES FREE\nOK\nLIST\nEDIT'], None),
+    (['INCLUDE A', '.S'], {b'A.FTH': U('1\nINCLUDE B\n4\n'), b'B.FTH': U('2\nINCLUDE C\n'), b'C.FTH': U('3\n')}, None, (),
+     ['<4> 1 2 3 4'], None),
+    (['INCLUDE A'], {b'A.FTH': U('INCLUDE B\n'), b'B.FTH': U('1\n2 NOPE\n')}, None, (),
+     ['?UNDEFINED WORD NOPE IN B.FTH 2\nOK'], None),
+    (['INCLUDE A'], {b'A.FTH': U('INCLUDE A\n')}, None, (), ['?INCLUDES TOO DEEP IN A.FTH 1\nOK'], None),
+    (['0 VALUE F', 'CREATE B 40 ALLOT',
+      'S" T.TXT" W/O CREATE-FILE . TO F', 'S" HELLO" F WRITE-LINE .', 'S" 12" F WRITE-FILE .', 'F CLOSE-FILE .',
+      'S" T.TXT" R/O OPEN-FILE . TO F', 'B 40 F READ-LINE . . .', 'B 5 TYPE', 'B 40 F READ-LINE . . .',
+      'B 40 F READ-LINE . . .', 'F CLOSE-FILE .', 'F CLOSE-FILE .'], {}, None, (),
+     ['0 OK', '0 OK', '0 OK', '0 OK', '0 OK', '0 -1 5 OK', 'HELLOOK', '0 -1 2 OK', '0 0 0 OK', '0 OK', '61 OK'],
+     {b'T.TXT': ('S', b'HELLO\r12')}),
+    (['0 VALUE F', 'CREATE B 9 ALLOT', 'S" T.TXT" W/O OPEN-FILE . TO F', 'S" NEW" F WRITE-FILE .', 'F CLOSE-FILE .',
+      'S" T.TXT" R/O OPEN-FILE . TO F', 'B 9 F READ-FILE . .', 'B 9 F READ-FILE . .', 'F CLOSE-FILE .'],
+     {b'T.TXT': ('S', b'OLD TEXT\r')}, None, (), ['3 OK', '0 0 OK'], {b'T.TXT': ('S', b'NEW')}),
+    (['0 VALUE F', 'CREATE B 9 ALLOT', 'S" G.SN64" R/O OPEN-FILE . TO F', 'B 9 F READ-FILE . .', 'B 2 TYPE'],
+     {b'G.SN64': ('U', b'ABCD')}, None, (), ['0 4 OK', 'ABOK'], None),
+    (['S" T.TXT" DELETE-FILE .', 'S" T.TXT" DELETE-FILE .'], {b'T.TXT': ('S', b'X')}, None, (), ['0 OK', '0 OK'], {b'T.TXT': None}),
+    (['DOS" S0:T.TXT"', 'DS .', ': D DOS" S0:U.TXT" DS ;', 'D .'], {b'T.TXT': ('S', b'X'), b'U.TXT': ('S', b'Y')}, None, (),
+     ['DS .\n1 OK', 'D .\n1 OK'], {b'T.TXT': None, b'U.TXT': None}),
+    ([': OPENS 5 0 DO S" T.TXT" R/O OPEN-FILE . DROP LOOP ;', 'OPENS'], {b'T.TXT': ('S', b'X')}, None, (),
+     ['0 0 0 0 70 OK'], None),
+    (['RUN "X"'], {}, None, (), ['?NO SHELL'], None),
+    (['EDIT', '10 : A 1 ;', '20 A .', 'FREE 40 - ALLOT FREE .', 'LIST', 'RUN', '200 ALLOT'], {}, None, (),
+     ['40 EDIT', '10 : A 1 ;\n20 A .\nEDIT', 'RUN\n1 OK', '?OUT OF MEMORY'], None),
+    (['EDIT', '10 : A 1 ;', '20 A .', 'HERE FREE 400 - ALLOT 1 ,', 'RUN', 'EDIT', '30 2 .', '40 3 .', 'LIST', 'FREE 400 U< .'], {}, None, (),
+     ['RUN\n1 OK', '20 A .\n30 2 .\n40 3 .\nEDIT', '-1 EDIT'], None),
 ]
 
 
@@ -341,6 +409,40 @@ def files(verbose):
         elif verbose:
             print('ok   %s' % lines)
     return len(FILES), bad
+
+
+# the demos (examples/, the benchmarks' FILL) INCLUDEd: what they print
+# (LIFE, MANDEL, SKETCH and JUKEBOX are for VICE: long, a mouse, a sound)
+EX = lambda n: U(open(os.path.join(D, n)).read())
+DEMOS = [
+    ('FIZZBUZZ', 'examples/fizzbuzz.fth', (), '13 14 FIZZBUZZ 16'),
+    ('BASES', 'examples/bases.fth', (), '  75 4B 1001011'),
+    ('DICE', 'examples/dice.fth', (), ' 12 '),
+    ('HANOI', 'examples/hanoi.fth', (), '15 MOVES'),
+    ('RPN', 'examples/rpn.fth', [ord(c) for c in '12\r3+4*Q'], '<1> 60'),
+    ('NOTES', 'examples/notes.fth', (), '3 WITH WRITE-LINE'),
+    ('BOX', 'examples/box.fth', (), 'OK'),
+    ('SORT', 'examples/sort.fth', (), 'OK'),
+    ('FILL', '../benchmarks/fill.fth', (), 'FILL 1000 IN '),
+]
+
+
+def demos(verbose):
+    bad = 0
+    for name, f, keys, want in DEMOS:
+        d = Disk({name.encode() + b'.FTH': EX(f)})
+        text, c = sess(['INCLUDE ' + name], disk=d, keys=list(keys), steps=200_000_000)
+        body = text.split(' F8 SAVE\n', 1)[-1]
+        ok = c.halt == 'returned' and want in body and '\n?' not in body
+        if name == 'SORT':              # the bars sorted: each column no taller than the next
+            h = [sum(1 for r in range(24) if c.mem[0x400 + r * 40 + x] == 160) for x in range(40)]
+            ok = ok and h == sorted(h) and h[-1] > 0
+        if not ok:
+            bad += 1
+            print('FAIL demo %s: %r %s' % (name, body[-300:], c.halt))
+        elif verbose:
+            print('ok   demo %s' % name)
+    return len(DEMOS), bad
 
 
 def main():
@@ -370,6 +472,9 @@ def main():
         elif verbose:
             print('ok   %s => %s' % (src, got))
     fn, fb = files(verbose)
+    n += fn
+    bad += fb
+    fn, fb = demos(verbose)
     n += fn
     bad += fb
     print('%d tests, %d failed' % (n, bad))

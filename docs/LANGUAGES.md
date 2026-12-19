@@ -7,9 +7,9 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | RUN64 FORTRAN 0.22 (C128 0.24) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 71 blocks | FORTRAN128, 75 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
-| RUN64 FORTH 0.02 | an interactive Forth, subroutine threaded (steps 1-2 of [FORTH.md](FORTH.md): 148 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE`, Bench's `.FTH/R`) | FORTH.R64, 59 blocks | (step 4) | [README](../languages/forth/README.md) |
+| RUN64 FORTH 0.03 | an interactive Forth, subroutine threaded (steps 1-3 of [FORTH.md](FORTH.md): 203 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`) | FORTH.R64, 80 blocks | (step 4) | [README](../languages/forth/README.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's later steps (our words, the FILE words, MAKE of a small stand-alone program: [FORTH.md](FORTH.md)); ALJABR64, symbolic math on a small Lisp core ([ALJABR64.md](ALJABR64.md)).
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's step 4 (MAKE of a small stand-alone program, turnkeys, FORTH128: [FORTH.md](FORTH.md)); ALJABR64, symbolic math on a small Lisp core ([ALJABR64.md](ALJABR64.md)).
 **Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)).
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
@@ -43,9 +43,8 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTH | C64 |
 | --- | --- |
-| the runtime, the kernel and its 148 words | $0801-$4307 |
-| the dictionary, up from `HERE` | $4307-$9800 (21753 free) |
-| the source | $9800-$BF00 (9983 bytes) |
+| the runtime, the kernel and its 203 words | $0801-$59E7 |
+| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $59E7-$BF00 (25880 free) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
@@ -92,6 +91,8 @@ The same set in each, spelt as the language spells things:
 | the colours read back | `BORDER()`, `PAPER()` | `CALL "BORDER" USING B`, `"PAPER" USING P` | `⎕COLORS` → border screen ink |
 | SID volume, voice, waveform (for SOUND) | `CALL VOLUME(V)`, `VOICE(N)`, `WAVE(W)` | `CALL "VOLUME" USING V`, `"VOICE"`, `"WAVE"` | `⎕VOLUME V`, `⎕VOICE N`, `⎕WAVE W` |
 | reverse text | `CALL REVERS(1)` | `CALL "REVERS" USING 1` | `⎕RVS 1` |
+
+FORTH has them all as words, arguments first (`CLS`, `x y char colour PLOT`, `hz jiffies SOUND`, `n MOUSE`, `RUN "NAME"` ...): [FORTH.md](FORTH.md#our-words).
 
 The 0.15 rows (the user: "commands to languages. many of them"): BASIC V2's files, SYS, `TI$`, FRE and the screen, and a few more. Gaps: FORTRAN's `ITIME()` stays 16 bits (its numbers are), and it has no text variables, so a file holds numbers only.
 
@@ -174,21 +175,21 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 
 ## Benchmarks
 
-The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`; no FILL until step 3) and C64 BASIC V2 (`.BAS`, a program), each printing its result and the time it took (the timer above; BASIC's `TI`):
+The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and C64 BASIC V2 (`.BAS`, a program), each printing its result and the time it took (the timer above; BASIC's `TI`):
 
 - **LOOP**: count to 10000 in a loop (APL: by tail recursion, 10000 calls).
 - **SIEVE**: the primes up to 250, Eratosthenes' way (53; APL: with whole vectors, a mask per number up to 15).
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 
-Jiffies (1/60 s; fewer is faster), measured 2026-12-13 (APL: 2026-12-18, 0.16; SIEVE 18% faster with small numbers; FORTH 0.02: 2026-12-19) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), measured 2026-12-13 (APL: 2026-12-18, 0.16; SIEVE 18% faster with small numbers; FORTH 0.02, FILL 0.03: 2026-12-19) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | FORTRAN | COBOL | APL | FORTH | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | LOOP | 175 | 3906 | 21213 | 110 | 2501 |
 | SIEVE | 23 | 665 | 3601 | 15 | 345 |
 | MULT | 109 | 1592 | 1022 | 107 | 868 |
-| FILL | 101 | 1857 | 11017 | | 2438 |
+| FILL | 101 | 1857 | 11017 | 84 | 2438 |
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: |

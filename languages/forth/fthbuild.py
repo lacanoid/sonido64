@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 FORTH into FORTH.R64 (docs/FORTH.md, step 2): the program
-head (../build.py's), the runtime (../rt.asm, the parts used: the file API
-too), the shell's and the editor's pieces of ../comp.asm (KEEP, BYE, the
-arguments, the numbered lines, LIST's loop and the CRSR scrolling, LOAD,
-SAVE, DIR, RENUM), then forth.asm with the dictionary's headers made from
-its ";@ NAME FLAGS" lines. ../comp.asm and ../rt.asm are read, not changed."""
+"""Assemble RUN64 FORTH into FORTH.R64 (docs/FORTH.md, step 3): the program
+head (../build.py's), the runtime (../rt.asm, the parts used: the file API,
+the mouse's IRQ part, the clock, SYS), the shell's and the editor's pieces
+of ../comp.asm (KEEP, BYE, RUN "NAME", the arguments, the numbered lines,
+LIST's loop and the CRSR scrolling, LOAD, SAVE, DIR, RENUM; the source's
+start a variable, SRCV: it moves), then forth.asm with the dictionary's
+headers made from its ";@ NAME FLAGS" lines. ../comp.asm and ../rt.asm are
+read, not changed."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
 
-VERSION = '0.02'
+VERSION = '0.03'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -24,11 +26,13 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('; ---------------- input', '; ---------------- program start'),
           ('rt_init: PLA', '; ---------------- intrinsic functions'),
           ('rt_abs: CPX', 'rt_tset: PHP'),
-          ('rt_key: JSR GETIN', '; ---------------- intrinsic subroutines'),
+          ('rt_key: JSR GETIN', 'rt_joy: CMP #1'),
+          ('rt_mouse: PHA', 'ms_off: LDA CINV+1'),     # (FMOUSE: ms_irq kept, forth.asm's MOUSE)
           ('rt_poke: JSR took', 'sndinit: LDA #15'),
+          ("; ---------------- FORTRAN 0.18's own", '.endif\n\n; ---------------- start and end'),
           ('rt_fopen: JSR rt_fclose', '.endif\n; qfnam'),
           ('; qfnam: SETNAM', '.ifdef KFILES\n; rt_fin, rt_fout'),
-          ('rt_clk: PHP', '; rt_hush:'),
+          (".ifdef FORTRAN\n; ---------------- FORTRAN's (0.15)", '; rt_hush:'),
           ('; a program made by MAKE starts here', '; ---------------- variables')]
 # comp.asm's: the listing and its scrolling, the arguments and more, the
 # numbered lines, RENUM, LIST's loop, the files (LOAD, SAVE, DIR), the shell
@@ -41,18 +45,19 @@ COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
               ('lnamed: JSR rt_prs', '; SAVE "NAME": the text'),
               ('csv3:   STX FNLEN', '; MAKE "NAME": compile'),
               ('c_dir:  JSR open15', '; ---------------- the shell'),
-              ('; shstart: KEEP', '; shrun:'), ('; shquit:', '; shadd:'),
-              ('; fkwait:', '; ---------------- end of the shell')]
+              ('; shstart: KEEP', '; shrun:'), ('; shrun:', '; shquit:'), ('; shquit:', '; shadd:'),
+              ('; shadd:', '; fkwait:'), ('; fkwait:', '; ---------------- end of the shell'),
+              ('; shsave: before a program runs', '.ifdef FBANK1\n; ----')]
 # LOAD's and SAVE's buffer: the dictionary's free room, HERE up to the source
 LDBUF = """ldbuf:  LDA DP
         STA RBP
         LDA DP+1
         STA RBP+1
         SEC
-        LDA #<DLIM
+        LDA SRCV
         SBC DP
         STA RBN
-        LDA #>DLIM
+        LDA SRCV+1
         SBC DP+1
         STA RBN+1
         LDA #0
@@ -80,7 +85,10 @@ def borrowed():
     c = c.replace('edscrl: STA EDK', 'edscr2: STA EDK')       # (forth.asm's edscrl: the editor's only)
     c = c.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".FTH"')
     old = section(c, 'ldbuf:  LDA #<LDBUF', '.endif')
-    return c.replace(old, LDBUF)
+    c = c.replace(old, LDBUF)
+    c = re.sub(r'#<SRC\b', 'SRCV', c)                       # the source's start: SRCV (it moves)
+    c = re.sub(r'#>SRC\b', 'SRCV+1', c)
+    return re.sub(r'STA SRC\b', 'JSR src0', c)
 
 
 def headers(src):
@@ -126,7 +134,7 @@ def source():
 def build():
     fbuild.setup(False)
     src, n = source()
-    code, syms = Assembler(fbuild.BASE, defines=set()).assemble(src)
+    code, syms = Assembler(fbuild.BASE, defines={'FMOUSE'}).assemble(src)
     for i in range(1, n + 1):           # an inline word ends with its RTS
         if code[syms['zh%d' % i] + 2 - fbuild.BASE] & 0x20:
             assert code[syms['zend%d' % i] - 1 - fbuild.BASE] == 0x60, 'word %d: no RTS last' % i
@@ -138,9 +146,11 @@ def build():
 
 if __name__ == '__main__':
     prg, s, n = build()
-    lim = s.get('DLIM', 0x9800)
+    top = s['SRCTOP']
     print('FORTH.R64: %d bytes (%d blocks); the runtime $0801-$%04X, the kernel $%04X-$%04X (%d words, %d bytes,'
-          ' variables from $%04X); the dictionary $%04X-$%04X (%d bytes free); the source $%04X-$BF00;'
-          ' the stacks $30-$8F (48 cells)' % (
+          ' variables from $%04X); the dictionary and the source $%04X-$%04X (%d bytes free)'
+          '; the stacks $30-$8F (48 cells)' % (
               len(prg), (len(prg) + 253) // 254, s['boot'], s['boot'], s['kernend'], n,
-              s['kernend'] - s['boot'], s['GLX'], s['kernend'], lim, lim - s['kernend'], lim))
+              s['kernend'] - s['boot'], s['GLX'], s['kernend'], top, top - s['kernend'] - 1))
+    open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
+        'al %06X .%s\n' % (v, k) for k, v in sorted(s.items()) if isinstance(v, int) and 0 <= v < 0x10000))

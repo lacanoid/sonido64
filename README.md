@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **FORTH 0.03** (the user: "after forth step 2 continue with step 3."): our words for the screen, keys, the mouse, the SID and KLING's effects (`SFX` through xdos64), time and turbo; Forth 2012's FILE words on the file API; `RUN "NAME"`, INCLUDE 3 deep, `VALUE TO POSTPONE ACCEPT MOVE`; the source moves to give the dictionary room (25880 bytes free); FILL in 84 jiffies (FORTRAN 101, BASIC 2438); 12 new demos (MANDEL, LIFE, HANOI, SKETCH with the mouse, JUKEBOX, NOTES with files, ...).
 - **CEDIT: the editor keys** (the user: "it should continue scrolling up empty lines", "a key combination to quickly go to the bottom line, perhaps C=DOWN? C=RIGHT could mean end of line", "Yes, trim CEDIT"): CRSR DOWN on the bottom row past the last line scrolls in empty rows; C= + CRSR DOWN goes to the bottom row, C= + CRSR RIGHT to the end of the line; 58 bytes trimmed with nothing lost, still in $C000-$C7FF.
 - **NETWORK is now NETUTIL 0.05** (the user: "when convenient, name disk utility diskutil and network utility netutil"): NETUTIL.R64 in TOOLS, [docs/NETUTIL.md](docs/NETUTIL.md), `make netfake` builds build/netutilfake.prg; a new HELP NETUTIL page.
 - **SNOBOL designed** ([docs/SNOBOL.md](docs/SNOBOL.md); the user: "SNOBOL with regex might be interesting as well", "Yes, draft SNOBOL"): a SNOBOL4 subset with REGEX inside its patterns, files as INPUT/OUTPUT variables, a bounded matcher.
