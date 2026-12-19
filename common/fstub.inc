@@ -1,13 +1,20 @@
 ; ===========================================================================
 ; fstub.inc - the file API's serial bus source (docs/FILEAPI.md): f_open,
-; f_read, f_write, f_close on the KERNAL, with the 1 MHz switch. The stub
+; f_read, f_write, f_close (and f_dir, FS_DIR) on the KERNAL, with the
+; 1 MHz switch. The stub
 ; a program carries to work without xdos64; xdos64's files library is the
 ; same code (FS_LIB: the KERNAL through its own calls, the switch where
 ; tb_find found the U64's turbo, tg_ok).
 ;
-;   fs_call   Y = FN_OPEN, FN_READ, FN_WRITE or FN_CLOSE, A/X = the FCB:
-;             carry clear, or carry set and A = the error (FE_EOF, FE_IO,
-;             or the KERNAL's 1-9); f_read, f_write: X/Y the bytes done
+;   fs_call   Y = FN_OPEN, FN_READ, FN_WRITE, FN_CLOSE or FN_DIR, A/X =
+;             the FCB: carry clear, or carry set and A = the error (FE_EOF,
+;             FE_IO, or the KERNAL's 1-9); f_read, f_write, f_dir: X/Y the
+;             bytes done
+;   f_dir     (FS_DIR; the library has it) a directory's next line, as
+;             f_read but ended by its 0: the link, the blocks, the text and
+;             its 0 (FC_LEN at most; the listing's end: FE_EOF). The file
+;             opened as "$" (SA 0), its 2-byte load address read first;
+;             the line made a record by common/fdir.inc
 ;
 ; The FCB, 16 bytes in the program's memory (the core keeps nothing):
 ;   FC_NLEN .. FC_NAME  f_open: as SETNAM and SETLFS take them (the
@@ -40,6 +47,7 @@ FN_OPEN  = 0
 FN_READ  = 1
 FN_WRITE = 2
 FN_CLOSE = 3
+FN_DIR   = 5                    ; (4 is the clipboard's place: uf_f_open + 4)
 FE_EOF   = $40                  ; f_read: the file's end (X/Y: what came)
 FE_IO    = $80                  ; the bus's status says no (ST: STATUS)
 FS_TB    = $D031                ; the U64's speed (common/turbo.inc)
@@ -85,6 +93,9 @@ fs_o1:  JSR fs_f
         BEQ fs_op
         CMP #FN_CLOSE
         BCC fs_rw
+.ifdef FS_DIR
+        BNE fs_rw               ; (f_dir: a read, fs_k 2 after the LSR)
+.endif
         LDA FS_FNLEN+FC_LFN
         JMP fk_close
 fs_op:  JMP fk_open
@@ -101,7 +112,7 @@ fs_r1:  JSR fs_f
         STA fs_d
         STA fs_d+1
         STA STATUS
-        LSR fs_k                ; (carry: FN_READ)
+        LSR fs_k                ; (carry: FN_READ, FN_DIR)
         BCC fs_w
         LDA #$8D                ; (fs_m: STA abs)
         STA fs_m
@@ -113,6 +124,17 @@ fs_rl:  JSR fs_end
         JSR fs_m
         LDX STATUS
         BNE fs_st
+.ifdef FS_DIR
+        LDX fs_k                ; (f_dir 2, f_read 0)
+        BEQ fs_r2
+        TAX                     ; a 0 after the link and the blocks: the
+        BNE fs_rl               ;  line's end
+        LDX fs_d
+        CPX #5
+        BCS fs_ok
+        BCC fs_rl
+fs_r2:
+.endif
         LDX fs_stop
         BEQ fs_rl
         CMP fs_stop

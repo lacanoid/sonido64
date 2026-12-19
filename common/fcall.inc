@@ -10,7 +10,10 @@
 ;   f_call    Y = FN_OPEN ... FN_CLOSE, A/X = the FCB: as fs_call
 ;
 ; The probe is the languages' (languages/rt.asm, fprobe): "XU" at XSIG
-; and an f_close of file 0 answered. Its FCB is the KERNAL's own FNLEN ..
+; and an f_close of file 0 answered; with FC_DIR (a program that reads
+; directories, common/fdir.inc) an f_dir of file 0 instead: the KERNAL's
+; "not open" (A = 3) from xdos64 0.28 on, A = 0 (no such function) from
+; an older one or XDOS64S, which then take FC_NONE. Its FCB is the KERNAL's own FNLEN ..
 ; FNADR, so the library's copy back changes LA only (0). Needs
 ; ultapi.inc (XSIG, XSTUB, XFN, uf_f_open) and fstub.inc's names.
 ; ===========================================================================
@@ -42,9 +45,18 @@ fc_find:
         bne @no
         lda #<fc_z
         ldx #>fc_z
+.ifdef FC_DIR
+        ldy #FN_DIR
+        jsr fc_x
+        bcc :+
+        cmp #1                  ; (A = 0: not there)
+        bcc @no
+:
+.else
         ldy #FN_CLOSE
         jsr fc_x
         bcs @no
+.endif
         lda #<fc_x
         ldx #>fc_x
         jsr fc_set

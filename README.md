@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **File API step 3, the directory** (the file API began from the user's "do the APL and file API first"): `f_dir` (xdos64 0.28's library, API 13, at 1 MHz inside the call only) and `common/fdir.inc`, one record for every drive (name, type, blocks, header, BLOCKS FREE, locked, splat, separators, folders, `$=P` partitions); the stub serves it without xdos64 and with XDOS64S. txed64 0.41's chooser reads through it, its listings unchanged.
 - **CHECKLIST 0.30** reads its arguments only from a command line meant for it: coming back from a program it took the list's name from what that program or the launcher left in BASIC's input buffer (the user on 0.81: "NO LOADED "UZZLE". WHERE IS "P"", and "IT LOST A FILE AFTER RETURNING FROM POLYSORT").
 - **DUP 0.05: the undo copy** (the user: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."): its engine is now `common/dupcore.inc`, DISK UTILITY's first step; before any write DUP keeps the directory's track in the REU, and `DUP UNDO` puts it back, asked, even after a reset (another disk refused, `/F` past the ID).
 - **FORTH 0.01** (the user: "start forth"): step 1 of [docs/FORTH.md](docs/FORTH.md), an interactive Forth on the languages disk: `2 3 + .` at OK shows 5, words defined with `:` and `;`; 102 words, 48 stack cells, 40 KB for the dictionary; errors in the other languages' style; RUN/STOP + RESTORE back to OK; BYE back to Bench.

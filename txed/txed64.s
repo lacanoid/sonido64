@@ -4870,6 +4870,21 @@ choose: ldx #7                  ; its pointers are ours ($22-$29): kept
         rts
 ch_types: .byte "SUP"
 
+; The file API (0.81, docs/FILEAPI.md): the stub, the switch and the
+; block reads and writes, copied to EDITOR after the variables at the
+; start (FCODE: no room in HI); FB_BUF, their block, EDITOR's last page
+; (QUIT_FX's too: lent only when quitting)
+        .segment "FCODE"
+FS_FNLEN = FNLEN
+FS_DIR  = 1                     ; (0.41) f_dir too: the chooser's (fdir.inc)
+        .include "fstub.inc"
+FC_NONE = fs_call
+FC_DIR  = 1
+        .include "fcall.inc"
+FB_BUF  = $CB00
+        .include "fbuf.inc"
+        .assert __FCODE_RUN__ + __FCODE_SIZE__ <= FB_BUF, lderror, "FCODE runs into FB_BUF"
+
 GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
         .include "glyphs.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc):
@@ -4882,12 +4897,15 @@ GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
 CH_SEGS = 1                     ; its code and variables under BASIC's ROM
 CH_STAY = 1                     ; the drive left in the file's directory
 CH_DCLICK = 25
+CH_FDIR = 1                     ; (0.41) the directory through the file API
+                                ;  (common/fdir.inc)
 ch_p    = r
 ch_q    = s
 ch_t    = scr
 ch_c    = w
         .segment "CHCODE"
 ch_t_title: .byte "TXED64 V", TXED_VERSION, " OPEN             DRIVE", 0
+        .include "fdir.inc"
         .include "chooser.inc"
 
 ; ---------------------------------------------------------------------------
@@ -5023,15 +5041,3 @@ rsum:    .res 2
 eold:    .res 1
 enew:    .res 1
 
-; The file API (0.81, docs/FILEAPI.md): the stub, the switch and the
-; block reads and writes, copied to EDITOR after the variables at the
-; start (FCODE: no room in HI); FB_BUF, their block, EDITOR's last page
-; (QUIT_FX's too: lent only when quitting)
-        .segment "FCODE"
-FS_FNLEN = FNLEN
-        .include "fstub.inc"
-FC_NONE = fs_call
-        .include "fcall.inc"
-FB_BUF  = $CB00
-        .include "fbuf.inc"
-        .assert __FCODE_RUN__ + __FCODE_SIZE__ <= FB_BUF, lderror, "FCODE runs into FB_BUF"

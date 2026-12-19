@@ -1,4 +1,4 @@
-# The file API (design; steps 1 and 2 built, 0.80 and 0.81)
+# The file API (design; steps 1-3 built, 0.80-0.82)
 
 The user (2026-12-18): "perhaps we could make some use of a more sophisticated api for file handling (which would fall back to kernal on small and simple xdos builds or without xdos). sort of like cp/m. this could also handle other stuff we considered, such as assigns and possibly other abstractions as well." And: "stub version would have to be very tiny."
 
@@ -18,7 +18,7 @@ The user (2026-12-18): "perhaps we could make some use of a more sophisticated a
 | `f_write` | FCB, buffer, length | carry + error |
 | `f_close` | FCB | |
 | `f_load`, `f_save` | name, address (and end) | the whole file, the fast way ([SPEED.md](SPEED.md)) |
-| `f_dir` | FCB on a directory | one entry a call: name, type, blocks |
+| `f_dir` | FCB on `$` | one line a call; `common/fdir.inc` makes it a record (step 3) |
 | `f_err` | error number | its text |
 | `f_assign` | name, target | set or cleared (CLI's ASSIGN) |
 
@@ -67,11 +67,30 @@ The files library in xdos64: 1-1.5 KB with the serial bus and assigns (under the
 - **Banking checked**: READ's text runs to $CBFF under BASIC's ROM ($36: READ's, the stub's, and the library's $35 all see RAM there); txed64's text is below $7400; MIDIPLAY's LIB is under BASIC, read through FB_BUF. No buffer or name under the KERNAL or at $D000.
 - **Speed** (VICE, true-drive 1581, PAL, CPU cycles from the read's start to its end; before → after, with xdos64 / without): READ, a 49-block text, 25.0 → 25.7 s / 25.0 → 25.6 s; a 26 KB .MD 54.0 → 55.5 / 54.0 → 55.2; txed64 the same text 25.7 → 29.2 / 25.7 → 28.8; MIDIPLAY AMERICAN.MID (49 KB) 113.5 → 120.5 / 113.5 → 112.9. The bus is the time, a byte the KERNAL's either way; the library's own way costs about 100 cycles a byte (xk_call's banking, the block loop), txed64 a little more (`fb_get` beside it). What the library changes is the turbo: before, xdos64's guard ran everything between CHKIN and CLRCHN at 1 MHz (MIDIPLAY's whole conversion); now only the calls, so on a U64 the work between them runs at speed.
 
+## As built (0.82): step 3
+
+- **`f_dir`** (function 37, API 13; fstub.inc's `FN_DIR` 5, uf_f_open + 5, the clipboard's 36 between): the next line of a `$` listing, as `f_read` but ended by the line's 0 (the link, the blocks, the text: FC_LEN at most), FE_EOF at the end. The bus at 1 MHz inside the call only: the chooser drawing between lines runs at the program's speed (with xdos64's guard of 0.78, all of CHKIN .. CLRCHN ran slow). In the library **21 bytes**, in the stub with `FS_DIR` 19. The parsing is the program's: under the KERNAL only 197 bytes are left in XDOS64's DEV build (`make u64`), 45 in XDOS64O's.
+- **`common/fdir.inc`** (fcall.inc with `FC_DIR`: its probe is an `f_dir` of file 0, A = 3 "not open" when there, 0 from XDOS64S or an older xdos64): `fdr_open` (A the name's length, X/Y the name: `$`, `$:PAT`, `$=P`; `fdr_fcb+FC_DEV` the drive; the load address read), `fdr_next`, `fdr_close`. **The record** (`fdr_rec`, 29 bytes, the same for every drive):
+
+| Field | What |
+| --- | --- |
+| `DE_NAME` 16, `DE_NLEN` | the name without quotes (the header's: its padding off) |
+| `DE_TEXT` 5 | after the name: the type's letters (`PRG`, `NAT`), the header's ID and DOS type (`S6 3D`); no `*`, `<` |
+| `DE_KIND` | `DEK_FILE` 0, `DEK_HEAD` 1 (the first line), `DEK_FREE` 2 (no quotes: BLOCKS FREE, `DE_BLK` the blocks free; 65535: 16 MB or more) |
+| `DE_FLAG` | `DEF_LOCK` (`<`), `DEF_SPLAT` (`*`), `DEF_SEP` (a separator, [fakedir.inc](../common/fakedir.inc)'s rule), `DEF_DIR` (DIR, CBM, a `$=P` row) |
+| `DE_TYPE` | 0 DEL, SEQ, PRG, USR, REL, CBM, 6 DIR, 7 other, 8 a `$=P` row (`DET_PART`) |
+| `DE_BLK` 2 | the blocks (a `$=P` row: the partition's number) |
+| `DE_LOFF`, `DE_LLEN` | a separator's label in `DE_NAME` (length 0: no label, a fake folder's end) |
+
+- **Sizes**: fdir.inc 426 bytes (`fdr_next` 319: the name, the type's number, the separator's label), its line and record 70 bytes of BSS.
+- **txed64 0.41**, the first user (`CH_FDIR` in [chooser.inc](../common/chooser.inc): its own read, parse and fakedir.inc left out, 587 bytes to 318): +157 bytes in CHCODE, +23 in FCODE, the file 15381 to 15561. The others measured (bytes of directory code): Bench 646 (read_dir, parse_line, mb_fake, fd_sep), the chooser 587 in each of 7 (CHOOSE, READ, CHECKLIST, KLANG, MIDIPLAY, KLING, txed64), PIP 436, GETINFO 219, UPDATEDB and PREFS SCAN 160 (appscan.inc), CLI's DIR 335 and imon's 145 (TALK/ACPTR to the screen: kept, the listing as sent), DUP (U1 blocks: its own). A program without the stub would carry it for f_dir (fcall.inc 97, fstub.inc 244, fdir.inc 426, against 269 of its own left out): about +500 bytes for CHOOSE, more than READ, KLANG and MIDIPLAY have; so only txed64, which had the stub. Next where it pays most: Bench (646 bytes of its own; drive U's lines could come in the same format).
+- **Tested** (VICE 3.10, PAL; a 1581 .d81 with separators on 8, a 1541 .d64 on 9, the host folder on 10; no xdos64, XDOS64, XDOS64S): txed64's chooser, drives 8 (a fake folder opened), 9 and 10: the screens' text the same as 0.40's; a test program's records for `$`, `$:K*` and `$=P` (the host folder: the header and BLOCKS FREE only) the same in all three, a locked, a splat and a CBM entry patched in.
+
 ## In order
 
 1. The serial bus with the switch, `f_open`/`f_read`/`f_write`/`f_close`, the stub; first users the languages (one shared file runtime, `languages/rt.asm`).
 2. READ, txed64, MIDIPLAY's loader (0.81).
-3. `f_dir`: Bench, the chooser, imon and CLI.
+3. `f_dir`, `common/fdir.inc` (0.82): the chooser in txed64 first; Bench, the other choosers, PIP, GETINFO, UPDATEDB later.
 4. Assigns and ASSIGN in CLI.
 5. The Ultimate's source, then the REU RAM disk.
 

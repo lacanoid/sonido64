@@ -12,6 +12,7 @@ New: have a look first
 By release, the newest first.
 
 0.82:
+[ ] TXED64 C= O: DRIVE 10 LISTS FILES
 [ ] DUP SORT 8, RESET, UNDO 8: AS WAS
 [ ] DUP UNDO ON DRIVE 10 (U64 IEC)
 [ ] FORTH: 2 3 + . SHOWS 5 OK
@@ -147,7 +148,6 @@ By release, the newest first.
 [ ] 10: HEADER SAYS SD/MUSIC/...
 [ ] RESET IN KEYCAPS: LAST RUN NOTICE
 [ ] INFO /C/F: CRASHLOG.TXT READABLE
-[ ] RUN DISK: MOUSE, REU, TURBO SET
 [ ] BATCH EDITED: NEW LINES RUN
 
 0.74:

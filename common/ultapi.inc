@@ -13,12 +13,12 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 12                    ; up with every change below (7: the
+ULT_API = 13                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
                                 ; 9: fx_quit; 10: the crash record, cr_ask;
                                 ; 11: the files, f_open ... f_close;
-                                ; 12: the clipboard, cb_ask)
+                                ; 12: the clipboard, cb_ask; 13: f_dir)
 
         .include "ucidefs.inc"
 
@@ -107,7 +107,10 @@ uf_f_close = 35
 ; the clipboard (API 12; docs/CLIPBOARD.md, common/clip.inc): A = CBA_...,
 ; X/Y clip.inc's block (CB_BLK bytes); both stores, the newer read
 uf_cb_ask  = 36
-UF_N       = 37                 ; how many
+; a directory's next line (API 13; common/fdir.inc makes it a record): as
+; uf_f_read, ended by the line's 0 (fstub.inc's FN_DIR, uf_f_open + 5)
+uf_f_dir   = 37
+UF_N       = 38                 ; how many
 CRA_LOOK   = 0                  ; a start that did not come back: logged;
                                 ;  carry clear when one is still to be told
                                 ;  (its 32 bytes to X/Y), else carry set
