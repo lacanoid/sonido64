@@ -2,7 +2,7 @@
 
 The user, 2026-12-19: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."
 
-**State: a design draft (2026-12-19). Nothing is built.** It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
+**State: a design draft (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy).** It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
 
 ## What it is for
 
@@ -105,7 +105,7 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 | 1581 | its CBM partitions (entries of type CBM); `/0:NAME` goes in, `/` goes back | create: `/0:NAME,` + start track, sector, block count + `,C`, asked; delete: scratch the CBM entry, asked, the blocks freed by the drive | designable now: VICE has a true 1581 |
 | CMD HD, FD, RAMLink | `$=P`, `CP n`, `G-P` | **never**: CMD's own tools write the system partition | the list now; no CMD drive in VICE |
 | sd2iec | `$=P`, `CP n` (the card's FAT partitions) | never from the C64 | the list now |
-| the Ultimate's software IEC drive | `$=P`, `CP n`, `G-P` (the menu's partition config, `.IPR`) | **only after PROBE**: whether the command interface can add or remove one (`ADD_PARTITION`?) and what `G-P` gives on the latest firmware | after PROBE/DRVPROBE's answers |
+| the Ultimate's software IEC drive | `$=P`, `CP n`, `G-P` (the menu's partition config, `.IPR`): known to work (below) | **only after PROBE**: whether the command interface can add or remove one (`ADD_PARTITION`?) | the list now; making them after PROBE |
 | the REU | the EBR's table ([XDOS.md](XDOS.md#partitions)): name, range, KB, who uses it | create, delete, resize: the new table sent as `XDOS64 REU:`'s string through a new xdos64 call (`rx_settab`, about 60 bytes, from `rx_mount`'s parser). Asked first, saying what is lost: `XDOS'S BLOCKS START EMPTY` when XDOS's range moves, and MIDIPLAY's fixed cache in bank 0 when a partition takes it. Ranges in KB, snapped to banks | designable now (VICE has an REU) |
 | the REU RAM disk ([XDOS.md](XDOS.md#planned)) | its partition, its files as a drive | FORMAT empties its directory | when the RAM disk exists (FILEAPI step 5) |
 
@@ -123,7 +123,7 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 
 ## How it is built
 
-- **`common/dupcore.inc`**, split out of `cmds/dup.s`: `detect` (the disk's kind), `rd_blk` and `wr_blk` (`U1`, `U2`, `B-P`), `dir_load`, `dir_save` with its verify, `bam_at`, `is_free`, `free_n`, the ORD list (`ord_mk`, `isort`, `mv_build`), `match`, CHECK's tests, and the new undo copy. That is about 3 KB of DUP's 6.4. DUP keeps its verbs and its `DUP>` loop on top of it, so its size hardly changes.
+- **`common/dupcore.inc`**, split out of `cmds/dup.s`: `detect` (the disk's kind), `rd_blk` and `wr_blk` (`U1`, `U2`, `B-P`), `dir_load`, `dir_save` with its verify, `bam_at`, `is_free`, `free_n`, the ORD list (`ord_mk`, `isort`, `mv_build`), `match`, CHECK's tests, and the new undo copy. That is about 3 KB of DUP's 6.4 (as built: 3.5 KB of DUP 0.05's 7.1, the undo copy 0.5 of it). DUP keeps its verbs and its `DUP>` loop on top of it, so its size hardly changes.
 - **Shared with the installer**: pip's buffered copy moves to `common/` ([INSTALL.md](INSTALL.md)), and so does SYSINFO's `drive_id` (the drive's kind; it writes `KEEP_DRIVES` and `CAP_DRV`, [SYS.md](SYS.md#capabilities)). The partition routines are `common/parts.inc`. DISKUTIL uses all three.
 - **The GUI**: `popup.inc`, `frame.inc`, `options.inc`, DIRLIST's `listview.inc` (or Bench's list until it exists), `theme.inc`, chars14_mac at $2000 (as SYSINFO).
 - **The file API**: the big drives' listing goes through `f_dir` once it exists (FILEAPI step 3), and the RAM disk through its source (step 5). Block access (`U1`, `U2`) stays DUP's own: the API has no block calls, and none are needed.
@@ -136,7 +136,7 @@ Each step is one release.
 
 | Step | What | Needs first |
 | --- | --- | --- |
-| 1 | `common/dupcore.inc` out of DUP (DUP's behaviour the same, its version up); the undo copy and `DUP UNDO` | nothing |
+| 1 | **built (DUP 0.05)**: `common/dupcore.inc` out of DUP (DUP's behaviour the same, its version up); the undo copy and `DUP UNDO` ([DUP.md](DUP.md#the-undo-copy)) | nothing |
 | 2 | DISKUTIL 0.01: the drive list, the panel (INFO), FIRST AID's check (read only), LABEL, FORMAT | step 1; `drive_id` in `common/` |
 | 3 | the directory window: moving, folders, types, locks, renames, WRITE, scratch, UNDO; the repairs | step 2; DIRLIST's `listview.inc` (or its own list) |
 | 4 | DISK COPY, with the REU, verify | step 3 |
@@ -157,6 +157,6 @@ The roadmap said "after the file API's directories and assigns". Only step 6 wai
 
 ## What only the U64 can tell (PROBE)
 
-PROBE/DRVPROBE (DRVPROBE 0.01 built: [INSTALL.md](INSTALL.md#to-find-out-on-the-u64-latest-firmware)) tells which of `U1`/`U2`, `B-P`, `N0:`, `$=P`, `G-P` and `/0:` the software IEC drive and the emulated drives A and B take, and how they answer. It also tells whether the command interface can make partitions. Until then those rows stay list-only or greyed out.
+PROBE/DRVPROBE (DRVPROBE 0.01 built: [INSTALL.md](INSTALL.md#to-find-out-on-the-u64-latest-firmware)) tells which of `U1`/`U2`, `B-P`, `N0:`, `$=P`, `G-P` and `/0:` the software IEC drive and the emulated drives A and B take, and how they answer. **Answered for the software IEC drive** (2026-12-19, [INSTALL.md](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001)): it speaks CMD's partition commands, so **listing and selecting the Ultimate's partitions works** (`$=P`, `CP n`, `G-P`; the PARTITIONS row above can be built as for sd2iec). Still unknown: **making or deleting a partition** from the C64, and the block commands (`U1`, `U2`, `B-P`: not probed), so DUP's verbs and FIRST AID stay off that drive until a probe says so.
 
 **PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Until DISK UTILITY is built, a thin PROBE program carries the same include on the DEV disks only (`make u64`), not on the release disks; it goes away when DISK UTILITY comes. The include's entry points: `dp::default` (the drive to offer), `dp::present`, `dp::run` (A the drive, X $80 the write tests, Y the home drive: the checks, then the report); its text through CHROUT, about 6.6 KB with what it includes, 8 bytes of zero page.
