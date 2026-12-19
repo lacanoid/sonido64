@@ -89,7 +89,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.09"
+.define DEEPNOTE_VERSION "0.10"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -181,7 +181,7 @@ PF_LINE  = 70                   ; in row 2 (67-74): the bitmap's
 BOT_LINE = 215                  ; + g: after row 20's first line (211 + g)
 GUI_LINE = 227                  ; row 21 (plain)
 LOW_LINE = 251                  ; below the picture: the KERNAL
-SH_G0    = 4                    ; the picture's lines down at rest (0-7)
+SH_G0    = 4                    ; the picture's lines down at rest (1-7: sh_top)
 TITLE_Y  = 50 + 8*4 + 2         ; the title's sprites: row 4
 TITLE_X  = 24 + (320 - 144) / 2
 
@@ -1061,7 +1061,7 @@ SH_N = * - sh_th
 sh_lv:  .byte 1, 2, 3, 4, 3, 2, 1, 0
 
 ; The moves (0.08). y: the picture (rows 3-20, 144 lines) g lines down in
-; the 152 between the plain rows 2 and 21, g 0-7 (SH_G0, 4, at rest; the
+; the 152 between the plain rows 2 and 21, g 1-7 (SH_G0, 4, at rest; the
 ; screen's rows 0-1 and 21-24 stay): above it g lines, below it 8 - g,
 ; where the VIC has no bad line (FLD: YSCROLL changed a line at a time,
 ; never the line's own) and shows its idle byte ($3FFF, $FF: black); so
@@ -1069,7 +1069,7 @@ sh_lv:  .byte 1, 2, 3, 4, 3, 2, 1, 0
 ; rows 22 and 23 of SCREEN; 25 rows of 8 lines leave none to spare: the
 ; bottom ones would go into the border). Not more than 7 down: row 21
 ; must start at 227, and the switch to text comes in a black line below
-; the picture. x: $D016's fine scroll, 0-7 pixels, 38 columns meanwhile.
+; the picture. x: $D016's fine scroll, 0-7 pixels, 40 columns (0.10).
 ; The title's sprites move with it. Each frame: the direction turned (3
 ; times in 4, y and x on their own), the amount the level's or one less,
 ; and now and then a jolt (level in 32): as far as it goes, 4
@@ -1118,7 +1118,7 @@ sh_frame:
         lda sh_dir
         eor #2
         sta sh_dir
-:       lda sh_dir              ; y: SH_G0 + or - the amount (0-7)
+:       lda sh_dir              ; y: SH_G0 + or - the amount (1-7)
         and #1
         beq @up
         lda #SH_G0
@@ -1128,9 +1128,11 @@ sh_frame:
         bcc @y
         lda #7
         bne @y
-@up:    lda #SH_G0
-        sec
+@up:    lda #SH_G0              ; (not 0, 0.10: line 75 FLD, sh_top; 4 up
+        sec                     ;  as 3, the most down)
         sbc sh_my
+        bne @y
+        lda #1
 @y:     sta sh_g
         lda sh_dir              ; x: 4-7 or 3-0
         and #2
@@ -1143,7 +1145,7 @@ sh_frame:
         sec
         sbc sh_mx
 @x:     tay
-        ora #CTRL2_STD & $F7    ;  (38 columns)
+        ora #CTRL2_STD          ;  (40 columns: 0.10)
         sta sh_x16
         tya
 @spr:   sta sh_t                ; the title with the picture: x + A, y
@@ -1184,9 +1186,11 @@ sh_rnd: lda sh_r+1
         rts
 
 ; sh_top: (the list, at PF_LINE, after the mode's store) row 3 at line
-; 75 + g: FLD to line 73; at 74's start YSCROLL (3 + g) & 7 (g 7: an FLD
-; one, the real one in 75: 2 in 74 would start a bad line there), at its
-; end 38 columns (sh_hb)
+; 75 + g (g 1-7): FLD to line 74; at 75's start YSCROLL (3 + g) & 7, at
+; its end the fine scroll (sh_hb). 0.10: line 75 black (FLD), the scroll
+; changed in it: its left pixels as far as the scroll goes show the last
+; colour the VIC read, the plain row's (white) after row 2, black after
+; an FLD line; till 0.09 in 74, hidden by the 38 columns' border
 sh_top: lda l_pfc               ; the mode (bitmap; quitting text)
         and #$F8
         sta sh_m
@@ -1195,34 +1199,20 @@ sh_top: lda l_pfc               ; the mode (bitmap; quitting text)
         adc #3
         and #7
         ora sh_m
-        pha
-        ldy sh_g                ; Y: 74's
-        cpy #7
         tay
-        bcc :+
-        lda #(PF_LINE+3) & 7    ;  (g 7: an FLD one)
-        ora sh_m
-        tay
-:       lda bank1
+        lda bank1
         sta sh_bk
         ldx sh_x16
-        lda #PF_LINE+4          ; 74
+        lda #PF_LINE+5          ; 75
         jsr sh_spr
-        lda #PF_LINE+3
-        jsr sh_fld
         lda #PF_LINE+4
-        jsr sh_hb
-        pla                     ; (g 0-6: again, harmless)
-        tay
-:       lda VIC_RASTER          ; g 7: in 75
-        cmp #PF_LINE+5
-        bcc :-
-        sty VIC_CTRL1
-        rts
+        jsr sh_fld
+        lda #PF_LINE+5
+        jmp sh_hb
 
 ; sh_bot: (the list, at BOT_LINE + g) FLD below row 20 (from 211 + g)
 ; to line 225, black; at 226's start text, bank 0, YSCROLL 3: row 21 at
-; 227 (GUI_LINE); at its end 40 columns (sh_hb)
+; 227 (GUI_LINE); at its end the fine scroll 0 (sh_hb)
 sh_bot: lda bank0
         sta sh_bk
         ldy #CTRL_TXT
@@ -1238,12 +1228,15 @@ sh_bot: lda bank0
                                 ;  last line, and frames lost the split)
 
 ; sh_hb: at line A's start Y to $D011 and sh_bk to $DD00; at its end, in
-; the horizontal blank, X to $D016 (38 or 40 columns: the switch between
-; the right border's test, cycle 57, and the left's, 17 of the next line).
-; 0.09: the bad line. The next line (75 at g 0, 227) is one, and the
-; pointer's sprite DMA (lines 71-75, 226-227) took cycles: the store a few
-; cycles later came in the bad line, the CPU stopped to its cycle 55, and
-; the left border opened at the 40 columns' place: 7 pixels. Now a tight
+; the horizontal blank, X to $D016 (the fine scroll, 40 columns always,
+; 0.10: after the line's last pixel, before the next line's first; till
+; 0.09 also 38 or 40 columns, the side borders 8 pixels wider for the
+; picture: the user, "do not shring the border in the middle section
+; while shaking"). 0.09: the bad line. The next line (75 at g 0, then;
+; 76 at g 1, 227) is one, and the pointer's sprite DMA (lines 71-75,
+; 226-227) took cycles: the store a few cycles later came in the bad
+; line, the CPU stopped to its cycle 55, and that line started with the
+; old scroll (then: the left border open). Now a tight
 ; wait (7 cycles), the sprite's 5 cycles taken off when it is on the line,
 ; the store at cycles 59-65 (PAL and NTSC): before the next line's DMA
 sh_hb:  cmp VIC_RASTER
@@ -2429,7 +2422,7 @@ l_pfb = * + 2
         RS_POKE CIA2_PRA, 0
 l_pfc = * + 2
         RS_POKE VIC_CTRL1, CTRL_TXT
-        RS_CALL sh_top          ; (row 3 at 75 + g; x from line 75)
+        RS_CALL sh_top          ; (row 3 at 75 + g; x from line 76)
 l_botw = *                      ; (sh_frame: BOT_LINE + g)
         RS_WAIT BOT_LINE+SH_G0
         RS_CALL sh_bot          ; (text again, row 21 at 227)
@@ -2502,13 +2495,13 @@ arp_c:   .res 1                 ; the arpeggio: ticks to its next step
 arp_s:   .res 1                 ;  its steps
 sh_lvl:  .res 1                 ; the shake: 0 still, 1-4 (shake)
 sh_r:    .res 2                 ;  its random (sh_rnd)
-sh_g:    .res 1                 ;  the picture's lines down (0-7)
+sh_g:    .res 1                 ;  the picture's lines down (1-7)
 sh_dir:  .res 1                 ;  bit 0 y down, bit 1 x right
 sh_my:   .res 1                 ;  (sh_frame: the amounts)
 sh_mx:   .res 1
 sh_t:    .res 1                 ;  (the IRQ's: a line, an x)
 sh_m:    .res 1                 ;  $D011's mode bits (sh_top)
-sh_x16:  .res 1                 ;  $D016: x, 38 or 40 columns
+sh_x16:  .res 1                 ;  $D016: x (40 columns)
 sh_s:    .res 1                 ;  (sh_hb: bit 7, the pointer on the line)
 sh_bk:   .res 1                 ;  (sh_hb: $DD00)
 arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
