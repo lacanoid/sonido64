@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.26"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.27"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1240,6 +1240,7 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word xs_fxq
         .word xs_crask
         .word xf_call, xf_call, xf_call, xf_call
+        .word xb_ask
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1926,13 +1927,17 @@ xf_chrout: ldy #<CHROUT
         .else
         .word xc_get, xc_put, xc_stamp
         .word fx_get
+RXT_CB = 9                      ; (xb_ask's: the next number, RXLIB's only)
+        .assert * - RXW = RXT_CB * 2, error, "RXLIB's table: RXT_CB"
+        .word cb_ask
         .endif
 ; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
 ; expansion boot record, at a fixed place so it is found after a reset:
 ;
 ;    0  "XEBR", its version
 ;    5  the next free page of XDOS's partition (2 bytes: page, bank)
-;    7  RX_RES when the blocks were kept (xdos64 0.15: 13, 0.18: 17;
+;    7  RX_RES when the blocks were kept (xdos64 0.15: 13, 0.18: 17, 0.21:
+;       21, 0.27: 45, the clipboard's 16 and the window's 4;
 ;       before, 0 and 7 pages): another value, and the blocks start empty
 ;    8  the swap's frames: how many, the lowest's first page (page, bank)
 ;   16  4 partitions of 16 bytes: a name (12, 0 after it), its first and
@@ -3027,6 +3032,16 @@ cr_go:  lda ULT_LIB
         pha
 @r:     rts
 cr_jt:  .word cr_start-1, cr_back-1
+
+; The clipboard (API 12; docs/CLIPBOARD.md): cb_ask, common/clip.inc's
+; core with both stores, run in the window (xb_ask): the RAM clip ($DD00,
+; $34 for each copy) and the REU clip (RX_CLIP: XDOS's partition's first
+; page + 29 to 44, by DMA straight from the caller's bytes, $35: what is
+; under BASIC is RAM in both, as xk_call's lesson of 0.26). Its variables
+; and the block's copy over ult_cbuf (CBVARS: idle outside an Ultimate call)
+CLIP_LIB = 1
+CB_ZP    = uci_ptr              ; (the stub keeps it)
+        .include "clip.inc"
         .endif
 
         .assert * - RXW <= RX_CODE * 256 - 256, error, "RXLIB: more than RX_CODE pages (and the list)"
@@ -3654,6 +3669,15 @@ cr_buf: .res 32                 ; the record's first 32 bytes
 cr_pg:  .byte 0
 cr_a:   .byte 0
 
+; xb_ask: the clipboard (API 12): X/Y kept for it (the REU's functions take
+; A alone), then RXLIB's cb_ask in the window; no REU: carry set, A = 0 (no
+; library: clip.inc's own copy of the RAM clip's code)
+xb_ask: stx cb_bp
+        sty cb_bp+1
+        lda #uf_rx_mount + RXT_CB
+        sta XFN
+        jmp xr_call
+
 ; ---------------------------------------------------------------------------
 ; RESTORE's crash dump (DEV_NMI: make DEV=1 only; docs/XDOS.md, The crash
 ; dump; common/crashdump.inc). NMINV -> DN_TR (the nucleus) -> BRK ->
@@ -3835,6 +3859,7 @@ dn_j:   .word 0
         .assert __XSTUB_RUN__ + 2 = XSTUB, error, "the stub's place"
         .if !XDOS_EMBED
         .assert __ULTLIB_RUN__ + __ULTLIB_SIZE__ <= $F200, error, "the library: past $F1FF (SCREEN's parked pages)"
+        .assert __ULTLIB_RUN__ + __ULTLIB_SIZE__ <= RXW, error, "the library: into the REU's code's window"
         .endif
 
         .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__

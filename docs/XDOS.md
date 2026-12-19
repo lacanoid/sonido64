@@ -17,7 +17,7 @@ The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the built-in driver's header ([Device drivers](#device-drivers)), the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$EBC9 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F500-$FEFF only lent for an REU call, put back after it (so SCREEN's parked pages, $F200-$FCFF, and SCREEN MOUSE can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
+| UNDERKERNAL | $E000-$EBC9 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F100-$FEFF only lent for an REU call ($F500 before 0.27), put back after it (so SCREEN's parked pages, $F200-$FCFF, and SCREEN MOUSE can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 
@@ -134,7 +134,7 @@ xdos64 shows the table at its start, as it would be typed: `REU: 512 KB, THE EBR
 | --- | --- |
 | 0 | `XEBR`, the version (3; 2 before xdos64 0.07: an EBR of version 2 is made new) |
 | 5 | the next free page in XDOS's partition (2 bytes: page, bank) |
-| 7 | the pages before the blocks (`RX_RES`, 21 since xdos64 0.21, 17 since 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
+| 7 | the pages before the blocks (`RX_RES`, 45 since xdos64 0.27, 21 since 0.21, 17 since 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
 | 8 | the swap's frames: how many, the lowest's first page (2 bytes: page, bank) ([below](#swapping-a-program-out-to-the-reu); 0.18) |
 | 16 | 4 partitions of 16 bytes: a name (12 bytes, a 0 after it if shorter; 0: none), its first page and its last (2 bytes each: page, bank, as the REU's address registers take them) |
 | 80 | 7 blocks of 24 bytes: a name (16 bytes) and its length, where it goes in the C64's memory (start, end), its first page in the REU (page, bank), how many pages |
@@ -158,14 +158,14 @@ Everything moves in **whole pages**: one DMA a block, the length register's high
 
 The REU's functions (RXLIB, 1,994 bytes (0.24) with the program cache and its checks, fx_get, the disk check, the swap and the pinned programs, in 8 pages; 1,772 in 7 in 0.20) are **kept in the REU itself**: they are of use only with one. xdos64 puts them, when it starts, in the first pages of XDOS's partition: 9 pages (8 of code, then the program cache's list), then 10 where a call keeps the C64's memory it borrows, then the [crash record](#the-crash-record)'s 2 (21 in all, in one bank; XDOS's blocks start after them; 17 in 0.18-0.20). The C64 keeps nothing of them but their dispatch, `xr_call` (in the library since 0.23, about 100 bytes; in the stub before, and still in UBENCH's embedded build), and 3 bytes in the exchange area (`rxc_pg`, `rxc_ok`, at $CDD6). Pages may be wasted for this, never leaked (the user: "it is ok to waste (but not leak!) some small amounts of REU space if that helps with whole page alignment and fitting various library functions onto pages.").
 
-A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F500-$FEFF** ($F600 in 0.18-0.20, $F800 in 0.15-0.17), with the KERNAL switched out and the interrupts off:
+A call (`xcall "rx_put"` and the others, through the stub at $CE00) borrows a **window under the KERNAL, $F100-$FEFF** ($F500 in 0.21-0.26, $F600 in 0.18-0.20, $F800 in 0.15-0.17), with the KERNAL switched out and the interrupts off:
 
-1. the window's 10 pages are kept in the REU;
-2. the code's 9 pages come to $F500;
+1. the window's 14 pages are kept in the REU;
+2. the code's 13 pages come to $F100;
 3. the function runs; the EBR is read into the window's last page ($FE00) and written back after a change;
 4. the window's pages are put back, as they were.
 
-Interrupts stay off through a call but in the disk check's KERNAL calls (`dv_chg`, from `xc_disk`: ACPTR ends with CLI), where CINV and, since 0.22, NMINV are the KERNAL's own meanwhile: SCREEN MOUSE's trampoline (page 2) would jump to its code under the KERNAL ($FB00-$FED8), which is the window then. So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 29 pages, 7,424 bytes moved, about 7.5 ms (26 in 0.18-0.20).
+Interrupts stay off through a call but in the disk check's KERNAL calls (`dv_chg`, from `xc_disk`: ACPTR ends with CLI), where CINV and, since 0.22, NMINV are the KERNAL's own meanwhile: SCREEN MOUSE's trampoline (page 2) would jump to its code under the KERNAL ($FB00-$FED8), which is the window then. So the RAM under the KERNAL holds nothing of the REU's between calls: a program may use it (a bitmap at $E000-$FF3F) and finds it unchanged after a call, though what a call borrows shows for its few milliseconds if it is on the screen. A block kept or brought back must not be in the window. `rx_mount` is not part of the code kept: it runs once, at xdos64's start, from where xdos64 was loaded (it is what puts the code in the REU), so it is not called through the stub (its number answers carry set). A call costs three DMAs: 41 pages, 10,496 bytes moved, about 10.5 ms (29 in 0.21-0.26, 26 in 0.18-0.20).
 
 What made it smaller (xdos64 0.08, from 896 bytes in 4 pages): `rx_mount` and what only it uses (264 bytes) left out of the code kept; `rx_put` copies its parameters into a block's entry in one loop, since they lie in the entry's order (`rx_name`, `rx_nlen`, `rx_start`, `rx_end`; an `.assert` keeps them so).
 
@@ -229,9 +229,13 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **CHOOSE through the swap** (2026-12-14; the user: "make CHOOSE use our REU swapping magic"): `common/chooseswap.inc`'s `choose_swap` runs `//:CHOOSE D /S /X /T"TITLE" /M"MASK"` with `sw_run`; CHOOSE 0.23 writes its answer to the exchange area's name buffer (`CS_ANS`, $CCB3, ult_name's: nothing between CHOOSE's end and `sw_back` uses it) and ends; the caller comes back with it. CHOOSE uses $0801-$3FFF only (asserted), so a caller keeps only what is below $4000 and its own (READ: to R_BASE, 84 pages, which fits the default partition); above that its memory is not touched. The caller puts its IRQ and sprites away before (not `sys_back`: its screen is kept as it is), and sets them again after. [GUI.md](GUI.md#choosing-a-file).
 - **Costs**: the library 160 bytes (`xs_swrun`, the letters' reader `sw_w`), RXLIB 444 (7 pages of code, so the window grew by 2 pages), the stub and the nucleus none: the stub's page is full, so number 29 goes to the library, which sends it to RXLIB in `rx_mount`'s place (never called through the stub). XDOS64 on disk 35 blocks (33).
 
+### The clipboard
+
+**The REU clip and both stores' code** (xdos64 0.27, API 12; [CLIPBOARD.md](CLIPBOARD.md#as-built-081)): `cb_ask` (function 36; A the call, X/Y the caller's `cb_blk`) is a 13-byte trampoline in the library that sends it to RXLIB, so it answers only with an REU (none: carry set, A = 0, and `clip.inc` uses its own copy). In the window it does the RAM clip ($DD00-$DDFF) and the REU clip (16 pages, XDOS's partition's first page + 29 to 44, `RX_CLIP`), the newer by serial. Costs: RXLIB about 880 bytes, so its code grew from 9 to 13 pages and the window from $F500 to $F100; the library under the KERNAL stays below the window (asserted); the variables over `ult_cbuf` (`CBVARS`, 63 bytes); `RX_RES` 21 to 45, so the blocks and the crash record start empty once; XDOS64 on disk 4 blocks more.
+
 ### The crash record
 
-**What was running when the machine froze** (xdos64 0.21, API 10; the user, 2026-12-18: "when a program is started, it could store information about that in the REU. if the system crashes or is reset, this can be found and thus deduced that the system has crashed."). Two fixed pages after the window's (`RX_CR`: XDOS's partition's first page + 19, + 20), written by small DMAs straight from where the bytes are:
+**What was running when the machine froze** (xdos64 0.21, API 10; the user, 2026-12-18: "when a program is started, it could store information about that in the REU. if the system crashes or is reset, this can be found and thus deduced that the system has crashed."). Two fixed pages after the window's (`RX_CR`: XDOS's partition's first page + 27, + 28; + 19, + 20 before 0.27), written by small DMAs straight from where the bytes are:
 
 | Offset | What (`CR_` in `common/ultapi.inc`) |
 | --- | --- |

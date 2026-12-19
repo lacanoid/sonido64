@@ -43,14 +43,14 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | EDITOR $C000-$CBFF | 3 KB | one at a time | txed64 $C000-$C643; KLING $C000-$CBF3; MIDIPLAY's chooser $C000-$CBFF, its overlay $C200-$C8EF; FBLINE $C100-$CBFF (what was there kept under the I/O); SCREEN's part $C000-$C79A and driver $C800-$CAF4 (parked for `#E`); KICK64 $CA80-$CBFF at boot |
 | the exchange $CC00-$CDD9 | 474 | 0 | full, with overlays in time: `rx_tab` on `uci_buf` (start only), `xd_num` on `uci_st`, CHOOSE's answer on `ult_name` ([XDOS.md](XDOS.md)) |
 | `xl_load` $CDDA-$CDFD; the stub $CDFE-$CEFF | 36; 258 | 3; 0 | the stub's page full: function 29 goes through the library |
-| the library under the KERNAL | $E000-$EBEC (3053) | 1555 to $F1FF | SCREEN's parked pages from $F200; the REU's window $F500-$FEFF lent during a call; RXLIB 98 left in its pages |
-| under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D961 (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (planned, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
-| the REU: `XDOS` | the top two banks, 511 pages (0.24; 255 with 128 KB) | about 392 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record 21; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): the frames in the top bank (a READ frame is 86) |
+| the library under the KERNAL | $E000-$EE9B (3740; $F0A5 with `DEV=1`) | 612 to $F0FF (90 with `DEV=1`) | the REU's window $F100-$FEFF lent during a call (0.27: the clipboard in RXLIB); SCREEN's parked pages from $F200; RXLIB 202 left in its pages |
+| under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D961 (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (0.81, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
+| the REU: `XDOS` | the top two banks, 511 pages (0.24; 255 with 128 KB) | about 392 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record, clipboard 45; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): the frames in the top bank (a READ frame is 86) |
 | the REU: outside the EBR | | | MIDIPLAY's cache 00:00-00:AB; UILAB's slides 00:00-00:0F without an EBR |
 
 ## Conflicts
 
-- **The clipboard's library "below $F300"** ([CLIPBOARD.md](CLIPBOARD.md)) would run into SCREEN's parked pages at $F200: it must end below $F200 (1555 bytes there).
+- **The clipboard** (0.81): its code did not fit the library under the KERNAL (884 bytes left, 362 with `DEV=1`), so it runs in the REU's window, which grew to $F100; the library must now end below $F100 (asserted).
 - **SCREEN BITMAP's bytes under the I/O** ($D000-$D3E7, $D800-$DBE7) are written over by MIDIPLAY's parked overlay while its chooser runs (`ov_save` copies, it does not swap): to check that SCREEN draws them again when it comes back.
 - **The tape buffer's end**: `MEM_LAUNCH_END` ($03FB) and MEMORY.md's LAUNCH (200 bytes) predate Bench's stub to $03FF; the launcher can no longer grow by a byte, and only Bench's link checks it.
 - **The REU's bank 0** (known): MIDIPLAY's cache and UILAB's slides without an EBR.
