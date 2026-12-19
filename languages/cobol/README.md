@@ -42,6 +42,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
 - **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, TEXT (0.16: a text straight onto the screen), WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
 - **Files** (0.15): line sequential, up to 4. A file is a SEQ file of lines; a record is its FD's items side by side, each as wide as its PICTURE (a text its length; a number as DISPLAY shows it, right-aligned to its digits, sign and point), so the file is readable text and a READ cuts the line into the same columns (a number without a point gets its V's decimals). File f is the KERNAL's file f+2; OPEN sends `@0:NAME,S,W`, `NAME,S,R` or `NAME,S,A` (EXTEND of no file: OUTPUT) and reads the error channel (rt.asm's `rt_fopen`); a failed OPEN INPUT makes READ at its end at once. The end of the program, an error and BREAK close every file (`rt_fclall`).
 - **0.16**: a subscript is an expression (`X(I + 1)`, `X(I * 2 - 1)`); **reference modification**, a piece of a text item, `T(START:LENGTH)` or `T(START:)` (the rest), read and written, also of an element, `NM(2)(1:3)`, and in DISPLAY, MOVE, IF, CALL USING (outside the item: `?SUBSCRIPT ERROR`); a `:` is no longer read as a period.
+- **Forms** (0.20): `DISPLAY ... AT LINE n COL m` (or `COLUMN`, or `AT nnmm`, from 1), `ACCEPT item AT ...`, and a `SCREEN SECTION`; below.
 - **Not there**: groups and REDEFINES (a group in an FD only names the record), RELATIVE and INDEXED files, REWRITE, FILE STATUS, EVALUATE, STRING/UNSTRING, INSPECT, commas or CR/DB in pictures, 2-dimensional tables, recursion.
 
 ## The plan (0.16, 0.17)
@@ -64,13 +65,13 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$4E91 |
-| the source | from $4F00 (up to $A900) |
+| the code | $0801-$5C14 (0.20) |
+| the source | from $5C14 (up to $A900) |
 | the tokens | above the source |
 | the items | down from $B100 |
 | the tables | $B100-$BFE3 (under BASIC's ROM) |
 
-MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 75 blocks, because the interpreter comes along.
+MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 88 blocks, because the interpreter comes along.
 
 ## POLYSORT, a polyphase merge sort to watch
 
@@ -92,7 +93,7 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): 12 examples as `.CBL` (POLYSORT's PEOPLE.DAT beside them), and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/languages.d81` (`make languages` in the repo): 13 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT beside them), and GUESS, SHOP, STARS made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |
@@ -100,8 +101,13 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 
 Build and test, from this folder: `python3 cbuild.py && python3 tests.py && python3 tests_run64.py`, then `python3 run_examples.py && python3 ../make_disks.py --pkl /tmp`.
 
-### Forms (queued, the user 2026-12-18: "does cobol support on-screen entry forms?")
+### Forms (0.20)
 
-1. `DISPLAY ... AT LINE L COL C` and `ACCEPT item AT LINE L COL C`: the field as wide as its PIC, typing kept inside it, digits only for a numeric PIC, the old value shown and editable.
-2. A `SCREEN SECTION`: a form of `LINE`/`COL`/`VALUE` and `PIC ... USING item` entries; `DISPLAY form` draws it, `ACCEPT form` fills it (RETURN or CRSR down to the next field, CRSR up back, the last RETURN done); REVERSE marks the fields.
-3. An example: a card file for `PEOPLE.DAT` (enter, browse, edit).
+Queued by the user 2026-12-18: "does cobol support on-screen entry forms?"; the example the user asked for: "make a demo program for editing a .dat file with forms. like the one we sort with polysort."
+
+- `DISPLAY ... AT LINE n COL m` (`COLUMN`; `AT nnmm`; one of the two: the cursor's line or column): the text there, no new line after. `ACCEPT item AT ...`: the item's field (as wide as DISPLAY shows it, up to 80) shown reverse with its old value and typed in place: the first character typed clears it, CRSR left/right, HOME, CLR, DEL, INST edit it, RETURN (or CRSR up/down) ends it; a number's field takes digits, `+ - .` and space; the value stored is shown again as DISPLAY shows it.
+- `WITH`: `REVERSE-VIDEO`, `HIGHLIGHT` (reverse too: no bright text on a C64), `FOREGROUND-COLOR n` (0-15), `BLANK SCREEN`, `BELL` (SOUND's, 1760 Hz for a tenth of a second), `AUTO` (a full field is done: a one-key answer in a `PIC X`), `SECURE` (a `*` a character). A clause alone (`ACCEPT X WITH AUTO`) edits at the cursor.
+- `SCREEN SECTION` (after WORKING-STORAGE): `01 name` starts a screen; each entry under it (any level, a name or FILLER or none) has the clauses above and `VALUE "text"` or `FROM x` (shown), `TO x` (typed into), `USING x` (both); LINE left out: the entry before's, COL left out: right after its field. `DISPLAY screen` shows every entry; `ACCEPT screen` takes its TO and USING fields in turn: RETURN or CRSR down the next, CRSR up the one before, RETURN on the last ends it. A PIC there is read and left out: a field is as wide as its item. The entries are kept as tokens (`scrtok` in the tokenizer, the screen an item of kind 3 whose address is its tokens) and read at run time by the same clause reader as DISPLAY's (`atcl`), so a `USING NM(I)` takes its subscript then.
+- Left out: `LINE PLUS n`, `BLANK LINE`, `BACKGROUND-COLOR`, `UNDERLINE`, `BLINK`, `REQUIRED`, `FULL`, `JUSTIFIED`, `ZERO-FILL`, a screen's own PICTURE editing, `CRT STATUS` (which key ended an ACCEPT), groups of screen entries as names to DISPLAY on their own, and `DISPLAY` of a TO-only field. The words `SCREEN LINE COL COLUMN REVERSE-VIDEO HIGHLIGHT BLANK BELL AUTO SECURE FOREGROUND-COLOR` are now reserved: POLYSORT 1.3's COL and BLANK became CL and EMPTY. The last cell of the screen scrolls it, as PRINT does.
+- Room: the code 1550 bytes bigger (the forms 1130, the keywords 120, DISPLAY's two passes and the tokenizer's part 300): 21739 bytes free on the C64 (23289 before), 16048 on the C128 (17597). To get some back: `SECURE`, `FOREGROUND-COLOR` and AT nnmm (about 120 bytes with their keywords), the XP saves as one routine (about 20).
+- **EDITDAT** (`examples/editdat.cbl`): POLYSORT's PEOPLE.DAT on a form, a card a record (a score and a name, the FD `D-SCORE PIC 999, FILLER, D-NAME PIC X(10)`, so a line is as POLYSORT reads it): read into two tables at the start (up to 200), N next (RETURN too), P back, F find (the next name that starts as typed, round to the start), A add (at the end: POLYSORT sorts them), C change, D delete (Y to confirm, with the bell), Q saves (OPEN OUTPUT: replaced) and quits, X quits. Then POLYSORT sorts the file as edited.

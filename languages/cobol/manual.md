@@ -209,9 +209,33 @@ WORKING-STORAGE SECTION.
 
 Up to 4 files. HISCORE shows them all.
 
+## Forms on the screen
+
+A form is a screen with words and fields to fill in, like a card in a card box. `AT` puts things where you want them; LINE 1 is the top line, COL 1 the left edge:
+
+- `DISPLAY "SCORE:" AT LINE 5 COL 3.` writes there (and stays there: no new line)
+- `DISPLAY "GAME OVER" AT 1215.` is the same as `AT LINE 12 COL 15`
+- `ACCEPT NAME AT LINE 5 COL 10.` shows NAME's field there, in reverse, with what NAME holds now. Type to replace it (the first letter clears the field), or move along it with CRSR left and right first to change a letter; DEL, INST, HOME and CLR work too; RETURN when done. A number's field takes only digits (and + - . and space).
+- After AT, more with WITH: `WITH REVERSE-VIDEO` (reverse letters), `HIGHLIGHT` (reverse too), `FOREGROUND-COLOR 2` (red letters), `BLANK SCREEN` (clear it first), `BELL` (a beep), `AUTO` (a full field is done at once: `ACCEPT KEY1 AT 2010 WITH AUTO.` with `KEY1 PIC X` takes one key), `SECURE` (stars instead of letters, for a secret)
+
+A whole form at once goes in a SCREEN SECTION, after WORKING-STORAGE:
+
+```
+SCREEN SECTION.
+01 CARD.
+ 05 LINE 3 COL 2 VALUE "NAME:".
+ 05 COL 10 USING NAME REVERSE-VIDEO.
+ 05 LINE 4 COL 2 VALUE "AGE:".
+ 05 COL 10 USING AGE.
+```
+
+`DISPLAY CARD.` shows it: the words and what NAME and AGE hold. `ACCEPT CARD.` lets you fill in NAME, then AGE: RETURN or CRSR down goes to the next field, CRSR up back, RETURN on the last one ends it. `VALUE` or `FROM` only shows, `TO` only fills in, `USING` does both. Leave out LINE and it stays on the line before; leave out COL and it comes right after the field before.
+
+Some words now belong to COBOL and cannot be names: SCREEN, LINE, COL, COLUMN, BLANK, BELL, AUTO, SECURE, HIGHLIGHT, REVERSE-VIDEO, FOREGROUND-COLOR.
+
 ## Programs that run by themselves
 
-`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 75 blocks, because the interpreter comes along.
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 88 blocks, because the interpreter comes along.
 
 ## When something goes wrong
 
@@ -246,6 +270,8 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
 - `LOAD "POLYSORT"`: watch a big sort: PEOPLE.DAT is cut into sorted pieces, and the pieces are merged on three files, the way computers sorted on tapes. Press 1 to go slowly; SPACE stops it, RETURN does one step. Make it sort 10 records at a time: change each 15 to 10, and the 14 to 9. How many runs and phases now?
 
+- `LOAD "EDITDAT"`: POLYSORT's PEOPLE.DAT as cards on a form. N and P go through them, F finds a name, A adds one, C changes it, D deletes it, Q saves and quits. Add yourself with a score of 999, then run POLYSORT: are you first? Give the NAME field a colour of its own with FOREGROUND-COLOR.
+
 Or start a program of your own:
 
 ```
@@ -260,7 +286,7 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE and POLYSORT (with its PEOPLE.DAT). GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT and EDITDAT (with their PEOPLE.DAT). GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 

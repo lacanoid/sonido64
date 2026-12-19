@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
 import build as fbuild
 
-VERSION = '0.19'
-VERSION128 = '0.20'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API)
+VERSION = '0.20'                    # (0.20: forms, AT and the SCREEN SECTION)
+VERSION128 = '0.21'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -22,7 +22,8 @@ NOT AND OR EQUAL EQUALS GREATER LESS THAN IS POSITIVE NEGATIVE
 ZERO ZEROS ZEROES SPACE SPACES
 WITH NO ADVANCING UPON CONSOLE
 DIVISION SECTION IDENTIFICATION ID PROGRAM-ID ENVIRONMENT DATA WORKING-STORAGE PROCEDURE
-PIC PICTURE VALUE VALUES OCCURS FILLER'''.split()
+PIC PICTURE VALUE VALUES OCCURS FILLER
+SCREEN LINE COL COLUMN REVERSE-VIDEO HIGHLIGHT BLANK BELL AUTO SECURE FOREGROUND-COLOR'''.split()
 
 def headers():
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
@@ -281,7 +282,29 @@ PARAS:  .res 512
 RMD:    .res 16                  ; (0.16) a reference-modified item's descriptor
 RMS:    .res 1
 RML:    .res 1
-POOL:   .res 1160                ; (0.16: 40 less, for CURNM and RMD)
+SCRM:   .res 1                  ; (0.20) forms: the SCREEN SECTION being read,
+SAT:    .res 1                  ;  a place given, the WITH flags, the colour,
+SATTR:  .res 1                  ;  the place, an entry's FROM and TO (their
+SCOLR:  .res 1                  ;  tokens), the field being typed
+SLINE:  .res 1
+SCOL:   .res 1
+SFROM:  .res 2
+STO:    .res 2
+FW:     .res 1
+FCUR:   .res 1
+FTCH:   .res 1
+FTO:    .res 1
+FRV:    .res 1
+FNUM:   .res 1
+FINK:   .res 1
+FKEY:   .res 1
+FDY:    .res 1
+SK:     .res 1
+SN:     .res 1
+SCRP:   .res 2
+DSX:    .res 2
+DXE:    .res 2
+POOL:   .res 1128                ; (0.16: 40 less, for CURNM and RMD; 0.20: 32 less, forms)
 POOLEND:
 BSSEND:
 '''

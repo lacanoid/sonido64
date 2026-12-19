@@ -1329,8 +1329,11 @@ prep:   JSR lxinit
         STA NITEMS
         STA NPARA
         STA NFILE
+        STA SCRM
         LDA #$FF
         STA CURF
+        STA LASTL
+        STA LASTL+1
         LDA #<POOL
         STA POOLP
         LDA #>POOL
@@ -1376,9 +1379,21 @@ qde1:   JSR next
         BEQ qfdd
         CMP #KW_WORKING_STORAGE
         BEQ qdws
+        CMP #KW_SCREEN
+        BEQ qdscr
         CMP #KW_PROCEDURE
         BNE qdsyn
         JMP procdiv
+; (0.20) SCREEN SECTION: its entries as tokens (tk1, SCRM), a screen's
+; up to the next 01 or PROCEDURE, then TK_EOF
+qdscr:  JSR next
+        JSR next
+        LDA #$FF
+        STA CURF
+        LDA #1
+        STA SCRM
+        STA SSTART
+        JMP tk1
 ; FD name ... . : the entries up to the next FD or section are its record
 qfdd:   JSR next
         JSR findfile
@@ -1817,19 +1832,10 @@ pd0:    JSR next
         JMP qnoproc
 pd1:    CMP #TK_PERIOD
         BNE pd0
-        JSR srcend
-        CLC
-        LDA Z2
-        ADC #1
-        STA CP
+        LDA CP                  ; (0.20: after the screens' tokens)
         STA TSTART
-        LDA Z2+1
-        ADC #0
-        STA CP+1
+        LDA CP+1
         STA TSTART+1
-        LDA #$FF
-        STA LASTL
-        STA LASTL+1
         LDA #1
         STA SSTART
 tk1:    JSR next
@@ -1851,8 +1857,17 @@ tkl:    LDA #TK_LINE
         JSR eb
 tk2:    LDA TOK
         BNE tk3
-        JMP tkeof
-tk3:    CMP #T_ID
+        LDA SCRM                ; (the source's end in a SCREEN SECTION)
+        BEQ tk2e
+        JMP qnoproc
+tk2e:   JMP tkeof
+tk3:    LDX SCRM
+        BEQ tk3n
+        JSR scrtok
+        BCC tk3n
+        JMP tknot
+tk3n:   LDA TOK
+        CMP #T_ID
         BEQ tkword
         CMP #T_NUM
         BEQ tknum
@@ -1987,6 +2002,84 @@ snc1:   LDA SNAME,X
         LDA SNLEN
         STA NLEN
         RTS
+; (0.20) the SCREEN SECTION's own words (tk3), C set when taken here: a
+; level number (01 starts a screen: an item of kind 3 whose address is
+; its tokens; another level's name is passed over), PIC (read, left out:
+; a field is as wide as its item), PROCEDURE (the screens end)
+sct0:   CLC
+        RTS
+scrtok: CMP #T_NUM
+        BNE sct5
+        LDA SSTART
+        BEQ sct0
+        LDA TOKV
+        CMP #1
+        BNE sct2
+        JSR scend               ; the screen before ends
+        LDA #2
+        STA SCRM
+        JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE sctbad
+        LDX #31
+sct1:   LDA NAME,X
+        STA ENAME,X
+        DEX
+        BPL sct1
+        LDA NLEN
+        STA ENLEN
+        LDA #3
+        STA PKIND
+        LDA #0
+        STA PLEN
+        STA EOCC
+        STA EVK
+        JSR mkitem
+        LDY #6
+        LDA CP
+        STA (IP),Y
+        INY
+        LDA CP+1
+        STA (IP),Y
+        SEC
+        RTS
+sct2:   JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE sct9
+        JSR kwcode
+        BEQ sct7
+        CMP #KW_FILLER
+        BEQ sct7
+        CLC
+        RTS
+sct5:   CMP #T_ID
+        BNE sct9
+        JSR kwcode
+        CMP #KW_PIC
+        BEQ sct6
+        CMP #KW_PICTURE
+        BEQ sct6
+        CMP #KW_PROCEDURE
+        BNE sct9
+        JSR scend
+        LDA #0
+        STA SCRM
+        PLA
+        PLA
+        JMP procdiv
+sct6:   JSR lexpic
+sct7:   SEC
+        RTS
+sct9:   CLC
+        RTS
+sctbad: JMP synerr
+scend:  LDA SCRM
+        CMP #2
+        BCC sct9
+        LDA #TK_EOF
+        JMP eb
 
 ; paragraphs (8 bytes: name, start, end, defined)
 paraptr: STA Z1
@@ -2655,7 +2748,7 @@ opstr:  LDA #32
 os2:    CMP #TK_DATA
         BNE os4
         JSR getref
-        LDY #0
+osref:  LDY #0
         LDA (IP),Y
         CMP #2
         BNE os3
@@ -3006,29 +3099,42 @@ ror9:   LDA RLC
 ; the statements
 ; ===================================================================
 h_display: JSR xskip1
+        JSR isscr
+        BCC hdi0
+        JMP dscr
+hdi0:   LDA XP                  ; (0.20) the operands passed over first,
+        STA DSX                 ;  for the clauses after them (AT ...)
+        LDA XP+1
+        STA DSX+1
 hdi1:   JSR xpeek
         JSR isopnd
         BCC hdi5
         JSR opstr
-        JSR prs1
         JMP hdi1
-hdi5:   LDA #0
-        STA NOADV
-        JSR xpeek
-        CMP #KW_UPON
-        BNE hdi6
-        JSR xskip1
-        JSR xskip1
-hdi6:   LDA #KW_WITH
-        JSR xopt
-        JSR xpeek
-        CMP #KW_NO
-        BNE hdi8
-        JSR xskip1
-        LDA #KW_ADVANCING
-        JSR xexpect
-        INC NOADV
-hdi8:   LDA NOADV
+hdi5:   JSR atclr
+        JSR atcl
+        LDA XP
+        STA DXE
+        LDA XP+1
+        STA DXE+1
+        JSR atgo
+        LDA DSX
+        STA XP
+        LDA DSX+1
+        STA XP+1
+hdi6:   JSR xpeek
+        JSR isopnd
+        BCC hdi8
+        JSR opstr
+        JSR prs1
+        JMP hdi6
+hdi8:   JSR atend
+        LDA DXE
+        STA XP
+        LDA DXE+1
+        STA XP+1
+        LDA NOADV
+        ORA SAT
         BNE hdi9
         LDA #13
         JSR CHROUT
@@ -3052,15 +3158,42 @@ h_accept: JSR xskip1
         CMP #TK_DATA
         BEQ hac0
         JMP synrt
-hac0:   JSR getref
+hac0:   JSR isscr
+        BCC hac00
+        JMP ascr
+hac00:  LDA XP
+        STA DSX
+        LDA XP+1
+        STA DSX+1
+        JSR getref
         JSR xpeek
         CMP #KW_FROM
-        BNE hac2
+        BNE hac1
         JSR xskip1
         JSR xpeek
         CMP #KW_TIME
         BEQ hactm
         JSR xskip1              ; FROM CONSOLE
+        JMP hac2
+hac1:   JSR atclr               ; (0.20) AT, WITH ...: typed in place
+        JSR atcl
+        LDA SAT
+        ORA SATTR
+        BEQ hac2
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        LDA DSX
+        STA XP
+        LDA DSX+1
+        STA XP+1
+        JSR facc
+        PLA
+        STA XP+1
+        PLA
+        STA XP
+        RTS
 hac2:   JSR rdline
         STX SL1
         LDA #<IBUF
@@ -3126,6 +3259,553 @@ rdl8:   LDA RDF
         JSR CHROUT
 rdl9:   LDX GLX
         RTS
+
+; ===================================================================
+; (0.20) forms: DISPLAY and ACCEPT ... AT LINE n COL m (or AT nnmm),
+; WITH REVERSE-VIDEO, HIGHLIGHT (reverse too), BLANK SCREEN, BELL, AUTO,
+; SECURE, FOREGROUND-COLOR n; a SCREEN SECTION's screens (their entries
+; as tokens: the same clauses and VALUE, FROM, TO, USING), DISPLAY'd and
+; ACCEPT'ed. LINE and COL count from 1.
+; ===================================================================
+; is the operand at XP a screen? C set: past it, DPTR its tokens
+isscr:  JSR xpeek
+        CMP #TK_DATA
+        BNE m_iss9
+        LDY #1
+        LDA (XP),Y
+        JSR itemptr
+        LDY #0
+        LDA (IP),Y
+        CMP #3
+        BNE m_iss9
+        JSR getref
+        SEC
+        RTS
+m_iss9:   CLC
+        RTS
+; the clauses' state: the cursor's place, nothing asked for
+atclr:  SEC
+        JSR PLOT
+        STX SLINE
+        STY SCOL
+atcl0:  LDA #0
+        STA SAT
+        STA SATTR
+        STA NOADV
+        STA SFROM+1
+        STA STO+1
+        RTS
+; the clauses at XP, up to the first that is not one
+atcl:   JSR xpeek
+        CMP #KW_AT
+        BNE m_atc2
+        JSR xskip1
+        JSR xpeek
+        CMP #KW_LINE
+        BEQ atcl
+        CMP #KW_COL
+        BEQ atcl
+        CMP #KW_COLUMN
+        BEQ atcl
+        JSR opnum               ; AT nnmm: line nn, column mm
+        JSR toint
+        LDX #0
+m_atc1:   SEC
+        LDA RA
+        SBC #100
+        TAY
+        LDA RA+1
+        SBC #0
+        BCC m_atc1a
+        STA RA+1
+        STY RA
+        INX
+        BNE m_atc1
+m_atc1a:  DEX
+        STX SLINE
+        LDX RA
+        DEX
+        STX SCOL
+        JMP atset
+m_atc2:   CMP #KW_LINE
+        BNE m_atc3
+        JSR atnum
+        STA SLINE
+        JMP atset
+m_atc3:   CMP #KW_COL
+        BEQ m_atc3a
+        CMP #KW_COLUMN
+        BNE m_atc4
+m_atc3a:  JSR atnum
+        STA SCOL
+atset:  LDA #1
+        STA SAT
+        BNE atcl
+m_atc4:   CMP #KW_FOREGROUND_COLOR
+        BNE m_atc5
+        JSR atnum
+        LDA RA                  ; (the colour itself, 0-15)
+        STA SCOLR
+        LDA #$20
+        ORA SATTR
+        STA SATTR
+        JMP atcl
+m_atc5:   LDX #ATN-1              ; a word of a flag (or none: WITH ...)
+m_atc5a:  CMP attab,X
+        BEQ m_atc5b
+        DEX
+        BPL m_atc5a
+        CMP #KW_NO
+        BNE m_atc7
+        JSR xskip1
+        LDA #KW_ADVANCING
+        JSR xexpect
+        INC NOADV
+        JMP atcl
+m_atc5b:  LDA atflg,X
+        ORA SATTR
+        STA SATTR
+        JSR xskip1
+        JMP atcl
+m_atc7:   CMP #KW_VALUE           ; VALUE, FROM: what is shown
+        BEQ m_atc7a
+        CMP #KW_FROM
+        BNE m_atc8
+m_atc7a:  JSR xskip1
+        LDA #KW_IS
+        JSR xopt
+        LDA XP
+        STA SFROM
+        LDA XP+1
+        STA SFROM+1
+        JSR opstr
+        JMP atcl
+m_atc8:   LDX #0                  ; TO: where it goes; USING: both
+        CMP #KW_TO
+        BEQ m_atc8a
+        INX
+        CMP #KW_USING
+        BNE m_atc9
+m_atc8a:  JSR xskip1
+        LDA XP
+        STA STO
+        LDA XP+1
+        STA STO+1
+        DEX
+        BNE m_atc8b
+        LDA XP
+        STA SFROM
+        LDA XP+1
+        STA SFROM+1
+m_atc8b:  JSR xpeek
+        CMP #TK_DATA
+        BNE atbad
+        JSR getref
+        JMP atcl
+m_atc9:   RTS
+atbad:  JMP synrt
+attab:  .byte KW_REVERSE_VIDEO,KW_HIGHLIGHT,KW_BLANK,KW_BELL,KW_AUTO,KW_SECURE
+        .byte KW_WITH,KW_UPON,KW_CONSOLE,KW_SCREEN,KW_IS
+atflg:  .byte 1,1,2,4,8,$10,0,0,0,0,0
+ATN = 11
+; LINE n, COL n, FOREGROUND-COLOR n: A = n - 1
+atnum:  JSR xskip1
+        LDA #KW_IS
+        JSR xopt
+        JSR opnum
+        JSR toint
+        LDX RA
+        DEX
+        TXA
+        RTS
+; what the clauses ask for, before the text: the screen cleared, the
+; bell, the colour, the place, reverse
+atgo:   LDA SAT                 ; (a plain DISPLAY leaves the screen as text)
+        ORA SATTR
+        BEQ m_atg0
+        JSR took
+m_atg0: LDA SATTR
+        AND #2
+        BEQ m_atg1
+        LDA #147
+        JSR CHROUT
+m_atg1:   LDA SATTR
+        AND #4
+        BEQ m_atg2
+        LDA #<1760              ; (SOUND's: 1760 Hz, a tenth of a second)
+        STA IA
+        LDA #>1760
+        STA IA+1
+        LDA #6
+        STA IA+2
+        LDA #0
+        STA IA+3
+        JSR rt_sound
+m_atg2:
+.ifdef C128
+        JSR ink_get
+.else
+        LDA COLOR
+.endif
+        STA FINK
+        LDA SATTR
+        AND #$20
+        BEQ m_atg3
+        LDA SCOLR
+.ifdef C128
+        JSR ink_set
+.else
+        STA COLOR
+.endif
+m_atg3:   LDA SAT
+        BEQ m_atg4
+        LDX SLINE
+        LDY SCOL
+        CLC
+        JSR PLOT
+m_atg4:   LDA SATTR
+        AND #1
+        STA RVS
+        RTS
+; after it: reverse off, the colour back
+atend:  LDA #0
+        STA RVS
+        STA QTSW
+        STA INSRT
+        LDA FINK
+.ifdef C128
+        JMP ink_set
+.else
+        STA COLOR
+        RTS
+.endif
+; ---------------- a field typed in place ----------------
+; XP at the item: its text in IBUF (FW wide, up to 80), typed over at
+; SLINE/SCOL, stored, shown again. A = the key that ended it: RETURN,
+; CRSR down ($11) or up ($91)
+facc:   JSR getref
+        LDA IP
+        PHA
+        LDA IP+1
+        PHA
+        LDA DPTR
+        PHA
+        LDA DPTR+1
+        PHA
+        JSR osref
+        JSR fcopy
+        LDY #0
+        LDA (IP),Y
+        STA FNUM
+        JSR atgo
+        JSR fedit
+        STA FKEY
+        PLA
+        STA DPTR+1
+        PLA
+        STA DPTR
+        PLA
+        STA IP+1
+        PLA
+        STA IP
+        LDA #<IBUF
+        STA SP1
+        LDA #>IBUF
+        STA SP1+1
+        LDA FW
+        STA SL1
+        JSR setitem
+        JSR osref               ; as it is now (a number as DISPLAY shows it)
+        JSR fcopy
+        LDA SATTR
+        AND #1
+        STA FRV
+        LDA #$FF
+        STA FCUR
+        JSR fdraw
+        JSR atend
+        LDA FKEY
+        RTS
+fcopy:  LDY #0
+m_fc1:    CPY SL1
+        BEQ m_fc2
+        LDA (SP1),Y
+        STA IBUF,Y
+        INY
+        CPY #80
+        BNE m_fc1
+m_fc2:    STY FW
+        RTS
+; the field, reverse (FRV) but the cursor's cell (FCUR)
+fdraw:  LDX SLINE
+        LDY SCOL
+        CLC
+        JSR PLOT
+        LDX #0
+m_fd1:    CPX FW
+        BEQ m_fd9
+        LDA FRV
+        CPX FCUR
+        BNE m_fd2
+        EOR #1
+m_fd2:    STA RVS
+        LDA SATTR               ; SECURE: a * for each character typed
+        AND #$10
+        BEQ m_fd3
+        LDA IBUF,X
+        CMP #32
+        BEQ m_fd4
+        LDA #'*'
+        BNE m_fd4
+m_fd3:    LDA IBUF,X
+m_fd4:    STX FDY
+        JSR CHROUT
+        LDA #0
+        STA QTSW
+        STA INSRT
+        LDX FDY
+        INX
+        BNE m_fd1
+m_fd9:    LDA #0
+        STA RVS
+        RTS
+; the keys: the first character typed clears the field; CRSR left and
+; right, HOME, CLR, DEL, INST; a number's field takes digits, + - . and
+; space; AUTO: a full field is done
+m_fer:  RTS
+fedit:  LDX #0
+        STX FTCH
+        INX
+        STX FRV
+        DEX
+m_fe8:  STX FCUR
+m_fe0:  JSR fdraw
+m_fe1:    JSR rt_brk
+        JSR GETIN
+        BEQ m_fe1
+        LDX FTCH
+        STX FTO
+        LDX #1
+        STX FTCH
+        LDX FCUR
+        CMP #13
+        BEQ m_fer
+        CMP #$11
+        BEQ m_fer
+        CMP #$91
+        BEQ m_fer
+        CMP #$9D
+        BNE m_fe2
+        TXA
+        BEQ m_fe1
+        DEX
+        BPL m_fe8
+m_fe2:    CMP #$1D
+        BNE m_fe3
+        INX
+        CPX FW
+        BCC m_fe8
+        BCS m_fe1
+m_fe3:    CMP #$13
+        BEQ m_fe3a
+        CMP #$93
+        BNE m_fe4
+        JSR fclr
+m_fe3a:   LDX #0
+        BEQ m_fe8
+m_fe4:    CMP #$14                ; DEL: the one before goes
+        BNE m_fe5
+        TXA
+        BEQ m_fe1
+        DEX
+        STX FCUR
+m_fe4a:   INX
+        CPX FW
+        BCS m_fe4b
+        LDA IBUF,X
+        STA IBUF-1,X
+        BCC m_fe4a
+m_fe4b:   LDA #32
+        STA IBUF-1,X
+        BNE m_fe0
+m_fe5:    CMP #$94                ; INST: a space here
+        BNE m_fe6
+        LDX FW
+m_fe5a:   DEX
+        CPX FCUR
+        BEQ m_fe5b
+        LDA IBUF-1,X
+        STA IBUF,X
+        JMP m_fe5a
+m_fe5b:   LDA #32
+        STA IBUF,X
+        JMP m_fe0
+m_fex:  JMP m_fe1
+m_fe6:    CMP #$20
+        BCC m_fex
+        CMP #$80
+        BCC m_fe6a
+        CMP #$A0
+        BCC m_fex
+m_fe6a:   LDY FNUM
+        DEY
+        BNE m_fe6b
+        CMP #32
+        BEQ m_fe6b
+        CMP #'+'
+        BCC m_fex
+        CMP #'9'+1
+        BCS m_fex
+m_fe6b:   LDY FTO
+        BNE m_fe6c
+        PHA
+        JSR fclr
+        PLA
+m_fe6c:   STA IBUF,X
+        INX
+        CPX FW
+        BCC m_fey
+        DEX
+        LDA SATTR
+        AND #8
+        BEQ m_fey
+        LDA #13
+m_fe9:    RTS
+m_fey:  JMP m_fe8
+fclr:   LDA #32
+        LDY FW
+m_fcl1:   DEY
+        BMI m_fcl9
+        STA IBUF,Y
+        BPL m_fcl1
+m_fcl9:   RTS
+; ---------------- screens ----------------
+; one entry at XP: its clauses and period; SLINE/SCOL carried over
+sent:   JSR atcl0
+        JSR atcl
+        LDA #1
+        STA SAT
+        LDA #TK_PERIOD
+        JMP xexpect
+; past its field: SCOL + its width (FROM's text, else TO's)
+swid:   LDX SFROM
+        LDA SFROM+1
+        BNE m_sw1
+        LDX STO
+        LDA STO+1
+        BEQ m_sw9
+m_sw1:    TAY
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        STX XP
+        STY XP+1
+        JSR opstr
+        PLA
+        STA XP+1
+        PLA
+        STA XP
+        CLC
+        LDA SCOL
+        ADC SL1
+        STA SCOL
+m_sw9:    RTS
+scrbeg: LDA DPTR
+        STA XP
+        LDA DPTR+1
+        STA XP+1
+        LDA #0
+        STA SLINE
+        STA SCOL
+        STA SN
+        RTS
+; DISPLAY screen: each entry's FROM (or VALUE) at its place
+dscr:   LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        JSR scrbeg
+m_ds1:    JSR xpeek
+        CMP #TK_EOF
+        BEQ m_ds9
+        JSR sent
+        JSR atgo
+        LDA SFROM+1
+        BEQ m_ds2
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        LDA SFROM
+        STA XP
+        LDA SFROM+1
+        STA XP+1
+        JSR opstr
+        JSR prs1
+        PLA
+        STA XP+1
+        PLA
+        STA XP
+m_ds2:    JSR atend
+        JSR swid
+        JMP m_ds1
+m_ds9:    PLA
+        STA XP+1
+        PLA
+        STA XP
+        RTS
+; ACCEPT screen: its TO (and USING) fields in turn, field SK; RETURN or
+; CRSR down the next, CRSR up the one before; past the last: done
+ascr:   LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        LDA DPTR
+        STA SCRP
+        LDA DPTR+1
+        STA SCRP+1
+        LDA #0
+        STA SK
+m_as1:    LDA SCRP
+        STA DPTR
+        LDA SCRP+1
+        STA DPTR+1
+        JSR scrbeg
+m_as2:    JSR xpeek
+        CMP #TK_EOF
+        BEQ m_ds9
+        JSR sent
+        LDA STO+1
+        BEQ m_as4
+        LDA SN
+        CMP SK
+        BNE m_as3
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        LDA STO
+        STA XP
+        LDA STO+1
+        STA XP+1
+        JSR facc
+        TAX
+        PLA
+        STA XP+1
+        PLA
+        STA XP
+        CPX #$91
+        BNE m_as2a
+        LDA SK
+        BEQ m_as1
+        DEC SK
+        JMP m_as1
+m_as2a:   INC SK
+        JMP m_as1
+m_as3:    INC SN
+m_as4:    JSR swid
+        JMP m_as2
 
 h_move: JSR xskip1
         LDA #0
