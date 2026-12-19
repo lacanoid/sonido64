@@ -8,6 +8,8 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)), and FORTH, an interactive Forth (a subset of 2012's CORE; `.FTH` text files, MAKE of a small stand-alone program, Bench's double click: [FORTH.md](FORTH.md)).
+
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode** (the user, 2026-12-13: "start working on c128 versions of languages. no banking, just straight ports of c64 versions"): the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16).
