@@ -1,8 +1,11 @@
 ; ===================================================================
-; RUN64 FORTH - steps 1 and 2 (docs/FORTH.md): subroutine threaded,
+; RUN64 FORTH - steps 1 to 3 (docs/FORTH.md): subroutine threaded,
 ; 16-bit cells. Written for run64 from Forth 2012's word list. Step 2: the
 ; control words, CREATE DOES>, strings, SEE FORGET, the editor (comp.asm's
 ; numbered lines: EDIT LIST RUN), LOAD SAVE INCLUDE through the file API.
+; Step 3: our words (the screen, keys, sound and SFX, time, the mouse,
+; turbo), the FILE words, RUN "NAME", INCLUDE nested, VALUE TO POSTPONE
+; ACCEPT MOVE; the source moves (SRCV) to give the dictionary its room.
 ;
 ; X is the data stack's pointer, always: the stack in the zero page, split
 ; lo/hi (SLO,X and SHI,X the top, SLO+1,X the one under it), growing down
@@ -58,13 +61,18 @@ SLO    = $30          ; the data stack: 48 cells, $30-$5F the low bytes,
 SHI    = $60          ;  $60-$8F the high ones
 SP0    = 48
 TIB    = BUF          ; the line typed ($0200, 88 characters)
-SRC    = $9800        ; the source (comp.asm's lines: length, number, text, 0)
-SRCTOP = SHKEEP-$F0   ;  up to $BF00 (SHKEEP the shell's)
-FREETOP = SRCTOP
-DLIM   = SRC          ; the dictionary's end
-INCBUF = SRCTOP       ; INCLUDE's buffer, $BF00-$BFEF
-INCBN  = $F0
+SRCTOP = SHKEEP-$F0   ; the source (comp.asm's lines: length, number, text,
+                      ;  0) from SRCV (a page) up to $BF00 (SHKEEP the shell's);
+                      ;  the dictionary below it, from kernend up to SRCV
 SH_ID  = 'H'          ; the shell's letter (KEEP's k_id; docs/SHELL.md)
+PALNTS = $02A6        ; the KERNAL's TV standard: 1 PAL, 0 NTSC
+TB_EN  = $D030        ; the U64's TurboEnable bit (common/turbo.inc)
+VIC_RASTER = $D012
+UF_SFX_INIT = 11      ; xdos64's sound driver (common/ultapi.inc): through
+UF_SFX_PLAY = 12      ;  XSTUB with XFN
+UF_SFX_FRAME = 14
+NFCB   = 7            ; FCBs: 0-2 INCLUDE's levels, 3-6 the FILE words' files
+ISAVN  = 89           ; (a line typed: 88 characters and its 0)
 
 ; BASIC's ROM out, the RAM under it the dictionary's (KERNAL and I/O stay
 ; in; nothing here calls BASIC); sys_quit puts R6510 back
@@ -89,8 +97,6 @@ co1:    STA SHSELF
         LDA #0
         STA RUNF                ; (getargs': /R)
         STA FNLEN
-        STA CURLEN              ; no file yet
-        STA SRC                 ; no source
         STA C15
         STA RMKF                ; no program's mark
         STA EDM                 ; the OK prompt
@@ -99,19 +105,33 @@ co1:    STA SHSELF
         STA STATEV+1
         STA SRUN
         STA INCF
+        STA FOPN                ; no files open
+        STA SNDF                ; xdos64's sound not looked for yet
+        STA DSC
         STA BASEV+1
-        JSR shstart             ; KEEP: the shell to go back to
-        JSR getargs             ; BUF and COUNT, before anything uses them
-        LDA #<kernend           ; the dictionary as built
-        STA DP
-        LDA #>kernend
-        STA DP+1
-        LDA #<zlast
-        STA LATEST
-        LDA #>zlast
-        STA LATEST+1
+        STA SRCV
+        LDX #NFCB-1
+co0:    STA FFLG,X
+        DEX
+        BPL co0
+        LDA #>SRCTOP-1          ; the source's page at the top (none: co2)
+        STA SRCV+1
         LDA #10
         STA BASEV
+        LDA TIME+2              ; RANDOM's seed (not 0)
+        ORA #1
+        STA RNDS
+        STA RNDS+1
+        JSR dictdef             ; the dictionary as built
+        JSR shstart             ; KEEP: the shell to go back to
+        CMP #1
+        BNE co2
+        JSR shkept              ; back from RUN "NAME": the words, the source
+        JMP reset
+co2:    LDA #0                  ; no source, no file yet (back from RUN
+        JSR src0                ;  "NAME": both kept, in the sum)
+        STA CURLEN
+        JSR getargs             ; BUF and COUNT, before anything uses them
         LDA #147
         JSR CHROUT
         JSR rt_prs
@@ -124,6 +144,7 @@ co1:    STA SHSELF
         LDA FNLEN               ; FORTH NAME /R: loaded, and run with /R
         BEQ co9
         JSR fk4set
+        JSR gsall
         LDA #<lnamed
         LDX #>lnamed
         JSR edcall
@@ -151,32 +172,48 @@ nmset:  LDA #<nmrepl            ; RUN/STOP + RESTORE: a line running: OK;
         LDA #$80
         STA NMIRUN
         RTS
-; the bytes free: the dictionary's (DLIM less HERE), the source's
+dictdef: LDA #<kernend           ; the dictionary as built
+        STA DP
+        LDA #>kernend
+        STA DP+1
+        LDA #<zlast
+        STA LATEST
+        LDA #>zlast
+        STA LATEST+1
+        RTS
+; the bytes free: the dictionary's and the source's (one room: the source
+; moves); freeb: N0/N1 them (Z2, N2/N3 used)
 pfree:  LDA #32
         JSR CHROUT
+        JSR freeb
+        LDA N0
+        LDX N1
+        JSR rt_pru
+        JSR rt_prs
+        .byte " BYTES FREE",13,0
+        RTS
+freeb:  JSR srcend
         SEC
-        LDA #<DLIM
+        LDA SRCV
         SBC DP
-        PHA
-        LDA #>DLIM
+        STA N0
+        LDA SRCV+1
         SBC DP+1
-        TAX
-        PLA
-        JSR rt_pru
-        JSR rt_prs
-        .byte " BYTES FREE, ",0
-        JSR srcend
+        STA N1
         CLC                     ; (the borrow takes the source's last 0 off)
-        LDA #<FREETOP
+        LDA #<SRCTOP
         SBC Z2
-        PHA
-        LDA #>FREETOP
+        STA N2
+        LDA #>SRCTOP
         SBC Z2+1
-        TAX
-        PLA
-        JSR rt_pru
-        JSR rt_prs
-        .byte " FOR SOURCE",13,0
+        STA N3
+        CLC
+        LDA N0
+        ADC N2
+        STA N0
+        LDA N1
+        ADC N3
+        STA N1
         RTS
 ; the function keys (fkwait): F1 RUN, F2 DIR, F3 LIST, F4 EDIT (in the
 ; editor: OK), F5 LOAD ", F7 HELP, F8 SAVE (F6: MAKE, step 4)
@@ -217,10 +254,9 @@ reset:  LDX qu_sp
         STA LATEST+1
         LDA #0
         STA DEFN
-rrs1:    LDA INCF                ; INCLUDE's file closed
-        BEQ rrs2
-        JSR incend
-rrs2:    JSR rt_fend             ; LOAD's or SAVE's (an error in them)
+rrs1:    JSR incall              ; INCLUDE's files closed
+        JSR rt_fend             ; LOAD's or SAVE's (an error in them)
+        JSR fclall              ; the FILE words'
         LDA C15
         BEQ rrs3
         JSR CLALL
@@ -557,7 +593,8 @@ fmb2:    ASL N4
         RTS
 
 ; ---------------- the compiler ----------------
-; cb: the byte A at HERE (A and Y kept); ?OUT OF MEMORY at DLIM
+; cb: the byte A at HERE (A and Y kept); at the source: it moves up (grow),
+; else ?OUT OF MEMORY
 cb:     STY CBY
         LDY #0
         STA (DP),Y
@@ -567,7 +604,15 @@ cb:     STY CBY
         INC DP+1
 cb1:    PHA
         LDA DP+1
-        CMP #>DLIM
+        CMP SRCV+1
+        BCS cb6
+cb5:    PLA
+        RTS
+cb6:    BNE cb7
+        LDA DP
+        CMP SRCV
+        BCC cb5
+cb7:    JSR grow
         BCS cb8
         PLA
         RTS
@@ -689,20 +734,33 @@ abort:  BIT SRUN                ; RUN: the source's line
         LDA RUNL
         LDX RUNL+1
         JSR rt_pru
-ab1:    LDA INCF                ; INCLUDE: the file's name and line
+ab1:    LDX INCF                ; INCLUDE: the innermost file's name and line
         BEQ ab3
+        DEX
+        STX R2
         JSR rt_prs
         .byte " IN ",0
-        LDY #0
-ab2:    LDA FNAME,Y
+        LDA R2
+        ASL
+        ASL
+        ASL
+        ASL
+        TAX
+        LDY R2
+        LDA INLEN,Y
+        STA R2+1
+ab2:    LDA INAME,X
         JSR CHROUT
-        INY
-        CPY FNLEN
+        INX
+        DEC R2+1
         BNE ab2
         LDA #32
         JSR CHROUT
-        LDA INCL
-        LDX INCL+1
+        LDA R2
+        ASL
+        TAY
+        LDA ILINE,Y
+        LDX ILINE+1,Y
         JSR rt_pru
 ab3:    LDA #13
         JSR CHROUT
@@ -1483,7 +1541,8 @@ rdn9:   LDA R0
         RTS
 ; edtry: a line typed in the editor beginning with a number: stored
 ; (comp.asm's el1: the number alone deletes it), C set; else C clear
-edtry:  LDY #0
+edtry:  JSR gsrc                ; (a page at least for the source)
+        LDY #0
 et1:    LDA TIB,Y
         CMP #32
         BNE et2
@@ -1598,10 +1657,13 @@ svc1:   JSR errbeg
         JSR rt_prs
         .byte "NO NAME",0
         JMP abort
-; incopen: INCLUDE's file (FNAME, .FTH added) open as file 2, read through
-; INCBUF; incline: its next line in TIB, C set at its end; incend: closed
+; incopen: INCLUDE's file (FNAME, .FTH added) open with level INCF's FCB
+; (file 3 + the level), the line typed kept (ISAV), its lines read one an
+; f_read (up to RETURN) into TIB and interpreted; incend: the innermost
+; closed, the line it came from back; incall: all of them
 incopen: JSR addext
-        JSR ropen
+        LDA INCF
+        JSR ropenx
         BCC io1
         LDA EXTF
         BEQ io9
@@ -1609,77 +1671,140 @@ incopen: JSR addext
         CMP #62
         BNE io9
         JSR dropext
-        JSR ropen
+        LDA INCF
+        JSR ropenx
         BCC io1
 io9:    JMP derr
-io1:    LDA #2
-        JSR rt_fin
-        LDA #<INCBUF
-        STA RBP
-        LDA #>INCBUF
-        STA RBP+1
-        LDA #INCBN
-        STA RBN
+io1:    LDX INCF                ; the line typed, its name, line 0
+        LDA TOIN
+        STA ITOIN,X
+        LDA FNLEN
+        STA INLEN,X
         LDA #0
-        STA RBN+1
-        STA RSTOP
-        STA LST
-        STA INCL
-        STA INCL+1
-        JSR rt_frst
+        STA FFLG,X
+        TXA
+        ASL
+        TAY
+        LDA #0
+        STA ILINE,Y
+        STA ILINE+1,Y
+        JSR isavp
+        LDY #ISAVN-1
+isv1:    LDA TIB,Y
+        STA (R2),Y
+        DEY
+        BPL isv1
+        TXA
+        ASL
+        ASL
+        ASL
+        ASL
+        TAX
+        LDY #0
+isv2:    LDA FNAME,Y
+        STA INAME,X
+        INX
+        INY
+        CPY FNLEN
+        BNE isv2
+        INC INCF
         JSR io_fast
-        LDA #1
-        STA INCF
 incrun: JSR incline
         BCS incdone
-        INC INCL
-        BNE ir1
-        INC INCL+1
+        LDA INCF
+        ASL
+        TAY
+        LDA ILINE-2,Y
+        CLC
+        ADC #1
+        STA ILINE-2,Y
+        BCC ir1
+        LDA ILINE-1,Y
+        ADC #0
+        STA ILINE-1,Y
 ir1:    LDA #0
         STA TOIN
         JSR interp
         JMP incrun
 incdone: JSR incend
         JMP cmdok
-incline: LDA #0
-        STA INCX
-il1:    LDA LST
-        AND #$40
-        BEQ il2
-        LDA INCX                ; the end: the last line, then no more
-        BNE il4
-        SEC
+; isavp: R2 the level X's ISAV (X kept)
+isavp:  LDA isavlo,X
+        STA R2
+        LDA isavhi,X
+        STA R2+1
         RTS
-il2:    JSR rt_getc
-        STA LCH
-        LDA RST
-        STA LST
-        AND #$BF
-        BNE il5
-        LDA LCH
-        BEQ il1
-        CMP #13
-        BEQ il4
-        LDX INCX
-        CPX #88
-        BCS il1
-        STA TIB,X
-        INC INCX
-        JMP il1
-il4:    LDX INCX
+isavlo: .byte <ISAV,<ISAV+ISAVN,<ISAV+ISAVN+ISAVN
+isavhi: .byte >ISAV,>ISAV+ISAVN,>ISAV+ISAVN+ISAVN
+; incline: the innermost file's next line in TIB (its RETURN off, a 0
+; after it): C clear; its end: C set
+incline: LDX INCF
+        DEX
+        LDA FFLG,X              ; (bit 6: its end seen)
+        AND #$40
+        BNE il9
+        TXA
+        JSR fcbad
+        LDA #ISAVN-1
+        STA N0
         LDA #0
-        STA TIB,X
+        STA N1
+        LDA #13
+        STA FSTP
+        LDA #<TIB
+        LDX #>TIB
+        JSR fsetb
+        LDY #FN_READ
+        JSR fdo
+        BCC il2
+        CMP #FE_EOF
+        BNE il8
+        LDY INCF
+        LDA #$40
+        STA FFLG-1,Y
+        TXA
+        BEQ il9
+il2:    JSR cutcr
         CLC
         RTS
-il5:    JSR incend              ; (the drive's error)
+il8:    JSR incall              ; (the drive's error)
         JSR dstat0
         JMP derr
-incend: LDA #0
-        STA INCF
-        JSR rt_fend
-        LDA #2
-        JSR rt_fclose
-        JMP close15
+il9:    SEC
+        RTS
+; cutcr: TIB's X bytes (as f_read gave them) a line: its RETURN off, a 0
+cutcr:  TXA
+        BEQ cc1
+        LDA TIB-1,X
+        CMP #13
+        BNE cc1
+        DEX
+cc1:    LDA #0
+        STA TIB,X
+        RTS
+incend: LDX INCF
+        BEQ ie9
+        DEX
+        STX INCF
+        TXA
+        JSR fcbad
+        LDY #FN_CLOSE
+        JSR fdo
+        LDX INCF
+        LDA ITOIN,X
+        STA TOIN
+        JSR isavp
+        LDY #ISAVN-1
+ie1:    LDA (R2),Y
+        STA TIB,Y
+        DEY
+        BPL ie1
+        JMP cl15q
+ie9:    RTS
+incall: LDA INCF
+        BEQ ie9
+        JSR incend
+        JMP incall
 ; edfind: the source's line where ": NAME" is (W3, WLEN): C set, Z1 it
 edfind: LDY #0
 ef0:    LDA (W3),Y
@@ -1688,9 +1813,9 @@ ef0:    LDA (W3),Y
         INY
         CPY WLEN
         BNE ef0
-        LDA #<SRC
+        LDA SRCV
         STA Z1
-        LDA #>SRC
+        LDA SRCV+1
         STA Z1+1
 ef1:    LDY #0
         LDA (Z1),Y
@@ -2450,6 +2575,760 @@ thelp:  .word pdo
         .byte 0,"ABORT",34,0
         .byte 0,0
 
+; ---------------- step 3: the files (the FILE words, INCLUDE) ----------------
+; An FCB each (FCBS, 16 bytes; docs/FILEAPI.md): 0-2 INCLUDE's levels, 3-6
+; the FILE words' (a fileid is its FCB's address); FFLG: bit 7 open, bit 6
+; its end read. Each is file 3 + its number on DEV, the command channel
+; (15) open while any is (cl15q closes it after the last one).
+; fcbad: R0 the FCB A; fdo: f_call Y with it; fsetb: its buffer A/X, the
+; length N0/N1, the stop byte FSTP
+fcbad:  ASL
+        ASL
+        ASL
+        ASL
+        CLC
+        ADC #<FCBS
+        STA R0
+        LDA #>FCBS
+        ADC #0
+        STA R0+1
+        RTS
+fdo:    LDA R0
+        LDX R0+1
+        JMP f_call
+fsetb:  LDY #FC_BUF
+        STA (R0),Y
+        INY
+        TXA
+        STA (R0),Y
+        LDY #FC_LEN
+        LDA N0
+        STA (R0),Y
+        INY
+        LDA N1
+        STA (R0),Y
+        INY
+        LDA FSTP
+        STA (R0),Y
+        RTS
+; ropenx: FNAME opened for reading with FCB A: as comp.asm's ropen, then
+; with ,U when the drive answers 64 (FILE TYPE MISMATCH); C clear: open
+ropenx: STA FIX
+        JSR open15
+        LDA #0
+        STA FSUF
+rx1:    LDA FSUF
+        JSR mkname
+        JSR fopen
+        BCC rx9
+        LDA DSC
+        CMP #64
+        BNE rx8
+        LDA FSUF
+        BNE rx8
+        LDA #6
+        STA FSUF
+        BNE rx1
+rx8:    SEC
+rx9:    RTS
+; mkname: OPNBUF = FNAME and the suffix A (sfxt's), FONL its length
+mkname: ASL
+        ASL
+        TAX
+        LDY #0
+snm1:    CPY FNLEN
+        BEQ snm2
+        LDA FNAME,Y
+        STA OPNBUF,Y
+        INY
+        BNE snm1
+snm2:    LDA #4
+        STA CNT
+snm3:    LDA sfxt,X
+        BEQ snm4
+        STA OPNBUF,Y
+        INY
+        INX
+        DEC CNT
+        BNE snm3
+snm4:    STY FONL
+        RTS
+; R/O, R/O BIN, W/O, W/O BIN, R/W (append), R/W BIN, then ,U (a USR file)
+sfxt:   .byte 0,0,0,0, ",P",0,0, ",S,W", ",P,W", ",S,A", ",P,A", ",U",0,0
+; fopen: FCB FIX opened (R0 it): file FIX+3 on DEV, the name OPNBUF (FONL);
+; the drive's answer read (15 open): C clear when it is 0
+fopen:  LDA FIX
+        JSR fcbad
+        LDA FIX
+        CLC
+        ADC #3
+        LDY #FC_LFN
+        STA (R0),Y
+        INY
+        STA (R0),Y              ; (FC_SA)
+        INY
+        LDA DEV
+        STA (R0),Y              ; (FC_DEV)
+        LDY #FC_NLEN
+        LDA FONL
+        STA (R0),Y
+        LDY #FC_NAME
+        LDA #<OPNBUF
+        STA (R0),Y
+        INY
+        LDA #>OPNBUF
+        STA (R0),Y
+        LDY #FC_SRC
+        LDA #0
+        STA (R0),Y
+        LDY #FN_OPEN
+        JSR fdo
+        JSR dstat0
+        LDA DSC
+        BEQ fop9
+        LDA FIX
+        JSR fcbad
+        LDY #FN_CLOSE
+        JSR fdo
+        SEC
+        RTS
+fop9:   CLC
+        RTS
+; cl15q: the command channel closed when no file is open (else only the
+; speed back)
+cl15q:  LDA INCF
+        ORA FOPN
+        BNE cq9
+        JMP close15
+cq9:    JMP io_fast
+; fclall: the FILE words' files closed (reset)
+fclall: LDX #3
+fca1:   LDA FFLG,X
+        BPL fca2
+        TXA
+        PHA
+        JSR fcbad
+        LDY #FN_CLOSE
+        JSR fdo
+        PLA
+        TAX
+        LDA #0
+        STA FFLG,X
+fca2:   INX
+        CPX #NFCB
+        BNE fca1
+        LDA #0
+        STA FOPN
+        RTS
+; dcmd: the command at OPNBUF (FONL bytes) to the drive through 15 (open
+; while files are), its answer in DSC and STBUF
+dcmd:   JSR open15
+        LDX #15
+        JSR CHKOUT
+        LDY #0
+dcm1:   CPY FONL
+        BEQ dcm2
+        LDA OPNBUF,Y
+        STY DCY
+        JSR CHROUT
+        LDY DCY
+        INY
+        BNE dcm1
+dcm2:   LDA #13
+        JSR CHROUT
+        JSR CLRCHN
+        JMP dsread
+; fnget: the name at W (A bytes, 16 at most) to FNAME, FNLEN
+fnget:  CMP #17
+        BCC fng1
+        LDA #16
+fng1:   STA FNLEN
+        LDY #0
+fng2:   CPY FNLEN
+        BEQ fng9
+        LDA (W),Y
+        STA FNAME,Y
+        INY
+        BNE fng2
+fng9:   RTS
+; fidchk: the fileid on top one of FCBS 3-6, open: R0 it, FIX its number,
+; C clear; else C set
+fidchk: SEC
+        LDA SLO,X
+        SBC #<FCBS
+        STA R2
+        LDA SHI,X
+        SBC #>FCBS
+        BNE fidx
+        LDA R2
+        AND #15
+        BNE fidx
+        LDA R2
+        LSR
+        LSR
+        LSR
+        LSR
+        CMP #3
+        BCC fidx
+        CMP #NFCB
+        BCS fidx
+        STA FIX
+        TAY
+        LDA FFLG,Y
+        BPL fidx
+        LDA SLO,X
+        STA R0
+        LDA SHI,X
+        STA R0+1
+        CLC
+        RTS
+fidx:    SEC
+        RTS
+; frout: READ-FILE's ( a u fid -- u2 ior ) or READ-LINE's ( -- u2 flag
+; ior ) results: FU, FFL, FIOR
+frout:  LDX DSP
+        LDA FSTP
+        BEQ fro1
+        LDA FU
+        STA SLO+2,X
+        LDA FU+1
+        STA SHI+2,X
+        LDA FFL
+        STA SLO+1,X
+        STA SHI+1,X
+        JMP fro2
+fro1:   INX
+        LDA FU
+        STA SLO+1,X
+        LDA FU+1
+        STA SHI+1,X
+fro2:   LDA FIOR
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+fwrite: JSR fsetb
+        LDY #FN_WRITE
+        JMP fdo
+crb:    .byte 13
+; dosw: the command at W3 (WLEN) sent (DOS"), X kept
+dosw:   STX XSD
+        LDY WLEN
+        CPY #24
+        BCC dw1
+        LDY #23
+dw1:    STY FONL
+dw2:    DEY
+        BMI dw3
+        LDA (W3),Y
+        STA OPNBUF,Y
+        JMP dw2
+dw3:    JSR dcmd
+        JSR cl15q
+        LDX XSD
+        RTS
+pdosq:  PLA                     ; DOS" TEXT" compiled
+        STA R0
+        PLA
+        STA R0+1
+        LDY #1
+        LDA (R0),Y
+        STA WLEN
+        CLC
+        LDA R0
+        ADC #2
+        STA W3
+        LDA R0+1
+        ADC #0
+        STA W3+1
+        JSR dosw
+        JMP sret
+
+; ---------------- step 3: the IRQ's part: the mouse, xdos64's sound ----------------
+; fwon puts fw_irq in front of the IRQ (CINV; sys_back and rt_nmi put it
+; back, qu_cinv): the mouse (rt.asm's ms_irq, MS_OLD here) when MOUSE was
+; asked (FWM), then sfx_frame (FWS) 50 times a second: the KERNAL's IRQ
+; is 60, so on PAL every sixth is left out (on NTSC the driver does that)
+fwon:   LDA CINV+1
+        CMP #>fw_irq
+        BNE fwo1
+        LDA CINV
+        CMP #<fw_irq
+        BEQ fwo9
+fwo1:   PHP
+        SEI
+        LDA CINV
+        STA FW_OLD
+        LDA CINV+1
+        STA FW_OLD+1
+        LDA #<fw_irq
+        STA CINV
+        LDA #>fw_irq
+        STA CINV+1
+        LDA #<fw_snd
+        STA MS_OLD
+        LDA #>fw_snd
+        STA MS_OLD+1
+        LDA #0
+        STA FWM
+        STA FWS
+        LDA #6
+        STA FWC
+        PLP
+fwo9:   RTS
+fw_irq: BIT FWM
+        BPL fw_snd
+        JMP ms_irq
+fw_snd: BIT FWS
+        BPL fw9
+        LDA PALNTS
+        BEQ fws1
+        DEC FWC
+        BNE fws1
+        LDA #6
+        STA FWC
+        BNE fw9
+fws1:   LDA XFN                 ; (the main program may be setting it)
+        PHA
+        LDA #UF_SFX_FRAME
+        STA XFN
+        JSR XSTUB
+        PLA
+        STA XFN
+fw9:    JMP (FW_OLD)
+; sfxq: xdos64's sound driver there (looked for once: sfx_init with its
+; own table): C clear, the IRQ's part on; else C set
+sfxq:   LDA SNDF
+        BMI sq8
+        BNE sq7
+        LDA XSIG
+        CMP #'X'
+        BNE sqno
+        LDA XSIG+1
+        CMP #'U'
+        BNE sqno
+        STX XSD
+        LDX #0
+        LDA #UF_SFX_INIT
+        STA XFN
+        JSR XSTUB
+        LDX XSD
+        BCS sqno
+        LDA #1
+        STA SNDF
+sq7:    JSR fwon
+        LDA #$80
+        STA FWS
+        CLC
+        RTS
+sqno:   LDA #$FF
+        STA SNDF
+sq8:    SEC
+        RTS
+
+; ---------------- step 3: the source moves ----------------
+; The dictionary grows up from kernend, the source (comp.asm's lines) sits
+; above it from SRCV up to SRCTOP. grow: the source moved up against
+; SRCTOP, room for the dictionary (C clear when it moved); gsrc: moved
+; down to 1 KB above HERE (or half way) when it has less than 256 bytes
+; left, room for lines (gsall: always: LOAD's buffer is below it). RUN's
+; place in it (RUNP) moves too. N0-N7, W, W2, X and Y kept (cb calls grow).
+grow:   JSR msave
+        JSR srcend              ; Z2: its last byte (the 0)
+        CLC                     ; how far: SRCTOP-1 - Z2
+        LDA #<SRCTOP-1
+        SBC Z2
+        STA GD
+        LDA #>SRCTOP-1
+        SBC Z2+1
+        STA GD+1
+        BCC gr8
+        ORA GD
+        BEQ gr8
+        INC GD                  ; (SBC with C clear took one off)
+        BNE gr1
+        INC GD+1
+gr1:    JSR glen                ; from SRCV, Z2+1 - SRCV bytes, GD up
+        CLC
+        LDA SRCV
+        STA W
+        ADC GD
+        STA W2
+        STA SRCV
+        LDA SRCV+1
+        STA W+1
+        ADC GD+1
+        STA W2+1
+        STA SRCV+1
+        JSR moveb
+        BIT SRUN
+        BPL gr3
+        CLC
+        LDA RUNP
+        ADC GD
+        STA RUNP
+        LDA RUNP+1
+        ADC GD+1
+        STA RUNP+1
+gr3:    JSR mrest
+        CLC
+        RTS
+gr8:    JSR mrest
+        SEC
+        RTS
+; glen: N0/N1 the source's length (Z2 its 0) with the 0
+glen:   SEC
+        LDA Z2
+        SBC SRCV
+        STA N0
+        LDA Z2+1
+        SBC SRCV+1
+        STA N1
+        INC N0
+        BNE glz1
+        INC N1
+glz1:    RTS
+gsrc:   JSR msave
+        JSR srcend
+        SEC                     ; 256 bytes left: as it is
+        LDA #<SRCTOP
+        SBC Z2
+        LDA #>SRCTOP
+        SBC Z2+1
+        BEQ gs1
+        JMP mrest
+gsall:  JSR msave
+        JSR srcend
+gs1:    SEC                     ; the room between: GD
+        LDA SRCV
+        SBC DP
+        STA GD
+        LDA SRCV+1
+        SBC DP+1
+        STA GD+1
+        CMP #4                  ; 1 KB or more: to HERE + 1 KB; else to
+        BCC gs2                 ;  half way
+        LDA #0
+        STA GD
+        LDA #4
+        STA GD+1
+        BNE gs3
+gs2:    LSR GD+1
+        ROR GD
+gs3:    CLC
+        LDA DP
+        ADC GD
+        STA W2
+        LDA DP+1
+        ADC GD+1
+        STA W2+1
+        LDA W2
+        CMP SRCV
+        LDA W2+1
+        SBC SRCV+1
+        BCS gs9
+        SEC
+        LDA SRCV
+        STA W
+        SBC W2
+        STA GD
+        LDA SRCV+1
+        STA W+1
+        SBC W2+1
+        STA GD+1
+        JSR glen
+        JSR moveb
+        LDA W2
+        STA SRCV
+        LDA W2+1
+        STA SRCV+1
+        BIT SRUN
+        BPL gs9
+        SEC
+        LDA RUNP
+        SBC GD
+        STA RUNP
+        LDA RUNP+1
+        SBC GD+1
+        STA RUNP+1
+gs9:    JMP mrest
+; msave, mrest: N0-N7, W, W2, X, Y kept
+msave:  STX GRX
+        STY GRY
+        LDY #7
+msv1:   LDA N0,Y
+        STA GRSV,Y
+        DEY
+        BPL msv1
+        LDA W
+        STA GRSV+8
+        LDA W+1
+        STA GRSV+9
+        LDA W2
+        STA GRSV+10
+        LDA W2+1
+        STA GRSV+11
+        RTS
+mrest:  LDY #7
+mrs1:   LDA GRSV,Y
+        STA N0,Y
+        DEY
+        BPL mrs1
+        LDA GRSV+8
+        STA W
+        LDA GRSV+9
+        STA W+1
+        LDA GRSV+10
+        STA W2
+        LDA GRSV+11
+        STA W2+1
+        LDX GRX
+        LDY GRY
+        RTS
+; src0: A (0) at the source's start (none); A and X kept
+src0:   LDY SRCV+1
+        STY R0+1
+        LDY SRCV
+        STY R0
+        LDY #0
+        STA (R0),Y
+        RTS
+
+; ---------------- step 3: RUN "NAME" ----------------
+; The program runs through comp.asm's shrun (the launcher, KEEP; the
+; source's sum); the dictionary's state and its sum kept in SHKEEP+6..15
+; (in that sum too): HERE, LATEST, the source's start (+10 high, +15
+; low), the dictionary's sum, RUN's mark (0: none). Back (shkept), the words are there again when the sum
+; says nothing overwrote them, else ?WORDS LOST.
+rnname: JSR getname
+        LDA DP
+        STA SHKEEP+6
+        LDA DP+1
+        STA SHKEEP+7
+        LDA LATEST
+        STA SHKEEP+8
+        LDA LATEST+1
+        STA SHKEEP+9
+        LDA SRCV+1
+        STA SHKEEP+10
+        LDA SRCV
+        STA SHKEEP+15
+        LDA #0                  ; RUN's mark (0: none)
+        STA SHKEEP+13
+        STA SHKEEP+14
+        LDA RMKF
+        BEQ rnn1
+        LDA RMDP
+        STA SHKEEP+13
+        LDA RMDP+1
+        STA SHKEEP+14
+rnn1:   JSR dsum
+        LDA SHS1
+        STA SHKEEP+11
+        LDA SHS2
+        STA SHKEEP+12
+        LDA #<shrun
+        LDX #>shrun
+        JMP fcall
+; dsum: the dictionary's sum (SHS1, SHS2): kernend up to SHKEEP+6's HERE
+dsum:   LDA #0
+        STA SHS1
+        STA SHS2
+        LDA #<kernend
+        STA PTR
+        LDA #>kernend
+        STA PTR+1
+        LDA SHKEEP+6
+        STA ARG
+        LDA SHKEEP+7
+        STA ARG+1
+        JMP shadd
+shkept: LDA SHKEEP+10           ; the source's start, if it can be one
+        CMP #>kernend
+        BCC skx
+        BEQ skx
+        CMP #>SRCTOP
+        BCS skx
+        STA SRCV+1
+        LDA SHKEEP+15
+        STA SRCV
+skx:    JSR shback              ; (?SOURCE LOST when its sum differs)
+        LDA SHKEEP+7            ; HERE: below the source
+        CMP #>kernend
+        BCC sklost
+        CMP SRCV+1
+        BCS sklost
+        JSR dsum
+        LDA SHS1
+        CMP SHKEEP+11
+        BNE sklost
+        LDA SHS2
+        CMP SHKEEP+12
+        BNE sklost
+        LDA SHKEEP+6
+        STA DP
+        LDA SHKEEP+7
+        STA DP+1
+        LDA SHKEEP+8
+        STA LATEST
+        LDA SHKEEP+9
+        STA LATEST+1
+        LDA SHKEEP+13           ; RUN's mark: the newest word below it
+        STA RMDP
+        LDA SHKEEP+14
+        STA RMDP+1
+        ORA RMDP
+        BEQ sk9
+        LDA #1
+        STA RMKF
+        LDA LATEST
+        STA W
+        LDA LATEST+1
+        STA W+1
+sk1:    LDA W
+        CMP RMDP
+        LDA W+1
+        SBC RMDP+1
+        BCC sk2
+        JSR wlink
+        BNE sk1
+sk2:    LDA W
+        STA RMLAT
+        LDA W+1
+        STA RMLAT+1
+sk9:    JMP shend
+sklost: JSR rt_prs
+        .byte "?WORDS LOST",13,0
+        JMP shend
+
+; ---------------- step 3: the words' helpers ----------------
+pusha:  DEX                     ; A as a cell
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+; jwait: N0/N1 jiffies (RUN/STOP: ?BREAK)
+jwait:  LDA N0
+        ORA N1
+        BEQ jx9
+        LDA TIME+2
+jx1:    CMP TIME+2
+        BEQ jx1
+        BIT STKEY
+        BMI jx2
+        JMP ubrk
+jx2:    LDA N0
+        BNE jx3
+        DEC N1
+jx3:    DEC N0
+        JMP jwait
+jx9:    RTS
+; ntgo: N0/N1 Hz on SOUND's voice (the register: Hz * 17), its gate on;
+; ntoff: its gate off (the release)
+ntgo:   LDA N0
+        STA N2
+        LDA N1
+        STA N3
+        LDY #4
+nt1:    ASL N2
+        ROL N3
+        DEY
+        BNE nt1
+        LDY SVOF
+        CLC
+        LDA N2
+        ADC N0
+        STA SID,Y
+        LDA N3
+        ADC N1
+        STA SID+1,Y
+        LDA SVOL
+        STA SID+24
+        LDA #0
+        STA SID+5,Y
+        LDA #$F4
+        STA SID+6,Y
+        LDA SWAV
+        ORA #1
+        STA SID+4,Y
+        RTS
+ntoff:  LDY SVOF
+        LDA SWAV
+        STA SID+4,Y
+        RTS
+; tbnow: A = $FF when the CPU is faster than 1 MHz (the loops a raster
+; line takes, turbo.inc's way), else 0 (also when the line never changes)
+tbnow:  PHP
+        SEI
+        LDA VIC_RASTER
+        LDX #0
+        LDY #0
+tn1:    CMP VIC_RASTER
+        BNE tn2
+        DEX
+        BNE tn1
+        DEY
+        BNE tn1
+        BEQ tn8
+tn2:    LDA VIC_RASTER
+        LDX #0
+tn3:    INX
+        BEQ tn7
+        CMP VIC_RASTER
+        BEQ tn3
+        CPX #16
+        BCS tn7
+tn8:    PLP
+        LDA #0
+        RTS
+tn7:    PLP
+        LDA #$FF
+        RTS
+; p2s: a PETSCII character as a screen code (TEXT); a control code: a space
+p2s:    CMP #$20
+        BCC p2x
+        CMP #$40
+        BCC p2r
+        CMP #$60
+        BCC p2a
+        CMP #$80
+        BCC p2b
+        CMP #$A0
+        BCC p2x
+        CMP #$C0
+        BCC p2a
+        CMP #$FF
+        BEQ p2p
+        SBC #$80
+        RTS
+p2a:    SEC
+        SBC #$40
+        RTS
+p2b:    SEC
+        SBC #$20
+p2r:    RTS
+p2x:    LDA #32
+        RTS
+p2p:    LDA #$5E
+        RTS
+; ppost: (POSTPONE's) the word of header ( hdr -- ) compiled
+ppost:  LDA SLO,X
+        STA W
+        LDA SHI,X
+        STA W+1
+        INX
+        JSR hxt
+        LDY #2
+        LDA (W),Y
+        STA HFL
+        AND #$1F
+        CLC
+        ADC #3
+        TAY
+        LDA (W),Y               ; (an inline word's length)
+        STA INL
+        JMP compw
+
 ; ===================================================================
 ; the words (the newest last: WORDS shows them from the end)
 ; ===================================================================
@@ -3001,6 +3880,12 @@ w_here: DEX
         LDA DP+1
         STA SHI,X
         RTS
+; alchk: C clear when N0/N1 is below the source (SRCV)
+alchk:  LDA N0
+        CMP SRCV
+        LDA N1
+        SBC SRCV+1
+        RTS
 ;@ ALLOT
 w_allot: CLC
         LDA DP
@@ -3008,9 +3893,14 @@ w_allot: CLC
         STA N0
         LDA DP+1
         ADC SHI,X
-        CMP #>DLIM
-        BCC al1
+        STA N1
+        JSR alchk
+        BCC al0
+        JSR grow                ; (N0, N1 kept)
+        JSR alchk
+        BCC al0
         JMP cb8
+al0:    LDA N1
 al1:    STA DP+1
         LDA N0
         STA DP
@@ -3895,8 +4785,17 @@ li5:    STY TOIN
         JSR ll3
         JMP ed2
 ;@ RUN
-w_run:  STX DSP                 ; the source interpreted, from RUN's mark
-        LDA RMKF
+w_run:  STX DSP                 ; the source interpreted, from RUN's mark;
+        LDY TOIN                ;  RUN "NAME": a program, and back
+wr0:    LDA TIB,Y
+        CMP #32
+        BNE wr1
+        INY
+        BNE wr0
+wr1:    CMP #34
+        BNE wr2
+        JMP rnname
+wr2:    LDA RMKF
         BEQ rn1
         LDA RMDP
         STA DP
@@ -3920,9 +4819,9 @@ rn1:    LDA DP
 rn2:    LDA #0                  ; (an error: to OK)
         STA EDM
         JSR fk4set
-        LDA #<SRC
+        LDA SRCV
         STA RUNP
-        LDA #>SRC
+        LDA SRCV+1
         STA RUNP+1
 rn3:    LDA RUNP
         STA Z1
@@ -3975,13 +4874,24 @@ w_load: STX DSP                 ; LOAD NAME, LOAD "NAME": the source
         JSR getname
         BNE flo1
         JMP mh1n
-flo1:    LDA #<lnamed
+flo1:    JSR gsall               ; (all the room the source can have)
+        LDA #<lnamed
         LDX #>lnamed
-fcall:  JSR edcall
-        LDX DSP
+fcall:  JSR fcall0
         LDA #0                  ; (TIB was the file's buffer: the line ends)
         STA TIB
         STA TOIN
+        RTS
+; fcall0: comp.asm's command at A/X (edcall), CSP as it was after it (an
+; INCLUDE inside an INCLUDE); an error: reset
+fcall0: STA R2
+        LDA CSP
+        PHA
+        LDA R2
+        JSR edcall
+        PLA
+        STA CSP
+        LDX DSP
         BCC fc9
         JMP reset
 fc9:    RTS
@@ -3998,19 +4908,20 @@ sa1:    LDA #<svcur
         LDX #>svcur
         JMP fcall
 ;@ INCLUDE
-w_include: STX DSP              ; INCLUDE NAME: its lines interpreted
-        LDA INCF
-        BEQ inc1
+w_include: STX DSP              ; INCLUDE NAME: its lines interpreted (in an
+        LDA INCF                ;  INCLUDE too: 3 deep)
+        CMP #3
+        BCC inc1
         JSR errbeg
         JSR rt_prs
-        .byte "NESTED INCLUDE",0
+        .byte "INCLUDES TOO DEEP",0
         JMP abort
 inc1:   JSR getname
         BNE inc2
         JMP mh1n
 inc2:   LDA #<incopen
         LDX #>incopen
-        JMP fcall
+        JMP fcall0
 ;@ DIR
 w_dir:  STX DSP
         LDA #<c_dir
@@ -4036,7 +4947,7 @@ dv1:    JSR number
 dv8:    JMP e_undef
 ;@ NEW
 w_new:  LDA #0                  ; the source gone, and the file's name
-        STA SRC
+        JSR src0
         STA CURLEN
         STX DSP
         JSR pfree
@@ -4046,6 +4957,1013 @@ w_new:  LDA #0                  ; the source gone, and the file's name
 w_renum: STX DSP
         JSR c_renum
         LDX DSP
+        RTS
+; ---------------- step 3: memory, input, VALUE TO POSTPONE ----------------
+;@ MOVE
+w_move: LDA SLO+2,X             ; ( from to n -- ) overlapping too
+        STA W
+        LDA SHI+2,X
+        STA W+1
+        LDA SLO+1,X
+        STA W2
+        LDA SHI+1,X
+        STA W2+1
+        LDA SLO,X
+        STA N0
+        LDA SHI,X
+        STA N1
+        INX
+        INX
+        INX
+; moveb: N0/N1 bytes from W to W2 (overlapping too)
+moveb:  LDY #0
+        LDA W2
+        CMP W
+        LDA W2+1
+        SBC W+1
+        BCS mvb
+mvf:    LDA N0
+        ORA N1
+        BEQ mv9
+        LDA (W),Y
+        STA (W2),Y
+        INY
+        BNE mvf2
+        INC W+1
+        INC W2+1
+mvf2:   LDA N0
+        BNE mvf3
+        DEC N1
+mvf3:   DEC N0
+        JMP mvf
+mvb:    CLC                     ; (to above from: from the end down)
+        LDA W
+        ADC N0
+        STA W
+        LDA W+1
+        ADC N1
+        STA W+1
+        CLC
+        LDA W2
+        ADC N0
+        STA W2
+        LDA W2+1
+        ADC N1
+        STA W2+1
+mvb1:   LDA N0
+        ORA N1
+        BEQ mv9
+        LDA W
+        BNE mvb2
+        DEC W+1
+mvb2:   DEC W
+        LDA W2
+        BNE mvb3
+        DEC W2+1
+mvb3:   DEC W2
+        LDA (W),Y
+        STA (W2),Y
+        LDA N0
+        BNE mvb4
+        DEC N1
+mvb4:   DEC N0
+        JMP mvb1
+mv9:    RTS
+;@ ACCEPT
+w_accept: LDA SLO+1,X           ; ( addr n -- n2 ) a line typed (the
+        STA W                   ;  KERNAL's editor: from where the cursor
+        LDA SHI+1,X             ;  was), n characters of it kept
+        STA W+1
+        LDA SLO,X
+        LDY SHI,X
+        BEQ ac1
+        LDA #255
+ac1:    STA ACM
+        LDA #0
+        STA ACN
+        INX
+ac2:    STX ACX
+        JSR CHRIN
+        LDX ACX
+        CMP #13
+        BEQ ac4
+        LDY ACN
+        CPY ACM
+        BCS ac2
+        STA (W),Y
+        INC ACN
+        JMP ac2
+ac4:    JSR CHROUT
+        LDX ACX
+        LDA ACN
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ VALUE
+w_value: CPX #SP0               ; ( x "name" -- ) inline: DEX, LDA its cell,
+        BCC va1                 ;  STA SLO,X, LDA, STA SHI,X; TO stores it
+        JMP ck0
+va1:    LDA #$20
+        JSR mkhdr
+        LDA #11
+        JSR cb
+        CLC
+        LDA DP
+        ADC #12
+        STA N0
+        LDA DP+1
+        ADC #0
+        STA N1
+        LDA #$CA
+        JSR cb
+        LDA #$AD
+        JSR cb
+        JSR cbn01
+        LDA #$95
+        JSR cb
+        LDA #SLO
+        JSR cb
+        LDA #$AD
+        JSR cb
+        INC N0
+        BNE va2
+        INC N1
+va2:    JSR cbn01
+        LDA #$95
+        JSR cb
+        LDA #SHI
+        JSR cb
+        LDA #$60
+        JSR cb
+        LDA SLO,X
+        JSR cb
+        LDA SHI,X
+        JSR cb
+        INX
+        LDA #0
+        STA DEFN
+        RTS
+;@ TO I
+w_to:   JSR parse               ; TO NAME: a VALUE's cell set (compiled:
+        BNE to1                 ;  LDA, STA its cell, LDA, STA, INX)
+        JMP mh1n
+to1:    JSR find
+        BCS to2
+        JMP e_undef
+to2:    LDY #0
+        LDA (W2),Y
+        CMP #$CA
+        BNE tobad
+        INY
+        LDA (W2),Y
+        CMP #$AD
+        BNE tobad
+        INY
+        LDA (W2),Y
+        STA N0
+        INY
+        LDA (W2),Y
+        STA N1
+        LDA STATEV
+        BNE to3
+        LDY #0
+        LDA SLO,X
+        STA (N0),Y
+        INY
+        LDA SHI,X
+        STA (N0),Y
+        INX
+        RTS
+to3:    LDA #$B5
+        JSR cb
+        LDA #SLO
+        JSR cb
+        LDA #$8D
+        JSR cb
+        JSR cbn01
+        LDA #$B5
+        JSR cb
+        LDA #SHI
+        JSR cb
+        LDA #$8D
+        JSR cb
+        INC N0
+        BNE to4
+        INC N1
+to4:    JSR cbn01
+        LDA #$E8
+        JSR cb
+        LDA #0
+        STA LASTJ+1
+        RTS
+tobad:  JSR errbeg
+        JSR rt_prs
+        .byte "NOT A VALUE",0
+        JMP abort
+;@ POSTPONE I
+w_postpone: JSR conly           ; POSTPONE NAME: an IMMEDIATE word compiled
+        JSR parse               ;  as a call; another: the code that
+        BNE po1                 ;  compiles it (its header, JSR ppost)
+        JMP mh1n
+po1:    JSR find
+        BCS po2
+        JMP e_undef
+po2:    BIT HFL
+        BPL po3
+        JMP compw
+po3:    LDA W
+        STA N0
+        LDA W+1
+        STA N1
+        JSR complit
+        LDA #<ppost
+        LDY #>ppost
+        JMP cjsr
+; ---------------- step 3: the screen ----------------
+;@ CLS
+w_cls:  LDA #147
+        JMP CHROUT
+;@ PAGE
+w_page: JMP w_cls
+;@ AT-XY
+w_atxy: STX XS                  ; ( col row -- ) the cursor
+        LDA SLO+1,X
+        TAY
+        LDA SLO,X
+        TAX
+        CLC
+        JSR PLOT
+        LDX XS
+        INX
+        INX
+        RTS
+;@ COLOR
+w_color: LDA SLO+1,X            ; ( border paper -- )
+        STA PF_BORDER
+        LDA SLO,X
+        STA PF_BG
+        INX
+        INX
+        RTS
+;@ INK
+w_ink:  LDA SLO,X               ; ( c -- ) the text's colour
+        STA COLOR
+        INX
+        RTS
+;@ REVERS
+w_revers: LDA SLO,X             ; ( f -- ) reverse text (to the line's end)
+        ORA SHI,X
+        BEQ rv1
+        LDA #1
+rv1:    STA RVS
+        INX
+        RTS
+;@ PLOT
+w_plot: LDA SHI+3,X             ; ( x y char colour -- ) a screen code and
+        ORA SHI+2,X             ;  its colour straight into the screen RAM
+        BNE pt9
+        LDA SLO+2,X
+        LDY SLO+3,X
+        JSR rt_scrad
+        BCS pt9
+        LDA SLO+1,X
+        STA (PTR),Y
+        JSR rt_coladr
+        LDA SLO,X
+        STA (PTR),Y
+pt9:    INX
+        INX
+        INX
+        INX
+        RTS
+;@ TEXT
+w_text: LDA SHI+4,X             ; ( x y addr len colour -- ) PETSCII text
+        ORA SHI+3,X             ;  straight into the screen RAM, to the
+        BNE tx9                 ;  line's end at most
+        LDA SLO+3,X
+        LDY SLO+4,X
+        JSR rt_scrad
+        BCS tx9
+        SEC
+        LDA #40
+        SBC SLO+4,X
+        LDY SHI+1,X
+        BNE tx1
+        CMP SLO+1,X
+        BCC tx1
+        LDA SLO+1,X
+tx1:    STA CNT
+        BEQ tx9
+        LDA SLO+2,X
+        STA W
+        LDA SHI+2,X
+        STA W+1
+        LDY #0
+tx2:    LDA (W),Y
+        JSR p2s
+        STA (PTR),Y
+        INY
+        CPY CNT
+        BNE tx2
+        JSR rt_coladr
+        LDY #0
+        LDA SLO,X
+tx3:    STA (PTR),Y
+        INY
+        CPY CNT
+        BNE tx3
+tx9:    INX
+        INX
+        INX
+        INX
+        INX
+        RTS
+;@ SCREEN@
+w_scrat: LDA SHI+1,X            ; ( x y -- char colour ) 0 0 off the screen
+        ORA SHI,X
+        BNE sc8
+        LDA SLO,X
+        LDY SLO+1,X
+        JSR rt_scrad
+        BCS sc8
+        LDA (PTR),Y
+        STA SLO+1,X
+        LDA #0
+        STA SHI+1,X
+        STA SHI,X
+        JSR rt_coladr
+        LDA (PTR),Y
+        AND #15
+        STA SLO,X
+        RTS
+sc8:    LDA #0
+        STA SLO,X
+        STA SHI,X
+        STA SLO+1,X
+        STA SHI+1,X
+        RTS
+; ---------------- step 3: keys, the mouse ----------------
+;@ KEY?
+w_keyq: LDA NDX                 ; ( -- f ) a key waiting
+        BEQ kq1
+        JMP w_true
+kq1:    JMP w_false
+;@ GETKEY?
+w_getkq: STX XS                 ; ( -- c ) the key pressed, 0 for none
+        JSR GETIN
+        LDX XS
+        JMP pusha
+;@ JOY
+w_joy:  LDA SLO,X               ; ( port -- bits ) 1 up 2 down 4 left 8
+        STX XS                  ;  right 16 fire
+        JSR rt_joy
+        LDX XS
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ MOUSE
+w_mouse: STX XS                 ; ( n -- v ) as FORTRAN's MOUSE(N): 1, 2 X,
+        JSR fwon                ;  Y moved since, 3 the buttons (1 left, 2
+        BIT FWM                 ;  right), 0 seen; a 1351 in port 1 (the
+        BMI wm1                 ;  first call turns it on)
+        PHP
+        SEI
+        LDA #2
+        STA MS_SKIP
+        LDA #0
+        STA MS_AX
+        STA MS_AY
+        STA MS_LAT
+        STA MS_HELD
+        STA MS_SEEN
+        LDA #$80
+        STA FWM
+        PLP
+wm1:    LDX XS
+        LDA SHI,X
+        BNE wmz
+        LDY SLO,X
+        BEQ wm0
+        PHP
+        SEI
+        DEY
+        BEQ wmx
+        DEY
+        BEQ wmy
+        DEY
+        BEQ wmb
+        PLP
+wmz:    LDA #0
+        BEQ wms
+wm0:    LDA MS_SEEN
+        JMP wms
+wmx:    LDA MS_AX
+        STY MS_AX
+        JMP wmv
+wmy:    LDA MS_AY
+        STY MS_AY
+wmv:    PLP
+        STA SLO,X
+        CMP #$80
+        LDA #0
+        BCC wmv1
+        LDA #$FF
+wmv1:   STA SHI,X
+        RTS
+wmb:    LDA MS_LAT              ; $10 left (fire), $01 right
+        LSR
+        STA M0
+        LDA MS_HELD
+        STA MS_LAT
+        LDA #0
+        ROL
+        ASL
+        LDY M0
+        CPY #8
+        BCC wmb1
+        ORA #1
+wmb1:   PLP
+wms:    STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F1 L
+w_kf1:  DEX
+        LDA #$85
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F2 L
+w_kf2:  DEX
+        LDA #$89
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F3 L
+w_kf3:  DEX
+        LDA #$86
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F4 L
+w_kf4:  DEX
+        LDA #$8A
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F5 L
+w_kf5:  DEX
+        LDA #$87
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F6 L
+w_kf6:  DEX
+        LDA #$8B
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F7 L
+w_kf7:  DEX
+        LDA #$88
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ K-F8 L
+w_kf8:  DEX
+        LDA #$8C
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+; ---------------- step 3: sound ----------------
+;@ NOTE
+w_note: LDA SLO,X               ; ( hz -- ) a note that does not wait; 0: its
+        STA N0                  ;  gate off (the release)
+        LDA SHI,X
+        STA N1
+        INX
+        ORA N0
+        BEQ no0
+        JMP ntgo
+no0:    JMP ntoff
+;@ SOUND
+w_sound: LDA SLO+1,X            ; ( hz jiffies -- ) a note, waited for
+        STA N0
+        LDA SHI+1,X
+        STA N1
+        LDA SLO,X
+        PHA
+        LDA SHI,X
+        PHA
+        INX
+        INX
+        JSR ntgo
+        PLA
+        STA N1
+        PLA
+        STA N0
+        JSR jwait
+        JMP ntoff
+;@ QUIET
+w_quiet: LDA SWAV               ; the three voices' gates off
+        STA SID+4
+        STA SID+11
+        STA SID+18
+        RTS
+;@ VOLUME
+w_volume: LDA SLO,X             ; ( 0-15 -- )
+        AND #15
+        STA SVOL
+        STA SID+24
+        INX
+        RTS
+;@ VOICE
+w_voice: LDY SLO,X              ; ( 1-3 -- ) NOTE's and SOUND's
+        INX
+        DEY
+        CPY #3
+        BCS vo9
+        LDA vofs,Y
+        STA SVOF
+vo9:    RTS
+vofs:   .byte 0,7,14
+;@ WAVE
+w_wave: LDA SLO,X               ; ( w -- ) 16 triangle, 32 saw, 64 pulse
+        INX                     ;  (half), 128 noise
+        AND #$F0
+        STA SWAV
+        LDY SVOF
+        LDA #8
+        STA SID+3,Y
+        RTS
+;@ SFX
+w_sfx:  JSR sfxq                ; ( n -- ) a KLING effect (xdos64's sfx_play;
+        BCS sx9                 ;  quiet without it)
+        LDA SLO,X
+        STX XSD
+        PHA
+        LDA #UF_SFX_PLAY
+        STA XFN
+        PLA
+        JSR XSTUB
+        LDX XSD
+sx9:    INX
+        RTS
+;@ SFX-TABLE
+w_sfxt: JSR sfxq                ; ( addr -- ) the effects' rows (12 bytes
+        BCS sx9                 ;  each, a .SN64's); 0: xdos64's own
+        STX XSD
+        LDA SHI,X
+        PHA
+        LDA SLO,X
+        TAY
+        PLA
+        TAX
+        LDA #UF_SFX_INIT
+        STA XFN
+        TYA
+        JSR XSTUB
+        LDX XSD
+        INX
+        RTS
+; ---------------- step 3: time, the system ----------------
+;@ MS
+w_ms:   LDA SLO,X               ; ( n -- ) n thousandths of a second, in
+        STA N0                  ;  jiffies ((n * 3 + 25) / 50)
+        LDA SHI,X
+        STA N1
+        INX
+        LDA #3
+        STA N4
+        LDA #0
+        STA N5
+        JSR umul
+        CLC
+        LDA N0
+        ADC #25
+        STA N0
+        BCC mz1
+        INC N1
+        BNE mz1
+        INC N2
+mz1:    LDA #50
+        STA N4
+        LDA #0
+        STA N5
+        JSR udiv
+        JMP jwait
+;@ TIME&DATE
+w_timed: STX XS                 ; ( -- sec min hour day month year ) the
+        JSR rt_clk              ;  clock as BASIC's TI$; the date 0 0 0
+        LDX XS
+        LDA CLKS
+        JSR pusha
+        LDA CLKM
+        JSR pusha
+        LDA CLKH
+        JSR pusha
+        LDA #0
+        JSR pusha
+        LDA #0
+        JSR pusha
+        LDA #0
+        JMP pusha
+;@ TURBO
+w_turbo: LDA SLO,X              ; ( f -- ) the U64's turbo on or off (its
+        ORA SHI,X               ;  turbo registers; the drives at 1 MHz
+        BEQ tu1                 ;  anyway: the file API)
+        LDA #15
+tu1:    INX
+        LDY TB_REG
+        CPY #$FF
+        BEQ tu9
+        BIT IOSF
+        BPL tu2
+        STA IOSV
+        RTS
+tu2:    STA TB_REG
+        CMP #0
+        BEQ tu9
+        STX XS
+        JSR tbnow
+        LDX XS
+        CMP #0
+        BNE tu9
+        LDA #1                  ; (the TurboEnable bit's mode)
+        STA TB_EN
+tu9:    RTS
+;@ TURBO?
+w_turboq: STX XS                ; ( -- f ) faster than 1 MHz now
+        JSR tbnow
+        LDX XS
+        DEX
+        STA SLO,X
+        STA SHI,X
+        RTS
+;@ DOS" I
+w_dosq: LDA #34                 ; DOS" S0:OLD" a drive command
+        JSR parsec
+        LDA STATEV
+        BNE dq3
+        JMP dosw
+dq3:    LDA #<pdosq
+        LDY #>pdosq
+        JMP cstr
+;@ DS
+w_ds:   LDA DSC                 ; ( -- n ) the drive's last answer (DOS",
+        JMP pusha               ;  the files, LOAD, SAVE)
+;@ FREE
+w_free: JSR freeb               ; ( -- u ) the bytes free
+        DEX
+        LDA N0
+        STA SLO,X
+        LDA N1
+        STA SHI,X
+        RTS
+;@ RANDOM
+w_random: LDA RNDS+1            ; ( n -- 0..n-1 ) a 16-bit xorshift, times
+        LSR                     ;  n, its high cell
+        LDA RNDS
+        ROR
+        EOR RNDS+1
+        STA RNDS+1
+        ROR
+        EOR RNDS
+        STA RNDS
+        EOR RNDS+1
+        STA RNDS+1
+        LDA RNDS
+        STA N0
+        LDA RNDS+1
+        STA N1
+        LDA SLO,X
+        STA N4
+        LDA SHI,X
+        STA N5
+        JSR umul
+        LDA N2
+        STA SLO,X
+        LDA N3
+        STA SHI,X
+        RTS
+;@ SYS
+w_sys:  LDA SLO,X               ; ( a x y addr -- a x y p )
+        STA SYSAD
+        LDA SHI,X
+        STA SYSAD+1
+        LDA SLO+3,X
+        STA SYSR
+        LDA SLO+2,X
+        STA SYSR+1
+        LDA SLO+1,X
+        STA SYSR+2
+        STX XSD
+        JSR rt_sys
+        LDX XSD
+        LDA SYSR
+        STA SLO+3,X
+        LDA SYSR+1
+        STA SLO+2,X
+        LDA SYSR+2
+        STA SLO+1,X
+        LDA SYSR+3
+        STA SLO,X
+        LDA #0
+        STA SHI+3,X
+        STA SHI+2,X
+        STA SHI+1,X
+        STA SHI,X
+        RTS
+; ---------------- step 3: the FILE words (Forth 2012's FILE, a few) ----------------
+;@ R/O L
+w_ro:   DEX
+        LDA #0
+        STA SLO,X
+        STA SHI,X
+        RTS
+;@ W/O L
+w_wo:   DEX
+        LDA #1
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ R/W L
+w_rw:   DEX
+        LDA #2
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ BIN L
+w_bin:  LDA SLO,X
+        ORA #4
+        STA SLO,X
+        RTS
+;@ OPEN-FILE
+w_openf: LDA #0                 ; ( c-addr u fam -- fileid ior ): R/O (a USR
+        BEQ ffopen              ;  file too), W/O (as CREATE-FILE), R/W
+;@ CREATE-FILE
+w_creatf: LDA #$80              ;  (to append); BIN: a PRG
+ffopen: STA FMOD
+        STX DSP
+        LDY #3                  ; a free FCB
+fq1:    LDA FFLG,Y
+        BPL fq2
+        INY
+        CPY #NFCB
+        BNE fq1
+        LDA #70                 ; (the drive's NO CHANNEL)
+        BNE foerr
+fq2:    STY FIX
+        LDA SLO+2,X
+        STA W
+        LDA SHI+2,X
+        STA W+1
+        LDA SLO+1,X
+        LDY SHI+1,X
+        BEQ fq3
+        LDA #16
+fq3:    JSR fnget
+        LDX DSP
+        LDA SLO,X               ; the suffix: the mode twice, +1 BIN
+        AND #3
+        CMP #3
+        BNE fq4
+        LDA #2
+fq4:    BIT FMOD                ; (CREATE-FILE: written)
+        BPL fq5
+        LDA #1
+fq5:    ASL
+        STA FSUF
+        LDA SLO,X
+        AND #4
+        BEQ fq6
+        INC FSUF
+fq6:    LDA FSUF
+        AND #$FE
+        CMP #2
+        BNE fq7
+        JSR mkscr               ; W/O: the old one scratched first
+        STA FONL
+        JSR dcmd
+fq7:    JSR open15
+        LDA FSUF
+        JSR mkname
+        JSR fopen
+        BCC fook
+        LDA FSUF
+        BNE foe
+        LDA DSC
+        CMP #64
+        BNE foe
+        LDA #6                  ; (R/O: then ,U)
+        JSR mkname
+        JSR fopen
+        BCC fook
+foe:    LDA DSC
+foerr:  PHA
+        JSR cl15q
+        PLA
+        LDX DSP
+        INX
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        STA SLO+1,X
+        STA SHI+1,X
+        RTS
+fook:   LDY FIX
+        LDA #$80
+        STA FFLG,Y
+        INC FOPN
+        JSR io_fast
+        LDX DSP
+        INX
+        LDA R0
+        STA SLO+1,X
+        LDA R0+1
+        STA SHI+1,X
+        LDA #0
+        STA SLO,X
+        STA SHI,X
+        RTS
+;@ CLOSE-FILE
+w_closef: JSR fidchk            ; ( fileid -- ior )
+        BCS cfbad
+        STX DSP
+        LDY #FN_CLOSE
+        JSR fdo
+        LDY FIX
+        LDA #0
+        STA FFLG,Y
+        DEC FOPN
+        JSR cl15q
+        LDX DSP
+        LDA #0
+        .byte $2C
+cfbad:  LDA #61                 ; (the drive's FILE NOT OPEN)
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ READ-FILE
+w_readf: LDA #0                 ; ( addr u fileid -- u2 ior )
+        BEQ frd
+;@ READ-LINE
+w_readl: LDA #13                ; ( addr u fileid -- u2 flag ior ) its
+frd:    STA FSTP                ;  RETURN not counted; flag 0 at the end
+        LDA #0
+        STA FU
+        STA FU+1
+        STA FFL
+        STX DSP
+        JSR fidchk
+        BCC frd1
+        LDA #61
+        STA FIOR
+        JMP frout
+frd1:   LDA #0
+        STA FIOR
+        LDY FIX
+        LDA FFLG,Y
+        AND #$40
+        BEQ frd0
+        JMP frout
+frd0:   LDA SLO+1,X
+        STA N0
+        LDA SHI+1,X
+        STA N1
+        LDA SLO+2,X
+        PHA
+        LDA SHI+2,X
+        TAX
+        PLA
+        JSR fsetb
+        LDY #FN_READ
+        JSR fdo
+        STX FU
+        STY FU+1
+        BCC frd2
+        CMP #FE_EOF
+        BEQ frd3
+        STA FIOR
+        JMP frout
+frd3:   LDA #$C0                ; (its end: open, ended)
+        LDY FIX
+        STA FFLG,Y
+frd2:   LDA FSTP
+        BEQ frx
+        LDA FU                  ; READ-LINE: nothing at the end: false
+        ORA FU+1
+        BNE frd4
+        LDY FIX
+        LDA FFLG,Y
+        AND #$40
+        BNE frx
+frd4:   LDA FU
+        ORA FU+1
+        BEQ frd6
+        LDX DSP                 ; the RETURN off
+        SEC
+        LDA SLO+2,X
+        SBC #1
+        STA W
+        LDA SHI+2,X
+        SBC #0
+        STA W+1
+        CLC
+        LDA W
+        ADC FU
+        STA W
+        LDA W+1
+        ADC FU+1
+        STA W+1
+        LDY #0
+        LDA (W),Y
+        CMP #13
+        BNE frd6
+        LDA FU
+        BNE frd5
+        DEC FU+1
+frd5:   DEC FU
+frd6:   LDA #$FF
+        STA FFL
+frx:    JMP frout
+;@ WRITE-FILE
+w_writef: LDA #0                ; ( addr u fileid -- ior )
+        BEQ fwr
+;@ WRITE-LINE
+w_writel: LDA #13               ; ( addr u fileid -- ior ) a RETURN after
+fwr:    STA FSTP
+        JSR fidchk
+        BCS fwbad
+        STX DSP
+        LDA SLO+1,X
+        STA N0
+        LDA SHI+1,X
+        STA N1
+        LDA SLO+2,X
+        PHA
+        LDA SHI+2,X
+        TAX
+        PLA
+        JSR fwrite
+        BCS fwer
+        LDA FSTP
+        BEQ wrx9
+        LDA #1
+        STA N0
+        LDA #0
+        STA N1
+        LDA #<crb
+        LDX #>crb
+        JSR fwrite
+        BCS fwer
+wrx9:    LDA #0
+fwer:   LDX DSP
+        .byte $2C
+fwbad:  LDA #61
+        INX
+        INX
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ DELETE-FILE
+w_delf: STX DSP                 ; ( c-addr u -- ior ) the drive's answer
+        LDA SLO+1,X             ;  when 20 or more, else 0
+        STA W
+        LDA SHI+1,X
+        STA W+1
+        LDA SLO,X
+        LDY SHI,X
+        BEQ df1
+        LDA #16
+df1:    JSR fnget
+        JSR mkscr
+        STA FONL
+        JSR dcmd
+        JSR cl15q
+        LDX DSP
+        INX
+        LDA DSC
+        CMP #20
+        BCS df2
+        LDA #0
+df2:    STA SLO,X
+        LDA #0
+        STA SHI,X
         RTS
 ;@ HELP
 w_help: JSR rt_prs
@@ -4060,7 +5978,12 @@ w_help: JSR rt_prs
         .byte "  NEW  OK: BACK TO THE OK PROMPT",13
         .byte " RUN: THE SOURCE  DIR  DRIVE 9",13
         .byte " LOAD ",34,"F",34,"  SAVE [",34,"F",34,"]  INCLUDE F (.FTH)",13
-        .byte " BYE: BACK TO THE SHELL",13,0
+        .byte " BYE: BACK TO THE SHELL  RUN ",34,"PROGRAM",34,13
+        .byte " CLS AT-XY COLOR INK PLOT TEXT SCREEN@",13
+        .byte " KEY? GETKEY? JOY MOUSE K-F1 ... K-F8",13
+        .byte " NOTE SOUND QUIET VOLUME VOICE WAVE SFX",13
+        .byte " MS TIME&DATE TURBO RANDOM FREE DOS",34," DS",13
+        .byte " R/O OPEN-FILE READ-LINE WRITE-LINE ...",13,0
         JMP keyhelp
 ;@END
 
@@ -4098,9 +6021,41 @@ RUNP:   .res 2                ;  the next line
 RMKF:   .res 1                ; 1: RUN's mark: the dictionary before the source
 RMDP:   .res 2
 RMLAT:  .res 2
-INCF:   .res 1                ; 1: INCLUDE reads FNAME (INCL its line)
-INCL:   .res 2
-INCX:   .res 1
+INCF:   .res 1                ; INCLUDE's files open (0-3), each level's:
+ITOIN:  .res 3                ;  the line it came from (its >IN, its text),
+ISAV:   .res 267
+ILINE:  .res 6                ;  the line read, the name
+INLEN:  .res 3
+INAME:  .res 48
+FCBS:   .res 112          ; (step 3) the FCBs: INCLUDE's, the FILE words'
+FFLG:   .res NFCB             ;  bit 7 open, bit 6 the end read
+FOPN:   .res 1                ;  the FILE words' files open
+FIX:    .res 1                ;  the FCB worked on
+FSUF:   .res 1                ;  the name's suffix (sfxt)
+FONL:   .res 1                ;  OPNBUF's length
+FSTP:   .res 1                ;  the stop byte: READ-LINE 13, READ-FILE 0
+FMOD:   .res 1                ;  : CREATE-FILE
+FU:     .res 2                ;  READ-FILE's and READ-LINE's results
+FFL:    .res 1
+FIOR:   .res 1
+DCY:    .res 1
+XSD:    .res 1                ; X kept (the sound, the drive's commands, SYS)
+SRCV:   .res 2                ; the source's start (a page: SRCV is 0)
+GRSV:   .res 12               ; grow's and gsrc's: N0-N7 kept, X, Y
+GRX:    .res 1
+GRY:    .res 1
+GD:     .res 2                ;  the pages moved, the page copied, the new start
+GP:     .res 1
+GTMP:   .res 1
+FW_OLD: .res 2                ; the IRQ's part: the IRQ before it,
+FWM:    .res 1                ;   the mouse read,
+FWS:    .res 1                ;   xdos64's sound driver called,
+FWC:    .res 1                ;  (PAL) the sixth left out
+SNDF:   .res 1                ; xdos64's sound: 0 not looked for, 1 there,  not
+RNDS:   .res 2                ; RANDOM's
+ACM:    .res 1                ; ACCEPT's: the most, how many, X
+ACN:    .res 1
+ACX:    .res 1
 NBUF:   .res 17               ; a number's digits (pconv)
 NAMEB:  .res 32               ; EDIT NAME's name
 PAD:    .res 90               ; S" and WORD's
