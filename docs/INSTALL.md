@@ -10,7 +10,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 | What | Found as | In a folder |
 | --- | --- | --- |
-| RUN64, the shell, XDOS64 | RUN64 loads them by name from its drive's current directory (`common/runboot.inc`) | works: the current directory is where RUN64 was loaded from |
+| RUN64, the shell, XDOS64 (XDOS64O, old firmware: run by hand, [XDOS.md](XDOS.md#builds)) | RUN64 loads them by name from its drive's current directory (`common/runboot.inc`) | works: the current directory is where RUN64 was loaded from |
 | back to the shell after a program | the launcher: `//:UBENCH`, then `UBENCH` in the current directory (`common/launcher.inc`); xdos64 first takes it from the REU (`xl_shell`) | **breaks** without an REU once a program (or Bench) has gone into another folder: READY, no message |
 | Bench's `MB64.CFG`, `-APPS`; GETINFO, PREFS SCAN, UPDATEDB, CHOOSE, the apps opened with a document (`//:TXED64.R64`, `*://:MIDIPLAY.R64`) | `//:NAME`, the root (`mb/persist.inc`, `mb/apps.inc`, `cmds/getinfo.s`, `common/chooseswap.inc`) | the drive's root, not home: sd2iec writes `MB64.CFG` at the card's root, the Ultimate's root (its devices) takes no files |
 | HELP pages (`HELP PIP` runs `READ.R64 PIP.MD`), `GM.IN64`, `ALARMS.SN64`, `RELEASE.CHK`, `FBLINE`, `UI.SN64` | the bare name, the current directory | found only while the current directory is home |

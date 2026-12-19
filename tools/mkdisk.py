@@ -177,10 +177,23 @@ def main():
     c1541 = vars.get('C1541', 'c1541')
     if os.path.exists(image):
         os.remove(image)
-    subprocess.run([c1541] + args, check=True, stdout=subprocess.DEVNULL)
-    if disk.seps:
-        subprocess.run([sys.executable, os.path.join(HERE, 'dirsep.py'), image]
-                       + disk.seps, check=True)
+    dirsep = [sys.executable, os.path.join(HERE, 'dirsep.py'), image]
+    if subprocess.run([c1541] + args, stdout=subprocess.DEVNULL).returncode:
+        # (a full disk: each separator holds a block until dirsep frees
+        # it; so again, freed after each, from the image as it was)
+        os.remove(image)
+        sep_at = [i + 3 for i in range(len(args) - 2) if args[i] == '-write'
+                  and args[i + 2].endswith(',s') and args[i + 2][:-2] in disk.seps]
+        start = 0
+        for end in sep_at + ([len(args)] if sep_at[-1:] != [len(args)] else []):
+            head = args[:4] if start == 0 else ['-attach', image]
+            subprocess.run([c1541] + head + args[max(start, 4):end],
+                           check=True, stdout=subprocess.DEVNULL)
+            if end in sep_at:
+                subprocess.run(dirsep + [args[end - 1][:-2]], check=True)
+            start = end
+    elif disk.seps:
+        subprocess.run(dirsep + disk.seps, check=True)
     out = subprocess.run([c1541, '-attach', image, '-list'], capture_output=True,
                          text=True).stdout
     free = [l for l in out.splitlines() if 'blocks free' in l]

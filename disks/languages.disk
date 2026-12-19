@@ -26,7 +26,7 @@ folder tools
 r64 read
 folder system
 include bin.group
-prg ubench bench mb64 xdos64
+prg ubench bench mb64 xdos64 xdos64o
 file cli.app.prg cli.app
 if FEEDBACK
 prg fbline

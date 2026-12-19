@@ -88,13 +88,14 @@ CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
+XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
 
-all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRG) $(TX_PRG) $(D81)
+all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRGS) $(TX_PRG) $(D81)
 
 # the regular expression engine's tests (common/regex.inc, docs/REGEX.md):
 # the cases against Python's re, in a 6502 simulator (tools/regex_test.py;
@@ -374,6 +375,16 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
 	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x3B00) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+
+# its other builds (docs/XDOS.md, Builds): XDOS64O, old firmware (the
+# library whole); XDOS64S, a plain C64 (no Ultimate library, turbo,
+# effects, files, crash record)
+XD_OPT_xdos64o = -D XDOS_OLD=1
+XD_OPT_xdos64s = -D XDOS_SMALL=1
+$(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
+	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg: $(BUILD)/%.prg: $(BUILD)/%.o xdos/xdos64.cfg $(DEV_INC)
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x3B00) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there

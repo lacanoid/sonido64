@@ -214,7 +214,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 150 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
 | 151 | Device drivers | Byte, Where, Bit n | 3 | [XDOS](XDOS.md#device-drivers) |
 | 152 | Device drivers | Offset, What | 3 | [XDOS](XDOS.md#device-drivers) |
-| 153 | Builds (planned) | Build, For, The library | 3 | [XDOS](XDOS.md#builds-planned) |
+| 153 | Builds | Build, For, Left out, Size | 4 | [XDOS](XDOS.md#builds) |
 | 154 | The shape | Call, In, Out | 8 | [FILEAPI](FILEAPI.md#the-shape) |
 | 155 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 156 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |

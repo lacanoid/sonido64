@@ -40,7 +40,7 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.19"
+.define INFO_VERSION "0.20"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
@@ -573,8 +573,16 @@ xdos:   lda #<t_xdos
 :       lda XD_VER+1            ; 4 characters ("0.12"); before 0.12 two
         cmp #'.'                ; BCD bytes elsewhere: not shown
         bne @lnch
-        jsr putsi               ; the build's name: one build so far (no
-        .byte "XDOS64 ", 0      ;  build letter kept: docs/XDOS.md, Builds)
+        jsr putsi               ; the build's name: XDOS64, then its
+        .byte "XDOS64", 0       ;  letter (0.28: XD_BLD, docs/XDOS.md,
+        lda XD_BLD              ;  Builds; A-Z only: older ones did not
+        cmp #'A'                ;  write it)
+        bcc :+
+        cmp #'Z'+1
+        bcs :+
+        jsr CHROUT
+:       lda #' '
+        jsr CHROUT
         ldx #0
 :       lda XD_VER,x
         jsr CHROUT

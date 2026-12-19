@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.27"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.28"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -47,13 +47,40 @@
 XDOS_EMBED = 0
 .endif
 
+; The builds (docs/XDOS.md, Builds; the user, 2026-12-19), the letter at
+; XD_BLD: XDOS64 (0), new firmware (3.15 on): drive U's old functions left
+; out (ult.inc's ULT_OLDFW 0: opendir, cd, up, mount, nameat). XDOS64O
+; (XDOS_OLD = 1, 'O'), old firmware: the library whole. XDOS64S
+; (XDOS_SMALL = 1, 'S'), a plain C64: no Ultimate library (detect answers
+; none), no turbo guard, effects, file library or crash record. A function
+; a build leaves out keeps its slot and answers carry set (ult_nox).
+.ifndef XDOS_OLD
+XDOS_OLD = 0
+.endif
+.ifndef XDOS_SMALL
+XDOS_SMALL = 0
+.endif
+.if XDOS_OLD
+XD_LETTER = 'O'
+.define XD_NAME "XDOS64O"
+.elseif XDOS_SMALL
+XD_LETTER = 'S'
+.define XD_NAME "XDOS64S"
+.else
+XD_LETTER = 0
+.define XD_NAME "XDOS64"
+.endif
+ULT_OLDFW = XDOS_OLD
+XD_ULT    = (XDOS_SMALL | XDOS_EMBED) = 0     ; the Ultimate library, the turbo
+XD_FULL   = (XDOS_SMALL | XDOS_EMBED) = 0     ; effects, files, crash record
+
 ; DEV_NMI: make DEV=1 only (build/devset.inc; docs/XDOS.md, The crash
 ; dump): RESTORE takes the crash dump with the registers. NMINV points at
 ; a trampoline of 5 bytes in the nucleus (DN_TR, after the capabilities),
 ; which switches the KERNAL out and BRKs to dn_brk in the library
         .include "devset.inc"
 .if .xmatch(DEVBUILD, "1")
-DEV_NMI = !XDOS_EMBED
+DEV_NMI = XD_FULL               ; (not CLI's, not XDOS64S)
 .else
 DEV_NMI = 0
 .endif
@@ -63,6 +90,9 @@ ptr:    .res 2
 dst:    .res 2
 cnt:    .res 2
 IN_NUCLEUS = 1                  ; (launcher.inc: assembled for $CF09)
+.if !XDOS_EMBED                 ; (0.28: no shell's part, never called;
+LAUNCH_ONLY = 1                 ;  CLI's xdosemb.bin kept as it was)
+.endif
 SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
 .define SHELL_FILE ""           ;  not a shell)
 
@@ -132,7 +162,7 @@ start:
         lda #1
         sta was
 @put:   sei
-        .if !XDOS_EMBED
+        .if XD_ULT
         jsr tg_out              ; (the guard's page is put again)
         .endif
         ldx #0                  ; the nucleus to $CF00
@@ -215,7 +245,7 @@ start:
         .endif
         cli
         jsr caps                ; the capabilities: the machine's
-        .if !XDOS_EMBED
+        .if XD_ULT
         jsr tb_find             ; the turbo: the file calls at 1 MHz
         lda #0                  ;  where the speed switches (a U64, its
         rol a                   ;  turbo registers on)
@@ -235,6 +265,10 @@ start:
         sta XD_VER,x
         dex
         bpl :-
+        .if !XDOS_EMBED         ; (CLI's: as it was, CLI unchanged)
+        lda #XD_LETTER          ; and the build's letter (0.28)
+        sta XD_BLD
+        .endif
         ldx #<txt_put
         ldy #>txt_put
         lda was
@@ -243,8 +277,11 @@ start:
         ldy #>txt_there
 @say:   jsr say
         jsr reu                 ; the REU's partitions
-        .if !XDOS_EMBED         ; (CLI's: no library, so no driver is
-        jsr drv_back            ;  called: its slots stay empty)
+        .if XD_FULL             ; (CLI's: no library, so no driver is
+        jsr drv_back            ;  called: its slots stay empty; XDOS64S:
+                                ;  none kept, DRV_MAP says no slot is used)
+        .endif
+        .if XD_FULL
         jsr cr_boot             ; a start that did not come back?
         .endif
 @r:     rts
@@ -255,7 +292,7 @@ dn_tr0: ror R6510
         .assert * - dn_tr0 = DN_N, error, "dn_tr0"
         .endif
 
-        .if !XDOS_EMBED
+        .if XD_ULT
 ; tg_out: the vectors that go through the guard (xdos64 run again: its
 ; page is about to be put again) back to the routines kept in its entries
 tg_out: ldx #0
@@ -285,7 +322,9 @@ tg_out: ldx #0
         bne @l
         rts
         .include "turbo.inc"    ; (tb_find)
+        .endif
 
+        .if XD_FULL
         .segment "BSS"
 cr_rec: .res 79                 ; (cr_boot: CR_N, asserted below)
         .segment "CODE"
@@ -304,7 +343,11 @@ cr_boot:
         cmp #CRS_RUN
         bne @r
         ldx a:cr_rec+CR_NLEN      ; the name ends in XDOS64?
-        ldy #5
+        lda a:cr_rec+CR_NAME-1,x  ; (or XDOS64O, XDOS64S: a build's
+        cmp #'A'                  ;  letter after it, 0.28)
+        bcc :+
+        dex
+:       ldy #5
 :       dex
         bmi @look
         lda a:cr_rec+CR_NAME,x
@@ -343,7 +386,7 @@ txt_lost: .byte "LAST RUN: ", 0
 txt_dnr:  .byte " DID NOT RETURN", $0D, 0
         .endif
 
-        .if !XDOS_EMBED
+        .if XD_FULL
 ; drv_back: the drivers kept in the REU (the blocks DRIVER0-DRIVER3, each
 ; its slot's page: docs/XDOS.md, Device drivers) back into their slots,
 ; DRV_MAP's bits set for them. Then drives 8-11's nybbles in KEEP (with
@@ -473,7 +516,7 @@ reu:    lda CAP_MACH
         rts
 :       lda #0
         sta force
-        .if !XDOS_EMBED         ; (CLI's: no command line, no REU:)
+        .if XD_FULL             ; (CLI's, XDOS64S: no REU: argument)
         lda BUF                 ; typed RUN: no command line
         bmi @def
         ldx COUNT               ; (at the space before the arguments)
@@ -603,7 +646,7 @@ reu:    lda CAP_MACH
         rts
 
 ; the parser: for the command line's REU:, and a build's XDOS_REU
-XD_PARSE = (!XDOS_EMBED) || (.strlen(XDOS_REU) > 0)
+XD_PARSE = XD_FULL || (.strlen(XDOS_REU) > 0)
         .if XD_PARSE
 ; parse: the partitions at ptr ("NAME FIRST [LAST],...", hex as Supermon
 ; writes it, without $: 2 digits a bank, 4 a bank and a page, 6 a full
@@ -930,11 +973,14 @@ copy:   sta ptr
         .if XDOS_EMBED
 txt_put:   .byte "XDOS64 V", XDOS_VERSION, " (CLI'S): THE NUCLEUS", $0D
            .byte "AT $CF00, THE REU'S PART ONLY", $0D, 0
+        .elseif XDOS_SMALL
+txt_put:   .byte XD_NAME, " V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
+           .byte "SOUND AT $E000", $0D, 0
         .else
-txt_put:   .byte "XDOS64 V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
+txt_put:   .byte XD_NAME, " V", XDOS_VERSION, ": THE NUCLEUS AT $CF00,", $0D
            .byte "THE ULTIMATE LIBRARY AND SOUND AT $E000", $0D, 0
         .endif
-txt_there: .byte "XDOS64 V", XDOS_VERSION, ": THERE (PUT AGAIN)", $0D, 0
+txt_there: .byte XD_NAME, " V", XDOS_VERSION, ": THERE (PUT AGAIN)", $0D, 0
 xd_vtxt:   .byte XDOS_VERSION        ; (XD_VER)
         .assert .strlen(XDOS_VERSION) = 4, error, "XDOS_VERSION: 4 characters"
 txt_reu:   .byte "REU: ", 0
@@ -944,11 +990,11 @@ txt_noxd:  .byte " KB, NO XDOS PARTITION:", $0D, 0
         .if XD_PARSE
 txt_bad:   .byte "REU: BAD RANGE", $0D, 0
         .endif
-        .if !XDOS_EMBED
+        .if XD_FULL
 txt_rarg:  .byte "REU:"
         .endif
 txt_xdos:  .byte "XDOS"
-        .if !XDOS_EMBED
+        .if XD_FULL
 txt_drv:   .byte "DRIVER"
         .endif
 .if .strlen(XDOS_REU) > 0
@@ -965,8 +1011,8 @@ pv:        .res 3
 ; docs/XDOS.md, Device drivers): any drive, through the KERNAL's serial
 ; bus; its one function so far, DF_CHG, is the library's dv_chg
         .segment "DRVHDR"
-        .if XDOS_EMBED
-        drv_header DC_DISK, 0, 0        ; (no library: not there)
+        .if !XD_FULL
+        drv_header DC_DISK, 0, 0        ; (no library, XDOS64S: not there)
         .else
         drv_header DC_DISK, 0, uf_dv_chg
         .endif
@@ -1134,7 +1180,7 @@ xs_dma2:
 ; serial bus's LISTEN ... ACPTR), for the library under the KERNAL (the
 ; built-in driver, dv_chg): the KERNAL in for it (BASIC stays out), out again, the
 ; interrupts off again (ACPTR and TKSA end with CLI). A in and out; Y lost
-        .if !XDOS_EMBED
+        .if XD_FULL             ; (XDOS64S: no built-in driver's code)
 xk_call:
         ldy #$36                ; (0.26: BASIC out, the RAM under it read:
         sty R6510               ;  COBOL's names there; the KERNAL needs no BASIC)
@@ -1143,7 +1189,9 @@ xk_j:   jsr $FF00
         ldy #$35
         sty R6510
         rts
+        .endif
 
+        .if XD_ULT
 ; The turbo's guard (the library's tb_in hooks the vectors to it): an
 ; entry a vector, JSR tg and the vector as it was; tg at 1 MHz (the speed
 ; it found kept in tg_s, unless slow already: a file still the input or
@@ -1225,7 +1273,11 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
         .segment "ULTLIB"
         .byte "XU", ULT_API
+        .if XD_ULT
         .word ult_detect, ult_cmd, ult_next, ult_stop, ult_drive
+        .else                   ; (XDOS64S: no Ultimate, detect says none)
+        .word ult_none, ult_nox, ult_nox, ult_nox, ult_nox
+        .endif
         .word ult_mount, ult_cd, ult_up, ult_nameat, ult_fatmnt
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
@@ -1238,14 +1290,38 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .word dv_find, dv_chg
         .word xs_swrun
         .word xs_fxq
+        .if XD_FULL
         .word xs_crask
         .word xf_call, xf_call, xf_call, xf_call
+        .else                   ; (XDOS64S: no crash record, no files:
+        .word ult_nox           ;  fcall.inc's probe finds its own stub)
+        .word ult_nox, ult_nox, ult_nox, ult_nox
+        .endif
         .word xb_ask
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
         sec
         rts
+        .if !XD_ULT
+ult_none:
+        lda #MK_C64
+        clc
+        rts
+        .endif
+; the functions a build leaves out (docs/XDOS.md, Builds): carry set
+        .if (ULT_OLDFW & XD_ULT) = 0
+ult_mount   = ult_nox           ; (drive U's, firmware before 3.15)
+ult_cd      = ult_nox
+ult_up      = ult_nox
+ult_nameat  = ult_nox
+ult_opendir = ult_nox
+        .endif
+        .if !XD_ULT
+ult_fatmnt  = ult_nox
+xs_swrun    = ult_nox           ; (XDOS64S: no swap, no effects)
+xs_fxq      = ult_nox
+        .else
 
 ; xs_swrun: sw_run (API 8) is the REU's code's (RXLIB), but the stub sends
 ; only uf_rx_mount ... uf_fx_get there, and its page is full: so it comes
@@ -1290,10 +1366,14 @@ xs_swrun:
         sta k_err
         lda #uf_rx_mount        ; on to the REU's part (sw_run: SW_RET)
         sta XFN
+        .if XD_ULT
         jsr xr_call
         bcs :+
         jmp tb_go               ; (back from the other: its own speed)
 :       rts
+        .else
+        jmp xr_call
+        .endif
 @no:    sec
         rts
 
@@ -1377,6 +1457,7 @@ pi_has: sta pi_ch
         clc
         rts
 pi_ch:  .byte 0
+        .endif                  ; (XD_FULL: xs_swrun, xs_fxq)
 
 ; ---------------------------------------------------------------------------
 ; The turbo (docs/XDOS.md, The turbo; docs/SYS.md, Turbo): at the U64's
@@ -1391,6 +1472,11 @@ pi_ch:  .byte 0
 
 xr_code                         ; (xr_call, xs_dma: the REU's functions)
 
+        .if !XD_ULT             ; (XDOS64S: no turbo, no hooks)
+xw_get   = xr_call
+xw_shell = xr_call
+xw_put   = xr_call
+        .else
 xw_get: jsr tb_in               ; the hooks: the LOAD after a miss slow
         jsr xr_call
         bcc tb_go
@@ -1478,7 +1564,12 @@ tb_k:   .byte 0
 tb_a:   .byte 0
 tb_x:   .byte 0
 tb_y:   .byte 0
+        .endif
+        .if XD_ULT
         .include "ult.inc"
+        .else
+        .include "ucidefs.inc"   ; (MK_C64, UCI_BUF)
+        .endif
 
 ; ---------------------------------------------------------------------------
 ; The sound driver (src/sound.s, as in KLING) and the UI
@@ -1590,6 +1681,9 @@ xd_hex: cpy #2
         iny
         rts
 
+        .if XD_FULL             ; (XDOS64S: the built-in driver has no
+                                ;  function: Bench's stamps alone tell
+                                ;  the program cache another disk)
 ; ---------------------------------------------------------------------------
 ; Device drivers (docs/XDOS.md, Device drivers; common/driver.inc)
 
@@ -1830,7 +1924,13 @@ dv_buf: .res DOS_BAMN
 dv_s:   .res 2
 dv_id:  .res 16                 ; the disks' stamps, 2 bytes a drive (8-15;
                                 ;  0: none known)
+        .else
+dv_find = ult_nox
+dv_chg  = ult_nox
+        .endif
 
+        .endif                  ; (!XDOS_EMBED)
+        .if XD_FULL             ; (XDOS64S: no file library)
 ; xf_call: f_open ... f_close (XFN uf_f_open ...; docs/FILEAPI.md): the
 ; serial bus source, common/fstub.inc, its KERNAL calls through xk_call;
 ; guarded as dv_chg (the built-in driver busy, the KERNAL's IRQ and NMI,
@@ -1908,7 +2008,7 @@ xf_chrin:  ldy #<CHRIN
 xf_chrout: ldy #<CHROUT
         jmp xk
         .include "fstub.inc"
-        .endif                  ; (XDOS_EMBED: no library, no sounds)
+        .endif                  ; (XD_FULL)
 
 ; ---------------------------------------------------------------------------
 ; The REU's code: RXLIB, run at RXW (see below); its table first, in the
@@ -1917,8 +2017,10 @@ xf_chrout: ldy #<CHROUT
         .segment "RXLIB"
         .if XDOS_EMBED          ; (rx_mount: not here, below; its place
         .word rx_no             ;  is sw_run's, through the library's
-        .else                   ;  xs_swrun)
+        .elseif XD_FULL         ;  xs_swrun)
         .word sw_run
+        .else
+        .word rx_no             ; (XDOS64S: no swap)
         .endif
         .word rx_put, rx_get, rx_shell, rx_part
         .if XDOS_EMBED          ; (CLI's: no program cache, so the
@@ -1926,7 +2028,11 @@ xf_chrout: ldy #<CHROUT
         .word rx_no             ;  no effects)
         .else
         .word xc_get, xc_put, xc_stamp
+        .if XD_FULL
         .word fx_get
+        .else
+        .word rx_no             ; (XDOS64S: no effects)
+        .endif
 RXT_CB = 9                      ; (xb_ask's: the next number, RXLIB's only)
         .assert * - RXW = RXT_CB * 2, error, "RXLIB's table: RXT_CB"
         .word cb_ask
@@ -2164,9 +2270,11 @@ rx_put: jsr rx_open
 ; rx_shell: rx_get for the shell in KEEP (the launcher, when a program
 ; ends); but a program waiting in a frame (sw_run) comes back first
 rx_shell:
-        .if !XDOS_EMBED
+        .if XD_FULL
         ldx #2                  ; (0.21) the crash record: back
         jsr cr_go
+        .endif
+        .if XD_FULL
         jsr rx_open
         lda rx_ok
         beq :+
@@ -2346,13 +2454,15 @@ XE_DIR   = 24
 ; named "^" and the name, kept at $0801 (a program pinned: CHOOSE keeps
 ; itself so; xc_mount makes such blocks stale), brought back by rx_get
 xc_get:
-        .if !XDOS_EMBED         ; (CLI's core: no library, no record)
+        .if XD_FULL             ; (CLI's core: no library, no record)
         ldx #0                  ; (0.21) the crash record: running
         jsr cr_go
         .endif
         jsr xc_ok
         bcs xc_no
+        .if XD_FULL
         jsr xc_disk             ; (another disk: its programs dropped)
+        .endif
         jsr xc_find
         bcs xc_pin
         .if !XDOS_EMBED         ; (CLI's core: no cache, so no checks)
@@ -2558,6 +2668,7 @@ xc_put: jsr xc_ok
 ; driver, the library's built-in (dv_chg: a 1541's ID and change flag):
 ; another disk drops its programs. Not told (no library, not a 1541):
 ; Minibench's stamps alone, as before
+        .if XD_FULL             ; (XDOS64S: no dv_chg)
 xc_disk:
         lda ULT_LIB+2           ; the library there (the RAM under the
         cmp #ULT_API            ;  KERNAL may have been used meanwhile)
@@ -2568,6 +2679,7 @@ xc_disk:
         beq xc_r
         lda FA                  ; xc_stamp, bit 7: only dropped
         ora #$80
+        .endif
 xc_stamp:
         tay
         and #7
@@ -2709,6 +2821,7 @@ xc_save:
         lda #$90
         jmp rx_dma
 
+        .if XD_FULL             ; (XDOS64S: no effects, no swap)
 ; ---------------------------------------------------------------------------
 ; fx_get: the effects' part (the block FX, xdos/fxpart.s) to the page A
 ; (the caller's buffer, below $CC00), relocated there: each byte the
@@ -2786,6 +2899,7 @@ fx_get: ldx #1
         clc
         rts
 fx_bname: .byte "FX"
+        .endif
 
 ; ---------------------------------------------------------------------------
 ; The swap (docs/XDOS.md, Swapping a program out to the REU; API 8): a
@@ -2823,6 +2937,7 @@ SW_VIC  = $D000
 SW_GAP  = 16                    ; pages kept free above the blocks (UILAB's
                                 ;  slides borrow 16 at the next free page)
 
+        .if XD_FULL
 sw_full:
         lda #SWE_ROOM
 sw_no:  sec                     ; A: why
@@ -3000,6 +3115,7 @@ sw_tab: .byte <sw_hdr, >sw_hdr, 0, 5, 0, SWH_N, 0
 sw_regs: .byte $11, $16, $18, $20, $21          ; the VIC's (the screen)
 sw_hdr: .res SWH_N
 sw_f:   .res 2                  ; the frame's first page (page, bank)
+        .endif
         .endif                  ; (!XDOS_EMBED: the program cache, FX, the swap)
 
 rx_sig:   .byte "XEBR", RX_VER
@@ -3016,7 +3132,7 @@ rx_free:  .byte 0
 
 ; cr_go: the crash record's part in the library (X 0: cr_start, 2:
 ; cr_back), when the library is there (a program may have overwritten it)
-        .if !XDOS_EMBED
+        .if XD_FULL
 cr_go:  lda ULT_LIB
         cmp #'X'
         bne @r
@@ -3032,6 +3148,8 @@ cr_go:  lda ULT_LIB
         pha
 @r:     rts
 cr_jt:  .word cr_start-1, cr_back-1
+        .endif
+        .if !XDOS_EMBED
 
 ; The clipboard (API 12; docs/CLIPBOARD.md): cb_ask, common/clip.inc's
 ; core with both stores, run in the window (xb_ask): the RAM clip ($DD00,
@@ -3174,7 +3292,9 @@ rx_mount:
         .else
         jsr rx_save
         jsr xc_mount
+        .if XD_FULL             ; (XDOS64S: no effects)
         jsr fx_mount
+        .endif
         jmp @tab
         .endif
 @noxd:  lda #$80
@@ -3289,6 +3409,7 @@ xc_bname: .byte "CACHE"
 ; fx_mount: the effects' part (xdos/fxpart.s, made relocatable by
 ; tools/fxreloc.py) kept in the REU as the block FX, for fx_get: copied to
 ; a page first (rx_put moves whole pages)
+        .if XD_FULL
 FX_TMP = $4000                  ; (free while xdos64 starts)
 fx_mount:
         lda #<fx_img
@@ -3319,6 +3440,7 @@ fx_img: .incbin "fxpart.bin"
 FX_IMG_N = * - fx_img
         .assert <FX_TMP = 0, error, "FX_TMP: on a page"
         .endif
+        .endif
 
 rx_force: .byte 0
 rx_kept:  .byte 0
@@ -3346,6 +3468,7 @@ sv_idle:  .res 3
 tmp_sid:  .res 1
 tmp_sv:   .res 1
 
+        .if XD_FULL             ; (XDOS64S: none)
 ; ---------------------------------------------------------------------------
 ; The crash record (API 10; at the library's end, after the sound
 ; driver's state; FBLINE's FB_KEEP is under the I/O now, it ran over $E800-; docs/XDOS.md, The crash record; the user,
@@ -3372,14 +3495,27 @@ cr_start:
         .endif
         lda k_err
         cmp #$FF
-        bne @on
+        bne @r
         jsr cr_get
-        bcs @on
-        ldx #t_cr64-t_crn       ; RUN64, XDOS64: a boot
+        bcc :+
+@r:     rts
+:       ldx #t_cr64-t_crn       ; RUN64, XDOS64: a boot
         jsr cr_end
         beq @boot
-        ldx #t_crx-t_crn
+        ldx FNLEN               ; XDOS64, or a build of it (XDOS64O,
+        stx cr_l                ;  XDOS64S: its letter not compared)
+        ldy FNLEN
+        dey
+        lda (FNADR),y
+        cmp #'A'
+        bcc :+
+        dec FNLEN
+:       ldx #t_crx-t_crn
         jsr cr_end
+        php
+        ldx cr_l
+        stx FNLEN
+        plp
         beq @boot
         lda k_shlen             ; the shell
         beq @rec
@@ -3668,6 +3804,8 @@ cr_buf: .res 32                 ; the record's first 32 bytes
         .assert CR_N = 79, error, "cr_rec: CR_N"
 cr_pg:  .byte 0
 cr_a:   .byte 0
+cr_l:   .byte 0                 ; (cr_start: FNLEN kept)
+        .endif
 
 ; xb_ask: the clipboard (API 12): X/Y kept for it (the REU's functions take
 ; A alone), then RXLIB's cb_ask in the window; no REU: carry set, A = 0 (no
@@ -3862,7 +4000,7 @@ dn_j:   .word 0
         .assert __ULTLIB_RUN__ + __ULTLIB_SIZE__ <= RXW, error, "the library: into the REU's code's window"
         .endif
 
-        .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__
+        .import __NUCHEAD_LOAD__, __NUCHEAD_SIZE__, __LAUNCH_SIZE__
 NUC_SIZE = __NUCHEAD_SIZE__ + __LAUNCH_SIZE__
-        .assert NUC_SIZE <= XD_VER - NUC, error, "the nucleus: up to the capabilities"
+        .assert NUC_SIZE <= XD_BLD - NUC, error, "the nucleus: up to the build's letter"
 

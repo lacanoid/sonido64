@@ -28,7 +28,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.10"
+.define SI_VERSION "0.11"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -522,6 +522,7 @@ find_xdos:
         lda #0
         sta xd_ok
         sta xd_vok
+        sta xd_bld
         sta xd_stub
         sta xd_lib
         lda XN_SIG
@@ -539,7 +540,13 @@ find_xdos:
         cmp #'.'
         bne @stub
         inc xd_vok
-        ldx #3
+        lda XD_BLD              ; the build's letter (0.28; A-Z only: an
+        cmp #'A'                ;  older one did not write it)
+        bcc :+
+        cmp #'Z'+1
+        bcs :+
+        sta xd_bld
+:       ldx #3
 :       lda XD_VER,x
         sta xd_ver,x
         dex
@@ -2429,9 +2436,12 @@ pg_memory:
         lda #<txt_xdos
         ldy #>txt_xdos
         jsr pr
-        lda xd_vok              ; XDOS64 0.27: the build's name (one build
-        beq @nov                ;  so far, no build letter kept) and its
-        lda #' '                ;  version
+        lda xd_vok              ; XDOS64O 0.28: the build's name, its
+        beq @nov                ;  letter (xd_bld) and its version
+        lda xd_bld
+        beq :+
+        jsr putch
+:       lda #' '
         jsr putch
         ldx #0
 :       lda xd_ver,x
@@ -3719,6 +3729,7 @@ ebr:       .res 256             ; the REU's last page (xdos64's EBR)
 xd_ok:     .res 1
 xd_lnch:   .res 1
 xd_vok:    .res 1
+xd_bld:    .res 1               ; the build's letter, 0: XDOS64
 xd_ver:    .res 4
 xd_stub:   .res 1
 xd_lib:    .res 1
