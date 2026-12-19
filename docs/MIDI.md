@@ -6,6 +6,7 @@ More sound apps beside KLING; the first, a player for MIDI files that plays them
 
 - **Runs** from a shell: `MIDIPLAY "NAME"` or `MIDIPLAY NAME` plays the file (the arguments as [SHELL.md](SHELL.md#arguments) has them); `MIDIPLAY` alone opens the window. The files come from the drive it was loaded from; the drive's own message (`62,FILE NOT FOUND`) on the status line when one is missing.
 - **Buttons** (row 1, clicked with the 1351 mouse in port 1, or their letters): **OPEN** (O, C= + O: the file chooser), **PLAY** (P: from where it stopped; after the end, from the start), **STOP** (S: the notes let go; a second STOP goes back to the start), **LIB** (L: another instrument library, chosen), **QUIT** (Q, C= + Q, the close box). SPACE and RETURN (fire on a joystick in port 2) play and stop, RUN/STOP stops.
+- **VOL and SPEED** (0.33): the volume, 0-15, and the speed, 0.50-2.00, beside the tempo and the SIDs: [below](#vol-and-speed-033).
 - **Reads** standard MIDI files of type 0 and type 1 (up to 16 tracks) from the drive byte by byte, each track converted as it comes into a compact form in memory (below: Memory): the header checked, every `MTrk` chunk converted (other chunks skipped). Type 2 and SMPTE time are refused with a message ("TYPE 2: NOT PLAYED", "SMPTE TIME: NOT YET"). Running status (cancelled by sysex and meta events), notes off as note on with velocity 0, program changes, CC 120 and 123 (all notes off), the tempo (`FF 51`) and the end of a track (`FF 2F`); sysex and the other meta events skipped by their length. A track that runs past its chunk or the file ends there.
 - **Timing, exact**: the ticks are counted from the frame's length in microseconds (19950.307 on PAL, 16715.116 on NTSC), each note's gate written at its eighth of a frame by CIA 1's timer: [Timing](#timing-027).
 - **SIDs**: at the start MIDIPLAY looks for a second SID at $D420, $D500 and $DE00 (the first that is not a mirror of $D400 and answers as a 6581 or 8580: `common/sidfind.inc`, INFO's test); found, it plays on 6 voices, voices 1-3 on the SID at $D400 and 4-6 on the second, each SID with its own filter. The SIDS line says what was found (`1 $D400`, `2 $D400 $D420`). On a U64 the second SID (an UltiSID or a chip in a socket) has to be placed at one of these addresses in the Ultimate's menu; elsewhere it is not looked for. Since 0.06. A channel's pan (CC 10) does not choose the SID (yet).
@@ -119,6 +120,31 @@ Four halve the timer's IRQs and take about 1500 cycles a frame less (`play_frame
 **With the visualizers on** (each, PAL and NTSC, both files): the same gate times to the cycle's rounding (CHASE PAL ±2.0 ms with each). **The IRQ's cost** grew with the eighths (ELECTRO, PAL, cycles a frame, mean/most): `play_frame` 1054/6310 in 0.26, 2750/5633 in 0.27; BOURREE (TPQ 384, many ticks a frame) 3163/8987, 6040/13289 (NTSC 5553/13143 of 17095): within the frame, but the dense files' peaks are higher (R: up to 160 lines PAL, 213 NTSC).
 
 **The pointer in the IRQ (0.28)**: the raster IRQ moves the pointer every frame (`mouse_frame`, [GUI.md](GUI.md#input-devices)); with BOURREE playing it moved in 44% of the frames before (PAL; 33% NTSC), in steps of 2-4 pixels. The gates' times, paired with 0.27's: within the runs' own spread (±0.05 ms, an odd 0.1 ms in both).
+
+## VOL and SPEED (0.33)
+
+"we will also like to add two controls to midiplay, one for volume and one for playback speed (0.5 - 2.0)" (the user, 2026-12-19). In the VOICES tab, right of the tempo and of the SIDs:
+
+```
+ TEMPO  152 BPM     SPEED - 1.00 +
+ SIDS   1 $D400       VOL -   15 +
+```
+
+The look of the options dialog's numbers ([GUI.md](GUI.md#shared-code-and-building-blocks)): `-` and `+` small buttons, a click on one or on the cell after it a step. Keys: **+** and **-** the volume (in VOICES; in TRACKS they still step the row's sound), **,** and **.** (or **<** and **>**) the speed, in both tabs. No wrapping: at 0 or 15, 0.50 or 2.00 a step further does nothing. Both are kept while MIDIPLAY runs, from piece to piece, in the code itself (`instr_vol`, `spd_i`: no variable bytes left); MIDIPLAY has no settings of its own on the disk, so the next start is 15 and 1.00 again.
+
+- **VOL**: the SIDs' master volume, the low nibble of $D418 (each SID's), the filter's bits kept: the engine writes `f_mode` OR the volume (`filt_write` in `common/instr.inc`, whose `ORA #$0F` became the variable `instr_vol`: KLANG byte for byte the same), and a change goes to every SID at once (`vol_put`). Not by scaling the sustain or the velocities: that would change the sounds' shapes, cost on every note, and MIDIPLAY keeps no velocities. **A piece's own volume**: the conversion leaves CC 7 out with the other controllers (Memory, above), so nothing in a file changes the volume and VOL is not overwritten; a channel volume from CC 7, if ever, would scale the notes under VOL.
+- **SPEED**: 0.50 0.60 0.70 0.80 0.90 1.00 1.10 1.25 1.50 1.75 2.00, in twentieths (m: 10 ... 40, all exact). The tempo is scaled, the pitch not. How: [Timing](#timing-027)'s sum a slot, `fstep` = FRAME_US x TPQ, becomes **fus** x TPQ, fus = FRAME_US x m / 20 the piece's microseconds a frame (FRAME_US / 5 is whole, 3990 PAL and 3343 NTSC: fus = that x m / 4); `spd_apply` (two mul16) at each load and each step, the ticks' remainder (`acc`) kept, so a new speed goes on from where it is, no jump. At 1.00 the same numbers as before, to the bit; elsewhere fus is rounded down (under 33 ppm) and the frame's fraction of a microsecond (Timing) is not scaled (15 ppm x the change). **TIME** is the piece's time (fus summed: at 2.00 it runs twice as fast), the bar is the ticks', **TEMPO** the piece's bpm.
+- **The other way**, a tick of the piece m/20 of a tick counted (a remainder added at each tick in `play_frame`'s loop), built for the measurement only: 16 bytes more in the IRQ and about 30 cycles every tick at every speed, 1.00 too, and at 2.00 ticks two at a time; scaling fstep costs nothing at 1.00 and is exact.
+  Measured (`play_frame` to its end, cycles a frame, the mean of 400 frames from the start, PAL): GROOVE at 1.00 2117 before, 2123 this way, 2214 the other; at 2.00 3357 this way, 3055 the other. AMERICAN at 1.00 5042 before, 5048 this way, 5613 the other. The other way is cheaper only at 2.00 on a light piece; this way costs nothing at the 1.00 most pieces are played at.
+- **Measured** (VICE x64sc 3.10, the cycles from the first `play_frame` to the song's end, `gates_off`; GROOVE.MID, 56.54 s by its own times; .d81 with xdos64 and a REU and without, the plain .d64, the same to a few hundred cycles; TIME 00:56 at the end at every speed):
+
+| GROOVE.MID | 0.50 | 1.00 | 2.00 | ratios |
+| --- | --- | --- | --- | --- |
+| PAL, cycles (frames) | 111,394,101 (5668) | 55,688,963 (2834) | 27,836,983 (1417) | 2.0003, 2.0005 |
+| NTSC | 115,650,953 (6766) | 57,818,093 (3383) | 28,911,759 (1692) | 2.0003, 1.9998 |
+
+  AMERICAN.MID (PAL, .d81 with xdos64): 594,247,634, 297,129,437 and 148,631,220 cycles at 0.50, 1.00, 2.00 (2.0000, 1.9991); TIME 05:01 at each. Changed while playing (GROOVE, `.` five times, then `,` ten), the ticks a frame go 3.32, then 6.63, then 1.66, no jump between; at 1.00 the same frames and cycles as before VOL and SPEED (2834 frames, to 50 cycles: the start).
+- **Memory**: about 300 bytes of code (CODE had 30 left, the tables 91): with MP_VIS the start's own code (`st_init`, `take_args`, `nt_conv`, `detect_system`: 488 bytes, once) moved to OVINIT, past the overlay's image in the file, run where it is loaded (over MBUF, empty until the first file is read), as `ov_put` already was. Left: CODE 227 bytes (was 30), the tables 26 (91); the file 22677 bytes (22147), 90 blocks (88). The plain build (the .d64 without the visualizers): CODE 121 left (389), HICODE 387 (452), 19774 bytes (19709), 78 blocks as before.
 
 ## Visualizers (0.27)
 
