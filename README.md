@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **Suspend designed** ([docs/SUSPEND.md](docs/SUSPEND.md); the user: "suspending a whole program to the REU and back: this seems important and useful."): C= + RESTORE freezes any program into the REU, and a TASKS list resumes it where it was or drops it; six steps, eight open questions.
 - **The file API, step 2** (the user: "start 0.81. do the APL and file API first."): READ, txed64 and MIDIPLAY 0.33 read 256 bytes a call through xdos64's files library (`common/fcall.inc`, `common/fbuf.inc`), the bus at 1 MHz only inside the calls, so on a U64 their own work between blocks runs at the turbo's speed; txed64 saves through it too, and uses the stub without xdos64; READ and MIDIPLAY keep their own KERNAL reads without it (no room for the stub). Same files, same results; in VICE (no turbo) loads take 3-13% longer. Every buffer checked against the banking (0.80's lesson).
 - **DISK UTILITY designed** ([docs/DISKUTIL.md](docs/DISKUTIL.md); the user: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."): the drives and their partitions, FIRST AID, FORMAT, LABEL, the directory reordered with the mouse, DISK COPY, an undo copy in the REU, a reduced mode without one; DUP's engine shared.
 - **Decided: a plain C64 runs the essentials** (the user: "plain c64 can run less stuff if there is no REU. just the essentials."): bigger features may need the REU and xdos64; [docs/ROADMAP.md](docs/ROADMAP.md).
