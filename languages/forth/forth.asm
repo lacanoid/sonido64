@@ -81,26 +81,166 @@ basout: LDA R6510
         STA R6510
         RTS
 
-; ---------------- the session ----------------
-cold:   JSR basout
-        LDA #<warm
-        STA entry+1
-        LDA #>warm
-        STA entry+2
-        LDA FA
-        CMP #8
-        BCS co1
-        LDA #8
-co1:    STA SHSELF
-        STA DEV
-        JSR nmset
+; ---------------- step 4: a program MAKE made, a turnkey ----------------
+; MAKE's file: the runtime ($0801 up to rtend: the head a program's, the
+; entry JMP mkgo), then at rtend a table, each piece of the dictionary kept:
+; its address and length (a length 0 ends it), then the pieces. mkgo puts
+; them back where they were, the last first and each from its end (each
+; goes up, past the pieces still to come), then runs MKXT; HERE is MKDP.
+MKXT:   .word 0                 ; the word run (MAKE's, TURNKEY's; 0: none)
+MKDP:   .word 0                 ; HERE as it was
+mkgo:   JSR sys_init
+        JSR basout              ; (the pieces may be under BASIC's ROM)
+        LDA #<rtend
+        STA W
+        LDA #>rtend
+        STA W+1
         LDA #0
-        STA RUNF                ; (getargs': /R)
-        STA FNLEN
+        STA N0                  ; N0/N1: the pieces' bytes
+        STA N1
+mg1:    LDY #2
+        LDA (W),Y
+        INY
+        ORA (W),Y
+        BEQ mg2
+        CLC
+        DEY
+        LDA (W),Y
+        ADC N0
+        STA N0
+        INY
+        LDA (W),Y
+        ADC N1
+        STA N1
+        JSR w4
+        JMP mg1
+mg2:    JSR w4                  ; W2: the pieces' end
+        CLC
+        LDA W
+        ADC N0
+        STA W2
+        LDA W+1
+        ADC N1
+        STA W2+1
+        SEC
+        LDA W
+        SBC #4
+        STA W
+        BCS mg3
+        DEC W+1
+mg3:    SEC                     ; the piece before, from the table's end
+        LDA W
+        SBC #4
+        STA W
+        BCS mg4
+        DEC W+1
+mg4:    LDA W
+        CMP #<rtend
+        LDA W+1
+        SBC #>rtend
+        BCC mkrn
+        LDY #2
+        LDA (W),Y
+        STA N4                  ; N4/N5 its length, N2/N3 from its end,
+        INY                     ;  N0/N1 to its end
+        LDA (W),Y
+        STA N5
+        LDA W2
+        STA N2
+        LDA W2+1
+        STA N3
+        SEC
+        LDA W2
+        SBC N4
+        STA W2
+        LDA W2+1
+        SBC N5
+        STA W2+1
+        LDY #0
+        CLC
+        LDA (W),Y
+        ADC N4
+        STA N0
+        INY
+        LDA (W),Y
+        ADC N5
+        STA N1
+        LDY #0
+mg5:    LDA N4
+        ORA N5
+        BEQ mg3
+        LDA N2
+        BNE mg6
+        DEC N3
+mg6:    DEC N2
+        LDA N0
+        BNE mg7
+        DEC N1
+mg7:    DEC N0
+        LDA (N2),Y
+        STA (N0),Y
+        LDA N4
+        BNE mg8
+        DEC N5
+mg8:    DEC N4
+        JMP mg5
+mkrn:   JSR rtini
+        LDA MKDP
+        STA DP
+        LDA MKDP+1
+        STA DP+1
+; mkrun: (a turnkey too) MKXT run: an error or its end: mkend
+mkrun:  LDA #<mkend
+        STA ABRTV
+        LDA #>mkend
+        STA ABRTV+1
+        LDA #0
+        STA TOOK
+        LDX #SP0
+        JSR mkjx
+; mkend: the files closed; a program that took the screen (CLS, COLOR,
+; PLOT, TEXT, sound, the mouse: mktook) ends through sys_quit, one that only
+; printed as a text command (its output stays: rt.asm's rt_main)
+mkend:  JSR fclall
+        BIT TOOK
+        BPL mke1
+        JMP sys_quit
+mke1:   LDX qu_sp
+        TXS
+        SEI
+        LDA qu_nmi
+        STA NMINV
+        LDA qu_nmi+1
+        STA NMINV+1
+        LDA qu_r6510
+        STA R6510
+        CLI
+        JSR io_fast
+        JSR zpback
+        LDA #0
+        STA SID+4
+        RTS
+mkjx:   JMP (MKXT)
+w4:     CLC
+        LDA W
+        ADC #4
+        STA W
+        BCC w49
+        INC W+1
+w49:    RTS
+mktook: LDA #$80
+        STA TOOK
+        RTS
+; rtini: the runtime's state (cold's, mkgo's): the drive, no files, BASE
+; 10, interpreting, RANDOM's seed (not 0)
+rtini:  LDA FA
+        CMP #8
+        BCS rti1
+        LDA #8
+rti1:   STA SHSELF
+        STA DEV
+        LDA #0
         STA C15
-        STA RMKF                ; no program's mark
-        STA EDM                 ; the OK prompt
-        STA DEFN
         STA STATEV
         STA STATEV+1
         STA SRUN
@@ -109,21 +249,41 @@ co1:    STA SHSELF
         STA SNDF                ; xdos64's sound not looked for yet
         STA DSC
         STA BASEV+1
-        STA SRCV
         LDX #NFCB-1
-co0:    STA FFLG,X
+rti2:   STA FFLG,X
         DEX
-        BPL co0
-        LDA #>SRCTOP-1          ; the source's page at the top (none: co2)
-        STA SRCV+1
+        BPL rti2
         LDA #10
         STA BASEV
-        LDA TIME+2              ; RANDOM's seed (not 0)
+        LDA TIME+2
         ORA #1
         STA RNDS
         STA RNDS+1
-        JSR dictdef             ; the dictionary as built
-        JSR shstart             ; KEEP: the shell to go back to
+        RTS
+
+;@IA
+; ---------------- the session ----------------
+cold:   JSR basout
+        LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        JSR rtini
+        JSR nmset
+        LDA #0
+        STA RUNF                ; (getargs': /R)
+        STA FNLEN
+        STA RMKF                ; no program's mark
+        STA EDM                 ; the OK prompt
+        STA DEFN
+        STA SRCV
+        LDA #>SRCTOP-1          ; the source's page at the top (none: co2)
+        STA SRCV+1
+        JSR dictdef             ; the dictionary as built (or saved)
+        LDA MKXT+1              ; (step 4) a turnkey: its word, then out
+        BEQ co3
+        JMP mkrun
+co3:    JSR shstart             ; KEEP: the shell to go back to
         CMP #1
         BNE co2
         JSR shkept              ; back from RUN "NAME": the words, the source
@@ -161,7 +321,11 @@ warm:   JSR sys_init
         JSR basout
         JSR nmset
         JMP reset
-nmset:  LDA #<nmrepl            ; RUN/STOP + RESTORE: a line running: OK;
+nmset:  LDA #<reset             ; (step 4) an error: the prompt
+        STA ABRTV
+        LDA #>reset
+        STA ABRTV+1
+        LDA #<nmrepl            ; RUN/STOP + RESTORE: a line running: OK;
         STA NMIGO               ;  at the prompt: BYE
         LDA #>nmrepl
         STA NMIGO+1
@@ -172,15 +336,17 @@ nmset:  LDA #<nmrepl            ; RUN/STOP + RESTORE: a line running: OK;
         LDA #$80
         STA NMIRUN
         RTS
-dictdef: LDA #<kernend           ; the dictionary as built
-        STA DP
-        LDA #>kernend
+dictdef: LDA DICT0               ; the dictionary as built, or as SAVE-SYSTEM
+        STA DP                  ;  saved it
+        LDA DICT0+1
         STA DP+1
-        LDA #<zlast
+        LDA LAT0
         STA LATEST
-        LDA #>zlast
+        LDA LAT0+1
         STA LATEST+1
         RTS
+DICT0:  .word kernend
+LAT0:   .word zlast
 ; the bytes free: the dictionary's and the source's (one room: the source
 ; moves); freeb: N0/N1 them (Z2, N2/N3 used)
 pfree:  LDA #32
@@ -707,6 +873,7 @@ mh3:    LDA (W3),Y
         STA LATEST+1
         RTS
 
+;@RT
 ; ---------------- errors (BASIC's way: ?TEXT) ----------------
 ; errbeg: a new line when the cursor is not at its start, then "?"
 errbeg: SEC
@@ -764,7 +931,7 @@ ab2:    LDA INAME,X
         JSR rt_pru
 ab3:    LDA #13
         JSR CHROUT
-        JMP reset
+        JMP (ABRTV)             ; (reset; a program MAKE made: its end)
 e_conly: JSR errbeg
         JSR rt_prs
         .byte "COMPILE ONLY",0
@@ -1030,6 +1197,7 @@ scmp:   LDA SLO+1,X
         BVC sc1
         EOR #$80
 sc1:    RTS
+;@IA
 ; cinl: the inline code after the JSR laid down (compile only): its length
 ; first; the caller's caller gets the RTS
 cinl:   LDA STATEV
@@ -1054,6 +1222,7 @@ ci2:    LDA (W),Y
         STA LASTJ+1
         RTS
 
+;@RT
 ; ---------------- step 2: the runtime of the control words ----------------
 ; DO ... LOOP: the limit and the index on the return stack (TSX: the index
 ; at $101,X, the limit at $103,X inside the loop's word; in ploop and
@@ -1212,6 +1381,7 @@ r0t1:   CPY R2
         JSR CHROUT
         JMP r0t1
 r0t9:   RTS
+;@IA
 ; pdoes: DOES> in the word being run: the word CREATE made last goes on
 ; at the code after the JSR (its RTS at 9 a JMP there); the word running
 ; ends here
@@ -2575,6 +2745,7 @@ thelp:  .word pdo
         .byte 0,"ABORT",34,0
         .byte 0,0
 
+;@RT
 ; ---------------- step 3: the files (the FILE words, INCLUDE) ----------------
 ; An FCB each (FCBS, 16 bytes; docs/FILEAPI.md): 0-2 INCLUDE's levels, 3-6
 ; the FILE words' (a fileid is its FCB's address); FFLG: bit 7 open, bit 6
@@ -2926,6 +3097,7 @@ sqno:   LDA #$FF
 sq8:    SEC
         RTS
 
+;@IA
 ; ---------------- step 3: the source moves ----------------
 ; The dictionary grows up from kernend, the source (comp.asm's lines) sits
 ; above it from SRCV up to SRCTOP. grow: the source moved up against
@@ -3201,6 +3373,689 @@ sklost: JSR rt_prs
         .byte "?WORDS LOST",13,0
         JMP shend
 
+;@IA
+; ---------------- step 4: SAVE-SYSTEM, TURNKEY, MAKE ----------------
+; mkfnm: the file's name, FNAME (FNLEN): the next word (in quotes or not),
+; else the file worked on's without .FTH; none: ?NAME MISSING
+mkfnm:  JSR getname
+        BNE mn9
+        LDX CURLEN
+        BEQ mn8
+qmn1:    LDA CURNM-1,X
+        STA FNAME-1,X
+        DEX
+        BNE qmn1
+        LDX CURLEN
+        CPX #5
+        BCC mn7
+        LDA FNAME-4,X
+        CMP #'.'
+        BNE mn7
+        LDA FNAME-3,X
+        CMP #'F'
+        BNE mn7
+        DEX
+        DEX
+        DEX
+        DEX
+mn7:    STX FNLEN
+mn9:    RTS
+mn8:    JMP mh1n
+; mkword: MKXT the next word's code, else the newest word's (a word of
+; the user's); one that needs the interpreter: ?NEEDS THE INTERPRETER
+mkword: JSR parse
+        BEQ mw2
+        JSR find
+        BCS mw3
+        JMP e_undef
+mw2:    JSR lxt
+        LDA W
+        CMP #<kernend
+        LDA W+1
+        SBC #>kernend
+        BCS mw3
+        JMP mh1n
+mw3:    LDA W2
+        STA MKXT
+        STA Z2
+        LDA W2+1
+        STA MKXT+1
+        STA Z2+1
+        JSR mkia
+        BCC mw9
+        LDA #0
+        STA W+1
+        JSR mkneed
+        JMP abort
+mw9:    RTS
+; mkia: C set when Z2 is in the rest (after rtend: the interpreter's)
+mkia:   LDA Z2
+        CMP #<rtend
+        LDA Z2+1
+        SBC #>rtend
+        BCC mi9
+        LDA Z2
+        CMP #<iaend
+        LDA Z2+1
+        SBC #>iaend
+        BCS mi8
+        SEC
+        RTS
+mi8:    CLC
+mi9:    RTS
+; mkneed: "?NEEDS THE INTERPRETER: NAME" (Z2), " IN WORD" (header W)
+mkneed: LDA W
+        PHA
+        LDA W+1
+        PHA
+        JSR errbeg
+        JSR rt_prs
+        .byte "NEEDS THE INTERPRETER: ",0
+        JSR xtfind
+        BCC mnd1
+        JSR wname
+mnd1:   PLA
+        STA W+1
+        PLA
+        STA W
+        LDA W+1
+        BEQ mnd2
+        JSR rt_prs
+        .byte " IN ",0
+        JSR wname
+mnd2:   LDA #13
+        JSR CHROUT
+        INC MKBAD
+        RTS
+; mkarr: the user's words (their headers, kernend up) in a table at HERE,
+; the newest first, 3 bytes each: the header's address, the flags ($80
+; kept, $40 looked through, $20 called: reached at its code)
+mkarr:  LDA DP
+        STA R2
+        LDA DP+1
+        STA R2+1
+        LDA #0
+        STA MKN
+        STA MKN+1
+        STA MKBAD
+        LDA LATEST
+        STA W
+        LDA LATEST+1
+        STA W+1
+ma1:    LDA W
+        CMP #<kernend
+        LDA W+1
+        SBC #>kernend
+        BCC ma9
+        CLC                     ; the room (the source above HERE)
+        LDA R2
+        ADC #4
+        TAY
+        LDA R2+1
+        ADC #0
+        CMP SRCV+1
+        BCC ma2
+        BNE ma8
+        CPY SRCV
+        BCC ma2
+ma8:    JMP cb8
+ma2:    LDY #0
+        LDA W
+        STA (R2),Y
+        INY
+        LDA W+1
+        STA (R2),Y
+        INY
+        LDA #0
+        STA (R2),Y
+        JSR r2nx
+        INC MKN
+        BNE ma3
+        INC MKN+1
+ma3:    JSR wlink
+        JMP ma1
+ma9:    RTS
+r2nx:   CLC
+        LDA R2
+        ADC #3
+        STA R2
+        BCC r2n9
+        INC R2+1
+r2n9:   RTS
+; mkfind: C set when the address N0/N1 is in a word of the table: W3 its
+; entry, N6/N7 its header
+mkfind: LDA N0
+        CMP DP
+        LDA N1
+        SBC DP+1
+        BCS qmf8
+        LDA DP
+        STA W3
+        LDA DP+1
+        STA W3+1
+        LDA MKN
+        STA N4
+        LDA MKN+1
+        STA N5
+qmf1:    LDA N4
+        ORA N5
+        BEQ qmf8
+        LDY #0
+        LDA (W3),Y
+        STA N6
+        INY
+        LDA (W3),Y
+        STA N7
+        LDA N0
+        CMP N6
+        LDA N1
+        SBC N7
+        BCS qmf9
+        CLC
+        LDA W3
+        ADC #3
+        STA W3
+        BCC qmf2
+        INC W3+1
+qmf2:    LDA N4
+        BNE qmf3
+        DEC N5
+qmf3:    DEC N4
+        JMP qmf1
+qmf8:    CLC
+        RTS
+qmf9:    SEC
+        RTS
+; mkmark: the word the address N0/N1 is in, kept (MKCH counts the new
+; ones); called when N0/N1 is its code
+mkmark: JSR mkfind
+        BCC qmk9
+        LDY #2
+        LDA (W3),Y
+        BMI qmk1
+        ORA #$80
+        STA (W3),Y
+        INC MKCH
+qmk1:    LDA (N6),Y
+        PHA
+        AND #$1F
+        STA N4
+        PLA
+        AND #$20
+        CMP #$20                ; (inline: its length byte)
+        LDA N4
+        ADC #3
+        ADC N6
+        STA N4
+        LDA N7
+        ADC #0
+        CMP N1
+        BNE qmk9
+        LDA N4
+        CMP N0
+        BNE qmk9
+        LDA (W3),Y
+        ORA #$20
+        STA (W3),Y
+qmk9:    RTS
+; mkent: the entry R2: W its header, W2 its code
+mkent:  LDY #0
+        LDA (R2),Y
+        STA W
+        INY
+        LDA (R2),Y
+        STA W+1
+        JMP hxt
+; mkbeg, mknxt: the table's entries from the newest (R2), MKE the end of
+; each word (the header after it, HERE for the newest), MKC the ones left;
+; Z set at the end
+mkbeg:  LDA DP
+        STA R2
+        STA MKE
+        LDA DP+1
+        STA R2+1
+        STA MKE+1
+        LDA MKN
+        STA MKC
+        LDA MKN+1
+        STA MKC+1
+        ORA MKC
+        RTS
+mknxt:  LDY #0
+        LDA (R2),Y
+        STA MKE
+        INY
+        LDA (R2),Y
+        STA MKE+1
+        JSR r2nx
+        LDA MKC
+        BNE mx1
+        DEC MKC+1
+mx1:    DEC MKC
+        LDA MKC
+        ORA MKC+1
+        RTS
+; mkph1: every word kept looked through, from its code to its end: each
+; pair of bytes an address, each literal's value; those in the user's
+; words keep their words; again until no more are kept (a number taken for
+; an address only keeps a word more: nothing is moved)
+mkph1:  LDA #0
+        STA MKCH
+        JSR mkbeg
+        BEQ p1z
+p1a:    LDY #2
+        LDA (R2),Y
+        AND #$C0
+        CMP #$80
+        BNE p1n
+        LDA (R2),Y
+        ORA #$40
+        STA (R2),Y
+        JSR mkent
+        LDA W2
+        STA W
+        LDA W2+1
+        STA W+1
+p1b:    CLC
+        LDA W
+        ADC #1
+        TAY
+        LDA W+1
+        ADC #0
+        CMP MKE+1
+        BCC p1c
+        BNE p1n
+        CPY MKE
+        BCS p1n
+p1c:    LDY #0
+        LDA (W),Y
+        STA N0
+        INY
+        LDA (W),Y
+        STA N1
+        JSR mkmark
+        LDA W
+        STA R0
+        LDA W+1
+        STA R0+1
+        JSR islit
+        BCC p1d
+        JSR mkmark
+p1d:    INC W
+        BNE p1b
+        INC W+1
+        JMP p1b
+p1n:    JSR mknxt
+        BNE p1a
+p1z:    LDA MKCH
+        BNE mkph1
+        RTS
+; mkph2: each colon word kept read as code (its instructions, the strings
+; after ." S" ABORT" DOS"): a JSR or JMP to the interpreter's part is
+; refused; a word reached only inside (DOES>'s code) from its DOES> on
+mkph2:  JSR mkbeg
+        BNE qp2a
+        RTS
+qp2a:    LDY #2
+        LDA (R2),Y
+        BMI p2k1
+p2j:    JMP p2n
+p2k1:   AND #$20
+        STA MKAR
+        JSR mkent
+        LDY #2
+        LDA (W),Y
+        AND #$20
+        BNE p2j                 ; inline: VARIABLE CONSTANT VALUE
+        LDA W2
+        STA R0
+        LDA W2+1
+        STA R0+1
+        JSR islit
+        BCC qp2b
+        CLC                     ; CREATE's: the literal its body (12 on)
+        LDA W2
+        ADC #12
+        CMP N0
+        BNE qp2b
+        LDA W2+1
+        ADC #0
+        CMP N1
+        BEQ p2j
+qp2b:    LDA R0
+        CMP MKE
+        LDA R0+1
+        SBC MKE+1
+        BCS p2n
+        LDY #0
+        LDA (R0),Y
+        JSR oplen
+        STA MKLN
+        LDA (R0),Y
+        CMP #$20
+        BEQ p2c
+        CMP #$4C
+        BNE qp2s
+p2c:    INY
+        LDA (R0),Y
+        STA Z2
+        INY
+        LDA (R0),Y
+        STA Z2+1
+        LDA MKAR
+        BEQ p2d
+        JSR mkia
+        BCC p2d
+        JSR mkneed
+        JSR mkent
+p2d:    LDA Z2+1
+        LDX #8
+p2e:    CMP mkhlp+1,X
+        BNE p2f
+        LDA Z2
+        CMP mkhlp,X
+        BNE p2g
+        TXA                     ; pdoes: from here on
+        BNE p2h
+        STA MKAR
+        INC MKAR
+        BNE qp2s
+p2h:    LDY #3                  ; a string after it
+        LDA (R0),Y
+        CLC
+        ADC #4
+        STA MKLN
+        BNE qp2s
+p2g:    LDA Z2+1
+p2f:    DEX
+        DEX
+        BPL p2e
+qp2s:    LDX DSP
+        CLC
+        LDA R0
+        ADC MKLN
+        STA R0
+        BCC qp2b
+        INC R0+1
+        BNE qp2b
+p2n:    JSR mknxt
+        BEQ p2z
+        JMP qp2a
+p2z:    RTS
+mkhlp:  .word pdoes,pdotq,psq,pabq,pdosq
+; mkpcs: (A 0) the table: each word kept, the oldest first, its code's
+; address and length; (A $80) their bytes
+mkpcs:  STA MKAR
+        LDA MKN
+        ORA MKN+1
+        BNE mp0
+        RTS
+mp0:
+        LDA MKN                 ; R2: the oldest's entry, HERE + 3n - 3
+        STA N0
+        LDA MKN+1
+        STA N1
+        ASL N0
+        ROL N1
+        CLC
+        LDA N0
+        ADC MKN
+        STA N0
+        LDA N1
+        ADC MKN+1
+        STA N1
+        SEC
+        LDA N0
+        SBC #3
+        STA N0
+        LDA N1
+        SBC #0
+        STA N1
+        CLC
+        LDA DP
+        ADC N0
+        STA R2
+        LDA DP+1
+        ADC N1
+        STA R2+1
+mp1:    LDY #2
+        LDA (R2),Y
+        BPL mp5
+        JSR mkent
+        LDA R2                  ; its end: the newer one's header, or HERE
+        CMP DP
+        BNE mp2
+        LDA R2+1
+        CMP DP+1
+        BNE mp2
+        LDA DP
+        STA N2
+        LDA DP+1
+        STA N3
+        JMP mp3
+mp2:    SEC
+        LDA R2
+        SBC #3
+        STA W3
+        LDA R2+1
+        SBC #0
+        STA W3+1
+        LDY #0
+        LDA (W3),Y
+        STA N2
+        INY
+        LDA (W3),Y
+        STA N3
+mp3:    SEC
+        LDA N2
+        SBC W2
+        STA N0
+        LDA N3
+        SBC W2+1
+        STA N1
+        LDA R2
+        PHA
+        LDA R2+1
+        PHA
+        BIT MKAR
+        BMI mp4
+        LDA W2
+        STA MKTE
+        LDA W2+1
+        STA MKTE+1
+        LDA N0
+        STA MKTE+2
+        LDA N1
+        STA MKTE+3
+        LDA #4
+        STA N0
+        LDA #0
+        STA N1
+        LDA #<MKTE
+        LDY #>MKTE
+        JSR mkw
+        JMP mp4a
+mp4:    LDA W2
+        LDY W2+1
+        JSR mkw
+mp4a:   PLA
+        STA R2+1
+        PLA
+        STA R2
+mp5:    LDA R2
+        CMP DP
+        BNE mp6
+        LDA R2+1
+        CMP DP+1
+        BEQ mp9
+mp6:    SEC
+        LDA R2
+        SBC #3
+        STA R2
+        BCS mp6a
+        DEC R2+1
+mp6a:   JMP mp1
+mp9:    RTS
+; mkfile: FNAME made (W/O BIN: a PRG, the old one scratched first): its
+; load address, the head MKHD, a JMP to A/Y, the memory from entry+3 up to
+; MKTO; mkw: N0/N1 bytes from A/Y written (MKTOT counts them)
+mkfile: STA mkjmp+1
+        STY mkjmp+2
+        LDA #0
+        STA MKTOT
+        STA MKTOT+1
+        JSR rt_prs
+        .byte "SAVING ",34,0
+        LDX #0
+mkf1:   CPX FNLEN
+        BEQ mkf2
+        LDA FNAME,X
+        JSR CHROUT
+        INX
+        BNE mkf1
+mkf2:   JSR rt_prs
+        .byte 34," ON",0
+        LDA DEV
+        LDX #0
+        JSR rt_pri
+        LDA #13
+        JSR CHROUT
+        LDX DSP
+        DEX
+        LDA #<FNAME
+        STA SLO,X
+        LDA #>FNAME
+        STA SHI,X
+        DEX
+        LDA FNLEN
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        DEX
+        LDA #5                  ; W/O BIN
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        JSR w_creatf
+        LDA SLO,X
+        BEQ mkf3
+        JMP mkerr
+mkf3:   INX
+        JSR fidchk
+        LDA FIX
+        STA MKFIX
+        LDA SLO,X
+        STA MKFID
+        LDA SHI,X
+        STA MKFID+1
+        INX
+        STX DSP
+        LDA #2
+        STA N0
+        LDA #0
+        STA N1
+        LDA #<prgld
+        LDY #>prgld
+        JSR mkw
+        LDA #HDRLEN
+        STA N0
+        LDA MKHD
+        LDY MKHD+1
+        JSR mkw
+        LDA #3
+        STA N0
+        LDA #<mkjmp
+        LDY #>mkjmp
+        JSR mkw
+        SEC
+        LDA MKTO
+        SBC #<entry+3
+        STA N0
+        LDA MKTO+1
+        SBC #>entry+3
+        STA N1
+        LDA #<entry+3
+        LDY #>entry+3
+mkw:    PHA
+        CLC
+        LDA MKTOT
+        ADC N0
+        STA MKTOT
+        LDA MKTOT+1
+        ADC N1
+        STA MKTOT+1
+        LDA MKFID
+        STA R0
+        LDA MKFID+1
+        STA R0+1
+        LDA MKFIX
+        STA FIX
+        TYA
+        TAX
+        PLA
+        JSR fwrite
+        LDX DSP
+        BCS mkerr
+        LDA #0
+        STA N1
+        RTS
+mkerr:  JSR errbeg
+        JSR rt_prs
+        .byte "NOT SAVED ",0
+        LDY #0
+mke2:   LDA STBUF,Y
+        BEQ mke3
+        JSR CHROUT
+        INY
+        CPY #40
+        BNE mke2
+mke3:   JMP abort
+mkclose: LDX DSP
+        DEX
+        LDA MKFID
+        STA SLO,X
+        LDA MKFID+1
+        STA SHI,X
+        JSR w_closef
+        LDA SLO,X
+        INX
+        STX DSP
+        CMP #0
+        BNE mkerr
+        RTS
+; oplen: the length of the 6502 instruction A (1, 2 or 3; N4 used)
+oplen:  STA N4
+        CMP #$20
+        BEQ ol3
+        AND #$9F
+        BEQ ol1
+        LDA N4
+        AND #$1F
+        CMP #$19
+        BEQ ol3
+        AND #$0F
+        CMP #$0C
+        BCS ol3
+        CMP #$08
+        BEQ ol1
+        CMP #$0A
+        BEQ ol1
+        CMP #$02
+        BNE ol2
+        LDA N4
+        CMP #$A2
+        BEQ ol2
+ol1:    LDA #1
+        RTS
+ol2:    LDA #2
+        RTS
+ol3:    LDA #3
+        RTS
+prgld:  .word PRGSTART
+mkjmp:  .byte $4C,0,0
+mkz4:   .byte 0,0,0,0
+
+;@RT
 ; ---------------- step 3: the words' helpers ----------------
 pusha:  DEX                     ; A as a cell
         STA SLO,X
@@ -3311,6 +4166,7 @@ p2x:    LDA #32
         RTS
 p2p:    LDA #$5E
         RTS
+;@IA
 ; ppost: (POSTPONE's) the word of header ( hdr -- ) compiled
 ppost:  LDA SLO,X
         STA W
@@ -4522,7 +5378,7 @@ aq2:    LDA #<pabq
         LDY #>pabq
         JMP cstr
 ;@ ABORT
-w_abort: JMP reset
+w_abort: JMP (ABRTV)
 ;@ .( I
 w_dotp: LDA #')'
         JSR parsec
@@ -5182,7 +6038,8 @@ po3:    LDA W
         JMP cjsr
 ; ---------------- step 3: the screen ----------------
 ;@ CLS
-w_cls:  LDA #147
+w_cls:  JSR mktook
+        LDA #147
         JMP CHROUT
 ;@ PAGE
 w_page: JMP w_cls
@@ -5199,7 +6056,8 @@ w_atxy: STX XS                  ; ( col row -- ) the cursor
         INX
         RTS
 ;@ COLOR
-w_color: LDA SLO+1,X            ; ( border paper -- )
+w_color: JSR mktook
+        LDA SLO+1,X            ; ( border paper -- )
         STA PF_BORDER
         LDA SLO,X
         STA PF_BG
@@ -5220,7 +6078,8 @@ rv1:    STA RVS
         INX
         RTS
 ;@ PLOT
-w_plot: LDA SHI+3,X             ; ( x y char colour -- ) a screen code and
+w_plot: JSR mktook
+        LDA SHI+3,X             ; ( x y char colour -- ) a screen code and
         ORA SHI+2,X             ;  its colour straight into the screen RAM
         BNE pt9
         LDA SLO+2,X
@@ -5238,7 +6097,8 @@ pt9:    INX
         INX
         RTS
 ;@ TEXT
-w_text: LDA SHI+4,X             ; ( x y addr len colour -- ) PETSCII text
+w_text: JSR mktook
+        LDA SHI+4,X             ; ( x y addr len colour -- ) PETSCII text
         ORA SHI+3,X             ;  straight into the screen RAM, to the
         BNE tx9                 ;  line's end at most
         LDA SLO+3,X
@@ -5324,7 +6184,8 @@ w_joy:  LDA SLO,X               ; ( port -- bits ) 1 up 2 down 4 left 8
         STA SHI,X
         RTS
 ;@ MOUSE
-w_mouse: STX XS                 ; ( n -- v ) as FORTRAN's MOUSE(N): 1, 2 X,
+w_mouse: JSR mktook
+        STX XS                 ; ( n -- v ) as FORTRAN's MOUSE(N): 1, 2 X,
         JSR fwon                ;  Y moved since, 3 the buttons (1 left, 2
         BIT FWM                 ;  right), 0 seen; a 1351 in port 1 (the
         BMI wm1                 ;  first call turns it on)
@@ -5447,7 +6308,8 @@ w_kf8:  DEX
         RTS
 ; ---------------- step 3: sound ----------------
 ;@ NOTE
-w_note: LDA SLO,X               ; ( hz -- ) a note that does not wait; 0: its
+w_note: JSR mktook
+        LDA SLO,X               ; ( hz -- ) a note that does not wait; 0: its
         STA N0                  ;  gate off (the release)
         LDA SHI,X
         STA N1
@@ -5457,7 +6319,8 @@ w_note: LDA SLO,X               ; ( hz -- ) a note that does not wait; 0: its
         JMP ntgo
 no0:    JMP ntoff
 ;@ SOUND
-w_sound: LDA SLO+1,X            ; ( hz jiffies -- ) a note, waited for
+w_sound: JSR mktook
+        LDA SLO+1,X            ; ( hz jiffies -- ) a note, waited for
         STA N0
         LDA SHI+1,X
         STA N1
@@ -5507,7 +6370,8 @@ w_wave: LDA SLO,X               ; ( w -- ) 16 triangle, 32 saw, 64 pulse
         STA SID+3,Y
         RTS
 ;@ SFX
-w_sfx:  JSR sfxq                ; ( n -- ) a KLING effect (xdos64's sfx_play;
+w_sfx:  JSR mktook
+        JSR sfxq                ; ( n -- ) a KLING effect (xdos64's sfx_play;
         BCS sx9                 ;  quiet without it)
         LDA SLO,X
         STX XSD
@@ -5965,6 +6829,86 @@ df2:    STA SLO,X
         LDA #0
         STA SHI,X
         RTS
+;@ SAVE-SYSTEM
+w_savsys: STX DSP               ; SAVE-SYSTEM NAME: $0801 up to HERE, a PRG
+        JSR mkfnm               ;  that comes back to OK with the words
+        LDA #0
+        STA MKXT
+        STA MKXT+1
+        LDA #<syshd
+        LDY #>syshd
+        JMP ssys
+;@ TURNKEY
+w_turnk: STX DSP                ; TURNKEY NAME WORD: the same, WORD run at
+        JSR mkfnm               ;  the start, then out (no OK)
+        JSR mkword
+        LDA #<prghd
+        LDY #>prghd
+ssys:   STA MKHD
+        STY MKHD+1
+        LDA DP
+        STA DICT0
+        STA MKTO
+        LDA DP+1
+        STA DICT0+1
+        STA MKTO+1
+        LDA LATEST
+        STA LAT0
+        LDA LATEST+1
+        STA LAT0+1
+        LDA #<boot
+        LDY #>boot
+        JSR mkfile
+        JMP mkdone
+;@ MAKE
+w_make: STX DSP                 ; MAKE NAME WORD: the runtime and the words
+        JSR mkfnm               ;  WORD reaches, a program (docs/FORTH.md)
+        JSR mkword
+        LDA DP
+        STA MKDP
+        LDA DP+1
+        STA MKDP+1
+        JSR mkarr
+        LDA MKXT                ; WORD: kept and called
+        STA N0
+        LDA MKXT+1
+        STA N1
+        JSR mkmark
+        JSR mkph1
+        JSR mkph2
+        LDA MKBAD
+        BEQ wmk1
+        JMP abort
+wmk1:   LDA #<prghd
+        STA MKHD
+        LDA #>prghd
+        STA MKHD+1
+        LDA #<rtend
+        STA MKTO
+        LDA #>rtend
+        STA MKTO+1
+        LDA #<mkgo
+        LDY #>mkgo
+        JSR mkfile
+        LDA #0                  ; the table, the pieces after it
+        JSR mkpcs
+        LDA #4                  ; (its end: 4 zeros)
+        STA N0
+        LDA #0
+        STA N1
+        LDA #<mkz4
+        LDY #>mkz4
+        JSR mkw
+        LDA #$80
+        JSR mkpcs
+mkdone: JSR mkclose
+        LDA MKTOT
+        LDX MKTOT+1
+        JSR rt_pru
+        JSR rt_prs
+        .byte " BYTES",13,0
+        LDX DSP
+        RTS
 ;@ HELP
 w_help: JSR rt_prs
         .byte " 2 3 + .  PRINTS 5   .S SHOWS THE STACK",13
@@ -5983,12 +6927,14 @@ w_help: JSR rt_prs
         .byte " KEY? GETKEY? JOY MOUSE K-F1 ... K-F8",13
         .byte " NOTE SOUND QUIET VOLUME VOICE WAVE SFX",13
         .byte " MS TIME&DATE TURBO RANDOM FREE DOS",34," DS",13
-        .byte " R/O OPEN-FILE READ-LINE WRITE-LINE ...",13,0
+        .byte " R/O OPEN-FILE READ-LINE WRITE-LINE ...",13
+        .byte " SAVE-SYSTEM F  TURNKEY F W  MAKE F W",13,0
         JMP keyhelp
 ;@END
+;@IA
 
 ; the F keys (fkwait; fk4set: F4 EDIT, in the editor OK; F6 MAKE: step 4)
-fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk0,fk7,fk8
+fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
 fk0:    .byte 0
 fk1:    .byte "RUN",13,0
 fk2:    .byte "DIR",13,0
@@ -5996,15 +6942,30 @@ fk3:    .byte "LIST",13,0
 fk4:    .byte "EDIT",13,0
 fk4o:   .byte "OK",13,0
 fk5:    .byte "LOAD ",34,0
+fk6:    .byte "MAKE",13,0
 fk7:    .byte "HELP",13,0
 fk8:    .byte "SAVE",13,0
 shname: .byte "FORTH.R64"
 shname_end:
 SHNLEN = shname_end-shname
-proghdr:
+iaend:
 ; variables (not in the zero page; not in the file)
         .bss
 GLX:    .res 1
+MKHD:   .res 2                ; (step 4) SAVE-SYSTEM's, TURNKEY's, MAKE's: the head,
+MKTO:   .res 2                ;  the memory's end, the words (MKN), the entry's
+MKN:    .res 2                ;  count, its word's end, kept ones new, called,
+MKC:    .res 2                ;  an instruction's length, words refused, the
+MKE:    .res 2                ;  file and its FCB, the bytes written, a
+MKCH:   .res 1                ;  table entry
+MKAR:   .res 1
+MKLN:    .res 1
+MKBAD:  .res 1
+MKFID:  .res 2
+MKFIX:  .res 1
+MKTOT:  .res 2
+MKTE:   .res 4
+ABRTV:  .res 2                ; (step 4) after an error: reset, or a made program's end
 DEFN:   .res 1                ; 1: a word being defined (OLDDP, OLDLAT: before it)
 OLDDP:  .res 2
 OLDLAT: .res 2

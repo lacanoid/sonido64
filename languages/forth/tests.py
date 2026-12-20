@@ -219,7 +219,7 @@ K-F1 K-F2 K-F7 K-F8 -> 133 137 136 140
 TICKS 100 MS TICKS SWAP - DUP 5 > SWAP 9 < AND -> -1
 TIME&DATE + + -> 0 0 0 0
 1 TURBO TURBO? 0 TURBO TURBO? -> 0 0
-FREE 25000 U> -> -1
+FREE 23000 U> -> -1
 FREE 100 ALLOT FREE - -> 100
 DS -> 0
 10 RANDOM DUP 0< SWAP 9 > OR -> 0
@@ -445,6 +445,74 @@ def demos(verbose):
     return len(DEMOS), bad
 
 
+# step 4: SAVE-SYSTEM, TURNKEY, MAKE: (lines typed, the disk, the file
+# made, lines typed to it (None: it runs by itself), what it prints, what
+# its file must not have); a made program runs in a C64 whose memory past
+# the runtime is all BRK (it may only use the runtime and its words)
+MADE = [
+    ([': HELLO ." HELLO FROM RUN64 FORTH!" CR ;', 'MAKE "HELLO"'], {}, 'HELLO', None,
+     'HELLO FROM RUN64 FORTH!\n', None),
+    ([': UNUSED ." NEVER" ;', ': GO ." YES" CR ;', ': OTHER ;', 'MAKE GO GO'], {}, 'GO', None, 'YES\n', b'NEVER'),
+    (['VARIABLE V', ': GO 5 V ! V @ . 3 V +! V @ . CR ;', 'MAKE "V" GO'], {}, 'V', None, '5 8 \n', None),
+    (['0 VALUE N', ': GO 5 TO N N . 7 TO N N . ;', 'MAKE "N" GO'], {}, 'N', None, '5 7 ', None),
+    ([': CONST CREATE , DOES> @ ;', '5 CONST FIVE', ': GO FIVE . FIVE 2* . ;', 'MAKE "C" GO'], {}, 'C', None,
+     '5 10 ', None),
+    ([': A 1 . ;', ': B 2 . ;', "CREATE T ' A , ' B ,", ': GO T @ EXECUTE T CELL+ @ EXECUTE ;',
+      'MAKE "T" GO'], {}, 'T', None, '1 2 ', None),
+    ([': GO S" TEXT" TYPE 3 0 DO I . LOOP 10 0 DO I 3 = IF LEAVE THEN I . LOOP ;', 'MAKE "S" GO'], {}, 'S',
+     None, 'TEXT0 1 2 0 1 2 ', None),
+    ([': GO 1 0 / . ;', 'MAKE "E" GO'], {}, 'E', None, '?DIVISION BY ZERO\n', None),
+    ([': F ( N -- N! ) DUP 1 > IF DUP 1- RECURSE * THEN ;', ': GO 7 F . ;', 'MAKE "F" GO'], {}, 'F', None,
+     '5040 ', None),
+    (['LOAD "HELLO"', 'RUN', 'MAKE'], {b'HELLO.FTH': EX('examples/hello.fth')}, 'HELLO', None,
+     'HELLO FROM RUN64 FORTH!\n', None),
+    (['INCLUDE HANOI', ': GO 0 MOVES ! 4 1 3 2 HANOI MOVES @ . ;', 'MAKE "H" GO'],
+     {b'HANOI.FTH': EX('examples/hanoi.fth')}, 'H', None, '2 TO 3    15 ', None),
+    (['INCLUDE FIZZBUZZ', 'MAKE "FB"'], {b'FIZZBUZZ.FTH': EX('examples/fizzbuzz.fth')}, 'FB', None,
+     '13 14 FIZZBUZZ 16 17 FIZZ 19 BUZZ FIZZ 22 23 FIZZ BUZZ 26 FIZZ 28 29 FIZZBUZZ \n', None),
+    ([': X WORDS ;', 'MAKE "X" X'], {}, None, None, '?NEEDS THE INTERPRETER: WORDS IN X', None),
+    ([': Y 1 . ;', 'MAKE "Y" SEE'], {}, None, None, '?NEEDS THE INTERPRETER: SEE', None),
+    (['MAKE "Z" NOSUCH'], {}, None, None, '?UNDEFINED WORD NOSUCH', None),
+    ([': SQ DUP * ;', 'VARIABLE V', '7 V !', 'SAVE-SYSTEM SQS'], {}, 'SQS', ['5 SQ .', 'V @ .', 'SEE SQ'],
+     '25 OK\nV @ .\n7 OK\nSEE SQ\n: SQ DUP * ;', None),
+    ([': SQ DUP * ;', ': GO 9 SQ . CR ;', 'TURNKEY "GOT" GO'], {}, 'GOT', None, '81 \n', None),
+]
+
+
+def made(verbose):
+    bad = 0
+    for lines, files, name, typed, want, never in MADE:
+        d = Disk(dict(files))
+        text, c = sess(lines, disk=d, steps=200_000_000)
+        ok = c.halt == 'returned'
+        if name is None:                # refused: the message, no file
+            ok = ok and want in text and not any(k not in files for k in d.files)
+            got = text.split(' F8 SAVE\n', 1)[-1][-300:]
+        else:
+            f = d.files.get(name.encode())
+            ok = ok and f is not None and f[0] == 'P'
+            got = text.split(' F8 SAVE\n', 1)[-1][-300:]
+            if ok:
+                prg = f[1]
+                if never is not None:
+                    ok = never not in prg
+                m = C64((typed or []) + (['BYE'] if typed else []), (), d, None, max_steps=200_000_000)
+                for a in range(0x0801, 0xC000):
+                    m.mem[a] = 0
+                m.load_prg(prg)
+                m.mem[0x91] = 0xFF
+                got = m.run(sys_address(prg))
+                ok = ok and m.halt == 'returned' and want in got and m.sp_end == 0xF7
+                if typed is None:
+                    ok = ok and got.endswith(want) and '**** RUN64' not in got
+        if not ok:
+            bad += 1
+            print('FAIL made %s: %r' % (lines, got))
+        elif verbose:
+            print('ok   made %s' % lines)
+    return len(MADE), bad
+
+
 def main():
     verbose = '-v' in sys.argv
     bad = n = 0
@@ -475,6 +543,9 @@ def main():
     n += fn
     bad += fb
     fn, fb = demos(verbose)
+    n += fn
+    bad += fb
+    fn, fb = made(verbose)
     n += fn
     bad += fb
     print('%d tests, %d failed' % (n, bad))

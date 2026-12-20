@@ -13,12 +13,19 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
 
-VERSION = '0.03'
+VERSION = '0.04'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTH'
+SYS_TITLE = '?RUN64 FORTH, A SYSTEM SAVED'
 FLAGS = {'I': 0x80, 'L': 0x20}
+# the words a made program cannot have (they need the interpreter, the
+# compiler, the headers, the editor): after rtend
+IA_WORDS = set('''' : ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ( \\ EXIT QUIT BYE WORDS
+IF THEN ELSE BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP LEAVE RECURSE CREATE DOES>
+." S" ABORT" .( WORD CHAR [CHAR] ['] FORGET SEE EDIT OK LIST RUN LOAD SAVE INCLUDE DIR
+DRIVE NEW RENUM VALUE TO POSTPONE DOS" HELP , C, ALLOT FREE >R R> R@ SAVE-SYSTEM TURNKEY MAKE'''.split())
 
 # rt.asm's parts FORTH does not use, cut: each from the first text to the
 # second (a label still used makes the assembly fail)
@@ -48,6 +55,7 @@ COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
               ('; shstart: KEEP', '; shrun:'), ('; shrun:', '; shquit:'), ('; shquit:', '; shadd:'),
               ('; shadd:', '; fkwait:'), ('; fkwait:', '; ---------------- end of the shell'),
               ('; shsave: before a program runs', '.ifdef FBANK1\n; ----')]
+COMP_RT = {'; a name typed without a dot gets'}          # (the first texts of the RT ones)
 # LOAD's and SAVE's buffer: the dictionary's free room, HERE up to the source
 LDBUF = """ldbuf:  LDA DP
         STA RBP
@@ -80,12 +88,16 @@ def runtime():
 
 
 def borrowed():
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
-    c = ''.join(section(c, a, b) for a, b in COMP_PARTS)
+    """comp.asm's parts: (the RT ones, the others)"""
+    c0 = open(os.path.join(D, '..', 'comp.asm')).read()
+    return tuple(fixcomp(''.join(section(c0, a, b) for a, b in COMP_PARTS if (a in COMP_RT) == r)) for r in (True, False))
+
+
+def fixcomp(c):
     c = c.replace('edscrl: STA EDK', 'edscr2: STA EDK')       # (forth.asm's edscrl: the editor's only)
     c = c.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".FTH"')
-    old = section(c, 'ldbuf:  LDA #<LDBUF', '.endif')
-    c = c.replace(old, LDBUF)
+    if 'ldbuf:  LDA #<LDBUF' in c:
+        c = c.replace(section(c, 'ldbuf:  LDA #<LDBUF', '.endif'), LDBUF)
     c = re.sub(r'#<SRC\b', 'SRCV', c)                       # the source's start: SRCV (it moves)
     c = re.sub(r'#>SRC\b', 'SRCV+1', c)
     return re.sub(r'STA SRC\b', 'JSR src0', c)
@@ -93,22 +105,25 @@ def borrowed():
 
 def headers(src):
     """the ;@ lines as headers: the link, the length and flags, the name,
-    an inline word's length (its code up to the next header, less the RTS)"""
+    an inline word's length (its code up to the next header, less the RTS);
+    a ;#W NAME line before each (partition's)"""
     out, n, prev = [], 0, '0'
     for ln in src.split('\n'):
         m = re.match(r'^;@(END)?\s*(\S*)\s*(\S*)\s*$', ln)
-        if not m:
+        if not m or ln in (';@IA', ';@RT'):
             out.append(ln)
             continue
         if n:
             out.append('zend%d:' % n)
         if m.group(1):
             out.append('zlast = zh%d' % n)
+            out.append(';#END')
             continue
         n += 1
         name, fl = m.group(2), m.group(3)
         assert 0 < len(name) < 32, name
         f = sum(FLAGS[c] for c in fl)
+        out.append(';#W ' + name)
         out.append('zh%d:    .word %s' % (n, prev))
         out.append('        .byte $%02X,%s' % (len(name) | f, ','.join('$%02X' % ord(c) for c in name)))
         if f & 0x20:
@@ -118,23 +133,88 @@ def headers(src):
     return '\n'.join(out), n
 
 
+def partition(text):
+    """forth.asm's lines in two: what a program MAKE makes needs (RT: the
+    primitives and their helpers, first, up to rtend) and the rest (IA: the
+    interpreter, the compiler, the editor, SEE, ...); ;@IA and ;@RT switch
+    the sections, IA_WORDS the words. Returns (rt, ia), each a list of
+    pieces (lists of lines) in the source's order."""
+    parts = {'RT': [], 'IA': []}
+    sec, word, cur, curp = 'RT', None, None, None
+    for ln in text.split('\n'):
+        if ln in (';@IA', ';@RT'):
+            sec = ln[2:]
+            continue
+        if ln.startswith(';#W '):
+            word = ln[4:]
+        elif ln == ';#END':
+            word = None
+            continue
+        p = ('IA' if word in IA_WORDS else 'RT') if word else sec
+        if p != curp:
+            cur = []
+            parts[p].append(cur)
+            curp = p
+        cur.append(ln)
+    return parts['RT'], parts['IA']
+
+
 def source():
+    """the program: the head, the runtime (rt.asm's, then forth.asm's and
+    comp.asm's RT parts) up to rtend, then the rest; and the RT part's lines
+    (check())"""
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
     fh, ph, entry = fbuild.headers()
+    want = len(fbuild.header(LETTERS, LINES, entry)) - len(fbuild.header(LETTERS, [], entry)) - 5 - len(fbuild.REMX)
+    sh = fbuild.header(LETTERS, [(21, SYS_TITLE.ljust(want))], entry)
+    assert len(sh) == len(fh) == len(ph)
     head = 'PRGSTART = $%04X\n' % fbuild.BASE
     head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
     boot = '\nHDRLEN = %d\nboot:   JSR sys_init\n        JMP cold\n' % len(fh)
+    boot += 'prghd:  .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
+    boot += 'syshd:  .byte ' + ','.join('$%02X' % b for b in sh) + '\n'
     fth = open(os.path.join(D, 'forth.asm')).read().replace('V0.01', 'V' + VERSION)
     fth, n = headers(fth)
-    return head + runtime() + boot + borrowed() + fth, n
+    rt, ia = partition(fth)
+    crt, cia = borrowed()
+    rtpart = '\n'.join('\n'.join(p) for p in rt) + '\n' + crt
+    src = head + runtime() + rtpart + '\nrtend:\n' + boot + cia + '\n'.join('\n'.join(p) for p in ia)
+    return src, n, rtpart, rt + [crt.split('\n')]
+
+
+def check(rtpart, pieces, syms):
+    """no line of the RT part names a label of the rest (a header's link
+    aside: a made program has no headers), and no RT piece runs on into
+    what follows it in forth.asm"""
+    lo, hi = syms['rtend'], syms['iaend']
+    bad = []
+    for ln in rtpart.split('\n'):
+        t = re.sub(r'"[^"]*"', '', ln).split(';')[0]
+        t = re.sub(r'^\s*[A-Za-z_0-9]+:', '', t).strip()
+        if not t or re.match(r'\.word\s+zh\d+$', t) or re.match(r'[A-Za-z_0-9]+\s*=', t):
+            continue
+        for name in re.findall(r'[A-Za-z_][A-Za-z_0-9]*', t)[1:]:
+            v = syms.get(name)
+            if isinstance(v, int) and lo <= v < hi and name not in ('X', 'Y', 'A', 'rtend'):
+                bad.append('%s: %s' % (name, ln.strip()))
+    for p in pieces:
+        last = [l for l in p if re.sub(r';.*', '', l).strip() and not re.match(r'^[A-Za-z_0-9]+:\s*(;.*)?$', l)
+                and not re.match(r'^\s*[A-Za-z_0-9]+\s*=', l) and not re.match(r'^\s*\.(if|else|endif)', l)]
+        if not last:
+            continue
+        t = re.sub(r'^\s*[A-Za-z_0-9]+:', '', last[-1]).split(';')[0].split()
+        if t and t[0] not in ('RTS', 'JMP', 'RTI', '.byte', '.word', '.res'):
+            bad.append('runs on: ' + last[-1].strip())
+    assert not bad, 'the runtime needs the rest:\n' + '\n'.join(bad)
 
 
 def build():
     fbuild.setup(False)
-    src, n = source()
+    src, n, rtpart, pieces = source()
     code, syms = Assembler(fbuild.BASE, defines={'FMOUSE'}).assemble(src)
+    check(rtpart, pieces, syms)
     for i in range(1, n + 1):           # an inline word ends with its RTS
         if code[syms['zh%d' % i] + 2 - fbuild.BASE] & 0x20:
             assert code[syms['zend%d' % i] - 1 - fbuild.BASE] == 0x60, 'word %d: no RTS last' % i
