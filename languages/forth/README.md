@@ -32,7 +32,7 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | --- | --- |
 | the runtime (../rt.asm's start, end, NMI, print, files, the clock, `SYS`, the joystick and the mouse) | $0801-$1196 |
 | the kernel: the interpreter, the compiler, 203 words, comp.asm's editor and shell pieces; its variables (FCBs, INCLUDE's saved lines) from $56A2, not in the file | $1196-$59E7 |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $59E7-$BF00 (25880 bytes free) |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $5B6A-$BF00 (25493 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |

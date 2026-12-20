@@ -44,7 +44,7 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | FORTH | C64 |
 | --- | --- |
 | the runtime, the kernel and its 203 words | $0801-$59E7 |
-| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $59E7-$BF00 (25880 free) |
+| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $5B6A-$BF00 (25493 free, 0.82: the editor's scroll fix took 387) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
