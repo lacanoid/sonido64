@@ -39,12 +39,12 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | --- | --- |
 | the runtime, what a program MAKE made keeps: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, MAKE's unpacking (`mkgo`), up to `rtend` | $0801-$2C55 |
 | the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself; its variables from $6117, not in the file | $2C55-$6478 |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6478-$BF00 (23175 bytes free) |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6478-$BF00 (23111 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |
 
-FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$41C9, the kernel to $7A4C, **17587 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64). The source stays in bank 0 (bank 1, as COBOL128's: step 5).
+FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$41C9, the kernel to $7A4C, **17523 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64). The source stays in bank 0 (bank 1, as COBOL128's: step 5).
 
 **A made program** ([FORTH.md](../../docs/FORTH.md#as-built-step-4-forth-004)): the runtime ($0801 to `rtend`, its head a program's, its entry `JMP mkgo`), a table (each piece's address and length), the pieces: the code of each word kept, without its header. `mkgo` puts each piece back where it was (no relocation: the last first, each from its end), then runs the word. Ends as INFO when it only printed, through `sys_quit` when it used the screen, the SID or the mouse.
 

@@ -45,7 +45,7 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | --- | --- | --- |
 | the runtime (what MAKE's programs keep) | $0801-$2C55 | $1C01-$41C9 |
 | the rest of the kernel, 206 words | $2C55-$6478 | $41C9-$7A4C |
-| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $6478-$BF00 (23175 free; 0.03: 25493) | $7A4C-$BF00 (17587) |
+| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $6478-$BF00 (23111 free; 0.03: 25493) | $7A4C-$BF00 (17523) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
