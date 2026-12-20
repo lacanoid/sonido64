@@ -3090,9 +3090,12 @@ pg_drives:
         jsr putch
         lda #' '
         jsr putch
-        ldx ty
-        lda ua_num,x
-        jsr pdec8
+        ldx ty                  ; its number right-aligned, as 8-11 above
+        lda ua_num,x            ;  (the user, 2026-12-20: "align device
+        cmp #10                 ;  numbers 8,9,10,11 on the right side")
+        bcs :+
+        inc cx
+:       jsr pdec8
         inc cx
         ldx ty
         lda ua_type,x           ; 0-2: a 1541, 1571, 1581
@@ -3161,9 +3164,11 @@ cval:   stx cv_x
         ldx cv_x
 @r:     rts
 
+        .segment "CODE"         ; (in CODE: HICODE and RODATA are full)
 ; pq: a "?"
 pq:     lda #'?'
         jmp putch
+        .segment "HICODE"
 
 ; ubadge: the letter A as a drive's badge (" U "), lit when X is not 0
 ubadge: pha

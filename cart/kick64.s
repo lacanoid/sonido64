@@ -650,8 +650,8 @@ RB_RUN = kk_lrun
 .ifndef C128
 RB_FAIL = kk_fail
 .endif
-.define KICK64_VERSION  "0.05"  ; its own (0.74: uci.inc; 0.73 0.03): 0.01 in
-.define KICK128_VERSION "0.04"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
+.define KICK64_VERSION  "0.06"  ; its own (0.82 8-11 aligned; 0.74 uci.inc): 0.01 in
+.define KICK128_VERSION "0.05"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
 .ifdef C128
 t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
 t_title: .byte "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 0
@@ -1765,16 +1765,17 @@ draw_drive:
         sta colr
         ldy #1
         sty col
-        lda #<t_drive           ; " DRIVE ", 1 of 10 and 11, the key digit
-        ldy #>t_drive
-        jsr pstr
+        lda #<t_drive           ; " DRIVE ", " " or the 1 of 10 and 11
+        ldy #>t_drive           ;  (right-aligned, the user, 2026-12-20:
+        jsr pstr                ;  "align device numbers 8,9,10,11 on the
+        lda #' '                ;  right side"), the key digit
         ldx dx
         cpx #2
         bcc :+
         lda #'1'
-        jsr pchr
+:       jsr pchr
         ldx dx
-:       lda #COL_KEY
+        lda #COL_KEY
         sta colr
         lda m_drv,x
         jsr pchr
