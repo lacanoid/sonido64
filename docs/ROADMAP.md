@@ -98,6 +98,7 @@ MB64 (ROM font, 61 blocks) would be smaller still, but RUN64 starts only UBENCH,
 | The core itself kept in the REU, put back when a program overwrote it | idea | |
 | Reusing the pages of replaced blocks; deleting a block | open | now only a new EBR frees them |
 | **Suspending a whole program to the REU and back** (the user, 2026-12-19: "this seems important and useful."): CTRL + RESTORE in any program saves the machine to the REU (a bank and 5 pages a frame, a `SUSPEND` partition), Bench comes, TASKS lists the frames with RESUME and DROP; the program resumes where it was. Builds on the swap and the DEV build's RESTORE dump; the write-only I/O probed | designed, **important** | [SUSPEND.md](SUSPEND.md) |
+| **Bigger programs for the languages** (the user, 2026-12-20: "could we use REU (c64 version, too) to enable running bigger stuff?"): 1. the source in the REU while RUN and MAKE run, as COBOL128 does with bank 1 (COBOL64 about 10 KB more to run in, FORTRAN more to compile); 2. the editor and compiler out while a program runs; 3. the source kept far always (the shared editor reworked; also COBOL128 and FORTRAN128 in bank 1); 4. big data (tables, arrays, POLYSORT's tapes) in the REU. The REU shared through one map with the cache, the clipboard, DU.UNDO and suspend. Without an REU, as now | planned: step 1 for 0.83 | [LANGUAGES.md](LANGUAGES.md) |
 | DISK UTILITY (the partition tool), the RAM disk | designed | [DISKUTIL.md](DISKUTIL.md); the RAM disk as in XDOS.md |
 
 ## Shells, commands and files
