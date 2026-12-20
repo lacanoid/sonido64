@@ -48,7 +48,10 @@
 ; (txed64 and KLING: a save goes back where the file came from);
 ; CH_STAYV = a byte's address: the same while that byte is not 0.
 ; With CH_MASK the program's ch_mask is called for each entry read (ch_n,
-; its name at ch_p): carry set hides it (CHOOSE's /M).
+; its name at ch_p): carry set hides it (CHOOSE's /M). With CH_FDIR the
+; directory comes through the file API (docs/FILEAPI.md: fdir.inc's
+; records, fcall.inc and fstub.inc included before; txed64, CHOOSE,
+; KLANG); CH_FFIND: fc_find before each read (no call of the program's).
 ;
 ; Its look is Minibench's (theme.inc, docs/GUI.md): the colour RAM as the
 ; paper (white, cyan for the chosen file, light grey bars), the ink black
@@ -1014,6 +1017,9 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         ldy #>ch_t_read
         jsr ch_msg_now          ; (A = 0 after it)
 .ifdef CH_FDIR
+.ifdef CH_FFIND
+        jsr fc_find             ; (the library, or the stub: fcall.inc)
+.endif
         lda ch_drive            ; (the file API: common/fdir.inc)
         sta fdr_fcb+FC_DEV
         lda #1

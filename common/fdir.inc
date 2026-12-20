@@ -13,8 +13,9 @@
 ;   fdr_close  the file closed
 ;
 ; The record, fdr_rec (DE_N bytes):
-;   DE_NAME   16, the name without its quotes (spaces after it); the
-;             header's: the disk's or the directory's, its padding off
+;   DE_NAME   FDR_NMAX (16; Bench 26), the name without its quotes
+;             (spaces after it); the header's: the disk's or the
+;             directory's, its padding off
 ;   DE_TEXT   5, what follows the name: the type's letters ("PRG", "DIR",
 ;             a partition's "NAT"), the header's ID and DOS type ("ID 2A");
 ;             without "*" and "<"
@@ -32,20 +33,25 @@
 ;             length (0: no label, the end of a fake folder)
 ;
 ; Needs f_call (fcall.inc, FC_DIR), fstub.inc's names (FS_NOCODE for the
-; names alone). FDR_LFN the file's number (2); fdr_line and fdr_rec in
-; CHBSS with CH_SEGS (the chooser's), else here.
+; names alone). FDR_NOTYPE leaves DE_TYPE (0) and DEF_DIR out, 82 bytes
+; (Bench and the choosers go by DE_TEXT). FDR_LFN the file's number (2); FDR_LMAX a line's bytes
+; (40); fdr_line and fdr_rec in CHBSS with CH_SEGS (the chooser's), in BSS
+; with FDR_BSS, else here.
 ; ===========================================================================
 
+.ifndef FDR_NMAX
+FDR_NMAX  = 16                  ; a name's bytes kept (Bench: 26, sd2iec's)
+.endif
 DE_NAME   = 0
-DE_TEXT   = 16
-DE_NLEN   = 21
-DE_KIND   = 22
-DE_FLAG   = 23
-DE_TYPE   = 24
-DE_BLK    = 25
-DE_LOFF   = 27
-DE_LLEN   = 28
-DE_N      = 29
+DE_TEXT   = FDR_NMAX
+DE_NLEN   = FDR_NMAX+5
+DE_KIND   = FDR_NMAX+6
+DE_FLAG   = FDR_NMAX+7
+DE_TYPE   = FDR_NMAX+8
+DE_BLK    = FDR_NMAX+9
+DE_LOFF   = FDR_NMAX+11
+DE_LLEN   = FDR_NMAX+12
+DE_N      = FDR_NMAX+13
 DEK_FILE  = 0
 DEK_HEAD  = 1
 DEK_FREE  = 2
@@ -57,7 +63,9 @@ DET_CBM   = 5
 DET_DIR   = 6
 DET_OTHER = 7
 DET_PART  = 8
+.ifndef FDR_LMAX
 FDR_LMAX  = 40                  ; a line's bytes at most (a 1581's: 32)
+.endif
 .ifndef FDR_LFN
 FDR_LFN   = 2
 .endif
@@ -66,6 +74,7 @@ fdr_open:
         sta fdr_fcb+FC_NLEN
         stx fdr_fcb+FC_NAME
         sty fdr_fcb+FC_NAME+1
+.ifndef FDR_NOTYPE
         stx @n+1                ; "$=": a partition list
         sty @n+2
         ldx #0
@@ -77,6 +86,7 @@ fdr_open:
         bne :+
         ldx #DET_PART
 :       stx fdr_pt
+.endif
         ldx #DEK_HEAD           ; the first line: the header
         stx fdr_hd
         ldy #FN_OPEN
@@ -133,7 +143,7 @@ fdr_next:
         beq @ne
         cmp #$22
         beq @nq
-        cpx #16
+        cpx #FDR_NMAX
         bcs @nm
         sta fdr_rec+DE_NAME,x
         inx
@@ -177,6 +187,7 @@ fdr_next:
 @r:     rts
 @ty:    lda fdr_rec+DE_KIND
         bne @ok
+.ifndef FDR_NOTYPE
         ldy fdr_pt              ; the type: "$=P"'s rows, else its letters
         bne @tk
         ldx #0
@@ -203,6 +214,7 @@ fdr_next:
         lda #DEF_DIR
         ora fdr_rec+DE_FLAG
         sta fdr_rec+DE_FLAG
+.endif
 ; a separator: the name starts and ends with two or more of one of - = *
 ; (fakedir.inc's rule); its label between the runs and the spaces
 @sep:   ldy fdr_rec+DE_NLEN
@@ -250,19 +262,26 @@ fdr_next:
         cmp fdr_c
 :       rts
 
+.ifndef FDR_NOTYPE
 fdr_types: .byte "DELSEQPRGUSRRELCBMDIR"
+.endif
 fdr_runs:  .byte "-=*"
 fdr_fcb:   .byte 0, FDR_LFN, 0, 8, 0, 0, 0, 0, 0, 0, <fdr_line, >fdr_line
+.ifndef FDR_NOTYPE
 fdr_pt:    .byte 0              ; DET_PART: a partition list
+.endif
 fdr_c:     .byte 0              ; the separator's character
 fdr_hd:    .byte 0              ; DEK_HEAD: the first line next
 
 .ifdef CH_SEGS
         .pushseg
         .segment "CHBSS"
+.elseif .defined(FDR_BSS)
+        .pushseg
+        .segment "BSS"
 .endif
 fdr_line:  .res FDR_LMAX+1      ; f_dir's line
 fdr_rec:   .res DE_N            ; the record
-.ifdef CH_SEGS
+.if .defined(CH_SEGS) .or .defined(FDR_BSS)
         .popseg
 .endif

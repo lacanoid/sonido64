@@ -74,7 +74,7 @@ The files library in xdos64: 1-1.5 KB with the serial bus and assigns (under the
 
 | Field | What |
 | --- | --- |
-| `DE_NAME` 16, `DE_NLEN` | the name without quotes (the header's: its padding off) |
+| `DE_NAME` 16 (`FDR_NMAX`), `DE_NLEN` | the name without quotes (the header's: its padding off) |
 | `DE_TEXT` 5 | after the name: the type's letters (`PRG`, `NAT`), the header's ID and DOS type (`S6 3D`); no `*`, `<` |
 | `DE_KIND` | `DEK_FILE` 0, `DEK_HEAD` 1 (the first line), `DEK_FREE` 2 (no quotes: BLOCKS FREE, `DE_BLK` the blocks free; 65535: 16 MB or more) |
 | `DE_FLAG` | `DEF_LOCK` (`<`), `DEF_SPLAT` (`*`), `DEF_SEP` (a separator, [fakedir.inc](../common/fakedir.inc)'s rule), `DEF_DIR` (DIR, CBM, a `$=P` row) |
@@ -86,11 +86,19 @@ The files library in xdos64: 1-1.5 KB with the serial bus and assigns (under the
 - **txed64 0.41**, the first user (`CH_FDIR` in [chooser.inc](../common/chooser.inc): its own read, parse and fakedir.inc left out, 587 bytes to 318): +157 bytes in CHCODE, +23 in FCODE, the file 15381 to 15561. The others measured (bytes of directory code): Bench 646 (read_dir, parse_line, mb_fake, fd_sep), the chooser 587 in each of 7 (CHOOSE, READ, CHECKLIST, KLANG, MIDIPLAY, KLING, txed64), PIP 436, GETINFO 219, UPDATEDB and PREFS SCAN 160 (appscan.inc), CLI's DIR 335 and imon's 145 (TALK/ACPTR to the screen: kept, the listing as sent), DUP (U1 blocks: its own). A program without the stub would carry it for f_dir (fcall.inc 97, fstub.inc 244, fdir.inc 426, against 269 of its own left out): about +500 bytes for CHOOSE, more than READ, KLANG and MIDIPLAY have; so only txed64, which had the stub. Next where it pays most: Bench (646 bytes of its own; drive U's lines could come in the same format).
 - **Tested** (VICE 3.10, PAL; a 1581 .d81 with separators on 8, a 1541 .d64 on 9, the host folder on 10; no xdos64, XDOS64, XDOS64S): txed64's chooser, drives 8 (a fake folder opened), 9 and 10: the screens' text the same as 0.40's; a test program's records for `$`, `$:K*` and `$=P` (the host folder: the header and BLOCKS FREE only) the same in all three, a locked, a splat and a CBM entry patched in.
 
+### Its users (0.82)
+
+The user: "f_dir in bench and chooser". Options added to fdir.inc (txed64's build unchanged, byte for byte): `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_LMAX` a line's (40; Bench 79), `FDR_BSS` the line and record in BSS, `FDR_NOTYPE` without `DE_TYPE` and `DEF_DIR` (82 bytes less: Bench and the choosers go by `DE_TEXT`); chooser.inc's `CH_FFIND`: `fc_find` before each read (a program that has no start of its own for it).
+
+- **Bench 0.81** (all four builds): `read_dir` through `fdr_open`/`fdr_next` (the library, else the stub: XDOS64S and no xdos64; `$=P` too), `parse_line` and `mb_fake` from the record, the header from the line as sent (a host folder's ID keeps its column), fakedir.inc out; `d_sum`, xdos64's cache stamp, from each line's bytes; OPEN's own error (5) still NO DRIVE, the bus's an empty list and the drive's answer. In: the stub, the switch, fdir.inc; out: 250 bytes of its own: **+426** in each: UBENCH 19672 → 20098, BENCH 19096 → 19522, MB64 15628 → 16054, the plain disk's UBENCH 16629 → 17055.
+- **CHOOSE 0.29**: 5759 → 6154 (+395). **KLANG 0.30**: 22447 → 22864 (+417 in the file; the switch in FONT2, fakedir.inc's place after the font; 1073 bytes left in TABLES).
+- **Not converted, no room** (the stub, the switch and fdir.inc are 661 bytes, the chooser's own 269 out: about +390 and 70 of BSS): **READ** (the stub in rd_kern's place too: 63 bytes over $51FF in BSS, 27 left in CODE), **CHECKLIST** (tried: MAIN2 370 bytes over, HIGH 62), **KLING** (1 byte free in HIGH, MAIN full), **MIDIPLAY** (26 bytes in HICODE, 227 in CODE; and another agent's file this round). CALC and ISHOWSPEED have no chooser.
+
 ## In order
 
 1. The serial bus with the switch, `f_open`/`f_read`/`f_write`/`f_close`, the stub; first users the languages (one shared file runtime, `languages/rt.asm`).
 2. READ, txed64, MIDIPLAY's loader (0.81).
-3. `f_dir`, `common/fdir.inc` (0.82): the chooser in txed64 first; Bench, the other choosers, PIP, GETINFO, UPDATEDB later.
+3. `f_dir`, `common/fdir.inc` (0.82): the chooser in txed64 first, then Bench, CHOOSE and KLANG; PIP, GETINFO, UPDATEDB later.
 4. Assigns and ASSIGN in CLI.
 5. The Ultimate's source, then the REU RAM disk.
 
