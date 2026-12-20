@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `19733 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `19733 BYTES FREE, 19486 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `19669 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `19669 BYTES FREE, 19422 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.

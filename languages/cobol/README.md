@@ -65,9 +65,9 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$62B0 (0.21) |
-| the source | from $62B0 (up to $A900) |
-| the tokens | above the source |
+| the code | $0801-$642A (0.22) |
+| the source | from $642A (up to $A900) |
+| the tokens | above the source; with xdos64 and an REU, while RUN runs, from 248 bytes after the source's start (the source in the REU: [below](#the-reu-cobol-022-release-083)) |
 | the items | down from $B100 |
 | the tables | $B100-$BFE3 (under BASIC's ROM) |
 
@@ -145,9 +145,9 @@ The user: "could we use REU (c64 version, too) to enable running bigger stuff?",
 
 - **How**: RUN (`prep`'s `lxinit`, `srcout`) keeps SRC-$A900, the whole source room, as xdos64's block `COBOL.SRC` (`rx_put`, [docs/XDOS.md](../../docs/XDOS.md#the-reu)), reads the EBR's block table (the REU's last page, 248 bytes) to find its pages, and the lexer fetches each line from there into LBUF (`farline`: one DMA of 248 bytes; LBUF at SRC, the tokens after it). The prompt (`mready`: the end, an error, RUN/STOP + RESTORE, a warm start) and MAKE bring it back (`srcback`, `rx_get`) while `SRCOUT` says it is out. Only through xdos64: nothing is written in the REU outside the block it hands out, and the block is always the whole room, so it goes back into its own pages at every RUN and never leaks. A block not found again (the EBR spoilt meanwhile) leaves an empty source, not a broken one.
 - **When**: xdos64 (XDOS64S too) with its REU code (`XU`, `rxc_ok`). `rx_put` refused (the EBR's 7 entries taken, XDOS's partition full): as without. No REU or no xdos64: exactly as 0.21, the source read where it is.
-- **A made program** (MAKE) has the same code: with xdos64 and an REU it keeps its source as `COBOL.SRC` too, so a program that needs the REU runs made as well; it ends without bringing it back (no prompt).
-- **The room**: the banner says `19733 BYTES FREE, 19486 TO RUN` with the REU (`rxroom`: the tokens' and items' room, whatever the source's size), `19733 BYTES FREE` without. The code 314 bytes bigger (93 blocks; 20047 free in 0.21). Running (`DTOP - EOFPOS`, CALL "FRE"'s): POLYSORT ROOM_NOREU bytes without the REU (836 in 0.21), ROOM_REU with it; POLYDBF DBF_NOREU and DBF_REU.
-- **POLYBIG** (`examples/polybig.cbl`): POLYSORT with 60 records in memory, not 15 (`TN PIC X(32) OCCURS 60`, 1440 bytes more): 3 runs, 2 + 1, 2 phases. Without the REU `?OUT OF MEMORY ERROR IN 2760`; with it (VICE PAL, the languages disk, Bench, a true 1581, warp) the 150 records sorted, 0 out of order, 279 s.
+- **A made program** (MAKE) has the same code: with xdos64 and an REU it keeps its source as `COBOL.SRC` too, so a program that needs the REU runs made as well (POLYBIG, in VICE); it ends without bringing it back (no prompt).
+- **The room**: the banner says `19669 BYTES FREE, 19422 TO RUN` with the REU (`rxroom`: the tokens' and items' room, whatever the source's size), `19669 BYTES FREE` without. The code 378 bytes bigger (93 blocks; 20047 free in 0.21): 314 this, 64 the assigns (`fs_as`, fstub.inc). Running (`DTOP - EOFPOS`, CALL "FRE"'s): POLYSORT 458 bytes without the REU (836 in 0.21), 13292 with it; POLYDBF 462 and 13293 (before its .DBF buffers); POLYBIG 11850 with it. In VICE (PAL, the languages disk, Bench, xdos64 0.29, a true 1581, warp), with a 16 MB REU and without: POLYSORT and POLYDBF the 150 records sorted, 0 out of order, 379-393 s; RUN/STOP + RESTORE during RUN and the end both bring the source back (LIST).
+- **POLYBIG** (`examples/polybig.cbl`): POLYSORT with 60 records in memory, not 15 (`TN PIC X(32) OCCURS 60`, 1440 bytes more): 3 runs, 2 + 1, 2 phases. Without the REU `?OUT OF MEMORY ERROR IN 2720`; with it (VICE PAL, the languages disk, Bench, a true 1581, warp) the 150 records sorted, 0 out of order, 280 s; made (MAKE"PBIG", RUN"PBIG") the same.
 - **FORTRAN** (step 2, a "could"): not done. Its C64 layout keeps the compiled program below the compiler ($0801-$6000) and the source above it, so the source's room freed is not next to the program's; it needs FORTRAN128's layout (the source where the programs go, 0.24) beside the one without an REU, in the shared comp.asm. comp.asm and rt.asm are unchanged.
 
 ### Keeping the source far always (step 3: a design, the user decides)
@@ -158,4 +158,4 @@ The source is out only while RUN runs; at the prompt it is in bank 0, so it is s
 - **xdos64**: the REU's room must come from it, and `rx_put` keeps only a copy of the C64's memory (at most 255 pages): a source bigger than the C64's room needs a new call, pages kept for a name without a copy (`rx_alloc`), or a partition `COBOL` made by the user (`XDOS64 REU:`). A NEEDS.md item.
 - **Costs**: about 1-1.5 KB more editor code in each language, which a C64 without an REU pays too (less room there) unless it is a build of its own; LIST and RENUM a DMA or a copy a line (fast with the REU, a few ms a line on the 128).
 - **Risks**: the source then lives only in the REU or bank 1: a program that writes the REU outside xdos64's map (MIDIPLAY's cache without a partition, another system's RAM disk) or a crash loses it; suspend and the crash record keep the C64's 64 KB only. The editor is the heart of three languages: a regression there costs all of them.
-- **Worth it?** Only with step 4: a 40 KB source makes some 20 KB of tokens and items, more than the 19.5 KB to run in, so it still could not RUN until the tokens or the data go far too. Step 2 (the editor, 5.3 KB, and the DATA and PROCEDURE readers, 2 KB, out of memory while a program runs) and step 4 (big tables in the REU) give running programs more for less risk; step 3 is for programs that are mostly text.
+- **Worth it?** Only with step 4: a 40 KB source makes some 20 KB of tokens and items, more than the 19.4 KB to run in, so it still could not RUN until the tokens or the data go far too. Step 2 (the editor, 5.3 KB, and the DATA and PROCEDURE readers, 2 KB, out of memory while a program runs) and step 4 (big tables in the REU) give running programs more for less risk; step 3 is for programs that are mostly text.
