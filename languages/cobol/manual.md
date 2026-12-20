@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `25087 BYTES FREE`; NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `19669 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `19669 BYTES FREE, 19422 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -273,6 +273,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "STARS"`: twinkling stars. Use 81 (a ball) instead of 42, or only red stars (colour 2).
 - `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
 - `LOAD "POLYSORT"`: watch a big sort: PEOPLE.DAT is cut into sorted pieces, and the pieces are merged on three files, the way computers sorted on tapes. Press 1 to go slowly; SPACE stops it, RETURN does one step. Make it sort 10 records at a time: change each 15 to 10, and the 14 to 9. How many runs and phases now?
+- `LOAD "POLYBIG"`: POLYSORT with 60 records in memory, not 15: 3 runs, 2 phases. It needs an REU: without one it stops with `?OUT OF MEMORY`.
 
 - `LOAD "EDITDAT"`: POLYSORT's PEOPLE.DAT as cards on a form (a score, a name, a city, a year). N and P go through them, F finds a name, A adds one, C changes it, D deletes it, Q saves and quits. Add yourself with a score of 999, then run POLYSORT: are you first? Give the NAME field a colour of its own with FOREGROUND-COLOR.
 - `LOAD "EDITDBF"` and `LOAD "POLYDBF"`: the same two programs on PEOPLE.DBF, a dBase file; POLYDBF writes SORTED.DBF. LIST them: only the files' names are different. Copy SORTED.DBF to a PC and open it in a spreadsheet.
@@ -291,7 +292,7 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 

@@ -30,7 +30,7 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | COBOL | C64 | C128 |
 | --- | --- | --- |
 | the interpreter | $0801-$52DC | $1C01-$7BC8 |
-| the source, its tokens, the items (down from the top) | $62B0-$B100 (20047 free: 0.21, release 0.82) | the source up to $B900 (16146: 0.23); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (0.22, [cobol/README.md](../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
+| the source, its tokens, the items (down from the top) | $642A-$B100 (19669 free: 0.22, release 0.83); with xdos64 and an REU, while RUN runs, the source in the REU and 19422 for the tokens and items ([cobol/README.md](../languages/cobol/README.md#the-reu-cobol-022-release-083)) | the source up to $B900 (16146: 0.23); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (0.22, [cobol/README.md](../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
 | the tables | $B100-$BFE3 | $B900-$BFEB, RUN's big ones $1300-$1B70 |
 
 | APL | C64 | C128 |
