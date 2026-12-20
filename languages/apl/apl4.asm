@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.20 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.21 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.20 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.21 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -755,7 +755,7 @@ cdr3:   JSR rt_prs
         LDA #13
         JMP CHROUT
 
-; ---------------- the listing scrolled (0.20) ----------------
+; ---------------- the listing scrolled (0.20, 0.21) ----------------
 ; edscrl: comp.asm's edwait gives it a key (A; C clear: done with). The
 ; user: "some c64 programs, especially monitors have a feature where one
 ; can "scroll" the listing by using CRSR up/down when on the top or bottom
@@ -763,17 +763,46 @@ cdr3:   JSR rt_prs
 ; prints it, and a row is ours when a line begins there with a name and
 ; its arrow (NAME<-...). CRSR up on the top row brings in the name before
 ; the first one on the screen, down on the bottom row the one after the
-; last; none there: the last name, the first
+; last; none there: the last name, the first. (0.21, as FORTRAN's 0.23;
+; the user on a long line's lost row: "Fix it") a name's rows are counted
+; first (acount), made, then its lines printed in them (C64: AUTODN off);
+; the screen kept full (lines after it fill the room) and whole (a line's
+; first row left at the bottom: the name before brought in too); past the
+; last name CRSR down scrolls empty rows in; C= + CRSR down: the bottom
+; row, C= + CRSR right: the line's end (comp.asm's edend)
 SKEY = $2B                      ; (zero page $2B-$2F: BASIC's, unused here)
 SCOL = $2C
 SROW = $2D
 SPEND = $2E
 SDIR = $2F                      ; +1 down, -1 up: the next name's step
+EDK = SKEY                      ; (edend's: the key, a row, its rows, a width)
+EDR = SROW
+EDN = SPEND
+EDG = SDIR
+qxno:   LDA SKEY                ; (C set: not ours, A kept for the echo)
+        SEC
+        RTS
 edscrl: STA SKEY
         SEC
         JSR PLOT                ; X the row, Y the column
         STY SCOL
-        LDY #1
+        LDA QTSW
+        ORA INSRT
+        BNE qxno
+qxc:    LDA SHFLAG              ; (0.21) C= held: the user's "a key
+        AND #2                  ;  combination to quickly go to the bottom
+        BEQ qx0                 ;  line, perhaps C=DOWN? C=RIGHT could mean
+        LDA SKEY                ;  end of line." (the KERNAL's C= + CRSR
+        AND #$7F                ;  keys are SHIFT's: $91, $9D)
+        CMP #29
+        BNE qxc1
+        JMP edend
+qxc1:   CMP #17
+        BNE qx0
+        LDX #24                 ; C= + CRSR down: the bottom row, column 0
+        LDY #0
+        JMP qs8a
+qx0:    LDY #1
         LDA SKEY
         CMP #17                 ; CRSR down: on the bottom row
         BNE qx1
@@ -785,9 +814,6 @@ qx1:    LDY #$FF
         TXA
         BNE qxno
 qx2:    STY SDIR
-        LDA QTSW
-        ORA INSRT
-        BNE qxno
 qx3:    JSR aprow               ; the name of the row nearest the edge
         BCS qx5
         TXA                     ;  (rows towards the other edge)
@@ -805,22 +831,129 @@ qx5:    CLC
         LDA SYMI
         ADC SDIR
         STA SYMI
+        BIT SDIR
+        BPL qd0
+        JMP qu0
+qd0:    LDA #25                 ; down: no free row at the bottom yet
+        STA SFREE
+        STA SCUR
+        LDA SYMI
+        CMP SYMN
+        BCC qd1
+        LDA #1                  ; (0.21) past the last, the user: "it should
+        STA SN                  ;  continue scrolling up empty lines": a row
+        BNE qd2                 ;  made, empty, the cursor on it
+qd1:    JSR acount
+qd2:    LDA SFREE               ; room for its rows?
+        CLC
+        ADC SN
+        CMP #26
+        BCC qd5
+        LDA SFREE               ; (none left: a name taller than the
+        BEQ qd5                 ;  screen, printed as it comes)
+qd3:
+.ifdef C128
+        LDX #1                  ; (128: its scroll takes a row: a top line's
+        JSR edcont              ;  second row goes after it)
+        PHP
+.endif
+        LDX #24                 ; no: the screen up, a RETURN on the bottom
+        LDY #0                  ;  row (the C64's: the top line's rows all)
+        CLC
+        JSR PLOT
+        LDA #13
+        JSR CHROUT
+        SEC
+        JSR PLOT                ; X: 25 - the rows gone
+qd4:    DEC SCUR
+        DEC SFREE
+        BPL qd4a
+        INC SFREE
+qd4a:   INX
+        CPX #25
+        BCC qd4
+.ifdef C128
+        PLP
+        BCS qd3
+.endif
+        JMP qd2
+qd5:    LDA SYMI
+        CMP SYMN
+        BCS qd8
+        LDX SFREE
+        JSR aplist
+        LDA SFREE
+        CLC
+        ADC SN
+        STA SFREE
+        CMP #25
+        BCS qd6
+        INC SYMI                ; rows left: the next name in them
+        LDA SYMI
+        CMP SYMN
+        BCC qd1
+qd6:    LDX SCUR                ; the cursor: the first new name's row
+        BPL qx7
+        LDX #0
+        BEQ qx7
+qd8:    LDX #24                 ; (past the last: the bottom row)
+        BNE qx7
+qu0:    LDA SYMI                ; up (the first on the screen: none before)
         CMP SYMN
         BCS qx9
-        LDA #13                 ; up: from the top row's start
-        BIT SDIR
-        BPL qx6
+        LDA #0                  ; the rows put in at the top
+        STA SFREE
+qu1:    JSR acount
+        LDA SFREE
+        CLC
+        ADC SN
+        STA SFREE
+        LDA #25                 ; the rows that go at the bottom: a line's
+        SEC                     ;  first row left there?
+        SBC SN
+        BCS qu2
+        LDA #0
+qu2:    TAX
+        LDA #0
+        STA SCUT
+        JSR edcont
+        ROR SCUT
+.ifndef C128
+        LDA SN                  ; (C64) the screen down its rows (128: the
+        CMP #25                 ;  editor's ESC I, a row as each line is
+        BCC qu3                 ;  printed, its second row its own)
+        LDA #25
+qu3:    STA SCC
+qu4:    JSR sdown
+        DEC SCC
+        BNE qu4
+.endif
         LDX #0
+        JSR aplist
+        BIT SCUT
+        BPL qu8
+        DEC SYMI                ; a line cut: the name before too
+        LDA SYMI
+        CMP SYMN
+        BCC qu1
+.ifdef C128
+        LDX #24                 ; none: the row blank (128: ESC Q)
         LDY #0
         CLC
         JSR PLOT
-        LDA #0                  ;  (down: a RETURN first, a new row)
-qx6:    STA SPEND
-        JSR aplist
+        LDA #27
+        JSR CHROUT
+        LDA #'Q'
+        JSR CHROUT
+.else
+        LDA #24                 ; none: the row blank
+        JSR blrow
+.endif
+qu8:    LDX SFREE               ; the cursor: the row above the old top one
+        DEX
+        CPX #25
+        BCC qx7
         LDX #24
-        BIT SDIR
-        BPL qx7
-        LDX #0
 qx7:
 .ifndef C128
         LDA SCOL                ; (a line's second row: its column there)
@@ -830,38 +963,101 @@ qx7:
         STA SCOL
 .endif
 qx8:    LDY SCOL                ; the cursor back on its column
-        CLC
+qs8a:   CLC
         JSR PLOT
 qx9:    CLC
         RTS
-qxno:   LDA SKEY
-        SEC
-        RTS
-; aplist: SYMI's lines (wrsym) through afilt, the last RETURN left out
-aplist: LDA IBSOUT
-        STA SOUT
-        LDA IBSOUT+1
-        STA SOUT+1
-        LDA #<afilt
-        STA IBSOUT
-        LDA #>afilt
-        STA IBSOUT+1
+; acount: (0.21) SN the rows SYMI's lines take as they are printed: a row
+; each 40 characters (the 128's 80 columns: 80), a line two rows at most,
+; then another; a RETURN the next row (C64: after a line of 40 or 80 too;
+; 128: not, it stays on the row the editor opened for it)
+acount: LDA #0
+        STA SN
+        STA SCC
+        LDA #<acnt
+        LDX #>acnt
+        JMP awr
+acnt:   PHA
+        CMP #13
+        BEQ qc2
 .ifdef C128
-        LDA #$FF                ; (128: no row before)
-        STA SROW
+        LDA #0
+        STA SWR
+        INC SCC
+        LDA SCC
+        BIT qu_80               ; (80 columns: in twos)
+        BPL qc1
+        LSR
+        BCS qc9
+qc1:    CMP #40
+        BEQ qc3
+        CMP #80
+        BNE qc9
+        LDA #0                  ; (its two rows full: another line)
+        STA SCC
+qc3:    INC SN
+        INC SWR
+        BNE qc9
+qc2:    LDA SWR                 ; (RETURN right after a row filled: none)
+        BNE qc8
+        INC SN
+qc8:    LDA #0
+        STA SCC
+        STA SWR
+.else
+        INC SCC
+        LDA SCC
+        CMP #40
+        BEQ qc3
+        CMP #80
+        BNE qc9
+qc2:    LDA #0
+        STA SCC
+qc3:    INC SN
 .endif
-        JSR inrow               ; (up: a row put in)
+qc9:    PLA
+        CLC
+        RTS
+; aplist: SYMI's lines (wrsym) from row X's start through afilt, the last
+; RETURN left out (C64: AUTODN off, the rows made for them)
+aplist: LDY #0
+        CLC
+        JSR PLOT
+        LDA #0
+        STA SPEND
+.ifdef C128
+        LDA #$FF                ; (128: no row before; up: a row put in)
+        STA SROW
+        JSR inrow
+.else
+        STA AUTODN
+.endif
+        LDA #<afilt
+        LDX #>afilt
+        JSR awr
+.ifndef C128
+        LDA #1                  ; (as curoff's)
+        STA AUTODN
+.endif
+        LDA #0                  ; (quotes and reverse off)
+        STA QTSW
+        STA RVS
+        RTS
+; awr: SYMI's lines (wrsym) through the filter at A (low), X (high)
+awr:    LDY IBSOUT
+        STY SOUT
+        LDY IBSOUT+1
+        STY SOUT+1
+        STA IBSOUT
+        STX IBSOUT+1
         JSR wrsym
         LDA SOUT
         STA IBSOUT
         LDA SOUT+1
         STA IBSOUT+1
-        LDA #0                  ; (quotes and reverse off)
-        STA QTSW
-        STA RVS
         RTS
-; afilt: CHROUT's RETURN kept back until the next character (up: a row
-; put in for it, so that the rows under it are kept)
+; afilt: CHROUT's RETURN kept back until the next character (128, up: a
+; row put in for it, so that the rows under it are kept)
 afilt:  CMP #13
         BNE qf1
         STA SPEND
@@ -875,73 +1071,26 @@ qf1:    PHA
 .endif
         LDA #13
         JSR afout
+.ifdef C128
         JSR inrow
+.endif
 qf2:    LDA #0
         STA SPEND
         PLA
 afout:  JMP (SOUT)
-; inrow: (up only) a blank row put in at the cursor's, the rows under it
-; down one (the bottom one lost); X and Y kept
+.ifdef C128
+; inrow: (128, up only) the editor's ESC I: a blank row put in at the
+; cursor's, the rows under it down one (the bottom one lost)
 inrow:  BIT SDIR
         BPL qi9
-.ifdef C128
-        JSR qfpos               ; (128) a RETURN right after a line of 40
-        CMP SROW                ;  stays on the row the editor opened for
-        BEQ qi9                 ;  it: that row is new already
-        LDA #27                 ; the editor's ESC I
+        JSR qfpos               ; (a RETURN right after a line of 40 stays
+        CMP SROW                ;  on the row the editor opened for it:
+        BEQ qi9                 ;  that row is new already)
+        LDA #27
         JSR afout
         LDA #'I'
         JMP afout
-.else
-        TXA
-        PHA
-        TYA
-        PHA
-        SEC
-        JSR PLOT
-        STX SROW
-        LDX #23
-qi1:    CPX SROW                ; rows 23 to the cursor's: a row down
-        BCC qi2
-        TXA
-        PHA
-        LDY #0
-        JSR rt_scrad
-        JSR qirow
-        JSR rt_coladr
-        JSR qirow
-        PLA
-        TAX
-        DEX
-        BPL qi1
-qi2:    LDA SROW                ; the cursor's row blank, in the ink's colour
-        LDY #0
-        JSR rt_scrad
-        LDA #32
-        JSR qifill
-        JSR rt_coladr
-        LDA COLOR
-        JSR qifill
-        LDX #24
-qi3:    CPX SROW                ; the line links: bit 7 from the row above
-        BEQ qi4
-        LDA LDTB1-1,X
-        EOR LDTB1,X
-        AND #$80
-        EOR LDTB1,X
-        STA LDTB1,X
-        DEX
-        BNE qi3
-qi4:    LDA LDTB1,X             ; (a line begins on the cursor's row)
-        ORA #$80
-        STA LDTB1,X
-        PLA
-        TAY
-        PLA
-        TAX
-.endif
 qi9:    RTS
-.ifdef C128
 qfpos:  TXA                     ; A: the cursor's row; X and Y kept
         PHA
         TYA
@@ -956,6 +1105,41 @@ qfpos:  TXA                     ; A: the cursor's row; X and Y kept
         LDA SPEND
         RTS
 .else
+; sdown: (C64) the screen and its colours a row down from the top (the
+; bottom row lost), the top row blank; the line links (LDTB1) with them
+sdown:  LDX #23
+qi1:    TXA
+        PHA
+        LDY #0
+        JSR rt_scrad
+        JSR qirow
+        JSR rt_coladr
+        JSR qirow
+        PLA
+        TAX
+        DEX
+        BPL qi1
+        LDA #0
+        JSR blrow
+        LDX #24
+qi3:    LDA LDTB1-1,X           ; bit 7 from the row above
+        EOR LDTB1,X
+        AND #$80
+        EOR LDTB1,X
+        STA LDTB1,X
+        DEX
+        BNE qi3
+        LDA LDTB1               ; (a line begins on the top row)
+        ORA #$80
+        STA LDTB1
+        RTS
+; blrow: row A blank, in the ink's colour
+blrow:  LDY #0
+        JSR rt_scrad
+        LDA #32
+        JSR qifill
+        JSR rt_coladr
+        LDA COLOR
 qifill: LDY #39
 qif1:   STA (PTR),Y
         DEY
