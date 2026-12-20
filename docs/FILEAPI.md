@@ -1,4 +1,4 @@
-# The file API (design; steps 1-3 built, 0.80-0.82)
+# The file API (design; steps 1-4 built, 0.80-0.83)
 
 The user (2026-12-18): "perhaps we could make some use of a more sophisticated api for file handling (which would fall back to kernal on small and simple xdos builds or without xdos). sort of like cp/m. this could also handle other stuff we considered, such as assigns and possibly other abstractions as well." And: "stub version would have to be very tiny."
 
@@ -20,7 +20,7 @@ The user (2026-12-18): "perhaps we could make some use of a more sophisticated a
 | `f_load`, `f_save` | name, address (and end) | the whole file, the fast way ([SPEED.md](SPEED.md)) |
 | `f_dir` | FCB on `$` | one line a call; `common/fdir.inc` makes it a record (step 3) |
 | `f_err` | error number | its text |
-| `f_assign` | name, target | set or cleared (CLI's ASSIGN) |
+| `f_assign` | the table, or a name | read or written whole; a name made the assign's (step 4) |
 
 **The control block** (16 bytes): the source (serial bus, Ultimate, REU, cartridge), the drive and channel, the mode, the state (open, EOF, error), a pointer to the name, and room for the source's own (the Ultimate's file number, the REU offset).
 
@@ -94,12 +94,26 @@ The user: "f_dir in bench and chooser". Options added to fdir.inc (txed64's buil
 - **CHOOSE 0.29**: 5759 → 6154 (+395). **KLANG 0.30**: 22447 → 22864 (+417 in the file; the switch in FONT2, fakedir.inc's place after the font; 1073 bytes left in TABLES).
 - **Not converted, no room** (the stub, the switch and fdir.inc are 661 bytes, the chooser's own 269 out: about +390 and 70 of BSS): **READ** (the stub in rd_kern's place too: 63 bytes over $51FF in BSS, 27 left in CODE), **CHECKLIST** (tried: MAIN2 370 bytes over, HIGH 62), **KLING** (1 byte free in HIGH, MAIN full), **MIDIPLAY** (26 bytes in HICODE, 227 in CODE; and another agent's file this round). CALC and ISHOWSPEED have no chooser.
 
+## As built (0.83): step 4
+
+The user: "assigngs and what depends on them we will move to next release." (0.82), then "merge suspend, apl scrolling, assigns, forth".
+
+- **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset (the REU keeps it; [XDOS.md](XDOS.md#assigns)). 8 entries of 32 bytes (`AS_` in [ultapi.inc](../common/ultapi.inc)): a header ("AS" 1), then each the name (4, spaces after), the drive, the path's length and the path (26, as the drive takes it: `//MUSIC/`). Made anew, with the given ones alone, when XDOS's blocks are. No REU: no assigns (the user's "no REU: essentials only").
+- **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell; entries like the others (cleared, set again as any). **Home** ([INSTALL.md](INSTALL.md#what-must-change)) is `SYS:` for now: its path comes with the installer's `RUN64.HOM`, which will fill `SYS:`'s entry; no `HOME:` of its own.
+- **Names through `f_open`** (and so `f_dir`'s `$`): 1-4 letters and `:` at the start (after a `$` or `@`, kept), not on channel 15. `M:FILE` with M = `10//MUSIC/` opens `//MUSIC/:FILE` on drive 10; with no path, `FILE` (no `:`: VICE's drive refused `:FILE`). `FA` is the drive after it (the FCB is not changed). An assign not set: carry, `FE_AS` ($41). Other names go as they are.
+- **`f_assign`** (function 39, API 15): A = `FAS_GET` / `FAS_PUT` (X/Y a page in plain RAM: the table read or written whole; the program edits it, so the core keeps no logic for it), `FAS_RES` (the name SETNAM and SETLFS set made the assign's at `AS_BUF`, ult_cbuf's place, as `f_open` does: for a program that opens with the KERNAL). Carry, A = 0: none (no REU, XDOS64S, an older xdos64).
+- **The code is in the REU**: ASLIB, 252 bytes, a page of its own (`RX_ASC`), brought over the program cache's list page in the window (only `xc_save` writes that back) by two RXLIB entries (`as_fo0`, `as_ask0`, `as_pdma`: 53 bytes of RXLIB, 135 left). The library under the KERNAL: 13 bytes (the table's entry, `xa_res`/`xa_ask` before `xb_ask`, which now falls into `xr_call`; `xf_aop` before OPEN). So an `f_open` with an REU costs one RXLIB call more (about 10 ms; Bench's listing too). XDOS64S: none.
+- **The stub** ([fstub.inc](../common/fstub.inc), `fs_as`, 58 bytes): a name with an assign answers `FE_AS`, others as now; left out with `FS_DIR` (directory readers open `$` names only: Bench, CHOOSE, KLANG, txed64 unchanged) or `FS_NOAS`. FORTRAN and COBOL take it at their next build (+64 bytes, +80 for COBOL128; their `.r64` files here are not rebuilt).
+- **ASSIGN** (`cmds/assign.s`, 0.01, 791 bytes; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`, CLI 0.24): `ASSIGN` lists (`M:    10 //MUSIC/`, drives right-aligned), `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)); HELP's `ASSIGN.MD`.
+- **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`, `LOAD "PROG:CIRCLE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not txed64**: it opens with the KERNAL's OPEN (reading and writing through the API), so a typed `M:NOTES` goes to its drive as it is; it needs `FAS_RES` before its OPENs and the save's scratch, and room (14 bytes over with the stub's check). CLI's typed program names and its `$` (TALK/ACPTR) neither: next.
+- **Tested** (VICE 3.10, PAL and NTSC; REU 16 MB and none; the host folder on 10; XDOS64, its DEV build, XDOS64O, XDOS64S, none): ASSIGN's list, set, clear and its errors; the table after a reset and XDOS64 run again; FORTRAN's `LOAD "M:HELLO"` from drive 10; Bench's drive 8 as before. VICE's host folder ignores `//MUSIC/` (the file came from its root): the path itself on a real drive is to test.
+
 ## In order
 
 1. The serial bus with the switch, `f_open`/`f_read`/`f_write`/`f_close`, the stub; first users the languages (one shared file runtime, `languages/rt.asm`).
 2. READ, txed64, MIDIPLAY's loader (0.81).
 3. `f_dir`, `common/fdir.inc` (0.82): the chooser in txed64 first, then Bench, CHOOSE and KLANG; PIP, GETINFO, UPDATEDB later.
-4. Assigns and ASSIGN in CLI.
+4. Assigns and ASSIGN in CLI (0.83).
 5. The Ultimate's source, then the REU RAM disk.
 
 Until then (0.78): xdos64 hooks the KERNAL's ICHKIN/ICKOUT and ICLRCH to run serial-bus files at 1 MHz for every program unchanged; the API later does it in its own calls.

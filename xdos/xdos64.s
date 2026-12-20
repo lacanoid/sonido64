@@ -91,6 +91,11 @@ DEV_NMI = 0
 ; library would reach the window: the dump alone, as before)
 SU_ON = XD_FULL & (1 - (XDOS_OLD & DEV_NMI))
 DN_ON = SU_ON | DEV_NMI        ; the trampoline, dn_brk
+; AS_ON: the assigns (API 15; docs/FILEAPI.md, Names and assigns): f_open
+; and f_dir names through the table in the REU (RX_AS), f_assign; the code
+; in RXLIB (as_fo, as_ask), the library only its entries. Not XDOS64S (no
+; file library: the program's stub answers FE_AS)
+AS_ON = XD_FULL
 
         .segment "ZEROPAGE"
 ptr:    .res 2
@@ -1340,6 +1345,11 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
         .word ult_nox
         .endif
+        .if AS_ON
+        .word xa_ask            ; (RXLIB's as_ask)
+        .else
+        .word ult_nox
+        .endif
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1515,6 +1525,23 @@ pi_w:   .byte '+'
 ; again first (a program may have RESTORed them) and set the speed of the
 ; program loaded after (tb_go): TURBO in KEEP_PREFS, AUTO by its H
 
+        .if !XDOS_EMBED
+; xb_ask: the clipboard (API 12): X/Y kept for it (the REU's functions take
+; A alone), then RXLIB's cb_ask in the window; no REU: carry set, A = 0 (no
+; library: clip.inc's own copy of the RAM clip's code). xa_ask: f_assign
+; (API 15), RXLIB's as_ask the same way; xa_res: f_open's name through
+; the assigns (as_fo). On into xr_call
+        .if AS_ON
+xa_res: lda #uf_rx_mount + RXT_AR
+        .byte $2C
+xa_ask: lda #uf_rx_mount + RXT_AA
+        .byte $2C
+        .endif
+xb_ask: lda #uf_rx_mount + RXT_CB
+        stx cb_bp
+        sty cb_bp+1
+        sta XFN
+        .endif
 xr_code                         ; (xr_call, xs_dma: the REU's functions)
 
         .if !XD_ULT             ; (XDOS64S: no turbo, no hooks)
@@ -2029,20 +2056,33 @@ xf_call:
         sta DRV_BUSY
         plp
         pla
-        rts
+xf_r:   rts
 xf_y:   .byte 0
 xf_v:   .res 7
         .assert NMINV = CINV + 4, error, "xf_call: CINV, CBINV, NMINV"
 FS_LIB = 1
 FS_DIR = 1
 FS_FNLEN = FNLEN
+        .if AS_ON
+fk_open   = xf_aop
+        .else
 fk_open   = xf_open
+        .endif
 fk_close  = xf_close
 fk_chkin  = xf_chkin
 fk_chkout = xf_chkout
 fk_clrchn = xf_clrchn
 fk_chrin  = xf_chrin
 fk_chrout = xf_chrout
+        .if AS_ON
+; xf_aop: f_open's name (FNADR, FNLEN, FA) through the assigns first
+; (RXLIB's as_fo: FC_DEV in the FCB the assign's drive too); no REU: as
+; it is; not assigned: carry, A = FE_AS
+xf_aop: jsr xa_res
+        bcc xf_open
+        tax
+        bne xf_r
+        .endif
 xf_open:   ldy #<OPEN
         .byte $2C
 xf_close:  ldy #<CLOSE
@@ -2086,6 +2126,11 @@ xf_chrout: ldy #<CHROUT
 RXT_CB = 9                      ; (xb_ask's: the next number, RXLIB's only)
         .assert * - RXW = RXT_CB * 2, error, "RXLIB's table: RXT_CB"
         .word cb_ask
+        .if AS_ON
+RXT_AR = 10                     ; (xa_res's, xa_ask's)
+RXT_AA = 11
+        .word as_fo0, as_ask0
+        .endif
         .endif
 ; The REU (docs/XDOS.md, The REU). The REU's last page is the EBR, the
 ; expansion boot record, at a fixed place so it is found after a reset:
@@ -3212,7 +3257,193 @@ CB_ZP    = uci_ptr              ; (the stub keeps it)
         .include "clip.inc"
         .endif
 
+        .if AS_ON
+; The assigns (API 15; docs/FILEAPI.md, Names and assigns): their code,
+; ASLIB, is a page of its own in XDOS's partition (RX_ASC), brought over
+; the program cache's list (RX_LIST: only xc_save writes it back) by
+; as_fo0 and as_ask0; the table, a page (RX_AS), to AS_TAB (the EBR's)
+as_fo0: ldx #<as_res             ; (f_open's: FA after it the drive)
+        .byte $2C
+as_ask0: ldx #<as_ask
+        stx as_j+1
+        pha
+        lda #$91                ; REU -> C64
+        ldx #>ASW
+        ldy #RX_ASC
+        jsr as_pdma
+        pla
+as_j:   jmp ASW
+; as_pdma: XDOS's page Y (RX_AS, RX_ASC) to or from the C64's page X, A
+; the command; carry clear
+as_pdma: stx rx_c64
+        pha
+        tya
+        clc                     ; (RX_RES: in one bank, so no carry)
+        adc rxc_pg
+        sta rx_rp
+        lda rxc_pg+1
+        sta rx_rp+1
+        lda #1
+        sta rx_n
+        pla
+        jmp rx_dma
+        .endif
+
         .assert * - RXW <= RX_CODE * 256 - 256, error, "RXLIB: more than RX_CODE pages (and the list)"
+
+        .if AS_ON
+; ASLIB: the assigns' code (API 15; docs/FILEAPI.md, Names and assigns),
+; run at ASW (RX_LIST) in the REU's window, brought by RXLIB's as_fo0 and
+; as_ask0. The table (RX_AS) comes to AS_TAB (the EBR's page: no assign
+; call reads the EBR); its header entry's bytes after the signature are
+; the variables meanwhile.
+ASW     = RX_LIST
+        .segment "ASLIB"
+AS_TAB  = RX_EBR
+as_pre  = AS_TAB+8              ; 1: the name's "$" or "@" kept
+as_nm   = AS_TAB+9              ; the name before ":", 4 (spaces after)
+as_rest = AS_TAB+13             ; the rest's start in the name
+as_n    = AS_TAB+14
+AS_MAX  = 120                   ; AS_BUF's bytes at most (before fxp_eff)
+as_bad: lda #FE_AS
+        sec
+        rts
+; as_ask: f_assign, A = FAS_GET or FAS_PUT (cb_bp: X/Y, a page in plain
+; RAM, its low byte 0), FAS_RES
+as_ask: cmp #FAS_RES
+        beq as_res
+        bcs as_bad
+        lsr a                   ; (carry: FAS_PUT)
+        lda #$91                ; REU -> C64
+        bcc :+
+        lda #$90
+:       ldx cb_bp+1
+; as_dma: the table's page to or from the C64's page X (A the command)
+as_dma: ldy #RX_AS
+        jmp as_pdma             ; (carry clear)
+as_no:  clc
+        rts
+; as_res: FNADR, FNLEN, FA made the assign's when the name starts with
+; one (1-4 letters and ":", after a "$" or "@" kept; not channel 15):
+; the drive, then (the "$" or "@") the path, ":" and the rest, at AS_BUF.
+; Carry set, A = FE_AS: no such assign
+as_res: lda #$91
+        ldx #>AS_TAB
+        jsr as_dma
+        lda FNLEN+FC_SA
+        cmp #15
+        beq as_no
+        ldx #3
+        lda #' '
+:       sta as_nm,x
+        dex
+        bpl :-
+        ldy #0
+        lda (FNADR),y
+        cmp #'$'
+        beq :+
+        cmp #'@'
+        bne :++
+:       iny
+:       sty as_pre
+        ldx #0
+@l:     cpy FNLEN
+        bcs as_no
+        lda (FNADR),y
+        iny
+        cmp #':'
+        beq @c
+        cmp #'A'
+        bcc as_no
+        cmp #'Z'+1
+        bcs as_no
+        cpx #4
+        bcs as_no
+        sta as_nm,x
+        inx
+        bne @l
+@c:     txa
+        beq as_no
+        sty as_rest
+        lda #<AS_TAB            ; the entries after the header
+        sta uci_ptr
+        lda #>AS_TAB
+        sta uci_ptr+1
+@f:     lda uci_ptr
+        clc
+        adc #AS_E
+        sta uci_ptr
+        beq as_bad
+        ldy #AS_DEV
+        lda (uci_ptr),y
+        beq @f
+        ldy #3
+:       lda (uci_ptr),y
+        cmp as_nm,y
+        bne @f
+        dey
+        bpl :-
+        ldy #AS_DEV             ; the drive: its own, the program's or
+        lda (uci_ptr),y         ; the system's (KEEP)
+        cmp #AS_PROG
+        bcc @d
+        beq :+
+        lda k_shdev             ; (AS_SYS)
+        bcs :++
+:       lda k_dev               ; (AS_PROG)
+:       cmp #31                 ; (KEEP's: not set, no shell, 8)
+        bcs :+
+        cmp #8
+        bcs @d
+:       lda #8
+@d:     sta FA
+        ldx #0
+        ldy as_pre              ; (0 or 1)
+        beq :+
+        dey
+        lda (FNADR),y
+        sta AS_BUF
+        inx
+:       ldy #AS_PLEN
+        lda (uci_ptr),y
+        sta as_n
+        ldy #AS_PATH
+@p:     dec as_n
+        bmi @pe
+        lda (uci_ptr),y
+        sta AS_BUF,x
+        inx
+        iny
+        bne @p
+@pe:    ldy as_rest             ; the rest, ":" before it when
+        cpy FNLEN               ;  something is (as the drive takes it:
+        bcs @e                  ;  "//MUSIC/:NAME", "$:K*", "NAME")
+        txa
+        beq @r
+        lda #':'
+        sta AS_BUF,x
+        inx
+@r:     lda (FNADR),y
+        sta AS_BUF,x
+        inx
+        cpx #AS_MAX
+        bcs as_none
+        iny
+        cpy FNLEN
+        bcc @r
+@e:     stx FNLEN
+        lda #<AS_BUF
+        sta FNADR
+        lda #>AS_BUF
+        sta FNADR+1
+        clc
+        rts
+as_none: lda #FE_AS
+        sec
+        rts
+        .assert * - ASW <= 256, error, "ASLIB: more than a page"
+        .segment "RXLIB"
+        .endif
 
 ; rx_mount and what only it uses are not in RXLIB: it runs once, at
 ; xdos64's start, from where xdos64 was loaded (with RXLIB already in its
@@ -3344,6 +3575,9 @@ rx_mount:
         .if SU_ON
         jsr su_mount            ; SULIB after the REU clip (RX_SU)
         .endif
+        .if AS_ON
+        jsr as_mount            ; ASLIB, the assigns' table
+        .endif
         .if XDOS_EMBED
         jmp @save
         .else
@@ -3437,6 +3671,64 @@ su_mount:
         lda #$90
         jmp rx_dma
         .import __SULIB_LOAD__, __SULIB_SIZE__
+        .endif
+
+        .if AS_ON
+; as_mount: ASLIB (its image at __ASLIB_LOAD__) into the REU at RX_ASC;
+; the assigns' table (RX_AS) kept, or made anew (the given ones alone)
+; when the blocks are (rx_kept 0) or its header is not as_def's
+as_mount:
+        lda #<__ASLIB_LOAD__
+        ldx #>__ASLIB_LOAD__
+        ldy #<FX_TMP
+        sty dst
+        ldy #>FX_TMP
+        sty dst+1
+        ldy #<__ASLIB_SIZE__
+        sty cnt
+        ldy #>__ASLIB_SIZE__
+        sty cnt+1
+        jsr copy
+        lda #$90
+        ldx #>FX_TMP
+        ldy #RX_ASC
+        jsr as_pdma
+        lda #$91                ; the table, as it is
+        ldx #>FX_TMP
+        ldy #RX_AS
+        jsr as_pdma
+        lda rx_kept
+        beq @new
+        ldx #3
+:       lda FX_TMP,x
+        cmp as_def,x
+        bne @new
+        dex
+        bpl :-
+        rts
+@new:   ldx #0
+        txa
+:       sta FX_TMP,x
+        inx
+        bne :-
+        ldx #AS_DEFN-1
+:       lda as_def,x
+        sta FX_TMP,x
+        dex
+        bpl :-
+        lda #$90
+        ldx #>FX_TMP
+        ldy #RX_AS
+        jmp as_pdma
+        .import __ASLIB_LOAD__, __ASLIB_SIZE__
+; the table's start: the header ("AS", its version; AS_E bytes), then
+; the given ones: PROG (the program's drive) and SYS (the system's)
+as_def: .byte "AS", 1, 0
+        .res AS_E - 4
+        .byte "PROG", AS_PROG, 0
+        .res AS_E - 6
+        .byte "SYS ", AS_SYS, 0
+AS_DEFN = * - as_def
         .endif
 
 ; rx_tabin: the caller's table into the EBR
@@ -3913,14 +4205,6 @@ cr_a:   .byte 0
 cr_l:   .byte 0                 ; (cr_start: FNLEN kept)
         .endif
 
-; xb_ask: the clipboard (API 12): X/Y kept for it (the REU's functions take
-; A alone), then RXLIB's cb_ask in the window; no REU: carry set, A = 0 (no
-; library: clip.inc's own copy of the RAM clip's code)
-xb_ask: stx cb_bp
-        sty cb_bp+1
-        lda #uf_rx_mount + RXT_CB
-        sta XFN
-        jmp xr_call
 
 ; ---------------------------------------------------------------------------
 ; RESTORE (SU_ON; docs/SUSPEND.md, The key): NMINV -> DN_TR (the nucleus)
