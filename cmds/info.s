@@ -977,7 +977,7 @@ keep_rep:
         and #$0F
         clc
         adc #8
-        jsr pdec
+        jsr pdrv
         jsr putsi
         .byte " (DEFAULT)", 13, 0
         lda #<t_drives          ; DRIVES   8:1541 9:? 10:? 11:?
@@ -1151,11 +1151,9 @@ sayln:  jsr say
         jmp newline
 
 ; kname: A = a drive, X = a name's length in KEEP (its name after it):
-; "8:NAME", ":*" when the length is 0
+; " 8:NAME" (pdrv), ":*" when the length is 0
 kname:  stx ai
-        tax
-        lda #0
-        jsr LINPRT
+        jsr pdrv
         lda #':'
         jsr CHROUT
         ldx ai
@@ -1194,6 +1192,17 @@ pdec:   tax
         jmp LINPRT
 pdecln: jsr pdec
         jmp newline
+
+; pdrv: drive A right-aligned in two, " 8" to "30", so drives one under
+; another line up (the user, 2026-12-20: "align device numbers 8,9,10,11
+; on the right side so that they look nicer")
+pdrv:   cmp #10
+        bcs pdec
+        pha
+        lda #' '
+        jsr CHROUT
+        pla
+        jmp pdec
 
 ; the program cache's list (xdos64.s: XL_, XE_); where it is: ultapi.inc's
 ; rxc_pg, rxc_ok, RX_CODE
@@ -1606,9 +1615,8 @@ drives: lda #8
         bcs @next
         jsr putsi
         .byte "DRIVE ", 0
-        ldx dv
-        lda #0
-        jsr LINPRT
+        lda dv
+        jsr pdrv
         lda #':'
         jsr CHROUT
         lda #' '

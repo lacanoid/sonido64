@@ -31,6 +31,8 @@ These five names (six, with the tab bar) are the ones used for these parts every
 
 The border is grey, plain cells are white, text is black. The version on screen goes up with every build.
 
+**Drive numbers one under another are right-aligned** in two characters, ` 8` ` 9` `10` `11` (the user, 2026-12-20: "when stacking displays involving drives on screen, align device numbers 8,9,10,11 on the right side so that they look nicer"): SYSINFO's DRIVES (and the Ultimate's A and B), INFO's KEEP and drive lists, KICK64's drive rows, UILAB's DRIVE select list. A row of drive buttons side by side (`8 9 10 11`) is not a stack.
+
 ### The title bar (row 0)
 
 The screen is a window, and its first row is the window's title bar, as on an Amiga or a Mac:

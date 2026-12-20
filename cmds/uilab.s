@@ -47,7 +47,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.27"
+.define UILAB_VERSION "0.28"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2486,9 +2486,9 @@ sl_wave: .byte 4, SEL_W
         scr "SAW"
         scr "PULSE"
         scr "NOISE"
-sl_drive: .byte 4, SEL_W
-        scr "8"
-        scr "9"
+sl_drive: .byte 4, SEL_W         ; right-aligned, one under another (the
+        scr " 8"                ;  user, 2026-12-20: "align device
+        scr " 9"                ;  numbers 8,9,10,11 on the right side")
         scr "10"
         scr "11"
 cm_item: .byte 3, 9             ; the pop-up menus
