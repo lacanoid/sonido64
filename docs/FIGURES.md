@@ -64,7 +64,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 36 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 37 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -84,7 +84,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 20 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 21 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 22 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 23 | Commands | Command, What | 18 | [CLI](CLI.md#commands) |
+| 23 | Commands | Command, What | 19 | [CLI](CLI.md#commands) |
 | 24 | Memory the shell keeps | Where, What | 3 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 25 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 26 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
@@ -182,7 +182,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 118 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 119 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 120 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 59 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 121 | By program | Program, Routines, Zero page and low RAM | 38 | [ROM](ROM.md#by-program) |
+| 121 | By program | Program, Routines, Zero page and low RAM | 40 | [ROM](ROM.md#by-program) |
 | 122 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 123 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 124 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |

@@ -10,6 +10,7 @@ In `CLI.APP` (SYSTEM): a name, then what it runs.
 - `INFO`, `VERSION` ([INFO](INFO.MD))
 - `ED NAME` txed64, `CLOCK`
 - `HELP NAME` [these pages](HELP.MD)
+- `ASSIGN M: 10//MUSIC/` a name for a place ([ASSIGN](ASSIGN.MD))
 - `ENDCLI` leave (`X`)
 
 `REN` is enough for RENAME. In a line `%` is what was typed after the name, `%1` its first word, `%1[X]` X when there is none. A new one: `LOAD"CLI.APP",8`, a line `1500 REMX NAME WHAT IT RUNS`, SAVE.

@@ -84,7 +84,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -374,7 +374,7 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4400) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4800) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 # its other builds (docs/XDOS.md, Builds): XDOS64O, old firmware (the
 # library whole); XDOS64S, a plain C64 (no Ultimate library, turbo,
@@ -384,7 +384,7 @@ XD_OPT_xdos64s = -D XDOS_SMALL=1
 $(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
 	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg: $(BUILD)/%.prg: $(BUILD)/%.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4400) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4800) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there

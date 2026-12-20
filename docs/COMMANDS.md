@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns, `C:` and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns are built (0.83: xdos64's table, the ASSIGN command, names through the file API: [FILEAPI.md](FILEAPI.md#as-built-083-step-4)); `C:`, search paths and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -139,6 +139,8 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ![A file spec, and an assign](img/diagrams/commands_spec.svg)
 
+**Built (0.83)**: the table in xdos64 (in the REU), `ASSIGN NAME: DRIVEPATH` ([CLI.md](CLI.md#commands)), names through `f_open` (FORTRAN's and COBOL's LOAD); the given `PROG:` and `SYS:`. Not yet: a typed program name, CLI's `$`, txed64, the `ASSIGNS` file, the hook for every program, search paths, `U` and `*` as devices ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)).
+
 **Assigns** are device names, as on the Amiga (`SYS:`, `C:`, `FONTS:`) or VMS (logical names): what comes before the `:` stands for a device and a path. `SYS:INFO` with `SYS` assigned to `8://SYS/` is `8://SYS/:INFO`, wherever a spec is taken: a defined command, a typed program name, `$`, LOAD in a shell, CHOOSE.
 
 - **Names are short**: 1 to 4 letters (`SYS`, `C`, `LIBS`, `FONT`), `U` taken by the Ultimate. A fixed size keeps the table and the lookup small.
@@ -151,7 +153,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 40 TOOL    9://TOOLS/
 ```
 
-- **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). Where the table lives (a page under the KERNAL, or in the REU's XDOS partition) is to settle.
+- **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). The table lives in the REU's XDOS partition (0.83: no room under the KERNAL).
 - **Everywhere, through the KERNAL**: a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
 - **Search paths**: an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
 - **A command directory**, as the Amiga's `C:`: when a typed name is neither internal nor defined, imon looks for the program on the current drive, then in `C:` if it is assigned.

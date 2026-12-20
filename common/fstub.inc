@@ -26,6 +26,13 @@
 ;   FC_STOP   f_read: a byte that ends the read too (13: a line), or 0
 ;   FC_SRC    the source: 0, the serial bus (the only one now)
 ;
+; Assigns (docs/FILEAPI.md, Names and assigns): a name that starts with
+; one, 1-4 letters and ":" (after a "$" or "@"; not on channel 15), is
+; xdos64's: its library makes it the assign's drive and path. The stub
+; has none: f_open answers FE_AS (fs_as, 58 bytes; FS_NOAS leaves it
+; out, and so does FS_DIR unless FS_AS: a directory reader opens "$"
+; names only). Every other name goes to the drive as it is.
+;
 ; The program defines FS_FNLEN, the KERNAL's FNLEN (sys.inc's; the
 ; languages have a variable of that name). Written in what both assemblers
 ; take (ca65 and languages/asm6502.py): plain labels, no macros. The
@@ -50,10 +57,19 @@ FN_CLOSE = 3
 FN_DIR   = 5                    ; (4 is the clipboard's place: uf_f_open + 4)
 FE_EOF   = $40                  ; f_read: the file's end (X/Y: what came)
 FE_IO    = $80                  ; the bus's status says no (ST: STATUS)
+FE_AS    = $41                  ; f_open: NAME: an assign, not set (or no
+                                ;  assigns here: the stub, no REU)
 FS_TB    = $D031                ; the U64's speed (common/turbo.inc)
 
 .ifndef FS_NOCODE
 .ifndef FS_LIB
+.ifndef FS_NOAS
+.ifdef FS_DIR
+.ifndef FS_AS
+FS_NOAS = 1
+.endif
+.endif
+.endif
 fk_open   = OPEN
 fk_close  = CLOSE
 fk_chkin  = CHKIN
@@ -98,7 +114,14 @@ fs_o1:  JSR fs_f
 .endif
         LDA FS_FNLEN+FC_LFN
         JMP fk_close
-fs_op:  JMP fk_open
+fs_op:
+.ifndef FS_LIB
+.ifndef FS_NOAS
+        JSR fs_as
+        BCS fs_x
+.endif
+.endif
+        JMP fk_open
 ; f_read, f_write: the length, the stop byte, the buffer (into fs_m, the
 ; byte after fs_stop: FC_SRC's place there is the opcode's)
 fs_rw:  LDY #FC_BUF+1
@@ -172,8 +195,49 @@ fs_end: LDX fs_d
         LDX fs_d+1
         CPX fs_n+1
 fs_e9:  RTS
-fs_f:   LDA $FFFF,Y             ; (the FCB: fs_call)
+fs_f:   LDA $FFFF,Y             ; (the FCB: fs_call; fs_as: the name)
         RTS
+.ifndef FS_LIB
+.ifndef FS_NOAS
+; fs_as: carry set and A = FE_AS when the name SETNAM's bytes (FS_FNLEN
+; ...) give starts with an assign; X, Y lost
+fs_as:  LDA FS_FNLEN+FC_SA
+        CMP #15
+        BEQ fs_a9
+        LDA FS_FNLEN+FC_NAME
+        STA fs_f+1
+        LDA FS_FNLEN+FC_NAME+1
+        STA fs_f+2
+        LDY #0
+        JSR fs_f
+        CMP #'$'
+        BEQ fs_a1
+        CMP #'@'
+        BNE fs_a2
+fs_a1:  INY
+fs_a2:  LDX #0
+fs_a3:  CPY FS_FNLEN
+        BCS fs_a9
+        JSR fs_f
+        INY
+        CMP #':'
+        BEQ fs_a4
+        CMP #'A'
+        BCC fs_a9
+        CMP #'Z'+1
+        BCS fs_a9
+        INX
+        CPX #5
+        BCC fs_a3
+fs_a9:  CLC
+        RTS
+fs_a4:  TXA
+        BEQ fs_a9
+        LDA #FE_AS
+        SEC
+        RTS
+.endif
+.endif
 fs_k:   .byte 0                 ; the function
 fs_sp:  .byte 0                 ; the speed found
 fs_d:   .byte 0, 0              ; the bytes done

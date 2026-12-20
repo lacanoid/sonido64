@@ -110,9 +110,9 @@ MB64 (ROM font, 61 blocks) would be smaller still, but RUN64 starts only UBENCH,
 | Defined commands (in `CLI.APP`, a program file) | done in CLI | [COMMANDS.md](COMMANDS.md#defined-commands) |
 | Batch files: `NAME.BAT`, `EXECUTE`, `.`, `STARTUP.BAT`, going on after a program | done in CLI 0.20 | [COMMANDS.md](COMMANDS.md#batch-files) |
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
-| Small command programs for the sets: TYPE, COPY, ASSIGN | idea | |
+| Small command programs for the sets: TYPE, COPY, ASSIGN | ASSIGN built (0.83); the others idea | [CLI.md](CLI.md#commands) |
 | Minibench's apps table: which program opens which documents | done (0.45: `.APP` files, `-APPS`; 0.51: the lines inside the apps, `NAME.R64`); a fuller one in the core later | [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
-| Assigns (`SYS:` = `8://SYS/`), names of 1 to 4 letters, a small table in the core | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
+| Assigns (`SYS:` = `8://SYS/`), names of 1 to 4 letters, a small table in the core | built (0.83: the table in the REU, ASSIGN, names through `f_open`; [FILEAPI.md](FILEAPI.md#as-built-083-step-4)); typed program names, txed64, CLI's `$` next | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds) |
 | Resources and resource files: numbered text lines (commands, assigns, apps); icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
