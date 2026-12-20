@@ -82,7 +82,7 @@
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.06"
+.define SCREEN_VERSION "0.07"
 SC_VER   = $06                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
@@ -2771,9 +2771,10 @@ bm_sig: .byte "SC", $C2, $CD
 ; program loaded over the bitmap (its mark gone): TXTTAB back at MEM_TPA,
 ; as for any load there. The bitmap asked for (bm_pend) with TXTTAB below
 ; TXT_LO: NEW there when the program at TXTTAB is none or machine code
-; (its first statement SYS: SCREEN itself, a shell); a BASIC program moved
-; up there, as the C128's GRAPHIC does (BLTU; ?OUT OF MEMORY past FRETOP,
-; it is kept). Then the mark written, the bitmap on
+; (its first statement SYS: SCREEN itself, a shell); a BASIC program is
+; kept and the bitmap stays off, with ?PROGRAM IN THE WAY (0.07; until
+; 0.06 it was moved up, as the C128's GRAPHIC does). Then the mark
+; written, the bitmap on
 TK_SYS = $9E                    ; (BASIC's token)
 bm_main:
         lda bm_tt
@@ -2811,38 +2812,12 @@ bm_main:
         lda #<(TXT_LO+2)
         ldy #>(TXT_LO+2)
         bne @set                ; (A: <(TXT_LO+2), not 0)
-@move:
-        jsr RUNC                ; a BASIC program: moved up, as the C128's
-        lda TXTTAB              ;  GRAPHIC does (CLR first: nothing for
-        sta LOWTR               ;  REASON's string collection; the stack
-        lda TXTTAB+1            ;  reset, so no RTS after)
-        sta LOWTR+1
-        lda VARTAB              ; BLTU: LOWTR-HIGHTR to end at HIGHDS,
-        sta HIGHTR              ;  VARTAB + TXT_LO - TXTTAB
-        lda VARTAB+1
-        sta HIGHTR+1
-        lda #<TXT_LO
-        sec
-        sbc TXTTAB
-        sta bm_n
-        lda #>TXT_LO
-        sbc TXTTAB+1
-        tay
-        lda bm_n
-        clc
-        adc VARTAB
-        sta HIGHDS
-        pha
-        tya
-        adc VARTAB+1
-        sta HIGHDS+1
-        tay
-        pha
-        lda HIGHDS
-        jsr BLTU                ; (no room under FRETOP: ?OUT OF MEMORY, kept)
-        pla
-        tay
-        pla
+@move:  ldx #0                  ; a BASIC program: kept, the bitmap not
+:       lda bm_way,x            ;  on (the user: "CHR$(2) never moves a
+        beq @r                  ;  program"): SAVE, NEW, CHR$(2), LOAD
+        jsr CHROUT
+        inx
+        bne :-
 @set:   sta VARTAB
         sty VARTAB+1
         lda #0
@@ -2861,6 +2836,8 @@ bm_main:
         bpl :-
         jsr bm_on
 @r:     jmp (old_main)
+
+bm_way:   .byte 13, "?PROGRAM IN THE WAY: SAVE, NEW", 13, 0
 
 ; the guard's start part, its copy for the bitmap's mode
 g_act_bm:
