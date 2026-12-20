@@ -12,6 +12,7 @@ file cli.app.prg cli.app
 file languages/fortran128.prg fortran128
 file languages/cobol/cobol128.prg cobol128
 file languages/apl/apl128.prg apl128
+file languages/forth/forth128.prg forth128
 folder help
 each help_%.pet %.md,s help cli128 cli commands imon vi128
 each languages/disk/%.md %.md,s fortran cobol apl

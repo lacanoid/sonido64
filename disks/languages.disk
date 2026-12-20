@@ -22,6 +22,7 @@ folder c128
 file languages/fortran128.prg fortran128
 file languages/cobol/cobol128.prg cobol128
 file languages/apl/apl128.prg apl128
+file languages/forth/forth128.prg forth128
 include c128.group
 folder tools
 r64 read
