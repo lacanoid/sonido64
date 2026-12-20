@@ -64,7 +64,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 34 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 35 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -119,7 +119,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 55 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 56 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 57 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 58 | Memory | FORTH, C64 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 58 | Memory | FORTH, C64 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 59 | Our own extras | Extra, FORTRAN, COBOL, APL | 36 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 60 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 61 | Against their standards | COBOL-74, ours, notes | 15 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
@@ -181,8 +181,8 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 117 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 118 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 119 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
-| 120 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 57 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 121 | By program | Program, Routines, Zero page and low RAM | 37 | [ROM](ROM.md#by-program) |
+| 120 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 59 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 121 | By program | Program, Routines, Zero page and low RAM | 38 | [ROM](ROM.md#by-program) |
 | 122 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 123 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 124 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
@@ -213,7 +213,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 149 | The sound driver | Function, Does | 5 | [XDOS](XDOS.md#the-sound-driver) |
 | 150 | The EBR | Offset, What | 6 | [XDOS](XDOS.md#the-ebr) |
 | 151 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
-| 152 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 11 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 152 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 12 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 153 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
 | 154 | The crash record | Offset, What (`CR_` in `common/ultapi.inc`) | 6 | [XDOS](XDOS.md#the-crash-record) |
 | 155 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
@@ -292,7 +292,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 228 | The directory window | Action, Keys, Mouse, Is | 7 | [DISKUTIL](DISKUTIL.md#the-directory-window) |
 | 229 | PARTITIONS | Drive, List, go in, Create, delete, When | 6 | [DISKUTIL](DISKUTIL.md#partitions) |
 | 230 | In order | Step, What, Needs first | 6 | [DISKUTIL](DISKUTIL.md#in-order) |
-| 231 | The key | Pressed, What happens | 5 | [SUSPEND](SUSPEND.md#the-key) |
+| 231 | The key | Pressed, What happens | 6 | [SUSPEND](SUSPEND.md#the-key) |
 | 232 | The key | The program, The key | 4 | [SUSPEND](SUSPEND.md#the-key) |
 | 233 | The frame | Part, Taken how, Put back, Not kept, and why | 13 | [SUSPEND](SUSPEND.md#the-frame) |
 | 234 | Refused | Condition, Seen by, Why | 8 | [SUSPEND](SUSPEND.md#refused) |
@@ -310,7 +310,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 246 | pip, the file tool | Typed, Does | 15 | [PIP](PIP.md#pip-the-file-tool) |
 | 247 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
 | 248 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
-| 249 | Using it | Key or command, What | 9 | [CEDIT](CEDIT.md#using-it) |
+| 249 | Using it | Key or command, What | 11 | [CEDIT](CEDIT.md#using-it) |
 | 250 | Memory and hooks | Where, What | 4 | [CEDIT](CEDIT.md#memory-and-hooks) |
 | 251 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
 | 252 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |

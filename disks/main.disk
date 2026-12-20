@@ -14,6 +14,7 @@ file apps.prg -apps
 # PREFS and SYSINFO at the top (0.76, the user: "put prefs and sysinfo in
 # topmost folder on disks")
 r64 prefs sysinfo
+r64 tasks
 include texts.group
 file calc.pet calc.md,s
 include help.group

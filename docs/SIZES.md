@@ -21,7 +21,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | BOXES | 8638 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11691 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 11492 | 46 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 14047 | 56 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15561 | 62 | the text and BASIC editor |
 | CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14888 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
@@ -78,7 +78,7 @@ By file (bytes in the program file):
 | imon/imon.s |  |  |  | 1435 | 1268 |  |
 | build/amon_info.inc |  |  |  | 467 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 8127 |
+| xdos/xdos64.s |  |  |  |  |  | 10682 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
@@ -86,7 +86,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 24891 | 24315 | 20847 | 8034 | 2050 | 11553 |
+| **in the file** | 24891 | 24315 | 20847 | 8034 | 2050 | 14108 |
 | BSS | 9613 | 9187 | 9187 | 307 | 103 | 79 |
 
 ## Minibench's build options
@@ -117,31 +117,34 @@ What each option costs in the file, from the table:
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |
 | the nucleus's head (signature, jumps) | 9 | $CF00 | xdos64 |
 | chars14_mac, the font | 2048 | $3800 | KLING, bench, ubench, CHOOSE |
-| the Ultimate library (`common/ult.inc`) | 3655 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
+| the Ultimate library (`common/ult.inc`) | 3951 | $E000, under the KERNAL (xdos64); in the program (ubench) | xdos64, ubench |
 | its stub (`XU` and the bank switch) | 239 | $CDFE | xdos64 |
 | its driver header and exchange area | 474 | $CC00 | xdos64 (RAM, not in the file) |
 
-What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3655 bytes), from its labels and their source files (the debug information): the Ultimate library (1170 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2485 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
+What is in xdos64's library segment (ULTLIB, at $E000 under the KERNAL, 3951 bytes), from its labels and their source files (the debug information): the Ultimate library (1183 bytes, `common/ult.inc` and `common/uci.inc`), then the system sounds (2768 bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64's entries for them). Labels inside a routine (its loops, its little tables) count with it.
 
 The Ultimate library's routines (the header, `XU`, the version and the table, first):
 
 | Routine | Bytes | For | What it does |
 | --- | ---: | --- | --- |
-| (header, table) | 79 | interface | "XU", the API's version, the functions' addresses |
+| (header, table) | 81 | interface | "XU", the API's version, the functions' addresses |
 | `ult_rti` | 1 | interface | an RTI for the NMI and IRQ vectors under the KERNAL |
 | `ult_nox` | 4 | interface | the empty entries of the table: "not there" |
 | `xs_swrun` | 82 | the swap | sw_run: the caller and its line checked, KEEP set, on to RXLIB |
 | `xs_fxq` | 39 |  |  |
-| `sw_w` | 10 | the swap | has the caller W among its + letters (its PI) |
-| `pi_has` | 76 |  |  |
-| (variables) | 1 | variables | the driver's variables: `pi_ch` |
-| `xr_call` | 45 |  | (xr_call, xs_dma: the REU's functions) |
+| `sw_w` | 15 | the swap | has the caller W among its + letters (its PI) |
+| `pi_has` | 78 |  |  |
+| (variables) | 2 | variables | the driver's variables: `pi_ch`, `pi_w` |
+| `xr_call` | 5 |  | (xr_call, xs_dma: the REU's functions) |
+| `xr_no` | 37 |  | (xr_call, xs_dma: the REU's functions) |
+| `xr_ka` | 3 |  | (xr_call, xs_dma: the REU's functions) |
 | `xr_k` | 31 |  | (xr_call, xs_dma: the REU's functions) |
 | `xs_dma` | 2 |  | (xr_call, xs_dma: the REU's functions) |
 | `xs_dma2` | 42 |  | (xr_call, xs_dma: the REU's functions) |
 | `xw_get` | 9 |  | the hooks: the LOAD after a miss slow |
 | `xw_shell` | 9 |  |  |
 | `xw_put` | 3 |  | (X/Y the end, kept: no REU, no matter) |
+| `xw_ok` | 3 |  |  |
 | `tb_go` | 65 |  | the speed for the program just loaded at MEM_TPA: TURBO OFF (KEEP_PREFS) |
 | `tb_in` | 66 |  | the hooks, where the speed switches: each vector that is the KERNAL ROM's ($E000 up: as RESTOR leaves it, the stock KERNAL's or JiffyDOS's) |
 | (variables) | 13 | variables | the driver's variables: 6 of them (`tg_vo` ... `tb_y`) |
@@ -160,7 +163,7 @@ The Ultimate library's routines (the header, `XU`, the version and the table, fi
 | `ult_with` | 34 | mounting | a DOS command with a file name |
 | `ult_fatmnt` | 170 | mounting from the IEC drive (3.15) | mounts a file of the software IEC drive (3.15) |
 
-By what it is for: interface 383, the swap 92,  421, variables 14, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
+By what it is for: interface 385, the swap 97,  426, variables 15, mounting 90, mounting from the IEC drive (3.15) 170 bytes.
 
 With a firmware whose software IEC drive browses folders and mounts images itself (`CD:folder`, `CD:image.d64`, as sd2iec and CMD drives do), drive U and its routines are not needed: the IEC drive is browsed like any other. What stays is the interface and the mounting on the Ultimate's own emulated drive (for programs that need a real 1541), and that only where it is wanted.
 
@@ -245,5 +248,12 @@ The system sounds, in the same segment (the abstract sounds of [GUI.md](GUI.md),
 | `t_crn` | 6 |  |  |
 | (variables) | 43 | variables | the driver's variables: 6 of them (`t_crx` ... `cr_l`) |
 | `xb_ask` | 14 |  | the clipboard (API 12): X/Y kept for it (the REU's functions take A alone), then RXLIB's cb_ask in the window |
+| `su_arm` | 45 |  | (the launcher's load done: xw_get, xw_put) |
+| `su_ask` | 30 |  | SULIB's calls (API 14: SUA_LIST, SUA_DROP, SUA_RESUME): X/Y kept for it, the window kept, SULIB in, its SU_ASK, the window back (as xr_call does RXLIB's) |
+| `su_in` | 16 |  | the window kept (RX_CODE: where a call keeps it), SULIB's pages (RX_SU) |
+| `dn_brk` | 22 |  | the RAM's IRQ and BRK vector: the trampoline's BRK is dn_nmi, anything else an RTI (as ult_rti) |
+| `dn_nmi` | 79 |  |  |
+| `dn_out` | 73 |  | ($01: dn_o) |
+| (variables) | 18 | variables | the driver's variables: 9 of them (`dn_o` ... `su_rs`) |
 
-By part: the sounds' table 240, the driver 458, variables 180, the API's entries 71,  1536 bytes.
+By part: the sounds' table 240, the driver 458, variables 198, the API's entries 71,  1801 bytes.

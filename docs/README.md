@@ -57,7 +57,7 @@
 - [ROADMAP.md](ROADMAP.md): every project and idea, and how far each has got.
 - [DUP.md](DUP.md): DUP, the disk tool (a design): reordering the directory, fake folders, file types.
 - [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (a design): the drives and partitions, FIRST AID, the directory, DISK COPY.
-- [SUSPEND.md](SUSPEND.md): suspending a whole program to the REU and back (a design): C= + RESTORE, the frame, resuming, TASKS's list.
+- [SUSPEND.md](SUSPEND.md): suspending a whole program to the REU and back: CTRL + RESTORE, the frame, resuming, TASKS's list (steps 1-2 built).
 - [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
 - [NEEDS.md](NEEDS.md): what the apps still need from the system, learned from building them.
 - Testing a build: [CHECKLIST.md](CHECKLIST.md) (`RELEASE.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`), [FEEDBACK.md](FEEDBACK.md) (the feedback line in development builds, `tools/fbread.py`), ISHOWSPEED's results (`tools/speedread.py`).
@@ -125,6 +125,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP LOW ($2000, BASIC from $4001: with xdos64) or HIGH ($E000); parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.06 | [CONSOLE.md](CONSOLE.md) |
 | [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.04 | [REGEX.md](REGEX.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.01 | [CLIPBOARD.md](CLIPBOARD.md) |
+| [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.01 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.40 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.11 | [READ.md](READ.md) |
 | [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.56 | [FILES.md](FILES.md) |
