@@ -10,7 +10,7 @@ read, not changed."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, expand
+from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
 VERSION = '0.04'
@@ -172,10 +172,16 @@ def source():
     head = 'PRGSTART = $%04X\n' % fbuild.BASE
     head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
-    boot = '\nHDRLEN = %d\nboot:   JSR sys_init\n        JMP cold\n' % len(fh)
+    boot = '\nHDRLEN = %d\n' % len(fh)
+    b = 'boot:   JSR sys_init\n        JMP cold\n'
+    if fbuild.C128:                     # (128) below $4000: BASIC 7's ROM is there at the SYS
+        head += b + 'warm0:  JSR sys_init\n        JMP warm+3\n'
+    else:
+        boot += b
     boot += 'prghd:  .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     boot += 'syshd:  .byte ' + ','.join('$%02X' % b for b in sh) + '\n'
-    fth = open(os.path.join(D, 'forth.asm')).read().replace('V0.01', 'V' + VERSION)
+    fth = open(os.path.join(D, 'forth.asm')).read()
+    fth = fth.replace('      **** RUN64 FORTH V0.01 ****', '    **** RUN64 FORTH128 V%s ****' % VERSION) if fbuild.C128 else fth.replace('V0.01', 'V' + VERSION)
     fth, n = headers(fth)
     rt, ia = partition(fth)
     crt, cia = borrowed()
@@ -210,27 +216,36 @@ def check(rtpart, pieces, syms):
     assert not bad, 'the runtime needs the rest:\n' + '\n'.join(bad)
 
 
-def build():
-    fbuild.setup(False)
+def build(c128=False):
+    """FORTH.R64, or with c128 the C128 mode's forth128.prg (at $1C01, the
+    guard line; rt.asm's C128 parts: RAM 0 to $BFFF while it runs)"""
+    fbuild.setup(c128)
     src, n, rtpart, pieces = source()
-    code, syms = Assembler(fbuild.BASE, defines={'FMOUSE'}).assemble(src)
+    if c128:
+        code, syms = Assembler(fbuild.BASE, defines={'FMOUSE', 'C128'}, names=c128names()).assemble(src)
+    else:
+        code, syms = Assembler(fbuild.BASE, defines={'FMOUSE'}).assemble(src)
     check(rtpart, pieces, syms)
+    if c128:                            # what a SYS runs: below BASIC 7's ROM
+        for k in ('boot', 'warm0', 'mkgo', 'sys_init'):
+            assert syms[k] < 0x4000, k
     for i in range(1, n + 1):           # an inline word ends with its RTS
         if code[syms['zh%d' % i] + 2 - fbuild.BASE] & 0x20:
             assert code[syms['zend%d' % i] - 1 - fbuild.BASE] == 0x60, 'word %d: no RTS last' % i
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
-    open(os.path.join(D, 'forth.r64'), 'wb').write(prg)
-    open(os.path.join(D, 'build.asm'), 'w').write(src)
+    open(os.path.join(D, 'forth128.prg' if c128 else 'forth.r64'), 'wb').write(prg)
+    open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
     return prg, syms, n
 
 
 if __name__ == '__main__':
-    prg, s, n = build()
+    c128 = 'c128' in sys.argv[1:]
+    prg, s, n = build(c128)
     top = s['SRCTOP']
-    print('FORTH.R64: %d bytes (%d blocks); the runtime $0801-$%04X, the kernel $%04X-$%04X (%d words, %d bytes,'
+    print(('FORTH128' if c128 else 'FORTH.R64') + ': %d bytes (%d blocks); the runtime $%04X-$%04X, the kernel $%04X-$%04X (%d words, %d bytes,'
           ' variables from $%04X); the dictionary and the source $%04X-$%04X (%d bytes free)'
           '; the stacks $30-$8F (48 cells)' % (
-              len(prg), (len(prg) + 253) // 254, s['boot'], s['boot'], s['kernend'], n,
-              s['kernend'] - s['boot'], s['GLX'], s['kernend'], top, top - s['kernend'] - 1))
-    open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
+              len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['rtend'], s['rtend'], s['kernend'], n,
+              s['kernend'] - s['rtend'], s['GLX'], s['kernend'], top, top - s['kernend'] - 1))
+    open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(s.items()) if isinstance(v, int) and 0 <= v < 0x10000))

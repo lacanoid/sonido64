@@ -76,10 +76,41 @@ ISAVN  = 89           ; (a line typed: 88 characters and its 0)
 
 ; BASIC's ROM out, the RAM under it the dictionary's (KERNAL and I/O stay
 ; in; nothing here calls BASIC); sys_quit puts R6510 back
-basout: LDA R6510
-        AND #$FE
+.ifndef C128
+fscrad = rt_scrad
+.endif
+basout:
+.ifndef C128
+        LDA R6510               ; (C128: sys_init's MMU configuration, RAM
+        AND #$FE                ;  to $BFFF, is that already)
         STA R6510
+.endif
         RTS
+.ifdef C128
+; scols: (128) A = the screen's columns, 40 or 80
+scols:  LDA #40
+        BIT qu_80
+        BPL scl9
+        ASL
+scl9:   RTS
+; fscrad: rt_scrad, X kept (128: 80 columns use X)
+fscrad: STX SXK
+        JSR rt_scrad
+        LDX SXK
+        RTS
+; sput: (128) A at PTR on either screen (scr_st, col_st with C set; Y
+; 0), PTR on one; X kept
+sput:   STX SXK
+        BCS spu1
+        JSR scr_st
+        JMP spu2
+spu1:   JSR col_st
+spu2:   LDX SXK
+        INC PTR
+        BNE spu9
+        INC PTR+1
+spu9:   RTS
+.endif
 
 ; ---------------- step 4: a program MAKE made, a turnkey ----------------
 ; MAKE's file: the runtime ($0801 up to rtend: the head a program's, the
@@ -213,7 +244,11 @@ mke1:   LDX qu_sp
         LDA qu_nmi+1
         STA NMINV+1
         LDA qu_r6510
+.ifdef C128
+        STA MMU_CR
+.else
         STA R6510
+.endif
         CLI
         JSR io_fast
         JSR zpback
@@ -263,11 +298,20 @@ rti2:   STA FFLG,X
 
 ;@IA
 ; ---------------- the session ----------------
-cold:   JSR basout
+cold:   LDA COUNT               ; (the arguments' start: on the C128 BASEV's
+        STA ARGC0               ;  high byte, rtini's)
+        JSR basout
+.ifdef C128
+        LDA #<warm0             ; (128: below $4000, fthbuild's)
+        STA entry+1
+        LDA #>warm0
+        STA entry+2
+.else
         LDA #<warm
         STA entry+1
         LDA #>warm
         STA entry+2
+.endif
         JSR rtini
         JSR nmset
         LDA #0
@@ -291,6 +335,8 @@ co3:    JSR shstart             ; KEEP: the shell to go back to
 co2:    LDA #0                  ; no source, no file yet (back from RUN
         JSR src0                ;  "NAME": both kept, in the sum)
         STA CURLEN
+        LDA ARGC0
+        STA COUNT
         JSR getargs             ; BUF and COUNT, before anything uses them
         LDA #147
         JSR CHROUT
@@ -298,7 +344,11 @@ co2:    LDA #0                  ; no source, no file yet (back from RUN
         .byte 13,"      **** RUN64 FORTH V0.01 ****",13,13,0
         JSR pfree
         JSR rt_prs
+.ifdef C128
+        .byte " A TOY FORTH FOR THE C128",13
+.else
         .byte " A TOY FORTH FOR THE C64",13
+.endif
         .byte " TYPE HELP FOR HELP",13,0
         JSR keyhelp
         LDA FNLEN               ; FORTH NAME /R: loaded, and run with /R
@@ -3069,6 +3119,13 @@ fws1:   LDA XFN                 ; (the main program may be setting it)
 fw9:    JMP (FW_OLD)
 ; sfxq: xdos64's sound driver there (looked for once: sfx_init with its
 ; own table): C clear, the IRQ's part on; else C set
+.ifdef C128
+XSIG   = $CDFE        ; (no xdos64 on the C128: SFX quiet, these never run)
+XSTUB  = $CE00
+XFN    = $CC0E
+sfxq:   SEC
+        RTS
+.else
 sfxq:   LDA SNDF
         BMI sq8
         BNE sq7
@@ -3096,6 +3153,7 @@ sqno:   LDA #$FF
         STA SNDF
 sq8:    SEC
         RTS
+.endif
 
 ;@IA
 ; ---------------- step 3: the source moves ----------------
@@ -5197,7 +5255,15 @@ wd1:    LDA W+1
         BEQ wd2
         SEC
         ADC CNT
+.ifdef C128
+        PHA
+        JSR scols
+        STA SXK
+        PLA
+        CMP SXK
+.else
         CMP #40
+.endif
         BCC wd2
         LDA #13
         JSR CHROUT
@@ -6132,7 +6198,13 @@ w_color: JSR mktook
         RTS
 ;@ INK
 w_ink:  LDA SLO,X               ; ( c -- ) the text's colour
+.ifdef C128
+        STX SXK                 ; (128: the VDC's on 80 columns)
+        JSR ink_set
+        LDX SXK
+.else
         STA COLOR
+.endif
         INX
         RTS
 ;@ REVERS
@@ -6150,18 +6222,33 @@ w_plot: JSR mktook
         BNE pt9
         LDA SLO+2,X
         LDY SLO+3,X
-        JSR rt_scrad
+        JSR fscrad
         BCS pt9
         LDA SLO+1,X
+.ifdef C128
+        CLC
+        JSR sput
+        JSR plpt
+        JSR rt_coladr
+        LDA SLO,X
+        SEC
+        JSR sput
+.else
         STA (PTR),Y
         JSR rt_coladr
         LDA SLO,X
         STA (PTR),Y
+.endif
 pt9:    INX
         INX
         INX
         INX
         RTS
+.ifdef C128
+plpt:   LDA SLO+2,X
+        LDY SLO+3,X
+        JMP fscrad
+.endif
 ;@ TEXT
 w_text: JSR mktook
         LDA SHI+4,X             ; ( x y addr len colour -- ) PETSCII text
@@ -6169,11 +6256,16 @@ w_text: JSR mktook
         BNE tx9                 ;  line's end at most
         LDA SLO+3,X
         LDY SLO+4,X
-        JSR rt_scrad
+        JSR fscrad
         BCS tx9
         SEC
+.ifdef C128
+        JSR scols
+        SBC SLO+4,X
+.else
         LDA #40
         SBC SLO+4,X
+.endif
         LDY SHI+1,X
         BNE tx1
         CMP SLO+1,X
@@ -6186,6 +6278,31 @@ tx1:    STA CNT
         LDA SHI+2,X
         STA W+1
         LDY #0
+.ifdef C128
+tx2:    STY CBY
+        LDA (W),Y
+        JSR p2s
+        LDY #0
+        CLC
+        JSR sput
+        LDY CBY
+        INY
+        CPY CNT
+        BNE tx2
+        LDA SLO+3,X
+        LDY SLO+4,X
+        JSR fscrad
+        JSR rt_coladr
+tx3:    STY CBY
+        LDY #0
+        LDA SLO,X
+        SEC
+        JSR sput
+        LDY CBY
+        INY
+        CPY CNT
+        BNE tx3
+.else
 tx2:    LDA (W),Y
         JSR p2s
         STA (PTR),Y
@@ -6199,6 +6316,7 @@ tx3:    STA (PTR),Y
         INY
         CPY CNT
         BNE tx3
+.endif
 tx9:    INX
         INX
         INX
@@ -6211,15 +6329,26 @@ w_scrat: LDA SHI+1,X            ; ( x y -- char colour ) 0 0 off the screen
         BNE sc8
         LDA SLO,X
         LDY SLO+1,X
-        JSR rt_scrad
+        JSR fscrad
         BCS sc8
+.ifdef C128
+        STX SXK
+        JSR scr_ld
+        LDX SXK
+.else
         LDA (PTR),Y
+.endif
         STA SLO+1,X
         LDA #0
         STA SHI+1,X
         STA SHI,X
         JSR rt_coladr
+.ifdef C128
+        JSR col_ld
+        LDX SXK
+.else
         LDA (PTR),Y
+.endif
         AND #15
         STA SLO,X
         RTS
@@ -7011,7 +7140,11 @@ fk5:    .byte "LOAD ",34,0
 fk6:    .byte "MAKE",13,0
 fk7:    .byte "HELP",13,0
 fk8:    .byte "SAVE",13,0
+.ifdef C128
+shname: .byte "FORTH128"
+.else
 shname: .byte "FORTH.R64"
+.endif
 shname_end:
 SHNLEN = shname_end-shname
 iaend:
@@ -7027,6 +7160,8 @@ MKCH:   .res 1                ;  table entry
 MKAR:   .res 1
 MKLN:   .res 1
 MKOP:   .res 1
+ARGC0:  .res 1                  ; COUNT at the start
+SXK:    .res 1                  ; (128) X kept: sput, SCREEN@, WORDS
 MKBAD:  .res 1
 MKFID:  .res 2
 MKFIX:  .res 1
