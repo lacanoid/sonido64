@@ -126,8 +126,8 @@ cm6:    LDA #MS
 proghdr: PROGHDR_BYTES
 compend:''', '')
     lex = section(c, 'inctp:  INC TP', 'next:   LDY #0')
-    look = section(c, '; lookup NAME in table at Z0', 'peekparen:')
-    errs = section(c, 'expect: CMP TOK', '; ===================================================================\n; code emission')
+    look = section(c, '; lookup NAME in table at Z0', 'chkname:')    # (0.21) not chkname, expect: FORTRAN's
+    errs = section(c, 'synerr: JSR cerr', '; ===================================================================\n; code emission')
     cmdtab = section(c, 'cmdtab: .byte "LIST",0', 'proghdr: PROGHDR_BYTES')
     return ed + lex + look + errs + cmdtab
 
@@ -361,6 +361,21 @@ POOLEND:
 BSSEND:
 '''
 
+RT_UNUSED = (('rt_add', 'rt_neg'), ('rt_mul', 'sdprep'), ('rt_div', 'dv1'),
+             ('rt_pow', 'rt_pri'), ('rt_rdbeg', 'rt_stop'), ('rt_abs', 'rt_peek'),
+             ('rt_text', 'rt_txs'), ('ff_open', 'ff_st'), ('ff_dosn', 'ff_scr'),
+             ('ff_sys', 'ff_setclk'))
+
+def drop(text, pairs):
+    """(0.21) cut rt.asm's parts COBOL never calls (FORTRAN's compiled code
+    does): each from its first label's line up to the next part kept"""
+    for a, b in pairs:
+        i = text.index('\n%s:' % a) + 1
+        j = text.index('\n%s:' % b, i) + 1
+        assert not re.search(r'^\.(if|else|endif)', text[i:j], re.M), a
+        text = text[:i] + text[j:]
+    return text
+
 def basback(rt):
     """a made program banks BASIC out too (its tables are under it): R6510
     back at its end, as sys_quit does"""
@@ -378,6 +393,7 @@ def source():
     rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
     rt = basback(rt)
+    rt = drop(rt, RT_UNUSED)
     kw = ''.join('KW_%s = $%02X\n' % (k.replace('-', '_'), 0x40 + i) for i, k in enumerate(KEYWORDS))
     kwtab = 'kwtab:\n' + ''.join('        .byte "%s",0,$%02X,0,0\n' % (k, 0x40 + i) for i, k in enumerate(KEYWORDS)) + '        .byte 0\n'
     boot = '''

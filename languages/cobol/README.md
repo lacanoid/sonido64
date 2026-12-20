@@ -65,8 +65,8 @@ The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$62BB (0.20 with `.DBF`) |
-| the source | from $62BB (up to $A900) |
+| the code | $0801-$62B0 (0.21) |
+| the source | from $62B0 (up to $A900) |
 | the tokens | above the source |
 | the items | down from $B100 |
 | the tables | $B100-$BFE3 (under BASIC's ROM) |
@@ -126,6 +126,7 @@ The user: "cool, .dbf support in cobol!" (after "does supporting dbase2/xbase ma
 - **Room**: the code 1700 bytes bigger (`dbf.inc` 1570, the rest in cob.asm: SELECT, OPEN, READ, WRITE, CLOSE); 20037 bytes free on the C64 (21739 before), 14346 on the C128 (16048). Running, 51 bytes a file above the tokens (up to the last .DBF's), then the record buffer, as long as a read needs (32 for the header; 256 before COBOL 0.21); `?OUT OF MEMORY ERROR` when there is no room, `?DBF ERROR` a bad header, a record over 255 or a file that does not open. With it: 5 files (4), 80 items (64; POOL 279 bytes smaller), the name pool's end checked to the byte. Records up to 255 bytes, 16 fields read by name or place (more are left blank), 65535 records.
 - **Examples**: PEOPLE.DAT and PEOPLE.DBF, the same 150 invented records (POLYDBF sorts them in 6.6 minutes in VICE with a 1541, no JiffyDOS; 180 took 7.8) (`tools/dbf.py`'s `people()`, from `../make_disks.py`); EDITDBF (EDITDAT on PEOPLE.DBF), POLYDBF (POLYSORT 1.4: PEOPLE.DBF to SORTED.DBF; the last step copies the sorted tape into the output file, so POLYSORT writes SORTED.DAT the same way). POLYSORT now fills the C64 (its notes cut short: about 230 bytes left running); on the C128 it did not fit from 0.20's forms until COBOL128 0.22 (below).
 - **0.21 (release 0.82)**: the user, 0.81: "POLYDBF STARTS OK, BUT STOPS WITH ?DBF ERROR LINE 800". Line 800 is `OPEN INPUT IN-FILE` (the disk's .CBL has no blank line, so the 80th is line 81 here): 0.81's code had grown, leaving 9 bytes between the tokens and the items, and the .DBF's 256-byte buffer and two blocks needed 358 (reproduced in VICE as the user has it: Bench, xdos64 0.27, a 16 MB REU, `faketurbo`; the drive and the turbo play no part). Now the buffer is as long as a read needs (2 blocks + 32: 134 bytes for POLYDBF), and POLYSORT 1.5 (so POLYDBF) takes about 280 bytes less (the code 45 more): its notes shorter, MARK `PIC X(10)`, the heads read straight into `HN(T)` (no RREC), IN/OUT one IF. In VICE then: 249 bytes free running (113 left after the .DBF's), the 150 records sorted to SORTED.DBF, 0 out of order, 391 s, with xdos64 and the REU and without.
+- **0.21 again (release 0.82, our own regression)**: the listing's scroll fix (`edscrl`, comp.asm) made the code 387 bytes bigger, and POLYDBF and POLYSORT stopped at MAKE: `?OUT OF MEMORY ERROR IN 3160`. Now rt.asm's parts only FORTRAN's compiled code calls are left out of COBOL's build (cbuild.py's `RT_UNUSED`: the arithmetic and compares as calls, INPUT's reader, `rt_init`, ABS/MIN/MAX, TEXT's in-line form, OPEN, DOS, FRE, DOSERR, the registers, CLOCK and SYS as FORTRAN's; COBOL has its own), with comp.asm's `chkname` and `expect` and cob.asm's `fget`: 978 bytes (C128 994), found by following every jump and call from the start. The code $0801-$62B0 (92 blocks; 96), 20047 bytes free (19069); the C128's source room 16146 (15152). FORTRAN and FORTH unchanged. In VICE (PAL, the languages disk, Bench, a true 1581): POLYDBF 840 bytes free running (704 after the .DBF's; 249 and 113 before the scroll fix), MAKE, the 150 records sorted, 0 out of order, 393 s; POLYSORT 836 free, 380 s.
 - **On the PC**: `python3 tools/dbf.py tocsv PEOPLE.DBF` (CSV), `fromcsv IN.CSV OUT.DBF NAME:C:10,SCORE:N:3`, `check FILE.DBF`.
 
 

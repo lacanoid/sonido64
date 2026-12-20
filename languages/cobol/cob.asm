@@ -2587,13 +2587,6 @@ pft1:   CLC
         ADC #>PSTK
         STA PF+1
         RTS
-fget:   LDA (PF),Y              ; A/X = the frame's word at Y
-        PHA
-        INY
-        LDA (PF),Y
-        TAX
-        PLA
-        RTS
 fsetxp: LDA XP                  ; the frame's word at Y = XP
         STA (PF),Y
         INY
