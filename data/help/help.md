@@ -11,6 +11,7 @@
 - [INFO](INFO.MD): the machine, the drives
 - [CHOOSE](CHOOSE.MD): a file, chosen
 - [CLIP](CLIP.MD): the clipboard
+- [ASSIGN](ASSIGN.MD): names for drives and folders
 - [TASKS](TASKS.MD): the suspended programs
 - [CEDIT](CEDIT.MD): BASIC's editor, scrolling, texts
 - [UPDATEDB](UPDATEDB.MD): Bench's apps

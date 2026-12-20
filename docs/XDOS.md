@@ -1,6 +1,6 @@
 # xdos64, the core
 
-xdos64 (`xdos/xdos64.s`, V0.28) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
+xdos64 (`xdos/xdos64.s`, V0.29) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
 
 Without it everything still works; with it:
 
@@ -134,7 +134,7 @@ xdos64 shows the table at its start, as it would be typed: `REU: 512 KB, THE EBR
 | --- | --- |
 | 0 | `XEBR`, the version (3; 2 before xdos64 0.07: an EBR of version 2 is made new) |
 | 5 | the next free page in XDOS's partition (2 bytes: page, bank) |
-| 7 | the pages before the blocks (`RX_RES`, 54 since xdos64 0.28 (SULIB's 9 pages), 45 since 0.27, 21 since 0.21, 17 since 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
+| 7 | the pages before the blocks (`RX_RES`, 56 since xdos64 0.29 (the assigns' table and ASLIB), 54 since 0.28 (SULIB's 9 pages), 45 since 0.27, 21 since 0.21, 17 since 0.18, 13 since 0.15): another value, and the blocks start empty (the version stays 3) |
 | 8 | the swap's frames: how many, the lowest's first page (2 bytes: page, bank) ([below](#swapping-a-program-out-to-the-reu); 0.18) |
 | 16 | 4 partitions of 16 bytes: a name (12 bytes, a 0 after it if shorter; 0: none), its first page and its last (2 bytes each: page, bank, as the REU's address registers take them) |
 | 80 | 7 blocks of 24 bytes: a name (16 bytes) and its length, where it goes in the C64's memory (start, end), its first page in the REU (page, bank), how many pages |
@@ -251,6 +251,10 @@ In whole pages, KB = pages / 4 rounded down. A 512 KB REU with the default parti
 - **Found**: a record still saying running when RUN64, XDOS64 or the shell is started, or when xdos64 starts, did not come back (a freeze, a reset; the U64's reset keeps the REU): its first 32 bytes go to the log page, a ring of 8, and xdos64 prints `LAST RUN: NAME DID NOT RETURN`. Bench says the same once on its status line (`cr_ask` `CRA_TELL`).
 - **Read**: `INFO /C` lists the last one (with KEEP in hex) and the log, newest first; `/C/F` saves it as `CRASHLOG.TXT`, `/C/E` empties the log. `cr_ask` (A = `CRA_LOOK`, `CRA_TELL`, `CRA_LOG`, `CRA_REC`, `CRA_CLEAR`, `CRA_DONE`; X/Y a buffer) in the library, 592 bytes at its end (after the sound driver; FBLINE keeps a program's EDITOR under the I/O since 2026-12-18: from $E800 its load overwrote the library's last 1 KB), RXLIB 44; no REU or no xdos64: nothing.
 
+### Assigns
+
+xdos64 0.29 (API 15; [FILEAPI.md](FILEAPI.md#as-built-083-step-4)): `NAME:` in a name `f_open` takes stands for a drive and a path, from a table in the REU. XDOS's partition's pages 54 and 55 (`RX_AS`, `RX_ASC`, after SULIB): the table (8 entries of 32 bytes, the first a header) and **ASLIB**, its code (252 bytes), which RXLIB's `as_fo0` and `as_ask0` bring over `RX_LIST` in the window (that page goes back to the REU only by `xc_save`). The table comes to the EBR's page there. `as_mount` (at the start) puts ASLIB in the REU and makes the table anew, the given `PROG:` and `SYS:` alone, when XDOS's blocks are new or its header is wrong; else it stays, through a reset and XDOS64 put again. The library: 13 bytes (`xa_res`, `xa_ask` falling into `xr_call` with `xb_ask`; `xf_aop` before OPEN). Not in XDOS64S.
+
 ### Suspending a program (CTRL + RESTORE)
 
 xdos64 0.28 (API 14; the user: "suspending a whole program to the REU and back: this seems important and useful."): CTRL + RESTORE puts the running program whole into the REU and Bench comes; TASKS resumes it where it stopped. The design and what is built: [SUSPEND.md](SUSPEND.md).
@@ -259,7 +263,7 @@ xdos64 0.28 (API 14; the user: "suspending a whole program to the REU and back: 
 - **SULIB**: the suspend and resume code, 2,065 bytes in 9 pages at `RX_SU` (XDOS's partition's page 45, after the clip), run at $F100 as RXLIB is. `su_ask` (function 38): `SUA_LIST`, `SUA_DROP`, `SUA_RESUME` (`common/ultapi.inc`'s `SUA_`, `SUE_`, `SUH_`).
 - **The frames**: the partition `SUSPEND`, by default banks 2 to the one below XDOS's (16 MB: `020000-FDFFFF`; 256 KB: banks 0-1; 128 KB: none). Its first bank holds the slots' headers (5 pages each: the header, the colour RAM), each later bank one frame's 64 KB; 16 slots at most. Kept across a reset.
 - **The REU's registers** ($DF02-$DF0A) are read by the resident part before its own DMAs and put back by the resume's tail. RESTORE's way on to the KERNAL's NMI (`dn_out`) writes the CPU port whole (`STA $01`, `PLA`, `RTI` below the stack): rotated back, as before, its bit 3 came back as 1 and the next RESTORE warm-started.
-- **Memory**: the library ends at $EF6E ($F0F1 in the DEV build, 14 bytes left; XDOS64O $EFF1); xdos64's BSS at $4000 ($4400 DEV); its file 2.5 KB longer.
+- **Memory**: the library ends at $EF6E ($F0F1 in the DEV build, 14 bytes left; XDOS64O $EFF1); xdos64's BSS at $4000 ($4400 DEV); its file 2.5 KB longer. With the assigns (0.29): $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); the BSS at $4400 ($4800 DEV).
 
 ### The crash dump (development builds only)
 
@@ -349,13 +353,13 @@ A byte an entry, not a 3-byte `JMP`: the page is all a driver has. A disk driver
 
 ## Builds
 
-**The user, 2026-12-19: "the xdos64 should be default for new firmware. xdos64o for old firmware. perhaps also another smaller variation for a feeble plain c64?"**, and "XDOS64S for small." Three builds from the one source (`xdos/xdos64.s`, options as Minibench's: `-D XDOS_OLD=1`, `-D XDOS_SMALL=1`; `make` builds all three), xdos64 0.28:
+**The user, 2026-12-19: "the xdos64 should be default for new firmware. xdos64o for old firmware. perhaps also another smaller variation for a feeble plain c64?"**, and "XDOS64S for small." Three builds from the one source (`xdos/xdos64.s`, options as Minibench's: `-D XDOS_OLD=1`, `-D XDOS_SMALL=1`; `make` builds all three), xdos64 0.29:
 
 | Build | For | Left out | Size |
 | --- | --- | --- | --- |
-| `XDOS64` | the Ultimate on firmware 3.15 and later (the C64 Ultimate; the user's U64 since 2026-12-18): the default | drive U's old way (`common/ult.inc`, `ULT_OLDFW = 0`): opendir, cd, up, mount, nameat (133 bytes). fatmnt (GET_FATNAME) stays: it is what mounts an image on the software IEC drive | 14,047 bytes, 56 blocks (0.28 with suspend; 11,492, 46 before) |
-| `XDOS64O` | old firmware (before 3.15) | nothing: 0.27's library whole. No program of ours calls the five any more (Bench's drive U went in 0.78): the build is for programs that still do. Old firmware is no longer a priority, as the user's U64 is on the latest | 14,180 bytes, 56 blocks (11,625, 46 before suspend) |
-| `XDOS64S` | a plain C64, a 1541, an REU or none ([ROADMAP.md](ROADMAP.md): the essentials) | the Ultimate library (detect answers none, `MK_C64`), the turbo guard, the effects (FX), the swap (sw_run, fx_quit), the file library (`fcall.inc`'s probe then takes the program's own stub), the crash record, the built-in driver's dv_find and dv_chg (Bench's directory stamps alone tell the cache another disk), the drivers kept in the REU (drv_back), the `REU:` argument | 5,573 bytes, 22 blocks (no suspend: [SUSPEND.md](SUSPEND.md#the-builds)) |
+| `XDOS64` | the Ultimate on firmware 3.15 and later (the C64 Ultimate; the user's U64 since 2026-12-18): the default | drive U's old way (`common/ult.inc`, `ULT_OLDFW = 0`): opendir, cd, up, mount, nameat (133 bytes). fatmnt (GET_FATNAME) stays: it is what mounts an image on the software IEC drive | 14,527 bytes, 58 blocks (0.29 with the assigns; 14,047, 56 with suspend; 11,492, 46 before) |
+| `XDOS64O` | old firmware (before 3.15) | nothing: 0.27's library whole. No program of ours calls the five any more (Bench's drive U went in 0.78): the build is for programs that still do. Old firmware is no longer a priority, as the user's U64 is on the latest | 14,660 bytes, 58 blocks (14,180, 56 before the assigns; 11,625, 46 before suspend) |
+| `XDOS64S` | a plain C64, a 1541, an REU or none ([ROADMAP.md](ROADMAP.md): the essentials) | the Ultimate library (detect answers none, `MK_C64`), the turbo guard, the effects (FX), the swap (sw_run, fx_quit), the file library (`fcall.inc`'s probe then takes the program's own stub), the crash record, the built-in driver's dv_find and dv_chg (Bench's directory stamps alone tell the cache another disk), the drivers kept in the REU (drv_back), the `REU:` argument | 5,572 bytes, 22 blocks (no suspend, no assigns: [SUSPEND.md](SUSPEND.md#the-builds)) |
 | `xdosemb.bin` (CLI 0.03 on) | CLI: the REU from CLI's first start | the library and the sound driver: the nucleus, the stub and the REU's code only (`XDOS_EMBED = 1`, `xdos/xdosemb.cfg`, 2,753 bytes) | |
 
 XDOS64S keeps the nucleus and its launcher, the capabilities, the sound driver (Bench's and the apps' sounds), dec16 and hex16, and with an REU its code: the partitions, the shell kept there, the program cache (a 1541's slow loads, once), the clipboard (KLING's COPY and PASTE). All builds put the same API table at $E000: a function a build leaves out keeps its slot and answers carry set, A = 0, so programs work with any and find out at the first call. In every build the launcher's shell part, which xdos64 never called, is gone (`LAUNCH_ONLY`, about 290 bytes of the file). The crash record takes `XDOS64O` and `XDOS64S` for xdos64 itself (a start, not a lost program).

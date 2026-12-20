@@ -13,13 +13,14 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 14                    ; up with every change below (7: the
+ULT_API = 15                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
                                 ; 9: fx_quit; 10: the crash record, cr_ask;
                                 ; 11: the files, f_open ... f_close;
                                 ; 12: the clipboard, cb_ask; 13: f_dir;
-                                ; 14: the suspended programs, su_ask)
+                                ; 14: the suspended programs, su_ask;
+                                ; 15: the assigns, f_assign)
 
         .include "ucidefs.inc"
 
@@ -114,7 +115,33 @@ uf_f_dir   = 37
 ; the suspended programs (API 14; docs/SUSPEND.md): A = SUA_..., X/Y a
 ; buffer (SUA_LIST) or X a slot; in SULIB, the window's code from RX_SU
 uf_su_ask  = 38
-UF_N       = 39                 ; how many
+; the assigns (API 15; docs/FILEAPI.md, Names and assigns): the table in
+; the REU (RX_AS), f_open's names through it; carry set, A = 0: none here
+; (no REU, XDOS64S, an older xdos64)
+uf_f_assign = 39                ; A = FAS_GET, FAS_PUT (X/Y a page: the
+                                ; table), FAS_RES (the name SETNAM and
+                                ; SETLFS set: FNADR, FNLEN, FA made the
+                                ; assign's, at AS_BUF; carry, A = FE_AS:
+                                ; not assigned)
+UF_N       = 40                 ; how many
+FAS_GET    = 0
+FAS_PUT    = 1
+FAS_RES    = 2
+; the table (one page, RX_AS): AS_N entries of AS_E bytes, the first a
+; header (AS_SIG); an entry: the name (4, spaces after it), the drive (0:
+; free; AS_PROG the program's, k_dev; AS_SYS the system's, k_shdev), the
+; path's length and the path (AS_PMAX, as the drive takes it: "//MUSIC/")
+AS_E       = 32
+AS_N       = 8
+AS_NAME    = 0
+AS_DEV     = 4
+AS_PLEN    = 5
+AS_PATH    = 6
+AS_PMAX    = AS_E - AS_PATH
+AS_PROG    = $FE
+AS_SYS     = $FF
+AS_BUF     = XCHG+$133          ; the name made, for OPEN (ult_cbuf's place,
+                                ;  idle outside an Ultimate call)
 CRA_LOOK   = 0                  ; a start that did not come back: logged;
                                 ;  carry clear when one is still to be told
                                 ;  (its 32 bytes to X/Y), else carry set
@@ -225,7 +252,9 @@ RX_CLIP  = RX_CR + 2            ;  the clipboard's REU clip (CB_PAGES),
 CB_PAGES = 16
 RX_SU    = RX_CLIP + CB_PAGES   ;  SULIB, the suspend's code (SU_PAGES:
 SU_PAGES = 9                    ;  docs/SUSPEND.md), run at RXW too
-RX_RES   = RX_SU + SU_PAGES     ; the REU's pages for them, XDOS's first
+RX_AS    = RX_SU + SU_PAGES     ; the assigns' table (a page; API 15)
+RX_ASC   = RX_AS + 1            ;  and their code (ASLIB, a page),
+RX_RES   = RX_ASC + 1           ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)
