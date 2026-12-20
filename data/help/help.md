@@ -7,6 +7,7 @@
 - [IMON](IMON.MD): the small shell
 - [PIP](PIP.MD): files: print, copy, list
 - [DUP](DUP.MD): the disk and its folders
+- [DISKUTIL](DISKUTIL.MD): the disks, in a window
 - [INFO](INFO.MD): the machine, the drives
 - [CHOOSE](CHOOSE.MD): a file, chosen
 - [CLIP](CLIP.MD): the clipboard

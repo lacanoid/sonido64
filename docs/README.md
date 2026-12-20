@@ -56,7 +56,7 @@
 
 - [ROADMAP.md](ROADMAP.md): every project and idea, and how far each has got.
 - [DUP.md](DUP.md): DUP, the disk tool (a design): reordering the directory, fake folders, file types.
-- [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (a design): the drives and partitions, FIRST AID, the directory, DISK COPY.
+- [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (a design; step 2 built, DISKUTIL 0.01): the drives and partitions, FIRST AID, the directory, DISK COPY.
 - [SUSPEND.md](SUSPEND.md): suspending a whole program to the REU and back (a design): C= + RESTORE, the frame, resuming, TASKS's list.
 - [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
 - [NEEDS.md](NEEDS.md): what the apps still need from the system, learned from building them.
@@ -116,6 +116,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`GETINFO`](MINIBENCH.md#the-file-menu) | Bench's GET INFO...: a file's type, blocks, load address and machine, what it opens, its letters as toggles (APPLY writes them in place, a switched-off letter in lower case; in a 1581 partition too) | 0.06 | [MINIBENCH.md](MINIBENCH.md#the-file-menu) |
 | [`PIP`](PIP.md) | the file tool: copy (across drives, wildcards; CLI's COPY), print (`/A`), hex (`/H`, as Supermon's M), the directory with fake folders, load addresses (`/L`) and true sizes (`/B`), `/F` replaces, `/Q` asks each file; a `PIP>` loop | 0.06 | [PIP.md](PIP.md) |
 | [`DUP`](DUP.md) | the disk tool: INFO, CHECK, BLOCK, SORT, MOVE, FOLDER, TYPE, LOCK, LABEL, NEW, VALIDATE, SCRATCH, RENAME, UNDO, `@`; every write asked (Y/N), `/F`, an undo copy in the REU; CLI's FORMAT, RELABEL, VALIDATE | 0.05 | [DUP.md](DUP.md) |
+| [`DISKUTIL`](DISKUTIL.md#built-diskutil-001) | DISK UTILITY, the disk app (mac64 look, mouse and keys): drives 8-11 and their kinds (numbers right-aligned), the chosen disk (name, ID, DOS, blocks, the BAM's map, BOOT: RUN64, C128 or NONE), FIRST AID's check (DUP CHECK, read only), LABEL, FORMAT (asked, the undo copy first); PROBE in the DEV build; in TOOLS | 0.01 | [DISKUTIL.md](DISKUTIL.md) |
 | [`CEDIT`](CEDIT.md) | BASIC's editor made better, resident at $C000 (2 KB): scrolling at the screen's top and bottom, LOAD/SAVE keep the name, text files as untokenized lines, MERGE, RENUM (BASIC refused if it jumps by number) | 0.01 | [CEDIT.md](CEDIT.md) |
 | [`CHOOSE [DRIVE]`](CLI.md#commands) | choose a file with the file chooser | 0.28 | [CLI.md](CLI.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`UPDATEDB [/Dn]`](CLI.md#commands) | Bench's SCAN from the shell: the apps table, `-APPS`, made again, each app told as it is read | 0.07 | [CLI.md](CLI.md#commands) · [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps) |
