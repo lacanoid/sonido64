@@ -3452,8 +3452,22 @@ mkneed: LDA W
         JSR rt_prs
         .byte "NEEDS THE INTERPRETER: ",0
         JSR xtfind
-        BCC mnd1
+        BCC mnd0
         JSR wname
+        JMP mnd1
+mnd0:   LDA #'$'                ; (no word's: its address)
+        JSR CHROUT
+        LDA Z2
+        STA N0
+        LDA Z2+1
+        STA N1
+        LDA BASEV
+        PHA
+        LDA #16
+        STA BASEV
+        JSR pnum
+        PLA
+        STA BASEV
 mnd1:   PLA
         STA W+1
         PLA
@@ -3635,153 +3649,205 @@ mx1:    DEC MKC
         LDA MKC
         ORA MKC+1
         RTS
-; mkph1: every word kept looked through, from its code to its end: each
-; pair of bytes an address, each literal's value; those in the user's
-; words keep their words; again until no more are kept (a number taken for
-; an address only keeps a word more: nothing is moved)
+; mkph1: every word kept looked through: a colon word read as code (each
+; instruction's address, each literal's value), the others' bytes (CREATE's
+; body, a VALUE) each pair an address; those in the user's words keep
+; their words; again until no more are kept (a number taken for an address
+; only keeps a word more: nothing is moved)
 mkph1:  LDA #0
         STA MKCH
         JSR mkbeg
-        BEQ p1z
-p1a:    LDY #2
+        BNE kp1a
+        RTS
+kp1a:    LDY #2
         LDA (R2),Y
         AND #$C0
         CMP #$80
-        BNE p1n
+        BNE kp1n
         LDA (R2),Y
         ORA #$40
         STA (R2),Y
         JSR mkent
+        JSR mkkind
+        BCS kp1k
         LDA W2
         STA W
         LDA W2+1
         STA W+1
-p1b:    CLC
+kp1b:    CLC
         LDA W
         ADC #1
         TAY
         LDA W+1
         ADC #0
         CMP MKE+1
-        BCC p1c
-        BNE p1n
+        BCC kp1c
+        BNE kp1n
         CPY MKE
-        BCS p1n
-p1c:    LDY #0
+        BCS kp1n
+kp1c:    LDY #0
         LDA (W),Y
         STA N0
         INY
         LDA (W),Y
         STA N1
         JSR mkmark
-        LDA W
-        STA R0
-        LDA W+1
-        STA R0+1
-        JSR islit
-        BCC p1d
-        JSR mkmark
-p1d:    INC W
-        BNE p1b
+        INC W
+        BNE kp1b
         INC W+1
-        JMP p1b
-p1n:    JSR mknxt
-        BNE p1a
-p1z:    LDA MKCH
-        BNE mkph1
-        RTS
-; mkph2: each colon word kept read as code (its instructions, the strings
-; after ." S" ABORT" DOS"): a JSR or JMP to the interpreter's part is
-; refused; a word reached only inside (DOES>'s code) from its DOES> on
+        JMP kp1b
+kp1k:    JSR mkend0
+        BCS kp1n
+        JSR islit
+        BCC kp1l
+        JSR mkmark
+        LDA #9
+        STA MKLN
+        BNE kp1m
+kp1l:    JSR mkop
+        LDA MKLN
+        CMP #3
+        BCC kp1m
+        LDA Z2
+        STA N0
+        LDA Z2+1
+        STA N1
+        JSR mkmark
+kp1m:    JSR mkadv
+        JMP kp1k
+kp1n:   JSR mknxt
+        BEQ kp1z
+        JMP kp1a
+kp1z:   LDA MKCH
+        BEQ kp1y
+        JMP mkph1
+kp1y:   RTS
+; mkph2: each colon word kept read again: a JSR or JMP to the
+; interpreter's part is refused; a word reached only inside (DOES>'s
+; code) from its DOES> on
 mkph2:  JSR mkbeg
-        BNE qp2a
+        BNE kp2a
         RTS
-qp2a:    LDY #2
+kp2a:    LDY #2
         LDA (R2),Y
-        BMI p2k1
-p2j:    JMP p2n
-p2k1:   AND #$20
+        BPL kp2n
+        AND #$20
         STA MKAR
         JSR mkent
+        JSR mkkind
+        BCC kp2n
+kp2b:    JSR mkend0
+        BCS kp2n
+        JSR islit
+        BCC kp2c
+        LDA #9
+        STA MKLN
+        BNE kp2s
+kp2c:    JSR mkop
+        LDA MKOP
+        CMP #$20
+        BEQ kp2d
+        CMP #$4C
+        BNE kp2s
+kp2d:    LDA MKAR
+        BEQ kp2e
+        JSR mkia
+        BCC kp2e
+        JSR mkneed
+        JSR mkent
+kp2e:    JSR mkhl
+        BCC kp2s
+        TXA
+        BNE kp2s
+        LDA #1                  ; pdoes: from here on
+        STA MKAR
+kp2s:    JSR mkadv
+        JMP kp2b
+kp2n:    JSR mknxt
+        BNE kp2a
+        RTS
+; mkkind: C set when the word (W, W2) is code to read (not inline: not a
+; VARIABLE, CONSTANT, VALUE; not CREATE's: its literal the body at 12); R0
+; its code
+mkkind: LDA W2
+        STA R0
+        LDA W2+1
+        STA R0+1
         LDY #2
         LDA (W),Y
         AND #$20
-        BNE p2j                 ; inline: VARIABLE CONSTANT VALUE
-        LDA W2
-        STA R0
-        LDA W2+1
-        STA R0+1
+        BNE kk8
         JSR islit
-        BCC qp2b
-        CLC                     ; CREATE's: the literal its body (12 on)
+        BCC kk9
+        CLC
         LDA W2
         ADC #12
-        CMP N0
-        BNE qp2b
+        STA N2
         LDA W2+1
         ADC #0
         CMP N1
-        BEQ p2j
-qp2b:    LDA R0
+        BNE kk9
+        LDA N2
+        CMP N0
+        BNE kk9
+kk8:    CLC
+        RTS
+kk9:    SEC
+        RTS
+; mkend0: C set when R0 is at the word's end (MKE)
+mkend0: LDA R0
         CMP MKE
         LDA R0+1
         SBC MKE+1
-        BCS p2n
-        LDY #0
+        RTS
+; mkop: the instruction at R0: MKOP, its length MKLN (a string after a
+; JSR to ." S" ABORT" DOS"'s helper: with it), Z2 a 3-byte one's operand
+mkop:   LDY #0
         LDA (R0),Y
+        STA MKOP
         JSR oplen
         STA MKLN
-        LDA (R0),Y
-        CMP #$20
-        BEQ p2c
-        CMP #$4C
-        BNE qp2s
-p2c:    INY
+        CMP #3
+        BNE ko9
+        LDY #1
         LDA (R0),Y
         STA Z2
         INY
         LDA (R0),Y
         STA Z2+1
-        LDA MKAR
-        BEQ p2d
-        JSR mkia
-        BCC p2d
-        JSR mkneed
-        JSR mkent
-p2d:    LDA Z2+1
-        LDX #8
-p2e:    CMP mkhlp+1,X
-        BNE p2f
-        LDA Z2
-        CMP mkhlp,X
-        BNE p2g
-        TXA                     ; pdoes: from here on
-        BNE p2h
-        STA MKAR
-        INC MKAR
-        BNE qp2s
-p2h:    LDY #3                  ; a string after it
+        LDA MKOP
+        CMP #$20
+        BNE ko9
+        JSR mkhl
+        BCC ko9
+        TXA
+        BEQ ko9
+        LDY #3
         LDA (R0),Y
         CLC
         ADC #4
         STA MKLN
-        BNE qp2s
-p2g:    LDA Z2+1
-p2f:    DEX
-        DEX
-        BPL p2e
-qp2s:    LDX DSP
-        CLC
+ko9:    RTS
+mkadv:  CLC
         LDA R0
         ADC MKLN
         STA R0
-        BCC qp2b
+        BCC ka9
         INC R0+1
-        BNE qp2b
-p2n:    JSR mknxt
-        BEQ p2z
-        JMP qp2a
-p2z:    RTS
+ka9:    RTS
+; mkhl: C set when Z2 is a helper of mkhlp: X 0 DOES>'s, 2-8 a string's
+mkhl:   LDX #8
+kh1:    LDA Z2
+        CMP mkhlp,X
+        BNE kh2
+        LDA Z2+1
+        CMP mkhlp+1,X
+        BEQ kh9
+kh2:    DEX
+        DEX
+        BPL kh1
+        CLC
+kh9:    RTS
 mkhlp:  .word pdoes,pdotq,psq,pabq,pdosq
 ; mkpcs: (A 0) the table: each word kept, the oldest first, its code's
 ; address and length; (A $80) their bytes
@@ -6959,7 +7025,8 @@ MKC:    .res 2                ;  an instruction's length, words refused, the
 MKE:    .res 2                ;  file and its FCB, the bytes written, a
 MKCH:   .res 1                ;  table entry
 MKAR:   .res 1
-MKLN:    .res 1
+MKLN:   .res 1
+MKOP:   .res 1
 MKBAD:  .res 1
 MKFID:  .res 2
 MKFIX:  .res 1

@@ -470,6 +470,8 @@ MADE = [
      {b'HANOI.FTH': EX('examples/hanoi.fth')}, 'H', None, '2 TO 3    15 ', None),
     (['INCLUDE FIZZBUZZ', 'MAKE "FB"'], {b'FIZZBUZZ.FTH': EX('examples/fizzbuzz.fth')}, 'FB', None,
      '13 14 FIZZBUZZ 16 17 FIZZ 19 BUZZ FIZZ 22 23 FIZZ BUZZ 26 FIZZ 28 29 FIZZBUZZ \n', None),
+    (['HERE $FF AND $F4 SWAP - $FF AND ALLOT  CREATE B 100 ALLOT', 'B 100 $20 FILL  B 50 + 50 $40 FILL', ': GO B C@ . B 99 + C@ . ;', 'MAKE "B" GO'], {},
+     'B', None, '32 64 ', None),
     ([': X WORDS ;', 'MAKE "X" X'], {}, None, None, '?NEEDS THE INTERPRETER: WORDS IN X', None),
     ([': Y 1 . ;', 'MAKE "Y" SEE'], {}, None, None, '?NEEDS THE INTERPRETER: SEE', None),
     (['MAKE "Z" NOSUCH'], {}, None, None, '?UNDEFINED WORD NOSUCH', None),
