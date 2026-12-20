@@ -4,39 +4,39 @@
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">xdos64: the core</text>
 <text x="20" y="36" fill="#444444">By source file: 11553 bytes in the file, 79 in BSS (hatched); to the scale of the overview</text>
-<rect x="20.0" y="44" width="202.6" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="121.3" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 8127</text>
-<rect x="222.6" y="44" width="23.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="246.3" y="44" width="11.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="258.1" y="44" width="7.8" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
-<rect x="266.0" y="44" width="7.0" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="272.9" y="44" width="6.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="279.8" y="44" width="6.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="286.1" y="44" width="6.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="292.1" y="44" width="4.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="296.7" y="44" width="3.6" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="300.3" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="302.8" y="44" width="5.2" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="308.0" y="44" width="2.0" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="20.0" y="44" width="199.5" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="119.7" y="61.0" text-anchor="middle" fill="#111111">xdos64.s 8127</text>
+<rect x="219.5" y="44" width="23.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="242.8" y="44" width="11.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="254.5" y="44" width="7.7" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="262.2" y="44" width="6.8" height="26" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
+<rect x="269.0" y="44" width="6.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="275.8" y="44" width="6.2" height="26" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="282.0" y="44" width="5.9" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="287.9" y="44" width="4.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="292.5" y="44" width="3.5" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
+<rect x="296.0" y="44" width="2.5" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="298.4" y="44" width="5.1" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="303.5" y="44" width="1.9" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">xdos64.s 8127</text>
 <rect x="135.8" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="151.8" y="92" fill="#222222">clip.inc 951</text>
 <rect x="245.0" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="261.0" y="92" fill="#222222">sound.s 476</text>
-<rect x="347.6" y="82" width="12" height="12" fill="#8cd17d" stroke="#777777" stroke-width="0.5"/>
+<rect x="347.6" y="82" width="12" height="12" fill="#86bcb6" stroke="#777777" stroke-width="0.5"/>
 <text x="363.6" y="92" fill="#222222">ult.inc 314</text>
-<rect x="450.2" y="82" width="12" height="12" fill="#86bcb6" stroke="#777777" stroke-width="0.5"/>
+<rect x="450.2" y="82" width="12" height="12" fill="#ffbe7d" stroke="#777777" stroke-width="0.5"/>
 <text x="466.2" y="92" fill="#222222">uci.inc 279</text>
 <rect x="552.8" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="568.8" y="92" fill="#222222">detect.inc 276</text>
-<rect x="675.2" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<rect x="675.2" y="82" width="12" height="12" fill="#d4a6c8" stroke="#777777" stroke-width="0.5"/>
 <text x="691.2" y="92" fill="#222222">fstub.inc 254</text>
 <rect x="791.0" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="807.0" y="92" fill="#222222">ui.s 240</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="110" fill="#222222">machine.inc 185</text>
-<rect x="149.0" y="100" width="12" height="12" fill="#b6992d" stroke="#777777" stroke-width="0.5"/>
+<rect x="149.0" y="100" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
 <text x="165.0" y="110" fill="#222222">turbo.inc 143</text>
 <rect x="264.8" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="280.8" y="110" fill="#222222">decimal.inc 100</text>

@@ -268,7 +268,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 204 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 205 | To measure: ISHOWSPEED | To measure, How (ISHOWSPEED 0.17), In the results | 1 | [SPEED](SPEED.md#to-measure-ishowspeed) |
 | 206 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 207 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 37 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 207 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 38 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 208 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 209 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 210 | Modules | Routine, Bytes, For, What it does | 32 | [SIZES](SIZES.md#modules) |
