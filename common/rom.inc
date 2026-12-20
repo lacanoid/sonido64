@@ -468,6 +468,14 @@ IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
                                 ; reads: the stack: Y, X, A
                                 ; writes: (no return: RTI)
+SER_LO  = $ED09                 ; (our name) the KERNAL's serial bus code,
+                                ; from talk ($ED09) to the 1 ms delay's end:
+                                ; a PC from SER_LO to below SER_HI is in a
+                                ; bus transfer (the suspend refuses it)
+                                ; data: no RAM
+SER_HI  = $EEBB                 ; (our name) the end of it (the RS-232 NMI's
+                                ; code starts here)
+                                ; data: no RAM
 NMI_KERNAL = $FE47              ; (our name) the KERNAL's NMI routine: NMINV
                                 ; as RESTOR sets it
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
@@ -563,6 +571,7 @@ DELAY   = $028C                 ; key repeat: jiffies before it starts (16 at a 
 SHFLAG  = $028D                 ; SHIFT (1), C= (2), CTRL (4) held
 KEYLOG  = $028F                 ; the key decoding's vector (SCNKEY, after the scan)
 MODE    = $0291                 ; SHIFT + C= switches the font: $80 = no
+ENABL   = $02A1                 ; RS-232's NMI sources on (0: RS-232 idle)
 PALNTS  = $02A6                 ; the KERNAL's TV standard: 1 PAL, 0 NTSC
 
 ; ---------------------------------------------------------------------------

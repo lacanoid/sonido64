@@ -73,7 +73,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil
+R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -84,7 +84,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/clip.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -329,7 +329,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/kling.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
@@ -374,7 +374,7 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x3B00) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4400) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 # its other builds (docs/XDOS.md, Builds): XDOS64O, old firmware (the
 # library whole); XDOS64S, a plain C64 (no Ultimate library, turbo,
@@ -384,7 +384,7 @@ XD_OPT_xdos64s = -D XDOS_SMALL=1
 $(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
 	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg: $(BUILD)/%.prg: $(BUILD)/%.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x3B00) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4400) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there

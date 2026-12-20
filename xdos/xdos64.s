@@ -84,6 +84,13 @@ DEV_NMI = XD_FULL               ; (not CLI's, not XDOS64S)
 .else
 DEV_NMI = 0
 .endif
+; SU_ON: CTRL + RESTORE suspends the program to the REU (docs/SUSPEND.md),
+; through the same trampoline and dn_brk, in XDOS64 and XDOS64O; the code
+; in SULIB, kept in the REU (RX_SU) and run in the window as RXLIB is.
+; XDOS64S: not (its 22 blocks are full); XDOS64O's DEV build: not (its
+; library would reach the window: the dump alone, as before)
+SU_ON = XD_FULL & (1 - (XDOS_OLD & DEV_NMI))
+DN_ON = SU_ON | DEV_NMI        ; the trampoline, dn_brk
 
         .segment "ZEROPAGE"
 ptr:    .res 2
@@ -106,8 +113,8 @@ SHELL_ID = 'X'                  ; (launcher.inc wants these; xdos64 is
 
         .segment "CODE"
 
-        .if DEV_NMI
-; RESTORE's trampoline (DEV_NMI), put at DN_TR: the CPU port rotated twice
+        .if DN_ON
+; RESTORE's trampoline (SU_ON; DEV_NMI's dump too), put at DN_TR: the CPU port rotated twice
 ; (from $37 or $36: $x5, the KERNAL out, the I/O in; dn_nmi undoes it),
 ; then BRK through the RAM's $FFFE to dn_brk (its return address DN_PC)
 DN_TR  = CAP_TYPE + 1           ; $CFFB-$CFFF: the nucleus's last 5 bytes
@@ -231,7 +238,7 @@ start:
         lda #>ult_rti
         sta $FFFB
         sta $FFFF
-        .if DEV_NMI
+        .if DN_ON
         dn_put dn_tr0           ; RESTORE's trampoline, IRQ/BRK to dn_brk
         .endif
         lda #0
@@ -285,7 +292,7 @@ start:
         jsr cr_boot             ; a start that did not come back?
         .endif
 @r:     rts
-        .if DEV_NMI
+        .if DN_ON
 dn_tr0: ror R6510
         ror R6510
         brk
@@ -576,6 +583,27 @@ reu:    lda CAP_MACH
         sta rx_tab+12
         lda #$FE                ; (its last page: the EBR)
         sta rx_tab+14
+        .if SU_ON
+        lda CAP_REU             ; SUSPEND (0.28, docs/SUSPEND.md): banks 2
+        cmp #3                  ;  up to XDOS's (256 KB: 0-1; 128 KB:
+        bcc @mount              ;  none), a frame a bank after its first
+        ldx #6
+:       lda txt_susp,x
+        sta rx_tab+16,x
+        dex
+        bpl :-
+        lda CAP_REU
+        sbc #2                  ; (C set)
+        sta rx_tab+16+15
+        lda #$FF
+        sta rx_tab+16+14
+        ldx #0
+        stx rx_tab+16+12
+        cmp #4
+        bcc :+
+        ldx #2
+:       stx rx_tab+16+13
+        .endif
 @mount: sei                     ; rx_mount, here: not through the stub
         lda R6510               ; (the code is not in the REU yet:
         pha                     ; rx_mount puts it there)
@@ -995,6 +1023,9 @@ txt_rarg:  .byte "REU:"
         .endif
 txt_xdos:  .byte "XDOS"
         .if XD_FULL
+        .if SU_ON
+txt_susp:  .byte "SUSPEND"
+        .endif
 txt_drv:   .byte "DRIVER"
         .endif
 .if .strlen(XDOS_REU) > 0
@@ -1117,7 +1148,7 @@ xstub:  php
 xr_call:
         lda rxc_ok
         bne :+
-        lda #0                  ; (no REU code: X and Y kept)
+xr_no:  lda #0                  ; (no REU code: X and Y kept)
         sec
         rts
 :       ldx #RX_CODE            ; the window kept, after the code's pages
@@ -1134,7 +1165,7 @@ xr_call:
         sta xr_k+1
         lda RXW+1-2*uf_rx_mount,x
         sta xr_k+2
-        lda xs_a                ; (A in; X and Y out: no REU function
+xr_ka:  lda xs_a                ; (A in; X and Y out: no REU function
 xr_k:   jsr $FFFF               ;  takes them)
         sta xs_a
         stx xs_x
@@ -1304,6 +1335,11 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
         .word ult_nox
         .endif
+        .if SU_ON
+        .word su_ask            ; (SULIB's, from the REU)
+        .else
+        .word ult_nox
+        .endif
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
@@ -1418,6 +1454,8 @@ sw_w:   lda TXTTAB
         sta uci_ptr
         lda TXTTAB+1
         sta uci_ptr+1
+        lda #'+'
+        sta pi_w
         lda #'W'
 pi_has: sta pi_ch
         ldx #8                  ; lines at most (the SYS, 11, 20, an app's)
@@ -1442,17 +1480,17 @@ pi_has: sta pi_ch
         lda (uci_ptr),y
         cmp #'I'
         bne @no
-        ldx #0                  ; X: in the + word
+        ldx #0                  ; X: in the word pi_w ('+', or '#': su_arm)
 @l:     iny
         beq @no
         lda (uci_ptr),y
         beq @no
-        cmp #'+'
+        cmp pi_w
         bne :+
         ldx #1
 :       cmp #'A'
         bcs :+
-        cmp #'+'
+        cmp pi_w
         beq @l
         ldx #0                  ; (a space, ! or #: another word)
         beq @l
@@ -1463,6 +1501,7 @@ pi_has: sta pi_ch
         clc
         rts
 pi_ch:  .byte 0
+pi_w:   .byte '+'
         .endif                  ; (XD_FULL: xs_swrun, xs_fxq)
 
 ; ---------------------------------------------------------------------------
@@ -1485,7 +1524,7 @@ xw_put   = xr_call
         .else
 xw_get: jsr tb_in               ; the hooks: the LOAD after a miss slow
         jsr xr_call
-        bcc tb_go
+        bcc xw_ok
         rts
 xw_shell:
         jsr tb_in
@@ -1493,6 +1532,10 @@ xw_shell:
         bcc tb_go
         rts
 xw_put: jsr xr_call             ; (X/Y the end, kept: no REU, no matter)
+xw_ok:
+        .if SU_ON
+        jsr su_arm              ; CTRL + RESTORE, by the program's letters
+        .endif
 
 ; tb_go: the speed for the program just loaded at MEM_TPA: TURBO OFF
 ; (KEEP_PREFS) 1 MHz, ON full, AUTO (or no preferences) full when its
@@ -3207,7 +3250,11 @@ rx_mount:
         beq @keep
         .else
         bne :+                  ;  or it is the old default (0.23's: XDOS
-        jsr rx_old              ;  the top bank alone; the new one then)
+        jsr rx_old              ;  the top bank alone; the new one then;
+        .if SU_ON               ;  or 0.24's, XDOS alone where the default
+        beq :+                  ;  puts it: SUSPEND added, 0.28)
+        jsr rx_up
+        .endif
         bne @keep
 :
         .endif
@@ -3294,6 +3341,9 @@ rx_mount:
         lda #$90
         jsr rx_dma
         inc rxc_ok
+        .if SU_ON
+        jsr su_mount            ; SULIB after the REU clip (RX_SU)
+        .endif
         .if XDOS_EMBED
         jmp @save
         .else
@@ -3338,6 +3388,55 @@ rx_old: ldx #P_END-P_TAB-1
         bpl @l
         lda #0
 @r:     rts
+        .endif
+
+        .if SU_ON
+; rx_up: Z set when the default (rx_tab) has a second partition (SUSPEND)
+; and the EBR's table is its first alone (0.24-0.27's default)
+rx_up:  lda rx_tab+16
+        beq @no
+        ldx #15
+:       lda rx_tab,x            ; (rx_tab: the EBR's P_TAB to P_END)
+        cmp RX_EBR+P_TAB,x
+        bne @r
+        dex
+        bpl :-
+        lda RX_EBR+P_TAB+16
+        ora RX_EBR+P_TAB+32
+        ora RX_EBR+P_TAB+48
+@r:     rts
+@no:    lda #1
+        rts
+        .endif
+
+        .if SU_ON
+; su_mount: SULIB (its image at __SULIB_LOAD__) into the REU at RX_SU,
+; through FX_TMP (rx_dma moves whole pages)
+su_mount:
+        lda #<__SULIB_LOAD__
+        ldx #>__SULIB_LOAD__
+        ldy #<FX_TMP
+        sty dst
+        ldy #>FX_TMP
+        sty dst+1
+        ldy #<__SULIB_SIZE__
+        sty cnt
+        ldy #>__SULIB_SIZE__
+        sty cnt+1
+        jsr copy
+        lda rxc_pg
+        clc
+        adc #RX_SU
+        sta rx_rp
+        lda rxc_pg+1
+        sta rx_rp+1
+        lda #>FX_TMP
+        sta rx_c64
+        lda #SU_PAGES
+        sta rx_n
+        lda #$90
+        jmp rx_dma
+        .import __SULIB_LOAD__, __SULIB_SIZE__
         .endif
 
 ; rx_tabin: the caller's table into the EBR
@@ -3417,7 +3516,7 @@ xc_bname: .byte "CACHE"
 ; tools/fxreloc.py) kept in the REU as the block FX, for fx_get: copied to
 ; a page first (rx_put moves whole pages)
         .if XD_FULL
-FX_TMP = $4000                  ; (free while xdos64 starts)
+FX_TMP = $6000                  ; (free while xdos64 starts, above its BSS)
 fx_mount:
         lda #<fx_img
         ldx #>fx_img
@@ -3824,23 +3923,94 @@ xb_ask: stx cb_bp
         jmp xr_call
 
 ; ---------------------------------------------------------------------------
-; RESTORE's crash dump (DEV_NMI: make DEV=1 only; docs/XDOS.md, The crash
-; dump; common/crashdump.inc). NMINV -> DN_TR (the nucleus) -> BRK ->
-; dn_brk, the KERNAL out. While the crash record says a program runs: the
-; I/O to $DBFF (bank B+1, pages 1-12), the 64 KB (bank B, the ROMs out),
-; the header "taken by RESTORE" (CDW_NMI); the registers are on the stack
-; at CDH_LOST's first byte. Then on to the KERNAL's NMI with A X Y and the
-; CPU port as they were (RUN/STOP + RESTORE as before), by ROR ROR RTI
-; written below the stack's top
+; RESTORE (SU_ON; docs/SUSPEND.md, The key): NMINV -> DN_TR (the nucleus)
+; -> BRK -> dn_brk, the KERNAL out. CTRL held: the suspend (SULIB, from
+; the REU: su_in), unless the PC is in the core ($CD00-$CFFF: the stub,
+; xl_load, the launcher; an xdos64 call's window is borrowed then); back
+; here only when SULIB refuses. Else (DEV_NMI) the crash dump: while the
+; crash record says a program runs, the I/O to $DBFF (bank B+1, pages
+; 1-12), the 64 KB (bank B, the ROMs out), the header "taken by RESTORE"
+; (CDW_NMI; common/crashdump.inc); the registers are on the stack at
+; CDH_LOST's first byte. Then on to the KERNAL's NMI with A X Y and the
+; CPU port as they were (RUN/STOP + RESTORE as before), by STA $01, PLA,
+; RTI written below the stack's top
+        .if DN_ON
         .if DEV_NMI
         .include "crashdump.inc"
+        .endif
 
-; dn_arm: from cr_start (a program starts): again after a RESTOR
+DN_PUSHED = 7                   ; $01 Y X A, the BRK's P PCL PCH
+
+; dn_arm: (DEV: from cr_start, a program starts, after a RESTOR) the
+; trampoline, $FFFE, NMINV (when the KERNAL's) again; SULIB's SUA_ARM
+; does the same for the suspend, by the program's letters
+        .if DEV_NMI
 dn_arm: dn_put dn_tr1
         rts
 dn_tr1: ror R6510
         ror R6510
         brk
+        .endif
+
+        .if SU_ON
+; su_arm: (the launcher's load done: xw_get, xw_put) SULIB's SUA_ARM: CTRL
+; + RESTORE armed unless the program's # letters say C, N or H. A, X, Y
+; kept (through su_ask: xs_a, xs_x, xs_y are the stub's, the call's
+; answer read from A, X, Y)
+su_arm: php
+        pha
+        txa
+        pha
+        tya
+        pha
+        lda xs_a                ; (the stub's xs_a, xs_x, xs_y: the call's
+        pha                     ;  answer, kept)
+        lda xs_x
+        pha
+        lda xs_y
+        pha
+        lda #SUA_ARM
+        sta xs_a
+        jsr su_ask
+        pla
+        sta xs_y
+        pla
+        sta xs_x
+        pla
+        sta xs_a
+        pla
+        tay
+        pla
+        tax
+        pla
+        plp
+        rts
+
+; su_ask: SULIB's calls (API 14: SUA_LIST, SUA_DROP, SUA_RESUME): X/Y kept
+; for it, the window kept, SULIB in, its SU_ASK, the window back (as
+; xr_call does RXLIB's)
+su_ask: stx su_x
+        sty su_y
+        lda rxc_ok
+        bne :+
+        jmp xr_no
+:       jsr su_in
+        lda #<SU_ASK
+        sta xr_k+1
+        lda #>SU_ASK
+        sta xr_k+2
+        jmp xr_ka
+
+; su_in: the window kept (RX_CODE: where a call keeps it), SULIB's pages
+; (RX_SU) into it
+su_in:  ldx #RX_CODE
+        lda #$90
+        jsr xs_dma
+        ldx #RX_SU
+        ldy #SU_PAGES
+        lda #$91
+        jmp xs_dma2
+        .endif
 
 ; dn_brk: the RAM's IRQ and BRK vector: the trampoline's BRK is dn_nmi,
 ; anything else an RTI (as ult_rti)
@@ -3875,6 +4045,33 @@ dn_nmi: cld
         stx dn_s
         lda #$35                ; the I/O in
         sta R6510
+        .if SU_ON
+        lda ENABL               ; (RS-232's NMIs: not a key)
+        bne @dump
+        lda STACK+DN_PUSHED+3,x ; the NMI's PC: in the core, refused
+        cmp #>XLOAD
+        bcc :+
+        cmp #>MEM_NUCLEUS_END+1
+        bcc @dump
+:       lda rxc_ok
+        beq @dump
+        ldx #8                  ; the REU's registers, the program's (su_in
+:       lda REU_C64,x           ;  takes them; SULIB keeps them)
+        sta su_rs,x
+        dex
+        bpl :-
+        jsr su_in
+        jsr SU_TAKE             ; (back only when not taken: A = 0, CTRL
+        pha                     ;  not held)
+        ldx #RX_CODE            ; the window as it was
+        lda #$91
+        jsr xs_dma
+        pla
+        beq @dump
+        jmp dn_out
+        .endif
+@dump:
+        .if DEV_NMI
         jsr cd_ok               ; xdos64's REU code, an REU
         bcs dn_out
         ldx #DNT_REC            ; the record's first 9: running?
@@ -3923,6 +4120,7 @@ dn_nmi: cld
         sta dn_h+CDH_LOST+3
         ldx #DNT_HDR
         jsr cd_dma
+        .endif
 dn_out: pla                     ; ($01: dn_o)
         pla
         sta dn_y
@@ -3939,33 +4137,29 @@ dn_out: pla                     ; ($01: dn_o)
         pha
         lda #$04                ; (I set)
         pha
-        tsx                     ; below it: ROR $01, ROR $01, RTI
-        lda #$66
-        sta a:STACK-4,x          ; (a: not the zero page's ,X)
-        sta a:STACK-2,x
-        lda #R6510
-        sta a:STACK-3,x
+        lda dn_a                ; A, for the PLA
+        pha
+        tsx                     ; below them: STA $01, PLA, RTI (the port
+        lda #$85                ;  written whole: rotated back by RORs, its
+        sta a:STACK-3,x         ;  bit 3 took the cassette's sense line, 1,
+        lda #R6510              ;  and the next RESTORE's trampoline left
+        sta a:STACK-2,x         ;  the KERNAL in: its BRK a warm start)
+        lda #$68                ; (a: not the zero page's ,X)
         sta a:STACK-1,x
         lda #$40
         sta STACK,x
         dex
         dex
         dex
-        dex
         stx dn_j
         lda #>STACK
         sta dn_j+1
-        lda dn_o                ; the port that rotated twice is dn_o
-        asl a                   ;  (bits 0-1 clear: the KERNAL out still)
-        asl a
-        sta R6510
-        clc
-        lda dn_a
+        lda dn_o                ; the CPU port as it was
         ldx dn_x
         ldy dn_y
         jmp (dn_j)
 
-DN_PUSHED = 7                   ; $01 Y X A, the BRK's P PCL PCH
+        .if DEV_NMI
 DN_IOPG   = 12                  ; $D000-$DBFF
 .macro cdt c64, rb, rp, bank, len, cmd
         .word c64
@@ -3984,12 +4178,1048 @@ DNT_HDR = * - cd_t
         cdt dn_h, 0, 0, 1, CDH_N, $90
 dn_dm:  .byte "DM", 0
 dn_h:   .res CDH_N
-dn_o:   .byte 0
-dn_s:   .byte 0
+        .endif
+dn_o:   .byte 0                 ; the CPU port as it was
+dn_s:   .byte 0                 ; S after the pushes (SULIB's frame)
 dn_a:   .byte 0
 dn_x:   .byte 0
 dn_y:   .byte 0
 dn_j:   .word 0
+su_x:   .byte 0                 ; (su_ask's X, Y for SULIB)
+su_y:   .byte 0
+su_rs:  .res 9                  ; the REU's $DF02-$DF0A at the key
+        .endif
+
+; ---------------------------------------------------------------------------
+; SULIB, the suspend's code (docs/SUSPEND.md): kept in the REU (RX_SU, in
+; XDOS's first pages, written by rx_mount) and run at RXW, the window, as
+; RXLIB is; brought in by su_in (dn_nmi at CTRL + RESTORE, su_ask), the
+; window kept meanwhile, so it runs over nothing of the program's.
+;
+; su_take (CTRL + RESTORE, from dn_nmi; dn_s, dn_o the program's): a
+; program running (the crash record CRS_RUN), no refusal, a free slot in
+; the partition SUSPEND: the CIAs read (their timers stopped), the VIC,
+; the 64 KB to the slot's bank by one DMA (the ROMs and I/O out), the
+; window's pages put into it from where su_in kept them; the latches (a
+; forced load), the interrupt masks (each timer made to underflow) and
+; the raster compare line probed; the header and the colour RAM to the
+; slot's pages; the SID silent, the crash record CRS_SUSP, KEEP from its
+; copy, then RUN/STOP + RESTORE's way back (RESTOR, IOINIT, CINT, BASIC's
+; warm start: the launcher brings the shell). Back only when refused
+; (carry set; the border red for a frame when it was a refusal)
+;
+; su_call (su_ask): SUA_LIST, SUA_DROP, SUA_RESUME. The resume: the header
+; read, the machine quieted, the VIC, the colour RAM, the CIAs, then the
+; tail (su_tail, patched) written in the dead stack below the program's
+; S and into the frame at the same place, so the 64 KB DMA that
+; overwrites it leaves the same bytes: it ends with the program's
+; registers and an RTI from the NMI's frame
+;
+; The partition SUSPEND: its first bank the slots' headers and colour RAM
+; (5 pages a slot from its first page), each bank after it a frame (whole
+; banks: none with the EBR). SU_MAX slots at most
+        .if SU_ON
+        .segment "SULIB"
+SU_TAKE = RXW                   ; (dn_nmi, su_ask: the entries)
+SU_ASK  = RXW + 3
+        jmp su_take
+        jmp su_call
+
+SU_HDR   = RX_EBR - $200        ; the header built or read (a window page)
+SU_BNC   = $2000                ; the window's pages, on the way into the
+                                ;  frame (the C64's memory is in it then)
+SU_EXA   = STACK + $40          ; the way back to the shell (su_exit)
+SUH_00   = 32                   ; the header's rest: the CPU's port DDR,
+SUH_VIC  = 48                   ;  the VIC's 47,
+SUH_RAS  = 96                   ;  the raster compare line (low, bit 8),
+SUH_REU  = 98                   ;  the REU's $DF02-$DF0A (9),
+SUH_CIA1 = 112                  ;  the CIAs' 16 each (the timers' counters
+SUH_CIA2 = 128                  ;  as stopped; 8-11 the latches, 13 the
+                                ;  interrupt mask: su_cia),
+SUH_KEEP = 144                  ;  the record's KEEP (47: the program's
+                                ;  start's, for its next suspend),
+SUH_CR   = 192                  ;  the crash record's first 32
+SU_TN    = su_tend - su_tail
+SU_SMIN  = $48 + SU_TN          ; S at least: the tail fits above KEEP
+CIA1     = $DC00
+CIA2     = $DD00
+su_p1    = $FB                  ; (su_cia; at the key kept in su_zs)
+su_p2    = $FD
+SU_VIC   = $D000
+SU_SID   = $D400
+SU_COL   = $D800
+.ifndef REU_FF00
+REU_FF00 = $FF00
+.endif
+
+; su_cia: X = 0 CIA 1, 1 CIA 2: su_p1 at it, su_p2 at its part of the
+; header (16 bytes: as the CIA's registers; 8-11 the latches, TA TB, 13
+; the interrupt mask, timers A and B). X kept
+su_cia: lda #0
+        sta su_p1
+        txa
+        clc
+        adc #>CIA1
+        sta su_p1+1
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        adc #<(SU_HDR+SUH_CIA1)
+        sta su_p2
+        lda #>SU_HDR
+        sta su_p2+1
+        rts
+
+; su_rd: the CIA's CRs into the header, its timers stopped (bits 0 and 4
+; off), then its ports, DDRs, counters (still now) and SDR
+su_rd:  ldy #$0F
+:       lda (su_p1),y
+        sta (su_p2),y
+        and #$EE
+        sta (su_p1),y
+        dey
+        cpy #$0D
+        bne :-
+        ldy #$0C
+        lda (su_p1),y
+        sta (su_p2),y
+        ldy #7
+:       lda (su_p1),y
+        sta (su_p2),y
+        dey
+        bpl :-
+        rts
+
+; su_pr: the CIA's latches by a forced load (stopped: the counters become
+; them), then which timer interrupts are on: each made to underflow once
+; (one-shot, 4), the ICR's bit 7 read
+su_pr:  ldy #$0E
+:       lda (su_p2),y
+        and #$EE
+        ora #$10
+        sta (su_p1),y
+        iny
+        cpy #$10
+        bne :-
+        ldy #7
+:       lda (su_p1),y
+        pha
+        dey
+        cpy #3
+        bne :-
+        ldy #8
+:       pla
+        sta (su_p2),y
+        iny
+        cpy #12
+        bne :-
+        lda #0
+        sta su_m
+        txa
+        pha
+        lda #4
+        ldx #$0E
+        jsr su_ost
+        bpl :+
+        inc su_m
+:       lda #6
+        ldx #$0F
+        jsr su_ost
+        bpl :+
+        lda su_m
+        ora #2
+        sta su_m
+:       pla
+        tax
+        lda su_m
+        ldy #$0D
+        sta (su_p2),y
+        rts
+; su_ost: the timer at A (its low byte's register; X its CR) made to
+; underflow once: the ICR read after it (N: an interrupt of it is on)
+su_ost: tay
+        lda #4
+        sta (su_p1),y
+        iny
+        lda #0
+        sta (su_p1),y
+        ldy #$0D
+        lda (su_p1),y
+        txa
+        tay
+        lda #$09
+        sta (su_p1),y
+:       lda (su_p1),y
+        lsr a
+        bcs :-
+        ldy #$0D
+        lda (su_p1),y
+        rts
+
+; su_pt: the CIA as in the header, its timers stopped with their counters
+; (a latch written while stopped loads the counter), the flags read off;
+; its CRs and latches come in the tail
+su_pt:  ldy #$0D
+        lda #$7F
+        sta (su_p1),y
+        iny
+:       lda (su_p2),y
+        and #$EE
+        sta (su_p1),y
+        iny
+        cpy #$10
+        bne :-
+        ldy #0                  ; (each timer's low byte first)
+:       lda (su_p2),y
+        sta (su_p1),y
+        iny
+        cpy #8
+        bne :-
+        ldy #$0C
+        lda (su_p2),y
+        sta (su_p1),y
+        iny
+        lda (su_p1),y
+        rts
+
+; su_take: the suspend (above); carry set: refused
+su_take:
+        .ifdef SU_FAKE                  ; (tests: VICE cannot hold CTRL; bit 2
+        lda MEM_P2FREE+1        ;  of vicetest's fake port 1 byte instead)
+        tay
+        .else
+        lda CIA1+2              ; CTRL held? (CIA 1's port A $7F, port B
+        pha                     ;  bit 2; the ports and DDRs as they were)
+        lda CIA1+3
+        pha
+        lda CIA1
+        pha
+        lda #$FF
+        sta CIA1+2
+        lda #0
+        sta CIA1+3
+        lda #$7F
+        sta CIA1
+        lda CIA1+1
+        tay
+        pla
+        sta CIA1
+        pla
+        sta CIA1+3
+        pla
+        sta CIA1+2
+        .endif
+        tya
+        and #$04
+        beq :+
+        lda #0                  ; (not: A = 0, the dump's in DEV)
+        sec
+        rts
+:       ldx #3                  ; (the zero page's 4 bytes: su_cia's)
+:       lda su_p1,x
+        sta su_zs,x
+        dex
+        bpl :-
+        lda #$91                ; the crash record: a program running?
+        jsr su_crx
+        lda su_crb
+        cmp #'C'
+        bne @q
+        lda su_crb+1
+        cmp #'R'
+        bne @q
+        lda su_crb+CR_STATE
+        cmp #CRS_RUN
+        beq @run
+@q:     jmp su_q
+@nn:    jmp su_no
+@run:
+        lda LDTND               ; a file open (LDTND 1-10)
+        beq :+
+        cmp #11
+        bcc @nn
+:       lda ENABL               ; RS-232
+        bne @nn
+        lda DRV_BUSY            ; a call in the built-in driver
+        and #$10
+        bne @nn
+        lda CIA2                ; ATN, CLK or DATA out: a bus transfer
+        and #$38
+        bne @nn
+        ldx dn_s                ; the PC in the KERNAL's serial bus code
+        lda STACK+9,x
+        cmp #<SER_LO
+        lda STACK+10,x
+        sbc #>SER_LO
+        bcc :+
+        lda STACK+9,x
+        cmp #<SER_HI
+        lda STACK+10,x
+        sbc #>SER_HI
+        bcc @nn
+:
+        lda dn_o                ; the cassette's motor on
+        and #$20
+        bne :+
+        lda D6510
+        and #$20
+        bne @nn
+:       lda dn_s                ; room for the resume's tail
+        cmp #SU_SMIN
+        bcc @nn
+        jsr su_find
+        bcs @nn
+        lda RX_EBR+SW_CNT       ; a sw_run frame waiting (READ's EDIT)
+        bne @nn
+        ldx #0                  ; a free slot
+@f:     jsr su_at
+        jsr su_h4
+        lda su_crb+32
+        cmp #'S'
+        bne su_got
+        lda su_crb+33
+        cmp #'U'
+        bne su_got
+        lda su_crb+32+SUH_STATE
+        cmp #SUS_KEPT
+        bne su_got
+        ldx su_k
+        inx
+        cpx su_n
+        bne @f
+su_no:  lda SU_VIC+$20          ; refused: the border red for a frame
+        pha
+        lda #2
+        sta SU_VIC+$20
+        jsr su_frame
+        pla
+        sta SU_VIC+$20
+su_q:   lda #1                  ; (refused: no dump)
+        sec
+        rts
+su_got: ldx #0                  ; the header: "SU", the version, kept
+        txa
+:       sta SU_HDR,x
+        inx
+        bne :-
+        lda #'S'
+        sta SU_HDR
+        lda #'U'
+        sta SU_HDR+1
+        lda #SU_VER
+        sta SU_HDR+2
+        lda #SUS_KEPT
+        sta SU_HDR+SUH_STATE
+        lda #$91                ; the record's KEEP
+        jsr su_ck
+        ldx #31                 ; the record (the name from it)
+:       lda su_crb,x
+        sta SU_HDR+SUH_CR,x
+        dex
+        bpl :-
+        ldx #16
+:       lda su_crb+CR_NLEN,x
+        sta SU_HDR+SUH_NLEN,x
+        dex
+        bpl :-
+        lda CIA1+$0B            ; the clock (hours first: latched)
+        sta SU_HDR+SUH_TOD
+        lda CIA1+$0A
+        sta SU_HDR+SUH_TOD+1
+        lda CIA1+$09
+        sta SU_HDR+SUH_TOD+2
+        lda CIA1+$08            ; (tenths: free again)
+        ldx dn_s                ; the CPU: from the stack
+        lda STACK+10,x
+        sta SU_HDR+SUH_PC+1
+        lda STACK+9,x
+        sta SU_HDR+SUH_PC
+        lda STACK+8,x
+        sta SU_HDR+SUH_S+4      ; (P)
+        lda STACK+4,x
+        sta SU_HDR+SUH_S+1      ; (A)
+        lda STACK+3,x
+        sta SU_HDR+SUH_S+2      ; (X)
+        lda STACK+2,x
+        sta SU_HDR+SUH_S+3      ; (Y)
+        stx SU_HDR+SUH_S
+        lda dn_o                ; (bits 6-7: no lines)
+        and #$3F
+        sta SU_HDR+SUH_01
+        lda D6510
+        sta SU_HDR+SUH_00
+        ldx #8                  ; the REU's registers (dn_nmi's su_rs)
+:       lda su_rs,x
+        sta SU_HDR+SUH_REU,x
+        dex
+        bpl :-
+        ldx #$2E                ; the VIC
+:       lda SU_VIC,x
+        sta SU_HDR+SUH_VIC,x
+        dex
+        bpl :-
+        ldx #1                  ; the CIAs, their timers stopped
+:       jsr su_cia
+        jsr su_rd
+        dex
+        bpl :-
+        ldx #3                  ; (the zero page's 4 bytes as they were)
+:       lda su_zs,x
+        sta su_p1,x
+        dex
+        bpl :-
+        lda #0                  ; the 64 KB, one DMA (armed: at the write
+        ldx #6                  ;  to $FF00, all RAM)
+:       sta su_rg,x
+        dex
+        bpl :-
+        lda su_fbk
+        sta su_rg+4
+        lda #$80
+        jsr su_go
+        lda #$34
+        sta R6510
+        lda REU_FF00            ; (its RAM byte kept: the frame has it)
+        sta REU_FF00
+        lda #$35
+        sta R6510
+        lda rxc_pg              ; the window's pages as su_in kept them,
+        clc                     ;  into the frame at RXW
+        adc #RX_CODE
+        sta su_rg+3
+        lda rxc_pg+1
+        sta su_rg+4
+        ldx #>SU_BNC
+        ldy #RX_WIN
+        lda #$91
+        jsr su_pgs
+        lda #>RXW
+        sta su_rg+3
+        lda su_fbk
+        sta su_rg+4
+        ldx #>SU_BNC
+        ldy #RX_WIN
+        lda #$90
+        jsr su_pgs
+        lda $FFFA               ; (the probes' nested NMIs: an RTI)
+        pha
+        lda $FFFB
+        pha
+        lda #<su_rti
+        sta $FFFA
+        lda #>su_rti
+        sta $FFFB
+        ldx #1
+:       jsr su_cia
+        jsr su_pr
+        dex
+        bpl :-
+        pla
+        sta $FFFB
+        pla
+        sta $FFFA
+        lda #1                  ; the raster compare line: the line when
+        sta SU_VIC+$19          ;  the VIC's flag comes (at most a frame)
+        lda #2
+        sta su_t
+        ldy #0
+        lda SU_VIC+$12
+        sta su_l
+@w:     lda SU_VIC+$19
+        lsr a
+        bcs @hit
+        lda SU_VIC+$12
+        cmp su_l
+        beq @w
+        sta su_l
+        dey
+        bne @w
+        dec su_t
+        bne @w
+        lda SU_HDR+SUH_VIC+$12  ; (none in 512 lines: as it was read)
+        ldx SU_HDR+SUH_VIC+$11
+        jmp @ras
+@hit:   lda SU_VIC+$12
+        ldx SU_VIC+$11
+@ras:   sta SU_HDR+SUH_RAS
+        txa
+        and #$80
+        sta SU_HDR+SUH_RAS+1
+        jsr su_slot             ; the header, the colour RAM to the slot
+        ldx #>SU_HDR
+        ldy #1
+        lda #$90
+        jsr su_pgs
+        inc su_rg+3
+        ldx #>SU_COL
+        ldy #4
+        lda #$90
+        jsr su_pgs
+        jsr su_sid              ; the SID silent
+        lda #CRS_SUSP           ; the record: suspended
+        sta su_crb+CR_STATE
+        lda #$90
+        jsr su_crx
+        jsr su_crs              ; KEEP as at the program's start
+        lda #<KEEP
+        sta su_rg
+        lda #>KEEP
+        sta su_rg+1
+        lda #CR_KEEP
+        sta su_rg+2
+        lda #47
+        sta su_rg+5
+        lda #$91
+        jsr su_go
+        ldx #SU_EXN-1           ; RUN/STOP + RESTORE's way back, from the
+:       lda su_exit,x           ;  stack's page (the ROMs come in)
+        sta SU_EXA,x
+        dex
+        bpl :-
+        ldx #$FF
+        txs
+        lda #$37
+        jmp SU_EXA
+su_exit: sta R6510
+        jsr RESTOR
+        jsr IOINIT
+        jsr CINT
+        jsr INITCZ              ; (CHRGET: the program's zero page)
+        jmp (BWARMV)
+SU_EXN = * - su_exit
+su_rti: rti
+
+; su_call: su_ask's call A (SUA_...), su_x/su_y its X/Y
+su_call:
+        cmp #SUA_ARM
+        bne :+
+        jmp su_arm2
+:       pha
+        jsr su_find
+        pla
+        bcc :+
+        lda #SUE_PART
+        rts
+:       cmp #SUA_DROP
+        beq su_drop
+        bcc :+
+        jmp su_resume
+:
+        lda su_x                ; SUA_LIST: each slot's first SUH_N bytes
+        sta su_rg
+        lda su_y
+        sta su_rg+1
+        ldx #0
+@l:     jsr su_at
+        jsr su_slot
+        lda #SUH_N
+        sta su_rg+5
+        lda #$91
+        jsr su_go
+        lda su_rg
+        clc
+        adc #SUH_N
+        sta su_rg
+        bcc :+
+        inc su_rg+1
+:       ldx su_k
+        inx
+        cpx su_n
+        bne @l
+        lda su_n
+        clc
+        rts
+su_drop:
+        ldx su_x                ; SUA_DROP: its state free
+        cpx su_n
+        bcc :+
+        jmp su_bad
+:       jsr su_at
+su_free:
+        jsr su_slot
+        lda #<su_zero
+        sta su_rg
+        lda #>su_zero
+        sta su_rg+1
+        lda #SUH_STATE
+        sta su_rg+2
+        lda #1
+        sta su_rg+5
+        lda #$90
+        jsr su_go
+        clc
+        rts
+
+; su_arm2: SUA_ARM (su_arm: the launcher's load done): the trampoline at
+; DN_TR, $FFFE to dn_brk and NMINV to it when the KERNAL's, unless the
+; program's # letters (at MEM_TPA) say C, N or H; else NMINV the KERNAL's
+; again when ours (a program before armed it; DEV: armed anyway, the dump)
+su_arm2:
+        lda #'#'
+        sta pi_w
+        ldx #2
+su_al:     stx su_k
+        lda #<MEM_TPA
+        sta uci_ptr
+        lda #>MEM_TPA
+        sta uci_ptr+1
+        lda su_lt,x
+        jsr pi_has
+        bcc su_an
+        ldx su_k
+        dex
+        bpl su_al
+        dn_put su_tr
+        clc
+        rts
+su_an:
+        .if !DEV_NMI
+        lda NMINV+1
+        cmp #>DN_TR
+        bne :+
+        lda #>NMI_KERNAL
+        sta NMINV+1
+        lda #<NMI_KERNAL
+        sta NMINV
+:
+        .endif
+        clc
+        rts
+su_tr:  ror R6510
+        ror R6510
+        brk
+su_lt:  .byte "CNH"
+
+su_bad: lda #SUE_SLOT
+        sec
+        rts
+
+; su_resume: (above)
+su_resume:
+        ldx su_x
+        cpx su_n
+        bcs su_bad
+        jsr su_at
+        jsr su_slot             ; its header
+        ldx #>SU_HDR
+        ldy #1
+        lda #$91
+        jsr su_pgs
+        lda SU_HDR
+        cmp #'S'
+        bne su_bad
+        lda SU_HDR+1
+        cmp #'U'
+        bne su_bad
+        lda SU_HDR+SUH_STATE
+        cmp #SUS_KEPT
+        bne su_bad
+        lda SU_HDR+SUH_S
+        cmp #SU_SMIN
+        bcs :+
+        lda #SUE_STACK
+        sec
+        rts
+:       sec                     ; T, the tail's place: S - SU_TN + 1;
+        sbc #SU_TN-1            ;  our stack below it
+        sta su_jv
+        tax
+        dex
+        txs
+        lda #>STACK
+        sta su_jv+1
+        jsr su_sid              ; quiet: the SID, the VIC's sprites
+        lda #0
+        sta SU_VIC+$15
+        ldx #1                  ; the CIAs
+:       jsr su_cia
+        jsr su_pt
+        dex
+        bpl :-
+        ldx #$2E                ; the VIC (its $D011 again in the tail,
+:       lda SU_HDR+SUH_VIC,x    ;  with the compare line's bit 8)
+        sta SU_VIC,x
+        dex
+        bpl :-
+        lda SU_HDR+SUH_RAS
+        sta SU_VIC+$12
+        jsr su_slot             ; the colour RAM
+        inc su_rg+3
+        ldx #>SU_COL
+        ldy #4
+        lda #$91
+        jsr su_pgs
+        lda SU_HDR+SUH_CIA1+$0D ; the tail: its values
+        ora #$80
+        sta st_m1
+        lda SU_HDR+SUH_CIA2+$0D
+        ora #$80
+        sta st_m2
+        lda SU_HDR+SUH_CIA1+$0E
+        and #$EF
+        sta st_ca1
+        lda SU_HDR+SUH_CIA1+$0F
+        and #$EF
+        sta st_cb1
+        lda SU_HDR+SUH_CIA2+$0E
+        and #$EF
+        sta st_ca2
+        lda SU_HDR+SUH_CIA2+$0F
+        and #$EF
+        sta st_cb2
+        ldx #0                  ; the latches: 8 bytes, 5 apart
+        ldy #0
+:       lda SU_HDR+SUH_CIA1+8,x
+        sta st_l,y
+        lda SU_HDR+SUH_CIA2+8,x
+        sta st_l+20,y
+        tya
+        clc
+        adc #5
+        tay
+        inx
+        cpx #4
+        bne :-
+        lda SU_HDR+SUH_VIC+$11
+        and #$7F
+        ora SU_HDR+SUH_RAS+1
+        sta st_d011
+        lda SU_HDR+SUH_00
+        sta st_00
+        lda SU_HDR+SUH_01
+        sta st_01
+        lda SU_HDR+SUH_S
+        clc
+        adc #DN_PUSHED
+        sta st_s                ; (S at the NMI's frame)
+        lda SU_HDR+SUH_S+1
+        sta st_a
+        lda SU_HDR+SUH_S+2
+        sta st_x
+        lda SU_HDR+SUH_S+3
+        sta st_y
+        ldx #8                  ; the REU's registers, and where the tail
+:       lda SU_HDR+SUH_REU,x    ;  has them in the stack's page
+        sta st_r,x
+        dex
+        bpl :-
+        lda su_jv
+        clc
+        adc #st_r-su_tail
+        sta st_rp
+        lda #>STACK
+        sta st_rp+1
+        ldy su_jv               ; the tail into the stack's page
+        ldx #0
+:       lda su_tail,x
+        sta STACK,y
+        iny
+        inx
+        cpx #SU_TN
+        bne :-
+        lda #<su_tail           ; and into the frame, at the same place
+        sta su_rg
+        lda #>su_tail
+        sta su_rg+1
+        lda su_jv
+        sta su_rg+2
+        lda #>STACK
+        sta su_rg+3
+        lda su_fbk
+        sta su_rg+4
+        lda #SU_TN
+        sta su_rg+5
+        lda #0
+        sta su_rg+6
+        lda #$90
+        jsr su_go
+        jsr su_free             ; the slot free, the record running again
+        ldx #31
+:       lda SU_HDR+SUH_CR,x
+        sta su_crb,x
+        dex
+        bpl :-
+        lda #CRS_RUN
+        sta su_crb+CR_STATE
+        lda #$90
+        jsr su_crx
+        lda #$90                ; its KEEP too (a TASKS run since)
+        jsr su_ck
+        lda #0                  ; the 64 KB back (armed: the tail's write
+        ldx #6                  ;  to $FF00)
+:       sta su_rg,x
+        dex
+        bpl :-
+        lda su_fbk
+        sta su_rg+4
+        lda #$81
+        jsr su_go
+        jmp (su_jv)
+
+; su_tail: runs in the stack's page, below the program's S, and is in the
+; frame there too: the 64 KB DMA, then the I/O's last bits and the CPU
+su_tail:
+        lda #$34                ; all RAM
+        sta R6510
+        sta REU_FF00            ; (the DMA)
+        lda #$35
+        sta R6510
+        ldx #8                  ; the REU's registers, the program's
+st_rp = * + 1
+:       lda st_r,x              ; (patched: st_r in the stack's page)
+        sta REU_C64,x
+        dex
+        bpl :-
+        lda #$FF
+        sta SU_VIC+$19          ; the VIC's flags off
+st_m1 = * + 1
+        lda #$80                ; the interrupt masks
+        sta CIA1+$0D
+st_m2 = * + 1
+        lda #$80
+        sta CIA2+$0D
+st_ca1 = * + 1
+        lda #0                  ; the timers started together
+        sta CIA1+$0E
+st_cb1 = * + 1
+        lda #0
+        sta CIA1+$0F
+st_ca2 = * + 1
+        lda #0
+        sta CIA2+$0E
+st_cb2 = * + 1
+        lda #0
+        sta CIA2+$0F
+st_l = * + 1                    ; their latches (running: the counters
+        .repeat 4, i            ;  stay)
+        lda #0
+        sta CIA1+4+i
+        .endrepeat
+        .repeat 4, i
+        lda #0
+        sta CIA2+4+i
+        .endrepeat
+st_d011 = * + 1
+        lda #0                  ; the screen, the compare line's bit 8
+        sta SU_VIC+$11
+st_00 = * + 1
+        lda #0
+        sta D6510
+st_01 = * + 1
+        lda #0
+        sta R6510
+st_s = * + 1
+        ldx #0
+        txs
+st_x = * + 1
+        ldx #0
+st_y = * + 1
+        ldy #0
+st_a = * + 1
+        lda #0
+        rti
+st_r:   .res 9                  ; (the REU's registers: su_resume)
+su_tend:
+
+; su_find: the partition SUSPEND in the EBR (read to RX_EBR): its first
+; page su_hp and bank su_hb, the frames' first bank su_fb, the slots su_n;
+; carry set: none (or no whole bank for a frame)
+su_find:
+        lda #$FF
+        sta su_rg+3
+        lda CAP_REU
+        sta su_rg+4
+        ldx #>RX_EBR
+        ldy #1
+        lda #$91
+        jsr su_pgs
+        ldx #P_TAB
+@p:     stx su_t
+        ldy #0
+@c:     lda RX_EBR,x
+        cmp su_pname,y
+        bne @n
+        inx
+        iny
+        cpy #8
+        bne @c
+        ldx su_t
+        lda RX_EBR+12,x
+        sta su_hp
+        lda RX_EBR+13,x
+        sta su_hb
+        sta su_fb
+        inc su_fb
+        lda RX_EBR+14,x         ; the last whole bank
+        cmp #$FF
+        lda RX_EBR+15,x
+        sbc #0                  ; (C clear: one less)
+        sec
+        sbc su_fb
+        bcc @none
+        adc #0                  ; (C set: the banks for frames)
+        cmp #SU_MAX
+        bcc :+
+        lda #SU_MAX
+:       sta su_n
+        lda #256-4              ; at most as many as fit in the first
+        sec                     ;  bank, 5 pages each
+        sbc su_hp
+        ldx #0
+:       cpx su_n
+        beq @ok
+        inx
+        sbc #5
+        bcs :-
+        dex
+        stx su_n
+@ok:    lda su_n
+        beq @none
+        clc
+        rts
+@n:     lda su_t
+        clc
+        adc #16
+        tax
+        cpx #P_END
+        bne @p
+@none:  sec
+        rts
+
+; su_at: slot X (su_k): its header's page su_sp (in su_hb), its bank su_fbk
+su_at:  stx su_k
+        txa
+        asl a
+        asl a
+        adc su_k
+        adc su_hp
+        sta su_sp
+        txa
+        clc
+        adc su_fb
+        sta su_fbk
+        rts
+
+; su_slot: the registers' REU part at the slot's header (su_sp, su_hb)
+su_slot:
+        lda #0
+        sta su_rg+2
+        sta su_rg+6
+        lda su_sp
+        sta su_rg+3
+        lda su_hb
+        sta su_rg+4
+        rts
+
+; su_h4: the slot's header's first 4 bytes to su_crb+32
+su_h4:  jsr su_slot
+        lda #<(su_crb+32)
+        sta su_rg
+        lda #>(su_crb+32)
+        sta su_rg+1
+        lda #4
+        sta su_rg+5
+        lda #$91
+        bne su_go
+
+; su_crx: A = the command: the crash record's first 32 bytes, su_crb;
+; su_crs: its registers set, the length and command not
+su_crx: pha
+        jsr su_crs
+        lda #32
+        sta su_rg+5
+        pla
+        bne su_go
+; su_ck: A = the command: the record's KEEP and the header's SUH_KEEP
+su_ck:  pha
+        jsr su_crs
+        lda #<(SU_HDR+SUH_KEEP)
+        sta su_rg
+        lda #>(SU_HDR+SUH_KEEP)
+        sta su_rg+1
+        lda #CR_KEEP
+        sta su_rg+2
+        lda #47
+        sta su_rg+5
+        pla
+        jmp su_go
+su_crs: lda #<su_crb
+        sta su_rg
+        lda #>su_crb
+        sta su_rg+1
+        lda #0
+        sta su_rg+2
+        sta su_rg+6
+        lda rxc_pg
+        clc
+        adc #RX_CR
+        sta su_rg+3
+        lda rxc_pg+1
+        sta su_rg+4
+        rts
+
+; su_pgs: A = the command, X the C64's page, Y the pages, the REU's page
+; and bank in su_rg+3, +4; su_go: su_rg as it is, A the command
+su_pgs: stx su_rg+1
+        sty su_rg+6
+        ldx #0
+        stx su_rg
+        stx su_rg+2
+        stx su_rg+5
+su_go:  pha
+        ldx #6
+:       lda su_rg,x
+        sta REU_C64,x
+        dex
+        bpl :-
+        lda #0
+        sta REU_ACR
+        pla
+        sta REU_CMD
+        rts
+
+; su_sid: the SID silent
+su_sid: ldx #$18
+        lda #0
+:       sta SU_SID,x
+        dex
+        bpl :-
+        rts
+
+; su_frame: about one frame (the raster at line 248 twice)
+su_frame:
+        ldx #2
+@a:     lda SU_VIC+$12
+        cmp #$F8
+        beq @a
+@b:     lda SU_VIC+$12
+        cmp #$F8
+        bne @b
+        dex
+        bne @a
+        rts
+
+su_pname: .byte "SUSPEND", 0
+su_zero:  .byte 0
+su_rg:  .res 7                  ; the REU's $DF02-$DF08: C64, REU, bank, length
+su_crb: .res 36                 ; the crash record's 32 (and a header's 4)
+su_hp:  .res 1
+su_hb:  .res 1
+su_fb:  .res 1
+su_n:   .res 1
+su_k:   .res 1
+su_sp:  .res 1
+su_fbk: .res 1
+su_t:   .res 1
+su_l:   .res 1
+su_m:   .res 1
+su_jv:  .res 2
+su_zs:  .res 4
+        .assert * - RXW <= SU_PAGES * 256, error, "SULIB: more than SU_PAGES pages"
+        .assert SU_HDR >= *, error, "SULIB: into its header's page"
+        .segment "ULTLIB"
         .endif
         .import __ULTLIB_LOAD__, __ULTLIB_RUN__, __ULTLIB_SIZE__
         .endif

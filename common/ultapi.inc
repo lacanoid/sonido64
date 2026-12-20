@@ -13,12 +13,13 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 13                    ; up with every change below (7: the
+ULT_API = 14                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
                                 ; 9: fx_quit; 10: the crash record, cr_ask;
                                 ; 11: the files, f_open ... f_close;
-                                ; 12: the clipboard, cb_ask; 13: f_dir)
+                                ; 12: the clipboard, cb_ask; 13: f_dir;
+                                ; 14: the suspended programs, su_ask)
 
         .include "ucidefs.inc"
 
@@ -110,7 +111,10 @@ uf_cb_ask  = 36
 ; a directory's next line (API 13; common/fdir.inc makes it a record): as
 ; uf_f_read, ended by the line's 0 (fstub.inc's FN_DIR, uf_f_open + 5)
 uf_f_dir   = 37
-UF_N       = 38                 ; how many
+; the suspended programs (API 14; docs/SUSPEND.md): A = SUA_..., X/Y a
+; buffer (SUA_LIST) or X a slot; in SULIB, the window's code from RX_SU
+uf_su_ask  = 38
+UF_N       = 39                 ; how many
 CRA_LOOK   = 0                  ; a start that did not come back: logged;
                                 ;  carry clear when one is still to be told
                                 ;  (its 32 bytes to X/Y), else carry set
@@ -137,6 +141,32 @@ CR_N       = CR_KEEP + 47
 CRS_RUN    = 1                  ; started (not back yet)
 CRS_BACK   = 2                  ; came back (the shell, a frame)
 CRS_LOST   = 3                  ; did not: logged
+CRS_SUSP   = 4                  ; suspended (CTRL + RESTORE): in a frame
+; su_ask's calls and answers (docs/SUSPEND.md)
+SUA_LIST   = 0                  ; X/Y: SU_MAX entries of SUH_N bytes, each a
+                                ;  slot's header's first (SUH_STATE 0: free);
+                                ;  A = the slots there are
+SUA_DROP   = 1                  ; X = the slot: freed
+SUA_RESUME = 2                  ; X = the slot: no return when it is resumed
+SUA_ARM    = 3                  ; (the library's, a program loaded: NMINV)
+SUE_PART   = 1                  ; (carry set, A:) no SUSPEND partition
+SUE_ROOM   = 2                  ; no free slot (at the key)
+SUE_SLOT   = 3                  ; no such slot, or not kept
+SUE_STACK  = 4                  ; the stack too deep for the resume's tail
+SU_MAX     = 16                 ; slots at most
+; a slot's header (its first SUH_N bytes are SUA_LIST's entry)
+SUH_STATE  = 3                  ; after "SU" and SU_VER: SUS_FREE, SUS_KEPT
+SUH_NLEN   = 4                  ; the name as run (the crash record's)
+SUH_NAME   = 5                  ;  (16)
+SUH_TOD    = 21                 ; CIA 1's clock at the key: hours, minutes,
+                                ;  seconds (BCD, as the CIA has them)
+SUH_PC     = 24                 ; where it stopped (2)
+SUH_01     = 26                 ; the CPU port, S, A, X, Y, P
+SUH_S      = 27
+SUH_N      = 32
+SUS_FREE   = 0
+SUS_KEPT   = 1
+SU_VER     = 1
 SWE_REU    = 0                  ; no REU's code (no REU, CLI's core, older)
 SWE_W      = 1                  ; the caller's letters have no +W
 SWE_ROOM   = 2                  ; no room in XDOS's partition
@@ -193,7 +223,9 @@ RX_WIN   = RX_CODE + 1          ;  the window's (the code, the EBR's page)
 RX_CR    = RX_CODE + RX_WIN     ; then the crash record's page and its log's,
 RX_CLIP  = RX_CR + 2            ;  the clipboard's REU clip (CB_PAGES),
 CB_PAGES = 16
-RX_RES   = RX_CLIP + CB_PAGES   ; the REU's pages for them, XDOS's first
+RX_SU    = RX_CLIP + CB_PAGES   ;  SULIB, the suspend's code (SU_PAGES:
+SU_PAGES = 9                    ;  docs/SUSPEND.md), run at RXW too
+RX_RES   = RX_SU + SU_PAGES     ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)

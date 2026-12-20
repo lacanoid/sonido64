@@ -2,7 +2,7 @@
 
 The user, 2026-12-19: "suspending a whole program to the REU and back: this seems important and useful."
 
-**State: a design draft (2026-12-19). Nothing is built.** It grows out of two things that exist: the swap ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu), `sw_run`, which a program must call itself) and the development build's RESTORE dump ([XDOS.md](XDOS.md#the-crash-dump-development-builds-only), which takes the 64 KB and the registers but never puts them back). New here: any program, a key, putting everything back, and a list.
+**State: steps 1 and 2 built in xdos64 0.28 (release 0.82), with part of step 3 ([In order](#in-order), [XDOS.md](XDOS.md#suspending-a-program-ctrl--restore)); TASKS 0.01.** It grows out of two things that exist: the swap ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu), `sw_run`, which a program must call itself) and the development build's RESTORE dump ([XDOS.md](XDOS.md#the-crash-dump-development-builds-only), which takes the 64 KB and the registers but never puts them back). New here: any program, a key, putting everything back, and a list.
 
 ## What it is
 
@@ -17,11 +17,12 @@ RESTORE is the only key that gives an NMI, so it is the only key that reaches a 
 
 | Pressed | What happens |
 | --- | --- |
-| **CTRL + RESTORE** | **suspend** (the user, 2026-12-19: "CTRL + RESTORE is not good as it is already used for u64 firmware menu. let's use ctrl-restore."). The handler reads CTRL from the keyboard matrix itself (CIA 1 port A $7F, port B bit 2; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick pushed left also reads as CTRL; not guarded (the user: "nobody ever does joy left + restore.") |
+| **CTRL + RESTORE** | **suspend** (the user, 2026-12-19: "let's use ctrl-restore."; C= + RESTORE opens the U64's firmware menu). The handler reads CTRL from the keyboard matrix itself (CIA 1 port A $7F, port B bit 2; ports and DDRs kept and put back), so it works where the KERNAL's IRQ is off. Port 1's joystick pushed left also reads as CTRL; not guarded (the user: "nobody ever does joy left + restore.") |
 | RESTORE alone | as now: nothing (release builds), the dump (DEV) |
 | RUN/STOP + RESTORE | as now: the program is left, the shell comes |
 | CTRL + RESTORE in Bench or a shell, or no program running (the crash record not `CRS_RUN`) | nothing |
-| CTRL + RESTORE without an REU, or with no room | one red border frame, then as RESTORE alone |
+| CTRL + RESTORE in a program whose letters say `#C`, `#N` or `#H` (not armed, below) | nothing, as RESTORE alone |
+| CTRL + RESTORE refused ([below](#refused)), or with no room | one red border frame, then as RESTORE alone |
 
 Why not a double RESTORE: the RESTORE line is debounced in hardware, one NMI a press, but telling two presses from one needs a clock, and the jiffy clock stops when the program runs without the KERNAL's IRQ.
 
@@ -42,7 +43,7 @@ The handler runs with interrupts off. The NMI and our pushes land in the stack b
 2. **Refusals** ([below](#refused)): if one applies, the border flashes, the stack is unwound, and on to the KERNAL's NMI as RESTORE alone.
 3. **Before the DMA**: the REU's registers $DF02-$DF0A and its status $DF00 (reading $DF00 clears it: the value kept) are read into the stack. They are the program's if it uses the REU.
 4. **The 64 KB, in one DMA**, as the dump: the transfer armed for the write to $FF00, `$01` = $34 (all RAM), one STASH of length 0 (65,536 bytes) to the frame's bank, about 66 ms. The DMA reads RAM at $0000/$0001, not the CPU's port, so `$00`/`$01` come from step 1. From here **the C64's memory is ours**: everything is in the REU.
-5. **SULIB** (the suspend and resume code, 3 pages, kept in the REU as RXLIB is) is fetched to $F500, and the rest runs from there. **To check before building** (0.81: the REU's window, RXLIB's, grew to $F100-$FEFF for the clipboard): SULIB then shares or replaces that window; place it again when step 1 starts.
+5. **SULIB** (the suspend and resume code, kept in the REU as RXLIB is) is fetched into RXLIB's window, and the rest runs from there. As built (0.28): 8 pages at `RX_SU`, run at $F100 in place of RXLIB's code (the window kept first, as a call keeps it); the header page at $FC00. Before the 64 KB is stashed, the window's pages are put back into the frame from their kept copy, so the frame holds the program's $F100-$FEFF.
 6. **The I/O** is read into the header page ([the frame](#the-frame)). The write-only values are probed. The CIAs' timers keep counting through a DMA (the clock runs while the CPU waits), so the probes still see the program's timers.
 7. **The header and the colour RAM** are stashed (5 pages).
 8. **The machine for Bench**: every SID silent (`sid_off`), IOINIT, RAMTAS, RESTOR, CINT, INITV, INITCZ (KERNAL and BASIC routines by their `rom.inc` names). Then the core is fetched back from its image (xdos64 keeps $CC00-$CFFF, the library and the launcher in XDOS's partition, new), KEEP from the crash record's copy (taken at the program's start), `$D031` by the turbo policy. The crash record is marked `CRS_SUSP` (new: suspended, not lost), the launcher's return is taken with `k_err` $FD (suspended) and `rx_shell`, and Bench comes with `KLING SUSPENDED` on its status line.
@@ -89,8 +90,8 @@ Refused at the key, with the border flash and a reason on Bench's status line th
 | Condition | Seen by | Why |
 | --- | --- | --- |
 | a file open | `LDTND` ($98, a new name for `rom.inc`) not 0, with the KERNAL's file table plausible (LAT's numbers below 128, FA's 4-30) | the drive keeps the channel; Bench would reuse it. A program that keeps its own data at $98 may be refused falsely |
-| a drive in a transfer | `DRV_BUSY` (bit 4: a call into the built-in driver); CIA 2 port A's ATN, CLK or DATA out not idle; the PC inside the KERNAL's serial routines (their range by `rom.inc`'s names) | the bus's state cannot be put back. A loader's own code left in a drive cannot be seen: Bench talking to that drive may hang (said in TASKS' INFO for programs without `+D`) |
-| the cassette | `$01` bit 5 low (motor on) with DDR bit 5 an output | |
+| a drive in a transfer | `DRV_BUSY` (bit 4: a call into the built-in driver); CIA 2 port A's ATN, CLK or DATA out not idle; the PC inside the KERNAL's serial bus code (`SER_LO`-`SER_HI`, $ED09-$EEBA; found in VICE: CHECKLIST taken inside ACPTR) | the bus's state cannot be put back. A loader's own code left in a drive cannot be seen: Bench talking to that drive may hang (said in TASKS' INFO for programs without `+D`) |
+| the cassette | `$01` bit 5 low (motor on) with DDR bit 5 an output | as built it never refuses: the trampoline's two RORs pass bit 5 through the input bit 4, so the handler sees the sense line there |
 | RS-232 | `ENABL` ($02A1) not 0 | its NMIs are a bit clock |
 | a cartridge on | `CBM80` at $8004 with `$01` = $34 (the RAM would show it) | the DMA would take the ROM, not the RAM under it |
 | an xdos64 call | the PC (above) | RXLIB's window is borrowed |
@@ -136,28 +137,28 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 | Where | Bytes | Left after |
 | --- | ---: | --- |
 | the nucleus | 5 (`DN_TR` in every build, not only DEV) | 2 |
-| the library, resident (entry and `su_ram`, C=, the refusals, the nested-NMI guard, the 64 KB stash, SULIB fetched) | about 350 | about 1200 to $F1FF |
-| SULIB, in the REU (the probes, the I/O, the header, the machine for Bench, resume, the tail, `su_list`, `su_drop`) | about 750 (3 pages) | fetched only by these: no other call's window grows |
+| the library, resident (as built: the trampoline's path, the core's PC refused, the REU's registers kept, SULIB in and out, `su_ask`, `su_arm`) | about 190 | XDOS64 to $EF6E (DEV $F0F1: 14 left), XDOS64O $EFF1 |
+| SULIB, in the REU (CTRL, the refusals, the probes, the I/O, the header, the machine for Bench, resume, the tail, list, drop, arm) | 2,065 as built (9 pages, `RX_SU`) | fetched only by these: no other call's window grows |
 | RXLIB | about 40 (SULIB's dispatch, the new default partition) | about 60 |
 | the core's image in XDOS's partition | 0 bytes, 22 pages of REU | |
 | the exchange area | 0 | 0 |
 | Bench | about 80 | |
-| TASKS | about 4 KB, a new program (.d81; not `plain.d64`, which has 42 blocks free) | |
+| TASKS | 4,073 bytes, 17 blocks, a new program (.d81; not `plain.d64`) | |
 
 ## The builds
 
 | Build | Suspend |
 | --- | --- |
 | `XDOS64` (new firmware, the default) | yes |
-| `XDOS64O` (old firmware) | yes: the same code (only the Ultimate library differs) |
-| `XDOS64S` (small, a plain C64) | yes, when an REU answers: the resident part is put in only then (there is room under the KERNAL without the Ultimate library). Without an REU the key is RESTORE alone, after the border flash |
+| `XDOS64O` (old firmware) | yes: the same code (only the Ultimate library differs). Not its DEV build: its library would reach the window (the dump alone, as before) |
+| `XDOS64S` (small, a plain C64) | **not in 0.28**: its file is at 22 blocks, full (`plain.d64`); the resident part and SULIB's mount would take it to 24. Without suspend the key is RESTORE alone |
 | `xdosemb.bin` (CLI's), UBENCH's built-in library | no: no nucleus loaded |
 
 ## Testing
 
 | What | VICE (`x64sc`, REU 512 KB and 16 MB) | Only the U64 |
 | --- | --- | --- |
-| the key | `tools/vicetest.py`'s `nmi` with C= held | the real RESTORE with C= on its keyboard |
+| the key | `tools/vicetest.py`'s `nmi`; VICE's monitor cannot hold CTRL (its joyport command did not reach CIA 1), so a test build (`ca65 -D SU_FAKE=1`) reads bit 2 of $02A8 (vicetest's fake port byte) instead | the real CTRL + RESTORE |
 | the 64 KB and the tail | yes: DMA, `$FF00`, the RTI | the REU's timing (its DMA at 48 MHz) |
 | the probes | yes: x64sc's CIAs and VIC are exact | at 48 MHz the polling loops |
 | `$D030`/`$D031` | `faketurbo` only | the real speed back after a resume |
@@ -168,6 +169,8 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 ## In order
 
 Each step is one release.
+
+**Built in 0.28** (tested in VICE, PAL and NTSC, REU 16 MB): steps 1 and 2 whole; of step 3 the raster line, the latch and mask probes and the REU's registers ($DF02-$DF0A, read in the library before SULIB's own DMAs, put back by the tail: 20 bytes more of it); TASKS lists, resumes (RETURN), drops (DEL, asked), shows the registers (I), with the pop-up menu. A resume in VICE gives the program's 64 KB back but the dead stack below S, the clock bytes and $02A8 (the test's fake CTRL), the VIC and colour RAM, the CIAs but their running counters, the CPU's registers and PC. Found and fixed on the way: RESTORE's way on to the KERNAL's NMI (`dn_out`, the DEV dump's since 0.27) rotated the CPU port back through its input bit 4, leaving bit 3 (the cassette's write line) at 1; the next RESTORE's trampoline then left the KERNAL in and its BRK became a warm start. Now `STA $01`, `PLA`, `RTI` below the stack. **Not yet**: the SIDs are silent at the key and stay so (decided: a program that set its volume once plays silent after a resume), `$D030`/`$D031`, the frame's check (step 1 of resuming), step 4's core patch, step 5, step 6 (Bench's status line says nothing: the launcher's return is `k_err` $80, as RUN/STOP + RESTORE), and the border flash for a refusal in the core (only SULIB's refusals flash).
 
 1. **Take, list, drop**: CTRL + RESTORE takes the frame (the dump's path made general), the refusals, Bench comes. TASKS lists and drops, with no resume yet. The `SUSPEND` default partition. Tested: frames listed, kept across a reset.
 2. **Resume, plainly**: memory, CPU, VIC, colour RAM, the CIAs' ports, DDRs and CRs, the tail. Programs without timers of their own (BASIC programs, READ, txed64) resume.
