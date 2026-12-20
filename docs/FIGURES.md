@@ -182,7 +182,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 118 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
 | 119 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
 | 120 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 59 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 121 | By program | Program, Routines, Zero page and low RAM | 39 | [ROM](ROM.md#by-program) |
+| 121 | By program | Program, Routines, Zero page and low RAM | 38 | [ROM](ROM.md#by-program) |
 | 122 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
 | 123 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
 | 124 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
@@ -271,8 +271,8 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 207 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 38 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 208 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 209 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 210 | Modules | Routine, Bytes, For, What it does | 32 | [SIZES](SIZES.md#modules) |
-| 211 | Modules | Routine, Bytes, For, What it does | 77 | [SIZES](SIZES.md#modules) |
+| 210 | Modules | Routine, Bytes, For, What it does | 35 | [SIZES](SIZES.md#modules) |
+| 211 | Modules | Routine, Bytes, For, What it does | 84 | [SIZES](SIZES.md#modules) |
 | 212 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
 | 213 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
 | 214 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 5 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
