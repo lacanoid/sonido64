@@ -84,7 +84,8 @@ lxinit: JSR srcout              ; (0.22) the source read from bank 1
         LDA #>SRC1
         STA LP+1
 .else
-lxinit: LDA #<SRC
+lxinit: JSR srcout              ; (0.22) the source to the REU, if it can
+        LDA #<SRC
         STA LP
         LDA #>SRC
         STA LP+1
@@ -110,27 +111,36 @@ lxl1:   LDA LBUF+1
         LDA #>LBUF+3
         STA TP+1
 .else
-lxline: LDY #0
-        LDA (LP),Y
+lxline: LDA LP                  ; (0.22) the line where it is, or from
+        LDX LP+1                ;  the REU to LBUF (farline)
+        LDY SRCOUT
+        BEQ rulx
+        JSR farline
+        LDA #<SRC               ; (LBUF: SRC)
+        LDX #>SRC
+rulx:   STA TP
+        STX TP+1
+        LDY #0
+        LDA (TP),Y
         BNE lxl1
         LDA #1
         STA LXEOF
         RTS
-lxl1:   INY
-        LDA (LP),Y
+lxl1:   STA LXLEN
+        INY
+        LDA (TP),Y
         STA SRCLN
         INY
-        LDA (LP),Y
+        LDA (TP),Y
         STA SRCLN+1
         CLC
-        LDA LP
+        LDA TP
         ADC #3
         STA TP
-        LDA LP+1
-        ADC #0
-        STA TP+1
+        BCC lxl0
+        INC TP+1
 .endif
-        LDY #0
+lxl0:   LDY #0
 lxl2:   LDA (TP),Y
         CMP #32
         BNE lxl3
@@ -145,7 +155,7 @@ lxnl:   LDY #0
 .ifdef C128
         ADC LBUF
 .else
-        ADC (LP),Y
+        ADC LXLEN
 .endif
         STA LP
         BCC lxline
@@ -274,6 +284,152 @@ xfl1:   STA FZC
         JMP b1copy
 SRCOUT: .byte 0                 ; 1: the source is in bank 1 (in the file:
 SRCN:   .word 0                 ;  0 at every start), its length
+.else
+; ---------------- (0.22) the source in the REU while RUN reads it ----------------
+; The user: "could we use REU (c64 version, too) to enable running bigger
+; stuff?" As COBOL128 with bank 1: RUN keeps $SRC-SRCTOP as xdos64's block
+; COBOL.SRC (rx_put; docs/XDOS.md, The REU: always the whole room, so it
+; goes in its old pages again and never leaks), finds its pages in the
+; EBR, and the lexer fetches a line at a time from there into LBUF
+; (farline, one DMA); the tokens and the items get the whole room. The
+; prompt (mready) and MAKE bring it back (srcback, rx_get). No xdos64, no
+; REU, or no room there: as before, the source read where it is.
+UF_RXPUT = 16                   ; uf_rx_put, uf_rx_get (common/ultapi.inc;
+                                ;  XSIG, XSTUB, XFN: rt.asm's)
+UF_RXGET = 17
+rx_name = $CDC1                 ; a block's name (16), its length, where
+rx_nlen = $CDD1                 ;  it starts in the C64's memory, its end
+rx_start = $CDD2
+rx_end  = $CDD4
+rxc_ok  = $CDD8                 ; 1: the REU's code is there
+CAP_REU = $CFDF                 ; the REU's last bank (common/caps.inc)
+REU_CMD = $DF01                 ; the REU's registers (common/detect.inc)
+REU_C64 = $DF02
+REU_ADDR = $DF04
+REU_BANK = $DF06
+REU_LEN = $DF07
+REU_ACR = $DF0A
+LBUFN   = 248                   ; LBUF, the line from the REU, at SRC (the
+                                ;  tokens after it): a line is 92 at most,
+                                ;  the EBR's blocks end at 248
+; rxok: Z set when xdos64 and its REU code are there
+rxok:   LDA XSIG
+        CMP #'X'
+        BNE rxk9
+        LDA XSIG+1
+        CMP #'U'
+        BNE rxk9
+        LDA rxc_ok
+        CMP #1
+rxk9:   RTS
+; rxname: rx_name COBOL.SRC, rx_start-rx_end the source's room
+rxname: LDX #RXNLEN
+        STX rx_nlen
+rxn1:   LDA rxnm-1,X
+        STA rx_name-1,X
+        DEX
+        BNE rxn1
+        LDA #<SRC
+        STA rx_start
+        LDA #>SRC
+        STA rx_start+1
+        LDA #<SRCTOP
+        STA rx_end
+        LDA #>SRCTOP
+        STA rx_end+1
+        RTS
+rxnm:   .byte "COBOL.SRC"
+RXNLEN = 9
+srcout: LDA SRCOUT
+        BNE so9                 ; (out already: the room has tokens)
+        JSR rxok
+        BNE so9
+        JSR rxname
+        LDA #UF_RXPUT
+        STA XFN
+        JSR XSTUB
+        BCS so9                 ; (no room there: read where it is)
+        INC SRCOUT              ; (from here on srcback brings it back)
+        LDA #0                  ; the EBR, the REU's last page, to SRC
+        LDY #$FF
+        LDX CAP_REU
+        JSR rfar
+        LDX #80                 ; its 7 blocks of 24 bytes: ours starts
+ruo1:   LDA SRC+16,X            ;  at SRC (its name's length, its start)
+        CMP #RXNLEN
+        BNE ruo3
+        LDA SRC+17,X
+        CMP #<SRC
+        BNE ruo3
+        LDA SRC+18,X
+        CMP #>SRC
+        BNE ruo3
+        LDA SRC+21,X            ; its first page, less the source's
+        SEC
+        SBC #>SRC
+        STA REUDP
+        LDA SRC+22,X            ; its bank
+        STA REUBK
+so9:    RTS
+ruo3:   TXA
+        CLC
+        ADC #24
+        TAX
+        CPX #248                ; (80 + 7 * 24)
+        BCC ruo1
+; srcback: the source back from the REU (rx_get); not there (the EBR
+; spoilt meanwhile): no source, rather than a broken one
+srcback: LDA SRCOUT
+        BEQ sb9
+        JSR rxname
+        LDA #UF_RXGET
+        STA XFN
+        JSR XSTUB
+        BCC rub1
+        LDA #0
+        STA SRC
+rub1:   LDA #0
+        STA SRCOUT
+sb9:    RTS
+; farline: the line at LP from the REU to LBUF; rfar: LBUFN bytes from
+; the REU's A (low), Y (page), X (bank) to LBUF
+farline: LDA LP+1
+        CLC
+        ADC REUDP
+        TAY
+        LDA LP
+        LDX REUBK
+rfar:   STA REU_ADDR
+        STY REU_ADDR+1
+        STX REU_BANK
+        LDX #<SRC
+        STX REU_C64
+        LDX #>SRC
+        STX REU_C64+1
+        LDX #LBUFN
+        STX REU_LEN
+        LDX #0
+        STX REU_LEN+1
+        STX REU_ACR
+        LDX #$91                ; REU -> C64, now
+        STX REU_CMD
+        RTS
+; rxroom: ", N TO RUN" after BYTES FREE, with the REU: the room for the
+; tokens and the items
+rxroom: JSR rxok
+        BNE rxr9
+        JSR rt_prs
+        .byte ", ",0
+        LDA #<DATAEND-SRC-LBUFN
+        LDX #>DATAEND-SRC-LBUFN
+        JSR rt_pru
+        JSR rt_prs
+        .byte " TO RUN",0
+rxr9:   RTS
+SRCOUT: .byte 0                 ; 1: the source is in the REU (in the file:
+REUDP:  .byte 0                 ;  0 at every start); its pages less the
+REUBK:  .byte 0                 ;  source's, its bank
+LXLEN:  .byte 0                 ; the line's length (lxnl)
 .endif
 cmdmode: LDA #0
         STA LXMODE
@@ -1480,7 +1636,14 @@ prep:   JSR lxinit
         LDA #>SRC
         STA CP+1
 .else
-        JSR srcend
+        LDA SRCOUT              ; (0.22) in the REU: the tokens after LBUF
+        BEQ rup1
+        LDA #<SRC+LBUFN
+        STA CP
+        LDA #>SRC+LBUFN
+        STA CP+1
+        BNE rup2
+rup1:   JSR srcend
         CLC
         LDA Z2
         ADC #1
@@ -1488,6 +1651,7 @@ prep:   JSR lxinit
         LDA Z2+1
         ADC #0
         STA CP+1
+rup2:
 .endif
         LDA #0
         STA NITEMS

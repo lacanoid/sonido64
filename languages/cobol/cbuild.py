@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
 import build as fbuild
 
-VERSION = '0.21'                    # (0.20: forms, AT and the SCREEN SECTION; 0.21: a .DBF's buffer as long as needed)
-VERSION128 = '0.23'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21)
+VERSION = '0.22'                    # (0.20: forms, AT and the SCREEN SECTION; 0.21: a .DBF's buffer as long as needed; 0.22: the source in the REU while it runs)
+VERSION128 = '0.24'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21; 0.24: as 0.22)
 DBF_DATE = (2026, 12, 19)           # a new .DBF's date when none was read (dbf.inc): this version's, kept so the build is the same every day
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
@@ -59,11 +59,11 @@ def editor():
         JSR rt_pru
         JSR rt_prs
         .byte " TO RUN",13,0''')
-        old = 'mready: JSR io_fast'
-        assert old in ed
-        ed = ed.replace(old, 'mready: JSR srcback             ; (0.22) the source back from bank 1\n        JSR io_fast')
-    else:
-        ed = ed.replace(old, '        .byte " BYTES FREE",13,0')
+    else:                               # (0.22) with xdos64 and an REU, the room to RUN in too
+        ed = ed.replace(old, '        .byte " BYTES FREE",0\n        JSR rxroom\n        LDA #13\n        JSR CHROUT')
+    old = 'mready: JSR io_fast'
+    assert old in ed
+    ed = ed.replace(old, 'mready: JSR srcback             ; (0.22) the source back from bank 1 or the REU\n        JSR io_fast')
     ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
                     '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
     ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
@@ -88,7 +88,8 @@ edl0:   LDA TOKV''')
     a = ed.index('c_make: JSR takename'); b = ed.index('cm3:    JSR mkscr')
     ed = ed[:a] + '''c_make: JSR takename
         JSR prep                ; RUN's first two steps: the program checked
-''' + ('        JSR srcback             ; (0.22) the source back from bank 1\n' if fbuild.C128 else '') + ed[b:]
+        JSR srcback             ; (0.22) the source back from bank 1 or the REU
+''' + ed[b:]
     ed = ed.replace('''        LDA #MS
         LDX CP
         LDY CP+1
@@ -432,6 +433,9 @@ if __name__ == '__main__':
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
         'COBOL128' if c128 else 'COBOL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
     assert s['BSSEND'] <= s['SHKEEP']
+    if not c128:                        # (0.22) rx_get brings the source's first page back whole: no variable there
+        assert s['SRCOUT'] < s['SRC'] & 0xFF00
+        print('  with xdos64 and an REU: room to RUN (tokens, items) %d, the source in the REU' % (s['DATAEND'] - s['SRC'] - 248))
     if c128:
         assert s['LOWEND'] <= 0x1C00
         print('  source room %d bytes; room to RUN (tokens, items) %d; $1300-$%04X RUN\'s tables' % (s['DATAEND'] - s['SRC'], s['DATAEND'] - s['SRC'], s['LOWEND']))
