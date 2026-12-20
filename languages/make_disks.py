@@ -7,7 +7,7 @@ disk/: what goes on the disk from here, for the
    repo's `make languages` (build/languages.d81, the Makefile): the
    manuals in PETSCII (disk/fortran.md, cobol.md, apl.md, SEQ) and per
    language the examples' sources (FORTH's: disk/forth/*.fth from
-   forth/examples) (USR: disk/fortran/guess.for ...) and
+   forth/examples; ALJABR64's: disk/aljabr/*.alj) (USR: disk/fortran/guess.for ...) and
    the made programs (PRG: disk/fortran/guess.prg ...). With --pkl, the
    sources and programs are taken fresh from run_examples.py's pickles
    (disk.pkl, cdisk.pkl, adisk.pkl in DIR; apl/sky.prg); without, the
@@ -87,6 +87,16 @@ def forth():
         lines = open(f, encoding='ascii').read().strip('\n').split('\n')
         open(os.path.join(d, os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
 
+def aljabr():
+    """disk/aljabr/: ALJABR64's demos (aljabr/examples/*.alj), lines to
+    type at the > prompt, in the lowercase character set (asc2pet), CR
+    line ends"""
+    d = os.path.join(DISK, 'aljabr')
+    os.makedirs(d, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, 'aljabr', 'examples', '*.alj'))):
+        text = open(f, encoding='ascii').read().strip('\n') + '\n'
+        open(os.path.join(d, os.path.basename(f)), 'wb').write(asc2pet.convert(text))
+
 def people():
     """disk/cobol/people.dat and people.dbf: POLYSORT's and EDITDAT's input,
     the same 150 made-up records (tools/dbf.py's people(): a score, a name,
@@ -111,4 +121,5 @@ for tag, app, manual, pkl, ext in LANGS:
         refresh(tag, pkl, ext)
 people()
 forth()
+aljabr()
 print('disk/: the manuals, sources and made programs')
