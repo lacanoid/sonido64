@@ -1386,6 +1386,20 @@ nav_name:
         sta ptr3+1
         rts
 
+; The file API (docs/FILEAPI.md, step 3): the directory's lines through
+; f_dir, xdos64's library or the stub, made records by fdir.inc
+FS_FNLEN = FNLEN
+FS_DIR  = 1
+        .include "fstub.inc"
+FC_NONE = fs_call
+FC_DIR  = 1
+        .include "fcall.inc"
+FDR_NMAX = NAME_LEN             ; (sd2iec's long names)
+FDR_LMAX = 79
+FDR_BSS = 1
+FDR_NOTYPE = 1
+        .include "fdir.inc"
+
 ; ---------------------------------------------------------------------------
 ; The directory
 
@@ -1397,7 +1411,6 @@ read_dir:
         sta nfiles
         sta free
         sta free+1
-        sta d_line
         sta fd_cnt
         sta fd_nch
         ldx #MAX_FILES          ; (no file shown in an open folder)
@@ -1419,54 +1432,21 @@ read_dir:
         bne :+                  ;  program, shows what the header says;
         jsr ps_root             ;  persist.inc)
 :       jsr CLALL
+        jsr fc_find             ; (0.81) the file API: xdos64's files
+        lda drive               ;  library (the bus at 1 MHz in its calls
+        sta fdr_fcb+FC_DEV      ;  only), else the stub (fcall.inc)
         jsr pt_dname            ; "$", or "$=P" (parts.inc)
-        jsr SETNAM
-        lda #2
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
-        bcs rd_nodev
-        ldx #2
-        jsr CHKIN
+        jsr fdr_open            ; (common/fdir.inc: a record a line)
+        bcc @line
+        cmp #FE_EOF             ; OPEN's own error (5: not present):
+        bcc rd_nodev            ;  NO DRIVE, as before; the bus's: the
+        bcs @close              ;  drive's answer
+@line:  jsr fdr_next
         bcs @close
-        jsr getb                ; the load address
-        jsr getb
-        lda d_st
-        bmi @close              ; (not present)
-        and #$40
-        bne @close
-@line:  jsr getb                ; the link: 0 at the end
-        sta d_link
-        jsr getb
-        ora d_link
-        beq @close
-        lda d_st
-        and #$40
-        bne @close
-        jsr getb                ; blocks
-        sta d_blk
-        jsr getb
-        sta d_blk+1
-        ldx #0                  ; the line's text
-@t:     jsr getb
-        beq @eol
-        cpx #79
-        bcs :+
-        sta d_buf,x
-        inx
-:       lda d_st
-        and #$40
-        beq @t
-@eol:   stx d_n
+        jsr d_stamp
         jsr parse_line
-        inc d_line
-        lda d_st
-        and #$40
-        beq @line
-@close: jsr CLRCHN
-        lda #2
-        jsr CLOSE
+        jmp @line
+@close: jsr fdr_close
         jsr pt_after            ; its answer; partitions, names alike
         jsr xc_stamp            ; xdos64's program cache: this directory
         jsr fd_save             ; the whole list kept (fd_ff's view of it)
@@ -1715,42 +1695,60 @@ v_move: ldx v_i
 
 ; getb: A = the next byte of channel 2 (Z set when 0); d_st = its status
 getb:   jsr CHRIN
+        jsr d_add
         pha
-        clc                     ; d_sum: every byte, rotated in (the
-        rol d_sum               ;  order counts), xdos64's stamp of the
-        rol d_sum+1             ;  listing
-        adc d_sum
-        sta d_sum
         jsr READST
         sta d_st
         pla
         cmp #0
         rts
+; d_add: A into d_sum, rotated in (the order counts): xdos64's stamp of
+; the listing; A kept
+d_add:  pha
+        clc
+        rol d_sum
+        rol d_sum+1
+        adc d_sum
+        sta d_sum
+        pla
+        rts
 
-; parse_line: d_buf (d_n characters), d_blk -> the header, a file, or
-; the blocks free; each a step for ACTIVITY (the border, KP_ACT:
+; d_stamp: the line (fdr_line: the link, the blocks, the text to its 0)
+; into d_sum, as getb does it
+d_stamp:
+        ldy #0
+:       lda fdr_line,y
+        jsr d_add
+        iny
+        cpy #5
+        bcc :-
+        tax
+        bne :-
+        rts
+
+; parse_line: a record (fdr_rec, common/fdir.inc) -> the header, a file,
+; or the blocks free; each a step for ACTIVITY (the border, KP_ACT:
 ; common/prefs.inc; rd_done puts it back)
 parse_line:
         ACTIVITY
-        ldx #0                  ; the first quote
-:       cpx d_n
-        bcs @free
-        lda d_buf,x
-        cmp #'"'
-        beq @q
-        inx
-        bne :-
-@free:  lda d_blk               ; no quote: "BLOCKS FREE."
+        lda fdr_rec+DE_KIND
+        beq @file
+        lsr a
+        bcs @head
+        lda fdr_rec+DE_BLK      ; (DEK_FREE) "BLOCKS FREE."
         sta free
-        lda d_blk+1
+        lda fdr_rec+DE_BLK+1
         sta free+1
         rts
-@q:     inx
-        stx d_i
-        lda d_line
-        bne @file
-        ldy #0                  ; the header: name and ID
-:       lda d_buf,x
+@head:  ldx #4                  ; the header, from the line as sent: the
+:       lda fdr_line,x          ;  name in its quotes
+        beq @r
+        inx
+        cmp #'"'
+        bne :-
+        ldy #0
+:       lda fdr_line,x
+        beq @r
         cmp #'"'
         beq :+
         sta dname,y
@@ -1759,11 +1757,12 @@ parse_line:
         cpy #DISK_LEN
         bcc :-
 :       inx                     ; the quote, a space: the ID
+        lda fdr_line,x
+        beq @r
         inx
         ldy #DISK_LEN
-:       cpx d_n
-        bcs @r
-        lda d_buf,x
+:       lda fdr_line,x
+        beq @r
         sta dname+1,y
         inx
         iny
@@ -1773,67 +1772,36 @@ parse_line:
 @file:  ldy nfiles
         cpy #MAX_FILES
         bcs @r
-        lda d_blk
+        lda fdr_rec+DE_BLK
         sta f_blk_lo,y
-        lda d_blk+1
+        lda fdr_rec+DE_BLK+1
         sta f_blk_hi,y
-        tya
-        jsr name_addr           ; (it uses X)
-        ldx d_i
-        ldy #0                  ; the name, padded with spaces
-:       lda d_buf,x
-        cmp #'"'
-        beq @end
-        sta (ptr3),y
-        inx
-        iny
-        cpy #NAME_LEN
-        bcc :-
-@end:   tya
-        ldy nfiles
+        lda fdr_rec+DE_NLEN
         sta f_len,y
-        tay
-        lda #' '
-:       cpy #NAME_LEN
-        bcs :+
-        sta (ptr3),y
-        iny
-        bne :-
-:       cpx d_n                 ; (a longer name: to its quote)
-        bcs :+
-        lda d_buf,x
-        cmp #'"'
-        beq :+
-        inx
-        bne :-
-:       inx                     ; past the quote: spaces, "*" (not
-@sp:    cpx d_n                 ; closed), the type, "<" (locked)
-        bcs @ty
-        lda d_buf,x
-        cmp #' '
-        bne @ty
-        inx
-        bne @sp
-@ty:    ldy nfiles
-        lda #' '
+        lda fdr_rec+DE_TEXT     ; the type's three letters
         sta f_type,y
-        sta f_flag,y
-        lda d_buf,x
-        cmp #'*'
-        bne :+
-        sta f_flag,y
-        inx
-:       lda d_buf,x             ; the type's three letters
-        sta f_type,y
-        lda d_buf+1,x
+        lda fdr_rec+DE_TEXT+1
         sta f_type1,y
-        lda d_buf+2,x
+        lda fdr_rec+DE_TEXT+2
         sta f_type2,y
-        lda d_buf+3,x
-        cmp #'<'
-        bne :+
+        ldx #' '                ; "<" locked, else "*" not closed
+        lda fdr_rec+DE_FLAG
+        and #DEF_SPLAT
+        beq :+
+        ldx #'*'
+:       lda fdr_rec+DE_FLAG     ; (DEF_LOCK: bit 7)
+        bpl :+
+        ldx #'<'
+:       txa
         sta f_flag,y
-:       jsr mb_fake             ; (a separator: a folder)
+        tya
+        jsr name_addr
+        ldy #NAME_LEN-1         ; the name, padded with spaces
+:       lda fdr_rec+DE_NAME,y
+        sta (ptr3),y
+        dey
+        bpl :-
+        jsr mb_fake             ; (a separator: a folder)
         inc nfiles
         rts
 
@@ -1848,26 +1816,30 @@ parse_line:
 ; folder (its label, DIR, f_flag FD_FLAG), counted in fd_cnt; one with
 ; no label ("--------") the end of a folder (f_flag FD_END, not shown)
 mb_fake:
-        ldx nfiles
-        lda f_len,x
-        jsr fd_sep
-        bcc @r
+        lda fdr_rec+DE_FLAG     ; (fdir.inc found it, fakedir.inc's rule)
+        and #DEF_SEP
+        beq @r
         inc fd_cnt
         ldx nfiles
-        tay
+        lda fdr_rec+DE_LLEN
         bne :+
         lda #FD_END
         sta f_flag,x
         rts
 :       sta f_len,x
-        tay
-        lda #' '                ; (the label padded)
-:       cpy #NAME_LEN
+        ldx fdr_rec+DE_LOFF     ; the label to the name's start, padded
+        ldy #0
+:       lda #' '
+        cpy fdr_rec+DE_LLEN
         bcs :+
-        sta (ptr3),y
+        lda fdr_rec+DE_NAME,x
+        inx
+:       sta (ptr3),y
         iny
-        bne :-
-:       lda #'D'
+        cpy #NAME_LEN
+        bcc :--
+        ldx nfiles
+        lda #'D'
         sta f_type,x
         lda #'I'
         sta f_type1,x
@@ -2086,10 +2058,8 @@ keep_place:
         sta l_top
         rts
 
-FD_P = ptr3
 FD_FLAG = '/'                   ; f_flag: a fake folder
 FD_END  = '|'                   ;  the end of one (an empty separator)
-        .include "fakedir.inc"
 
 ; name_addr: A = file -> ptr3 = its name
 name_addr:
@@ -4131,11 +4101,8 @@ tmp_t:    .res 1
 sel_old:  .res 1
 d_st:     .res 1
 d_sum:    .res 2                ; the listing's stamp (getb, xc_stamp)
-d_link:   .res 1
-d_blk:    .res 2
+d_link:   .res 1                ; (apps.inc)
 d_n:      .res 1
-d_i:      .res 1
-d_line:   .res 1
 d_ok:     .res 1
 d_buf:    .res 80
 ii:       .res 2
@@ -4172,9 +4139,6 @@ fd_cnt:   .res 1                ; separators read
 fd_sel:   .res 1                ; the place at the top, kept in a folder
 fd_top:   .res 1
 fd_vf:    .res 1
-fd_a:     .res 1                ; (fakedir.inc)
-fd_b:     .res 1
-fd_c:     .res 1
 fd_name:  .res NAME_LEN+1       ; the folder's label (0 at its end)
 fd_k:     .res 1                ; (fd_filter) folders passed
 fd_in:    .res 1                ;  the folder the files are in (0 none)

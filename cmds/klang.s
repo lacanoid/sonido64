@@ -47,7 +47,7 @@ CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.29"
+.define KLANG_VERSION "0.30"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3991,8 +3991,24 @@ PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .segment "HICODE"
 CH_STAY = 1                     ; the drive left in the library's directory:
                                 ;  SAVE writes it back there
-CH_FDFONT = 1                   ; (fakedir.inc's code after the font:
-        .include "chooser.inc"  ;  TABLES is full, 2026-12-12)
+; (0.30) the directory through the file API (docs/FILEAPI.md): xdos64's
+; files library, else the stub; fdir.inc's records (the switch after the
+; font, in fakedir.inc's place there)
+FS_FNLEN = FNLEN
+FS_DIR  = 1
+        .include "fstub.inc"
+FC_NONE = fs_call
+FC_DIR  = 1
+        .pushseg
+        .segment "FONT2"
+        .include "fcall.inc"
+        .popseg
+FDR_NOTYPE = 1
+FDR_BSS = 1
+        .include "fdir.inc"
+CH_FDIR = 1
+CH_FFIND = 1
+        .include "chooser.inc"
         .segment "CODE"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "KLANG V", KLANG_VERSION

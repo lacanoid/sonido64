@@ -33,7 +33,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.28"
+.define CHOOSE_VERSION "0.29"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -378,6 +378,19 @@ PORTS_BUSY = 1                  ; the busy cloud while it reads
         .include "ports.inc"
 CH_MASK = 1                     ; (ch_mask, above)
 CH_STAYV = stay                 ; (/S)
+; (0.29) the directory through the file API (docs/FILEAPI.md): xdos64's
+; files library, else the stub; fdir.inc's records
+FS_FNLEN = FNLEN
+FS_DIR  = 1
+        .include "fstub.inc"
+FC_NONE = fs_call
+FC_DIR  = 1
+        .include "fcall.inc"
+FDR_NOTYPE = 1
+FDR_BSS = 1
+        .include "fdir.inc"
+CH_FDIR = 1
+CH_FFIND = 1
         .include "chooser.inc"
 
         .segment "BSS"
