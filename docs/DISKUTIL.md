@@ -2,7 +2,7 @@
 
 The user, 2026-12-19: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."
 
-**State: a design draft (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy).** It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
+**State: a design (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy); step 2 built (DISKUTIL 0.01, [below](#built-diskutil-001)).** It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
 
 ## What it is for
 
@@ -130,6 +130,33 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 - **Sizes** (estimates): code about 10-12 KB (dupcore 3, the window and dialogs 5-6, the shared GUI pieces 2.5, parts and drive_id 1.5). With the font, the file is about 16 KB, 64 blocks. In memory: the code to about $3800, DUP's entries buffer (ENT, 37 pages, 9.5 KB: a 1581's 296 entries), and a track buffer. Everything fits in the TPA with BASIC's ROM in.
 - **The letters**: `+PNCEIG #T`, without `D`: it changes disks, and Bench reads them again when it comes back.
 
+## Built: DISKUTIL 0.01
+
+Step 2, `DISKUTIL.R64` in TOOLS on the main and CLI .d81s (`cmds/diskutil.s`, help `DISKUTIL.MD`): 14.9 KB, 59 blocks (code 10.6 KB, the font 2 KB); in memory: the code to $423C, ENT and the undo copy $6000-$88FF (where DUP keeps its own: xdos64's `rx_get` puts `DU.UNDO` back where it was, so DUP UNDO undoes DISKUTIL's writes), the blocks and variables $8900-$9FFF. DEV build (`make DEV=1`): 21.7 KB, 86 blocks; its variables at $C000 (PROBE's buffers $6000-$BFFF, as DRVPROBE's went to $CBFF).
+
+```
+ x DISK UTILITY  V0.01 =================@
+  DRIVES      8: "RUN64 2612200103" S6
+   8 1581     KIND  1581 DISK, DOS 3D
+   9 1541     DOS   CBM DOS V10 1581
+  10 OTHER    FREE  728 OF 3160
+  11 -        USED  2432
+              ##########..............
+              DIR   14 BLOCKS, 6 FREE
+              BOOT  RUN64
+              BAM    1 ....####..##....##..
+                    21 ...
+   INFO   AID   LABEL   FORMAT
+  DRIVE 8: 728 BLOCKS FREE
+```
+
+- **The drives**: 8-11, the numbers right-aligned (the user: "align device numbers 8,9,10,11 on the right side"), by `common/drive_id.inc` (SYSINFO's way without `UI`: the 73 message, M-R of the DOS's signature and name, the Ultimate's `IEC_ID` register, the names in the text, CMD's signature). SYSINFO keeps its own (it does more: `UI`, the clock, the Ultimate's A and B): sharing would change it. U and REU rows: with step 5.
+- **The panel**: a 1541, 1571 or 1581 is read by dupcore (`prep_dir`): DUP INFO's numbers (the same, checked), the total, a bar, the BAM's map (free, some used, full, the directory's track). Any other drive (sd2iec, CMD, the Ultimate's software IEC, VICE's host folder) gets its directory's header and blocks free only: no block commands there until PROBE says so. Read again on each choice (no cache): some seconds a disk through the KERNAL's serial bus, in VICE without a fast loader (the user's JiffyDOS: to see). **BOOT** (the user: "disk utility should probably indicate if there is c128/run64 bootblock"): track 1, sector 0 read (a C128 looks there on a 1541, 1571 and 1581 alike): `RUN64` for ours (`data/boot`: `CBM`, then `JMP $0B22` and `:*` in their places, whatever the shell its preferences name), `C128 "MESSAGE"` for another C128 boot block, `NONE`; `-` on drives with no block commands. Read only: writing or removing one is for later.
+- **FIRST AID** is DUP CHECK (dupcore's `dc_check`), its lines in the panel (a `?` line lit); the repairs are step 3. Not in a dialog yet.
+- **LABEL** and **FORMAT**: the name typed on row 23 (`NAME,ID`, the disk's own to start with; FORMAT without `,ID` is DUP's quick `N0:NAME`, in place of the QUICK toggle); the questions on rows 23-24 with YES and NO buttons, naming the drive and the disk as read just then (`FORMAT DRIVE 9, "OLD NAME" T9?`, then `9, "OLD NAME" T9: ALL FILES GO?`); Y or YES goes on (`WORKING` on the status line while the undo copy is kept and the disk written), anything else cancels. The undo copy first (`undo_keep`, DUP UNDO takes it back; without an REU the question says `NO UNDO COPY (NO REU)`). FORMAT only for drives that are 1541, 1571 or 1581.
+- **PROBE** (DEV build, P): `WRITE TESTS?` asked, then drvprobe.inc's run on the chosen drive in the ROM font, as DRVPROBE showed it; a key comes back (its buffers were the disk's blocks: read again).
+- Not yet (step 3 on): the directory window, the repairs, UNDO in the app, VALIDATE, writing or removing a boot block, the U and REU rows, tooltips.
+
 ## In order
 
 Each step is one release.
@@ -137,7 +164,7 @@ Each step is one release.
 | Step | What | Needs first |
 | --- | --- | --- |
 | 1 | **built (DUP 0.05)**: `common/dupcore.inc` out of DUP (DUP's behaviour the same, its version up); the undo copy and `DUP UNDO` ([DUP.md](DUP.md#the-undo-copy)) | nothing |
-| 2 | DISKUTIL 0.01: the drive list, the panel (INFO), FIRST AID's check (read only), LABEL, FORMAT | step 1; `drive_id` in `common/` |
+| 2 | **built (DISKUTIL 0.01)**: the drive list, the panel (INFO), FIRST AID's check (read only), LABEL, FORMAT; PROBE in the DEV build | step 1; `drive_id` in `common/` |
 | 3 | the directory window: moving, folders, types, locks, renames, WRITE, scratch, UNDO; the repairs | step 2; DIRLIST's `listview.inc` (or its own list) |
 | 4 | DISK COPY, with the REU, verify | step 3 |
 | 5 | PARTITIONS: the 1581's and the REU's (`rx_settab` in xdos64); the drives' lists; MOUNT | step 2; xdos64 |
@@ -159,4 +186,4 @@ The roadmap said "after the file API's directories and assigns". Only step 6 wai
 
 PROBE/DRVPROBE (DRVPROBE 0.01 built: [INSTALL.md](INSTALL.md#to-find-out-on-the-u64-latest-firmware)) tells which of `U1`/`U2`, `B-P`, `N0:`, `$=P`, `G-P` and `/0:` the software IEC drive and the emulated drives A and B take, and how they answer. **Answered for the software IEC drive** (2026-12-19, [INSTALL.md](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001)): it speaks CMD's partition commands, so **listing and selecting the Ultimate's partitions works** (`$=P`, `CP n`, `G-P`; the PARTITIONS row above can be built as for sd2iec). Still unknown: **making or deleting a partition** from the C64, and the block commands (`U1`, `U2`, `B-P`: not probed), so DUP's verbs and FIRST AID stay off that drive until a probe says so.
 
-**PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Until DISK UTILITY is built, a thin PROBE program carries the same include on the DEV disks only (`make u64`), not on the release disks; it goes away when DISK UTILITY comes. The include's entry points: `dp::default` (the drive to offer), `dp::present`, `dp::run` (A the drive, X $80 the write tests, Y the home drive: the checks, then the report); its text through CHROUT, about 6.6 KB with what it includes, 8 bytes of zero page.
+**PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Built: DISKUTIL 0.01's DEV build has it ([above](#built-diskutil-001)), and DRVPROBE is on no disk now. The include's entry points: `dp::default` (the drive to offer), `dp::present`, `dp::run` (A the drive, X $80 the write tests, Y the home drive: the checks, then the report); its text through CHROUT, about 6.6 KB with what it includes, 8 bytes of zero page.

@@ -64,14 +64,14 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 34 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 35 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 15 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
 | 7 | The programs | Program, Now, Status, Next | 34 | [ROADMAP](ROADMAP.md#the-programs) |
 | 8 | Three main disks (built in 0.76; the user, 2026-12-18) | Disk, For, Format, On it, Free | 3 | [ROADMAP](ROADMAP.md#three-main-disks-built-in-076-the-user-2026-12-18) |
 | 9 | The core (xdos64) | Item, Status, Notes | 15 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
-| 10 | The REU | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-reu) |
+| 10 | The REU | Item, Status, Notes | 11 | [ROADMAP](ROADMAP.md#the-reu) |
 | 11 | Shells, commands and files | Item, Status, Notes | 19 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
 | 12 | The interface | Item, Status, Notes | 6 | [ROADMAP](ROADMAP.md#the-interface) |
 | 13 | The documentation | Item, Status | 3 | [ROADMAP](ROADMAP.md#the-documentation) |
@@ -119,7 +119,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 55 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 56 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 57 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 58 | Memory | FORTH, C64 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 58 | Memory | FORTH, C64 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 59 | Our own extras | Extra, FORTRAN, COBOL, APL | 36 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 60 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 61 | Against their standards | COBOL-74, ours, notes | 15 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
@@ -310,7 +310,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 246 | pip, the file tool | Typed, Does | 15 | [PIP](PIP.md#pip-the-file-tool) |
 | 247 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
 | 248 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
-| 249 | Using it | Key or command, What | 9 | [CEDIT](CEDIT.md#using-it) |
+| 249 | Using it | Key or command, What | 11 | [CEDIT](CEDIT.md#using-it) |
 | 250 | Memory and hooks | Where, What | 4 | [CEDIT](CEDIT.md#memory-and-hooks) |
 | 251 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
 | 252 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |

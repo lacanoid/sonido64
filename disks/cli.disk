@@ -14,10 +14,7 @@ folder bin
 include bin.group
 include c128.group
 folder tools
-r64 read
-if DEV
-file u64probe.prg drvprobe
-end
+r64 read diskutil
 folder tests
 prg hello oops tbuf
 include system.group
