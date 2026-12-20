@@ -174,6 +174,19 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 | C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on); 0.22: the source in bank 1 while it runs, 15.6 KB for the source and 15.6 KB to run in | |
 | extras | ACCEPT of one key, a numeric filter | the CALLs above | |
 
+## Compared with the IBM 1401's
+
+The user: "how well do our fortran and cobol compare to ibm 1401 ones?" The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_1401) and [Fortran](https://en.wikipedia.org/wiki/Fortran) (2026-12-20); IBM's manuals not read, so the 1401 languages' own features (number types, FORMAT, group items) are not compared here: against their standards, [above](#against-their-standards).
+
+| | IBM 1401 (1959) | ours (C64) |
+| --- | --- | --- |
+| memory | 1,400 to 16,000 characters of 6 bits (and a word mark, parity) | 64 KB; the languages get 20-25 KB ([Memory](#memory)) |
+| speed | one character per 11.5 µs; two N-digit numbers added in 2N cycles (23N µs) | 1 MHz; 16-bit binary in a few µs, decimal in software |
+| arithmetic | decimal in hardware, on fields of any length | FORTRAN 16-bit integers; COBOL decimal, up to 9 digits |
+| FORTRAN | FORTRAN II in 8,000 characters: the 63-phase compiler (Haines, 1965), from tape or a 2,200-card deck; floating point, subscripts, I/O and function references interpreted at run time. FORTRAN IV in 12,000, with four tapes or a 1311 disk | in memory: edit, RUN, errors with the line; MAKE writes a program; source 8,743, program 17,756 bytes |
+| COBOL | at least 4,000 characters and four tape drives | one disk drive; 20,047 bytes for the source, its tokens and the items |
+| working | cards in, a listing out, a run later | at the keyboard, in seconds |
+
 ## Benchmarks
 
 The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and C64 BASIC V2 (`.BAS`, a program), each printing its result and the time it took (the timer above; BASIC's `TI`):
