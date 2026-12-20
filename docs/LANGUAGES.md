@@ -5,7 +5,7 @@ Three toy languages that run on the machine itself, for kids, as run64 apps (`la
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.22 (C128 0.24) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 71 blocks | FORTRAN128, 75 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.20 (C128 0.22) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 COBOL 0.21 (C128 0.23) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.20 (C128 0.20) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 119 blocks | APL128, 126 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.03 | an interactive Forth, subroutine threaded (steps 1-3 of [FORTH.md](FORTH.md): 203 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`) | FORTH.R64, 80 blocks | (step 4) | [README](../languages/forth/README.md) |
 
@@ -30,7 +30,7 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 | COBOL | C64 | C128 |
 | --- | --- | --- |
 | the interpreter | $0801-$52DC | $1C01-$7BC8 |
-| the source, its tokens, the items (down from the top) | $52DC-$B100 (24099 free) | the source $7BC8-$B900 (15671); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (15672: 0.22, [cobol/README.md](../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
+| the source, its tokens, the items (down from the top) | $62B0-$B100 (20047 free: 0.21, release 0.82) | the source up to $B900 (16146: 0.23); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (0.22, [cobol/README.md](../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
 | the tables | $B100-$BFE3 | $B900-$BFEB, RUN's big ones $1300-$1B70 |
 
 | APL | C64 | C128 |
