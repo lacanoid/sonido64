@@ -1848,8 +1848,16 @@ draw_panel:
         lda pnblk
         ldx #0
         jsr pnum
-        lda #<txt_dblk
+        lda #<txt_dblk          ; " BLOCK", "S" unless 1, ", "
         ldy #>txt_dblk
+        jsr pr
+        lda pnblk
+        cmp #1
+        beq :+
+        lda #'S'
+        jsr putch
+:       lda #<txt_comma
+        ldy #>txt_comma
         jsr pr
         lda pefree
         ldx pefree+1
@@ -2491,7 +2499,8 @@ bb_at:       .byte $0E, $0F, $10, $15, $16      ; run64's: JMP $0B22, ":*"
 bb_r64:      .byte $4C, $22, $0B, $3A, $2A
 txt_of:      .byte " OF ", 0
 txt_disk:    .byte " DISK, DOS ", 0
-txt_dblk:    .byte " BLOCKS, ", 0
+txt_dblk:    .byte " BLOCK", 0
+txt_comma:   .byte ", ", 0
 txt_efree:   .byte " FREE", 0
 txt_notcbm:  .byte "(NO CBM BLOCKS: INFO ONLY)", 0
 txt_aidh:    .byte "FIRST AID: CHECK", 0
