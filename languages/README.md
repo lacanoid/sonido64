@@ -20,7 +20,7 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH (an interactive Forth with the same editor and files, step 3: our words, SFX, the mouse, the FILE words) is in `forth/` ([forth/README.md](forth/README.md)). All three are on the repo's `build/languages.d81` (`make languages`). Each disk boots into Bench (RUN64 first, then UBENCH) with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `HANDOFF.md` says where the work stands. `make_disks.py` makes `disk/` (what the disks hold from here) and the .d64s.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH (an interactive Forth with the same editor and files, step 4: MAKE of a stand-alone program, SAVE-SYSTEM, TURNKEY, FORTH128) is in `forth/` ([forth/README.md](forth/README.md)). All three are on the repo's `build/languages.d81` (`make languages`). Each disk boots into Bench (RUN64 first, then UBENCH) with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `HANDOFF.md` says where the work stands. `make_disks.py` makes `disk/` (what the disks hold from here) and the .d64s.
 
 
 | File | What |
