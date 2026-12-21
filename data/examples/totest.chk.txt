@@ -11,6 +11,11 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.84:
+[ ] ALJABR: 100! DIGITS, TIME(100!) 14
+[ ] ALJABR STOP+RESTORE: 2^2000/3^1200
+[ ] ALJABR: LOWERCASE AFTER BREAK, BYE
+
 0.83:
 [ ] COBOL BANNER: ... 19422 TO RUN
 [ ] COBOL POLYBIG WITH REU: SORTED
@@ -165,11 +170,6 @@ By release, the newest first.
 [ ] CALC: SF 9 BLINKS, CF 9; TOOLS RUN
 [ ] CHECKLIST C= F WRAPS; FBK INST OK
 [ ] NETUTIL: INFO IP, LOOKUP, PING
-[ ] PALETTE: LIVE, PRESET, RESET, LOAD
-[ ] DEEPNOTE: U64'S SIDS SHOWN, SOUND
-[ ] MIDIPLAY: G SPARKS; CHASE BEAT OK
-[ ] BY EAR: NEBULA-ASSEMBLY, INVENT13
-[ ] SCREEN FULL: DRAG TOP; READ,Q OK
 
 Fixed: you reported it
 ----------------------
