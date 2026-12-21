@@ -29,7 +29,7 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 
 **The three views of a note** are switched on any card that has them: STAFF, PIANO, NAMES (`C-4 E-4 G-4`), each on or off (one toggle each, lit when on); the lessons start with all three, so reading the staff comes with the sound, not before it.
 
-**Notation on the text screen**: a staff is drawn in characters from a glyph set of its own (staff lines, note heads on every line and space, stems, ledger lines, accidentals, clefs of 2 x 3 cells, rests): about 64 glyphs, the lower half of a second character set, switched in for the staff's rows by a raster split (the text above and below in chars14_mac). Three notes' room a column of two cells, so about 12 notes across a card; a grand staff takes 8 rows. **Later**: the bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)) for proper engraving, on the C128 or with an REU first.
+**Bitmap where it helps** (the user, 2026-12-21: "lessons can use bitmap graphics, if necessary"): a card is text, or text with a **bitmap band**: the VIC switched to the hires bitmap for some rows by a raster split, the title, buttons and status line staying text in chars14_mac. STAFF draws there: real notation (note heads on lines and spaces two pixels apart, stems, beams, accidentals, clefs, ledger lines, a grand staff in 64 pixels), about 16 notes across. The band also takes **pictures**: a keyboard drawn, a circle of fifths, a waveform, an ear's path through a progression, loaded with the stack (packed: an empty row costs nothing). Memory: the bitmap 8 KB and its colours 1 KB, in the VIC bank with the text screen; a band of 8 rows needs only 2.5 KB of it drawn. Without the room (or for speed), STAFF falls back to a glyph set in characters (about 64 glyphs, 12 notes across).
 
 ## The lessons (the first stacks)
 
@@ -81,21 +81,21 @@ Notes through `common/instr.inc` with the stack's own few instruments (a plain t
 | New | Size (a guess) | Also for |
 | --- | --- | --- |
 | the card shell: stacks, cards, backgrounds, buttons, the script interpreter | 3 KB | help pages and tutorials for any app (the HELP folder as stacks); a CHECKLIST with pictures |
-| STAFF and its glyph set | 2 KB + 512 bytes | MIDIPLAY and MML showing what plays; the tracker |
+| STAFF on the bitmap band (glyphs as the fallback), the split, pictures | 2.5 KB + 9 KB for the bitmap | MIDIPLAY and MML showing what plays; the tracker |
 | CHORD's names and the recognizer (held notes to a name, `common/chordname.inc`) | 0.8 KB | ORGEL, KLANG, MIDIPLAY's chord display |
 | the phrase player and recorder | 1 KB | ORGEL's sequencer, the tracker |
 | GRID | 1 KB | the drum app |
 | ASK, the scores and the saves | 1.5 KB | |
 | `tools/stack.py` | the host | |
 
-The shell with its objects about 12 KB and a stack 4-12 KB, so a plain C64 without an REU runs it ([the REU rule](ROADMAP.md#the-reu)); with an REU, the next stack and the saves are kept there.
+The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, about 33 KB at most, so a plain C64 without an REU runs it ([the REU rule](ROADMAP.md#the-reu)); with an REU, the next stack and the saves are kept there.
 
 ## In order
 
 | Step | What |
 | --- | --- |
 | 1 | **the small shell**: stacks, cards, backgrounds, TEXT, BUTTON, the scripts, `tools/stack.py`; PIANO and the phrase player; a first stack (PITCH) |
-| 2 | STAFF and its glyphs; CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
+| 2 | the bitmap band and STAFF on it, pictures; CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
 | 3 | ASK, stars, points, the saves; PRACTICE |
 | 4 | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS |
 | 5 | MOTIF and CADENCE (the recorder); challenges and badges; stacks edited on the C64 |
@@ -106,6 +106,7 @@ The shell with its objects about 12 KB and a stack 4-12 KB, so a plain C64 witho
 | --- | --- |
 | One app per lesson, or a shell | **one shell playing stacks of cards**, HyperCard's way ("better than one app per lesson. start with small shell") |
 | Notation | **from the start**: a lesson of its own (NOTES) and the staff on every card where it helps |
+| Bitmap graphics | **where needed**: a bitmap band on a card for the staff and pictures, the rest text |
 | Chord names | **everywhere**: whatever is held is named |
 | A game | **yes**: stars, points, levels, practice that comes back, challenges, saves |
 | The sound for ear training | a plain tone for PITCH and INTERVALS; GM.IN64's instruments for the rest |
