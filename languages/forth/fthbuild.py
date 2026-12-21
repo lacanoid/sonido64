@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
-VERSION = '0.04'
+VERSION = '0.05'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'

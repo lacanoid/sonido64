@@ -6644,8 +6644,70 @@ w_color: JSR mktook
         STA PF_BORDER
         LDA SLO,X
         STA PF_BG
+.ifdef C128
+        BIT qu_80               ; (step 5) 80 columns: the VDC's background
+        BPL wco9
+        STX SXK
+        AND #15
+        TAY
+        LDX #26
+        JSR vdc_get
+        AND #$F0
+        ORA vdctab,Y
+        JSR vdc_set
+        LDX SXK
+wco9:
+.endif
         INX
         INX
+        RTS
+;@ COLOR?
+w_colorq: DEX                   ; ( -- border paper ) (step 5) read back
+        DEX
+        LDA PF_BORDER
+        AND #15
+        STA SLO+1,X
+.ifdef C128
+        STX SXK
+        JSR pap_get
+        LDX SXK
+.else
+        LDA PF_BG
+        AND #15
+.endif
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        STA SHI+1,X
+        RTS
+;@ INK?
+w_inkq: DEX                     ; ( -- c ) the text's colour (step 5)
+.ifdef C128
+        STX SXK
+        JSR ink_get
+        LDX SXK
+.else
+        LDA COLOR
+        AND #15
+.endif
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ AT-XY?
+w_atxyq: DEX                    ; ( -- col row ) where the cursor is (step 5)
+        DEX
+        STX XS
+        SEC
+        JSR PLOT
+        TXA
+        LDX XS
+        STA SLO,X
+        TYA
+        STA SLO+1,X
+        LDA #0
+        STA SHI,X
+        STA SHI+1,X
         RTS
 ;@ INK
 w_ink:  LDA SLO,X               ; ( c -- ) the text's colour
@@ -7588,6 +7650,7 @@ w_help: JSR rt_prs
         .byte " LOAD ",34,"F",34,"  SAVE [",34,"F",34,"]  INCLUDE F (.FTH)",13
         .byte " BYE: BACK TO THE SHELL  RUN ",34,"PROGRAM",34,13
         .byte " CLS AT-XY COLOR INK PLOT TEXT SCREEN@",13
+        .byte " AT-XY? COLOR? INK?: READ BACK",13
         .byte " KEY? GETKEY? JOY MOUSE K-F1 ... K-F8",13
         .byte " NOTE SOUND QUIET VOLUME VOICE WAVE SFX",13
         .byte " MS TIME&DATE TURBO RANDOM FREE DOS",34," DS",13

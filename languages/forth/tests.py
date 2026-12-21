@@ -219,7 +219,13 @@ K-F1 K-F2 K-F7 K-F8 -> 133 137 136 140
 TICKS 100 MS TICKS SWAP - DUP 5 > SWAP 9 < AND -> -1
 TIME&DATE + + -> 0 0 0 0
 1 TURBO TURBO? 0 TURBO TURBO? -> 0 0
-FREE 20000 U> -> -1
+FREE 19000 U> -> -1
+5 7 AT-XY AT-XY? -> 5 7
+0 0 AT-XY AT-XY? -> 0 0
+3 4 COLOR COLOR? -> 3 4
+$13 $D020 C! $F2 $D021 C! COLOR? -> 3 2
+7 INK INK? -> 7
+$F5 646 C! INK? -> 5
 FREE 100 ALLOT FREE - -> 100
 DS -> 0
 10 RANDOM DUP 0< SWAP 9 > OR -> 0
@@ -472,6 +478,7 @@ MADE = [
      '13 14 FIZZBUZZ 16 17 FIZZ 19 BUZZ FIZZ 22 23 FIZZ BUZZ 26 FIZZ 28 29 FIZZBUZZ \n', None),
     (['HERE $FF AND $F4 SWAP - $FF AND ALLOT  CREATE B 100 ALLOT', 'B 100 $20 FILL  B 50 + 50 $40 FILL', ': GO B C@ . B 99 + C@ . ;', 'MAKE "B" GO'], {},
      'B', None, '32 64 ', None),
+    ([': GO 9 INK INK? . $12 $D020 C! $F6 $D021 C! COLOR? . . 3 4 AT-XY AT-XY? . . ;', 'MAKE "Q" GO'], {}, 'Q', None, '9 6 2 4 3 ', None),
     ([': X WORDS ;', 'MAKE "X" X'], {}, None, None, '?NEEDS THE INTERPRETER: WORDS IN X', None),
     ([': Y 1 . ;', 'MAKE "Y" SEE'], {}, None, None, '?NEEDS THE INTERPRETER: SEE', None),
     (['MAKE "Z" NOSUCH'], {}, None, None, '?UNDEFINED WORD NOSUCH', None),
@@ -524,6 +531,8 @@ def made(verbose):
                 prg = f[1]
                 if never is not None:
                     ok = never not in prg
+                if name == 'HELLO':             # (step 5) shaken: 2004 bytes, 8 blocks
+                    ok = ok and len(prg) < 2100
                 m = C64((typed or []) + (['BYE'] if typed else []), (), d, None, max_steps=200_000_000)
                 for a in range(0x0801, 0xC000):
                     m.mem[a] = 0
