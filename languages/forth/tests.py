@@ -219,7 +219,7 @@ K-F1 K-F2 K-F7 K-F8 -> 133 137 136 140
 TICKS 100 MS TICKS SWAP - DUP 5 > SWAP 9 < AND -> -1
 TIME&DATE + + -> 0 0 0 0
 1 TURBO TURBO? 0 TURBO TURBO? -> 0 0
-FREE 23000 U> -> -1
+FREE 20000 U> -> -1
 FREE 100 ALLOT FREE - -> 100
 DS -> 0
 10 RANDOM DUP 0< SWAP 9 > OR -> 0
@@ -481,6 +481,32 @@ MADE = [
 ]
 
 
+LBL = {}
+for _ln in open(os.path.join(D, 'build.lbl')):
+    LBL[_ln.split()[2][1:]] = int(_ln.split()[1], 16)
+
+
+def shaken(m, prg):
+    """(step 5) once mkgo has put the pieces back (at mkrest), every byte
+    from fixend up that is not in a piece is made a BRK: the program may
+    only run what MAKE kept"""
+    w = lambda a: prg[a - 0x0801 + 2] | prg[a - 0x0801 + 3] << 8
+    tl, step = w(LBL['MKTL']), m.mpu.step
+    def hook():
+        if m.mpu.pc == LBL['mkrest']:
+            dp = m.mem[LBL['MKDP']] | m.mem[LBL['MKDP'] + 1] << 8
+            keep = bytearray(0x10000)
+            for e in range(dp, dp + tl, 4):
+                a, n = m.mem[e] | m.mem[e + 1] << 8, m.mem[e + 2] | m.mem[e + 3] << 8
+                keep[a:a + n] = b'\1' * n
+            for a in range(LBL['fixend'], 0xC000):
+                if not keep[a]:
+                    m.mem[a] = 0
+            m.mpu.step = step
+        step()
+    m.mpu.step = hook
+
+
 def made(verbose):
     bad = 0
     for lines, files, name, typed, want, never in MADE:
@@ -503,6 +529,8 @@ def made(verbose):
                     m.mem[a] = 0
                 m.load_prg(prg)
                 m.mem[0x91] = 0xFF
+                if typed is None:
+                    shaken(m, prg)
                 got = m.run(sys_address(prg))
                 ok = ok and m.halt == 'returned' and want in got and m.sp_end == 0xF7
                 if typed is None:

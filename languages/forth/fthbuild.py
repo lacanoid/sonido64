@@ -7,7 +7,7 @@ LIST's loop and the CRSR scrolling, LOAD, SAVE, DIR, RENUM; the source's
 start a variable, SRCV: it moves), then forth.asm with the dictionary's
 headers made from its ";@ NAME FLAGS" lines. ../comp.asm and ../rt.asm are
 read, not changed."""
-import sys, os, re
+import sys, os, re, bisect
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
@@ -182,12 +182,142 @@ def source():
     boot += 'syshd:  .byte ' + ','.join('$%02X' % b for b in sh) + '\n'
     fth = open(os.path.join(D, 'forth.asm')).read()
     fth = fth.replace('      **** RUN64 FORTH V0.01 ****', '    **** RUN64 FORTH128 V%s ****' % VERSION) if fbuild.C128 else fth.replace('V0.01', 'V' + VERSION)
+    i, j = fth.index(';@FIX\n'), fth.index(';@FIXEND\n')
+    head += fth[i + 6:j] + 'fixend:\n'           # (step 5) mkgo first: it stays where it was
+    fth = fth[:i] + fth[j + 9:]
     fth, n = headers(fth)
     rt, ia = partition(fth)
     crt, cia = borrowed()
     rtpart = '\n'.join('\n'.join(p) for p in rt) + '\n' + crt
     src = head + runtime() + rtpart + '\nrtend:\n' + boot + cia + '\n'.join('\n'.join(p) for p in ia)
     return src, n, rtpart, rt + [crt.split('\n')]
+
+
+# ---------------- step 5: MAKE's table of the runtime's pieces
+ENDS = {'RTS', 'JMP', 'RTI'}
+
+
+def units(src, syms, asm, lo, hi):
+    """the runtime [lo, hi) cut at every label: [address, labels, the
+    addresses its lines name, falls into the next]; a unit falls on unless
+    its last statement is RTS, JMP or RTI (data too: a table read past its
+    label, a .byte $2C)"""
+    out, cur, on = [], None, False
+    for ln in asm._cond(expand(src).split('\n')):
+        lab, kind, data = asm._parse(ln)
+        if lab:
+            a = syms[lab]
+            if on and a >= hi:
+                break
+            if lo <= a < hi:
+                on = True
+                if cur and cur[0] == a and not cur[4]:
+                    cur[1].append(lab)
+                else:
+                    cur = [a, [lab], set(), True, False]
+                    out.append(cur)
+        if not on or kind in (None, 'equ'):
+            continue
+        cur[4] = True
+        if kind == 'op':
+            cur[3] = data[0] not in ENDS
+            exprs = [data[1]]
+        else:
+            cur[3] = True
+            exprs = [] if data[0] == '.res' else [e for e in re.split(r',(?=(?:[^"]*"[^"]*")*[^"]*$)', data[1])
+                                                  if not e.strip().startswith('"')]
+        for e in exprs:
+            e = re.sub(r',[XxYy]\)?$|\),[Yy]$', '', e.strip().lstrip('#')).strip('() ').lstrip('<>').strip()
+            names = re.findall(r'[A-Za-z_][A-Za-z_0-9.]*', e)
+            if not names or e.upper() == 'A':
+                continue
+            cur[2].add(asm._eval(e, syms, True)[0] & 0xFFFF)
+            cur[2].update(syms[k] for k in names if isinstance(syms.get(k), int))
+    return out
+
+
+def mktable(src, syms, asm):
+    """the runtime after the fixed part (fixend to rtend) in groups, for MAKE
+    (docs/FORTH.md, step 5): a unit joins the one before when it falls into
+    it and is named nowhere else (not a word's code, nothing the compiler or
+    the rest names); each group's dependencies (the groups its lines name;
+    the next when it falls on; those reached anyway left out); headers are
+    never kept. Returns the table's source."""
+    lo, hi = syms['fixend'], syms['rtend']
+    us = units(src, syms, asm, lo, hi)
+    starts = [u[0] for u in us]
+    uof = lambda a: bisect.bisect_right(starts, a) - 1 if lo <= a < hi else None
+    hdr = [any(re.match(r'zh\d+$', l) for l in u[1]) for u in us]
+    deps = []
+    for i, u in enumerate(us):
+        ds = set() if hdr[i] else {j for j in map(uof, u[2]) if j is not None and j != i and not hdr[j]}
+        if u[3] and not hdr[i] and i + 1 < len(us):
+            ds.add(i + 1)
+        deps.append(ds)
+    refby = [set() for _ in us]
+    for i, d in enumerate(deps):
+        for j in d:
+            if not (us[i][3] and j == i + 1):
+                refby[j].add(i)
+    ext = {i for i, u in enumerate(us) if any(re.match(r'zc\d+$', l) for l in u[1])}
+    rest = src[src.index('\nrtend:'):]               # what the compiler, MAKE, ... name
+    ext |= {uof(syms[k]) for k in set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', rest))
+            if isinstance(syms.get(k), int) and uof(syms[k]) is not None}
+    fixed = src[src.index('\nentry:'):src.index('\nfixend:')]
+    roots = {uof(syms[k]) for k in set(re.findall(r'[A-Za-z_][A-Za-z_0-9]*', fixed))
+             if isinstance(syms.get(k), int) and uof(syms[k]) is not None}
+    ext |= roots
+    grp = list(range(len(us)))
+    for i in range(1, len(us)):
+        a = i - 1
+        if us[a][3] and not hdr[a] and not hdr[i] and i not in ext and all(grp[r] == grp[a] for r in refby[i]):
+            grp[i] = grp[a]
+    G = sorted(set(grp))
+    gi = {g: k for k, g in enumerate(G)}
+    size = [0] * len(G)
+    dep = [set() for _ in G]
+    fall = [False] * len(G)
+    never = [False] * len(G)
+    for i in range(len(us)):
+        k = gi[grp[i]]
+        size[k] += (starts[i + 1] if i + 1 < len(us) else hi) - starts[i]
+        never[k] = hdr[i]
+        for j in deps[i]:
+            if gi[grp[j]] != k:
+                dep[k].add(gi[grp[j]])
+    for k in range(len(G) - 1):
+        if k + 1 in dep[k] and not never[k]:
+            fall[k] = True
+            dep[k].discard(k + 1)
+    def reach(k):                       # all reached from k
+        out, st = set(), list(dep[k]) + ([k + 1] if fall[k] else [])
+        while st:
+            h = st.pop()
+            if h not in out:
+                out.add(h)
+                st.extend(dep[h])
+                if fall[h]:
+                    st.append(h + 1)
+        return out
+    red = []
+    for k in range(len(G)):
+        ds = dep[k] | ({k + 1} if fall[k] else set())
+        red.append(sorted(h for h in dep[k] if not any(h in reach(o) for o in ds if o != h)))
+        assert size[k] < 256 and len(red[k]) < 64, (us[G[k]][1], size[k], len(red[k]))
+    assert sum(size) == hi - lo
+    pix = []                            # each page from lo's: the group at its start
+    for p in range(lo >> 8, ((hi - 1) >> 8) + 1):
+        pix.append(gi[grp[uof(max(lo, p << 8))]])
+    rts = sorted(gi[grp[r]] for r in roots)
+    out = ['; (fthbuild.py) MAKE\'s table of the runtime: %d groups, fixend to rtend' % len(G),
+           'MKNG = %d' % len(G), 'MKNG2 = %d' % (2 * len(G) + 2)]
+    rows = lambda d, xs: ['        %s %s' % (d, ','.join(map(str, xs[i:i + 16]))) for i in range(0, len(xs), 16)]
+    out += ['mkgsz:'] + rows('.byte', size)
+    out += ['mkgfl:'] + rows('.byte', [(0x80 if fall[k] else 0) | (0x40 if never[k] else 0) | len(red[k]) for k in range(len(G))])
+    out += ['mkgdp:'] + rows('.word', [h for r in red for h in r])
+    out += ['mkpix:'] + rows('.word', pix)
+    out += ['mkrts:'] + rows('.word', rts + [0xFFFF])
+    return '\n'.join(out) + '\n', len(G), sum(len(r) for r in red)
 
 
 def check(rtpart, pieces, syms):
@@ -221,10 +351,18 @@ def build(c128=False):
     guard line; rt.asm's C128 parts: RAM 0 to $BFFF while it runs)"""
     fbuild.setup(c128)
     src, n, rtpart, pieces = source()
-    if c128:
-        code, syms = Assembler(fbuild.BASE, defines={'FMOUSE', 'C128'}, names=c128names()).assemble(src)
-    else:
-        code, syms = Assembler(fbuild.BASE, defines={'FMOUSE'}).assemble(src)
+    asm = lambda: (Assembler(fbuild.BASE, defines={'FMOUSE', 'C128'}, names=c128names()) if c128
+                   else Assembler(fbuild.BASE, defines={'FMOUSE'}))
+    a = asm()
+    src0 = src.replace('\niaend:', '\nMKNG = 1\nMKNG2 = 4\nmkgsz:\nmkgfl:\nmkgdp:\nmkpix:\nmkrts:\niaend:')
+    code, syms = a.assemble(src0)
+    tab, ng, ne = mktable(src0, syms, a)
+    src = src.replace('\niaend:', '\n' + tab + 'iaend:')
+    a = asm()
+    code, syms2 = a.assemble(src)
+    assert all(syms2[k] == v for k, v in syms.items() if isinstance(v, int) and v < syms['rtend'] and not k.startswith('MKNG')), 'the runtime moved'
+    syms = syms2
+    syms['_MKNG'], syms['_MKNE'] = ng, ne
     check(rtpart, pieces, syms)
     if c128:                            # what a SYS runs: below BASIC 7's ROM
         for k in ('boot', 'warm0', 'mkgo', 'sys_init'):
