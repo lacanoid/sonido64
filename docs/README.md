@@ -17,6 +17,7 @@
 - **The apps:**
   - KLING, the sound effect editor: [SPEC.md](SPEC.md) section 1 (what the fields mean), [FILES.md](FILES.md) (its files).
   - [MIDIPLAY](MIDI.md), the MIDI player: MIDI files on one or two SIDs with an instrument library (`GM.IN64`).
+  - [LESSONS](LESSONS.md), music theory to play with: eight small lesson apps (pitch, rhythm, scales, intervals, chords, arpeggio, motif, cadence), designed.
   - [KLANG](KLANG.md), the instrument editor: browse a library, play it from the keyboard, change its bytes.
   - [txed64](EDITOR.md), the text and BASIC editor.
   - [READ](READ.md), the text reader: a text a page at a time, a little Markdown, links between texts; EDIT goes on to txed64.
