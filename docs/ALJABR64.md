@@ -79,6 +79,27 @@ A **copying** collector (Cheney's) is simpler and compacts, but keeps half the h
 
 `display 1` turns it on; 1D stays the default, being valid input.
 
+## The worksheet: a GUI (decided: the start screen)
+
+The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebra program, worked on a list of numbered expressions and a menu of commands acting on the one highlighted. Ours takes that way of working, drawn by our own conventions ([GUI.md](GUI.md)); none of Derive's screens, names or keys are copied.
+
+    ALJABR64  CUBIC.ALJ ============================
+     #1   (x+1)^3
+     #2   x^3+3*x^2+3*x+1              expand(#1)
+     #3   3*x^2+6*x+3                  diff(#2,x)
+     #4   x=-1                         solve(#3=0,x)
+    ...
+    AUTHOR SIMPLIFY EXPAND FACTOR SOLVE DIFF INTEG ...
+    #4: solve(#3=0,x)                      5100 CELLS
+
+- **The list** (rows 2-22): each expression numbered, in 2D when the step-4 printer is there (a line each until then), the current one highlighted (`COL_SEL`). On the right, dimmed, how it was made: the line to type at the `>` prompt for the same result.
+- **The commands** (row 23, one key each, the letter in the key colour; more than fit go to a pop-up menu): **AUTHOR** types a new expression on row 24 (`#3` in it means expression 3); **SIMPLIFY EXPAND FACTOR** act on the highlighted one; **SOLVE DIFF INTEGRATE SUBST** ask for the variable on row 24 when there is more than one (`x` offered first). Each result is appended, never replacing: the list is the working out.
+- **Keys and mouse**: CRSR up and down move the highlight; RETURN on one takes it into AUTHOR to edit; INST/DEL removes one (the numbers stay, `#4 removed` on row 24). A click highlights, the right button (SHIFT+RETURN) opens a pop-up of the commands that fit it (an equation: SOLVE first). C= + Q, C= + S (save), C= + O (open) as everywhere.
+- **Later, a part of one**: CRSR left and right pick a term inside the highlighted expression, framed in the 2D layout; a command then acts on that term and the result is the whole expression with it replaced.
+- **One core, two faces**: ALJABR64 **starts on the worksheet** (the user, 2026-12-20: "Start on worksheet"); the `>` prompt is one key away, F3 between them, on the same history (`#n` and `%n` the same numbers). Its file is an ordinary `.ALJ`: a line `#2 := expand(#1)` for each entry, so `RUN` at the prompt makes the same list.
+- **Plots** (step 5): PLOT on the highlighted expression splits the screen, the bitmap over the list ([CONSOLE.md](CONSOLE.md#the-bitmap)).
+- **The cost**: the list, the bar and the dialogs about 2-3 KB besides the 2D printer, and the chars14_mac font ([FONT.md](FONT.md)) or the ROM's lowercase set. On a C64 with the core and the library that is tight: the worksheet could come with step 4 (the 2D printer), on the C128 or with an REU first if it does not fit.
+
 ## Memory (guesses, C64, at step 4's size)
 
 | | |
@@ -107,6 +128,7 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | The library | **built into the PRG** as a heap image, the text on the disk |
 | The GC | **mark-sweep**; copying later with an REU |
 | The prompt | `>`, `%` the last result, `%n` the nth |
+| The start screen (2026-12-20) | **the worksheet** (a Derive-like list of numbered expressions), the `>` prompt on F3 |
 
 ## Testing
 

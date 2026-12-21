@@ -326,7 +326,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 262 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
 | 263 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc), Release | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
 | 264 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |
-| 265 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 13 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
+| 265 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
 | 266 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
 | 267 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
 | 268 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
