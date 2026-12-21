@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (designed, decided; nothing built)
+# ALJABR64: symbolic math, interactive (designed, decided; step 1 built: 0.01)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
@@ -59,12 +59,12 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 ## Numbers
 
 - **Exact**: small integers, bignums (sign and magnitude, base 256, up to 255 bytes: 614 digits; `?NUMBER TOO BIG`: 200! fits, 300! does not), fractions in lowest terms (`6/4` is `3/2`, the denominator positive). `^` with a whole exponent exact; `2^(1/2)` stays `sqrt(2)`.
-- **Speed at 1 MHz** (guesses to measure): adding two 100-digit numbers about 1.5 ms; multiplying them 0.1 s (byte by byte, a table of squares); dividing 200 by 100 digits 0.15 s; a GCD of 50-digit numbers 0.2 s (binary GCD; fractions pay it on every operation); printing 100 digits 0.1 s, 614 digits 1.5 s; 100! 0.3 s. `expand((x+1)^20)` a few seconds. The U64's turbo divides all of these by 20-40.
+- **Speed at 1 MHz** (measured, 0.01: the simulator's cycles, VICE PAL's `time()` agreeing, the same with an REU): adding two 100-digit numbers 13 ms (the line's eval and boxing included; the guess was 1.5 ms); multiplying them 0.11 s; a GCD of 50-digit numbers 0.3 s (binary; fractions pay it on every operation); a 200-digit fraction over a 100-digit one reduced 1.6 s (the guess, 0.15 s, was for a division alone: the binary GCD dominates); printing 100 digits 0.1 s; 100! 0.21 s, 200! 0.93 s; `1/3+1/6` typed and printed 57 ms. `expand((x+1)^20)` still a guess, a few seconds. The U64's turbo divides all of these by 20-40.
 - **Floats: later** (step 5): `approx(e)` on the BASIC ROM's FAC, as CALC ([CALC.md](CALC.md)): an exact number packed into the FAC by our own code, then MOVFM, MOVMF, FADD, FSUB, FMULT, FDIV, FPWRT, SQR, SIN, COS, TAN, ATN, LOG, EXP, PIVAL, and FIN for a typed `1.5`; the digits shown by CALC's exact conversion, not FOUT. The ROM switched in around each call, the FAC's zero page ($56-$73, BITS $68 kept 0) saved around it; each routine listed with its zero page in [ROM.md](ROM.md), the project's rule.
 
 ## The garbage collector
 
-**Mark-sweep** (recommended): cells never move, so 6502 code may hold pointers across an allocation. Marking by pointer reversal (no stack: a deep expression cannot overflow the 6502's 256 bytes), the mark bits in a bitmap (1 bit a cell, 750 bytes for 6,000 cells; could sit in the RAM under the I/O, interrupts off); the sweep builds the free list. Roots: the symbols, the eval stack (in memory, not the 6502's), the history. About 0.3-0.5 s a collection at 1 MHz. Bignums' digits and names in a separate byte heap, slid together after the mark (each block's header points back at its owner).
+**Mark-sweep** (recommended): cells never move, so 6502 code may hold pointers across an allocation. Marking by pointer reversal (no stack: a deep expression cannot overflow the 6502's 256 bytes), the mark bits in a bitmap (1 bit a cell, 750 bytes for 6,000 cells; could sit in the RAM under the I/O, interrupts off); the sweep builds the free list. Roots: the symbols, the eval stack (in memory, not the 6502's), the history. **As built** (0.01): the reversed field's side kept in bit 0 of the way back (pairs end in 00), so one bitmap, no flags; **no sweep**: the mark bits stay as the cells in use and the allocator takes the next clear bit. Measured: 0.92 s with 2,046 cells live of 5,504 (the guess was 0.3-0.5 s), 15 ms on an empty heap. The reader, eval and the printer recurse on the 6502's stack: about 24 parentheses deep, then `?OUT OF MEMORY`. Bignums' digits and names in a separate byte heap, slid together after the mark (each block's header points back at its owner).
 
 A **copying** collector (Cheney's) is simpler and compacts, but keeps half the heap idle: 12 KB, too dear here. With an REU it could come back later: the live cells copied out by DMA and back, packed.
 
@@ -138,7 +138,7 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 
 | Step | What | Size |
 | --- | --- | --- |
-| 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB) |
+| 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
 | 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text |
 | 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB |
 | 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB |
