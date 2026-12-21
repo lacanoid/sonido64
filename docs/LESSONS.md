@@ -1,105 +1,117 @@
-# LESSONS: music theory to play with (designed, decided; nothing built)
+# LESSONS: music theory to play, as a game (designed; nothing built)
 
-The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." The starting point is the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up here, in our own words and on our own parts; its file format, scripts and BASIC example are not (below, [What we leave out](#what-we-leave-out)).
+The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
 
-**For whom**: someone with a good ear who has not studied theory. They already hear a fifth's calm and a tritone's edge; the lessons give that a name and a mechanism, and let them change it and hear the difference. No notation at first: notes are keys, names and numbers on the screen.
+**For whom**: someone with a good ear who has not studied theory. They already hear a fifth's calm and a tritone's edge; the lessons give it a name, show it three ways (on the staff, on the piano, by name) and let them change it and hear the difference.
 
-**What it is**: a series of small sound apps, one lesson each, in a LESSONS folder; every lesson playable from the first screen. They are sound apps first, as the project's aim says: they use and grow the shared sound layer ([SOUND.md](SOUND.md#the-sound-layer)), and two of them are first pieces of the drum app and the tracker ([ROADMAP.md](ROADMAP.md)).
+**What it is**: **one small shell, LESSONS.R64, that plays stacks of cards**, as HyperCard did: a lesson is a stack (`.STK`), a card a screen, and the cards are built from a few musical objects the shell knows (a staff, a piano, a chord, a step grid, a question). New lessons are new stacks, not new programs. The shell is a sound app first: it uses and grows the shared sound layer ([SOUND.md](SOUND.md#the-sound-layer)), and its objects are shared with ORGEL ([ORGEL.md](ORGEL.md)) and the drum app and tracker ([ROADMAP.md](ROADMAP.md)).
 
-## The lessons
+## Stacks and cards
 
-| # | Lesson | The theory | What you play and see | The check |
+- **A stack** is one file: a header (its name, its key, its sounds), the backgrounds, the cards, the phrases, the questions and the text. A lesson is a stack of 10-30 cards; a bigger course is several stacks, the next unlocked by the last ([the game](#the-game)).
+- **A card** is a screen of 40 x 25: text, buttons, and the musical objects placed on it; a **background** holds what many cards share (the title, the tabs, the piano at the bottom), drawn once.
+- **Buttons** run a short **script**: a list of actions, compiled with the stack. `PLAY 3` (phrase 3), `PLAY "T90 L4 C E G >C"` (MML, [MML.md](MML.md)), `GO NEXT`, `GO "CADENCE"`, `SHOW CHORD`, `SET SNAP ON`, `ASK 5`, `IF RIGHT GO NEXT ELSE HINT`, `SCORE 10`. No general programming language: the actions are what lessons need, so the interpreter stays about 1 KB, and a script can never break the shell.
+- **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the stack's first card; RETURN the card's main button; RUN/STOP back; C= + Q quits. A map of the stack on F3 (the cards as a list, done ones ticked).
+- **Writing stacks**: at first as text on the PC (`lessons/NAME.txt`), compiled by `tools/stack.py`, which checks everything (a missing card, a phrase too long, a question whose answer is not among its choices) and stops the build with the line. **Later on the C64**: the same text edited with the languages' editor (`comp.asm`'s numbered lines, as FORTH's EDIT) and compiled by the shell.
+
+## The musical objects
+
+Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a card places them and gives them a phrase, a chord or a question.
+
+| Object | Shows | Does |
+| --- | --- | --- |
+| **STAFF** | notation: a treble, bass or grand staff, notes with stems, sharps and flats, rests, bar lines, the key and the time; the note played lit | plays what it shows; a click on a note plays it; notes put on it from the piano (the notation lesson's games) |
+| **PIANO** | KLANG's keyboard, lit by what is played; the chord's notes marked; the scale's degrees under it (1-7) | the C64's keys and the mouse play it ([KLANG.md](KLANG.md#keys-and-the-mouse)); SNAP keeps keys in the scale |
+| **CHORD** | the chord's name as written (`C`, `Am`, `G7`, `Cmaj7`, `Bdim`, `Fsus4`, `C/E`), its Roman numeral in the key (`I`, `vi`, `V7`), its notes, its intervals | names whatever is held on the piano, so playing teaches the names; INVERT, the next chord in the key |
+| **GRID** | a step grid, 16 or 32 steps, three voices or a drum kit | edit steps; SWING, TEMPO; the drum app's grid later |
+| **ASK** | a question: what is played, and the answers as buttons (keys 1-6) | grades the answer; SHOW plays it; scores ([below](#the-game)) |
+| **TEXT**, **BUTTON** | text in the theme's font; a button with a key | as everywhere ([GUI.md](GUI.md)) |
+
+**The three views of a note** are switched on any card that has them: STAFF, PIANO, NAMES (`C-4 E-4 G-4`), each on or off (one toggle each, lit when on); the lessons start with all three, so reading the staff comes with the sound, not before it.
+
+**Notation on the text screen**: a staff is drawn in characters from a glyph set of its own (staff lines, note heads on every line and space, stems, ledger lines, accidentals, clefs of 2 x 3 cells, rests): about 64 glyphs, the lower half of a second character set, switched in for the staff's rows by a raster split (the text above and below in chars14_mac). Three notes' room a column of two cells, so about 12 notes across a card; a grand staff takes 8 rows. **Later**: the bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)) for proper engraving, on the C128 or with an REU first.
+
+## The lessons (the first stacks)
+
+| # | Stack | The theory | Played and shown | The questions |
 | --- | --- | --- | --- | --- |
-| 1 | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note from the piano: its name, Hz, and the SID's number; a second note: the ratio to the first, and the beats when it is near but not on a simple ratio | higher or lower, by how many semitones |
-| 2 | **RHYTHM** | the beat, the bar, subdivisions, rests, syncopation, swing; staccato and legato as the envelope | a step grid of 16, three voices (a drum kit from KLANG's GM drums); SWING and TEMPO as values; the gate's length | tap the rhythm heard back (SPACE) |
-| 3 | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely; SNAP, a toggle, keeps every key in the scale; the degrees 1-7 shown under the piano | which scale: major, minor or pentatonic |
-| 4 | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes together or one after the other; the interval's name and its ratio (fifth 3:2, third 5:4, tritone about 45:32) | name the interval heard |
-| 5 | **CHORDS** | triads, major and minor, inversions, voice leading, the bass | a chord on the three voices, its root, third and fifth lit; INVERT; which voice moves least to the next chord | major or minor; which inversion |
-| 6 | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 on one voice, the speed from a slow roll to the SID's shimmer (a note a frame) | which chord the arpeggio is |
-| 7 | **MOTIF** | a short idea, repeated, moved, answered; contour; tension and release | record two bars from the piano; TRANSPOSE, INVERT, BACKWARDS, SEQUENCE; call and answer on two voices | find the wrong note in a phrase |
-| 8 | **CADENCE** | the pull of V to I; plagal, deceptive, half; a song's form (AABA, verse and chorus) | one phrase with four endings to choose; the parts of a song as blocks to put in order | which ending: closed, open, or surprised |
+| 0 | **NOTES** | the staff: lines and spaces, treble and bass clef, note names, sharps and flats, lengths and rests | a note on the piano appears on the staff; a note on the staff sounds | name the note on the staff; play the note shown; how long |
+| 1 | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note's name, Hz and the SID's number; a second note: the ratio, and the beats when it is near a simple ratio | higher or lower, by how many semitones |
+| 2 | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
+| 3 | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely, SNAP on and off; the key signature on the staff | which scale |
+| 4 | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
+| 5 | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
+| 6 | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
+| 7 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
+| 8 | **MOTIF** | a short idea, repeated, moved, answered; contour | record two bars; TRANSPOSE, INVERT, BACKWARDS, SEQUENCE | find the wrong note |
+| 9 | **CADENCE** | V to I; plagal, deceptive, half; a song's form | one phrase, four endings; a song's parts as blocks | which ending |
 
-**Later lessons** (the next set, when these work): borrowed chords and secondary dominants; polyrhythm and triplets; counterpoint on three voices; ornaments (vibrato, slides, bends: KLANG's fields as expression); the filter as orchestration (a melody over a dull bass).
+**Later stacks**: borrowed chords and secondary dominants; polyrhythm and triplets; counterpoint on three voices; ornaments (vibrato, slides, bends); the filter as orchestration; reading two staves at once; songs to play along with ORGEL.
 
-## The shell all lessons share
+## The game
 
-One include, `common/lesson.inc`, so the keys never change from one lesson to the next ([GUI.md](GUI.md)):
+To keep the player coming back, every stack is a level and every question earns something; never a penalty, never a lock-out (SHOW always plays the answer).
 
-```
-LESSON 4  INTERVALS ====================o
- LEARN  TRY  CHECK
-   C-4 ----------- G-4
-       PERFECT FIFTH
-   7 SEMITONES   RATIO 3:2 (1.498)
-   261.6 HZ      392.0 HZ
-   ...
- [the piano, two octaves, lit by the notes]
- SPACE BEFORE/AFTER  RETURN PLAY  F1 F7 OCT
- TOGETHER: TRY C-4 AND F#4, THEN G-4
-```
+- **Stars**: a stack's questions answered right on the first try give up to three stars; the next stack opens at one star. The map shows the stars of every stack.
+- **Points and a level**: each right answer points, more for a streak of right ones (x2 at 5 in a row, x3 at 10); the player's level from the total (a title: LISTENER, PLAYER, MUSICIAN, ...).
+- **Practice that comes back**: what was missed comes back sooner, what was right later (five boxes, as flash cards are kept: a question moves up a box when right, back to the first when wrong); PRACTICE on the title card asks ten from the boxes due.
+- **Challenges**: against the clock (as many intervals as you can name in 60 seconds), a best score kept for each; badges for things done (ten fifths in a row, every major chord named, a perfect stack).
+- **Sounds and pictures**: KLING's effects for right, wrong, a star, a level ([GUI.md](GUI.md#abstract-sounds)); a short tune at a level up.
+- **Saves**: `LESSONS.SAV` on the drive the shell came from: up to four players by name, each with their stars, points, level, boxes, best times and badges (about 300 bytes a player). Written when a stack is left or the shell quits, never in the middle of a question; with an REU kept there between runs too.
 
-- **Three views, as tabs** (row 1 or 23, [the tab bar](GUI.md#the-tab-bar-row-23-a-programs-views)): **LEARN** (the idea, a few lines, with examples to play), **TRY** (the sandbox: change it, hear it), **CHECK** (the ear game). The hint and what was just heard on the status line (row 24).
-- **The piano**: KLANG's keys, Z S X D C ... and Q 2 W 3 ... ([KLANG.md](KLANG.md#keys-and-the-mouse)), F1 and F7 the octave, the piano drawn and lit as KLANG's and clicked with the mouse. Its keyboard-matrix reader becomes the shared module SOUND.md plans.
-- **Before and after**: one toggle, lit when on (THEORY: the scale snapped, the chord inverted, the swing applied), SPACE switching it while the example plays, so the difference is heard at once.
-- **RETURN** plays the lesson's example again; **RUN/STOP** all notes off; **C= + Q** quits back to the shell. LEARN is the help.
-- **Sounds**: notes through `common/instr.inc` with a GM.IN64 instrument (a soft square for intervals, where the beats should be heard; a piano or strings for chords); a second SID, where found (`common/sidfind.inc`), gives the bass a voice of its own. Timing by the frame, PAL and NTSC alike, as MIDIPLAY's ([MIDI.md](MIDI.md#timing-027)).
+## The sound
 
-## A lesson's data
+Notes through `common/instr.inc` with the stack's own few instruments (a plain tone for PITCH and INTERVALS, where the beats should be heard; GM.IN64's piano, strings and kit for the rest), on every SID found (`common/sidfind.inc`): the bass on a SID of its own when there are two. Phrases are played by MIDIPLAY's engine from MIDIPLAY's compact form, which MML compiles to ([MML.md](MML.md#compiled-not-interpreted)), timed by the frame on PAL and NTSC alike ([MIDI.md](MIDI.md#timing-027)). A phrase is kept in degrees from the stack's key, so every example and question can be played in another key, and a question in a random one.
 
-Small tables built into each app from a text file, as `tools/fxtable.py` builds KLING's tables: `lessons/NAME.txt` → `tools/lesson.py` → an include. The tool checks everything (a step past the phrase's end, a check whose answer is not among its choices) and the build stops with the line.
+## Built on what we have
 
-- **A phrase**: up to 32 steps, three voices, a byte a step and voice: 0 a rest, $FF held from the step before, else a note as semitones from the lesson's root (+64). 96 bytes; a key and a tempo with it. Kept as degrees from the root, so every example and check can be moved to another key, and the check played in a random one.
-- **An example**: two phrases, BEFORE and AFTER, and the lines of LEARN that go with it (text in `fcode`).
-- **A check**: what it plays (a phrase or two notes), the answers as buttons, which one is right and which also count (an augmented fourth is a diminished fifth), and the hint. Graded on the notes, never on the SID's registers, so vibrato and PAL/NTSC tables never make a right answer wrong. No locking after wrong tries: SHOW plays the answer.
-- **TRY's phrase** is a copy in RAM; RESET copies the lesson's back.
+| Need | From | State |
+| --- | --- | --- |
+| notes, instruments, the SIDs | `instr.inc`, `notes_tab.inc`, `sidfind.inc` | built |
+| the piano's keys and picture | KLANG | built; its reader to be made a shared module (SOUND.md's plan) |
+| the screen, tabs, buttons, the status line, the mouse, the theme | GUI.md, `frame.inc` | built |
+| exact timing, the compact form | MIDIPLAY | built |
+| abstract sounds | xdos64's `sfx_play`, KLING's tables | built |
+| music as text | MML | designed: step 1 (`tools/mml.py`) is what `stack.py` needs |
+| an editor for stack text on the C64, the file API | the languages' `comp.asm`, `rt.asm`, `fstub.inc` | built |
+| a raster split | SCREEN's, the bitmap's | built |
 
-## Checks: four kinds
+**New, and what each is good for besides the lessons**:
 
-| Kind | Played | Answered | Right when |
-| --- | --- | --- | --- |
-| **name it** | two notes, a chord, a scale, an arpeggio | one of a few buttons (keys 1-6) | the button is the answer or one of its equals; a semitone off (minor against major second) says NEAR |
-| **find the wrong note** | a phrase with one note out | the step, by CRSR and RETURN or a click, or the note fixed on the piano | the step is the one (or, fixed, the new note is in the scale and nothing else changed) |
-| **pick the ending** | a phrase, then its endings | one of the endings | the ending asked for |
-| **write within a limit** | nothing: you play | a phrase recorded in TRY | every limit holds: at most N notes, a voice kept on one note, the last note the tonic; an empty phrase never passes |
+| New | Size (a guess) | Also for |
+| --- | --- | --- |
+| the card shell: stacks, cards, backgrounds, buttons, the script interpreter | 3 KB | help pages and tutorials for any app (the HELP folder as stacks); a CHECKLIST with pictures |
+| STAFF and its glyph set | 2 KB + 512 bytes | MIDIPLAY and MML showing what plays; the tracker |
+| CHORD's names and the recognizer (held notes to a name, `common/chordname.inc`) | 0.8 KB | ORGEL, KLANG, MIDIPLAY's chord display |
+| the phrase player and recorder | 1 KB | ORGEL's sequencer, the tracker |
+| GRID | 1 KB | the drum app |
+| ASK, the scores and the saves | 1.5 KB | |
+| `tools/stack.py` | the host | |
 
-A score per lesson: right out of tried this time; **could**: kept in a file on the disk (`LESSONS.DAT`), so the folder shows which lessons are done.
-
-## What already exists
-
-| Need | From |
-| --- | --- |
-| the piano keys and its picture | KLANG |
-| notes on any voice, instruments, two SIDs | `common/instr.inc`, `common/notes_tab.inc` (PAL and NTSC), `common/sidfind.inc` |
-| a fast arpeggio | DEEPNOTE's, KLANG's chords |
-| exact timing | MIDIPLAY |
-| the screen, tabs, buttons, the status line, the mouse | GUI.md's conventions, `common/frame.inc`, the theme |
-| drums | KLANG's GM kit |
-
-New: the lesson shell, the phrase player (three voices from a 96-byte phrase), the step grid (lesson 2, then the drum app's), the recorder (lesson 7, then the tracker's).
-
-## Memory and disks
-
-Each lesson about 8-12 KB: the shell and the phrase player 3 KB, the instrument engine and its tables 3 KB, the lesson's own view 2-4 KB, its data under 1 KB, one instrument library kept small (the lesson's own few, not all of GM.IN64). So a plain C64 without an REU runs them ([the REU rule](ROADMAP.md#the-reu)). The LESSONS folder on the main .d81 and the MIDI disk; the plain .d64 if there is room for the first four.
+The shell with its objects about 12 KB and a stack 4-12 KB, so a plain C64 without an REU runs it ([the REU rule](ROADMAP.md#the-reu)); with an REU, the next stack and the saves are kept there.
 
 ## In order
 
 | Step | What |
 | --- | --- |
-| 1 | the shell (`lesson.inc`: tabs, piano, before/after, the status line), the phrase player, `tools/lesson.py`; **PITCH** and **INTERVALS** (they share the two-note view) |
-| 2 | **SCALES**, **CHORDS**, **ARPEGGIO** (the chord engine, inversions, snap) |
-| 3 | **RHYTHM** (the step grid, swing) and **MOTIF** (the recorder, the transforms) |
-| 4 | **CADENCE** (endings, the song's blocks); the score file |
-| 5 | the later lessons |
+| 1 | **the small shell**: stacks, cards, backgrounds, TEXT, BUTTON, the scripts, `tools/stack.py`; PIANO and the phrase player; a first stack (PITCH) |
+| 2 | STAFF and its glyphs; CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
+| 3 | ASK, stars, points, the saves; PRACTICE |
+| 4 | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS |
+| 5 | MOTIF and CADENCE (the recorder); challenges and badges; stacks edited on the C64 |
 
-## Decisions (the user, 2026-12-21: "and continue", after the recommendations were asked)
+## Decisions (the user, 2026-12-21)
 
 | Question | Decided |
 | --- | --- |
-| One app per lesson, or one with lessons loaded | **one app each**, `common/lesson.inc` shared at build time |
-| The names | **`PITCH.R64` ... `CADENCE.R64`** in a LESSONS folder |
-| The sound for ear training | **a plain tone** (triangle or square) for PITCH and INTERVALS, the beats heard; GM.IN64's instruments for the rest |
-| The score file (`LESSONS.DAT`) | **later** |
+| One app per lesson, or a shell | **one shell playing stacks of cards**, HyperCard's way ("better than one app per lesson. start with small shell") |
+| Notation | **from the start**: a lesson of its own (NOTES) and the staff on every card where it helps |
+| Chord names | **everywhere**: whatever is held is named |
+| A game | **yes**: stars, points, levels, practice that comes back, challenges, saves |
+| The sound for ear training | a plain tone for PITCH and INTERVALS; GM.IN64's instruments for the rest |
+
+**Open**: the shell's name (LESSONS, or a general name such as CARDS if it also carries the help pages); the script actions' exact list (with step 1).
 
 ## What we leave out
 
-The source notes also proposed a packed lesson container with offset tables, a JSON Schema, and a Python packer; here each app builds its own small tables, so none of that is needed. Their BASIC example is incomplete (lines 30-110 missing, `CHR(` for `CHR$(`) and its SID numbers are off: the frequency registers are $D400-$D401 (not $D406, voice 1's sustain and release), and a frequency's value is Hz × 2^24 / the clock, about 17.03 on PAL and 16.40 on NTSC (not 16.777, nor 17.12 for NTSC); `notes_tab.inc` has the right values already.
+The source notes also proposed a packed lesson container with offset tables, a JSON Schema and a Python packer; the stacks above do that job in our own form. Their BASIC example is incomplete (lines 30-110 missing, `CHR(` for `CHR$(`) and its SID numbers are off: the frequency registers are $D400-$D401 (not $D406, voice 1's sustain and release), and a frequency's value is Hz × 2^24 / the clock, about 17.03 on PAL and 16.40 on NTSC (not 16.777, nor 17.12 for NTSC); `notes_tab.inc` has the right values already.
