@@ -1,6 +1,6 @@
 # LESSONS: music theory to play, as a game, in CARDS (step 1 built)
 
-The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
+The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The long plan, 40 lessons on five disks: [CURRICULUM.md](CURRICULUM.md). The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
 
 **For whom**: someone with a good ear who has not studied theory. They already hear a fifth's calm and a tritone's edge; the lessons give it a name, show it three ways (on the staff, on the piano, by name) and let them change it and hear the difference.
 
@@ -36,8 +36,8 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | # | Stack | The theory | Played and shown | The questions |
 | --- | --- | --- | --- | --- |
 | 0 | **NOTES** | the staff: lines and spaces, treble and bass clef, note names, sharps and flats, lengths and rests | a note on the piano appears on the staff; a note on the staff sounds | name the note on the staff; play the note shown; how long |
-| 1 | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note's name, Hz and the SID's number; a second note: the ratio, and the beats when it is near a simple ratio | higher or lower, by how many semitones |
-| 2 | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
+| 1, built | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note's name, Hz and the SID's number; a second note: the ratio, and the beats when it is near a simple ratio | higher or lower, by how many semitones |
+| 2, built | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
 | 3 | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely, SNAP on and off; the key signature on the staff | which scale |
 | 4 | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
 | 5 | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
@@ -108,6 +108,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 - ASK is no object yet but actions (ASK, ANSWER, WANT); only the score of a run is kept (right the first time, on PITCH's last card). Stars and saves: step 3.
 - Phrases are notes with a transposition (KEY), not degrees; degrees with SCALES.
 - PIANO is CARDS' own (17 white keys, larger than KLANG's 38, a letter on each).
+
+## RHYTHM as built
+
+18 cards, 34 phrases, six questions, 8.5 KB (2026-12-25): the beat and its tempo, bars of four and three, a bar of drums, the beat in halves and quarters, the notes' lengths, rests, staccato and legato (the gate), how the computer counts. Four cards have a rhythm tapped back (the new action TAP, [CARDS.md](CARDS.md#the-actions)). The patterns are text, not GRID; swing and syncopation are left for a stack of their own ([CURRICULUM.md](CURRICULUM.md), disk 3).
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 

@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.29"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.30"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1070,6 +1070,8 @@ pv:        .res 3
 ULT_XDOS = 1
 uci_ptr = $FB                   ; (the stub keeps $FB-$FC as they were)
         .include "ultapi.inc"
+HM_NOCODE = 1
+        .include "home.inc"     ; (HOME's names)
 xs_a  = XCHG+15
 xs_x  = XCHG+16
 xs_01 = XCHG+17
@@ -3700,13 +3702,13 @@ as_mount:
         jsr as_pdma
         lda rx_kept
         beq @new
-        ldx #3
+        ldx #2
 :       lda FX_TMP,x
         cmp as_def,x
         bne @new
         dex
         bpl :-
-        rts
+        bmi as_home
 @new:   ldx #0
         txa
 :       sta FX_TMP,x
@@ -3717,10 +3719,50 @@ as_mount:
         sta FX_TMP,x
         dex
         bpl :-
-        lda #$90
+; as_home: SYS: (while it is the system's drive, AS_SYS) with home's path,
+; when the shell's drive has it (HOME, common/home.inc: RUN64 set it); a
+; path put here before (the header's byte AS_HOME) taken out when not
+as_home:
+        lda #0
+        ldy k_shdev
+        cpy HM_DRV
+        bne :+
+        ldy HM_MARK
+        cpy #HM_SET
+        bne :+
+        lda HM_LEN
+        adc #1                  ; ("//" and the path: carry set)
+:       tay                     ; (Y: SYS:'s path's length, 0 none)
+        ora FX_TMP+AS_HOME
+        beq @w                  ; (none, and none put before)
+        sty FX_TMP+AS_HOME
+        ldx #0
+@f:     txa
+        clc
+        adc #AS_E
+        tax
+        beq @w
+        lda FX_TMP+AS_DEV,x
+        cmp #AS_SYS
+        bne @f
+        tya
+        sta FX_TMP+AS_PLEN,x
+        beq @w
+        lda #'/'
+        sta FX_TMP+AS_PATH,x
+        sta FX_TMP+AS_PATH+1,x
+        ldy #0
+:       lda HM_PATH,y
+        sta FX_TMP+AS_PATH+2,x
+        inx
+        iny
+        cpy HM_LEN
+        bne :-
+@w:     lda #$90
         ldx #>FX_TMP
         ldy #RX_AS
         jmp as_pdma
+        .assert HM_MAX+2 <= AS_PMAX, error, "SYS:: home's path"
         .import __ASLIB_LOAD__, __ASLIB_SIZE__
 ; the table's start: the header ("AS", its version; AS_E bytes), then
 ; the given ones: PROG (the program's drive) and SYS (the system's)

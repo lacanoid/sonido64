@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.06"
+.define GI_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -366,6 +366,7 @@ rd_apps:
         lda #t_apps_n
         ldx #<t_apps
         ldy #>t_apps
+        jsr hm_name
         jsr SETNAM
         lda #1
         ldx mydrv
@@ -2004,6 +2005,8 @@ k_open: lda kind
         inx
 @end:   lda #0
         sta BUF,x
+        lda k_dev               ; (run64 in a folder: home's path)
+        jsr hm_line
 run:    jsr sys_back            ; the machine as BASIC knows it
         ldx #0                  ; "LOADING NAME"
 :       lda t_loading,x
@@ -2226,6 +2229,11 @@ APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (FILE_BUF
         .include "app.inc"
 LAUNCH_ONLY = 1
         .include "launcher.inc"
+        .segment "CODE"
+HM_LINE  = 1
+HM_NAMES = 1
+HM_DEV   = mydrv
+        .include "home.inc"
         .segment "CODE"
         .include "text.inc"
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)

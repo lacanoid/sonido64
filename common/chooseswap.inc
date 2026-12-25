@@ -108,6 +108,11 @@ choose_swap:
         iny
 :       lda #0
         sta BUF,y
+.ifdef HM_LINE                  ; (run64 in a folder: home's path; home.inc)
+        ldx #1
+        jsr cs_rd
+        jsr hm_line
+.endif
         lda #$FF                ; no answer yet
         sta CS_LEN
         ldx #0                  ; the end page

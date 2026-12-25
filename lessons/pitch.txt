@@ -79,8 +79,8 @@ CARD WELCOME "Pitch"
   | Your ear is good enough. No theory
   | is needed.
   TEXT 18 3 35
-  | The > key goes to the next card, the
-  | < key back. SPACE plays the sound
+  | The cursor keys go to the next card
+  | and back. SPACE plays the sound
   | again.
   BUTTON 16 3 1 "Listen": PLAY HELLO
   ON OPEN: WAIT 0.5; PLAY HELLO
@@ -357,8 +357,7 @@ CARD END "That is pitch"
   |
   | Simple ratios sound smooth.
   |
-  | Go back to Find the note now and\
-  | then: it gets easier each time.
+  | Next: *RHYTHM*, on F5.
   BUTTON 20 3 1 "From the start": GO FIRST
   BUTTON 20 24 2 "Find": GO FIND
   ON OPEN: WAIT 0.3; PLAY HELLO

@@ -1,0 +1,192 @@
+; ===========================================================================
+; home64 - the starters INSTALLER puts at a big drive's root (docs/INSTALL.md,
+; The way back): files BOOT64, UBENCH and CLI there, each this program with
+; two fields filled: home's path (home.inc's hm_field) and the file to run.
+; They make LOAD"BOOT64",10 work from the root (after power-on), and the
+; launcher's "//:UBENCH" (common/launcher.inc) from any folder, without
+; an REU: it sets HOME, goes to the folder (CD//, CD:RUN64) and runs the
+; file it names there (BOOT64: RUN64; a file RUN64 cannot be beside a
+; folder RUN64), over itself, as RUN64 runs a shell. KEEP is
+; left as it is, so a shell knows it is back from its program. The file or
+; the folder not there: said, with the drive's answer, then READY.
+; ===========================================================================
+
+        .include "sys.inc"
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .segment "EXEHDR"
+        .word l1, 64
+        .byte $9E, "2061", 0     ; 64 SYS start
+l1:     .word 0
+
+        .segment "CODE"
+start:  .assert start = 2061, error, "the SYS address is wrong"
+        jmp go
+ho_nlen: .byte 0                ; the file's name (INSTALLER: byte 17 of the
+ho_name: .res 12, 0             ;  file, its load address with it)
+HM_FIELD = 1
+        .include "home.inc"
+
+LAUNCH_ONLY = 1
+        .include "launcher.inc"
+        .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
+        .segment "CODE"
+
+LF      = 14
+go:     cld
+        lda FA
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        jsr hm_set
+        lda #0                  ; the command channel, kept open
+        jsr SETNAM
+        lda #15
+        ldx drive
+        tay
+        jsr SETLFS
+        jsr OPEN
+        ldx #4                  ; CD//
+        jsr send
+        ldy #0                  ; CD:NAME, each folder of the path
+@d:     ldx #0
+@c:     lda hm_fpath,y
+        iny
+        cmp #'/'
+        beq @s
+        sta cd+3,x
+        inx
+        bne @c
+@s:     lda #':'
+        sta cd+2
+        inx
+        inx
+        inx
+        sty py
+        jsr send
+        bcs @no
+        ldy py
+        cpy hm_flen
+        bcc @d
+        lda ho_nlen             ; the file there?
+        ldx #<ho_name
+        ldy #>ho_name
+        jsr SETNAM
+        lda #LF
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jsr OPEN
+        jsr answer
+        php
+        lda #LF
+        jsr CLOSE
+        plp
+        bcs @no
+        lda #15
+        jsr CLOSE
+        ldx #0                  ; the launcher to the tape buffer
+:       lda __LAUNCH_LOAD__,x
+        sta __LAUNCH_RUN__,x
+        inx
+        cpx #<__LAUNCH_SIZE__
+        bne :-
+        lda IERROR+1            ; READY as it is, for l_hook (a launcher's
+        cmp #>l_hook            ;  hook, run from a shell: k_old is right)
+        beq :+
+        cmp #>N_HOOK
+        beq :+
+        sta k_old+1
+        lda IERROR
+        sta k_old
+:       ldx ho_nlen             ; the name, no arguments
+        stx k_len
+        stx COUNT
+:       lda ho_name,x           ; (the 0 after it too)
+        sta BUF,x
+        dex
+        bpl :-
+        lda drive
+        sta k_dev
+        ldx #$FA                ; a fresh stack for BASIC
+        txs
+        jmp l_run
+
+@no:    ldx #0                  ; NO UBENCH IN //RUN64/: and the answer
+        jsr px
+        ldy #0
+:       lda ho_name,y
+        jsr CHROUT
+        iny
+        cpy ho_nlen
+        bne :-
+        jsr px
+        ldy #0
+:       lda hm_fpath,y
+        jsr CHROUT
+        iny
+        cpy hm_flen
+        bne :-
+        lda #13
+        jsr CHROUT
+        ldy #0
+:       lda BUF,y
+        jsr CHROUT
+        iny
+        cmp #13
+        bne :-
+        lda #15
+        jmp CLOSE
+
+; send: X bytes of cd to the drive, its answer (answer)
+send:   stx n
+        ldx #15
+        jsr CHKOUT
+        bcs answer
+        ldy #0
+:       lda cd,y
+        jsr CHROUT
+        iny
+        cpy n
+        bne :-
+        jsr CLRCHN
+; answer: the drive's to BUF, its CR last; carry set: not 00-19
+answer: ldx #15
+        jsr CHKIN
+        ldy #0
+:       jsr CHRIN
+        sta BUF,y
+        iny
+        cpy #80
+        bcs :+
+        ldx STATUS
+        bne :+
+        cmp #13
+        bne :-
+:       lda #13
+        sta BUF,y
+        jsr CLRCHN
+        lda BUF
+        cmp #'2'
+        rts
+
+; px: the text at t+X, to its 0 (X after it)
+px:     lda t,x
+        inx
+        cmp #0
+        beq :+
+        jsr CHROUT
+        bne px
+:       rts
+t:      .byte 13, "NO ", 0
+        .byte " IN //", 0
+cd:     .byte "CD//"
+        .res 16
+
+        .segment "BSS"
+drive:  .res 1
+n:      .res 1
+py:     .res 1

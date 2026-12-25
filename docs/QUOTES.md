@@ -193,8 +193,8 @@ The user's words, taken out of the pages they shaped when the docs were made sho
 - 2026-12-19, [DISKUTIL.md, DISK UTILITY, the disk app](DISKUTIL.md#disk-utility-the-disk-app-a-design): "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."
 - 2026-12-19, [DISKUTIL.md, What only the U64 can tell](DISKUTIL.md#what-only-the-u64-can-tell-probe): "perhaps you can add the drive probe stuff to disk utility, as a dev build option."
 - 2026-12-19, [DISKUTIL.md, What only the U64 can tell](DISKUTIL.md#what-only-the-u64-can-tell-probe): "so we have less tools."
-- undated, [DISKUTIL.md, Built: DISKUTIL 0.01](DISKUTIL.md#built-diskutil-001): "align device numbers 8,9,10,11 on the right side"
-- undated, [DISKUTIL.md, Built: DISKUTIL 0.01](DISKUTIL.md#built-diskutil-001): "disk utility should probably indicate if there is c128/run64 bootblock"
+- undated, [DISKUTIL.md, Built: DISKUTIL 0.01](DISKUTIL.md#built-diskutil-002): "align device numbers 8,9,10,11 on the right side"
+- undated, [DISKUTIL.md, Built: DISKUTIL 0.01](DISKUTIL.md#built-diskutil-002): "disk utility should probably indicate if there is c128/run64 bootblock"
 
 ## ISHOWSPEED.md
 

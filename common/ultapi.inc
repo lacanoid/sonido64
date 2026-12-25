@@ -138,6 +138,8 @@ AS_DEV     = 4
 AS_PLEN    = 5
 AS_PATH    = 6
 AS_PMAX    = AS_E - AS_PATH
+AS_HOME    = 3                  ; (the header's: SYS:'s path is home's, its
+                                ;  length; common/home.inc)
 AS_PROG    = $FE
 AS_SYS     = $FF
 AS_BUF     = XCHG+$133          ; the name made, for OPEN (ult_cbuf's place,

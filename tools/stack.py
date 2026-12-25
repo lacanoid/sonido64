@@ -10,12 +10,13 @@ instrument or group that is not there, a text longer than its place, two
 things in one place, a button's key used twice, a question that cannot be
 answered. The numbers here (OPS, items, flags, sizes) are cmds/cards.s's.
 """
+import math
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mml import MMLError, compile_mml
+from mml import MMLError, compile_mml, onsets
 
 LOAD = 0x7000                   # cards.s: STK
 ROOM = 0x3000                   #  STK_END - STK
@@ -23,7 +24,7 @@ VERSION = 1
 MAX_CARDS, MAX_BUTTONS = 42, 12
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET'.split())}
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP'.split())}
 T_TEXT, T_BUTTON, T_PIANO, T_NOTE = 1, 2, 3, 4
 FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2)
 COLOURS = dict(PLAIN=0, CYAN=1, GREEN=2, YELLOW=3, GREY=4)
@@ -329,6 +330,17 @@ class Stack:
                 out.append(0xFF if a[0].upper() == 'HEARD' else note(w, a[0], True))
                 if a[0].upper() != 'HEARD' and out[-1] < 0x80 and not P_LOW <= out[-1] <= P_HIGH:
                     fail(w, f'WANT {a[0]}: the piano goes from C-3 to E-5')
+            elif word == 'TAP':
+                need(1)
+                self.phrase(w, a[0])
+                on = onsets(self.phr[a[0].upper()][3], self.insts)
+                d = [y - x for x, y in zip(on, on[1:])]
+                if not 1 <= len(d) <= 8:
+                    fail(w, f'TAP {a[0]}: {len(on)} notes, 2 to 9')
+                u = [x // math.gcd(*d) for x in d]
+                if sum(u) > 32:
+                    fail(w, f'TAP {a[0]}: {sum(u)} units long, 32 at most')
+                out += bytes([len(u), sum(u)] + u)
             elif word == 'SET':
                 need(2)
                 v = a[1].upper()
@@ -519,6 +531,11 @@ class Stack:
                     if op in ('WANT', 'MARK') and not piano:
                         fail(wh, f'{op}: no PIANO on this card')
                 self.check_question(c, words)
+                for x in btn:               # (docs/GUI.md: room between things)
+                    near = [o.where[1] for r in (x.row - 1, x.row + 1) for k in range(x.col, x.col + x.width)
+                            for g, o in c.cells.get((r, k), []) if o is not x and (g == x.group or not g * x.group)]
+                    if near:
+                        print(f'{x.where[0]}:{x.where[1]}: warning: no row between this button and line {near[0]}', file=sys.stderr)
                 at = pos()
                 body[tab[kind] + 2 * i:tab[kind] + 2 * i + 2] = word(at)
                 b = 0
@@ -578,8 +595,8 @@ class Stack:
                 last = compile_mml(self.phr[x][3], self.insts)[2]
                 if not P_LOW + low <= last <= P_HIGH - high:
                     fail(c.where, f'{c.name}: {x} may end outside the piano, C-3 to E-5')
-        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT'}:
-            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER or WANT)')
+        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP'}:
+            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT or TAP)')
 
 
 def main():

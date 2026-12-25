@@ -24,6 +24,12 @@ A manifest's lines (# starts a comment):
                               disk are left out
     folder NAME               a separator, ----NAME---- (fewer dashes when
                               long: 16 characters); `folder` alone, --------
+    install NAME[,TYPE] STAY,... FOLDER ...
+                              the list INSTALLER copies by (docs/INSTALL.md,
+                              INSTALL.INF), made from the files above, which
+                              go in home but those of the FOLDERs named (an
+                              app, NAME.R64, and STAY's always in home; the
+                              names in STAY with a ! kept when there already)
     include FILE              another manifest's lines (a group), here
     if VAR / if VAR=VALUE     the lines up to `end` only when VAR is set
     end                       (not empty or 0) / equals VALUE
@@ -47,6 +53,9 @@ class Disk:
         self.deps = []
         self.names = set()            # on the disk (lower case)
         self.seps = []
+        self.files = []               # (folder, name, type, src)
+        self.dir = ''                 # the folder now
+        self.listing = False          # --deps, --args: nothing is made
 
     def src(self, path):
         p = path if '/' in path else os.path.join(self.build, path)
@@ -62,6 +71,42 @@ class Disk:
             fail(where, f'{key}: already on the disk')
         self.names.add(key)
         self.args += ['-write', self.src(src), name]
+        t = name.split(',')[1] if ',' in name else 'p'
+        self.files.append((self.dir, key.upper(), t.upper(), self.src(src)))
+
+    def install(self, where, name, stay, folders):
+        """INSTALL.INF: "RUN64 0.83,BLOCKS,FILES", then a line a file, those in
+        home first: FOLDER,NAME,TYPE,BLOCKS,SUM[,K]. SUM: INSTALLER's, each
+        byte added to twice the sum (and its bit 15), 16 bits, in hex; K:
+        kept when it is there already (the user may have changed it)."""
+        stay = {s.rstrip('!').upper(): s.endswith('!') for s in stay.split(',')}
+        out, total = [], 0
+        for d, n, t, src in self.files:
+            if re.search(r'[,*?:"]', n) or len(n) > 16:
+                fail(where, f'{n}: not a name INSTALLER can write')
+            data = open(src, 'rb').read()
+            if not 0 < len(data) <= 0x7C00:
+                fail(where, f'{n}: {len(data)} bytes: INSTALLER copies 1 to 31744')
+            s = 0
+            for b in data:
+                s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF
+            if n in stay or n.endswith('.R64') or d.lower() not in folders:
+                d = ''
+            blocks = -(-len(data) // 254)
+            total += blocks
+            out.append((d, f'{d},{n},{t},{blocks},{s:04X}' + (',K' if stay.get(n) else '')))
+        for s in stay:
+            if s not in self.names and s.lower() not in self.names:
+                fail(where, f'{s}: not on the disk')
+        order = [''] + [d.upper() for d in folders]
+        out.sort(key=lambda x: order.index(x[0]))
+        text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
+            l + '\r' for _, l in out)
+        path = os.path.join(self.build, name.split(',')[0].lower())
+        if len(text) >= 0x1100:
+            fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4351')
+        open(path, 'wb').write(text.encode('ascii'))
+        self.args += ['-write', path, name]
 
     def folder(self, where, label):
         if label:
@@ -72,6 +117,8 @@ class Disk:
         else:
             sep = '-' * 8
         self.write(where, 'empty', sep + ',s')
+        self.files.pop()
+        self.dir = label.upper()
         self.seps.append(sep)
 
     def expand(self, where, text):
@@ -144,6 +191,9 @@ class Disk:
                                else os.path.basename(p), skip_dup=True)
             elif cmd == 'folder':
                 self.folder(where, a[0] if a else '')
+            elif cmd == 'install':
+                if not self.listing:
+                    self.install(where, a[0], a[1], a[2:])
             elif cmd == 'include':
                 inc = os.path.join(os.path.dirname(path), a[0])
                 self.deps.append(inc)
@@ -162,6 +212,7 @@ def main():
     manifest = pos[0]
     vars.setdefault('DISK', os.path.splitext(os.path.basename(manifest))[0])
     disk = Disk(vars)
+    disk.listing = bool(mode)
     disk.read(manifest)
     if mode == '--deps':
         print(' '.join(disk.deps))

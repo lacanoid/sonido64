@@ -303,7 +303,9 @@ P2_STUB         = $02AB         ; SCREEN's stub while parked, to P2_SPRITE
 P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11
                                 ; (txed64, SCREEN), to MEM_P2FREE_END
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
-MEM_LAUNCH_END  = $03FB
+MEM_LAUNCH_END  = $03ED
+MEM_HOME        = $03EE         ; home, run64's folder on a big drive (home.inc)
+MEM_HOME_END    = $03FB
 MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
 MEM_TPA_END     = $9FFF         ; as BASIC starts)
 MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM

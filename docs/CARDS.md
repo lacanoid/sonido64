@@ -5,7 +5,7 @@
     python3 tools/stack.py lessons/pitch.txt build/pitch.crd
     python3 tools/stack.py --list lessons/pitch.txt      its cards and their sizes
 
-`make` does the first for the stacks in `disks/main.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, a question nobody can answer.
+`make` does the first for the stacks in `disks/main.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, (a warning) no row between a button and a text, a question nobody can answer.
 
 ## The text
 
@@ -43,9 +43,10 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
 | `WANT C-5`, `WANT C`, `WANT HEARD` | the next notes played are judged: that note, in any octave, the last one asked; a miss says which way to go |
+| `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. The next steps add actions after SET (16), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after TAP (17), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
 
 ## The file
 

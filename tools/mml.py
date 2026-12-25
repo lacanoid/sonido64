@@ -296,6 +296,14 @@ def compile_mml(lines, insts, time=4 * TPQ):
     return tempo or 120, out, last, ticks
 
 
+def onsets(lines, insts):
+    """the ticks at which the first track's notes begin"""
+    a = [re.sub(r'^\s*A:', '', l) for l in lines if not re.match(r'\s*[B-D]:', l)]
+    tr = Track(' '.join(a), insts, 4 * TPQ)
+    tr.run()
+    return sorted({t for t, _, kind, _ in tr.ev if kind == 'on'})
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         sys.exit(__doc__)

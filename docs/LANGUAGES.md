@@ -8,9 +8,9 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | RUN64 COBOL 0.22 (C128 0.24) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.21 (C128 0.21) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.04 (C128 0.04) | an interactive Forth, subroutine threaded (steps 1-4 of [FORTH.md](FORTH.md): 206 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 91 blocks | FORTH128, 92 blocks | [README](../languages/forth/README.md) |
-| RUN64 ALJABR64 0.01 | symbolic math on a small Lisp core (step 1 of [ALJABR64.md](ALJABR64.md): exact bignums and fractions, symbols, the infix reader and printer, `:=` and definitions, `%n`) | ALJABR.R64, 45 blocks | – | [README](../languages/aljabr/README.md) |
+| RUN64 ALJABR64 0.03 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`) | ALJABR.R64, 98 blocks | – | [README](../languages/aljabr/README.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); ALJABR64's steps 2-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the five apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 

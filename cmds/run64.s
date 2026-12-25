@@ -19,6 +19,8 @@
 ;    JiffyDOS, the REU). 0.01: not kept anywhere (the capabilities' place
 ;    is the nucleus's page, which only xdos64 sets up and protects); for
 ;    RUN64's own choices later (the fast loader).
+;    Before them home (common/home.inc): from the field INSTALLER fills
+;    in the file; empty, as built: none.
 ; 2. the tiny preferences into KEEP (common/prefs.inc): those KEEP has
 ;    (kept through a reset) or the colours as they are now, then the boot
 ;    sector of the drive RUN64 came from (bb_read: U1 of track 1 sector
@@ -89,6 +91,7 @@ start:  .assert start = BT_START, error, "the SYS address is wrong"
         bcs :+
         lda #8
 :       sta drive
+        jsr hm_set              ; home: the folder INSTALLER put it in, or none
         jsr det_mach            ; the tests (A: CAP_MACH's bits)
         sta mach
         jsr rb_keep             ; the tiny preferences (runboot.inc)
@@ -111,6 +114,8 @@ t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, " DEV, ", RUN64_DATE, 13, 0
 t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
 .endif
 
+HM_FIELD = 1
+        .include "home.inc"     ; (home's field: INSTALLER fills it)
         .include "caps.inc"
         .include "detect.inc"
         .include "runboot.inc"  ; (RUN64's work, shared with KICK64)

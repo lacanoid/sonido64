@@ -22,10 +22,10 @@ Built programs, with what comes next (versions as of release 0.84):
 
 | Program | Status | Next |
 | --- | --- | --- |
-| **xdos64**, the core | done, 0.29 ([XDOS.md](XDOS.md)); builds XDOS64, XDOS64O (older firmware), XDOS64S (a plain C64): 58, 58 and 22 blocks ([Builds](XDOS.md#builds)) | slimming the nucleus; typeahead ([SHELL.md](SHELL.md)) |
+| **xdos64**, the core | done, 0.30 ([XDOS.md](XDOS.md)); builds XDOS64, XDOS64O (older firmware), XDOS64S (a plain C64): 58, 58 and 22 blocks ([Builds](XDOS.md#builds)) | slimming the nucleus; typeahead ([SHELL.md](SHELL.md)) |
 | **Minibench** | done, 0.82 ([MINIBENCH.md](MINIBENCH.md)) | fewer builds |
 | **imon** | done, 0.16 ([CLI.md](CLI.md#imon)) | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
-| **CLI** | done, 0.24 ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli)) | the requirement checks; assigns in typed program names and `$` |
+| **CLI** | done, 0.25 ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli)) | the requirement checks; assigns in typed program names and `$` |
 | **KLING** | done, 0.56 ([SPEC.md](SPEC.md)) | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
 | **txed64** | partly, 0.41 ([EDITOR.md](EDITOR.md)) | selections, cut and paste, undo, find, RENUMBER; the resident build |
 | **CHOOSE** | done, 0.29 ([GUI.md](GUI.md#choosing-a-file)) | more callers through the swap (txed64's OPEN, MIDIPLAY's, KLANG's), dropping their own choosers |
@@ -38,16 +38,17 @@ Built programs, with what comes next (versions as of release 0.84):
 | **CLI128** | done, 0.08 ([C128.md](C128.md#c128-mode-built)) | the real C128; C64 programs started in C64 mode |
 | **KLANG** | done, 0.31 ([KLANG.md](KLANG.md)) | settings in its resource lines; the wave table edited |
 | **MIDIPLAY** | done, 0.34 ([MIDI.md](MIDI.md)) | longer files from the REU when there is one |
-| **PREFS** | done, 0.14 ([PREFERENCES.md](PREFERENCES.md)) | which settings are the system's and which each app's; a shared reader of `.CFG` lines |
+| **PREFS** | done, 0.15 ([PREFERENCES.md](PREFERENCES.md)) | which settings are the system's and which each app's; a shared reader of `.CFG` lines |
 | **SYSINFO** | done, 0.12 ([SYSINFO.md](SYSINFO.md)) | the drive kinds on the U64, sd2iec, CMD; writing what it finds into KEEP_DRIVES; drive_id into `common/` (shared with ISHOWSPEED); drives 12-30 |
 | **CALC** | done, 0.11 ([CALC.md](CALC.md)) | the 11C's USER mode, labels .0-.9 |
 | **REGEX** | done, 0.04 ([REGEX.md](REGEX.md)) | the engine in VI128's search and `:s`, txed64's find, the shells' wildcards; case folding; a smaller compiler |
-| **READ** | done, 0.11 ([READ.md](READ.md)) | txed64 taking a line number, so EDIT opens at the row read; texts longer than memory |
+| **READ** | done, 0.12 ([READ.md](READ.md)) | txed64 taking a line number, so EDIT opens at the row read; texts longer than memory |
 | **DISK UTILITY** | partly, 0.02 ([DISKUTIL.md](DISKUTIL.md#built-diskutil-002)): the directory window, UNDO, VALIDATE, PROFILE | DISK COPY; the partitions and MOUNT, and the RAM disk, with the file API |
 | **SCREEN**, the console driver | done, 0.07 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 | **PIP**, **DUP** | done, 0.06, 0.06 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
 | the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64 | done ([LANGUAGES.md](LANGUAGES.md)); FORTH 0.05, ALJABR64 0.03 (step 3) | ALJABR64: `taylor`, polynomial division and GCD, then step 4 ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
 | **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.01 ([CARDS.md](CARDS.md)): the shell, PIANO, the phrase player, PITCH | step 2: STAFF on a bitmap band, CHORD ([LESSONS.md](LESSONS.md#in-order)) |
+| **INSTALLER**, run64 in a folder of a big drive | Easy install built, 0.01, and home ([INSTALL.md](INSTALL.md#home-as-built-084)) | the update by differences; Custom install |
 | INFO, KEYCAPS, the demos, GETINFO, CEDIT, PALETTE, NETUTIL, ASSIGN, CLIP, TASKS | done ([README.md](README.md)) | |
 
 Designed or ideas, not built:

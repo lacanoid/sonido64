@@ -1,0 +1,80 @@
+# The music curriculum: 40 lessons on five disks
+
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH) and 2 (RHYTHM). Under each disk: what CARDS still needs for it.
+
+## Disk 1: foundations and the ear
+
+From the SID's raw sound and playing by ear to named building blocks. Needs: STAFF, CHORD, the scales' SNAP, a recorder for 7.
+
+| # | Lesson | In it |
+| --- | --- | --- |
+| 1 | Pitch, ratios, temperament (**PITCH**, built) | semitones, octaves, equal steps against ratios, the SID's number |
+| 2 | Pulse, metre, rests (**RHYTHM**, built) | the beat, its parts, silence as structure, the gate on the timer's steps |
+| 3 | Scales as moods | major, minor, pentatonic; the tonic against the notes that lean; a quantizer toggle |
+| 4 | Intervals and pull | fifths, thirds, tritones, octave doubling; A/B drills, consonant or dissonant |
+| 5 | Triads | major, minor, diminished, augmented, on the SID's three voices |
+| 6 | Arpeggios as harmony | broken chords, triads implied; the SID's shimmer against slow rolls |
+| 7 | Motif and contour | a hook's shape: repeated, in sequence, inverted, backwards |
+| 8 | Cadences | authentic, plagal, deceptive, half: four ends for one phrase |
+
+## Disk 2: chords, inversions, voice leading
+
+Stacked notes turned into smooth three-voice writing. Needs: CHORD with inversions, two versions compared (A/B).
+
+| # | Lesson | In it |
+| --- | --- | --- |
+| 9 | Inversions | root, first, second; the bass apart from the harmony |
+| 10 | Smooth voice leading | common tones, steps, small jumps for each SID voice |
+| 11 | Seventh chords | maj7, min7, dom7, half-diminished; where the tension lives |
+| 12 | Functional harmony | tonic, subdominant, dominant, and what may stand in for them |
+| 13 | Secondary dominants | another key for a moment; sideways momentum |
+| 14 | Borrowed chords | from the parallel minor: iv, bVI, bVII |
+| 15 | Turnarounds and loops | cycles of 4 and 8 bars that do not tire |
+| 16 | Reharmonization lab | a melody kept, the harmony under it swapped |
+
+## Disk 3: rhythm, groove, micro-timing
+
+When notes land. Needs: GRID, swing in the phrase player, TAP against a beat that plays on.
+
+| # | Lesson | In it |
+| --- | --- | --- |
+| 17 | Syncopation, offbeats | anticipations, delays, accents moved |
+| 18 | Compound metre | 6/8 against 3/4, groups, a rolling pulse |
+| 19 | Swing and shuffle | straight, triplet, percentage swing, in the IRQ's ticks |
+| 20 | Tuplets | triplets, quintuplets implied, contrast with the metre |
+| 21 | Polyrhythms | 3:2 and 4:3 across the voices |
+| 22 | Ostinatos and riffs | cells that change by filter and gate, not by chords |
+| 23 | Phrasing and breath | small pauses, gate lengths, articulation |
+| 24 | Builds, drops, turn-ins | density over time; anticipation without drums |
+
+## Disk 4: counterpoint, three-voice texture
+
+The three oscillators as an ensemble, not a lead and two fillers. Needs: phrases with voices muted one by one, the filter in scripts.
+
+| # | Lesson | In it |
+| --- | --- | --- |
+| 25 | Texture and density | one voice, chords, melody and accompaniment, many voices |
+| 26 | Bass lines | pedal points, walking, octave jumps, root and fifth |
+| 27 | Contrary and oblique motion | two voices kept apart, one still |
+| 28 | Imitation and canon | delayed answers, call and response |
+| 29 | Avoiding collisions | registers, masking, pulse width and filter to make room |
+| 30 | Hocketing, voice cycling | one line traded across voices, for speed |
+| 31 | Suspension, resolution | 4-3 and 7-6, by gates and ties |
+| 32 | Arrangement lab | a dense piece cut down to its two or three strongest lines |
+
+## Disk 5: modes, modulation, form
+
+From local theory to whole pieces. Needs: the recorder, saved sketches, mixed drills (PRACTICE).
+
+| # | Lesson | In it |
+| --- | --- | --- |
+| 33 | Church modes | Dorian, Mixolydian, Phrygian, Lydian as places to be |
+| 34 | The minors | natural, harmonic, melodic; what the leading tone costs |
+| 35 | Extensions | 9ths, 11ths, 13ths on three channels |
+| 36 | Modulation | pivot chords, direct shifts, chromatic bridges |
+| 37 | Harmonic rhythm | chords changing fast or slow; pacing a chorus |
+| 38 | Form | binary, AABA, verse and chorus, rondo, contrast |
+| 39 | Dictation and repair | mixed drills: intervals, wrong notes, cadences, constraints |
+| 40 | Capstone sketchpad | 16 bars, guided; versions A and B kept and compared |
+
+The order differs from [LESSONS.md](LESSONS.md#the-lessons-the-first-stacks)'s table (NOTES, notation, runs through all of them there); new stacks follow this one.

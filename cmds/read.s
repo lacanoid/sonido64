@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.11"
+.define READ_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1192,8 +1192,9 @@ k_edit: lda flen
         iny
 @end:   lda #0
         sta BUF,y
-        lda mydrv               ; txed64 from READ's drive
+        lda mydrv               ; txed64 from READ's drive (home's path)
         sta k_dev
+        jsr hm_line
         jsr sys_back            ; the machine as BASIC knows it
         jsr sw_edit             ; READ kept in the REU meanwhile: back
         bcs :+                  ;  here, as it was
@@ -1379,7 +1380,11 @@ cs_try: lda #0                  ; (CHOOSE has its own pointer)
 @no:    sta cs_no
         clc
 @r:     rts
+HM_LINE = 1
+HM_SURE = 1
+HM_OKCODE = 1
         .include "chooseswap.inc"
+        .include "home.inc"
 
 ; sw_top_set: doc_read's top: the row kept by sw_edit (not past the end)
 sw_top_set:

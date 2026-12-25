@@ -1,10 +1,10 @@
 # CARDS
 
-Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear.
+Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear. RHYTHM is the second: the beat, the bar, rests, and rhythms to tap back on `SPACE`.
 
 `CARDS NAME` opens NAME.CRD; `CARDS` alone PITCH.
 
-- CRSR right and left: the next card, the one before; HOME the first
+- CRSR right and left (or `>` and `<`): the next card, the one before; HOME the first
 - `SPACE` the sound again
 - CRSR up and down choose a button, RETURN presses it; or its key, or a click
 - `F3` the map: every card, those done ticked

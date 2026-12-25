@@ -10,7 +10,7 @@
 ; loop, a few actions a frame (script_step); the phrases it plays run in
 ; the frame IRQ (sq_frame) on the instrument engine (common/instr.inc).
 ;
-; Keys: CRSR left/right the card before, after; HOME the first; CRSR
+; Keys: CRSR left/right (or < and >) the card before, after; HOME the first; CRSR
 ; up/down choose a button, RETURN presses it (no button: the next card);
 ; SPACE the phrase again; F3 the map; F5, C= + O another stack; RUN/STOP,
 ; C= + Q, the close box: quit. On a card with a piano the letters and
@@ -124,6 +124,10 @@ PK_N     = 29
 NPK      = 34                   ; its keys on the C64's keyboard
 P_COL    = 3                    ; the first white key's column
 KM_CBM   = 61                   ; C= in the matrix (held: no notes)
+KM_SPACE = 60                   ; SPACE (TAP)
+TAP_MAX  = 8                    ; TAP: the times between taps at most
+TAP_NOTE = 72                   ;  a tap's note, C-5
+TAP_WAIT = 150                  ;  frames without a tap: from the start
 G_BLK_L  = $E0                  ; the piano's pieces (FONT): the left half
 G_BLK_R  = $E1                  ;  black, the right half black,
 G_LINE   = $E2                  ;  white with the line at its right,
@@ -268,6 +272,7 @@ loop:   lda frame
         jsr lights
         jsr note_show
         jsr script_step
+        jsr tap_step
         jsr click               ; a click: done, or its key
         bcs @key
         jsr GETIN
@@ -279,9 +284,25 @@ loop:   lda frame
         jmp loop
 
 ; do_key: the key A: the map's, else a button's, else the shell's
-do_key: ldx map_on
+do_key: cmp #'>'                ; > and <, as the bar shows them, too
+        bne :+
+        lda #KEY_RIGHT
+:       cmp #'<'
+        bne :+
+        lda #KEY_LEFT
+:       ldx map_on
         beq :+
         jmp map_key
+:       ldx tp_on               ; a rhythm to tap: SPACE is a tap (tap_step),
+        beq :+                  ;  RETURN and fire too, no button chosen
+        cmp #' '
+        beq @none
+        cmp #KEY_RETURN
+        bne :+
+        ldx foc
+        bne :+
+        jmp tap_hit
+@none:  rts
 :       ldx bt_n
         beq @sh
 :       dex
@@ -350,6 +371,7 @@ go_card:
         bpl :-
         sta sc_on
         sta want_on
+        sta tp_on
         sta trans
         sta foc
         sta nr_n
@@ -539,7 +561,7 @@ script_step:
 
 ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
-        .word is_right, is_wrong, op_set
+        .word is_right, is_wrong, op_set, op_tap
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -744,6 +766,195 @@ judge:  ldx want_on
         jmp wrong_a
 @r:     rts
 
+; ---------------------------------------------------------------------------
+; TAP: a rhythm tapped back on SPACE. The script gives the times between
+; the taps in units (n, their sum E, n of them); what counts is how they
+; compare, not the tempo: with U frames in all, each time of d frames is
+; right when |d * E - units * U| < U / 2, half a unit off at most
+
+op_tap: jsr sc_byte
+        sta tp_n
+        jsr sc_byte
+        sta tp_e
+        ldx #0
+:       jsr sc_byte
+        sta tp_u,x
+        inx
+        cpx tp_n
+        bcc :-
+        lda #1
+        sta tp_on
+tap_new:
+        lda #0                  ; from the first tap
+        sta tp_i
+tap_r:  rts
+
+; tap_step: once a frame: SPACE pressed is a tap, let go its sound ends;
+; no tap for TAP_WAIT frames: from the start again
+tap_step:
+        lda #KM_SPACE
+        jsr held
+        beq @up
+        lda tp_prev
+        bne @time
+        inc tp_prev
+        lda tp_on
+        beq tap_r
+        lda map_on
+        beq tap_hit
+        rts
+@up:    lda #0
+        sta tp_prev
+        lda tp_snd
+        beq @time
+        lda #0
+        sta tp_snd
+        lda #TAP_NOTE
+        jsr note_up
+@time:  lda tp_on
+        beq tap_r
+        lda tp_i
+        beq tap_r
+        lda frame
+        sec
+        sbc tp_last
+        cmp #TAP_WAIT
+        bcc tap_r
+        lda #<txt_slow
+        ldy #>txt_slow
+        jsr msg
+        jmp tap_new
+
+; tap_hit: a tap: its sound, its number on the status line, its time
+tap_hit:
+        lda #1
+        sta tp_snd
+        lda #TAP_NOTE
+        jsr note_down
+        lda frame
+        tax
+        sec
+        sbc tp_last
+        stx tp_last
+        ldy tp_i
+        beq :+
+        sta tp_d-1,y
+        bne :++
+:       jsr msg_none
+:       lda tp_i
+        asl a
+        tay
+        iny
+        ldx #STA_ROW
+        jsr at
+        lda #COL_ON
+        sta pcol
+        inc tp_i
+        lda tp_i
+        ora #CH_0
+        jsr putc
+        lda tp_n
+        cmp tp_i
+        jcs tap_r
+; all there: judged
+        lda #0
+        sta tp_all
+        sta tp_all+1
+        ldx tp_n
+:       lda tp_d-1,x
+        clc
+        adc tp_all
+        sta tp_all
+        bcc :+
+        inc tp_all+1
+:       dex
+        bne :--
+        lda tp_all+1            ; half a unit
+        lsr a
+        sta tp_h+1
+        lda tp_all
+        ror a
+        sta tp_h
+        ldx #0
+@i:     lda tp_all              ; units * U
+        sta tp_m
+        lda tp_all+1
+        sta tp_m+1
+        lda tp_u,x
+        jsr mul16
+        lda tp_p
+        sta tp_q
+        lda tp_p+1
+        sta tp_q+1
+        lda tp_e                ; d * E
+        sta tp_m
+        lda #0
+        sta tp_m+1
+        lda tp_d,x
+        jsr mul16
+        lda tp_p                ; the difference: C set: late
+        sec
+        sbc tp_q
+        sta tp_p
+        lda tp_p+1
+        sbc tp_q+1
+        sta tp_p+1
+        php
+        bcs :+
+        lda #0
+        sec
+        sbc tp_p
+        sta tp_p
+        lda #0
+        sbc tp_p+1
+        sta tp_p+1
+:       lda tp_p
+        cmp tp_h
+        lda tp_p+1
+        sbc tp_h+1
+        bcs @bad
+        plp
+        inx
+        cpx tp_n
+        bcc @i
+        lda #0
+        sta tp_on
+        jmp is_right
+@bad:   jsr tap_new
+        txa                     ; the tap after this time
+        clc
+        adc #CH_0+2
+        sta tap_d1
+        sta tap_d2
+        plp
+        lda #<txt_soon
+        ldy #>txt_soon
+        bcc :+
+        lda #<txt_late
+        ldy #>txt_late
+:       jmp wrong_a
+
+; mul16: tp_p = A * tp_m (X kept)
+mul16:  sta tp_a
+        lda #0
+        sta tp_p
+        sta tp_p+1
+        ldy #8
+@b:     asl tp_p
+        rol tp_p+1
+        asl tp_a
+        bcc :+
+        lda tp_p
+        clc
+        adc tp_m
+        sta tp_p
+        lda tp_p+1
+        adc tp_m+1
+        sta tp_p+1
+:       dey
+        bne @b
+        rts
+
 ; rnd: A = 0 to A-1, by chance (the raster, the frames, the last one)
 rnd:    sta rn_n
         lda seed
@@ -792,6 +1003,8 @@ again:  lda last_ph             ; the last phrase once more
 ; sq_play: the phrase A from its start, in the key trans
 sq_play:
         sta last_ph
+        lda #0                  ; (listening: no taps counted)
+        sta tp_on
         jsr sq_stop
         ldx last_ph
         jsr phr_at
@@ -2982,21 +3195,21 @@ txt_title:   fcode "CARDS  V", CARDS_VERSION, "  "
 ch_t_title:  .byte "CARDS  V", CARDS_VERSION, " OPEN A STACK      DRIVE", 0
         .assert .strlen("CARDS  V") + .strlen(CARDS_VERSION) + 18 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 txt_bar:     .byte "{", KEY_LEFT, CH_LEFT, "}"
-             fcode "BACK "
+             fcode " BACK"
              .byte $20, "{", KEY_RIGHT, CH_RIGHT, "}"
-             fcode "NEXT "
+             fcode " NEXT"
              .byte $20, "{", KEY_F3
              fcode "F3"
              .byte "}"
-             fcode "MAP "
+             fcode " MAP"
              .byte $20, "{", KEY_F5
              fcode "F5"
              .byte "}"
-             fcode "OPEN "
+             fcode " OPEN"
              .byte $20, "{", $20
              fcode "SPACE"
              .byte "}"
-             fcode "AGAIN "
+             fcode " AGAIN"
              .byte 0
 txt_of:      fcode " OF "
              .byte 0
@@ -3009,6 +3222,14 @@ txt_wrong:   fcode "Not that one. SPACE: hear it again"
 txt_low:     fcode "Too low: go up"
              .byte 0
 txt_high:    fcode "Too high: go down"
+             .byte 0
+txt_soon:    fcode "Tap "
+tap_d1:      fcode "2 came too soon. Tap it again"
+             .byte 0
+txt_late:    fcode "Tap "
+tap_d2:      fcode "2 came too late. Tap it again"
+             .byte 0
+txt_slow:    fcode "Tap again from the start"
              .byte 0
 txt_hz:      fcode " HZ"
              .byte 0
@@ -3132,6 +3353,21 @@ sc_c:      .res 1
 sc_jmp:    .res 3               ; (3: the vector never on a page's last byte)
 want:      .res 1               ; WANT: the note, 1: waiting for it
 want_on:   .res 1
+tp_on:     .res 1               ; TAP: 1: taps wanted
+tp_n:      .res 1               ;  the times between them, their units
+tp_e:      .res 1               ;  in all, each
+tp_u:      .res TAP_MAX
+tp_i:      .res 1               ;  the taps so far, the last's frame,
+tp_last:   .res 1               ;  the frames between
+tp_d:      .res TAP_MAX
+tp_prev:   .res 1               ;  SPACE held; a tap sounding
+tp_snd:    .res 1
+tp_all:    .res 2               ;  judged: U, U / 2, the products
+tp_h:      .res 2
+tp_m:      .res 2
+tp_p:      .res 2
+tp_q:      .res 2
+tp_a:      .res 1
 jd_n:      .res 1
 jd_w:      .res 1
 ask_ph:    .res 1               ; the phrase asked, the last one played

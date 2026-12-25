@@ -1,0 +1,416 @@
+; RHYTHM: the second stack of lessons (docs/LESSONS.md): the beat, its
+; tempo, the bar in four and three, the beat cut in two and four, rests,
+; short and long notes, and rhythms tapped back on SPACE (TAP). Swing and
+; syncopation are for later. The lines: docs/CARDS.md. All written for this.
+
+STACK RHYTHM
+
+; the first is a tap's sound too
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST HAT   AD=03 SR=00 WAVE=NOI
+INST TONE  AD=0A SR=99 WAVE=TRI
+INST BASS  AD=09 SR=66 WAVE=PUL PULSE=30%
+
+; ---- the beat
+
+PHRASE GROOVE
+  A: T112 @"KICK" O2 [C4R4C8C8R4]2
+  B: @"SNARE" O5 [R4C4R4C4]2
+  C: @"HAT" O7 L8 [CCCCCCCC]2
+PHRASE NOBEAT  T112 @"TONE" O4 E8 R4. G16 R2 C8 R8. A8 R16 E16 R4 D2
+PHRASE SLOW    T60  O5 L4 CCCC
+PHRASE WALK    T100 O5 L4 CCCCCC
+PHRASE FAST    T160 O5 L4 CCCCCCCC
+PHRASE FIVE    T100 O5 L4 CCCCC
+
+; ---- the bar
+
+PHRASE PLAIN8  T112 O5 L4 CCCCCCCC
+PHRASE FOUR    T112 O5 L4 [GCCC]3
+PHRASE THREE   T112 O5 L4 [GCC]4
+PHRASE WALTZ   =THREE
+  A: T126 @"BASS" L4 O2 CRR<GRR>CRR<GRR
+  B: @"TONE" L4 O4 R(EG)(EG)R(DF)(DF)R(EG)(EG)R(DF)(DF)
+PHRASE WALTZ2  =THREE
+  A: T140 @"KICK" L4 O2 [CRR]4
+  B: @"HAT" L4 O7 [RCC]4
+PHRASE MARCH   =FOUR
+  A: T126 @"BASS" L4 O2 CR<GR>CR<GR>
+  B: @"TONE" L4 O4 R(EG)R(DF)R(EG)R(DF)
+PHRASE MARCH2  =FOUR
+  A: T126 @"KICK" L4 O2 [CRRR]3
+  B: @"SNARE" L4 O5 [RRCR]3
+  C: @"HAT" L4 O7 [RCRC]3
+
+PHRASE KICKS   T112 @"KICK" O2 L2 CCCC
+PHRASE KSNARE
+  A: T112 @"KICK" O2 L4 [CRCR]2
+  B: @"SNARE" O5 L4 [RCRC]2
+PHRASE KSHAT
+  A: T112 @"KICK" O2 L4 [CRCR]2
+  B: @"SNARE" O5 L4 [RCRC]2
+  C: @"HAT" O7 L8 [CCCCCCCC]2
+
+; ---- the beat cut up
+
+PHRASE ONES
+  A: T92 @"KICK" O2 L4 CCCC
+  B: @"TONE" O4 L4 CEGE
+PHRASE TWOS
+  A: T92 @"KICK" O2 L4 CCCC
+  B: @"TONE" O4 L8 CCEEGGEE
+PHRASE FOURS
+  A: T92 @"KICK" O2 L4 CCCC
+  B: @"TONE" O4 L16 CCCCEEEEGGGGEEEE
+PHRASE N1      =ONE
+  A: T84 @"KICK" O2 L4 CCCC
+  B: O5 L4 CCCC
+PHRASE N2      =TWO
+  A: T84 @"KICK" O2 L4 CCCC
+  B: O5 L8 CCCCCCCC
+PHRASE N4      =FOURTH
+  A: T84 @"KICK" O2 L4 CCCC
+  B: O5 L16 CCCCCCCCCCCCCCCC
+PHRASE WHOLES
+  A: T112 @"TONE" O4 Q8 C1 C2C2 C4C4C4C4 C8C8C8C8C8C8C8C8
+  B: @"KICK" O2 L4 CCCCCCCCCCCCCCCC
+
+; ---- silence
+
+PHRASE FULL    T112 @"BASS" O2 L8 CCCCCCCC CCCCCCCC
+PHRASE HOLES   T112 @"BASS" O2 L8 CRCCRCCR CRCCRCCR
+PHRASE HOLED
+  A: T112 @"BASS" O2 L8 CRCCRCCR CRCCRCCR
+  B: @"HAT" O7 L4 CCCCCCCC
+PHRASE R2      =SECOND T112 O5 L4 GRCCGRCC
+PHRASE R3      =THIRD  T112 O5 L4 GCRCGCRC
+PHRASE R4      =LAST   T112 O5 L4 GCCRGCCR
+
+; ---- short and long
+
+PHRASE STAC    T112 @"TONE" O4 L4 Q2 CDEFGFED C
+PHRASE LEGA    T112 @"TONE" O4 L4 Q8 CDEFGFED C2
+
+; ---- to tap back
+
+PHRASE TAP1    T100 O5 L4 CCRCC
+PHRASE TAP2    T100 O5 C4 C8C8 C4 C4
+PHRASE TAP3    T100 O5 C8C8 C4 C8C8 C4 C4
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Rhythm"
+  TEXT 4 3 35
+  | PITCH was about *which* note. This is
+  | about *when*.
+  |
+  | You need no notes at all for it: a
+  | drum will do, or a finger on a
+  | table.
+  |
+  | Tap your foot to this. What your
+  | foot found is the *beat*.
+  BUTTON 15 3 1 "Listen": PLAY GROOVE
+  BUTTON 15 17 2 "No beat": PLAY NOBEAT
+  TEXT 18 3 35
+  | To the second one no foot can tap:
+  | the notes come, but nothing says
+  | when the next one will.
+  ON OPEN: WAIT 0.5; PLAY GROOVE
+
+CARD TEMPO "The beat"
+  TEXT 4 3 35
+  | The beat is a steady pulse, like
+  | steps when you walk. All the times
+  | between are the same.
+  |
+  | How fast it goes is the *tempo*,
+  | counted in beats a minute.
+  BUTTON 12 3 1 "60, a clock's tick": PLAY SLOW
+  BUTTON 14 3 2 "100, a walk": PLAY WALK
+  BUTTON 16 3 3 "160, a run": PLAY FAST
+  TEXT 19 3 35
+  | Most songs lie between 70 and 140.
+  ON OPEN: WAIT 0.3; PLAY WALK
+
+CARD STEADY "Your own beat"
+  TEXT 4 3 35
+  | Now you make one. Tap the *SPACE* bar
+  | five times, evenly.
+  |
+  | Any tempo will do. Only the times
+  | between the taps count: they should
+  | all be the same.
+  BUTTON 12 3 1 "Hear five": PLAY FIVE; WAIT; TAP FIVE
+  TEXT 15 3 35
+  | If a tap comes too soon or too late,
+  | the line at the bottom says which.
+  | It helps to count aloud.
+  ON OPEN: TAP FIVE
+  ON RIGHT: SAY "Steady! > is the next card."
+
+CARD BAR "The bar"
+  TEXT 4 3 35
+  | Eight beats, all alike, are hard to
+  | count. So music makes one of them
+  | stronger, and starts again at 1:
+  TEXT 8 6 20 GREEN
+  | 1 2 3 4 1 2 3 4
+  TEXT 9 6 20
+  | X . . . X . . .
+  BUTTON 11 3 1 "All alike": PLAY PLAIN8
+  BUTTON 11 18 2 "A strong 1": PLAY FOUR
+  TEXT 14 3 35
+  | Four beats, the first one strong:
+  | that is a *bar*, or measure. Nearly
+  | every song you know is built of
+  | bars like this one.
+  ON OPEN: WAIT 0.3; PLAY PLAIN8; WAIT; PLAY FOUR
+
+CARD WALTZ "Three to a bar"
+  TEXT 4 3 35
+  | A bar may have three beats too, and
+  | turn round and round: a *waltz*.
+  TEXT 7 6 25 GREEN
+  | 1 2 3 1 2 3 1 2 3
+  TEXT 8 6 25
+  | X . . X . . X . .
+  BUTTON 10 3 1 "Three": PLAY THREE
+  BUTTON 10 14 2 "Four": PLAY FOUR
+  BUTTON 10 24 3 "A waltz": PLAY WALTZ
+  TEXT 13 3 35
+  | How many beats a bar has is its
+  | *metre*. It is written 3/4 or 4/4:
+  | say "three four", "four four".
+  |
+  | To find it, listen for the strong
+  | beat and count until the next one.
+  ON OPEN: WAIT 0.3; PLAY THREE; WAIT; PLAY WALTZ
+
+CARD METRE QUIZ "Three or four?"
+  QUESTION
+  TEXT 4 3 35
+  | Count from one strong beat to the
+  | next. How many are there?
+  BUTTON 7 3 1 "Three": ANSWER THREE
+  BUTTON 7 16 2 "Four": ANSWER FOUR
+  BUTTON 10 3 3 "Another": SAY ""; ASK WALTZ WALTZ2 MARCH MARCH2
+  TEXT 13 3 35
+  | SPACE plays it again. The low sound
+  | is on the 1.
+  ON OPEN: WAIT 0.5; ASK WALTZ WALTZ2 MARCH MARCH2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD DRUMS "A bar of drums"
+  TEXT 4 3 35
+  | The *kick* on 1 and 3, the *snare* on
+  | 2 and 4, the *hat* between: most
+  | songs start from this.
+  TEXT 9 3 5
+  |  \
+  | hat\
+  | snare\
+  | kick
+  TEXT 8 10 20 GREEN
+  | 1 . 2 . 3 . 4 .
+  TEXT 9 10 20
+  | X X X X X X X X\
+  | . . X . . . X .\
+  | X . . . X . . .
+  BUTTON 14 3 1 "Kick": PLAY KICKS
+  BUTTON 14 13 2 "and snare": PLAY KSNARE
+  BUTTON 16 3 3 "and hat": PLAY KSHAT
+  TEXT 19 3 35
+  | Three voices, and the SID has just
+  | three.
+  ON OPEN: WAIT 0.3; PLAY KICKS; WAIT; PLAY KSNARE; WAIT; PLAY KSHAT
+
+CARD CUT "Cutting the beat"
+  TEXT 4 3 35
+  | The hat was twice as fast as the
+  | beat. Cut a beat in *two*, then the
+  | halves again: *four*.
+  BUTTON 8 3 1 "One to a beat": PLAY ONES
+  BUTTON 10 3 2 "Two:  1 and 2 and": PLAY TWOS
+  BUTTON 12 3 3 "Four: 1 e and a": PLAY FOURS
+  TEXT 15 3 35
+  | The kick keeps the beat in all three.
+  | The tempo has *not* changed, though it
+  | feels faster: there are more notes in
+  | the same time.
+  ON OPEN: WAIT 0.3; PLAY ONES; WAIT; PLAY TWOS; WAIT; PLAY FOURS
+
+CARD LENGTHS "Their names"
+  TEXT 4 3 35
+  | A note as long as a bar of four is a
+  | *whole* note. The others are its
+  | parts:
+  TEXT 8 4 16
+  | whole\
+  | half\
+  | quarter\
+  | eighth\
+  | sixteenth
+  TEXT 8 16 20 GREEN
+  | 4 beats\
+  | 2 beats\
+  | 1 beat\
+  | 2 to a beat\
+  | 4 to a beat
+  BUTTON 14 3 1 "Whole to eighth": PLAY WHOLES
+  TEXT 17 3 35
+  | So 4/4 says: four *quarters* to a bar.
+  | And 3/4: three of them.
+  ON OPEN: WAIT 0.3; PLAY WHOLES
+
+CARD MANY QUIZ "How many to a beat?"
+  QUESTION
+  TEXT 4 3 35
+  | The kick is the beat. How many notes
+  | does the other sound play to each?
+  BUTTON 8 3 1 "One, quarters": ANSWER ONE
+  BUTTON 10 3 2 "Two, eighths": ANSWER TWO
+  BUTTON 12 3 3 "Four, sixteenths": ANSWER FOURTH
+  BUTTON 15 3 4 "Another": SAY ""; KEY ANY; ASK N1 N2 N4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK N1 N2 N4
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD RESTS "Silence counts"
+  TEXT 4 3 35
+  | One note, over and over. First on
+  | every eighth, then with some left
+  | out:
+  TEXT 8 5 20 GREEN
+  | 1 . 2 . 3 . 4 .
+  TEXT 9 5 20
+  | X . X X . X X .
+  BUTTON 11 3 1 "All": PLAY FULL
+  BUTTON 11 12 2 "With gaps": PLAY HOLES
+  BUTTON 13 3 3 "Gaps and beat": PLAY HOLED
+  TEXT 16 3 35
+  | A silence has a length, as a note
+  | does. It is called a *rest*, and you
+  | count through it. The gaps are what
+  | makes the second one move.
+  ON OPEN: WAIT 0.3; PLAY FULL; WAIT; PLAY HOLES; WAIT; PLAY HOLED
+
+CARD WHERE QUIZ "Where is the gap?"
+  QUESTION
+  TEXT 4 3 35
+  | Four beats, the high one is 1. One
+  | beat is silent. Which?
+  BUTTON 7 3 2 "The second": ANSWER SECOND
+  BUTTON 9 3 3 "The third": ANSWER THIRD
+  BUTTON 11 3 4 "The fourth": ANSWER LAST
+  BUTTON 14 3 5 "Another": SAY ""; ASK R2 R3 R4
+  TEXT 17 3 35
+  | Keep counting in the gap: 1 2 3 4.
+  ON OPEN: WAIT 0.5; ASK R2 R3 R4
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD TAPGAP QUIZ "Tap with a gap"
+  QUESTION
+  TEXT 4 3 35
+  | Listen, then tap it on *SPACE*. Count
+  | the 3, but leave it silent. The last
+  | tap is the next bar's 1.
+  TEXT 8 6 20 GREEN
+  | 1 2 3 4 1
+  TEXT 9 6 20
+  | X X . X X
+  BUTTON 12 3 1 "Hear it": SAY ""; PLAY TAP1; WAIT; TAP TAP1
+  TEXT 15 3 35
+  | Your own tempo is fine.
+  ON OPEN: WAIT 0.5; PLAY TAP1; WAIT; TAP TAP1
+  ON RIGHT: SAY "Right! You heard the silence."
+
+CARD GATE "Short and long"
+  TEXT 4 3 35
+  | The same notes at the same times,
+  | played in two ways.
+  BUTTON 7 3 1 "Short": PLAY STAC
+  BUTTON 7 14 2 "Long": PLAY LEGA
+  TEXT 10 3 35
+  | Short, with air after each note, is
+  | *staccato*. Long, each note reaching
+  | the next, is *legato*.
+  |
+  | The rhythm is the same: it is made
+  | by where notes *begin*. Where they
+  | end gives them their manner.
+  TEXT 19 3 35
+  | In the SID one bit does it, the
+  | *gate*: on, a note begins; off, it
+  | dies away.
+  ON OPEN: WAIT 0.3; PLAY STAC; WAIT; PLAY LEGA
+
+CARD TAPTWO QUIZ "Long and short"
+  QUESTION
+  TEXT 4 3 35
+  | Tap this one. The 2 is cut in two:
+  TEXT 6 6 20 GREEN
+  | 1 . 2 . 3 . 4
+  TEXT 7 6 20
+  | X . X X X . X
+  TEXT 9 3 35
+  | Say it first: long, short short,
+  | long, long.
+  BUTTON 12 3 1 "Hear it": SAY ""; PLAY TAP2; WAIT; TAP TAP2
+  ON OPEN: WAIT 0.5; PLAY TAP2; WAIT; TAP TAP2
+  ON RIGHT: SAY "Right! Long, short short, long."
+
+CARD TAPEAR QUIZ "By ear"
+  QUESTION
+  TEXT 4 3 35
+  | The last one, and no picture: listen,
+  | then tap what you heard. Seven taps.
+  BUTTON 8 3 1 "Hear it": SAY ""; PLAY TAP3; WAIT; TAP TAP3
+  BUTTON 8 16 2 "Show it": SHOW PICTURE
+  TEXT 11 6 20 GREEN IN PICTURE
+  | 1 . 2 . 3 . 4 . 1
+  TEXT 12 6 20 IN PICTURE
+  | X X X . X X X . X
+  ON OPEN: WAIT 0.5; PLAY TAP3; WAIT; TAP TAP3
+  ON RIGHT: SHOW PICTURE; SAY "Right! And all by ear."
+
+CARD CLOCK "How the computer counts"
+  TEXT 4 3 35
+  | This program looks at the time 50
+  | times a second, 60 in America, each
+  | time the picture is drawn. A note can
+  | only begin at one of those moments.
+  |
+  | At 120 beats a minute a beat is half
+  | a second: *25* such steps, or *30*.
+  |
+  | Half of 25 is 12 and a half. So one
+  | eighth gets 12 steps, the next 13.
+  | A hundredth of a second: nobody has
+  | complained yet.
+  BUTTON 19 3 1 "The groove again": PLAY GROOVE
+
+CARD END "That is rhythm"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *beat* is steady; the *tempo* says\
+  | how fast.
+  |
+  | Three or four beats make a *bar*,\
+  | the first one strong.
+  |
+  | Beats are cut in two and four.
+  |
+  | A *rest* has a length too.
+  |
+  | Tap along with a song: find its 1.
+  BUTTON 21 3 1 "From the start": GO FIRST
+  BUTTON 21 24 2 "By ear": GO TAPEAR
+  ON OPEN: WAIT 0.3; PLAY GROOVE

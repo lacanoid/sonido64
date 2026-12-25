@@ -185,7 +185,7 @@ l_keys: ldx #0
         .ifdef C128
         .assert * <= KEEP, error, "the launcher does not fit in the tape buffer before KEEP"
         .elseif .not .defined(IN_NUCLEUS)
-        .assert * <= $03FC, error, "the launcher does not fit in the tape buffer"
+        .assert * <= MEM_HOME, error, "the launcher does not fit in the tape buffer before HOME"
         .endif
 
 .ifndef LAUNCH_ONLY            ; (READ: the launcher alone, for EDIT; no shell)

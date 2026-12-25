@@ -196,6 +196,7 @@ start:
 :
         .endif
         jsr draw_all
+        jsr hm_back             ; home, if the program took it (home.inc)
         jsr ap_load             ; the apps table (-APPS), if there is one
         jsr ps_start            ; the place kept (persist.inc), read
         lda back
@@ -253,7 +254,7 @@ main_loop:
 ; ---------------------------------------------------------------------------
 ; Start-up and the way out
 
-; copy_parts: HICODE to $7400 first (in the file it is after the font,
+; copy_parts: HICODE to $7300 first (in the file it is after the font,
 ; maybe where the font goes), then the font to $3800 (the launcher:
 ; sh_start), from its end down: in the file it may reach past $3800
 ; (MAIN ends at $4D00)
@@ -287,9 +288,15 @@ copy_parts:
         lda #>__HICODE3_RUN__
         sta ptr3+1
         ldx #>__HICODE3_SIZE__+1
-        .if MB_SMALL
-        jsr cp_back             ; (the small build: its image below it,
-        .else                   ;  overlapping: copied from the end down)
+        .if MB_SMALL            ; (the small build: its image may lie over it
+        lda ptr+1               ;  on either side: below it, copied from the
+        cmp ptr3+1              ;  end down; $4900 is a page)
+        bcs :+
+        jsr cp_back
+        jmp :++
+:       jsr cp_pages
+:
+        .else
         jsr cp_pages
         .endif
         jsr cs_put              ; KICK64's stub at $8000 again (KD_KICK)
@@ -299,13 +306,13 @@ copy_parts:
         .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
         .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
         .if MB_SMALL
-        .assert __HICODE3_LOAD__ <= __HICODE3_RUN__, error, "HICODE3: its image above it (cp_back copies upwards only)"
+        .assert <__HICODE3_RUN__ = 0, error, "HICODE3: not at a page (copy_parts)"
         .else
         .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + __HICODE3_SIZE__ <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
         .endif
         ; (its bytes all below $4900, none written before it is read: the
         ;  whole pages' rest, past its end, lands past its end too)
-        .assert __HICODE_SIZE__ < $C00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
+        .assert __HICODE_SIZE__ < $D00, error, "HICODE: past $7FFF (KICK64's stub at $8000)"
 .if MB_ROMFONT
         rts
 .else
@@ -955,6 +962,8 @@ k_open_d:
         jsr put_sw
 :       lda #0
         sta BUF,y
+        lda k_dev               ; home's path before the program's name
+        jsr hm_line             ;  (common/home.inc)
         jmp run_go
 ; put_sw: " /" and the switch's letter A at BUF + Y (Y after it)
 put_sw: pha
@@ -1536,6 +1545,101 @@ nav_name:
         lda #>txt_dots
         sta ptr3+1
         rts
+
+; Home: run64 in a folder of a big drive (docs/INSTALL.md); in HICODE,
+; which starts a page lower for it (0.82)
+        .pushseg
+        .segment "HICODE"
+HM_LINE  = 1
+HM_NAMES = 1
+HM_DEV   = mb_drive
+HM_NAMECODE = 1
+        .include "home.inc"
+
+; hm_nav: at a start without a place kept, on home's drive: down to home
+; from the root, its folders the navigation bar's levels
+hm_nav: lda drive
+        cmp mb_drive
+        bne @r
+        jsr hm_ok
+        bcs @r
+        ldx drive
+        jsr nav_at0             ; (the top's name, not read: "/")
+        lda #0
+        sta nav_d,x
+        sta nav_y
+@l:     ldx drive
+        lda nav_d,x
+        inc nav_d,x
+        jsr nav_at
+        ldx nav_y
+        ldy #0
+@c:     lda HM_PATH,x
+        inx
+        cmp #'/'
+        beq @e
+        sta (ptr3),y
+        iny
+        bne @c
+@e:     lda #0
+        sta (ptr3),y
+        stx nav_y
+        cpx HM_LEN
+        bcc @l
+        jsr ps_cd
+        bcc @r
+        ldx drive               ; (gone: the root)
+        lda #0
+        sta nav_d,x
+@r:     rts
+nav_at0: txa
+        asl a
+        asl a
+        asl a
+        asl a
+        tay
+        lda #'/'
+        sta nav_r,y
+        rts
+
+        .if MB_PERSIST
+; hm_keep: HOME with the place in the REU (ps_rput); hm_back: HOME from
+; there when the program Minibench is back from took it with the tape
+; buffer (a start that is not back: RUN64's say)
+hm_keep:
+        ldx #HM_N-1
+:       lda HM_MARK,x
+        sta PS_BUF+PB_HOME,x
+        dex
+        bpl :-
+hm_r1:  rts
+hm_back:
+        lda back
+        beq hm_r1
+        lda HM_MARK
+        cmp #HM_SET
+        beq hm_r1
+        jsr xd_here
+        bne hm_r1
+        jsr ps_rxn
+        xcall "rx_get"
+        bcs hm_r1
+        jsr ps_ok
+        bcs hm_r1
+        lda PS_BUF+PB_HOME
+        cmp #HM_SET
+        bne hm_r1
+        ldx #HM_N-1
+:       lda PS_BUF+PB_HOME,x
+        sta HM_MARK,x
+        dex
+        bpl :-
+        rts
+        .else
+hm_back = nav_rts
+nav_rts: rts
+        .endif
+        .popseg
 
 ; The file API (docs/FILEAPI.md, step 3): the directory's lines through
 ; f_dir, xdos64's library or the stub, made records by fdir.inc
@@ -3087,28 +3191,33 @@ tb_run: lda mk
         bpl @r
 @fast:  jsr tb_xd                ; xdos64's guard: its launcher sets the
         beq @f15                ;  speed after the load (0.78)
+        lda IGONE               ; BASIC's next statement goes through the
+        sta tbs_lo+1            ;  stub
+        sta tbs_j+1
+        lda IGONE+1
+        sta tbs_hi+1
+        sta tbs_j+2
+        lda HM_MARK             ; HOME there (home.inc): not over it, but at
+        cmp #HM_SET             ;  BUF's end (0.82)
+        beq tb_buf
         ldx #TBS_N-1            ; the stub at the tape buffer's end
 :       lda tbs_img,x
         sta TBS_AT,x
         dex
         bpl :-
-        lda IGONE               ; BASIC's next statement goes through it
-        sta TBS_AT+tbs_lo-tbs_img+1
-        sta TBS_AT+tbs_j-tbs_img+1
-        lda IGONE+1
-        sta TBS_AT+tbs_hi-tbs_img+1
-        sta TBS_AT+tbs_j-tbs_img+2
         lda #<TBS_AT
+        ldx #>TBS_AT
         sta IGONE
-        lda #>TBS_AT
-        sta IGONE+1
+        stx IGONE+1
 @f15:   lda #15
 @r:     rts
+tb_buf: jmp tb_buf1
 
 ; tbs_img: copied to TBS_AT for a program to run fast: at its first BASIC
 ; statement (its SYS, after the launcher's LOAD), full speed, IGONE as it
 ; was, then that statement. The tape buffer's last bytes and the 4 unused
-; after it, $03EE-$03FF: past the launcher (asserted)
+; after it, $03EE-$03FF: past the launcher (asserted); HOME is there on a
+; big drive: BUF's end then (the program reads its arguments after it ran)
 tbs_img:
         lda #15
         sta U64_TURBO
@@ -3119,7 +3228,34 @@ tbs_hi: lda #0
 tbs_j:  jmp 0
 TBS_N = * - tbs_img
 TBS_AT = TBUFFR + $C4 - TBS_N   ; (to $03FF)
+TBS_BF = BUF + 89 - TBS_N       ; (BUF's last bytes, with HOME)
         .assert __LAUNCH_RUN__ + __LAUNCH_SIZE__ <= TBS_AT, lderror, "TURBO's stub (tbs_img) over the launcher"
+
+        .pushseg
+        .segment "CODE"
+; tb_buf1: tb_run's stub at BUF's end, HOME being where it goes else; the
+; command line reaches it: none, the program runs at 1 MHz
+tb_buf1:
+        ldx #$FF
+:       inx
+        cpx #TBS_BF-BUF
+        bcs @slow
+        lda BUF,x
+        bne :-
+        ldx #TBS_N-1
+:       lda tbs_img,x
+        sta TBS_BF,x
+        dex
+        bpl :-
+        lda #<TBS_BF
+        sta IGONE
+        lda #>TBS_BF
+        sta IGONE+1
+        lda #15
+        rts
+@slow:  lda #0
+        rts
+        .popseg
 
 ; tb_start: TURBO on a U64: back from a program, as the user left it;
 ; else ON when the CPU runs fast now (measured), else AUTO; then
@@ -3832,7 +3968,7 @@ ult_find:
 
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "MINIBENCH V", MB_VERSION
-        .segment "HICODE"       ; ($7400, copied at start: copy_parts)
+        .segment "HICODE"       ; ($7300, copied at start: copy_parts)
         .include "feedback.inc"
         .segment "CODE"
 .endif

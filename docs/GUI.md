@@ -5,6 +5,7 @@ How the programs made here (KLING, Minibench, and those to come, such as the [te
 ## Principles
 
 - **Direct and visible.** What can be done is on the screen: the buttons name the actions, the chosen item is lit, the state is shown (the drive, the machine, the version). No hidden modes; when there is a mode (picking a target), the pointer and a message say so.
+- **Room between things.** Two different things (a key and its label, a text and a button, two columns) do not touch: a space or an empty row between them, where there is room (the user, 2026-12-25).
 - **Every way of working, always.** Keyboard, joystick and mouse all work, at the same time, without settings. The program starts without a mouse and notices one when it moves.
 - **Keyboard first.** Every action has a key, and the key is shown in its button. The mouse and the joystick add to the keys; nothing needs them.
 - **Immediate.** A change takes effect at once (KLING plays every change); there is no "apply". Undo is offered where it is cheap (revert, A/B slots).

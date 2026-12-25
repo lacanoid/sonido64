@@ -25,10 +25,16 @@ load_info:
         lda #0
         sta info
 .ifdef BATCH
+        lda #.strlen(INFO_FILE)+3 ; (in home's folder, when it has one;
+        ldx #<info_home         ;  else as it was: the name alone)
+        ldy #>info_home
+        jsr hm_name
+        cpx #<info_home
+        bne :+
         lda #.strlen(INFO_FILE)
         ldx #<info_name
         ldy #>info_name
-        jsr SETNAM
+:       jsr SETNAM
         lda sh_drive
         ldx #<INFO_BUF
         ldy #>INFO_BUF
@@ -368,9 +374,45 @@ list_names:
 
 ; ---------------------------------------------------------------------------
 
+.ifdef BATCH
+; Home: run64 in a folder of a big drive (docs/INSTALL.md): "*:NAME" there
+HM_LINE  = 1
+HM_NAMES = 1
+HM_DEV   = sh_drive
+        .include "home.inc"
+; hm_kept: HOME kept in CLI's file (so in the REU with it), and back when
+; the program took it with the tape buffer
+hm_keep:
+        ldx #HM_N-1
+:       lda HM_MARK,x
+        sta hm_k,x
+        dex
+        bpl :-
+hm_r1:  rts
+hm_back:
+        lda HM_MARK
+        cmp #HM_SET
+        beq hm_r1
+        lda hm_k
+        cmp #HM_SET
+        bne hm_r1
+        ldx #HM_N-1
+:       lda hm_k,x
+        sta HM_MARK,x
+        dex
+        bpl :-
+        rts
+hm_k:   .res HM_N, 0
+.endif
+
 ; spec: a drive before a program's name: "*:" CLI's own, "8:" drive 8;
 ; ldev the drive to load from (else the current one), Y past it
-spec:   lda drive
+spec:
+.ifdef BATCH
+        lda #0
+        sta sp_h
+.endif
+        lda drive
         sta ldev
         lda line,y
         cmp #'*'
@@ -380,6 +422,13 @@ spec:   lda drive
         bne @r
         lda sh_drive
         sta ldev
+.ifdef BATCH
+        jsr hm_ok               ; (home there: sp_h, cmd_run)
+        bcs :+
+        lda #3
+        sta sp_h
+:
+.endif
         iny
         iny
 @r:     rts
@@ -733,6 +782,7 @@ ownlen = * - own
 hl_txt: .byte "HELP "           ; NAME /? (tq_help)
 hl_n = * - hl_txt
 
+info_home: .byte "//:"
 info_name: .byte INFO_FILE
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
 txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
@@ -753,6 +803,9 @@ wn:     .res 1
 cnt:    .res 1
 xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1
+.ifdef BATCH
+sp_h:   .res 1                  ; 3: "*:" and home on CLI's drive ("//:")
+.endif
 ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1
 .ifdef BATCH
