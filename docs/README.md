@@ -1,70 +1,115 @@
 # Documentation
 
-**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): the core xdos64; the shells Minibench, imon and CLI (imon and CLI improve on the first run64's kmon64); the commands INFO, CHOOSE, ALARM CLOCK, KEYCAPS, PREFS, MIDIPLAY, KLANG; the boot cartridges KICK64 and KICK128; C128 mode's CLI128 and PREFS128; and the demos BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE, RASTER; the apps Sonido64 (the SID sound effect editor the project began as) txed64 (the text and BASIC editor) and READ (the text reader). Back to the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, keys, changelog).
+**run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64). The aim is a collection of nice, interoperable, user-friendly **sound apps** (KLING, MIDIPLAY, KLANG and more); the system (the core xdos64, the shells Minibench, imon and CLI, the commands, the boot cartridges) grows as their by-product ([NEEDS.md](NEEDS.md)). Back to the [project page](../README.md) (download, building, KLING's keys, the changelog).
 
-**Why**: the aim is a collection of nice, interoperable, user-friendly **sound apps** for the C64 (KLING, MIDIPLAY, KLANG and more). They need a common system, so run64 grows as their by-product: building the apps shows what the system really needs ([NEEDS.md](NEEDS.md)).
+**Latest release: 0.83** (2026-12-20); 0.84 is being made. What is new: the [changelog](../README.md#changelog), newest first; what to try on the machine: the [TO TEST list](../data/examples/totest.chk.txt). Every program with its version: [the programs](#the-programs), below.
 
-**Latest release: 0.73** (2026-12-14): what is new in the [release notes](../README.md#changelog) (the changelog, newest first), and what to try on the machine in the [TO TEST list](../data/examples/totest.chk.txt).
+## The documents
 
-**What comes next:** the [ROADMAP](ROADMAP.md): what is queued, in order, and what is planned.
+Every page here, the most important first within each group and the groups in order. On the disk, a short manual in text files, `MANUAL.TXT` and the ones it lists (sources in `data/manual/`), opened from Minibench.
 
-## Contents
+### Start here
 
-### For users: using run64
+- [ROADMAP.md](ROADMAP.md): what is queued, in order, and what is planned; how far each project has got.
+- [APPS.md](APPS.md): how to write an app for run64, KLING the worked example; the way into everything below.
+- [GLOSSARY.md](GLOSSARY.md): the words used throughout.
 
-- **Start here:** the [project page](https://github.com/lacanoid/sonido64/blob/main/README.md) (download, building, KLING's keys, the changelog); on the disk, a short manual in text files, `MANUAL.TXT` and the others it lists (sources in `data/manual/`), opened from Minibench.
-- **The shells:** [MINIBENCH.md](MINIBENCH.md) (the file list, the short list, fake folders, the drives, TURBO), then [SHELL.md](SHELL.md) (what every shell shares) and [CLI.md](CLI.md) (imon, CLI, the commands); [RUNNING.md](RUNNING.md): running a program and coming back.
-- **The apps:**
-  - KLING, the sound effect editor: [SPEC.md](SPEC.md) section 1 (what the fields mean), [FILES.md](FILES.md) (its files).
-  - [MIDIPLAY](MIDI.md), the MIDI player: MIDI files on one or two SIDs with an instrument library (`GM.IN64`).
-  - [LESSONS](LESSONS.md), music theory to play as a game: one shell playing stacks of cards (HyperCard's way), notation, chord names, stars and saves; designed.
-  - [ORGEL](ORGEL.md), the C64 as a live instrument: every SID, piano, two manuals coupled, accordion basses, Jankó; an arpeggiator and a step sequencer; designed.
-  - [KLANG](KLANG.md), the instrument editor: browse a library, play it from the keyboard, change its bytes.
-  - [txed64](EDITOR.md), the text and BASIC editor.
-  - [READ](READ.md), the text reader: a text a page at a time, a little Markdown, links between texts; EDIT goes on to txed64.
-  - [ISHOWSPEED](ISHOWSPEED.md): how fast is the disk?
-  - [SYSINFO](SYSINFO.md): what is this machine? INFO's report in a window with tabs.
-  - [CALC](CALC.md), an RPN calculator in the way of the classic scientific and programmer's pocket calculators (0.05: the RPN core, the scientific functions and statistics, INTEGER mode, keystroke programs and NAME.CAL files; light and dark).
-  - The languages, FORTRAN, COBOL and APL: [LANGUAGES.md](LANGUAGES.md); BASIC's screen, key and sound words (Sinclair's and V2's) in each: [BASICWORDS.md](BASICWORDS.md); a fourth, xBase (a dot prompt, dBase III's language, `.DBF` tables shared with COBOL), designed: [XBASE.md](XBASE.md); a fifth, FORTH (an interactive Forth, `.FTH` text files, MAKE of stand-alone programs), 0.03 built (steps 1-3): [FORTH.md](FORTH.md); a sixth, ALJABR64 (symbolic math: exact fractions and big numbers, expand, diff, solve, rewrite rules), designed: [ALJABR64.md](ALJABR64.md).
-  - SNOBOL, a language for text (SNOBOL4's patterns as values, REGEX inside them, `.SNO` files), designed: [SNOBOL.md](SNOBOL.md).
-  - The commands and demos (ALARM CLOCK, INFO, CHOOSE, KEYCAPS, PREFS (PREFERENCES.md), BOXES, PLANETS, LISSAJOUS, BALLS, PUZZLE, UILAB): [CLI.md](CLI.md#commands); RASTER, raster effects from display lists: [RASTER.md](RASTER.md); every program with its version: [the programs](#the-programs), below.
-- **How sounds are made:** [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer, effects and instruments, an instrument's 16 bytes as a synth patch with recipes; figures computed from the engine.
-- **The words used:** [GLOSSARY.md](GLOSSARY.md).
+### The sound apps
 
-### For developers: writing programs, the system
+- [SPEC.md](SPEC.md): KLING, the sound effect editor (Sonido64 until 0.54): the effects, the driver, the editor.
+- [MIDI.md](MIDI.md): MIDIPLAY, MIDI files on one or two SIDs with an instrument library (`GM.IN64`).
+- [KLANG.md](KLANG.md): KLANG, the instrument editor: browse a library, play it from the keyboard, change its bytes.
+- [ORGEL.md](ORGEL.md): ORGEL, the C64 as a live instrument: every SID, piano, two manuals, basses, Jankó, an arpeggiator and a sequencer; designed.
+- [LESSONS.md](LESSONS.md): music lessons as a game, card stacks played by the CARDS shell (`.CRD`), notation and chord names; designed.
+- [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer: an instrument's 16 bytes as a synth patch, with recipes.
+- [SOUND.md](SOUND.md): the sound layer the apps share: notes, the SIDs, the engine, layers and chains.
+- [MML.md](MML.md): music as text, a design: BASIC 7's and GW-BASIC's PLAY, and run64's.
+- [FILES.md](FILES.md): KLING's files.
+- [DEEPNOTE.md](DEEPNOTE.md): DEEPNOTE, the deep note on every SID found.
 
-- **To write an app for run64:** [APPS.md](APPS.md), the way in: which example to start from, then the file's head, memory, the screen, input, files, sounds, quitting and testing.
-- **Conventions for every program**, so that someone who knows one program knows them all:
-  - [GUI.md](GUI.md): the user interface: the screen, colours, fonts, controls, keys used everywhere, input devices, typing text, choosing a file, selections and the clipboard.
-  - [CONSOLE.md](CONSOLE.md): the console driver, a design: dragging, raster lists, the mouse, an optional bitmap mode.
-  - [SYS.md](SYS.md): the system: ROM names, capabilities and the letters, turbo, starting and quitting, versions and builds; with
-    - [MEMORY.md](MEMORY.md): the memory map, the zero page (free and used), KEEP, the core, kinds of programs and memory models, the REU;
-    - [ROM.md](ROM.md): the undocumented BASIC and KERNAL routines each program uses and the zero page they touch (made by `make docindex`, from `common/rom.inc`);
-    - [DEVICES.md](DEVICES.md): interrupts and timing, the machine, files and drives (types, extensions, loading, saving, directories), the keyboard.
-  - [SHELL.md](SHELL.md): the shells: the launcher they share, arguments, coming back from a program.
-  - [CLI.md](CLI.md): imon and CLI, the command-line shells, and the commands run from them.
-  - [PREFERENCES.md](PREFERENCES.md): the system's preferences (a few bytes in the boot sector, as run64 keeps them) and the shell's (`MB64.CFG`); a plan.
-  - [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: apps (`NAME.R64`), settings (`NAME.CFG`), commands, assigns, icons.
-  - [FONT.md](FONT.md) (chars14_mac: ink and paper, the interface pieces) and [GLYPHS.md](GLYPHS.md) (the interface symbols by function, across character sets, with a name for each).
-  - [RASTER.md](RASTER.md): RASTER, display lists, raster effects as data, two screens at once (`common/raster.inc`).
-- **The core:** [XDOS.md](XDOS.md) (xdos64: the nucleus, the launcher, the Ultimate library, the sound driver, the REU); its parts in [the table below](#the-core-its-parts). The file API, a design: [FILEAPI.md](FILEAPI.md).
-- **Commands and shells, designed:** [COMMANDS.md](COMMANDS.md) (internal and defined commands, command sets, file specs, assigns, batch files) and [CMDSETS.md](CMDSETS.md) (AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS side by side).
-- **Sound:** [SOUND.md](SOUND.md) (the sound layer the apps share: notes, the SIDs, the engine; a sketch), [SPEC.md](SPEC.md) (KLING's effects and driver), [MML.md](MML.md) (music as text, a design: BASIC 7's and GW-BASIC's PLAY, and run64's, better).
-- **Speed and size:** [SPEED.md](SPEED.md) (what is fast on a C64 and what is slow, disks especially), [SIZES.md](SIZES.md) (the programs, the build options, the modules, with diagrams; made by `make sizes`), [ROOM.md](ROOM.md) (what is left in each program and shared area, and where to win more).
-- **Notes and plans:** [INTERNALS.md](INTERNALS.md) (implementation details kept for reference), [C128.md](C128.md) (a port to C128 mode), [CARTRIDGE.md](CARTRIDGE.md) (run64 on a cartridge: a study), [FROM-RUN64.md](FROM-RUN64.md) (what the first run64 has and what to bring over).
-- **To work on the code:** [CLAUDE.md](https://github.com/lacanoid/sonido64/blob/main/CLAUDE.md) (the rules and the layout of the repository), [BUILD.md](BUILD.md) (the Makefile and the disks' manifests, `disks/NAME.disk`, `tools/mkdisk.py`), then the file for the program.
+### The other apps
 
-### For us: the lists we work from
+- [EDITOR.md](EDITOR.md): txed64, the text and BASIC editor.
+- [READ.md](READ.md): READ, the text reader: a page at a time, a little Markdown, links between texts.
+- [CALC.md](CALC.md): CALC, an RPN calculator as the classic scientific and programmer's ones, with keystroke programs.
+- [CHECKLIST.md](CHECKLIST.md): CHECKLIST and the build's `RELEASE.CHK`, ticked off on the real machine.
+- [SYSINFO.md](SYSINFO.md): SYSINFO, INFO's report in a window with tabs.
+- [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (step 2 built).
+- [ISHOWSPEED.md](ISHOWSPEED.md): ISHOWSPEED, how fast is the disk.
+- [PALETTE.md](PALETTE.md): PALETTE, the Ultimate 64's colours.
+- [NETUTIL.md](NETUTIL.md): NETUTIL, a network utility through the Ultimate.
+- [RASTER.md](RASTER.md): RASTER, display lists and raster effects as data (`common/raster.inc`).
 
-- [ROADMAP.md](ROADMAP.md): every project and idea, and how far each has got.
-- [DUP.md](DUP.md): DUP, the disk tool (a design): reordering the directory, fake folders, file types.
-- [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (a design; step 2 built, DISKUTIL 0.01): the drives and partitions, FIRST AID, the directory, DISK COPY.
-- [SUSPEND.md](SUSPEND.md): suspending a whole program to the REU and back: CTRL + RESTORE, the frame, resuming, TASKS's list (steps 1-2 built).
+### The shells and commands
+
+- [MINIBENCH.md](MINIBENCH.md): Minibench, the file list: the short list, fake folders, the drives, TURBO.
+- [SHELL.md](SHELL.md): what every shell shares: the launcher, arguments, coming back from a program.
+- [RUNNING.md](RUNNING.md): running a program and coming back, step by step.
+- [CLI.md](CLI.md): imon and CLI, the command-line shells, and the commands run from them.
+- [COMMANDS.md](COMMANDS.md): internal and defined commands, command sets, file specs, batch files.
+- [RUN64.md](RUN64.md): RUN64, the disk's first file, the boot program.
+- [CARTRIDGE.md](CARTRIDGE.md): the boot cartridges KICK64 and KICK128.
+- [PIP.md](PIP.md): PIP, the file tool: copy, print, hex, the directory.
+- [DUP.md](DUP.md): DUP, the disk tool: check, sort, move, folders, undo.
+- [SUSPEND.md](SUSPEND.md): CTRL + RESTORE suspends a program to the REU; TASKS resumes it (steps 1-2 built).
+- [CLIPBOARD.md](CLIPBOARD.md): the clipboard shared by the apps, and CLIP.
+- [CEDIT.md](CEDIT.md): CEDIT, BASIC's editor made better, resident at $C000.
+- [REGEX.md](REGEX.md): regular expressions (`common/regex.inc`) and their test app.
+- [CMDSETS.md](CMDSETS.md): AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS commands side by side.
+
+### The system: conventions for every program
+
+- [GUI.md](GUI.md): the user interface: the screen, colours, controls, keys, input devices, typing, choosing a file, selections.
+- [SYS.md](SYS.md): the system: ROM names, capabilities, turbo, starting and quitting, versions and builds.
+- [MEMORY.md](MEMORY.md): the memory map, the zero page, KEEP, the core, memory models, the REU.
+- [DEVICES.md](DEVICES.md): interrupts and timing, files and drives, the keyboard.
+- [XDOS.md](XDOS.md): xdos64, the core: the nucleus, the launcher, the Ultimate library, the sound driver, the REU.
+- [FONT.md](FONT.md): chars14_mac: ink and paper, the interface pieces.
+- [GLYPHS.md](GLYPHS.md): the interface symbols by function, across character sets, each with a name.
+- [CONSOLE.md](CONSOLE.md): the console driver SCREEN: the pointer, raster lists, a bitmap mode.
+- [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: `NAME.R64`, `NAME.CFG`, assigns, icons.
+- [PREFERENCES.md](PREFERENCES.md): the system's preferences in the boot sector, PREFS, and the shell's `MB64.CFG`.
+- [FILEAPI.md](FILEAPI.md): the file API and assigns (ASSIGN built; the rest a design).
+- [SPRITES.md](SPRITES.md): the sprite multiplexer (`common/spritemux.inc`).
+
+### The languages
+
+- [LANGUAGES.md](LANGUAGES.md): FORTRAN, COBOL and APL on the machine itself, their editors and stand-alone programs; with [languages/README.md](../languages/README.md), the code.
+- [FORTH.md](FORTH.md): FORTH, an interactive Forth with `.FTH` files and MAKE.
+- [ALJABR64.md](ALJABR64.md): ALJABR64, symbolic math: exact numbers, expand, diff, solve, rules.
+- [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
+- [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; designed.
+- [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; designed.
+
+### C128 mode
+
+- [C128.md](C128.md): run64 in C128 mode: CLI128, PREFS128, the languages' C128 builds.
+- [VI128.md](VI128.md): VI128, vi on the 80-column screen.
+
+### Designs not built yet
+
+- [NEEDS.md](NEEDS.md): what the apps still need from the system.
 - [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
-- [NEEDS.md](NEEDS.md): what the apps still need from the system, learned from building them.
-- Testing a build: [CHECKLIST.md](CHECKLIST.md) (`RELEASE.CHK` on the .d81, ticked off on the real machine, read back with `tools/checkread.py`), [FEEDBACK.md](FEEDBACK.md) (the feedback line in development builds, `tools/fbread.py`), ISHOWSPEED's results (`tools/speedread.py`).
-- [FIGURES.md](FIGURES.md): every figure and table, numbered, with where it is (made by `make`).
-- Screenshots: [img/](img/).
+- [PARTITIONS.md](PARTITIONS.md): partitions and big drives, made to look like folders.
+- [INSTALL.md](INSTALL.md): INSTALLER, run64 copied to a big drive.
+- [DIRLIST.md](DIRLIST.md): one directory module and one list view for every program.
+- [FROM-RUN64.md](FROM-RUN64.md): what the first run64 has and what to bring over.
+
+### Building, measuring, testing
+
+- [BUILD.md](BUILD.md): the Makefile and the disks' manifests (`disks/NAME.disk`, `tools/mkdisk.py`); with [CLAUDE.md](../CLAUDE.md), the rules and the layout of the repository.
+- [SPEED.md](SPEED.md): what is fast on a C64 and what is slow, disks especially.
+- [SIZES.md](SIZES.md): the programs, the build options, the modules, with diagrams (made by `make sizes`).
+- [ROOM.md](ROOM.md): what is left in each program and shared area, and where to win more.
+- [FEEDBACK.md](FEEDBACK.md): the feedback line in development builds (`tools/fbread.py`).
+- [INTERNALS.md](INTERNALS.md): implementation details kept for reference.
+
+### Reference and history
+
+- [ROM.md](ROM.md): the BASIC and KERNAL routines each program uses and their zero page (made by `make docindex`).
+- [FIGURES.md](FIGURES.md): every figure and table, numbered (made by `make docindex`).
+- [QUOTES.md](QUOTES.md): the user's words behind the designs, by document.
+- [img/](img/): screenshots and diagrams.
 
 ## The programs
 
@@ -97,7 +142,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions; builds XDOS64 (new firmware), XDOS64O (old), XDOS64S (a plain C64, [Builds](XDOS.md#builds)) | 0.29 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions; builds XDOS64 (firmware 3.15+), XDOS64O (older firmware), XDOS64S (a plain C64, [Builds](XDOS.md#builds)) | 0.29 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`ALARM CLOCK`](CLI.md#commands) | a clock, a stopwatch, a timer and an alarm (its sounds from `ALARMS.SN64`, snooze), as tabs; digital or analog (sprite circles sliding round the numbers); the Ultimate's time and date when there is one; an app, `ALARMCLOCK.R64`, in TOOLS (CLOCK until 0.26; CLI's `CLOCK` runs it) | 0.33 | [CLI.md](CLI.md#commands) |
 | [`BOXES`](CLI.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 400 a second in text), in a window or full screen (in bitmap each box two colours in one of 5 halftones, 155 a second); SPACE: a box a frame; then how many a second | 0.18 | [CLI.md](CLI.md#commands) |
 | `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, toggle buttons (lit when on, greyed, a focus ring), DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.28 | (none: a demo) |
@@ -130,7 +175,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`ASSIGN [NAME: [TARGET]]`](FILEAPI.md) | names for drives and folders (`M:` = `10//MUSIC/`; `PROG:`, `SYS:` given): lists, sets, clears; xdos64 and an REU | 0.01 | [FILEAPI.md](FILEAPI.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.01 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.01 | [SUSPEND.md](SUSPEND.md) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.40 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.41 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.11 | [READ.md](READ.md) |
 | [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.56 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
