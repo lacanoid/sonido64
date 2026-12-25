@@ -180,8 +180,8 @@ THE SEA ORGAN (0.06; the user: "make a bigger demo for forth"): a text adventure
 - **Whose word it is**: its address tells. The nouns, the verbs and the little words (`THE`, `TO`) are defined in blocks, marked with `HERE`; anything outside them (`BYE`, `!`) the player cannot say. The game's `DROP`, `I`, `LOAD` and `SAVE` come last, so its own code still uses Forth's. After CAVE those names stay the game's at `OK`: `FORGET DUP` (its first word) gives them back.
 - **Defining words**: `ROOM`, `THING`, `PATH`, `FLAG`, `VERB` with `CREATE ... DOES>`; `SAY"` and `REPLY"` with `POSTPONE`, their texts packed three letters to a cell.
 - **Small, not fast**: short words are laid down inline (`DUP` 9 bytes, `@` 19); `: DUP DUP ;` makes each use a call of 3. This and the packing took CAVE from about 28 KB to 18.7.
-- **Memory**: about 1.1 KB left on the C64. FORTH128 has 14 KB free: too little for it.
-- **As a program**: `TURNKEY "CAVEGAME" CAVE` (45.7 KB, 180 blocks). MAKE refuses it: it needs the dictionary.
+- **Memory**: 657 bytes left on the C64, started from Bench (its loader in the editor); 1.1 KB with `INCLUDE CAVE` at `OK`. FORTH128 has 14 KB free: too little for it.
+- **As a program**: `TURNKEY "CAVEGAME" CAVE` (45.7 KB, 180 blocks: more than the languages' disk has free). MAKE refuses it: it needs the dictionary.
 - **SAVE** and **LOAD** keep the 80 bytes of the game's state in `CAVE.SAV`.
 
 ## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")
