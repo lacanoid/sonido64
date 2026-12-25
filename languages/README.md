@@ -20,20 +20,19 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH (an interactive Forth with the same editor and files, step 4: MAKE of a stand-alone program, SAVE-SYSTEM, TURNKEY, FORTH128) is in `forth/` ([forth/README.md](forth/README.md)). All three are on the repo's `build/languages.d81` (`make languages`). Each disk boots into Bench (RUN64 first, then UBENCH) with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `HANDOFF.md` says where the work stands. `make_disks.py` makes `disk/` (what the disks hold from here) and the .d64s.
-
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): all three languages, their manuals and examples, Bench; no .d64 per language any more |
+| the disk | `build/languages.d81` (`make languages` in the repo): the languages, their manuals and examples, Bench |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (71 blocks), and its C128-mode build (75 blocks) |
-| `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
+| `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
-| `examples/*.f` | the 18 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT and LIFE made and checked in VICE, not run by run_examples.py) |
+| `examples/*.f` | the 19 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT and LIFE made and checked in VICE, not run by run_examples.py) |
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
@@ -41,11 +40,11 @@ For the disks: `make` in the repo, then `python3 run_examples.py` here and in `c
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 
-The user (2026-12-13): "start working on c128 versions of languages. no banking, just straight ports of c64 versions". Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On `build/languages.d81` they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
+Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On `build/languages.d81` they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 
 - **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
 - **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs, so the tops are the C64's; everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
-- **The screen it was started on** (0.16; the user: "the should use whatever screen they are started on"): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end. C128 builds 0.16 (the C64's stay 0.15, byte for byte); C64 0.16 and C128 0.17 add `MOUSE(N)`.
+- **The screen it was started on** (0.16): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end.
 - **What differs**: the IRQ is the 128's own (the VIC's raster: `sys_quit` leaves the CIA alone); the screen is cleared with CHR$(147), the editor keeping its own cursor; no R6510 switching. APL's font is at $3800 as on the C64, set through VM1 ($0A2C, which the editor's IRQ copies to $D018), the character ROM read through the MMU's bit 0.
 - **MAKE** writes C128-mode programs (the runtime's C128 build, at $1C01 with line 9).
 
@@ -56,18 +55,17 @@ The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the
 - **What moved**: the compiler and its tables to the top ($8100-$BEE9), and the source down to where the programs go ($30EE). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; comp.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
 - **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (comp.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
 - **Room**: the source 20497 bytes (7111), a program's code and data 20498 whatever the source's size (14136). The code 373 bytes bigger (75 blocks). The C64's FORTRAN.R64 is unchanged, byte for byte, and so are COBOL's and APL's builds.
-- **Checked** in VICE x128 PAL (warp, true 1581; 40 and 80 columns): PRIMES, TABLES, FUNCS as the C64 prints them, FFT, BREAKOUT (the largest) compiled and run; a 13.7 KB source (400 lines) LOADed, LISTed with CRSR scrolling at both ends, edited, SAVEd, LOADed again, compiled (17 KB of code, more than 0.23's room) and run; RUN/STOP + RESTORE in it and `RUN "NAME"` of its MAKE: the source back byte for byte; BYE to CLI128.
+- **Checked** in VICE x128 PAL (40 and 80 columns): the examples, and a 13.7 KB source compiled to 17 KB of code and run; the source back byte for byte after RUN/STOP + RESTORE and `RUN "NAME"`.
 
 ## The editor
 
 Like BASIC: a line with a number is stored, the number alone deletes it, and the
 screen editor works (cursor up to a listed line, change it, RETURN).
-0.80: the keys of a line go through `edwait` (comp.asm; APL's too), which echoes them as
+The keys of a line go through `edwait` (comp.asm; APL's too), which echoes them as
 the KERNAL's CHRIN does and leaves it the RETURN; `edscrl` scrolls (C64: its own copy of
-the screen and colours a row down, LDTB1 moved with them; C128: the editor's ESC W, its
-VDC block copy on 80 columns). 0.23 (COBOL 0.21): a line's rows are made first (`edlen`
-counts them), then it is printed in them (C64: AUTODN off); a long line's half is never
-left at an edge, so the links stay right.
+the screen and colours a row down, LDTB1 moved with them; C128: the editor's ESC W).
+A line's rows are made first (`edlen`), then it is printed in them, so a long line's
+half is never left at an edge.
 
 ```
 10 PROGRAM HELLO
@@ -85,8 +83,8 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `RUN` | compile and run |
 | `NEW`, `NEW "NAME"` | forget the program (and its name); with a name: the new one's, for `SAVE` |
 | `RENUM` | number the lines 10, 20, 30 ... |
-| `SAVE "NAME"`, `SAVE` | save the source as text: `NAME.FOR`, a USR file, scratched first. `SAVE` alone (or `SAVE ""`, F8): the file worked on, the one last loaded, saved or named by `NEW "NAME"` (or opened from Bench), on its drive (shown: `SAVING "NAME" ON 8`; none: `?NO NAME ERROR`). 0.17, the user: "languages should remeber which file they are working on"; kept across `RUN "NAME"` |
-| `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too). `LOADING...` at once, a dot each 25.6 lines (0.21; the user: "languages should display a message when loading a program as this tends to take long"): about 3 ms a byte at 1 MHz, 1541 or 1581 alike (BREAKOUT, 7.4 KB: 22 s). 0.22: through the file API (`f_read`, the free memory one buffer, [docs/FILEAPI.md](../docs/FILEAPI.md)): BREAKOUT 15.7 s in VICE's true 1541, was 18.1 s; SAVE likewise, `f_write` |
+| `SAVE "NAME"`, `SAVE` | save the source as text: `NAME.FOR`, a USR file, scratched first. `SAVE` alone (or `SAVE ""`, F8): the file worked on, the one last loaded, saved or named by `NEW "NAME"` (or opened from Bench), on its drive (shown: `SAVING "NAME" ON 8`; none: `?NO NAME ERROR`); kept across `RUN "NAME"` |
+| `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too). `LOADING...` at once, a dot each 25.6 lines (0.21). Through the file API (`f_read`, the free memory one buffer, [docs/FILEAPI.md](../docs/FILEAPI.md); 0.22): BREAKOUT, 7.4 KB, 15.7 s in VICE's true 1541; SAVE likewise, `f_write` |
 | `MAKE "NAME"` | compile and save a stand-alone program `NAME` (PRG) |
 | `DIR` | the directory (SPACE pauses) |
 | `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
@@ -95,9 +93,9 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
 | F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: EXIT |
-| CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too; the user: "some c64 programs, especially monitors have a feature where one can "scroll" the listing by using CRSR up/down when on the top or bottom screen line") the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start: nothing; past the end (0.23, COBOL 0.21; the user: "it should continue scrolling up empty lines"): the screen up, an empty row at the bottom for a new line. A line LIST wraps over two rows comes in whole; 0.23 (COBOL 0.21; the user on the blank row left when one had scrolled off the top: "Fix it"): the screen kept full, the lines after or before filling the room |
-| C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21; the user: "a key combination to quickly go to the bottom line, perhaps C=DOWN? C=RIGHT could mean end of line") the bottom row, column 0; the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |
-| RUN/STOP at READY | (0.80, COBOL and APL too; the user: "languages: if run/stop is pressed at the toplevel REPL silence the sounds.") the sounds off: the SID's three gates, its volume (as at a program's end by RUN/STOP + RESTORE) |
+| CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too) the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start: nothing; past the end (0.23, COBOL 0.21): the screen up, an empty row at the bottom for a new line. A line LIST wraps over two rows comes in whole, the screen kept full |
+| C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21) the bottom row, column 0; the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |
+| RUN/STOP at READY | (0.80, COBOL and APL too) the sounds off: the SID's three gates, its volume (as at a program's end by RUN/STOP + RESTORE) |
 
 ## The language
 
@@ -171,9 +169,9 @@ Units 1-14; files left open are closed when the program ends.
 
 RUN/STOP breaks a running program (it's checked in every loop).
 
-**The mouse** (C64 0.16, C128 0.17; the user: "it would be nice if it supported mouse"): `MOUSE(1)`, `MOUSE(2)` the X and Y movement since last asked (in the 1351's steps, about a pixel; down is +), `MOUSE(3)` the buttons held or pressed since (1 left, 2 right), `MOUSE(0)` 1 once a mouse has moved. In the runtime, not in FORTRAN with PEEK, so the motion is smooth whatever the program does: the first `MOUSE()` puts a small reader in front of the IRQ (as run64's `common/ports.inc` does, docs/GUI.md "The pointer in the IRQ"): once a frame the SID's POT lines, the 1351's mod-64 deltas (bit 0 noise), the buttons latched; the program's end, BREAK and RUN/STOP + RESTORE put the IRQ back. A joystick in port 1 is not taken for a mouse (its POT lines do not move). The left button is also the KERNAL's SPACE, the right one `1` (port 1's lines are the keyboard's). 350 bytes of the runtime (rt.asm, `FMOUSE`: FORTRAN's builds only, COBOL's unchanged).
+**The mouse** (C64 0.16, C128 0.17): `MOUSE(1)`, `MOUSE(2)` the X and Y movement since last asked (in the 1351's steps, about a pixel; down is +), `MOUSE(3)` the buttons held or pressed since (1 left, 2 right), `MOUSE(0)` 1 once a mouse has moved. In the runtime, not in FORTRAN with PEEK, so the motion is smooth whatever the program does: the first `MOUSE()` puts a small reader in front of the IRQ (as run64's `common/ports.inc` does, docs/GUI.md "The pointer in the IRQ"): once a frame the SID's POT lines, the 1351's mod-64 deltas (bit 0 noise), the buttons latched; the program's end, BREAK and RUN/STOP + RESTORE put the IRQ back. A joystick in port 1 is not taken for a mouse (its POT lines do not move). The left button is also the KERNAL's SPACE, the right one `1` (port 1's lines are the keyboard's). 350 bytes of the runtime (rt.asm, `FMOUSE`: FORTRAN's builds only, COBOL's unchanged).
 
-**TEXT and PLOTS** (the user: "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print. should be quite a bit faster"): the row's place is found once, then the characters, then their colours. On the 128's 80 columns two streams (the user: "can be sped up greatly by not changing VDCs register and just write many bytes"): the VDC's address set once (registers 18, 19), register 31 chosen once, the characters written one after another to $D601 as the VDC counts on, then the attributes the same way (their top bits, the character set, from the row's first cell). A whole 40 x 24 screen from an array, jiffies, VICE PAL: C64 PLOTS 8.8, 960 PLOTs 50 (5.7 times); C128 40 columns 9.2 and 56; 80 columns 10.8 and 83 (7.7 times; one character at a time it was 49), 80 x 24 19.9 and 166 (was 97). TEXT's string is converted as PRINT shows it (control codes skipped). COBOL has `CALL "TEXT"` too (its manual).
+**TEXT and PLOTS**: the row's place is found once, then the characters, then their colours. On the 128's 80 columns two streams: the VDC's address set once (registers 18, 19), register 31 chosen once, the characters written one after another to $D601 as the VDC counts on, then the attributes the same way (their top bits, the character set, from the row's first cell). A whole 40 x 24 screen from an array, jiffies, VICE PAL: C64 PLOTS 8.8, 960 PLOTs 50 (5.7 times); C128 40 columns 9.2 and 56; 80 columns 10.8 and 83 (7.7 times; one character at a time it was 49), 80 x 24 19.9 and 166 (was 97). TEXT's string is converted as PRINT shows it (control codes skipped). COBOL has `CALL "TEXT"` too (its manual).
 
 ## Errors
 
@@ -190,7 +188,7 @@ for example `62,FILE NOT FOUND,00,00` or `NO DRIVE 9`.
 The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 `common/app.inc`, `proginfo.inc` and `more.inc`. `tests_run64.py` checks each of them.
 
-- **The file's head** follows `prog_info`: `10 SYS2166`, `20 REMX +PNCEIODAJKLTH #TB`,
+- **The file's head** follows `prog_info`: `10 SYS2168`, `20 REMX +PNCEIODAJKLTH #TB`,
   `21 REMX ?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REMX .FOR`, then BASIC's end,
   `PI`, the letters, and the code. It loads at $0801 and is named `FORTRAN.R64`.
 - **Start and end** use a port of `app.inc`. `sys_init` keeps the SYS's stack pointer,
@@ -201,9 +199,9 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1769,
-  compiled programs (code and data) go up to $6000, the compiler is at
-  $6000-$90BF, its tables after that, and the source is up to $BF00;
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1AA4,
+  compiled programs (code and data) go up to $6000, the compiler and its
+  tables are at $6000-$9DD9, and the source is up to $BF00 ([docs/LANGUAGES.md](../docs/LANGUAGES.md#memory));
   $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.
   KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.
@@ -227,5 +225,5 @@ port of it.
 
 16-bit integers only (no REAL), arrays of one or two dimensions, and no FORMAT, CHARACTER
 variables or recursion. Up to 64 names and 64 labels per program unit, 32
-subroutines and functions, and 16 nested blocks. About 12.5 KB of source and
-20 KB for the compiled program and its data.
+subroutines and functions, and 16 nested blocks. About 8.5 KB of source and
+17.7 KB for the compiled program and its data (FORTRAN128: 20 KB each).

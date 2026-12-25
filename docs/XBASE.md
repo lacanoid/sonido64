@@ -1,6 +1,6 @@
-# xBase: a fourth language with a dot prompt (a preliminary design)
+# xBase: a language with a dot prompt (a preliminary design)
 
-The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's planned `.DBF` support ([LANGUAGES.md](LANGUAGES.md), [cobol/README.md](../languages/cobol/README.md#forms-queued-the-user-2026-12-18-does-cobol-support-on-screen-entry-forms)).
+The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
 
 Written from memory, as [MML.md](MML.md) was: items marked **(?)** are to be checked against the manuals and a real `.DBF` before the reader is coded.
 
@@ -95,13 +95,13 @@ What fits, on a C64 without an REU (guesses): about 22 KB for the table, so an a
 | `db_close` | written back if changed; the header's count and date |
 | `db_create` | a new file from a field table |
 
-About 1.2 KB, the REU's window 0.3 KB more. **COBOL first**: its `.DBF` step builds this and tries it on `PEOPLE.DAT` made into `PEOPLE.DBF` (by `tools/dbf.py`); xBase then reuses it unchanged.
+About 1.2 KB, the REU's window 0.3 KB more. COBOL's `.DBF` step (built) has `dbf.inc` without these calls yet (its own record walk does the fields, [In order](#in-order)); xBase adds them.
 
 ### BROWSE, EDIT and the forms
 
 - **BROWSE**: the table on the whole screen ([GUI.md](GUI.md#the-screen)): the title bar (the table, the record, `DEL` when marked), a header row of field names, a record a row, the status line; CRSR keys move the cell, RETURN edits it (the field editor below), columns wider than the screen scroll sideways (40 columns on the C64; 80 on the C128's VDC shows twice the fields); **the mouse**: a click picks a cell, a double click edits it, the scroll bar and the wheel move by records, a click on a column's name sorts the view by it (an index for the session). F-keys and the SHIFT+RETURN pop-up: APPEND, DELETE / RECALL (one toggle, lit when marked), GO, FIND, FILTER, QUIT. Deleted records shown dim.
 - **EDIT** and **APPEND**: a form of all the fields, one a line (or the `.FMT` file's `@ ... GET`s); PGUP/PGDN (F1/F2 (?)) to the record before and after.
-- **`@ r,c SAY ... GET ...`, `READ`**: the GETs are COBOL's `ACCEPT ... AT` fields: the same field editor, and dBase's PICTURE maps onto COBOL's PIC (`"999"`, `"XXXXX"`, `"!"` for capitals, `"99/99/99"`). So **one form module for both** (the field editor and a list of fields with their places and pictures, RETURN and CRSR up/down between them), in the runtime once COBOL's SCREEN SECTION is built.
+- **`@ r,c SAY ... GET ...`, `READ`**: the GETs are COBOL's `ACCEPT ... AT` fields: the same field editor, and dBase's PICTURE maps onto COBOL's PIC (`"999"`, `"XXXXX"`, `"!"` for capitals, `"99/99/99"`). So **one form module for both** (the field editor and a list of fields with their places and pictures, RETURN and CRSR up/down between them), in the runtime, from COBOL's SCREEN SECTION (built, [cobol/README.md](../languages/cobol/README.md#forms-020)).
 
 ### Interpreted, by tokenised lines
 

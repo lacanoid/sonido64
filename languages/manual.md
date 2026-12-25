@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `12799 SOURCE, 20630 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `8486 SOURCE, 17756 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -119,9 +119,9 @@ SCORE(2) = SCORE(1) + 10
 
 The places are numbered from 1.
 
-A table has two numbers (0.18): `INTEGER BOARD(40,24)` is 40 across and 24 down, `BOARD(X,Y) = 1` a place in it. The first number can be up to 255.
+A table has two numbers: `INTEGER BOARD(40,24)` is 40 across and 24 down, `BOARD(X,Y) = 1` a place in it. The first number can be up to 255.
 
-Starting values (0.18): `DATA SCORE /75, 85, 90/, N /3/` puts them in before the program starts (in a table, the first column first: down the X's, then the next Y).
+Starting values: `DATA SCORE /75, 85, 90/, N /3/` puts them in before the program starts (in a table, the first column first: down the X's, then the next Y).
 
 Watch out: nothing checks that a place is inside the list. `SCORE(11)` in a list of 10 changes something else.
 
@@ -158,8 +158,8 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `CALL LOCATE(ROW, COL)`: where the next PRINT goes (row 0-24, column 0-39)
 - `CALL PLOT(X, Y, CH, C)`: put a character at column X, row Y in colour C (CH is a screen code: 81 a ball, 160 a block, 42 a star, 32 a space)
 - `CALL SOUND(HZ, T)`: play a note: `CALL SOUND(440, 30)` is the A of a tuning fork for half a second
-- `CALL NOTE(HZ)` (0.18): start a note and go on at once (the program does not wait); it plays until the next NOTE on its voice, `CALL NOTE(0)` (that voice stops) or `CALL QUIET` (all three stop). With `CALL VOICE(1)` to `VOICE(3)` before it, three notes at once
-- `CALL TEXT(X, Y, 'HELLO', C)` (0.18): put a text on the screen at column X, row Y in colour C, much faster than LOCATE and PRINT; `CALL PLOTS(X, Y, A, N, C)`: N screen codes from a list A (or a table's row: `B(1,Y)`), as N PLOTs but about 5 times faster. Both stop at the line's end
+- `CALL NOTE(HZ)`: start a note and go on at once (the program does not wait); it plays until the next NOTE on its voice, `CALL NOTE(0)` (that voice stops) or `CALL QUIET` (all three stop). With `CALL VOICE(1)` to `VOICE(3)` before it, three notes at once
+- `CALL TEXT(X, Y, 'HELLO', C)`: put a text on the screen at column X, row Y in colour C, much faster than LOCATE and PRINT; `CALL PLOTS(X, Y, A, N, C)`: N screen codes from a list A (or a table's row: `B(1,Y)`), as N PLOTs but about 5 times faster. Both stop at the line's end
 - `CALL WAIT(T)`: wait T sixtieths of a second
 - `RND(6)`: a random number from 1 to 6
 - `KEY()`: the key pressed, 0 if none
@@ -168,7 +168,7 @@ A function gives back its value by setting its own name. A subroutine is run wit
 - `ITIME()`: the time since RUN, in sixtieths of a second (as BASIC's `TI`): `T = ITIME()`, then later `PRINT *, ITIME() - T`
 - `PEEK(A)` and `CALL POKE(A, V)`: read and write memory
 
-More (0.15), as BASIC has them:
+More, as BASIC has them:
 
 - `GETKEY()`: waits for a key; `POS()`, `ROW()`: where the cursor is
 - `SCREEN(X, Y)`, `SCOLOR(X, Y)`: the character and its colour at column X, row Y
@@ -286,4 +286,4 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 
 ## What it cannot do
 
-No numbers with a point (no REAL), no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 16 KB once compiled.
+No numbers with a point (no REAL), no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 17 KB once compiled (on the C128 20 KB each).

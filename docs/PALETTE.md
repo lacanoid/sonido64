@@ -1,10 +1,10 @@
 # PALETTE: the Ultimate 64's colours
 
-**PALETTE** (`cmds/palette.s`, PALETTE.R64 in TOOLS on the .d81; 0.01, 2026-12-18) shows the 16 colours with their names, changes their R G B, picks a preset palette, and saves the result to `PALETTE.DAT`. The user said: "Palette preferences: new firmware supports setting color palette. make a nice app for that, we might integrate this into prefs further on."
+**PALETTE** 0.02 (`cmds/palette.s`, PALETTE.R64 in TOOLS on the main disk) shows the 16 colours with their names, changes their R G B, picks a preset palette, and saves the result to `PALETTE.DAT`. The user said: "Palette preferences: new firmware supports setting color palette. make a nice app for that, we might integrate this into prefs further on."
 
 ## How it is set
 
-A program on the C64 has no palette register: the palette lives in the FPGA, behind the Ultimate's own CPU. It is set through the **Ultimate Command Interface** ($DF1C-$DF1F, `common/uci.inc`), using the control target `$04`. That needs **firmware 3.15** or later, and the Command Interface switched on in the Ultimate's menu:
+A program on the C64 has no palette register: the palette lives in the FPGA, behind the Ultimate's own CPU. It is set through the **Ultimate Command Interface** ($DF1C-$DF1F, `common/uci.inc`), using the control target `$04`. That needs **firmware 3.15** or later (the user's U64 runs it), and the Command Interface switched on in the Ultimate's menu:
 
 | Command | Bytes | Answer |
 | --- | --- | --- |

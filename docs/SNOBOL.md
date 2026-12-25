@@ -1,8 +1,6 @@
 # SNOBOL: a language for text, with patterns (a design)
 
-The user (2026-12-19): "SNOBOL with regex might be interesting as well", then "Yes, draft SNOBOL".
-
-**Designed and decided, nothing built.** **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like FORTRAN, COBOL, APL and FORTH ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Designed and decided, nothing built.** **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -139,7 +137,7 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 
 - **One heap** for everything made at run time: strings, pattern nodes, arrays, tables, the compiled statements below them. Objects carry a 4-byte header (type, length, and a word for the collector).
 - **Compacting mark-sweep** (recommended): mark from the roots (the variables, the descriptors on the evaluation stack, the choice stack, the open files' names), then slide every live object down (forwarding addresses in the header's word), then fix every pointer. No free lists, no fragmentation, allocation is a pointer moved up. A guess: 0.3-0.6 s for a full 20 KB heap at 1 MHz; a word count of a long text collects now and then, not each line.
-- **Could share with ALJABR64** (the planned symbolic algebra language with a small Lisp core, [ROADMAP.md](ROADMAP.md)): both need the same thing, a heap of typed objects with roots that only the language knows. A `languages/heap.inc` (allocate, mark from a root walk the language gives, compact) could serve both: one collector written and tested once (about 1 KB), Lisp's pairs simply objects of 2 descriptors. Worth deciding when either is built first.
+- **ALJABR64's collector** (built, step 1: [aljabr/README.md](../languages/aljabr/README.md)) is its own: 4-byte cells marked by pointer reversal, a byte heap slid together, no sweep. SNOBOL's objects vary in size, so its collector is written for them; what could be shared is the byte heap's compaction.
 
 ## Memory (guesses)
 
@@ -168,7 +166,7 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 | Integers: 16, 24 or 32 bits | **24 bits**: big enough for file sizes, a 4-byte descriptor |
 | Real numbers | not at first; step 4 on the BASIC ROM's FAC |
 | Statements: interpreted from the text, or compiled at `RUN` | **compiled at `RUN`** into postfix code: loops run fast, errors of form found before the run starts |
-| The collector | **compacting mark-sweep**, one heap; could be shared with ALJABR64 |
+| The collector | **compacting mark-sweep**, one heap |
 | Backtracking: unbounded as SNOBOL4, or bounded | **bounded**: `&MATCHLIMIT` steps and a 256-entry stack, each with its own message; never a hang |
 | SNOBOL4's quick-scan heuristics | **left out** (always a full scan): predictable |
 | A regex inside a pattern: atomic, or retried for other lengths | **atomic** at first (simple, as REGEX's engine works) |

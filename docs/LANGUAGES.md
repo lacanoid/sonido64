@@ -1,21 +1,20 @@
 # Languages
 
-Three toy languages that run on the machine itself, for kids, as run64 apps (`languages/`). Each has a line editor (or APL's session), saves its sources as PETSCII text and makes stand-alone programs.
+Toy languages that run on the machine itself, for kids, as run64 apps (`languages/`). Each has a line editor (or APL's session), saves its sources as PETSCII text and makes stand-alone programs.
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.22 (C128 0.24) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 71 blocks | FORTRAN128, 75 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.21 (C128 0.23) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 92 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 FORTRAN 0.23 (C128 0.25) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 73 blocks | FORTRAN128, 77 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.22 (C128 0.24) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.21 (C128 0.21) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
-| RUN64 FORTH 0.04 (C128 0.04) | an interactive Forth, subroutine threaded (steps 1-4 of [FORTH.md](FORTH.md): 206 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 90 blocks | FORTH128, 92 blocks | [README](../languages/forth/README.md) |
+| RUN64 FORTH 0.04 (C128 0.04) | an interactive Forth, subroutine threaded (steps 1-4 of [FORTH.md](FORTH.md): 206 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 91 blocks | FORTH128, 92 blocks | [README](../languages/forth/README.md) |
 | RUN64 ALJABR64 0.01 | symbolic math on a small Lisp core (step 1 of [ALJABR64.md](ALJABR64.md): exact bignums and fractions, symbols, the infix reader and printer, `:=` and definitions, `%n`) | ALJABR.R64, 45 blocks | – | [README](../languages/aljabr/README.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); FORTH's step 5 (MAKE shaking the primitives, FORTH128's source in bank 1: [FORTH.md](FORTH.md)); ALJABR64's steps 2-5, the rules, the library and the worksheet ([ALJABR64.md](ALJABR64.md)).
-**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)).
+**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); ALJABR64's steps 2-5 ([ALJABR64.md](ALJABR64.md)).
 
-**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the three apps, their manuals (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the five apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
-**C128 mode** (the user, 2026-12-13: "start working on c128 versions of languages. no banking, just straight ports of c64 versions"): the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16).
+**C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
 ## Memory
 
@@ -62,7 +61,7 @@ The same set in each, spelt as the language spells things:
 | text colour | `CALL INK(C)` | `CALL "INK" USING C` | `⎕INK C` |
 | the cursor | `CALL LOCATE(R, C)` | `CALL "LOCATE" USING R C` | `⎕LOCATE R C` |
 | a character on the screen | `CALL PLOT(X, Y, CH, C)` | `CALL "PLOT" USING X Y CH C` | `⎕PLOT X Y CH C` |
-| **several at once**, straight into the screen RAM (FORTRAN 0.18, COBOL 0.16; the user: "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print") | `CALL TEXT(X, Y, 'HI', C)`, `CALL PLOTS(X, Y, A, N, C)` (N screen codes from an array) | `CALL "TEXT" USING X Y T C` | - |
+| **several at once**, straight into the screen RAM (FORTRAN 0.18, COBOL 0.16) | `CALL TEXT(X, Y, 'HI', C)`, `CALL PLOTS(X, Y, A, N, C)` (N screen codes from an array) | `CALL "TEXT" USING X Y T C` | - |
 | a note | `CALL SOUND(HZ, T)` | `CALL "SOUND" USING HZ T` | `⎕SOUND HZ T` |
 | **a note that does not wait** (FORTRAN 0.18) | `CALL NOTE(HZ)`, `NOTE(0)`, `CALL QUIET` | - | - |
 | wait (1/60 s) | `CALL WAIT(T)` | `CALL "WAIT" USING T` | `⎕WAIT T` |
@@ -74,10 +73,10 @@ The same set in each, spelt as the language spells things:
 | **the timer** (0.13): 1/60 s since the start, as BASIC's `TI` | `ITIME()` (since RUN; 16 bits, so 9 minutes) | `CALL "TIMER" USING T` (since RUN) | `⎕TI` (since APL started) |
 | **leave** (0.14) | `EXIT`, `QUIT`, `BYE` | `EXIT`, `QUIT`, `BYE` | `)EXIT`, `)QUIT`, `)OFF` |
 | **run a program, come back** (0.14) | `RUN "NAME"` | `RUN "NAME"` | `)RUN NAME` |
-| **the file worked on** (FORTRAN 0.17, COBOL 0.16; the user: "languages should remeber which file they are working on") | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
+| **the file worked on** (FORTRAN 0.17, COBOL 0.16) | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
 | **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
-| **RUN/STOP + RESTORE** (0.15; the user: "have run/stop restore return to the main REPL") | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
-| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80; the user: "this is very handy for editing so you don't have to list all the time") | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start; 0.21: as FORTRAN's, the empty rows and C= keys too ([apl/README.md](../languages/apl/README.md#how-it-works)) |
+| **RUN/STOP + RESTORE** (0.15) | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
+| **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80) | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start; 0.21: as FORTRAN's, the empty rows and C= keys too ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |
 | **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
 | **the file API** (FORTRAN 0.22, COBOL 0.19; [FILEAPI.md](FILEAPI.md)) | the files, LOAD and SAVE through `f_open` ... `f_close` (`common/fstub.inc`, xdos64's library when there): a line a call, LOAD and SAVE in one block; the bus at 1 MHz inside the calls only | the same | its own KERNAL calls (no room) |
@@ -96,11 +95,11 @@ The same set in each, spelt as the language spells things:
 
 FORTH has them all as words, arguments first (`CLS`, `x y char colour PLOT`, `hz jiffies SOUND`, `n MOUSE`, `RUN "NAME"` ...): [FORTH.md](FORTH.md#our-words).
 
-The 0.15 rows (the user: "commands to languages. many of them"): BASIC V2's files, SYS, `TI$`, FRE and the screen, and a few more. Gaps: FORTRAN's `ITIME()` stays 16 bits (its numbers are), and it has no text variables, so a file holds numbers only.
+Gaps: FORTRAN's `ITIME()` stays 16 bits (its numbers are), and it has no text variables, so a file holds numbers only.
 
 ## As shells
 
-The user, 2026-12-13: "make languages run64 shells". Each sets KEEP's shell mark with its own name ([SHELL.md](SHELL.md#our-shells)), so `RUN "NAME"` (a program MAKE made, or any other) runs through the launcher and comes back to the editor with the source (APL: the workspace) still there; a checksum over it says if the program wrote over it (`?SOURCE LOST`). The shell that started the language is kept and put back on EXIT, so EXIT still goes back to Bench or CLI after a `RUN "NAME"`; without a shell, to BASIC.
+Each sets KEEP's shell mark with its own name ([SHELL.md](SHELL.md#our-shells)), so `RUN "NAME"` (a program MAKE made, or any other) runs through the launcher and comes back to the editor with the source (APL: the workspace) still there; a checksum over it says if the program wrote over it (`?SOURCE LOST`). The shell that started the language is kept and put back on EXIT, so EXIT still goes back to Bench or CLI after a `RUN "NAME"`; without a shell, to BASIC.
 
 Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RETURN (and the menu's first item, RUN) opens the source with `/R`, which runs it, then leaves it in the editor; the menu's OPEN loads it without running. APL runs `⎕LX` on a load only with `/R` or `)RUN`.
 
@@ -177,15 +176,15 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 
 ## Compared with the IBM 1401's
 
-The user: "how well do our fortran and cobol compare to ibm 1401 ones?" The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_1401) and [Fortran](https://en.wikipedia.org/wiki/Fortran) (2026-12-20); IBM's manuals not read, so the 1401 languages' own features (number types, FORMAT, group items) are not compared here: against their standards, [above](#against-their-standards).
+The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_1401) and [Fortran](https://en.wikipedia.org/wiki/Fortran) (2026-12-20); IBM's manuals not read, so the 1401 languages' own features (number types, FORMAT, group items) are not compared here: against their standards, [above](#against-their-standards).
 
 | | IBM 1401 (1959) | ours (C64) |
 | --- | --- | --- |
 | memory | 1,400 to 16,000 characters of 6 bits (and a word mark, parity) | 64 KB; the languages get 20-25 KB ([Memory](#memory)) |
 | speed | one character per 11.5 µs; two N-digit numbers added in 2N cycles (23N µs) | 1 MHz; 16-bit binary in a few µs, decimal in software |
 | arithmetic | decimal in hardware, on fields of any length | FORTRAN 16-bit integers; COBOL decimal, up to 9 digits |
-| FORTRAN | FORTRAN II in 8,000 characters: the 63-phase compiler (Haines, 1965), from tape or a 2,200-card deck; floating point, subscripts, I/O and function references interpreted at run time. FORTRAN IV in 12,000, with four tapes or a 1311 disk | in memory: edit, RUN, errors with the line; MAKE writes a program; source 8,743, program 17,756 bytes |
-| COBOL | at least 4,000 characters and four tape drives | one disk drive; 20,047 bytes for the source, its tokens and the items |
+| FORTRAN | FORTRAN II in 8,000 characters: the 63-phase compiler (Haines, 1965), from tape or a 2,200-card deck; floating point, subscripts, I/O and function references interpreted at run time. FORTRAN IV in 12,000, with four tapes or a 1311 disk | in memory: edit, RUN, errors with the line; MAKE writes a program; source 8,486, program 17,756 bytes |
+| COBOL | at least 4,000 characters and four tape drives | one disk drive; 19,669 bytes for the source, its tokens and the items |
 | working | cards in, a listing out, a run later | at the keyboard, in seconds |
 
 ## Benchmarks

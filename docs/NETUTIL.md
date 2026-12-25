@@ -1,6 +1,6 @@
 # NETUTIL: a network utility
 
-NETUTIL (`cmds/netutil.s`, `NETUTIL.R64` in TOOLS on the .d81; named NETWORK until 0.04) is a small network utility in the mac64 skin, as the old Mac's Network Utility (the user: "used to test and view basic things"). It talks to the network through an Ultimate's command interface, so it needs an Ultimate 64 or an Ultimate II+ with the command interface on; without one every tab says `NEEDS AN ULTIMATE WITH NETWORK`.
+NETUTIL 0.05 (`cmds/netutil.s`, `NETUTIL.R64` in TOOLS on the main disk; named NETWORK until 0.04) is a small network utility in the mac64 skin, as the old Mac's Network Utility: to test and view basic things. It talks to the network through an Ultimate's command interface, so it needs an Ultimate 64 or an Ultimate II+ with the command interface on; without one every tab says `NEEDS AN ULTIMATE WITH NETWORK`.
 
 <img src="img/screens/netutil.png" alt="NETWORK 0.01's LOOKUP tab in VICE, against the fake Ultimate: a reverse lookup, NXDOMAIN, an address" width="640">
 
