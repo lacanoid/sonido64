@@ -3,7 +3,7 @@
 <img src="img/screens/kling.png" alt="KLING 0.55: the effects list, the fields, the voices and the buttons" width="640">
 <img src="img/screens/kling_ideas.png" alt="KLING 0.55: the ideas page, SHORT" width="640">
 
-KLING (until 0.54 Sonido64) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
+KLING (0.56, `src/`; called Sonido64 until 0.54) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
 
 It grew out of a web-based editor (`reference/web-editor/`). That editor plays effects through a software model of the SID; KLING plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
 
@@ -104,8 +104,7 @@ For KLING the table is not fixed: `fx_tab` is the table being edited, and it can
   - Loop period 0-127 frames, and the re-gate switch.
   - Next effect: none, or any effect by name.
 - Bottom: the 12 raw bytes of the row, a help line and a status line (PAL/NTSC, free memory, the disk drive).
-- Optional: a simple live display while an effect plays (the envelope level of voice 3 from $D41C, or bars driven by the driver's state).
-  As built: the scope of voice 3 (`src/scope.inc`, OSC3 scaled by ENV3); its trace drawn by `common/scopedraw.inc`, shared with KLANG's scopes (2026-12-13; KLING byte-identical).
+- The scope of voice 3 while an effect plays (`src/scope.inc`, OSC3 scaled by ENV3), its trace drawn by `common/scopedraw.inc`, shared with KLANG's and MIDIPLAY's scopes.
 
 ### Available sounds
 
@@ -153,13 +152,9 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 - Export the table as a SEQ text file of `.byte` lines, one per effect with its name as a comment, ready for an assembler source (the format of `data/tables/*.s`).
 - Read the drive status (channel 15) after every disk command, and show errors. When a save replaces a file, scratch first, check the status, and stop on an error (a write-protected disk answers there).
 
-### Nice to have
-
-- A "play in context" key that plays two effects together (say STEP1 and FLAP), to hear how they share the three voices. (KLING V0.12: a chain to an effect on another voice starts both at once, which does this.)
-
 ## 5. Size
 
-The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of names, and the editor probably 4-8 KB. It fits easily as a single PRG. (V0.49: the editor is 23 KB and its memory full to $BFFF; what only the start needs, the built-in table with it, is the segment INIT, whose bytes then are the first part of `filebuf`.)
+The driver is about 300 bytes, a table of 23 effects 276 bytes plus 184 bytes of names. The editor is about 23 KB, its memory full to $BFFF ([SIZES.md](SIZES.md)); what only the start needs, the built-in table with it, is the segment INIT, whose bytes then are the first part of `filebuf`.
 
 ## 6. The web editor, for reference
 

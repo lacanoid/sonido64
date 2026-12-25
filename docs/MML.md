@@ -1,4 +1,4 @@
-# MML: music as text (a design)
+# MML: music as text (designed; nothing built)
 
 The user (2026-12-19): "MML is a good idea. please look into how this works in c128 basic 7 and also in gwbasic for IBM PC and do something better then that." MML (Music Macro Language) writes a tune as a line of text: `T120 L8 CDEFG`. Below: the two BASICs, what the other dialects add, then run64's MML: one text for every SID, played by MIDIPLAY's engine with KLANG's instruments.
 
@@ -161,12 +161,12 @@ Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change
 | --- | --- | --- | --- |
 | `tools/mml.py` | the compiler on the PC: `.MML` → `.MID` and the compact form; the tests | the host | 500 lines |
 | the compiler (`common/mml.inc`) | text → compact form, the errors | in the app; MIDIPLAY's overlay; the small player | 1.8 KB + 0.3 KB tables |
-| MIDIPLAY's escapes | loops, volume, the SID, the master volume (no instruments', no effects') | MIDIPLAY's TABLES (325 left: tight) | 150 + 144 BSS |
+| MIDIPLAY's escapes | loops, volume, the SID, the master volume (no instruments', no effects') | MIDIPLAY's TABLES (26 bytes left: an overlay needed) | 150 + 144 BSS |
 | **the small player**, `MML64` | the compiler, a player, a cut instrument engine (no layers, chains or slots; 1-2 SIDs), the BASIC wedge | EDITOR $C000-$CBFF (3 KB; free under BASIC and the languages) | 3 KB |
 | its data | the compact form; the tune's library without its names and bank (16 bytes an instrument, 2 a wave row, 9 a layer entry, 7 a chain's, 2 a kit letter: 8 sounds, 20 rows, 12 letters about 200 bytes); its effects' rows (12 each); with effects, the driver (+0.4 KB) | the caller's: BASIC's under its ROM ($A000-$BFFF, the IRQ switches it out), a language's own memory | 2-6 KB |
 | the app | below | its own program | MIDIPLAY's size and an editor: 20-24 KB |
 
-**Not in xdos64's library**: it has 1555 bytes left ([ROOM.md](ROOM.md)), taken by the clipboard and the file API; a 3 KB part that only music programs need belongs on the disk (and in the REU once loaded, as CHOOSE is).
+**Not in xdos64's library**: it has a few hundred bytes left ([ROOM.md](ROOM.md)); a 3 KB part that only music programs need belongs on the disk (and in the REU once loaded, as CHOOSE is).
 
 ### The ways in
 
@@ -273,7 +273,7 @@ The user (2026-12-19): "for MML, it would be nice if it would support kling soun
 
 **A voice lent.** The player takes the voice the engine would give a note, writes it into the row's byte 0 and calls `sfx_play`. The voice is lent to the driver (a fourth `v_state` in `common/instr.inc`, skipped by the allocator) until the driver is done: its length out **and its 12 idle frames**, as their end writes 0 to AD and SR ([SPEC.md](SPEC.md#2-the-sound-driver), step 2) and would kill a note given that voice earlier. A chained row on another voice takes one as a layer does (free or let go only; none: the chain stops). KLING has no priorities (a new effect replaces the voice's own); here an effect is a held note: cut last, counted. One NTSC skip for both engines, so their frames stay together. `DRUMS.SN64` (KICK ... COWBELL, BASS) is a kit ready for this. Only the first SID's voices: the driver's are $D400 + voice × 7 (more need a table of voice bases in it, an option: open question).
 
-**Where the driver is**: in the app and in `MML64` (a build option, about 0.4 KB with its 45 bytes of state). Not in MIDIPLAY (325 bytes left): there the compiler makes an effect an instrument, near but not exact (its waveform, AD, SR, pulse; the pitch a note and a detune; the slide as wave rows of notes, a semitone a row at most, 32 rows; the loop a `LOOP`), and the track list marks it.
+**Where the driver is**: in the app and in `MML64` (a build option, about 0.4 KB with its 45 bytes of state). Not in MIDIPLAY (no room left): there the compiler makes an effect an instrument, near but not exact (its waveform, AD, SR, pulse; the pitch a note and a detune; the slide as wave rows of notes, a semitone a row at most, 32 rows; the loop a `LOOP`), and the track list marks it.
 
 ### Drums: a kit, and steps
 

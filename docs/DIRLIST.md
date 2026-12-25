@@ -1,6 +1,6 @@
-# One directory module and one list view (a design)
+# One directory module and one list view (designed; nothing built)
 
-2026-12-18. The user: "when they are stored in common c64 formats (such as those loaded with load"$") this is like a basic program / resource file. there might be various bits in this storage that could be useful so that this information doesn't have to be handled elsewhere." Nothing is built yet; this note is the survey, the format, the bits and the order of work. It follows `docs/PARTITIONS.md` (branch `partitions`, not merged yet): a partition list (`$=P`) is one more listing.
+2026-12-18. The user: "when they are stored in common c64 formats (such as those loaded with load"$") this is like a basic program / resource file. there might be various bits in this storage that could be useful so that this information doesn't have to be handled elsewhere." This note is the survey, the format, the bits and the order of work. Partitions ([PARTITIONS.md](PARTITIONS.md), in Bench) fit in: a partition list (`$=P`) is one more listing.
 
 ## Who reads a directory today
 
@@ -128,9 +128,9 @@ In all about **3 KB of code less** across the disk, and one place to fix. The re
 | --- | --- | --- |
 | 1 | `dirlist.inc` with PIP `$` (text only: the read, the index, the folders, `/S`) | low: no UI; tests the LOAD/stream choice and the cap on sd2iec and the Ultimate |
 | 2 | `listview.inc` with CHOOSE | CHOOSE's memory below $4000 (READ swaps it in) |
-| 3 | the chooser programs, roomiest first: txed64, CHECKLIST, KLING, READ, KLANG; MIDIPLAY last, or on CHOOSE's swap only | KLANG and MIDIPLAY are full (KLANG's tables to $5407); `chooser.inc` stays until the last is moved |
+| 3 | the chooser programs, roomiest first: txed64, CHECKLIST, KLING, READ, KLANG; MIDIPLAY last, or on CHOOSE's swap only | KLANG and MIDIPLAY are full; `chooser.inc` stays until the last is moved |
 | 4 | UPDATEDB and PREFS SCAN | low |
-| 5 | Bench, **after `partitions` is merged** (it changes `read_dir`, `persist.inc`, `nav_*`) | the largest: views, the short list, drive U, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
+| 5 | Bench (with its partitions: `read_dir`, `mbparts.inc`, `persist.inc`, `nav_*`) | the largest: views, the short list, drive U, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
 
 ## Decided (the user, 2026-12-18)
 
