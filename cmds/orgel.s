@@ -9,7 +9,8 @@
 ; organ's; each manual its own instrument of the library (.IN64, KLANG's),
 ; octave, volume and SIDs. F5 COUPLE, F7 UNISON; SHIFT LOCK the sustain
 ; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
-; setups, C= + K and a number keeps one, C= + O and S the files.
+; setups, C= + K and a number keeps one, C= + O and S the files. C= + A the
+; arpeggiator, C= + H its HOLD, its page ARP; the chord held is named.
 ;
 ; Time: CIA 1's timer A interrupts 200 times a second (tick), PAL and NTSC
 ; alike: the keyboard matrix is read and a note's gate written at once
@@ -18,12 +19,20 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .import __ONCE_LOAD__, __ONCE_RUN__, __ONCE_SIZE__
         .import __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__, __BSS2_SIZE__
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "glyphs.inc"
+; fcode "text": as this font's codes (chordname.inc's names; font.inc has it
+; with KLING's glyphs)
+.macro fcode t
+        .repeat .strlen(t), i
+        .byte <(.strat(t, i) + $80 - (.strat(t, i) >= $40) * $40 + (.strat(t, i) >= $60) * $20)
+        .endrepeat
+.endmacro
 
 .define ORGEL_VERSION "0.01"
 
@@ -62,6 +71,8 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9
 KEY_CBM_S = $AE
 KEY_CBM_K = $A1
+KEY_CBM_A = $B0
+KEY_CBM_H = $B4
 KEY_STOP  = $03
 KEY_CLOSE = $FF                 ; (the close box clicked)
 KEY_SUST  = $FE                 ; (SUSTAIN clicked)
@@ -96,8 +107,9 @@ SB_TRACK = L_ROWS-2
 SB_DELAY = 20
 SB_REP   = 3
 PG_PLAY  = 0                    ; the pages
-PG_SOUND = 1
-NPAGES   = 2
+PG_ARP   = 1
+PG_SOUND = 2
+NPAGES   = 3
 NPK      = 34                   ; the note keys of these layouts
 KM_LSHIFT = 15                  ; SHIFT LOCK's switch
 KM_RSHIFT = 52
@@ -124,9 +136,29 @@ SM_SND   = 0                    ;  bytes: the instrument, the octave, the
 SM_OCT   = 1                    ;  volume, the SIDs (a bit each; $FF all)
 SM_VOL   = 2
 SM_SIDS  = 3
-S_N      = 32                   ; (20-31: the steps to come)
+S_ARP    = 20                   ; the arpeggiator: the fields F_ARP on
+SA_MAN   = 0                    ;  0 the upper manual, 1 the lower, 2 both
+SA_ORD   = 1                    ;  the order (AO_)
+SA_OCTS  = 2                    ;  1-3 octaves
+SA_RATE  = 3                    ;  0-7: 1/4, 1/4T, 1/8 ... 1/32T
+SA_GATE  = 4                    ;  1-10: tenths of a step; 10 tied
+SA_TEMPO = 5                    ;  40-240 (0: a file without: a_def)
+SA_N     = 6
+S_N      = 32                   ; (26-31: the steps to come)
 FL_COUPLE = 1
 FL_UNISON = 2
+FL_ARP   = 4
+FL_HOLD  = 8
+AO_UP    = 0
+AO_DOWN  = 1
+AO_UPDN  = 2
+AO_PLAYED = 3
+AO_RND   = 4
+AO_CHORD = 5
+NA       = 10                   ; the arpeggiator's notes, a manual
+A_STEP   = 24000                ; a step, in tempo x a_mul: the ticks (200 a
+                                ;  second) a quarter at 1 bpm, twice
+CH_ARP   = 4                    ; a channel's bit: the arpeggiator's
 NSET     = 8
 ORG_HEAD = 24                   ; an .ORG file: "ORG1", 8, 3 x 0, the
 ORG_N    = ORG_HEAD+(NSET+1)*S_N ;  library's name, what plays, the setups
@@ -163,7 +195,16 @@ sid_of_z = zt
         jmp start
 
         .segment "INIT"         ; (run once; then the piano's characters)
-start:  lda #<__BSS_RUN__       ; the variables 0
+start:  ldx #0                  ; more of the start's code, from where the
+:                               ;  variables will be to where the library
+        .repeat 5, i
+        lda __ONCE_LOAD__+i*256,x
+        sta __ONCE_RUN__+i*256,x
+        .endrep
+        inx
+        bne :-
+        .assert __ONCE_SIZE__ <= 5*256, lderror, "ONCE: five pages"
+        lda #<__BSS_RUN__       ; the variables 0
         sta cp
         lda #>__BSS_RUN__
         sta cp+1
@@ -203,12 +244,8 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         sta MODE
         lda #0
         sta NDX
-        sta VIC_SPREN
-        lda #FONT_MEM
-        sta VIC_MEMSETUP
-        lda #COL_INK
-        sta VIC_BG0
-        jsr detect_system
+        sta VIC_SPREN           ; (the font, the ink: draw_screen's kb_hide,
+        jsr detect_system       ;  so the shell's screen stays until then)
         lda app_caps
         and #CM_C128
         jsr sid_find
@@ -260,7 +297,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         jmp start2
 
         .segment "CODE"
-start2: jsr kb_glyphs           ; (over the start's code)
+start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
         jsr lib_builtin         ; (until the library is read)
         jsr irq_on
         jsr wait_frame
@@ -350,6 +387,7 @@ keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
         .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME, KEY_RETURN
         .byte ' ', KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
+        .byte KEY_CBM_A, KEY_CBM_H
         .repeat NPAGES, i
         .byte KEY_TAB+i
         .endrep
@@ -364,6 +402,7 @@ key_acts:
         .word k_fnext-1, k_fprev-1, k_right-1, k_left-1
         .word k_plus-1, k_minus-1, k_pplus-1, k_pminus-1, k_home-1, k_ret-1
         .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
+        .word k_arp-1, k_hold-1
         .repeat NPAGES
         .word k_tab-1
         .endrep
@@ -468,6 +507,10 @@ lay_go: txa
 k_couple:
         lda #FL_COUPLE
         bne tg
+k_arp:  lda #FL_ARP
+        bne tg
+k_hold: lda #FL_HOLD
+        bne tg
 k_unison:
         lda #FL_UNISON
 tg:     eor cur+S_FLAGS
@@ -499,6 +542,9 @@ silence:
         bpl :-
         sta mnote
         sta ms_note
+        lda #0                  ; (no arpeggio)
+        sta a_n
+        sta a_n+1
         jmp unhold
 
 k_page: ldx page                ; F3: the next page
@@ -521,6 +567,7 @@ page_go:
         cpx page
         beq :+
         stx page
+        jsr fld_fix
         jsr draw_screen
 :       jmp loop
 
@@ -628,6 +675,7 @@ k_open: jsr ask_dirty
 k_save: jsr save_org
         jmp loop
 
+        .segment "MIDCODE"
 ; take_name: the chooser's name into lname + X (NAME_MAX, 0s after it)
 take_name:
         ldy #0
@@ -706,15 +754,22 @@ type_off:
         sta NDX
         rts
 
+        .segment "HICODE"
 ; ---------------------------------------------------------------------------
 ; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
-; the lower's), the split (8)
+; the lower's), the split (8); on the ARP page the arpeggiator's (9-14: S_ARP)
 
-NFIELDS = 9
+NFIELDS = 15
 F_SPLIT = 8
+F_ARP   = 9
 
 ; fld_there: Z set when field X is not on the screen now (X kept)
 fld_there:
+        lda page
+        cpx #F_ARP
+        bcs @arp
+        cmp #PG_ARP
+        beq @r
         cpx #F_SPLIT
         beq @split
         cpx #4
@@ -725,7 +780,26 @@ fld_there:
         rts
 @split: lda cur+S_LAY
         eor #1                  ; (PIANO only)
+@r:     rts
+@arp:   cmp #PG_ARP
+        beq :+
+        lda #0
         rts
+:       lda #1
+        rts
+
+; fld_fix: the field chosen gone: the page's first
+fld_fix:
+        ldx fsel
+        jsr fld_there
+        bne @r
+        ldx #0
+        lda page
+        cmp #PG_ARP
+        bne :+
+        ldx #F_ARP
+:       stx fsel
+@r:     rts
 
 ; fld_man: Y = the setting's place in cur of field X's manual, A the
 ; manual (0, 1)
@@ -753,7 +827,9 @@ change: lda mat+7
         ldx fsel
         cpx #F_SPLIT
         beq @split
-        txa
+        bcc :+
+        jmp ch_arp
+:       txa
         and #3
         beq @snd
         cmp #SM_OCT
@@ -812,6 +888,46 @@ change: lda mat+7
         jsr hold
         jsr changed
         jmp draw_body
+
+; ch_arp: the arpeggiator's field X up or down: the first two go round
+ch_arp: lda cur+S_ARP-F_ARP,x
+        ldy fbig                ; (the tempo with C=: 10)
+        beq :+
+        ldy #10
+        cpx #F_ARP+SA_TEMPO
+        beq :++
+:       ldy #1
+:       sty fstep
+        ldy fdir
+        bne @dn
+        clc
+        adc fstep
+        cmp a_max-F_ARP,x
+        bcc @put
+        lda a_min-F_ARP,x
+        cpx #F_ARP+SA_OCTS
+        bcc @put
+        lda a_max-F_ARP,x
+        sbc #1
+        bne @put
+@dn:    sec
+        sbc fstep
+        bcc @lo
+        cmp a_min-F_ARP,x
+        bcs @put
+@lo:    lda a_min-F_ARP,x
+        cpx #F_ARP+SA_OCTS
+        bcs @put
+        lda a_max-F_ARP,x
+        sbc #0                  ; (carry clear: 1)
+@put:   sta cur+S_ARP-F_ARP,x
+        cpx #F_ARP+SA_MAN       ; (which manual: the SIDs too)
+        beq ch_done
+        jsr hold
+        jsr arp_fix
+        jsr unhold
+        ldx fsel
+        jmp draw_field
 ch_done:
         jsr hold
         jsr changed
@@ -955,6 +1071,7 @@ snd_set_a:
         jmp list_cur
 :       rts
 
+        .segment "CODE"
 ; ---------------------------------------------------------------------------
 ; The setting made what plays
 
@@ -980,11 +1097,8 @@ changed:
         beq @one
 @two:   lda #1
 @one:   sta two
-@fs:    ldx fsel                ; (the field chosen gone: the first)
-        jsr fld_there
-        bne :+
-        sta fsel
-:       ldx #1
+        jsr fld_fix
+        ldx #1
 @m:     txa
         asl a
         asl a
@@ -1037,7 +1151,9 @@ changed:
         dex
         bmi :+
         jmp @m
-:       jsr vols
+:       jsr arp_fix
+        jsr arp_sids
+        jsr vols
         ldx #63                 ; the keys: none a note, then the 34
         lda #$FF
 :       sta pl_note,x
@@ -1210,7 +1326,8 @@ irq:    lda CIA1_ICR
         and #1
         bne tick
         jmp kb_split            ; (the raster's: the piano's splits)
-tick:   lda t_busy              ; the last one not done yet: this one lost
+tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
+        lda t_busy              ; the last one not done yet: this one lost
         beq :+
         inc t_lost
         jmp irq_x
@@ -1232,6 +1349,7 @@ tick:   lda t_busy              ; the last one not done yet: this one lost
         bne tk_type
         jsr kscan
         jsr play                ; the keys: notes, the pedal, commands
+        jsr arp
         lda phase
         jsr voices_slice
         lda phase               ; a voice kept ready for each manual
@@ -1537,18 +1655,28 @@ key_dn: ldx p_k
         lda pl_cpl,x
         sta pl_s2,x
         lda pl_note,x           ; its note
-        jsr man_on
-        ldx p_k                 ; the coupled one
+        jsr key_on
+        ldx p_k                 ; (bit 7: the arpeggiator's; bit 6: the
+        bcc :+                  ;  coupled one is)
+        lda pl_sm,x
+        ora #$80
+        sta pl_sm,x
+:                               ; the coupled one
         lda pl_s2,x
         cmp #$FF
         beq @r
         pha
         lda pl_sm,x
-        eor #1
-        ora #2
+        and #1
+        eor #3
         tay
         pla
-        jmp man_on
+        jsr key_on
+        bcc @r
+        ldx p_k
+        lda pl_sm,x
+        ora #$40
+        sta pl_sm,x
 @r:     rts
 @cmd:   cpx #KM_LSHIFT          ; (SHIFT LOCK: pedal)
         beq @r
@@ -1596,9 +1724,13 @@ key_up: ldx p_k
         pha
         lda #$FF
         sta pl_sn,x
-        ldy pl_sm,x
+        lda pl_sm,x
+        and #1
+        tay
+        lda pl_sm,x
+        asl a
         pla
-        jsr man_off
+        jsr key_off
         ldx p_k
         lda pl_s2,x
         cmp #$FF
@@ -1607,12 +1739,43 @@ key_up: ldx p_k
         lda #$FF
         sta pl_s2,x
         lda pl_sm,x
-        eor #1
-        ora #2
+        and #1
+        eor #3
         tay
+        lda pl_sm,x
+        asl a
+        asl a
         pla
-        jmp man_off
+        jmp key_off
 @r:     rts
+
+; key_on: note A of a key for channel Y: played, or (carry set) given to
+; the arpeggiator when it plays that manual; key_off: let go, carry as
+; key_on gave it
+key_on: pha
+        tya
+        and #1
+        tax
+        lda chip_bit,x
+        and a_on
+        bne @arp
+        pla
+        jsr man_on
+        clc
+        rts
+@arp:   pla
+        jsr arp_add
+        sec
+        rts
+key_off:
+        bcs :+
+        jmp man_off
+:       pha
+        tya
+        and #1
+        tax
+        pla
+        jmp arp_rel
 
 ; repeat: the CRSR keys, + and - held: again
 repeat: ldx rp_key
@@ -1640,8 +1803,14 @@ play_mouse:
         lda mnote
         cmp #$FF
         beq :+
-        ldy mman
-        jsr man_off
+        pha
+        lda mman
+        and #1
+        tay
+        lda mman
+        asl a
+        pla
+        jsr key_off
 :       lda ms_man
         sta mman
         lda ms_note
@@ -1649,7 +1818,11 @@ play_mouse:
         cmp #$FF
         beq @r
         ldy mman
-        jmp man_on
+        jsr key_on
+        bcc @r
+        lda mman
+        ora #$80
+        sta mman
 @r:     rts
 
 ; pedal: SHIFT LOCK (or SUSTAIN clicked) let up: the notes it held let go
@@ -1707,6 +1880,592 @@ man_off:
 @n:     dex
         bpl @v
         rts
+
+; ---------------------------------------------------------------------------
+; The arpeggiator: each manual in a_on has its own, both on one clock. A
+; list of the notes held (a_srt in order, a_cnt the keys on each; a_ord as
+; played); HOLD keeps those let go until a key comes with none held. Its
+; notes are on channels of their own (CH_ARP), the pedal is not theirs
+
+; arp: (the tick, after the keys) the clock: tempo x a_mul each 1/200 s, a
+; step at A_STEP: exact at any tempo, a step at most a tick late
+arp:    lda tkn
+        sec
+        sbc tkd
+        sta a_k                 ; (ticks since: more than one after a busy
+        lda tkn                 ;  one)
+        sta tkd
+        lda a_n
+        ora a_n+1
+        bne :+
+        rts
+:       lda a_now               ; the first note: at once
+        beq @k
+        lda #0
+        sta a_now
+        sta a_acc
+        sta a_acc+1
+        jmp arp_step
+@k:     lda a_acc
+        clc
+        adc a_inc
+        sta a_acc
+        lda a_acc+1
+        adc a_inc+1
+        sta a_acc+1
+        lda a_acc
+        cmp #<A_STEP
+        lda a_acc+1
+        sbc #>A_STEP
+        bcc @mid
+        tay
+        lda a_acc
+        sbc #<A_STEP            ; (carry set)
+        sta a_acc
+        sty a_acc+1
+        jsr arp_step
+        jmp @n
+@mid:   lda a_gf                ; the gate's end
+        beq @rd
+        lda a_acc
+        cmp a_gthr
+        lda a_acc+1
+        sbc a_gthr+1
+        bcc @n
+        lda #0
+        sta a_gf
+        ldx #1
+        jsr arp_off
+        ldx #0
+        jsr arp_off
+@rd:    lda a_rf                ; before the next step: voices for it
+        beq @n
+        lda a_acc
+        cmp a_rthr
+        lda a_acc+1
+        sbc a_rthr+1
+        bcc @n
+        lda #0
+        sta a_rf
+        ldx #1
+        jsr arp_ready
+        ldx #0
+        jsr arp_ready
+@n:     dec a_k
+        bne @k
+@r:     rts
+
+; arp_step: each manual's next note
+arp_step:
+        lda #1
+        sta a_gf
+        sta a_rf
+        sta a_m
+:       ldx a_m
+        lda a_n,x
+        beq :+
+        jsr arp_off             ; (tied)
+        jsr arp_play
+:       dec a_m
+        bpl :--
+        rts
+
+; arp_off: manual X's arpeggio: what sounds let go
+arp_off:
+        txa
+        ora #CH_ARP
+        sta chan
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @n
+        lda v_ch,x
+        cmp chan
+        bne @n
+        jsr voice_off
+@n:     dex
+        bpl @v
+        rts
+
+; arp_ready: manual X: voices ready for the steps that come before one let
+; go now would be (a_need): when too few of its SIDs' are, those let go
+; longest have their tails cut (three frames: voice_rest)
+arp_ready:
+        lda m_set,x
+        sta vsetm
+        lda a_n,x
+        beq @r
+        ldy cur+S_ARP+SA_ORD
+        cpy #AO_CHORD
+        beq :+
+        lda #1
+:       ldy a_need
+        sta a_t
+        lda #0
+:       clc
+        adc a_t
+        dey
+        bne :-
+        sta a_t
+        ldx vlast
+@c:     lda v_cbit,x
+        and vsetm
+        beq @cn
+        lda v_state,x
+        beq @got
+        cmp #3
+        bne @cn
+@got:   dec a_t
+        beq @r
+@cn:    dex
+        bpl @c
+@cut:   ldx vlast
+        ldy #$FF
+        lda #0
+        sta a_e
+@v:     lda v_cbit,x
+        and vsetm
+        beq @n
+        lda v_state,x
+        cmp #2
+        bne @n
+        lda v_rage,x
+        cmp a_e
+        bcc @n
+        sta a_e
+        txa
+        tay
+@n:     dex
+        bpl @v
+        tya
+        bmi @r
+        tax
+        jsr voice_rest
+        dec a_t
+        bne @cut
+@r:     rts
+
+; arp_play: manual a_m's step a_pos: its note (CHORD: all of them)
+arp_play:
+        ldx a_m
+        ldy #0
+        sty a_b
+        txa
+        beq :+
+        lda #NA
+        sta a_b                 ; its lists
+:       lda #0                  ; the steps up: notes x octaves (CHORD: the
+        ldy cur+S_ARP+SA_OCTS   ;  octaves)
+:       clc
+        adc a_n,x
+        dey
+        bne :-
+        ldy cur+S_ARP+SA_ORD
+        cpy #AO_CHORD
+        bne :+
+        lda cur+S_ARP+SA_OCTS
+:       sta a_tot
+        cpy #AO_RND
+        beq @rnd
+        cpy #AO_UPDN            ; UP+DOWN: neither end twice
+        bne :+
+        cmp #2
+        bcc :+
+        asl a
+        sbc #2                  ; (carry clear: 3 less, + 1)
+        adc #0
+:       sta a_len
+        lda a_pos,x
+        cmp a_len
+        bcc :+
+        lda #0
+:       sta a_i
+        clc
+        adc #1
+        sta a_pos,x
+        lda a_i
+        cpy #AO_DOWN
+        bne :+
+        lda a_tot
+        clc
+        sbc a_i
+        bcs @i                  ; (always)
+:       cmp a_tot
+        bcc @i
+        lda a_len
+        sec
+        sbc a_i
+        bcs @i
+@rnd:   lda a_rnd               ; RANDOM: x 5 + 17, no note twice in a row
+        asl a
+        asl a
+        clc
+        adc a_rnd
+        adc #17
+        eor CIA1_TALO
+        sta a_rnd
+        sta a_t
+        lda #0                  ; x the steps / 256
+        ldy #8
+@mu:    lsr a_t
+        bcc :+
+        clc
+        adc a_tot
+:       ror a
+        dey
+        bne @mu
+        cmp a_pos,x
+        bne :+
+        adc #0                  ; (carry set)
+        cmp a_tot
+        bcc :+
+        lda #0
+:       sta a_pos,x
+@i:     ldy #0                  ; its octave, its place in the list
+        ldx cur+S_ARP+SA_ORD
+        cpx #AO_CHORD
+        beq @chd
+        ldx a_m
+:       cmp a_n,x
+        bcc :+
+        sbc a_n,x
+        iny
+        bne :-
+:       sty a_o
+        clc
+        adc a_b
+        tax
+        lda cur+S_ARP+SA_ORD
+        cmp #AO_PLAYED
+        bne @srt
+        lda a_ord,x
+        bne @one
+@chd:   sta a_o
+        ldx a_m
+        lda a_n,x
+        sta a_i
+        ldx a_b
+@c:     stx a_b
+        lda a_srt,x
+        jsr @one
+        ldx a_b
+        inx
+        dec a_i
+        bne @c
+        rts
+@srt:   lda a_srt,x
+@one:   ldy a_o                 ; the note A, a_o octaves up
+        beq @on
+:       clc
+        adc #12
+        dey
+        bne :-
+@on:    cmp #120                ; (too high: octaves lower)
+        bcc :+
+        sbc #12
+        bcs @on
+:       pha
+        lda a_m
+        ora #CH_ARP
+        tay
+        pla
+        jmp man_on
+
+; arp_find: note A in manual X's list: carry set, Y its place; not there:
+; Y where it goes, a_e the list's end
+arp_find:
+        sta a_t
+        ldy #0
+        cpx #0
+        beq :+
+        ldy #NA
+:       tya
+        clc
+        adc a_n,x
+        sta a_e
+@l:     cpy a_e
+        beq @no
+        lda a_srt,y
+        cmp a_t
+        beq @r                  ; (carry set)
+        bcs @no
+        iny
+        bne @l
+@no:    clc
+@r:     rts
+
+; arp_add: a key down with note A on manual X
+arp_add:
+        sta a_t
+        ldy a_n,x
+        bne @more
+        tya
+        sta a_pos,x
+        lda a_n                 ; the first of all: the clock starts now
+        ora a_n+1
+        bne @ins
+        inc a_now
+        bne @ins
+@more:  lda cur+S_FLAGS         ; HOLD, no key held: a new chord
+        and #FL_HOLD
+        beq @ins
+        txa
+        beq :+
+        lda #NA
+:       tay
+        lda a_n,x
+        sta a_e
+:       lda a_cnt,y
+        bne @ins
+        iny
+        dec a_e
+        bne :-
+        lda #0
+        sta a_n,x
+        sta a_pos,x
+@ins:   lda a_t
+        jsr arp_find
+        bcc :+
+        lda a_cnt,y             ; there already: one key more
+        adc #0
+        sta a_cnt,y
+        rts
+:       lda a_n,x
+        cmp #NA
+        bcs @r                  ; (full)
+        inc a_n,x
+        sty a_i
+        ldy a_e
+        lda a_t
+        sta a_ord,y
+@mv:    cpy a_i
+        beq @put
+        lda a_srt-1,y
+        sta a_srt,y
+        lda a_cnt-1,y
+        sta a_cnt,y
+        dey
+        jmp @mv
+@put:   lda a_t
+        sta a_srt,y
+        lda #1
+        sta a_cnt,y
+@r:     rts
+
+; arp_rel: a key with note A on manual X let go
+arp_rel:
+        jsr arp_find
+        bcc @r
+        lda a_cnt,y
+        beq @r
+        sbc #1
+        sta a_cnt,y
+        bne @r
+        lda cur+S_FLAGS
+        and #FL_HOLD
+        beq arp_del
+@r:     rts
+
+; arp_del: the note at Y out of manual X's list (a_e its end)
+arp_del:
+        lda a_srt,y
+        sta a_t
+        dec a_n,x
+        dec a_e
+        sty a_i
+@l:     cpy a_e
+        bcs @o
+        lda a_srt+1,y
+        sta a_srt,y
+        lda a_cnt+1,y
+        sta a_cnt,y
+        iny
+        bne @l
+@o:     ldy #0                  ; and out of the order played
+        cpx #0
+        beq :+
+        ldy #NA
+:       lda a_ord,y
+        cmp a_t
+        beq @m
+        iny
+        bne :-
+@m:     cpy a_e
+        bcs @e
+        lda a_ord+1,y
+        sta a_ord,y
+        iny
+        bne @m
+@e:     lda a_n,x               ; the last: silent at once
+        bne @r
+        jmp arp_off
+@r:     rts
+
+; arp_fix: (held) from the setting: its manuals, its times; the notes that
+; are no longer its own let go
+arp_fix:
+        ldx #SA_N-1             ; (a file's: each within its bounds)
+@b:     lda cur+S_ARP+SA_TEMPO
+        beq @d
+        lda cur+S_ARP,x
+        cmp a_min,x
+        bcc @d
+        cmp a_max,x
+        bcc @ok
+@d:     lda a_def,x
+        sta cur+S_ARP,x
+        cpx #SA_TEMPO           ; (no tempo: none of them)
+        bne @ok
+        ldx #SA_N-2
+:       lda a_def,x
+        sta cur+S_ARP,x
+        dex
+        bpl :-
+        bmi @bd
+@ok:    dex
+        bpl @b
+@bd:    lda cur+S_FLAGS
+        and #FL_ARP
+        beq :+
+        lda #2                  ; its manuals, a bit each
+        ldx two
+        beq :+
+        ldx cur+S_ARP+SA_MAN
+        lda a_mans,x
+:       sta a_on
+        lda cur+S_ARP+SA_TEMPO  ; what a tick adds
+        sta m1
+        lda #0
+        sta m1+1
+        ldx cur+S_ARP+SA_RATE
+        lda a_mul,x
+        jsr mul8
+        lda prod
+        sta a_inc
+        lda prod+1
+        sta a_inc+1
+        lda #<A_STEP            ; voices got ready 13 ticks before a step
+        sta a_rthr
+        lda #>A_STEP
+        sta a_rthr+1
+        ldx #1
+        stx a_need
+        ldx #13
+:       lda a_rthr
+        sec
+        sbc a_inc
+        sta a_rthr
+        lda a_rthr+1
+        sbc a_inc+1
+        sta a_rthr+1
+        bcs :+
+        inc a_need              ; (more than a step)
+        lda a_rthr
+        adc #<A_STEP
+        sta a_rthr
+        lda a_rthr+1
+        adc #>A_STEP
+        sta a_rthr+1
+:       dex
+        bne :--
+        lda a_need              ; (then from the gate's end on)
+        cmp #2
+        bcc @g
+        stx a_rthr
+        stx a_rthr+1
+@g:     lda #A_STEP/100         ; the gate
+        sta m1
+        lda cur+S_ARP+SA_GATE   ; (x 10)
+        asl a
+        asl a
+        adc cur+S_ARP+SA_GATE
+        asl a
+        jsr mul8
+        lda prod
+        sta a_gthr
+        lda prod+1
+        sta a_gthr+1
+        ldx #1                  ; the notes
+@m:     lda a_n,x
+        beq @n
+        lda chip_bit,x
+        and a_on
+        bne @h
+        sta a_n,x
+        stx a_m
+        jsr arp_off
+        ldx a_m
+        bpl @n
+@h:     lda cur+S_FLAGS         ; no HOLD: those of no key
+        and #FL_HOLD
+        bne @n
+        txa
+        beq :+
+        lda #NA
+:       tay
+@l:     txa
+        beq :+
+        lda #NA
+:       clc
+        adc a_n,x
+        sta a_e
+        cpy a_e
+        bcs @n
+        lda a_cnt,y
+        bne @nx
+        sty a_b
+        stx a_m
+        jsr arp_del
+        ldx a_m
+        ldy a_b
+        jmp @l
+@nx:    iny
+        bne @l
+@n:     dex
+        bpl @m
+        rts
+
+; arp_sids: the arpeggiator on one manual of two: on SIDs that the other
+; has not; both on all: the last one its own
+arp_sids:
+        lda a_on
+        lsr a                   ; (1: 0, 2: 1; none, both: no more)
+        beq @x
+        bcs @r
+@x:     tax
+        lda a_on
+        beq @r
+        lda two
+        beq @r
+        txa
+        eor #1
+        tay
+        lda m_set,y
+        eor #$FF
+        and m_set,x
+        bne @put
+        lda m_set,x
+        ldx #8
+:       dex
+        asl a
+        bcc :-
+        lda chip_bit,x
+        sta a_t
+        eor #$FF
+        and m_set,y
+        beq @r                  ; (one SID)
+        sta m_set,y
+        tya
+        eor #1
+        tax
+        lda a_t
+@put:   sta m_set,x
+@r:     rts
+a_min:  .byte 0, 0, 1, 0, 1, 40
+a_max:  .byte 3, 6, 4, 8, 11, 241       ; (+ 1)
+a_def:  .byte 0, 0, 1, 4, 5, 120
+a_mans: .byte 2, 1, 3
+a_mul:  .byte 2, 3, 4, 6, 8, 12, 16, 24 ; steps a quarter, x 2
 
 ; note_more: (instr.inc, after a note and its layers) UNISON: the note
 ; again on a voice of each other SID of the manual, each detuned a little
@@ -1852,16 +2611,20 @@ pk_semi:
         .include "instr.inc"
         rts                     ; (voices_reset's end)
 
+        .segment "HICODE"
 ; ---------------------------------------------------------------------------
 ; What is held, on the pianos and the status line
 
 ; held: (once a frame) each piano's lit keys as the voices are; what
 ; changed drawn again
-held:   lda page                ; (the other pages have no piano)
-        ora t_hold
+held:   lda page                ; (SOUND has no piano)
+        cmp #PG_SOUND
         beq :+
-        rts
-:       lda kb_dirty            ; drawn whole after a change
+        lda t_hold
+        beq :++
+:       rts
+:       jsr crd_clear
+        lda kb_dirty            ; drawn whole after a change
         beq :+
         jsr kb_draw
         lda #0
@@ -1879,36 +2642,80 @@ held:   lda page                ; (the other pages have no piano)
         lda v_lay,x             ; (a layer lights nothing of its own)
         bne @n
         lda v_ch,x
+        and #CH_ARP             ; (the arpeggiator's: lit only)
+        eor #CH_ARP
+        beq :+
+        lda v_key,x
+        jsr crd_add
+        lda #$80
+:       sta h_f
+        lda v_ch,x
         and #1
         tay
         lda v_key,x
-        sec
-        sbc kb_base,y
-        bcc @n
-        cmp #KB_NOTES
+        jsr @place
         bcs @n
-        cpy #0
-        beq :+
-        clc
-        adc #KB_NOTES
-:       tay
         lda litn,y              ; (held wins over the pedal's)
-        cmp #1
-        beq @n
+        lsr a
+        bcs :+
         lda v_sus,x
-        clc
         adc #1
-        sta litn,y
+        bne :++
+:       rol a
+:       ora h_f
+        ora litn,y
+        cmp #$83                ; (both: 1)
+        bne :+
+        lda #$81
+:       sta litn,y
 @n:     dex
         bpl @v
+        ldx #63                 ; the chord: the keys that found no voice
+:       lda pl_sn,x             ;  too
+        bmi :+
+        jsr crd_add
+:       dex
+        bpl :--
+        ldx #1                  ; the arpeggiator's notes: as the pedal's
+@am:    stx h_x
+        lda a_n,x
+        beq @an
+        sta h_n
+        txa
+        beq :+
+        lda #NA
+:       tax
+@al:    lda a_srt,x
+        jsr crd_add
+        lda a_srt,x
+        ldy h_x
+        jsr @place
+        bcs :++
+        lda litn,y
+        bne :+
+        lda #2
+:       ora #$80
+        sta litn,y
+:       inx
+        dec h_n
+        bne @al
+@an:    ldx h_x
+        dex
+        bpl @am
         lda #0
         sta h_chg
         ldx #KB_NOTES*2-1
-@k:     lda litn,x
+@k:     lda litn,x              ; held (bit 7): the status line's
+        and #$80
+        cmp h_on,x
+        beq :+
+        sta h_on,x
+        inc h_chg
+:       lda litn,x
+        and #$7F
         cmp kb_lit,x
         beq @s
         sta kb_lit,x
-        inc h_chg
         stx h_x
         ldy #0
         txa
@@ -1929,12 +2736,94 @@ held:   lda page                ; (the other pages have no piano)
 @s:     dex
         cpx #$FF
         bne @k
+        jsr chord
         lda h_chg
         beq @r
         lda msg_t               ; (a message stays its time)
         ora armed
-        beq draw_held
+        bne @r
+        jmp draw_held
 @r:     rts
+@place: sec                     ; note A on piano Y: Y its place in litn;
+        sbc kb_base,y           ;  carry set: not on it
+        bcc @pn
+        cmp #KB_NOTES
+        bcs @r
+        cpy #0
+        beq :+
+        clc
+        adc #KB_NOTES
+:       tay
+        clc
+        rts
+@pn:    sec
+        rts
+
+; chord: the name of the notes held (crd_, common/chordname.inc), when
+; they are the same for CS_STILL frames: Cm7, C/E; three notes at least
+CS_STILL = 5
+chord:  lda crd_low
+        cmp cs_low
+        bne @new
+        lda crd_m
+        cmp cs_m
+        bne @new
+        lda crd_m+1
+        cmp cs_m+1
+        bne @new
+        lda cs_cnt
+        cmp #CS_STILL
+        bcs @r
+        inc cs_cnt
+        cmp #CS_STILL-1
+        beq @see
+@r:     rts
+@new:   lda crd_low
+        sta cs_low
+        lda crd_m
+        sta cs_m
+        lda crd_m+1
+        sta cs_m+1
+        lda #0
+        sta cs_cnt
+        rts
+@see:   ldx #CS_ROW
+        ldy #CS_COL
+        jsr at
+        ldy #CS_W-1
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
+        jsr crd_find
+        ror cs_no               ; (bit 7: no name)
+        lda crd_n
+        cmp #3
+        bcc @r
+        lda cs_no
+        bpl :+
+        lda #'?'
+        jmp putc
+:       lda crd_root
+        jsr @note
+        ldx crd_type
+        lda crd_txt_lo,x
+        ldy crd_txt_hi,x
+        jsr puts
+        lda crd_bass
+        cmp crd_root
+        beq @r
+        lda #'/'
+        jsr putc
+        lda crd_bass
+@note:  asl a
+        tay
+        lda txt_notes,y
+        jsr putc
+        lda txt_notes+1,y
+        cmp #'#'
+        bne @r
+        jmp putc
 
 ; draw_held: the notes held on the status line
 draw_held:
@@ -1946,7 +2835,7 @@ draw_held:
         sta h_n
         ldx #0
 @l:     stx h_x
-        lda kb_lit,x
+        lda h_on,x
         beq @n
         lda h_n                 ; (eight at most)
         cmp #8
@@ -2019,6 +2908,7 @@ pedal_show:
         jmp draw_sust
 :       rts
 
+        .segment "CODE"
 ; ---------------------------------------------------------------------------
 ; The screen
 
@@ -2061,12 +2951,6 @@ draw_screen:
         ldy #>bar2
         ldx #BAR2_ROW
         jsr draw_bar
-        ldx #HELP_ROW
-        ldy #1
-        lda #<txt_help
-        sta cp
-        lda #>txt_help
-        jsr putsat
         lda #<tabs
         ldy #>tabs
         ldx #TAB_ROW
@@ -2121,7 +3005,27 @@ draw_modes:
 :       sta COLRAM+BAR_ROW*40+15,x
         dex
         bpl :-
-@lay:   lda #<bar_pia
+@lay:   lda #<bar3
+        ldy #>bar3
+        ldx #HELP_ROW
+        jsr draw_bar
+        lda cur+S_FLAGS
+        and #FL_ARP
+        beq @na
+        ldx #2
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+5,x
+        dex
+        bpl :-
+@na:    lda cur+S_FLAGS
+        and #FL_HOLD
+        beq @nh
+        ldx #3
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+9,x
+        dex
+        bpl :-
+@nh:    lda #<bar_pia
         ldy #>bar_pia
         ldx cur+S_LAY
         beq :+
@@ -2172,8 +3076,10 @@ draw_body:
         inx
         cpx #KB_TOP
         bne @r
+        sty cs_low              ; (the chord's name again)
         lda page
-        beq @play
+        cmp #PG_SOUND
+        bne @play
         jsr kb_hide
         ldx #0                  ; SOUND: the words
 @w:     stx d_i
@@ -2199,7 +3105,26 @@ draw_body:
         bne @w
         jsr draw_fields
         jmp list_cur
-@play:  ldx #0                  ; PLAY: the words
+@play:  cmp #PG_ARP
+        bne @pl
+        ldx #SA_N-1             ; ARP: the words
+@a:     stx d_i
+        ldy aw_col,x
+        lda aw_row,x
+        pha
+        txa
+        clc
+        adc #W_ARP
+        sta d_w
+        pla
+        tax
+        lda d_w
+        jsr @word
+        ldx d_i
+        dex
+        bpl @a
+        bmi @pe
+@pl:    ldx #0                  ; PLAY: the words
 @p:     stx d_i
         cpx #6                  ; (the split's)
         bne :+
@@ -2220,6 +3145,10 @@ draw_body:
         inx
         cpx #7
         bne @p
+@pe:    ldx #CS_ROW
+        ldy #CS_COL-6
+        lda #W_CHORD
+        jsr @word
         jsr draw_fields
         jsr kb_draw
         lda #0
@@ -2235,20 +3164,25 @@ draw_body:
         lda d_w
         cmp #2
         bcs @wt
+        jsr man_word
+@wt:    tax
+put_w:  lda w_lo,x              ; the word X
+        ldy w_hi,x
+        jmp puts
+; man_word: manual A (0 the upper, 1 the lower): its word
+man_word:
+        sta d_w
         asl a                   ; the upper (0): PIANO, RIGHT, UPPER; the
         adc d_w                 ;  lower (1): WITH, LEFT, LOWER (x 3)
         ldx cur+S_LAY
         beq :+
-        adc #2
-        bne :++
+        adc #4
+        rts
 :       ldx cur+S_SPLIT
         beq :+
         adc #1
 :       adc #2
-@wt:    tax
-        lda w_lo,x
-        ldy w_hi,x
-        jmp puts
+        rts
 
 draw_fields:
         ldx #0
@@ -2276,7 +3210,8 @@ draw_field:
         lda #COL_SEL
 :       sta d_c
         lda page                ; its place
-        beq :+
+        cmp #PG_SOUND
+        bne :+
         txa
         clc
         adc #NFIELDS
@@ -2287,17 +3222,14 @@ draw_field:
         tax
         jsr at
         ldx d_f
-        cpx #F_SPLIT
-        beq @split
-        txa
-        and #3
-        tay
-        lda f_w,y
-        cpy #SM_SIDS
-        bne :+
-        lda nsid
-:       jsr @paint
+        jsr fld_w
+        jsr @paint
         ldx d_f
+        cpx #F_SPLIT
+        bcc :+
+        bne @arp
+        jmp @split
+:
         jsr fld_man
         sta d_m
         lda d_f
@@ -2340,9 +3272,51 @@ draw_field:
         jsr putc
         pla
         jmp put_name
-@split: lda #9
-        jsr @paint
-        lda cur+S_SPLIT
+@arp:   ldy cur+S_ARP-F_ARP,x
+        cpx #F_ARP+SA_ORD
+        bcc @am
+        beq @ao
+        cpx #F_ARP+SA_RATE
+        bcc @ad
+        beq @ar
+        cpx #F_ARP+SA_GATE
+        beq @ag
+        tya
+        jmp put3
+@am:    ldx #W_BOTH
+        cpy #2
+        bcc :+
+        lda two
+        bne @aw
+        tay
+:       tya
+        ldx two
+        bne :+
+        txa
+:       jsr man_word
+        tax
+@aw:    jmp put_w
+@ao:    tya
+        adc #W_ORD-1            ; (carry set)
+        tax
+        bne @aw
+@ar:    tya
+        adc #W_RATE-1
+        tax
+        bne @aw
+@ad:    tya
+        ora #'0'
+        jmp putc
+@ag:    ldx #W_TIED
+        cpy #10
+        beq @aw
+        tya
+        ora #'0'
+        jsr putc
+        lda #<txt_0pc
+        ldy #>txt_0pc
+        jmp puts
+@split: lda cur+S_SPLIT
         bne :+
         lda #<txt_off
         ldy #>txt_off
@@ -2371,17 +3345,32 @@ draw_field:
         .segment "RODATA"
 ; the fields' places, PLAY's then SOUND's
 f_row:  .byte 6, 6, 6, 6, 8, 8, 8, 8, 10
+aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
 f_col:  .byte 7, 24, 28, 32, 7, 24, 28, 32, 7
+        .byte 9, 9, 9, 28, 28, 28
         .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
 f_w:    .byte 16, 1, 2, 8
+        .res F_SPLIT-4
+        .byte 9                         ; the split, ARP's
+        .byte 5, 9, 1, 5, 4, 3
+aw_col: .byte 1, 1, 1, 21, 21, 21
+CS_ROW = KB_TOP-2                       ; the chord's name
+CS_COL = 24
+CS_W   = 15
 ; the words: PLAY's (row, column, word), SOUND's (column 20)
 pw_row: .byte 5, 5, 5, 5, 6, 8, 10
 pw_col: .byte 7, 24, 28, 32, 1, 1, 1
 pw_t:   .byte 8, 9, 10, 11, 0, 1, 12
 sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
 sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
-.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu
+.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t
+W_ARP   = 15
+W_CHORD = 21
+W_BOTH  = 22
+W_TIED  = 23
+W_ORD   = 24
+W_RATE  = 30
 w_lo:   .lobytes WORDS
 w_hi:   .hibytes WORDS
 w_pia:  .byte "PIANO", 0
@@ -2397,6 +3386,29 @@ w_sids: .byte "SIDS", 0
 w_spl:  .byte "SPLIT", 0
 w_octv: .byte "OCTAVE", 0
 w_volu: .byte "VOLUME", 0
+w_plays: .byte "PLAYS", 0
+w_order: .byte "ORDER", 0
+w_octs: .byte "OCTAVES", 0
+w_rate: .byte "RATE", 0
+w_gate: .byte "GATE", 0
+w_tempo: .byte "TEMPO", 0
+w_chord: .byte "CHORD", 0
+w_both: .byte "BOTH", 0
+w_tied: .byte "TIED", 0
+w_updn: .byte "UP+"
+w_down: .byte "DOWN", 0
+w_up:   .byte "UP", 0
+w_asp:  .byte "AS PLAYED", 0
+w_rnd:  .byte "RANDOM", 0
+w_r4:   .byte "1/4", 0
+w_r4t:  .byte "1/4T", 0
+w_r8:   .byte "1/8", 0
+w_r8t:  .byte "1/8T", 0
+w_r16:  .byte "1/16", 0
+w_r16t: .byte "1/16T", 0
+w_r32:  .byte "1/32", 0
+w_r32t: .byte "1/32T", 0
+txt_0pc: .byte "0%", 0
 pk_let: .byte "ZSXDCVGBHNJM,L.;/Q2W3ER5T6Y7UI9O0P"
         .popseg
 
@@ -2409,7 +3421,7 @@ draw_bar:
         sta cp
         sty cp+1
         stx bi
-        ldy #3
+        ldy #4
 :       lda bar_rows,y
         cmp bi
         beq :+
@@ -2490,8 +3502,8 @@ draw_bar:
         sta bar_key,x
         inc bcol
 @r:     rts
-bar_rows: .byte BAR_ROW, MODE_ROW, BAR2_ROW, TAB_ROW
-bar_off:  .byte 0, 40, 80, 120
+bar_rows: .byte BAR_ROW, MODE_ROW, BAR2_ROW, TAB_ROW, HELP_ROW
+bar_off:  .byte 0, 40, 80, 120, 160
 
 ; ---------------------------------------------------------------------------
 ; The SOUND page's list
@@ -2651,13 +3663,14 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @close: lda #KEY_CLOSE
         sec
         rts
-@bars:  ldx #3                  ; a row of buttons
+@bars:  ldx #4                  ; a row of buttons
 :       cmp bar_rows,x
         beq @bar
         dex
         bpl :-
         ldx page
-        bne @list
+        cpx #PG_SOUND
+        beq @list
         jsr kb_hit              ; the piano
         bcc @note
         bcs @fld
@@ -2754,7 +3767,8 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 ; its cells
 fld_at: stx d_w
         lda page
-        beq :+
+        cmp #PG_SOUND
+        bne :+
         txa
         clc
         adc #NFIELDS
@@ -2764,13 +3778,13 @@ fld_at: stx d_w
         lda f_row,x
         ldx d_w
         rts
-fld_w:  lda #9
+fld_w:  txa
+        tay
         cpx #F_SPLIT
-        beq :+
-        txa
+        bcs :+
         and #3
         tay
-        lda f_w,y
+:       lda f_w,y
         cpy #SM_SIDS
         bne :+
         lda nsid
@@ -4148,6 +5162,7 @@ quit_hook:
         lda #0
         jmp sids_clear
 
+        .segment "ONCE"
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
 ; as KLING finds it)
 detect_system:
@@ -4256,10 +5271,10 @@ bar_pia: .byte " {", KEY_F1, "F{", KEY_F1, "1|PIANO   "
 bar_man: .byte " {", KEY_F1, "F{", KEY_F1, "1|MANUALS "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   { S{ P{ A{ C{ E|SILENCE", 0
-tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+1, "SOUND", 0
-tab_s:  .byte 4, 9              ; the tabs' columns, their lengths
-tab_n:  .byte 4, 5
-txt_help:   .byte "CRSR CHOOSE CHANGE  SHIFT LOCK SUSTAIN", 0
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SOUND, "SOUND", 0
+tab_s:  .byte 4, 9, 13          ; the tabs' columns, their lengths
+tab_n:  .byte 4, 3, 5
+bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD      SHIFT LOCK SUSTAIN", 0
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -4296,24 +5311,33 @@ row_hi: .repeat 25, i
         .byte >(SCREEN + i*40)
         .endrep
 ; the setups built in (GM.IN64's sounds)
-.macro setup lay, flags, split, s0, o0, v0, c0, s1, o1, v1, c1
+.macro setup lay, flags, split, s0, o0, v0, c0, s1, o1, v1, c1, am, ao, an, ar, ag, at
         .byte lay, flags, split, 0
         .byte s0, o0, v0, c0, 0, 0, 0, 0
         .byte s1, o1, v1, c1, 0, 0, 0, 0
-        .res 12, 0
+  .ifblank am
+        .res SA_N, 0            ; (a_def)
+  .else
+        .byte am, ao, an, ar, ag, at
+  .endif
+        .res S_N-S_ARP-SA_N, 0
 .endmacro
+        .pushseg
+        .segment "ONCE"
 org_def:
         setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 170, 3, 15, $FF ; PIPE ORGAN (ORGAN FLUTE)
         setup LAY_MAN, 0, 0, 170, 3, 15, $55, 173, 4, 15, $AA   ; PIPE ORGAN, ORGAN FLUTE
         setup LAY_MAN, 0, 0, 138, 3, 15, $55, 16, 4, 15, $AA    ; ORGAN SAW, DRAWBAR ORGAN
         setup LAY_PIANO, 0, 12, 33, 2, 15, $FF, 4, 3, 15, $FF   ; FINGERED BASS, E PIANO 1
         setup LAY_PIANO, FL_UNISON, 0, 89, 3, 15, $FF, 48, 3, 15, $FF ; STRING ENS 1
-        setup LAY_MAN, 0, 0, 39, 2, 15, $55, 81, 4, 15, $AA     ; SYNTH BASS 2, SAW LEAD
+        setup LAY_MAN, FL_ARP|FL_HOLD, 0, 39, 2, 15, $55, 81, 4, 15, $AA, 1, AO_UP, 2, 4, 5, 120 ; SYNTH BASS 2 (arpeggio), SAW LEAD
         setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 180, 3, 15, $FF ; ACCORD
         setup LAY_PIANO, FL_COUPLE, 0, 88, 4, 15, $FF, 89, 3, 15, $FF ; WARM PAD, NEW AGE PAD
+        .popseg
         .include "notes_tab.inc"
 
         .segment "HICODE"
+KB_ONCE = 1                     ; kb_glyphs from ONCE
         .include "piano.inc"
         .include "lineed.inc"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
@@ -4327,7 +5351,7 @@ QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
 QUIT_ZP_N  = 4
         .include "prefs.inc"
-APP_INIT_HI = 1
+APP_INIT_INIT = 1
 APP_QUITFX = LIB                ; the TV off on quitting: 6 pages lent
         .include "app.inc"
         .segment "HICODE"
@@ -4353,6 +5377,8 @@ CH_FFIND = 1
         .include "feedback.inc"
         .segment "HICODE"
 .endif
+        .include "chordname.inc"
+        .segment "ONCE"
         .include "sidfind.inc"
         .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
 
@@ -4397,6 +5423,9 @@ p_waves:   .res 2
 lib_k:     .res 1
 p_names:   .res 2
 lib_endp:  .res 2
+        .segment "BSS2"
+rbuf = ch_names                 ; (a file read: the chooser's list lent)
+        .assert CH_MAX*16 > ORG_N, error, "rbuf: ORG_N+1 bytes"
 ; the setting: what plays, the eight (an .ORG file as it is), each
 ; layout's own
 orgf:      .res ORG_HEAD
@@ -4406,7 +5435,6 @@ lay_keep:  .res NLAY*S_N
 curset:    .res 1               ; the setup taken (1-8; 0 none)
 dirty:     .res 1               ; 1: a setup kept, not saved
 armed:     .res 1               ; 1: KEEP waits for its number
-        .segment "BSS2"
 ; made from it (changed)
 two:       .res 1               ; 1: the lower manual is there
 m_snd:     .res 2               ; each manual's instrument, SIDs, volume,
@@ -4419,6 +5447,33 @@ pl_cpl:    .res 64
 c_t:       .res 1
 c_s:       .res 1
 c_m:       .res 1
+; the arpeggiator
+tkn:       .res 1               ; the ticks counted, as last seen
+tkd:       .res 1
+a_on:      .res 1               ; its manuals, a bit each
+a_inc:     .res 2               ; a tick's part of a step
+a_acc:     .res 2
+a_gthr:    .res 2               ; the gate's end, the voices got ready
+a_rthr:    .res 2
+a_need:    .res 1               ;  (for so many steps)
+a_gf:      .res 1               ; 1: these still to come in this step
+a_rf:      .res 1
+a_now:     .res 1               ; 1: the first step now
+a_k:       .res 1
+a_n:       .res 2               ; each manual's notes: how many, the step
+a_pos:     .res 2
+a_srt:     .res 2*NA            ;  in order,
+a_cnt:     .res 2*NA            ;  the keys down on each,
+a_ord:     .res 2*NA            ;  as played
+a_m:       .res 1
+a_b:       .res 1
+a_e:       .res 1
+a_i:       .res 1
+a_o:       .res 1
+a_t:       .res 1
+a_tot:     .res 1
+a_len:     .res 1
+a_rnd:     .res 1
 ; the tick
 frame:     .res 1               ; 50 a second
 phase:     .res 1
@@ -4472,12 +5527,12 @@ sv_c:      .res 1
 chan:      .res 1
 d1:        .res 1
         instr_vars
-rbuf:      .res ORG_N+1         ; (a file read)
 ; the picture's
 cmdbuf:    .res NAME_MAX+8
 stbuf:     .res 52
-litn:      .res KB_NOTES*2
-bar_key:   .res 160
+litn:      .res KB_NOTES*2      ; the pianos' keys lit; bit 7: held
+h_on:      .res KB_NOTES*2      ;  (as the status line has them)
+bar_key:   .res 200
 msg_txt:   .res 40
         .segment "BSS"
 ; the main loop's
@@ -4505,6 +5560,11 @@ kb_dirty:  .res 1
 h_chg:     .res 1
 h_x:       .res 1
 h_n:       .res 1
+h_f:       .res 1
+cs_low:    .res 1               ; (chord: the notes last seen)
+cs_m:      .res 2
+cs_cnt:    .res 1
+cs_no:     .res 1
 m1:        .res 2
 m2:        .res 1
 prod:      .res 2
