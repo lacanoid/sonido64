@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
 
-VERSION = '0.01'
+VERSION = '0.02'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT')]   # (.ALJ/R: with LOAD, step 4)
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -35,6 +35,10 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('rt_fopen: STA FLFN', '; rt_fclall: every file closed'),
           ('rt_clk: PHP', '; rt_hush:'),
           ('; a program made by MAKE starts here', '; ---------------- variables')]
+# the file API (rt.asm's, for the builds without KFILES) and the drive's
+# error channel, put back for USE "FILE"
+RT_FILES = [('FS_FNLEN = $B7', '; rt_fcb: RTFCB'), ('qfdev:   LDX FA', '; rt_dos:'),
+            ('; rt_dst: the drive', '.ifdef KFILES\n; rt_fin')]
 COMP_PARTS = [('; shstart: KEEP', '; shrun:'), ('; shquit:', '; shadd:'),
               ('; fkwait:', '; ---------------- end of the shell'),
               ('more:   JSR STOP', 'edline:')]
@@ -56,26 +60,31 @@ def ptext(src):
 
 
 def syms(src):
-    """;@SYM LABEL NAME HANDLER [S] lines as symbol entries (4-aligned: the
+    """;@SYM LABEL NAME HANDLER [SP] lines as symbol entries (4-aligned: the
     kind, a spare byte, then at the value LABEL: value, function, link,
-    handler, the length (bit 7: a special form), the name); SYMLAST the
-    newest"""
+    handler, rules, the length (bit 7 S: a special form, bit 6 P: a
+    canonical one, run in patterns too), the name); SYMLAST the newest"""
     out, prev = [], '0'
     for ln in src.split('\n'):
-        m = re.match(r'^;@SYM\s+(\S+)\s+(\S+)\s+(\S+)\s*(S?)\s*$', ln)
+        m = re.match(r'^;@SYM\s+(\S+)\s+(\S+)\s+(\S+)\s*([SP]*)\s*$', ln)
         if ln.startswith(';@SYMEND'):
             out.append('SYMLAST = %s' % prev)
             continue
         if not m:
             out.append(ln)
             continue
-        lab, name, h, sp = m.groups()
+        lab, name, h, fl = m.groups()
         b = pet(name)
-        out += ['        .align 4', '%s_e: .byte 1,0' % lab, '        .word 0,0,%s,%s' % (prev, h),
-                '        .byte $%02X,%s' % (len(b) | (0x80 if sp else 0), ','.join('$%02X' % c for c in b)),
+        out += ['        .align 4', '%s_e: .byte 1,0' % lab, '        .word 0,0,%s,%s,0' % (prev, h),
+                '        .byte $%02X,%s' % (len(b) | (0x80 if 'S' in fl else 0) | (0x40 if 'P' in fl else 0),
+                                       ','.join('$%02X' % c for c in b)),
                 '%s = %s_e+2' % (lab, lab)]
+        BUILTINS.append(lab)
         prev = lab
     return '\n'.join(out)
+
+
+BUILTINS = []
 
 
 def section(text, a, b):
@@ -90,6 +99,12 @@ def runtime():
         i = rt.index(a)
         rt = rt[:i] + rt[rt.index(b, i):]
     return rt
+
+
+def files():
+    rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
+    t = ''.join(section(rt, a, b) for a, b in RT_FILES)
+    return '\n'.join(l for l in t.split('\n') if not re.match(r'^(RBP|RBN|RSTOP)\s', l)) + '\n'
 
 
 def borrowed():
@@ -110,6 +125,7 @@ def memmap(kend):
     share the rest up to TOP"""
     a = (kend + 255) & 0xFF00
     m = {}
+    m['IMAGE'] = a                              # (the library's image: DPG on)
     for name, pages in (('DPG', 8), ('SQT', 8), ('ESTK', 2), ('BSTK', 1), ('HISTV', 2), ('DIGB', 2)):
         m[name] = a
         a += pages * 256
@@ -119,11 +135,12 @@ def memmap(kend):
     a += HEAPSZ
     m['HEAPTOP'] = a
     m['CELL0'] = a
-    n = (TOP - a) * 8 // 33 // 64 * 64          # 4 bytes and a mark bit a cell; the end page-aligned
+    n = (TOP - a) * 8 // 34 // 64 * 64          # 4 bytes, a mark and a done bit a cell; the end page-aligned
     m['NCELLS'] = n
     m['CELLEND'] = a + 4 * n
     m['MARKB'] = m['CELLEND']
-    m['MAPEND'] = m['MARKB'] + n // 8
+    m['DONEB'] = m['MARKB'] + n // 8
+    m['MAPEND'] = m['DONEB'] + n // 8
     m['NB8'] = n // 8
     m['CELLPG'] = m['CELL0'] >> 8
     assert m['MAPEND'] <= TOP and m['CELLEND'] & 0xFF == 0
@@ -141,13 +158,12 @@ def source(mp):
     mapt = ''.join('%s = $%04X\n' % (k, v) for k, v in mp.items())
     alj = open(os.path.join(D, 'aljabr.asm')).read().replace('V0.01', VERSION)
     alj = syms(ptext(alj)).replace(';@TABLES', tables())
-    return head + runtime() + boot + borrowed() + mapt + alj + 'kernend:\n'
+    return head + runtime() + boot + borrowed() + files() + mapt + alj + 'kernend:\n'
 
 
-def build():
-    fbuild.setup(False)
+def assemble():
     mp = memmap(0x3000)
-    for _ in range(3):                  # the map follows the code's end
+    for _ in range(4):                  # the map follows the code's end
         src = source(mp)
         code, syms = Assembler(fbuild.BASE, defines={'KFILES'}).assemble(src)
         new = memmap(syms['kernend'])
@@ -156,7 +172,64 @@ def build():
         mp = new
     assert memmap(syms['kernend']) == mp
     assert mp['CELL0'] & 0xFF == 0
-    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    return bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code, src, syms, mp
+
+
+def libimage(prg, syms, mp):
+    """LIB.ALJ run in the simulator on this build, its heap as IMAGE: the
+    byte heap, the symbols, the cells up to the last one marked (after a
+    gc), the built-in symbols' changed words patched into the code"""
+    from sim import C64, sys_address
+    topet = lambda t: ''.join(map(chr, pet(t)))
+    fromp = lambda bs: ''.join(chr(b + 32) if 0x41 <= b <= 0x5A else chr(b - 0x80) if 0xC1 <= b <= 0xDA
+                               else '\n' if b == 13 else chr(b) if 32 <= b < 127 else '' for b in bs)
+    lines = [l for l in open(os.path.join(D, 'lib.alj')).read().split('\n')]
+    c = C64([topet(l) for l in lines] + [topet('gc()'), topet('bye')], max_steps=2_000_000_000)
+    c.load_prg(prg)
+    c.run(sys_address(prg))
+    out = fromp(c.out)
+    if any(l.startswith('?') for l in out.split('\n')):
+        raise SystemExit('LIB.ALJ: ' + out)
+    m = c.mem
+    w = lambda a: m[a] | m[a + 1] << 8
+    hp, symb, symhead = w(syms['HP']), w(syms['SYMB']), w(syms['SYMHEAD'])
+    last = mp['CELL0']
+    for i in range(mp['NB8']):
+        if m[mp['MARKB'] + i]:
+            last = mp['CELL0'] + 32 * (i + 1)
+    pieces = [(mp['HEAP0'], hp - mp['HEAP0']), (symb, mp['HEAPTOP'] - symb), (mp['CELL0'], last - mp['CELL0'])]
+    pieces = [p for p in pieces if p[1]]
+    data = b''.join(bytes(m[a:a + n]) for a, n in pieces)
+    head = 7 + 6 * len(pieces)
+    tab, src = b'', mp['IMAGE'] + head
+    for a, n in pieces:
+        tab += bytes([src & 255, src >> 8, a & 255, a >> 8, n & 255, n >> 8])
+        src += n
+    img = bytes([len(pieces), hp & 255, hp >> 8, symb & 255, symb >> 8, symhead & 255, symhead >> 8]) + tab + data
+    assert mp['IMAGE'] + len(img) <= mp['HEAP0']
+    patch = {}
+    for lab in BUILTINS:
+        a = syms[lab]
+        for off in (0, 2, 8):
+            patch[a + off] = bytes(m[a + off:a + off + 2])
+    return img, patch, out
+
+
+def withimage(prg, mp, img):
+    """the PRG padded to IMAGE, the image after it"""
+    return prg + bytes(mp['IMAGE'] - fbuild.BASE - len(prg) + 2) + img
+
+
+def build():
+    fbuild.setup(False)
+    BUILTINS.clear()
+    prg, src, syms, mp = assemble()
+    img, patch, out = libimage(withimage(prg, mp, b'\0'), syms, mp)
+    prg = bytearray(prg)
+    for a, b in patch.items():
+        prg[a - fbuild.BASE + 2:a - fbuild.BASE + 4] = b
+    prg = withimage(bytes(prg), mp, img)
+    syms['IMAGELEN'] = len(img)
     open(os.path.join(D, 'aljabr.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.asm'), 'w').write(src)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
