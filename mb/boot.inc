@@ -256,9 +256,21 @@ k_bimg: jsr img_iec
         jsr k_image
         jmp bt_disk
 ; k_bdisk: SHIFT + B: the disk in drive 8
+; (Bench's drive 8 too: the disk there may be the game's by now, so
+; MB64.CFG is not written to it; the place is kept in the REU alone)
 k_bdisk:
-        jsr bt_keep
-        ldx #8
+        .if MB_PERSIST
+        lda mb_drive
+        cmp #8
+        bne :+
+        lda #SFX_ACTIVATE
+        jsr snd_play
+        jsr ps_now
+        jsr ps_rput
+        jmp :++
+        .endif
+:       jsr bt_keep
+:       ldx #8
         jsr set_drive
 bt_disk:
         lda d_ok
