@@ -80,12 +80,15 @@ def benchmarks():
 
 def forth():
     """disk/forth/: FORTH's demos (forth/examples/*.fth), PETSCII lines
-    (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\)"""
-    d = os.path.join(DISK, 'forth')
-    os.makedirs(d, exist_ok=True)
+    (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\); CAVE's in
+    disk/forth64/ (too big for FORTH128: not on the C128 disk)"""
+    for d in ('forth', 'forth64'):
+        os.makedirs(os.path.join(DISK, d), exist_ok=True)
     for f in sorted(glob.glob(os.path.join(D, 'forth', 'examples', '*.fth'))):
         lines = open(f, encoding='ascii').read().strip('\n').split('\n')
-        open(os.path.join(d, os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
+        n = os.path.basename(f)
+        d = os.path.join(DISK, 'forth64' if n.startswith('cave') else 'forth')
+        open(os.path.join(d, n), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
 
 def aljabr():
     """disk/aljabr/: ALJABR64's demos (aljabr/examples/*.alj) and its

@@ -2,6 +2,8 @@
 import sys, os, random
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+sys.path.append(os.path.join(D, '..', 'aljabr'))
+import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
 from sim import C64, Disk, sys_address
 fails = 0
 def check(name, cond, info=''):
