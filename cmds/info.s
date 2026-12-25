@@ -40,14 +40,15 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.20"
+.define INFO_VERSION "0.21"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
 tp:     .res 2
 cp:     .res 2                  ; /F: where the next character goes
-sid_at_z = tp                   ; (sid_mirror: sid_at, for (zp),y)
+sid_at_z = tp                   ; (sidfind.inc: the place tried,
+sid_of_z = cp                   ;  a SID found)
 det_p    = tp                   ; (detect.inc)
 
         .segment "LOADADDR"
@@ -378,59 +379,54 @@ vdc:    jsr putsi
 ; ---------------------------------------------------------------------------
 ; The SIDs
 
-; sids: the model at $D400, then a second SID at $D420, $D500, $DE00: one
-; that is not a mirror of $D400 (a stock C64 has the SID at every $20 up
-; to $D7FF)
-sids:   ldx #0
+; sids: each SID found (sidfind.inc: up to 8, no mirrors), its model
+sids:   jsr det_type            ; (machine.inc: Y CM_C128)
+        tya
+        jsr sid_find
+        ldx #0
 @one:   stx si
-        lda sid_hi,x
-        sta sid_at+1
-        lda sid_lo,x
-        sta sid_at
         jsr putsi
         .byte "SID      ", 0
-        lda sid_at+1
-        ldx sid_at
+        ldy si
+        lda sid_hi,y
+        ldx sid_lo,y
         jsr hex16
         lda #' '
         jsr CHROUT
-        lda si
-        beq @test               ; ($D400: there)
-        jsr sid_mirror
-        bcc @test
-        jsr putsi
-        .byte "THE SAME (A MIRROR)", 0
-        jmp @next
-@test:  jsr sid_model
-        pha
-        cmp #$0B
-        bne :+
+        ldx si
         lda #<t_6581
         ldy #>t_6581
-        bne @say
-:       cmp #$0A
+        pha
+        lda sid_os,x
+        cmp #$0B
+        beq @say
+        cmp #$0A
         bne :+
+        pla
         lda #<t_8580
         ldy #>t_8580
-        bne @say
-:       lda #<t_none
+        bne @p
+:       pla
+        lda #<t_none
         ldy #>t_none
-@say:   jsr puts
+@p:     pha
+@say:   pla
+        jsr puts
         jsr putsi
         .byte " (", 0
-        pla
+        ldx si
+        lda sid_os,x
         jsr hex8
         lda #')'
         jsr CHROUT
-@next:  jsr newline
+        jsr newline
         ldx si
         inx
-        cpx #4
-        beq :+
-        jmp @one
-:       rts
+        cpx nsid
+        bcc @one
+        rts
 
-        .include "sidfind.inc"  ; (sid_lo, sid_hi, sid_model, sid_mirror)
+        .include "sidfind.inc"  ; (sid_find)
 
 ; ---------------------------------------------------------------------------
 ; The REU
@@ -2163,8 +2159,8 @@ cap_old: .res 2
 cap_y:   .res 1
 lmax:    .res 2
 si:      .res 1
-sid_at:  .res 2
-sm_v:    .res 1
+nsid:    .res 1
+sf_v:    .res SF_VARS       ; (sidfind.inc)
 num:     .res 2
 rlast:   .res 1
 ebr:     .res 256           ; the REU's last page (the EBR)

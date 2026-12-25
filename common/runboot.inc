@@ -120,9 +120,17 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         inx
         cpx #<__LAUNCH_SIZE__
         bne :-
-        lda IERROR              ; READY as it is (BASIC's), for l_hook
-        sta k_old
-        lda IERROR+1
+        ldx IERROR              ; READY as it is (BASIC's), for l_hook;
+        lda IERROR+1            ;  run from a shell (another disk's RUN64
+        cmp #>l_hook            ;  from Bench) it is a launcher's hook: then
+        beq :+                  ;  KEEP's k_old is BASIC's, put back (else the
+        cmp #>N_HOOK            ;  hook stayed for good, and Bench came back
+        bne :++                 ;  to itself on quitting)
+:       ldx k_old
+        stx IERROR
+        lda k_old+1
+        sta IERROR+1
+:       stx k_old
         sta k_old+1
 .ifndef C128                    ; (KICK128 in C128 mode: no core)
         lda KEEP_PREFS          ; the core first? (unless KP_NOCORE)

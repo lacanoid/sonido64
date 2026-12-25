@@ -164,7 +164,8 @@ qu_zp:    .res QUIT_ZP_N
         .segment "INIT"
 .endif
 sys_init:
-        tsx                     ; the caller's: before this JSR
+        tsx                     ; the caller's: before this JSR (called from
+                                ;  a subroutine of the start: add 2 to qu_sp)
         inx
         inx
         stx qu_sp

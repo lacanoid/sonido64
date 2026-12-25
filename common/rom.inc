@@ -109,7 +109,15 @@ TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tap
 ; ---------------------------------------------------------------------------
 ; 2. Undocumented (stock ROMs)
 
-; BASIC
+; By functional unit, in the order of the ROMs: the KERNAL's units are its
+; source files' (EDITOR, SERIAL4.0, ...); BASIC's are ours, from its
+; source's order. Each: its addresses, what it does, the RAM that is its
+; own. These entry points stay where they are in a ROM patched with
+; PATCH64 (docs/PATCH64.md): our programs call them.
+
+; --- BASIC TABLES, $A000-$A389
+;     the start vectors, statement and function addresses, keywords, error
+;     messages, OK texts
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
                                 ; data: no RAM
@@ -117,6 +125,28 @@ ERRPTRS = $A328                 ; (our name) the error messages' addresses,
                                 ; a word each from error 1; each message's
                                 ; last letter with bit 7 set
                                 ; data: no RAM
+
+; --- BASIC MEMORY, $A38A-$A473
+;     the stack looked through (FOR, GOSUB), a block moved up, room
+;     checked, errors
+;     RAM: LOWTR $5F, HIGHTR $5A, HIGHDS $58, STREND $31, FRETOP $33,
+;     CHANNL $13
+BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map):
+                                ; LOWTR-HIGHTR (end + 1) to end at HIGHDS,
+                                ; from the top down; A/Y = the new STREND
+                                ; reads: LOWTR $5F-$60, HIGHTR $5A-$5B,
+                                ;   HIGHDS $58-$59; REASON: A/Y against
+                                ;   FRETOP $33-$34 (else the strings
+                                ;   collected, then ?OUT OF MEMORY through
+                                ;   IERROR)
+                                ; writes: STREND $31-$32, INDEX $22, LOWTR-
+                                ;   HIGHTR, HIGHDS (traced in the ROM)
+
+; --- BASIC EDIT, $A474-$A741
+;     READY and the main loop, a line put in, links, CRUNCH, a line found,
+;     NEW, CLR, LIST
+;     RAM: LINNUM $14, TXTTAB-MEMSIZ $2B-$38, TXTPTR $7A, COUNT $0B,
+;     GARBFL $0F, BUF $0200
 READY   = $A474                 ; print READY. and go to the main loop
                                 ; writes: (no return) BASIC's main loop; first
                                 ;   the string stack TEMPPT-LASTPT $16-$17 and
@@ -133,22 +163,6 @@ INSLIN  = $A4A2                 ; (our name) the main loop's line insert,
                                 ;   IMAIN) COUNT $0B, as FNDLIN, RUNC, BLTU
                                 ;   and LNKPRG, $01FC-$01FF, the program
                                 ;   (traced in the ROM)
-NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
-                                ; BASIC's own error handler
-                                ; writes: (a vector value for IERROR, not
-                                ;   called) if called: CLRCHN, CHANNL $13,
-                                ;   TEMPPT $16, the stack reset, the message,
-                                ;   then READY (traced in c64disasm)
-BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map):
-                                ; LOWTR-HIGHTR (end + 1) to end at HIGHDS,
-                                ; from the top down; A/Y = the new STREND
-                                ; reads: LOWTR $5F-$60, HIGHTR $5A-$5B,
-                                ;   HIGHDS $58-$59; REASON: A/Y against
-                                ;   FRETOP $33-$34 (else the strings
-                                ;   collected, then ?OUT OF MEMORY through
-                                ;   IERROR)
-                                ; writes: STREND $31-$32, INDEX $22, LOWTR-
-                                ;   HIGHTR, HIGHDS (traced in the ROM)
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
                                 ; reads: TXTTAB $2B-$2C, the program
@@ -178,6 +192,12 @@ RUNC    = $A659                 ; clear the variables, as RUN
 STXTPT  = $A68E                 ; the text pointer to the program's start
                                 ; reads: TXTTAB $2B-$2C
                                 ; writes: TXTPTR $7A-$7B
+LISTCH  = $A6F3                 ; (our name) LIST: print A as it is and go
+                                ; on with the line (IQPLOP's way back for a
+                                ; byte not to be listed as a keyword)
+                                ; reads: A, LOWTR $5F-$60, Y the place in it
+                                ; writes: (no return) as QPLOP (traced in the
+                                ;   ROM)
 QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
                                 ; the 1994 map's qplop is $A717 before it)
                                 ; reads: the token in A, DORES $0F
@@ -186,12 +206,11 @@ QPLOP   = $A71A                 ; LIST: print a token (IQPLOP points here;
                                 ;   LSTPNT $49, DORES $0F, LOWTR $5F-$60, as
                                 ;   LINPRT for the line numbers; CHROUT
                                 ;   (traced in c64disasm)
-LISTCH  = $A6F3                 ; (our name) LIST: print A as it is and go
-                                ; on with the line (IQPLOP's way back for a
-                                ; byte not to be listed as a keyword)
-                                ; reads: A, LOWTR $5F-$60, Y the place in it
-                                ; writes: (no return) as QPLOP (traced in the
-                                ;   ROM)
+
+; --- BASIC STATEMENTS, $A742-$AA7F
+;     FOR, the next statement, RUN, GOTO, GOSUB, IF, ON, a line number,
+;     LET
+;     RAM: CURLIN-OLDTXT $39-$3E, FORPNT $49, TXTPTR $7A, the stack
 NEWSTT  = $A7AE                 ; run the next statement
                                 ; writes: (no return) runs the program: OLDTXT
                                 ;   $3D-$3E, CURLIN $39-$3A, TXTPTR $7A-$7B,
@@ -202,28 +221,46 @@ LINGET  = $A96B                 ; read a line number into LINNUM
                                 ; writes: LINNUM $14-$15, CHARAC $07, INDEX
                                 ;   $22, TXTPTR $7A-$7B; 64000 or more a
                                 ;   syntax error (traced in c64disasm)
-LINPRT  = $BDCD                 ; print the number X (low) A (high)
-                                ; reads: TEMPPT-LASTPT $16-$18, FRETOP $33-$34
-                                ;   (compared only), BITS $68 (0, as BASIC
-                                ;   keeps it)
-                                ; writes: CHARAC-ENDCHR $07-$08, VALTYP $0D,
-                                ;   TEMPPT-LASTPT $16-$17 and a descriptor at
-                                ;   TEMPPT (TEMPST $19-$1B when empty; pushed
-                                ;   and dropped), INDEX $22-$25, FDECPT $47,
-                                ;   OLDOV $56, DECCNT-TENEXP $5D-$5E, FAC
-                                ;   $61-$66, BITS $68, ARG $69-$6E, ARISGN
-                                ;   $6F, FACOV $70, FBUFPT $71-$72, the digits
-                                ;   at $00FF-$0109 (not copied to the string
-                                ;   space); CHROUT (traced in c64disasm)
+
+; --- BASIC PRINT AND INPUT, $AA80-$AD1D
+;     PRINT, strings out, GET, INPUT, READ
+;     RAM: CHANNL $13, INPPTR $43, DATPTR $41, INPFLG $11
+
+; --- BASIC EXPRESSIONS, $AD1E-$B07F
+;     NEXT, an expression worked out, the comparisons, AND, OR
+;     RAM: VALTYP $0D, INTFLG $0E, OPMASK $4D, DEFPNT $4E
+PIVAL   = $AEA8                 ; constants (MFLPT): pi
+                                ; data: no RAM
+
+; --- BASIC VARIABLES, $B080-$B464
+;     DIM, a variable found or made, arrays, FRE, POS, DEF FN, numbers
+;     from integers
+;     RAM: VARNAM $45, VARPNT $47, ARYTAB $2F, STREND $31, DIMFLG $0C,
+;     SUBFLG $10
+GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
+                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
+SNGFLT  = $B3A2                 ; FAC = Y (0-255)
+                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
+
+; --- BASIC STRINGS, $B465-$B7EA
+;     STR$, a string made, the garbage collected, CHR$ to ASC and VAL
+;     RAM: TEMPPT-TEMPST $16-$21, INDEX $22, FRETOP $33, FRESPC $35,
+;     DSCPNT $50
+
+; --- BASIC PEEK AND POKE, $B7EB-$B848
+;     two numbers read, PEEK, POKE, WAIT
+;     RAM: LINNUM $14
+
+; --- BASIC FLOATING POINT, $B849-$BFFF
+;     the arithmetic, LOG, compared, text to a number and back, SQR,
+;     powers, EXP (to $E042)
+;     RAM: FAC $61-$66, ARG $69-$6E, ARISGN-FACOV $6F-$70, RESHO $26-$2A,
+;     INDEX $22, $57-$60, BITS $68, FBUFFR $0100
 ; BASIC's floating point (names as in c64ref's c64disasm, Microsoft's
 ; source). FAC is the accumulator ($61-$66), ARG the second ($69-$6E); a
 ; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
 ; (high), for MOVMF in X (low) and Y. An error (overflow, division by
 ; zero, illegal quantity) goes to ERROR, through IERROR, X its number
-GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
-                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
-SNGFLT  = $B3A2                 ; FAC = Y (0-255)
-                                ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
 FSUB    = $B850                 ; FAC = mem - FAC
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it), the number at A/Y
@@ -236,6 +273,8 @@ FADD    = $B867                 ; FAC = mem + FAC
                                 ; writes: FAC $61-$66, FACOV $70, INDEX
                                 ;   $22-$23, OLDOV $56, ARG $69-$6E, ARISGN
                                 ;   $6F (traced in c64disasm)
+FONE    = $B9BC                 ; 1
+                                ; data: no RAM
 LOG     = $B9EA                 ; FAC = LOG(FAC), natural
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -310,6 +349,19 @@ FIN     = $BCF3                 ; the number at TXTPTR (after CHRGET) to FAC
                                 ;   DECCNT-EXPSGN $5D-$60, SGNFLG $67, ARG
                                 ;   $69-$6E, ARISGN $6F, TXTPTR $7A-$7B
                                 ;   (traced in c64disasm)
+LINPRT  = $BDCD                 ; print the number X (low) A (high)
+                                ; reads: TEMPPT-LASTPT $16-$18, FRETOP $33-$34
+                                ;   (compared only), BITS $68 (0, as BASIC
+                                ;   keeps it)
+                                ; writes: CHARAC-ENDCHR $07-$08, VALTYP $0D,
+                                ;   TEMPPT-LASTPT $16-$17 and a descriptor at
+                                ;   TEMPPT (TEMPST $19-$1B when empty; pushed
+                                ;   and dropped), INDEX $22-$25, FDECPT $47,
+                                ;   OLDOV $56, DECCNT-TENEXP $5D-$5E, FAC
+                                ;   $61-$66, BITS $68, ARG $69-$6E, ARISGN
+                                ;   $6F, FACOV $70, FBUFPT $71-$72, the digits
+                                ;   at $00FF-$0109 (not copied to the string
+                                ;   space); CHROUT (traced in c64disasm)
 FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -318,6 +370,8 @@ FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
                                 ;   $56, DECCNT-TENEXP $5D-$5E, BITS $68, ARG
                                 ;   $69-$6E, ARISGN $6F, FBUFPT $71, the text
                                 ;   at $0100-$010F (traced in c64disasm)
+FHALF   = $BF11                 ; 0.5
+                                ; data: no RAM
 SQR     = $BF71                 ; FAC = SQR(FAC)
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -345,6 +399,10 @@ EXP     = $BFED                 ; FAC = e ^ FAC
                                 ;   TEMPF2 $5C-$60, SGNFLG $67, BITS $68, ARG
                                 ;   $69-$6E, ARISGN $6F, POLYPT $71-$72
                                 ;   (traced in c64disasm)
+
+; --- BASIC FUNCTIONS IN THE KERNAL, $E000-$E0F8
+;     EXP's end, polynomials, RND
+;     RAM: POLYPT $71, RNDX $8B-$8F and as FLOATING POINT
 RND     = $E097                 ; FAC = RND(FAC)
                                 ; reads: FAC $61-$66, BITS $68 (0, as BASIC
                                 ;   keeps it), RNDX $8B-$8F; the CIA timers
@@ -353,6 +411,14 @@ RND     = $E097                 ; FAC = RND(FAC)
                                 ;   $22-$23, RESHO $26-$29, OLDOV $56, ARG
                                 ;   $69-$6E, ARISGN $6F, RNDX $8B-$8F (traced
                                 ;   in c64disasm)
+
+; --- BASIC FILES, $E0F9-$E263
+;     BASIC's calls into the KERNAL, SYS, SAVE, VERIFY, LOAD, OPEN, CLOSE
+;     RAM: SAREG-SPREG $030C-$030F, VERCK $0A, FORPNT $49
+
+; --- BASIC TRIGONOMETRY, $E264-$E37A
+;     COS, SIN, TAN, ATN
+;     RAM: as FLOATING POINT, TANSGN $12
 COS     = $E264                 ; FAC = COS(FAC), radians
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -378,6 +444,8 @@ TAN     = $E2B4                 ; FAC = TAN(FAC)
                                 ;   $57-$60, SGNFLG $67, BITS $68, ARG
                                 ;   $69-$6E, ARISGN $6F, POLYPT $71-$72
                                 ;   (traced in c64disasm)
+PI2     = $E2E0                 ; pi/2
+                                ; data: no RAM
 ATN     = $E30E                 ; FAC = ATN(FAC)
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -386,21 +454,21 @@ ATN     = $E30E                 ; FAC = ATN(FAC)
                                 ;   TEMPF1-TEMPF2 $57-$60, SGNFLG $67, ARG
                                 ;   $69-$6E, ARISGN $6F, POLYPT $71-$72
                                 ;   (traced in c64disasm)
-PIVAL   = $AEA8                 ; constants (MFLPT): pi
-                                ; data: no RAM
-FONE    = $B9BC                 ; 1
-                                ; data: no RAM
-FHALF   = $BF11                 ; 0.5
-                                ; data: no RAM
-PI2     = $E2E0                 ; pi/2
-                                ; data: no RAM
 
-; KERNAL
+; --- BASIC START, $E37B-$E4FF
+;     warm and cold start, CHRGET's copy, the power-on message, patches
+;     RAM: $00-$8F set, $0300-$030B
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
                                 ; writes: (no return) CLRCHN, CHANNL $13,
                                 ;   TEMPPT $16, OLDTXT+1 $3E, SUBFLG $10, the
                                 ;   stack reset, then READY (IERROR with X =
                                 ;   $80) (traced in c64disasm)
+NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
+                                ; BASIC's own error handler
+                                ; writes: (a vector value for IERROR, not
+                                ;   called) if called: CLRCHN, CHANNL $13,
+                                ;   TEMPPT $16, the stack reset, the message,
+                                ;   then READY (traced in c64disasm)
 INITCZ  = $E3BF                 ; BASIC's RAM to start: CHRGET, the pointers
                                 ; (initcz in the 1994 map)
                                 ; reads: MEMSTR-MEMSIZ $0281-$0284 (MEMBOT,
@@ -421,22 +489,18 @@ INITMS  = $E422                 ; the power-on message and BYTES FREE, then
                                 ;   $2D-$2E, and as RUNC (traced in c64disasm)
 INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
                                 ; writes: IERROR-IEVAL $0300-$030B
+
+; --- KERNAL EDITOR, $E500-$ED08
+;     EDITOR.1-3: the screen, the cursor, the keyboard, the IRQ, the
+;     tables
+;     RAM: BLNSW-PNT $CC-$D2, PNTR-USER $D3-$F4, KEYTAB $F5, LSTX $C5, NDX
+;     $C6, SFDX $CB, $0277-$0291
 CLSR    = $E544                 ; clear the screen, cursor home
                                 ; reads: HIBASE $0288; the VIC's background
                                 ;   colour (KERNAL 3; KERNAL 2 takes COLOR)
                                 ; writes: PNT $D1-$D2, PNTR $D3, LNMX $D5,
                                 ;   TBLX $D6, LDTB1 $D9-$F2, USER $F3-$F4, the
                                 ;   screen and colours (traced in c64disasm)
-KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
-                                ; writes: (no return: RTI) R6510 $01 (the tape
-                                ;   motor bit: read, changed, written back),
-                                ;   TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX
-                                ;   $C5, NDX $C6, SFDX $CB, BLNCT-BLNON
-                                ;   $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6,
-                                ;   KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY
-                                ;   $028B-$028C, SHFLAG-LSTSHF $028D-$028E,
-                                ;   the cursor's character and colour; through
-                                ;   KEYLOG $028F (traced in c64disasm)
 LP2     = $E5B4                 ; the first key out of the keyboard buffer
                                 ; (A), interrupts on
                                 ; reads: KEYD $0277-$0280, NDX $C6
@@ -454,8 +518,20 @@ CLRLN   = $E9FF                 ; clear row X (spaces, the colour COLOR)
                                 ; reads: LDTB1, HIBASE, COLOR $0286
                                 ; writes: PNT $D1-$D2, USER $F3-$F4, the row
                                 ;   (traced in the ROM)
-LDTB2   = $ECF0                 ; the screen rows' addresses, low bytes
-                                ; data: no RAM
+KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
+                                ; writes: (no return: RTI) R6510 $01 (the tape
+                                ;   motor bit: read, changed, written back),
+                                ;   TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX
+                                ;   $C5, NDX $C6, SFDX $CB, BLNCT-BLNON
+                                ;   $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6,
+                                ;   KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY
+                                ;   $028B-$028C, SHFLAG-LSTSHF $028D-$028E,
+                                ;   the cursor's character and colour; through
+                                ;   KEYLOG $028F (traced in c64disasm)
+IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
+                                ; name)
+                                ; reads: the stack: Y, X, A
+                                ; writes: (no return: RTI)
 KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
                                 ; data: no RAM
 KBD_SHIFT = $EBC2               ; the same, with SHIFT
@@ -464,18 +540,73 @@ KBD_CBM = $EC03                 ; the same, with C=
                                 ; data: no RAM
 KBD_CTRL = $EC78                ; the same, with CTRL
                                 ; data: no RAM
-IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
-                                ; name)
-                                ; reads: the stack: Y, X, A
-                                ; writes: (no return: RTI)
+LDTB2   = $ECF0                 ; the screen rows' addresses, low bytes
+                                ; data: no RAM
+
+; --- KERNAL SERIAL, $ED09-$EEBA
+;     SERIAL4.0: talk and listen, a byte out and in, the 1 ms delay
+;     RAM: STATUS $90, C3PO $94, BSOUR $95, $A3-$A5
 SER_LO  = $ED09                 ; (our name) the KERNAL's serial bus code,
                                 ; from talk ($ED09) to the 1 ms delay's end:
                                 ; a PC from SER_LO to below SER_HI is in a
                                 ; bus transfer (the suspend refuses it)
                                 ; data: no RAM
+
+; --- KERNAL RS-232 OUT, $EEBB-$EF58
+;     RS232TRANS: the bits sent (in the NMI)
+;     RAM: $B4-$B6, $BD, ENABL-RODBE $0293-$029E
 SER_HI  = $EEBB                 ; (our name) the end of it (the RS-232 NMI's
                                 ; code starts here)
                                 ; data: no RAM
+
+; --- KERNAL RS-232 IN, $EF59-$EFE0
+;     RS232RCVR: the bits received (in the NMI)
+;     RAM: INBIT-RINONE $A7-$AB, $0293-$029C
+
+; --- KERNAL RS-232 FILES, $EFE1-$F0BC
+;     RS232INOUT: its CHKOUT, CHROUT, CHKIN, GETIN; the wait before the
+;     serial bus
+;     RAM: RIBUF-ROBUF $F7-$FA, $0293-$02A1
+
+; --- KERNAL MESSAGES, $F0BD-$F13D
+;     MESSAGES: I/O ERROR, SEARCHING, PRESS PLAY ...
+;     RAM: MSGFLG $9D
+
+; --- KERNAL CHARACTERS, $F13E-$F20D
+;     CHANNELIO: GETIN, CHRIN, CHROUT
+;     RAM: DFLTN-DFLTO $99-$9A, CRSW $D0, STATUS $90
+
+; --- KERNAL CHANNELS, $F20E-$F349
+;     OPENCHANNEL, CLOSE, CLALL: CHKIN, CHKOUT, CLOSE, CLALL, CLRCHN
+;     RAM: LDTND $98, LAT-SAT $0259-$0276, LA-FA $B8-$BA
+
+; --- KERNAL OPEN, $F34A-$F49D
+;     OPEN: a file opened (tape, serial, RS-232)
+;     RAM: as CHANNELS, FNLEN $B7, FNADR $BB
+
+; --- KERNAL LOAD AND SAVE, $F49E-$F69A
+;     LOAD, SAVE: (tape, serial)
+;     RAM: STAL-MEMUSS $C1-$C4, SAL-EAL $AC-$AF, VERCK $93, FNLEN-FNADR
+;     $B7-$BC
+
+; --- KERNAL TIME AND STOP, $F69B-$F72B
+;     TIME, ERRORHANDLER: UDTIM, RDTIM, SETTIM, STOP, the errors
+;     RAM: TIME $A0-$A2, STKEY $91
+
+; --- KERNAL TAPE, $F72C-$FCE1
+;     TAPEFILE, TAPECONTROL, READ, WRITE: the datassette ($FB8E, $FCD1,
+;     $FCDB: SAVE's pointer, for the drives too)
+;     RAM: $92-$B6, CAS1 $C0, the tape buffer $033C-$03FB, IRQTMP $029F
+
+; --- KERNAL START, $FCE2-$FE42
+;     INIT: the reset, the cartridge test, RAMTAS, the vectors, IOINIT,
+;     SETNAM, SETLFS, MEMTOP
+;     RAM: $00-$01, $0000-$0101 and $0200-$03FF cleared, MEMSTR-MEMSIZ
+;     $0281-$0284
+
+; --- KERNAL NMI, $FE43-$FF42
+;     RS232NMI: RESTORE, RUN/STOP + RESTORE, the RS-232 timers and rates
+;     RAM: NMINV $0318, ENABL $02A1
 NMI_KERNAL = $FE47              ; (our name) the KERNAL's NMI routine: NMINV
                                 ; as RESTOR sets it
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
@@ -494,6 +625,10 @@ NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ;   $029B, $029D, $02A1) and RTI (traced in
                                 ;   c64disasm)
 
+; --- KERNAL IRQ AND JUMP TABLE, $FF43-$FFFF
+;     IRQFILE, VECTORS: the IRQ entry, CINT with the TV standard,
+;     $FF81-$FFF5, the 6510 vectors
+;     RAM: CINV $0314, PALNTS $02A6
 ; ---------------------------------------------------------------------------
 ; 3. System variables
 

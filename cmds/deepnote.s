@@ -23,22 +23,21 @@
 ; A pitch becomes the SID's frequency through a table of the top octave
 ; in 1/64 semitones (tools/deepnote_tab.py, PAL or NTSC), shifted right
 ; for the octaves below. Each SID: the low-pass filter, its cutoff swept
-; open as the chord comes and closed again as it fades; the volume up a
-; step every 80 ticks, 5 to 15; the voices' attack half a second, the
-; release (from T_FADE) 9 seconds. A tick is 1/50 s on PAL and NTSC (a
-; frame, NTSC one in six left out), 1/33 s with SLOW: about 34 s, or 52.
+; open as the chord comes and closed again as it fades. The dynamics are
+; the score's (0.12): from nothing (the voices start one after another,
+; attack 8 s) to mf in bar 3 and fff in bar 6, the SIDs' volumes a step at
+; a time, each in its turn; let go in bar 8, one after another. A tick is
+; 1/50 s on PAL and NTSC (a frame, NTSC one in six left out), 1/33 s with
+; SLOW: 8 bars at 60, 32 s, or 48.
 ;
 ; The SIDs (sid_find): $D400 is the first; then every $20 of $D420-$D7E0
 ; and $DE00-$DEE0 (not $DF00: the REU's and the Ultimate's registers;
-; not $D600 on a C128: its VDC) is tried with sidfind.inc's tests
-; (SYSINFO's): not a mirror of a SID found (sid_mirror_of), and a SID
-; (sid_model), all at 1 MHz (0.06: a U64's turbo off for the search),
-; the screen blanked. At most 8. An Ultimate 64's UltiSIDs and sockets
+; not $D600 on a C128: its VDC) that is no mirror and answers as a SID
+; (sidfind.inc, shared with the other programs from 0.12). At most 8. An
+; Ultimate 64's UltiSIDs and sockets
 ; wherever its menu puts them, VICE's -sidextra (with sound on: else
 ; OSC3 is not emulated); left and right as the machine wires them.
-; With 1 SID (0.07; 1 or 2 before), from T_SNAP for 6 s, D2-D6 jump through D and
-; A (arp; 0.06, the user: "If there are not many SIDs it could
-; arpeggiate d and a notes a bit").
+; No arpeggio (0.12, the user: "remove the arps for 1 voice altogether").
 ;
 ; In a window in the mac64 skin (docs/GUI.md): the title bar with the
 ; close box, the button bar, the SIDs' row (screen row 23: each address a
@@ -59,7 +58,7 @@
 ; the pointer (sprite 7) shows when it moves.
 ;
 ; The picture: a hires bitmap (VIC bank 1) in rows 3-20, time going right
-; (322 ticks to the 320 pixels), each voice's pitch drawn up (2 pixels a
+; (1600 ticks to the 320 pixels), each voice's pitch drawn up (2 pixels a
 ; semitone, C1 at the bottom): a line from where it was a tick before,
 ; so the swarm draws itself and turns into straight lines, the chord.
 ; The colour of each cell column as it is reached, by the time: blue,
@@ -92,7 +91,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.11"
+.define DEEPNOTE_VERSION "0.12"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -161,7 +160,6 @@ SID_OSC3 = $1B                  ; voice 3's oscillator, read
 SW_SAW   = $20
 SW_TEST  = $08
 SW_GATE  = $01
-SF_CART  = $DE00                ; (a cartridge's register there: bit 7 off)
 
 CTRL_TXT = $1B                  ; $D011: text, 25 rows
 CTRL_BM  = $3B                  ;  hires bitmap
@@ -194,23 +192,25 @@ NSID_MAX = 8
 NV_MAX   = NSID_MAX * 3
 
 ; the time, in ticks (1/50 s)
-T_GLIDE  = 200                  ; the glide begins (4 s)
-T_HOLD   = 800                  ; the chord (16 s)
-T_SNAP   = 850                  ;  every voice on its tone exactly
-T_FADE   = 1400                 ; the voices let go (28 s: the chord held 5 s
-                                ;  after the arpeggio, so it is "inserted")
-T_END    = 1700                 ; silence (34 s)
-ARP_SID  = 2                    ;  (2 SIDs or more: none, 0.07; the user: "i
-                                ;  guess no arpeggio for 2 sids (thus shorter)")
-T_SKIP   = 1125                 ; without the arpeggio, at T_SKIP the time jumps
-T_CUT    = 250                  ;  T_CUT ticks on: the hold 6 s as before the
-                                ;  arpeggio was "inserted" (29 s in all)
-X_STEP2  = 56                   ; (the picture's step then: 320 in T_END - T_CUT)
-VOL0     = 6                    ; the volume at the start, +1 every
-VOL_STEP = 80                   ;  so many ticks to 15
+; the score's: 8 bars of 4/4 at 60 (200 ticks a bar; the user, 2026-12-25:
+; "the piece is exactly 8 bars long, at 60 BPM ... make all the bars of the
+; appropriate length. wandering: 2 bars")
+T_BAR    = 200
+T_GLIDE  = 2 * T_BAR            ; bar 3: the glide begins (8 s)
+T_HOLD   = 4 * T_BAR            ; bar 5: the chord (16 s)
+T_SNAP   = T_HOLD + 20          ;  every voice on its tone exactly
+T_FADE   = 7 * T_BAR            ; bar 8: the voices let go (28 s)
+T_END    = 8 * T_BAR            ; silence (32 s)
+VOL0     = 3                    ; the SIDs' volume at the start; a step up:
+VOL_P1   = 102                  ;  every so many ticks to 8, mf, in bar 3
+VOL_T2   = 512                  ;  (this tick: a page),
+VOL_P2   = 69                   ;  then to 15, fff, as bar 6 begins; each SID
+                                ;  at its own moment (swell)
+GATE_N   = 75                   ; the voices start, and end, one after another
+                                ;  over so many ticks (gates)
 BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
 BAND_N   = 12
-X_STEP   = 48                   ; pixels a tick * 256 (320 in T_END)
+X_STEP   = 51                   ; pixels a tick * 256 (320 in T_END)
 FC0      = 12                   ; the cutoff's start (its high byte)
 FILT     = $47                  ; resonance 4, voices 1-3 filtered
 LP       = $10                  ; the low-pass mode
@@ -287,7 +287,9 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta state
         sta mb_prev
         sta NDX
-        jsr sid_find            ; the SIDs (all used)
+        lda app_caps            ; the SIDs (all used)
+        and #CM_C128
+        jsr sid_find
         lda #$FF                ; (all the SIDs lit)
         sta smask
         jsr sids_use
@@ -328,6 +330,7 @@ loop:   lda rs_frame
         sec
         sbc seen
         stx seen
+        jsr time_on             ; (the time played: A kept)
         cmp #3
         bcc :+
         lda #2
@@ -395,129 +398,10 @@ rates:  .byte 0, 171, 213, 142
 ; ---------------------------------------------------------------------------
 ; The SIDs
 
-        .scope sidfind          ; (its sid_lo/hi its own)
-SID_ANY = 1                     ; (sid_mirror_of)
-        .include "sidfind.inc"
-        .endscope
 sid_at_z = zc                   ; (sidfind.inc: the place tried)
 sid_of_z = zf                   ;  a SID found
-
-; sid_find: nsid and sid_lo/sid_hi: $D400, then each place of cand_lo/hi
-; that is not a mirror of one found and answers as a SID (at most 8).
-; The tests are sidfind.inc's (SYSINFO's, INFO's, MIDIPLAY's): a mirror
-; by sid_mirror_of (a found SID's noise stopped by the place's test bit,
-; read a raster line apart), a SID by sid_model (OSC3 read 12 cycles
-; after it is let go: $0B a 6581, $0A an 8580). All at 1 MHz (0.06: a
-; U64's turbo off for the search, as SYSINFO runs, a raster line or two
-; for the new speed to take; then put back), the screen blank (no bad
-; lines to delay a read)
-sid_find:
-        lda VIC_CTRL1           ; the screen blank: from the next frame's
-        pha                     ;  start
-        and #$EF
-        sta VIC_CTRL1
-:       bit VIC_CTRL1           ; (lines 256 on, then line 0)
-        bpl :-
-:       bit VIC_CTRL1
-        bmi :-
-        lda sidfind::SF_TURBO   ; 1 MHz (no U64: $FF, nothing done)
-        sta sf_spd
-        lda #0
-        sta sidfind::SF_TURBO
-        jsr sf_line             ; (the new speed taken)
-        jsr sf_line
-        jsr @find
-        lda sf_spd              ; the speed as it was
-        sta sidfind::SF_TURBO
-        pla
-        sta VIC_CTRL1
-        rts
-@find:  lda #<$D400
-        sta sid_lo
-        lda #>$D400
-        sta sid_hi
-        lda #1
-        sta nsid
-        ldx #0
-@next:  stx sf_i
-        lda cand_hi,x
-        cmp #$D6                ; a C128's VDC there: not tried
-        bne :+
-        lda app_caps
-        and #CM_C128
-        bne @skip
-        lda cand_hi,x
-:       sta sid_at+1
-        lda cand_lo,x
-        sta sid_at
-        php
-        sei
-        jsr sf_mirror
-        bcs @no
-        jsr sidfind::sid_model
-        cmp #$0B                ; a 6581
-        beq @yes
-        cmp #$0A                ;  an 8580
-        beq @yes
-@no:    plp
-        jmp @skip
-@yes:   plp
-        ldx nsid
-        lda sid_at
-        sta sid_lo,x
-        lda sid_at+1
-        sta sid_hi,x
-        inx
-        stx nsid
-        cpx #NSID_MAX
-        beq @r
-@skip:  ldx sf_i
-        inx
-        cpx #CAND_N
-        bne @next
-@r:     rts
-
-; sf_mirror: carry set when the place sid_at is a SID found again
-; (sidfind.inc's sid_mirror_of, against each found)
-sf_mirror:
-        ldx nsid
-@f:     dex
-        bmi @no
-        stx sf_m
-        lda sid_lo,x
-        sta zf
-        lda sid_hi,x
-        sta zf+1
-        jsr sidfind::sid_mirror_of
-        ldx sf_m
-        bcc @f
-        rts                     ; (carry set: still, a mirror)
-@no:    clc
-        rts
-
-; sf_line: to the next raster line (A, the flags used)
-sf_line:
-        lda VIC_RASTER
-:       cmp VIC_RASTER
-        beq :-
-        rts
-
-; the places tried after $D400
-cand_lo:
-        .repeat 31, i
-        .byte <($D420 + i*$20)
-        .endrep
-        .repeat 8, i
-        .byte <($DE00 + i*$20)
-        .endrep
-cand_hi:
-        .repeat 31, i
-        .byte >($D420 + i*$20)
-        .endrep
-        .repeat 8, i
-        .byte >($DE00 + i*$20)
-        .endrep
-CAND_N = * - cand_hi
+        .include "sidfind.inc"  ; (sid_find: at most 8, NSID_MAX)
+        .assert SID_MAX = NSID_MAX, error, "the SIDs' lists"
 
 ; silence: every SID found: the gates off, released fast, the volume off
 silence:
@@ -561,16 +445,63 @@ let_go: ldx nv
         jmp @l
 @r:     rts
 
-; gates_off: the voices used let go (the fade: the release as set)
-gates_off:
-        ldx nv
-@l:     dex
-        bmi @r
+; gates: the next voice's gate (gval), one after another over GATE_N ticks
+; (they take the SIDs in turn): the start grows out of nothing, and the
+; fade has no one moment
+gates:  ldx gn
+        cpx nv
+        bcs @r
+        lda gacc
+        clc
+        adc nv
+        sta gacc
+        cmp #GATE_N
+        bcc @r
+        sbc #GATE_N
+        sta gacc
+        inc gn
         jsr voice_vp
         ldy #SID_CTRL
-        lda #SW_SAW
+        lda gval
         sta (vp),y
-        jmp @l
+@r:     rts
+
+; gates_set: A for every voice's gate, from the next tick on
+gates_set:
+        sta gval
+        lda #0
+        sta gn
+        lda #GATE_N-1           ; (the first at once)
+        sta gacc
+        rts
+
+; swell: the volume a step up, a SID at a time (the user: "spread the
+; changes a bit over time, one voice, than another"; a SID has one volume
+; for its 3 voices): each SID's step VOL_P1 or VOL_P2 ticks after its last
+swell:  ldy #VOL_P1
+        lda tick+1
+        cmp #>VOL_T2
+        bcc :+
+        ldy #VOL_P2
+:       sty sf_t
+        lda vacc
+        clc
+        adc nuse
+        sta vacc
+        cmp sf_t
+        bcc @r
+        sbc sf_t
+        sta vacc
+        ldx vnx
+        lda svol,x
+        cmp #15
+        bcs @r
+        inc svol,x
+        inx
+        cpx nuse
+        bcc :+
+        ldx #0
+:       stx vnx
 @r:     rts
 
 ; voice_vp: vp = voice X's registers
@@ -581,7 +512,7 @@ voice_vp:
         sta vp+1
         rts
 
-; sid_regs: every SID used: the filter (cutoff fc, mode, the volume)
+; sid_regs: every SID used: the filter (cutoff fc, mode), its volume
 sid_regs:
         lda fc                  ; (the cutoff's low 3 bits)
         lsr a
@@ -590,9 +521,6 @@ sid_regs:
         lsr a
         lsr a
         sta sf_t
-        lda vol
-        ora #LP
-        sta sf_m
         ldx nuse
 @s:     dex
         bmi @r
@@ -610,7 +538,8 @@ sid_regs:
         lda #FILT
         sta (vp),y
         iny
-        lda sf_m
+        lda svol,x
+        ora #LP
         sta (vp),y
         jmp @s
 @r:     rts
@@ -640,31 +569,27 @@ do_play:
         lda #0                  ; voice v = SID v mod nuse, its voice v / nuse
         sta tick
         sta tick+1
+        sta t_s
+        sta t_f
         sta xpos
         sta xpos+1
         sta xacc
         sta fc
         sta shim_r
-        ldx #X_STEP             ; the picture's step, the shimmer's first
-        ldy #SHIM_COL           ;  column: with the arpeggio or without
-        lda nuse
-        cmp #ARP_SID
-        bcc :+
-        ldx #X_STEP2
-        ldy #SHIM_COL2
-:       stx x_step
-        sty shim_c
-        lda #0
         sta shim_p
         sta t_on
         lda #$FF
         sta col
         lda #FC0
         sta fc+1
+        lda #0
+        sta vacc
+        sta vnx
+        ldx #NSID_MAX-1
         lda #VOL0
-        sta vol
-        lda #VOL_STEP
-        sta vcnt
+:       sta svol,x
+        dex
+        bpl :-
         lda #9
         sta kshift
         ldx #0                  ; X the voice, Y its SID, sf_t its voice there
@@ -686,24 +611,6 @@ do_play:
 :       inx
         cpx nv
         bcc @v
-        ldx #0                  ; each voice: its arpeggio (arp_v; none
-@a:     lda #$FF                ;  with 3 SIDs or more)
-        ldy nuse
-        cpy #ARP_SID
-        bcs :+
-        lda arp_v,x
-:       sta arp_x,x
-        inx
-        cpx nv
-        bcc @a
-        dex                     ; the last: the F#, static
-        lda #$FF
-        sta arp_x,x
-        lda arp_iv              ; (the first step's wait)
-        sta arp_c
-        lda #0
-        sta arp_s
-        sta arp_d
         ldx #0                  ; each voice: a start, a speed, a target
 @p:     stx sf_i
         jsr rnd                 ; the start: BAND_LO + 0-12 semitones
@@ -767,10 +674,10 @@ do_play:
         jsr voice_vp
         jsr freq
         ldy #SID_AD
-        lda #$A0                ; attack 500 ms, decay none
+        lda #$F0                ; attack 8 s (the 2 bars), decay none
         sta (vp),y
         iny
-        lda #$FD                ; sustain full, release 9 s
+        lda #$FC                ; sustain full, release 3 s
         sta (vp),y
         ldy #SID_PWLO
         lda #0
@@ -778,14 +685,15 @@ do_play:
         iny
         lda #8
         sta (vp),y
-        ldy #SID_CTRL
-        lda #SW_SAW|SW_GATE
-        sta (vp),y
         jmp @g
-@on:    lda #1
+@on:    lda #SW_SAW|SW_GATE     ; (their gates: gates)
+        jsr gates_set
+        lda #1
         sta state
         lda #PH_WANDER
         sta st_ph
+        lda rs_frame            ; (the time from now)
+        sta seen
         jsr draw_bar
         jmp draw_status
 
@@ -810,20 +718,8 @@ do_tick:
         inc tick
         bne :+
         inc tick+1
-:       lda nuse                ; no arpeggio: the time cut short
-        cmp #ARP_SID
-        bcc @ks
-        lda tick
-        cmp #<T_SKIP
-        bne @ks
-        lda tick+1
-        cmp #>T_SKIP
-        bne @ks
-        lda #<(T_SKIP+T_CUT)
-        sta tick
-        lda #>(T_SKIP+T_CUT)
-        sta tick+1
-@ks:    ldx #0                  ; the phase, and the glide's k: the
+:
+        ldx #0                  ; the phase, and the glide's k: the
 @kl:    lda tick                ;  stages begun
         cmp k_tl,x
         lda tick+1
@@ -840,7 +736,8 @@ do_tick:
         sta st_ph
         cmp #PH_FADE
         bne :+
-        jsr gates_off
+        lda #SW_SAW             ; the voices let go, one after another
+        jsr gates_set
         jsr shim_end
 :       lda st_ph
         cmp #PH_DONE
@@ -851,19 +748,10 @@ do_tick:
         jsr title_show
         jsr draw_bar
 :       jsr draw_status
-@same:  lda st_ph               ; the volume, every VOL_STEP ticks to 15
-        cmp #PH_CHORD
-        bcs @fc
-        dec vcnt
-        bne @fc
-        lda #VOL_STEP
-        sta vcnt
-        lda vol
-        cmp #15
-        bcs @fc
-        inc vol
-@fc:    lda st_ph               ; the cutoff: up by 16 + tick / 8, then
-        cmp #PH_FADE            ;  down a step a tick from the fade
+@same:  jsr swell
+        jsr gates
+        lda st_ph               ; the cutoff: up by tick / 8 (open as bar 6
+        cmp #PH_FADE            ;  begins), then down a step a tick (the fade)
         bcs @down
         lda tick+1
         sta sf_t
@@ -875,10 +763,7 @@ do_tick:
         lsr sf_t
         ror a
         clc
-        adc #16
-        bcc :+
-        lda #$FF
-:       adc fc
+        adc fc
         sta fc
         bcc @regs
         inc fc+1
@@ -895,7 +780,7 @@ do_tick:
         jsr title_col
         lda xacc                ; the picture: x on
         clc
-        adc x_step
+        adc #X_STEP
         sta xacc
         bcc :+
         lda xpos
@@ -907,7 +792,6 @@ do_tick:
         bne :+
         inc xpos+1
 :       jsr plot_x
-        jsr arp                 ; (1 or 2 SIDs: the arpeggio's step)
         jsr shake
         ldx nv                  ; every voice
 @v:     dex
@@ -922,8 +806,8 @@ do_tick:
 
 ; the glide's stages: from tick (k_th, k_tl) on, k_k (the shift) and the
 ; phase
-k_tl:   .lobytes T_GLIDE, 400, 520, 620, 700, 760, T_HOLD, T_FADE, T_END
-k_th:   .hibytes T_GLIDE, 400, 520, 620, 700, 760, T_HOLD, T_FADE, T_END
+k_tl:   .lobytes T_GLIDE, 500, 590, 660, 720, 770, T_HOLD, T_FADE, T_END
+k_th:   .hibytes T_GLIDE, 500, 590, 660, 720, 770, T_HOLD, T_FADE, T_END
 K_N = * - k_th
 k_k:    .byte 0, 9, 8, 7, 6, 5, 4, 2, 2, 2
 k_ph:   .byte PH_WANDER, PH_GLIDE, PH_GLIDE, PH_GLIDE, PH_GLIDE, PH_GLIDE
@@ -1041,27 +925,35 @@ sh_n:   .byte 6, 5, 4, 3, 2, 1, 0 ; (k 2-8: 8 - k)
 ; screen a bit while the final part plays"; 0.07: "not enough. more
 ; pronounced faster, like earthquake"; 0.08: "too slow, too weak, doesn't
 ; seem to move right, kind of seems to get stuck"). Here, a tick: only
-; how hard (sh_lvl 0-4), by the time: rising from the landing (16 s) to
-; the peak (19-21.5 s), dying away to the fade's end. The moves are the
-; IRQ's, a new place every frame (sh_frame; 0.07 moved it a tick, from
-; the main loop, which falls behind a frame at times: the place held, and
-; its random repeated in short cycles)
-shake:  ldy #0
-        ldx #SH_N
-@f:     dex
-        bmi @s
+; how hard (sh_lvl 0-15, quarter pixels: 0.12, the user: "make shaking have
+; a bit more of an envelope, fade in and out nicer (now it stops while
+; amplitude is still big)"), a step every 32 ticks: in from the glide's
+; last sweep, full as fff comes (bar 6), out to nothing at the end. The
+; moves are the IRQ's, a new place every frame (sh_frame)
+shake:  lda tick+1
+        sta sf_t
         lda tick
-        cmp sh_tl,x
-        lda tick+1
-        sbc sh_th,x
-        bcc @f
-        ldy sh_lv,x
-@s:     sty sh_lvl
+        asl a                   ; tick / 32
+        rol sf_t
+        asl a
+        rol sf_t
+        asl a
+        rol sf_t
+        lda sf_t
+        sec
+        sbc #SH_FROM
+        cmp #SH_N
+        tay
+        lda #0
+        bcs :+
+        lda sh_lv,y
+:       sta sh_lvl
         rts
-sh_tl:  .lobytes T_HOLD, T_HOLD+60, T_HOLD+110, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
-sh_th:  .hibytes T_HOLD, T_HOLD+60, T_HOLD+110, T_SNAP+100, T_SNAP+225, T_SNAP+325, T_FADE, T_FADE+150
-SH_N = * - sh_th
-sh_lv:  .byte 1, 2, 3, 4, 3, 2, 1, 0
+SH_FROM = 23                    ; (tick 736)
+sh_lv:  .byte 1, 2, 3, 5, 7, 9, 11, 13, 15, 15, 15, 15, 15, 14, 13, 12
+        .byte 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
+SH_N = * - sh_lv
+        .assert (SH_FROM + SH_N) * 32 <= T_END, error, "the shake: out by the end"
 
 ; The moves (0.08). y: the picture (rows 3-20, 144 lines) g lines down in
 ; the 152 between the plain rows 2 and 21, g 1-7 (SH_G0, 4, at rest; the
@@ -1074,8 +966,10 @@ sh_lv:  .byte 1, 2, 3, 4, 3, 2, 1, 0
 ; must start at 227, and the switch to text comes in a black line below
 ; the picture. x: $D016's fine scroll, 0-7 pixels, 40 columns (0.10).
 ; The title's sprites move with it. Each frame: the direction turned (3
-; times in 4, y and x on their own), the amount the level's or one less,
-; and now and then a jolt (level in 32): as far as it goes, 4
+; times in 4, y and x on their own), the amount the level's quarters, up or
+; down by chance (so a small level is a pixel now and then), and near the
+; full level a jolt (4 in 32): as far as it goes, 4. x's middle goes out
+; from 0 with the level and back, so it starts and ends still
 
 ; sh_frame: (sh_bot's end, line 227) the next frame's place
 sh_frame:
@@ -1088,27 +982,43 @@ sh_frame:
         lda #0
         jmp @spr
 @go:    jsr sh_rnd              ; (16 bits: sh_r, sh_r+1)
-        lda sh_am-1,x
+        lda sh_r                ; y: (the level + 0-3) / 4
+        lsr a
+        lsr a
+        and #3
+        clc
+        adc sh_lvl
+        lsr a
+        lsr a
         sta sh_my
+        lda sh_r+1              ; x: the same, other bits
+        rol a
+        rol a
+        rol a
+        and #3
+        clc
+        adc sh_lvl
+        lsr a
+        lsr a
         sta sh_mx
-        cpx #2
-        bcc @j
-        lda sh_r                ; one less: y by bit 2
-        and #4
-        beq :+
-        dec sh_my
-:       lda sh_r+1              ;  x by bit 7
-        bpl @j
-        dec sh_mx
-@j:     lda sh_r                ; a jolt: bits 3-7 below the level
+        lda sh_lvl              ;  its middle: the most it goes, so 0 at
+        clc                     ;  the start and the end
+        adc #3
         lsr a
         lsr a
-        lsr a
-        cmp sh_jc-1,x
+        sta sh_mid
+        lda sh_lvl              ; a jolt
+        cmp #11
+        bcc @d
+        lda sh_r
+        cmp #4 * 8
         bcs @d
         lda #4
         sta sh_my
-        sta sh_mx
+        cmp sh_mid              ; (the middle 3: 3)
+        bcc :+
+        lda sh_mid
+:       sta sh_mx
 @d:     lda sh_r                ; the directions: turned unless bits 0-1
         and #3                  ;  are 0 (y: sh_r's, x: sh_r+1's)
         beq :+
@@ -1137,14 +1047,17 @@ sh_frame:
         bne @y
         lda #1
 @y:     sta sh_g
-        lda sh_dir              ; x: 4-7 or 3-0
+        lda sh_dir              ; x: from the middle
         and #2
         beq @l
-        lda #3
+        lda sh_mid
         clc
         adc sh_mx
+        cmp #8
+        bcc @x
+        lda #7
         bne @x
-@l:     lda #4
+@l:     lda sh_mid
         sec
         sbc sh_mx
 @x:     tay
@@ -1170,9 +1083,6 @@ sh_frame:
         adc #BOT_LINE
         sta l_botw
         rts
-sh_am:  .byte 1, 2, 3, 4        ; the amount a level (one less, by chance)
-sh_jc:  .byte 1, 2, 3, 4        ; its jolts' chance in 32, a frame
-
 ; sh_rnd: the shake's own random: a 16-bit xorshift (7, 9, 8: John
 ; Metcalf's), all bits good (0.07's r * 5 + 1: its low bits short cycles)
 sh_rnd: lda sh_r+1
@@ -1291,75 +1201,6 @@ sh_dly: sec
         sbc #1
         bne sh_dly
         rts
-
-; arp: with 1 SID, from T_SNAP: a step after arp_iv's ticks (the
-; rate rising from 3 steps a second to 12.5, held, falling back), then,
-; at its 0, each voice on its tone again, held to the end (the fade: the
-; plain chord). A step: each voice with an arpeggio (arp_x: its phase p)
-; to arp_w's note s + p (s the steps so far); a jump (voice: on its tone
-; from T_SNAP)
-arp:    lda nuse
-        cmp #ARP_SID
-        bcs @r
-        lda tick
-        cmp #<T_SNAP
-        lda tick+1
-        sbc #>T_SNAP
-        bcc @r
-        lda #1                  ; (line: dots)
-        sta arp_d
-        dec arp_c
-        bne @r
-        ldy arp_s               ; the next step's wait; 0: the end
-        lda arp_iv,y
-        sta arp_c
-        beq :+
-        lda #$FF
-:       sta sf_m                ; (0: the tones, held)
-        bne :+
-        inc arp_c               ;  (each tick again: harmless)
-:       ldx nv
-@l:     dex
-        bmi @n
-        lda arp_x,x
-        bmi @l
-        ldy sf_m
-        beq @tone
-        clc                     ; its phase p: arp_w at s + p
-        adc arp_s
-        and #15
-        tay
-        lda arp_w,y
-        bne @st                 ; (never 0)
-@tone:  ldy tone_of,x           ; the end: its tone
-        lda tones,y
-@st:    sta t_hi,x
-        jmp @l
-@n:     lda sf_m
-        beq @r
-        inc arp_s
-@r:     rts
-
-; the arpeggio's wave (semitones from C1): D3 up to D6 and down to D2,
-; D's and A's only (16 steps); every voice on it, a phase apart
-arp_w:  .byte 26, 33, 38, 45, 50, 57, 62, 57, 50, 45, 38, 33, 26, 21, 14, 21
-; the waits (ticks) before each step: 3 steps a second rising to 12.5
-; (17-19.7 s), held (to 20.6 s), falling (to 22.9 s); 0 the end
-arp_iv: .byte 25, 21, 17, 14, 11, 9, 8, 7, 6, 5        ; (the rise; it and the fall start
-                                ;  and end slower, the user: "arp initial and final speed can be
-                                ;  somewhat lower")
-        .byte 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
-                                ; (the peak a little longer: "arps should go to the max speed
-                                ;  and stay there only slightly longer")
-        .byte 5, 6, 7, 8, 9, 11, 14, 17, 21, 25, 0  ; (the fall)
-; each voice's arpeggio (1 or 2 SIDs): $FF none (D1: the root holds
-; low), else its phase on arp_w, where it is its own tone (so step 0
-; moves nothing): D3 0, D5 4, D2 14, D4 10 (spread over the wave); the
-; last voice is the F# (do_play), static (the user: "d major, with
-; static f# at the top"). Only D's and A's move (the user: "do not
-; arpegiate f#, only d and a")
-        .assert ARP_SID * 3 - 3 <= 6, error, "arp_v: D's only"
-arp_v:  .byte $FF, 0, 4, 14, 10, $FF
 
 ; add_vel: A (signed) added to voice X's pitch, kept in 0-71.99
 add_vel:
@@ -1500,19 +1341,12 @@ col_paint:
 
 ; the columns' colours by the time (64 ticks each)
 cols:   .byte 6, 6, 6, 4, 4, 4, 2, 2, 10, 8, 8, 7, 7, 1, 1, 1, 1, 1
-        .byte 7, 8, 9, 11, 11, 11
+        .byte 1, 1, 1, 7, 8, 9, 11
 COLS_N = * - cols
 
-; line: voice X's line at x: from its last height to its new one; an
-; arpeggiating voice's only a dot (arp_d; the user: "don't bother with
-; lines on the graphs, just do the dots")
+; line: voice X's line at x: from its last height to its new one
 line:   jsr pitch_y
-        ldy arp_d
-        beq :+
-        ldy arp_x,x
-        bmi :+
-        sta yprev,x             ; (from here: a dot)
-:       ldy yprev,x
+        ldy yprev,x
         sta yprev,x
         sty sf_t                ; from the lower to the higher
         cmp sf_t
@@ -1561,7 +1395,7 @@ shimmer:
         ldy col
 :       sta (bp),y
         dey
-        cpy shim_c
+        cpy #SHIM_COL
         bcs :-
         inc shim_r
         lda shim_r
@@ -1571,8 +1405,7 @@ shimmer:
         sta shim_r
         inc shim_p
 :       rts
-SHIM_COL = 760 * X_STEP / 256 / 8   ; from the glide's last stage on
-SHIM_COL2 = 760 * X_STEP2 / 256 / 8 ;  (without the arpeggio)
+SHIM_COL = 760 * X_STEP / 256 / 8   ; from the glide's last sweep on
 glow:   .byte 1, 1, 7, 1, 15, 1, 7, 7
 
 ; shim_end: the chord's columns yellow (the fade)
@@ -1583,7 +1416,7 @@ shim_end:
         jsr col_paint
         ldy shim_r
         dey
-        cpy shim_c
+        cpy #SHIM_COL
         bcs :-
         lda #0
         sta shim_r
@@ -1745,14 +1578,12 @@ title_col:
         beq @glow
         cmp #PH_FADE
         bne @r
-        lda tick                ; (tick - T_FADE) / 32
+        lda tick                ; (tick - T_FADE) / 16
         sec
         sbc #<T_FADE
         sta sf_t
         lda tick+1
         sbc #>T_FADE
-        lsr a
-        ror sf_t
         lsr a
         ror sf_t
         lsr a
@@ -2236,6 +2067,60 @@ draw_sids:
 ; letter coloured), ~ the next letter the key's colour; SIDS' number and
 ; PLAY's glyph and word (STOP while playing) set first
 draw_bar:
+        jsr draw_bar1
+        ; (on to put_time)
+
+; put_time: the time played, SS:FF (seconds and frames), at the button
+; bar's right end (0.12, the user: "make deepnote show the time (seconds,
+; frames) while it plays"); it stays when the piece ends or is stopped
+TIME_COL = 34
+put_time:
+        lda #COL_PAPER
+        ldx #4
+:       sta COLRAM+BAR_ROW*40+TIME_COL,x
+        dex
+        bpl :-
+        lda #fbyte ':'
+        sta SCREEN+BAR_ROW*40+TIME_COL+2
+        ldx #0
+        lda t_s
+        jsr :+
+        ldx #3
+        lda t_f
+:       ldy #CH_0               ; A in two digits
+:       cmp #10
+        bcc :+
+        sbc #10
+        iny
+        bne :-
+:       ora #CH_0
+        sta SCREEN+BAR_ROW*40+TIME_COL+1,x
+        tya
+        sta SCREEN+BAR_ROW*40+TIME_COL,x
+        rts
+
+; time_on: A frames more, while it plays (A kept)
+time_on:
+        ldy state
+        beq @r
+        pha
+        ldy #50                 ; frames a second
+        ldx pal
+        bne :+
+        ldy #60
+:       sty sf_t
+        clc
+        adc t_f
+        cmp sf_t
+        bcc :+
+        sbc sf_t
+        inc t_s
+:       sta t_f
+        jsr put_time
+        pla
+@r:     rts
+
+draw_bar1:
         ldx #6                  ; PLAY's glyph and word, or STOP's
         ldy state
         beq :+
@@ -2537,15 +2422,11 @@ nuse:    .res 1                 ;  used (lit; 0.11: any of them)
 smask:   .res 1                 ;  lit: bit 7 SID 0 ... (bits)
 u_lo:    .res NSID_MAX          ;  the lit ones' addresses (sids_use)
 u_hi:    .res NSID_MAX
-sid_lo:  .res NSID_MAX          ; their addresses
-sid_hi:  .res NSID_MAX
 sid_click: .res 1               ; (an address clicked)
-sf_i:    .res 1                 ; (sid_find; and as a temporary)
+sf_i:    .res 1                 ; (temporaries)
 sf_t:    .res 1
 sf_m:    .res 1
-sid_at:  .res 2                 ; (sidfind.inc)
-sm_v:    .res 1
-sf_spd:  .res 1                 ; (sid_find: the turbo as found)
+sf_v:    .res SF_VARS           ; (sidfind.inc: sid_lo, sid_hi, their addresses)
 state:   .res 1                 ; 1: playing
 slow:    .res 1                 ; SLOW on
 rate:    .res 1                 ; ticks a frame * 256 (0: every frame)
@@ -2554,12 +2435,14 @@ seed:    .res 2                 ; the random numbers
 seed0:   .res 2                 ;  at the start (PLAY again)
 nv:      .res 1                 ; the voices used
 tick:    .res 2                 ; the time, in ticks
-x_step:  .res 1                 ; the picture's step (X_STEP, X_STEP2)
-shim_c:  .res 1                 ; the shimmer's first column
 st_ph:   .res 1                 ; the phase (PH_...)
 kshift:  .res 1                 ; the glide's k (0: wandering)
-vol:     .res 1                 ; the SIDs' volume
-vcnt:    .res 1                 ;  ticks to its next step
+svol:    .res NSID_MAX          ; each SID's volume (swell)
+vacc:    .res 1                 ;  the ticks to the next step
+vnx:     .res 1                 ;  the SID next
+gval:    .res 1                 ; the gates (gates): the value,
+gn:      .res 1                 ;  the voice next,
+gacc:    .res 1                 ;  the ticks to it
 fc:      .res 2                 ; the cutoff (high byte: the register)
 f_lo:    .res 1                 ; (freq)
 d_lo:    .res 1                 ; (voice: the distance)
@@ -2567,6 +2450,8 @@ d_hi:    .res 1
 d_x:     .res 1                 ;  its sign, and the third byte
 seen:    .res 1                 ; rs_frame, as last seen
 frames:  .res 1                 ;  frames gone since
+t_s:     .res 1                 ; the time played: seconds,
+t_f:     .res 1                 ;  frames (put_time)
 xpos:    .res 2                 ; the picture's column now (0-319)
 xacc:    .res 1
 x_off:   .res 2                 ;  its byte's offset in a bitmap row
@@ -2575,9 +2460,7 @@ col:     .res 1                 ;  its cell column
 shim_r:  .res 1                 ; the shimmer: the row next
 shim_p:  .res 1                 ;  its phase
 t_on: .res 1             ; the title's sprites: 0 off, 7 on
-arp_c:   .res 1                 ; the arpeggio: ticks to its next step
-arp_s:   .res 1                 ;  its steps
-sh_lvl:  .res 1                 ; the shake: 0 still, 1-4 (shake)
+sh_lvl:  .res 1                 ; the shake: 0 still, 1-15 (shake)
 sh_r:    .res 2                 ;  its random (sh_rnd)
 sh_g:    .res 1                 ;  the picture's lines down (1-7)
 sh_dir:  .res 1                 ;  bit 0 y down, bit 1 x right
@@ -2588,9 +2471,7 @@ sh_m:    .res 1                 ;  $D011's mode bits (sh_top)
 sh_x16:  .res 1                 ;  $D016: x (40 columns)
 sh_s:    .res 1                 ;  (sh_hb: bit 7, the pointer on the line)
 sh_bk:   .res 1                 ;  (sh_hb: $DD00)
-arp_d:   .res 1                 ;  not 0: the arpeggio's voices as dots
-arp_x:   .res NV_MAX            ;  each voice's (arp_v; $FF none; 0.11: all
-                                ;   NV_MAX, 6 overran into key ... bar_key)
+sh_mid:  .res 1                 ;  (sh_frame: x's middle)
 key:     .res 1                 ; (draw_bar)
 kcol:    .res 1
 bcol:    .res 1

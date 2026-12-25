@@ -114,6 +114,7 @@ zp_c:   .res 2                  ; the row on the screen
 zp_d:   .res 2                  ; the row in the colours
 .ifndef C128
 sid_at_z = det_p
+sid_of_z = zp_c
 .endif
 zp_s    = ptr
 
@@ -650,7 +651,7 @@ RB_RUN = kk_lrun
 .ifndef C128
 RB_FAIL = kk_fail
 .endif
-.define KICK64_VERSION  "0.06"  ; its own (0.82 8-11 aligned; 0.74 uci.inc): 0.01 in
+.define KICK64_VERSION  "0.07"  ; its own (0.84 the SIDs; 0.82 8-11 aligned; 0.74 uci.inc): 0.01 in
 .define KICK128_VERSION "0.05"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
 .ifdef C128
 t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
@@ -1237,38 +1238,9 @@ machine:
         sty m128
         jsr det_mach            ; (detect.inc: CM_ bits, det_rlast)
         sta mach
-        lda #<$D400             ; the SIDs: $D400's model, a second at
-        sta sid_at              ;  $D420 or $D500 (not $DE00: the
-        lda #>$D400             ;  cartridge's place: a write there
-        sta sid_at+1            ;  would switch it on again)
-        jsr sid_model
-        sta sid1
-        lda #0
-        sta sid2
-        ldx #1
-@s:     stx si_n
-        lda sid_lo,x
-        sta sid_at
-        lda sid_hi,x
-        sta sid_at+1
-        jsr sid_mirror
-        bcs @n
-        jsr sid_model
-        cmp #$0A
-        beq :+
-        cmp #$0B
-        bne @n
-:       sta sid2
-        lda sid_at+1
-        sta sid2at
-        lda sid_at
-        sta sid2at+1
-        rts
-@n:     ldx si_n
-        inx
-        cpx #3
-        bne @s
-        rts
+        lda m128                ; the SIDs (sidfind.inc; not $DE00: the
+        jmp sid_find            ;  cartridge's place, a write there would
+                                ;  switch it on again)
 
 ; hw_reset: what the tests and the EBR's reads wrote, as the reset line
 ; leaves it (from wipe): the SIDs
@@ -1349,25 +1321,38 @@ draw:   lda #COL_FRAME
         jsr pstr
 @sid:   ldx #R_MACH+3           ; the SIDs
         jsr label
-        lda sid1
+        lda sid_os
         jsr sidname
         lda #<t_d400
         ldy #>t_d400
         jsr pstr
-        lda sid2
-        beq @ult
+        lda nsid
+        cmp #2
+        bcc @ult
         lda #<t_comma
         ldy #>t_comma
         jsr pstr
-        lda sid2
+        lda sid_os+1
         jsr sidname
         lda #<t_at
         ldy #>t_at
         jsr pstr
-        lda sid2at
+        lda sid_hi+1
         jsr phex
-        lda sid2at+1
+        lda sid_lo+1
         jsr phex
+        lda nsid                ; (more: how many)
+        sec
+        sbc #1
+        cmp #2
+        bcc @ult
+        adc #'0'-2
+        pha
+        lda #<t_more
+        ldy #>t_more
+        jsr pstr
+        pla
+        jsr pchr
 @ult:   ldx #R_MACH+4           ; the Ultimate
         jsr label
         lda uci_kind
@@ -2221,8 +2206,9 @@ t_iec:   .byte ", IEC DRIVE ", 0
 t_6581:  .byte "6581", 0
 t_8580:  .byte "8580", 0
 t_sidq   = t_none
-t_d400:  .byte " AT $D400", 0
-t_at:    .byte " AT $", 0
+t_d400:  .byte " $D400", 0
+t_at:    .byte " $", 0
+t_more:  .byte ", +", 0
 t_comma: .byte ", ", 0
 t_drive: .byte " DRIVE ", 0
 t_dash:  .byte "-", 0
@@ -2279,6 +2265,7 @@ uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
 .ifndef C128
         .include "detect.inc"
         .include "machine.inc"
+SID_NOCART = 1
         .include "sidfind.inc"
         .include "uci.inc"
 RL_EBR = MEM_EDITOR+$900        ; the EBR's copy (after DIRBUF)
@@ -2594,12 +2581,10 @@ tprobe: .res 1
 mach:   .res 1
 mtype:  .res 1
 m128:   .res 1
-sid1:   .res 1
-sid2:   .res 1
-sid2at: .res 2
-sid_at: .res 2                  ; (sidfind.inc)
-sm_v:   .res 1
-si_n:   .res 1
+nsid:   .res 1
+.ifndef C128
+sf_v:   .res SF_VARS            ; (sidfind.inc)
+.endif
 ld_n0:  .res 1
 ld_sa0: .res 1
 ktiny:  .res KEEP_TINY_N

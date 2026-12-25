@@ -28,7 +28,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.11"
+.define SI_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -122,18 +122,13 @@ K_SHDEV  = KEEP+10
 K_SHLEN  = KEEP+11
 K_SHNAME = KEEP+12
 
-; a SID's state (sd_st)
-SD_NONE   = 0
-SD_MIRROR = 1
-SD_6581   = 2
-SD_8580   = 3
-
         .segment "ZEROPAGE"     ; $22-$29
 cp:     .res 2                  ; a text
 dp:     .res 2                  ; the screen
 ep:     .res 2                  ;  and its colour RAM
 det_p:  .res 2                  ; (detect.inc; sidfind.inc's sid_at_z)
 sid_at_z = det_p
+sid_of_z = dp                   ;  a SID found
 
         .segment "ZPX": zeropage ; $57-$5C
 ptr:    .res 2                  ; (uci.inc)
@@ -371,7 +366,7 @@ APP_QUITFX = $5000              ; the TV off on quitting: 6 pages lent (past HIG
         .include "app.inc"
         .include "machine.inc"  ; (det_type, det_speed)
         .include "video.inc"    ; (vid_lines, vdc_find)
-        .include "sidfind.inc"  ; (sid_lo, sid_hi, sid_model, sid_mirror)
+        .include "sidfind.inc"  ; (sid_find)
 RF_EBR = ebr
         .include "reufree.inc"  ; (reu_free: the REU's free pages)
 
@@ -416,7 +411,9 @@ detect: jsr uci_detect          ; (an Ultimate 64 says so)
         bcs :+
         sta vdc_ver
         inc vdc_ok
-:       jsr find_sids
+:       lda m_type
+        and #CM_C128
+        jsr sid_find            ; the SIDs (sidfind.inc: all, no mirrors)
         jsr find_reu
         jsr find_xdos
         jsr find_clip
@@ -428,52 +425,6 @@ detect: jsr uci_detect          ; (an Ultimate 64 says so)
         ldy #>txt_asking_d
         jsr msg
         jmp find_drives
-
-; find_sids: sd_st, sd_osc for $D400, $D420, $D500, $DE00 (as INFO); sd_n
-; the SIDs found (not mirrors), sd_2nd the second's index (0: none)
-find_sids:
-        lda #0
-        sta sd_n
-        sta sd_2nd
-        ldx #0
-@one:   stx si
-        lda sid_hi,x
-        sta sid_at+1
-        lda sid_lo,x
-        sta sid_at
-        txa
-        beq @test               ; ($D400: there)
-        jsr sid_mirror
-        bcc @test
-        ldx si
-        lda #SD_MIRROR
-        sta sd_st,x
-        bne @next
-@test:  jsr sid_model
-        ldx si
-        sta sd_osc,x
-        ldy #SD_6581
-        cmp #$0B
-        beq @found
-        ldy #SD_8580
-        cmp #$0A
-        beq @found
-        lda #SD_NONE
-        sta sd_st,x
-        beq @next
-@found: tya
-        sta sd_st,x
-        inc sd_n
-        txa
-        beq @next
-        lda sd_2nd
-        bne @next
-        stx sd_2nd
-@next:  ldx si
-        inx
-        cpx #4
-        bne @one
-        rts
 
 ; find_reu: reu_ok, rlast (the last bank); the EBR (xdos64's: the REU's
 ; last page) read: ebr_ok when it is one
@@ -758,8 +709,9 @@ find_caps:
         beq :+
         lda #CM_REU
         jsr @or
-:       lda sd_2nd
-        beq :+
+:       lda nsid                ; a second SID
+        cmp #2
+        bcc :+
         lda #CM_SID2
         jsr @or
 :       lda vdc_ok
@@ -2117,73 +2069,66 @@ pg_sound:
         lda #<txt_h_sids
         ldy #>txt_h_sids
         jsr heading
-        ldx #0
+        ldx #0                  ; each SID found: two columns of 4
 @s:     stx si
+        ldy #2
         txa
+        cmp #4
+        bcc :+
+        ldy #21
+:       and #3
         clc
         adc #4
         tax
-        ldy #2
         jsr at
         jsr paper
-        ldx si
-        lda sid_hi,x
-        pha
-        lda sid_lo,x
-        tax
-        pla
+        ldy si
+        lda sid_hi,y
+        ldx sid_lo,y
         jsr phex16
-        lda #VAL_COL-1-2
+        lda #6
         sta cx
-        ldx si                  ; its model, lit when it is a SID
-        lda sd_st,x
-        tax
-        lda sdn_lo,x
-        ldy sdn_hi,x
+        ldx si                  ; its model, by its answer
+        ldy #0
+        lda sid_os,x
+        cmp #$0B
+        beq :+
+        iny
+        cmp #$0A
+        beq :+
+        iny
+:       ldx sd_col,y
+        lda sdn_hi,y
         pha
-        lda sd_col,x
-        tax
+        lda sdn_lo,y
+        sta sd_t
         pla
+        tay
+        lda sd_t
         jsr badge
-        ldx si
-        lda sd_st,x
-        cmp #SD_6581
-        bcc @nt
         lda #'('
         jsr putch
         ldx si
-        lda sd_osc,x
+        lda sid_os,x
         jsr phex8
         lda #')'
         jsr putch
-        inc cx
         ldx si
-        beq @first
-        cpx sd_2nd
-        bne @nt
-        lda #<txt_second
-        ldy #>txt_second
-        jsr pr
-        jmp @nt
-@first: lda #<txt_first
-        ldy #>txt_first
-        jsr pr
-@nt:    ldx si
         inx
-        cpx #4
-        bne @s
+        cpx nsid
+        bcc @s
         ldx #9                  ; how many
         lda #<txt_l_found2
         ldy #>txt_l_found2
         jsr label
-        lda sd_n
+        lda nsid
         jsr pdec8
         lda #<txt_sids
         ldy #>txt_sids
         jsr pr
-        lda sd_n                ; 3 voices each
+        lda nsid                ; 3 voices each
         asl a
-        adc sd_n
+        adc nsid
         jsr pdec8
         lda #<txt_voices
         ldy #>txt_voices
@@ -3518,15 +3463,12 @@ txt_4064:    .byte "4064", 0
 
 ; SOUND
 txt_h_sids:  .byte "SID CHIPS", 0
-sdn_lo:      .byte <txt_none, <txt_mirror, <txt_6581, <txt_8580
-sdn_hi:      .byte >txt_none, >txt_mirror, >txt_6581, >txt_8580
-sd_col:      .byte COL_PAPER, COL_PAPER, COL_ON, COL_ON
+sdn_lo:      .byte <txt_6581, <txt_8580, <txt_none
+sdn_hi:      .byte >txt_6581, >txt_8580, >txt_none
+sd_col:      .byte COL_ON, COL_ON, COL_PAPER
 txt_none:    .byte "NONE", 0
-txt_mirror:  .byte "A MIRROR", 0
 txt_6581:    .byte "6581", 0
 txt_8580:    .byte "8580", 0
-txt_first:   .byte "THE SID", 0
-txt_second:  .byte "A SECOND SID", 0
 txt_l_found2: .byte "FOUND", 0
 txt_sids:    .byte " SID(S), ", 0
 txt_voices:  .byte " VOICES", 0
@@ -3718,15 +3660,12 @@ spd:       .res 2               ; det_speed's loops in a frame
 jf_ok:     .res 1
 jf_at:     .res 2
 lmax:      .res 2               ; (video.inc) the raster lines
-sm_v:      .res 1               ; (video.inc, sidfind.inc)
 vdc_ok:    .res 1
 vdc_ver:   .res 1
-sid_at:    .res 2               ; (sidfind.inc)
 si:        .res 1
-sd_st:     .res 4               ; SD_...
-sd_osc:    .res 4
-sd_n:      .res 1
-sd_2nd:    .res 1
+nsid:      .res 1               ; the SIDs found
+sf_v:      .res SF_VARS         ; (sidfind.inc)
+sd_t:      .res 1
 reu_ok:    .res 1
 rlast:     .res 1
 ebr_ok:    .res 1

@@ -41,13 +41,14 @@
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
-CH_HALF_INK_R = $E0             ; the piano's black keys: drawn into the
-CH_HALF_INK_L = $E1             ;  font's spare codes (the FONT segment)
+CH_HALF_INK_R = $E0             ; the piano's black keys while a file loads
+                                ;  (kb_plain), in the font's spare codes
 CH_LAYERS = $E2                 ; a sound with layers: a stack; with a
 CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
+CH_HALF_INK_L = $E1             ; (not used)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.30"
+.define KLANG_VERSION "0.31"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -161,6 +162,7 @@ sid_at_z = sidp                 ;  sidfind.inc and the test too)
         .include "klang.r64.inc"      ; (its resource lines: an app, KLANG.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
         prog_info "+PNCEIDAGKJ #TE"
+        jmp start               ; (SYS comes here; then the piano's KBGLYPH)
 
         .segment "CODE"
 
@@ -212,8 +214,17 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
         lda #0
         sta VIC_SPREN
         jsr detect_system
-        jsr sid_second          ; a second SID? (sidfind.inc: $D420, $D500,
-        sta sid2                ;  $DE00, as MIDIPLAY)
+        lda app_caps            ; the SIDs (sidfind.inc, as DEEPNOTE): the
+        and #CM_C128
+        jsr sid_find            ;  first found after $D400 is the second
+        lda #0
+        tay
+        ldx nsid
+        dex
+        beq :+
+        lda sid_lo+1
+        ldy sid_hi+1
+:       sta sid2
         sty sid2+1
         jsr voices_setup        ; the engine: 3 voices, or 6 on two SIDs
         jsr sid_init
@@ -445,7 +456,8 @@ k_quit: lda dirty
         jsr ask
         bcs :+
         jmp loop
-:       jmp quit
+:       jsr kb_plain
+        jmp quit
 
 ; ask_discard: carry set when the library may be replaced (no changes, or
 ; the user says so)
@@ -660,11 +672,10 @@ sid_init:
         lda #$0F
         jmp sids_clear
 
-; a second SID (sid_second: the voice test's)
-SID_SECOND = 1
-        .pushseg                ; (HICODE: CODE is full; it runs once, at
-        .segment "HICODE"       ;  the start, and below $8000 as it must)
-        .include "sidfind.inc"
+; the SIDs (sid_find; the voice test's too)
+sid_of_z = zt                   ; (sidfind.inc: a SID found)
+        .pushseg                ; (HICODE: CODE is full)
+        .segment "HICODE"
         .include "klang_scope.inc"      ; the scopes (0.20)
         .include "klang_bands.inc"      ; the bands, picking (0.22)
         .popseg
@@ -719,7 +730,14 @@ irq_off:
 
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
-        inc frame
+        lda kb_st               ; the piano's two splits (0.31)
+        bne irq_kb
+        lda kb_on
+        beq :+
+        sta kb_st
+        lda #KB_LINE-3
+        sta VIC_RASTER
+:       inc frame
         jsr mouse_frame         ; the mouse, the pointer (ports.inc)
         lda testing             ; (the voice test plays the SIDs itself)
         bne :+
@@ -734,12 +752,13 @@ irq:    lda #1
 :       lda #$7F                ; port 1 for the POT registers
         sta CIA1_PRA
         lda CIA1_ICR
-        pla                     ; as the KERNAL's IRQ ends
+irq_x:  pla                     ; as the KERNAL's IRQ ends
         tay
         pla
         tax
         pla
         rti
+irq_kb: jmp kb_split
 
 ; ---------------------------------------------------------------------------
 ; Editing: the chosen field of the chosen instrument
@@ -1453,13 +1472,14 @@ tb_hex: pha
 :       adc #'0'
         jmp tb_c
 tb_sids:
+        lda nsid                ; (how many found; the first two play)
+        ora #'0'
+        jsr tb_c
         ldx #0
-        lda #'1'
-        ldy sid2+1
+        lda sid2+1
         beq :+
         inx
-        lda #'2'
-:       jsr tb_c
+:
         jmp tb_chip
 
 ; draw_sids: the SIDs found, right of the tab bar
@@ -2681,28 +2701,160 @@ sb_drag:
 
 ; ---------------------------------------------------------------------------
 ; The piano keyboard: 38 white keys, C2-E7, a column each, rows KB_ROW to
-; +2 (as MIDIPLAY's). The black keys in the top two rows, in the right
-; half of the cell of the white key below them (CH_HALF_INK_R: the white
-; key's top the left half). A held note lights its key in its voice's
-; colour: a white key its cells' paper, a black key the right half of its
-; cells (CH_HALF_INK_L, the left half then ink).
+; +2 (as MIDIPLAY's). Since 0.31 its rows are in the VIC's extended
+; background colour mode, by two raster splits (kb_split): the white key is
+; the cell's background ($D021 white, $D022-$D024 the voices' colours), the
+; black key its ink (black, or the voice's colour). A black key is 6 pixels
+; over the line between two white keys: 4 in its white key's cell (these
+; light), 2 in the next, always black, its shaded side; the cell whose own
+; black key is lit leaves them out. The characters are KLANG's own, in the
+; block at $0800 (codes 0-63 are all this mode has).
+KB_LINE  = 51+KB_ROW*8          ; the piano's first raster line
+KB_ENDL  = KB_LINE+24           ; the line after it
+.if THEME_IS_DARK
+KB_WHITE = 15                   ; the white keys: light grey on the dark
+.else
+KB_WHITE = 1
+.endif
+KB_MEM   = $12                  ; $D018: the screen $0400, characters $0800
 
-; kb_draw: the keyboard, nothing lit
+        .segment "KBGLYPH"
+kbg:    .byte $0F,$0F,$0F,$0F,$0F,$0F,$0F,$0F   ; 0 a black key at the right
+        .byte $CF,$CF,$CF,$CF,$CF,$CF,$CF,$CF   ; 1 and the last one's side
+        .byte $C1,$C1,$C1,$C1,$C1,$C1,$C1,$C1   ; 2 only that, and the line
+        .byte $0F,$0F,$0F,$0F,$0F,$0F,$07,$01   ; 3-5 the same, their ends
+        .byte $CF,$CF,$CF,$CF,$CF,$CF,$87,$01
+        .byte $C1,$C1,$C1,$C1,$C1,$C1,$81,$01
+        .byte $01,$01,$01,$01,$01,$01,$01,$FF   ; 6 a white key's front
+        .byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF   ; 7 beside the piano
+KBG_ = (kbg - $0800) / 8
+        .assert kbg + 64 <= $0A00, lderror, "the piano's characters: codes 0-63 only"
+        .segment "HICODE"
+
+; kb_draw: the keyboard, nothing lit; the splits on
 kb_draw:
         ldx vlast
         lda #$FF
 :       sta kb_lit,x
         dex
         bpl :-
-        ldx #KB_W-1
+        ldx #2                  ; the voices' colours, for the white keys
+:       lda v_lit_col,x
+        sta VIC_BG0+1,x
+        dex
+        bpl :-
+        lda kb_on               ; from the text's look: drawn just below the
+        bne :+                  ;  rows, so the split comes on with them
+        jsr kb_below
+        sei                     ; (this frame's: its IRQ is past)
+        lda #1
+        sta kb_on
+        sta kb_st
+        lda #KB_LINE-3
+        sta VIC_RASTER
+        cli
+:       ldx #KB_W-1
 :       stx kb_c
         jsr kb_column
         ldx kb_c
         dex
         bpl :-
+        ldx #2                  ; the columns beside it: the paper
+:       ldy kb_side,x
+        lda #<(KBG_+7)
+        sta SCREEN+KB_ROW*40,y
+        sta SCREEN+KB_ROW*40+39,y
+        lda #COL_PAPER
+        sta COLRAM+KB_ROW*40,y
+        sta COLRAM+KB_ROW*40+39,y
+        dex
+        bpl :-
+        rts
+kb_side: .byte 0, 40, 80
+
+; kb_below: wait for the frame's IRQ done (the splits past)
+kb_below:
+        lda frame
+:       cmp frame
+        beq :-
         rts
 
-        .segment "HICODE"       ; (0.13: room in CODE for six voices)
+; kb_plain: the splits off, the keyboard drawn in the text's font, unlit:
+; for a load, a save (the drive's routines hold the IRQ off) and the
+; programs that take the IRQ
+kb_plain:
+        lda kb_on
+        beq @r
+        lda #0
+        sta kb_on
+        jsr kb_below
+        ldx #KB_W-1
+:       ldy #CH_HALF_INK_R
+        lda kb_col_top,x
+        cmp #2
+        bne :+
+        ldy #CH_EDGE_L
+:       tya
+        sta SCREEN+KB_ROW*40+KB_COL,x
+        sta SCREEN+(KB_ROW+1)*40+KB_COL,x
+        lda #CH_EDGE_L
+        sta SCREEN+(KB_ROW+2)*40+KB_COL,x
+        lda #COL_PAPER
+        sta COLRAM+KB_ROW*40+KB_COL,x
+        sta COLRAM+(KB_ROW+1)*40+KB_COL,x
+        sta COLRAM+(KB_ROW+2)*40+KB_COL,x
+        dex
+        bpl :--
+        ldx #2
+:       ldy kb_side,x
+        lda #CH_BLOCK
+        sta SCREEN+KB_ROW*40,y
+        sta SCREEN+KB_ROW*40+39,y
+        dex
+        bpl :-
+@r:     rts
+
+; kb_split: (the IRQ, kb_st 1 or 2) into the piano's mode in the border
+; after the line above it, back into the text's after its last line. The
+; IRQ comes two lines early; the three writes end in the left border
+kb_split:
+        cmp #2
+        beq @end
+        inc kb_st
+        lda #KB_ENDL-3
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$7F
+        ora #$40
+        sta kb_m
+        ldx #KB_MEM
+        ldy #KB_WHITE
+        lda #KB_LINE-2
+        bne @wait
+@end:   lda #0
+        sta kb_st
+        lda #IRQ_LINE
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$3F
+        sta kb_m
+        ldx #FONT_MEM
+        ldy #COL_INK
+        lda #KB_ENDL-2
+@wait:
+@w:     cmp VIC_RASTER
+        bcs @w
+        lda #7                  ; (to the end of the line)
+@d:     sec
+        sbc #1
+        bne @d
+        lda kb_m
+        sta VIC_CTRL1
+        stx VIC_MEMSETUP
+        sty VIC_BG0
+        jmp irq_x
+        .assert >@w = >*, lderror, "kb_split crosses a page: its timing"
+
 ; kb_update: each voice's lit key as its held note now (only what
 ; changed drawn again)
 kb_update:
@@ -2731,8 +2883,6 @@ kb_update:
         dex
         bpl @v
         rts
-
-        .segment "CODE"
 
 ; kb_key: the column of the key A ($FF: none) drawn again
 kb_key: cmp #$FF
@@ -2768,9 +2918,8 @@ kb_pos: sec
 ; kb_column: column X drawn as the lit keys say
 kb_column:
         stx kb_c
-        lda #COL_PAPER          ; the white key's colour, the black key's
-        sta kb_wc
-        lda #0
+        lda #0                  ; the white key's background, the black
+        sta kb_wc               ;  key's colour (0: black, not lit)
         sta kb_bc
         ldy vlast
 @v:     lda kb_lit,y
@@ -2783,42 +2932,40 @@ kb_column:
         cpx kb_c
         bne @no
         plp
-        lda v_lit_col,y
         bcs :+
+        lda kb_ecm,y
         sta kb_wc
         bcc @n
-:       sta kb_bc
-        jmp @n
+:       lda kb_bcol,y
+        sta kb_bc
+        bcs @n
 @no:    plp
 @n:     dey
         bpl @v
-        ldx kb_c                ; the top: a black key there?
+        ldx kb_c
         lda kb_col_top,x
-        sta kb_t
-        lda kb_wc
-        sta kb_tc
-        lda kb_t
-        cmp #CH_HALF_INK_R
-        bne :+
-        lda kb_bc               ; a black key lit
-        beq :+
-        sta kb_tc
-        lda #CH_HALF_INK_L
-        sta kb_t
-:       lda kb_t
+        ldy kb_bc               ; its black key lit: without the last one's
+        beq :+                  ;  side
+        lda #0
+:       clc
+        adc #<KBG_
+        ora kb_wc
         sta SCREEN+KB_ROW*40+KB_COL,x
+        clc
+        adc #3
         sta SCREEN+(KB_ROW+1)*40+KB_COL,x
-        lda kb_tc
+        lda #<(KBG_+6)
+        ora kb_wc
+        sta SCREEN+(KB_ROW+2)*40+KB_COL,x
+        tya
         sta COLRAM+KB_ROW*40+KB_COL,x
         sta COLRAM+(KB_ROW+1)*40+KB_COL,x
-        lda #CH_EDGE_L
-        sta SCREEN+(KB_ROW+2)*40+KB_COL,x
-        lda kb_wc
+        lda #0
         sta COLRAM+(KB_ROW+2)*40+KB_COL,x
         rts
 
 ; kb_hit: the key under the pointer (mc_col, mc_row on the keyboard; the
-; right half of a cell from px): A = its note; carry set when none
+; place in a cell from px): A = its note; carry set when none
 kb_hit: lda mc_col
         sec
         sbc #KB_COL
@@ -2844,16 +2991,23 @@ kb_hit: lda mc_col
         adc kb_tc
         adc #KB_LOW
         sta kb_y
-        lda mc_row              ; the top two rows, the right half, where
-        cmp #KB_ROW+2           ;  there is a black key: it
+        lda mc_row              ; the top two rows: a black key's four
+        cmp #KB_ROW+2           ;  pixels at the right, two at the left?
         bcs @r
-        lda kb_col_top,x
-        cmp #CH_HALF_INK_R
-        bne @r
+        ldy kb_col_top,x
         lda px
-        and #4
+        and #7
+        cmp #4
+        bcc @l
+        cpy #2
         beq @r
         inc kb_y
+        bne @r
+@l:     cmp #2
+        bcs @r
+        cpy #0
+        beq @r
+        dec kb_y
 @r:     lda kb_y
         cmp #KB_HIGH+1
         rts                     ; (carry: past the top)
@@ -2863,16 +3017,26 @@ kb_hit: lda mc_col
 kb_white: .byte 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6     ; a key's white key
 kb_black: .byte 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0     ; 1: a black key
 kb_wnote: .byte 0, 2, 4, 5, 7, 9, 11                   ; a white key's note
-kb_col_top:                     ; each column's top: a black key, or none
-        .repeat KB_W, i
-        .if (i .mod 7) = 2 || (i .mod 7) = 6
-        .byte CH_EDGE_L
+kb_col_top:                     ; each column: 0 a black key at the right,
+        .repeat KB_W, i         ;  1 one at both sides, 2 at the left
+        .if (i .mod 7) = 0 || (i .mod 7) = 3
+        .byte 0
+        .elseif (i .mod 7) = 2 || (i .mod 7) = 6
+        .byte 2
         .else
-        .byte CH_HALF_INK_R
+        .byte 1
         .endif
         .endrep
+kb_ecm:  .byte $40, $80, $C0, $40, $80, $C0     ; a voice's background
+.if THEME_IS_DARK
+kb_bcol: .byte COL_SEL, COL_ON, COL_VOICE3, COL_SEL, COL_ON, COL_VOICE3
+.else
+kb_bcol: .byte 3, 5, 6, 3, 5, 6 ; its colour on a black key: darker than on a
+.endif                          ;  white one, to stand out of the white
 v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
         .byte COL_SEL, COL_ON, COL_VOICE3  ;  second SID's as the first's)
+
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The mouse
@@ -3004,7 +3168,11 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 
 ; load_lib: the library lname read into LIB and checked; else the
 ; built-in sounds
-load_lib:
+load_lib:               ; (0.31: no splits while the drive holds IRQs off)
+        jsr kb_plain
+        jsr ll_load
+        jmp kb_draw
+ll_load:
         jsr halt
         lda #0
         sta cur
@@ -3335,6 +3503,10 @@ bi_names:
 ; NEW.IN64): the old file scratched first, then written as a USR file;
 ; the drive's answers on the status line
 save_lib:
+        jsr kb_plain
+        jsr sl_save
+        jmp kb_draw
+sl_save:
         jsr halt
         lda llen                ; built in: NEW.IN64
         bne @named
@@ -3494,6 +3666,7 @@ take_args:
 ; choose: the file chooser (the notes let go: it has its own IRQ); carry
 ; set: cancelled. The screen drawn again
 choose: jsr halt
+        jsr kb_plain            ; (no splits: the chooser has its own IRQ)
         jsr scope_off
         jsr irq_off
         lda drive
@@ -4033,6 +4206,8 @@ font:   .incbin "chars14_mac.bin", 0, $E0*8
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"
 
+        .segment "HICODE"       ; the SIDs' search, last: before kb_split it
+        .include "sidfind.inc"  ;  would push its timed loops over a page
         .segment "BSS"
 drive:     .res 1
 adrive:    .res 1               ; the drive from /Dn (0: none)
@@ -4042,9 +4217,8 @@ ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
 testing:   .res 1               ; the voice test runs (the engine rests)
 sid2:      .res 2               ; the second SID (high 0: none)
-sid_at:    .res 2               ; (sidfind.inc)
-sm_v:      .res 1
-si_n:      .res 1
+nsid:      .res 1               ; the SIDs found (the first two play)
+sf_v:      .res SF_VARS         ; (sidfind.inc)
 tv:        .res 1               ; (the voice test: the voice, the SID,
 tchip:     .res 1               ;  the cutoff, frames to wait)
 tcut:      .res 1
@@ -4149,8 +4323,11 @@ kb_lit:    .res 6               ; each voice's key lit ($FF: none)
 kb_v:      .res 1
 kb_c:      .res 1
 kb_y:      .res 1
+kb_on:     .res 1               ; the splits on (kb_draw, kb_plain)
+kb_st:     .res 1               ; the next IRQ: 0 the frame's, 1, 2 a split
 kb_wc:     .res 1
 kb_bc:     .res 1
+kb_m:      .res 1               ; (kb_split: $D011)
 kb_t:      .res 1
 kb_tc:     .res 1
 pc_t:      .res 1               ; (ports.inc)

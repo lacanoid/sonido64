@@ -92,33 +92,45 @@ TBUFFR  = $033C                 ; the tape buffer, $033C-$03FB (free with no tap
 ; ---------------------------------------------------------------------------
 ; Undocumented routines (stock ROMs), used
 
+; --- BASIC TABLES, $A000-$A389
 RESLST  = $A09E                 ; the keywords, in token order; the last
                                 ; letter of each with bit 7 set
 ERRPTRS = $A328                 ; (our name) the error messages' addresses,
                                 ; a word each from error 1; each message's
                                 ; last letter with bit 7 set
+
+; --- BASIC MEMORY, $A38A-$A473
+BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map)
+
+; --- BASIC EDIT, $A474-$A741
 READY   = $A474                 ; print READY. and go to the main loop
 INSLIN  = $A4A2                 ; (our name) the main loop's line insert
-NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
-                                ; BASIC's own error handler
-BLTU    = $A3B8                 ; move a block up (bltu in the 1994 map)
 LNKPRG  = $A533                 ; set every line's link (linkprg in the
                                 ; 1994 map)
 RUNC    = $A659                 ; clear the variables, as RUN
 STXTPT  = $A68E                 ; the text pointer to the program's start
-NEWSTT  = $A7AE                 ; run the next statement
-LINPRT  = $BDCD                 ; print the number X (low) A (high)
-LINGET  = $A96B                 ; read a line number into LINNUM
 LISTCH  = $A6F3                 ; (our name) LIST: print A, go on
+
+; --- BASIC STATEMENTS, $A742-$AA7F
+NEWSTT  = $A7AE                 ; run the next statement
+LINGET  = $A96B                 ; read a line number into LINNUM
+
+; --- BASIC EXPRESSIONS, $AD1E-$B07F
+PIVAL   = $AEA8                 ; constants (MFLPT): pi
+
+; --- BASIC VARIABLES, $B080-$B464
+GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
+SNGFLT  = $B3A2                 ; FAC = Y (0-255)
+
+; --- BASIC FLOATING POINT, $B849-$BFFF
 ; BASIC's floating point (names as in c64ref's c64disasm, Microsoft's
 ; source). FAC is the accumulator ($61-$66), ARG the second ($69-$6E); a
 ; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
 ; (high), for MOVMF in X (low) and Y. An error (overflow, division by
 ; zero, illegal quantity) goes to ERROR, through IERROR, X its number
-GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
-SNGFLT  = $B3A2                 ; FAC = Y (0-255)
 FSUB    = $B850                 ; FAC = mem - FAC
 FADD    = $B867                 ; FAC = mem + FAC
+FONE    = $B9BC                 ; 1
 LOG     = $B9EA                 ; FAC = LOG(FAC), natural
 FMULT   = $BA28                 ; FAC = mem * FAC
 CONUPK  = $BA8C                 ; ARG = mem
@@ -131,43 +143,57 @@ FCOMP   = $BC5B                 ; compare FAC with mem: A = 0, 1 (FAC
 QINT    = $BC9B                 ; FAC to a 32-bit integer in FACHO..
 INT     = $BCCC                 ; FAC = INT(FAC), the floor
 FIN     = $BCF3                 ; the number at TXTPTR (after CHRGET) to FAC
+LINPRT  = $BDCD                 ; print the number X (low) A (high)
+FHALF   = $BF11                 ; 0.5
 SQR     = $BF71                 ; FAC = SQR(FAC)
 FPWRT   = $BF7B                 ; FAC = ARG ^ FAC (A = FACEXP before)
 NEGOP   = $BFB4                 ; FAC = -FAC
 EXP     = $BFED                 ; FAC = e ^ FAC
+
+; --- BASIC FUNCTIONS IN THE KERNAL, $E000-$E0F8
 RND     = $E097                 ; FAC = RND(FAC)
+
+; --- BASIC TRIGONOMETRY, $E264-$E37A
 COS     = $E264                 ; FAC = COS(FAC), radians
 SIN     = $E26B                 ; FAC = SIN(FAC)
-ATN     = $E30E                 ; FAC = ATN(FAC)
-PIVAL   = $AEA8                 ; constants (MFLPT): pi
-FONE    = $B9BC                 ; 1
-FHALF   = $BF11                 ; 0.5
 PI2     = $E2E0                 ; pi/2
+ATN     = $E30E                 ; FAC = ATN(FAC)
+
+; --- BASIC START, $E37B-$E4FF
 BASSFT  = $E37B                 ; BASIC's warm start (RUN/STOP + RESTORE)
+NERROR  = $E38B                 ; (our name) IERROR's value after a reset:
+                                ; BASIC's own error handler
 INITCZ  = $E3BF                 ; BASIC's RAM to start: CHRGET, the pointers
                                 ; (initcz in the 1994 map)
 INITMS  = $E422                 ; the power-on message and BYTES FREE, then
                                 ; NEW (initms)
 INITV   = $E453                 ; BASIC's vectors $0300-$030B to start (initv)
+
+; --- KERNAL EDITOR, $E500-$ED08
 CLSR    = $E544                 ; clear the screen, cursor home
-KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
 LP2     = $E5B4                 ; the first key out of the keyboard buffer
 MOVLIN  = $E9C8                 ; (our name) a screen row copied, colours too
 SETPNT  = $E9F0                 ; (our name) PNT to row X's start
 CLRLN   = $E9FF                 ; clear row X
-LDTB2   = $ECF0                 ; the screen rows' addresses, low bytes
+KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
 KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
 KBD_SHIFT = $EBC2               ; the same, with SHIFT
 KBD_CBM = $EC03                 ; the same, with C=
 KBD_CTRL = $EC78                ; the same, with CTRL
+LDTB2   = $ECF0                 ; the screen rows' addresses, low bytes
+
+; --- KERNAL SERIAL, $ED09-$EEBA
 SER_LO  = $ED09                 ; (our name) the KERNAL's serial bus code,
                                 ; from talk ($ED09) to the 1 ms delay's end
+
+; --- KERNAL RS-232 OUT, $EEBB-$EF58
 SER_HI  = $EEBB                 ; (our name) the end of it
+
+; --- KERNAL NMI, $FE43-$FF42
 NMI_KERNAL = $FE47              ; (our name) the KERNAL's NMI routine: NMINV
                                 ; as RESTOR sets it
 NMI_STOP = $FE5E                ; (our name) the NMI after its cartridge
                                 ; test: RUN/STOP + RESTORE
-
 ; ---------------------------------------------------------------------------
 ; System variables, used
 

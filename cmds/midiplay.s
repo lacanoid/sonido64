@@ -76,7 +76,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.33"
+.define MIDIPLAY_VERSION "0.34"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -273,6 +273,10 @@ st_init:
         bne :-
         jsr sys_init            ; (app.inc: the machine kept, given back
                                 ;  by sys_quit)
+        inc qu_sp               ; (st_init is called: the stack as at the
+        inc qu_sp               ;  SYS is 2 higher. Without it quit returned
+                                ;  to what was left there, itself: the TV
+                                ;  switched off twice, 0.33)
         lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
         and #<~P_LORAM          ;  puts it back)
         sta R6510
@@ -327,8 +331,17 @@ st_init:
         sta ffrac_c
 :       stx slot_p
         sty slot_p+1
-        jsr sid_second          ; a second SID? (sidfind.inc)
-        sta sid2
+        lda app_caps            ; the SIDs (sidfind.inc, as DEEPNOTE): the
+        and #CM_C128
+        jsr sid_find            ;  first found after $D400 is the second
+        lda #0
+        tay
+        ldx nsid
+        dex
+        beq :+
+        lda sid_lo+1
+        ldy sid_hi+1
+:       sta sid2
         sty sid2+1
         jsr voices_setup        ; 3 voices, or 6
         jsr sid_init
@@ -4356,11 +4369,12 @@ ta_jiffy:
         sta CIA1_CRA
         rts
 
-; draw_sids: the SIDs found: "1 $D400", "2 $D400 $D420"
+; draw_sids: how many SIDs were found, and the one or two that play:
+; "1 $D400", "2 $D400 $D420"
 draw_sids:
         ldx #R_SIDS
         jsr clear_val
-        lda nchips
+        lda nsid
         ora #'0'
         jsr putc
         lda #>SID
@@ -5773,7 +5787,9 @@ CH_MAX  = 128                   ;  since the track list; 128 entries fit
                                 ;  there, 144 did not)
 CH_FAKEHI = 1                   ; (the fake folders' code in HICODE: past the tables)
         .include "chooser.inc"
-SID_SECOND = 1                  ; (sid_second too)
+sid_of_z = zt                   ; (sidfind.inc: a SID found)
+sf_v = $C000                    ;  (its work: read at the start only, over
+                                ;  loading's and the chooser's variables)
         .include "sidfind.inc"
 QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
 QUIT_ZP_AT = $FB                ; (rp, zt: the player's)
@@ -5999,7 +6015,6 @@ fpos:      .res 1               ; 256 bytes read (the progress shown)
 rq_bank:   .res 1               ; (rdma)
 rq_page:   .res 1
 rq_len:    .res 2
-sid_at:    .res 2               ; (sidfind.inc)
 ; (0.28: from VARS2 and VARS, set before used: the main loop's arithmetic, the REU's lookup)
 m1:        .res 2
 m2:        .res 2
@@ -6012,8 +6027,7 @@ nd:        .res 1
 rc_hit:    .res 1               ; 1: the file came from the REU
 rc_slot:   .res 1               ; the slot with the key ($FF: none)
 rc_empty:  .res 1               ; a slot never written ($FF: none)
-sm_v:      .res 1
-si_n:      .res 1
+nsid:      .res 1               ; the SIDs found (the first two play)
 .if MP_VIS
 vis_d:                          ; (the visualizers': vis_init clears them)
 vl_age:    .res INSTR_NV        ; each voice's stamp as last seen

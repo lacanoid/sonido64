@@ -1098,11 +1098,11 @@ oldest: sta vst
         iny
 :       cpy vst
         bne @n
-        lda v_age,x             ; older than the best so far?
-        cmp vbest
-        lda v_age+INSTR_NV,x
-        sbc vbest+1
-        bcs @n
+        lda vbest               ; as old as the best so far, or older? (the
+        cmp v_age,x             ;  same: the lower voice, so free ones from
+        lda vbest+1             ;  voice 1 up, the first SID's first: a
+        sbc v_age+INSTR_NV,x    ;  second SID may not be heard)
+        bcc @n
         lda v_age,x
         sta vbest
         lda v_age+INSTR_NV,x
@@ -1286,6 +1286,10 @@ voices_frame:
 :       lda vskip
         beq :+
         rts
+:
+.else
+        bmi :+                  ; (missing from 0.27's slots until 2026-12-25:
+        jmp @v                  ;  KLANG played its last voice alone)
 :
 .endif
         ldx nchips              ; each chip's cutoff sweep (0-255, held
