@@ -14,12 +14,12 @@ Sinclair BASIC (the ZX Spectrum's) has words for the screen, the keys and sound 
 | — | one character with its colour, no cursor | `POKE` the screen and colour RAM | `CALL PLOT(X, Y, CH, C)` | `CALL "PLOT" USING X Y CH C` | `⎕PLOT X Y CH C` | `x y char colour PLOT` |
 | — | a text, straight into the screen | `POKE`s in a loop | `CALL TEXT(X, Y, 'HI', C)` | `CALL "TEXT" USING X Y T C` | — | `x y addr len colour TEXT` |
 | `TAB n`, `,` | to a column | `TAB(N)`, `SPC(N)` | `CALL LOCATE` | `CALL "LOCATE"` | `⎕LOCATE` | `AT-XY`, `SPACES` |
-| — | where the cursor is | `POS(0)`; the row `PEEK(214)` | `POS()`, `ROW()` | `CALL "POS"`, `"ROW"` | `⎕POS` | — |
+| — | where the cursor is | `POS(0)`; the row `PEEK(214)` | `POS()`, `ROW()` | `CALL "POS"`, `"ROW"` | `⎕POS` | `AT-XY? ( -- col row )` |
 | `CLS` | clear the screen | `PRINT CHR$(147)` | `CALL CLS` | `CALL "CLS"` | `⎕CLS` | `CLS`, `PAGE` |
 | `BORDER n` | the border's colour | `POKE 53280,N` | `CALL COLOR(B, S)` | `CALL "COLOR" USING B S` | `⎕COLOR B S` | `border paper COLOR` |
 | `PAPER n` | the background | `POKE 53281,N` | `CALL COLOR(B, S)` | the same | the same | the same |
 | `INK n` | the text's colour | `POKE 646,N` | `CALL INK(C)` | `CALL "INK" USING C` | `⎕INK C` | `c INK` |
-| — | the colours read back | `PEEK(53280)`, `PEEK(53281)`, `PEEK(646)` | `BORDER()`, `PAPER()` | `CALL "BORDER"`, `"PAPER"` | `⎕COLORS` | — |
+| — | the colours read back | `PEEK(53280)`, `PEEK(53281)`, `PEEK(646)` | `BORDER()`, `PAPER()` | `CALL "BORDER"`, `"PAPER"` | `⎕COLORS` | `COLOR? ( -- border paper )`, `INK?` |
 | `INVERSE 1` | reversed text | `PRINT CHR$(18)` | `CALL REVERS(1)` | `CALL "REVERS" USING 1` | `⎕RVS 1` | `1 REVERS` |
 | `FLASH 1`, `BRIGHT 1` | blinking, bright | — (no hardware for it) | — | — | — | — |
 | `OVER 1` | print over, exclusive or | — | — | — | — | — |
@@ -55,7 +55,6 @@ Our `PLOT` puts a character, not a pixel: the languages have no high-resolution 
 
 ## Missing, worth adding (could)
 
-- **FORTH's cursor and colours read back** (`POS`, `ROW`, the colours): FORTRAN, COBOL and APL have them.
 - **APL's `TEXT`, COBOL's and APL's mouse and `NOTE`**: in FORTRAN and FORTH only.
 - **Pixels** (`POINT`, `PLOT`, `DRAW`, `CIRCLE`): a high-resolution screen for the languages: 8 KB for the bitmap, so with the REU or on the C128 first.
 - **Your own characters** (Sinclair's UDGs): a copy of the character set in RAM and a word to define one, as our programs do with chars14_mac ([GLYPHS.md](GLYPHS.md#our-own-glyphs)).
