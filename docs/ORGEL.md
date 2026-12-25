@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (0.01: step 1 built)
+# ORGEL: the C64 as a live instrument (0.01: steps 1 and 2 built)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -81,14 +81,14 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | Step | What |
 | --- | --- |
 | 1 (built, 0.01) | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
-| 2 | the arpeggiator; the chord named |
+| 2 (built, 0.01) | the arpeggiator; the chord named |
 | 3 | the sequencer: step time, patterns, live transpose, chains |
 | 4 | BASSES, JANKO, ISOMORPHIC, with their phantom tables |
 | 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
 
 ## Step 1 as built
 
-`cmds/orgel.s`, `cmds/orgel.cfg`; `ORGEL.R64`, 94 blocks (23.6 KB). The pianos: `common/piano.inc` (KLANG's drawing, two keyboards, the letters on the keys; KLANG and CARDS keep their own yet). The engine: `common/instr.inc` with `INSTR_LIVE` and `INSTR_CHIPS = 8` (its header; without them every program assembles as before).
+`cmds/orgel.s`, `cmds/orgel.cfg`; `ORGEL.R64`, 94 blocks (23.6 KB; with step 2 below). The pianos: `common/piano.inc` (KLANG's drawing, two keyboards, the letters on the keys; KLANG and CARDS keep their own yet). The engine: `common/instr.inc` with `INSTR_LIVE` and `INSTR_CHIPS = 8` (its header; without them every program assembles as before).
 
 | Memory | |
 | --- | --- |
@@ -104,9 +104,9 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Voices**: voice *v* on SID *v* mod *n*, so notes alternate between the SIDs. A new note takes a free voice of its manual's SIDs, else one let go, else one held by the pedal, else a layer, else the oldest. A voice let go rests two frames after its release; when none is free, the longest let go is cut (after 0.2 s) so that one is ready.
 
-**Keys**: F1, F2 the layout; F3 or RETURN the page; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
+**Keys**: F1, F2 the layout; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, the rest 0 for the steps to come. **An `.ORG` file** (USR, 312 bytes): `ORG1`, 8, the setup taken, 0 0, the library's name (16), what plays, the eight.
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, the rest 0 for the steps to come. **An `.ORG` file** (USR, 312 bytes): `ORG1`, 8, the setup taken, 0 0, the library's name (16), what plays, the eight.
 
 Chosen on the way:
 
@@ -118,6 +118,22 @@ Chosen on the way:
 - **Phantom keys**: a key that completes a rectangle in the matrix is played when it sounds well with the others, else held back when its rival sounds better; F keys, RUN/STOP and SHIFT LOCK are never taken from a chord.
 
 Known limits: a phantom that is consonant sounds as well; with SHIFT LOCK down, a second key of its row and one of its column (Z, S, 3, W, E, 4 with V, N, X, `,` or `/`) are doubtful the same way; a manual softer than another on the same SID is made softer by its sustain level only (the SID has one volume); a filter is a SID's, the last note's; the mouse plays one manual, without COUPLE.
+
+## Step 2 as built
+
+**The arpeggiator** (page ARP; C= + A on and off, C= + H HOLD): PLAYS (UPPER, LOWER, BOTH), ORDER (UP, DOWN, UP+DOWN, AS PLAYED, RANDOM, CHORD), OCTAVES 1-3, RATE 1/4 to 1/32 and triplets, GATE 10% to 90% or TIED, TEMPO 40-240. In a setup: flags 4 ARP, 8 HOLD; bytes 20-25 the six in that order (from 0; TEMPO 0: a file without them, the defaults). Setup 6 has one on: the lower manual a held bass, the upper a lead.
+
+- **Time**: every tick adds tempo x rate, a step at 24000, so the tempo is exact and a lost tick is not lost to it. Measured in VICE (PAL and NTSC, 1 and 4 SIDs, 30-40 steps): the gates within 3 ms of the beat, 4 ms at steps of 36 ms.
+- **Voices**: a voice let go needs up to 60 ms before it sounds without delay, so tails are cut that long before the next step when no voice is ready (`arp_ready`).
+- **SIDs**: on one manual of two, it plays on the SIDs the other has not; when both have all, the last SID is its own. The SIDS digits show it.
+
+Chosen: BOTH is one arpeggio a manual on one clock (with COUPLE they go together); the first key sounds at once, a new chord under HOLD at the next step; the pedal does not hold an arpeggio; SPACE ends it; F1 or a setup without ARP ends it, one with it takes it on; ten notes a manual.
+
+**The chord** held is named on PLAY and ARP (`common/chordname.inc`) when it has not changed for 5 frames: keys down, notes the pedal or HOLD keeps; three notes at least, `?` for none known.
+
+**Memory**: 101 blocks (25.5 KB). The search for the SIDs, the piano's characters and the built-in setups are now run or read once from the library's place (segment ONCE, loaded where the variables are). Left: about 0.4 KB below the library, 0.1 KB in the code: step 3 (1.5 KB) needs room made first.
+
+Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late and uneven at 62 ms (each voice restarts); CHORD can cost a tick a step, so a key pressed just then may sound 5 ms later.
 
 ## Decisions (the user, 2026-12-25)
 

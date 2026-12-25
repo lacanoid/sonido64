@@ -52,6 +52,8 @@ KG_BODY  = 0                    ; the characters: 0-2 the black keys' tops
 KG_END   = 3                    ;  (at the right; both sides; the left),
 KG_FRONT = 6                    ;  3-5 their ends, a white key's front,
 KG_WHITE = 7                    ;  a white key's middle
+KB_NWL = 20                     ; the letters: the white keys', the black's
+KB_NBL = 14
 KG_WL    = 8                    ;  the fronts with letters (KB_NWL)
 KG_PAPER = CH_BLOCK & $3F       ;  beside the piano: all ink, where the
                                 ;  text's blank cell (CH_BLOCK) looks for
@@ -90,17 +92,52 @@ KG_BL    = KG_PAPER+1           ;  the tops with letters: 0's, then 1's
 
         .pushseg
         .segment "RODATA"
-kg_base: .byte $0F, $CF, $C1    ; the tops (each row of the character)
-kg_ends: .byte $0F,$0F,$0F,$0F,$0F,$0F,$07,$01
-        .byte $CF,$CF,$CF,$CF,$CF,$CF,$87,$01
-        .byte $C1,$C1,$C1,$C1,$C1,$C1,$81,$01
 ; the typing keys, in the layouts' order: Z S X D C V G B H N J M , L . ; /
 ; then Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P; each its letter's character: a
 ; white key's 0-19, a black key's 0-13
 kb_i:   .byte 0, 0, 1, 1, 2, 3, 2, 4, 3, 5, 4, 6, 7, 5, 8, 6, 9
         .byte 10, 7, 11, 8, 12, 13, 9, 14, 10, 15, 11, 16, 17, 12, 18, 13, 19
-KB_NWL = 20
-KB_NBL = 14
+kb_top:                         ; each column: 0 a black key at the right,
+        .repeat KB_W, i         ;  1 one at both sides, 2 at the left
+        .if (i .mod 7) = 0 || (i .mod 7) = 3
+        .byte 0
+        .elseif (i .mod 7) = 2 || (i .mod 7) = 6
+        .byte 2
+        .else
+        .byte 1
+        .endif
+        .endrep
+kb_semi:                        ; each column's white key, from kb_base
+        .repeat KB_W, i
+        .byte (i / 7)*12 + (i .mod 7)*2 - ((i .mod 7) / 3) + ((i .mod 7) / 6)
+        .endrep
+kb_white: .byte 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6      ; a note's column
+kb_kind:  .byte 0, 2, 4, 1, 0, 1, 2, 3, 4       ; the rows: low, tall
+KK_BL = 0                       ;  the black keys' tops with their letters,
+KK_B  = 1                       ;  without, their ends, white, the fronts
+KK_E  = 2
+KK_W  = 3
+KK_F  = 4
+kb_kf:  .byte 0, 0, 3           ; (kb_mode's first in kb_kind, its rows)
+kb_kn:  .byte 0, 3, 6
+kb_ecm: .byte $00, $40, $C0, 0, $00, $80, $C0, 0  ; the background: the
+kb_ink: .byte 0, 6, 8, 0, 5, 8  ; keyboard's, its state's; a lit black key
+kb_bgs: .byte 3, 13, 7          ; $D022-$D024: 0's (cyan), 1's (green), the
+        .popseg                 ;  pedal's (yellow)
+
+; kb_glyphs: the characters. Run once: with KB_ONCE its code and letters go
+; into the segment ONCE (ORGEL: a place lent at the start)
+.ifdef KB_ONCE
+        .pushseg
+        .segment "ONCE"
+.else
+        .pushseg
+        .segment "RODATA"
+.endif
+kg_base: .byte $0F, $CF, $C1    ; the tops (each row of the character)
+kg_ends: .byte $0F,$0F,$0F,$0F,$0F,$0F,$07,$01
+        .byte $CF,$CF,$CF,$CF,$CF,$CF,$87,$01
+        .byte $C1,$C1,$C1,$C1,$C1,$C1,$81,$01
 kg_w:   g5 "#####","...#.","..#..",".#...","#####"      ; Z
         g5 "#...#",".#.#.","..#..",".#.#.","#...#"      ; X
         g5 ".####","#....","#....","#....",".####"      ; C
@@ -137,35 +174,9 @@ kg_b:   g3 "###","#..","###","..#","###"        ; S
         g3 "###","#.#","###","..#","..#"        ; 9
         g3 "###","#.#","#.#","#.#","###"        ; 0
         .assert * - kg_b = KB_NBL*5, error, "kg_b"
-kb_top:                         ; each column: 0 a black key at the right,
-        .repeat KB_W, i         ;  1 one at both sides, 2 at the left
-        .if (i .mod 7) = 0 || (i .mod 7) = 3
-        .byte 0
-        .elseif (i .mod 7) = 2 || (i .mod 7) = 6
-        .byte 2
-        .else
-        .byte 1
-        .endif
-        .endrep
-kb_semi:                        ; each column's white key, from kb_base
-        .repeat KB_W, i
-        .byte (i / 7)*12 + (i .mod 7)*2 - ((i .mod 7) / 3) + ((i .mod 7) / 6)
-        .endrep
-kb_white: .byte 0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6      ; a note's column
-kb_kind:  .byte 0, 2, 4, 1, 0, 1, 2, 3, 4       ; the rows: low, tall
-KK_BL = 0                       ;  the black keys' tops with their letters,
-KK_B  = 1                       ;  without, their ends, white, the fronts
-KK_E  = 2
-KK_W  = 3
-KK_F  = 4
-kb_kf:  .byte 0, 0, 3           ; (kb_mode's first in kb_kind, its rows)
-kb_kn:  .byte 0, 3, 6
-kb_ecm: .byte $00, $40, $C0, 0, $00, $80, $C0, 0  ; the background: the
-kb_ink: .byte 0, 6, 8, 0, 5, 8  ; keyboard's, its state's; a lit black key
-kb_bgs: .byte 3, 13, 7          ; $D022-$D024: 0's (cyan), 1's (green), the
-        .popseg                 ;  pedal's (yellow)
-
-; kb_glyphs: the characters
+.ifndef KB_ONCE
+        .popseg
+.endif
 kb_glyphs:
         ldx #0
 @t:     lda kg_base,x           ; 0-2: eight rows alike
@@ -273,6 +284,10 @@ kb_glyphs:
         dec kb_c
         bne :-
         rts
+
+.ifdef KB_ONCE
+        .popseg
+.endif
 
 ; kb_draw: the rows cleared, the keyboards shown drawn
 kb_draw:
