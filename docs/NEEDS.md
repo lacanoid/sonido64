@@ -1,6 +1,6 @@
 # What an app needs from run64
 
-**A draft (2026-12-11), for review.** KLING is run64's example program: a whole app on the system's conventions, the one that has met every part of them first. This page sets down what building it (and txed64, KEYS, now KEYCAPS, and PUZZLE after it) showed that an app needs from the system, what the system gives now, and what it should give. It is a list of needs, not a design. Each need, once agreed, goes into the page it belongs to ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [XDOS.md](XDOS.md)) and onto the [roadmap](ROADMAP.md).
+**A draft (2026-12-11), for review.** KLING is run64's example program: a whole app on the system's conventions, the one that has met every part of them first. This page sets down what building it (and txed64, KEYCAPS and PUZZLE after it) showed that an app needs from the system, what the system gives now, and what it should give. It is a list of needs, not a design. Each need, once agreed, goes into the page it belongs to ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [XDOS.md](XDOS.md)) and onto the [roadmap](ROADMAP.md).
 
 "Should" here is a requirement, "could" a suggestion (as everywhere in these pages).
 
@@ -12,21 +12,23 @@ KLING is about 20 KB. Most of it is the editor: the effects, their fields, the i
 | --- | --- | --- | --- |
 | The font and writing text | chars14_mac at $3800, `text.inc` | `font.inc`, `text.inc` | Minibench (bench, ubench); the ROM-font programs write their own text |
 | The frame: a raster IRQ, 50 times a second | `irq_init`, `irq` (main.s) | no | Minibench, txed64 (polls the jiffy clock), the demos (poll the raster), the chooser (its own IRQ) |
-| The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc` | every program with a pointer; each has its own `mouse_poll` |
+| The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc`; SCREEN's driver gives every program the pointer ([CONSOLE.md](CONSOLE.md)) | every program with a pointer; each has its own `mouse_poll` |
 | Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYCAPS: five more formats |
 | A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser (arrows) |
 | Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | the editing keys: `lineed.inc` (2026-12-12, [GUI.md](GUI.md#typing-text)); the prompt itself no ([GUI.md](GUI.md#typing-a-name) describes it) | txed64 (`ask_name`), CHECKLIST, the feedback line: the same keys |
-| Choosing a file | the chooser, built in since 0.30 | `chooser.inc` | txed64, CHOOSE |
-| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | no | Minibench, txed64, ALARM CLOCK, INFO, each its own |
+| Choosing a file | the chooser, built in since 0.30 | `chooser.inc`; CHOOSE run through xdos64's swap (`chooseswap.inc`) | txed64, CHOOSE, READ |
+| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | reading files: the file API (`fcall.inc`, [FILEAPI.md](FILEAPI.md)), not in KLING yet | Minibench, txed64, ALARM CLOCK, INFO, each its own; on the file API: CHOOSE, KLANG, MIDIPLAY, READ, MB64, txed64 |
 | The arguments (`KLING "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
 | Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY (0.08), KLANG (0.04), txed64 (its own, through READY) |
 | The machine: PAL/NTSC, the SID | `detect_system`, `detect_sid` | `detect.inc` (xdos64, INFO); the capability bytes when xdos64 is loaded | BALLS, PUZZLE (PAL/NTSC for the sound) |
 | The sound driver | the whole driver (`sound.s`) | `sound.s` in its small form: xdos64, BALLS, PUZZLE | Minibench through xdos64 |
 | Colours, light and dark | `theme.inc` | yes | every program |
 | Glyphs (close box, arrows, the scroll bar) | its own font's codes | `glyphs.inc` | every program |
-| Searching text with patterns | – | `regex.inc` (2026-12-14, [REGEX.md](REGEX.md); REGEX tests it) | VI128 (its own search), txed64 (find, to come), the shells' wildcards: to use it |
+| Searching text with patterns | – | `regex.inc` ([REGEX.md](REGEX.md)) | VI128 (its own search), txed64 (find, to come), the shells' wildcards: to use it |
+| Menus and dialog frames | its menu (`menu.inc`), the right button's pop-ups | `popup.inc`, `frame.inc` ([GUI.md](GUI.md#controls)) | ALARM CLOCK, CHECKLIST, DISKUTIL, NETUTIL, PALETTE, TASKS, UILAB |
+| Copy and paste | COPY and PASTE of an effect | `clip.inc` ([CLIPBOARD.md](CLIPBOARD.md), 0.81) | the typed fields (`lineed.inc`), CHECKLIST, INFO, SYSINFO, REGEX, NETUTIL |
 
-The rows marked "no" are what every new app writes again. KEYS (now KEYCAPS) and PUZZLE, written on 2026-12-11, each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.
+The rows marked "no" are what every new app writes again. KEYCAPS and PUZZLE each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.
 
 ## What went wrong, and what it says
 
@@ -63,10 +65,10 @@ Each of these happened while building KLING or the programs after it.
     *Need:* **should** the widgets GUI.md describes as includes: the title bar with the close box, the button bar (one table format: text, key, action), the list with its scroll bar, the status line with messages. Each drawn in either font. A program then lays out its screen and gives them its data.
 
 11. **Quitting.** Each program keeps its own list of what to give back ($D011, $D015, $D018, $D020, $D021, the IRQ, MODE, the cursor colour) and some forget one (txed64's white cursor, fixed in 0.14).
-    *Need:* **should** `sys_save` and `sys_restore` shared: the registers and vectors RUNNING.md lists, saved at start and put back at the end, by one routine. **Done** (2026-12-11): `common/app.inc`, `sys_init` and `sys_quit` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)), with the KERNAL's cursor reset as well.
+    **Done** (2026-12-11): `common/app.inc`, `sys_init` and `sys_quit` ([SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)).
 
 12. **The machine, tested again.** KLING tests PAL/NTSC and the SID itself; xdos64 has already tested them and keeps the answers in the capability bytes ([SYS.md](SYS.md#capabilities)).
-    *Need:* **could** an app reads `CAP_MACH` when xdos64 is loaded and tests only otherwise (`detect.inc`). **Done** (2026-12-11) in `sys_init` (`common/app.inc`): `app_caps`, from the core or its own tests, and the `!` letters checked against it.
+    **Done** (2026-12-11): `app_caps` in `sys_init` (`common/app.inc`), from the core or its own tests, the `!` letters checked against it.
 
 13. **Versions and builds.** Every changed program gets a new version shown on screen, kept in step with the table in docs/README.md by hand; xdos64 now keeps its version as four characters in the nucleus.
     *Need:* **could** a program's version in one place its title, `INFO` and the docs all read (the `prog_info` header, [SYS.md](SYS.md#versions-and-builds)).
@@ -81,13 +83,13 @@ The sound apps (KLING, an instrument editor, the MIDI player, [SOUND.md](SOUND.m
 
 ## Not yet met, but KLING will need
 
-- **Files read right at any speed, by one API** ([FILEAPI.md](FILEAPI.md)): every app has its own byte loop, wrong at the U64's turbo.
+- **Files read right at any speed, by one API**: built ([FILEAPI.md](FILEAPI.md), steps 1-4, 0.80-0.83); KLING still has its own byte loop.
 - **Help on screen** (GUI.md, Aims): a key that shows the keys; the text kept as a resource ([RESOURCES.md](RESOURCES.md)), not in the program.
-- **A MIDI editor's data in the REU** (planned 2026-12-11, the user: "a full MIDI editor later ... will have to store the midi data in REU"): a song's events, kept in the REU and brought into C64 memory a piece at a time, for editing and playing. So the core's REU services are needed by an app: named blocks an app allocates and frees, fast copies in and out (the REU's DMA), the blocks surviving a reset (an editor's work not lost). The MIDI editor is a reason to build them, and to build them first for it. Without an REU it would edit what fits in memory, as MIDIPLAY plays it. MIDIPLAY can then use the same storage for files longer than its 23 KB of events (the user, 2026-12-11): the converted events in the REU, fetched a page at a time ahead of the player. **The REU is an extra, never a requirement** (the user): MIDIPLAY, and the MIDI editor's basic version, work on a C64 without one, with what fits in memory; with an REU (and the core) they do more. So no `!R` in their letters.
+- **A MIDI editor's data in the REU** (planned 2026-12-11): a song's events, kept in the REU and brought into C64 memory a piece at a time, for editing and playing. So the core's REU services are needed by an app: named blocks an app allocates and frees, fast copies in and out (the REU's DMA), the blocks surviving a reset (an editor's work not lost). The MIDI editor is a reason to build them, and to build them first for it. Without an REU it would edit what fits in memory, as MIDIPLAY plays it. MIDIPLAY can then use the same storage for longer files: the converted events in the REU, fetched a page at a time ahead of the player. **The REU is an extra, never a requirement**: MIDIPLAY, and the MIDI editor's basic version, work on a C64 without one, with what fits in memory; with an REU (and the core) they do more. So no `!R` in their letters.
 - **Undo** beyond REVERT (the table as loaded): a few steps, kept in the REU when there is one ([XDOS.md](XDOS.md#the-reu), named blocks).
-- **The clipboard** (GUI.md, Selections): copy an effect from one table and paste it into another, or into txed64 as text (the SEQ export's format).
+- **Pasting into txed64**: an effect copied in KLING (the clipboard, [CLIPBOARD.md](CLIPBOARD.md)) arriving as text (the SEQ export's format), when txed64 has selections.
 - **The C= + key commands** everywhere (GUI.md): KLING has C= + O, S, Q; the rest wait for 5 above.
-- **REU pages lent for a moment** (2026-12-12, the slides of [GUI.md](GUI.md#transitions-2026-12-12)): a program that needs scratch in the REU for a short job (a transition's two screens, a copy, a sort) finds it now by reading the EBR itself (`fx_reu` in `common/fx.inc`: the pages after XDOS's next free one). The core could lend pages and say where, so each program need not know the EBR.
+- **REU pages lent for a moment** (the slides of [GUI.md](GUI.md#transitions-2026-12-12)): a program that needs scratch in the REU for a short job (a transition's two screens, a copy, a sort) finds it now by reading the EBR itself (`fx_reu` in `common/fx.inc`: the pages after XDOS's next free one). The core could lend pages and say where, so each program need not know the EBR.
 
 ## Who carries it
 

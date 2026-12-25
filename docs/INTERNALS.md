@@ -1,6 +1,6 @@
 # Implementation notes
 
-Details of how things are (or will be) built, kept here for reference, out of the pages that describe what the programs do. Each section names the page it belongs to.
+Details of how things are (or will be) built, out of the pages that describe what the programs do. Each section names the page it belongs to.
 
 ## Lines in memory, and our own LNKPRG
 
@@ -16,7 +16,7 @@ These files are kept as BASIC keeps a program: lines linked one to the next, eac
 
 The editor tells such a file from a BASIC program by its load address (a BASIC program loads at $0801, a list elsewhere) and saves it with the same address. Only this form is read: the shells and the core do not read SEQ files for their lists, which saves the code for reading a file byte by byte and splitting it into lines. A list made elsewhere as text is converted in the editor: opened as a SEQ file, saved in lines mode.
 
-One set of routines for programs, text, lists and assigns, `common/lines.inc`, taken out of TXED64 (planned):
+One set of routines for programs, text and lists, taken out of txed64 (planned, not built; its file needs a name: `common/lines.inc` now holds the raster lines' names, [RASTER.md](RASTER.md)):
 
 | Routine | What |
 | --- | --- |
@@ -26,7 +26,7 @@ One set of routines for programs, text, lists and assigns, `common/lines.inc`, t
 | `ln_word` | find the line whose first word starts with a given word (the commands' lookup) |
 | `ln_insert`, `ln_delete` | make room or close it (the editor's `replace`) |
 
-**Why not BASIC's own LNKPRG ($A533) and FINDLN ($A613):** they work only on the BASIC program, at TXTTAB. A list is not the BASIC program, and it must survive the programs a shell runs, so it lives elsewhere. And while BASIC's ROM is switched out (to reach a list kept in the RAM under it, [XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)) BASIC's routines cannot run at all, since they are in that ROM. Our own versions work on lines anywhere. (TXED64's `relink` already does this for its text; it moves into lines.inc.)
+**Why not BASIC's own LNKPRG ($A533) and FINDLN ($A613):** they work only on the BASIC program, at TXTTAB. A list is not the BASIC program, and it must survive the programs a shell runs, so it lives elsewhere. And while BASIC's ROM is switched out (to reach a list kept in the RAM under it, [XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)) BASIC's routines cannot run at all, since they are in that ROM. Our own versions work on lines anywhere. (txed64's `relink` already does this for its text.)
 
 Where the lists live:
 
@@ -40,4 +40,4 @@ Where the lists live:
 
 For: [COMMANDS.md](COMMANDS.md#file-specs-and-assigns).
 
-The core never parses `ASSIGNS`. The shell or the ASSIGN program reads it and hands the core fixed-size entries: the name in 4 bytes (padded with spaces), a length, the spec. The lookup compares the 4 bytes before the `:` (padded the same way) with each entry and copies the spec in front of the rest of the name. Eight entries of 32 bytes fill one page.
+The core never parses an assigns file: it keeps a table of fixed-size entries (8 of 32 bytes, one page in the REU: the name in 4 bytes padded with spaces, the drive, the path's length, the path), which ASSIGN reads and writes whole through `f_assign`. `f_open` compares the 1-4 letters before the `:` with each entry. Built in 0.83: [FILEAPI.md](FILEAPI.md#as-built-083-step-4).
