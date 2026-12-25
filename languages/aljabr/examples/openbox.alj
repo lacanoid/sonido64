@@ -1,0 +1,14 @@
+; a worksheet: the biggest open box from a sheet 12 by 12,
+; a square of side x cut from each corner, the sides folded up
+#1 := x*(12-2*x)^2
+#2 := diff(#1,x)
+#3 := expand(#2)
+#4 := factor(#3)
+#5 := solve(#3=0,x)
+; x=6 leaves nothing; x=2 it is, and so much goes in
+#6 := subst(#1,x,2)
+; from a sheet a by a: a sixth of it, whatever a is
+#7 := x*(a-2*x)^2
+#8 := expand(diff(#7,x))
+#9 := expand(subst(#8,x,a/6))
+#10 := subst(#7,x,a/6)

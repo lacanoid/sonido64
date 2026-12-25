@@ -1,6 +1,20 @@
 # RUN64 ALJABR64 0.03
 
-Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/languages.d81`): exact numbers, symbols, definitions, at a `>` prompt in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). This is **step 3**: the core, the canonical form, rules and rule sets, `USE`, the library (`expand`, `subst`, `simplify`, `diff`, `solve`), `factor`; no `integrate` or editor yet.
+Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/languages.d81`): exact numbers, symbols, definitions, on a worksheet (the start screen) and at a `>` prompt (F3), in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). Built: **step 3** (the core, the canonical form, rules and rule sets, `USE`, the library: `expand`, `subst`, `simplify`, `diff`, `solve`; `factor`) and the worksheet of step 4; no `integrate` yet.
+
+## The worksheet
+
+```
+ #1   (x-3)*(x+1)^2
+ #2   x^3-x^2-5*x-3        expand(#1)
+ #3   3*x^2-2*x-5          diff(#2,x)
+ #4   3*x^2-2*x-5=0              #3=0
+ #5   [x=5/3,x=-1]        solve(#4,x)
+```
+
+A types an expression (`#3` in it is the third); S E F V D B simplify, expand, factor, solve, differentiate, substitute the highlighted one; RETURN edits a copy; DEL removes; C= + N O S Q new, open, save, quit; C= + F1 F3 F5 F7 top, page up, page down, bottom; F3 the prompt and back. The mouse and the joystick work too. All of it: [ALJABR64.md](../../docs/ALJABR64.md#as-built-003).
+
+## The prompt
 
 ```
 > 1/3+1/6                   1/2
@@ -23,7 +37,10 @@ Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/langua
 > rule g(?a) -> ?a^2 if integer(?a)
 > simplify(sin(x)^2+cos(x)^2,trig)   1
 > use "deriv"               DERIV.ALJ's lines, as typed
-> %                         the last result; %2 the second
+> %                         the last result; #2 (or %2) the second
+> #2 := x+1                 in its place
+> list                      the history, as it is saved
+> sheet                     (F3) the worksheet
 > time(100!)                the jiffies it took (14)
 > gc()                      a collection: the cells free
 > bye                       back to the shell (exit, quit)
@@ -37,11 +54,11 @@ Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/langua
 - **The library** (`lib.alj`, built in as a heap image, its text on the disk): `expand` (through `distrib`), `subst(e,x,v)`, `simplify(e,set)` (through `rewrite`), the set `trig` (sin²+cos²); 0.03: `diff(e,x)`, `diff(e,x,n)`, `solve(e,x)`.
 - **0.03**: `factor`, `coeffs`, `join`, `hold`, square roots by the primes; what each does and does not: [ALJABR64.md](../../docs/ALJABR64.md#diff-solve-factor-as-built-003). `?NO REAL SOLUTION`.
 - **`use "NAME"`**: NAME.ALJ (`.ALJ` added when no dot; a USR file too) from the drive ALJABR64 came from, its lines as typed, results printed; an error ends it with `IN LINE n`; 3 deep. `;` starts a comment.
-- **The language**: names (letters, then digits; case matters), `f(a,b)` calls, `[a,b]` lists, `a=b` equations, `x := e`, `f(x,y) := e` (arguments bound for the body, given back after), `%` and `%n` (the last 255 results).
+- **The language**: names (letters, then digits; case matters), `f(a,b)` calls, `[a,b]` lists, `a=b` equations, `x := e`, `f(x,y) := e` (arguments bound for the body, given back after), `%` and `%n`, `#n` (128 lines kept; then, at the prompt, no more are).
 - **Output is input**: the printer writes what the reader reads back, the fewest parentheses (`a-b`, `x/y^2`, `-2*x/3`, `(a+b)^2`); RETURN on a result line enters it again.
 - **Errors** (BASIC's style): `?SYNTAX ERROR IN COLUMN n`, `?DIVISION BY ZERO`, `?NUMBER TOO BIG`, `?OUT OF MEMORY` (after a collection; also an expression nested deeper than 16 parentheses or 11 calls), `?NO SUCH RESULT`, `?BUILT-IN FUNCTION` (defining `gc`, `time`, `+`...). RUN/STOP + RESTORE in a long line: `BREAK`, back at `>`, the definitions kept; at the prompt: `bye`.
-- **F keys**: F7 `help`.
-- **Demos** (`examples/`, the disk's ALJABR folder, `use "pascal"`): FRACTIONS (the harmonic numbers, a continued fraction), FACTORIAL (100!, 200!, binomials, 2^128-1), PASCAL (`expand((x+1)^n)`, n to 12), DERIV (derivatives as seven rules), ALGEBRA (the canonical form, the library, a rule set of the user's), CALCULUS, SOLVE, FACTOR (0.03).
+- **F keys**: F3 the worksheet, F7 `help`.
+- **Demos** (`examples/`, the disk's ALJABR folder, `use "pascal"`): FRACTIONS (the harmonic numbers, a continued fraction), FACTORIAL (100!, 200!, binomials, 2^128-1), PASCAL (`expand((x+1)^n)`, n to 12), DERIV (derivatives as seven rules), ALGEBRA (the canonical form, the library, a rule set of the user's), CALCULUS, SOLVE, FACTOR (0.03), OPENBOX (a worksheet: the biggest open box from a sheet). Bench opens them on the worksheet.
 - **Speed** (`time()`, VICE PAL): `expand((x+1)^10)` 2.3 s, `expand((x+1)^20)` 9.5 s, `solve(x^2-5*x+6=0,x)` 1.0 s, `diff(x*sin(x),x)` 0.3 s.
 
 ## How it works
@@ -52,15 +69,16 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 - **Numbers** are worked on in 8 registers of 256 bytes (multiply by a table of squares, divide bit by bit, a binary GCD), then boxed; nothing is allocated while printing.
 - **Rules**: a goal list matched with backtracking (bindings on the binding stack from the match's start), sums and products by trying a pattern term on each term; a rule's left side made canonical as a pattern (symbols themselves, only `+ * ^ sqrt` run); a right side that is a call evaluated in the same frame (a loop: the step limit stops a rule that loops).
 - **The library's image**: abuild.py runs lib.alj in `../sim.py` (py65, else `mpushim.py` over tools/sim6502.py), then saves the byte heap, the symbols and the cells after the code; the start copies them into place before that memory is used.
-- **For the worksheet** (step 4): `evbuf` evaluates the text at `RDP` from any caller and may nest (USE; C clear: done, A=1 an assignment or statement; C set: an error, printed, the caller's stack and bindings restored), every character goes out through `OUTV`, the results are numbered in `HISTV`.
+- **The worksheet** (`sheet.asm`) makes each command a line for `evbuf`, the prompt's evaluator (the text at `RDP`; C set: an error, printed, the caller's stack and bindings restored); every character goes out through `OUTV`: the screen, a cell of the list, a text in memory, a file. The history (`HISTV`) holds pairs (value . the line's text, its bytes a bignum's digits); a statement's value is 0.
 
 | C64 | |
 | --- | --- |
-| the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0BC0 |
-| the core (the file API's stub, the library's image in the file after it) | $0BC0-$5BAB |
-| the registers, the squares, the eval stack, the bindings, the history, the digits, the GC's tables | $5C00-$6F00 |
-| the byte heap (up), the symbols (down) | $6F00-$8300 (5 KB) |
-| 3,584 cells (3,061 free with the library), their mark and done bitmaps | $8300-$BE80 |
+| the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0BD0 |
+| the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$6EF7 |
+| the registers, the squares, the eval stack, the bindings, the history, the digits | $6F00-$8100 |
+| the byte heap (up), the symbols (down) | $8100-$9500 (5 KB) |
+| 2,496 cells (1,973 free with the library), their mark and done bitmaps, the GC's page table | $9500-$BEE4 |
+| the pointer's picture | $02C0-$02FE |
 | zero page | $02-$8E ($02-$8F kept and given back) |
 
 ## Files
@@ -68,9 +86,11 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | File | What |
 | --- | --- |
 | `aljabr.asm` | the core; `p"..."` is PETSCII as the lowercase set shows it; `;@SYM` lines the built-in symbols |
-| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 98 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
+| `sheet.asm` | the worksheet, put into aljabr.asm by the build |
+| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 118 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
 | `squeeze.py` | the program made smaller at build time (`;@HOT` parts left alone; `abuild.py -plain`: without it) |
 | `lib.alj` | the library, built in |
 | `mpushim.py` | py65's MPU on tools/sim6502.py, when py65 is not installed |
-| `tests.py`, `tests_run64.py` | 538 tests, in four parts to run side by side (`tests.py 1` .. `4`): 120 random exact expressions checked against Python's `fractions`, factorials to 200!, the printer's forms, the errors and their columns, `:=`, definitions, `%n`, the canonical form, rules, sets, the step limit, `trace`, the library, `USE` on a simulated disk, the GC under load, the demos; random polynomials factored and solved, random derivatives against the measured slope; and the run64 conventions (the head, `bye exit quit`, the zero page and NMI given back, KEEP safe from a deep expression), on `../sim.py` |
+| `sheettest.py` | the worksheet in the simulator: keys in, the screen read back (tests.py's part 5) |
+| `tests.py`, `tests_run64.py` | 617 tests, in five parts to run side by side (`tests.py 1` .. `5`; 5 the worksheet): 120 random exact expressions checked against Python's `fractions`, factorials to 200!, the printer's forms, the errors and their columns, `:=`, definitions, `%n`, the canonical form, rules, sets, the step limit, `trace`, the library, `USE` on a simulated disk, the GC under load, the demos; random polynomials factored and solved, random derivatives against the measured slope; and the run64 conventions (the head, `bye exit quit`, the zero page and NMI given back, KEEP safe from a deep expression), on `../sim.py` |
 | `examples/*.alj` | the demos (`../make_disks.py` puts them in `../disk/aljabr/`) |
