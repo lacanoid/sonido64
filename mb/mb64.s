@@ -287,9 +287,15 @@ copy_parts:
         lda #>__HICODE3_RUN__
         sta ptr3+1
         ldx #>__HICODE3_SIZE__+1
-        .if MB_SMALL
-        jsr cp_back             ; (the small build: its image below it,
-        .else                   ;  overlapping: copied from the end down)
+        .if MB_SMALL            ; (the small build: its image may lie over it
+        lda ptr+1               ;  on either side: below it, copied from the
+        cmp ptr3+1              ;  end down; $4900 is a page)
+        bcs :+
+        jsr cp_back
+        jmp :++
+:       jsr cp_pages
+:
+        .else
         jsr cp_pages
         .endif
         jsr cs_put              ; KICK64's stub at $8000 again (KD_KICK)
@@ -299,7 +305,7 @@ copy_parts:
         .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
         .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
         .if MB_SMALL
-        .assert __HICODE3_LOAD__ <= __HICODE3_RUN__, error, "HICODE3: its image above it (cp_back copies upwards only)"
+        .assert <__HICODE3_RUN__ = 0, error, "HICODE3: not at a page (copy_parts)"
         .else
         .assert __HICODE3_LOAD__ >= __HICODE3_RUN__ || __HICODE3_LOAD__ + __HICODE3_SIZE__ <= __HICODE3_RUN__, error, "HICODE3: its image just below it (copied upwards)"
         .endif

@@ -76,7 +76,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.34"
+.define MIDIPLAY_VERSION "0.35"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -90,7 +90,9 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 .endmacro
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
 MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
-.endif                          ;  (the Makefile's MP_VIS: the plain disk's)
+.endif                         ;  (the Makefile's MP_VIS: the plain disk's)
+MP_HOME = MP_VIS                ; GM.IN64 from run64's folder too (home.inc): the
+                                ;  plain disk is never installed in one
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1133,6 +1135,7 @@ load_lib:
         lda llen
         sta nlen
         jsr lib_rd
+.if MP_HOME
         bcc :+
         lda drive               ; not there: in run64's folder (home.inc)
         jsr hm_ok
@@ -1141,7 +1144,11 @@ load_lib:
         jsr lib_rd
         dec hm_f                ; (carry kept)
         bcs @none
-:       jsr lib_check
+:
+.else
+        bcs @none
+.endif
+        jsr lib_check
         bcs @bad
         jsr draw_lib
         lda #<txt_libok
@@ -1756,8 +1763,10 @@ close_file:
 
 ; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
 ; name, and ",U" on the second try
+.if MP_HOME
         .include "home.inc"     ; (hm_ok)
 hm_f:   .byte 0                 ; 1: load_lib's second try, home's
+.endif
 set_name:
         ldy #0
 :       cpy nlen
@@ -1771,6 +1780,7 @@ set_name:
         beq @name
 :       ldx #2
         ldy #0
+.if MP_HOME
         lda hm_f
         beq @own
         lda #'/'                ; GM.IN64 in run64's folder: //RUN64/:
@@ -1787,7 +1797,9 @@ set_name:
         inx
         ldy #0
         beq @name
-@own:   lda #'0'
+@own:
+.endif
+        lda #'0'
         sta cmdbuf
         lda #':'
         sta cmdbuf+1
