@@ -70,7 +70,9 @@ ult_opendir:
 ; ult_drive: ult_drv = the bus number of the Ultimate's emulated drive an
 ; image goes on: the first that is on (A, else B), from GET_DRVINFO (a
 ; count, then type, number, on for each: A, B, then the software IEC drive
-; and the rest, whose types are $0F and up); carry set when none is
+; and the rest, whose types are $0F and up); carry set when none is. With
+; ULT_LOWDRV (ubench; xdos64's library has no room) the one of the two with
+; the lower number: 8, when either is
 ult_drive:
         lda #$04
         sta ult_cbuf
@@ -79,6 +81,10 @@ ult_drive:
         ldy #2
         jsr ult_c
         bcs @r
+.ifdef ULT_LOWDRV
+        ldx #$FF
+        stx ult_drv
+.endif
         ldx #1
 @d:     cpx uci_n
         bcs @no
@@ -88,14 +94,30 @@ ult_drive:
         lda uci_buf+2,x         ; on?
         beq @n
         lda uci_buf+1,x
+.ifdef ULT_LOWDRV
+        cmp ult_drv
+        bcs @n
+        sta ult_drv
+.else
         sta ult_drv
         clc
         rts
+.endif
 @n:     inx
         inx
         inx
         bne @d
-@no:    lda #0                  ; (no status text: "the drives are off")
+@no:
+.ifdef ULT_LOWDRV
+        lda ult_drv
+        eor #$80
+        asl a                   ; (carry set: one was on)
+        bcc :+
+        clc
+        rts
+:
+.endif
+        lda #0                  ; (no status text: "the drives are off")
         sta uci_sn
         sec
 @r:     rts

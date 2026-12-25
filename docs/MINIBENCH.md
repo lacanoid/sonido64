@@ -25,7 +25,8 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 | RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in KLING, `.IN64` in KLANG, `.TXT` in the editor), then by its type (SEQ, USR in the editor); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a [disk image](#disk-images), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
 | M | the chosen file's [menu](#the-file-menu) (the right button's) |
-| B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG): a reset, then it is loaded and run on the empty machine; Minibench does not come back |
+| B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG): a reset, then it is loaded and run on the empty machine; Minibench does not come back; on a disk image, [the whole disk](#booting-a-disk) (0.82) |
+| SHIFT + B | boot [the disk in drive 8](#booting-a-disk) (0.82) |
 | P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image or a fake folder; on drive 8 after mounting an image (below), back to the drive it came from; nothing at a drive's top |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
 | F7 | nothing (SCAN until 0.78): the apps table is made by PREFS's SCAN ([PREFERENCES.md](PREFERENCES.md#the-apps-page)) or `UPDATEDB`; Bench reads the new `-APPS` when it starts again after them |
@@ -46,7 +47,7 @@ Mouse (1351 in port 1): click a file to choose it, double-click it to run it; cl
  OPEN                 the default (RETURN's)
  OPEN WITH READ       each other app that claims it (its extension or type), up to 3
  EDIT                 a PRG, SEQ or USR, in txed64 (E)
- BOOT                 a PRG (B)
+ BOOT                 a PRG, a disk image (B)
  GET INFO...          the GETINFO program (below)
 ```
 
@@ -68,7 +69,7 @@ RUN and TURBO (a U64 only) with their padding, a space each side; the drives `8 
 
 ## Directories
 
-On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and back (←, the back button) sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). On an Ultimate with the Command Interface enabled, a disk image chosen on its software IEC drive (the number $DF1B reports, 11 by default) is instead **mounted on the Ultimate's emulated drive** (drive A if it is on, else B, at whatever number it is set to: 8 by default), and Minibench shows that drive: the image's programs run from there like from any disk, fast loaders and all. To do it Minibench asks the software IEC target for the image's path on the Ultimate's file system (GET_FATNAME), changes the DOS target's directory to it (CHANGE_DIR) and mounts the file by its own name (MOUNT_DISK, on the drive GET_DRVINFO reports on). With both drives off it says `THE ULTIMATE'S DRIVES ARE OFF`. If the Ultimate refuses, the status line shows `COULD NOT MOUNT`, the step that failed (1 the path, 2 the directory, 3 the mount) and its answer (for example `3 90,DRIVE NOT PRESENT` when drive A is off or not at 8). Step 1 needs Ultimate firmware **3.15** or later, the first with GET_FATNAME (an older one: `COULD NOT MOUNT 1`). Without the Command Interface (the corner says `C64`) or on another drive, an image is gone into with `CD:`, which the Ultimate's software IEC drive does not take. PARENT on that drive goes back to the drive the image came from (until Minibench is loaded again after a program). Images on other drives (sd2iec) are gone into with `CD:` as before.
+On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and back (←, the back button) sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). On an Ultimate with the Command Interface enabled, a disk image chosen on its software IEC drive (the number $DF1B reports, 11 by default) is instead **mounted on the Ultimate's emulated drive** (the one of A and B that is on with the lower number, so 8 when either is; BENCH and MB64, through xdos64's library: A if it is on, else B), and Minibench shows that drive: the image's programs run from there like from any disk, fast loaders and all. To do it Minibench asks the software IEC target for the image's path on the Ultimate's file system (GET_FATNAME), changes the DOS target's directory to it (CHANGE_DIR) and mounts the file by its own name (MOUNT_DISK, on the drive GET_DRVINFO reports on). With both drives off it says `THE ULTIMATE'S DRIVES ARE OFF`. If the Ultimate refuses, the status line shows `COULD NOT MOUNT`, the step that failed (1 the path, 2 the directory, 3 the mount) and its answer (for example `3 90,DRIVE NOT PRESENT` when drive A is off or not at 8). Step 1 needs Ultimate firmware **3.15** or later, the first with GET_FATNAME (an older one: `COULD NOT MOUNT 1`). Without the Command Interface (the corner says `C64`) or on another drive, an image is gone into with `CD:`, which the Ultimate's software IEC drive does not take. PARENT on that drive goes back to the drive the image came from (until Minibench is loaded again after a program). Images on other drives (sd2iec) are gone into with `CD:` as before.
 
 **Drive U** (the Ultimate's file system through the command interface, for firmware before 3.15) is gone since 0.78: the software IEC drive's partitions and folders do its work. ubench builds the library with `ULT_OLDFW = 0` (`common/ult.inc`; xdos64 keeps the old calls).
 
@@ -209,6 +210,14 @@ What was built instead: the `.APP` files, and `-APPS` the index made from them, 
 
 As the first run64's kmon64 `B` does, "for nasty programs that won't run right" (the user, 2026-12-12). Some programs run right only on a machine as empty as after power-on: they expect the KERNAL's defaults, free memory everywhere, nothing resident. **B** or **SHIFT + RETURN** on a PRG boots it, and so does RETURN (or a double click, or a `.APP`) on a program whose letters have **`!B`** ([SYS.md](SYS.md#the-letters)), taken just before running it as below (the same look that finds `+H` for TURBO AUTO, so it is done once). No question is asked: B is the user's own choice, and `!B` is the program's.
 
+### Booting a disk
+
+(0.82; the user, 2026-12-25: "booting a disk image file should mount the image on drive 8 and reboot the machine, so that it loads the first program".) **B**, or BOOT in the file menu, on a [disk image](#disk-images): the place is kept as on quitting (first: the disk in drive 8 may be Bench's own), the image goes on the Ultimate's drive as with RETURN (one in drive 8 of an sd2iec: `CD` into it), its directory is read, then the machine is reset and `LOAD":*",8,1` and `RUN` are typed. **SHIFT + B** does it with the disk that is in drive 8; when Bench's own drive is 8 too, `MB64.CFG` is not written (the disk there may be the game's): the place is kept in the REU alone. Nothing is asked. A disk whose directory cannot be read is not booted (the drive's words stay).
+
+The reset is the one below, but the stub writes the LOAD line on the screen and puts RETURN, `RUN`, RETURN in the keyboard buffer, then ends as BASIC's cold start does: the file is loaded by BASIC's own LOAD, so one that loads over the tape buffer or the vectors starts too. `:*`, not `*`: on a 1541 that is the last file loaded. 1 MHz whatever TURBO says, all SIDs silent, no KEEP, no core, `CBM80` gone.
+
+`BOOT: NO ULTIMATE DRIVE IS NUMBER 8`: the image went on another number. `BOOT: THE IMAGE MUST BE ON DRIVE 8`: an image in a drive that is not the Ultimate's nor 8. Not in the small builds (`MB_BOOT` 0: MB64, the plain disk's).
+
 ### A program's letters: the table or its first block
 
 The apps table keeps each app's letters (`+... !... #...`, up to 23 characters), read from `-APPS` at the start with the rest ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)). Before a program is run (RETURN, a document opened, a `.APP`, B), Minibench takes its letters once (`pi_get`, `mb/boot.inc`):
@@ -222,7 +231,7 @@ How (`mb/boot.inc`, as kmon64's `B` with run64's `autostart64`): Minibench keeps
 
 **The fake cartridge, shared with KICK64** (0.70): the boot stub's header is KICK64's (`cart_hdr`, `common/cartstub.inc`). And with KICK64 there and staying (`KD_KICK`, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)) Bench writes KICK64's stay stub (42 bytes, `cart_stub`, the ROM's own bytes) to $8000 at its start, before every program it runs (RETURN, apps, documents, EDIT, the file menu, GETINFO: all through `sys_back`'s `quit_hook`) and on its way out, so a reset in a program it started brings KICK64 back. Not for a booted program: its own stub goes over it, and after it starts nothing of ours is left, by design. Bench itself leaves $8000-$802F alone (HICODE $7400-$7FFF, HICODE2, the place and the boot, and HIBSS from $8030: `mb/mb64.cfg`), so a reset while Bench is on screen brings KICK64 back too. Cost: 99 bytes (ubench, bench, mb64; the same blocks).
 
-Not on a fake folder or a file that is not a PRG: `BOOT: A PRG`. Size: in HICODE, about 540 bytes (the stub about 200, 143 of them the loader with room for a 32-character name).
+Not on a fake folder or a file that is neither a PRG nor a disk image: `BOOT: A PRG OR A DISK IMAGE`. Size: in HICODE, about 540 bytes (the stub about 200, 143 of them the loader with room for a 32-character name).
 
 ## How a program is run and how Minibench comes back
 

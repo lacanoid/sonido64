@@ -227,6 +227,12 @@ mn_make:
         lda f_flag,x
         cmp #FD_FLAG            ; (a fake folder: OPEN alone)
         beq @end
+        .if MB_BOOT
+        jsr is_image            ; a disk image, of any type: BOOT
+        bcc :+
+        jsr @bt
+:       ldx sel
+        .endif
         lda f_type,x
         cmp #'S'
         beq @ed
@@ -235,10 +241,9 @@ mn_make:
         cmp #'P'
         bne @end
         .if MB_BOOT
-        lda #MN_BOOT
-        ldx #<t_boot
-        ldy #>t_boot
-        jsr mn_item
+        jsr is_image            ; (in already)
+        bcs @ed
+        jsr @bt
         .endif
 @ed:
         .if MB_EDIT
@@ -262,6 +267,13 @@ mn_make:
         ldy mn_y
         clc
         rts
+
+        .if MB_BOOT
+@bt:    lda #MN_BOOT
+        ldx #<t_boot
+        ldy #>t_boot
+        jmp mn_item
+        .endif
 
 ; mn_with: "OPEN WITH NAME" for app A ($80 + it): NAME its file's name,
 ; after its last ":", to its "."
