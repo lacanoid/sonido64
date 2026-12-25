@@ -1,2 +1,2 @@
 ; Build version, shown on screen. Goes up with every build given to the user.
-.define VERSION "0.56"
+.define VERSION "0.57"

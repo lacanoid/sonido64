@@ -21,7 +21,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | BOXES | 8638 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11691 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 14604 | 58 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 14631 | 58 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15561 | 62 | the text and BASIC editor |
 | CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14946 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
@@ -81,14 +81,14 @@ By file (bytes in the program file):
 | imon/imon.s |  |  |  | 1478 | 1268 |  |
 | build/amon_info.inc |  |  |  | 494 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 11239 |
+| xdos/xdos64.s |  |  |  |  |  | 11266 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26341 | 25747 | 21915 | 8349 | 2050 | 14665 |
+| **in the file** | 26341 | 25747 | 21915 | 8349 | 2050 | 14692 |
 | BSS | 9692 | 9266 | 9266 | 308 | 103 | 79 |
 
 ## Minibench's build options

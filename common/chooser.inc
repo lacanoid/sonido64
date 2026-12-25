@@ -1927,7 +1927,7 @@ ch_hi:  .repeat 25, i
         .endrepeat
 
 ch_dollar:  .byte "$"
-ch_t_keys:  .byte "RETURN OK        8 9 10 11 DRIVE CANCEL", 0  ; (up: the back
+ch_t_keys:  .byte "RETURN OK        8 9 10 11       CANCEL", 0  ; (up: the back
                                 ;  button on row 1, as in Minibench)
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0

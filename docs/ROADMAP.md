@@ -59,7 +59,7 @@ Designed or ideas, not built:
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
 | **XBASE**, dBase III at a dot prompt | designed, preliminary ([XBASE.md](XBASE.md)) | step 1: `languages/dbf.inc` with COBOL's `.DBF` support |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **ORGEL**, the C64 as a live instrument | steps 1 and 2 built, ORGEL 0.01 ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, every SID, setups, the arpeggiator, the chord named | step 3; first some room in memory (34 bytes left in the main code) |
+| **ORGEL**, the C64 as a live instrument | steps 1 to 3 built, ORGEL 0.01 ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, every SID, setups, the arpeggiator, the chord named, the sequencer | step 4: BASSES, JANKO, ISOMORPHIC |
 | **PATCH64**, the ROMs in RAM, patched | designed ([PATCH64.md](PATCH64.md)): `.PATCH` files, plain patched BASIC first | step 1: the copy, patch files, the check, `/R` |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
 

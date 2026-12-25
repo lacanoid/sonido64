@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (0.01: steps 1 and 2 built)
+# ORGEL: the C64 as a live instrument (0.01: steps 1 to 3 built)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -58,7 +58,7 @@ ORGEL  MANUALS ========================o
 
 - **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
 - **The chord held is named** (`common/chordname.inc`, shared with LESSONS: [LESSONS.md](LESSONS.md#the-musical-objects)), with the notes.
-- **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG`), eight kept on number keys with C= held (C= + 1 ... C= + 8).
+- **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), eight kept on number keys with C= held (C= + 1 ... C= + 8).
 
 ## Built on what we have, and what is new
 
@@ -82,7 +82,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | --- | --- |
 | 1 (built, 0.01) | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
 | 2 (built, 0.01) | the arpeggiator; the chord named |
-| 3 | the sequencer: step time, patterns, live transpose, chains |
+| 3 (built, 0.01) | the sequencer: step time, patterns, live transpose, chains |
 | 4 | BASSES, JANKO, ISOMORPHIC, with their phantom tables |
 | 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
 
@@ -96,8 +96,8 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | $3000-$37FF | the font; the file API's switch |
 | $3800-$39FF | the start's code, then the piano's 64 characters |
 | $3A00-$3FFF | files, texts; $3D00 the splits' blank character; the pointer |
-| $4000-$77FF | tables, the chooser, variables |
-| $7800-$9FFF | the library (as KLANG's: 10 KB) |
+| $4000-$97FF | tables, the chooser, the arpeggiator, the sequencer, variables |
+| $9800-$BFFF | the library (as KLANG's: 10 KB; BASIC's ROM is out) |
 | $C000-$CBFF | EDITOR: the engine's and the keys' variables (letter E) |
 
 **The tick**: CIA 1's timer A, 200 a second on PAL and NTSC. It reads the keys, writes a new note's gate at once (a free voice needs no hard restart: `live_on`), then does a frame's work for a quarter of the voices; the raster's splits come in between. Measured in VICE, 40 notes, from the key to the gate: 2.5 to 7.8 ms, **5 to 5.7 on average** (1, 4 and 8 SIDs, PAL and NTSC); a tick is 0.6 to 1.2 ms of its 5, with a new note up to 4. More keys in one tick: the next is lost (their frame 5 ms late), no note is.
@@ -106,7 +106,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Keys**: F1, F2 the layout; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, the rest 0 for the steps to come. **An `.ORG` file** (USR, 312 bytes): `ORG1`, 8, the setup taken, 0 0, the library's name (16), what plays, the eight.
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer. **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 0, the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
 Chosen on the way:
 
@@ -131,9 +131,19 @@ Chosen: BOTH is one arpeggio a manual on one clock (with COUPLE they go together
 
 **The chord** held is named on PLAY and ARP (`common/chordname.inc`) when it has not changed for 5 frames: keys down, notes the pedal or HOLD keeps; three notes at least, `?` for none known.
 
-**Memory**: 101 blocks (25.5 KB). The search for the SIDs, the piano's characters and the built-in setups are now run or read once from the library's place (segment ONCE, loaded where the variables are). Left: about 0.4 KB below the library, 0.1 KB in the code: step 3 (1.5 KB) needs room made first.
+**Memory**: 101 blocks (25.5 KB). The search for the SIDs, the piano's characters and the built-in setups are now run or read once from the library's place (segment ONCE, loaded where the variables are).
 
 Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late and uneven at 62 ms (each voice restarts); CHORD can cost a tick a step, so a key pressed just then may sound 5 ms later.
+
+## Step 3 as built
+
+**The sequencer** (page SEQ; `cmds/orgelseq.inc`): 8 patterns of 1 to 64 steps, one voice, a song of up to 16 of them. C= + P plays from the start and stops, C= + R records.
+
+- **Steps**: a byte each: 0 a rest, 1 a tie, else the note. The patterns and the song are the file's, the same for the eight setups; how they are played is the setup's (bytes 26-31): PLAYS (its manual), RATE, GATE, SWING (50% to 75%), LOOP (the pattern or the song), KEYS (PLAY, or TRANSP: a key of that manual moves the pattern to its note and does not sound; the start with two manuals). TEMPO is the arpeggiator's.
+- **Recorded**: stopped, a step a key, SPACE a rest, `=` a tie, DEL one back; playing, at the step nearest. On the page `+` and `-` move a note, SHIFT an octave.
+- **Time**: as the arpeggiator's; one begun while the sequencer plays joins its beat, and starting the sequencer starts it again with it. Measured in VICE (PAL and NTSC, 1 and 4 SIDs): the gates within 0.6 ms of the beat at steps of 125 ms, 2.5 ms at 56 ms. **Steps under about 50 ms** (1/32 above 150, 1/32T above 100) are uneven, up to 12 ms off: a voice needs 60 ms from its end to its next start.
+
+Chosen: the clock does not click while recording; no copying of a pattern yet. **Memory**: 114 blocks (29 KB); left about 4 KB below the library, 1 KB in the main code.
 
 ## Decisions (the user, 2026-12-25)
 

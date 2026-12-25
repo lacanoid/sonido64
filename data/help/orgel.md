@@ -2,20 +2,30 @@
 
 The C64 as an instrument: its keys play every SID found.
 
-`ORGEL NAME` opens the setups NAME.ORG; `ORGEL` alone its own eight.
+`ORGEL NAME` opens the setups NAME.ORG64; `ORGEL` alone its own eight.
 
 - `F1` (F2 back) the layout: PIANO, one long keyboard (`Z` S X D C, then `Q` 2 W 3 E); MANUALS, two, as an organ's: the Z row the lower, the Q row the upper
 - SHIFT LOCK the sustain pedal: down, the notes go on; or click SUSTAIN
 - `F5` COUPLE: the lower plays the upper's sound too (PIANO: two sounds on every key)
 - `F7` UNISON: each note on every SID, a little apart
 - C= + `A` ARP: the keys held played one after another; C= + `H` HOLD: they go on when let go, until a new chord
-- `SPACE` silence
-- `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo) or SOUND (the list; RETURN goes there and back)
+- `SPACE` silence, also the arpeggio and the sequencer
+- `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo), SEQ (the sequencer) or SOUND (the list; RETURN goes there and back)
 - CRSR up and down choose a value, left and right change it (with C= in big steps); `+` and `-` the sound
 - SPLIT (PIANO): the keys left of it play another sound
 - C= + `1` to `8` a setup; C= + `K`, then a number keeps this one there
-- C= + `O` opens setups (.ORG) or sounds (KLANG's .IN64), C= + `S` saves the setups
+- C= + `O` opens setups (.ORG64) or sounds (KLANG's .IN64), C= + `S` saves the setups
 - RUN/STOP or C= + `Q` quit
+
+## The sequencer
+
+Eight patterns of up to 64 steps, on the page SEQ.
+
+- C= + `P` PLAY, from the first step; again: stop
+- C= + `R` REC: each key played is put at the step, which moves on; SPACE a rest, `=` a tie (the note goes on), DEL one back. While it plays: put where you play it
+- CRSR go through the steps; `+` and `-` a semitone, with SHIFT an octave; HOME the first step, SHIFT + HOME empties the pattern
+- KEYS TRANSP: while it plays, a key of its manual moves the whole pattern to that note
+- SONG: up to 16 patterns, set with `+` and `-`; LOOP SONG plays it
 
 The mouse does it all too and plays the pianos; a joystick in port 2 works as the CRSR keys.
 

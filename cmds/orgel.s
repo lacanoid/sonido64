@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; orgel - the C64 as a live instrument (docs/ORGEL.md)
 ;
-;   ORGEL ["]NAME["] [,U] [/Dn]  the setups NAME (an .ORG file) on drive n
+;   ORGEL ["]NAME["] [,U] [/Dn]  the setups NAME (an .ORG64 file) on drive n
 ;   ORGEL                        the eight setups built in
 ;
 ; The C64's keys play every SID found (1 to 8). F1 the layout: PIANO, one
@@ -50,6 +50,7 @@ CIA1_TALO  = $DC04              ; timer A: the tick; the KERNAL's jiffy
 CIA1_TAHI  = $DC05              ;  outside
 CIA1_ICR   = $DC0D
 CIA1_CRA   = $DC0E
+P_LORAM    = $01                ; R6510: BASIC's ROM in
 JIFFY_PAL  = $4025              ; the KERNAL's timer A (IOINIT's)
 JIFFY_NTSC = $4295
 TICK_PAL   = 985248/200-1       ; 200 a second
@@ -57,8 +58,8 @@ TICK_NTSC  = 1022727/200-1
 SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 
-LIB      = $7800                ; the instrument library, as KLANG's
-LIB_END  = $A000
+LIB      = $9800                ; the instrument library (KLANG's size), on
+LIB_END  = $C000                ;  into the RAM under BASIC's ROM
 KB_CHARS = $3800                ; the piano's characters (piano.inc)
 KB_TOP   = 12                   ;  its rows of the screen
 KB_ROWS  = 7
@@ -73,6 +74,11 @@ KEY_CBM_S = $AE
 KEY_CBM_K = $A1
 KEY_CBM_A = $B0
 KEY_CBM_H = $B4
+KEY_CBM_P = $AF
+KEY_CBM_R = $B2
+KEY_DEL   = $14
+KEY_CLR   = $93
+KEY_SIL   = $FD                 ; (SILENCE clicked)
 KEY_STOP  = $03
 KEY_CLOSE = $FF                 ; (the close box clicked)
 KEY_SUST  = $FE                 ; (SUSTAIN clicked)
@@ -108,8 +114,9 @@ SB_DELAY = 20
 SB_REP   = 3
 PG_PLAY  = 0                    ; the pages
 PG_ARP   = 1
-PG_SOUND = 2
-NPAGES   = 3
+PG_SEQ   = 2
+PG_SOUND = 3
+NPAGES   = 4
 NPK      = 34                   ; the note keys of these layouts
 KM_LSHIFT = 15                  ; SHIFT LOCK's switch
 KM_RSHIFT = 52
@@ -144,7 +151,20 @@ SA_RATE  = 3                    ;  0-7: 1/4, 1/4T, 1/8 ... 1/32T
 SA_GATE  = 4                    ;  1-10: tenths of a step; 10 tied
 SA_TEMPO = 5                    ;  40-240 (0: a file without: a_def)
 SA_N     = 6
-S_N      = 32                   ; (26-31: the steps to come)
+S_SEQ    = S_ARP+SA_N           ; the sequencer: the fields F_SEQ on
+SQ_MAN   = 0                    ;  0 the upper manual, 1 the lower
+SQ_RATE  = 1                    ;  a step, as SA_RATE
+SQ_GATE  = 2                    ;  as SA_GATE (0: a file without: a_def)
+SQ_SWING = 3                    ;  0-5: the first of two steps 50% to 75%
+SQ_LOOP  = 4                    ;  0 the pattern, 1 the song
+SQ_KEYS  = 5                    ;  1: that manual's keys transpose
+SQ_N     = 6
+S_N      = 32
+        .assert S_SEQ+SQ_N = S_N, error, "a setup: 32 bytes"
+NPAT     = 8                    ; the sequencer's (orgelseq.inc): patterns,
+NSTEP    = 64                   ;  their steps, the song's length
+NSONG    = 16
+Q_DATA   = NSONG+NPAT+NPAT*NSTEP
 FL_COUPLE = 1
 FL_UNISON = 2
 FL_ARP   = 4
@@ -159,9 +179,12 @@ NA       = 10                   ; the arpeggiator's notes, a manual
 A_STEP   = 24000                ; a step, in tempo x a_mul: the ticks (200 a
                                 ;  second) a quarter at 1 bpm, twice
 CH_ARP   = 4                    ; a channel's bit: the arpeggiator's
+CH_SEQ   = 8                    ;  the sequencer's
 NSET     = 8
-ORG_HEAD = 24                   ; an .ORG file: "ORG1", 8, 3 x 0, the
-ORG_N    = ORG_HEAD+(NSET+1)*S_N ;  library's name, what plays, the setups
+ORG_HEAD = 24                   ; an .ORG64 file: "ORG2", 8, the setup taken, the
+ORG_N1   = ORG_HEAD+(NSET+1)*S_N ;  pattern shown, 0, the library's name, what
+ORG_N    = ORG_N1+Q_DATA        ;  plays, the setups, the song, the lengths, the
+                                ;  patterns (to these: "ORG1", 0.01's first)
 
 LF_FILE  = 2
 LF_CMD   = 15
@@ -230,6 +253,9 @@ start:  ldx #0                  ; more of the start's code, from where the
         dex
         bne :-
         jsr sys_init
+        lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
+        and #<~P_LORAM          ;  puts it back)
+        sta R6510
         jsr take_args           ; (BUF first)
         lda FA
         cmp #8
@@ -285,6 +311,7 @@ start:  ldx #0                  ; more of the start's code, from where the
         inx
         bne :-
         .assert NSET*S_N = 256, error, "org_def: 256 bytes"
+        jsr seq_def
         ldx #S_N-1
 :       lda org_def,x
         sta cur,x
@@ -328,6 +355,7 @@ loop:   jsr wait_frame
         jsr held
         jsr status
         jsr pedal_show
+        jsr seq_show
         jsr mouse
         bcs @key
         lda redraw
@@ -386,8 +414,9 @@ keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
         .byte KEY_F1, KEY_F2, KEY_F3, KEY_F5, KEY_F7
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
         .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME, KEY_RETURN
-        .byte ' ', KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
+        .byte KEY_SIL, KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
         .byte KEY_CBM_A, KEY_CBM_H
+        .byte KEY_CBM_P, KEY_CBM_R, ' ', '=', KEY_DEL, KEY_CLR
         .repeat NPAGES, i
         .byte KEY_TAB+i
         .endrep
@@ -403,6 +432,7 @@ key_acts:
         .word k_plus-1, k_minus-1, k_pplus-1, k_pminus-1, k_home-1, k_ret-1
         .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
         .word k_arp-1, k_hold-1
+        .word k_seq-1, k_rec-1, k_sil-1, k_tie-1, k_del-1, k_clr-1
         .repeat NPAGES
         .word k_tab-1
         .endrep
@@ -545,6 +575,8 @@ silence:
         lda #0                  ; (no arpeggio)
         sta a_n
         sta a_n+1
+        sta q_on                ; (no sequencer)
+        sta q_rec
         jmp unhold
 
 k_page: ldx page                ; F3: the next page
@@ -572,6 +604,9 @@ page_go:
 :       jmp loop
 
 k_fnext:
+        lda #8                  ; (the steps: a row down)
+        jsr seq_vert
+        bcs fld_r
         ldx fsel
 :       inx
         cpx #NFIELDS
@@ -581,6 +616,9 @@ k_fnext:
         beq :--
         bne fld_go
 k_fprev:
+        lda #<-8
+        jsr seq_vert
+        bcs fld_r
         ldx fsel
 :       dex
         bpl :+
@@ -588,7 +626,7 @@ k_fprev:
 :       jsr fld_there
         beq :--
 fld_go: jsr fld_sel
-        jmp loop
+fld_r:  jmp loop
 fld_sel:                        ; field X chosen
         lda fsel
         stx fsel
@@ -610,15 +648,23 @@ chg:    sta fdir
         jsr change
         jmp loop
 
-k_home: lda #0
+k_home: lda page                ; (SEQ: the first step)
+        cmp #PG_SEQ
+        bne :+
+        lda #0
+        jsr cur_to
+        jmp loop
+:       lda #0
         jsr snd_set_a
         jmp loop
 k_plus: lda #1
         bne k_snd
 k_minus:
         lda #$FF
-k_snd:  jsr snd_step
-        jmp loop
+k_snd:  jsr seq_snd             ; (a step's note, the song's)
+        bcs :+
+        jsr snd_step
+:       jmp loop
 k_pplus:
         lda #L_ROWS-1
         bne k_snd
@@ -690,10 +736,10 @@ take_name:
         bne :--
         rts
 
-; is_org: carry set when ch_out ends in .ORG
-is_org: ldy #3
+; is_org: carry set when ch_out ends in .ORG64
+is_org: ldy #TXT_ORG_N-1
         ldx ch_olen
-        cpx #4
+        cpx #TXT_ORG_N
         bcc @no
 @l:     dex
         lda ch_out,x
@@ -759,9 +805,15 @@ type_off:
 ; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
 ; the lower's), the split (8); on the ARP page the arpeggiator's (9-14: S_ARP)
 
-NFIELDS = 15
+NFIELDS = 25
 F_SPLIT = 8
 F_ARP   = 9
+F_TEMPO = F_ARP+SA_TEMPO        ; (SEQ has it too)
+F_SEQ   = F_ARP+SA_N            ; the SEQ page's: S_SEQ,
+F_PAT   = F_SEQ+SQ_N            ;  the pattern, its length, its steps, the
+F_LEN   = F_PAT+1               ;  song
+F_STEP  = F_PAT+2
+F_SONG  = F_PAT+3
 
 ; fld_there: Z set when field X is not on the screen now (X kept)
 fld_there:
@@ -769,6 +821,8 @@ fld_there:
         cpx #F_ARP
         bcs @arp
         cmp #PG_ARP
+        beq @r
+        cmp #PG_SEQ
         beq @r
         cpx #F_SPLIT
         beq @split
@@ -781,11 +835,17 @@ fld_there:
 @split: lda cur+S_LAY
         eor #1                  ; (PIANO only)
 @r:     rts
-@arp:   cmp #PG_ARP
-        beq :+
-        lda #0
+@arp:   cmp #PG_SEQ
+        beq @seq
+        cpx #F_SEQ
+        bcs @no
+        cmp #PG_ARP
+        beq @yes
+@no:    lda #0
         rts
-:       lda #1
+@seq:   cpx #F_TEMPO
+        bcc @no
+@yes:   lda #1
         rts
 
 ; fld_fix: the field chosen gone: the page's first
@@ -795,7 +855,10 @@ fld_fix:
         bne @r
         ldx #0
         lda page
-        cmp #PG_ARP
+        cmp #PG_SEQ
+        bne :+
+        ldx #F_STEP
+:       cmp #PG_ARP
         bne :+
         ldx #F_ARP
 :       stx fsel
@@ -817,7 +880,13 @@ cur_man:
         ldx fsel
         cpx #F_SPLIT
         bcc fld_man
-        ldx #0
+        ldx page                ; (SEQ: the one it plays)
+        cpx #PG_SEQ
+        bne :+
+        ldx #4
+        lda q_man
+        beq fld_man
+:       ldx #0
         beq fld_man
 
 ; change: the chosen field up (fdir 0) or down (1), with C= a bigger step
@@ -890,7 +959,10 @@ change: lda mat+7
         jmp draw_body
 
 ; ch_arp: the arpeggiator's field X up or down: the first two go round
-ch_arp: lda cur+S_ARP-F_ARP,x
+ch_arp: cpx #F_PAT
+        bcc :+
+        jmp ch_seq
+:       lda cur+S_ARP-F_ARP,x
         ldy fbig                ; (the tempo with C=: 10)
         beq :+
         ldy #10
@@ -905,9 +977,10 @@ ch_arp: lda cur+S_ARP-F_ARP,x
         cmp a_max-F_ARP,x
         bcc @put
         lda a_min-F_ARP,x
-        cpx #F_ARP+SA_OCTS
-        bcc @put
+        ldy a_rnd_f-F_ARP,x
+        bne @put
         lda a_max-F_ARP,x
+        sec
         sbc #1
         bne @put
 @dn:    sec
@@ -916,15 +989,17 @@ ch_arp: lda cur+S_ARP-F_ARP,x
         cmp a_min-F_ARP,x
         bcs @put
 @lo:    lda a_min-F_ARP,x
-        cpx #F_ARP+SA_OCTS
-        bcs @put
+        ldy a_rnd_f-F_ARP,x
+        beq @put
         lda a_max-F_ARP,x
-        sbc #0                  ; (carry clear: 1)
+        sec
+        sbc #1
 @put:   sta cur+S_ARP-F_ARP,x
         cpx #F_ARP+SA_MAN       ; (which manual: the SIDs too)
         beq ch_done
         jsr hold
         jsr arp_fix
+        jsr seq_fix
         jsr unhold
         ldx fsel
         jmp draw_field
@@ -1152,6 +1227,7 @@ changed:
         bmi :+
         jmp @m
 :       jsr arp_fix
+        jsr seq_fix
         jsr arp_sids
         jsr vols
         ldx #63                 ; the keys: none a note, then the 34
@@ -1349,6 +1425,7 @@ tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
         bne tk_type
         jsr kscan
         jsr play                ; the keys: notes, the pedal, commands
+        jsr seq
         jsr arp
         lda phase
         jsr voices_slice
@@ -1752,7 +1829,10 @@ key_up: ldx p_k
 ; key_on: note A of a key for channel Y: played, or (carry set) given to
 ; the arpeggiator when it plays that manual; key_off: let go, carry as
 ; key_on gave it
-key_on: pha
+key_on: jsr q_key               ; (the sequencer's: recorded; or it moves
+        bcc :+                  ;  the pattern and does not sound)
+        rts
+:       pha
         tya
         and #1
         tax
@@ -1881,6 +1961,7 @@ man_off:
         bpl @v
         rts
 
+        .segment "HICODE"
 ; ---------------------------------------------------------------------------
 ; The arpeggiator: each manual in a_on has its own, both on one clock. A
 ; list of the notes held (a_srt in order, a_cnt the keys on each; a_ord as
@@ -1905,7 +1986,12 @@ arp:    lda tkn
         sta a_now
         sta a_acc
         sta a_acc+1
-        jmp arp_step
+        lda q_on                ; (the sequencer plays: on its beat)
+        beq :+
+        jsr arp_sync
+        bcc @r1
+:       jmp arp_step
+@r1:    rts
 @k:     lda a_acc
         clc
         adc a_inc
@@ -1974,6 +2060,7 @@ arp_step:
 arp_off:
         txa
         ora #CH_ARP
+chn_off:                        ; (channel A's)
         sta chan
         ldx vlast
 @v:     lda v_state,x
@@ -1994,7 +2081,7 @@ arp_ready:
         lda m_set,x
         sta vsetm
         lda a_n,x
-        beq @r
+        beq rdy_r
         ldy cur+S_ARP+SA_ORD
         cpy #AO_CHORD
         beq :+
@@ -2006,7 +2093,8 @@ arp_ready:
         adc a_t
         dey
         bne :-
-        sta a_t
+; rdy_go: A voices ready among vsetm's
+rdy_go: sta a_t
         ldx vlast
 @c:     lda v_cbit,x
         and vsetm
@@ -2043,7 +2131,8 @@ arp_ready:
         jsr voice_rest
         dec a_t
         bne @cut
-@r:     rts
+@r:
+rdy_r:  rts
 
 ; arp_play: manual a_m's step a_pos: its note (CHORD: all of them)
 arp_play:
@@ -2461,12 +2550,15 @@ arp_sids:
         lda a_t
 @put:   sta m_set,x
 @r:     rts
-a_min:  .byte 0, 0, 1, 0, 1, 40
-a_max:  .byte 3, 6, 4, 8, 11, 241       ; (+ 1)
-a_def:  .byte 0, 0, 1, 4, 5, 120
+; the fields F_ARP on, the sequencer's six after the arpeggiator's
+a_min:  .byte 0, 0, 1, 0, 1, 40,  0, 0, 1, 0, 0, 0
+a_max:  .byte 3, 6, 4, 8, 11, 241,  2, 8, 11, 6, 2, 2   ; (+ 1)
+a_def:  .byte 0, 0, 1, 4, 5, 120,  1, 4, 5, 0, 0, 0
+a_rnd_f: .byte 1, 1, 0, 0, 0, 0,  1, 0, 0, 0, 1, 1      ; 1: round
 a_mans: .byte 2, 1, 3
 a_mul:  .byte 2, 3, 4, 6, 8, 12, 16, 24 ; steps a quarter, x 2
 
+        .segment "CODE"
 ; note_more: (instr.inc, after a note and its layers) UNISON: the note
 ; again on a voice of each other SID of the manual, each detuned a little
 ; (one SID: on another voice of it). They are as layers: let go with the
@@ -2617,9 +2709,9 @@ pk_semi:
 
 ; held: (once a frame) each piano's lit keys as the voices are; what
 ; changed drawn again
-held:   lda page                ; (SOUND has no piano)
-        cmp #PG_SOUND
-        beq :+
+held:   lda page                ; (SEQ, SOUND have no piano)
+        cmp #PG_SEQ
+        bcs :+
         lda t_hold
         beq :++
 :       rts
@@ -2642,9 +2734,10 @@ held:   lda page                ; (SOUND has no piano)
         lda v_lay,x             ; (a layer lights nothing of its own)
         bne @n
         lda v_ch,x
-        and #CH_ARP             ; (the arpeggiator's: lit only)
-        eor #CH_ARP
-        beq :+
+        and #CH_ARP|CH_SEQ      ; (the arpeggiator's, the sequencer's: lit
+        cmp #1                  ;  only)
+        lda #0
+        bcs :+
         lda v_key,x
         jsr crd_add
         lda #$80
@@ -2868,7 +2961,10 @@ draw_held:
 
 ; put_note: note A (12-127) as C-3 and a space
 put_note:
-        ldx #<-1
+        jsr put_n3
+        lda #' '
+        jmp putc
+put_n3: ldx #<-1
         sec
 :       inx
         sbc #12
@@ -2884,8 +2980,6 @@ put_note:
         jsr putc
         txa
         ora #'0'
-        jsr putc
-        lda #' '
         jmp putc
 
 ; status: a message's time over: the notes held again
@@ -3025,7 +3119,21 @@ draw_modes:
 :       sta COLRAM+HELP_ROW*40+9,x
         dex
         bpl :-
-@nh:    lda #<bar_pia
+@nh:    lda q_on                ; PLAY, REC
+        beq @np
+        ldx #3
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+14,x
+        dex
+        bpl :-
+@np:    lda q_rec
+        beq @nr
+        ldx #2
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+19,x
+        dex
+        bpl :-
+@nr:    lda #<bar_pia
         ldy #>bar_pia
         ldx cur+S_LAY
         beq :+
@@ -3078,6 +3186,11 @@ draw_body:
         bne @r
         sty cs_low              ; (the chord's name again)
         lda page
+        cmp #PG_SEQ
+        bne :+
+        jsr kb_hide
+        jmp draw_seq
+:
         cmp #PG_SOUND
         bne @play
         jsr kb_hide
@@ -3209,16 +3322,13 @@ draw_field:
         bne :+
         lda #COL_SEL
 :       sta d_c
-        lda page                ; its place
-        cmp #PG_SOUND
+        cpx #F_STEP             ; (the steps, the song: their own)
+        bcc :++
         bne :+
-        txa
-        clc
-        adc #NFIELDS
-        tax
-:       lda f_col,x
-        tay
-        lda f_row,x
+        lda q_cur
+        jmp draw_step
+:       jmp draw_song
+:       jsr fld_at              ; its place
         tax
         jsr at
         ldx d_f
@@ -3272,7 +3382,10 @@ draw_field:
         jsr putc
         pla
         jmp put_name
-@arp:   ldy cur+S_ARP-F_ARP,x
+@arp:   cpx #F_SEQ
+        bcc :+
+        jmp @seq
+:       ldy cur+S_ARP-F_ARP,x
         cpx #F_ARP+SA_ORD
         bcc @am
         beq @ao
@@ -3316,6 +3429,52 @@ draw_field:
         lda #<txt_0pc
         ldy #>txt_0pc
         jmp puts
+@seq:   cpx #F_PAT
+        bcs @sp
+        ldy cur+S_ARP-F_ARP,x
+        cpx #F_SEQ+SQ_RATE
+        bcc @am
+        beq @ar1
+        cpx #F_SEQ+SQ_SWING
+        bcc @ag
+        beq @sw
+        cpx #F_SEQ+SQ_KEYS
+        bcs @sk
+        ldx #W_SEQ              ; PATTERN, SONG
+        tya
+        beq @awj
+        ldx #W_SEQ+5
+        bne @awj
+@sk:    ldx #W_SEQ+7            ; PLAY, TRANSP
+        tya
+        beq @awj
+        inx
+@awj:   jmp put_w
+@ar1:   tya
+        clc
+        adc #W_RATE
+        tax
+        bne @awj
+@sw:    tya                     ; 50% + 5 x it
+        sta d_w
+        asl a
+        asl a
+        adc d_w
+        adc #50
+        jsr put2
+        lda #'%'
+        jmp putc
+@sp:    ldx q_pat
+        bcc @awj
+        lda d_f
+        cmp #F_LEN
+        beq :+
+        txa
+        clc
+        adc #'1'
+        jmp putc
+:       lda q_lens,x
+        jmp put2
 @split: lda cur+S_SPLIT
         bne :+
         lda #<txt_off
@@ -3346,14 +3505,19 @@ draw_field:
 ; the fields' places, PLAY's then SOUND's
 f_row:  .byte 6, 6, 6, 6, 8, 8, 8, 8, 10
 aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
+        .byte 5, 6, 7, 6, 7, 7, 5, 6, 10, 8     ; SEQ's
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
+        .byte 5                         ; TEMPO on SEQ
 f_col:  .byte 7, 24, 28, 32, 7, 24, 28, 32, 7
         .byte 9, 9, 9, 28, 28, 28
+        .byte 20, 20, 20, 33, 6, 33, 9, 9, 4, 6
         .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
+        .byte 33
 f_w:    .byte 16, 1, 2, 8
         .res F_SPLIT-4
         .byte 9                         ; the split, ARP's
         .byte 5, 9, 1, 5, 4, 3
+        .byte 5, 5, 4, 3, 7, 6, 1, 2, 0, 0      ; (the steps, the song: seq_click)
 aw_col: .byte 1, 1, 1, 21, 21, 21
 CS_ROW = KB_TOP-2                       ; the chord's name
 CS_COL = 24
@@ -3364,13 +3528,14 @@ pw_col: .byte 7, 24, 28, 32, 1, 1, 1
 pw_t:   .byte 8, 9, 10, 11, 0, 1, 12
 sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
 sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
-.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t
+.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans
 W_ARP   = 15
 W_CHORD = 21
 W_BOTH  = 22
 W_TIED  = 23
 W_ORD   = 24
 W_RATE  = 30
+W_SEQ   = 38
 w_lo:   .lobytes WORDS
 w_hi:   .hibytes WORDS
 w_pia:  .byte "PIANO", 0
@@ -3408,6 +3573,15 @@ w_r16:  .byte "1/16", 0
 w_r16t: .byte "1/16T", 0
 w_r32:  .byte "1/32", 0
 w_r32t: .byte "1/32T", 0
+w_patt: .byte "PATTERN", 0
+w_len:  .byte "LENGTH", 0
+w_swing: .byte "SWING", 0
+w_loop: .byte "LOOP", 0
+w_keys: .byte "KEYS", 0
+w_song: .byte "SONG", 0
+w_hint: .byte "+ - NOTE   REC: SPACE REST  = TIE  DEL", 0
+w_play: .byte "PLAY", 0
+w_trans: .byte "TRANSP", 0
 txt_0pc: .byte "0%", 0
 pk_let: .byte "ZSXDCVGBHNJM,L.;/Q2W3ER5T6Y7UI9O0P"
         .popseg
@@ -3671,7 +3845,14 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         ldx page
         cpx #PG_SOUND
         beq @list
-        jsr kb_hit              ; the piano
+        cpx #PG_SEQ
+        bne :+
+        jsr seq_click           ; the steps, the song
+        lda mc_row
+        bcc @fld
+        clc
+        rts
+:       jsr kb_hit              ; the piano
         bcc @note
         bcs @fld
 @bar:   tya
@@ -3767,13 +3948,19 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 ; its cells
 fld_at: stx d_w
         lda page
-        cmp #PG_SOUND
+        cmp #PG_SEQ
         bne :+
+        cpx #F_TEMPO            ; (SEQ's)
+        bne @at
+        ldx #NFIELDS+9
+        bne @at
+:       cmp #PG_SOUND
+        bne @at
         txa
         clc
         adc #NFIELDS
         tax
-:       lda f_col,x
+@at:    lda f_col,x
         tay
         lda f_row,x
         ldx d_w
@@ -3973,18 +4160,34 @@ load_org:
         lda #<txt_orgbad
         ldy #>txt_orgbad
         jmp msg_e
-@read:  lda lp                  ; its length, its first five bytes
-        cmp #<(rbuf+ORG_N)
-        bne @bad
-        lda lp+1
-        cmp #>(rbuf+ORG_N)
+@read:  lda rbuf                ; its first five bytes (ORG1, ORG2), its
+        cmp txt_org1            ;  length
         bne @bad
         ldx #4
 :       lda rbuf,x
+        cpx #3
+        beq :+
         cmp txt_org1,x
         bne @bad
-        dex
-        bpl :-
+:       dex
+        bne :--
+        lda rbuf+3
+        sec
+        sbc #'1'
+        cmp #2
+        bcs @bad
+        sta fi                  ; (0: ORG1, no patterns)
+        tax
+        lda lp
+        cmp @n_lo,x
+        bne @bad
+        lda lp+1
+        cmp @n_hi,x
+        bne @bad
+        beq @good
+@n_lo:  .byte <(rbuf+ORG_N1), <(rbuf+ORG_N)
+@n_hi:  .byte >(rbuf+ORG_N1), >(rbuf+ORG_N)
+@good:
         jsr hold
         ldx #S_N-1
 :       lda rbuf+ORG_HEAD,x
@@ -4016,9 +4219,35 @@ load_org:
         bcc :+
         lda #0
 :       sta curset
+        jsr seq_clear           ; the patterns
         lda #0
         sta dirty
-        jsr changed
+        sta q_cur
+        sta q_pat
+        ldx fi
+        beq @np
+        lda rbuf+6
+        and #NPAT-1
+        sta q_pat
+        ldx #0
+:       lda rbuf+ORG_N1,x
+        sta q_data,x
+        lda rbuf+ORG_N1+$100,x
+        sta q_data+$100,x
+        lda rbuf+ORG_N-$100,x
+        sta q_data+Q_DATA-$100,x
+        inx
+        bne :-
+        ldx #NPAT-1             ; (each length 1 to 64)
+:       lda q_lens,x
+        beq :+
+        cmp #NSTEP+1
+        bcc :++
+:       lda #16
+        sta q_lens,x
+:       dex
+        bpl :---
+@np:    jsr changed
         ldx #NAME_MAX-1         ; the library: another than this one?
         ldy lib_ok
 @lb:    lda rbuf+8,x
@@ -4056,6 +4285,8 @@ save_org:
         bpl :-
         lda curset
         sta orgf+5
+        lda q_pat
+        sta orgf+6
         ldx #NAME_MAX-1
 :       lda lname,x
         sta orgf+8,x
@@ -4132,7 +4363,7 @@ save_org:
         rts
 
 ; ask_name: the setups' name typed on the status line (oname, olen),
-; .ORG put after it when it is not there; carry set: cancelled
+; .ORG64 put after it when it is not there; carry set: cancelled
 ask_name:
         jsr type_on
         ldx #NAME_MAX-1
@@ -4203,9 +4434,9 @@ ask_name:
         rts
 @ok:    ldx le_len
         beq @no
-        cpx #5                  ; .ORG at its end?
+        cpx #TXT_ORG_N+1        ; .ORG64 at its end?
         bcc @add
-        ldy #3
+        ldy #TXT_ORG_N-1
 :       lda ebuf-1,x
         cmp txt_org,y
         bne @add
@@ -4214,15 +4445,15 @@ ask_name:
         bpl :-
         bmi @has
 @add:   ldx le_len
-        cpx #NAME_MAX-4
+        cpx #NAME_MAX-TXT_ORG_N
         bcc :+
-        ldx #NAME_MAX-4
+        ldx #NAME_MAX-TXT_ORG_N
 :       ldy #0
 :       lda txt_org,y
         sta ebuf,x
         inx
         iny
-        cpy #4
+        cpy #TXT_ORG_N
         bne :-
         stx le_len
 @has:   ldx #0
@@ -5261,7 +5492,7 @@ take_args:
 
         .segment "RODATA"
 txt_title:  .byte "ORGEL V", ORGEL_VERSION, " ", 0
-ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN .ORG .IN64   DRIVE", 0
+ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN ORG64 IN64   DRIVE", 0
         .assert .strlen("ORGEL V") + .strlen(ORGEL_VERSION) + 19 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KEEP  {"
         .byte $81, "1 {", $95, "2 {", $96, "3 {", $97, "4 {", $98, "5 {"
@@ -5270,11 +5501,11 @@ bar_pia: .byte " {", KEY_F1, "F{", KEY_F1, "1|PIANO   "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
 bar_man: .byte " {", KEY_F1, "F{", KEY_F1, "1|MANUALS "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
-bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   { S{ P{ A{ C{ E|SILENCE", 0
-tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SOUND, "SOUND", 0
-tab_s:  .byte 4, 9, 13          ; the tabs' columns, their lengths
-tab_n:  .byte 4, 3, 5
-bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD      SHIFT LOCK SUSTAIN", 0
+bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY_SIL, "S{", KEY_SIL, "P{", KEY_SIL, "A{", KEY_SIL, "C{", KEY_SIL, "E|SILENCE", 0
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_SOUND, "SOUND", 0
+tab_s:  .byte 4, 9, 13, 17      ; the tabs' columns, their lengths
+tab_n:  .byte 4, 3, 3, 5
+bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC SHIFT LOCK PEDAL", 0
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -5298,8 +5529,9 @@ txt_nolib:  .byte ": BUILT-IN", 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_in64:   .byte "IN64", 3
-txt_org:    .byte ".ORG"
-txt_org1:   .byte "ORG1", NSET, 0, 0, 0
+txt_org:    .byte ".ORG64"
+TXT_ORG_N = * - txt_org
+txt_org1:   .byte "ORG2", NSET, 0, 0, 0
 txt_badch:  .byte $22, ",:*?="
 NBADCH = * - txt_badch
 txt_gm:     .byte "GM.IN64", 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -5378,7 +5610,23 @@ CH_FFIND = 1
         .segment "HICODE"
 .endif
         .include "chordname.inc"
+        .include "orgelseq.inc"
         .segment "ONCE"
+; seq_def: the patterns at the start: a bass line in the first
+seq_def:
+        jsr seq_clear
+        ldx #15
+:       lda @pat,x
+        sta q_pats,x
+        dex
+        bpl :-
+        lda #48
+        sta q_last
+        lda #$FF
+        sta q_sh
+        sta q_ss
+        rts
+@pat:   .byte 36, 0, 36, 48, 0, 36, 39, 0, 41, 0, 41, 53, 0, 43, 46, 1
         .include "sidfind.inc"
         .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
 
@@ -5426,11 +5674,54 @@ lib_endp:  .res 2
         .segment "BSS2"
 rbuf = ch_names                 ; (a file read: the chooser's list lent)
         .assert CH_MAX*16 > ORG_N, error, "rbuf: ORG_N+1 bytes"
-; the setting: what plays, the eight (an .ORG file as it is), each
+; the setting: what plays, the eight (an .ORG64 file as it is), each
 ; layout's own
+        .pushseg
+        .segment "BSS"
 orgf:      .res ORG_HEAD
 cur:       .res S_N
 setups:    .res NSET*S_N
+q_data:
+q_song:    .res NSONG           ; the song: patterns, 1-8; 0 its end
+q_lens:    .res NPAT            ; the patterns' lengths,
+q_pats:    .res NPAT*NSTEP      ;  their steps
+        .assert * - orgf = ORG_N, error, "orgf: an .ORG64 file as it is"
+; the sequencer's (orgelseq.inc): the tick's
+q_on:      .res 1               ; 1: it plays
+q_z:                            ; (0 at its start)
+q_now:     .res 1               ; 1: the first step now
+q_pos:     .res 1               ; the step
+q_half:    .res 2               ; the place in a half note
+q_acc:     .res 2               ;  in the step
+q_si:      .res 1               ; the song's place
+q_tr:      .res 1               ; moved by so many semitones (signed)
+q_gf:      .res 1               ; 1: the gate's end still to come
+q_rf:      .res 1               ; 1: a voice to get ready
+q_skip:    .res 1               ; 1: the next note not played
+q_z_n = * - q_z
+q_pl:      .res 1               ; the pattern
+q_man:     .res 1               ; its manual
+q_inc:     .res 2               ; a tick's part of a step
+q_len:     .res 2               ; this step's length,
+q_l:       .res 4               ;  the first's of two, the second's
+q_gthr:    .res 2
+q_rdy:     .res 2               ; so long before a step a voice is got ready
+q_need:    .res 1               ;  (for so many steps)
+q_k:       .res 1
+q_v:       .res 1
+q_v2:      .res 1
+q_in:      .res 1               ; a note recorded (0: none)
+; the main loop's
+q_rec:     .res 1               ; 1: the keys recorded
+q_pat:     .res 1               ; the pattern shown, the step chosen,
+q_cur:     .res 1
+q_sc:      .res 1               ;  the song's place chosen
+q_last:    .res 1               ; the note put last
+q_sh:      .res 1               ; the step, the song's place shown lit
+q_ss:      .res 1
+q_st:      .res 1               ;  PLAY, REC as shown
+q_i:       .res 1
+        .popseg
 lay_keep:  .res NLAY*S_N
 curset:    .res 1               ; the setup taken (1-8; 0 none)
 dirty:     .res 1               ; 1: a setup kept, not saved

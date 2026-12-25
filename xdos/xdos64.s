@@ -3787,8 +3787,10 @@ rx_tabin:
 ; xc_mount: the program cache, empty: its block (CACHE, XC_PAGES pages,
 ; where it was if the EBR has it) and the list, with the code into the
 ; REU again (the list is the code's last page). No room: no cache
-XC_PAGES = 80                   ; 20 KB: PREFS, CHOOSE, INFO (at most 128:
-        .assert XC_PAGES <= 128, error, "XC_PAGES"  ; xc_put adds pages in a byte)
+XC_PAGES = 80                   ; 20 KB: PREFS, CHOOSE, INFO; XDOS in two
+XC_BIG   = 128                  ;  banks (an REU of 256 KB or more): 32 KB,
+        .assert XC_BIG <= 128, error, "XC_BIG"  ; so MIDIPLAY too (at most
+                                ;  128: xc_put adds pages in a byte)
 xc_mount:
         ldx #0                  ; the list: empty
         txa
@@ -3809,18 +3811,31 @@ xc_mount:
         sta rx_end
         lda #>MEM_TPA
         sta rx_start+1
-        lda #(>MEM_TPA)+XC_PAGES
+        lda #XC_PAGES
+        ldx rx_p0+1             ; (two banks: the big one)
+        cpx rx_p1+1
+        bcs @sz
+        lda #XC_BIG
+@sz:    sta @n+1
+        clc
+        adc #>MEM_TPA
         sta rx_end+1
         jsr rx_put
-        bcs :+
+        bcc :+
+        lda @n+1                ; no room: the small one, or none
+        cmp #XC_PAGES
+        beq @none
+        lda #XC_PAGES
+        bne @sz
+:
         jsr rx_find             ; its first page, from its entry
         lda RX_EBR+E_PAGE,x
         sta RX_LIST+XL_PG
         lda RX_EBR+E_PAGE+1,x
         sta RX_LIST+XL_PG+1
-        lda #XC_PAGES
+@n:     lda #0                  ; (patched: @sz)
         sta RX_LIST+XL_N
-:       ldx #B_TAB              ; the pinned programs ("^NAME"): stale
+@none:  ldx #B_TAB              ; the pinned programs ("^NAME"): stale
 @pin:   lda RX_EBR+E_NLEN,x     ;  (their start 0), so loaded from the
         beq :+                  ;  disk again, and pinned again in their
         lda RX_EBR,x            ;  place

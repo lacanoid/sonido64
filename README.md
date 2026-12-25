@@ -117,6 +117,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL's step sequencer** ([docs/ORGEL.md](docs/ORGEL.md#step-3-as-built); the user: "Start ORGEL step 3"): the page SEQ: 8 patterns of up to 64 steps, a song of them, C= + P plays, C= + R records your keys (a step a key, or live), a key moves the whole pattern while it plays, SWING; saved with the setups, now `.ORG64` files ("make .org files .org64").
+- **More programs start from the REU** ([docs/XDOS.md](docs/XDOS.md#programs-loaded-from-the-reu); the user: "can we make choose and midiplay cached in REU"): xdos64's program cache is 32 KB (was 20) with an REU of 256 KB or more, so MIDIPLAY, KLANG, KLING and ORGEL fit; CHOOSE stayed there already.
+- **The file chooser says DRIVE once** (the user: "once should be enough"): in the title; below only `8 9 10 11`. CHOOSE 0.30, KLING 0.57, txed64 0.42, CHECKLIST 0.31, and the others that carry it.
 - **MIDIPLAY 0.35: PLAY as in DEEPNOTE, REWIND, full-screen GFX, sounds beside the tracks** ([docs/MIDI.md](docs/MIDI.md); the user: "PLAY BUTTON SHOULD WORK WORK LIKE IN DEEPNOTE"; "NEEDS A REWIND BUTTON"; "GFX SHOULD RUN FULL SCREEN"; "TRACKS PAGE COULD HAVE A TWO PANEL MODE"): PLAY is one toggle, a lit STOP while it plays; W or HOME rewinds; the list of sounds is a panel that stays while you go through the tracks.
 - **KLANG 0.32: the mouse wheel** scrolls the list (the user: "MOUSE WHEEL SUPPORT WOULD BE NICE").
 - **INSTALLER 0.01: run64 in a folder of a big drive** ([docs/INSTALL.md](docs/INSTALL.md#installer-as-built-001)): copies everything to a folder (`SYS64`) of the Ultimate's drive, a CMD or an sd2iec, each file checked; then `LOAD"BOOT64",10`. Programs find their files there from any folder, and the shell comes back without an REU; `SYS:` is that folder (xdos64 0.30, CLI 0.25, READ 0.12, PREFS 0.15, GETINFO 0.07, UPDATEDB 0.08).
