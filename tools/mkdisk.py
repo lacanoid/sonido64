@@ -85,8 +85,8 @@ class Disk:
             if re.search(r'[,*?:"]', n) or len(n) > 16:
                 fail(where, f'{n}: not a name INSTALLER can write')
             data = open(src, 'rb').read()
-            if not 0 < len(data) <= 0x7C00:
-                fail(where, f'{n}: {len(data)} bytes: INSTALLER copies 1 to 31744')
+            if not 0 < len(data) <= 0xF800:
+                fail(where, f'{n}: {len(data)} bytes: INSTALLER copies 1 to 63488')
             s = 0
             for b in data:
                 s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF

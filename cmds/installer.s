@@ -65,16 +65,17 @@ DRV_ROW  = 5                    ; the drives' first row
 DRV_1ST  = 8
 DRV_N    = 8                    ; 8 to 15
 FLD_ROW  = 15                   ; the folder's
-PRG_ROW  = 12                   ; the progress bar's
+PRG_ROW  = 13                   ; the progress bar's
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
 INF      = $3300                ; INSTALL.INF
 INF_END  = $4400
 FBUF     = $4400                ; the file
-FBUF_END = $C000                ; (mkdisk.py: 31744 bytes at most)
+FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
 LF_FILE  = 2                    ; the KERNAL's file numbers: the file,
+LF_OUT   = 3                    ;  the one written (flf: which),
 LF_SRC   = 14                   ;  the two command channels
 LF_DST   = 15
 
@@ -127,6 +128,10 @@ start:  lda FA                  ; the disk INSTALLER came from
         sta mb_prev
         sta NDX
         sta dst
+        sta more
+        sta led
+        ldx #LF_FILE
+        stx flf
         ldx #t_folder_n-1       ; the folder's name: SYS64
 :       lda t_folder,x
         sta fold,x
@@ -629,7 +634,8 @@ p_copy: lda #<b_copy
         ldx #>b_copy
         jsr page
         jsr picture
-        say PRG_ROW-2, 3, t_copying
+        inc led                 ; (the drive's light blinks: stopped)
+        say PRG_ROW-2, 16, t_copying
         lda #PRG_ROW            ; the bar's trough
         ldx #3
         ldy #COL_BTN
@@ -694,6 +700,7 @@ p_copy: lda #<b_copy
 
 mouse_back:
         lda #0
+        sta led
         sta NDX
         sta mouse_on            ; (it shows again when it moves)
         rts
@@ -753,9 +760,14 @@ cd_home:
 
 ; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
 ; 1 not as the build made it, 2 stopped
-one:    say PRG_ROW+2, 3, t_blank
+one:    say PRG_ROW+2, 9, t_blank
+        lda l_nlen              ; its name, centred
+        lsr a
+        eor #$FF
+        sec
+        adc #20
+        tax
         lda #PRG_ROW+2
-        ldx #3
         jsr at
         ldx #0
 :       lda l_name,x
@@ -765,8 +777,8 @@ one:    say PRG_ROW+2, 3, t_blank
         inx
         cpx l_nlen
         bcc :-
-        lda #PRG_ROW+2          ; 12 OF 111
-        ldx #26
+        lda #PRG_ROW+4          ; 12 OF 111
+        ldx #16
         jsr at
         lda count
         clc
@@ -788,20 +800,29 @@ one:    say PRG_ROW+2, 3, t_blank
         clc
         rts
 @rd:    lda src
-        jsr f_in                ; the file into FBUF
+        jsr f_part              ; the file into FBUF
         bcs @r
         jsr sum                 ; as the build made it?
-        lda sm
+        lda more                ; (a long one: f_out sees it at its end)
+        bne @out
+        jsr sum_ok
+        bcs @r
+        jsr patch               ; (RUN64's home)
+@out:   jmp f_out
+@r:     rts
+
+; sum_ok: sm the line's sum? Carry set, A = 1: not
+sum_ok: lda sm
         cmp l_sum
-        bne @wrong
+        bne :+
         lda sm+1
         cmp l_sum+1
-        bne @wrong
-        jsr patch               ; (RUN64's home)
-        jmp f_out
-@wrong: lda #1
+        bne :+
+        clc
+        rts
+:       lda #1
         sec
-@r:     rts
+        rts
 
 ; there: the file l_name on drive A: carry clear when it is there (opened
 ; for reading, closed again)
@@ -813,14 +834,36 @@ there:  ldx #'R'
         rts
 
 ; f_in: l_name from drive A to FBUF, fend its end. Carry set: A as one's
-f_in:   ldx #'R'
+; (1: too long)
+f_in:   jsr f_part
+        bcs :+
+        lda more
+        beq :+                  ; (carry clear)
+        jsr src_end
+        lda #1
+        sec
+:       rts
+
+; src_end: a file still open for its next part, closed
+src_end:
+        lda #0
+        sta more
+        jmp f_close
+
+; f_part: as f_in, but a file longer than FBUF stays open, more 1: f_next
+; its next part
+f_part: ldx #0
+        stx more
+        ldx #'R'
         jsr f_open
-        bcc :+
+        bcc f_next
         jsr f_close
         lda #0
         sec
         rts
-:       lda #<FBUF
+f_next: lda #0
+        sta more
+        lda #<FBUF
         sta bp
         lda #>FBUF
         sta bp+1
@@ -845,23 +888,20 @@ f_in:   ldx #'R'
         lda bp+1
         cmp #>FBUF_END
         bcc @l
-        bcs @long
+        inc more
+        bne @to                 ; (always)
 @end:   cmp #FE_EOF
         bne @err
-        lda bp
+        jsr f_close
+@to:    lda bp
         sta fend
         lda bp+1
         sta fend+1
-        jsr f_close
         clc
         rts
 @err:   jsr f_close
         jsr status_get
         lda #0
-        sec
-        rts
-@long:  jsr f_close
-        lda #1
         sec
         rts
 @stop:  jsr f_close
@@ -870,8 +910,24 @@ f_in:   ldx #'R'
         rts
 
 ; f_out: FBUF to fend written as l_name on the destination, over the one
-; there. Carry set: A as one's, the file scratched
-f_out:  cmdt c_scr              ; S:NAME (01; 62 on some)
+; there; then a long one's other parts (more), read in turn, both files
+; open, and its sum checked. Carry set: A as one's, the file scratched
+f_out:  lda more
+        sta parts
+        lda #LF_OUT
+        sta flf
+        jsr f_wr
+        php
+        pha
+        lda #LF_FILE
+        sta flf
+        lda more                ; (not read to its end)
+        beq :+
+        jsr src_end
+:       pla
+        plp
+        rts
+f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         jsr command_n
         lda dst
         ldx #'W'
@@ -881,13 +937,15 @@ f_out:  cmdt c_scr              ; S:NAME (01; 62 on some)
         lda #0
         sec
         rts
-:       lda #<FBUF
+:
+@buf:   lda #<FBUF
         sta bp
         lda #>FBUF
         sta bp+1
 @l:     jsr stopped
-        bcs @stop
-        lda fend                ; what is left, CHUNK pages at most
+        bcc :+
+        jmp @stop
+:       lda fend                ; what is left, CHUNK pages at most
         sec
         sbc bp
         tay
@@ -915,9 +973,38 @@ f_out:  cmdt c_scr              ; S:NAME (01; 62 on some)
         adc wn+1
         sta bp+1
         jmp @l
-@done:  jsr f_close
+@done:  lda more
+        beq @last
+        lda #LF_FILE            ; the next part
+        sta flf
+        jsr f_next
+        ldx #LF_OUT
+        stx flf
+        bcs @src
+        jsr sum_on
+        jmp @buf
+@src:   pha                     ; (0: its answer in stbuf)
+        jsr st_keep
+        jsr f_close
+        cmdt c_scr
+        jsr command_n
+        jsr st_back
+        pla
+        sec
+        rts
+@last:  jsr f_close
         jsr status_get          ; (72, disk full, comes here)
         bcs @bad
+        lda parts
+        beq :+
+        jsr sum_ok
+        bcc :+
+        cmdt c_scr
+        jsr command_n
+        lda #1
+        sec
+        rts
+:       clc
         rts
 @err:   jsr f_close
         jsr status_get
@@ -937,7 +1024,16 @@ f_out:  cmdt c_scr              ; S:NAME (01; 62 on some)
 
 ; stopped: carry set when RUN/STOP is held
 stopped:
-        lda STKEY
+        lda led                 ; the copying page: the light, each KB
+        beq :+
+        eor #$80
+        sta led
+        asl a
+        lda #COL_ON
+        bcc @l
+        lda #COL_FRAME
+@l:     sta LED
+:       lda STKEY
         cmp #$7F
         beq :+
         clc
@@ -946,10 +1042,11 @@ stopped:
         rts
 
 ; sum: sm = FBUF to fend, as tools/mkdisk.py: each byte added to twice the
-; sum and its bit 15
+; sum and its bit 15; sum_on: a long file's next part added
 sum:    lda #0
         sta sm
         sta sm+1
+sum_on: lda #0
         sta bp
         lda #>FBUF
         sta bp+1
@@ -1511,7 +1608,7 @@ call:   lda #<fcb
         ldx #>fcb
         jmp fs_call
 
-; f_open: l_name,T,X (X: R or W) on drive A opened as LF_FILE. Carry set:
+; f_open: l_name,T,X (X: R or W) on drive A opened as flf. Carry set:
 ; the drive's answer (stbuf) says no
 f_open: sta fcb+FC_DEV
         stx tx
@@ -1536,7 +1633,7 @@ f_open: sta fcb+FC_DEV
         sta fcb+FC_NAME
         lda #>cbuf
         sta fcb+FC_NAME+1
-        lda #LF_FILE
+        lda flf
         sta fcb+FC_LFN
         sta fcb+FC_SA
         ldy #FN_OPEN
@@ -1548,13 +1645,13 @@ f_open: sta fcb+FC_DEV
         bne stat_s
 @r:     rts
 f_close:
-        ldx #LF_FILE
+        ldx flf
         jmp ch_close
 
 ; f_rw: Y = FN_READ or FN_WRITE, A/X the length, at bp
 f_rw:   sta fcb+FC_LEN
         stx fcb+FC_LEN+1
-        lda #LF_FILE
+        lda flf
         sta fcb+FC_LFN
         lda bp
         sta fcb+FC_BUF
@@ -1957,23 +2054,44 @@ draw_bar:
 bar_p:  lda $FFFF,x
         rts
 
-; picture: a disk, an arrow, the big drive: cells of colour, rows 4 to 9
+; picture: a disk, an arrow, the big drive, rows 3 to 9
 picture:
-        lda #<pic
-        sta cp
-        lda #>pic
-        sta cp+1
-        lda #<(COLRAM+4*40+8)
+        lda #<pic_c
+        ldx #>pic_c
+        jsr pic_at
+        .word SCREEN+PIC_ROW*40+PIC_COL
+        lda #<pic_k
+        ldx #>pic_k
+        jsr pic_at
+        .word COLRAM+PIC_ROW*40+PIC_COL
+        rts
+; pic_at: the table A/X to the place after the JSR
+pic_at: sta cp
+        stx cp+1
+        pla                     ; (the JSR's last byte: 1 before)
+        sta bp
+        pla
+        sta bp+1
+        ldy #1
+        lda (bp),y
         sta dp
-        lda #>(COLRAM+4*40+8)
+        iny
+        lda (bp),y
         sta dp+1
-        ldx #6
+        lda bp
+        clc
+        adc #2
+        tax
+        lda bp+1
+        adc #0
+        pha
+        txa
+        pha
+        ldx #PIC_H
 @r:     ldy #PIC_W-1
 :       lda (cp),y
-        cmp #$FF
-        beq @s
         sta (dp),y
-@s:     dey
+        dey
         bpl :-
         lda cp
         clc
@@ -2358,17 +2476,36 @@ k_fd:    .byte "CMD FD ", 0
 k_hd:    .byte "CMD HD ", 0
 k_ult:   .byte "U64    ", 0
 
-; the picture: a floppy, an arrow, a big drive ($FF: the paper)
-PIC_W = 24
-pic:    .byte 6, 6, 15, 15, 15, 15, 6, 6, $FF, $FF, $FF, $FF, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
-        .byte 6, 6, 15, 15, 15, 15, 6, 6, $FF, $FF, 6, $FF, $FF, $FF, 12, 11, 11, 11, 11, 11, 11, 11, 11, 12
-        .byte 6, 6, 6, 6, 6, 6, 6, 6, $FF, $FF, 6, 6, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
-        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, 6, 6, $FF, 12, 11, 11, 11, 11, 11, 11, 11, 11, 12
-        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, 6, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
-        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, $FF, $FF, $FF, 12, 13, 12, 12, 12, 12, 12, 12, 12, 12
+; the picture: a disk, an arrow, the big drive: the ROM's line characters,
+; reversed: their lines black, the cell's colour around them
+PIC_W = 30
+PIC_H = 7
+PIC_ROW = 3
+PIC_COL = 5
+LED     = COLRAM + (PIC_ROW+5)*40 + PIC_COL+20
+pic_c:  ; the characters
+        .byte $CF,$F7,$CF,$F7,$F7,$F7,$D0,$F7,$D0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0
+        .byte $F4,$A0,$CC,$EF,$EF,$20,$FA,$A0,$EA,$A0,$A0,$A0,$A0,$A0,$5F,$A0,$A0,$A0,$CF,$F7,$F7,$F7,$F7,$F7,$F7,$F7,$F7,$F7,$F7,$D0
+        .byte $F4,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$EA,$A0,$A0,$E2,$E2,$E2,$20,$5F,$A0,$A0,$F4,$A0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$A0,$EA
+        .byte $F4,$CF,$F7,$F7,$F7,$F7,$F7,$D0,$EA,$A0,$A0,$62,$62,$62,$20,$E9,$A0,$A0,$F4,$A0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$A0,$EA
+        .byte $F4,$F4,$C0,$C0,$C0,$C0,$C0,$EA,$EA,$A0,$A0,$A0,$A0,$A0,$E9,$A0,$A0,$A0,$F4,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$EA
+        .byte $F4,$F4,$C0,$C0,$C0,$C0,$C0,$EA,$EA,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$F4,$A0,$A0,$A0,$A0,$92,$95,$8E,$B6,$B4,$A0,$EA
+        .byte $CC,$CC,$EF,$EF,$EF,$EF,$EF,$FA,$FA,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$A0,$CC,$EF,$EF,$EF,$EF,$EF,$EF,$EF,$EF,$EF,$EF,$FA
+pic_k:  ; the colours
+        .byte 14,14,15,15,15,15,15,14,14,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+        .byte 14,14,15,15,15,15,15,14,14,1,1,1,1,1,1,1,1,1,15,15,15,15,15,15,15,15,15,15,15,15
+        .byte 14,14,14,14,14,14,14,14,14,1,1,1,1,1,1,1,1,1,15,15,15,15,15,15,15,15,15,15,15,15
+        .byte 14,1,1,1,1,1,1,1,14,1,1,1,1,1,1,1,1,1,15,15,15,15,15,15,15,15,15,15,15,15
+        .byte 14,1,1,1,1,1,1,1,14,1,1,1,1,1,1,1,1,1,15,15,15,15,15,15,15,15,15,15,15,15
+        .byte 14,1,1,1,1,1,1,1,14,1,1,1,1,1,1,1,1,1,15,15,13,15,15,15,15,15,15,15,15,15
+        .byte 14,1,1,1,1,1,1,1,14,1,1,1,1,1,1,1,1,1,15,15,15,15,15,15,15,15,15,15,15,15
 
         .segment "BSS"
 fcb:     .res FC_N
+flf:     .res 1                 ; LF_FILE or LF_OUT
+more:    .res 1                 ; the file goes on past FBUF, open
+parts:   .res 1                 ; it is a long one
+led:     .res 1                 ; not 0: the copying page; bit 7 the light
 cbuf:    .res 40                ; a command, a file's name
 stbuf:   .res 40                ; the drive's answer
 stb2:    .res 40

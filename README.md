@@ -117,6 +117,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **INSTALLER's look** (the user: "copying screen in installer is ugly", "a better job with graphics at the top"): the disk, the arrow and the drive drawn in lines, COPYING centred with room above it, the drive's light blinking while it copies.
+- **`make u64` builds again**: its DISKUTIL (PROBE in it, 37151 bytes) was more than INSTALLER could copy; INSTALLER now copies a file over 31744 bytes in parts (to 63488), its sum still checked ([docs/INSTALL.md](docs/INSTALL.md)).
 - **PATCH64 0.01** ([docs/PATCH64.md](docs/PATCH64.md); the user: "let's make patch64 first"): BASIC and the KERNAL copied to RAM and changed by `.PATCH` files, checked before anything is written; `/G NAME` makes a patch file of your own changes. With it: COLOURS, PROMPT, DEVICE8 and BANNER ("a simple patch which changes the logon banner to something else"). `HELP PATCH64`. imon 0.17, CLI, Bench, xdos64 and the apps put the ROMs back when started on a patched machine.
 - **BOOT, a command** ([docs/CLI.md](docs/CLI.md#commands); the user: "create a CLI command boot, which can boot either a .prg file or a disk image", "should basically work the same ways as in bench"): `BOOT NAME` resets the machine and runs the program; `BOOT GAME.D64` puts the image in drive 8 and boots it; `BOOT` boots the disk in drive 8. The stub is Bench's (`common/bootstub.inc`).
 - **ORGEL's SLIDE** ([docs/ORGEL.md](docs/ORGEL.md#step-4-as-built); the user: "add slide on/off button, like one on synths"): C= + L or its button: each note slides from the one before it, the arpeggiator's and the sequencer's too. In the setups.

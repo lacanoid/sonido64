@@ -49,7 +49,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
-- **Limits**: a file is at most 31744 bytes (the build checks; CALC is 30242), the list 4351.
+- **Limits**: a file over 31744 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
 
 ## What was missing (checked in the code before home, 0.83)
 
