@@ -40,6 +40,7 @@ ap_load:
         lda #ta_rlen
         ldx #<txt_apps
         ldy #>txt_apps
+        jsr hm_name
         jsr SETNAM
         lda mb_drive
         sta ap_drv

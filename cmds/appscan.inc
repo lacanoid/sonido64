@@ -70,6 +70,7 @@ img_load:
         lda #T_W_N-4
         ldx #<t_apps_f
         ldy #>t_apps_f
+        jsr hm_name
         jsr SETNAM
         lda #1
         ldx drive
@@ -300,10 +301,17 @@ op_next:
 dir_read:
         lda #0
         sta nfiles
+        lda drive               ; (home's folder, wherever the drive is)
+        jsr hm_ok
         lda #1
         ldx #<t_dollar
         ldy #>t_dollar
-        jsr open2
+        bcs :+
+        lda #T_DIRH_N
+        ldx #<t_dirh
+        ldy #>t_dirh
+        jsr hm_name
+:       jsr open2_0
         bcs close2
 @line:  jsr getline             ; (the header line: no PRG after its
         bcs close2              ;  name)
@@ -313,7 +321,27 @@ dir_read:
 
 ; open2: the file A/X/Y names (SETNAM's) opened as 2 on the drive for
 ; reading, its address read; carry set when it is not there
-open2:  jsr SETNAM
+; (a bare name: in home, when home is on the drive); open2_0: as named
+open2:  sta o2_n
+        stx hm_r+1
+        sty hm_r+2
+        lda drive
+        jsr hm_ok
+        ldx hm_r+1
+        lda o2_n
+        bcs open2_0
+        ldy #0                  ; "//:" and the name, hm_name's path in
+:       jsr hm_r
+        sta o2_nm,y
+        iny
+        cpy o2_n
+        bcc :-
+        lda o2_n
+        adc #2                  ; (carry set: 3)
+        ldx #<t_root
+        ldy #>t_root
+        jsr hm_name
+open2_0: jsr SETNAM
         ldy #0
         jsr open_ch
         bcs @r
@@ -668,10 +696,12 @@ put:    sty d_y
 save:   lda #T_SCR_N            ; S//:-APPS (its answer not looked at)
         ldx #<t_scr
         ldy #>t_scr
+        jsr hm_name
         jsr cmd_status
         lda #T_W_N
         ldx #<t_apps_f
         ldy #>t_apps_f
+        jsr hm_name
         jsr SETNAM
         ldy #2
         jsr open_ch
@@ -814,10 +844,20 @@ cmd_status:
         lda d_ok
         rts
 
+HM_NAMES = 1
+HM_DEV   = drive
+        .include "home.inc"     ; (run64 in a folder: -APPS there)
+
+        .segment "CODE"         ; (written: the name after it)
+t_root:   .byte "//:"           ; (open2)
+o2_nm:    .res NAME_LEN
+
         .segment "RODATA"
 t_kinds:  .byte ".,+!#"         ; the kinds read: documents, letters
 t_r64:    .byte ".R64"
 t_dollar: .byte "$"
+t_dirh:   .byte "$//:*"
+T_DIRH_N = * - t_dirh
 t_put:                          ; (put_n)
 t_stub:   .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
 T_STUB_N = * - t_stub
@@ -830,6 +870,7 @@ T_SCR_N = * - t_scr
 T_W_N = * - t_apps_f
 
         .segment "BSS"
+o2_n:     .res 1
 nfiles:   .res 1                ; the .R64 files
 f_len:    .res MAX_FILES        ;  each one's name's length
 f_names:  .res MAX_FILES*NAME_LEN

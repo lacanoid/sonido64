@@ -21,7 +21,7 @@ SHELL_ID = 'A'
 .ifdef C128
 INFO_BUF = $3A00                ; (CLI128: after its BSS, c128/cli.cfg)
 .else
-INFO_BUF = $2900
+INFO_BUF = $2A00
 .endif
 
 ; "!" runs the previous command line again (docs/SHELL.md); the line is
@@ -33,5 +33,5 @@ HIST = 1
 ; kept outside CLI (bst: in CLI's copy in the REU, and at MEM_BATKEEP)
 .ifndef C128
 BATCH = 1
-BAT_BUF = $3000
+BAT_BUF = $3100
 .endif

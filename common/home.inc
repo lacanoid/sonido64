@@ -1,0 +1,168 @@
+; ===========================================================================
+; home.inc - home: the folder run64 is installed in on a big drive
+; (docs/INSTALL.md, Home). A system on a disk of its own (the .d81) has
+; none, and nothing here changes a name then.
+;
+; HOME (MEM_HOME, $03EE-$03FB, the tape buffer's end after the launcher:
+; 14 bytes; a reset clears it, a program that uses the tape buffer loses
+; it with the launcher):
+;   HM_MARK  "H" when the rest is there
+;   HM_DRV   the drive
+;   HM_LEN   the path's length
+;   HM_PATH  the path from the partition's root, its last "/" with it
+;            ("RUN64/", "C64/RUN64/"): HM_MAX bytes
+; Set by RUN64 and the root's starters (cmds/home64.s) from the field in
+; their files (hm_field), which INSTALLER fills; so "//:NAME" on that
+; drive, the system's own file, becomes "//RUN64/:NAME".
+;
+; What the includer asks for (no zero page; not on a C128: no HOME there):
+;   (always)        hm_ok     A = a drive: carry clear when home is on it
+;                             (A kept; X lost)
+;   HM_LINE  = 1    hm_line   A = the program's drive: the command line in
+;                             BUF starting "//:" gets the path (k_len and
+;                             COUNT, the same before, with it; keep.inc);
+;                             HM_SURE: it does start so, and is short:
+;                             not looked at
+;   HM_NAMES = 1    hm_name   A, X/Y a name as SETNAM takes it, on drive
+;                             HM_DEV (a variable): the same with the path
+;                             before its ":" (at HM_BUF, default BUF), or
+;                             as it was
+;   HM_FIELD = 1    hm_field  the file's field ("HOME:", the length, the
+;                             path); hm_set: A = the drive: HOME from it
+;                             (length 0: none)
+; ===========================================================================
+
+.ifndef HM_MARK
+HM_MARK = MEM_HOME
+HM_DRV  = MEM_HOME+1
+HM_LEN  = MEM_HOME+2
+HM_PATH = MEM_HOME+3
+HM_N    = MEM_HOME_END - MEM_HOME + 1
+HM_MAX  = HM_N - 3
+HM_SET  = 'H'
+.endif
+
+.ifndef HM_NOCODE
+.ifdef HM_OKCODE                ; (hm_ok alone in CODE: READ)
+        .pushseg
+        .segment "CODE"
+.endif
+hm_ok:  cmp HM_DRV
+        bne @no
+        ldx HM_MARK
+        cpx #HM_SET
+        bne @no
+        clc
+        rts
+@no:    sec
+        rts
+.ifdef HM_OKCODE
+        .popseg
+.endif
+
+.ifdef HM_LINE
+hm_line:
+        jsr hm_ok
+        bcs @r
+.ifndef HM_SURE
+        lda BUF+2
+        cmp #':'
+        bne @r
+.endif
+        lda #88                 ; from the ":" on, the path's length to
+        tax                     ;  the right (BUF: 89 bytes)
+        sec
+        sbc HM_LEN
+        tay
+:       lda BUF,y
+        sta BUF,x
+        dex
+        dey
+        cpy #1
+        bne :-
+.ifndef HM_SURE
+        sty BUF+88              ; (cut: it ends)
+        dec BUF+88
+.endif
+        ldy HM_LEN
+:       lda HM_PATH-1,y
+        sta BUF+1,y
+        dey
+        bne :-
+        lda k_len
+        clc
+        adc HM_LEN
+        sta k_len
+        sta COUNT
+@r:     rts
+.endif
+
+.ifdef HM_NAMES
+.ifndef HM_BUF
+HM_BUF = BUF
+.endif
+.ifdef HM_NAMECODE              ; (hm_name alone in CODE: Bench)
+        .pushseg
+        .segment "CODE"
+.endif
+hm_name:
+        sta hm_n
+        stx hm_r+1
+        sty hm_r+2
+        lda HM_DEV
+        jsr hm_ok
+        bcs @as
+        ldx #0
+        ldy #0
+@c:     jsr hm_r
+        iny
+        cmp #':'
+        bne @s
+        sty hm_y                ; the path, then the ":"
+        ldy #0
+:       lda HM_PATH,y
+        sta HM_BUF,x
+        inx
+        iny
+        cpy HM_LEN
+        bne :-
+        ldy hm_y
+        lda #':'
+@s:     sta HM_BUF,x
+        inx
+        cpy hm_n
+        bne @c
+        txa
+        ldx #<HM_BUF
+        ldy #>HM_BUF
+        rts
+@as:    lda hm_n
+        ldx hm_r+1
+        ldy hm_r+2
+        rts
+hm_r:   lda $FFFF,y
+        rts
+hm_n:   .byte 0
+hm_y:   .byte 0
+.ifdef HM_NAMECODE
+        .popseg
+.endif
+.endif
+
+.ifdef HM_FIELD
+hm_field: .byte "HOME:"         ; (INSTALLER finds it by this)
+hm_flen: .byte 0
+hm_fpath: .res HM_MAX, 0
+hm_set: sta HM_DRV
+        ldx #HM_MAX
+:       lda hm_flen,x
+        sta HM_LEN,x
+        dex
+        bpl :-
+        tax                     ; (the length: 0, no home)
+        beq :+
+        ldx #HM_SET
+:       stx HM_MARK
+        rts
+.endif
+.endif

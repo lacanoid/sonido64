@@ -76,7 +76,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.33"
+.define MIDIPLAY_VERSION "0.34"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -1133,8 +1133,15 @@ load_lib:
         lda llen
         sta nlen
         jsr lib_rd
+        bcc :+
+        lda drive               ; not there: in run64's folder (home.inc)
+        jsr hm_ok
         bcs @none
-        jsr lib_check
+        inc hm_f                ; (set_name: its path)
+        jsr lib_rd
+        dec hm_f                ; (carry kept)
+        bcs @none
+:       jsr lib_check
         bcs @bad
         jsr draw_lib
         lda #<txt_libok
@@ -1749,6 +1756,8 @@ close_file:
 
 ; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
 ; name, and ",U" on the second try
+        .include "home.inc"     ; (hm_ok)
+hm_f:   .byte 0                 ; 1: load_lib's second try, home's
 set_name:
         ldy #0
 :       cpy nlen
@@ -1760,12 +1769,28 @@ set_name:
         ldx #0                  ; (a colon: as it is)
         ldy #0
         beq @name
-:       lda #'0'
+:       ldx #2
+        ldy #0
+        lda hm_f
+        beq @own
+        lda #'/'                ; GM.IN64 in run64's folder: //RUN64/:
+        sta cmdbuf
+        sta cmdbuf+1
+:       lda HM_PATH,y
+        sta cmdbuf,x
+        inx
+        iny
+        cpy HM_LEN
+        bne :-
+        lda #':'
+        sta cmdbuf,x
+        inx
+        ldy #0
+        beq @name
+@own:   lda #'0'
         sta cmdbuf
         lda #':'
         sta cmdbuf+1
-        ldx #2
-        ldy #0
 @name:  cpy nlen
         beq :+
         lda nbuf,y
@@ -5793,7 +5818,9 @@ dlen:      .res 1               ;  its drive
 ddrive:    .res 1
 lib_own:   .res 1               ; not 0: LIB holds a file's own (def_load)
 stbuf:     .res 40              ; (0.28: from BSS2, room for the cuts; set
-cmdbuf:    .res NAME_MAX+4      ;  before used, the main loop's)
+                                ;  before used, the main loop's)
+cmdbuf     = BUF                ; (0.34: home's path in it too; the arguments
+                                ;  are read first thing)
 kb_v:      .res 1
 kb_c:      .res 1
 kb_y:      .res 1

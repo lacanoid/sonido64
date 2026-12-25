@@ -66,7 +66,8 @@ PB_PART  = PB_FOPN+2            ; the drive's partition (parts.inc: pt_cur,
 PB_PHAS  = PB_PART+1            ;  pt_has, pt_nm)
 PB_PNM   = PB_PHAS+1
 PB_LEN   = PB_PNM+NAMEW
-        .assert PB_LEN <= 256, error, "persist.inc: the block is a page"
+PB_HOME  = PB_LEN               ; HOME (home.inc), not in the sum: hm_back
+        .assert PB_HOME+HM_N <= 256, error, "persist.inc: the block is a page"
 
 ; ps_keep: back from a program, without the REU: into the fake folder it
 ; was run from (KEEP, keep_place; 0.61); else to `to`
@@ -187,7 +188,8 @@ ps_start:
         sta drive
         jsr ps_clr
         jmp @rd
-@plain: lda back                ; back from a program, without the REU:
+@plain: jsr hm_nav              ; (run64 in a folder: there)
+        lda back                ; back from a program, without the REU:
         beq @rd                 ;  into the fake folder it was run from
         ps_keep @rd
         jmp @rd
@@ -198,6 +200,7 @@ ps_done:
         .else
 ; ps_start (without MB_PERSIST, the small Bench): KEEP's few bytes only
 ps_start:
+        jsr hm_nav              ; (run64 in a folder: there)
         lda back
         beq @r
         ps_keep @r
@@ -425,6 +428,7 @@ ps_now: lda TIME+1
 ; ps_rput: the block made, and kept in the REU (with one)
 ps_rput:
         jsr ps_fill
+        jsr hm_keep
         lda ps_on
         beq @r
         jsr ps_rxn
@@ -607,6 +611,7 @@ ps_dwrite:
         lda #ps_scrn
         ldx #<ps_scr
         ldy #>ps_scr
+        jsr hm_name
         jsr cmd_status
         lda d_n                 ; (no drive: no answer at all)
         beq @x
@@ -1147,6 +1152,7 @@ ps_dload:
 ps_fnam: lda #ps_fnn
         ldx #<ps_fn
         ldy #>ps_fn
+        jsr hm_name
         jsr SETNAM
         lda #1
         ldx drive

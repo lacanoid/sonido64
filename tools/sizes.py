@@ -292,9 +292,9 @@ def regions(p, sg):
         r.append((0x3800, 0x4000, 'font 2048', 'font') if 'FONT' in sg and sg['FONT'][1] else (0x3800, 0x4000, 'unused', 'other'))
         be = end('BSS')
         r += [(0x4000, 0x4C00, 'loaded, copied away', 'other'),
-              (0x4C00, be, f'BSS {be - 0x4C00}', 'bss'), (be, 0x7400, f'BSS room {0x7400 - be}', 'room')]
-        he = end('HICODE') if 'HICODE' in sg and sg['HICODE'][1] else 0x7400
-        r.append((0x7400, he, f'high code {he - 0x7400}', 'used'))
+              (0x4C00, be, f'BSS {be - 0x4C00}', 'bss'), (be, 0x7300, f'BSS room {0x7300 - be}', 'room')]
+        he = end('HICODE') if 'HICODE' in sg and sg['HICODE'][1] else 0x7300
+        r.append((0x7300, he, f'high code {he - 0x7300}', 'used'))
         hb = end('HIBSS') if 'HIBSS' in sg and sg['HIBSS'][1] else he
         if hb > he:
             r.append((he, hb, f'listing {hb - he}', 'bss'))

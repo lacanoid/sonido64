@@ -113,6 +113,11 @@ start:  tsx                     ; X returns to BASIC from here
         sta BLNSW               ;  blink until CHRIN turns it on
         cli
 .endif
+.ifdef BATCH
+        lda k_shdev             ; (home's CLI.APP: from its own drive)
+        sta sh_drive
+        jsr hm_back
+.endif
 .ifdef AMON
         jsr load_info
         lda k_state             ; the current drive (k_dev: the program's)
@@ -349,6 +354,17 @@ cmd_run:
         jsr spec                ; *: or 8: before the name: ldev
 .endif
         ldx #0                  ; X: in BUF
+.ifdef BATCH
+        lda sp_h                ; *: in a folder: "//:" first (hm_line
+        beq :+                  ;  puts the path in)
+        lda #'/'
+        sta BUF
+        sta BUF+1
+        lda #':'
+        sta BUF+2
+        ldx #3
+:
+.endif
         lda line,y
         cmp #'"'
         bne @plain
@@ -369,7 +385,15 @@ cmd_run:
         inx
         iny
         bne @plain
-@named: cpx #17
+@named:
+.ifdef BATCH
+        txa                     ; ("//:" not counted)
+        sec
+        sbc sp_h
+        cmp #17
+.else
+        cpx #17
+.endif
         bcc :+
         lda #<txt_long
         ldy #>txt_long
@@ -383,7 +407,13 @@ cmd_run:
         iny
         bne :-
 .ifdef AMON
-:       jsr args_mask           ; the switches for the program, ARG_MASK
+:
+.ifdef BATCH
+        lda ldev
+        jsr hm_line
+        jsr hm_keep
+.endif
+        jsr args_mask           ; the switches for the program, ARG_MASK
         jsr tmpl_q              ; NAME ?: its template, not run
 .ifdef BATCH
         jsr bt_prog             ; the batch's state kept, and the line

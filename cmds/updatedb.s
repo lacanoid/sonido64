@@ -35,7 +35,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define UPDATEDB_VERSION "0.07"
+.define UPDATEDB_VERSION "0.08"
 .define ARGS_TEMPLATE "DRIVE/N,/D/N,/Q"
 
 COL_WORDS = 11                  ; a report line: the name, then from here
