@@ -39,6 +39,9 @@ ULT_OLDFW = 0
 MB_ULT_BUILTIN = 0
 .endif
 ULT_XDOS = !MB_ULT_BUILTIN
+.if MB_ULT_BUILTIN              ; an image goes on the Ultimate's drive with
+ULT_LOWDRV = 1                  ;  the lower number (8), A or B (ult.inc)
+.endif
 
 .ifndef MB_TRIANGLES            ; the fake folders' disclosure triangles
 MB_TRIANGLES = 1        ;  (SPACE, + and -)

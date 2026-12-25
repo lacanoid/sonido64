@@ -57,6 +57,7 @@ IRQ_LINE = RS_TOP               ; the top border: the IRQ (about 1000
 
 KEY_RETURN = $0D
 KEY_SRETURN = $8D               ; SHIFT + RETURN
+KEY_SB = $C2                    ; SHIFT + B
 KEY_DOWN = $11
 KEY_UP  = $91
 KEY_RIGHT = $1D
@@ -1270,10 +1271,7 @@ file_icon:
 ; then drive 8 is shown: its programs run as from any disk. Elsewhere
 ; (sd2iec): gone into with CD.
 k_image:
-        lda mk
-        beq @cd
-        lda UCI_IEC_ID          ; the software IEC drive's number
-        cmp drive
+        jsr img_iec
         beq @mount
 @cd:    jsr k_cd                ; refused (a 1541: 31; a drive with
         lda d_ok                ;  folders only: 62, 71): said plainly
@@ -1333,6 +1331,16 @@ k_image:
         cpx uci_sn
         bcc :-
 @end:   jmp msg_end
+
+; img_iec: Z set when the drive shown is an Ultimate's software IEC drive
+img_iec:
+        lda mk
+        beq :+
+        lda UCI_IEC_ID          ; its number
+        cmp drive
+        rts
+:       lda #1
+        rts
 
 ; mounted: an image is on drive ult_drv: half a second for the drive, then
 ; that drive is shown
@@ -3993,7 +4001,7 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .endif
         .byte 'A', '.', 'M'
         .if MB_BOOT
-        .byte 'B', KEY_SRETURN
+        .byte 'B', KEY_SRETURN, KEY_SB
         .endif
         .if MB_TRIANGLES
         .byte ' ', '+', '-'
@@ -4014,7 +4022,7 @@ acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
         .endif
         .word k_view-1, k_view-1, k_menu-1
         .if MB_BOOT
-        .word k_boot-1, k_boot-1
+        .word k_boot-1, k_boot-1, k_bdisk-1
         .endif
         .if MB_TRIANGLES
         .word k_fold-1, k_fopen-1, k_fclose-1

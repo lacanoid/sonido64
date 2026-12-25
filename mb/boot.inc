@@ -17,6 +17,13 @@
 ; program to $0801 (LOAD"NAME",8), sets BASIC's pointers and RUNs it.
 ; Nothing of ours stays: KEEP's "SH" and the nucleus's "XD" are cleared
 ; first, so no shell or core is found there and nothing comes back.
+;
+; A whole disk (0.82; B on a disk image, SHIFT + B: the disk in drive 8):
+; the same reset, but the stub types LOAD":*",8,1 and RUN, as a hand
+; would: the line on the screen, RETURN, RUN, RETURN in the keyboard
+; buffer, then BASIC's own READY. Nothing of ours is in the way of a file
+; that loads over the tape buffer or the vectors, and JiffyDOS's BASIC
+; does its own work. ":*", not "*": on a 1541 that is the last file loaded.
 ; ===========================================================================
 
         .segment "HICODE2"
@@ -30,6 +37,9 @@ k_boot: lda nfiles
         lda f_flag,x
         cmp #FD_FLAG            ; (a fake folder)
         beq @no
+        jsr is_image            ; a disk image: the whole disk
+        jcs k_bimg
+        ldx sel
         lda f_type,x
         cmp #'P'
         bne @no
@@ -63,9 +73,14 @@ k_boot: lda nfiles
 boot_go:
         .if MB_TURBO
         jsr tb_run              ; its speed (TURBO AUTO: its H), set by the
-        pha                     ;  loader after its LOAD (bl_spd)
+                                ;  loader after its LOAD (bl_spd)
+        .endif
+boot_2:                         ; (A the speed)
+        .if MB_TURBO
+        pha
         .endif
         jsr sys_back            ; the screen and the IRQ as BASIC knows them
+        jsr sid_off             ; (every SID; the reset clears $D418 only)
         jsr l_keys              ; the keys let go (SHIFT + RETURN)
         sei
         lda #0
@@ -74,8 +89,9 @@ boot_go:
         tax
 :       lda bs_img,x            ; the stub to CART_COLD
         sta CART_COLD,x
+        lda bs_img+BS_N-256,x   ; (over a page: its last 256 bytes too)
+        sta CART_COLD+BS_N-256,x
         inx
-        cpx #BS_N
         bne :-
         ldx k_len
         cpx #BL_NAME+1
@@ -118,12 +134,31 @@ bs_cold:
         jsr INITMS
         ldx #$FB
         txs
+        ldx BS_LEN              ; no name: the disk
+        beq bs_disk
         ldx #BL_N               ; (over 128: not BPL)
 :       lda bs_ld-1,x
         sta TBUFFR-1,x
         dex
         bne :-
         jmp bl_go
+bs_disk:                        ; (X 0)
+:       lda bs_txt,x            ; LOAD":*",8,1 where the cursor is after
+        beq :+                  ;  READY
+        jsr CHROUT
+        inx
+        bne :-
+:       ldx #BS_KEYN
+        stx NDX
+:       lda bs_key-1,x
+        sta KEYD-1,x
+        dex
+        bne :-
+        ldx #$80                ; as BASIC's cold start ends: READY.
+        jmp (IERROR)
+bs_txt: .byte 13, 13, "LOAD", $22, ":*", $22, ",8,1", KEY_UP, KEY_UP, 0
+bs_key: .byte 13, "RUN", 13
+BS_KEYN = * - bs_key
 bs_ld:
         .org TBUFFR
 bl_go:  lda #$80                ; SEARCHING FOR, LOADING, as typed
@@ -199,7 +234,66 @@ BS_SPD  = bs_ld + bl_spd - bl_go
         .endif
 BS_NAME = bs_ld + bl_name - bl_go
         .assert BL_N <= 192, error, "the boot loader is longer than the tape buffer"
-        .assert BS_N <= 256, error, "the boot stub is longer than a page"
+        .assert BS_N >= 256 && BS_N <= 512, error, "the boot stub: copied as two pages, overlapping"
+
+        .segment "CODE"         ; (HICODE2 is nearly full)
+; k_bimg: B, the file menu's BOOT on a disk image: on an Ultimate's IEC
+; drive mounted, as RETURN does, on the Ultimate's drive that is 8; an
+; image in drive 8 (sd2iec) gone into; then the machine reset and the
+; disk's first program loaded and run. The disk's directory is read on the
+; way (k_image): not read, no boot, the drive's words stay
+k_bimg: jsr img_iec
+        beq :+
+        lda drive
+        cmp #8
+        beq :+
+        lda #<txt_bt8
+        ldx #>txt_bt8
+        jmp msg_bad
+:       jsr bt_keep
+        lda #0                  ; (1 when k_image has read the disk)
+        sta d_ok
+        jsr k_image
+        jmp bt_disk
+; k_bdisk: SHIFT + B: the disk in drive 8
+k_bdisk:
+        jsr bt_keep
+        ldx #8
+        jsr set_drive
+bt_disk:
+        lda d_ok
+        beq bt_r
+        lda drive               ; (mounted on another drive)
+        cmp #8
+        beq :+
+        lda #<txt_bt9
+        ldx #>txt_bt9
+        jmp msg_bad
+:       lda #0
+        sta k_len               ; (no name: the disk)
+        .if MB_TURBO
+        ldx mk                  ; 1 MHz, as after a reset
+        cpx #MK_U64
+        bne :+
+        sta tb_spd
+        sta U64_TURBO
+:
+        .endif
+        jmp boot_2
+; bt_keep: the place kept as on quitting, before the disk in drive 8
+; (Bench's own, maybe) is changed
+bt_keep:
+        lda #SFX_ACTIVATE
+        jsr snd_play
+        .if MB_PERSIST
+        jsr busy_on
+        jsr ps_quit
+        jsr busy_off
+        .endif
+bt_r:   rts
+txt_bt8: stext "BOOT: THE IMAGE MUST BE ON DRIVE 8"
+txt_bt9: stext "BOOT: NO ULTIMATE DRIVE IS NUMBER 8"
+        .segment "HICODE2"
         .endif
 
         .if MB_LETTERS
