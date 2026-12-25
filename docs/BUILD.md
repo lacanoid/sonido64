@@ -5,7 +5,7 @@ The `Makefile` builds the programs; **what goes on each disk, in which order, is
 | Manifest | Image | On the Ultimate |
 | --- | --- | --- |
 | `main.disk` | build/sonido64.d81 | run64-main.d81 |
-| `cli.disk`, `midi.disk`, `languages.disk`, `c128.disk` | build/NAME.d81 | run64-NAME.d81 |
+| `cli.disk`, `midi.disk`, `lessons.disk`, `languages.disk`, `c128.disk` | build/NAME.d81 | run64-NAME.d81 |
 | `plain.disk` | build/plain.d64 (its programs in build/plain) | run64-plain.d64 |
 
 Groups that several disks share are `disks/NAME.group`, put in with `include`: `texts`, `help`, `bin` (the shells and commands), `c128` (C128 mode's programs), `system`, `langs` (the languages' folders). The main disk's last line, `install`, makes [`INSTALL.INF`](INSTALL.md#installer-as-built-001), the list INSTALLER copies by, from the files above it: a file added to the disk is in it.
@@ -28,7 +28,7 @@ if DEV ... end                 when DEV is set (not empty or 0); if DISK=languag
 
 A source with a `/` is from the repository's top (`data/midi/test/elytra.mid`), else built (`build/`, or `build/plain` for the plain disk). `#` starts a comment. The make variables a manifest can see: `DEV` (DRVPROBE on the DEV disks), `FEEDBACK` (FBLINE), `VOLNAME`, `DISK` (the manifest's name).
 
-**A program to a disk**: its build rule in the Makefile as before (a command in `cmds/`: `CMD_PRGS`, [APPS.md](APPS.md)), then a line in the disk's manifest where it should show. A disk's own `-APPS` list is still made in the Makefile (`R64S`, `CLI_APPS`, `MIDI_APPS`, `PLAIN_R64S`).
+**A program to a disk**: its build rule in the Makefile as before (a command in `cmds/`: `CMD_PRGS`, [APPS.md](APPS.md)), then a line in the disk's manifest where it should show. A disk's own `-APPS` list is still made in the Makefile (`R64S`, `CLI_APPS`, `MIDI_APPS`, `LESSONS_APPS`, `PLAIN_R64S`).
 
 ## Not in manifests
 

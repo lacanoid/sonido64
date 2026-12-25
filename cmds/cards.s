@@ -28,7 +28,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define CARDS_VERSION "0.01"
+.define CARDS_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2774,10 +2774,22 @@ chord_show:
         lda crd_root
         cmp hd_root
         bne @no
-        jmp is_right
-@no:    lda crd_n                ; (not all fingers down yet?)
-        cmp hd_n
-        bcc @r
+        lda hd_n                ; HOLD C/E: the lowest note too (bits 4-7:
+        lsr a                   ;  1-12, C 1; 0: any)
+        lsr a
+        lsr a
+        lsr a
+        beq :+
+        sbc #0                  ; (carry clear: one less)
+        cmp crd_bass
+        bne @no
+:       jmp is_right
+@no:    lda hd_n                 ; (not all fingers down yet?)
+        and #$0F
+        cmp crd_n
+        beq :+
+        bcs @r
+:
         lda #<txt_nochord
         ldy #>txt_nochord
         bit cs_no
@@ -4317,7 +4329,7 @@ cs_t:      .res 2
 hold_on:   .res 1               ; HOLD: a chord wanted
 hd_root:   .res 1
 hd_type:   .res 1
-hd_n:      .res 1
+hd_n:      .res 1               ;  its notes; bits 4-7 its bass + 1, or 0
 rc_st:     .res 1               ; RECORD: 1 armed, 2 going on
 rc_n:      .res 1               ;  the notes, the time of each to the next,
 rc_nt:     .res RC_MAX          ;  how long it sounded

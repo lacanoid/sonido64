@@ -5,7 +5,7 @@
     python3 tools/stack.py lessons/pitch.txt build/pitch.crd
     python3 tools/stack.py --list lessons/pitch.txt      its cards and their sizes
 
-`make` does the first for the stacks in `disks/main.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, (a warning) no row between a button and a text, a question nobody can answer.
+`make` does the first for the stacks in `disks/main.disk` and `disks/lessons.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, (a warning) no row between a button and a text, a question nobody can answer.
 
 ## The text
 
@@ -50,7 +50,7 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
 | `WANT C-5`, `WANT C`, `WANT HEARD`, `WANT +7` | the next notes played are judged: that note, in any octave, the last one asked, so many semitones from it; a miss says which way to go |
-| `HOLD Am` | a chord held on the piano, in any octave or inversion: a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
+| `HOLD Am`, `HOLD C/E` | a chord held on the piano, in any octave or inversion, or with that note the lowest (from CARDS 0.02; an older one takes any inversion): a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 

@@ -137,6 +137,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 
 17 cards, 25 phrases, five questions, 7.8 KB (2026-12-25): one phrase and its four ends (V I, V, IV I, V vi), why V pulls, one tune over two basses, two halves as comma and full stop, the lifted 7 of the minor, an end for the user's own motif (recorded here). Questions: over or not, strong or soft, which of the four, end the phrase with C, then with Am. Nothing new in CARDS. The curriculum's disk 1 is complete.
 
+### INVERSIONS, the ninth stack
+
+15 cards, 25 phrases, six questions, 6.0 KB (2026-12-25), the first of the curriculum's disk 2: one row of chords jumping and stepping, a chord turned three times, the positions and their names (`C/E`), the chord on three basses, a bass that walks down the scale, the nearest F and G, C/G before an end. Questions: play C/E, C/G, the nearest F and G; which note is the lowest; jumping or stepping.
+
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
 | Question | Decided |

@@ -1,0 +1,312 @@
+; INVERSIONS: the ninth stack of lessons, the first of the curriculum's
+; disk 2 (docs/CURRICULUM.md): a chord turned so that another of its notes
+; is at the bottom; its names, how each sounds, a bass line made of them,
+; and the shortest way from chord to chord.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK INVERSIONS
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- the same four chords, twice
+
+PHRASE JUMPY  T100 L2 O4 (CEG)(FA>C)<(GB>D)<(CEG)1
+PHRASE NEAR   T100 L2 O4 (CEG)(CFA)(<B>DG)(CEG)1
+
+; ---- one chord, turned
+
+PHRASE TURN   T92 L2 O3 (CEG)(EG>C)<(G>CE)(CEG)1
+PHRASE POS0   T108 L4 O4 CEG(CEG)2.
+PHRASE POS1   T108 L4 O4 EG>C<(EG>C)2.
+PHRASE POS2   T108 L4 O3 G>CE<(G>CE)2.
+
+; ---- the same chord on three basses
+
+PHRASE ONC
+  A: T92 @"BASS" O2 C1
+  B: @"MID" O4 (EG)1
+PHRASE ONE
+  A: T92 @"BASS" O2 E1
+  B: @"MID" O4 (CG)1
+PHRASE ONG
+  A: T92 @"BASS" O2 G1
+  B: @"MID" O4 (CE)1
+
+; ---- a bass that jumps, a bass that walks
+
+PHRASE ROOTS
+  A: T104 @"BASS" L2 O2 CGA>C<F>C<DG>C1
+  B: @"MID" L2 O4 (EG)(DG)(CE)(CE)(<A>C)(<G>C)(<FA>)(<B>D)(<G>E)1
+PHRASE WALK
+  A: T104 @"BASS" L2 O3 C<BAGFEDG>C1
+  B: @"MID" L2 O4 (EG)(DG)(CE)(CE)(<A>C)(<G>C)(<FA>)(<B>D)(<G>E)1
+
+; ---- C over G before the end
+
+PHRASE PLAINV
+  A: T84 @"BASS" L2 O2 FG>C1
+  B: @"MID" L2 O4 (<A>F)(<B>D)(<E>C)1
+PHRASE GRAND
+  A: T84 @"BASS" L2 O2 FGG>C1
+  B: @"MID" L2 O4 (<A>F)(CE)(<B>D)(<E>C)1
+
+; ---- one step at a time
+
+PHRASE CTOF   T92 L2 O4 (CEG)(CFA)1
+PHRASE CTOG   T92 L2 O4 (CEG)(<B>DG)1
+
+; ---- the questions
+
+PHRASE QR1    =ROOT T92 L4 O4 CEG(CEG)2
+PHRASE QR2    =ROOT T92 L4 O4 CD#G(CD#G)2
+PHRASE QF1    =THIRD T92 L4 O4 EG>C<(EG>C)2
+PHRASE QF2    =THIRD T92 L4 O4 D#G>C<(D#G>C)2
+PHRASE QS1    =FIFTH T92 L4 O3 G>CE<(G>CE)2
+PHRASE QS2    =FIFTH T92 L4 O3 G>CD#<(G>CD#)2
+PHRASE QJ1    =JUMP T108 L2 O4 (CEG)(FA>C)<(GB>D)<(CEG)1
+PHRASE QJ2    =JUMP T108 L2 O4 (CEG)(<A>CE)(FA>C)<(GB>D)1
+PHRASE QN1    =NEAR T108 L2 O4 (CEG)(CFA)(<B>DG)(CEG)1
+PHRASE QN2    =NEAR T108 L2 O4 (CEG)(CEA)(CFA)(<B>DG)1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Two ways to go"
+  TEXT 4 3 35
+  | The same four chords, C F G C, played
+  | in two ways:
+  BUTTON 7 3 1 "One": PLAY JUMPY
+  BUTTON 7 12 2 "Two": PLAY NEAR
+  TEXT 9 3 35
+  | The first jumps about like a frog.
+  | The second hardly moves, and it
+  | sounds like music.
+  |
+  | Not one chord is different. Only the
+  | *order* of the notes is, from the
+  | bottom up. This lesson turns chords
+  | round.
+  ON OPEN: WAIT 0.5; PLAY JUMPY; WAIT; WAIT 0.5; PLAY NEAR
+
+CARD TURNIT "The bottom goes on top"
+  PIANO 2
+  TEXT 10 3 35
+  | Take C E G. Lift the lowest note an
+  | octave up, and again, and again:
+  BUTTON 13 3 F1 "Turn it": PLAY TURN
+  CHORD 15
+  TEXT 17 3 35
+  | It is C all the time. After three
+  | turns you are where you began, only
+  | an octave higher.
+  ON OPEN: SET NAMES ON; WAIT 0.5; PLAY TURN
+
+CARD NAMED "Three positions"
+  PIANO 2
+  BUTTON 10 3 F1 "Root": MARK C-4 E-4 G-4; PLAY POS0
+  BUTTON 10 14 F7 "First": MARK E-4 G-4 C-5; PLAY POS1
+  BUTTON 10 26 F2 "Second": MARK G-3 C-4 E-4; PLAY POS2
+  CHORD 12
+  TEXT 14 3 35
+  | *Root position*: C at the bottom.\
+  | *First inversion*: E at the bottom.\
+  | *Second inversion*: G at the bottom.
+  |
+  | Written C, *C/E*, *C/G*: the chord, and
+  | after the line the note under it.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY POS0; WAIT; MARK E-4 G-4 C-5; PLAY POS1; WAIT; MARK G-3 C-4 E-4; PLAY POS2
+
+CARD PLAYCE QUIZ "Play C/E"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The notes of C, with *E* the lowest.
+  | Hold all three down.
+  |
+  | The line above names what you hold.
+  | If it says C, something is still
+  | under the E.
+  ON OPEN: SET NAMES ON; SET KEYS ON; HOLD C/E
+  ON RIGHT: SAY "C/E, first inversion. > goes on."
+
+CARD PLAYCG QUIZ "Play C/G"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Now with *G* the lowest, in any
+  | octave.
+  |
+  | There is more than one way: only the
+  | bottom note counts. The two above it
+  | may stand as they like.
+  ON OPEN: SET NAMES ON; SET KEYS ON; HOLD C/G
+  ON RIGHT: SAY "C/G, second inversion. > goes on."
+
+CARD FEEL "Firm, leaning, hanging"
+  TEXT 4 3 35
+  | A chord of C, three times. Only the
+  | bass moves on:
+  BUTTON 7 3 1 "On C": PLAY ONC
+  BUTTON 7 13 2 "On E": PLAY ONE
+  BUTTON 7 23 3 "On G": PLAY ONG
+  TEXT 9 3 35
+  | On C it stands with both feet on the
+  | ground. On E it is lighter and wants
+  | to walk on. On G it hangs in the air
+  | and waits to be put down.
+  |
+  | The lowest note carries the chord.
+  | That is why the *bass* is half of the
+  | harmony.
+  ON OPEN: WAIT 0.5; PLAY ONC; WAIT; PLAY ONE; WAIT; PLAY ONG
+
+CARD BOTTOM QUIZ "Which one is below?"
+  QUESTION
+  TEXT 4 3 35
+  | A chord note by note, then all
+  | together. Which one is the lowest?
+  BUTTON 7 3 1 "The 1: root position": ANSWER ROOT
+  BUTTON 9 3 2 "The 3: first inversion": ANSWER THIRD
+  BUTTON 11 3 3 "The 5: second inversion": ANSWER FIFTH
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK QR1 QF1 QS1 QR2 QF2 QS2
+  TEXT 17 3 35
+  | Look for the big step, the fourth.
+  | On top: 3 is below. At the bottom: 5
+  | is below. None: it is the 1.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QR1 QF1 QS1 QR2 QF2 QS2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD BASSLINE "A bass that walks"
+  TEXT 4 3 35
+  | Eight chords. First the bass plays
+  | the 1 of each, then some turn:
+  BUTTON 7 3 1 "Jumping": PLAY ROOTS
+  BUTTON 7 17 2 "Walking": PLAY WALK
+  TEXT 9 3 35 GREEN
+  | C  G/B  Am  C/G  F  C/E  Dm  G
+  TEXT 11 3 35
+  | The second one goes *C B A G F E D*,
+  | down the scale. The upper voices did
+  | not change a note.
+  |
+  | Now the bass is a tune of its own.
+  | You have heard it under a hundred
+  | songs, and at every wedding.
+  ON OPEN: WAIT 0.5; PLAY ROOTS; WAIT; WAIT 0.5; PLAY WALK
+
+CARD NEARF "The shortest way"
+  PIANO 2
+  BUTTON 10 3 F1 "C to F": MARK C-4 F-4 A-4; PLAY CTOF
+  BUTTON 10 17 F7 "C to G": MARK B-3 D-4 G-4; PLAY CTOG
+  CHORD 12
+  TEXT 14 3 35
+  | C to *F/C*: the C stays, E and G go up
+  | one white key each.
+  |
+  | C to *G/B*: the G stays, C and E go
+  | down one.
+  |
+  | One finger rests, two take a step.
+  ON OPEN: SET NAMES OFF; MARK C-4 F-4 A-4; WAIT 0.3; PLAY CTOF; WAIT; MARK B-3 D-4 G-4; PLAY CTOG
+
+CARD PLAYF QUIZ "The nearest F"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C E G is marked. Go to *F* the
+  | shortest way: the C stays where it
+  | is, at the bottom.
+  |
+  | F is made of F, A and C.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 E-4 G-4; HOLD F/C
+  ON RIGHT: MARK C-4 F-4 A-4; SAY "F/C. > is the next card."
+
+CARD PLAYGB QUIZ "The nearest G"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | From C E G again, now to *G*. This
+  | time the *G* stays, on top, and the
+  | other two step down.
+  |
+  | Which note is then the lowest?
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 E-4 G-4; HOLD G/B
+  ON RIGHT: MARK B-3 D-4 G-4; SAY "G/B. > is the next card."
+
+CARD JUMPS QUIZ "Jumping or stepping?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords. Does the whole hand
+  | jump, or do the notes step?
+  BUTTON 7 3 1 "Jumping": ANSWER JUMP
+  BUTTON 7 17 2 "Stepping": ANSWER NEAR
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QJ1 QN1 QN2 QJ2
+  TEXT 13 3 35
+  | Follow the *top* note and hum it. If
+  | you can not keep up, it jumps.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QJ1 QN1 QN2 QJ2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD CURTAIN "The big curtain"
+  TEXT 4 3 35
+  | An ending: F, G, C. Then the same,
+  | with *C/G* put in before the G:
+  BUTTON 7 3 1 "Without": PLAY PLAINV
+  BUTTON 7 17 2 "With": PLAY GRAND
+  TEXT 9 3 35
+  | It hangs on the bass of G, so it has
+  | to fall into G, and G into C. Two
+  | pulls instead of one.
+  |
+  | Mozart stopped the orchestra right
+  | there, on C/G, and let the soloist
+  | show off before the end.
+  ON OPEN: WAIT 0.5; PLAY PLAINV; WAIT; WAIT 0.5; PLAY GRAND
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Four chords, and the hand stays:
+  TEXT 14 3 5 GREEN
+  | C\
+  | F/C\
+  | G/B\
+  | C
+  TEXT 14 9 10
+  | Q E T\
+  | Q R Y\
+  | M W T\
+  | Q E T
+  TEXT 19 3 35
+  | Then C, Am, F, G the same way, on
+  | your own. No jumping!
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "Chords turned round"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The lowest note names the position:\
+  | *1* root, *3* first, *5* second.
+  |
+  | *C/E* is C with E in the bass.
+  |
+  | With inversions the bass can walk,\
+  | and a chord finds the next one by\
+  | steps.
+  |
+  | Next: how every single voice walks.
+  BUTTON 20 3 1 "From the start": GO FIRST
+  BUTTON 20 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY WALK

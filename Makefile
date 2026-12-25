@@ -8,6 +8,7 @@
 #   make d81    the disk only; each disk's contents: disks/NAME.disk
 #               (tools/mkdisk.py, docs/BUILD.md)
 #   make midi   build/midi.d81: Bench, MIDIPLAY, READ and found MIDI files (data/midi/test)
+#   make lessons  build/lessons.d81: CARDS and the music lessons (lessons/)
 #   make languages  build/languages.d81: Bench, READ, the shells and FORTRAN, COBOL, APL (languages/)
 #   make kick64 build/kick64.crt (and .bin): KICK64, the boot cartridge
 #               (cart/kick64.s, docs/CARTRIDGE.md); make cart the same
@@ -93,7 +94,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
 
 all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG) $(VI128_PRG) $(PRG) $(MB_PRG) $(MB_PRG_M) $(MB_PRG_U) $(UM_PRG) $(AM_PRG) $(CMD_PRGS) $(XD_PRGS) $(TX_PRG) $(D81)
 
@@ -609,6 +610,20 @@ $(MIDI_APPS_PRG): $(MIDI_APPS:%=data/apps/%.r64.txt) $(MIDI_APPS:%=$(BUILD)/%.pr
 	python3 tools/lines.py $(BUILD)/appsmidi.txt $@
 $(MIDI_D81): $(call DISK_NEEDS,midi)
 	$(call DISK_MAKE,midi)
+
+# the lessons' disk (disks/lessons.disk): CARDS and every stack of
+# docs/CURRICULUM.md; the main disk has room for the first eight only
+LESSONS_D81 = $(BUILD)/lessons.d81
+LESSONS_APPS = cards orgel klang read prefs
+lessons: $(LESSONS_D81)
+U64_DISKS += $(LESSONS_D81)
+$(BUILD)/lessonsreadme.pet: data/lessons/readme.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+$(BUILD)/appslessons.prg: $(LESSONS_APPS:%=data/apps/%.r64.txt) $(LESSONS_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appslessons.txt $(foreach a,$(LESSONS_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
+	python3 tools/lines.py $(BUILD)/appslessons.txt $@
+$(LESSONS_D81): $(call DISK_NEEDS,lessons)
+	$(call DISK_MAKE,lessons)
 
 # the languages' disk (disks/languages.disk; languages/, its README.md):
 # Bench, the shells and READ with the three languages (their apps,

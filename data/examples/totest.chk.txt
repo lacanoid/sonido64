@@ -11,6 +11,11 @@ New: have a look first
 ----------------------
 By release, the newest first.
 
+0.85:
+[ ] LESSONS.D81: STARTS IN BENCH
+[ ] CARDS INVERSIONS: READS WELL?
+[ ] INVERSIONS 8: THE BASS WALKS
+
 0.84:
 [ ] INSTALLER: TO DRIVE 10: ____ MIN
 [ ] POWER ON, LOAD"BOOT64",10: BENCH
@@ -161,14 +166,9 @@ By release, the newest first.
 0.76:
 [ ] FORTRAN: LOAD"LIFE", RUN, G R N
     SPACE Q; NOTES SOUND MUSICAL?
-[ ] MIDI DISK: KLANG OPENS GM.IN64
-[ ] CLI128 HELP: DEL BACK, Q QUITS
-[ ] 10: RUN64 FOLDER IS LISTED
 [ ] PLAIN.D64: RUN DISK, BENCH; ITS
     MIDIPLAY, KLANG, DEMOS RUN
 [ ] MAIN.D81 AFTER PLAIN: REU BACK
-[ ] C128.D81 BOOTS CLI128
-[ ] TURBO ON: KLING MODEL RIGHT
 
 Fixed: you reported it
 ----------------------

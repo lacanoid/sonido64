@@ -31,6 +31,9 @@ FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5, ARP=6)
 # common/chordname.inc's types, in its order: the name, how many notes
 CHORDS = [('', 3), ('m', 3), ('dim', 3), ('aug', 3), ('sus4', 3), ('sus2', 3), ('7', 4), ('maj7', 4), ('m7', 4),
           ('m7b5', 4), ('dim7', 4), ('6', 4), ('m6', 4), ('m(maj7)', 4), ('7', 3), ('add9', 4), ('7sus4', 4)]
+# ... and their semitones from the root, for HOLD's bass
+CHORD_AT = [(0, 4, 7), (0, 3, 7), (0, 3, 6), (0, 4, 8), (0, 5, 7), (0, 2, 7), (0, 4, 7, 10), (0, 4, 7, 11), (0, 3, 7, 10),
+            (0, 3, 6, 10), (0, 3, 6, 9), (0, 4, 7, 9), (0, 3, 7, 9), (0, 3, 7, 11), (0, 4, 10), (0, 2, 4, 7), (0, 5, 7, 10)]
 SCALES = dict(MAJOR=(0, 2, 4, 5, 7, 9, 11), MINOR=(0, 2, 3, 5, 7, 8, 10), PENTA=(0, 2, 4, 7, 9))
 COLOURS = dict(PLAIN=0, CYAN=1, GREEN=2, YELLOW=3, GREY=4)
 FKEYS = dict(F1=0x85, F5=0x87, F7=0x88, F2=0x89, F4=0x8A, F6=0x8B, F8=0x8C)
@@ -391,11 +394,21 @@ class Stack:
                     out += bytes([root & 0x7F, m & 255, m >> 8])
             elif word == 'HOLD':
                 need(1)
-                m = re.fullmatch(r'([A-G]#?)(.*)', a[0])
+                m = re.fullmatch(r'([A-G]#?)([^/]*)(?:/([A-G]#?))?', a[0])
                 t = [i for i, (n, _) in enumerate(CHORDS) if m and n == m[2]]
                 if not t:
                     fail(w, f'HOLD {a[0]}: a note, then one of {" ".join(n for n, _ in CHORDS[1:14])}, or nothing: major')
-                out += bytes([note(w, m[1], True) & 0x7F, t[0], CHORDS[t[0]][1]])
+                root, bass = note(w, m[1], True) & 0x7F, 0
+                if m[3]:                    # C/E: E the lowest, + 1 in bits 4-7
+                    low = note(w, m[3], True) & 0x7F
+                    held = {(root + s) % 12 for s in CHORD_AT[t[0]]}
+                    # as chordname.inc finds it: the bass first as the root
+                    seen = [((low + r) % 12, i) for r in range(12) for i, s in enumerate(CHORD_AT)
+                            if {(low + r + x) % 12 for x in s} == held]
+                    if low not in held or seen[0] != (root, t[0]):
+                        fail(w, f'HOLD {a[0]}: CARDS never names it so')
+                    bass = low + 1
+                out += bytes([root, t[0], CHORDS[t[0]][1] | bass << 4])
             elif word == 'SET':
                 need(2)
                 v = a[1].upper()
