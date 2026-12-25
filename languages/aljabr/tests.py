@@ -228,7 +228,7 @@ def main():
     got, out, c = answers([a for a, _ in cases])
     for (a, w), g in zip(cases, got):
         check(a, g, w)
-    if 'RUN64 ALJABR64 0.02' not in out:
+    if 'RUN64 ALJABR64 0.03' not in out:
         bad += 1
         print('FAIL the banner')
     for lines, want in SESSIONS:

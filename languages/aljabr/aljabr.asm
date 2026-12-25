@@ -134,12 +134,9 @@ FIX1   = 3
 FIXM1  = FIX1-4
 STKMIN = $30          ; the 6502's stack: deeper than this, ?OUT OF MEMORY
 ESTKEND = ESTK+$200
-SQ1LO  = SQT
-SQ1HI  = SQT+$200
-SQ2LO  = SQT+$400
-SQ2HI  = SQT+$600
-BPLO   = GCTAB+$100     ; a cell page's mark bytes: low, high (CELL0 on)
-BPHI   = BPLO+$80
+SQLO   = SQT            ; (page-aligned)
+SQHI   = SQT+$300
+DIGB   = DPG+$200       ; pmag0's digits: registers 2 and 3 (nothing in them then)
 SH_ID  = 'A'          ; the shell's letter (KEEP's k_id; docs/SHELL.md)
 
 ; BASIC's ROM out (the RAM under it ours; nothing here calls BASIC)
@@ -149,63 +146,6 @@ basout: LDA R6510
         RTS
 
 ; ---------------- the session ----------------
-cold:   JSR basout
-        LDA #<warm
-        STA entry+1
-        LDA #>warm
-        STA entry+2
-        LDA FA
-        CMP #8
-        BCS co1
-        LDA #8
-co1:    STA SHSELF
-        JSR nmset
-        JSR shstart             ; KEEP: the shell to go back to
-        LDA #<HEAP0
-        STA HP
-        LDA #>HEAP0
-        STA HP+1
-        LDA #<HEAPTOP
-        STA SYMB
-        LDA #>HEAPTOP
-        STA SYMB+1
-        LDA #<SYMLAST
-        STA SYMHEAD
-        LDA #>SYMLAST
-        STA SYMHEAD+1
-        JSR imgload             ; the library (LIB.ALJ), before DPG is used
-        JSR gensq
-        JSR gcgen
-        LDA #0
-        STA HCNT
-        STA NACT
-        STA TRACE
-        STA PCF
-        STA TRP
-        STA ERRN+1
-        STA ULEV
-        STA UQ
-        LDA #<1000
-        STA STEPLIM
-        LDA #>1000
-        STA STEPLIM+1
-        JSR clroot
-        JSR gc                  ; no roots: every cell free
-        LDA #147
-        JSR CHROUT
-        LDA #14                 ; the lowercase set
-        JSR CHROUT
-        JSR rt_prs
-        .byte 13,p"   **** RUN64 ALJABR64 V0.01 ****",13,13,32,0
-        LDA NFREE
-        STA T0
-        LDA NFREE+1
-        STA T1
-        JSR pdec16
-        JSR rt_prs
-        .byte p" cells free, exact numbers",13
-        .byte p" type help for help",13,13,0
-        JMP ready
 ; SYS again (still in memory): the definitions kept
 warm:   JSR sys_init
         JSR basout
@@ -702,6 +642,7 @@ popc:   LDX #CW
         LDA CW+1
         RTS
 
+;@HOT
 ; ---------------- cells ----------------
 ; cons: (CA . CD) -> RV
 cons:   JSR alcell
@@ -765,17 +706,6 @@ gx3:    LSR
 gx4:    LDA (ABP),Y
         ORA bits,X
         STA (ABP),Y
-        LDA ABP                 ; (step 2) its done bit cleared
-        CLC
-        ADC #<NB8
-        STA BPT
-        LDA ABP+1
-        ADC #>NB8
-        STA BPT+1
-        LDA bits,X
-        EOR #$FF
-        AND (BPT),Y
-        STA (BPT),Y
         TXA
         ASL
         ASL
@@ -785,6 +715,7 @@ gx4:    LDA (ABP),Y
         STA Q3+1
         SEC
         RTS
+;@COLD
 ; hneed: HN bytes in the byte heap (the symbols' bottom less its top),
 ; after a collection if need be
 hneed:  JSR hroom
@@ -826,6 +757,7 @@ ml9:    LDA CD
         LDA CD+1
         STA RV+1
         RTS
+;@HOT
 ; mk2: (Q2 V0 V1) -> RV; mk1: (Q2 V0)
 mk1:    LDA #0
         STA CD
@@ -894,6 +826,7 @@ cd0:    LDA Q0+1
         STX Q0
 cd9:    RTS
 
+;@COLD
 ; ---------------- the GC ----------------
 ; gc: mark from the roots, slide the byte heap together: NFREE the cells
 ; not marked, the allocator from the first. Uses only its own zero page (GCC ... BMK).
@@ -1074,6 +1007,7 @@ mfnum:  LDA (GT),Y              ; a number in the pair at GT: its cell marked
         LDA GFR+1
         STA GT+1
         RTS
+;@HOT
 ; inheap: A an address's high byte: C set in the cells
 inheap: CMP #>CELL0
         BCC ih9
@@ -1083,51 +1017,25 @@ inheap: CMP #>CELL0
         RTS
 ih8:    CLC
 ih9:    RTS
-; bitpos: the cell at GT: BPT its mark byte, BMK the bit (tables: gcgen)
-bitpos: LDX GT+1
-        LDY GT
-        LDA BPLO-CELLPG,X
-        ORA GCTAB,Y
-        STA BPT
-        LDA BPHI-CELLPG,X
-        STA BPT+1
+; bitpos: the cell at GT: BPT its mark byte, BMK the bit (each cell page's
+; first mark byte in BPLO, BPHI: gcgen)
+bitpos: LDA GT
+        LSR
+        LSR
+        TAY                     ; (the cell in its page)
+        AND #7
+        TAX
+        LDA bits,X
+        STA BMK
         TYA
         LSR
         LSR
-        AND #7
-        TAY
-        LDA bits,Y
-        STA BMK
-        RTS
-; gcgen: bitpos's tables: a low byte's byte (lo/32), each page's start
-gcgen:  LDX #0
-gg1:    TXA
         LSR
-        LSR
-        LSR
-        LSR
-        LSR
-        STA GCTAB,X
-        INX
-        BNE gg1
-        LDA #<MARKB
-        STA T0
-        LDA #>MARKB
-        STA T1
-        LDX #0
-gg2:    LDA T0
-        STA BPLO,X
-        LDA T1
-        STA BPHI,X
-        LDA T0
-        CLC
-        ADC #8
-        STA T0
-        BCC gg3
-        INC T1
-gg3:    INX
-        CPX #>CELLEND-CELL0
-        BNE gg2
+        LDX GT+1
+        ORA BPLO-CELLPG,X
+        STA BPT
+        LDA BPHI-CELLPG,X
+        STA BPT+1
         RTS
 bits:   .byte 1,2,4,8,16,32,64,128
 ; setmk: the cell GT marked: C set when it was not before
@@ -1266,6 +1174,7 @@ dchild: LDA (GCC),Y
 dcat:   JSR matom
 dc8:    CLC
         RTS
+;@COLD
 ; compact: the byte heap's blocks of marked owners slid down
 compact: LDA #<HEAP0
         STA GS
@@ -1364,8 +1273,32 @@ cp9:    LDA GN
         LDA GN+1
         STA HP+1
         RTS
-; gcdone: the allocator from the first cell; NFREE the cells not marked
+; gcdone: the done bits of the cells not marked cleared (a new cell's are
+; clear then), the allocator from the first cell; NFREE the cells not marked
 gcdone: LDA #<MARKB
+        STA GCX
+        LDA #>MARKB
+        STA GCX+1
+        LDA #<DONEB
+        STA GCC
+        LDA #>DONEB
+        STA GCC+1
+        LDY #0
+        LDX #>NB8
+gd0:    CPX #0
+        BNE gd1
+        CPY #<NB8
+        BEQ gd9
+gd1:    LDA (GCC),Y
+        AND (GCX),Y
+        STA (GCC),Y
+        INY
+        BNE gd0
+        INC GCC+1
+        INC GCX+1
+        DEX
+        BPL gd0
+gd9:    LDA #<MARKB
         STA ABP
         LDA #>MARKB
         STA ABP+1
@@ -1485,6 +1418,7 @@ in7:    CPY T4
         INY
         BNE in7
 in9:    RTS
+;@HOT
 ; issym: Q0 a symbol? C set (A: its kind otherwise)
 issym:  LDA Q0
         AND #3
@@ -1528,6 +1462,7 @@ nk1:    LSR
 nk8:    CLC
         RTS
 
+;@COLD
 ; ---------------- registers: 8 numbers, a page of digits each ----------------
 setp1:  CLC
         ADC #>DPG
@@ -1803,6 +1738,7 @@ lens:   LDX RA
         JSR setp2
         LDA RD
         JMP setpd
+;@HOT
 ; ucmp: |RA| against |RB|: A 1 more, 0 the same, $FF less
 ucmp:   JSR lens
         LDA LA
@@ -1900,6 +1836,7 @@ us3:    LDA (P1),Y
         BNE us3
 us4:    LDY LA
         JMP trimd
+;@COLD
 ; rsadd: RD = RA + RB, signed
 rsadd:  LDX RA
         LDA RS,X
@@ -1935,37 +1872,28 @@ sa4:    LDX RD
         STA RL,X
         STA RS,X
         RTS
-; sqset: SQ1-SQ4 for the factor A (a*b = sgq1[a+b] - sq2[255-a+b])
+; sqset: SQ1-SQ4 for the factor A (a*b = sq[a+b+255] - sq[255-a+b]: gensq)
 sqset:  STA T0
         CLC
-        ADC #<SQ1LO
+        ADC #255
         STA SQ1
-        LDA #>SQ1LO
-        ADC #0
-        STA SQ1+1
-        LDA T0
-        CLC
-        ADC #<SQ1HI
         STA SQ3
-        LDA #>SQ1HI
-        ADC #0
+        LDA #0
+        ROL
+        TAX
+        ADC #>SQLO              ; (C clear)
+        STA SQ1+1
+        TXA
+        ADC #>SQHI
         STA SQ3+1
         LDA #255
         SEC
         SBC T0
-        STA T0
-        CLC
-        ADC #<SQ2LO
         STA SQ2
-        LDA #>SQ2LO
-        ADC #0
-        STA SQ2+1
-        LDA T0
-        CLC
-        ADC #<SQ2HI
         STA SQ4
-        LDA #>SQ2HI
-        ADC #0
+        LDA #>SQLO
+        STA SQ2+1
+        LDA #>SQHI
         STA SQ4+1
         RTS
 ; umul: RD = RA * RB (RD neither of them), the sign theirs
@@ -2056,6 +1984,7 @@ mu8:    INC T3
         JMP e_big
 mu9a:   LDY #255
 mu9:    JMP trimd
+;@HOT
 ; mulsmall: register RD = RD * MK + CY (MK, CY bytes)
 mulsmall: LDA RD
         JSR setpd
@@ -2194,6 +2123,7 @@ sr1:    DEY
         LDY RL,X
         JMP trimd
 sr9:    RTS
+;@COLD
 ; shr8: register RD = RD/256 (its lowest digit gone)
 shr8:   LDA RD
         JSR setpd
@@ -2812,61 +2742,6 @@ nf3:    JSR poll
         BNE nf1
 nf9:    LDA #0
         JMP rbox
-
-; gensq: the squares' tables (sgq1[k] = k*k/4, sq2[k] = sgq1[|k-255|])
-gensq:  LDA #<SQ1LO
-        STA Q0
-        LDA #>SQ1LO
-        STA Q0+1
-        LDA #<SQ1HI
-        STA Q1
-        LDA #>SQ1HI
-        STA Q1+1
-        LDA #0
-        STA T0                  ; f
-        STA T1
-        STA T2                  ; k
-        STA T3
-        LDY #0
-gs1:    LDA T0
-        STA (Q0),Y
-        LDA T1
-        STA (Q1),Y
-        INC T2                  ; f += (k+1)/2
-        BNE gs2
-        INC T3
-gs2:    LDA T3
-        LSR
-        LDA T2
-        ROR
-        CLC
-        ADC T0
-        STA T0
-        LDA T1                  ; ((k+1)/2 < 256 here)
-        ADC #0
-        STA T1
-        INY
-        BNE gs1
-        INC Q0+1
-        INC Q1+1
-        LDA T3
-        CMP #2
-        BNE gs1
-        LDX #0                  ; sq2[k] = sgq1[255-k], k < 256
-gs3:    TXA
-        EOR #$FF
-        TAY
-        LDA SQ1LO,Y
-        STA SQ2LO,X
-        LDA SQ1HI,Y
-        STA SQ2HI,X
-        LDA SQ1LO,X             ; sq2[255+k] = sgq1[k]
-        STA SQ2LO+255,X
-        LDA SQ1HI,X
-        STA SQ2HI+255,X
-        INX
-        BNE gs3
-        RTS
 
 ; ---------------- the reader: a line of infix to an expression ----------------
 ; rdline: the line at RDP -> RV (nil: nothing on it)
@@ -4296,6 +4171,7 @@ dclear: LDA #<DONEB
         JMP gzero
 
 ; ---------------- step 2: the one order ----------------
+;@HOT
 ; vclass: Q0's class -> A: 0 a number, 1 a symbol, 2 a pair, 3 nil
 vclass: JSR nkind
         BCC vc1
@@ -4441,6 +4317,7 @@ cmcdr:  LDY #2
         STA CMB+1
         STX CMB
         RTS
+;@COLD
 ; ncmp: the number NA against NB -> A as gcmp's
 ncmp:   LDA NA
         AND NB
@@ -4560,6 +4437,7 @@ eqat:   LDX #CMA
         BEQ eqy
 eqno:   CLC
         RTS
+;@HOT
 ; ishd: Q0 a pair headed by the symbol A/Y? C set (Q0 and X kept)
 ishd:   STA T2
         STY T3
@@ -4580,6 +4458,7 @@ ishd:   STA T2
         RTS
 ihd8:   CLC
         RTS
+;@COLD
 isprod: LDA #<s_times
         LDY #>s_times
         JMP ishd
@@ -7377,99 +7256,6 @@ ul9:    SEC
 s_dalj: .byte ".",$41,$4C,$4A
 m_dev:  .byte p"?DEVICE NOT PRESENT",0
 
-; ---------------- step 2: the library's heap image ----------------
-; IMAGE (DPG's first pages, after the code in the file: overwritten once
-; it is copied; abuild.py makes it: LIB.ALJ run in the simulator,
-; the heap saved): the count of pieces (0: none), HP, SYMB, SYMHEAD (as
-; they lie in the variables), then each piece: where it is, where it goes, its length; the
-; pieces copied from the last to the first, each from its end down (every
-; one goes higher than it lies). C set: loaded
-imgload: LDA IMAGE
-        BNE im1
-        CLC
-        RTS
-im1:    STA T5
-        LDA #<IMAGE+7           ; Q3: the last piece's entry
-        STA Q3
-        LDA #>IMAGE+7
-        STA Q3+1
-        LDX T5
-im2:    DEX
-        BEQ im3
-        LDA Q3
-        CLC
-        ADC #6
-        STA Q3
-        BCC im2
-        INC Q3+1
-        BNE im2
-im3:    LDY #0
-        LDA (Q3),Y
-        STA Q0
-        INY
-        LDA (Q3),Y
-        STA Q0+1
-        INY
-        LDA (Q3),Y
-        STA Q1
-        INY
-        LDA (Q3),Y
-        STA Q1+1
-        INY
-        LDA (Q3),Y
-        STA Q2
-        INY
-        LDA (Q3),Y
-        STA Q2+1
-        LDA Q0                  ; the ends
-        CLC
-        ADC Q2
-        STA Q0
-        LDA Q0+1
-        ADC Q2+1
-        STA Q0+1
-        LDA Q1
-        CLC
-        ADC Q2
-        STA Q1
-        LDA Q1+1
-        ADC Q2+1
-        STA Q1+1
-        LDY #0
-im4:    LDA Q2
-        ORA Q2+1
-        BEQ im6
-        LDA Q0
-        BNE im4a
-        DEC Q0+1
-im4a:   DEC Q0
-        LDA Q1
-        BNE im4b
-        DEC Q1+1
-im4b:   DEC Q1
-        LDA (Q0),Y
-        STA (Q1),Y
-        LDA Q2
-        BNE im5
-        DEC Q2+1
-im5:    DEC Q2
-        JMP im4
-im6:    LDA Q3
-        SEC
-        SBC #6
-        STA Q3
-        BCS im7
-        DEC Q3+1
-im7:    DEC T5
-        BNE im3
-        LDX #5                  ; HP, SYMB, SYMHEAD
-im8:    LDA IMAGE+1,X
-        STA HP,X
-        DEX
-        BPL im8
-        SEC
-        RTS
-
 ; ---------------- the printer (1D: as it would be typed) ----------------
 ; pv: PX through outch, in parentheses when its level is below PL.
 ; Levels: = 0, sums 1, products, negative numbers, fractions 2, powers 7,
@@ -8377,6 +8163,8 @@ SHNLEN = shname_end-shname
 
 ; variables (not in the file)
         .bss
+BPLO:   .res CELLPGS          ; a cell page's first mark byte (bitpos)
+BPHI:   .res CELLPGS
 RL:     .res 8                ; the registers' lengths
 RS:     .res 8                ;  and signs ($80 negative)
 GLIVE:  .res 2                ; the GC: the cells marked
@@ -8459,3 +8247,228 @@ URT:    .res 1                ;  ",U" tried
 UNAME:  .res 36               ;  the name and .ALJ
 UMSG:   .res 32               ;  ?THE DRIVE'S MESSAGE
 
+;@INIT
+; ===================================================================
+; The start, run once: assembled apart by abuild.py to DPG, after the core
+; in the file, the library's image behind it; overwritten when the first
+; numbers are worked on.
+; ===================================================================
+cold:   JSR basout
+        LDA #<warm
+        STA entry+1
+        LDA #>warm
+        STA entry+2
+        LDA FA
+        CMP #8
+        BCS co1
+        LDA #8
+co1:    STA SHSELF
+        JSR nmset
+        JSR shstart             ; KEEP: the shell to go back to
+        LDA #<HEAP0
+        STA HP
+        LDA #>HEAP0
+        STA HP+1
+        LDA #<HEAPTOP
+        STA SYMB
+        LDA #>HEAPTOP
+        STA SYMB+1
+        LDA #<SYMLAST
+        STA SYMHEAD
+        LDA #>SYMLAST
+        STA SYMHEAD+1
+        JSR imgload             ; the library (LIB.ALJ), before DPG is used
+        JSR gensq
+        JSR gcgen
+        LDA #0
+        STA HCNT
+        STA NACT
+        STA TRACE
+        STA PCF
+        STA TRP
+        STA ERRN+1
+        STA ULEV
+        STA UQ
+        LDA #<1000
+        STA STEPLIM
+        LDA #>1000
+        STA STEPLIM+1
+        JSR clroot
+        JSR gc                  ; no roots: every cell free
+        LDA #147
+        JSR CHROUT
+        LDA #14                 ; the lowercase set
+        JSR CHROUT
+        JSR rt_prs
+        .byte 13,p"   **** RUN64 ALJABR64 V0.01 ****",13,13,32,0
+        LDA NFREE
+        STA T0
+        LDA NFREE+1
+        STA T1
+        JSR pdec16
+        JSR rt_prs
+        .byte p" cells free, exact numbers",13
+        .byte p" type help for help",13,13,0
+        JMP ready
+; ---------------- step 2: the library's heap image ----------------
+; IMAGE (DPG's first pages, after the code in the file: overwritten once
+; it is copied; abuild.py makes it: LIB.ALJ run in the simulator,
+; the heap saved): the count of pieces (0: none), HP, SYMB, SYMHEAD (as
+; they lie in the variables), then each piece: where it is, where it goes, its length; the
+; pieces copied from the last to the first, each from its end down (every
+; one goes higher than it lies). C set: loaded
+imgload: LDA IMAGE
+        BNE im1
+        CLC
+        RTS
+im1:    STA T5
+        LDA #<IMAGE+7           ; Q3: the last piece's entry
+        STA Q3
+        LDA #>IMAGE+7
+        STA Q3+1
+        LDX T5
+im2:    DEX
+        BEQ im3
+        LDA Q3
+        CLC
+        ADC #6
+        STA Q3
+        BCC im2
+        INC Q3+1
+        BNE im2
+im3:    LDY #0
+        LDA (Q3),Y
+        STA Q0
+        INY
+        LDA (Q3),Y
+        STA Q0+1
+        INY
+        LDA (Q3),Y
+        STA Q1
+        INY
+        LDA (Q3),Y
+        STA Q1+1
+        INY
+        LDA (Q3),Y
+        STA Q2
+        INY
+        LDA (Q3),Y
+        STA Q2+1
+        LDA Q0                  ; the ends
+        CLC
+        ADC Q2
+        STA Q0
+        LDA Q0+1
+        ADC Q2+1
+        STA Q0+1
+        LDA Q1
+        CLC
+        ADC Q2
+        STA Q1
+        LDA Q1+1
+        ADC Q2+1
+        STA Q1+1
+        LDY #0
+im4:    LDA Q2
+        ORA Q2+1
+        BEQ im6
+        LDA Q0
+        BNE im4a
+        DEC Q0+1
+im4a:   DEC Q0
+        LDA Q1
+        BNE im4b
+        DEC Q1+1
+im4b:   DEC Q1
+        LDA (Q0),Y
+        STA (Q1),Y
+        LDA Q2
+        BNE im5
+        DEC Q2+1
+im5:    DEC Q2
+        JMP im4
+im6:    LDA Q3
+        SEC
+        SBC #6
+        STA Q3
+        BCS im7
+        DEC Q3+1
+im7:    DEC T5
+        BNE im3
+        LDX #5                  ; HP, SYMB, SYMHEAD
+im8:    LDA IMAGE+1,X
+        STA HP,X
+        DEX
+        BPL im8
+        SEC
+        RTS
+
+; gensq: the squares' table: SQLO, SQHI (k) = (k-255)^2/4, k 0-765: a*b is
+; the entry at a+b+255 less the one at 255-a+b
+gensq:  LDA #0
+        STA T0                  ; f
+        STA T1
+        STA T2                  ; k
+        STA T3
+        LDA #<SQLO+255          ; Q0, Q1 up from the middle
+        STA Q0
+        STA Q1
+        LDA #>SQLO+255
+        STA Q0+1
+        LDA #>SQHI+255
+        STA Q1+1
+        LDY #0
+gs1:    LDA T3                  ; below 255: at 255-k too
+        BNE gs2
+        LDA T2
+        EOR #$FF
+        TAX
+        LDA T0
+        STA SQLO,X
+        LDA T1
+        STA SQHI,X
+gs2:    LDA T0
+        STA (Q0),Y
+        LDA T1
+        STA (Q1),Y
+        INC T2                  ; f += (k+1)/2
+        BNE gs3
+        INC T3
+gs3:    LDA T3
+        LSR
+        LDA T2
+        ROR
+        CLC
+        ADC T0
+        STA T0
+        BCC gs4
+        INC T1
+gs4:    INY
+        BNE gs1
+        INC Q0+1
+        INC Q1+1
+        LDA T3
+        CMP #2
+        BNE gs1
+        RTS
+
+; gcgen: bitpos's tables: the mark bytes of each cell page
+gcgen:  LDA #<MARKB
+        STA T0
+        LDA #>MARKB
+        STA T1
+        LDX #0
+gg2:    LDA T0
+        STA BPLO,X
+        LDA T1
+        STA BPHI,X
+        LDA T0
+        CLC
+        ADC #8
+        STA T0
+        BCC gg3
+        INC T1
+gg3:    INX
+        CPX #>CELLEND-CELL0
+        BNE gg2
+        RTS
