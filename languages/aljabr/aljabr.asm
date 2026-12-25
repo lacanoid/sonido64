@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 ALJABR64 - step 1, the core (docs/ALJABR64.md): 16-bit values,
+; RUN64 ALJABR64 - steps 1 to 3, the core (docs/ALJABR64.md): 16-bit values,
 ; cells and a mark-sweep GC, exact numbers (bignums, fractions), symbols,
 ; the infix reader, eval with :=, the 1D printer, the > prompt.
 ;
@@ -142,7 +142,9 @@ T_COLON = 6           ; : (rule trig: ...)
 FIX0   = 1            ; the small integers 0, 1, -1
 FIX1   = 3
 FIXM1  = FIX1-4
-STKMIN = $30          ; the 6502's stack: deeper than this, ?OUT OF MEMORY
+STKMIN = $5C          ; the 6502's stack: deeper than this, ?OUT OF MEMORY
+                      ;  (KEEP is at $0110-$013E: room above it for what
+                      ;  runs before the next look and the KERNAL's IRQ)
 ESTKEND = ESTK+$200
 SQLO   = SQT            ; (page-aligned)
 SQHI   = SQT+$300
@@ -287,6 +289,8 @@ c_help: JSR rt_prs
         .byte p" % the last result, %2 the second",13
         .byte p" gc() cells free  time(e) jiffies",13
         .byte p" expand((x+1)^3)  subst(e,x,v)",13
+        .byte p" diff(x^3,x)  factor(x^2-1)",13
+        .byte p" solve(x^2-5*x+6=0,x)",13
         .byte p" rule f(?a) -> ?a^2 if integer(?a)",13
         .byte p" rule s: ?a*?a -> 0  simplify(e,s)",13
         .byte p" use s  use none  trace on  steps(n)",13
@@ -4868,10 +4872,8 @@ subhv:
         JMP popz
 sbj:    JMP (JMPV)
 ; cons2: RV = (CA CD) (CD the second's value)
-cons2:  LDA CA
-        PHA
-        LDA CA+1
-        PHA
+cons2:  LDX #CA
+        JSR pushz
         LDX #CD
         JSR getca
         LDA #0
@@ -4879,10 +4881,8 @@ cons2:  LDA CA
         STA CD+1
         JSR cons
         JSR rvcd
-        PLA
-        STA CA+1
-        PLA
-        STA CA
+        LDX #CA
+        JSR popz
         JMP cons
 
 ; ---------------- step 2: the canonical form ----------------
@@ -5314,9 +5314,50 @@ hw2:    LDA V1
 hw3:    JMP hsqrt
 hwsym:  LDA V1
         LSR
-        BCS bx14
-        JMP hwev
-bx14:
+        BCS hwint
+        LDX #V1                 ; a fraction: a number > 0 in front out of
+        JSR getq                ;  the product: sqrt(4*a) = 2*sqrt(a)
+        JSR nkind
+        BCC hwev
+        LDX #V0
+        JSR getq
+        JSR isprod
+        BCC hwev
+        JSR cdr0
+        LDX #V3
+        JSR putq
+        JSR car0
+        JSR nkind
+        BCC hwev
+        JSR sgnq
+        BCS hwev
+        LDX #V3
+        JSR cdrx
+        LDX #RV
+        JSR putq
+        JSR cdr0
+        LDA Q0+1
+        BNE hwfr1
+        JSR carrv
+        JMP hwfr2
+hwfr1:  LDA #<s_times
+        LDX #>s_times
+        JSR headrv
+hwfr2:  JSR rvcd
+        JSR v3car
+        LDX #CA
+        JSR putq
+        JSR cons2
+        LDA #0
+        STA V2
+        STA V2+1
+        LDX #RV
+        JSR getq
+        JMP hw5a
+hwev:   LDA #<s_pow
+        LDX #>s_pow
+        JMP unev
+hwint:
         LDX #V0
         JSR getq
         JSR ispow
@@ -5370,7 +5411,7 @@ hw5:    JSR isprod
         STA V2
         STA V2+1
         JSR cdr0
-        LDX #V3
+hw5a:   LDX #V3
         JSR putq
 hw6:    LDA V3+1
         BEQ hw7
@@ -5399,9 +5440,6 @@ hw7:    LDA V2
         LDA V2+1
         STA AL+1
         JMP h_times
-hwev:   LDA #<s_pow
-        LDX #>s_pow
-        JMP unev
 ; ---------------- step 3: primes, square roots ----------------
 ; primes: the whole number NA (not 0): its prime factors -> RV and V3, the
 ; largest first, each as often as it divides; divisors tried up to
@@ -7650,6 +7688,7 @@ fct14:   LDX #V3                 ; the first and the last coefficient's
         LDX #NA
         JSR putq
         JSR divis
+        JSR nrev                ; (1 first: p/q in lowest terms before 2p/2q)
         LDX #RV
         LDY #8
         JSR fputz

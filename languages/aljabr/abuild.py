@@ -27,7 +27,7 @@ LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT')]   # (.ALJ/R: with LOAD, 
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 ALJABR64'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
-HEAPSZ = 0x1800         # the byte heap (bignums' digits) and the symbols, 6 KB
+HEAPSZ = 0x1400         # the byte heap (bignums' digits) and the symbols, 5 KB (6 in 0.02)
 
 # rt.asm's parts ALJABR64 does not use, cut (FORTH 0.01's list): each from
 # the first text to the second
@@ -149,7 +149,8 @@ def memmap(kend):
     m['MAPEND'] = m['DONEB'] + n // 8
     m['NB8'] = n // 8
     m['CELLPG'] = m['CELL0'] >> 8
-    m['CELLPGS'] = n // 64
+    m['CELLPGS'] = 58                           # (at least; not n // 64: the map would move with it)
+    assert n // 64 <= 58
     assert m['MAPEND'] <= TOP and m['CELLEND'] & 0xFF == 0
     return m
 
@@ -166,12 +167,12 @@ def source(mp):
     alj = open(os.path.join(D, 'aljabr.asm')).read().replace('V0.01', VERSION)
     alj = syms(ptext(alj)).replace(';@TABLES', tables())
     alj, INIT[0] = alj.split(';@INIT\n')
-    return head + runtime() + boot + borrowed() + files(), mapt, alj + 'kernend:\n'
+    return head, runtime() + boot + borrowed() + files(), mapt, alj + 'kernend:\n'
 
 
 def fixmap(make):
     """assembled until the memory map (after the code) stands"""
-    mp = memmap(0x3000)
+    mp = memmap(0x6000)
     for _ in range(6):
         src = make(mp)
         code, syms = Assembler(fbuild.BASE, defines={'KFILES'}).assemble(src)
@@ -186,12 +187,12 @@ def assemble():
     whole = lambda mp: ''.join(source(mp))
     code, src, syms, mp = fixmap(whole)
     SIZES['before'] = syms['kernend'] - syms['boot']
-    if '-plain' not in sys.argv:            # the core squeezed (squeeze.py)
-        alj = source(mp)[2]
-        items = sq.squeeze(alj, syms, asm6502.OPS)
+    if '-plain' not in sys.argv:            # squeezed (squeeze.py), all but the head
+        cond = Assembler(fbuild.BASE, defines={'KFILES'})._cond
+        items = sq.squeeze('\n'.join(cond((source(mp)[1] + source(mp)[3]).split('\n'))), syms, asm6502.OPS, keep=INIT[0])
         for _ in range(3):
             sq.candidates(items)
-            code, src, syms, mp = fixmap(lambda mp: ''.join(source(mp)[:2]) + sq.unparse(items))
+            code, src, syms, mp = fixmap(lambda mp: source(mp)[0] + source(mp)[2] + sq.unparse(items))
             if not sq.branches(items, syms):
                 break
     assert memmap(syms['kernend']) == mp

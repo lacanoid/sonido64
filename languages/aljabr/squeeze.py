@@ -1,6 +1,8 @@
-"""The core made smaller at build time (0.03; abuild.py calls it):
-squeeze(text, consts) takes the assembled-to-be text and gives it back with
+"""The program made smaller at build time (0.03; abuild.py calls it):
+squeeze(text, consts, ops) takes the assembled-to-be text and gives its
+lines back (Ins) with
 
+- what nobody calls dropped (rt.asm's and comp.asm's parts are cut coarsely);
 - sequences of instructions that come more than once kept once, as a
   routine (zq1, zq2 ... after the code), a JSR at each place;
 - equal endings (up to an RTS or a JMP) kept once, a JMP to it elsewhere;
@@ -67,6 +69,10 @@ def parse(text):
                 skip = False
                 items.append(it)
             continue
+        m = re.match(r'^([A-Za-z_.][\w.]*):\s*(.*)$', s)      # (a label on data)
+        if m:
+            labels.append(m.group(1))
+            s = '        ' + m.group(2)
         it = Ins(raw=s)
         it.labels, labels = labels, []
         items.append(it)
@@ -91,6 +97,34 @@ def unparse(items):
         elif it.raw:
             out.append(it.raw)
     return '\n'.join(out) + '\n'
+
+
+def unused(items, keep):
+    """routines, tables and variables nobody names dropped (a label's lines up
+    to the next label named, when nothing runs into it): the bytes' lines"""
+    n = 0
+    while True:
+        use = dict.fromkeys(keep, 1)
+        for it in items:
+            for w in set(re.findall(r'[A-Za-z_]\w*', it.arg if it.mn else strip(it.raw or ''))):
+                use[w] = use.get(w, 0) + 1
+        out, gone, last = [], False, True
+        for it in items:
+            code = it.mn or (it.raw and it.raw.strip() and not re.match(r'\s*(\w+\s*=|\.(bss|org))', it.raw))
+            if it.labels:
+                if any(l in use for l in it.labels):
+                    gone = False
+                elif last:
+                    gone = True
+            if gone and code and not (it.raw and '.align' in it.raw):
+                n += 1
+                continue
+            out.append(it)
+            if code:
+                last = it.mn in ('JMP', 'RTS', 'RTI') or not it.mn
+        if len(out) == len(items):
+            return n
+        items[:] = out
 
 
 def moves(items):
@@ -141,10 +175,12 @@ def unmoves(items):
     return out
 
 
-def squeeze(text, consts, ops, minuse=3):
-    """consts: the names' values (for the zero page ones); ops: asm6502's"""
+def squeeze(text, consts, ops, minuse=3, keep=''):
+    """consts: the names' values (for the zero page ones); ops: asm6502's;
+    keep: text apart that names some of its labels"""
     ALLMN.update(ops)
     items = parse(text)
+    unused(items, set(re.findall(r'[A-Za-z_]\w*', keep)) | {'boot', 'kernend'})
     changed = set(re.findall(r'\b([A-Za-z_]\w*)\s*[+-]\s*[12]\b', '\n'.join(
         it.arg for it in items if it.mn and it.mn in ('STA', 'STX', 'STY', 'INC', 'DEC'))))
     for it in items:

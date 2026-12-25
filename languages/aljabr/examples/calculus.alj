@@ -1,0 +1,16 @@
+; derivatives, exact
+diff(x^3-2*x,x)
+diff(x*sin(x),x)
+diff(sqrt(x^2+1),x)
+diff(log(x)/x,x)
+diff(a*x^2+b*x+c,x)
+diff(x^6,x,3)
+; where x^3-3*x is level, and how high
+f(x) := x^3-3*x
+diff(f(x),x)
+solve(%=0,x)
+f(-1)
+f(1)
+; its tangent at 2
+subst(diff(f(x),x),x,2)*(x-2)+f(2)
+expand(%)
