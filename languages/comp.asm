@@ -1829,7 +1829,19 @@ hs1:     LDA PRGSTART,X
         BNE hs1
         RTS
 
-c_dir:  JSR open15
+; DIR: the language's own files (s_ext), with the disk's name and the blocks
+; free; DIR *: every file (0.84; the user: "should by default show only disk
+; files for that language (ext)"). EXTF 0: all
+c_dir:  LDY #0                  ; (the last character next took)
+        LDA TP
+        BNE dra0
+        DEC TP+1
+dra0:   DEC TP
+        LDA (TP),Y
+        SEC
+        SBC #'*'
+        STA EXTF
+c_dir1: JSR open15              ; (EXTF set: FORTH's, APL's)
         LDA #1
         LDX #<dirnam
         LDY #>dirnam
@@ -1862,18 +1874,35 @@ dr1:    JSR CHRIN
         STA LNUM
         JSR CHRIN
         STA LNUM+1
+        LDA #0                  ; the line into STBUF, then shown or not
+        STA DSY
+dr2:    JSR CHRIN
+        LDY DSY
+        CPY #40
+        BCS dr2a
+        STA STBUF,Y
+        INC DSY
+dr2a:   CMP #0
+        BNE dr2
+        STA STBUF+40
+        JSR dirown
+        BCC dr3
         LDA LNUM
         LDX LNUM+1
         JSR rt_pru
         LDA #32
         JSR CHROUT
-dr2:    JSR CHRIN
-        CMP #0
-        BEQ dr3
+        LDY #0
+dr2b:   LDA STBUF,Y
+        BEQ dr2c
+        STY DSY
         JSR CHROUT
-        JMP dr2
-dr3:    LDA #13
+        LDY DSY
+        INY
+        BNE dr2b
+dr2c:   LDA #13
         JSR CHROUT
+dr3:
         JSR CLRCHN              ; more's GETIN would read the directory's channel
         JSR more
         BEQ dirx
@@ -1886,6 +1915,32 @@ dirx:   JSR CLRCHN
         JSR close15
         JMP cmdok
 dirnam: .byte "$"
+; dirown: carry set when the line in STBUF (DSY its length + 1) is shown:
+; no name in it (blocks free), the disk's (RVS), or the name ends in s_ext
+dirown: LDA EXTF
+        BEQ dow8
+        LDA STBUF
+        CMP #18
+        BEQ dow8
+        LDY DSY
+dow1:   DEY
+        BMI dow8
+        LDA STBUF,Y
+        CMP #34
+        BNE dow1
+        CPY #5
+        BCC dow9
+        LDX #3
+dow2:   DEY
+        LDA STBUF,Y
+        CMP s_ext,X
+        BNE dow7
+        DEX
+        BPL dow2
+dow8:   SEC
+        RTS
+dow7:   CLC
+dow9:   RTS
 
 ; ---------------- the shell (docs/SHELL.md; 0.14) ----------------
 ; The language is a shell, as imon and CLI are: RUN "NAME" runs a program
@@ -2262,7 +2317,7 @@ c_bye:  JMP shquit
 c_help: JSR rt_prs
         .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
-        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR",13
+        .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR [*]",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .FOR)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13

@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.21 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.22 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.21 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.22 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs

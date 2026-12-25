@@ -51,7 +51,7 @@ COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
               ('; a name typed without a dot gets', '; LOAD "NAME": a PETSCII'),
               ('lnamed: JSR rt_prs', '; SAVE "NAME": the text'),
               ('csv3:   STX FNLEN', '; MAKE "NAME": compile'),
-              ('c_dir:  JSR open15', '; ---------------- the shell'),
+              ('c_dir1: JSR open15', '; ---------------- the shell'),
               ('; shstart: KEEP', '; shrun:'), ('; shrun:', '; shquit:'), ('; shquit:', '; shadd:'),
               ('; shadd:', '; fkwait:'), ('; fkwait:', '; ---------------- end of the shell'),
               ('; shsave: before a program runs', '.ifdef FBANK1\n; ----')]

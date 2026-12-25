@@ -6362,9 +6362,17 @@ inc2:   LDA #<incopen
         LDX #>incopen
         JMP fcall0
 ;@ DIR
-w_dir:  STX DSP
-        LDA #<c_dir
-        LDX #>c_dir
+w_dir:  STX DSP                 ; DIR: the .FTH files; DIR *: all of them
+        LDY TOIN
+wdr1:   LDA TIB,Y
+        INY
+        CMP #32
+        BEQ wdr1
+        SEC
+        SBC #'*'
+        STA EXTF
+        LDA #<c_dir1
+        LDX #>c_dir1
         JMP fcall
 ;@ DRIVE
 w_drive: STX DSP                ; DRIVE 9
@@ -7646,7 +7654,7 @@ w_help: JSR rt_prs
         .byte " EDIT: 10 : SQ DUP * ;  (10: LINE NO.)",13
         .byte "  10 ALONE DELETES IT  LIST [A-B] RENUM",13
         .byte "  NEW  OK: BACK TO THE OK PROMPT",13
-        .byte " RUN: THE SOURCE  DIR  DRIVE 9",13
+        .byte " RUN: THE SOURCE  DIR [*]  DRIVE 9",13
         .byte " LOAD ",34,"F",34,"  SAVE [",34,"F",34,"]  INCLUDE F (.FTH)",13
         .byte " BYE: BACK TO THE SHELL  RUN ",34,"PROGRAM",34,13
         .byte " CLS AT-XY COLOR INK PLOT TEXT SCREEN@",13

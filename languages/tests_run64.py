@@ -108,7 +108,9 @@ check('started with a file (FORTRAN HELLO): SAVE "" saves it there', d.files.get
 # --- DIR lists the files (the drive closes every file when channel 15 closes: the sim does too)
 d = Disk({b'ONE.FOR': ('U', b'X\r'), b'TWO': ('P', b'\x01\x08\x00')})
 t, c, pat = run(['DIR', 'BYE'], disk=d)
-check('DIR lists the files on the disk', 'ONE.FOR' in t and 'TWO' in t, t[-300:])
+check('DIR lists the .FOR files only (0.24)', 'ONE.FOR' in t and 'TWO' not in t and 'BLOCKS FREE' in t, t[-300:])
+t, c, pat = run(['DIR *', 'BYE'], disk=d)
+check('DIR * lists every file', 'ONE.FOR' in t and 'TWO' in t, t[-300:])
 # --- (0.19) a U64 in turbo: the drive's bytes at 1 MHz ($D031 = 0), the speed back after (the
 # user: "breakout.for on c64 gives ?syntax error in 660"; "make should run fast while it's thinking")
 def turbo_run(lines, disk):

@@ -88,7 +88,7 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `SAVE "NAME"`, `SAVE` | save the source as text: `NAME.FOR`, a USR file, scratched first. `SAVE` alone (or `SAVE ""`, F8): the file worked on, the one last loaded, saved or named by `NEW "NAME"` (or opened from Bench), on its drive (shown: `SAVING "NAME" ON 8`; none: `?NO NAME ERROR`). 0.17, the user: "languages should remeber which file they are working on"; kept across `RUN "NAME"` |
 | `LOAD "NAME"` | load `NAME.FOR` (or `NAME`); any PETSCII text, SEQ or USR (txed64's too). `LOADING...` at once, a dot each 25.6 lines (0.21; the user: "languages should display a message when loading a program as this tends to take long"): about 3 ms a byte at 1 MHz, 1541 or 1581 alike (BREAKOUT, 7.4 KB: 22 s). 0.22: through the file API (`f_read`, the free memory one buffer, [docs/FILEAPI.md](../docs/FILEAPI.md)): BREAKOUT 15.7 s in VICE's true 1541, was 18.1 s; SAVE likewise, `f_write` |
 | `MAKE "NAME"` | compile and save a stand-alone program `NAME` (PRG) |
-| `DIR` | the directory (SPACE pauses) |
+| `DIR`, `DIR *` | the disk's `.FOR` files (each language its own), every file (SPACE pauses) |
 | `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
 | `HELP` | a short help |
 | `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |

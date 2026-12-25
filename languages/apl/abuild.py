@@ -10,7 +10,7 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.21'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
+VERSION = '0.22'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
@@ -97,6 +97,9 @@ def borrowed():
     ed += section(c, 'hswap:  LDX #0', 'c_bye:')
     ed += section(c, '; lookup NAME in table at Z0', 'chkname:')
     ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".APL"')
+    # )DIR: the .APL files; )DIR *: all (cmdarg's word)
+    i, j = ed.index('c_dir:  LDY #0'), ed.index('c_dir1: ')
+    ed = ed[:i] + "c_dir:  LDX FNLEN\n        DEX\n        BNE dra1\n        LDA FNAME\n        SEC\n        SBC #'*'\n        .byte $2C\ndra1:   LDA #1\n        STA EXTF\n" + ed[j:]
     # (0.20) edwait's edscrl: APL's own (apl4.asm), a name's lines;
     # (0.21) edend (C= + CRSR right, its qs8a APL's) and edcont from it
     ed += section(c, 'edend:  TXA', '; edprev:')

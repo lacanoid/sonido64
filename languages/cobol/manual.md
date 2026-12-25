@@ -45,7 +45,7 @@ Commands:
 - `SAVE`: save it again, under the name it was loaded or saved with (also a file opened from Bench); after `NEW`: `?NO NAME ERROR`
 - `LOAD "NAME"`: load NAME.CBL; its lines are numbered 10, 20, 30 (`LOADING...` while it reads, a dot more every 25 lines or so: a long program takes a while)
 - `MAKE "NAME"`: save a program that runs without run64 COBOL
-- `DIR`: the files on the disk
+- `DIR`: your COBOL programs on the disk; `DIR *`: every file
 - `DRIVE 9`: use drive 9 (it starts with the drive it came from)
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
