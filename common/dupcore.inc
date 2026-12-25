@@ -12,6 +12,8 @@
 ;   dir_load, dir_save       the directory read; written back in ORD's
 ;                            order, the changed blocks only, verified
 ;   ord_id, ord_used, isort, gsort, mv_build, mark_dirty  the order
+;   ord_sort, mv_ord, sep_make  every group sorted; moved in memory
+;                            only; a new separator (a fake folder)
 ;   match, nch, pr_name, pr_dname, dname, cn_get, pr_cn   names
 ;   n_empty, dc_check        CHECK's tests
 ;
@@ -21,6 +23,11 @@
 ; words); tmp, tmp3, tmp4, n24, sbuf, slen, obuf, obl; abort, stopped,
 ; ask (before dir_save's first write); out, crlf, pr24 (textout.inc),
 ; copen, f_open, st_get, pr_st (dosch.inc), fd_sep (fakedir.inc).
+;
+; DC_HOOK (DISK UTILITY): dc_hook called before each block (bt, bs; A, X, Y
+; free), uk_fail (not returning) when the REU has no room for the undo
+; copy, uk_mark before UB is used, uk_off (not 0: no undo copies),
+; dc_check counts on from the program's nbad.
 ; ===========================================================================
 
 R_FL   = 0                      ; an entry in ENT: our flags (the link's
@@ -169,7 +176,11 @@ sendt:  stx tmp3
 ; on an error (the answer in sbuf)
 rd:     sta bt
         stx bs
-rd_blk: lda #'1'
+rd_blk:
+.ifdef DC_HOOK
+        jsr dc_hook             ; (the program shows the block)
+.endif
+        lda #'1'
         jsr cb_u
         jsr send
         bcs @r
@@ -187,7 +198,11 @@ rd_blk: lda #'1'
 @r:     rts
 
 ; wr_blk: bp written to block bt, bs; carry set on an error
-wr_blk: jsr cb_bp
+wr_blk:
+.ifdef DC_HOOK
+        jsr dc_hook
+.endif
+        jsr cb_bp
         jsr send
         bcs @r
         ldx c_dat
@@ -225,6 +240,9 @@ detect: lda #>HDR               ; a 1581's header: 40,0 with "D"
         bcs @t18
         lda HDR+2
         cmp #'D'
+        bne @t18
+        lda HDR                 ; (its directory's track: 40,0 is a file's
+        cmp #40                 ;  block on a 1571's second side)
         bne @t18
         lda #3
         sta kind
@@ -956,8 +974,10 @@ n_empty:
 ; block used in the BAM, two entries starting at the same block; the
 ; findings printed, nbad how many
 dc_check:
+.ifndef DC_HOOK                 ; (else counted on from the program's)
         lda #0
         sta nbad
+.endif
         lda dtrk                ; the header
         sta bt
         lda #0
@@ -1133,6 +1153,107 @@ isort:  lda ga
 @ni:    jsr op_next
         jmp @i
 @r:     rts
+
+; ord_sort: each group of ORD's used entries (the files before the first
+; separator, each folder's) sorted by `key`
+ord_sort:
+        lda #<ORD               ; each group's files sorted
+        sta wk
+        sta ga
+        lda #>ORD
+        sta wk+1
+        sta ga+1
+@w:     lda wk
+        sta op
+        lda wk+1
+        sta op+1
+        jsr op_used
+        beq @last
+        jsr op_p1
+        ldy #R_FL
+        lda (p1),y
+        bpl @nx
+        lda wk                  ; a separator: the group before it
+        sta gb
+        lda wk+1
+        sta gb+1
+        jsr isort
+        lda wk
+        clc
+        adc #2
+        sta ga
+        lda wk+1
+        adc #0
+        sta ga+1
+@nx:    lda wk
+        clc
+        adc #2
+        sta wk
+        bcc @w
+        inc wk+1
+        bne @w
+@last:  lda wk
+        sta gb
+        lda wk+1
+        sta gb+1
+        jmp isort
+
+; sep_make: the empty entry p1 (at op) a separator: DEL, closed, no
+; blocks, its name the text at np (tmp long) with `dash` dashes each side;
+; then one of the used ones (o_used past it; op too)
+sep_make:
+        ldy #R_TYP
+        lda #$80                ; DEL, closed
+        sta (p1),y
+        lda #0
+        iny
+        sta (p1),y
+        iny
+        sta (p1),y
+        ldy #R_NAME+16          ; nothing after the name
+:       sta (p1),y
+        iny
+        cpy #32
+        bcc :-
+        ldy #R_NAME
+        jsr @dash
+        lda #0
+        sta m_i
+@c:     lda m_i
+        cmp tmp
+        bcs @cd
+        sty tmp3
+        tay
+        lda (np),y
+        ldy tmp3
+        sta (p1),y
+        iny
+        inc m_i
+        bne @c
+@cd:    jsr @dash
+        lda #$A0
+:       cpy #R_NAME+16
+        bcs :+
+        sta (p1),y
+        iny
+        bne :-
+:       ldy #R_FL
+        lda #F_USED|F_SEP
+        sta (p1),y
+        jsr op_next             ; in the used ones
+        lda op
+        sta o_used
+        lda op+1
+        sta o_used+1
+        rts
+@dash:  ldx dash
+        beq :++
+        lda #'-'
+:       sta (p1),y
+        iny
+        dex
+        bne :-
+:       rts
 
 ; cmp_rec: carry set when p1 comes after p2 (key 0 the name, 1 the type,
 ; 2 the size; then the name)
@@ -1362,7 +1483,10 @@ lab_cmp:
 ; mv_build: the marked entries moved to op (in ORD): ORD2 made, copied
 ; back; then written
 mv_build:
-        lda op
+        jsr mv_ord
+        jmp dir_save
+; mv_ord: the same in memory only (ORD)
+mv_ord: lda op
         sta ins
         lda op+1
         sta ins+1
@@ -1402,8 +1526,7 @@ mv_build:
         lda o_end
         ldx o_end+1
         jsr gb_o2
-        jsr g_copy
-        jmp dir_save
+        jmp g_copy
 ; mv_marked: every marked entry appended at oq, in order
 mv_marked:
         lda op
@@ -1467,7 +1590,12 @@ U_N2     = 8
 U_CN     = 16                   ;  the disk's name and ID (cn, 18)
 
 ; rx_ok: Z set when xdos64 and its REU code are there
-rx_ok:  lda XSIG
+rx_ok:
+.ifdef DC_HOOK
+        lda uk_off              ; (the program's: none to be kept)
+        bne :+
+.endif
+        lda XSIG
         cmp #'X'
         bne :+
         lda XSIG+1
@@ -1516,6 +1644,9 @@ undo_keep:
         beq :+
 uk_r:   rts
 :
+.ifdef DC_HOOK
+        jsr uk_mark             ; (UB is used from here on)
+.endif
         lda dc_dch
         beq :+
         jsr open_dat
@@ -1559,8 +1690,12 @@ uk_r:   rts
         jsr uk_name
         xcall "rx_put"
         bcc :+
+.ifdef DC_HOOK
+        jmp uk_fail             ; (the program's: nothing written)
+.else
         ldx #t_unot-dc_txt      ; ?UNDO COPY NOT KEPT (the REU full)
         jsr dc_pr
+.endif
 :       lda dc_dch
         beq :+
         dec dc_dch
@@ -1594,6 +1729,9 @@ undo_get:
         jsr rx_ok
         bne @no
         jsr uk_name
+.ifdef DC_HOOK
+        jsr uk_mark
+.endif
         xcall "rx_get"
         bcs @no
         lda UB
@@ -1745,6 +1883,8 @@ bj:      .res 1
 m_x:     .res 1
 m_i:     .res 1
 key:     .res 1                 ; the sort: 0 name, 1 type, 2 size
+wk:      .res 2                 ; ord_sort
+dash:    .res 1                 ; sep_make: the dashes each side
 ga:      .res 2
 gb:      .res 2
 ins:     .res 2
