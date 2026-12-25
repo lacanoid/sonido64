@@ -88,12 +88,12 @@ def forth():
         open(os.path.join(d, os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
 
 def aljabr():
-    """disk/aljabr/: ALJABR64's demos (aljabr/examples/*.alj), lines to
-    type at the > prompt, in the lowercase character set (asc2pet), CR
-    line ends"""
+    """disk/aljabr/: ALJABR64's demos (aljabr/examples/*.alj) and its
+    library's text (lib.alj, built into ALJABR.R64), lines to type at the >
+    prompt or USE, in the lowercase character set (asc2pet), CR line ends"""
     d = os.path.join(DISK, 'aljabr')
     os.makedirs(d, exist_ok=True)
-    for f in sorted(glob.glob(os.path.join(D, 'aljabr', 'examples', '*.alj'))):
+    for f in sorted(glob.glob(os.path.join(D, 'aljabr', 'examples', '*.alj'))) + [os.path.join(D, 'aljabr', 'lib.alj')]:
         text = open(f, encoding='ascii').read().strip('\n') + '\n'
         open(os.path.join(d, os.path.basename(f)), 'wb').write(asc2pet.convert(text))
 

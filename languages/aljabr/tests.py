@@ -9,6 +9,8 @@ import sys, os, random, math
 from fractions import Fraction as F
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+import mpushim                          # (py65, or a stand-in)
+mpushim.install()
 from sim import C64, sys_address
 
 PRG = os.path.join(D, 'aljabr.r64')
@@ -81,7 +83,7 @@ x/y^2 => x/y^2
 -1/x => -1/x
 (a+b)^2 => (a+b)^2
 a*(b+c) => a*(b+c)
-(a*b)^2 => (a*b)^2
+(a*b)^2 => a^2*b^2
 x^-2 => 1/x^2
 2+a+3 => a+5
 a+(b+c) => a+b+c
@@ -89,7 +91,7 @@ x*y*2*z*3 => 6*x*y*z
 0*x => 0
 1*x => x
 x+0 => x
-a+b-a => a+b-a
+a+b-a => b
 3!! => 720
 n! => n!
 (-1)! => (-1)!
@@ -98,7 +100,7 @@ n! => n!
 [] => []
 a=b => a=b
 x+1=y => x+1=y
-2^(1/2) => 2^(1/2)
+2^(1/2) => sqrt(2)
 g(a,b) => g(a,b)
 f(x+1,[y]) => f(x+1,[y])
 -(a+b) => -(a+b)
@@ -119,16 +121,55 @@ x:=1:=2 => ?SYNTAX ERROR IN COLUMN 5
 0^-1 => ?DIVISION BY ZERO
 300! => ?NUMBER TOO BIG
 2^2100 => ?NUMBER TOO BIG
+x+x => 2*x
+x*x^2 => x^3
+3*x-x => 2*x
+x/x => 1
+b+a => a+b
+x^2+x^3+x => x^3+x^2+x
+x^b*x^a => x^a*x^b
+(x*y)^3/x => x^2*y^3
+sqrt(12) => 2*sqrt(3)
+sqrt(8)*sqrt(2) => 4
+sqrt(4) => 2
+sqrt(x)^2 => x
+2*a/(3*b) => 2*a/(3*b)
+x/(y*z) => x/(y*z)
+-3/(4*x^2*y) => -3/(4*x^2*y)
+a/b-c => a/b-c
+expand((x+1)^3) => x^3+3*x^2+3*x+1
+expand((a+b)*(a-b)) => a^2-b^2
+expand(x*(x+1)) => x^2+x
+subst(x^2+x,x,3) => 12
+subst(sin(x)+y,x,2*t) => y+sin(2*t)
+simplify(sin(x)^2+cos(x)^2,trig) => 1
+simplify(3*sin(y)^2+3*cos(y)^2+z,trig) => z+3
+free(x^2+y,x) => false
+integer(1/2) => false
+number(1/2) => true
+3>2 => true
+1<x => 1<x
+rule x+?a -> 1 => ?RULE NEEDS A SET
+rule f(?a -> 1 => ?SYNTAX ERROR IN COLUMN 11
 '''
 
 SESSIONS = [
     (['x := 5', 'x^2+1', 'x := x', 'x^2+1'], ['', '26', '', 'x^2+1']),
-    (['f(x) := x*x', 'f(7)', 'f(y+1)', 'f(1/2)', 'f(1,2)'], ['', '49', '(y+1)*(y+1)', '1/4', 'f(1,2)']),
+    (['f(x) := x*x', 'f(7)', 'f(y+1)', 'f(1/2)', 'f(1,2)'], ['', '49', '(y+1)^2', '1/4', 'f(1,2)']),
     (['g(a,b) := a^2-b', 'g(3,4)', 'a', 'b'], ['', '5', 'a', 'b']),
     (['1+1', '2+2', '%', '%1', '%2', '%3', '%9'], ['2', '4', '4', '2', '4', '4', '?NO SUCH RESULT']),
     (['%', '%1', 'gc(x) := 1', 'f(x+1) := 2', 'f(1) := 2'], ['?NO SUCH RESULT', '?NO SUCH RESULT', '?BUILT-IN FUNCTION', '?SYNTAX ERROR', '?SYNTAX ERROR']),
     (['y := 3', 'y := y+1', 'y'], ['', '', '4']),
     (['h(n) := n!/(n-2)!', 'h(100)'], ['', '9900']),
+    # rules: conditions, the step limit, sets, trace
+    (['rule f(?a) -> ?a^2 if integer(?a)', 'f(3)', 'f(y)'], ['', '9', 'f(y)']),
+    (['rule g(?a) -> g(?a+1)', 'g(1)', 'steps(5)', 'g(1)'], ['', '?TOO MANY STEPS IN G', '5', '?TOO MANY STEPS IN G']),
+    (['rule t: p(?a)+q(?a) -> 7', 'p(1)+q(1)+r', 'use t', 'p(1)+q(1)+r', 'use none', 'p(1)+q(1)'],
+     ['', 'r+p(1)+q(1)', '', 'r+7', '', 'p(1)+q(1)']),
+    (['h(u,p,k) := p', 'rule h(?u,?p,?k) -> h(?u,?p+1,?k-1) if ?k>0', 'h(1,2,3)'], ['', '', '5']),
+    (['trace on', 'expand(x*(x+1))', 'trace off'],
+     ['', '  expand(x*(x+1)) -> distrib(expand(x),expand(x+1))\n'
+          '  expand(x+1) -> expand(x)+expand(1)\nx^2+x', '']),
 ]
 
 
@@ -187,7 +228,7 @@ def main():
     got, out, c = answers([a for a, _ in cases])
     for (a, w), g in zip(cases, got):
         check(a, g, w)
-    if 'RUN64 ALJABR64 0.01' not in out:
+    if 'RUN64 ALJABR64 0.02' not in out:
         bad += 1
         print('FAIL the banner')
     for lines, want in SESSIONS:
@@ -208,9 +249,10 @@ def main():
     # the GC under load: a growing sum, many collections, the values kept
     lines = ['s1 := a+b'] + ['s%d := s%d+s%d' % (i + 1, i, i) for i in range(1, 11)]
     lines += ['s3', 's11 := 0', 's10 := 0', 'k := 1/7']
+    lines += ['e := expand((x+1)^12)'] * 4
     lines += ['k := k*%d/%d+1/3' % (i + 2, i + 3) for i in range(60)] + ['k']
     got, out, c = answers(lines)
-    check('s3 after collections', got[11], 'a+b+a+b+a+b+a+b')
+    check('s3 after collections', got[11], '4*a+4*b')
     k = F(1, 7)
     for i in range(60):
         k = k * (i + 2) / (i + 3) + F(1, 3)
@@ -218,12 +260,29 @@ def main():
     # the demos, line by line
     want = {'fractions': ['25/12', '7381/2520', '1024/59049', '34/55'],
             'factorial': [str(math.factorial(100)), str(math.factorial(200)), str(math.comb(100, 50)), str(2 ** 128 - 1)]}
+    want['pascal'] = ['x^12+12*x^11+66*x^10+220*x^9+495*x^8+792*x^7+924*x^6+792*x^5+495*x^4+220*x^3+66*x^2+12*x+1',
+                      'a^4+4*a^3+6*a^2+4*a+1']
+    want['deriv'] = ['3*x^2+2', '2*a*x+b', '2*x*cos(x^2)', 'x*cos(x)+sin(x)', '12*x^2']
+    want['algebra'] = ['2*x+y', 'x^2*y', '4', 'a^2-b^2', 'z+3', '2*log(x)+log(y)']
     for name, ws in want.items():
         lines = open(os.path.join(D, 'examples', name + '.alj')).read().strip('\n').split('\n')
         got, out, c = answers(lines)
         check('the demo %s: no errors' % name, [g for g in got if g.startswith('?')], [])
         for w in ws:
             check('the demo %s: %s' % (name, w[:20]), w in got, True)
+    # USE "FILE": its lines as typed, IN LINE n at an error, nested, not found
+    P = lambda t: topet(t).encode('latin-1')
+    disk = {b'T.ALJ': ('S', P('a := 5\rb := a+1\rb^2\r')), b'BAD.ALJ': ('S', P('x := 1\r1+*2\ry := 2\r')),
+            b'NEST.ALJ': ('S', P('use "t"\rb*2\r')), b'NOEND.ALJ': ('S', P('q := 7')), b'U.ALJ': ('U', P('r := 8\r'))}
+    lines = ['use "t"', 'a', 'use "bad"', 'x', 'y', 'use "nest"', 'use "nofile"', 'use "noend"', 'q', 'use "u"', 'r']
+    want = ['36', '5', '?SYNTAX ERROR IN COLUMN 3\nIN LINE 2', '1', 'y', '36\n12', '?FILE NOT FOUND', '', '7', '', '8']
+    prg = open(PRG, 'rb').read()
+    c = C64([topet(l) for l in lines] + [topet('bye')], disk=disk, max_steps=300_000_000)
+    c.load_prg(prg)
+    c.run(sys_address(prg))
+    parts = fromp(c.out).split('\n> ')[1:]
+    for l, p, w in zip(lines, parts, want):
+        check('USE: ' + l, p.split('\n', 1)[1].rstrip('\n') if '\n' in p else '', w)
     print('%d tests, %d failed' % (total, bad))
     return bad
 

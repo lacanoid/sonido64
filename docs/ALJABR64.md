@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (designed, decided; step 1 built: 0.01)
+# ALJABR64: symbolic math, interactive (designed, decided; step 2 built: 0.02)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
@@ -41,7 +41,7 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 
 - **Values**: 16 bits. Bit 0 set: a small integer, -16384..16383, overflowing into a bignum. Else a pointer to a 4-byte cell (cells 4-byte aligned): bit 1 clear a pair (car, cdr), set an atom cell (a kind byte, then a symbol's entry, a bignum's length and digits' address, a fraction's (num . den) pair). One allocator, one GC.
 - **Expressions** are lists, n-ary and flattened: `x^2+2*x+1` is `(+ (^ x 2) (* 2 x) 1)`; `a-b` is `(+ a (* -1 b))`, `a/b` is `(* a (^ b -1))`; the printer turns them back. `[a,b]` is a list, `x=2` an equation.
-- **The canonical form** (the core, never rules): numbers folded, `+ *` flattened and their terms sorted in one fixed order, like terms collected (`x+x` → `2*x`, `x*x^2` → `x^3`), `0` and `1` dropped, `sqrt(12)` → `2*sqrt(3)`. Commutativity and associativity are then nobody's rules, so no rule can loop on them. A result is marked done (a spare bit in its cdr) and not visited again.
+- **The canonical form** (the core, never rules): numbers folded, `+ *` flattened and their terms sorted in one fixed order, like terms collected (`x+x` → `2*x`, `x*x^2` → `x^3`), `0` and `1` dropped, `sqrt(12)` → `2*sqrt(3)`. Commutativity and associativity are then nobody's rules, so no rule can loop on them. A result is marked done and not visited again. **As built** (0.02): the done marks are a second bitmap beside the mark bits (a cdr has no spare bit: pairs and atoms use both low bits), cleared each line; a sum's terms by their factors (base, then the higher power first), numbers last; a product's factors by base, then exponent.
 - **The language**: `f(x) := ...` defines, `x := 3` assigns, `if ... then ... else`, lists with `first rest map`, recursion; enough to write `solve` and `factor` in.
 
 ### Rules
@@ -55,11 +55,12 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 - **Sums and products match without order**: a pattern term is tried against each term; a pattern variable left over in a sum takes the remaining terms (`?a+?rest`). The search is bounded.
 - **Order**: newest first, so the user's rules override the library's; within a set, the first that matches wins.
 - **Termination**: bottom up, each node simplified once (the done bit), a rule's result simplified again; a **step limit** per line (1000, `steps(n)`) ends a loop with `?TOO MANY STEPS IN DIFF`. Rule writers make the right side smaller or nearer done than the left. `trace on` prints each rule as it fires (the step-by-step demo).
+- **As built** (0.02): a rule's left side is made canonical as a pattern when the rule is read; a set's rule on a sum or product with no variable term gets a hidden `?_` for the other terms (`sin(?a)^2+cos(?a)^2 -> 1` fits inside a longer sum); a right side that is a call is evaluated in the same frame, a loop the step limit ends. `simplify(e, set)` and `expand` are library functions on `rewrite` and `distrib`, two small primitives. `use "NAME"` reads NAME.ALJ through the file API, a line at a time, 3 deep.
 
 ## Numbers
 
 - **Exact**: small integers, bignums (sign and magnitude, base 256, up to 255 bytes: 614 digits; `?NUMBER TOO BIG`: 200! fits, 300! does not), fractions in lowest terms (`6/4` is `3/2`, the denominator positive). `^` with a whole exponent exact; `2^(1/2)` stays `sqrt(2)`.
-- **Speed at 1 MHz** (measured, 0.01: the simulator's cycles, VICE PAL's `time()` agreeing, the same with an REU): adding two 100-digit numbers 13 ms (the line's eval and boxing included; the guess was 1.5 ms); multiplying them 0.11 s; a GCD of 50-digit numbers 0.3 s (binary; fractions pay it on every operation); a 200-digit fraction over a 100-digit one reduced 1.6 s (the guess, 0.15 s, was for a division alone: the binary GCD dominates); printing 100 digits 0.1 s; 100! 0.21 s, 200! 0.93 s; `1/3+1/6` typed and printed 57 ms. `expand((x+1)^20)` still a guess, a few seconds. The U64's turbo divides all of these by 20-40.
+- **Speed at 1 MHz** (measured, 0.01: the simulator's cycles, VICE PAL's `time()` agreeing, the same with an REU): adding two 100-digit numbers 13 ms (the line's eval and boxing included; the guess was 1.5 ms); multiplying them 0.11 s; a GCD of 50-digit numbers 0.3 s (binary; fractions pay it on every operation); a 200-digit fraction over a 100-digit one reduced 1.6 s (the guess, 0.15 s, was for a division alone: the binary GCD dominates); printing 100 digits 0.1 s; 100! 0.21 s, 200! 0.93 s; `1/3+1/6` typed and printed 57 ms. `expand((x+1)^10)` 2.6 s, `expand((x+1)^20)` 10.8 s (0.02, VICE PAL; the guess was a few seconds). The U64's turbo divides all of these by 20-40.
 - **Floats: later** (step 5): `approx(e)` on the BASIC ROM's FAC, as CALC ([CALC.md](CALC.md)): an exact number packed into the FAC by our own code, then MOVFM, MOVMF, FADD, FSUB, FMULT, FDIV, FPWRT, SQR, SIN, COS, TAN, ATN, LOG, EXP, PIVAL, and FIN for a typed `1.5`; the digits shown by CALC's exact conversion, not FOUT. The ROM switched in around each call, the FAC's zero page ($56-$73, BITS $68 kept 0) saved around it; each routine listed with its zero page in [ROM.md](ROM.md), the project's rule.
 
 ## The garbage collector
@@ -139,17 +140,17 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | Step | What | Size |
 | --- | --- | --- |
 | 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
-| 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text |
+| 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text; **built** (0.02): the core 9.3 KB more (19.6 KB), the library 0.9 KB of text, its image 2.5 KB (in the file only), ALJABR.R64 93 blocks, 2,792 cells free with the library |
 | 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB |
 | 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB |
 | 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
 
-FORTH's step 2 came in at twice its guess, the editor and files being the bulk: these sizes are as likely to grow.
+FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matcher and the canonical form's sorting), at the cells' cost: 5,504 free became 2,792. The steps to come need the C128's bank 1 or the REU for room, or the core made smaller.
 
 ## Demos
 
 On the disk's ALJABR folder as `.ALJ`:
 
-- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (Pascal's triangle by `expand((a+b)^n)`, n to 12); **FACTORIAL** (100!, all 158 digits; `ifactor(2^32+1)` finds 641).
+- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (built: `expand((x+1)^n)`, n to 12); **DERIV** (built: derivatives as seven rules); **ALGEBRA** (built: the canonical form, the library, a set of the user's); **FACTORIAL** (100!, all 158 digits; `ifactor(2^32+1)` finds 641).
 - **Medium**: **DRILL** (a derivatives quiz: a random polynomial, the answer typed, checked by `simplify(answer-diff(p,x))` being 0); **QUADRATIC** (`solve` with `trace on`: each rule shown as it fires, completing the square to the formula); **TAYLOR** (`taylor(exp(x),x,0,8)`, exact coefficients down to 1/40320, then `sin` and `cos`); **NEWTON** (Newton's method on `x^2-2` in exact fractions: 3/2, 17/12, 577/408, 665857/470832, the digits doubling).
 - **Elaborate**: **PLOT** (a function and its derivative drawn together on the bitmap, step 5); **RULES** (a small algebra of the user's own: the rules for a new function written and tested at the prompt); **SERIES** (sums in closed form: `sum(k^2,k,1,n)` by solving for a polynomial's coefficients).

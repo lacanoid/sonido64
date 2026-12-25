@@ -2,6 +2,8 @@
 import sys, os, random
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+import mpushim                          # (py65, or a stand-in)
+mpushim.install()
 sys.path.insert(0, D)
 from sim import C64, sys_address
 from tests import topet, fromp
@@ -50,5 +52,5 @@ for word in ('bye', 'EXIT', 'Quit'):
     nmi = c.mem[0x318] | c.mem[0x319] << 8
     check('%s: the NMI vector given back' % word, nmi == 0xFE47, hex(nmi))
 t, c, pat = run(['1/3+1/6', 'bye'])
-check('the banner: RUN64 ALJABR64 0.01, the cells free', 'RUN64 ALJABR64 0.01' in t and 'cells free' in t, t[:120])
+check('the banner: RUN64 ALJABR64 0.02, the cells free', 'RUN64 ALJABR64 0.02' in t and 'cells free' in t, t[:120])
 sys.exit(1 if fails else 0)

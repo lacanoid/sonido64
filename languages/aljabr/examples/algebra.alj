@@ -1,0 +1,13 @@
+; the canonical form, the library, a rule set
+x+x+y
+x*x^2*y/x
+sqrt(12)
+sqrt(8)*sqrt(2)
+expand((a+b)*(a-b))
+expand((x+1)^3)
+subst(x^2+x,x,3)
+subst(sin(x)+y,x,2*t)
+simplify(3*sin(y)^2+3*cos(y)^2+z,trig)
+rule log: log(?a*?b) -> log(?a)+log(?b)
+rule log: log(?a^?n) -> ?n*log(?a)
+simplify(log(x^2*y),log)
