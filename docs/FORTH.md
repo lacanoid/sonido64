@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "another important language would be forth, indeed. perhaps we can start a design doc. some ideas: * start small * similar user interface as other interpreters * suport nice loading and saving of programs, from bench also... demo program suggestions, also for more elaborate ones?"
 
-**Steps 1 to 4 are built, and part of step 5** (FORTH 0.01, release 0.82; 0.02; 0.03; FORTH 0.04 and FORTH128, release 0.83; FORTH 0.05: MAKE shakes the runtime too, [As built](#as-built-step-5-forth-005)). **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
+**Steps 1 to 4 are built, and part of step 5** (FORTH 0.01, release 0.82; 0.02; 0.03; FORTH 0.04 and FORTH128, release 0.83; FORTH 0.05: MAKE shakes the runtime too, [As built](#as-built-step-5-forth-005); 0.06: `FIND REFILL` and [CAVE](#cave)). **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -103,7 +103,8 @@ The zero page: rt.asm's and the stacks' bytes in $02-$8F (BASIC's, its ROM switc
 | **3** (built, 0.03) | our words (screen, keys, sound and `SFX`, time, mouse, turbo), the FILE words, `RUN "NAME"`, `VALUE TO POSTPONE ACCEPT MOVE`; the medium demos; FILL | 2 KB (5.4 KB built) |
 | **4** (built, 0.04) | `SAVE-SYSTEM`, `TURNKEY`; **MAKE** (the user's words shaken, every primitive kept); FORTH128 (the source in bank 0) | 2 KB (2.7 KB built) |
 | **5** (part built, 0.05) | **MAKE shaking the runtime too**, no headers (HELLO 2004 bytes, 8 blocks); `AT-XY? COLOR? INK?`; `COLOR` on the C128's 80 columns; the demos as planned | 2.9 KB (of it MAKE's table 2 KB) |
-| 6 | more: FORTH128's source in bank 1, `PAUSE` and tasks, `BLOCK`, far data in bank 1, the F words, headers stripped from turnkeys, the elaborate demos | |
+| **6** (begun, 0.06) | `FIND`, `REFILL`; [CAVE](#cave), the first elaborate demo | 0.1 KB |
+| 7 | more: FORTH128's source in bank 1, `PAUSE` and tasks, `BLOCK`, far data in bank 1, the F words, headers stripped from turnkeys, the elaborate demos | |
 
 ## As built (step 1, FORTH 0.01)
 
@@ -168,7 +169,20 @@ On the disk's FORTH folder as `.FTH`, each showing one thing:
 
 - **Small**: **HELLO** (`: HELLO ." HELLO!" CR ;` and a word typed at `OK`; built); **TABLES** (a times table: `DO` in `DO`, `.R`; built); **FIZZBUZZ** (`IF ELSE THEN`, `MOD`); **PRIMES** (the sieve below 1000: `CREATE ... ALLOT`, `C@ C!`, `+LOOP`; built, named so beside the SIEVE benchmark); **BASES** (a number in `HEX`, `DECIMAL`, binary: `BASE` is just a variable); **BOX** (a word that draws a box with `AT-XY` and PETSCII's lines: words as building blocks); **DICE** (`RANDOM` and `SFX` on each throw); all built.
 - **Medium**: **HANOI** (recursive, `RECURSE`, each move shown and the discs drawn); **LIFE** (on the text screen with `TEXT`: speed against FORTRAN's and APL's LIFE); **JUKEBOX** (a word set for the SID and KLING's effects: `C4 E4 G4 CHORD`, `SFX` by name); **RPN** (a calculator that extends Forth itself: new words for `SQRT`, `%`, a memory, the prompt as the display); **MANDEL** (a mandelbrot in text with 16-bit fixed point and `*/`); **SORT** (an insertion sort and a quicksort on an array, the steps drawn); all built (0.05).
-- **Elaborate**: **CAVE** (a text adventure where the player's words are Forth words in their own vocabulary: `TAKE LAMP` runs `LAMP` then `TAKE`, the dictionary is the parser); **TURTLE** (turtle graphics on the bitmap: `FORWARD RIGHT PENUP`, `: SQUARE 4 0 DO 50 FORWARD 90 RIGHT LOOP ;`); **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, the step-5 `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
+- **Elaborate**: **CAVE** (a text adventure, built: [below](#cave)); **TURTLE** (turtle graphics on the bitmap: `FORWARD RIGHT PENUP`, `: SQUARE 4 0 DO 50 FORWARD 90 RIGHT LOOP ;`); **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, the step-5 `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
+
+### CAVE
+
+THE SEA ORGAN (0.06; the user: "make a bigger demo for forth"): a text adventure, 18 rooms, 13 things to carry, 100 points, no way to lose. The player's words are Forth words, so the dictionary is the parser. `CAVE.FTH` includes three files, a line at a time from the disk: CAVE-ENGINE (printing, rooms, things, reading a line), CAVE-WORLD (the map and the texts), CAVE-PLAY (the puzzles and the verbs).
+
+- **The loop** (`OBEY`) is an interpreter in a few lines: `REFILL` reads a line, `BL WORD FIND` finds each word, `EXECUTE` runs it. A word not known gets an answer, not an error. For this 0.06 has two of 2012's words: `FIND ( addr -- addr 0 | xt 1 | xt -1 )` and `REFILL ( -- true )` (always from the keyboard, not an INCLUDEd file's next line).
+- **Verb before noun**: `TAKE` runs first and reads its noun with `WORD`; nouns push their number, so `LAMP TAKE` works too.
+- **Whose word it is**: its address tells. The nouns, the verbs and the little words (`THE`, `TO`) are defined in blocks, marked with `HERE`; anything outside them (`BYE`, `!`) the player cannot say. The game's `DROP`, `I`, `LOAD` and `SAVE` come last, so its own code still uses Forth's. After CAVE those names stay the game's at `OK`: `FORGET DUP` (its first word) gives them back.
+- **Defining words**: `ROOM`, `THING`, `PATH`, `FLAG`, `VERB` with `CREATE ... DOES>`; `SAY"` and `REPLY"` with `POSTPONE`, their texts packed three letters to a cell.
+- **Small, not fast**: short words are laid down inline (`DUP` 9 bytes, `@` 19); `: DUP DUP ;` makes each use a call of 3. This and the packing took CAVE from about 28 KB to 18.7.
+- **Memory**: 657 bytes left on the C64, started from Bench (its loader in the editor); 1.1 KB with `INCLUDE CAVE` at `OK`. FORTH128 has 14 KB free: too little for it.
+- **As a program**: `TURNKEY "CAVEGAME" CAVE` (45.7 KB, 180 blocks: more than the languages' disk has free). MAKE refuses it: it needs the dictionary.
+- **SAVE** and **LOAD** keep the 80 bytes of the game's state in `CAVE.SAV`.
 
 ## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")
 

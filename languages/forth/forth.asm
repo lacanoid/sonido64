@@ -5521,6 +5521,49 @@ mh1n:   JSR errbeg
         JSR rt_prs
         .byte "NAME MISSING",0
         JMP abort
+;@ FIND
+w_find: CLC                     ; ( addr -- addr 0 | xt 1 | xt -1 ) a counted
+        LDA SLO,X               ;  string (WORD's) in the dictionary: 1
+        STA W                   ;  IMMEDIATE, -1 not
+        ADC #1
+        STA W3
+        LDA SHI,X
+        STA W+1
+        ADC #0
+        STA W3+1
+        LDY #0
+        LDA (W),Y
+        STA WLEN
+        JSR find
+        DEX
+        LDY #0
+        BCC fnd9
+        LDA W2
+        STA SLO+1,X
+        LDA W2+1
+        STA SHI+1,X
+        INY
+        BIT HFL
+        BMI fnd9
+        LDY #$FF
+        STY SLO,X
+        STY SHI,X
+        RTS
+fnd9:   STY SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ REFILL
+w_refill: STX DSP               ; ( -- true ) a line typed, the next one for
+        JSR getline             ;  WORD and ' (at a file's line too: the
+        LDA #0                  ;  keyboard's; what is left of the old
+        STA TOIN                ;  line is gone)
+        LDX DSP
+        DEX
+        LDA #$FF
+        STA SLO,X
+        STA SHI,X
+        RTS
 ;@ :
 w_colon: LDA #$40               ; hidden until ;
         JSR mkhdr

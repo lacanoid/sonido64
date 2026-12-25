@@ -1,7 +1,8 @@
 # a folder per language: its sources (languages/disk, made by
 # languages/make_disks.py), on the languages' disk its made programs too
 # (COBOL's GUESS and STARS left off: FORTRAN's have the names); PEOPLE.DAT
-# and PEOPLE.DBF are POLYSORT's and EDITDAT's input; GAME.SN64 FORTH's
+# and PEOPLE.DBF are POLYSORT's and EDITDAT's input; CAVE (forth64) needs
+# the C64's FORTH; GAME.SN64 FORTH's
 # JUKEBOX's; ALJABR's demos (step 1: lines to type; no C128 build yet,
 # so on the languages' disk only); then the benchmarks,
 # each in FORTRAN, COBOL, APL, FORTH and BASIC V2 (docs/LANGUAGES.md)
@@ -24,6 +25,10 @@ glob languages/disk/apl/*.prg %
 end
 folder forth
 glob languages/disk/forth/*.fth %.fth,u
+if DISK=languages
+file languages/disk/forth64/cave.fth cave.fth,u
+glob languages/disk/forth64/*.fth %.fth,u
+end
 file game.sn64 game.sn64,u
 if DISK=languages
 folder aljabr

@@ -7,6 +7,8 @@ and the disk show after). python3 tests.py [-v]"""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+sys.path.append(os.path.join(D, '..', 'aljabr'))
+import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
 from sim import C64, Disk, sys_address
 
 PRG = os.path.join(D, 'forth.r64')
@@ -234,6 +236,11 @@ DS -> 0
 R/O W/O R/W R/O BIN -> 0 1 2 4
 S" X" R/O OPEN-FILE -> 0 62
 DEPTH 0 CLOSE-FILE -> 0 61
+BL WORD DUP FIND SWAP ' DUP = -> -1 -1
+BL WORD IF FIND NIP -> 1
+BL WORD NOPE DUP FIND DROP = -> -1
+: E BL WORD FIND NIP ; | E -> 0
+: R REFILL DROP BL WORD FIND DROP EXECUTE ; | 6 7 R 99 | * 1+ -> 43
 '''
 
 TEXT = '''
@@ -418,7 +425,8 @@ def files(verbose):
 
 
 # the demos (examples/, the benchmarks' FILL) INCLUDEd: what they print
-# (LIFE, MANDEL, SKETCH and JUKEBOX are for VICE: long, a mouse, a sound)
+# (LIFE, MANDEL, SKETCH and JUKEBOX are for VICE: long, a mouse, a sound;
+# CAVE below)
 EX = lambda n: U(open(os.path.join(D, n)).read())
 DEMOS = [
     ('FIZZBUZZ', 'examples/fizzbuzz.fth', (), '13 14 FIZZBUZZ 16'),
@@ -481,6 +489,7 @@ MADE = [
     ([': GO 9 INK INK? . $12 $D020 C! $F6 $D021 C! COLOR? . . 3 4 AT-XY AT-XY? . . ;', 'MAKE "Q" GO'], {}, 'Q', None, '9 6 2 4 3 ', None),
     ([': X WORDS ;', 'MAKE "X" X'], {}, None, None, '?NEEDS THE INTERPRETER: WORDS IN X', None),
     ([': Y 1 . ;', 'MAKE "Y" SEE'], {}, None, None, '?NEEDS THE INTERPRETER: SEE', None),
+    ([': X REFILL ;', 'MAKE "X" X'], {}, None, None, '?NEEDS THE INTERPRETER: REFILL IN X', None),
     (['MAKE "Z" NOSUCH'], {}, None, None, '?UNDEFINED WORD NOSUCH', None),
     ([': SQ DUP * ;', 'VARIABLE V', '7 V !', 'SAVE-SYSTEM SQS'], {}, 'SQS', ['5 SQ .', 'V @ .', 'SEE SQ'],
      '25 OK\nV @ .\n7 OK\nSEE SQ\n: SQ DUP * ;', None),
@@ -552,6 +561,96 @@ def made(verbose):
     return len(MADE), bad
 
 
+# CAVE, the text adventure (examples/cave*.fth): INCLUDEd and played from
+# the title to the ending; its TURNKEY then played by itself: words not
+# known, Forth's own words, the dark, SAVE and LOAD, QUIT. (the line typed,
+# what the game says after it)
+CAVE_WALK = [
+    ('E', 'YOU SEE: A BRASS LAMP, A LETTER.'), ('LOOK AT THE LAMP', 'WANTS ONLY A SPARK.'),
+    ('TAKE ALL', 'TAKEN: A LETTER.'), ('READ LETTER', ''), ('I', 'YOU CARRY: A BRASS LAMP, A LETTER.'),
+    ('W W', ''), ('TAKE FLINT TAKE SHELL', ''), ('LIGHT LAMP', '(5 POINTS)'), ('E N U', ''),
+    ('TAKE REED', 'THE GULL SCREAMS'), ('D N E', ''), ('TAKE KEY', 'THE CRAB HOLDS IT'),
+    ('GIVE THE SHELL TO THE CRAB', '(10 POINTS)'), ('W N LISTEN', 'DEEPEST, THE\nHIGHEST'),
+    ('W TAKE OIL', ''), ('E N', ''), ('USE KEY', 'RUSTED HINGES'), ('USE OIL', ''),
+    ('OPEN GATE', '(10 POINTS)'), ('N TURN WHEEL', 'HANDLE TO TURN.'), ('E TAKE CRANK', ''),
+    ('TAKE APRON TAKE NOTEBOOK', ''), ('READ NOTEBOOK', ''),
+    ('OPEN CABINET TAKE FLUTE', 'TAKEN: THE FLUTE PIPE.'), ('W USE CRANK', ''), ('TURN CRANK', '(15 POINTS)'),
+    ('W RING BELL', 'WHICH?'), ('N', 'YOU CANNOT GO THAT WAY.'), ('RING IRON RING GLASS', ''),
+    ('RING BRASS RING TIN', '(15 POINTS)'), ('N', ''), ('MEND BELLOWS', 'WHISTLES OUT'),
+    ('N PLAY ORGAN', 'PIPES ARE MISSING'), ('S S E S S D D', ''), ('TAKE HORN', 'TAKEN: THE HORN PIPE.'),
+    ('E TAKE WAX', ''), ('W U U', ''), ('S S U', ''), ('BLOW HORN', '(10 POINTS)'),
+    ('TAKE REED', 'TAKEN: THE REED PIPE.'), ('D N N N N W N', ''), ('MEND BELLOWS', '(10 POINTS)'), ('N', ''),
+    ('PUT HORN IN ORGAN', ''), ('PUT REED IN THE ORGAN', ''), ('SCORE', '85 OF 100 POINTS IN'),
+    ('USE FLUTE', ''), ('HINT', ''), ('PLAY ORGAN', '100 OF 100 POINTS IN'),
+]
+CAVE_PLAY = [
+    ('LOAD', 'NOT A SAVED GAME.'), ('DANCE', 'I DO NOT KNOW THE WORD DANCE.'), ('BYE', 'KNOW THE WORD BYE.'),
+    ('2 3 + .', 'KNOW THE WORD 2.'), ('0 1 !', 'KNOW THE WORD 0.'), ('BEACH', 'KNOW THE WORD BEACH.'),
+    (': X ;', 'KNOW THE WORD :.'), ('', ''), ('DROP', 'WHAT? NAME THE THING TOO.'), ('LAMP', 'WHAT ABOUT A BRASS LAMP?'),
+    ('TAKE NORTH', 'THAT IS NOT A THING.'), ('TAKE LAMP', 'YOU SEE NO SUCH THING HERE.'), ('TAKE FOO', 'THE WORD FOO.\n\n>'),
+    ('E LAMP TAKE', 'TAKEN: A BRASS LAMP.'), ('take lamp', 'YOU HAVE IT ALREADY.'), ('> I', 'YOU CARRY: A BRASS LAMP.'),
+    ('DROP THE LAMP', 'DROPPED: A BRASS LAMP.'), ('DROP LAMP', 'YOU DO NOT HAVE IT.'), ('LIGHT LAMP', 'NOT HOLDING A LAMP.'),
+    ('TAKE ALL', 'TAKEN: A LETTER.'), ('DROP ALL', 'DROPPED: A LETTER.'), ('I', 'YOU CARRY: NOTHING.'),
+    ('TAKE LAMP LIGHT LAMP', 'NOTHING TO MAKE A SPARK'), ('X ALL', 'ONE THING AT A TIME.'), ('W W TAKE FLINT E N N', 'DARKNESS'),
+    ('DROP FLINT', 'NEVER FIND IT'), ('TAKE KEY', 'TOO DARK'), ('E', 'FEEL YOUR WAY'), ('LOOK', 'WAYS: NORTH, SOUTH, UP.'),
+    ('SAVE', 'SAVED AS CAVE.SAV.'), ('LIGHT LAMP', '(5 POINTS)'), ('N DROP LAMP N', 'DARKNESS'), ('N', 'THE CAVE MOUTH'),
+    ('N TAKE LAMP', 'TAKEN: A BRASS LAMP.'), ('HINT', 'BIGGER HOUSE'), ('LOAD', 'THE CAVE MOUTH'), ('HINT', 'WANTS A SPARK'),
+    ('LIGHT LAMP N DROP FLINT', 'DROPPED: A FLINT.'), ('S', 'THE CAVE MOUTH'), ('HELP', 'BE LOST.'),
+    ('SCORE', '5 OF 100 POINTS IN'), ('QUIT', 'GOOD.'), ('QUIT', 'VISITOR.'),
+]
+
+
+def cave(verbose):
+    def play(text, rows):               # each line's answer after it, in order
+        pos = 0
+        for ln, want in rows:
+            i = text.find('> ' + ln + '\n', pos)
+            j = text.find(want, i)
+            k = text.find('\n> ', i + 3 + len(ln))
+            if i < 0 or j < 0 or (0 <= k < j):
+                return '%s: %r' % (ln, text[i:i + 400])
+            pos = i + 2
+        return ''
+    files = {b'CAVE' + x + b'.FTH': EX('examples/cave%s.fth' % x.decode().lower()) for x in (b'', b'-ENGINE', b'-WORLD', b'-PLAY')}
+    d = Disk(files)
+    text, c = sess(['INCLUDE CAVE'] + [l for l, _ in CAVE_WALK] + ['FREE 1000 U> .', 'TURNKEY "CAVEGAME" CAVE',
+                    'FORGET DUP', '5 DUP * .'], disk=d,
+                   keys=[32], steps=400_000_000)
+    body = text.split(' F8 SAVE\n', 1)[-1]
+    err = play(body, CAVE_WALK)
+    if not err and (c.halt != 'returned' or 'FREE 1000 U> .\n-1 OK' not in body or '\n25 OK' not in body
+                    or b'CAVEGAME' not in d.files):
+        err = c.halt + body[-300:]
+    game = body[body.find('FOR A HUNDRED'):body.find('CAVE PLAYS AGAIN')]
+    if not err and max(map(len, game.split('\n'))) > 38:
+        err = 'a line over 38: %r' % max(game.split('\n'), key=len)
+    if not err and (any(c.mem[0xD404 + v] & 1 for v in (0, 7, 14)) or c.mem[0xD021] & 15):
+        err = 'the sounds or the colours not given back'
+    bad = 0
+    if err:
+        print('FAIL cave, the walk: ' + err)
+        bad += 1
+    elif verbose:
+        print('ok   cave, the walk')
+    if b'CAVEGAME' not in d.files:
+        return 2, bad + 1
+    d2 = Disk({b'CAVE.SAV': ('S', b'NOT A GAME')})
+    m = C64([l for l, _ in CAVE_PLAY], [32, ord('N'), ord('Y')], d2, None, max_steps=200_000_000)
+    prg = d.files[b'CAVEGAME'][1]
+    m.load_prg(prg)
+    m.mem[0x91] = 0xFF
+    got = m.run(sys_address(prg))
+    err = play(got, CAVE_PLAY)
+    if not err and (m.halt != 'returned' or len(d2.files[b'CAVE.SAV'][1]) != 80):
+        err = m.halt + got[-300:]
+    if err:
+        print('FAIL cave, the turnkey: ' + err)
+        bad += 1
+    elif verbose:
+        print('ok   cave, the turnkey')
+    return 2, bad
+
+
 def main():
     verbose = '-v' in sys.argv
     bad = n = 0
@@ -585,6 +684,9 @@ def main():
     n += fn
     bad += fb
     fn, fb = made(verbose)
+    n += fn
+    bad += fb
+    fn, fb = cave(verbose)
     n += fn
     bad += fb
     print('%d tests, %d failed' % (n, bad))

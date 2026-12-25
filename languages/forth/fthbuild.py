@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
-VERSION = '0.05'
+VERSION = '0.06'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -25,7 +25,7 @@ FLAGS = {'I': 0x80, 'L': 0x20}
 IA_WORDS = set('''' : ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ( \\ EXIT QUIT BYE WORDS
 IF THEN ELSE BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP LEAVE RECURSE CREATE DOES>
 ." S" ABORT" .( WORD CHAR [CHAR] ['] FORGET SEE EDIT OK LIST RUN LOAD SAVE INCLUDE DIR
-DRIVE NEW RENUM VALUE TO POSTPONE DOS" HELP , C, ALLOT FREE >R R> R@ SAVE-SYSTEM TURNKEY MAKE'''.split())
+DRIVE NEW RENUM VALUE TO POSTPONE DOS" HELP , C, ALLOT FREE >R R> R@ SAVE-SYSTEM TURNKEY MAKE FIND REFILL'''.split())
 
 # rt.asm's parts FORTH does not use, cut: each from the first text to the
 # second (a label still used makes the assembly fail)
