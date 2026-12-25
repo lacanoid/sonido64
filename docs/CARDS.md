@@ -39,14 +39,15 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
 | `SAY "text"` | on the status line, 38 characters |
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
-| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card |
+| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7): off again at each card |
+| `SCALE C MAJOR`, `MINOR`, `PENTA`; `SCALE` | a scale, from any note: its keys marked, what SNAP and STEPS go by; none |
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
 | `WANT C-5`, `WANT C`, `WANT HEARD` | the next notes played are judged: that note, in any octave, the last one asked; a miss says which way to go |
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after TAP (17), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after SCALE (18), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
 
 ## The file
 

@@ -107,7 +107,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 43 | Disk 4: counterpoint, three-voice texture | #, Lesson, In it | 8 | [CURRICULUM](CURRICULUM.md#disk-4-counterpoint-three-voice-texture) |
 | 44 | Disk 5: modes, modulation, form | #, Lesson, In it | 8 | [CURRICULUM](CURRICULUM.md#disk-5-modes-modulation-form) |
 | 45 | The text | Line, What | 10 | [CARDS](CARDS.md#the-text) |
-| 46 | The actions | Action, Does | 13 | [CARDS](CARDS.md#the-actions) |
+| 46 | The actions | Action, Does | 14 | [CARDS](CARDS.md#the-actions) |
 | 47 | 1. The SID, for synth people | Bit, Waveform, Sound | 4 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
 | 48 | 1. The SID, for synth people | Value, Attack, Decay, release, Value, Attack, Decay, release | 8 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
 | 49 | 4. An instrument as a synth patch | Byte, KLANG, Synth term, What it does | 14 | [SYNTHESIS](SYNTHESIS.md#4-an-instrument-as-a-synth-patch) |

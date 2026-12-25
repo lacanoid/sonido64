@@ -1,6 +1,6 @@
 # CARDS
 
-Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear. RHYTHM is the second: the beat, the bar, rests, and rhythms to tap back on `SPACE`.
+Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear. RHYTHM is the second: the beat, the bar, rests, and rhythms to tap back on `SPACE`. SCALES is the third: major, minor, five notes, where home is, and a piano that cannot go wrong.
 
 `CARDS NAME` opens NAME.CRD; `CARDS` alone PITCH.
 

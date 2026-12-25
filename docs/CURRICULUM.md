@@ -1,16 +1,16 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH) and 2 (RHYTHM). Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM) and 3 (SCALES). Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
-From the SID's raw sound and playing by ear to named building blocks. Needs: STAFF, CHORD, the scales' SNAP, a recorder for 7.
+From the SID's raw sound and playing by ear to named building blocks. Needs: STAFF, CHORD, a recorder for 7.
 
 | # | Lesson | In it |
 | --- | --- | --- |
 | 1 | Pitch, ratios, temperament (**PITCH**, built) | semitones, octaves, equal steps against ratios, the SID's number |
 | 2 | Pulse, metre, rests (**RHYTHM**, built) | the beat, its parts, silence as structure, the gate on the timer's steps |
-| 3 | Scales as moods | major, minor, pentatonic; the tonic against the notes that lean; a quantizer toggle |
+| 3 | Scales as moods (**SCALES**, built) | major, minor, pentatonic; the tonic against the notes that lean; a quantizer toggle |
 | 4 | Intervals and pull | fifths, thirds, tritones, octave doubling; A/B drills, consonant or dissonant |
 | 5 | Triads | major, minor, diminished, augmented, on the SID's three voices |
 | 6 | Arpeggios as harmony | broken chords, triads implied; the SID's shimmer against slow rolls |

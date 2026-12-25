@@ -24,9 +24,10 @@ VERSION = 1
 MAX_CARDS, MAX_BUTTONS = 42, 12
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP'.split())}
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE'.split())}
 T_TEXT, T_BUTTON, T_PIANO, T_NOTE = 1, 2, 3, 4
-FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2)
+FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4)
+SCALES = dict(MAJOR=(0, 2, 4, 5, 7, 9, 11), MINOR=(0, 2, 3, 5, 7, 8, 10), PENTA=(0, 2, 4, 7, 9))
 COLOURS = dict(PLAIN=0, CYAN=1, GREEN=2, YELLOW=3, GREY=4)
 FKEYS = dict(F1=0x85, F5=0x87, F7=0x88, F2=0x89, F4=0x8A, F6=0x8B, F8=0x8C)
 SEMI = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
@@ -341,6 +342,18 @@ class Stack:
                 if sum(u) > 32:
                     fail(w, f'TAP {a[0]}: {sum(u)} units long, 32 at most')
                 out += bytes([len(u), sum(u)] + u)
+            elif word == 'SCALE':
+                need(0, 2)
+                if not a:
+                    out += bytes(3)
+                elif len(a) != 2 or a[1].upper() not in SCALES:
+                    fail(w, f'SCALE NOTE {" or ".join(SCALES)}, or SCALE alone: none')
+                else:
+                    root = note(w, a[0], True)
+                    if root < 0x80:
+                        fail(w, f'SCALE {a[0]}: a note without its octave')
+                    m = sum(1 << x for x in SCALES[a[1].upper()])
+                    out += bytes([root & 0x7F, m & 255, m >> 8])
             elif word == 'SET':
                 need(2)
                 v = a[1].upper()
@@ -528,7 +541,7 @@ class Stack:
                         fail(x.where, f'the key {x.key} plays the piano on this card: a digit or F1 to F8')
                 words = [(wh, a) for wh, did in c.did for a in did]
                 for wh, (op, a) in words:
-                    if op in ('WANT', 'MARK') and not piano:
+                    if op in ('WANT', 'MARK', 'SCALE') and not piano:
                         fail(wh, f'{op}: no PIANO on this card')
                 self.check_question(c, words)
                 for x in btn:               # (docs/GUI.md: room between things)

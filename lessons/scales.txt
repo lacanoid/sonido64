@@ -1,0 +1,386 @@
+; SCALES: the third stack of lessons (docs/LESSONS.md): seven notes out of
+; twelve, the major scale, home and the notes that lean, the scale from
+; another note, minor, five notes, and a piano that cannot go wrong. The
+; modes are for later. The lines: docs/CARDS.md. All written for this.
+
+STACK SCALES
+
+INST TONE AD=0A SR=99 WAVE=TRI
+INST LEAD AD=09 SR=88 WAVE=PUL PULSE=40%
+INST BASS AD=0A SR=88 WAVE=TRI
+INST KICK AD=07 SR=00 WAVE=TRI
+INST HAT  AD=03 SR=00 WAVE=NOI
+
+; ---- tunes and scales
+
+PHRASE TUNE     T116 O4 L8 E4GEC4D4 F4AFD4E4 G4>C<BA4F4 E4D4C2
+PHRASE ANYOLD   T116 O4 L8 E4G#EC#4F#4 C4A#GD#4B4 F4>C#<AG#4D4 A#4E4F#2
+PHRASE CHROM    T160 L4 O4 CC#DD#EFF#GG#AA#B>C2
+PHRASE MAJUP    T132 L4 O4 CDEFGAB>C2
+PHRASE MAJDN    T132 L4 O5 C<BAGFEDC2
+PHRASE HOMELESS T116 O4 L8 G4>C<BA4F4 E4D4 <B2
+PHRASE HOMECOME T116 O4 L8 G4>C<BA4F4 E4D4 C2
+PHRASE SEVEN    T92 O4 L4 B2 >C2
+PHRASE FOUR     T92 O4 L4 F2 E2
+PHRASE TWO      T92 O4 L4 D2 C2
+PHRASE REST     T92 O4 L4 CEG>C2
+PHRASE ENDC     T108 O4 L4 EDCE GF D<B2
+PHRASE GWHITE   T132 L4 O3 GAB>CDEFG2
+PHRASE GSHARP   T132 L4 O3 GAB>CDEF#G2
+PHRASE ENDF     T108 O4 L4 AGFA >C<A# G E2
+PHRASE MINUP    T132 L4 O4 CDD#FGG#A#>C2
+PHRASE THIRDS   T100 O4 L4 (CEG)2 (CD#G)2
+
+PHRASE SUNNY    =MAJ
+  A: T108 @"LEAD" O4 L8 C4EGE4D4 F4DFE2 G4EGA4F4 E4D4C2
+  B: @"BASS" O3 L2 CGFCCFGC
+PHRASE CLOUDY   =MIN
+  A: T108 @"LEAD" O4 L8 C4D#GD#4D4 F4DFD#2 G4D#GG#4F4 D#4D4C2
+  B: @"BASS" O3 L2 CGFCCFGC
+PHRASE MAJ2     =MAJ T112 O4 L4 CEGE DFE2
+PHRASE MIN2     =MIN T112 O4 L4 CD#GD# DFD#2
+PHRASE MAJ3     =MAJ T112 O4 L4 GAGE CDE2
+PHRASE MIN3     =MIN T112 O4 L4 GG#GD# CDD#2
+
+PHRASE HOMEC    T108 O4 L8 E4D4C4G4 F4E4D4C4 <G4B4>C2
+PHRASE HOMEA    T108 O4 L8 E4D4C4<A4 >D4C4<B4A4 E4G4A2
+
+PHRASE PENTUP   T132 L4 O4 CDEGA>C2
+PHRASE BLACKS   T120 O4 L8 F#4G#A#>C#4<A#4 G#4F#G#A#4C#4 D#4F#4F#2
+PHRASE BED
+  A: T96 @"BASS" L8 O3 [CRRCGRRG FRRFCRRG]8
+  B: @"HAT" O7 [R8C8R8C8R8C8R8C8]16
+
+PHRASE S1       =MAJ  T144 L4 O4 CDEFGAB>C2
+PHRASE S2       =MIN  T144 L4 O4 CDD#FGG#A#>C2
+PHRASE S3       =FIVE T144 L4 O4 CDEGA>C2
+
+PHRASE IN1      =IN   T112 O4 L4 CDEG FEDC
+PHRASE IN2      =IN   T112 O4 L4 EGFA GEDC
+PHRASE IN3      =IN   T112 O4 L4 G>C<BA GFEC
+PHRASE OUT1     =OUT  T112 O4 L4 CDEG F#EDC
+PHRASE OUT2     =OUT  T112 O4 L4 EGFG# GEDC
+PHRASE OUT3     =OUT  T112 O4 L4 G>C<BA GFEC#
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Scales"
+  TEXT 4 3 35
+  | An octave has twelve notes. Most
+  | tunes use only *seven* of them, and
+  | many get by with *five*.
+  |
+  | The same rhythm twice. First with
+  | seven chosen notes, then with any
+  | of the twelve:
+  BUTTON 13 3 1 "Chosen": PLAY TUNE
+  BUTTON 13 16 2 "Any of them": PLAY ANYOLD
+  TEXT 16 3 35
+  | Such a choice is a *scale*. It sets
+  | the mood before the tune has even
+  | begun.
+  ON OPEN: WAIT 0.5; PLAY TUNE
+
+CARD CHOOSE "Seven of twelve"
+  PIANO 2
+  TEXT 10 3 35
+  | First every key from C to C, then
+  | only the marked ones.
+  |
+  | The marked ones are the *major scale*
+  | of C, the best known of all. On the
+  | piano it is simply the white keys.
+  BUTTON 18 3 F1 "All twelve": PLAY CHROM
+  BUTTON 18 20 F7 "The scale": PLAY MAJUP
+  NOTE 20
+  ON OPEN: SET NAMES OFF; SCALE C MAJOR; WAIT 0.3; PLAY CHROM; WAIT; PLAY MAJUP
+
+CARD BUILD "Its pattern"
+  PIANO 2
+  TEXT 10 3 35
+  | Count the semitones from each note
+  | to the next:
+  TEXT 13 3 35 GREEN
+  | C 2 D 2 E 1 F 2 G 2 A 2 B 1 C
+  TEXT 15 3 35
+  | Two tones and a semitone, three
+  | tones and a semitone. This *pattern*
+  | is the scale, not the white keys.
+  BUTTON 19 3 F1 "Up": PLAY MAJUP
+  BUTTON 19 12 F7 "Down": PLAY MAJDN
+  ON OPEN: SCALE C MAJOR; WAIT 0.3; PLAY MAJUP
+
+CARD NUMBERS "Steps have numbers"
+  PIANO 2
+  TEXT 10 3 35
+  | The notes of a scale are counted
+  | from its first one: *1* to *7*, then 1
+  | again, an octave up.
+  |
+  | Musicians talk that way: the third
+  | is the note on 3, the fifth on 5.
+  BUTTON 17 3 F1 "Up": PLAY MAJUP
+  BUTTON 17 12 F7 "1 3 5 1": PLAY REST
+  NOTE 19
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY MAJUP
+
+CARD HOME "Home"
+  PIANO 2
+  TEXT 10 3 35
+  | One note of a scale is its *home*.
+  | A tune may go anywhere, but it wants
+  | to end there. Listen to one that is
+  | cut off just before:
+  BUTTON 15 3 F1 "Cut off": PLAY HOMELESS
+  BUTTON 15 18 F7 "Home": PLAY HOMECOME
+  TEXT 17 3 35
+  | Did you want to finish it? Home is
+  | the note 1. Its proper name is the
+  | *tonic*, and it names the scale.
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY HOMELESS; WAIT; WAIT 1; PLAY HOMECOME
+
+CARD LEAN "Notes that lean"
+  PIANO 2
+  TEXT 10 3 35
+  | Not all notes are equally at rest.
+  | 1, 3 and 5 stand still. The others
+  | lean on a neighbour, most of all
+  | where it is a *semitone* away:
+  BUTTON 15 3 F1 "7 to 1": PLAY SEVEN
+  BUTTON 15 15 F2 "4 to 3": PLAY FOUR
+  BUTTON 15 27 F4 "2 to 1": PLAY TWO
+  TEXT 17 3 35
+  | A tune is this game: lean away, and
+  | come back. That is all that tension
+  | in music is.
+  BUTTON 21 3 F7 "At rest: 1 3 5 1": PLAY REST
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY SEVEN; WAIT; PLAY FOUR; WAIT; PLAY TWO
+
+CARD FINISH QUIZ "Finish the tune"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | The last note is missing. Play the
+  | one that brings it *home*. In any
+  | octave.
+  BUTTON 14 3 F1 "The tune again": PLAY ENDC
+  TEXT 17 3 35
+  | Sing the end first, then look for it.
+  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; WAIT 0.5; PLAY ENDC; WANT C
+  ON RIGHT: SCALE C MAJOR; SET STEPS ON; SAY "Home! > is the next card."
+  ON WRONG: SAY "Not yet at rest. Try another."
+
+CARD MOVED "From another note"
+  PIANO 2
+  TEXT 10 3 35
+  | Now start on G, white keys only.
+  | Something is odd near the end: from
+  | F to G is a tone, but the pattern
+  | has a *semitone* there.
+  BUTTON 15 3 F1 "White only": PLAY GWHITE
+  BUTTON 15 20 F7 "With F#": PLAY GSHARP
+  TEXT 17 3 35
+  | So F becomes *F#*, and it sounds right
+  | again. This is G major: same
+  | pattern, new home, one black key.
+  ON OPEN: SET NAMES ON; SCALE G MAJOR; WAIT 0.3; PLAY GWHITE; WAIT; PLAY GSHARP
+
+CARD FINISH2 QUIZ "Another home"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | This tune does not live on C. Where
+  | is its home? Play the note that
+  | ends it.
+  BUTTON 14 3 F1 "The tune again": PLAY ENDF
+  TEXT 17 3 35
+  | One key here is black. Which one,
+  | you will see when you are home.
+  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; WAIT 0.5; PLAY ENDF; WANT F
+  ON RIGHT: SCALE F MAJOR; SET STEPS ON; SAY "Home is F, and this is F major."
+  ON WRONG: SAY "Not yet at rest. Try another."
+
+CARD MINOR "Minor"
+  PIANO 2
+  TEXT 10 3 35
+  | Lower three of the seven by a
+  | semitone, the *3*, the *6* and the *7*,
+  | and the light goes out:
+  BUTTON 14 3 F1 "Major": SCALE C MAJOR; PLAY MAJUP
+  BUTTON 14 15 F7 "Minor": SCALE C MINOR; PLAY MINUP
+  TEXT 16 3 35
+  | The *3* does most of it. Hear it in a
+  | chord, first major, then minor:
+  BUTTON 19 3 F2 "1 3 5 twice": PLAY THIRDS
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY MAJUP; WAIT; SCALE C MINOR; PLAY MINUP
+
+CARD MOOD "One tune, two moods"
+  TEXT 4 3 35
+  | The same tune, note for note, with
+  | the same bass. Only the scale is
+  | changed.
+  BUTTON 8 3 1 "Major": PLAY SUNNY
+  BUTTON 8 15 2 "Minor": PLAY CLOUDY
+  TEXT 11 3 35
+  | People say *happy* and *sad*. That is
+  | too simple: there are fast minor
+  | dances and slow major farewells.
+  | Bright and dark is nearer.
+  |
+  | Say what it is for *you*, and keep
+  | that word. You will know the scale
+  | by it.
+  ON OPEN: WAIT 0.3; PLAY SUNNY; WAIT; PLAY CLOUDY
+
+CARD WHICH QUIZ "Major or minor?"
+  QUESTION
+  TEXT 4 3 35
+  | A few notes, each time from another
+  | home. Bright or dark?
+  BUTTON 7 3 1 "Major": ANSWER MAJ
+  BUTTON 7 15 2 "Minor": ANSWER MIN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK MAJ2 MIN2 MAJ3 MIN3
+  TEXT 13 3 35
+  | SPACE plays it again.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK MAJ2 MIN2 MAJ3 MIN3
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD THIRD QUIZ "Make it minor"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | C, E and G are marked: 1, 3 and 5 of
+  | C major. Which key takes the place
+  | of the *E* in C minor? Play it.
+  BUTTON 14 3 F1 "Both chords": PLAY THIRDS
+  TEXT 17 3 35
+  | On paper it is written *Eb*, E flat:
+  | an E made lower. This piano calls the
+  | same key D#.
+  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; MARK C-4 E-4 G-4; WANT D#
+  ON RIGHT: SCALE C MINOR; SET STEPS ON; SAY "Yes, a semitone down: now it is minor."
+  ON WRONG: SAY "One semitone lower than E."
+
+CARD SAMEKEYS "Same keys, other home"
+  PIANO 2
+  TEXT 10 3 35
+  | White keys only, both times. The
+  | first tune lives on *C*, the second on
+  | *A*, and it is minor!
+  BUTTON 14 3 F1 "Home on C": SCALE C MAJOR; PLAY HOMEC
+  BUTTON 14 19 F7 "Home on A": SCALE A MINOR; PLAY HOMEA
+  TEXT 16 3 35
+  | C major and A minor share all seven
+  | notes. So a scale is more than its
+  | notes: it is the notes *and* a home.
+  NOTE 20
+  ON OPEN: SET STEPS ON; SCALE C MAJOR; WAIT 0.3; PLAY HOMEC; WAIT; SCALE A MINOR; PLAY HOMEA
+
+CARD FIVE "Five are enough"
+  PIANO 2
+  TEXT 10 3 35
+  | Leave out the 4 and the 7, the two
+  | that lean the most. Five notes are
+  | left, none a semitone from another.
+  |
+  | It is the *pentatonic* scale, and half
+  | the world sings in it. The black
+  | keys alone are one, too.
+  BUTTON 18 3 F1 "Five from C": SCALE C PENTA; PLAY PENTUP
+  BUTTON 18 21 F7 "Black keys": SCALE F# PENTA; PLAY BLACKS
+  NOTE 20
+  ON OPEN: SET NAMES OFF; SCALE C PENTA; WAIT 0.3; PLAY PENTUP; WAIT; SCALE F# PENTA; PLAY BLACKS
+
+CARD SNAP "You cannot go wrong"
+  PIANO 2
+  BUTTON 10 3 F1 "Snap" LIT SNAP: SET SNAP FLIP
+  BUTTON 10 14 F8 "Bass": PLAY BED
+  BUTTON 10 25 F7 "Quiet": STOP
+  BUTTON 12 3 F2 "Major": SCALE C MAJOR
+  BUTTON 12 15 F4 "Minor": SCALE C MINOR
+  BUTTON 12 27 F6 "Five": SCALE C PENTA
+  TEXT 14 3 35
+  | With *Snap* on, every key plays a note
+  | of the scale: a wrong one gives the
+  | next one below.
+  |
+  | Start the bass and play anything at
+  | all over it. Change the scale and
+  | play the same again. Then take Snap
+  | off, and stay in it by yourself.
+  ON OPEN: SET NAMES OFF; SCALE C PENTA; SET SNAP ON; PLAY BED
+
+CARD NAMEIT QUIZ "Which scale?"
+  QUESTION
+  TEXT 4 3 35
+  | A scale goes up, from any note.
+  | Which one is it?
+  BUTTON 7 3 1 "Major": ANSWER MAJ
+  BUTTON 9 3 2 "Minor": ANSWER MIN
+  BUTTON 11 3 3 "Five notes": ANSWER FIVE
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK S1 S2 S3
+  TEXT 17 3 35
+  | Listen to the third note, and to how
+  | soon it gets to the top.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK S1 S2 S3
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD STRANGER QUIZ "A stranger?"
+  QUESTION
+  TEXT 4 3 35
+  | Eight notes in a major scale. But
+  | sometimes one of them is a stranger,
+  | from outside the scale.
+  BUTTON 8 3 1 "All belong": ANSWER IN
+  BUTTON 8 20 2 "A stranger": ANSWER OUT
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK IN1 OUT1 IN2 OUT2 IN3 OUT3
+  TEXT 14 3 35
+  | It is not wrong to use one. It turns
+  | heads, so choose where.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK IN1 OUT1 IN2 OUT2 IN3 OUT3
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PICTURE "Side by side"
+  TEXT 4 3 35
+  | The three from the same home. A
+  | place is a semitone, a dot a note
+  | left out:
+  TEXT 8 3 8
+  | Major\
+  | Minor\
+  | Five
+  TEXT 8 12 26 GREEN
+  | 1 . 2 . 3 4 . 5 . 6 . 7 1\
+  | 1 . 2 3 . 4 . 5 6 . 7 . 1\
+  | 1 . 2 . 3 . . 4 . 5 . . 1
+  BUTTON 12 3 1 "Major": PLAY S1
+  BUTTON 12 15 2 "Minor": PLAY S2
+  BUTTON 12 27 3 "Five": PLAY S3
+  TEXT 15 3 35
+  | Look at 1 and 5 of the first two:
+  | they never move. The rest is colour.
+  |
+  | Other patterns have names as well,
+  | the *modes*. A later lesson.
+  ON OPEN: WAIT 0.3; PLAY S1; WAIT; PLAY S2; WAIT; PLAY S3
+
+CARD END "These are scales"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A *scale* is some notes and a *home*.
+  |
+  | *Major* goes 2 2 1 2 2 2 1. *Minor* has\
+  | its 3, 6 and 7 lower.
+  |
+  | The 7 leans up to 1, the 4 down to 3.
+  |
+  | With *five* notes nothing leans.
+  BUTTON 20 3 1 "From the start": GO FIRST
+  BUTTON 20 24 2 "Snap": GO SNAP
+  ON OPEN: WAIT 0.3; PLAY TUNE

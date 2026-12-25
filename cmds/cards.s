@@ -90,10 +90,12 @@ NTRK     = 4
 
 MAX_CARDS = 42
 MAX_BTN  = 12
-NFLAG    = 3                    ; the flags: NAMES, KEYS, LIGHTS
+NFLAG    = 5                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS
 FL_NAMES = 0
 FL_KEYS  = 1
 FL_LIGHTS = 2
+FL_SNAP  = 3                    ; only the SCALE's notes from the piano
+FL_STEPS = 4                    ; its steps, 1-7, as the keys' names
 ; ct_st: a card's state
 CS_SEEN  = $80
 CS_FIRST = $01                  ; right the first time
@@ -373,6 +375,12 @@ go_card:
         sta want_on
         sta tp_on
         sta trans
+        sta fl+FL_SNAP
+        sta fl+FL_STEPS
+        ldx #11                 ; no scale
+:       sta deg,x
+        dex
+        bpl :-
         sta foc
         sta nr_n
         lda #1
@@ -562,6 +570,7 @@ script_step:
 ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
         .word is_right, is_wrong, op_set, op_tap
+        .word op_scale
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -636,6 +645,74 @@ op_mark:
         sta marks-PK_LOW,x
         bne :-
 :       jmp pn_labels
+; SCALE: its first note (0-11), its notes from there, a bit each (0-7,
+; then 8-11): their steps in deg, by the note; its keys marked
+op_scale:
+        jsr sc_byte
+        sta sc_c
+        jsr sc_byte
+        sta sc_m
+        jsr sc_byte
+        sta sc_m+1
+        lda #0
+        sta pn_c                ; (the steps counted)
+        ldy #12
+@d:     ldx sc_c
+        lsr sc_m+1
+        ror sc_m
+        lda #0
+        bcc :+
+        inc pn_c
+        lda pn_c
+:       sta deg,x
+        inx
+        cpx #12
+        bcc :+
+        ldx #0
+:       stx sc_c
+        dey
+        bne @d
+        ldx #PK_N-1
+:       jsr deg_at
+        sta marks,x
+        dex
+        bpl :-
+        jmp pn_labels
+
+; deg_at: A = the scale's step on the piano's key X (from C-3), 0 none
+deg_at: txa
+        .assert PK_LOW .mod 12 = 0, error, "deg_at: the piano does not begin at C"
+:       cmp #12
+        bcc :+
+        sbc #12
+        bcs :-
+:       tay
+        lda deg,y
+        rts
+
+; snap: A a note: with SNAP on and a scale, the scale's next one down
+snap:   ldx fl+FL_SNAP
+        beq @r
+        sta jd_n
+        ldx #11                 ; (no scale: as it is)
+:       lda deg,x
+        bne :+
+        dex
+        bpl :-
+        lda jd_n
+        rts
+:       lda jd_n
+        sec
+        sbc #PK_LOW
+        tax
+        jsr deg_at
+        bne :+
+        dec jd_n
+        lda jd_n
+        cmp #PK_LOW
+        bcs :-
+:       lda jd_n
+@r:     rts
 op_key: jsr sc_byte
         cmp #$80
         bne :+
@@ -1273,6 +1350,8 @@ piano:  lda #KM_CBM
         lda pk_semi,x
         clc
         adc #PK_LOW
+        jsr snap
+        ldx pk_i
         sta pk_note,x
         jsr note_down
         jmp @n
@@ -1500,6 +1579,8 @@ click:  lda in_p1
         pla
         sta mnote
         bmi @no
+        jsr snap
+        sta msnd                ; (what sounds)
         jsr note_down
 @no:    clc
         rts
@@ -1510,6 +1591,7 @@ click:  lda in_p1
         rts
 @off:   lda mnote
         bmi :+
+        lda msnd
         jsr note_up
         lda #$FF
         sta mnote
@@ -2035,6 +2117,12 @@ pn_labels:
         bcs :+
         jsr @two
         jmp @n
+:       jsr @step
+        beq :+
+        jsr putc
+        lda #CH_BLOCK
+        jsr putc
+        jmp @n
 :       ldx pn_i
         lda sm_nam,x
         jsr putc
@@ -2071,7 +2159,13 @@ pn_labels:
         inc cx                  ; (the letter at the right)
         jsr putc
         jmp @n
-@bn:    ldx pn_i
+@bn:    jsr @step
+        beq :+
+        jsr putc
+        lda #CH_BLOCK
+        jsr putc
+        jmp @n
+:       ldx pn_i
         lda sm_nam,x
         jsr putc
         lda #fbyte '#'
@@ -2086,6 +2180,13 @@ pn_labels:
         tax
         ldy pn_c
         jmp at
+@step:  lda fl+FL_STEPS         ; Z clear: A the digit of its step
+        beq :+
+        ldx pn_i
+        jsr deg_at
+        beq :+
+        ora #CH_0
+:       rts
 @two:   lda #COL_PAPER          ; blank
         sta pcol
         lda #CH_BLOCK
@@ -3407,6 +3508,9 @@ mk_x:      .res 1
 p_on:      .res 1               ; a piano on the card, its first row
 p_row:     .res 1
 marks:     .res PK_N            ; 1: a key MARK chose
+deg:       .res 12              ; SCALE: each note's step in it (C ...), 0 none
+sc_m:      .res 2
+msnd:      .res 1               ; the note the mouse plays
 pn_i:      .res 1
 pn_c:      .res 1
 lt_en:     .res 1               ; (lights)

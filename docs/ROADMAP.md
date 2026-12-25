@@ -47,7 +47,7 @@ Built programs, with what comes next (versions as of release 0.84):
 | **SCREEN**, the console driver | done, 0.07 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 | **PIP**, **DUP** | done, 0.06, 0.06 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
 | the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64 | done ([LANGUAGES.md](LANGUAGES.md)); FORTH 0.05, ALJABR64 0.03 (step 3) | ALJABR64: `taylor`, polynomial division and GCD, then step 4 ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
-| **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.01 ([CARDS.md](CARDS.md)): the shell, PIANO, the phrase player, PITCH | step 2: STAFF on a bitmap band, CHORD ([LESSONS.md](LESSONS.md#in-order)) |
+| **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.01 ([CARDS.md](CARDS.md)): the shell, PIANO, the phrase player, PITCH, RHYTHM, SCALES | step 2: STAFF on a bitmap band, CHORD ([LESSONS.md](LESSONS.md#in-order)) |
 | **INSTALLER**, run64 in a folder of a big drive | Easy install built, 0.01, and home ([INSTALL.md](INSTALL.md#home-as-built-084)) | the update by differences; Custom install |
 | INFO, KEYCAPS, the demos, GETINFO, CEDIT, PALETTE, NETUTIL, ASSIGN, CLIP, TASKS | done ([README.md](README.md)) | |
 
