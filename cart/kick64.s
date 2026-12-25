@@ -20,12 +20,14 @@
 ; 5. boots from the drive chosen (the last one booted from, in KEEP, else
 ;    8): a run64 disk (its boot sector, track 1 sector 0: "CBM", "RUN64")
 ;    as RUN64 would (common/runboot.inc: KEEP, the preferences, XDOS64 or
-;    the shell by the launcher); another disk with a C128 boot sector: its
-;    program, if it names one; else RUN64 if the disk has it, else the
-;    first file (LOAD"*",dev,1 and RUN).
+;    the shell by the launcher); a big drive with run64 installed: its
+;    starter BOOT64 (look); another disk with a C128 boot sector: its
+;    program, if it names one; else RUN64 if the disk has it, else C64 OS
+;    (look), else the first file (LOAD"*",dev,1 and RUN).
 ; Keys: RETURN or SPACE boot now; 8 9 0 1 (F1 F3 F5 F7) the drive; D the
 ; directory (cursor keys, RETURN runs one); I INFO from the drive; B or
-; RUN/STOP plain BASIC; S STAY; any other key (or the mouse moved) stops
+; RUN/STOP plain BASIC; S STAY; C the chosen drive's C64 OS (its button
+; is there when the drive has it); any other key (or the mouse moved) stops
 ; the countdown.
 ; Before any of it starts, the copy at $8000-$9FFF is cleared (the wipe,
 ; from BASIC's input buffer), so nothing of KICK64 is left: "CBM80" gone,
@@ -104,6 +106,12 @@ R_EBR   = 17                    ; the REU's EBR: its use, then its blocks
                                 ;  (18-21, two a row)
 R_KEYS  = 22
 R_DLIST = R_MACH+2              ; the directory's first name (20 rows)
+
+; T: A = a text for pt: its place after t_base (1-255, never 0)
+.macro T txt
+        .assert txt - t_base < 256, error, "kick64: a text past pt's reach"
+        lda #<(txt - t_base)
+.endmacro
 
         .segment "ZEROPAGE"
 .ifndef C128
@@ -273,6 +281,9 @@ held:   lda CIA1_PRB
         lda #0
         ldx #3
 :       sta dpres,x
+.ifndef C128
+        sta dhas,x
+.endif
         dex
         bpl :-
         sta plan
@@ -294,7 +305,12 @@ menu:
         jsr draw
         lda #1
         sta cd_on
-        jsr tstart
+        sei                     ; the time from here
+        lda TIME+2
+        sta t0
+        lda TIME+1
+        sta t0+1
+        cli
         lda #$FF
         sta tprobe              ; (the drives looked for at once)
 mloop:  jsr probe
@@ -305,7 +321,15 @@ mloop:  jsr probe
 :       jsr key
 :       lda cd_on
         beq mloop
-        jsr since
+        sei                     ; el: the jiffies since
+        lda TIME+2
+        sec
+        sbc t0
+        sta el
+        lda TIME+1
+        sbc t0+1
+        sta el+1
+        cli
         lda plan
         beq @wait
         bmi mloop               ; (an error: shown, the countdown stopped)
@@ -346,9 +370,9 @@ menu2:
         jsr cd_stop
         jmp mloop
 
-; seldrv: drive = the chosen one
+; seldrv: drive = the chosen one, A too; numdrv: A's (0-3)
 seldrv: lda sel
-        clc
+numdrv: clc
         adc #8
         sta drive
         rts
@@ -369,27 +393,31 @@ key:    ldx #NKEYS-1
 .ifdef C128
 keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'B', $03, 'C', 'K'
 NKEYS = * - keys
-.define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, basic-1, basic-1, k_c64-1, k_c128-1
+.define KEY_ADDR k_boot-1, k_boot-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, dir-1, basic-1, basic-1, k_c64-1, k_c128-1
 .else
-keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03, 'S'
+keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03, 'S', 'C'
 NKEYS = * - keys
-.define KEY_ADDR k_boot-1, k_boot-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1, dir-1, k_info-1, basic-1, basic-1, k_stay_t-1
+.define KEY_ADDR k_boot-1, k_boot-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, dir-1, k_info-1, basic-1, basic-1, k_stay_t-1, k_c64os-1
 .endif
 key_lo: .lobytes KEY_ADDR
 key_hi: .hibytes KEY_ADDR
 
-k_d8:   lda #0
-        .byte $2C
-k_d9:   lda #1
-        .byte $2C
-k_d10:  lda #2
-        .byte $2C
-k_d11:  lda #3
+k_drv:  dex                     ; (X: the key's place in keys, 2-9)
+        dex
+        txa
+        and #3
         sta sel
         lda #0
         sta plan
+.ifndef C128
+        ldx sel                 ; (looked for again: a card changed)
+        sta dhas,x
+.endif
         jsr draw_drives
         jsr draw_plan
+.ifndef C128
+        jsr draw_keys
+.endif
         jsr probe_sel
         jmp cd_stop
 
@@ -405,6 +433,17 @@ k_stay_t:
         and #1
         sta k_stay
         jsr draw_keys
+:       jmp cd_stop
+.endif
+
+.ifndef C128
+; k_c64os: C, the C64 OS button: the chosen drive's C64 OS, if it has it
+k_c64os:
+        jsr hasos
+        beq :+
+        lda #6
+        sta plan
+        bne boot
 :       jmp cd_stop
 .endif
 
@@ -434,12 +473,8 @@ k_c128: jsr leave
 .else
 k_info: jsr cd_stop
         jsr seldrv
-        ldx #3
-:       lda t_info,x
-        sta BUF,x
-        dex
-        bpl :-
-        ldx #4
+        ldx #n_info-names
+        jsr bname
         jsr exists
         bcc :+
         jmp t_status
@@ -473,29 +508,26 @@ boot:   jsr seldrv
         jmp k_c128              ; (C128: the disk's own boot)
 .else
         cmp #2
-        bne @r64
+        bne @name
         ldx #0                  ; the C128 boot sector's program
 :       lda pname,x
         sta BUF,x
+        beq :+
         inx
-        cpx pnlen
         bne :-
-        lda #0
-        jmp plain
-@r64:   cmp #3
-        bne @star
-@run64: ldx #4
-:       lda t_run64,x
-        sta BUF,x
-        dex
-        bpl :-
-        lda #0
-        ldx #5
-        jmp plain
-@star:  lda #'*'                ; the first file, as LOAD"*",8,1
-        sta BUF
-        lda #1
-        ldx #1
+:       jmp plain               ; (A = 0)
+@run64: lda #3                  ; (DEV)
+@name:  pha                     ; 3-6: a file by its name (names)
+        tay
+        ldx plan_n-3,y
+        ldy sel
+        jsr rname
+        pla
+        ldy #0
+        cmp #4                  ; the first file, as LOAD"*",8,1; the
+        bne :+                  ;  rest as LOAD"NAME",8
+        iny
+:       tya
         ; (falls into plain)
 .endif
 
@@ -654,19 +686,55 @@ RB_FAIL = kk_fail
 .define KICK64_VERSION  "0.07"  ; its own (0.84 the SIDs; 0.82 8-11 aligned; 0.74 uci.inc): 0.01 in
 .define KICK128_VERSION "0.05"  ;  0.71, 0.02 in 0.72 (KICK128 0.01), 0.03 STAY
 .ifdef C128
-t_hello: .byte $93, "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 13, 0
-t_title: .byte "KICK128 ", KICK128_VERSION, ", ", RUN64_DATE, 0
+t_hello: .byte $93, "KICK128 ", KICK128_VERSION
+.elseif CD_DEV
+t_hello: .byte $93, "KICK64 ", KICK64_VERSION, " DEV"
 .else
-.if CD_DEV
-t_hello: .byte $93, "KICK64 ", KICK64_VERSION, " DEV, ", RUN64_DATE, 13, 0
-t_title: .byte "KICK64 ", KICK64_VERSION, " DEV, ", RUN64_DATE, 0
-.else
-t_hello: .byte $93, "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 13, 0
-t_title: .byte "KICK64 ", KICK64_VERSION, ", ", RUN64_DATE, 0
+t_hello: .byte $93, "KICK64 ", KICK64_VERSION
 .endif
+        .byte ", ", RUN64_DATE, 13, 0
+t_title = t_hello+1             ; (pstr ends at the 13)
+
+.ifndef C128
+; the names to open (bname), each to its 0. What a big drive (partitions
+; and folders) may have at the root of its current partition: run64's
+; starter (INSTALLER, docs/INSTALL.md) and C64 OS's booter, a BASIC
+; program of that name (its User's Guide: LOAD"1//:C64OS",10 and RUN)
+names:
+n_info:  .byte "INFO", 0
+n_run64: .byte "RUN64", 0
+n_first: .byte "*", 0
+n_boot:  .byte "//:BOOT64", 0
+n_c64os: .byte "//:C64OS", 0
+n_gp:    .byte "G-P", 0
+n_cd:    .byte "CD//", 0
+plan_n:  .byte n_run64-names, n_first-names, n_boot-names, n_c64os-names
+DH_RUN64 = 1                    ; dhas: run64 is installed there
+DH_C64OS = 2                    ;  C64 OS is
+DH_ROOT  = $40                  ;  the names without "//:" (look)
+DH_SEEN  = $80                  ;  looked at
+
+; bname: the name at names+X to BUF; X = its length. rname: a "//:" name
+; as drive Y (0-3) takes it
+rname:  cpx #n_boot-names
+        bcc bname
+        lda dhas,y
+        asl a                   ; (DH_ROOT)
+        bpl bname
+        inx
+        inx
+        inx
+bname:  ldy #0
+:       lda names,x
+        sta BUF,y
+        beq :+
+        inx
+        iny
+        bne :-
+:       tya
+        tax
+        rts
 .endif
-t_run64: .byte "RUN64"
-t_info:  .byte "INFO"
 
 ; ---------------------------------------------------------------------------
 ; The drives
@@ -701,6 +769,13 @@ probe:  lda TIME+2
         inx
         cpx #4
         bne @d
+.ifndef C128
+        lda plan                ; then one drive a time looked at (look),
+        bne look_n              ;  after the chosen one's plan
+        ldx sel
+        lda dpres,x
+        beq look_n
+.endif
 probe_sel:
         lda plan                ; the chosen drive there, its plan not made
         bne @r
@@ -710,6 +785,88 @@ probe_sel:
         jsr mkplan
         jsr draw_plan
 @r:     rts
+
+.ifndef C128
+; look_n: a drive there and not looked at yet: look
+look_n: ldx #3
+:       lda dpres,x
+        beq :+
+        lda dhas,x
+        beq look
+:       dex
+        bpl :--
+        rts
+
+; look: what is installed on drive X (0-3) into dhas, and its row. Only a
+; drive with folders can have it: "G-P" answers with its partition's type
+; (1-$2F, not a digit), and nothing on it is changed; refused, "CD//" (to
+; the root) is tried, for a drive with folders and no G-P (VICE's: its
+; "//:NAME" does not work, so there the names alone, DH_ROOT). A 1541 or
+; 1581 refuses both at once, the disk not touched. The partition stays as
+; it is. No C64 OS on the Ultimate's IEC drive: it does not run from it
+; (docs/CARTRIDGE.md)
+look:   stx di
+        txa
+        jsr numdrv
+        ldx #n_gp-names
+        jsr ask
+        bcs ask_r               ; (busy: the next time)
+        lda st_d
+        cmp #'0'
+        lda #DH_SEEN
+        bcc @yes
+        ldx #n_cd-names
+        jsr ask
+        lda st_d
+        cmp #'0'
+        beq @root
+        lda #DH_SEEN
+        ldx di
+        sta dhas,x
+        rts
+@root:  lda #DH_SEEN|DH_ROOT
+@yes:   ldx di
+        sta dhas,x
+        ldx #n_boot-names
+        jsr @there
+        bcs :+
+        inc dhas,x
+:       lda uci_kind
+        beq :+
+        lda UCI_IEC_ID
+        cmp drive
+        beq @draw
+:       ldx #n_c64os-names
+        jsr @there
+        bcs @draw
+        inc dhas,x
+        inc dhas,x
+@draw:  ldx di
+        jsr draw_drive
+        jmp draw_keys
+@there: ldy di
+        jsr rname
+        jsr exists
+        ldx di
+        rts
+
+; hasos: not 0 when the chosen drive has C64 OS
+hasos:  ldx sel
+        lda dhas,x
+        and #DH_C64OS
+        rts
+
+; ask: the command names+X to the drive, its answer (stbuf, st_d); carry
+; set: not there
+ask:    jsr bname
+        txa
+        jsr st_opn
+        bcs ask_r
+        jsr st_read
+        jsr st_close
+        clc
+ask_r:  rts
+.endif
 
 ; bus_busy: carry set while a device holds the bus's DATA line: a 1541
 ; does from its reset until it can take ATN (about 1.5 s); ATN then would
@@ -771,9 +928,10 @@ dstat:  jsr st_open
         sta dtext,x
 @r:     rts
 
-; mkplan: what drive sel would boot: plan 1 a run64 disk, 2 a C128 boot
-; sector's program (pname), 3 RUN64, 4 the first file; $FF an error
-; (stbuf: the drive's answer)
+; mkplan: what drive sel would boot, the first of these: plan 1 a run64
+; disk (its boot sector), 5 run64 installed (a big drive's BOOT64), 2 a
+; C128 boot sector's program (pname), 3 RUN64, 6 C64 OS, 4 the first file;
+; $FF an error (stbuf: the drive's answer)
 .ifdef C128
 ; mkplan: what drive sel would boot in C128 mode: plan 1 the shell's C128
 ; build (sh_pick: CLI128 or IMON128) is on the disk, 2 the disk's own C128
@@ -835,7 +993,16 @@ mkplan: jsr seldrv
         eor #KD_NOSTAY
         sta k_stay
 @r:     rts
-:       ldx #2                  ; a C128 boot sector: "CBM"
+:       ldx sel                 ; run64 installed?
+        lda dhas,x
+        bne :+
+        jsr look
+:       ldx sel
+        lda dhas,x
+        lsr a
+        lda #5
+        bcs @set
+        ldx #2                  ; a C128 boot sector: "CBM"
 :       lda sector,x
         cmp bb_cbm,x
         bne @file
@@ -858,37 +1025,33 @@ mkplan: jsr seldrv
         inx
         cpx #16
         bcc :-
-:       stx pnlen
+:       lda #0
+        sta pname,x
         txa
         beq @file
         lda #2
-        sta plan
+@set:   sta plan
         rts
-@file:  ldx #4                  ; RUN64 on the disk?
-:       lda t_run64,x
-        sta BUF,x
-        dex
-        bpl :-
-        ldx #5
+@file:  ldx #n_run64-names      ; RUN64 on the disk?
+        jsr bname
         jsr exists
-        bcs :+
         lda #3
-        sta plan
-        rts
+        bcc @set
+        jsr hasos               ; C64 OS?
+        beq :+
+        lda #6
+        bne @set
 :       lda st_d                ; 62: not there; else the drive's error
         cmp #'6'
         bne @err
         lda st_d+1
         cmp #'2'
         bne @err
-        lda #'*'                ; the first file
-        sta BUF
-        ldx #1
+        ldx #n_first-names      ; the first file
+        jsr bname
         jsr exists
-        bcs @err
         lda #4
-        sta plan
-        rts
+        bcc @set
 @err:   lda #$FF
         sta plan
         lda #0
@@ -904,12 +1067,7 @@ exists: stx ex_n
         lda ex_n
         ldx #<BUF
         ldy #>BUF
-        jsr SETNAM
-        lda #2
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
+        jsr open2
         jsr st_read
         php
         lda #2
@@ -918,8 +1076,19 @@ exists: stx ex_n
         plp
 @r:     rts
 
-; st_open: the command channel (15) to the drive; carry set: not there
+; open2: file 2, the name as for SETNAM
+open2:  jsr SETNAM
+        lda #2
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        jmp OPEN
+
+; st_open: the command channel (15) to the drive; carry set: not there;
+; st_opn: with the command in BUF, A its length
 st_open:
+        lda #0
+st_opn: sta col                 ; (free here)
         lda #'7'                ; (no answer: "75")
         sta st_d
         lda #'5'
@@ -928,7 +1097,9 @@ st_open:
         sta stn
         jsr bus_busy            ; (a drive starting: not there yet)
         bcs :+
-        lda #0
+        lda col
+        ldx #<BUF
+        ldy #>BUF
         jsr SETNAM
         lda #15
         ldx drive
@@ -1011,12 +1182,7 @@ dir:    jsr cd_stop
 :       lda #1
         ldx #<t_dollar
         ldy #>t_dollar
-        jsr SETNAM
-        lda #2
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
+        jsr open2
         ldx #2
         jsr CHKIN
         lda #0
@@ -1185,8 +1351,7 @@ dlist:  lda #0
         clc
         adc #R_MACH+2
         tax
-        lda #COL_PAPER
-        jsr row
+        jsr prow
         lda di
         clc
         adc dtop
@@ -1283,9 +1448,8 @@ draw:   lda #COL_FRAME
         lda mach
         and #CM_JIFFY
         beq :+
-        lda #<t_jiffy
-        ldy #>t_jiffy
-        jsr pstr
+        T t_jiffy
+        jsr pt
         jmp @reu
 :       ldx #NKREV-1
 :       lda krev_b,x
@@ -1306,9 +1470,8 @@ draw:   lda #COL_FRAME
         lda mach
         and #CM_REU
         bne :+
-        lda #<t_none
-        ldy #>t_none
-        jsr pstr
+        T t_none
+        jsr pt
         jmp @sid
 :       ldx #8
 :       lda det_banks,x
@@ -1316,27 +1479,43 @@ draw:   lda #COL_FRAME
         beq :+
         dex
         bne :-
-:       lda reu_lo,x
-        ldy reu_hi,x
-        jsr pstr
+:       ldy #0                  ; 64 KB << X, from 4 1 MB << (X - 4)
+        sty pw+1
+        lda #64
+        cpx #4
+        php
+        bcc @s
+        txa
+        sbc #4
+        tax
+        lda #1
+@s:     dex
+        bmi :+
+        asl a
+        rol pw+1
+        bcc @s                  ; (always)
+:       sta pw
+        jsr pdw
+        plp
+        T t_mb
+        bcs :+
+        T t_kb
+:       jsr pt
 @sid:   ldx #R_MACH+3           ; the SIDs
         jsr label
         lda sid_os
         jsr sidname
-        lda #<t_d400
-        ldy #>t_d400
-        jsr pstr
+        T t_d400
+        jsr pt
         lda nsid
         cmp #2
         bcc @ult
-        lda #<t_comma
-        ldy #>t_comma
-        jsr pstr
+        T t_comma
+        jsr pt
         lda sid_os+1
         jsr sidname
-        lda #<t_at
-        ldy #>t_at
-        jsr pstr
+        T t_at
+        jsr pt
         lda sid_hi+1
         jsr phex
         lda sid_lo+1
@@ -1348,30 +1527,24 @@ draw:   lda #COL_FRAME
         bcc @ult
         adc #'0'-2
         pha
-        lda #<t_more
-        ldy #>t_more
-        jsr pstr
+        T t_more
+        jsr pt
         pla
         jsr pchr
 @ult:   ldx #R_MACH+4           ; the Ultimate
         jsr label
         lda uci_kind
         bne :+
-        lda #<t_noult
-        ldy #>t_noult
-        jsr pstr
+        T t_noult
+        jsr pt
         jmp @drv
 :       asl a
         asl a
-        adc #<(t_kinds-4)
-        ldy #>(t_kinds-4)
-        bcc :+
-        iny
-:       jsr pstr
+        adc #<(t_kinds-4-t_base)
+        jsr pt
         jsr firmware
-        lda #<t_iec
-        ldy #>t_iec
-        jsr pstr
+        T t_iec
+        jsr pt
         lda UCI_IEC_ID
         jsr pdec
 .endif
@@ -1393,40 +1566,34 @@ draw_reu:
 :       ldx #R_EBR
         ldy #1
         jsr at
-        lda #<t_ebr
-        ldy #>t_ebr
-        jsr pstr
+        T t_ebr
+        jsr pt
         lda #10
         sta col
         lda det_rlast
         jsr rl_read
         bcc :+
-        lda #<t_noebr           ; none: a fresh REU, nothing recorded
-        ldy #>t_noebr
-        jmp pstr
+        T t_noebr           ; none: a fresh REU, nothing recorded
+        jmp pt
 :       lda det_rlast
         jsr reu_free
-        lda #<t_noxdos
-        ldy #>t_noxdos
+        T t_noxdos
         ldx rf_xp
         beq :+
-        lda #<t_xuses
-        ldy #>t_xuses
-        jsr pstr
+        T t_xuses
+        jsr pt
         lda rf_xused
         ldx rf_xused+1
         sec                     ; (rounded up)
         jsr pkb
-        lda #<t_comma
-        ldy #>t_comma
-:       jsr pstr
+        T t_comma
+:       jsr pt
         lda rf_free
         ldx rf_free+1
         clc
         jsr pkb
-        lda #<t_free
-        ldy #>t_free
-        jsr pstr
+        T t_free
+        jsr pt
         lda #0
         sta rb_n
         sta rb_y
@@ -1526,18 +1693,20 @@ pw_hi:  .byte >1, >10, >100, >1000, >10000
 ; draw_keys: the button bar (rows R_KEYS, R_KEYS+1); STAY from a cartridge
 draw_keys:
         ldx #R_KEYS
-        lda #COL_PAPER
-        jsr row
-        ldy #1
-        jsr at
+        jsr prow
         lda #<t_keys1
         ldy #>t_keys1
         jsr pstr
+.ifndef C128
+        jsr hasos               ; C64 OS on the chosen drive: its button
+        beq :+
+        lda #<t_c64os
+        ldy #>t_c64os
+        jsr pstr
+:
+.endif
         ldx #R_KEYS+1
-        lda #COL_PAPER
-        jsr row
-        ldy #1
-        jsr at
+        jsr prow
         lda #<t_keys2
         ldy #>t_keys2
 .ifdef C128
@@ -1562,20 +1731,18 @@ draw_keys:
 
 ; clear: the screen: the title bar, the rest the paper
 clear:  ldx #24
-:       lda #COL_PAPER
-        jsr row
+:       jsr prow
         dex
         bne :-
         lda #COL_TITLE_ROM
         jsr row
-        ldy #1
-        jsr at
         lda #<t_title
         ldy #>t_title
         jmp pstr
 
 ; row: row X filled with reversed spaces of colour A, which is then the
-; colour (X kept)
+;  colour; col 1 (X kept)
+prow:   lda #COL_PAPER          ; (prow: the paper's)
 row:    sta colr
         sta colb
         ldy #0
@@ -1587,6 +1754,8 @@ row:    sta colr
         sta (zp_d),y
         dey
         bpl :-
+        ldy #1
+        sty col
         rts
 
 ; label: row X's label (t_labels, 9 columns), the text from column 10
@@ -1613,71 +1782,58 @@ label:  lda #COL_PAPER            ; (plain text: not the title's colour
 
 .ifdef C128
 ; m_name: C128, PAL or NTSC, and the screen it was started on
-m_name: lda #<t_c128
-        ldy #>t_c128
-        jsr pstr
-        lda #<t_pal
-        ldy #>t_pal
+m_name: T t_c128
+        jsr pt
+        T t_pal
         bit mach
         bmi :+
-        lda #<t_ntsc
-        ldy #>t_ntsc
-:       jsr pstr
+        T t_ntsc
+:       jsr pt
         bit MODE80
         bpl :+
-        lda #<t_80col
-        ldy #>t_80col
-        jmp pstr
+        T t_80col
+        jmp pt
 :       rts
 .else
 ; m_name: the machine, PAL or NTSC, faster
 m_name: lda mtype
         and #CT_U64
         beq :+
-        lda #<t_u64
-        ldy #>t_u64
+        T t_u64
         bne @n
 :       lda mtype
         and #CT_C65
         beq :+
-        lda #<t_c65
-        ldy #>t_c65
+        T t_c65
         bne @n
 :       lda m128
         beq :+
-        lda #<t_c128
-        ldy #>t_c128
+        T t_c128
         bne @n
 :       lda mtype
         and #CT_SX64
         beq :+
-        lda #<t_sx64
-        ldy #>t_sx64
+        T t_sx64
         bne @n
-:       lda #<t_c64
-        ldy #>t_c64
-@n:     jsr pstr
+:       T t_c64
+@n:     jsr pt
         lda mach
         and #CM_PAL
         beq :+
-        lda #<t_pal
-        ldy #>t_pal
+        T t_pal
         bne @v
-:       lda #<t_ntsc
-        ldy #>t_ntsc
-@v:     jsr pstr
+:       T t_ntsc
+@v:     jsr pt
         lda mtype
         and #CT_FAST
         beq :+
-        lda #<t_fast
-        ldy #>t_fast
-        jsr pstr
+        T t_fast
+        jsr pt
 :       lda mtype
         and #CT_ULTC
         beq :+
-        lda #<t_ultc
-        ldy #>t_ultc
-        jsr pstr
+        T t_ultc
+        jsr pt
 :       rts
 
 .endif
@@ -1698,29 +1854,24 @@ firmware:
         beq @r
         cmp #1
         bne @new
-        lda #<t_fwold
-        ldy #>t_fwold
-        jmp pstr
-@new:   lda #<t_fwnew
-        ldy #>t_fwnew
-        jmp pstr
+        T t_fwold
+        jmp pt
+@new:   T t_fwnew
+        jmp pt
 @r:     rts
 
 .endif
 ; sidname: A = sid_model's answer
 sidname:
-        ldx #<t_6581
-        ldy #>t_6581
-        cmp #$0B
+        tax
+        T t_6581
+        cpx #$0B
         beq :+
-        ldx #<t_8580
-        ldy #>t_8580
-        cmp #$0A
+        T t_8580
+        cpx #$0A
         beq :+
-        ldx #<t_sidq
-        ldy #>t_sidq
-:       txa
-        jmp pstr
+        T t_sidq
+:       jmp pt
 
 draw_drives:
         ldx #0
@@ -1739,8 +1890,7 @@ draw_drive:
         clc
         adc #R_DRV
         tax
-        lda #COL_PAPER
-        jsr row
+        jsr prow
         lda #COL_BTN            ; the drive's button, lit when chosen
         ldy dx
         cpy sel
@@ -1748,11 +1898,8 @@ draw_drive:
         lda #COL_SEL
 :       sta colb
         sta colr
-        ldy #1
-        sty col
-        lda #<t_drive           ; " DRIVE ", " " or the 1 of 10 and 11
-        ldy #>t_drive           ;  (right-aligned, the user, 2026-12-20:
-        jsr pstr                ;  "align device numbers 8,9,10,11 on the
+        T t_drive           ; " DRIVE ", " " or the 1 of 10 and 11
+        jsr pt                ;  (right-aligned, the user, 2026-12-20:                ;  "align device numbers 8,9,10,11 on the
         lda #' '                ;  right side"), the key digit
         ldx dx
         cpx #2
@@ -1771,29 +1918,37 @@ draw_drive:
         ldx dx
         lda dpres,x
         bne :+
-        lda #<t_dash
-        ldy #>t_dash
+        T t_dash
+        jmp pt
+:
+.ifndef C128
+        lda dhas,x              ; installed there: that, not its DOS
+        and #DH_RUN64|DH_C64OS
+        beq :+
+        tax
+        lda t_has-1,x
+        ldy #>t_inst3
         jmp pstr
-:       txa
+:
+.endif
+        txa
         asl a
         asl a
         asl a
         asl a
         asl a
-        clc
-        adc #<dtext
         ldy #>dtext
-        bcc :+
-        iny
-:       jmp pstr
+        .assert <dtext = 0, error, "kick64: dtext"
+        jmp pstr
 
 ; draw_plan: what it would boot
 draw_plan:
         ldx #R_PLAN
-        lda #COL_PAPER
-        jsr row
-        ldx #R_PLAN
-        jsr label_boot
+        jsr prow
+        T t_boot
+        jsr pt
+        ldy #10
+        sty col
         lda plan
         bmi @r
         asl a
@@ -1804,38 +1959,20 @@ draw_plan:
         lda plan
         cmp #1
         bne :+
-        lda #<t_shell           ; run64's: the shell (and the core)
-        ldy #>t_shell
-        jsr pstr
-        jsr r64_shell
-        rts
+        T t_shell           ; run64's: the shell (and the core)
+        jsr pt
+        jmp r64_shell
 :
 .ifdef C128
         rts
 .else
         cmp #2
         bne @r
-        ldx #0
-:       cpx pnlen
-        beq @r
-        lda pname,x
-        stx dx
-        jsr pchr
-        ldx dx
-        inx
-        bne :-
+        lda #<pname
+        ldy #>pname
+        jmp pstr
 .endif
 @r:     rts
-
-label_boot:
-        ldy #1
-        jsr at
-        lda #<t_boot
-        ldy #>t_boot
-        jsr pstr
-        ldy #10
-        sty col
-        rts
 
 ; r64_shell: the shell the run64 disk would start (and XDOS64 first):
 ; KEEP's tiny preferences as runboot.inc would make them, then put back
@@ -1852,9 +1989,8 @@ r64_shell:
 .ifndef C128                    ; (no core in C128 mode)
         lda shcore
         beq :+
-        lda #<t_xdos
-        ldy #>t_xdos
-        jsr pstr
+        T t_xdos
+        jsr pt
 :
 .endif
         rts
@@ -1905,19 +2041,12 @@ fresh_cols:
 
 ; cd_show: the countdown, in tenths of a second; or waiting for the drive
 cd_show:
-        ldx #R_MSG
-        lda #COL_EDIT
-        jsr row
-        ldy #1
-        sty col
+        jsr mrow
         lda plan
         bne :+
-        lda #<t_waitd
-        ldy #>t_waitd
-        jsr pstr
-        lda sel
-        clc
-        adc #8
+        T t_waitd
+        jsr pt
+        jsr seldrv
         jmp pdec
 :       lda #<t_cd
         ldy #>t_cd
@@ -1932,13 +2061,8 @@ cd_show:
         inx
         bne :-
 :       txa
-        ldx #0
-:       cmp #10
-        bcc :+
-        sbc #10
-        inx
-        bne :-
-:       pha
+        jsr div10
+        pha
         txa
         ora #'0'
         jsr pchr
@@ -1954,11 +2078,8 @@ cd_stop:
         sta cd_on
         lda plan
         bmi :+
-        ldx #R_MSG
         lda #COL_PAPER
-        jsr row
-        ldy #1
-        sty col
+        jsr mrowc
         lda #<t_press
         ldy #>t_press
         jmp pstr
@@ -1969,11 +2090,7 @@ t_status:
         lda stn
         bne :+
         jmp t_notthere
-:       ldx #R_MSG
-        lda #COL_EDIT
-        jsr row
-        ldy #1
-        sty col
+:       jsr mrow
         lda drive
         jsr pdec
         lda #':'
@@ -1993,38 +2110,57 @@ t_status:
 
 t_notthere:
         jsr seldrv
-        ldx #R_MSG
-        lda #COL_EDIT
-        jsr row
-        ldy #1
-        sty col
-        lda #<t_drive
-        ldy #>t_drive
-        jsr pstr
+        jsr mrow
+        T t_drive
+        jsr pt
         lda drive
         jsr pdec
-        lda #<t_nodev
-        ldy #>t_nodev
-        jmp pstr
+        T t_nodev
+        jmp pt
 
-; at: zp_c, zp_d to row X, col = Y (X kept)
-at:     lda rowlo,x
+; mrow: the message's row cleared, in its colour (mrowc: A)
+mrow:   lda #COL_EDIT
+mrowc:  ldx #R_MSG
+        jmp row
+
+; at: zp_c, zp_d to row X (X * 40: * 8 and * 32), col = Y (X kept)
+at:     sty col
+        ldy #0
+        sty zp_c+1
+        txa
+        asl a
+        asl a
+        asl a
+        sta zp_d
+        asl a
+        rol zp_c+1
+        asl a
+        rol zp_c+1
+        adc zp_d                ; (carry clear)
         sta zp_c
         sta zp_d
-        lda rowhi,x
+        lda zp_c+1
+        adc #>SCREEN
         sta zp_c+1
-        clc
         adc #>(COLRAM-SCREEN)
         sta zp_d+1
-        sty col
         rts
+        .assert <SCREEN = 0, error, "kick64: at"
 
-; pstr: the string at A/Y (to a 0): 1 = the key colour from here, 2 the
+; pt: the text T loaded (its place after t_base), as pstr
+pt:     clc
+        adc #<t_base
+        ldy #>t_base
+        bcc pstr
+        iny
+; pstr: the string at A/Y (to a 0 or a 13): 1 = the key colour from here, 2 the
 ; row's colour again
 pstr:   sta zp_s
         sty zp_s+1
         ldy #0
 @l:     lda (zp_s),y
+        beq @r
+        cmp #13
         beq @r
         sty dy
         cmp #7
@@ -2110,14 +2246,18 @@ p2s:    cmp #$20
 @pi:    lda #$5E
         rts
 
-; pdec: A in decimal
-pdec:   ldx #0
+; div10: X = A / 10, A the rest
+div10:  ldx #0
 :       cmp #10
         bcc :+
         sbc #10
         inx
         bne :-
-:       pha
+:       rts
+
+; pdec: A in decimal
+pdec:   jsr div10
+        pha
         txa
         beq :+
         ora #'0'
@@ -2141,32 +2281,6 @@ phex:   pha
 :       adc #'0'
         jmp pchr
 
-; tstart, since: the time from tstart (el, jiffies)
-tstart: sei
-        lda TIME+2
-        sta t0
-        lda TIME+1
-        sta t0+1
-        cli
-        rts
-since:  sei
-        lda TIME+2
-        sec
-        sbc t0
-        sta el
-        lda TIME+1
-        sbc t0+1
-        sta el+1
-        cli
-        rts
-
-rowlo:  .repeat 25, i
-        .byte <(SCREEN + i * 40)
-        .endrepeat
-rowhi:  .repeat 25, i
-        .byte >(SCREEN + i * 40)
-        .endrepeat
-
 ; ---------------------------------------------------------------------------
 ; Texts (1: a key's colour, 2: the row's colour again)
 
@@ -2176,6 +2290,7 @@ t_labels:
         .byte "REU", 0, 0, 0, 0, 0
         .byte "SID", 0, 0, 0, 0, 0
         .byte "ULTIMATE", 0     ; (9: the last one)
+t_base = * - 1                  ; (T, pt: those to t_waitd)
 t_boot:  .byte "BOOT", 0
 t_c64:   .byte "C64", 0
 .ifdef C128
@@ -2193,10 +2308,13 @@ t_fast:  .byte ", FAST", 0
 t_ultc:  .byte ", U2", 0
 t_jiffy: .byte "JIFFYDOS", 0
 t_none:  .byte "NONE", 0
+t_kb:    .byte " KB", 0
+t_mb:    .byte " MB", 0
 t_noult: .byte "NO COMMANDS", 0
 t_ebr:   .byte "EBR", 0
 t_noebr = t_none
-t_noxdos: .byte "NO XDOS, ", 0
+t_noxdos: .byte "NO XDOS"
+t_comma: .byte ", ", 0
 t_xuses: .byte "XDOS ", 0
 t_free:  .byte " FREE", 0
 t_kinds: .byte "U64", 0, "U2", 0, 0, "ULT", 0
@@ -2209,16 +2327,19 @@ t_sidq   = t_none
 t_d400:  .byte " $D400", 0
 t_at:    .byte " $", 0
 t_more:  .byte ", +", 0
-t_comma: .byte ", ", 0
-t_drive: .byte " DRIVE ", 0
 t_dash:  .byte "-", 0
 t_nodev: .byte " NOT THERE", 0
 t_shell: .byte ": ", 0
-t_xdos:  .byte ", XDOS64 FIRST", 0
-t_waitd: .byte "WAITING: DRIVE ", 0
+t_xdos:  .byte ", XDOS64", 0
+t_waitd: .byte "WAITING:"
+t_drive: .byte " DRIVE ", 0
 t_cd:    .byte "BOOTING IN ", 0
 t_press: .byte "PRESS ", 1, "RETURN", 2, " TO BOOT", 0
+.ifdef C128
 t_dir:   .byte "ON DRIVE ", 0
+.else
+t_dir    = rb_ton+1             ; "ON DRIVE " (runboot.inc)
+.endif
 t_dollar: .byte "$"
 t_dkeys: .byte 4, 1, "RETURN", 2, " RUN", 5, " ", 4, 1, "RUN/STOP", 2, " BACK", 5, 0
 .ifdef C128
@@ -2233,33 +2354,27 @@ t_keys2: .byte 4, 1, "B", 2, "ASIC", 5, 0
 t_stay:  .byte 6, 1, "S", 2, "TAY", 5, 0
 t_ston:  .byte " ON: EVERY RESET", 0
 t_stoff: .byte " OFF: ONCE", 0
-plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4
+plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4, t_inst1, t_inst2
+t_inst1: .byte "RUN64 INSTALLED", 0
+t_inst3: .byte "RUN64, "
+t_inst2: .byte "C64 OS INSTALLED", 0
+t_has:   .byte <t_inst1, <t_inst2, <t_inst3
+        .assert >t_inst1 = >t_inst2, error, "kick64: t_inst in two pages"
+t_c64os: .byte " ", 4, 1, "C", 2, "64 OS", 5, 0
 t_p1:    .byte "RUN64 DISK", 0
 t_p2:    .byte "C128 BOOT: ", 0
+t_p3     = n_run64
 .endif
-t_p3:    .byte "RUN64", 0
 t_p4:    .byte "FIRST FILE", 0
 
 krev_b:  .byte $AA, $00, $03, $43, $64
 NKREV = 5
-krev_lo: .byte <t_r1, <t_r2, <t_r3, <t_sx, <t_4064
-krev_hi: .byte >t_r1, >t_r2, >t_r3, >t_sx, >t_4064
+krev_lo: .byte <t_r1, <t_r2, <t_r3, <t_sx64, <t_4064
+krev_hi: .byte >t_r1, >t_r2, >t_r3, >t_sx64, >t_4064
 t_r1:    .byte "REV 1", 0
 t_r2:    .byte "REV 2", 0
 t_r3:    .byte "REV 3", 0
-t_sx:    .byte "SX-64", 0
 t_4064:  .byte "4064", 0
-reu_lo:  .lobytes t_k64, t_k128, t_k256, t_k512, t_m1, t_m2, t_m4, t_m8, t_m16
-reu_hi:  .hibytes t_k64, t_k128, t_k256, t_k512, t_m1, t_m2, t_m4, t_m8, t_m16
-t_k64:   .byte "64 KB", 0
-t_k128:  .byte "128 KB", 0
-t_k256:  .byte "256 KB", 0
-t_k512:  .byte "512 KB", 0
-t_m1:    .byte "1 MB", 0
-t_m2:    .byte "2 MB", 0
-t_m4:    .byte "4 MB", 0
-t_m8:    .byte "8 MB", 0
-t_m16:   .byte "16 MB", 0
 uc_fat:  .byte $05, $22, $02, "X"       ; software IEC: GET_FATNAME, "X"
 
 .ifndef C128
@@ -2558,9 +2673,11 @@ wp_to:  .word 0
 drive:  .res 1                  ; the drive being used (8-11)
 sel:    .res 1                  ; the drive chosen: 0-3 (8-11)
 plan:   .res 1                  ; what it boots (mkplan)
-pname:  .res 16                 ; a C128 boot sector's program
-pnlen:  .res 1
+pname:  .res 17                 ; a C128 boot sector's program, a 0
 dpres:  .res 4                  ; each drive there
+.ifndef C128
+dhas:   .res 4                  ; what is installed on it (look: DH_)
+.endif
 stbuf:  .res 40                 ; the drive's answer, a directory line
 stn:    .res 1
 st_d:   .res 2

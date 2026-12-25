@@ -14,7 +14,7 @@ The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to
 - **A program that uses the tape buffer** takes HOME with it: Bench (its place in the REU) and CLI (its copy there) put it back. Without an REU such a program never came back.
 - **TURBO's stub** was at the same bytes: with HOME it goes to BUF's end; a command line longer than 70 characters then runs at 1 MHz.
 
-**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); HELP's pages and other bare names only while the folder is home; KICK64 finds the starter UBENCH but no XDOS64 at the root.
+**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); HELP's pages and other bare names only while the folder is home. **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
 
 **Seen in VICE 3.10** with a CMD native partition (a D2M image, drive 10), with and without an REU. VICE changes the current folder when a file is opened by a path, so a document in another folder than home could not be opened there by the program started from home; whether the Ultimate does the same is the first thing to try on it.
 
