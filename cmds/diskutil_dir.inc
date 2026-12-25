@@ -1357,12 +1357,32 @@ mv_esc: lda #<ORD
         jsr dw_list
         jmp dw_status
 ; mv_up, mv_dn: before the row above; after the row below (a closed
-; folder's files too)
+; folder's files too). A closed folder steps over whole folders, never into
+; an open one, nor before the files that are in none (they would be its)
 mv_up:  jsr sel_up_t
+        bcs @r
+@u:     jsr vl_p1
+        tax
+        jsr mv_grp
+        bne mv_to
+        txa
+        bmi mv_to               ; (a folder)
+        lda oq
+        sec
+        sbc #2
+        sta oq
         bcs :+
-        jsr vl_p1
-        jmp mv_to
-:       rts
+        dec oq+1
+:       cmp #<VL
+        lda oq+1
+        sbc #>VL
+        bcs @u
+@r:     rts
+; mv_grp: Z set when a closed folder is moved (X kept)
+mv_grp: lda mv_sep
+        and #F_SEP|F_SHUT
+        cmp #F_SEP|F_SHUT
+        rts
 mv_dn:  lda vsel
         clc
         adc #2
@@ -1386,11 +1406,13 @@ mv_dn:  lda vsel
 @n:     jsr op_next
         jsr op_used
         beq mv_to
+        jsr mv_grp
+        beq :+
         lda tt
         and #F_SEP|F_SHUT
         cmp #F_SEP|F_SHUT
         bne mv_to
-        jsr op_p1
+:       jsr op_p1
         ldy #R_FL
         lda (p1),y
         bpl @n
@@ -1633,15 +1655,24 @@ dw_press:
         sta dw_when
         lda mc_row
         sta dw_mr
+        sta dw_ml
 @hold:  jsr wait_frame
         jsr mouse_mv
         lda in_p1
         and #MB_LEFT
         beq @up
         jsr mouse_cell
-        lda mc_row
-        cmp dw_mr
+        lda mc_row              ; which way the pointer went last: only that
+        cmp dw_ml               ;  way it moves (a closed folder steps over
+        beq :+                  ;  a whole one, past the pointer)
+        ror dw_md               ; (bit 7: down)
+        sta dw_ml
+:       cmp dw_mr
         beq @hold
+        ror tt                  ; (bit 7: the pointer is below it)
+        lda tt
+        eor dw_md
+        bmi @hold
         lda dw_mv
         bne @step
         lda dw_dos              ; the first step: picked up
@@ -2557,6 +2588,8 @@ dw_ch:    .res 1                ; the changes not written
 dw_ord:   .res 1                ; the order changed too
 dw_mv:    .res 1                ; 1: an entry picked up
 mv_did:   .res 1
+dw_ml:    .res 1                ; the pointer's row, which way it went
+dw_md:    .res 1
 mv_sep:   .res 1                ; its flags: a folder?
 mv_was:   .res 2
 dw_ent:   .res 2                ; the chosen entry

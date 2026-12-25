@@ -417,9 +417,11 @@ $(BUILD)/palette.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
 $(BUILD)/netutil.o: $(FONTS)
-# DISK UTILITY (docs/DISKUTIL.md): DEV=1 builds its PROBE (drvprobe.inc)
-$(BUILD)/diskutil.o: $(FONTS) $(BUILD)/release.inc $(DEV_INC)
-LDX_diskutil := $(if $(filter 1,$(DEV)),-D __DU_BSS__=0xC000)   # DEV: PROBE's buffers below
+# DISK UTILITY (docs/DISKUTIL.md): DEV=1 builds its PROBE (drvprobe.inc),
+# DU_PROFILE=0 leaves PROFILE out
+DU_PROFILE ?= 1
+DUP_INC := $(shell python3 tools/setdef.py $(BUILD)/duprof.inc DUPROFILE "$(DU_PROFILE)")
+$(BUILD)/diskutil.o: $(FONTS) $(BUILD)/release.inc $(DEV_INC) $(DUP_INC)
 # NETUTIL with a fake Ultimate in it (cmds/netutil_fake.inc), for VICE's
 # tests only (docs/NETUTIL.md): not on the disk
 NETFAKE_PRG = $(BUILD)/netutilfake.prg

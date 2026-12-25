@@ -36,10 +36,14 @@ ULT_XDOS = 1                    ; (xcall: rx_put, the undo copy)
 .if .xmatch(DEVBUILD, "1")
 DU_PROBE = 1
 .endif
-.ifndef DU_PROFILE
-DU_PROFILE = 1                  ; PROFILE (make DU_PROFILE=0: not a byte)
+        .include "duprof.inc"   ; DUPROFILE: make DU_PROFILE=0: no PROFILE
+.if .xmatch(DUPROFILE, "1")
+DU_PROFILE = 1
+.else
+DU_PROFILE = 0
 .endif
 .ifdef DU_PROBE
+        .import __OVP_LOAD__, __OVP_RUN__, __OVP_SIZE__
         .include "caps.inc"
         .include "release.inc"  ; (the report's name)
 US_HAVEREL = 1
@@ -162,10 +166,10 @@ start:
         dex
         bne :-
         jsr sys_init            ; (app.inc: the machine kept)
-        jsr ovl_move            ; the overlay to its place
-        jsr fc_find             ; (the file API: xdos64's, else the stub)
         lda #$36                ; BASIC's ROM out: the disk's blocks there
         sta R6510               ;  (sys_quit puts it back)
+        jsr fc_find             ; (the file API: xdos64's, else the stub)
+        jsr ovl_move            ; the overlay to its place
         jsr ovl_keep            ; (an REU: the overlay kept in it)
         lda FA                  ; the drive we came from, 8 if lower
         cmp #8
@@ -994,20 +998,37 @@ dir_head:
 ; overlay is kept in it (DU.OVL) and act brings it back after an undo
 ; copy came over it; without one no undo copy is made, and it stays
 
-ovl_move:
-.ifdef DU_PROBE
-        jsr ovp_keep            ; (PROBE's first: then below it)
-.endif
-        lda #>__OVL_SIZE__+1
+.macro ov_to load, size, run    ; an overlay copied, for ov_copy
+        lda #>size+1
         sta tmp
-        lda #<__OVL_LOAD__
+        lda #<load
         sta cp
-        lda #<__OVL_RUN__
+        lda #<run
         sta dp
-        lda #>__OVL_LOAD__+>__OVL_SIZE__
+        lda #>load+>size
         sta cp+1
-        lda #>__OVL_RUN__+>__OVL_SIZE__
+        lda #>run+>size
         sta dp+1
+.endmacro
+
+ovl_move:
+.ifdef DU_PROBE                 ; (PROBE lies before it in the file: this one
+        ov_to __OVL_LOAD__, __OVL_SIZE__, ENT   ; out of its way, PROBE to
+        jsr ov_copy             ;  their place and into the REU, this one back)
+        ov_to __OVP_LOAD__, __OVP_SIZE__, __OVL_RUN__
+        jsr ov_copy
+        jsr rx_ok
+        bne :+
+        jsr ovp_name
+        xcall "rx_put"
+        lda #0
+        rol a
+        eor #1
+        sta pr_ok
+:       ov_to ENT, __OVL_SIZE__, __OVL_RUN__
+.else
+        ov_to __OVL_LOAD__, __OVL_SIZE__, __OVL_RUN__
+.endif
         ; (falls into ov_copy)
 ; ov_copy: tmp pages from cp to dp, the last first (cp, dp: the last's)
 ov_copy:
@@ -1042,6 +1063,17 @@ ovl_in: lda ov_out
         lda #0
         sta ov_out
 :       rts
+.ifdef DU_PROBE
+ovp_name:
+        jsr ov_name
+        lda #'P'                ; DU.OVP
+        sta rx_name+5
+        lda #<(__OVP_RUN__+__OVP_SIZE__)
+        sta rx_end
+        lda #>(__OVP_RUN__+__OVP_SIZE__)
+        sta rx_end+1
+        rts
+.endif
 ov_name:
         ldx #5
 :       lda t_ovname,x
@@ -3512,24 +3544,59 @@ db_go:  jsr dd_chan
 k_prof: rts
 .endif
 .ifdef DU_PROBE
-        .include "drvprobe.inc" ; PROBE
+        .segment "OVP"
+DP_ONESEG = 1
+        .include "drvprobe.inc" ; PROBE: an overlay of its own
 
-pr_go:
-        lda pstate
+        .segment "HICODE"
+pr_go:  jsr need_disk
+        ldx cur
+        lda dr_kind,x
         bne :+
-        lda #<txt_nodrive
-        ldy #>txt_nodrive
+        jmp need_say
+:       lda pr_ok
+        bne :+
+        lda #<txt_prreu
+        ldy #>txt_prreu
         jmp smsg
-:       jsr qb_start            ; WRITE TESTS (MD:PROBE, PROBE.TMP)?
-        ldx #q_probe-q_txt
-        jsr qb_str
-        lda #0
-        sta dn_ok
-        jsr ask_yn
-        lda #0
-        bcs :+
-        lda #$80
-:       sta pr_wr
+:       jsr log_clear
+        lda #<pr_ask
+        ldx #>pr_ask
+        jsr act
+        bcs @no
+        lda #0                  ; (the report goes over the entries)
+        sta ent_ok
+        jsr ovp_name            ; PROBE over the overlay
+        inc ov_out
+        xcall "rx_get"
+        bcs @back
+        jsr pr_run
+@back:  jsr ovl_in
+        jsr gui_on
+        jsr draw_screen
+        jmp read_panel
+@no:    lda #<txt_cancel
+        ldy #>txt_cancel
+        jmp smsg
+pr_ask: lda #3
+        ldx #dt_probe-dl_txt
+        jsr dlg
+        jsr dlg_dd
+        dlgs "TEST WRITING TOO? (A FOLDER, PROBE,"
+        dlgs "AND A FILE PROBE.TMP, REMOVED AFTER)"
+        lda #<btn_yn
+        ldy #>btn_yn
+        jsr dlg_ask
+        ldx #0
+        cmp #'N'
+        beq :+
+        ldx #$80
+        cmp #'Y'
+        beq :+
+        jmp ask_no
+:       stx pr_wr
+        rts
+pr_run:
         sei                     ; the ROM font, the pointer off
         lda #0
         sta VIC_SPREN
@@ -3558,9 +3625,7 @@ pr_go:
         sta NDX
 :       jsr GETIN
         beq :-
-        jsr gui_on
-        jsr draw_screen
-        jmp read_panel          ; (its buffers were the disk's blocks)
+        rts
 
 .endif
 
@@ -3675,6 +3740,9 @@ txt_un2:     .byte "- (NO REU)", 0
 pun_lo:      .byte <txt_un0, <txt_un1, <txt_un2
 pun_hi:      .byte >txt_un0, >txt_un1, >txt_un2
 t_ovname:    .byte "DU.OVL"
+.ifdef DU_PROBE
+txt_prreu:   .byte "PROBE NEEDS THE REU AND XDOS64", 0
+.endif
 txt_needreu: .byte "NEEDS AN REU (THE UNDO COPY)", 0
 txt_canval:  .byte "VALIDATE (V) CAN REPAIR THIS", 0
 txt_needid:  .byte "TYPE AN ID TOO: NAME,ID", 0
@@ -3732,6 +3800,9 @@ btn_yn:      .byte "^Y_YES_ ^N_NO_ ^C_CANCEL_", 0
 ; the boxes' titles (dl_txt + X)
 dl_txt:
 dt_valid:  .byte "VALIDATE", 0
+.ifdef DU_PROBE
+dt_probe:  .byte "PROBE", 0
+.endif
 dt_undo:   .byte "UNDO", 0
 dt_label:  .byte "LABEL", 0
 dt_format: .byte "FORMAT", 0
@@ -3986,6 +4057,7 @@ bb_n:      .res 1
 dl_i:      .res 1
 msg_t:     .res 1
 pr_wr:     .res 1
+pr_ok:     .res 1               ; PROBE is in the REU
 rb_prev:   .res 1
 mb_prev:   .res 1
 pn_v:      .res 2
