@@ -1,0 +1,364 @@
+; PITCH: the first stack of lessons (docs/LESSONS.md, step 1): what a note
+; is, octaves, the twelve semitones and why twelve, comparing two notes by
+; ear, finding one on the piano, five questions. For someone with a good
+; ear and no theory. The lines: docs/CARDS.md. All of it written for this.
+
+STACK PITCH
+
+; the first is the piano's; SAW and PURE for the beats (PURE's detune makes
+; an equal G-4 an exact 3:2 above C-4, on PAL and NTSC within 0.03 Hz)
+INST TONE AD=0A SR=99 WAVE=TRI
+INST SAW  AD=2A SR=A8 WAVE=SAW
+INST PURE AD=2A SR=A8 WAVE=SAW DETUNE=7
+
+; ---- the notes
+
+PHRASE HELLO    T100 L8 O4 CEG>C<GEC4
+PHRASE LOW      T100 O2 C2
+PHRASE HIGH     T100 O6 C2
+PHRASE A1       T100 O1 A2
+PHRASE A4       T100 O4 A2
+PHRASE A34      T100 L2 O3 A>A
+PHRASE A34T     T100 O3 (A>A)1
+PHRASE CCC      T100 L4 O3 C>C>C2
+PHRASE STEPS    T132 L4 O4 CC#DD#EFF#GG#AA#B>C2
+PHRASE CDOWN    T132 L4 O5 C<BA#AG#GF#FED#DC#C2
+PHRASE BC       T100 L4 O4 EFE2
+PHRASE CCS      T100 L4 O4 CC#C2
+PHRASE CD       T100 L4 O4 CDC2
+PHRASE WHITE    T132 L4 O4 CDEFGAB>C2
+PHRASE R21      T100 @"SAW" L4 O4 C>C<(C>C)2
+PHRASE R32      T100 @"SAW" L4 O4 CG(CG)2
+PHRASE R43      T100 @"SAW" L4 O4 CF(CF)2
+PHRASE R16      T100 @"SAW" L4 O4 CC#(CC#)2
+PHRASE FIFTHS   T144 L4 O4 CGDAEBF#C#G#D#A#F>C2
+PHRASE EQUAL    T60 @"SAW" O4 (CG)1^4
+PHRASE EXACT
+  A: T60 @"SAW" O4 C1^4
+  B: @"PURE" O4 G1^4
+
+PHRASE UP1      =UP   T90 L4 O4 GG#
+PHRASE UP2      =UP   T90 L4 O4 EF#
+PHRASE UP5      =UP   T90 L4 O4 DG
+PHRASE UP9      =UP   T90 L4 O4 CA
+PHRASE DOWN1    =DOWN T90 L4 O4 AG#
+PHRASE DOWN2    =DOWN T90 L4 O4 GF
+PHRASE DOWN5    =DOWN T90 L4 O4 AE
+PHRASE DOWN9    =DOWN T90 L4 O4 BD
+
+PHRASE D1U      =SEMI  T90 L4 O4 FF#
+PHRASE D1D      =SEMI  T90 L4 O4 AG#
+PHRASE D7U      =SEVEN T90 L4 O4 DA
+PHRASE D7D      =SEVEN T90 L4 O4 BE
+PHRASE D12U     =OCT   T90 L4 O4 D>D
+PHRASE D12D     =OCT   T90 L4 O4 A<A
+
+PHRASE F1       T90 O4 C2
+PHRASE F2       T90 O4 E2
+PHRASE F3       T90 O4 G2
+PHRASE F4       T90 O3 A2
+PHRASE C4       T90 O4 C2
+PHRASE EF       T90 L4 O4 EF2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Pitch"
+  TEXT 4 3 35
+  | You can already hear when a note is
+  | higher or lower than another. That
+  | is called *pitch*.
+  |
+  | These cards show what is behind it:
+  | why some notes sound the same but
+  | higher, why there are *twelve* of
+  | them, and how to find them.
+  |
+  | Your ear is good enough. No theory
+  | is needed.
+  TEXT 18 3 35
+  | The > key goes to the next card, the
+  | < key back. SPACE plays the sound
+  | again.
+  BUTTON 16 3 1 "Listen": PLAY HELLO
+  ON OPEN: WAIT 0.5; PLAY HELLO
+
+CARD HIGHLOW "High and low"
+  TEXT 4 3 35
+  | Here is a low note, and a high one.
+  BUTTON 7 3 1 "Low": PLAY LOW
+  BUTTON 7 15 2 "High": PLAY HIGH
+  TEXT 10 3 35
+  | Low and high are only words: nothing
+  | goes up or down in space. But almost
+  | everyone hears it that way, and we
+  | write music that way too: high notes
+  | higher on the page.
+  ON OPEN: WAIT 0.3; PLAY LOW; WAIT; PLAY HIGH
+
+CARD WAVES "What a note is"
+  TEXT 3 3 35
+  | A sound is air shaking to and fro.
+  | When it shakes evenly, you hear a
+  | note. The *faster* it shakes, the
+  | *higher* the note.
+  |
+  | How many times a second is counted
+  | in *Hertz*, Hz for short.
+  BUTTON 12 3 1 "Slow": PLAY A1
+  BUTTON 12 16 2 "Faster": PLAY A4
+  NOTE 15
+  TEXT 18 3 35
+  | The last number is what this
+  | computer gives its sound chip, the
+  | SID, to make that note.
+  ON OPEN: WAIT 0.3; PLAY A1; WAIT; PLAY A4
+
+CARD OCTAVE "The octave"
+  TEXT 3 3 35
+  | Two notes. The second shakes
+  | exactly *twice* as fast: 220 Hz,
+  | then 440 Hz.
+  BUTTON 7 3 1 "One, then two": PLAY A34
+  BUTTON 7 24 2 "Together": PLAY A34T
+  NOTE 9
+  TEXT 12 3 35
+  | Different notes, and yet somehow
+  | the same. Together they melt into
+  | one.
+  |
+  | That is an *octave*: twice as fast.
+  | The ear takes the two for the same
+  | note, so both get the same name, A.
+  | The number after it says which A.
+  ON OPEN: WAIT 0.3; PLAY A34; WAIT; PLAY A34T
+
+CARD CLIMB "Octaves on the piano"
+  PIANO 2
+  TEXT 10 3 35
+  | This piano has three notes called C,
+  | each an octave above the one before.
+  |
+  | Play them: Z, Q and I, or click with
+  | the mouse. The letters are the keys
+  | of the computer.
+  BUTTON 18 3 F1 "Hear them": PLAY CCC
+  NOTE 20
+  ON OPEN: MARK C-3 C-4 C-5; WAIT 0.3; PLAY CCC
+
+CARD TWELVE "Twelve steps"
+  PIANO 2
+  TEXT 10 3 35
+  | From one C to the next there are
+  | *twelve* equal steps, the black keys
+  | counted too. Watch and count.
+  |
+  | After the twelfth step you are at C
+  | again, an octave higher.
+  BUTTON 17 3 F1 "Up": PLAY STEPS
+  BUTTON 17 15 F7 "Down": PLAY CDOWN
+  NOTE 20
+  ON OPEN: WAIT 0.3; PLAY STEPS
+
+CARD SEMITONE "The semitone"
+  PIANO 2
+  TEXT 10 3 35
+  | One step is a *semitone*: from a key
+  | to the very next one, black or white.
+  | Two of them make a *tone*.
+  BUTTON 15 3 F1 "Semitone": PLAY CCS
+  BUTTON 15 20 F7 "Tone": PLAY CD
+  TEXT 17 3 35
+  | Play two keys side by side: the
+  | lines below count the semitones.
+  NOTE 20
+  ON OPEN: WAIT 0.3; PLAY CCS; WAIT; PLAY CD
+
+CARD NAMES "Their names"
+  PIANO 2
+  TEXT 10 3 35
+  | The white keys are called C D E F G
+  | A B, then C again.
+  |
+  | A black key takes the name of the
+  | white one on its left, with *#*,
+  | said *sharp*: C# is a semitone above
+  | C.
+  BUTTON 18 3 F1 "White keys": PLAY WHITE
+  BUTTON 18 22 F7 "Names" LIT NAMES: SET NAMES FLIP
+  NOTE 20
+  ON OPEN: SET NAMES ON; WAIT 0.3; PLAY WHITE
+
+CARD NOBLACK "Two gaps"
+  PIANO 2
+  TEXT 10 3 35
+  | Look at E and F: no black key
+  | between them. Nor between B and C.
+  |
+  | They are neighbours, so from E to F
+  | is only *one* semitone. From C to D
+  | is two: C# lies between.
+  BUTTON 17 3 F1 "E and F": PLAY BC
+  BUTTON 17 19 F7 "C and D": PLAY CD
+  NOTE 20
+  ON OPEN: SET NAMES ON; MARK E-3 F-3 B-3 C-4 E-4 F-4 B-4 C-5; WAIT 0.3; PLAY BC
+
+CARD FREE "Play a little"
+  PIANO 3
+  NOTE 11
+  TEXT 14 3 35
+  | The piano is yours. Find a tune you
+  | know, by ear.
+  |
+  | Try the same tune from another key.
+  | It stays the same tune: what counts
+  | is the *steps* between the notes.
+  BUTTON 21 3 F1 "Names" LIT NAMES: SET NAMES FLIP
+  BUTTON 21 17 F7 "Letters" LIT KEYS: SET KEYS FLIP
+
+CARD WHY "Why twelve? Simple numbers"
+  TEXT 3 3 35
+  | Two notes sound smooth together when
+  | their speeds make a simple ratio.
+  | Listen to these, from smooth to
+  | rough:
+  BUTTON 8 3 1 "2:1   an octave": PLAY R21
+  BUTTON 10 3 2 "3:2   7 semitones": PLAY R32
+  BUTTON 12 3 3 "4:3   5 semitones": PLAY R43
+  BUTTON 14 3 4 "16:15 1 semitone": PLAY R16
+  TEXT 17 3 35
+  | So a good set of notes should have
+  | the octave, and as many 3:2 and 4:3
+  | as it can.
+  ON OPEN: WAIT 0.3; PLAY R21; WAIT; PLAY R32; WAIT; PLAY R43; WAIT; PLAY R16
+
+CARD CIRCLE "Why twelve? The circle"
+  PIANO 2
+  TEXT 10 3 35
+  | Start at C and go up by 3:2 again
+  | and again, coming back an octave
+  | when it gets too high. Every time a
+  | new note, until after *twelve* you
+  | are back at C. Almost: twelve times
+  | 3:2 make 129.7, seven octaves 128.
+  |
+  | So near that twelve notes are enough.
+  BUTTON 21 3 F1 "Twelve times": PLAY FIFTHS
+  ON OPEN: WAIT 0.3; PLAY FIFTHS
+
+CARD EQUAL "Equal steps"
+  TEXT 3 3 35
+  | The small gap is shared out: each of
+  | the twelve steps is made the same,
+  | about 1.0595 times faster. Twelve of
+  | them make exactly 2.
+  |
+  | Then 3:2 is not quite 1.5 any more,
+  | but 1.498. Listen to a long one: a
+  | slow *wave* in the sound, about one a
+  | second. The exact 3:2 stands still.
+  BUTTON 13 3 1 "Equal": PLAY EQUAL
+  BUTTON 13 16 2 "Exact": PLAY EXACT
+  TEXT 16 3 35
+  | Pianos are tuned the equal way. A
+  | little is lost in each chord, but
+  | you can start a tune on any key.
+  ON OPEN: WAIT 0.3; PLAY EQUAL; WAIT; PLAY EXACT
+
+CARD UPDOWN QUIZ "Higher or lower?"
+  QUESTION
+  TEXT 4 3 35
+  | Now you. Two notes: is the second
+  | one higher or lower than the first?
+  BUTTON 8 3 1 "Higher": ANSWER UP
+  BUTTON 8 18 2 "Lower": ANSWER DOWN
+  BUTTON 12 3 3 "Two others": SAY ""; KEY ANY; ASK UP1 UP2 UP5 UP9 DOWN1 DOWN2 DOWN5 DOWN9
+  TEXT 15 3 35
+  | SPACE plays them again, as often as
+  | you like. Your first answer counts.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK UP1 UP2 UP5 UP9 DOWN1 DOWN2 DOWN5 DOWN9
+  ON RIGHT: SAY "Right! 3 plays two others."
+
+CARD HOWFAR QUIZ "How far?"
+  QUESTION
+  TEXT 4 3 35
+  | Two notes again, up or down. How far
+  | apart are they?
+  BUTTON 7 3 1 "One semitone, neighbours": ANSWER SEMI
+  BUTTON 9 3 2 "Seven semitones, 3:2": ANSWER SEVEN
+  BUTTON 11 3 3 "An octave, the same name": ANSWER OCT
+  BUTTON 14 3 4 "Two others": SAY ""; KEY ANY; ASK D1U D1D D7U D7D D12U D12D
+  TEXT 17 3 35
+  | The octave sounds like the same note
+  | twice. Neighbours nearly touch.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK D1U D1D D7U D7D D12U D12D
+  ON RIGHT: SAY "Right! 4 plays two others."
+
+CARD FIND QUIZ "Find the note"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A note sounds. Find it on the piano
+  | and play it. If you miss, the line
+  | at the bottom says which way to go.
+  |
+  | Hum the note first: it helps.
+  BUTTON 17 3 F1 "Another": SAY ""; SET LIGHTS OFF; KEY ANY; ASK F1 F2 F3 F4; WANT HEARD
+  ON OPEN: SET LIGHTS OFF; KEY ANY; WAIT 0.5; ASK F1 F2 F3 F4; WANT HEARD
+  ON RIGHT: SET LIGHTS ON; SAY "Found it! F1 plays another."
+
+CARD OCTUP QUIZ "An octave up"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | This is the C marked on the piano.
+  | Play the note *an octave higher*.
+  BUTTON 14 3 F1 "Hear the C": PLAY C4
+  NOTE 17
+  ON OPEN: SET NAMES OFF; MARK C-4; WAIT 0.5; PLAY C4; WANT C-5
+  ON RIGHT: SAY "Yes: C again, twice as fast."
+
+CARD COUNT QUIZ "How many?"
+  QUESTION
+  TEXT 4 3 35
+  | How many semitones are there in an
+  | octave?
+  BUTTON 8 3 1 "Seven": WRONG
+  BUTTON 10 3 2 "Eight": WRONG
+  BUTTON 12 3 3 "Twelve": RIGHT
+  ON RIGHT: SAY "Right. Listen: twelve."; PLAY STEPS
+  ON WRONG: SAY "Count the black keys too."
+
+CARD EANDF QUIZ "The last one"
+  QUESTION
+  TEXT 4 3 35
+  | How far is it from E to F?
+  BUTTON 8 3 1 "A semitone": RIGHT
+  BUTTON 10 3 2 "A tone, two semitones": WRONG
+  TEXT 13 3 35 IN SHOWN
+  | Right: there is no black key between
+  | them, so they are neighbours.
+  ON RIGHT: SHOW SHOWN; PLAY EF
+  ON WRONG: SAY "Is there a black key between them?"
+
+CARD END "That is pitch"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Twice as fast is an *octave* higher,\
+  | and has the same name.
+  |
+  | An octave is twelve equal\
+  | *semitones*.
+  |
+  | Simple ratios sound smooth.
+  |
+  | Go back to Find the note now and\
+  | then: it gets easier each time.
+  BUTTON 20 3 1 "From the start": GO FIRST
+  BUTTON 20 24 2 "Find": GO FIND
+  ON OPEN: WAIT 0.3; PLAY HELLO
