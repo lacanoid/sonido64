@@ -11,7 +11,7 @@ prg run64
 r64 installer
 file totest-main.pet release.chk,u
 file readme.pet readme.txt,u
-r64 kling midiplay klang
+r64 kling midiplay klang orgel
 file apps.prg -apps
 # PREFS and SYSINFO at the top (0.76, the user: "put prefs and sysinfo in
 # topmost folder on disks")
