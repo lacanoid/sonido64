@@ -457,10 +457,8 @@ eb8:    LDA #1
 eb9:    CLC
         RTS
 ; prres: RV printed through outch, then RETURN
-prres:  LDA RV
-        STA PX
-        LDA RV+1
-        STA PX+1
+prres:  LDX #PX
+        JSR putrv
         LDA #0
         STA PL
         JSR pv
@@ -819,10 +817,8 @@ mklist: STA HCX
 ml1:    LDX #CA
         JSR popz
         JSR cons
-        LDA RV
-        STA CD
-        LDA RV+1
-        STA CD+1
+        LDX #RV
+        JSR getcd
         DEC HCX
         BNE ml1
 ml9:    LDA CD
@@ -835,32 +831,56 @@ mk1:    LDA #0
         STA CD
         STA CD+1
         BEQ mk2b
-mk2:    LDA V1
-        STA CA
-        LDA V1+1
-        STA CA+1
+mk2:    LDX #V1
+        JSR getca
         LDA #0
         STA CD
         STA CD+1
         JSR cons
         JSR rvcd
-mk2b:   LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
+mk2b:   LDX #V0
+        JSR getca
         JSR cons
         JSR rvcd
-        LDA Q2
-        STA CA
-        LDA Q2+1
-        STA CA+1
+        LDX #Q2
+        JSR getca
         JMP cons
-rvcd:   LDA RV
-        STA CD
-        LDA RV+1
-        STA CD+1
+rvcd:   LDX #RV
+        JSR getcd
         RTS
 ; car0, cdr0: Q0 its car, its cdr (nil's: nil)
+; word moves through zero page X (X used; A and the flags as the moves
+; leave them): getq Q0 = X, putq X = Q0, getca, getcd, putrv X = RV;
+; carx, cdrx: Q0 = car, cdr of X
+carx:   JSR getq
+        JMP car0
+cdrx:   JSR getq
+        JMP cdr0
+getq:   LDA 0,X
+        STA Q0
+        LDA 1,X
+        STA Q0+1
+        RTS
+getca:  LDA 0,X
+        STA CA
+        LDA 1,X
+        STA CA+1
+        RTS
+getcd:  LDA 0,X
+        STA CD
+        LDA 1,X
+        STA CD+1
+        RTS
+putq:   LDA Q0
+        STA 0,X
+        LDA Q0+1
+        STA 1,X
+        RTS
+putrv:  LDA RV
+        STA 0,X
+        LDA RV+1
+        STA 1,X
+        RTS
 car0:   LDY #0
         BEQ cd0
 cdr0:   LDY #2
@@ -1402,10 +1422,8 @@ in4:    LDY #SY_NEXT
         STA Q0+1
         STX Q0
         JMP in1
-in5:    LDA Q0
-        STA TOKV
-        LDA Q0+1
-        STA TOKV+1
+in5:    LDX #TOKV
+        JSR putq
         RTS
 innew:  LDA T4                  ; 13 bytes and the name, in fours
         CLC
@@ -2591,17 +2609,13 @@ mul3:   STA RA
         STY RD
         JMP umul
 ; ld2: NA in registers 0/1, NB in 2/3
-ld2:    LDA NA
-        STA Q0
-        LDA NA+1
-        STA Q0+1
+ld2:    LDX #NA
+        JSR getq
         LDA #0
         LDX #1
         JSR ldrat
-        LDA NB
-        STA Q0
-        LDA NB+1
-        STA Q0+1
+        LDX #NB
+        JSR getq
         LDA #2
         LDX #3
         JMP ldrat
@@ -2625,10 +2639,8 @@ nm1:    LDA #1
         JSR mul3
         JMP normal
 ; ninv: 1/NA -> RV (?DIVISION BY ZERO)
-ninv:   LDA NA
-        STA Q0
-        LDA NA+1
-        STA Q0+1
+ninv:   LDX #NA
+        JSR getq
         LDA #5
         LDX #4
         JSR ldrat
@@ -2662,10 +2674,8 @@ ne0:    SEC
         SBC NA+1
         STA RV+1
         RTS
-ne1:    LDA NA
-        STA Q0
-        LDA NA+1
-        STA Q0+1
+ne1:    LDX #NA
+        JSR getq
         LDA #4
         LDX #5
         JSR ldrat
@@ -2694,10 +2704,8 @@ np0:    LDA NB+1
         LDA PE+1
         BPL np1
         JSR ninv
-        LDA RV
-        STA NA
-        LDA RV+1
-        STA NA+1
+        LDX #NA
+        JSR putrv
         SEC
         LDA #0
         SBC PE
@@ -2728,10 +2736,8 @@ np2:    LDA PE
         LDA V2+1
         STA NB+1
         JSR nmul
-        LDA RV
-        STA V3
-        LDA RV+1
-        STA V3+1
+        LDX #V3
+        JSR putrv
 np3:    LSR PE+1
         ROR PE
         LDA PE
@@ -2744,10 +2750,8 @@ np3:    LSR PE+1
         STA NA+1
         STA NB+1
         JSR nmul
-        LDA RV
-        STA V2
-        LDA RV+1
-        STA V2+1
+        LDX #V2
+        JSR putrv
         JSR poll
         JMP np2
 np9:    LDA V3
@@ -3046,15 +3050,11 @@ rt2:    STA V0
         JSR mk1a
         JSR gettok
         JMP rl7
-rvv1:   LDA RV
-        STA V1
-        LDA RV+1
-        STA V1+1
+rvv1:   LDX #V1
+        JSR putrv
         RTS
-rvv0:   LDA RV
-        STA V0
-        LDA RV+1
-        STA V0+1
+rvv0:   LDX #V0
+        JSR putrv
         RTS
 mk2a:   STA Q2                  ; (Q2 V0 V1), Q2 = A/X
         STX Q2+1
@@ -3204,10 +3204,8 @@ gn1:    LDA (RDP),Y
 gn3:    STY LP
         LDA #0
         JSR rbox
-        LDA RV
-        STA TOKV
-        LDA RV+1
-        STA TOKV+1
+        LDX #TOKV
+        JSR putrv
         LDX #RV
         JSR popz
         LDA #T_NUM
@@ -3539,10 +3537,8 @@ evself: LDA EV
         RTS
 evatom: LDA PCF
         BNE evself
-        LDA EV
-        STA Q0
-        LDA EV+1
-        STA Q0+1
+        LDX #EV
+        JSR getq
         JSR issym
         BCC evself
         LDY #SY_VAL
@@ -3584,20 +3580,13 @@ ev1:    LDX #Q0                 ; the arguments, one by one, into a
         STA CW+1
 ev2:    LDA Q0+1
         BEQ ev4
-        LDA Q0
-        STA Q1
-        LDA Q0+1
-        STA Q1+1
+        LDX #Q1
+        JSR putq
         JSR car0
-        LDA Q0
-        STA EV
-        LDA Q0+1
-        STA EV+1
-        LDA Q1
-        STA Q0
-        LDA Q1+1
-        STA Q0+1
-        JSR cdr0
+        LDX #EV
+        JSR putq
+        LDX #Q1
+        JSR cdrx
         LDX #Q0
         JSR pushz
         LDX #CW
@@ -3605,10 +3594,8 @@ ev2:    LDA Q0+1
         JSR eval
         LDX #CD
         JSR popz
-        LDA RV
-        STA CA
-        LDA RV+1
-        STA CA+1
+        LDX #RV
+        JSR getca
         JSR cons
         LDX #Q0
         JSR popz
@@ -3759,10 +3746,8 @@ eh9:    RTS
 ; unev: RV = (A/X . AL)
 unev:   STA CA
         STX CA+1
-        LDA AL
-        STA CD
-        LDA AL+1
-        STA CD+1
+        LDX #AL
+        JSR getcd
         JMP cons
 ; nrev: the list RV (its own cells) reversed in place
 nrev:   LDA #0
@@ -3780,10 +3765,8 @@ nr1:    LDA RV+1
         STA Q2+1
         LDA Q1+1
         STA (RV),Y
-        LDA RV
-        STA Q1
-        LDA RV+1
-        STA Q1+1
+        LDX #Q1
+        JSR putrv
         LDA Q2
         STA RV
         LDA Q2+1
@@ -3987,10 +3970,8 @@ ha2:    LDY #SY_VAL
         INY
         LDA RV+1
         STA (Q0),Y
-        LDA Q0
-        STA RV
-        LDA Q0+1
-        STA RV+1
+        LDX #RV
+        JSR putq
         RTS
 ha3:    LDA Q2                  ; f(x, ...) := e
         AND #3
@@ -4040,10 +4021,8 @@ ha6:    LDA Q2                  ; (params . body)
         LDA Q0+1
         STA CA+1
         JSR caddr
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        LDX #CD
+        JSR putq
         JSR cons
         LDY #SY_FN
         LDA RV
@@ -4072,10 +4051,8 @@ h_time: LDA TIME+2
         LDA TIME+1
         STA TT0+1
         JSR cadr
-        LDA Q0
-        STA EV
-        LDA Q0+1
-        STA EV+1
+        LDX #EV
+        JSR putq
         JSR eval
         SEC
         LDA TIME+2
@@ -4183,10 +4160,8 @@ nextv1: LDY #0
         STA V1+1
         STX V1
         RTS
-fold1:  LDA V2
-        STA Q0
-        LDA V2+1
-        STA Q0+1
+fold1:  LDX #V2
+        JSR getq
         JSR nkind
         BCC fd3
         LDA V0
@@ -4203,24 +4178,16 @@ fold1:  LDA V2
         JSR nadd
         JMP fd2
 fd1:    JSR nmul
-fd2:    LDA RV
-        STA V0
-        LDA RV+1
-        STA V0+1
+fd2:    LDX #V0
+        JSR putrv
         RTS
-fd3:    LDA V2
-        STA CA
-        LDA V2+1
-        STA CA+1
-fd4:    LDA V3
-        STA CD
-        LDA V3+1
-        STA CD+1
+fd3:    LDX #V2
+        JSR getca
+fd4:    LDX #V3
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V3
-        LDA RV+1
-        STA V3+1
+        LDX #V3
+        JSR putrv
         INC HC
         BEQ fd9
         RTS
@@ -4580,16 +4547,12 @@ eq2:    LDA CMA
         BCC eqno
         JSR cmcdr
         JMP equal
-eqat:   LDA CMA                 ; atoms: symbols only themselves
-        STA Q0
-        LDA CMA+1
-        STA Q0+1
+eqat:   LDX #CMA
+        JSR getq
         JSR issym
         BCS eqno
-        LDA CMB
-        STA Q0
-        LDA CMB+1
-        STA Q0+1
+        LDX #CMB
+        JSR getq
         JSR issym
         BCS eqno
         JSR gcmp
@@ -4658,16 +4621,12 @@ its1:   LDX ITX
         STA ITP+1,X
         RTS
 ; qnum1: the list Q0 past its first when that is a number
-qnum1:  LDA Q0
-        STA Q2
-        LDA Q0+1
-        STA Q2+1
+qnum1:  LDX #Q2
+        JSR putq
         JSR car0
         JSR nkind
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
+        LDX #Q2
+        JSR getq
         BCC qn9
         JMP cdr0
 qn9:    RTS
@@ -4695,29 +4654,21 @@ itn2:   STA Q0+1
         STA ITP,X
         LDA Q0+1
         STA ITP+1,X
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
 fsplit: JSR ispow
         BCC fsp1
         JSR cdr0
-        LDA Q0
-        STA Q2
-        LDA Q0+1
-        STA Q2+1
+        LDX #Q2
+        JSR putq
         JSR car0
         LDX ITX
         LDA Q0
         STA FB,X
         LDA Q0+1
         STA FB+1,X
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR cdr0
+        LDX #Q2
+        JSR cdrx
         JSR car0
         LDX ITX
         LDA Q0
@@ -4821,8 +4772,21 @@ fcmp:   LDA MTA
         STA CMB+1
         JMP gcmp
 cmpv:   LDA SORTM
-        BNE fcmp
+        BNE cmpf
         JMP mcmp
+cmpf:   JSR fcmp                ; a product's: the base, then the exponent
+        CMP #0
+        BNE cmf9
+        LDA FE
+        STA CMA
+        LDA FE+1
+        STA CMA+1
+        LDA FE+2
+        STA CMB
+        LDA FE+3
+        STA CMB+1
+        JMP gcmp
+cmf9:   RTS
 ; sortn: the first A (1-255) cells of the list GS sorted (SORTM 0: a sum's
 ; terms, 1: a product's factors) -> GN, GS past them: a merge sort, the
 ; cells relinked, nothing allocated (the GC's zero page)
@@ -4950,31 +4914,22 @@ v3sort: STX SORTM
         STA V3+1
         RTS
 ; v3pair: MTA, MTB the first two of V3; v3skip: the second taken out
-v3pair: LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR car0
+v3pair: LDX #V3
+        JSR carx
         LDA Q0
         STA MTA
         LDA Q0+1
         STA MTA+1
-        LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V3
+        JSR cdrx
         JSR car0
         LDA Q0
         STA MTB
         LDA Q0+1
         STA MTB+1
         RTS
-v3skip: LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR cdr0
+v3skip: LDX #V3
+        JSR cdrx
         JSR cdr0
         LDY #2
         LDA Q0
@@ -4983,20 +4938,13 @@ v3skip: LDA V3
         LDA Q0+1
         STA (V3),Y
         RTS
-v3car:  LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
+v3car:  LDX #V3
+        JSR getq
         JMP car0
-v3next: LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR cdr0
-        LDA Q0
-        STA V3
-        LDA Q0+1
-        STA V3+1
+v3next: LDX #V3
+        JSR cdrx
+        LDX #V3
+        JSR putq
         RTS
 ; subh: the handler A/X on AL, this one's V0-V3, HC and HFL kept (the
 ; canonical form's handlers call each other)
@@ -5033,10 +4981,8 @@ cons2:  LDA CA
         PHA
         LDA CA+1
         PHA
-        LDA CD
-        STA CA
-        LDA CD+1
-        STA CA+1
+        LDX #CD
+        JSR getca
         LDA #0
         STA CD
         STA CD+1
@@ -5107,10 +5053,8 @@ hpfin:  LDA V0+1                ; the number last
         LDA V0
         CMP #FIX0
         BEQ hp2
-hp1:    LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
+hp1:    LDX #V0
+        JSR getca
         JSR hpout
 hp2:    LDA V1
         STA RV
@@ -5132,10 +5076,8 @@ hp7:    LDA #<s_plus
         JMP headrv
 hpco0:  JSR v3car
         JSR tcoef
-        LDA Q0
-        STA V2
-        LDA Q0+1
-        STA V2+1
+        LDX #V2
+        JSR putq
         LDA #0
         STA HM
         RTS
@@ -5155,10 +5097,8 @@ tc9:    RTS
 hpemit: JSR v3car
         LDA HM
         BNE he1
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        LDX #CA
+        JSR putq
         JMP hpout
 he1:    LDA V2+1
         BNE he2
@@ -5181,75 +5121,50 @@ he4:    LDA V2+1
         BNE he6
         LDA HSG                 ; 1: the factors alone
         BNE he5
-        LDA Q0
-        STA Q2
-        LDA Q0+1
-        STA Q2+1
+        LDX #Q2
+        JSR putq
         JSR cdr0
         LDA Q0+1
         BNE he4a
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
         JMP he5
 he4a:   LDA #<s_times
         STA CA
         LDA #>s_times
         STA CA+1
-        LDA Q2
-        STA CD
-        LDA Q2+1
-        STA CD+1
+        LDX #Q2
+        JSR getcd
         JSR cons
-        LDA RV
-        STA Q0
-        LDA RV+1
-        STA Q0+1
-he5:    LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        LDX #RV
+        JSR getq
+he5:    LDX #CA
+        JSR putq
         JMP hpout
 he6:    LDA HSG
         BEQ he7
-        LDA Q0                  ; (* n term)
-        STA CD
-        LDA Q0+1
-        STA CD+1
-        LDA V2
-        STA CA
-        LDA V2+1
-        STA CA+1
+        LDX #CD
+        JSR putq
+        LDX #V2
+        JSR getca
         JSR cons2
         JMP he8
-he7:    LDA V2                  ; (* n . factors)
-        STA CA
-        LDA V2+1
-        STA CA+1
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+he7:    LDX #V2
+        JSR getca
+        LDX #CD
+        JSR putq
         JSR cons
 he8:    LDA #<s_times
         LDX #>s_times
         JSR headrv
-        LDA RV
-        STA CA
-        LDA RV+1
-        STA CA+1
+        LDX #RV
+        JSR getca
 ; hpout: CA onto the list V1, HPN counted
-hpout:  LDA V1
-        STA CD
-        LDA V1+1
-        STA CD+1
+hpout:  LDX #V1
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V1
-        LDA RV+1
-        STA V1+1
+        LDX #V1
+        JSR putrv
         INC HPN
         BEQ hpo8
         RTS
@@ -5346,15 +5261,11 @@ ht5:    JSR htemit
         AND #2
         BEQ ht6
         JSR rvcd                ; once more: (number . factors)
-        LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
+        LDX #V0
+        JSR getca
         JSR cons
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         JMP h_times
 ht6:    LDA V0+1
         BNE ht8
@@ -5426,22 +5337,16 @@ hte3:   LDX #0
         STA CA
         LDA FB+1
         STA CA+1
-        LDA V2
-        STA CD
-        LDA V2+1
-        STA CD+1
+        LDX #V2
+        JSR getcd
         JSR cons2
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         LDA #<h_pow
         LDX #>h_pow
         JSR subh
-        LDA RV
-        STA Q0
-        LDA RV+1
-        STA Q0+1
+        LDX #RV
+        JSR getq
 hte4:   JSR nkind               ; a number or a product: once more
         BCS hte5
         JSR isprod
@@ -5450,19 +5355,13 @@ hte5:   LDA HFL
         ORA #2
         STA HFL
 ; htout: Q0 onto V1, HC counted
-htout:  LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
-        LDA V1
-        STA CD
-        LDA V1+1
-        STA CD+1
+htout:  LDX #CA
+        JSR putq
+        LDX #V1
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V1
-        LDA RV+1
-        STA V1+1
+        LDX #V1
+        JSR putrv
         INC HC
         BNE bx15
         JMP hpo8
@@ -5471,25 +5370,15 @@ bx15:
 ; ^ : b^0 = 1, b^1 = b, 1^e = 1, a number to a small integer power,
 ; n^(p/2) with the squares taken out (sqrt(12): 2*sqrt(3)), and for a
 ; small integer e: (c^f)^e = c^(f*e), (a*b)^e = a^e*b^e; else as it is
-h_pow:  LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
+h_pow:  LDX #AL
+        JSR carx
+        LDX #V0
+        JSR putq
+        LDX #AL
+        JSR cdrx
         JSR car0
-        LDA Q0
-        STA V0
-        LDA Q0+1
-        STA V0+1
-        LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
-        JSR cdr0
-        JSR car0
-        LDA Q0
-        STA V1
-        LDA Q0+1
-        STA V1+1
+        LDX #V1
+        JSR putq
         BNE hw1
         LDA V1
         CMP #FIX0
@@ -5506,10 +5395,8 @@ hw0:    CMP #FIX1
         LDA V0+1
         STA RV+1
         RTS
-hw1:    LDA V0
-        STA Q0
-        LDA V0+1
-        STA Q0+1
+hw1:    LDX #V0
+        JSR getq
         JSR nkind
         BCC hwsym
         LDA V0+1
@@ -5539,29 +5426,20 @@ hwsym:  LDA V1
         BCS bx14
         JMP hwev
 bx14:
-        LDA V0
-        STA Q0
-        LDA V0+1
-        STA Q0+1
+        LDX #V0
+        JSR getq
         JSR ispow
         BCS bx13
         JMP hw5
 bx13:
         JSR cdr0                ; (c^f)^e
-        LDA Q0
-        STA Q2
-        LDA Q0+1
-        STA Q2+1
+        LDX #Q2
+        JSR putq
         JSR car0
-        LDA Q0
-        STA V2
-        LDA Q0+1
-        STA V2+1
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V2
+        JSR putq
+        LDX #Q2
+        JSR cdrx
         JSR car0
         LDA Q0
         STA V3
@@ -5577,35 +5455,23 @@ bx13:
         STA NB+1
         JSR nmul
         JMP hw4b
-hw4:    LDA V3
-        STA CA
-        LDA V3+1
-        STA CA+1
-        LDA V1
-        STA CD
-        LDA V1+1
-        STA CD+1
+hw4:    LDX #V3
+        JSR getca
+        LDX #V1
+        JSR getcd
         JSR cons2
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         LDA #<h_times
         LDX #>h_times
         JSR subh
-hw4b:   LDA V2
-        STA CA
-        LDA V2+1
-        STA CA+1
-        LDA RV
-        STA CD
-        LDA RV+1
-        STA CD+1
+hw4b:   LDX #V2
+        JSR getca
+        LDX #RV
+        JSR getcd
         JSR cons2
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         JMP h_pow
 hw5:    JSR isprod
         BCC hwev
@@ -5613,43 +5479,29 @@ hw5:    JSR isprod
         STA V2
         STA V2+1
         JSR cdr0
-        LDA Q0
-        STA V3
-        LDA Q0+1
-        STA V3+1
+        LDX #V3
+        JSR putq
 hw6:    LDA V3+1
         BEQ hw7
         JSR v3car
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
-        LDA V1
-        STA CD
-        LDA V1+1
-        STA CD+1
+        LDX #CA
+        JSR putq
+        LDX #V1
+        JSR getcd
         JSR cons2
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         JSR v3next
         LDA #<h_pow
         LDX #>h_pow
         JSR subh
-        LDA RV
-        STA CA
-        LDA RV+1
-        STA CA+1
-        LDA V2
-        STA CD
-        LDA V2+1
-        STA CD+1
+        LDX #RV
+        JSR getca
+        LDX #V2
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V2
-        LDA RV+1
-        STA V2+1
+        LDX #V2
+        JSR putrv
         JMP hw6
 hw7:    LDA V2
         STA AL
@@ -5670,10 +5522,8 @@ hsqrt:  LDA V0+1
 hq1:    LDA V0
         LSR
         BCC hwev
-        LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
+        LDX #V1
+        JSR getq
         JSR nkind
         BCC hwev
         CMP #K_FRAC
@@ -5692,11 +5542,8 @@ hq1:    LDA V0
         BNE hwev
         LDA Q0+1
         BNE hwev
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
         LDA Q0
         LSR
         BCC hwev
@@ -5778,10 +5625,8 @@ sx4:    LDA V0                  ; n^k * s
         LDA SQK+1
         STA NB+1
         JSR npow
-        LDA RV
-        STA NA
-        LDA RV+1
-        STA NA+1
+        LDX #NA
+        JSR putrv
         LDA SQS
         ASL
         STA NB
@@ -5790,10 +5635,8 @@ sx4:    LDA V0                  ; n^k * s
         STA NB+1
         INC NB
         JSR nmul
-        LDA RV
-        STA V2
-        LDA RV+1
-        STA V2+1
+        LDX #V2
+        JSR putrv
         LDA SQM+1
         BNE sx5
         LDA SQM
@@ -5805,10 +5648,8 @@ sx4:    LDA V0                  ; n^k * s
         STA RV+1
         RTS
 sx5:    JSR half                ; (^ m 1/2)
-        LDA RV
-        STA CD
-        LDA RV+1
-        STA CD+1
+        LDX #RV
+        JSR getcd
         LDA SQM
         ASL
         STA CA
@@ -5820,10 +5661,8 @@ sx5:    JSR half                ; (^ m 1/2)
         LDA #<s_pow
         LDX #>s_pow
         JSR headrv
-        LDA RV
-        STA V3
-        LDA RV+1
-        STA V3+1
+        LDX #V3
+        JSR putrv
         LDA V2+1
         BNE sx6
         LDA V2
@@ -5834,14 +5673,10 @@ sx5:    JSR half                ; (^ m 1/2)
         LDA V3+1
         STA RV+1
         RTS
-sx6:    LDA V2                  ; (* coefficient power)
-        STA CA
-        LDA V2+1
-        STA CA+1
-        LDA V3
-        STA CD
-        LDA V3+1
-        STA CD+1
+sx6:    LDX #V2
+        JSR getca
+        LDX #V3
+        JSR getcd
         JSR cons2
         LDA #<s_times
         LDX #>s_times
@@ -5874,29 +5709,18 @@ d16b:   DEX
         BNE d16a
         RTS
 ; sqrt(x): x^(1/2)
-h_sqrt: LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
-        JSR car0
-        LDA Q0
-        STA V0
-        LDA Q0+1
-        STA V0+1
+h_sqrt: LDX #AL
+        JSR carx
+        LDX #V0
+        JSR putq
         JSR half
-        LDA RV
-        STA CD
-        LDA RV+1
-        STA CD+1
-        LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
+        LDX #RV
+        JSR getcd
+        LDX #V0
+        JSR getca
         JSR cons2
-        LDA RV
-        STA AL
-        LDA RV+1
-        STA AL+1
+        LDX #AL
+        JSR putrv
         JMP h_pow
 
 ; ---------------- step 2: the rule engine ----------------
@@ -6099,33 +5923,23 @@ mgo2:    LDA MWE+1
         LDA MWP+1
         STA Q0+1
         JSR car0
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        LDX #CA
+        JSR putq
         LDA MWE
         STA Q0
         LDA MWE+1
         STA Q0+1
         JSR car0
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        LDX #CD
+        JSR putq
         JSR cons
-        LDA RV
-        STA CA
-        LDA RV+1
-        STA CA+1
-        LDA V3
-        STA CD
-        LDA V3+1
-        STA CD+1
+        LDX #RV
+        JSR getca
+        LDX #V3
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V3
-        LDA RV+1
-        STA V3+1
+        LDX #V3
+        JSR putrv
         LDA MWP
         STA Q0
         LDA MWP+1
@@ -6149,38 +5963,26 @@ mgo4:    LDA V3+1
         BNE mgo5
         JMP mgoals
 mgo5:    JSR v3car
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
-        LDA V0
-        STA CD
-        LDA V0+1
-        STA CD+1
+        LDX #CA
+        JSR putq
+        LDX #V0
+        JSR getcd
         JSR cons
-        LDA RV
-        STA V0
-        LDA RV+1
-        STA V0+1
+        LDX #V0
+        JSR putrv
         JSR v3next
         JMP mgo4
 ; mgun: P (V1) a sum or a product, E (V2) one too: the terms in any order.
 ; The frame: 0 the rest, 2 P, 4 E, 6 the term tried, 8 the pattern's
 ; other terms, 10 E's terms still to try it on, 12 the head
-mgun:   LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR car0
+mgun:   LDX #V1
+        JSR carx
         LDA Q0
         STA MHD
         LDA Q0+1
         STA MHD+1
-        LDA V2
-        STA Q0
-        LDA V2+1
-        STA Q0+1
-        JSR car0
+        LDX #V2
+        JSR carx
         LDA Q0
         CMP MHD
         BNE mn0
@@ -6254,11 +6056,8 @@ mn3:    LDA MPK+1
         CMP #1
         BNE mn3a
         JMP murest
-mn3a:   LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+mn3a:   LDX #V1
+        JSR cdrx
         LDA Q0
         STA MPK
         LDA Q0+1
@@ -6266,16 +6065,11 @@ mn3a:   LDA V1
 mn4:    LDA #0                  ; the pattern's other terms, in order
         STA V3
         STA V3+1
-        LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V1
+        JSR cdrx
         JSR lbut
-        LDA RV
-        STA V3
-        LDA RV+1
-        STA V3+1
+        LDX #V3
+        JSR putrv
         LDA MPK
         STA Q0
         LDA MPK+1
@@ -6285,11 +6079,8 @@ mn4:    LDA #0                  ; the pattern's other terms, in order
         JSR pushz               ; (6)
         LDX #V3
         JSR pushz               ; (8)
-        LDA V2
-        STA Q0
-        LDA V2+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V2
+        JSR cdrx
         LDX #Q0
         JSR pushz               ; (10)
         LDA MHD
@@ -6411,10 +6202,8 @@ mn9:    LDA #14
         JSR fdrop
         SEC
         RTS
-rvca:   LDA RV
-        STA CA
-        LDA RV+1
-        STA CA+1
+rvca:   LDX #RV
+        JSR getca
         RTS
 ; murest: the pattern's one term left, an unbound variable: all of E's
 ; (none: 0 or 1; one: itself; more: E)
@@ -6499,10 +6288,8 @@ lb2:    LDA MWP
         LDA MWP+1
         STA Q0+1
         JSR car0
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        LDX #CA
+        JSR putq
         LDX #CD
         JSR popz
         JSR cons
@@ -6552,10 +6339,8 @@ mquick: JSR ispv
         BNE mqn
 mqy:    SEC
         RTS
-mqat:   LDA Q0
-        STA CMA
-        LDA Q0+1
-        STA CMA+1
+mqat:   LDX #CMA
+        JSR putq
         LDA MEJ
         STA CMB
         LDA MEJ+1
@@ -6725,10 +6510,8 @@ tp1:    LDA #32
         JSR frame
         LDY #2
         JSR fget
-        LDA Q0
-        STA PX
-        LDA Q0+1
-        STA PX+1
+        LDX #PX
+        JSR putq
         LDA #0
         STA PL
         JSR pv
@@ -6737,10 +6520,8 @@ tp1:    LDA #32
         JSR outstr
         LDX #RV
         JSR peekz
-        LDA RV
-        STA PX
-        LDA RV+1
-        STA PX+1
+        LDX #PX
+        JSR putrv
         LDA #0
         STA PL
         LDA #1
@@ -6821,54 +6602,39 @@ nf_2:   JMP car0
 ; without a variable term gets ?_, the rest (L+?_ -> R+?_)
 h_rule: LDA #2
         JSR nthfr
-        LDA Q0
-        STA EV
-        LDA Q0+1
-        STA EV+1
+        LDX #EV
+        JSR putq
         LDA #1
         STA PCF
         JSR eval
         LDA #0
         STA PCF
-        LDA RV
-        STA V1
-        LDA RV+1
-        STA V1+1
+        LDX #V1
+        JSR putrv
         AND #0
         LDA V1
         AND #3
         BNE hrbad
         LDA V1+1
         BEQ hrbad
-        LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR car0
+        LDX #V1
+        JSR carx
         JSR issym
         BCC hrbad
         JSR ispv
         BCS hrbad
-        LDA Q0
-        STA V2
-        LDA Q0+1
-        STA V2+1
+        LDX #V2
+        JSR putq
         LDA #3
         JSR nthfr
-        LDA Q0
-        STA V0
-        LDA Q0+1
-        STA V0+1
+        LDX #V0
+        JSR putq
         LDA #1
         JSR nthfr
-        LDA Q0
-        STA V3
-        LDA Q0+1
-        STA V3+1
-        LDA V2
-        STA Q0
-        LDA V2+1
-        STA Q0+1
+        LDX #V3
+        JSR putq
+        LDX #V2
+        JSR getq
         LDA V3+1
         BNE hr2
         JSR isar                ; no set: not + * ^
@@ -6890,11 +6656,8 @@ bx11:
         BNE bx10
         JMP hr5
 bx10:
-        LDA V1                  ; a variable among the terms?
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V1
+        JSR cdrx
         LDA Q0
         STA MWP
         LDA Q0+1
@@ -6922,11 +6685,8 @@ bx9:
         JMP hr3
 hr4:    LDA #0                  ; no: (head terms... ?_), (head R ?_)
         STA MCNT
-        LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V1
+        JSR cdrx
         LDA Q0
         STA MWP
         LDA Q0+1
@@ -6963,14 +6723,10 @@ hr4b:   LDA #<s_rest
         LDA V2
         LDX V2+1
         JSR headrv
-        LDA RV
-        STA V1
-        LDA RV+1
-        STA V1+1
-        LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
+        LDX #V1
+        JSR putrv
+        LDX #V0
+        JSR getca
         LDA #<s_rest
         STA CD
         LDA #>s_rest
@@ -6979,29 +6735,21 @@ hr4b:   LDA #<s_rest
         LDA V2
         LDX V2+1
         JSR headrv
-        LDA RV
-        STA V0
-        LDA RV+1
-        STA V0+1
+        LDX #V0
+        JSR putrv
 hr5:    LDA #4                  ; the rule (L R C) onto the owner's
         JSR nthfr
-        LDA V0
-        STA CA
-        LDA V0+1
-        STA CA+1
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        LDX #V0
+        JSR getca
+        LDX #CD
+        JSR putq
         JSR cons2
         LDA V1
         LDX V1+1
         JSR headrv
         JSR rvca
-        LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
+        LDX #V3
+        JSR getq
         LDY #SY_RUL
         LDA (Q0),Y
         STA CD
@@ -7061,10 +6809,8 @@ hu2:    DEX
         BNE hu2
         BEQ hu9
 hu3:    JSR actpush
-hu9:    LDA Q0
-        STA RV
-        LDA Q0+1
-        STA RV+1
+hu9:    LDX #RV
+        JSR putq
         RTS
 actpush: LDA NACT
         CMP #8
@@ -7081,21 +6827,16 @@ acp1:   ASL
 ; (trace N) special: each rule shown as it fires (N 1) or not (0)
 h_trace: LDA #1
         JSR nthfr
-        LDA Q0
-        STA RV
-        LDA Q0+1
-        STA RV+1
+        LDX #RV
+        JSR putq
         LDA Q0
         EOR #FIX0
         ORA Q0+1
         STA TRACE
         RTS
 ; steps(n): the steps (rules fired) a line may take, 1000 at the start
-h_steps: LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
-        JSR car0
+h_steps:LDX #AL
+        JSR carx
         LDA Q0
         LSR
         BCC hs8
@@ -7106,10 +6847,8 @@ h_steps: LDA AL
         LDA Q0
         ROR
         STA STEPLIM
-        LDA Q0
-        STA RV
-        LDA Q0+1
-        STA RV+1
+        LDX #RV
+        JSR putq
         RTS
 hs8:    LDA #<s_steps
         LDX #>s_steps
@@ -7125,16 +6864,11 @@ rvfals: LDA #<s_false
         STA RV+1
         RTS
 ; al1, al2: the first, the second argument -> Q0
-al1:    LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
+al1:    LDX #AL
+        JSR getq
         JMP car0
-al2:    LDA AL
-        STA Q0
-        LDA AL+1
-        STA Q0+1
-        JSR cdr0
+al2:    LDX #AL
+        JSR cdrx
         JMP car0
 ; free(e, x): no x in e (true, false)
 h_free: JSR al2
@@ -7252,10 +6986,8 @@ h_rewr: JSR al2
 hrw1:   JSR actpush
         JSR dclear
         JSR al1
-        LDA Q0
-        STA EV
-        LDA Q0+1
-        STA EV+1
+        LDX #EV
+        JSR putq
         JSR eval
         DEC NACT
         RTS
@@ -7366,18 +7098,14 @@ dl9:    LDY #4
 terms:  JSR issum
         BCC tmr1
         JMP cdr0
-tmr1:    LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+tmr1:   LDX #CA
+        JSR putq
         LDA #0
         STA CD
         STA CD+1
         JSR cons
-        LDA RV
-        STA Q0
-        LDA RV+1
-        STA Q0+1
+        LDX #RV
+        JSR getq
         RTS
 
 ; ---------------- step 2: USE "NAME" ----------------
@@ -7812,10 +7540,8 @@ pv9:    JSR issym               ; f(args)
         BCC pv10
         JSR pname
         JMP pv11
-pv10:   LDA Q0                  ; (a head not a name)
-        STA PX
-        LDA Q0+1
-        STA PX+1
+pv10:   LDX #PX
+        JSR putq
         LDX #PX
         JSR pushz
         LDA #9
@@ -7877,10 +7603,8 @@ pvsave: LDX #PLST
         LDX #PLST
         JMP popz
 ; level: PX's -> A
-level:  LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
+level:  LDX #PX
+        JSR getq
         JSR nkind
         BCC lv2
         TAX
@@ -7915,10 +7639,8 @@ lv4:    CPX #>s_pow
         BNE lv5
         CMP #<s_pow
         BNE lv5
-        LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
+        LDX #PX
+        JSR getq
         JSR isden
         BCS lv2a
         JSR ishalf
@@ -8164,10 +7886,8 @@ p2b:    PHA
         JMP outch
 ; isneg: PX printed with a minus first? (a negative number, a product with
 ; a negative number first) C set
-isneg:  LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
+isneg:  LDX #PX
+        JSR getq
         JSR nkind
         BCS sgnq
         LDA Q0+1                ; a product?
@@ -8263,15 +7983,10 @@ pabs:   LDA PX
 ; pprod: a product: [-] the numerator's factors * ... [/ den ...]
 pprod:  LDA #0
         STA NEGF
-pprodn: LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
-        LDA Q0
-        STA PLST
-        LDA Q0+1
-        STA PLST+1
+pprodn: LDX #PX
+        JSR cdrx
+        LDX #PLST
+        JSR putq
         JSR car0
         LDA #FIX1               ; the coefficient: the number first, or 1
         STA PCO
@@ -8279,10 +7994,8 @@ pprodn: LDA PX
         STA PCO+1
         JSR nkind
         BCC pr10
-        LDA Q0
-        STA PCO
-        LDA Q0+1
-        STA PCO+1
+        LDX #PCO
+        JSR putq
         LDY #2
         LDA (PLST),Y
         TAX
@@ -8361,21 +8074,41 @@ pr17:   PLA
         BNE pr18
         LDA #'1'
         JSR outch
-pr18:   LDX #PLST               ; the coefficient's denominator
+pr18:   LDX #PLST               ; the denominator: how many in it
         JSR popz
         LDX #PCO
         JSR popz
         LDX #PLST
         JSR pushz
-        LDA PCO
-        STA Q0
-        LDA PCO+1
-        STA Q0+1
-        JSR nkind
-        CMP #K_FRAC
-        BNE pr19
+        LDA #0
+        STA T5
+        JSR pcofr
+        BNE prc2
+        INC T5
+prc2:   LDA PLST+1
+        BEQ prc3
+        JSR plnext
+        JSR pxden
+        BCC prc2
+        INC T5
+        BCS prc2
+prc3:   LDA T5
+        BNE prc4
+        LDX #PLST
+        JMP popz
+prc4:   PHA                     ; / d, or /(d*...) for more than one
         LDA #'/'
         JSR outch
+        PLA
+        PHA
+        CMP #2
+        BCC prc5
+        LDA #'('
+        JSR outch
+prc5:   LDA #1
+        PHA
+        JSR pcofr               ; the coefficient's denominator
+        BNE pr19
         LDY #2
         LDA (Q1),Y
         STA Q2
@@ -8388,24 +8121,45 @@ pr18:   LDX #PLST               ; the coefficient's denominator
         LDA #0
         JSR rload
         JSR pmag0
+        PLA
+        LDA #0
+        PHA
 pr19:   LDX #PLST               ; the denominator's factors
         JSR popz
 pr20:   LDA PLST+1
         BEQ pr29
         JSR plnext
-        LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR isden
+        JSR pxden
         BCC pr20
+        PLA
+        BNE prs1
+        LDA #'*'
+        JSR outch
+prs1:   LDA #0
+        PHA
         LDX #PLST
         JSR pushz
-        JSR pdenf
+        JSR pdenb
         LDX #PLST
         JSR popz
         JMP pr20
-pr29:   RTS
+pr29:   PLA
+        PLA
+        CMP #2
+        BCC prs9
+        LDA #')'
+        JMP outch
+prs9:   RTS
+; pcofr: the coefficient PCO a fraction? Z set (Q1 its cell)
+pcofr:  LDX #PCO
+        JSR getq
+        JSR nkind
+        CMP #K_FRAC
+        RTS
+; pxden: PX a power with a negative exponent? C set (isden's)
+pxden:  LDX #PX
+        JSR getq
+        JMP isden
 ; pdenf: the power PX (a negative exponent -k: T0/T1 k) as / base[^k]
 pdenf:  LDA #'/'
         JSR outch
@@ -8413,16 +8167,11 @@ pdenb:  LDA T1
         PHA
         LDA T0
         PHA
-        LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
+        LDX #PX
+        JSR cdrx
         JSR car0
-        LDA Q0
-        STA PX
-        LDA Q0+1
-        STA PX+1
+        LDX #PX
+        JSR putq
         LDA #3
         STA T2
         PLA
@@ -8547,15 +8296,10 @@ pfactv: JSR pxargs1
         JSR pv
         LDA #'!'
         JMP outch
-pxargs1: LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
-        LDA Q0
-        STA PLST
-        LDA Q0+1
-        STA PLST+1
+pxargs1:LDX #PX
+        JSR cdrx
+        LDX #PLST
+        JSR putq
         JMP plnext
 ; peqv: a = b
 peqv:   JSR pxargs1
