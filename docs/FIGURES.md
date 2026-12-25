@@ -296,7 +296,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 232 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
 | 233 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 234 | Memory (guesses) | C64 | 4 | [FORTH](FORTH.md#memory-guesses) |
-| 235 | In order | Step, What, Size | 6 | [FORTH](FORTH.md#in-order) |
+| 235 | In order | Step, What, Size | 7 | [FORTH](FORTH.md#in-order) |
 | 236 | Decisions (the user, 2026-12-19: "yes, take forth recommendations.") | Question, Decided | 11 | [FORTH](FORTH.md#decisions-the-user-2026-12-19-yes-take-forth-recommendations) |
 | 237 | The screen | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 18 | [BASICWORDS](BASICWORDS.md#the-screen) |
 | 238 | Keys, sound, time | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 10 | [BASICWORDS](BASICWORDS.md#keys-sound-time) |
