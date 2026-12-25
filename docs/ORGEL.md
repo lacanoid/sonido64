@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (0.01: steps 1 to 3 built)
+# ORGEL: the C64 as a live instrument (0.01: steps 1 to 4 built)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -20,11 +20,11 @@ The C64's keyboard is four rows of about 10-12 keys. A layout says what each key
 | --- | --- | --- |
 | **PIANO** | KLANG's: Z S X D C ... and Q 2 W 3 E R ..., one long keyboard of about two and a half octaves | melodies, as now in KLANG |
 | **MANUALS** | two keyboards stacked, as an organ's: the lower (Z row with A row's black keys) and the upper (Q row with the number row's), each its own instrument, octave and SIDs; **COUPLE**, one toggle, plays the upper's sound with the lower too; a split point instead of two rows (keys left of it the bass) | an organ, a bass and a lead, two sounds at once |
-| **BASSES** | an accordion's buttons (the Stradella system): columns in fifths (... Eb Bb F C G D A E ...), the rows a bass note, its counter-bass (the third), and the major, minor, seventh and diminished chord on it; F3 and F5 move the columns; the whole keyboard, no split | a whole chord on one key: a waltz or a polka with one hand |
-| **JANKO** | rows of whole tones, each a semitone above the one below (the Jankó keyboard's idea): every scale and chord has the same shape in every key | learning and playing in any key with one fingering |
-| **ISOMORPHIC** | a harmonic table: across a fifth, up a third, so a triad is three neighbouring keys | chords by shape; a grid player's layout |
+| **BASSES** | an accordion's buttons (the Stradella system): columns in fifths (... Eb Bb F C G D A E ...), the rows a bass note and the major, minor and seventh chord on it; with the right SHIFT its counter-bass (the third) and the diminished; FROM moves the columns; the whole keyboard, no split | a whole chord on one key: a waltz or a polka with one hand |
+| **JANKO** | rows of whole tones, a semitone apart (the Jankó keyboard's idea): every scale and chord has the same shape in every key | learning and playing in any key with one fingering |
+| **HARMONY** (ISOMORPHIC in the design) | a harmonic table: across a fifth, up a third, so a triad is three neighbouring keys | chords by shape; a grid player's layout |
 
-**What the keyboard can see**: the C64's key matrix shows a phantom key when three held keys make an L (two in a row, two in a column, [KLANG.md](KLANG.md#chords-on-two-sids-013)). Some chords therefore sound a note not played. `tools/layouts.py` builds each layout's table and lists, for its common chords, which make a phantom; the layouts are arranged so the chords that matter most (triads, BASSES' one-key chords) make none, and a phantom on a key that plays nothing is harmless.
+**What the keyboard can see**: the C64's key matrix shows a phantom key when three held keys make an L (two in a row, two in a column, [KLANG.md](KLANG.md#chords-on-two-sids-013)). Some chords therefore sound a note not played. `tools/layouts.py` has the layouts' tables and finds the phantoms of their common chords (`make` checks that ORGEL's are the same): in JANKO and HARMONY every triad and seventh chord can be played without one, in BASSES every bass with every chord, the right SHIFT too. A phantom on a key that plays nothing is harmless.
 
 ## The arpeggiator
 
@@ -83,7 +83,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | 1 (built, 0.01) | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
 | 2 (built, 0.01) | the arpeggiator; the chord named |
 | 3 (built, 0.01) | the sequencer: step time, patterns, live transpose, chains |
-| 4 | BASSES, JANKO, ISOMORPHIC, with their phantom tables |
+| 4 (built, 0.01) | BASSES, JANKO, HARMONY, with their phantom tables |
 | 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
 
 ## Step 1 as built
@@ -144,6 +144,18 @@ Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late 
 - **Time**: as the arpeggiator's; one begun while the sequencer plays joins its beat, and starting the sequencer starts it again with it. Measured in VICE (PAL and NTSC, 1 and 4 SIDs): the gates within 0.6 ms of the beat at steps of 125 ms, 2.5 ms at 56 ms. **Steps under about 50 ms** (1/32 above 150, 1/32T above 100) are uneven, up to 12 ms off: a voice needs 60 ms from its end to its next start.
 
 Chosen: the clock does not click while recording; no copying of a pattern yet. **Memory**: 114 blocks (29 KB); left about 4 KB below the library, 1 KB in the main code.
+
+## Step 4 as built
+
+`cmds/orgellay.inc`: 43 keys, the four rows; F1 goes on to **BASSES**, **JANKO** and **HARMONY**. The screen has the C64's keys in place of the pianos, each a cap with its note and the key's letter under it: cyan held, green the same note sounding from elsewhere (the pedal, another key, the arpeggiator, the sequencer), dark the black notes (BASSES: C, as an accordion marks it). A click plays a key.
+
+- **BASSES**: ten columns, a fifth apart, from FROM (a field; G# at the start, so C is the fifth). The bass row plays the lower manual (BASS), the three chord rows the upper (CHORD), a chord's notes kept within the octave from G to F# so that chords change smoothly; the seventh is without its fifth, as an accordion's. The right SHIFT: 7TH plays the diminished chord, BASS the third above. Setup 7, ACCORD, is one.
+- **JANKO**: two semitones a key along a row; S, up right of Z, is one more. **HARMONY**: a fifth along a row, a major third up right, a minor third up left: Z S X is C major, S X D E minor.
+- **COUPLE**: BASSES, the chords' sound with each bass; the other two, a second sound (WITH) on every key.
+- **The same note on two keys** (JANKO has most of its twice) ends when the last is let go, in every layout.
+- A chord's key gives the arpeggiator its three notes; the sequencer records its root.
+
+Known limit: HELD, on the status line, leaves out what is more than five octaves above its lowest key (HARMONY's last keys at the right). **Memory**: 121 blocks (30.5 KB); left about 2 KB below the library, 0.8 KB in the main code.
 
 ## Decisions (the user, 2026-12-25)
 

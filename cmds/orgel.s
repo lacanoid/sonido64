@@ -5,8 +5,8 @@
 ;   ORGEL                        the eight setups built in
 ;
 ; The C64's keys play every SID found (1 to 8). F1 the layout: PIANO, one
-; long keyboard (Z S X D ... and Q 2 W 3 ...), or MANUALS, two stacked as an
-; organ's; each manual its own instrument of the library (.IN64, KLANG's),
+; long keyboard (Z S X D ... and Q 2 W 3 ...), MANUALS, two stacked as an
+; organ's, or BASSES, JANKO, HARMONY (orgellay.inc); each manual its own instrument of the library (.IN64, KLANG's),
 ; octave, volume and SIDs. F5 COUPLE, F7 UNISON; SHIFT LOCK the sustain
 ; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
 ; setups, C= + K and a number keeps one, C= + O and S the files. C= + A the
@@ -130,9 +130,12 @@ RPT_WAIT = 80                   ; ticks before a held key repeats, then
 RPT_RATE = 16                   ;  between
 MSG_TIME = 150                  ; frames a message stays
 
-NLAY     = 2                    ; the layouts
+NLAY     = 5                    ; the layouts
 LAY_PIANO = 0
 LAY_MAN  = 1
+LAY_BAS  = 2                    ; (orgellay.inc: the C64's keys)
+LAY_JAN  = 3
+LAY_HAR  = 4
 ; a setup, 32 bytes (the file's too)
 S_LAY    = 0                    ; the layout
 S_FLAGS  = 1                    ; bit 0 COUPLE, bit 1 UNISON
@@ -220,13 +223,13 @@ sid_of_z = zt
         .segment "INIT"         ; (run once; then the piano's characters)
 start:  ldx #0                  ; more of the start's code, from where the
 :                               ;  variables will be to where the library
-        .repeat 5, i
+        .repeat 6, i
         lda __ONCE_LOAD__+i*256,x
         sta __ONCE_RUN__+i*256,x
         .endrep
         inx
         bne :-
-        .assert __ONCE_SIZE__ <= 5*256, lderror, "ONCE: five pages"
+        .assert __ONCE_SIZE__ <= 6*256, lderror, "ONCE: six pages"
         lda #<__BSS_RUN__       ; the variables 0
         sta cp
         lda #>__BSS_RUN__
@@ -304,7 +307,10 @@ start:  ldx #0                  ; more of the start's code, from where the
         bpl :-
         sta mnote
         sta ms_note
+        sta mkey
+        sta ms_key
         sta rp_key
+        jsr nc_clr
         ldx #0                  ; the setups built in; the first to start
 :       lda org_def,x
         sta setups,x
@@ -318,6 +324,11 @@ start:  ldx #0                  ; more of the start's code, from where the
         sta lay_keep,x
         lda org_def+S_N,x
         sta lay_keep+S_N,x
+        dex
+        bpl :-
+        ldx #3*S_N-1            ; the other layouts' own
+:       lda lay_def,x
+        sta lay_keep+LAY_BAS*S_N,x
         dex
         bpl :-
         inc curset
@@ -572,6 +583,9 @@ silence:
         bpl :-
         sta mnote
         sta ms_note
+        sta mkey
+        sta ms_key
+        jsr nc_clr
         lda #0                  ; (no arpeggio)
         sta a_n
         sta a_n+1
@@ -832,8 +846,7 @@ fld_there:
         rts
 @low:   lda two
         rts
-@split: lda cur+S_LAY
-        eor #1                  ; (PIANO only)
+@split: jmp fld_split
 @r:     rts
 @arp:   cmp #PG_SEQ
         beq @seq
@@ -846,6 +859,16 @@ fld_there:
 @seq:   cpx #F_TEMPO
         bcc @no
 @yes:   lda #1
+        rts
+
+; fld_split: Z set when the layout has no split (PIANO's; BASSES' first
+; column); X kept
+fld_split:
+        lda cur+S_LAY
+        cmp #LAY_JAN
+        bcc :+
+        lda #LAY_MAN
+:       eor #LAY_MAN
         rts
 
 ; fld_fix: the field chosen gone: the page's first
@@ -942,17 +965,22 @@ change: lda mat+7
 @put:   sta cur,y
         jmp ch_done
 @r:     rts
-@split: ldx cur+S_SPLIT
+@split: ldy #28                 ; (BASSES: 12 columns, else 29 keys)
+        lda cur+S_LAY
+        beq :+
+        ldy #11
+:       sty fmax
+        ldx cur+S_SPLIT
         lda fdir
         bne :+
+        cpx fmax
         inx
-        cpx #29
         bcc @sp
         ldx #0
         beq @sp
 :       dex
         bpl @sp
-        ldx #28
+        ldx fmax
 @sp:    stx cur+S_SPLIT
         jsr hold
         jsr changed
@@ -1163,10 +1191,14 @@ unhold: lda #0
 ; note, the SIDs' volumes, each key's note, the pianos' keys and letters.
 ; Called held; unheld after
 changed:
-        lda cur+S_LAY           ; is the lower manual there?
+        lda cur+S_LAY           ; is the lower manual there? (JANKO,
+        cmp #LAY_JAN            ;  HARMONY: with COUPLE)
+        bcs :+
+        cmp #LAY_PIANO
         bne @two
         lda cur+S_SPLIT
         bne @two
+:
         lda cur+S_FLAGS
         and #FL_COUPLE
         beq @one
@@ -1236,13 +1268,25 @@ changed:
         sta pl_cpl,x
         dex
         bpl :-
+        ldx #63
+        lda #0
+:       sta pl_typ,x
+        dex
+        bpl :-
         ldx #KB_NOTES*2-1
         lda #0
 :       sta kb_lw,x
         dex
         cpx #$FF
         bne :-
-        ldx #0
+        jsr is_grid
+        bcc :+
+        jsr lay_grid            ; the C64's keys: no pianos
+        lda #0
+        sta kb_mode
+        sta kb_mode+1
+        jmp @kr
+:       ldx #0
 @k:     lda pk_semi,x
         ldy cur+S_LAY
         beq @pia
@@ -1295,7 +1339,7 @@ changed:
 :       sta kb_mode+1
         lda two
         sta kb_mode
-        lda #KB_TOP
+@kr:    lda #KB_TOP
         sta kb_row+1
         lda #KB_TOP+4
         sta kb_row
@@ -1725,13 +1769,23 @@ key_dn: ldx p_k
         lda pl_note,x
         cmp #$FF
         beq @cmd
+        ldy pl_sn,x             ; (sounding already: the mouse's)
+        iny
+        bne @r
+        jsr g_shift
         sta pl_sn,x
         ldy pl_man,x
         tya
         sta pl_sm,x
         lda pl_cpl,x
-        sta pl_s2,x
-        lda pl_note,x           ; its note
+        cmp #$FF
+        beq :+
+        sec                     ; (a counter-bass: so much above its bass)
+        sbc pl_note,x
+        clc
+        adc pl_sn,x
+:       sta pl_s2,x
+        lda pl_sn,x             ; its note
         jsr key_on
         ldx p_k                 ; (bit 7: the arpeggiator's; bit 6: the
         bcc :+                  ;  coupled one is)
@@ -1741,7 +1795,9 @@ key_dn: ldx p_k
 :                               ; the coupled one
         lda pl_s2,x
         cmp #$FF
-        beq @r
+        bne :+
+        jmp cho_dn              ; (or a chord's others)
+:
         pha
         lda pl_sm,x
         and #1
@@ -1809,7 +1865,11 @@ key_up: ldx p_k
         pla
         jsr key_off
         ldx p_k
-        lda pl_s2,x
+        lda pl_sm,x
+        and #$20
+        beq :+
+        jmp cho_up
+:       lda pl_s2,x
         cmp #$FF
         beq @r
         pha
@@ -1830,9 +1890,12 @@ key_up: ldx p_k
 ; the arpeggiator when it plays that manual; key_off: let go, carry as
 ; key_on gave it
 key_on: jsr q_key               ; (the sequencer's: recorded; or it moves
-        bcc :+                  ;  the pattern and does not sound)
+        ror q_tk                ;  the pattern and does not sound)
+        bpl key_on2
+        sec
         rts
-:       pha
+key_on2:
+        pha
         tya
         and #1
         tax
@@ -1840,7 +1903,12 @@ key_on: jsr q_key               ; (the sequencer's: recorded; or it moves
         and a_on
         bne @arp
         pla
-        jsr man_on
+        jsr nc_ix               ; (counted: orgellay.inc)
+        bcs :+
+        inc nc_a,x
+        bcc :++
+:       inc nc_b,x
+:       jsr man_on
         clc
         rts
 @arp:   pla
@@ -1848,8 +1916,16 @@ key_on: jsr q_key               ; (the sequencer's: recorded; or it moves
         sec
         rts
 key_off:
+        bcs :+++
+        jsr nc_ix               ; (another key on the same note: it stays)
         bcs :+
-        jmp man_off
+        dec nc_a,x
+        beq :++
+        rts
+:       dec nc_b,x
+        beq :+
+        rts
+:       jmp man_off
 :       pha
         tya
         and #1
@@ -1877,6 +1953,21 @@ repeat: ldx rp_key
 ; play_mouse: the note the main loop asks for (ms_note, ms_man: $FF none)
 ; when it is another than the one sounding for the mouse
 play_mouse:
+        lda ms_key              ; (a key of the C64's)
+        cmp mkey
+        beq @nt
+        ldx mkey
+        sta mkey
+        cpx #$FF
+        beq :+
+        stx p_k
+        jsr key_up
+:       ldx mkey
+        cpx #$FF
+        beq @nt
+        stx p_k
+        jsr key_dn
+@nt:
         lda ms_note
         cmp mnote
         beq @r
@@ -2688,8 +2779,7 @@ snd_vol:
 
 ; the note keys' places in the matrix (column x 8 + row) and their
 ; semitones from C, as KLANG's: Z S X D C V G B H N J M , L . ; / then Q 2
-; W 3 E R 5 T 6 Y 7 U I 9 O 0 P. (A layout to come fills pl_note, pl_man
-; and pl_cpl from a table of its own: changed)
+; W 3 E R 5 T 6 Y 7 U I 9 O 0 P. (The other layouts: orgellay.inc)
 pk_place:
         .byte 12, 13, 23, 18, 20, 31, 26, 28, 29, 39, 34, 36
         .byte 47, 42, 44, 50, 55
@@ -2718,7 +2808,7 @@ held:   lda page                ; (SEQ, SOUND have no piano)
 :       jsr crd_clear
         lda kb_dirty            ; drawn whole after a change
         beq :+
-        jsr kb_draw
+        jsr pic_draw
         lda #0
         sta kb_dirty
 :       ldx #KB_NOTES*2-1
@@ -2766,6 +2856,13 @@ held:   lda page                ; (SEQ, SOUND have no piano)
         ldx #63                 ; the chord: the keys that found no voice
 :       lda pl_sn,x             ;  too
         bmi :+
+        jsr crd_add
+        lda pl_sm,x
+        and #$20
+        beq :+
+        lda pl_s2,x
+        jsr crd_add
+        lda pl_s3,x
         jsr crd_add
 :       dex
         bpl :--
@@ -2829,7 +2926,10 @@ held:   lda page                ; (SEQ, SOUND have no piano)
 @s:     dex
         cpx #$FF
         bne @k
-        jsr chord
+        jsr is_grid
+        bcc :+
+        jsr grid_held
+:       jsr chord
         lda h_chg
         beq @r
         lda msg_t               ; (a message stays its time)
@@ -2906,7 +3006,15 @@ chord:  lda crd_low
         lda crd_bass
         cmp crd_root
         beq @r
-        lda #'/'
+        lda cur+S_LAY           ; (BASSES: a chord's key alone has no bass)
+        cmp #LAY_BAS
+        bne :+
+        lda m_z
+        clc
+        adc #11
+        cmp crd_low
+        bcc @r
+:       lda #'/'
         jsr putc
         lda crd_bass
 @note:  asl a
@@ -2915,8 +3023,9 @@ chord:  lda crd_low
         jsr putc
         lda txt_notes+1,y
         cmp #'#'
-        bne @r
+        bne :+
         jmp putc
+:       rts
 
 ; draw_held: the notes held on the status line
 draw_held:
@@ -3133,13 +3242,21 @@ draw_modes:
 :       sta COLRAM+HELP_ROW*40+19,x
         dex
         bpl :-
-@nr:    lda #<bar_pia
-        ldy #>bar_pia
-        ldx cur+S_LAY
-        beq :+
-        lda #<bar_man
-        ldy #>bar_man
-:       ldx #MODE_ROW
+@nr:    lda cur+S_LAY           ; the layout's name into its button
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+:       lda lay_nm,x
+        sta bar_lay_n,y
+        inx
+        iny
+        cpy #8
+        bne :-
+        lda #<bar_lay
+        ldy #>bar_lay
+        ldx #MODE_ROW
         jsr draw_bar
         lda cur+S_FLAGS
         and #FL_COUPLE
@@ -3171,6 +3288,7 @@ draw_sust:
 ; draw_body: the page: the manuals and the pianos, or the list and the
 ; fields
 draw_body:
+        jsr g_last
         ldx #F_ROW              ; the rows blank
 @r:     ldy #0
         jsr at
@@ -3200,9 +3318,9 @@ draw_body:
         bcc @wd
         cpx #8
         bcc @wl
-        lda cur+S_LAY
-        beq @wd
-        bne @wn
+        jsr fld_split
+        bne @wd
+        beq @wn
 @wl:    lda two
         beq @wn
 @wd:    lda sw_t,x
@@ -3241,8 +3359,8 @@ draw_body:
 @p:     stx d_i
         cpx #6                  ; (the split's)
         bne :+
-        lda cur+S_LAY
-        bne @pn
+        jsr fld_split
+        beq @pn
 :       cpx #5                  ; (the lower manual's)
         bne :+
         lda two
@@ -3263,11 +3381,13 @@ draw_body:
         lda #W_CHORD
         jsr @word
         jsr draw_fields
-        jsr kb_draw
+        jsr pic_draw
         lda #0
         sta kb_dirty
         lda kb_on
         bne :+
+        jsr is_grid
+        bcs :+
         jsr kb_show
 :       rts
 ; the word A at row X, column Y; words 0 and 1 the manuals' names as the
@@ -3275,7 +3395,13 @@ draw_body:
 @word:  sta d_w
         jsr at
         lda d_w
-        cmp #2
+        cmp #12                 ; (SPLIT; BASSES: FROM)
+        bne :+
+        ldx cur+S_LAY
+        beq @wt
+        lda #W_FROM
+        bne @wt
+:       cmp #2
         bcs @wt
         jsr man_word
 @wt:    tax
@@ -3284,7 +3410,16 @@ put_w:  lda w_lo,x              ; the word X
         jmp puts
 ; man_word: manual A (0 the upper, 1 the lower): its word
 man_word:
-        sta d_w
+        ldx cur+S_LAY           ; (BASSES: CHORD, BASS; JANKO, HARMONY:
+        cpx #LAY_BAS            ;  KEYS, WITH)
+        bcc @mw
+        beq :+
+        clc
+        adc #2
+:       tax
+        lda mw_t,x
+        rts
+@mw:    sta d_w
         asl a                   ; the upper (0): PIANO, RIGHT, UPPER; the
         adc d_w                 ;  lower (1): WITH, LEFT, LOWER (x 3)
         ldx cur+S_LAY
@@ -3475,7 +3610,18 @@ draw_field:
         jmp putc
 :       lda q_lens,x
         jmp put2
-@split: lda cur+S_SPLIT
+@split: lda cur+S_LAY           ; (BASSES: the first column's)
+        beq :+
+        ldx cur+S_SPLIT
+        lda g_fif,x
+        asl a
+        tay
+        lda g_nam,y
+        jsr putc
+        iny
+        lda g_nam,y
+        jmp putc
+:       lda cur+S_SPLIT
         bne :+
         lda #<txt_off
         ldy #>txt_off
@@ -3528,7 +3674,7 @@ pw_col: .byte 7, 24, 28, 32, 1, 1, 1
 pw_t:   .byte 8, 9, 10, 11, 0, 1, 12
 sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
 sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
-.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans
+.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans, w_bass, w_from
 W_ARP   = 15
 W_CHORD = 21
 W_BOTH  = 22
@@ -3536,6 +3682,8 @@ W_TIED  = 23
 W_ORD   = 24
 W_RATE  = 30
 W_SEQ   = 38
+W_BASS  = 47
+W_FROM  = 48
 w_lo:   .lobytes WORDS
 w_hi:   .hibytes WORDS
 w_pia:  .byte "PIANO", 0
@@ -3582,6 +3730,9 @@ w_song: .byte "SONG", 0
 w_hint: .byte "+ - NOTE   REC: SPACE REST  = TIE  DEL", 0
 w_play: .byte "PLAY", 0
 w_trans: .byte "TRANSP", 0
+w_bass: .byte "BASS", 0
+w_from: .byte "FROM", 0
+mw_t:   .byte W_CHORD, W_BASS, W_SEQ+4, 5
 txt_0pc: .byte "0%", 0
 pk_let: .byte "ZSXDCVGBHNJM,L.;/Q2W3ER5T6Y7UI9O0P"
         .popseg
@@ -3799,7 +3950,13 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         jsr sb_hold
         clc
         rts
-:       lda ms_note             ;  a note: the one it is on now
+:       lda ms_key              ;  a key, a note: the one it is on now
+        cmp #$FF
+        beq :+
+        jsr g_hit
+        bcs @no
+        bcc @key
+:       lda ms_note
         cmp #$FF
         beq @no
         jsr kb_hit
@@ -3810,7 +3967,11 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         sta sb_m                ; let go
         lda #$FF
         sta ms_note
+        sta ms_key
 @no:    clc
+        rts
+@key:   sta ms_key
+        clc
         rts
 @note:  adc kb_base,y           ; (carry clear)
         sty ms_man
@@ -3852,6 +4013,12 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         bcc @fld
         clc
         rts
+:       jsr is_grid             ; the C64's keys
+        bcc :+
+        jsr g_hit
+        bcc @key
+        lda mc_row
+        bcs @fld
 :       jsr kb_hit              ; the piano
         bcc @note
         bcs @fld
@@ -3874,9 +4041,9 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         beq @sb
         bcs @fld
         adc l_top               ; (carry clear)
-        bcs @no
+        bcs @r
         cmp lib_n
-        bcs @no
+        bcs @r
         jsr snd_set_a
         clc
         rts
@@ -5497,10 +5664,11 @@ ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN ORG64 IN64   DRIVE", 0
 bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KEEP  {"
         .byte $81, "1 {", $95, "2 {", $96, "3 {", $97, "4 {", $98, "5 {"
         .byte $99, "6 {", $9A, "7 {", $9B, "8", 0
-bar_pia: .byte " {", KEY_F1, "F{", KEY_F1, "1|PIANO   "
+bar_lay: .byte " {", KEY_F1, "F{", KEY_F1, "1|"
+bar_lay_n: .byte "PIANO   "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
-bar_man: .byte " {", KEY_F1, "F{", KEY_F1, "1|MANUALS "
-        .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
+lay_nm: .byte "PIANO   MANUALS BASSES  JANKO   HARMONY "
+        .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY_SIL, "S{", KEY_SIL, "P{", KEY_SIL, "A{", KEY_SIL, "C{", KEY_SIL, "E|SILENCE", 0
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_SOUND, "SOUND", 0
 tab_s:  .byte 4, 9, 13, 17      ; the tabs' columns, their lengths
@@ -5563,10 +5731,15 @@ org_def:
         setup LAY_PIANO, 0, 12, 33, 2, 15, $FF, 4, 3, 15, $FF   ; FINGERED BASS, E PIANO 1
         setup LAY_PIANO, FL_UNISON, 0, 89, 3, 15, $FF, 48, 3, 15, $FF ; STRING ENS 1
         setup LAY_MAN, FL_ARP|FL_HOLD, 0, 39, 2, 15, $55, 81, 4, 15, $AA, 1, AO_UP, 2, 4, 5, 120 ; SYNTH BASS 2 (arpeggio), SAW LEAD
-        setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 180, 3, 15, $FF ; ACCORD
+        setup LAY_BAS, 0, 0, 180, 2, 15, $55, 180, 4, 11, $AA ; ACCORD
         setup LAY_PIANO, FL_COUPLE, 0, 88, 4, 15, $FF, 89, 3, 15, $FF ; WARM PAD, NEW AGE PAD
+lay_def:
+        setup LAY_BAS, 0, 0, 180, 2, 15, $55, 180, 4, 11, $AA   ; ACCORD
+        setup LAY_JAN, 0, 0, 170, 3, 15, $FF, 173, 4, 15, $FF   ; ORGAN FLUTE
+        setup LAY_HAR, 0, 0, 170, 3, 15, $FF, 173, 3, 15, $FF
         .popseg
         .include "notes_tab.inc"
+        .include "orgellay.inc"
 
         .segment "HICODE"
 KB_ONCE = 1                     ; kb_glyphs from ONCE

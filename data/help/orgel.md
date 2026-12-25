@@ -4,7 +4,7 @@ The C64 as an instrument: its keys play every SID found.
 
 `ORGEL NAME` opens the setups NAME.ORG64; `ORGEL` alone its own eight.
 
-- `F1` (F2 back) the layout: PIANO, one long keyboard (`Z` S X D C, then `Q` 2 W 3 E); MANUALS, two, as an organ's: the Z row the lower, the Q row the upper
+- `F1` (F2 back) the layout: PIANO, one long keyboard (`Z` S X D C, then `Q` 2 W 3 E); MANUALS, two, as an organ's: the Z row the lower, the Q row the upper; BASSES, JANKO, HARMONY (below)
 - SHIFT LOCK the sustain pedal: down, the notes go on; or click SUSTAIN
 - `F5` COUPLE: the lower plays the upper's sound too (PIANO: two sounds on every key)
 - `F7` UNISON: each note on every SID, a little apart
@@ -17,6 +17,14 @@ The C64 as an instrument: its keys play every SID found.
 - C= + `O` opens setups (.ORG64) or sounds (KLANG's .IN64), C= + `S` saves the setups
 - RUN/STOP or C= + `Q` quit
 
+## The other layouts
+
+The screen shows the C64's keys, each with its note.
+
+- BASSES: an accordion's buttons. The Z row basses, the A row their major chords, the Q row minor, the numbers sevenths; the next key is a fifth up. With the right SHIFT: the numbers diminished chords, the basses their third. Try `B` G G, `V` F F. FROM moves the keys
+- JANKO: along a row whole tones, the row above a semitone more: a chord has one shape in every key
+- HARMONY: `Z` S X is C major, `S` X D is E minor: three keys side by side are a chord
+
 ## The sequencer
 
 Eight patterns of up to 64 steps, on the page SEQ.
@@ -27,7 +35,7 @@ Eight patterns of up to 64 steps, on the page SEQ.
 - KEYS TRANSP: while it plays, a key of its manual moves the whole pattern to that note
 - SONG: up to 16 patterns, set with `+` and `-`; LOOP SONG plays it
 
-The mouse does it all too and plays the pianos; a joystick in port 2 works as the CRSR keys.
+The mouse does it all too and plays the keys; a joystick in port 2 works as the CRSR keys.
 
 The chord held is named: Cm7, C/E.
 

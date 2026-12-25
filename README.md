@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL's other keyboards** ([docs/ORGEL.md](docs/ORGEL.md#step-4-as-built); the user: "start ORGEL step 4"): F1 goes on to BASSES (an accordion's buttons: a bass or a whole chord on one key), JANKO (whole tones, every chord one shape) and HARMONY (three keys side by side are a chord). The screen shows the C64's keys with their notes, lit as they sound; the mouse plays them. Setup 7 is an accordion. A note held by two keys ends with the last. `tools/layouts.py` checks the chords for phantom keys.
 - **ORGEL's step sequencer** ([docs/ORGEL.md](docs/ORGEL.md#step-3-as-built); the user: "Start ORGEL step 3"): the page SEQ: 8 patterns of up to 64 steps, a song of them, C= + P plays, C= + R records your keys (a step a key, or live), a key moves the whole pattern while it plays, SWING; saved with the setups, now `.ORG64` files ("make .org files .org64").
 - **More programs start from the REU** ([docs/XDOS.md](docs/XDOS.md#programs-loaded-from-the-reu); the user: "can we make choose and midiplay cached in REU"): xdos64's program cache is 32 KB (was 20) with an REU of 256 KB or more, so MIDIPLAY, KLANG, KLING and ORGEL fit; CHOOSE stayed there already.
 - **The file chooser says DRIVE once** (the user: "once should be enough"): in the title; below only `8 9 10 11`. CHOOSE 0.30, KLING 0.57, txed64 0.42, CHECKLIST 0.31, and the others that carry it.
