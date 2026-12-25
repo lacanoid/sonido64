@@ -81,6 +81,11 @@ T_BUTTON = 2
 T_PIANO  = 3
 T_NOTE   = 4
 T_CHORD  = 5
+T_SHAPE  = 6
+RC_MAX   = 8                    ; RECORD: notes at most
+RC_END   = 75                   ;  frames without one: done
+SH_MAX   = 16                   ; SHAPE: notes across, rows
+SH_ROWS  = 8
 ; a phrase
 P_TAG    = 0
 P_LAST   = 2                    ; its last note
@@ -280,6 +285,9 @@ loop:   lda frame
         jsr lights
         jsr note_show
         jsr chord_show
+        jsr shape_show
+        jsr rc_step
+        jsr mo_step
         jsr script_step
         jsr tap_step
         jsr click               ; a click: done, or its key
@@ -381,6 +389,8 @@ go_card:
         sta sc_on
         sta want_on
         sta tp_on
+        sta rc_st
+        sta sh_n
         sta hold_on
         sta cs_low
         sta trans
@@ -552,6 +562,7 @@ script_step:
         bne @r
         beq @go
 @ph:    lda sq_on
+        ora mo_on
         bne @r
         sta sc_wt
 @go:    lda #SC_MAX
@@ -585,6 +596,7 @@ ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
         .word is_right, is_wrong, op_set, op_tap
         .word op_scale, op_hold, op_speed
+        .word op_record, op_mine, op_echo
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -782,9 +794,23 @@ op_answer:
         beq is_right
         bne is_wrong
 @r:     rts
-op_want:
+op_echo:                        ; its notes, one after another
         jsr sc_byte
-        sta want
+        sta ec_n
+        ldx #0
+        stx ec_i
+:       jsr sc_byte
+        sta ec_nt,x
+        inx
+        cpx ec_n
+        bcc :-
+        lda ec_nt
+        jmp want_a
+op_want:
+        lda #0
+        sta ec_n
+        jsr sc_byte
+want_a: sta want
         lda #1
         sta want_on
         rts
@@ -870,14 +896,30 @@ judge:  ldx want_on
         clc
         adc jd_w
 @cmp:   cmp jd_n
-        jeq is_right
+        beq @ok
+        ldx ec_n                ; (ECHO: from the first again)
+        beq :+
+        ldx #0
+        stx ec_i
+        ldx ec_nt
+        stx want
+:       cmp jd_n
         lda #<txt_low
         ldy #>txt_low
         bcs wrong_a             ; (the wanted one is higher)
         lda #<txt_high
         ldy #>txt_high
         jmp wrong_a
+@ok:    ldx ec_n                ; ECHO: was it the last?
+        beq :+
+        inc ec_i
+        ldx ec_i
+        cpx ec_n
+        bcs :+
+        lda ec_nt,x
+        sta want
 @r:     rts
+:       jmp is_right
 
 ; ---------------------------------------------------------------------------
 ; TAP: a rhythm tapped back on SPACE. The script gives the times between
@@ -1109,8 +1151,9 @@ phr_at: lda STK+H_TPHR
 
 k_again:
 again:  lda last_ph             ; the last phrase once more
-        cmp #$FF
-        bne sq_play
+        cmp #$FE
+        jeq mo_go               ; (MINE)
+        bcc sq_play
         rts
 
 ; sq_play: the phrase A from its start, in the key trans
@@ -1118,6 +1161,8 @@ sq_play:
         sta last_ph
         lda #0                  ; (listening: no taps counted)
         sta tp_on
+        sta rc_st
+        jsr sh_reset
         jsr sq_stop
         ldx last_ph
         jsr phr_at
@@ -1162,6 +1207,7 @@ sq_play:
 
 ; sq_stop: the phrase stopped, its notes let go
 sq_stop:
+        jsr mo_stop
         php
         sei
         lda #0
@@ -1326,7 +1372,18 @@ nr_new: ldx nr_a
         inc nr_n
 :       ldx #1
         stx nr_chg
-        rts
+        ldx chan                ; SHAPE's: the user's, the first track's
+        cpx #2
+        bcs @r
+        ldx sh_n
+        cpx #SH_MAX
+        bcc :+
+        jsr sh_reset
+        tax
+        lda nr_a
+:       sta sh_nt,x
+        inc sh_n
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; The user's notes: the C64's keys (KLANG's places), the mouse
@@ -1515,16 +1572,23 @@ note_down:
         sei
         sta d1
         sta vnote
+        ldx #0
+        stx chan
+        stx vins
         jsr nr_new
-        lda #0
-        sta chan
-        sta vins
         jsr play
         cli
-        lda nr_a
+        lda rc_st
+        beq :+
+        jsr rc_down
+:       lda nr_a
         jmp judge
 note_up:
-        sei
+        ldx rc_st
+        cpx #2
+        bne :+
+        jsr rc_up
+:       sei
         sta d1
         lda #0
         sta chan
@@ -1946,6 +2010,7 @@ draw_items:
         sta p_on
         sta n_on
         sta c_on
+        sta sh_on
         ldx #NPK-1
 :       sta pk_off,x
         dex
@@ -1986,7 +2051,7 @@ draw_items:
         lda (ip),y              ; its group shown?
         and shown
         beq @nx
-        cpx #T_CHORD+1
+        cpx #T_SHAPE+1
         bcs @nx                 ; (a newer stack's)
         lda it_hi-1,x
         sta sc_jmp+1
@@ -2005,8 +2070,8 @@ draw_items:
         bne @i
 @r:     rts
 @do:    jmp (sc_jmp)
-it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note, <it_chord
-it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note, >it_chord
+it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note, <it_chord, <it_shape
+it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note, >it_chord, >it_shape
 
 ; it_text: row, column, colour, the text: 0 its end, 1 a new line, 2 the
 ; highlight on or off, 3 and 4 the right answers, the questions
@@ -2814,6 +2879,349 @@ cs_draw:
         .segment "CODE"
 
 ; ---------------------------------------------------------------------------
+; RECORD: the user's notes kept, RC_MAX at most: each with the frames to
+; the next (rc_d) and it sounded (rc_l); kept from card to card. MINE:
+; played again, or changed
+
+        .segment "HICODE"
+
+op_record:
+        jsr sq_stop
+        jsr sh_reset
+        sta rc_n
+        lda #1                  ; armed: the first note starts it
+        sta rc_st
+        lda #<txt_rec
+        ldy #>txt_rec
+        jmp msg
+
+rc_down:                        ; the note nr_a begins
+        ldx rc_n
+        lda rc_st
+        cmp #2
+        bne @first
+        lda rc_t                ; the one before: its time
+        sta rc_d-1,x
+        ldy rc_held
+        beq :+
+        sta rc_l-1,x
+:       cpx #RC_MAX
+        bcs rc_done
+@first: lda #2
+        sta rc_st
+        sta rc_held
+        lda nr_a
+        sta rc_nt,x
+        lda #25                 ; (should the card be left in the middle)
+        sta rc_d,x
+        sta rc_l,x
+        lda #0
+        sta rc_t
+        inc rc_n
+        rts
+
+rc_up:  pha                     ; the note A ends (kept)
+        ldx rc_n
+        ldy rc_held
+        beq @r
+        cmp rc_nt-1,x
+        bne @r
+        lda rc_t
+        sta rc_l-1,x
+        sta rc_d-1,x            ; (the last's time, if it is)
+        lda #0
+        sta rc_held
+        cpx #RC_MAX
+        bcc @r
+        jsr rc_done
+@r:     pla
+        rts
+
+rc_step:                        ; once a frame
+        lda rc_st
+        cmp #2
+        bne :++
+        inc rc_t
+        bne :+
+        dec rc_t
+:       lda rc_held
+        bne :+
+        lda rc_t
+        cmp #RC_END
+        bcs rc_done
+:       rts
+rc_done:
+        lda #0
+        sta rc_st
+        lda #<txt_kept
+        ldy #>txt_kept
+        jmp msg
+
+op_mine:
+        jsr sc_byte
+        sta mo_op
+        jsr sc_byte
+        sta mo_k
+mo_go:  ldx rc_n
+        beq @none
+        lda rc_st               ; still going on: that is it, then
+        beq :+
+        lda #0
+        sta rc_st
+        lda rc_held
+        beq :+
+        lda rc_t
+        sta rc_l-1,x
+        sta rc_d-1,x
+:       jsr sq_stop
+        lda mo_op               ; as it was: the picture anew; else beside
+        bne :+
+        jsr sh_reset
+:       lda #0
+        sta mo_i
+        sta mo_cur
+        sta mo_sc
+        ldx #11                 ; a scale?
+:       lda deg,x
+        ora mo_sc
+        sta mo_sc
+        dex
+        bpl :-
+        lda #$FE                ; (SPACE: again)
+        sta last_ph
+        lda #1
+        sta mo_w
+        sta mo_on
+        rts
+@none:  lda #0
+        sta sc_on
+        lda #<txt_norec
+        ldy #>txt_norec
+        jmp msg
+
+mo_stop:
+        lda #0
+        sta mo_on
+mo_off: lda mo_cur
+        beq :+
+        ldx #0
+        stx mo_cur
+        jmp note_up
+:       rts
+
+mo_step:                        ; once a frame
+        lda mo_on
+        beq @r
+        lda mo_cur
+        beq :+
+        dec mo_g
+        bne :+
+        jsr mo_off
+:       dec mo_w
+        bne @r
+        ldx mo_i
+        cpx rc_n
+        bcs mo_stop
+        inc mo_i
+        lda mo_op
+        cmp #MO_BACK
+        bne :+
+        lda rc_n                ; from the end
+        sec
+        sbc mo_i
+        tax
+:       lda rc_l,x
+        jsr mo_time
+        sta mo_g
+        lda rc_d,x
+        jsr mo_time
+        sta mo_w
+        lda rc_nt,x
+        jsr mo_note
+        pha
+        jsr mo_off
+        pla
+        sta mo_cur
+        jmp note_down
+@r:     rts
+
+mo_time:                        ; the frames A, SLOW twice, FAST half
+        ldy mo_op
+        cpy #MO_SLOW
+        bne :+
+        asl a
+        bcc @r
+        lda #$FF
+        rts
+:       cpy #MO_FAST
+        bne @r
+        lsr a
+@r:     cmp #1                  ; (one at least)
+        bcs :+
+        lda #1
+:       rts
+
+MO_BACK = 1
+MO_INV  = 2
+MO_STEP = 3
+MO_SLOW = 4
+MO_FAST = 5
+; mo_note: the note A as mo_op makes it: so many steps of the scale (none:
+; semitones) up or down; turned over: as far below the first as it was above
+mo_note:
+        sta wk_a
+        lda mo_k
+        sta wk_c
+        lda mo_op
+        cmp #MO_STEP
+        beq mo_walk
+        cmp #MO_INV
+        beq :+
+        lda wk_a
+        rts
+:       lda rc_nt               ; the steps from the note to the first
+        sta wk_b
+        lda #0
+        sta wk_c
+@c:     lda wk_a
+        cmp wk_b
+        beq mo_walk             ; (wk_a the first now, as far again)
+        bcs @dn
+        inc wk_a
+        jsr in_sc
+        beq @c
+        inc wk_c
+        jmp @c
+@dn:    dec wk_a
+        jsr in_sc
+        beq @c
+        dec wk_c
+        jmp @c
+mo_walk:                        ; wk_a moved by wk_c steps
+        lda wk_c
+        beq @end
+        bmi @dn
+        inc wk_a
+        jsr in_sc
+        beq mo_walk
+        dec wk_c
+        jmp mo_walk
+@dn:    dec wk_a
+        jsr in_sc
+        beq mo_walk
+        inc wk_c
+        jmp mo_walk
+@end:   lda wk_a                ; (within C-2 to B-6)
+:       cmp #36
+        bcs :+
+        adc #12
+        bcc :-
+:       cmp #96
+        bcc :+
+        sbc #12
+        bcs :-
+:       rts
+in_sc:  lda mo_sc               ; Z clear: wk_a is in the scale (X kept)
+        beq @all
+        lda wk_a
+:       sec
+        sbc #12
+        bcs :-
+        adc #12
+        tay
+        lda deg,y
+        rts
+@all:   lda #1
+        rts
+
+; ---------------------------------------------------------------------------
+; SHAPE: the notes as they come, left to right, high and low: a row two
+; semitones, the first in the middle; the user's and the first track's
+
+it_shape:
+        sta sh_row
+        lda #1
+        sta sh_on
+        sta sh_clr
+        rts
+
+sh_reset:                       ; from the left again; A = 0
+        lda #1
+        sta sh_clr
+        lda #0
+        sta sh_n
+        rts
+
+shape_show:
+        lda sh_on
+        jeq @r
+        lda map_on
+        jne @r
+        lda sh_clr
+        beq @draw
+        lda #0
+        sta sh_clr
+        sta sh_dr
+        ldx sh_row
+:       stx sh_x
+        jsr blank_row
+        ldx sh_x
+        inx
+        txa
+        sec
+        sbc sh_row
+        cmp #SH_ROWS
+        bcc :-
+@draw:  ldx sh_dr
+        cpx sh_n
+        bcs @r
+        inc sh_dr
+        lda sh_nt,x
+        sec
+        sbc sh_nt
+        clc
+        adc #SH_ROWS            ; its half rows up from the bottom
+        bpl :+
+        lda #0
+:       cmp #2*SH_ROWS
+        bcc :+
+        lda #2*SH_ROWS-1
+:       lsr a
+        eor #$FF
+        sec
+        adc #SH_ROWS-1
+        clc
+        adc sh_row
+        pha
+        txa
+        asl a
+        adc #4
+        tay
+        lda sh_nt,x
+        pha
+        lda #COL_SEL
+        sta pcol
+        pla
+:       sec
+        sbc #12
+        bcs :-
+        adc #12
+        sta sh_x
+        pla
+        tax
+        jsr at
+        ldx sh_x
+        lda sm_nam,x
+        jsr putc
+        ldx sh_x
+        lda sm_blk,x
+        beq @draw
+        lda #fbyte '#'
+        jsr putc
+        jmp @draw
+@r:     rts
+
+; ---------------------------------------------------------------------------
 ; The map: the cards by name, those done ticked; two columns past 21
 
         .segment "HICODE"
@@ -3345,6 +3753,8 @@ stk_open:
         sta p_on
         sta n_on
         sta c_on
+        sta sh_on
+        sta rc_n
         lda #$FF
         sta last_ph
         lda #<txt_cut
@@ -3711,6 +4121,12 @@ iv11:        fcode "MAJOR SEVENTH"
              .byte 0
 iv12:        fcode "OCTAVE"
              .byte 0
+txt_rec:     fcode "Play up to 8 notes, then wait a little"
+             .byte 0
+txt_kept:    fcode "Kept. It is yours on every card"
+             .byte 0
+txt_norec:   fcode "Nothing kept yet: record it first"
+             .byte 0
 txt_nochord: fcode "That one has no name here"
              .byte 0
 cs_that:     fcode "That is "
@@ -3902,6 +4318,34 @@ hold_on:   .res 1               ; HOLD: a chord wanted
 hd_root:   .res 1
 hd_type:   .res 1
 hd_n:      .res 1
+rc_st:     .res 1               ; RECORD: 1 armed, 2 going on
+rc_n:      .res 1               ;  the notes, the time of each to the next,
+rc_nt:     .res RC_MAX          ;  how long it sounded
+rc_d:      .res RC_MAX
+rc_l:      .res RC_MAX
+rc_t:      .res 1               ;  frames since the last began
+rc_held:   .res 1
+mo_on:     .res 1               ; MINE: playing; how, by how many steps
+mo_op:     .res 1
+mo_k:      .res 1
+mo_i:      .res 1               ;  the next note, the frames to it,
+mo_w:      .res 1
+mo_g:      .res 1               ;  to the end of this one, mo_cur
+mo_cur:    .res 1
+mo_sc:     .res 1               ;  0: no scale
+wk_a:      .res 1
+wk_b:      .res 1
+wk_c:      .res 1
+sh_on:     .res 1               ; SHAPE on the card, its first row
+sh_row:    .res 1
+sh_clr:    .res 1               ;  to be blanked
+sh_n:      .res 1               ;  the notes, those drawn
+sh_dr:     .res 1
+sh_nt:     .res SH_MAX
+sh_x:      .res 1
+ec_n:      .res 1               ; ECHO: its notes, the next
+ec_i:      .res 1
+ec_nt:     .res 8
 arp_sp:    .res 2               ; ARP: frames a note, those left
 arp_cur:   .res 1               ;  the note sounding (0: none)
 arp_lo:    .res 1               ;  the lowest key held, the next

@@ -320,6 +320,8 @@ CARD END "These are arpeggios"
   |
   | One voice can be a chord, or a bass\
   | and a tune.
-  BUTTON 19 3 1 "From the start": GO FIRST
-  BUTTON 19 24 2 "Your own": GO YOURS
+  |
+  | Next: *MOTIF*, on F5.
+  BUTTON 20 3 1 "From the start": GO FIRST
+  BUTTON 20 24 2 "Your own": GO YOURS
   ON OPEN: WAIT 0.3; PLAY WHOLE

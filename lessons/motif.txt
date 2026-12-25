@@ -1,0 +1,300 @@
+; MOTIF: the seventh stack of lessons (docs/LESSONS.md): a short idea and
+; its shape; said again, moved, turned over, backwards; asked and
+; answered; and the same done with a few notes of the user's own.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK MOTIF
+
+INST KEYS AD=09 SR=88 WAVE=PUL PULSE=40%
+INST BASS AD=0A SR=88 WAVE=TRI
+
+; ---- the motif of the first cards: G E F, short short long
+
+PHRASE MOT     T116 O4 L8 GEF4
+PHRASE AIMLESS T116 O4 L8 GC>D<F A4<B>E >C<D A#4 F2
+PHRASE TUNE
+  A: T116 O4 L8 GEF4 GEF4 AFG4 AFG4 >C<AB4 GEF4 ED<B4 >C2
+  B: @"BASS" O3 L2 CDCDFGFG
+PHRASE ONCE    T116 O4 L8 GEF4 DBA4 C2
+PHRASE AGAIN   T116 O4 L8 GEF4 GEF4 GED4 C2
+PHRASE SAMER   T116 O4 L8 GEF4 CCA4 BGE4 DEC4
+PHRASE OTHERR  T116 O4 G4E8F2 G8.E16F4. G2E8F8
+PHRASE SEQDN   T116 O4 L8 GEF4 FDE4 ECD4 C2
+PHRASE SEQUP   T116 O4 L8 GEF4 AFG4 BGA4 >C2
+
+; ---- the motif of the others: C D E G, long short short long
+
+PHRASE M       T108 O4 L8 C4DEG4
+PHRASE PTURN   T108 O4 L8 C4DEG4 R4 C4<BAF4
+PHRASE PBACK   T108 O4 L8 C4DEG4 R4 G4EDC4
+PHRASE QMOVE1  =MOVED  T108 O4 L8 C4DEG4 R4 D4EFA4
+PHRASE QMOVE2  =MOVED  T108 O4 L8 C4DEG4 R4 F4GA>C4
+PHRASE QTURN1  =TURNED T108 O4 L8 C4DEG4 R4 C4<BAF4
+PHRASE QTURN2  =TURNED T108 O4 L8 E4DCE4 R4 E4FGE4
+PHRASE QBACK1  =BACKW  T108 O4 L8 C4DEG4 R4 G4EDC4
+PHRASE QBACK2  =BACKW  T108 O4 L8 E4DC<G4> R4 <G4>CDE4
+
+; ---- shapes
+
+PHRASE RISE1   =RISES  T112 O4 L8 CDEGA4
+PHRASE RISE2   =RISES  T112 O4 L8 <GB>DFG4
+PHRASE FALL1   =FALLS  T112 O4 L8 AGEDC4
+PHRASE FALL2   =FALLS  T112 O4 L8 GFD<BG4
+PHRASE HILL1   =HILL   T112 O4 L8 CEGEC4
+PHRASE HILL2   =HILL   T112 O4 L8 DFAGE4
+PHRASE VAL1    =VALLEY T112 O4 L8 GECEG4
+PHRASE VAL2    =VALLEY T112 O4 L8 AFDEG4
+
+; ---- asked, answered
+
+PHRASE ASKIT   T112 O4 L8 E4EFG4E4 D4EFD2
+PHRASE REPLY   T112 O4 L8 E4EFG4E4 D4<GB>C2
+PHRASE OPEN1   =OPEN   T112 O4 L8 E4EFG4E4 D4EFD2
+PHRASE OPEN2   =OPEN   T112 O4 L8 GEC4 DEF4 E4C4<B2
+PHRASE SHUT1   =SHUT   T112 O4 L8 E4EFG4E4 D4<GB>C2
+PHRASE SHUT2   =SHUT   T112 O4 L8 GEC4 DEF4 E4D4C2
+
+; ---- to play back
+
+PHRASE SAY1    T100 O4 L4 CEDG
+PHRASE SAY2    T100 O4 L4 CDE
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Motif"
+  TEXT 4 3 35
+  | You have notes, chords and rhythm.
+  | What makes a *tune* out of them?
+  |
+  | Often three or four notes. An idea so
+  | short that you can say it in one
+  | breath: a *motif*.
+  BUTTON 11 3 1 "The idea": PLAY MOT
+  BUTTON 11 17 2 "The tune": PLAY TUNE
+  TEXT 13 3 35
+  | The whole tune is made from it. How
+  | that is done, these cards show, and
+  | then you do it with your own.
+  ON OPEN: WAIT 0.5; PLAY MOT; WAIT; WAIT 0.5; PLAY TUNE
+
+CARD SHAPES "It has a shape"
+  SHAPE 3
+  BUTTON 12 3 1 "The idea": PLAY MOT
+  BUTTON 12 17 2 "The tune": PLAY TUNE
+  BUTTON 14 3 3 "No idea": PLAY AIMLESS
+  TEXT 16 3 35
+  | High notes above, low ones below.
+  | Down, up a little: that hook comes
+  | back all through the tune.
+  |
+  | The third has none. Nothing in it
+  | comes back, and nothing stays.
+  ON OPEN: WAIT 0.5; PLAY MOT; WAIT; WAIT 0.5; PLAY TUNE
+
+CARD WHICHSH QUIZ "Which shape?"
+  QUESTION
+  TEXT 4 3 35
+  | Five notes. Draw them in the air with
+  | a finger as they come.
+  BUTTON 7 3 1 "It rises": ANSWER RISES
+  BUTTON 7 20 2 "It falls": ANSWER FALLS
+  BUTTON 9 3 3 "A hill": ANSWER HILL
+  BUTTON 9 20 4 "A valley": ANSWER VALLEY
+  BUTTON 12 3 5 "Another": SAY ""; ASK RISE1 HILL1 FALL1 VAL1 RISE2 HILL2 FALL2 VAL2
+  ON OPEN: WAIT 0.5; ASK RISE1 HILL1 FALL1 VAL1 RISE2 HILL2 FALL2 VAL2
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD REPEAT "Say it again"
+  SHAPE 3
+  BUTTON 12 3 1 "Once": PLAY ONCE
+  BUTTON 12 13 2 "Three times": PLAY AGAIN
+  TEXT 14 3 35
+  | The simplest thing to do with an
+  | idea is to *repeat* it. Heard once it
+  | may be an accident. Heard twice, it
+  | is meant.
+  |
+  | The third time something should
+  | change, or the ear walks off.
+  ON OPEN: WAIT 0.5; PLAY ONCE; WAIT; WAIT 0.5; PLAY AGAIN
+
+CARD RHYTHM "The rhythm holds it"
+  SHAPE 3
+  BUTTON 12 3 1 "Same rhythm": PLAY SAMER
+  BUTTON 12 20 2 "Same notes": PLAY OTHERR
+  TEXT 14 3 35
+  | First: other notes, the same rhythm,
+  | *short short long*. You know it. Then
+  | the same notes, another rhythm. Do
+  | you still know it?
+  |
+  | Most people hold on to the rhythm.
+  | Keep it, and the notes are free.
+  ON OPEN: WAIT 0.5; PLAY SAMER; WAIT; WAIT 0.5; PLAY OTHERR
+
+CARD SEQUENCE "On another step"
+  SHAPE 3
+  BUTTON 12 3 1 "Down the stairs": PLAY SEQDN
+  BUTTON 12 24 2 "Up": PLAY SEQUP
+  TEXT 14 3 35
+  | The same shape, one step of the
+  | scale lower each time, or higher. It
+  | is called a *sequence*.
+  |
+  | The ear knows what is coming and is
+  | pleased to be right. Three times is
+  | plenty.
+  ON OPEN: WAIT 0.5; PLAY SEQDN; WAIT; WAIT 0.5; PLAY SEQUP
+
+CARD TURN "Turned over"
+  SHAPE 3
+  BUTTON 12 3 1 "It, turned over": PLAY PTURN
+  BUTTON 12 24 2 "Alone": PLAY M
+  TEXT 14 3 35
+  | Where it went up, it now goes down
+  | by as many steps. See the picture: a
+  | mirror lying on the floor.
+  |
+  | The word is *inversion*, like that of
+  | a chord, but another thing.
+  ON OPEN: WAIT 0.5; PLAY PTURN
+
+CARD BACKWARDS "Backwards"
+  SHAPE 3
+  BUTTON 12 3 1 "It, backwards": PLAY PBACK
+  BUTTON 12 22 2 "Alone": PLAY M
+  TEXT 14 3 35
+  | The last note first, the first one
+  | last. The mirror stands upright.
+  |
+  | This one is hard to hear, and still
+  | it fits: it is made of the same
+  | notes. A secret of the workshop.
+  ON OPEN: WAIT 0.5; PLAY PBACK
+
+CARD WHATWAS QUIZ "What was done to it?"
+  QUESTION
+  TEXT 4 3 35
+  | A motif, a breath, then what became
+  | of it.
+  BUTTON 7 3 1 "Moved": ANSWER MOVED
+  BUTTON 9 3 2 "Turned over": ANSWER TURNED
+  BUTTON 11 3 3 "Backwards": ANSWER BACKW
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK QMOVE1 QTURN1 QBACK1 QMOVE2 QTURN2 QBACK2
+  TEXT 17 3 35
+  | Moved keeps its shape. Turned over
+  | begins on the *same* note. Backwards
+  | *ends* on the note the first began.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QMOVE1 QTURN1 QBACK1 QMOVE2 QTURN2 QBACK2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD PLAYBACK QUIZ "Play it back"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Four notes, the first is C. Listen,
+  | sing them, then play them one after
+  | another. Take your time.
+  BUTTON 14 3 F1 "Hear it": PLAY SAY1; WAIT; ECHO C-4 E-4 D-4 G-4
+  TEXT 17 3 35
+  | After a wrong one, start again from
+  | the first.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY SAY1; WAIT; ECHO C-4 E-4 D-4 G-4
+  ON RIGHT: SAY "You have it! > is the next card."
+
+CARD TURNIT QUIZ "Turn it over yourself"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | C D E goes up two white keys. Play it
+  | *turned over*: from the same C, going
+  | down.
+  BUTTON 14 3 F1 "Hear C D E": PLAY SAY2; WAIT; ECHO C-4 B-3 A-3
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4; WAIT 0.5; PLAY SAY2; WAIT; ECHO C-4 B-3 A-3
+  ON RIGHT: SAY "C B A. > is the next card."
+  ON WRONG: SAY "Start on C, white keys, downwards."
+
+CARD ANSWERS "Question and answer"
+  SHAPE 3
+  BUTTON 12 3 1 "Question": PLAY ASKIT
+  BUTTON 12 17 2 "Answer": PLAY REPLY
+  TEXT 14 3 35
+  | Two halves that begin alike. The
+  | first ends on 2 and hangs in the
+  | air, the second comes *home* to 1.
+  |
+  | It is how we speak: the voice stays
+  | up when we ask, falls when we answer.
+  ON OPEN: WAIT 0.5; PLAY ASKIT; WAIT; PLAY REPLY
+
+CARD ASKED QUIZ "Asked or answered?"
+  QUESTION
+  TEXT 4 3 35
+  | Does it hang in the air, or is
+  | everything said?
+  BUTTON 7 3 1 "Asked": ANSWER OPEN
+  BUTTON 7 15 2 "Answered": ANSWER SHUT
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK OPEN1 SHUT1 OPEN2 SHUT2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK OPEN1 SHUT1 OPEN2 SHUT2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD YOURIDEA "Now your own"
+  TEXT 4 3 35
+  | On the next card you *record* a motif
+  | of your own, up to 8 notes.
+  |
+  | Press *F1*, play it on the piano, then
+  | wait a moment. Three to five notes
+  | are best.
+  |
+  | Give it one thing to remember: a
+  | jump, or a long note.
+  TEXT 15 3 35
+  | Then let the computer move it, turn
+  | it over and play it backwards. Your
+  | motif stays with you on every card.
+
+CARD MINE "Your motif"
+  PIANO 2
+  BUTTON 10 3 F1 "Record": RECORD
+  BUTTON 10 16 F7 "Play": MINE
+  BUTTON 10 27 F8 "Slow": MINE SLOW
+  BUTTON 12 3 F2 "Step up": MINE STEP 1
+  BUTTON 12 16 F4 "Turned": MINE INVERT
+  BUTTON 12 28 F6 "Back": MINE BACK
+  SHAPE 14
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+
+CARD BUILDER "A tune from it"
+  SHAPE 3
+  BUTTON 12 3 1 "Again": MINE; WAIT; MINE
+  BUTTON 12 14 2 "Up the stairs": MINE; WAIT; MINE STEP 1; WAIT; MINE STEP 2
+  BUTTON 14 3 3 "It and its mirror": MINE; WAIT; MINE INVERT
+  BUTTON 14 26 4 "Slowly": MINE; WAIT; MINE SLOW
+  BUTTON 16 3 5 "All together": MINE; WAIT; MINE; WAIT; MINE STEP -1; WAIT; MINE INVERT; WAIT; MINE
+  TEXT 18 3 35
+  | Your motif, in five little plans.
+  | Which one is worth keeping? Hum it
+  | tomorrow: if you still can, it is
+  | good.
+  ON OPEN: SCALE C MAJOR; WAIT 0.3; MINE
+
+CARD END "That is a motif"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A *motif* is a small idea with a\
+  | shape and a rhythm.
+  |
+  | *Repeat* it, *move* it, turn it over.\
+  | Change a little each time.
+  |
+  | A tune asks, and it answers.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Yours": GO MINE
+  ON OPEN: WAIT 0.3; PLAY TUNE

@@ -22,6 +22,7 @@ A line a thing; `;` a comment. Rows are 2-22, columns 0-39.
 | `PIANO ROW` | C-3 to E-5, 7 rows; played by the keys and the mouse, the sounding keys lit |
 | `NOTE ROW` | the last note's name, Hz and SID number; then the semitones from the one before and about their ratio; 2 rows |
 | `CHORD ROW` | the notes sounding, three or more, by their chord's name (`Cm`, `C/E`, `?`), then the notes; 1 row |
+| `SHAPE ROW` | the notes as they come (the user's and a phrase's first track), left to right, high and low, a row two semitones; 16 across, 8 rows |
 | `ON OPEN:`, `ON RIGHT:`, `ON WRONG:` actions | when the card opens, after an answer (none: the background's) |
 | `QUESTION` | the card counts in the score |
 
@@ -42,6 +43,9 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
 | `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards): off again at each card |
 | `SPEED 7` | ARP: frames a note, 1-60; from 5 down only the pitch moves, no new attack (8 at each card) |
+| `RECORD` | the user's next notes kept, 8 at most, with their times; done 1.5 s after the last. Kept from card to card, till another stack |
+| `MINE`; `MINE STEP 1`, `INVERT`, `BACK`, `SLOW`, `FAST` | them played, as they were or changed: by steps of the SCALE (none: semitones), turned over around the first, from the end, at half or twice the speed; `WAIT` waits for it, SPACE plays it again |
+| `ECHO C-4 E-4 D-4` | 1-8 notes to be played one after another; a wrong one: from the first again |
 | `SCALE C MAJOR`, `MINOR`, `PENTA`; `SCALE` | a scale, from any note: its keys marked, what SNAP and STEPS go by; none |
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
@@ -50,7 +54,7 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after SPEED (20), items after CHORD (5): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after ECHO (23), items after SHAPE (6): an older CARDS skips an item it does not know and ends a script at such an action.
 
 ## The file
 

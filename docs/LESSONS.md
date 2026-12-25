@@ -42,8 +42,8 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | 4, built | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
 | 5, built | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
 | 6, built | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
-| 7 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
-| 8 | **MOTIF** | a short idea, repeated, moved, answered; contour | record two bars; TRANSPOSE, INVERT, BACKWARDS, SEQUENCE | find the wrong note |
+| 7, built | **MOTIF** | a short idea, repeated, moved, answered; contour | record up to 8 notes; moved, turned over, backwards, slower; the SHAPE of a line | which shape; what was done to it; play it back |
+| 8 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
 | 9 | **CADENCE** | V to I; plagal, deceptive, half; a song's form | one phrase, four endings; a song's parts as blocks | which ending |
 
 **Later stacks**: borrowed chords and secondary dominants; polyrhythm and triplets; counterpoint on three voices; ornaments (vibrato, slides, bends); the filter as orchestration; reading two staves at once; songs to play along with ORGEL.
@@ -128,6 +128,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 ## ARPEGGIO as built
 
 15 cards, 38 phrases, five questions, 7.6 KB (2026-12-25): shapes, speeds from one note a second to 50, the SID's shimmer and how it is made, close and wide, two lines in one voice, a bass that says its chords. Questions: which shape, major or minor (slow, then shimmering), one chord or more, roll a Dm. New in CARDS: instruments with `ARP=` (the stack's wave table), the flag ARP and `SPEED`: the keys held roll.
+
+## MOTIF as built
+
+17 cards, 34 phrases, five questions, 6.5 KB (2026-12-25): a motif's shape and rhythm, repeated, in sequence, turned over, backwards; question and answer; then the user's own, recorded, and tunes made of it. Questions: which shape, what was done to it, play it back, turn it over yourself, asked or answered. New in CARDS: the item `SHAPE`, the actions `RECORD`, `MINE` and `ECHO`.
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
