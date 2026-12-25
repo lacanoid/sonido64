@@ -1,0 +1,15 @@
+; equations, exact
+solve(3*x+4=10-x,x)
+solve(x^2-5*x+6=0,x)
+solve(x^2=2,x)
+solve(x^2=x+1,x)
+solve(2*x^3-3*x^2-11*x+6=0,x)
+; with letters: the formula itself
+solve(a*x+b=c,x)
+solve(a*x^2+b*x+c=0,x)
+; what it can not do comes back
+solve(sin(x)=x,x)
+; each rule as it is used
+trace on
+solve(x^2=9,x)
+trace off

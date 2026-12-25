@@ -5,8 +5,12 @@ used: start, end, the NMI, print), the shell's pieces of ../comp.asm (KEEP,
 BYE, the line typed, the F keys), then aljabr.asm. ../comp.asm and ../rt.asm
 are read, not changed (as FORTH's fthbuild.py does).
 
+The core is made smaller here (squeeze.py; -plain: not); the start, run
+once, lies over the number registers (start()).
+
 aljabr.asm's text: p"..." in a .byte line is PETSCII as the lowercase
-character set shows it (a-z $41-$5A, A-Z $C1-$DA); the memory map after
+character set shows it (a-z $41-$5A, A-Z $C1-$DA); .movw A,B a word moved,
+.nil A a word 0 (A and the flags changed); the memory map after
 the code (registers, tables, stacks, the byte heap, the cells, the
 bitmap) is worked out here (MAP)."""
 import sys, os, re
@@ -14,14 +18,16 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
+import asm6502
+import squeeze as sq
 
-VERSION = '0.02'
+VERSION = '0.03'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT')]   # (.ALJ/R: with LOAD, step 4)
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 ALJABR64'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
-HEAPSZ = 0x1800         # the byte heap (bignums' digits) and the symbols, 6 KB
+HEAPSZ = 0x1400         # the byte heap (bignums' digits) and the symbols, 5 KB (6 in 0.02)
 
 # rt.asm's parts ALJABR64 does not use, cut (FORTH 0.01's list): each from
 # the first text to the second
@@ -56,6 +62,8 @@ def pet(s):
 def ptext(src):
     def rep(m):
         return ','.join('$%02X' % b for b in pet(m.group(1)))
+    src = re.sub(r'\.movw (\w+),(\w+)', r'LDA \1\n        STA \2\n        LDA \1+1\n        STA \2+1', src)
+    src = re.sub(r'\.nil (\w+)', r'LDA #0\n        STA \1\n        STA \1+1', src)
     return re.sub(r'\bp"([^"]*)"', rep, src)
 
 
@@ -125,12 +133,10 @@ def memmap(kend):
     share the rest up to TOP"""
     a = (kend + 255) & 0xFF00
     m = {}
-    m['IMAGE'] = a                              # (the library's image: DPG on)
-    for name, pages in (('DPG', 8), ('SQT', 8), ('ESTK', 2), ('BSTK', 1), ('HISTV', 2), ('DIGB', 2)):
+    m['cold'] = a                               # (the start and the library's image: DPG on)
+    for name, pages in (('DPG', 8), ('SQT', 6), ('ESTK', 2), ('BSTK', 1), ('HISTV', 2)):
         m[name] = a
         a += pages * 256
-    m['GCTAB'] = a                              # bitpos's: a cell's low byte's
-    a += 0x200                                  #  bit and byte, a page's byte
     m['HEAP0'] = a
     a += HEAPSZ
     m['HEAPTOP'] = a
@@ -143,6 +149,8 @@ def memmap(kend):
     m['MAPEND'] = m['DONEB'] + n // 8
     m['NB8'] = n // 8
     m['CELLPG'] = m['CELL0'] >> 8
+    m['CELLPGS'] = 58                           # (at least; not n // 64: the map would move with it)
+    assert n // 64 <= 58
     assert m['MAPEND'] <= TOP and m['CELLEND'] & 0xFF == 0
     return m
 
@@ -158,21 +166,97 @@ def source(mp):
     mapt = ''.join('%s = $%04X\n' % (k, v) for k, v in mp.items())
     alj = open(os.path.join(D, 'aljabr.asm')).read().replace('V0.01', VERSION)
     alj = syms(ptext(alj)).replace(';@TABLES', tables())
-    return head + runtime() + boot + borrowed() + files() + mapt + alj + 'kernend:\n'
+    alj, INIT[0] = alj.split(';@INIT\n')
+    return head, runtime() + boot + borrowed() + files(), mapt, alj + 'kernend:\n'
 
 
-def assemble():
-    mp = memmap(0x3000)
-    for _ in range(4):                  # the map follows the code's end
-        src = source(mp)
+def fixmap(make):
+    """assembled until the memory map (after the code) stands"""
+    mp = memmap(0x6000)
+    for _ in range(6):
+        src = make(mp)
         code, syms = Assembler(fbuild.BASE, defines={'KFILES'}).assemble(src)
         new = memmap(syms['kernend'])
         if new == mp:
-            break
+            return code, src, syms, mp
         mp = new
+    raise SystemExit('the memory map does not settle')
+
+
+def assemble():
+    whole = lambda mp: ''.join(source(mp))
+    code, src, syms, mp = fixmap(whole)
+    SIZES['before'] = syms['kernend'] - syms['boot']
+    if '-plain' not in sys.argv:            # squeezed (squeeze.py), all but the head
+        cond = Assembler(fbuild.BASE, defines={'KFILES'})._cond
+        items = sq.squeeze('\n'.join(cond((source(mp)[1] + source(mp)[3]).split('\n'))), syms, asm6502.OPS, keep=INIT[0])
+        for _ in range(3):
+            sq.candidates(items)
+            code, src, syms, mp = fixmap(lambda mp: source(mp)[0] + source(mp)[2] + sq.unparse(items))
+            if not sq.branches(items, syms):
+                break
     assert memmap(syms['kernend']) == mp
     assert mp['CELL0'] & 0xFF == 0
     return bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code, src, syms, mp
+
+
+SIZES = {}
+INIT = ['']
+
+
+def start(syms, mp):
+    """the start (aljabr.asm after ;@INIT) at cold (DPG), the library's image
+    behind it: (code, syms with its labels and IMAGE)"""
+    names = ''.join('%s = $%04X\n' % (k, v) for k, v in syms.items() if 0 <= v < 0x10000 and k not in ('cold', 'IMAGE'))
+    at = mp['cold']
+    for _ in range(2):                  # (IMAGE: where it ends)
+        code, s = Assembler(mp['cold']).assemble(names + 'IMAGE = $%04X\n' % at + INIT[0] + '\ninitend:\n')
+        at = s['initend']
+    assert at <= mp['SQT']              # (gensq makes its table while it runs)
+    return code, dict(syms, **{k: v for k, v in s.items() if k not in syms})
+
+
+def share(m, syms, mp, symhead):
+    """the library's cells packed from CELL0 on, equal ones kept once (rules
+    are never changed in place, so lists may share their ends): the cells'
+    end; the symbols' words changed to match"""
+    w = lambda a: m[a] | m[a + 1] << 8
+    lo, hi = mp['CELL0'], mp['CELLEND']
+    cells, at = [], {}
+
+    def cell(b):
+        if b not in at:
+            at[b] = lo + 4 * len(cells)
+            cells.append(b)
+        return at[b]
+
+    def copy(v):                        # a value -> its new one
+        if v & 1 or v == 0 or not lo <= v < hi:
+            return v
+        a = v & 0xFFFC
+        pair = lambda p: cell(b''.join(copy(w(p + o)).to_bytes(2, 'little') for o in (0, 2)))
+        if not v & 2:
+            out, spine = 0, []          # (the spine without recursion)
+            while v and not v & 3 and lo <= v < hi:
+                spine.append(v)
+                v = w(v + 2)
+            out = copy(v)
+            for p in reversed(spine):
+                out = cell(copy(w(p)).to_bytes(2, 'little') + out.to_bytes(2, 'little'))
+            return out
+        assert m[a] == 4, 'LIB.ALJ: a big number'   # (K_FRAC: its pair)
+        return cell(bytes([4, m[a + 1]]) + pair(w(a + 2)).to_bytes(2, 'little')) | 2
+
+    s = symhead
+    while s:
+        for off in (syms['SY_VAL'], syms['SY_FN'], syms['SY_RUL']):
+            v = copy(w(s + off))
+            m[s + off], m[s + off + 1] = v & 255, v >> 8
+        s = w(s + syms['SY_NEXT'])
+    SIZES['library cells'] = len(cells)
+    for i, b in enumerate(b''.join(cells)):
+        m[lo + i] = b
+    return lo + 4 * len(cells)
 
 
 def libimage(prg, syms, mp):
@@ -195,20 +279,18 @@ def libimage(prg, syms, mp):
     m = c.mem
     w = lambda a: m[a] | m[a + 1] << 8
     hp, symb, symhead = w(syms['HP']), w(syms['SYMB']), w(syms['SYMHEAD'])
-    last = mp['CELL0']
-    for i in range(mp['NB8']):
-        if m[mp['MARKB'] + i]:
-            last = mp['CELL0'] + 32 * (i + 1)
+    last = share(m, syms, mp, symhead)
     pieces = [(mp['HEAP0'], hp - mp['HEAP0']), (symb, mp['HEAPTOP'] - symb), (mp['CELL0'], last - mp['CELL0'])]
     pieces = [p for p in pieces if p[1]]
     data = b''.join(bytes(m[a:a + n]) for a, n in pieces)
     head = 7 + 6 * len(pieces)
-    tab, src = b'', mp['IMAGE'] + head
+    tab, src = b'', syms['IMAGE'] + head
     for a, n in pieces:
         tab += bytes([src & 255, src >> 8, a & 255, a >> 8, n & 255, n >> 8])
+        assert src <= a
         src += n
     img = bytes([len(pieces), hp & 255, hp >> 8, symb & 255, symb >> 8, symhead & 255, symhead >> 8]) + tab + data
-    assert mp['IMAGE'] + len(img) <= mp['HEAP0']
+    assert syms['IMAGE'] + len(img) <= mp['CELL0']     # (imgload: the last piece first, each from its end)
     patch = {}
     for lab in BUILTINS:
         a = syms[lab]
@@ -217,20 +299,21 @@ def libimage(prg, syms, mp):
     return img, patch, out
 
 
-def withimage(prg, mp, img):
-    """the PRG padded to IMAGE, the image after it"""
-    return prg + bytes(mp['IMAGE'] - fbuild.BASE - len(prg) + 2) + img
+def withimage(prg, mp, init, img):
+    """the PRG padded to the start (cold), the image after it"""
+    return prg + bytes(mp['cold'] - fbuild.BASE - len(prg) + 2) + init + img
 
 
 def build():
     fbuild.setup(False)
     BUILTINS.clear()
     prg, src, syms, mp = assemble()
-    img, patch, out = libimage(withimage(prg, mp, b'\0'), syms, mp)
+    init, syms = start(syms, mp)
+    img, patch, out = libimage(withimage(prg, mp, init, b'\0'), syms, mp)
     prg = bytearray(prg)
     for a, b in patch.items():
         prg[a - fbuild.BASE + 2:a - fbuild.BASE + 4] = b
-    prg = withimage(bytes(prg), mp, img)
+    prg = withimage(bytes(prg), mp, init, img)
     syms['IMAGELEN'] = len(img)
     open(os.path.join(D, 'aljabr.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.asm'), 'w').write(src)
@@ -241,6 +324,8 @@ def build():
 
 if __name__ == '__main__':
     prg, s, m = build()
+    print('the core %d bytes before squeeze.py' % SIZES['before'])
+    print('the library %d cells' % SIZES['library cells'])
     print('ALJABR.R64: %d bytes (%d blocks); the runtime $0801-$%04X, the core $%04X-$%04X (%d bytes);'
           ' the byte heap and symbols $%04X-$%04X; %d cells $%04X-$%04X; the bitmap to $%04X' % (
               len(prg), (len(prg) + 253) // 254, s['boot'], s['boot'], s['kernend'], s['kernend'] - s['boot'],

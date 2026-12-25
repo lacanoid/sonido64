@@ -1,6 +1,6 @@
-# RUN64 ALJABR64 0.02
+# RUN64 ALJABR64 0.03
 
-Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/languages.d81`): exact numbers, symbols, definitions, at a `>` prompt in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). This is **step 2**: the core, the canonical form, rules and rule sets, `USE`, the library (`expand`, `subst`, `simplify`); no `diff`, `solve` or editor yet.
+Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/languages.d81`): exact numbers, symbols, definitions, at a `>` prompt in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). This is **step 3**: the core, the canonical form, rules and rule sets, `USE`, the library (`expand`, `subst`, `simplify`, `diff`, `solve`), `factor`; no `integrate` or editor yet.
 
 ```
 > 1/3+1/6                   1/2
@@ -14,6 +14,12 @@ Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/langua
 > sqrt(12)                  2*sqrt(3)
 > expand((x+1)^3)           x^3+3*x^2+3*x+1
 > subst(x^2+x,x,3)          12
+> diff(x*sin(x),x)          x*cos(x)+sin(x)
+> solve(x^2-5*x+6=0,x)      [x=2,x=3]
+> solve(x^2=2,x)            [x=-sqrt(2),x=sqrt(2)]
+> factor(x^4-5*x^2+4)       (x-2)*(x-1)*(x+1)*(x+2)
+> factor(360)               2^3*3^2*5
+> coeffs((x+1)^3,x)         [1,3,3,1]
 > rule g(?a) -> ?a^2 if integer(?a)
 > simplify(sin(x)^2+cos(x)^2,trig)   1
 > use "deriv"               DERIV.ALJ's lines, as typed
@@ -28,14 +34,15 @@ Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/langua
 - **Numbers**: small integers (-16384..16383) and bignums (sign and magnitude, base 256, up to 255 bytes: 614 digits, else `?NUMBER TOO BIG`; 200! fits, 300! does not), fractions in lowest terms with the denominator positive. `+ - * /` and `^` with a whole exponent are exact; `!` of a small integer. A sum or product of numbers is folded (`2+a+3` is `a+5`, `x*2*y*3` is `6*x*y`), `+` and `*` flattened, 0 and 1 dropped; anything else comes back as it was (`n!`).
 - **The canonical form** (0.02): the terms of a sum sorted (by their factors' bases, the higher power first, numbers last), a product's factors by their bases, like terms collected (`3*x-x` is `2*x`, `x*x^2` is `x^3`, `x/x` is 1), `(a*b)^2` is `a^2*b^2`, `(x^2)^3` is `x^6`, `sqrt(12)` is `2*sqrt(3)`. A result is marked done (a bit a cell) and not evaluated again on that line.
 - **Rules** (0.02): `rule f(?a,?b) -> R if C`, kept on the head's name, newest first, tried before its definition; `?a` a pattern variable (twice: equal), `?f(?a)` matches any call; sums and products matched in any order, a variable term taking the rest (none: 0 or 1). Rules headed `+ * ^` only in a set (`rule trig: ...`, else `?RULE NEEDS A SET`; a hidden `?_` takes the other terms), used by `simplify(e,set)` or `use set` (`use none`). Conditions: `free(e,x)`, `integer`, `number`, `<`, `>`, `=`, anything giving `true`. `steps(n)` (1000 at the start) rules a line may fire, then `?TOO MANY STEPS IN NAME`; `trace on` shows each as it fires.
-- **The library** (`lib.alj`, built in as a heap image, its text on the disk): `expand` (through `distrib`), `subst(e,x,v)`, `simplify(e,set)` (through `rewrite`), the set `trig` (sin²+cos²).
+- **The library** (`lib.alj`, built in as a heap image, its text on the disk): `expand` (through `distrib`), `subst(e,x,v)`, `simplify(e,set)` (through `rewrite`), the set `trig` (sin²+cos²); 0.03: `diff(e,x)`, `diff(e,x,n)`, `solve(e,x)`.
+- **0.03**: `factor`, `coeffs`, `join`, `hold`, square roots by the primes; what each does and does not: [ALJABR64.md](../../docs/ALJABR64.md#diff-solve-factor-as-built-003). `?NO REAL SOLUTION`.
 - **`use "NAME"`**: NAME.ALJ (`.ALJ` added when no dot; a USR file too) from the drive ALJABR64 came from, its lines as typed, results printed; an error ends it with `IN LINE n`; 3 deep. `;` starts a comment.
 - **The language**: names (letters, then digits; case matters), `f(a,b)` calls, `[a,b]` lists, `a=b` equations, `x := e`, `f(x,y) := e` (arguments bound for the body, given back after), `%` and `%n` (the last 255 results).
 - **Output is input**: the printer writes what the reader reads back, the fewest parentheses (`a-b`, `x/y^2`, `-2*x/3`, `(a+b)^2`); RETURN on a result line enters it again.
-- **Errors** (BASIC's style): `?SYNTAX ERROR IN COLUMN n`, `?DIVISION BY ZERO`, `?NUMBER TOO BIG`, `?OUT OF MEMORY` (after a collection; also an expression nested about 24 deep), `?NO SUCH RESULT`, `?BUILT-IN FUNCTION` (defining `gc`, `time`, `+`...). RUN/STOP + RESTORE in a long line: `BREAK`, back at `>`, the definitions kept; at the prompt: `bye`.
+- **Errors** (BASIC's style): `?SYNTAX ERROR IN COLUMN n`, `?DIVISION BY ZERO`, `?NUMBER TOO BIG`, `?OUT OF MEMORY` (after a collection; also an expression nested deeper than 16 parentheses or 11 calls), `?NO SUCH RESULT`, `?BUILT-IN FUNCTION` (defining `gc`, `time`, `+`...). RUN/STOP + RESTORE in a long line: `BREAK`, back at `>`, the definitions kept; at the prompt: `bye`.
 - **F keys**: F7 `help`.
-- **Demos** (`examples/`, the disk's ALJABR folder, `use "pascal"`): FRACTIONS (the harmonic numbers, a continued fraction), FACTORIAL (100!, 200!, binomials, 2^128-1), PASCAL (`expand((x+1)^n)`, n to 12), DERIV (derivatives as seven rules), ALGEBRA (the canonical form, the library, a rule set of the user's).
-- **Speed** (VICE PAL): `expand((x+1)^10)` 2.6 s, `expand((x+1)^20)` 10.8 s.
+- **Demos** (`examples/`, the disk's ALJABR folder, `use "pascal"`): FRACTIONS (the harmonic numbers, a continued fraction), FACTORIAL (100!, 200!, binomials, 2^128-1), PASCAL (`expand((x+1)^n)`, n to 12), DERIV (derivatives as seven rules), ALGEBRA (the canonical form, the library, a rule set of the user's), CALCULUS, SOLVE, FACTOR (0.03).
+- **Speed** (`time()`, VICE PAL): `expand((x+1)^10)` 2.3 s, `expand((x+1)^20)` 9.5 s, `solve(x^2-5*x+6=0,x)` 1.0 s, `diff(x*sin(x),x)` 0.3 s.
 
 ## How it works
 
@@ -49,11 +56,11 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 
 | C64 | |
 | --- | --- |
-| the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0C8F |
-| the core (the file API's stub, the library's image in the file after it) | $0C8F-$5908 |
-| the registers, the squares, the eval stack, the bindings, the history, the digits, the GC's tables | $5A00-$7300 |
-| the byte heap (up), the symbols (down) | $7300-$8B00 (6 KB) |
-| 3,072 cells (2,792 free with the library), their mark and done bitmaps | $8B00-$BE00 |
+| the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0BC0 |
+| the core (the file API's stub, the library's image in the file after it) | $0BC0-$5BAB |
+| the registers, the squares, the eval stack, the bindings, the history, the digits, the GC's tables | $5C00-$6F00 |
+| the byte heap (up), the symbols (down) | $6F00-$8300 (5 KB) |
+| 3,584 cells (3,061 free with the library), their mark and done bitmaps | $8300-$BE80 |
 | zero page | $02-$8E ($02-$8F kept and given back) |
 
 ## Files
@@ -61,8 +68,9 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | File | What |
 | --- | --- |
 | `aljabr.asm` | the core; `p"..."` is PETSCII as the lowercase set shows it; `;@SYM` lines the built-in symbols |
-| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 93 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
+| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 98 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
+| `squeeze.py` | the program made smaller at build time (`;@HOT` parts left alone; `abuild.py -plain`: without it) |
 | `lib.alj` | the library, built in |
 | `mpushim.py` | py65's MPU on tools/sim6502.py, when py65 is not installed |
-| `tests.py`, `tests_run64.py` | 312 tests (120 random exact expressions checked against Python's `fractions`, factorials to 200!, the printer's forms, the errors and their columns, `:=`, definitions, `%n`, the canonical form, rules, sets, the step limit, `trace`, the library, `USE` on a simulated disk, the GC under load, the demos) and the run64 conventions (the head, `bye exit quit`, the zero page and NMI given back), on `../sim.py` |
+| `tests.py`, `tests_run64.py` | 538 tests, in four parts to run side by side (`tests.py 1` .. `4`): 120 random exact expressions checked against Python's `fractions`, factorials to 200!, the printer's forms, the errors and their columns, `:=`, definitions, `%n`, the canonical form, rules, sets, the step limit, `trace`, the library, `USE` on a simulated disk, the GC under load, the demos; random polynomials factored and solved, random derivatives against the measured slope; and the run64 conventions (the head, `bye exit quit`, the zero page and NMI given back, KEEP safe from a deep expression), on `../sim.py` |
 | `examples/*.alj` | the demos (`../make_disks.py` puts them in `../disk/aljabr/`) |
