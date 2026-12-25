@@ -15,7 +15,7 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
 | $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF), or SCREEN MOUSE's trampoline ($02AB-$02BD, never both); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
 | $0334-$03ED | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
-| $03EE-$03FB | **HOME**: run64's folder on a big drive ([INSTALL.md](INSTALL.md#home-as-built-083)); on a disk image Bench's TURBO stub ($03EE-$03FF, while a program is loaded): leave alone |
+| $03EE-$03FB | **HOME**: run64's folder on a big drive ([INSTALL.md](INSTALL.md#home-as-built-084)); on a disk image Bench's TURBO stub ($03EE-$03FF, while a program is loaded): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
 | $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY 0.30: its visualizers' overlay at $C200-$C8F0 ([MIDI.md](MIDI.md)) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
@@ -111,7 +111,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **NUCLEUS** | $CF00-$CFFF | 1 page | the smallest resident part: the launcher, the capability bytes |
 | **KEEP** | $0110-$013E | 47 bytes | the shells' data, kept through a reset: the launcher's 38 ($0110-$0135), the tiny preferences 9 (`KEEP_TINY` $0136-$013E: `KEEP_MARK`, `KEEP_DRIVE`, `KEEP_PREFS2`, `KEEP_COLS`, `KEEP_PREFS`) |
 | **LAUNCH** | $0334-$03ED | 186 bytes | the shells' launcher (the tape buffer) |
-| **HOME** | $03EE-$03FB | 14 bytes | the drive and the folder run64 is installed in ([INSTALL.md](INSTALL.md#home-as-built-083)) |
+| **HOME** | $03EE-$03FB | 14 bytes | the drive and the folder run64 is installed in ([INSTALL.md](INSTALL.md#home-as-built-084)) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
 | **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F100-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 

@@ -7,6 +7,8 @@
 label "$(VOLNAME)"
 boot bootbench.128 data/boot/autostart64.128
 prg run64
+# INSTALLER: run64 to a folder of a big drive (docs/INSTALL.md)
+r64 installer
 file totest-main.pet release.chk,u
 file readme.pet readme.txt,u
 r64 kling midiplay klang
@@ -46,4 +48,6 @@ r64 deepnote
 folder tests
 prg hello oops tbuf
 include system.group
+# what INSTALLER copies, and where: these in folders, the rest beside RUN64
+install install.inf,s -apps!,release.chk!,alarms.sn64!,readme.txt,calc.md texts music sounds math demos tests
 folder

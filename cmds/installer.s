@@ -1,0 +1,2427 @@
+; ===========================================================================
+; installer - run64 copied from its disk to a folder of a big drive, as the
+; Mac's Installer (docs/INSTALL.md, The installer)
+;
+;   INSTALLER       from the disk it is on: welcome, where to, copying, done
+;
+; Easy install only (0.01): everything on the disk, by the list the build
+; made of it (INSTALL.INF, tools/mkdisk.py: folder, name, type, blocks, sum,
+; and K for a file the user may have changed, kept when it is there).
+; Each file is read whole, its sum checked, then written: S:NAME, then
+; NAME,T,W in the current directory, which CD: has put in the folder (paths
+; in names are not needed). In a folder: RUN64's field HOME: filled
+; (common/home.inc) and the starters BOOT64, UBENCH and CLI put at the
+; partition's root (cmds/home64.s; a file there that is not one stays). A
+; drive without folders (a 1581): everything in its directory, no home.
+; INSTALL.INF is written last of home's: there, the copy was finished.
+;
+; RUN/STOP while copying: the file being written is scratched, the rest
+; stays; installing again goes over it. The disks at 1 MHz (fstub.inc).
+; ===========================================================================
+
+        .include "sys.inc"
+        .include "ucidefs.inc"
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
+        .include "theme.inc"
+GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
+        .include "glyphs.inc"
+ULT_XDOS = 1                    ; (app.inc's TV)
+        .include "ultapi.inc"
+
+.define INSTALLER_VERSION "0.01"
+
+SCREEN  = $0400
+COLRAM  = $D800
+VIC_SP0X   = $D000              ; (ports.inc)
+VIC_SP0Y   = $D001
+VIC_SPXMSB = $D010
+VIC_RASTER = $D012
+VIC_SPENA  = $D015
+VIC_SPYEXP = $D017
+VIC_MEMSETUP = $D018
+VIC_SPPRI  = $D01B
+VIC_SPMC   = $D01C
+VIC_SPXEXP = $D01D
+VIC_BORDER = $D020
+VIC_BG0    = $D021
+VIC_SP0COL = $D027
+CIA1_PRA = $DC00                ; (ports.inc)
+SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
+CH_BLOCK = $A0                  ; a reversed space: the cell all colour
+
+KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
+KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_RETURN = $0D
+KEY_DEL  = $14
+KEY_DOWN = $11
+KEY_UP   = $91
+KEY_LEFT = $5F                  ; the left arrow: cancel (docs/GUI.md)
+KEY_STOP = $03
+
+BAR_ROW  = 1
+STA_ROW  = 24
+DRV_ROW  = 5                    ; the drives' first row
+DRV_1ST  = 8
+DRV_N    = 8                    ; 8 to 15
+FLD_ROW  = 15                   ; the folder's
+PRG_ROW  = 12                   ; the progress bar's
+FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
+
+INF      = $3300                ; INSTALL.INF
+INF_END  = $4400
+FBUF     = $4400                ; the file
+FBUF_END = $C000                ; (mkdisk.py: 31744 bytes at most)
+CHUNK    = 4                    ; pages read or written at a time
+
+LF_FILE  = 2                    ; the KERNAL's file numbers: the file,
+LF_SRC   = 14                   ;  the two command channels
+LF_DST   = 15
+
+        .segment "ZEROPAGE"
+cp:     .res 2                  ; (a text)
+dp:     .res 2                  ; (where on the screen)
+det_p:  .res 2                  ; (app.inc: detect.inc)
+bp:     .res 2                  ; the file's bytes
+        .segment "ZPX": zeropage ; $57-$5C (installer.cfg)
+ip:     .res 2                  ; the place in INSTALL.INF
+
+        .segment "LOADADDR"
+        .word $0801
+
+        .include "installer.r64.inc"   ; (its resource lines)
+        .segment "EXEHDR"               ; 10 SYS ..., then the letters
+        prog_info "+PNCEIDWSGKH #T"
+
+; say R, C, TEXT: a text on the screen
+.macro say r, c, t
+        lda #<t
+        ldx #>t
+        jsr txt_at
+        .byte r, c
+.endmacro
+; cmd_d TEXT: a command with the folder's name, or alone
+.macro cmdt t
+        lda #<t
+        ldx #>t
+.endmacro
+
+        .segment "CODE"
+
+start:  lda FA                  ; the disk INSTALLER came from
+        cmp #8
+        bcs :+
+        lda #8
+:       sta src
+        jsr sys_init            ; what quit gives back (app.inc)
+        lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
+        and #$F1
+        ora #$04
+        sta VIC_MEMSETUP
+        lda #COL_INK
+        sta VIC_BG0
+        lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
+        and #$FE                ;  puts it back)
+        sta R6510
+        lda #0
+        sta mb_prev
+        sta NDX
+        sta dst
+        ldx #t_folder_n-1       ; the folder's name: RUN64
+:       lda t_folder,x
+        sta fold,x
+        dex
+        bpl :-
+        lda #t_folder_n
+        sta flen
+        jsr mouse_init
+        jsr mouse_irq_on
+        jmp p_welcome
+
+APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent
+        .include "app.inc"
+quit:   jmp sys_quit
+
+FS_FNLEN = FNLEN
+FS_NOAS = 1
+        .include "fstub.inc"
+        .include "drive_id.inc"
+
+; ---------------------------------------------------------------------------
+; 1. Welcome
+
+p_welcome:
+        lda #<b_welcome
+        ldx #>b_welcome
+        jsr page
+        jsr picture
+        say 11, 5, t_w1
+        say 12, 5, t_w2
+        say 14, 5, t_w3
+        say 15, 5, t_w4
+        say 16, 5, t_w5
+        lda #<t_wait
+        ldx #>t_wait
+        jsr status
+        jsr inf_read            ; the disk's list
+        bcc :+
+        lda #<t_noinf
+        ldx #>t_noinf
+        jsr status_e
+        jmp @k
+:       jsr on_home             ; (run from an installed one: no)
+        bcc :+
+        lda #<t_ishome
+        ldx #>t_ishome
+        jsr status_e
+        jmp @k
+:       say 19, 5, t_from       ; FROM DRIVE 8: RUN64 2612251346
+        lda src
+        jsr put_dec
+        lda #':'
+        jsr putc
+        lda #' '
+        jsr putc
+        jsr put_label
+        say 20, 5, t_size       ; 2130 BLOCKS, 111 FILES
+        jsr put_need
+        lda #<t_ok
+        ldx #>t_ok
+        jsr status
+        lda #1
+        sta inf_ok
+@k:     jsr key
+        cmp #'C'
+        beq @go
+        cmp #KEY_RETURN
+        beq @go
+        jsr is_quit
+        bcc @k
+        jmp quit
+@go:    lda inf_ok
+        beq @k
+        ; (on to p_where)
+
+; ---------------------------------------------------------------------------
+; 2. Where to: the drives, the folder
+
+p_where:
+        lda #<b_where
+        ldx #>b_where
+        jsr page
+        say 3, 2, t_whdrv
+        lda #<t_look
+        ldx #>t_look
+        jsr status
+        jsr drives
+        jsr draw_drives
+        jsr draw_fold
+        say 18, 2, t_needs
+        jsr put_need
+        lda #<t_whelp
+        ldx #>t_whelp
+        ldy dst
+        bne :+
+        lda #<t_nodrv
+        ldx #>t_nodrv
+        jsr status_e
+        jmp @k
+:       jsr status
+@k:     jsr key
+        cmp #KEY_DOWN
+        beq @dn
+        cmp #KEY_UP
+        beq @up
+        cmp #'F'
+        beq @fold
+        cmp #'N'
+        beq @fold
+        cmp #'I'
+        beq @inst
+        cmp #KEY_RETURN
+        beq @inst
+        cmp #'B'
+        beq @back
+        cmp #KEY_LEFT
+        beq @back
+        cmp #DRV_CLICK          ; (a drive's row clicked: DRV_CLICK + n)
+        bcc :+
+        cmp #DRV_CLICK+DRV_N
+        bcs :+
+        sbc #DRV_CLICK-DRV_1ST-1 ; (carry clear)
+        jsr can_be
+        bcs @k
+        stx dst
+        jmp @draw
+:       jsr is_quit
+        bcc @k
+        jmp quit
+@back:  jmp p_welcome
+@dn:    ldx dst                 ; the next drive that will do
+        beq @k
+:       inx
+        cpx #DRV_1ST+DRV_N
+        bcs @k
+        txa
+        jsr can_be
+        bcs :-
+        stx dst
+        bcc @draw
+@up:    ldx dst
+        beq @k
+:       dex
+        cpx #DRV_1ST
+        bcc @k
+        txa
+        jsr can_be
+        bcs :-
+        stx dst
+@draw:  jsr draw_drives
+        jmp @k
+@fold:  jsr type_fold
+        jmp @k
+@inst:  lda dst
+        beq @k
+        lda flen
+        beq @fold
+        jsr dest                ; the folder made, asked when it is there
+        bcs :+
+        jmp p_copy
+:       jmp @k                  ; (why, or CANCELLED, on the status line)
+
+DRV_CLICK = $E0
+
+; can_be: drive A can be the destination: carry clear, X = it (there, and
+; not the disk's)
+can_be: tax
+        cmp src
+        beq @no
+        lda d_kind-DRV_1ST,x
+        beq @no
+        clc
+        rts
+@no:    sec
+        rts
+
+; drives: 8 to 15: d_kind, d_txt (common/drive_id.inc); dst: as it was, or
+; the first with folders (the Ultimate's, CMD's, sd2iec), or the first
+drives: lda VIC_SPENA           ; (no sprite over the bus: MIDIPLAY's
+        pha                     ;  cmd_open says why)
+        lda #0
+        sta VIC_SPENA
+        lda #DRV_1ST
+        sta dn
+@l:     lda FS_TB               ; (1 MHz for drive_id's calls)
+        pha
+        lda #0
+        sta FS_TB
+        lda dn
+        jsr di_id
+        pla
+        sta FS_TB
+        ldx dn
+        lda di_kind
+        sta d_kind-DRV_1ST,x
+        txa                     ; its text: d_txt + 24 (dn - 8)
+        sec
+        sbc #DRV_1ST
+        jsr d_at
+        ldy #0
+:       lda #' '
+        cpy di_len
+        bcs :+
+        lda di_txt,y
+:       sta (cp),y
+        iny
+        cpy #24
+        bcc :--
+        inc dn
+        lda dn
+        cmp #DRV_1ST+DRV_N
+        bcc @l
+        pla
+        sta VIC_SPENA
+        lda dst
+        beq :+
+        jsr can_be
+        bcc @r
+:       lda #0
+        sta dst
+        ldx #DRV_1ST+DRV_N-1
+@f:     txa
+        jsr can_be
+        bcs @n
+        lda dst                 ; one so far: only a better one
+        beq @take
+        lda d_kind-DRV_1ST,x
+        cmp #DK_SD2IEC
+        bcs @take
+        ldy dst
+        lda d_kind-DRV_1ST,y
+        cmp #DK_SD2IEC
+        bcs @n
+@take:  stx dst
+@n:     dex
+        cpx #DRV_1ST
+        bcs @f
+@r:     rts
+
+d_at:   tax                     ; cp = d_txt + 24 A
+        lda #<d_txt
+        sta cp
+        lda #>d_txt
+        sta cp+1
+:       dex
+        bmi :+
+        lda cp
+        clc
+        adc #24
+        sta cp
+        bcc :-
+        inc cp+1
+        bcs :-
+:       rts
+
+; draw_drives: a row a drive that is there: " 8  1581  what it says"
+draw_drives:
+        lda #DRV_1ST
+        sta dn
+@l:     lda dn
+        sec
+        sbc #DRV_1ST-DRV_ROW
+        sta tr
+        ldy #COL_PAPER
+        lda dn
+        cmp dst
+        bne :+
+        ldy #COL_SEL
+:       lda tr
+        ldx #2
+        jsr row_col             ; (columns 2 to 37)
+        lda tr
+        ldx #3
+        jsr at
+        ldx dn
+        lda d_kind-DRV_1ST,x
+        bne :+
+        jmp @n
+:       lda dn                  ; the number, right-aligned
+        cmp #10
+        bcs :+
+        lda #' '
+        jsr putc
+        lda dn
+:       jsr put_dec
+        lda #' '
+        jsr putc
+        jsr putc
+        ldx dn
+        lda dn
+        cmp src
+        bne :+
+        lda #<t_isrc
+        ldx #>t_isrc
+        jsr puts
+        jmp @n
+:       lda d_kind-DRV_1ST,x
+        asl a
+        tax
+        lda t_kinds,x
+        pha
+        lda t_kinds+1,x
+        tax
+        pla
+        jsr puts
+        lda dn
+        sec
+        sbc #DRV_1ST
+        jsr d_at
+        ldy #0
+:       lda (cp),y
+        sty ty
+        jsr putc
+        ldy ty
+        iny
+        cpy #22
+        bcc :-
+@n:     inc dn
+        lda dn
+        cmp #DRV_1ST+DRV_N
+        bcs @r
+        jmp @l
+@r:     rts
+
+draw_fold:
+        lda #FLD_ROW
+        ldx #2
+        ldy #COL_PAPER
+        jsr row_col
+        say FLD_ROW, 2, t_fold
+        ldx #0
+:       cpx flen
+        beq :+
+        lda fold,x
+        stx tx
+        jsr putc
+        ldx tx
+        inx
+        bne :-
+:       rts
+
+; type_fold: the folder's name typed: letters, digits, "-"; RETURN takes
+; it, RUN/STOP or the left arrow leaves it as it was
+type_fold:
+        lda #<t_type
+        ldx #>t_type
+        jsr status
+        ldx #FMAX
+:       lda fold,x
+        sta fold0,x
+        dex
+        bpl :-
+        lda flen
+        sta flen0
+@d:     jsr draw_fold
+        lda #COL_EDIT           ; the field, and the cell typed next
+        ldx #FMAX
+:       sta COLRAM+FLD_ROW*40+10,x
+        dex
+        bpl :-
+        ldx flen
+        lda #COL_SEL
+        sta COLRAM+FLD_ROW*40+10,x
+@k:     jsr key
+        cmp #KEY_RETURN
+        beq @ok
+        cmp #KEY_LEFT
+        beq @esc
+        cmp #KEY_STOP
+        beq @esc
+        cmp #KEY_CLOSE
+        beq @esc
+        cmp #KEY_DEL
+        bne :+
+        lda flen
+        beq @k
+        dec flen
+        jmp @d
+:       cmp #'-'
+        beq @put
+        cmp #'0'
+        bcc @k
+        cmp #'9'+1
+        bcc @put
+        cmp #'A'
+        bcc @k
+        cmp #'Z'+1
+        bcs @k
+@put:   ldx flen
+        cpx #FMAX
+        bcs @k
+        sta fold,x
+        inc flen
+        jmp @d
+@ok:    lda flen
+        beq @k
+        bne @e
+@esc:   ldx #FMAX
+:       lda fold0,x
+        sta fold,x
+        dex
+        bpl :-
+        lda flen0
+        sta flen
+@e:     jsr draw_fold
+        lda #<t_whelp
+        ldx #>t_whelp
+        jmp status
+
+; dest: the destination made ready: the command channels opened, CD// and
+; the folder (made, or asked when it is there), the room looked at. Carry
+; clear: the drive is in it, flat 0 (a folder) or 1 (a drive without);
+; set: not, the reason on the status line, all closed
+dest:   lda #<t_wait
+        ldx #>t_wait
+        jsr status
+        jsr bus_on
+        lda #0
+        sta flat
+        sta was
+        cmdt c_root             ; CD//: to the partition's root
+        jsr command
+        bcc @dir
+        lda #<t_qflat           ; no folders: in its directory?
+        ldx #>t_qflat
+        jsr ask
+        bcs @no1
+        inc flat
+        bne @room
+@dir:   cmdt c_md               ; MD:RUN64 (63 when it is there)
+        jsr command_f
+        bcc @cd
+        cmp #63
+        beq :+
+        jmp @bad
+:
+        inc was
+@cd:    cmdt c_cd
+        jsr command_f
+        bcs @bad1
+        lda was
+        beq @room
+        lda #<t_qthere          ; there already: its files replaced?
+        ldx #>t_qthere
+        jsr ask
+        bcc @room
+        jmp @back
+@room:  jsr room                ; the blocks free
+        bcc :+
+@bad1:  jmp @bad
+:
+        lda was
+        bne @ok                 ; (some of them may be there already)
+        lda free
+        cmp need
+        lda free+1
+        sbc need+1
+        bcs @ok
+        lda flat                ; (in a directory: perhaps too: asked)
+        beq :+
+        lda #<t_qfull
+        ldx #>t_qfull
+        jsr ask
+        bcc @ok
+@no1:   jmp @no
+:
+        cmdt c_root             ; not enough: the folder made goes
+        jsr command
+        cmdt c_rd
+        jsr command_f
+        jsr bus_off
+        lda #STA_ROW
+        sta tr
+        lda #<t_full
+        ldx #>t_full
+        jsr status_e
+        lda free
+        ldx free+1
+        jsr put_num
+        jmp @x
+@ok:    clc
+        rts
+@back:  cmdt c_root
+        jsr command
+@no:    jsr bus_off
+        lda #<t_whelp
+        ldx #>t_whelp
+        jsr status
+        sec
+        rts
+@bad:   jsr bus_off
+        jsr status_st           ; the drive's answer
+@x:     sec
+        rts
+
+; ---------------------------------------------------------------------------
+; 3. Copying: every line of INSTALL.INF
+
+p_copy: lda #<b_copy
+        ldx #>b_copy
+        jsr page
+        jsr picture
+        say PRG_ROW-2, 3, t_copying
+        lda #PRG_ROW            ; the bar's trough
+        ldx #3
+        ldy #COL_BTN
+        jsr row_col
+        lda #COL_PAPER
+        sta COLRAM+PRG_ROW*40+2
+        sta COLRAM+PRG_ROW*40+37
+        lda #<t_stop
+        ldx #>t_stop
+        jsr status
+        lda #0
+        sta VIC_SPENA           ; (no pointer over the bus)
+        sta done
+        sta done+1
+        sta count
+        sta barn
+        sta nkept
+        sta nstart
+        sta cur                 ; the folder now: home
+        sta err
+        jsr inf_first
+@l:     jsr inf_line            ; the next one: carry set: all done
+        bcs @last
+        jsr go_dir
+        bcs @drv
+        jsr one
+        bcs @fail
+        inc count
+        lda blk
+        clc
+        adc done
+        sta done
+        bcc :+
+        inc done+1
+:       jsr bar_draw
+        jmp @l
+@fail:  sta err                 ; 1 read wrong, 2 stopped, 0 the drive's
+        jmp @end
+@drv:   lda #0
+        sta err
+@bad:   jmp @end
+@last:  jsr cd_home
+        bcs @drv
+        jsr put_inf             ; the list itself, then the starters
+        bcs @drv
+        lda flat
+        bne :+
+        jsr starters
+        bcs @drv
+:       jsr bus_off
+        jsr mouse_back
+        jmp p_done
+@end:   lda flat                ; (to the root, the answer kept)
+        bne :+
+        jsr st_keep
+        cmdt c_root
+        jsr command
+        jsr st_back
+:       jsr bus_off
+        jsr mouse_back
+        jmp p_failed
+
+mouse_back:
+        lda #0
+        sta NDX
+        sta mouse_on            ; (it shows again when it moves)
+        rts
+
+; go_dir: the current directory: the line's folder (l_fold, l_flen; none:
+; home), under home. Carry set: the drive's error
+go_dir: lda flat
+        bne @ok
+        lda l_flen
+        cmp cur
+        bne @go
+        tax
+        beq @ok
+:       lda l_fold-1,x
+        cmp curn-1,x
+        bne @go
+        dex
+        bne :-
+@ok:    clc
+        rts
+@go:    jsr cd_home
+        bcs @r
+        lda l_flen
+        beq @ok
+        ldx #0                  ; MD:NAME, CD:NAME
+:       lda l_fold,x
+        sta curn,x
+        inx
+        cpx l_flen
+        bcc :-
+        cmdt c_md
+        jsr command_c
+        bcc :+
+        cmp #63                 ; (there already)
+        beq :+
+        sec
+        rts
+:       cmdt c_cd
+        jsr command_c
+        bcs @r
+        lda l_flen
+        sta cur
+        clc
+@r:     rts
+
+cd_home:
+        lda flat
+        bne :+
+        lda cur
+        beq :+
+        lda #0
+        sta cur
+        cmdt c_up
+        jmp command
+:       clc
+        rts
+
+; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
+; 1 not as the build made it, 2 stopped
+one:    say PRG_ROW+2, 3, t_blank
+        lda #PRG_ROW+2
+        ldx #3
+        jsr at
+        ldx #0
+:       lda l_name,x
+        stx tx
+        jsr putc
+        ldx tx
+        inx
+        cpx l_nlen
+        bcc :-
+        lda #PRG_ROW+2          ; 12 OF 111
+        ldx #26
+        jsr at
+        lda count
+        clc
+        adc #1
+        ldx #0
+        jsr put_num
+        lda #<t_of
+        ldx #>t_of
+        jsr puts
+        lda files
+        ldx #0
+        jsr put_num
+        lda l_keep              ; the user's, there already: kept
+        beq @rd
+        lda dst
+        jsr there
+        bcs @rd
+        inc nkept
+        clc
+        rts
+@rd:    lda src
+        jsr f_in                ; the file into FBUF
+        bcs @r
+        jsr sum                 ; as the build made it?
+        lda sm
+        cmp l_sum
+        bne @wrong
+        lda sm+1
+        cmp l_sum+1
+        bne @wrong
+        jsr patch               ; (RUN64's home)
+        jmp f_out
+@wrong: lda #1
+        sec
+@r:     rts
+
+; there: the file l_name on drive A: carry clear when it is there (opened
+; for reading, closed again)
+there:  ldx #'R'
+        jsr f_open
+        php
+        jsr f_close
+        plp
+        rts
+
+; f_in: l_name from drive A to FBUF, fend its end. Carry set: A as one's
+f_in:   ldx #'R'
+        jsr f_open
+        bcc :+
+        jsr f_close
+        lda #0
+        sec
+        rts
+:       lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+@l:     jsr stopped
+        bcs @stop
+        ldy #FN_READ
+        lda #0
+        ldx #CHUNK
+        jsr f_rw
+        php
+        pha
+        txa                     ; what came
+        clc
+        adc bp
+        sta bp
+        tya
+        adc bp+1
+        sta bp+1
+        pla
+        plp
+        bcs @end
+        lda bp+1
+        cmp #>FBUF_END
+        bcc @l
+        bcs @long
+@end:   cmp #FE_EOF
+        bne @err
+        lda bp
+        sta fend
+        lda bp+1
+        sta fend+1
+        jsr f_close
+        clc
+        rts
+@err:   jsr f_close
+        jsr status_get
+        lda #0
+        sec
+        rts
+@long:  jsr f_close
+        lda #1
+        sec
+        rts
+@stop:  jsr f_close
+        lda #2
+        sec
+        rts
+
+; f_out: FBUF to fend written as l_name on the destination, over the one
+; there. Carry set: A as one's, the file scratched
+f_out:  cmdt c_scr              ; S:NAME (01; 62 on some)
+        jsr command_n
+        lda dst
+        ldx #'W'
+        jsr f_open
+        bcc :+
+        jsr f_close
+        lda #0
+        sec
+        rts
+:       lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+@l:     jsr stopped
+        bcs @stop
+        lda fend                ; what is left, CHUNK pages at most
+        sec
+        sbc bp
+        tay
+        lda fend+1
+        sbc bp+1
+        tax
+        tya
+        bne :+
+        cpx #0
+        beq @done
+:       cpx #CHUNK
+        bcc :+
+        ldx #CHUNK
+        lda #0
+:       sta wn
+        stx wn+1
+        ldy #FN_WRITE
+        jsr f_rw
+        bcs @err
+        lda bp
+        clc
+        adc wn
+        sta bp
+        lda bp+1
+        adc wn+1
+        sta bp+1
+        jmp @l
+@done:  jsr f_close
+        jsr status_get          ; (72, disk full, comes here)
+        bcs @bad
+        rts
+@err:   jsr f_close
+        jsr status_get
+@bad:   jsr st_keep
+        cmdt c_scr
+        jsr command_n
+        jsr st_back
+        lda #0
+        sec
+        rts
+@stop:  jsr f_close
+        cmdt c_scr
+        jsr command_n
+        lda #2
+        sec
+        rts
+
+; stopped: carry set when RUN/STOP is held
+stopped:
+        lda STKEY
+        cmp #$7F
+        beq :+
+        clc
+        rts
+:       sec
+        rts
+
+; sum: sm = FBUF to fend, as tools/mkdisk.py: each byte added to twice the
+; sum and its bit 15
+sum:    lda #0
+        sta sm
+        sta sm+1
+        sta bp
+        lda #>FBUF
+        sta bp+1
+        ldy #0
+@l:     lda bp+1
+        cmp fend+1
+        bne :+
+        cpy fend
+        beq @r
+:       asl sm
+        rol sm+1
+        lda (bp),y
+        adc sm
+        sta sm
+        bcc :+
+        inc sm+1
+:       iny
+        bne @l
+        inc bp+1
+        bne @l
+@r:     rts
+        .assert <FBUF = 0, error, "sum: FBUF a page"
+
+; patch: RUN64 in FBUF (l_name): its field HOME: gets the folder, "/"
+patch:  lda flat
+        bne @r
+        lda l_flen
+        bne @r
+        ldx l_nlen
+        cpx #N_RUN64
+        bne @r
+:       lda l_name-1,x
+        cmp t_folder-1,x        ; (RUN64, the name)
+        bne @r
+        dex
+        bne :-
+        jsr find_f              ; (not there: an older RUN64, as it is)
+        bcc field
+@r:     rts
+; find_f: bp at "HOME:" in FBUF, its whole field before fend (what is past
+; it is the last file's); carry set: none
+find_f: lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+@f:     lda bp                  ; bp + 17 <= fend: "HOME:", the length,
+        clc                     ;  HM_MAX bytes
+        adc #5+1+HM_MAX
+        tax
+        lda bp+1
+        adc #0
+        tay
+        cpx fend
+        tya
+        sbc fend+1
+        bcc @c
+        bne @no                 ; (past it; equal: only at the very end)
+        cpx fend
+        bne @no
+@c:     ldy #4
+:       lda (bp),y
+        cmp t_home,y
+        bne @n
+        dey
+        bpl :-
+        clc
+        rts
+@n:     inc bp
+        bne @f
+        inc bp+1
+        bne @f
+@no:    sec
+        rts
+; field: the length and the path after the "HOME:" at bp
+field:  ldy #5
+        ldx flen
+        inx
+        txa
+        sta (bp),y
+        ldx #0
+:       iny
+        lda fold,x
+        sta (bp),y
+        inx
+        cpx flen
+        bcc :-
+        iny
+        lda #'/'
+        sta (bp),y
+        rts
+
+; put_inf: INSTALL.INF as it was read, in home
+put_inf:
+        ldx #t_inf_n-1
+:       lda t_inf,x
+        sta l_name,x
+        dex
+        bpl :-
+        lda #t_inf_n
+        sta l_nlen
+        lda #'S'
+        sta l_type
+        lda #<INF               ; to FBUF
+        sta cp
+        lda #>INF
+        sta cp+1
+        lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+        ldx #>(INF_END-INF)
+        ldy #0
+:       lda (cp),y
+        sta (bp),y
+        iny
+        bne :-
+        inc cp+1
+        inc bp+1
+        dex
+        bne :-
+        lda iend
+        sta fend
+        lda iend+1
+        clc
+        adc #>(FBUF-INF)
+        sta fend+1
+        jmp f_out
+        .assert <INF = 0 && <FBUF = 0, error, "put_inf: pages"
+
+; starters: BOOT64, UBENCH, CLI at the root (cmds/home64.s), each over one
+; of ours or where there is none; another's file stays (nstart: how many)
+starters:
+        cmdt c_root
+        jsr command
+        bcc :+
+        rts
+:       lda #0
+        sta sn
+        sta foreign
+@l:     lda sn
+        asl a
+        asl a
+        asl a
+        tay                     ; its name: 8 bytes each, the length first
+        lda st_names,y
+        sta l_nlen
+        ldx #0
+:       lda st_names+1,y
+        sta l_name,x
+        iny
+        inx
+        cpx l_nlen
+        bcc :-
+        lda #'P'
+        sta l_type
+        lda dst
+        jsr there
+        bcs @mk
+        lda dst                 ; one there: ours?
+        jsr f_in
+        bcc :+
+        rts
+:
+        lda fend+1              ; (3 pages at most, with the field)
+        cmp #>(FBUF+$300)
+        bcs @not
+        jsr find_f
+        bcs @not
+@mk:    ldy #0                  ; the image, the name to run, home
+:       lda ho_img,y
+        sta FBUF,y
+        lda ho_img+$100,y
+        sta FBUF+$100,y
+        lda ho_img+$200,y
+        sta FBUF+$200,y
+        iny
+        bne :-
+        lda #<(FBUF+HO_SIZE)
+        sta fend
+        lda #>(FBUF+HO_SIZE)
+        sta fend+1
+        jsr find_f
+        jsr field
+        lda sn
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+:       lda st_runs,x
+        sta FBUF+HO_NLEN,y
+        inx
+        iny
+        cpy #8
+        bcc :-
+        jsr f_out
+        bcs @r
+        inc nstart
+@next:  inc sn
+        lda sn
+        cmp #3
+        bcs :+
+        jmp @l
+:       clc
+@r:     rts
+@not:   lda #1
+        sta foreign
+        bne @next
+
+; ---------------------------------------------------------------------------
+; 4. Finished, or not
+
+p_done: lda #<b_done
+        ldx #>b_done
+        jsr page
+        jsr picture
+        say 11, 5, t_d1
+        say 13, 5, t_d2
+        lda flat
+        beq :+
+        say 14, 7, t_load_r
+        jmp @n
+:       say 14, 7, t_load_b
+@n:     lda dst
+        jsr put_dec
+        say 15, 7, t_run
+        lda nkept
+        beq :+
+        say 17, 5, t_kept
+        lda nkept
+        ldx #0
+        jsr put_num
+        say 18, 5, t_kept2
+:       lda flat
+        bne :+
+        lda foreign
+        beq :+
+        say 20, 5, t_foreign
+        say 21, 5, t_foreign2
+:       lda #<t_ddone
+        ldx #>t_ddone
+        jsr status
+@k:     jsr key
+        cmp #KEY_RETURN
+        beq @q
+        jsr is_quit
+        bcc @k
+@q:     jmp quit
+
+p_failed:
+        lda #<b_fail
+        ldx #>b_fail
+        jsr page
+        jsr picture
+        lda err
+        cmp #2
+        beq @stop
+        say 11, 5, t_f1
+        jmp :+
+@stop:  say 11, 5, t_f0
+:       lda #13                 ; the file it was at
+        ldx #5
+        jsr at
+        ldx #0
+:       lda l_name,x
+        stx tx
+        jsr putc
+        ldx tx
+        inx
+        cpx l_nlen
+        bcc :-
+        say 15, 5, t_fcop       ; FILES COPIED: 12 OF 111
+        lda count
+        ldx #0
+        jsr put_num
+        lda #<t_of
+        ldx #>t_of
+        jsr puts
+        lda files
+        ldx #0
+        jsr put_num
+        say 17, 5, t_f2
+        say 18, 5, t_f3
+        lda err
+        beq @d
+        cmp #1
+        bne :+
+        lda #<t_wrong
+        ldx #>t_wrong
+        jsr status_e
+        jmp @k
+:       lda #<t_stopd
+        ldx #>t_stopd
+        jsr status
+        jmp @k
+@d:     jsr status_st
+@k:     jsr key
+        cmp #'T'
+        beq @t
+        cmp #KEY_RETURN
+        beq @t
+        jsr is_quit
+        bcc @k
+        jmp quit
+@t:     jmp p_where
+
+; ---------------------------------------------------------------------------
+; INSTALL.INF
+
+; inf_read: read whole from the source into INF, its first line looked at:
+; need, files. Carry set: not there, or not one
+inf_read:
+        lda #0
+        sta inf_ok
+        ldx #t_inf_n-1
+:       lda t_inf,x
+        sta l_name,x
+        dex
+        bpl :-
+        lda #t_inf_n
+        sta l_nlen
+        lda #'S'
+        sta l_type
+        lda src                 ; (only the source's command channel)
+        ldx #LF_SRC
+        jsr ch_open
+        jsr stat_s
+        lda src
+        jsr f_in
+        php
+        ldx #LF_SRC
+        jsr ch_close
+        plp
+        bcs @no
+        lda fend+1              ; to INF, its end marked by a 0
+        sec
+        sbc #>(FBUF-INF)
+        cmp #>INF_END
+        bcs @no
+        sta iend+1
+        lda fend
+        sta iend
+        ldx #>(INF_END-INF)
+        lda #>FBUF
+        sta bp+1
+        lda #>INF
+        sta cp+1
+        lda #0
+        sta bp
+        sta cp
+        tay
+:       lda (bp),y
+        sta (cp),y
+        iny
+        bne :-
+        inc bp+1
+        inc cp+1
+        dex
+        bne :-
+        lda iend
+        sta cp
+        lda iend+1
+        sta cp+1
+        lda #0
+        tay
+        sta (cp),y
+        jsr inf_start
+:       jsr inf_get             ; past the label
+        beq @no
+        cmp #','
+        bne :-
+        jsr inf_num
+        lda num
+        sta need
+        lda num+1
+        sta need+1
+        jsr inf_num
+        lda num
+        sta files
+        beq @no
+        clc
+        rts
+@no:    sec
+        rts
+
+inf_start:
+        lda #<INF
+        sta ip
+        lda #>INF
+        sta ip+1
+        rts
+; inf_first: the place at the first file's line
+inf_first:
+        jsr inf_start
+:       jsr inf_get
+        beq :+
+        cmp #KEY_RETURN
+        bne :-
+:       rts
+; inf_get: A = the next character, the place on (at the 0: 0, stays)
+inf_get:
+        ldy #0
+        lda (ip),y
+        beq :+
+        inc ip
+        bne :+
+        inc ip+1
+:       cmp #0
+        rts
+; inf_num: num = the decimal number up to a "," or the line's end (eaten)
+inf_num:
+        lda #0
+        sta num
+        sta num+1
+@l:     jsr inf_get
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @r
+        pha
+        lda num+1               ; num x 10 + it
+        sta th
+        lda num
+        asl a
+        rol th
+        asl a
+        rol th
+        adc num
+        sta num
+        lda th
+        adc num+1
+        sta num+1
+        asl num
+        rol num+1
+        pla
+        clc
+        adc num
+        sta num
+        bcc @l
+        inc num+1
+        bne @l
+@r:     rts
+
+; inf_line: the next file: l_fold (l_flen), l_name (l_nlen), l_type, blk,
+; l_sum, l_keep. Carry set: no more
+inf_line:
+        ldx #0
+@f:     jsr inf_get
+        beq @end
+        cmp #','
+        beq :+
+        sta l_fold,x
+        inx
+        cpx #FMAX
+        bcc @f
+        bcs @end
+:       stx l_flen
+        ldx #0
+@n:     jsr inf_get
+        beq @end
+        cmp #','
+        beq :+
+        sta l_name,x
+        inx
+        cpx #17
+        bcc @n
+        bcs @end
+:       stx l_nlen
+        jsr inf_get
+        sta l_type
+        jsr inf_get             ; (",")
+        jsr inf_num
+        lda num
+        sta blk
+        jsr hex2
+        sta l_sum+1
+        jsr hex2
+        sta l_sum
+        lda #0
+        sta l_keep
+@e:     jsr inf_get
+        beq :+
+        cmp #KEY_RETURN
+        beq :+
+        cmp #'K'
+        bne @e
+        sta l_keep
+        beq @e
+        bne @e
+:       clc
+        rts
+@end:   sec
+        rts
+hex2:   jsr @d
+        asl a
+        asl a
+        asl a
+        asl a
+        sta th
+        jsr @d
+        ora th
+        rts
+@d:     jsr inf_get
+        sec
+        sbc #'0'
+        cmp #10
+        bcc :+
+        sbc #7
+:       rts
+
+; on_home: carry set when INSTALLER runs from a run64 it installed: HOME
+; is on this drive
+on_home:
+        lda src
+        cmp HM_DRV
+        bne @no
+        lda HM_MARK
+        cmp #HM_SET
+        bne @no
+        sec
+        rts
+@no:    clc
+        rts
+HM_NOCODE = 1
+        .include "home.inc"
+
+; ---------------------------------------------------------------------------
+; The disks: every call through the file API's stub (common/fstub.inc)
+
+bus_on: lda #0
+        sta VIC_SPENA
+        lda src
+        ldx #LF_SRC
+        jsr ch_open
+        lda dst
+        ldx #LF_DST
+        jsr ch_open
+        jsr stat_s              ; (what they had to say before)
+        jmp status_get
+bus_off:
+        ldx #LF_SRC
+        jsr ch_close
+        ldx #LF_DST
+        ; (on to ch_close)
+ch_close:
+        stx fcb+FC_LFN
+        ldy #FN_CLOSE
+        jmp call
+; ch_open: drive A's command channel as file X
+ch_open:
+        sta fcb+FC_DEV
+        stx fcb+FC_LFN
+        lda #15
+        sta fcb+FC_SA
+        lda #0
+        sta fcb+FC_NLEN
+        ldy #FN_OPEN
+call:   lda #<fcb
+        ldx #>fcb
+        jmp fs_call
+
+; f_open: l_name,T,X (X: R or W) on drive A opened as LF_FILE. Carry set:
+; the drive's answer (stbuf) says no
+f_open: sta fcb+FC_DEV
+        stx tx
+        ldx #0
+:       lda l_name,x
+        sta cbuf,x
+        inx
+        cpx l_nlen
+        bcc :-
+        lda #','
+        sta cbuf,x
+        sta cbuf+2,x
+        lda l_type
+        sta cbuf+1,x
+        lda tx
+        sta cbuf+3,x
+        txa
+        clc
+        adc #4
+        sta fcb+FC_NLEN
+        lda #<cbuf
+        sta fcb+FC_NAME
+        lda #>cbuf
+        sta fcb+FC_NAME+1
+        lda #LF_FILE
+        sta fcb+FC_LFN
+        sta fcb+FC_SA
+        ldy #FN_OPEN
+        jsr call
+        bcs @r
+        lda fcb+FC_DEV
+        cmp dst
+        beq status_get
+        bne stat_s
+@r:     rts
+f_close:
+        ldx #LF_FILE
+        jmp ch_close
+
+; f_rw: Y = FN_READ or FN_WRITE, A/X the length, at bp
+f_rw:   sta fcb+FC_LEN
+        stx fcb+FC_LEN+1
+        lda #LF_FILE
+        sta fcb+FC_LFN
+        lda bp
+        sta fcb+FC_BUF
+        lda bp+1
+        sta fcb+FC_BUF+1
+        lda #0
+        sta fcb+FC_STOP
+        beq call
+
+; status_get, stat_s: the destination's, the source's answer into stbuf
+; (stn its length); A = its number, carry set when it is an error (20 on)
+stat_s: ldx #LF_SRC
+        .byte $2C
+status_get:
+        ldx #LF_DST
+        stx fcb+FC_LFN
+        lda #<stbuf
+        sta fcb+FC_BUF
+        lda #>stbuf
+        sta fcb+FC_BUF+1
+        lda #38
+        sta fcb+FC_LEN
+        lda #0
+        sta fcb+FC_LEN+1
+        lda #KEY_RETURN
+        sta fcb+FC_STOP
+        ldy #FN_READ
+        jsr call
+        stx stn
+        cpx #2                  ; (no answer: an error)
+        bcc @no
+        lda stbuf
+        and #$0F
+        sta th
+        asl a
+        asl a
+        adc th
+        asl a
+        sta th
+        lda stbuf+1
+        and #$0F
+        clc
+        adc th
+        cmp #73                 ; (73: what it says after a reset)
+        bne :+
+        lda #0
+:       cmp #20
+        rts
+@no:    lda #0
+        sta stn
+        lda #99
+        sec
+        rts
+
+st_keep:
+        ldx #39
+:       lda stbuf,x
+        sta stb2,x
+        dex
+        bpl :-
+        lda stn
+        sta stn2
+        rts
+st_back:
+        ldx #39
+:       lda stb2,x
+        sta stbuf,x
+        dex
+        bpl :-
+        lda stn2
+        sta stn
+        rts
+
+; command: the text A/X (0 at its end) to the destination's command
+; channel; command_f: and home's folder; command_c: and curn (l_flen);
+; command_n: and l_name. A, carry: as status_get
+command:
+        jsr c_text
+c_send: stx fcb+FC_LEN
+        lda #0
+        sta fcb+FC_LEN+1
+        sta fcb+FC_STOP
+        lda #<cbuf
+        sta fcb+FC_BUF
+        lda #>cbuf
+        sta fcb+FC_BUF+1
+        lda #LF_DST
+        sta fcb+FC_LFN
+        ldy #FN_WRITE
+        jsr call
+        jmp status_get
+command_f:
+        jsr c_text
+        ldy #0
+:       lda fold,y
+        sta cbuf,x
+        inx
+        iny
+        cpy flen
+        bcc :-
+        bcs c_send
+command_c:
+        jsr c_text
+        ldy #0
+:       lda curn,y
+        sta cbuf,x
+        inx
+        iny
+        cpy l_flen
+        bcc :-
+        bcs c_send
+command_n:
+        jsr c_text
+        ldy #0
+:       lda l_name,y
+        sta cbuf,x
+        inx
+        iny
+        cpy l_nlen
+        bcc :-
+        bcs c_send
+c_text: sta cp
+        stx cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sta cbuf,y
+        iny
+        bne :-
+:       tya
+        tax
+        rts
+
+; room: free = the destination's blocks free, by its directory's last line
+; ("$:INSTALL.INF", so it is short). Carry set: the drive's error
+room:   lda dst
+        sta fcb+FC_DEV
+        lda #LF_FILE
+        sta fcb+FC_LFN
+        lda #0
+        sta fcb+FC_SA
+        lda #t_dir_n
+        sta fcb+FC_NLEN
+        lda #<t_dir
+        sta fcb+FC_NAME
+        lda #>t_dir
+        sta fcb+FC_NAME+1
+        ldy #FN_OPEN
+        jsr call
+        bcs @x
+        lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+        ldy #FN_READ
+        lda #0
+        ldx #2                  ; (512 bytes: three lines at most)
+        jsr f_rw
+        stx fend
+        tya
+        clc
+        adc #>FBUF
+        sta fend+1
+        jsr f_close
+        lda fend+1              ; the last line's number: "BLOCKS" is after
+        cmp #>FBUF              ;  it, found from the end
+        bne :+
+        lda fend
+        cmp #40
+        bcc @x
+:       lda #<(FBUF+2)
+        sta bp
+        lda #>(FBUF+2)
+        sta bp+1
+@l:     ldy #2                  ; the line's number, then past its text
+        lda (bp),y
+        sta free
+        iny
+        lda (bp),y
+        sta free+1
+:       iny
+        lda (bp),y
+        bne :-
+        iny
+        tya
+        clc
+        adc bp
+        sta bp
+        bcc :+
+        inc bp+1
+:       ldy #1                  ; a link of 0: the end
+        lda (bp),y
+        beq @ok
+        lda bp+1
+        cmp fend+1
+        bcc @l
+        bne @ok
+        lda bp
+        cmp fend
+        bcc @l
+@ok:    jmp status_get
+@x:     jsr f_close
+        jsr status_get
+        sec
+        rts
+
+
+; ---------------------------------------------------------------------------
+; Keys and the mouse
+
+; key: A = a key, or a click's
+key:    lda VIC_RASTER          ; once a frame
+        cmp #250
+        bne key
+:       lda VIC_RASTER
+        cmp #250
+        beq :-
+        jsr mouse
+        bcs @r
+        jsr GETIN
+        beq key
+@r:     rts
+
+is_quit:                        ; carry set: a key that quits
+        cmp #'Q'
+        beq @y
+        cmp #KEY_CBM_Q
+        beq @y
+        cmp #KEY_CLOSE
+        beq @y
+        cmp #KEY_STOP
+        beq @y
+        clc
+        rts
+@y:     sec
+        rts
+
+; ask: the question A/X on the status line: carry clear Y (or RETURN)
+ask:    jsr status_e
+        jsr mouse_back
+@k:     jsr key
+        cmp #'Y'
+        beq @y
+        cmp #KEY_RETURN
+        beq @y
+        cmp #'N'
+        beq @n
+        jsr is_quit
+        bcs @n
+        cmp #KEY_LEFT
+        bne @k
+@n:     sec
+        rts
+@y:     lda #0
+        sta VIC_SPENA
+        lda #<t_wait
+        ldx #>t_wait
+        jsr status
+        clc
+        rts
+
+; mouse: the pointer follows; a click: carry set, A its key (a button's,
+; the close box's, a drive's row)
+mouse:  jsr mouse_get
+        jsr joy_keys
+        lda mdx
+        ora mdy
+        beq @still
+        lda mouse_on
+        bne @still
+        inc mouse_on
+        jsr pointer_on
+@still: lda in_p1
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        beq @no
+        txa
+        beq @no
+        lda mouse_on
+        beq @no
+        jsr mouse_cell
+        lda mc_row
+        bne :+
+        lda mc_col
+        bne @no
+        lda #KEY_CLOSE
+        sec
+        rts
+:       cmp #BAR_ROW
+        bne :+
+        ldx mc_col
+        lda bar_key,x
+        beq @no
+        sec
+        rts
+:       ldx where               ; the drives, on their page
+        beq @no
+        cmp #FLD_ROW
+        bne :+
+        lda #'F'
+        sec
+        rts
+:       sec
+        sbc #DRV_ROW
+        bcc @no
+        cmp #DRV_N
+        bcs @no
+        adc #DRV_CLICK
+        sec
+        rts
+@no:    clc
+        rts
+
+; ---------------------------------------------------------------------------
+; The screen
+
+; page: a new page: paper, the title bar, the button bar A/X
+page:   sta bar_p+1
+        stx bar_p+2
+        ldy #0                  ; where: the drives' page (its clicks)
+        cmp #<b_where
+        bne :+
+        iny
+:       sty where
+        ldx #0
+:       lda #CH_BLOCK
+        sta SCREEN,x
+        sta SCREEN+$100,x
+        sta SCREEN+$200,x
+        sta SCREEN+$2E8,x
+        lda #COL_PAPER
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2E8,x
+        inx
+        bne :-
+        lda #COL_FRAME
+        sta VIC_BORDER
+        ldx #39
+:       lda #CH_STRIPES
+        sta SCREEN,x
+        lda #COL_TITLE_ROM
+        sta COLRAM,x
+        dex
+        bpl :-
+        lda #CH_CLOSE
+        sta SCREEN
+        lda #COL_CLOSE
+        sta COLRAM
+        lda #CH_BLOCK
+        sta SCREEN+1
+        say 0, 2, t_title
+        ; (on to draw_bar)
+
+; draw_bar: ^X: the button after it is the key X's, a space the paper
+draw_bar:
+        ldx #0                  ; X: the text, Y: the column
+        ldy #0
+        stx bkey
+        stx kcol
+@n:     jsr bar_p
+        beq @rest
+        inx
+        cmp #'^'
+        bne :+
+        jsr bar_p
+        sta bkey
+        lda #COL_KEY
+        sta kcol
+        bne @n
+:       cmp #' '
+        bne :+
+        lda #0
+        sta bkey
+        lda #CH_BLOCK
+        sta SCREEN+BAR_ROW*40,y
+        lda #COL_PAPER
+        bne @c
+:       jsr scr_rev
+        sta SCREEN+BAR_ROW*40,y
+        lda kcol
+        bne @c
+        lda #COL_BTN
+@c:     sta COLRAM+BAR_ROW*40,y
+        lda #0
+        sta kcol
+        lda bkey
+        sta bar_key,y
+        iny
+        bne @n
+@rest:  lda #0
+        sta bar_key,y
+        iny
+        cpy #40
+        bcc @rest
+        rts
+bar_p:  lda $FFFF,x
+        rts
+
+; picture: a disk, an arrow, the big drive: cells of colour, rows 4 to 9
+picture:
+        lda #<pic
+        sta cp
+        lda #>pic
+        sta cp+1
+        lda #<(COLRAM+4*40+8)
+        sta dp
+        lda #>(COLRAM+4*40+8)
+        sta dp+1
+        ldx #6
+@r:     ldy #PIC_W-1
+:       lda (cp),y
+        cmp #$FF
+        beq @s
+        sta (dp),y
+@s:     dey
+        bpl :-
+        lda cp
+        clc
+        adc #PIC_W
+        sta cp
+        bcc :+
+        inc cp+1
+:       lda dp
+        clc
+        adc #40
+        sta dp
+        bcc :+
+        inc dp+1
+:       dex
+        bne @r
+        rts
+
+; bar_draw: the progress bar: 34 cells x done / need
+bar_draw:
+@l:     lda barn                ; the next cell when done x 34 > barn x need:
+        cmp #34                 ;  barn's own threshold, bar_t, adds need
+        bcs @r                  ;  each cell, against done x 34
+        lda #0
+        sta acc
+        sta acc+1
+        sta acc+2
+        ldx #34
+:       lda acc
+        clc
+        adc done
+        sta acc
+        lda acc+1
+        adc done+1
+        sta acc+1
+        bcc :+
+        inc acc+2
+:       dex
+        bne :--
+        ldx barn
+        inx
+:       lda acc
+        sec
+        sbc need
+        sta acc
+        lda acc+1
+        sbc need+1
+        sta acc+1
+        bcs :+
+        dec acc+2
+        bmi @r
+:       dex
+        bne :--
+        ldx barn
+        lda #COL_ON
+        sta COLRAM+PRG_ROW*40+3,x
+        inc barn
+        bne @l
+@r:     rts
+
+; row_col: row A, columns X to 37: blank, in colour Y
+row_col:
+        sty tc
+        stx tx
+        jsr row_at
+        ldy #37
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda dp+1
+        pha
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta dp+1
+        lda tc
+        sta (dp),y
+        pla
+        sta dp+1
+        dey
+        cpy tx
+        bcs :-
+        rts
+
+; at: dp at row A, column X
+at:     stx tx
+        jsr row_at
+        lda dp
+        clc
+        adc tx
+        sta dp
+        bcc :+
+        inc dp+1
+:       rts
+row_at: sta dp                  ; dp = SCREEN + 40 A
+        lda #0
+        sta dp+1
+        lda dp
+        asl a
+        asl a
+        adc dp                  ; (5 A: 124 at most)
+        ldy #3
+:       asl a
+        rol dp+1
+        dey
+        bne :-
+        sta dp
+        lda dp+1
+        clc
+        adc #>SCREEN
+        sta dp+1
+        rts
+
+; txt_at: the text A/X at the row and column in the two bytes after the JSR
+txt_at: sta cp
+        stx cp+1
+        pla
+        sta ip2
+        pla
+        sta ip2+1
+        ldy #1
+        jsr @g
+        pha
+        iny
+        jsr @g
+        tax
+        lda ip2                 ; on past them
+        clc
+        adc #2
+        tay
+        lda ip2+1
+        adc #0
+        sta ip2+1
+        sty ip2
+        pla
+        jsr at
+        lda ip2+1
+        pha
+        lda ip2
+        pha
+        jmp puts1
+@g:     lda ip2
+        sta @a+1
+        lda ip2+1
+        sta @a+2
+@a:     lda $FFFF,y
+        rts
+
+; puts: the text A/X (0 at its end) at dp; putc: the character A; dp on
+puts:   sta cp
+        stx cp+1
+puts1:  ldy #0
+:       lda (cp),y
+        beq :+
+        sty ty
+        jsr putc
+        ldy ty
+        iny
+        bne :-
+:       rts
+putc:   pha
+        jsr scr_rev
+        ldy #0
+        sta (dp),y
+        inc dp
+        bne :+
+        inc dp+1
+:       pla
+        rts
+scr_rev:
+        and #$7F
+        cmp #$40
+        bcc :+
+        and #$3F
+:       ora #$80
+        rts
+
+; put_dec: A in decimal; put_num: A/X
+put_dec:
+        ldx #0
+put_num:
+        sta num
+        stx num+1
+        lda #0
+        sta th                  ; (a digit written: the 0s after it too)
+        ldx #4
+@d:     ldy #'0'
+:       lda num
+        sec
+        sbc p10l,x
+        pha
+        lda num+1
+        sbc p10h,x
+        bcc :+
+        sta num+1
+        pla
+        sta num
+        iny
+        bne :-
+:       pla
+        tya
+        cpy #'0'
+        bne :+
+        cpx #0
+        beq :+
+        ldy th
+        beq @n
+:       inc th
+        stx tx
+        jsr putc
+        ldx tx
+@n:     dex
+        bpl @d
+        rts
+p10l:   .byte <1, <10, <100, <1000, <10000
+p10h:   .byte >1, >10, >100, >1000, >10000
+
+put_need:                       ; 2130 BLOCKS, 111 FILES
+        lda need
+        ldx need+1
+        jsr put_num
+        lda #<t_blocks
+        ldx #>t_blocks
+        jsr puts
+        lda files
+        ldx #0
+        jsr put_num
+        lda #<t_files
+        ldx #>t_files
+        jmp puts
+put_label:                      ; INSTALL.INF's first field
+        jsr inf_start
+:       jsr inf_get
+        beq :+
+        cmp #','
+        beq :+
+        jsr putc
+        jmp :-
+:       rts
+
+; status: the text A/X on the status line; status_e: in the colour of
+; messages and questions; status_st: the drive's answer
+status: ldy #COL_BTN
+        .byte $2C
+status_e:
+        ldy #COL_EDIT
+        pha
+        txa
+        pha
+        ldx #39
+:       tya
+        sta COLRAM+STA_ROW*40,x
+        lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        dex
+        bpl :-
+        lda #STA_ROW
+        ldx #1
+        jsr at
+        pla
+        tax
+        pla
+        jmp puts
+status_st:
+        lda #<t_nil
+        ldx #>t_nil
+        jsr status_e
+        ldx #0
+:       cpx stn
+        bcs :+
+        lda stbuf,x
+        cmp #KEY_RETURN
+        beq :+
+        stx tx
+        jsr putc
+        ldx tx
+        inx
+        cpx #38
+        bcc :-
+:       lda stn
+        bne :+
+        lda #<t_noans
+        ldx #>t_noans
+        jsr status_e
+:       rts
+
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ
+PORTS_IRQ_OWN = 1
+PORTS_JOY = 1                   ; the joystick as the cursor keys, fire RETURN
+        .include "ports.inc"
+
+        .segment "RODATA"
+; the starter (cmds/home64.s) and the place of its first field
+ho_img: .incbin "home64.prg"
+HO_SIZE = * - ho_img
+HO_NLEN = 17                    ; the name's length, the name (12)
+        .assert HO_SIZE <= $300, error, "starters: the image, 3 pages at most"
+        .res $300 - HO_SIZE, 0  ; (copied by pages)
+st_names: .byte 6, "BOOT64", 0
+          .byte 6, "UBENCH", 0
+          .byte 3, "CLI", 0, 0, 0, 0
+st_runs:  .byte 5, "RUN64", 0, 0
+          .byte 6, "UBENCH", 0
+          .byte 3, "CLI", 0, 0, 0, 0
+t_home:   .byte "HOME:"
+
+c_root: .byte "CD//", 0
+c_md:   .byte "MD:", 0
+c_rd:   .byte "RD:", 0
+c_cd:   .byte "CD:", 0
+c_up:   .byte "CD", $5F, 0
+c_scr:  .byte "S:", 0
+t_inf:  .byte "INSTALL.INF"
+t_inf_n = * - t_inf
+t_dir:  .byte "$:INSTALL.INF"
+t_dir_n = * - t_dir
+t_folder: .byte "RUN64"
+t_folder_n = * - t_folder
+N_RUN64 = 5
+
+b_welcome: .byte " ^CONTINUE ^QUIT", 0
+b_where:   .byte " ^INSTALL ^FOLDER ^BACK ^QUIT", 0
+b_copy:    .byte 0
+b_done:    .byte " ^QUIT", 0
+b_fail:    .byte " ^TRY AGAIN ^QUIT", 0
+
+t_title: .byte "INSTALLER  V", INSTALLER_VERSION, " ", 0
+t_w1:    .byte "WELCOME. THIS PUTS RUN64 IN A", 0
+t_w2:    .byte "FOLDER OF A BIG DRIVE.", 0
+t_w3:    .byte "EVERYTHING ON THIS DISK IS COPIED;", 0
+t_w4:    .byte "FILES OF YOUR OWN ARE LEFT ALONE.", 0
+t_w5:    .byte "THE DISK ITSELF DOES NOT CHANGE.", 0
+t_from:  .byte "FROM DRIVE ", 0
+t_size:  .byte 0
+t_blocks: .byte " BLOCKS, ", 0
+t_files: .byte " FILES", 0
+t_wait:  .byte "ONE MOMENT", 0
+t_ok:    .byte "RETURN GOES ON", 0
+t_noinf: .byte "NO INSTALL.INF ON THIS DISK", 0
+t_ishome: .byte "START ME FROM RUN64'S DISK, NOT HERE", 0
+t_whdrv: .byte "INSTALL ON:", 0
+t_look:  .byte "LOOKING FOR DRIVES", 0
+t_nodrv: .byte "NO OTHER DRIVE TO INSTALL ON", 0
+t_isrc:  .byte "THE DISK INSTALLED FROM", 0
+t_fold:  .byte "FOLDER: ", 0
+t_needs: .byte "NEEDS   ", 0
+t_whelp: .byte "CRSR CHOOSES, RETURN INSTALLS", 0
+t_type:  .byte "TYPE THE FOLDER'S NAME, THEN RETURN", 0
+t_qflat: .byte "NO FOLDERS THERE. IN ITS ROOT? (Y/N)", 0
+t_qthere: .byte "IT IS THERE. REPLACE OUR FILES? (Y/N)", 0
+t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
+t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
+t_copying: .byte "COPYING", 0
+t_blank: .byte "                       ", 0
+t_of:    .byte " OF ", 0
+t_stop:  .byte "HOLD RUN/STOP TO STOP", 0
+t_d1:    .byte "INSTALLATION WAS SUCCESSFUL.", 0
+t_d2:    .byte "TO START RUN64, TYPE", 0
+t_load_b: .byte "LOAD", $22, "BOOT64", $22, ",", 0
+t_load_r: .byte "LOAD", $22, "RUN64", $22, ",", 0
+t_run:   .byte "RUN", 0
+t_kept:  .byte "KEPT AS THEY WERE: ", 0
+t_kept2: .byte "(-APPS, RELEASE.CHK, ALARMS.SN64)", 0
+t_foreign: .byte "BOOT64, UBENCH OR CLI IN THE ROOT", 0
+t_foreign2: .byte "IS NOT OURS AND WAS LEFT ALONE.", 0
+t_ddone: .byte "RETURN QUITS", 0
+t_f0:    .byte "INSTALLATION WAS STOPPED AT", 0
+t_f1:    .byte "INSTALLATION DID NOT FINISH. AT", 0
+t_f2:    .byte "TRY AGAIN COPIES EVERYTHING OVER", 0
+t_f3:    .byte "WHAT IS THERE ALREADY.", 0
+t_fcop:  .byte "FILES COPIED: ", 0
+t_wrong: .byte "READ WRONG: NOT AS IT WAS BUILT", 0
+t_stopd: .byte "STOPPED: NO HALF FILE IS LEFT", 0
+t_noans: .byte "THE DRIVE DOES NOT ANSWER", 0
+t_nil:   .byte 0
+
+t_kinds: .word k_0, k_0, k_41, k_71, k_81, k_sd, k_fd, k_hd, k_ult
+k_0:     .byte "DRIVE  ", 0
+k_41:    .byte "1541   ", 0
+k_71:    .byte "1571   ", 0
+k_81:    .byte "1581   ", 0
+k_sd:    .byte "SD2IEC ", 0
+k_fd:    .byte "CMD FD ", 0
+k_hd:    .byte "CMD HD ", 0
+k_ult:   .byte "U64    ", 0
+
+; the picture: a floppy, an arrow, a big drive ($FF: the paper)
+PIC_W = 24
+pic:    .byte 6, 6, 15, 15, 15, 15, 6, 6, $FF, $FF, $FF, $FF, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
+        .byte 6, 6, 15, 15, 15, 15, 6, 6, $FF, $FF, 6, $FF, $FF, $FF, 12, 11, 11, 11, 11, 11, 11, 11, 11, 12
+        .byte 6, 6, 6, 6, 6, 6, 6, 6, $FF, $FF, 6, 6, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
+        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, 6, 6, $FF, 12, 11, 11, 11, 11, 11, 11, 11, 11, 12
+        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, 6, $FF, $FF, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12
+        .byte 6, 7, 7, 7, 7, 7, 7, 6, $FF, $FF, 6, $FF, $FF, $FF, 12, 13, 12, 12, 12, 12, 12, 12, 12, 12
+
+        .segment "BSS"
+fcb:     .res FC_N
+cbuf:    .res 40                ; a command, a file's name
+stbuf:   .res 40                ; the drive's answer
+stb2:    .res 40
+stn:     .res 1
+stn2:    .res 1
+src:     .res 1                 ; the disk's drive, the destination
+dst:     .res 1
+fold:    .res FMAX+1            ; home's folder
+fold0:   .res FMAX+1
+flen:    .res 1
+flen0:   .res 1
+flat:    .res 1                 ; 1: a drive without folders
+was:     .res 1                 ; 1: the folder was there
+free:    .res 2
+need:    .res 2                 ; INSTALL.INF: the blocks, the files
+files:   .res 1
+inf_ok:  .res 1
+iend:    .res 2                 ; INSTALL.INF's end
+num:     .res 2
+th:      .res 1
+l_fold:  .res FMAX+1            ; the line's file
+l_flen:  .res 1
+l_name:  .res 17
+l_nlen:  .res 1
+l_type:  .res 1
+l_sum:   .res 2
+l_keep:  .res 1
+blk:     .res 1
+cur:     .res 1                 ; the folder now: its length (0: home),
+curn:    .res FMAX+1            ;  its name
+sm:      .res 2
+fend:    .res 2                 ; the file's end in FBUF
+wn:      .res 2
+done:    .res 2                 ; blocks, files copied
+count:   .res 1
+barn:    .res 1                 ; the bar's cells
+acc:     .res 3
+nkept:   .res 1
+nstart:  .res 1
+foreign: .res 1
+sn:      .res 1
+err:     .res 1
+dn:      .res 1
+d_kind:  .res DRV_N
+d_txt:   .res DRV_N*24
+where:   .res 1
+bkey:    .res 1
+kcol:    .res 1
+bar_key: .res 40
+mb_prev: .res 1
+tr:      .res 1
+tx:      .res 1
+ty:      .res 1
+tc:      .res 1
+ip2:     .res 2
+pc_t:    .res 1                 ; (ports.inc)
+pc_w:    .res 1
