@@ -40,7 +40,7 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 | `.SN64` (`.SON64` before) | USR | a KLING table | KLING (Minibench's RETURN: `KLING "NAME",U`) |
 | `.S` | SEQ | assembler source (KLING's export) | TXED64 |
 | `.TXT`, none | USR, SEQ | text (the manual on the disk: `MANUAL.TXT` …) | TXED64 |
-| `.D64`, `.D71`, `.D81`, `.DNP` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
+| `.D64`, `.D71`, `.D81`, `.DNP`, `.G64`, `.G71` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
 
 Where it lives (a file on the boot disk, or built into the shells) and how a program gets the name it was asked to open (its first argument) are to settle; Minibench's RETURN on a non-program would then open it.
 

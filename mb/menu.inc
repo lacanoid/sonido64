@@ -34,7 +34,17 @@ MN_INFO  = 3
 MN_COL   = 6                    ; M: under the name
 
 ; k_menu: M: the menu under the chosen file's row, its first item lit
-k_menu: lda #0
+k_menu:
+        jsr mn_at
+        ldy #0
+        jsr mn_make
+        bcs mn_r
+        jsr popup
+        jmp mn_do
+
+        .segment "CODE"         ; (HICODE is full)
+; mn_at: a menu opened by a key: its place, under the chosen file's row
+mn_at:  lda #0
         sta pu_btn
         lda sel
         sec
@@ -42,15 +52,13 @@ k_menu: lda #0
         cmp #LIST_ROWS
         bcc :+
         lda #LIST_ROWS/2        ; (not on the screen: the middle)
-:       adc #LIST_TOP+1         ; (carry clear)
+:       clc
+        adc #LIST_TOP+1
         sta pu_r
         lda #MN_COL
         sta pu_c
-        ldy #0
-        jsr mn_make
-        bcs mn_r
-        jsr popup
-        jmp mn_do
+        rts
+        .segment "HICODE"
 
 ; mb_right: the right button pressed (mouse_poll): on a file, that file
 ; chosen (its row lit, nothing else drawn) and the menu at the pointer
@@ -317,18 +325,29 @@ mn_put: sty mn_t
         rts
 
 ; pu_tick: a frame while the menu is open: the pointer follows the mouse;
-; the buttons (port 1's lines) read as keys by the KERNAL's scan: none
+; port 1's lines read as keys by the KERNAL's scan: none; the joystick
+; as the cursor keys and RETURN (joy_key), by the keyboard buffer
+        .segment "CODE"         ; (HICODE is full)
 pu_tick:
         lda frame
 :       cmp frame
         beq :-
         jsr mouse_get           ; (the IRQ reads the ports, moves the pointer)
         lda in_p1
-        and #MB_LEFT|MB_RIGHT
         beq :+
         lda #0
         sta NDX
+:       jsr joy_key
+        beq :+
+        sta KEYD
+        lda #1
+        sta NDX
+:       lda mouse_on            ; no mouse: port 1's fire is no click
+        ora pu_btn
+        bne :+
+        sta in_p1
 :       jmp mouse_move
+        .segment "HICODE"
 
 t_open:  fcode "OPEN"
          .byte 0
