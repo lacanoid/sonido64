@@ -26,9 +26,9 @@
 ; open as the chord comes and closed again as it fades. The dynamics are
 ; the score's (0.12): from nothing (the voices start one after another,
 ; attack 8 s) to mf in bar 3 and fff in bar 6, the SIDs' volumes a step at
-; a time, each in its turn; let go in bar 8, one after another. A tick is
+; a time, each in its turn; let go in bar 7, one after another. A tick is
 ; 1/50 s on PAL and NTSC (a frame, NTSC one in six left out), 1/33 s with
-; SLOW: 8 bars at 60, 32 s, or 48.
+; SLOW: 7 bars at 60, 28 s, or 42.
 ;
 ; The SIDs (sid_find): $D400 is the first; then every $20 of $D420-$D7E0
 ; and $DE00-$DEE0 (not $DF00: the REU's and the Ultimate's registers;
@@ -91,7 +91,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.12"
+.define DEEPNOTE_VERSION "0.13"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -192,15 +192,16 @@ NSID_MAX = 8
 NV_MAX   = NSID_MAX * 3
 
 ; the time, in ticks (1/50 s)
-; the score's: 8 bars of 4/4 at 60 (200 ticks a bar; the user, 2026-12-25:
+; the score's, a bar less: 7 bars of 4/4 at 60 (200 ticks a bar; the user, 2026-12-25:
 ; "the piece is exactly 8 bars long, at 60 BPM ... make all the bars of the
-; appropriate length. wandering: 2 bars")
+; appropriate length. wandering: 2 bars"; then, 0.13: "it is too long.
+; shorten the deep note section (bars 6-8) by one bar")
 T_BAR    = 200
 T_GLIDE  = 2 * T_BAR            ; bar 3: the glide begins (8 s)
 T_HOLD   = 4 * T_BAR            ; bar 5: the chord (16 s)
 T_SNAP   = T_HOLD + 20          ;  every voice on its tone exactly
-T_FADE   = 7 * T_BAR            ; bar 8: the voices let go (28 s)
-T_END    = 8 * T_BAR            ; silence (32 s)
+T_FADE   = 6 * T_BAR            ; bar 7: the voices let go (24 s)
+T_END    = 7 * T_BAR            ; silence (28 s)
 VOL0     = 3                    ; the SIDs' volume at the start; a step up:
 VOL_P1   = 102                  ;  every so many ticks to 8, mf, in bar 3
 VOL_T2   = 512                  ;  (this tick: a page),
@@ -210,7 +211,7 @@ GATE_N   = 75                   ; the voices start, and end, one after another
                                 ;  over so many ticks (gates)
 BAND_LO  = 31                   ; the start: G3 to G4 (semitones from C1)
 BAND_N   = 12
-X_STEP   = 51                   ; pixels a tick * 256 (320 in T_END)
+X_STEP   = 58                   ; pixels a tick * 256 (320 in T_END)
 FC0      = 12                   ; the cutoff's start (its high byte)
 FILT     = $47                  ; resonance 4, voices 1-3 filtered
 LP       = $10                  ; the low-pass mode
@@ -950,8 +951,8 @@ shake:  lda tick+1
 :       sta sh_lvl
         rts
 SH_FROM = 23                    ; (tick 736)
-sh_lv:  .byte 1, 2, 3, 5, 7, 9, 11, 13, 15, 15, 15, 15, 15, 14, 13, 12
-        .byte 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
+sh_lv:  .byte 1, 2, 3, 5, 7, 9, 11, 13, 15, 15, 15, 13, 11, 9, 8
+        .byte 6, 5, 3, 2, 1
 SH_N = * - sh_lv
         .assert (SH_FROM + SH_N) * 32 <= T_END, error, "the shake: out by the end"
 

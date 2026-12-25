@@ -34,7 +34,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .endrepeat
 .endmacro
 
-.define ORGEL_VERSION "0.01"
+.define ORGEL_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3999,6 +3999,17 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         bne :+
         inc mouse_on
         jsr pointer_on
+:       jsr wheel_poll          ; (0.02) the wheel: SOUND's list, 3 rows a notch
+        lda wheel
+        beq :+
+        ldx page
+        cpx #PG_SOUND
+        bne :+
+        lda l_top
+        ldx sb_max
+        jsr wheel_top
+        beq :+
+        jsr sb_set
 :       lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax
@@ -5810,6 +5821,8 @@ KB_ONCE = 1                     ; kb_glyphs from ONCE
         .include "lineed.inc"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_WHEEL = 1                 ; the wheel (0.02)
+PORTS_WHEEL_HI = 1
 PORTS_IRQ_HI = 2                ;  (its code in HICODE)
         .segment "CODE"
         .include "ports.inc"

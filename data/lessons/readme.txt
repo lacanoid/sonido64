@@ -28,6 +28,7 @@ FOUNDATIONS
 
 VOICES
  9 INVERSIONS chords turned round
+10 VOICES     three singers
 
 More will follow.
 

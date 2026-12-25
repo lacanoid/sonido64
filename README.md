@@ -117,6 +117,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL 0.02: the mouse wheel** (the user: "mouse wheel doesn't work on instrument list in ORGEL"): it scrolls SOUND's list, three rows a notch, and the file chooser's.
+- **Lesson 10, VOICES, and an A/B switch** ([docs/CURRICULUM.md](docs/CURRICULUM.md)): a chord as three singers: what stays, who steps, going against the bass, the 7 up. CARDS 0.02's `AB`: two versions of a phrase go round in step, and a button switches between them while they play, at the same place in the music; INVERSIONS' walking bass uses it too.
+- **DEEPNOTE 0.13: a bar shorter** (the user: "it is too long. shorten the deep note section (bars 6-8) by one bar"): the full chord in bar 6, the fade in bar 7; 28 s, the shake and the picture fitted to it.
 - **Lessons disk 2 begun: INVERSIONS** ([docs/CURRICULUM.md](docs/CURRICULUM.md); the user: "start on lessons disk 2"): the ninth lesson, chords turned round: root, first and second inversion, `C/E`, a bass that walks, the shortest way from chord to chord. CARDS 0.02 can ask for a chord with a given note at the bottom (`HOLD C/E`).
 - **A lessons disk, `build/lessons.d81`** (run64-lessons.d81 on the U64; `make lessons`): CARDS and every lesson, with ORGEL and KLANG to play on. The main disk is full: it keeps the first eight.
 

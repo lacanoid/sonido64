@@ -96,7 +96,7 @@ NTRK     = 4
 
 MAX_CARDS = 42
 MAX_BTN  = 12
-NFLAG    = 7                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
+NFLAG    = 8                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
                                 ;  INTERVAL, ARP
 FL_NAMES = 0
 FL_KEYS  = 1
@@ -104,6 +104,7 @@ FL_LIGHTS = 2
 FL_SNAP  = 3                    ; only the SCALE's notes from the piano
 FL_STEPS = 4                    ; its steps, 1-7, as the keys' names
 FL_IVAL  = 5                    ; NOTE: the interval's name, not its ratio
+FL_B     = 7                    ; AB: the second version sounds
 FL_ARP   = 6                    ; the keys held played one after another
 ARP_SOFT = 6                    ;  faster than so many frames: no new attack
 ; ct_st: a card's state
@@ -398,6 +399,7 @@ go_card:
         sta fl+FL_STEPS
         sta fl+FL_IVAL
         sta fl+FL_ARP
+        sta fl+FL_B
         ldx #11                 ; no scale
 :       sta deg,x
         dex
@@ -596,7 +598,7 @@ ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
         .word is_right, is_wrong, op_set, op_tap
         .word op_scale, op_hold, op_speed
-        .word op_record, op_mine, op_echo
+        .word op_record, op_mine, op_echo, op_ab
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -671,6 +673,7 @@ op_mark:
         sta marks-PK_LOW,x
         bne :-
 :       jmp pn_labels
+        .segment "HICODE"
 ; SCALE: its first note (0-11), its notes from there, a bit each (0-7,
 ; then 8-11): their steps in deg, by the note; its keys marked
 op_scale:
@@ -705,6 +708,7 @@ op_scale:
         bpl :-
         jmp pn_labels
 
+        .segment "CODE"
 ; deg_at: A = the scale's step on the piano's key X (from C-3), 0 none
 deg_at: txa
         .assert PK_LOW .mod 12 = 0, error, "deg_at: the piano does not begin at C"
@@ -1151,6 +1155,8 @@ phr_at: lda STK+H_TPHR
 
 k_again:
 again:  lda last_ph             ; the last phrase once more
+        cmp #$FD
+        jeq ab_go               ; (AB)
         cmp #$FE
         jeq mo_go               ; (MINE)
         bcc sq_play
@@ -1176,6 +1182,17 @@ sq_play:
         dey
         dex
         bpl :-
+        jsr sq_load
+        lda trans
+        sta sq_tr
+        lda #$80
+        sta sq_acc
+        lda sq_n
+        sta sq_on               ; (last: the IRQ starts it)
+        rts
+
+; sq_load: the tracks of the phrase at cp, from their start
+sq_load:
         ldy #P_TRACKS
         lda (cp),y
         sta sq_n
@@ -1197,12 +1214,6 @@ sq_play:
         inx
         cpx sq_n
         bcc :-
-        lda trans
-        sta sq_tr
-        lda #$80
-        sta sq_acc
-        lda sq_n
-        sta sq_on               ; (last: the IRQ starts it)
         rts
 
 ; sq_stop: the phrase stopped, its notes let go
@@ -1212,6 +1223,12 @@ sq_stop:
         sei
         lda #0
         sta sq_on
+        sta ab_on
+        jsr sq_quiet
+        plp
+        rts
+
+sq_quiet:                       ; (IRQ off) its notes let go
         ldx vlast
 :       lda v_state,x
         cmp #1
@@ -1221,13 +1238,13 @@ sq_stop:
         jsr voice_off
 :       dex
         bpl :--
-        plp
         rts
 
 ; sq_frame: (the IRQ) a frame of the phrase: each track's wait less this
 ; frame's ticks; at 0 or below its events. sq_on: the tracks not ended
 sq_frame:
         lda sq_on
+        ora ab_on
         beq @r
         lda sq_acc
         clc
@@ -1236,7 +1253,13 @@ sq_frame:
         lda sq_inc+1
         adc #0
         sta sq_t
-        ldx sq_n
+        lda ab_on
+        beq @p
+        jsr ab_step
+        bcs @r                  ; (this frame's done)
+        lda sq_on
+        beq @r
+@p:     ldx sq_n
         dex
 @t:     stx sq_x
         lda sq_hi,x
@@ -1326,6 +1349,8 @@ sq_add: clc                     ; the wait += A
 
 ; sq_note: the note byte A (bit 7: off) of the track sq_x
 sq_note:
+        bit sk_on
+        jmi sk_note             ; (ab_seek)
         pha
         and #$7F
         clc
@@ -2682,6 +2707,135 @@ iv_hi:  .hibytes IVS
 
 ; ---------------------------------------------------------------------------
         .segment "HICODE"
+
+; AB P Q: two phrases of one length, round and round, the one FL_B says
+; sounding; the other one from the same place at once when it changes
+
+op_ab:  ldx #0                  ; the two, then their ticks
+:       jsr sc_byte
+        sta ab_p,x
+        inx
+        cpx #4
+        bcc :-
+ab_go:  php
+        sei
+        ldx fl+FL_B
+        stx ab_cur
+        lda ab_p,x
+        jsr sq_play
+        lda #$FD                ; (SPACE: from the start)
+        sta last_ph
+        lda #0
+        sta ab_el
+        sta ab_el+1
+        inc ab_on
+        plp
+        rts
+
+; ab_step: (the IRQ, once a frame) C set: from its start again, or changed
+ab_step:
+        lda ab_el
+        clc
+        adc sq_t
+        sta ab_el
+        bcc :+
+        inc ab_el+1
+:       sec
+        sbc ab_len
+        tax
+        lda ab_el+1
+        sbc ab_len+1
+        bcc :+
+        sta ab_el+1
+        stx ab_el
+        bcs ab_seek
+:       lda fl+FL_B
+        cmp ab_cur
+        bne ab_seek
+        clc
+        rts
+
+; ab_seek: the version FL_B says, ab_el ticks in: its events so far run
+; through without sound (sk_note), the notes then still held begun
+ab_seek:
+        lda cp                  ; (the main program's)
+        pha
+        lda cp+1
+        pha
+        jsr sq_quiet
+        ldx fl+FL_B
+        stx ab_cur
+        lda ab_p,x
+        tax
+        jsr phr_at
+        jsr sq_load
+        pla
+        sta cp+1
+        pla
+        sta cp
+        lda sq_n
+        sta sq_on
+        lda #0
+        sta sq_t
+        sta sk_n
+        lda #$80
+        sta sk_on
+        ldx sq_n
+        dex
+@t:     stx sq_x
+        lda #0
+        sec
+        sbc ab_el
+        sta sq_rl,x
+        lda #0
+        sbc ab_el+1
+        sta sq_rh,x
+        jsr sq_track
+        ldx sq_x
+        dex
+        bpl @t
+        inx
+        stx sk_on
+@s:     cpx sk_n
+        bcs @r
+        stx sk_x
+        lda sk_tr,x
+        sta sq_x
+        lda sk_nt,x
+        jsr sq_note
+        ldx sk_x
+        inx
+        bne @s
+@r:     sec
+        rts
+
+sk_note:                        ; the note byte A of the track sq_x
+        tay
+        bmi @off
+        ldx sk_n
+        cpx #SK_MAX
+        bcs @r
+        sta sk_nt,x
+        lda sq_x
+        sta sk_tr,x
+        inc sk_n
+@r:     rts
+@off:   and #$7F
+        ldx sk_n
+@f:     dex
+        bmi @r
+        cmp sk_nt,x
+        bne @f
+        ldy sk_tr,x
+        cpy sq_x
+        bne @f
+        dec sk_n                ; the last one in its place
+        ldy sk_n
+        lda sk_nt,y
+        sta sk_nt,x
+        lda sk_tr,y
+        sta sk_tr,x
+        rts
 
 ; CHORD: the notes held (the phrase's too), three or more, by their name;
 ; HOLD: is it the one wanted? Seen CS_STILL frames after the last change
@@ -4271,6 +4425,17 @@ tp_a:      .res 1
 jd_n:      .res 1
 jd_w:      .res 1
 ask_ph:    .res 1               ; the phrase asked, the last one played
+SK_MAX = 8
+ab_on:     .res 1               ; AB: going; the two, their ticks, those gone
+ab_p:      .res 2
+ab_len:    .res 2
+ab_el:     .res 2
+ab_cur:    .res 1               ;  the one sounding (FL_B)
+sk_on:     .res 1               ;  (ab_seek) bit 7: no sound; the notes held
+sk_n:      .res 1
+sk_x:      .res 1
+sk_nt:     .res SK_MAX
+sk_tr:     .res SK_MAX
 last_ph:   .res 1
 trans:     .res 1               ; KEY
 seed:      .res 1

@@ -36,7 +36,7 @@ Eight patterns of up to 64 steps, on the page SEQ.
 - KEYS TRANSP: while it plays, a key of its manual moves the whole pattern to that note
 - SONG: up to 16 patterns, set with `+` and `-`; LOOP SONG plays it
 
-The mouse does it all too and plays the keys; a joystick in port 2 works as the CRSR keys.
+The mouse does it all too and plays the keys, its wheel scrolls the sounds; a joystick in port 2 works as the CRSR keys.
 
 The chord held is named: Cm7, C/E.
 

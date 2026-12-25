@@ -11,7 +11,7 @@ file appslessons.prg -apps
 folder foundations
 each %.crd %.crd pitch rhythm scales intervals chords arpeggio motif cadence
 folder voices
-each %.crd %.crd inversions
+each %.crd %.crd inversions voices
 folder tools
 r64 read
 folder system

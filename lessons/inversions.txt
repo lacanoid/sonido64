@@ -184,21 +184,23 @@ CARD BOTTOM QUIZ "Which one is below?"
 
 CARD BASSLINE "A bass that walks"
   TEXT 4 3 35
-  | Eight chords. First the bass plays
-  | the 1 of each, then some turn:
-  BUTTON 7 3 1 "Jumping": PLAY ROOTS
-  BUTTON 7 17 2 "Walking": PLAY WALK
+  | Eight chords, round and round. Press
+  | *1* while they play, and again:
+  BUTTON 7 3 1 "Walking" LIT B: SET B FLIP
+  BUTTON 7 17 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB ROOTS WALK
   TEXT 9 3 35 GREEN
   | C  G/B  Am  C/G  F  C/E  Dm  G
   TEXT 11 3 35
-  | The second one goes *C B A G F E D*,
-  | down the scale. The upper voices did
-  | not change a note.
+  | First the bass plays the 1 of each.
+  | *Walking*, some chords turn, and it
+  | goes C B A G F E D, down the scale.
+  | The upper voices are the same.
   |
   | Now the bass is a tune of its own.
   | You have heard it under a hundred
   | songs, and at every wedding.
-  ON OPEN: WAIT 0.5; PLAY ROOTS; WAIT; WAIT 0.5; PLAY WALK
+  ON OPEN: WAIT 0.5; AB ROOTS WALK
 
 CARD NEARF "The shortest way"
   PIANO 2
@@ -306,7 +308,7 @@ CARD END "Chords turned round"
   | and a chord finds the next one by\
   | steps.
   |
-  | Next: how every single voice walks.
+  | Next: *VOICES*, on F5.
   BUTTON 20 3 1 "From the start": GO FIRST
   BUTTON 20 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY WALK

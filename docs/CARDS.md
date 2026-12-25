@@ -41,7 +41,7 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
 | `SAY "text"` | on the status line, 38 characters |
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
-| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards): off again at each card |
+| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards), B (AB's second phrase sounds): off again at each card |
 | `SPEED 7` | ARP: frames a note, 1-60; from 5 down only the pitch moves, no new attack (8 at each card) |
 | `RECORD` | the user's next notes kept, 8 at most, with their times; done 1.5 s after the last. Kept from card to card, till another stack |
 | `MINE`; `MINE STEP 1`, `INVERT`, `BACK`, `SLOW`, `FAST` | them played, as they were or changed: by steps of the SCALE (none: semitones), turned over around the first, from the end, at half or twice the speed; `WAIT` waits for it, SPACE plays it again |
@@ -52,9 +52,10 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `WANT C-5`, `WANT C`, `WANT HEARD`, `WANT +7` | the next notes played are judged: that note, in any octave, the last one asked, so many semitones from it; a miss says which way to go |
 | `HOLD Am`, `HOLD C/E` | a chord held on the piano, in any octave or inversion, or with that note the lowest (from CARDS 0.02; an older one takes any inversion): a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
+| `AB P Q` | two phrases of the same tempo and length, round and round, P sounding, or Q while the flag B is on: `BUTTON ... "Smooth" LIT B: SET B FLIP` switches while they play, at the same place, a note under way begun again in the other; to `STOP`, another phrase or card. No `WAIT` for its end after it |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after ECHO (23), items after SHAPE (6): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after AB (24), items after SHAPE (6): an older CARDS skips an item it does not know and ends a script at such an action.
 
 ## The file
 

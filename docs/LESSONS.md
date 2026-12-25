@@ -141,6 +141,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 
 15 cards, 25 phrases, six questions, 6.0 KB (2026-12-25), the first of the curriculum's disk 2: one row of chords jumping and stepping, a chord turned three times, the positions and their names (`C/E`), the chord on three basses, a bass that walks down the scale, the nearest F and G, C/G before an end. Questions: play C/E, C/G, the nearest F and G; which note is the lowest; jumping or stepping.
 
+### VOICES, the tenth stack
+
+16 cards, 32 phrases, six questions, 7.1 KB (2026-12-25): four chords by jumps or by the shortest way (`AB`), each voice alone and its line, the common notes, the nearest note, against the bass, fifths glued together, the 7 up, who may jump. Questions: one finger to Am, how many voices stay, together or against, G to C and F to G by the rules, which voice moved.
+
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
 | Question | Decided |

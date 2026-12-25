@@ -24,10 +24,10 @@ VERSION = 1
 MAX_CARDS, MAX_BUTTONS = 42, 12
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO'.split())}
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO AB'.split())}
 T_TEXT, T_BUTTON, T_PIANO, T_NOTE, T_CHORD, T_SHAPE = 1, 2, 3, 4, 5, 6
 MINE = dict(BACK=1, INVERT=2, STEP=3, SLOW=4, FAST=5)
-FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5, ARP=6)
+FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5, ARP=6, B=7)
 # common/chordname.inc's types, in its order: the name, how many notes
 CHORDS = [('', 3), ('m', 3), ('dim', 3), ('aug', 3), ('sus4', 3), ('sus2', 3), ('7', 4), ('maj7', 4), ('m7', 4),
           ('m7b5', 4), ('dim7', 4), ('6', 4), ('m6', 4), ('m(maj7)', 4), ('7', 3), ('add9', 4), ('7sus4', 4)]
@@ -286,6 +286,18 @@ class Stack:
             if word == 'PLAY':
                 need(1)
                 out.append(self.phrase(w, a[0]))
+            elif word == 'AB':
+                need(2)
+                two = [self.phrase(w, x) for x in a]
+                try:
+                    one, other = [compile_mml(self.phr[x.upper()][3], self.insts) for x in a]
+                except MMLError as e:
+                    fail(w, f'{p}: {e}')
+                if (one[0], one[3]) != (other[0], other[3]):
+                    fail(w, f'{p}: T{one[0]}, {one[3]} ticks and T{other[0]}, {other[3]} ticks: not the same')
+                if 'WAIT' in [x.upper() for x in parts[k + 1:]]:
+                    fail(w, f'{p}: goes on for ever, no WAIT for its end')
+                out += bytes(two) + one[3].to_bytes(2, 'little')
             elif word in ('STOP', 'HEAR', 'RIGHT', 'WRONG', 'RECORD'):
                 need(0)
             elif word == 'WAIT':

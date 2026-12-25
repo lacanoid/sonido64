@@ -1,6 +1,6 @@
 # DEEPNOTE: the deep note on every SID
 
-**DEEPNOTE** 0.12 (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81 and the .d64; first built 2026-12-18) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note) on every SID found: many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading, while a picture draws it. Our own synthesis of the technique, 32 seconds (48 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands), and below.
+**DEEPNOTE** 0.13 (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81 and the .d64; first built 2026-12-18) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note) on every SID found: many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading, while a picture draws it. Our own synthesis of the technique, 28 seconds (42 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands), and below.
 
 ## The sound
 
@@ -18,14 +18,14 @@
   | 4 and more | 12-24 | D1-D6, A2-A5, F#6, the copies |
 
 - **No arpeggio** (since 0.12).
-- **The score** (0.12, the user: "the piece is exactly 8 bars long, at 60 BPM, which makes it last approx 32 seconds ... wandering: 2 bars / observe crescendos in the score. mf in 3rd bar, fff in 6th bar"): bars 1-2 the wandering, 3-4 the glide, 5-7 the chord, 8 the fade; 32.0 s on PAL and NTSC.
-- **Swell and fade**: out of nothing: the voices start one after another (75 ticks), attack 8 s, the filter nearly closed; the volume 3 at the start, 8 (*mf*) in bar 3, 15 (*fff*) as bar 6 begins, the filter open then. Each SID takes its step in its turn (a SID has one volume for its three voices). In bar 8 the voices let go one after another (release 3 s), the filter closing. Measured in VICE (loudness a second, 1 SID): 23, 155, 417 ... 1387 (bar 3) ... 2868 (bar 5) ... 3700 (bars 6-7), then to nothing.
+- **The score** (0.12, the user: "the piece is exactly 8 bars long, at 60 BPM, which makes it last approx 32 seconds ... wandering: 2 bars / observe crescendos in the score. mf in 3rd bar, fff in 6th bar"): bars 1-2 the wandering, 3-4 the glide, 5-6 the chord, 7 the fade; 28.0 s on PAL and NTSC. (0.13, the user: "it is too long. shorten the deep note section (bars 6-8) by one bar"; 8 bars before.)
+- **Swell and fade**: out of nothing: the voices start one after another (75 ticks), attack 8 s, the filter nearly closed; the volume 3 at the start, 8 (*mf*) in bar 3, 15 (*fff*) as bar 6 begins, the filter open then. Each SID takes its step in its turn (a SID has one volume for its three voices). In bar 7 the voices let go one after another (release 3 s), the filter closing. Measured in VICE (loudness a second, 1 SID): 23, 155, 417 ... 1387 (bar 3) ... 2868 (bar 5) ... 3700 (bar 6), then to nothing.
 
 ## Buttons (0.11)
 
 - **PLAY, one toggle** ([GUI.md](GUI.md), Toggle buttons): stopped, `▶ PLAY`; a click, P or SPACE plays a **new** random start (the cluster different each time: what AGAIN did, the button's most-used meaning). Playing, lit, `■ STOP`: a click, P, SPACE or S lets the voices go. The same start again (the old PLAY) is the right button on it, SHIFT+P or R (*replay*); A, a new start, kept as a key. When the piece ends by itself the button goes out, `▶ PLAY` again. A fixed 6 cells in both states. The glyphs are DEEPNOTE's own, in its copy of chars14_mac at the spare $E0 (▶) and $E1 (■), loaded with the font ($3F00-$3F0F): no other program's font changes.
 - **The SIDs' row, a toggle each** (in place of a SIDS button): a click on an address, or keys 1-8, lights it (it plays) or puts it out; any set, the voices spread over the lit ones (3 each); the last lit one stays (`KEEP ONE SID` in the status line). Playing, the piece starts again at once (the same start) with the new set, so the change is heard; stopped, the next PLAY takes it.
-- **The time** (0.12), `SS:FF` at the bar's right end: seconds and frames (50 or 60 a second) while it plays; it stays when the piece ends (32:00).
+- **The time** (0.12), `SS:FF` at the bar's right end: seconds and frames (50 or 60 a second) while it plays; it stays when the piece ends (28:00).
 - **SLOW**'s S is now part of the button (a click on it, lit with it), as SIDS' was; the bar `  ▶ PLAY   SLOW`.
 
 ## Finding the SIDs

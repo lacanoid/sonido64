@@ -1,0 +1,355 @@
+; VOICES: the tenth stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, smooth voice leading): a chord as three singers;
+; what stays, what steps, two voices apart or together, the 7 going home,
+; the one jump that is allowed. The A/B switch: AB and SET B.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK VOICES
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- C Am F G: every chord alike, or every voice by the shortest way
+
+PHRASE JUMP
+  A: T144 @"SAW" L1 O4 GECD
+  B: @"SAW" L1 O4 EC<AB
+  C: @"SAW" L1 O4 C<AFG
+PHRASE STEP
+  A: T144 @"SAW" L1 O4 GAAG
+  B: @"SAW" L1 O4 EEFD
+  C: @"SAW" L1 O4 CCC<B
+
+PHRASE VTOP   T144 @"SAW" L1 O4 GAAG
+PHRASE VMID   T144 @"SAW" L1 O4 EEFD
+PHRASE VLOW   T144 @"SAW" L1 O4 CCC<B
+PHRASE VJUMP  T144 @"SAW" L1 O4 C<AFG
+
+; ---- from C: what stays
+
+PHRASE CTOAM  T92 @"SAW" L2 O4 (CEG)(CEA)1
+PHRASE CTOF   T92 @"SAW" L2 O4 (CEG)(CFA)1
+PHRASE CTOG   T92 @"SAW" L2 O4 (CEG)(<B>DG)1
+
+; ---- C F G C over a bass: all together, or against it
+
+PHRASE WITH
+  A: T112 @"LEAD" L1 O5 CCDE
+  B: @"MID" L1 O4 GAB>C
+  C: @"BASS" L1 O3 C<FG>C
+PHRASE AGAINST
+  A: T112 @"LEAD" L1 O5 CC<B>C
+  B: @"MID" L1 O4 GAGG
+  C: @"BASS" L1 O3 C<FG>C
+
+; ---- the 7
+
+PHRASE UPHOME
+  A: T88 @"LEAD" O4 L2 DE1
+  B: @"MID" O3 L2 B>C1
+  C: @"BASS" O2 L2 G>C1
+PHRASE NOHOME
+  A: T88 @"LEAD" O4 L2 DC1
+  B: @"MID" O3 L2 BG1
+  C: @"BASS" O2 L2 G>C1
+
+; ---- two voices glued in fifths, two voices free
+
+PHRASE GLUED
+  A: T112 @"LEAD" L2 O4 GAB>C<BAG1
+  B: @"BASS" L2 O4 CDEFEDC1
+PHRASE FREE
+  A: T112 @"LEAD" L2 O5 C<B>C<A>C<B>C1
+  B: @"BASS" L2 O4 CDEFEDC1
+
+; ---- the tune may jump
+
+PHRASE LEAP
+  A: T112 @"LEAD" L4 O4 GG>E2 DC<A2 >C<AGF E2D2 GG>E2 DC<A2 GFED C1
+  B: @"MID" L1 O4 ECC<B >EC<B>C
+  C: @"BASS" L1 O3 C<AFG >C<AG>C
+
+; ---- the questions
+
+PHRASE QT1    =TWO T92 @"SAW" L2 O4 (CEG)(CEA)(CEG)(CEA)
+PHRASE QT2    =TWO T92 @"SAW" L2 O4 (CEG)(<B>EG)(CEG)(<B>EG)
+PHRASE QO1    =ONE T92 @"SAW" L2 O4 (CEG)(CFA)(CEG)(CFA)
+PHRASE QO2    =ONE T92 @"SAW" L2 O4 (CEG)(<B>DG)(CEG)(<B>DG)
+PHRASE QN1    =NONE T92 @"SAW" L2 O4 (CEG)(DFA)(CEG)(DFA)
+PHRASE QN2    =NONE T92 @"SAW" L2 O4 (CFA)(<B>DG)(CFA)(<B>DG)
+PHRASE QW1    =WITH
+  A: T104 @"LEAD" L2 O4 EFGA
+  B: @"BASS" L2 O3 CDEF
+PHRASE QW2    =WITH
+  A: T104 @"LEAD" L2 O4 AGFE
+  B: @"BASS" L2 O3 FEDC
+PHRASE QA1    =APART
+  A: T104 @"LEAD" L2 O4 AGFE
+  B: @"BASS" L2 O3 CDEF
+PHRASE QA2    =APART
+  A: T104 @"LEAD" L2 O4 EFGA
+  B: @"BASS" L2 O3 FEDC
+PHRASE QH1    =TOP T92 @"SAW" L2 O4 (CEG)(CEA)(CEG)1
+PHRASE QH2    =TOP T92 @"SAW" L2 O4 (CFA)(CFG)(CFA)1
+PHRASE QM1    =MIDDLE T92 @"SAW" L2 O4 (CEG)(CFG)(CEG)1
+PHRASE QM2    =MIDDLE T92 @"SAW" L2 O4 (CFA)(CEA)(CFA)1
+PHRASE QL1    =LOW T92 @"SAW" L2 O4 (CEG)(<B>EG)(CEG)1
+PHRASE QL2    =LOW T92 @"SAW" L2 O4 (CFA)(DFA)(CFA)1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Three singers"
+  TEXT 4 3 35
+  | Four chords go round. Press *1* while
+  | they play, and again:
+  BUTTON 7 3 1 "Smooth" LIT B: SET B FLIP
+  BUTTON 7 16 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB JUMP STEP
+  TEXT 9 3 35
+  | The chords are the same. But think of
+  | three people singing them, one note
+  | each. First all three jump at every
+  | chord. With *Smooth* they hardly have
+  | to move.
+  |
+  | That is *voice leading*: not which
+  | chord comes, but how each voice gets
+  | there.
+  ON OPEN: WAIT 0.5; AB JUMP STEP
+
+CARD ALONE "One singer at a time"
+  TEXT 4 3 35
+  | The smooth one, voice by voice:
+  BUTTON 6 3 1 "Top": PLAY VTOP
+  BUTTON 6 12 2 "Middle": PLAY VMID
+  BUTTON 6 24 3 "Low": PLAY VLOW
+  BUTTON 8 3 4 "All three": PLAY STEP
+  BUTTON 8 18 5 "Low, jumping": PLAY VJUMP
+  SHAPE 10
+  TEXT 19 3 35
+  | Nearly flat, and easy to sing. Now
+  | see the jumping one, on *5*.
+  ON OPEN: WAIT 0.5; PLAY VTOP; WAIT; PLAY VMID; WAIT; PLAY VLOW
+
+CARD STAYS "What can stay, stays"
+  PIANO 2
+  BUTTON 10 3 F1 "To Am": MARK C-4 E-4 A-4; PLAY CTOAM
+  BUTTON 10 15 F7 "To F": MARK C-4 F-4 A-4; PLAY CTOF
+  BUTTON 10 26 F2 "To G": MARK B-3 D-4 G-4; PLAY CTOG
+  CHORD 12
+  TEXT 14 3 35
+  | Two chords often share a note. The
+  | voice that has it just holds it.
+  |
+  | C and Am share two, *C* and *E*. C and F
+  | share *C*. C and G share *G*.
+  |
+  | Rule one: *keep the common notes*.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 A-4; WAIT 0.3; PLAY CTOAM
+
+CARD PLAYAM QUIZ "One finger"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C E G is marked. Go to *Am* and move
+  | only one finger, by one white key.
+  |
+  | Am is made of A, C and E.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 E-4 G-4; HOLD Am/C
+  ON RIGHT: MARK C-4 E-4 A-4; SAY "Am/C: only G went, to A. > goes on."
+
+CARD STAY QUIZ "How many stay?"
+  QUESTION
+  TEXT 4 3 35
+  | Two chords, back and forth. How
+  | many of the voices keep their note?
+  BUTTON 7 3 1 "Two": ANSWER TWO
+  BUTTON 7 13 2 "One": ANSWER ONE
+  BUTTON 7 23 3 "None": ANSWER NONE
+  BUTTON 10 3 4 "Another": SAY ""; KEY ANY; ASK QT1 QN1 QO1 QT2 QN2 QO2
+  TEXT 13 3 35
+  | Hum one note of the first chord and
+  | hold it. Does it still fit when the
+  | chord changes? Then try another.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QT1 QN1 QO1 QT2 QN2 QO2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD STEPS "The others take a step"
+  PIANO 2
+  BUTTON 10 3 F1 "Smooth" LIT B: SET B FLIP
+  BUTTON 10 17 F7 "Stop": STOP
+  BUTTON 10 28 F2 "Play": AB JUMP STEP
+  CHORD 12
+  TEXT 14 3 35
+  | Watch the keys. Smooth, the hand
+  | stays in one place, and no voice goes
+  | further than *two white keys*.
+  |
+  | Rule two: *who has to move, goes to*
+  | *the nearest note*.
+  ON OPEN: SET NAMES OFF; SET B ON; WAIT 0.3; AB JUMP STEP
+
+CARD CONTRA "When nothing can stay"
+  TEXT 4 3 35
+  | F and G share no note. C F G C over
+  | a bass; switch while it plays:
+  BUTTON 7 3 1 "Against the bass" LIT B: SET B FLIP
+  BUTTON 7 26 2 "Stop": STOP
+  BUTTON 9 3 3 "Play": AB WITH AGAINST
+  TEXT 11 3 35
+  | From F to G the bass goes *up*. First
+  | the other two climb with it, like
+  | ducks behind their mother.
+  |
+  | *Against the bass* they go down. The
+  | voices open like a door, and you hear
+  | three of them, not one thick one.
+  |
+  | Rule three: *bass up, the rest down*.
+  ON OPEN: WAIT 0.5; AB WITH AGAINST
+
+CARD APART QUIZ "Together or against?"
+  QUESTION
+  TEXT 4 3 35
+  | Two voices, a high and a low one. Do
+  | they go the same way?
+  BUTTON 7 3 1 "Together": ANSWER WITH
+  BUTTON 7 18 2 "Against": ANSWER APART
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QW1 QA1 QA2 QW2
+  TEXT 13 3 35
+  | First follow the low one only: up or
+  | down? Then again (*SPACE*) for the high
+  | one.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QW1 QA1 QA2 QW2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD GLUED "Glued together"
+  TEXT 4 3 35
+  | Two voices, always a *fifth* apart:
+  BUTTON 6 3 1 "Free" LIT B: SET B FLIP
+  BUTTON 6 14 2 "Stop": STOP
+  BUTTON 6 25 3 "Play": AB GLUED FREE
+  TEXT 8 3 35
+  | A fifth is so smooth that the two
+  | melt into one. You lose a voice, and
+  | you have only three.
+  |
+  | *Free*, the lower one is the same, and
+  | the upper one goes its own way.
+  |
+  | Glued is not wrong. Rock guitars live
+  | on it, and so did the monks. Do it
+  | when you want one *big* voice.
+  ON OPEN: WAIT 0.5; AB GLUED FREE
+
+CARD LEADING "The 7 goes home"
+  TEXT 4 3 35
+  | G to C. In G there is a *B*, the 7 of
+  | the scale, and it wants up to C:
+  BUTTON 7 3 1 "It may": PLAY UPHOME
+  BUTTON 7 16 2 "It may not": PLAY NOHOME
+  TEXT 9 3 35
+  | Both are G and C. In the second the
+  | B drops to G instead, and something
+  | is left hanging.
+  |
+  | Rule four: *let the 7 step up*, most
+  | of all when it is easy to hear.
+  ON OPEN: WAIT 0.5; PLAY UPHOME; WAIT; WAIT 0.5; PLAY NOHOME
+
+CARD PLAYC QUIZ "Bring them home"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | G/B is marked: B D G. Go to *C* by the
+  | rules: G stays, the 7 steps up, and
+  | the D takes a step too.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK B-3 D-4 G-4; HOLD C/C
+  ON RIGHT: MARK C-4 E-4 G-4; SAY "C E G. > is the next card."
+
+CARD WHO QUIZ "Who moved?"
+  QUESTION
+  TEXT 4 3 35
+  | Three voices. One of them takes a
+  | step and comes back. Which?
+  BUTTON 7 3 1 "Top": ANSWER TOP
+  BUTTON 7 13 2 "Middle": ANSWER MIDDLE
+  BUTTON 7 26 3 "Low": ANSWER LOW
+  BUTTON 10 3 4 "Another": SAY ""; KEY ANY; ASK QH1 QM1 QL1 QM2 QH2 QL2
+  TEXT 13 3 35
+  | This is hard at first. The top one
+  | is the easiest to hear. If it was
+  | not that one, listen to the bottom.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QH1 QM1 QL1 QM2 QH2 QL2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD LEAP "Who may jump"
+  TEXT 4 3 35
+  | A tune over two quiet voices:
+  BUTTON 6 3 1 "Listen": PLAY LEAP
+  SHAPE 8
+  TEXT 17 3 35
+  | The *tune* may jump: a jump is what
+  | you remember. Then it turns back by
+  | steps. The *bass* may jump too. The
+  | one in the middle keeps still.
+  ON OPEN: WAIT 0.5; PLAY LEAP
+
+CARD PLAYGB QUIZ "Nothing stays"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | F/C is marked: C F A. Go to *G* so
+  | that all three voices move *down*, as
+  | little as they can.
+  |
+  | G is made of G, B and D. Which one is
+  | right below the C?
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 F-4 A-4; HOLD G/B
+  ON RIGHT: MARK B-3 D-4 G-4; SAY "G/B. > is the next card."
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The smooth four, round and round:
+  TEXT 14 3 6 GREEN
+  | C\
+  | Am/C\
+  | F/C\
+  | G/B
+  TEXT 14 11 10
+  | Q E T\
+  | Q E Y\
+  | Q R Y\
+  | M W T
+  TEXT 19 3 35
+  | Then put Dm or Em between them. Ask
+  | each finger: can you stay?
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "That is voice leading"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Keep* the common notes.\
+  | *Step* to the nearest.\
+  | Go *against* the bass.\
+  | Let the *7* go up.
+  |
+  | The tune and the bass may jump.
+  |
+  | Next: a fourth note in the chord.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY LEAP
